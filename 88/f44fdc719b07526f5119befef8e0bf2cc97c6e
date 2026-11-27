@@ -1,0 +1,223 @@
+.claude/skills/orca-sync/SKILL.md
+  s_5b1a002b001adf::t_d05ae1f879137b 1-25
+.github/workflows/pr.yml
+  s_5b1a002b001adf::t_ba0bcd1bbb1fbc 202
+.gitignore
+  s_5b1a002b001adf::t_b4b33a1bb9d388 117-118
+AGENTS.md
+  s_5b1a002b001adf::t_f9e610ea5a9901 16-31,52-57,62
+CONTEXT.md
+  s_5b1a002b001adf::t_1ca4e7779992b3 12,16-33,37-74,78-90,94-95,108-109
+config/scripts/orcad-distribution/server-bundle/orcad-entry-build.mjs
+  s_5b1a002b001adf::t_95da31db7e4fea 69-72
+config/scripts/skills/bundle-generation/generate-bundled-skill-guides.mjs
+  s_5b1a002b001adf::t_a119250bc10311 17,33,63-64,190-213,330-332
+docs/03-guide/issue-delivery/README.md
+  s_5b1a002b001adf::t_a8698d20e840a9 5,14
+docs/03-guide/project-direction/README.md
+  s_5b1a002b001adf::t_8a3b3a741b53f1 49
+docs/03-guide/version-acceptance/README.md
+  s_5b1a002b001adf::t_a87583eef19599 5
+docs/03-guide/version-planning/README.md
+  s_5b1a002b001adf::t_e379d2ed19b473 5,19,31-37
+docs/04-design-system/guidance.md
+  s_5b1a002b001adf::t_219b33939a7d96 1-171
+docs/05-features/explore-workbench/STATUS.md
+  s_5b1a002b001adf::t_57d79e47db6ef4 11-12
+docs/05-features/explore-workbench/spec.md
+  s_5b1a002b001adf::t_1d55a4f6e840e0 37-43
+docs/05-features/overview-metrics/STATUS.md
+  s_5b1a002b001adf::t_02ac13a5495ae8 11-12
+docs/05-features/project-intake/STATUS.md
+  s_5b1a002b001adf::t_30f5f5dffbcd36 9,22,32
+docs/README.md
+  s_5b1a002b001adf::t_9f903b91995961 7-12,16-27,33-37,39-45
+ref/upstream.md
+  s_5b1a002b001adf::t_1bf8154eecdaf5 97,153-154,219-234,277
+skill-guides/bw.md
+  s_5b1a002b001adf::t_3b077c37bf7a69 1-54
+skill-guides/orca-cli.md
+  s_5b1a002b001adf::t_9d34eb814aa90f 28-29
+src/cli/skills/bundled-skill-guides.ts
+  s_5b1a002b001adf::t_3d629982841eb8 16-211,454-455,5446-5452
+src/cli/skills/bundled-skill-install-command.ts
+  s_5b1a002b001adf::t_4273bc7e12180c 194
+src/main/agent-cli-update/agent-cli-model-requirements.ts
+  s_5b1a002b001adf::t_14690a1b72ad8c 1,4,50-52
+src/main/core-desktop/desktop-core-composition.ts
+  s_5b1a002b001adf::t_ecd847751f64cd 11,275-279
+src/main/i18n/main-i18n.ts
+  s_5b1a002b001adf::t_39d29e7d586d70 5-6,38-42
+src/main/ipc/skills/skill-cloud-ipc-handlers.ts
+  s_5b1a002b001adf::t_c15699844ea3c9 1-5,305-318
+src/main/ipc/source-control/github-account-handlers.ts
+  s_5b1a002b001adf::t_743640fd77457c 2,7-10,20-24,37-50
+src/main/orcad/host-runtime/orcad-desktop-push.ts
+  s_5b1a002b001adf::t_76e369874f0182 1,14-16
+src/main/orcad/orcad-relay.ts
+  s_5b1a002b001adf::t_8114f7325255cb 1,29-31
+src/main/runtime/construction/runtime-construction.ts
+  s_5b1a002b001adf::t_5c3e4429325356 230
+src/main/runtime/integrations/skill/runtime-skill-command-surface.ts
+  s_5b1a002b001adf::t_0c14dc7ad7a90f 4,18-21,50-51,55,58-63,172,176,179,185
+src/main/runtime/rpc/methods/bots-share.ts
+  s_5b1a002b001adf::t_6b5d3b84e37448 3-7,25-28,34-46,48-51,107,117
+src/main/startup/cloud-startup/main-process-push-startup.ts
+  s_5b1a002b001adf::t_074bd07bbe66f3 1,11-13
+src/main/startup/cloud-startup/main-process-relay-startup.ts
+  s_5b1a002b001adf::t_c2372dd649d70f 1,14-16
+src/main/startup/gpu-recovery/gpu-lifecycle.ts
+  s_5b1a002b001adf::t_456de6023b3fce 1,47
+src/main/startup/main-window/main-process-i18n-menu.ts
+  s_5b1a002b001adf::t_b6f8b68a8e22b2 1-2,35-37
+src/main/startup/main-window/main-window-controller.ts
+  s_5b1a002b001adf::t_0af2e77f7be511 1-2,154-156
+src/renderer/src/app-shell/AppBackgroundServices.tsx
+  s_5b1a002b001adf::t_33622fa7b66992 2,31-32
+src/renderer/src/app-shell/AppRootSurfaces.tsx
+  s_5b1a002b001adf::t_ba67e48b0343d7 53-59,286-298
+src/renderer/src/app-shell/root-surfaces/AppNotificationCards.tsx
+  s_5b1a002b001adf::t_a3abd71eab5705 55-64
+src/renderer/src/components/bots/BotPanelHeader.tsx
+  s_5b1a002b001adf::t_d162e085c02e03 3,270-275
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_5b1a002b001adf::t_227f34e375d2e0 2,304-325,368
+src/renderer/src/components/bots/settings-view/BotSettingsSubpage.tsx
+  s_5b1a002b001adf::t_579f114ff740ef 2,90
+src/renderer/src/components/bots/sharing/BotSharedLinksList.tsx
+  s_5b1a002b001adf::t_2ee3be01e559ed 29,34,80,92,107-111,145-147,163,169
+src/renderer/src/components/github-project/view/ProjectViewStates.tsx
+  s_5b1a002b001adf::t_d917b7e369c933 3-5,55,65-75,90-96,119-127,137-145,147-176
+src/renderer/src/components/macos-update-requirement/MacosUpdateRequirementDialog.tsx
+  s_5b1a002b001adf::t_888b6573f74957 19-20,41,50-52,70-76,79-89,98-106,131-139,186-188
+src/renderer/src/components/onboarding/landing/Landing.tsx
+  s_5b1a002b001adf::t_8b7d7386277c68 17-18,32,35,37,79,285,287
+src/renderer/src/components/onboarding/use-onboarding-flow-persistence.ts
+  s_5b1a002b001adf::t_ea15e20323ad1b 5,139
+src/renderer/src/components/orca-profiles/OrcaProfileSignOutConfirmDialog.tsx
+  s_5b1a002b001adf::t_4e1117cdce4cf1 11,34-42
+src/renderer/src/components/settings/accounts/orca/OrcaAccountSettingsPane.tsx
+  s_5b1a002b001adf::t_51f31ccf95bbdd 7,42-47,231-263,265-267,269-270,275
+src/renderer/src/components/settings/accounts/orca/orca-account-settings-search.ts
+  s_5b1a002b001adf::t_b1ea1f339abdef 2,9-17,24-26
+src/renderer/src/components/settings/bots/SharedLinksSettingsPane.tsx
+  s_5b1a002b001adf::t_e21ac37e9fb979 1,10,18,24
+src/renderer/src/components/settings/general/GeneralPane.tsx
+  s_5b1a002b001adf::t_65231ad047703f 8,308-310
+src/renderer/src/components/settings/general/general-support-search.ts
+  s_5b1a002b001adf::t_cc6811f3a677f4 1,6,22-25
+src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts
+  s_5b1a002b001adf::t_27d8dee4a44859 139-147
+src/renderer/src/components/settings/navigation/settings-navigation-workflow-sections.ts
+  s_5b1a002b001adf::t_8c4d873c42871d 12,38,65-73,76,78-80,83
+src/renderer/src/components/settings/page/settings-setup-workflow-section-renderers.tsx
+  s_5b1a002b001adf::t_ebc1e25dbbf489 14-18,44-52,265,269-282,285-291,300,304-306,314
+src/renderer/src/components/settings/skills/sharing/ShareSkillsSettingsPane.tsx
+  s_5b1a002b001adf::t_7886b983eed47b 13-30
+src/renderer/src/components/settings/terminal/platform/TerminalWindowsAdministratorSection.tsx
+  s_5b1a002b001adf::t_81b6e7aec5e386 19,213-218
+src/renderer/src/components/sidebar/chrome/HelpMenu.tsx
+  s_5b1a002b001adf::t_d049cda4fb9786 15,63
+src/renderer/src/components/sidebar/chrome/help-menu-controller.tsx
+  s_5b1a002b001adf::t_57eb44d7e0a526 75,99,185-195
+src/renderer/src/components/sidebar/sidebar-feedback/SidebarFeedbackDialog.tsx
+  s_5b1a002b001adf::t_6ddaf1f2253708 64,166-171
+src/renderer/src/components/skills/SkillsPage.tsx
+  s_5b1a002b001adf::t_53476a8d13ec3d 1,98-99,164,168,285-292,301,312,345-347,376
+src/renderer/src/components/skills/catalog/SkillDetailDialog.tsx
+  s_5b1a002b001adf::t_d2ebab5a23a875 75,178-183
+src/renderer/src/components/skills/catalog/SkillRow.tsx
+  s_5b1a002b001adf::t_4e3b43c4dbd958 84,114-124
+src/renderer/src/components/skills/catalog/SkillsFilterToolbar.tsx
+  s_5b1a002b001adf::t_2874dbc3cd5d24 36,49,128-145,148
+src/renderer/src/components/skills/catalog/SkillsList.tsx
+  s_5b1a002b001adf::t_eb4ba45ab6698d 58,132-139,193
+src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx
+  s_5b1a002b001adf::t_8babc69b7271f1 36,43,87-92,113-118
+src/renderer/src/components/skills/sharing/SkillSharedLinksView.tsx
+  s_5b1a002b001adf::t_9b9983cd2bed97 12,16,44-49
+src/renderer/src/components/skills/sharing/use-owned-skill-shares.ts
+  s_5b1a002b001adf::t_3500e3a7d9d9e1 27,29,35-37,60
+src/renderer/src/components/terminal-pane/errors/TerminalErrorToast.tsx
+  s_5b1a002b001adf::t_275bd277fb4bc2 13-15,168-171,178-193
+src/renderer/src/i18n/i18n.ts
+  s_5b1a002b001adf::t_33442a6db68dd1 26-27,51-52,77-79
+src/renderer/src/i18n/locales/en.json
+  s_5b1a002b001adf::t_cd23ef8a56c195 739,13901,20336,25809-25810,30922-30926,31212-31213,31456-31467
+src/renderer/src/i18n/locales/zh.json
+  s_5b1a002b001adf::t_b18eefb9e07966 92,13097,19346,25133-25134,26907-26911,30387-30388,30507-30518
+src/renderer/src/lazy-modal-mount-state.ts
+  s_5b1a002b001adf::t_f06cf940b477df 7
+src/renderer/src/main.tsx
+  s_5b1a002b001adf::t_c211084cb54f34 25,74-77
+src/renderer/src/store/slices/ui/ui-slice-contract-contextual.ts
+  s_5b1a002b001adf::t_0cd0acc47a2282 56
+src/renderer/src/workbench/WorkbenchRail.tsx
+  s_5b1a002b001adf::t_570a2e0554e2a3 121,137
+src/renderer/src/workbench/explore/AcceptanceDemoScenes.tsx
+  s_5b1a002b001adf::t_c500c910f84915 15
+src/renderer/src/workbench/explore/DeliveryTaskScenes.tsx
+  s_5b1a002b001adf::t_7a55ef43c67834 7
+src/renderer/src/workbench/explore/DirectionCharterDemo.tsx
+  s_5b1a002b001adf::t_56ca0803de0c6e 6,10
+src/renderer/src/workbench/explore/DirectionMilestoneDemo.tsx
+  s_5b1a002b001adf::t_7b9b768e68cf34 13,42-44
+src/renderer/src/workbench/explore/DirectionRecording.tsx
+  s_5b1a002b001adf::t_b73d4813736f1e 1-226
+src/renderer/src/workbench/explore/DirectionWalkthrough.tsx
+  s_5b1a002b001adf::t_fd626aaea4bc55 1,68,82
+src/renderer/src/workbench/explore/DirectionWallDemo.tsx
+  s_5b1a002b001adf::t_fc0954417f03cd 3-4,38,46-47
+src/renderer/src/workbench/explore/OutcomesDemoScenes.tsx
+  s_5b1a002b001adf::t_492b53ecb29e5d 8
+src/renderer/src/workbench/explore/PlanningDemoScenes.tsx
+  s_5b1a002b001adf::t_487136aad645c1 17
+src/renderer/src/workbench/explore/assets/w01.json
+  s_5b1a002b001adf::t_95157a0f3369c1 1-46
+src/renderer/src/workbench/explore/direction-recording.css
+  s_5b1a002b001adf::t_3bfd2f4160ccfc 1-56
+src/renderer/src/workbench/explore/sample-charter.ts
+  s_5b1a002b001adf::t_4cf8657fc792ae 1-10
+src/renderer/src/workbench/version-acceptance/AcceptanceSections.tsx
+  s_5b1a002b001adf::t_ee63e7ac459031 34
+src/renderer/src/workbench/version-planning/PlanningSections.tsx
+  s_5b1a002b001adf::t_e1b0442dc90f25 48
+src/shared/i18n/monica-display-name.ts
+  s_5b1a002b001adf::t_dc88812d3bd98f 1
+src/shared/i18n/monica-product-copy.json
+  s_5b1a002b001adf::t_125c4c8000269a 1-36
+src/shared/i18n/monica-product-copy.ts
+  s_5b1a002b001adf::t_bff07b10cd80a7 1-44
+src/shared/keybindings/definitions-core-1.ts
+  s_5b1a002b001adf::t_13bb003b2bcd50 2,42
+src/shared/keybindings/definitions-core-2.ts
+  s_5b1a002b001adf::t_51befd9b2d8654 1,116
+src/shared/remote-runtime/host-status/sharing-unavailable-on-host.ts
+  s_5b1a002b001adf::t_d9cc054397c648 11-13,16,18-23
+src/shared/updater/release-channel.ts
+  s_5b1a002b001adf::t_536770648151e0 1,47-48,50,53,56,59
+tests/e2e/helpers/agent-hook-endpoint.ts
+  s_5b1a002b001adf::t_764e93ec1d4f47 8
+tests/e2e/helpers/workbench-direction.ts
+  s_5b1a002b001adf::t_13b9afd4763059 1-132
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_5b1a002b001adf::t_702bc1c17d231a 1,3-4,7-9,11-49,62,67,75-85,123-147,204-264
+tests/tools/record-w01.mts
+  s_5b1a002b001adf::t_5299686379fbb6 1-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "88f44fdc719b07526f5119befef8e0bf2cc97c6e",
+  "prompts": {},
+  "sessions": {
+    "s_5b1a002b001adf": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "s_5b1a002b001adf",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
