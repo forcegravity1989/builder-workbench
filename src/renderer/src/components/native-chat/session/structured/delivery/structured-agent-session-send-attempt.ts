@@ -21,7 +21,7 @@ import {
 } from '../../../../../../../shared/agent-session/requests/structured-agent-session-send-evidence'
 import { ensureRuntimeEnvironmentCompatible } from '@/runtime/rpc/compatibility/runtime-compatibility-probe'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { readTeamReadDenialMessage, RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { isRuntimeCompatBlockError } from '@/runtime/rpc/compatibility/runtime-protocol-compat'
 import {
   agentSessionThrownFailure,
@@ -159,6 +159,12 @@ export async function attemptStructuredAgentSessionSend(args: {
         : await callStructuredAgentSession<SendAnswer>(target, 'agentSession.send', params)
     answer = { kind: 'result', result }
   } catch (error) {
+    // The host applies team-read policy before dispatch, so there is no send to reconcile.
+    const teamReadDenial = readTeamReadDenialMessage(error)
+    if (teamReadDenial) {
+      args.reconcile(false)
+      return { kind: 'not-sent', parts: [{ text: teamReadDenial }] }
+    }
     // Re-pairing errors are raised before forwarding, proving the request never went out.
     if (error instanceof RuntimeRpcCallError && error.code === RUNTIME_ENVIRONMENT_CHANGED) {
       args.reconcile(false)

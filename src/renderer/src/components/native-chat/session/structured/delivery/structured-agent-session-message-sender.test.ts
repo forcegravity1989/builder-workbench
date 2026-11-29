@@ -147,6 +147,27 @@ describe('structured agent session message sender', () => {
     }
   )
 
+  it('returns the draft when the host refuses a write before dispatch for read-only access', async () => {
+    mocks.call.mockRejectedValue(
+      new RuntimeRpcCallError({
+        id: 'agentSession.send',
+        ok: false,
+        error: {
+          code: 'forbidden',
+          message: '这台主机只授予了只读访问：可以查看，不能创建、修改或发送输入。'
+        },
+        _meta: { runtimeId: 'runtime-1' }
+      })
+    )
+    const pending = send('keep this draft')
+
+    expect(await pending.outcome).toBe('returned')
+    expect(mocks.handBack).toHaveBeenCalledOnce()
+    expect(phases()).toEqual([])
+    expect(getStructuredAgentSessionSendNotice(SESSION)).toContain('This host is read-only.')
+    expect(sendCalls()).toBe(1)
+  })
+
   it('frees the chat and answers the caller when putting the text back throws', async () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
     mocks.handBack.mockImplementationOnce(() => {

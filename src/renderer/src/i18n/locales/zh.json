@@ -30754,6 +30754,13 @@
   "workbench": {
     "improvement": {
       "startRepair": "开始修复"
+    },
+    "readOnlyHost": {
+      "actionRefused": "操作未完成。这台主机为只读。",
+      "explanation": "可以查看共享工作区、文件和会话。只读访问无法编辑文件、创建工作区或向主机发送输入。",
+      "label": "只读",
+      "requestAccess": "需要修改时，请让主机持有人在「共享此主机」中授予完全访问。",
+      "showExplanation": "查看 {{host}} 的只读访问说明"
     }
   }
 }
