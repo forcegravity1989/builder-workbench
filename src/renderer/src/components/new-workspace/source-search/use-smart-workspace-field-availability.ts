@@ -90,7 +90,7 @@ export function useSmartWorkspaceFieldAvailability({
   )
   const codehubSourceAvailable =
     !repoBackedSourcesDisabled &&
-    Boolean(props.onCodeHubIssueSelect) &&
+    props.codehubEnabled === true &&
     repoBackedSearchTargets.some((target) => target.codehubSourceContext !== null)
   const availableTaskProviders = useMemo(
     () =>
