@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { createTaskPageCodeHubApi } from '@/lib/codehub-api'
+import type { CodeHubApi } from '../../../../shared/codehub-api'
 import type { CodeHubTaskItem } from '../../../../shared/codehub-tasks'
 import { RESULT_LIMIT } from './name-field/smart-workspace-name-field-model'
 import type { TaskSourceContext } from '../../../../shared/work-items/task-source-context'
@@ -17,6 +18,38 @@ type CodeHubSearchInput = {
   setCodehubError: (error: string | null) => void
   setCodehubLoading: (loading: boolean) => void
   codehubRefreshNonce: number
+}
+
+async function verifyCodeHubIssueResultLinks(
+  api: CodeHubApi,
+  repo: { repoPath: string; repoId: string },
+  remote: { host?: string | null; project?: string | null } | undefined,
+  items: readonly Pick<CodeHubTaskItem, 'iid' | 'url'>[]
+): Promise<void> {
+  const host = remote?.host?.toLowerCase()
+  const project = remote?.project?.toLowerCase()
+  const alternateHosts = new Map<string, Pick<CodeHubTaskItem, 'iid' | 'url'>>()
+  for (const item of items) {
+    const link = parseTaskItemLink(item.url)
+    if (
+      !host ||
+      !project ||
+      link?.provider !== 'codehub' ||
+      link.kind !== 'issue' ||
+      link.number !== item.iid ||
+      link.repository.toLowerCase() !== project
+    ) {
+      throw new Error('CodeHub 返回的议题链接与登记仓库不一致')
+    }
+    if (link.host !== host && !alternateHosts.has(link.host)) {
+      alternateHosts.set(link.host, item)
+    }
+  }
+  await Promise.all(
+    Array.from(alternateHosts.values(), (item) =>
+      api.viewTask({ ...repo, kind: 'issue', iid: item.iid, expectedUrl: item.url })
+    )
+  )
 }
 
 // Why: the composer only links CodeHub issues (no MR/PR tab). Search reuses the
@@ -90,6 +123,12 @@ export function useSmartWorkspaceCodeHubSearch({
             throw new Error('CodeHub 未返回与该编号匹配的议题链接')
           }
           const identity = target.codehubSourceContext?.providerIdentity
+          const remote = identity?.provider === 'codehub' ? identity : undefined
+          if (!issueLink) {
+            await verifyCodeHubIssueResultLinks(api, repo, remote, [
+              { iid: number, url: issue.url }
+            ])
+          }
           const item: CodeHubTaskItem = {
             ...repo,
             type: 'issue',
@@ -104,8 +143,8 @@ export function useSmartWorkspaceCodeHubSearch({
             sourceBranch: issue.sourceBranch,
             targetBranch: issue.targetBranch,
             updatedAt: '',
-            host: identity?.provider === 'codehub' ? (identity.host ?? undefined) : undefined,
-            project: identity?.provider === 'codehub' ? (identity.project ?? undefined) : undefined
+            host: remote?.host ?? undefined,
+            project: remote?.project ?? undefined
           }
           return { hasMore: false, items: [item] }
         }
@@ -116,6 +155,9 @@ export function useSmartWorkspaceCodeHubSearch({
           limit: RESULT_LIMIT,
           search: query
         })
+        if (exactIssueLookup) {
+          await verifyCodeHubIssueResultLinks(api, repo, listed.remote, listed.items)
+        }
         return {
           hasMore: listed.hasMore,
           items: listed.items.map<CodeHubTaskItem>((item) => ({

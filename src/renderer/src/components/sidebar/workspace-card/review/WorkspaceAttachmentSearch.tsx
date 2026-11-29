@@ -138,9 +138,12 @@ export function WorkspaceAttachmentSearch({
   const rows = controller.rows
   const codehubNumber =
     /^#?\d+$/.test(query.trim()) &&
-    (controller.mode === 'codehub' ||
-      (controller.mode === 'smart' && controller.codehubSourceAvailable && kind === 'github-issue'))
-  const parsedDirect = codehubNumber ? null : parseWorkspaceAttachmentInput(query, kind)
+    controller.mode === 'smart' &&
+    controller.codehubSourceAvailable &&
+    kind === 'github-issue'
+  const directInput = parseWorkspaceAttachmentInput(query, kind)
+  const parsedDirect =
+    codehubNumber || (controller.mode === 'codehub' && !directInput?.url) ? null : directInput
   const resolvedDirectRow =
     !controller.isQueryStale && parsedDirect
       ? rows.find((row) => {
