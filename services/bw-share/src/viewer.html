@@ -595,6 +595,23 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
+      .selecting .anno-tray,
+      .selecting .anno-mini {
+        visibility: hidden;
+      }
+      .annotation-item .text.expanded {
+        display: block;
+      }
+      .annotation-item .read-full {
+        padding: 1px 2px;
+        border: 0;
+        background: transparent;
+        color: var(--foreground);
+        font: inherit;
+        font-size: 11px;
+        text-decoration: underline;
+        cursor: pointer;
+      }
       .annotation-item .meta {
         margin-top: 3px;
         font-size: 11px;
@@ -792,6 +809,7 @@
         var popSeq = 0
         var bridgeReady = false
         var staleIds = new Set()
+        var expandedNotes = new Set()
         var listStatusTimer = null
         // Both tray modes stay hidden until the first list load settles, so the mini pill
         // never flashes before the real annotation count is known.
@@ -1317,6 +1335,27 @@
             text.textContent = annotation.text
             main.appendChild(text)
 
+            var readFull = document.createElement('button')
+            readFull.type = 'button'
+            readFull.className = 'read-full'
+            function renderExpanded() {
+              var expanded = expandedNotes.has(annotation.id)
+              text.classList.toggle('expanded', expanded)
+              readFull.textContent = expanded ? '收起全文' : '查看全文'
+              readFull.setAttribute('aria-expanded', String(expanded))
+            }
+            renderExpanded()
+            readFull.addEventListener('click', function (event) {
+              event.stopPropagation()
+              if (expandedNotes.has(annotation.id)) {
+                expandedNotes.delete(annotation.id)
+              } else {
+                expandedNotes.add(annotation.id)
+              }
+              renderExpanded()
+            })
+            main.appendChild(readFull)
+
             // Without a text summary the title already shows the selector; repeat it only when
             // the stale badge needs its own line or the title carries different text.
             if (annotation.target && (staleIds.has(annotation.id) || annotation.target.text)) {
@@ -1346,7 +1385,7 @@
               item.setAttribute('aria-label', '在内容中定位该批注')
               item.addEventListener('click', highlight)
               item.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter' || event.key === ' ') {
+                if (event.target === item && (event.key === 'Enter' || event.key === ' ')) {
                   event.preventDefault()
                   highlight()
                 }
@@ -1364,6 +1403,7 @@
             .then(function (response) {
               if (response.ok || response.status === 404) {
                 delete myTokens[annotationId]
+                expandedNotes.delete(annotationId)
                 removeToken(annotationId)
                 refresh()
                 return

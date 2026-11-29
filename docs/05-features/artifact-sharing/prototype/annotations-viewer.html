@@ -661,6 +661,23 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
+      .selecting .anno-tray,
+      .selecting .anno-mini {
+        visibility: hidden;
+      }
+      .annotation-item .text.expanded {
+        display: block;
+      }
+      .annotation-item .read-full {
+        padding: 1px 2px;
+        border: 0;
+        background: transparent;
+        color: var(--foreground);
+        font: inherit;
+        font-size: 11px;
+        text-decoration: underline;
+        cursor: pointer;
+      }
       .annotation-item .meta {
         margin-top: 3px;
         font-size: 11px;
@@ -895,6 +912,7 @@
       /** 原型内存数据：mine 标记「本机浏览器提交的批注」（真实实现为 localStorage 删除令牌）。
           人确认：不展示作者（提交固定匿名），列表只显示批注内容、时间与定位。 */
       let notes = []
+      const expandedNotes = new Set()
       let selecting = false
       let selectedEl = null
       let stage = 'annotations'
@@ -1168,6 +1186,7 @@
             del.addEventListener('click', (e) => {
               e.stopPropagation()
               notes = notes.filter((n) => n.id !== note.id)
+              expandedNotes.delete(note.id)
               renderList()
             })
             titleRow.appendChild(del)
@@ -1178,6 +1197,27 @@
           text.className = 'text'
           text.textContent = note.text
           main.appendChild(text)
+
+          const readFull = document.createElement('button')
+          readFull.type = 'button'
+          readFull.className = 'read-full'
+          const renderExpanded = () => {
+            const expanded = expandedNotes.has(note.id)
+            text.classList.toggle('expanded', expanded)
+            readFull.textContent = expanded ? '收起全文' : '查看全文'
+            readFull.setAttribute('aria-expanded', String(expanded))
+          }
+          renderExpanded()
+          readFull.addEventListener('click', (event) => {
+            event.stopPropagation()
+            if (expandedNotes.has(note.id)) {
+              expandedNotes.delete(note.id)
+            } else {
+              expandedNotes.add(note.id)
+            }
+            renderExpanded()
+          })
+          main.appendChild(readFull)
 
           if (note.target) {
             const meta = document.createElement('div')
