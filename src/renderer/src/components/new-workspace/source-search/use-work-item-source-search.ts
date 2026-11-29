@@ -119,6 +119,7 @@ export function useWorkItemSourceSearch({
   })
   useSmartWorkspaceCodeHubSearch({
     foundation,
+    exactIssueLookup: props.codehubExactIssueLookup === true,
     sourceQueryWithinLimit,
     shouldQueryCodehub:
       sourceQueryWithinLimit &&

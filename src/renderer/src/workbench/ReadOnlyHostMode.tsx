@@ -89,9 +89,13 @@ function ReadOnlyHostModeLabel({ hostName }: { hostName: string }): React.JSX.El
           <button
             type="button"
             className="shrink-0 whitespace-nowrap rounded bg-muted px-1.5 text-xs leading-5 text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={t('workbench.readOnlyHost.showExplanation', 'Read-only access to {{host}}', {
-              host: hostName
-            })}
+            aria-label={t(
+              'workbench.readOnlyHost.showExplanation',
+              'Read-only access to {{host}}',
+              {
+                host: hostName
+              }
+            )}
           >
             {t('workbench.readOnlyHost.label', 'Read-only')}
           </button>

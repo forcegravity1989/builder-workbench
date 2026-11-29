@@ -17,7 +17,10 @@ function runtimeRpcErrorMessage(response: RuntimeRpcFailure): string {
     return message
   }
   if (message.startsWith(`${TEAM_READ_DENIAL_PREFIX}：可以查看`)) {
-    return translate('workbench.readOnlyHost.actionRefused', 'Action failed. This host is read-only.')
+    return translate(
+      'workbench.readOnlyHost.actionRefused',
+      'Action failed. This host is read-only.'
+    )
   }
   const accessInstructions = message.indexOf('。请让主机持有人')
   return accessInstructions === -1 ? message : message.slice(0, accessInstructions + 1)
