@@ -104,8 +104,8 @@ export function useSmartWorkspaceCodeHubSearch({
             sourceBranch: issue.sourceBranch,
             targetBranch: issue.targetBranch,
             updatedAt: '',
-            host: identity?.provider === 'codehub' ? identity.host : undefined,
-            project: identity?.provider === 'codehub' ? identity.project : undefined
+            host: identity?.provider === 'codehub' ? (identity.host ?? undefined) : undefined,
+            project: identity?.provider === 'codehub' ? (identity.project ?? undefined) : undefined
           }
           return { hasMore: false, items: [item] }
         }
