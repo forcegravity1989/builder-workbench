@@ -21,7 +21,10 @@ import {
 } from '../../../../../../../shared/agent-session/requests/structured-agent-session-send-evidence'
 import { ensureRuntimeEnvironmentCompatible } from '@/runtime/rpc/compatibility/runtime-compatibility-probe'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { readTeamReadDenialMessage, RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import {
+  readTeamReadDenialMessage,
+  RuntimeRpcCallError
+} from '@/runtime/rpc/calls/runtime-rpc-result'
 import { isRuntimeCompatBlockError } from '@/runtime/rpc/compatibility/runtime-protocol-compat'
 import {
   agentSessionThrownFailure,
@@ -78,7 +81,7 @@ export type StructuredAgentSessionSendAttempt =
       thrownRefusal: AgentSessionWriteFailure | null
     }
   /** It failed before its request went out, so nothing was sent: why, in the composer's words. */
-  | { kind: 'not-sent'; parts: AgentSessionWriteNoticePart[] }
+  | { kind: 'not-sent'; parts: AgentSessionWriteNoticePart[]; showCallerOwnedNotice?: true }
 
 const NOT_SENT = agentSessionWriteNotDoneParts('composer-send')
 
@@ -163,7 +166,7 @@ export async function attemptStructuredAgentSessionSend(args: {
     const teamReadDenial = readTeamReadDenialMessage(error)
     if (teamReadDenial) {
       args.reconcile(false)
-      return { kind: 'not-sent', parts: [{ text: teamReadDenial }] }
+      return { kind: 'not-sent', parts: [{ text: teamReadDenial }], showCallerOwnedNotice: true }
     }
     // Re-pairing errors are raised before forwarding, proving the request never went out.
     if (error instanceof RuntimeRpcCallError && error.code === RUNTIME_ENVIRONMENT_CHANGED) {
