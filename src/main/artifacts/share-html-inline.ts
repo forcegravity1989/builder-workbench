@@ -51,8 +51,9 @@ function localBaseDir(sourceKey: string): string | null {
 
 type Edit = { start: number; end: number; text: string }
 
+// Consume quoted attributes and raw text before looking for asset-bearing elements.
 const HTML_SCAN =
-  /(?<comment><!--[\s\S]*?-->)|(?<script><script\b[\s\S]*?<\/script\s*>)|(?<link><link\b[^>]*>)|(?<styleOpen><style\b[^>]*>)(?<styleBody>[\s\S]*?)<\/style\s*>|(?<tag><[a-z][^>]*>)/gi
+  /(?<comment><!--[\s\S]*?(?:-->|$))|<(?<rawText>script|textarea|title|xmp|iframe|noembed|noframes)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\k<rawText>\s*>|$)|(?<link><link(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)|(?<styleOpen><style(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)(?<styleBody>[\s\S]*?)<\/style\s*>|(?<tag><[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi
 
 async function inlineHtml(content: string, baseDir: string): Promise<string> {
   const edits: Edit[] = []
