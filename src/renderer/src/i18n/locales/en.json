@@ -12857,6 +12857,8 @@
                   "installingButton": "Installing…",
                   "installInProgressNote": "Installing in the background. You will be notified here when it finishes.",
                   "loginButton": "Log in",
+                  "ghLoginTitle": "GitHub login",
+                  "ghLoginTerminalAriaLabel": "GitHub login terminal",
                   "pressEnterDescription": "Press Enter to run the command.",
                   "welinkAuthLoginCommand": "welink-cli auth login",
                   "welinkDescription": "Reports and diagnostics via the",

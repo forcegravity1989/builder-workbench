@@ -11996,6 +11996,8 @@
                   "codehubLoginTitle": "登录 CodeHub",
                   "codehubLoginTerminalAriaLabel": "CodeHub 登录终端",
                   "loginButton": "登录",
+                  "ghLoginTitle": "GitHub 登录",
+                  "ghLoginTerminalAriaLabel": "GitHub 登录终端",
                   "pressEnterDescription": "按 Enter 运行命令。",
                   "installInProgressNote": "正在后台安装，完成后会通知你。",
                   "installingButton": "正在安装…",
