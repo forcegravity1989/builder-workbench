@@ -74,6 +74,7 @@
         "off": "Chat UI 已关闭",
         "agents": "每个智能体的默认启动模式",
         "agentsDescription": "选择每个智能体在 Chat UI 还是 CLI 中打开。",
+        "otherAgents": "其他",
         "chatDescription": "新智能体默认以聊天模式启动。",
         "cliDescription": "新智能体默认以 CLI 启动。",
         "turnOn": "开启",

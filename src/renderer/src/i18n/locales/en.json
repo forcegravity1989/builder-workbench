@@ -702,6 +702,7 @@
         "off": "Chat UI is off",
         "agents": "Default launch mode per agent",
         "agentsDescription": "Choose whether each agent opens in Chat UI or its CLI.",
+        "otherAgents": "Other",
         "chatDescription": "New agents will launch in chat mode by default.",
         "cliDescription": "New agents will launch as CLI by default.",
         "turnOn": "Turn on",
