@@ -117,7 +117,8 @@ describe('inlineLocalHtmlAssets', () => {
       'proto/image-page.html',
       [
         '<!doctype html><html><body>',
-        '<img src="imgs/a.png" alt="a">',
+        '<img alt="a > b" src="imgs/a.png">',
+        '<textarea><img src="imgs/a.png"></textarea>',
         '<img src="imgs/demo.gif" srcset="imgs/a.png 1x, https://cdn.example.com/b.png 2x">',
         '<picture><source srcset="imgs/a.png 480w"><img src="imgs/a.png"></picture>',
         '<video poster="imgs/demo.gif"></video>',
@@ -135,7 +136,8 @@ describe('inlineLocalHtmlAssets', () => {
       const out = await inlineLocalHtmlAssets(await readFileText(page), page)
       const pngUri = `data:image/png;base64,${pngBytes.toString('base64')}`
       const gifUri = `data:image/gif;base64,${gifBytes.toString('base64')}`
-      expect(out).toContain(`<img src="${pngUri}" alt="a">`)
+      expect(out).toContain(`<img alt="a > b" src="${pngUri}">`)
+      expect(out).toContain('<textarea><img src="imgs/a.png"></textarea>')
       expect(out).toContain(gifUri)
       expect(out).toContain(`srcset="${pngUri} 1x, https://cdn.example.com/b.png 2x"`)
       expect(out).toContain(`<source srcset="${pngUri} 480w">`)
