@@ -18,6 +18,7 @@ import { useWorkItemSourceSearch } from '../../../new-workspace/source-search/us
 import { SmartWorkspaceSourceTabs } from '../../../new-workspace/source-search/SmartWorkspaceSourceTabs'
 import { SmartWorkspaceSourceResultList } from '../../../new-workspace/source-search/SmartWorkspaceSourceResultList'
 import { getWorkspaceAttachmentKey } from '../../../../../../shared/workspace-attachments/workspace-attachment-normalization'
+import { isCodeHubGitRemote } from '../../../../../../shared/codehub'
 import {
   ATTACHMENT_INPUT_KINDS,
   isAttachmentInputKind,
@@ -83,12 +84,16 @@ export function WorkspaceAttachmentSearch({
     },
     [kind, onKindChange]
   )
+  const codehubRepo = isCodeHubGitRemote(props.repo?.gitRemoteIdentity)
   const controller = useWorkItemSourceSearch({
     repos,
     disabled: props.disabled,
     repoId: props.repo?.id ?? '',
     value: query,
     branchesEnabled: false,
+    codehubEnabled: codehubRepo,
+    codehubExactIssueLookup: true,
+    initialMode: props.initialKind === 'github-issue' && codehubRepo ? 'codehub' : undefined,
     repoBackedSourcesDisabled: !props.repo,
     crossRepoSwitchTarget: 'task-source',
     githubSourceContext: contexts.github,
@@ -96,7 +101,23 @@ export function WorkspaceAttachmentSearch({
     gitlabSourceContext: contexts.gitlab,
     jiraSourceContext: contexts.jira
   })
-  const toAttachment = controller.resolveRow
+  const toAttachment = (row: RowEntry): WorkspaceAttachment | null => {
+    if (row.kind !== 'codehub') {
+      return controller.resolveRow(row)
+    }
+    const source = controller.repoBackedSearchTargets.find(
+      (target) => target.repo.id === row.item.repoId
+    )?.codehubSourceContext
+    return {
+      provider: 'codehub',
+      type: 'issue',
+      number: row.item.iid,
+      title: row.item.title,
+      url: row.item.url,
+      repoId: row.item.repoId,
+      taskSourceContext: source ?? undefined
+    }
+  }
   const linked = (row: RowEntry): boolean => {
     const item = toAttachment(row)
     return item ? isWorkspaceAttachmentLinked(props.items, item) : false
@@ -115,7 +136,11 @@ export function WorkspaceAttachmentSearch({
     }
   }
   const rows = controller.rows
-  const parsedDirect = parseWorkspaceAttachmentInput(query, kind)
+  const codehubNumber =
+    /^#?\d+$/.test(query.trim()) &&
+    (controller.mode === 'codehub' ||
+      (controller.mode === 'smart' && controller.codehubSourceAvailable && kind === 'github-issue'))
+  const parsedDirect = codehubNumber ? null : parseWorkspaceAttachmentInput(query, kind)
   const resolvedDirectRow =
     !controller.isQueryStale && parsedDirect
       ? rows.find((row) => {
@@ -127,7 +152,11 @@ export function WorkspaceAttachmentSearch({
     ? (toAttachment(resolvedDirectRow) ?? parsedDirect)
     : parsedDirect
   const directLinked = direct ? isWorkspaceAttachmentLinked(props.items, direct) : false
-  const scopeError = direct ? props.getScopeError(direct) : null
+  const codehubUrl = parsedDirect?.provider === 'codehub'
+  const scopeError =
+    direct && (!codehubUrl || resolvedDirectRow || !controller.codehubSourceAvailable)
+      ? props.getScopeError(direct)
+      : null
   const directValue = direct ? `attachment-direct:${getWorkspaceAttachmentKey(direct)}` : ''
   const ambiguousNumber = /^#?\d+$/.test(query.trim())
   const taskUrlProvider =
@@ -141,6 +170,7 @@ export function WorkspaceAttachmentSearch({
     !directLinked &&
     !scopeError &&
     !controller.blockingTaskUrlResolution &&
+    !codehubUrl &&
     (!taskUrlProvider || resolvedDirectRow) &&
     (taskUrlProvider !== 'jira' ||
       (!controller.jiraSource.loading && !controller.jiraSource.errorKind)) &&
@@ -212,6 +242,16 @@ export function WorkspaceAttachmentSearch({
           }
           aria-invalid={Boolean(scopeError || props.error) || undefined}
           onValueChange={(value) => {
+            if (
+              controller.codehubSourceAvailable &&
+              controller.mode !== 'codehub' &&
+              (parseWorkspaceAttachmentInput(value, kind)?.provider === 'codehub' ||
+                (controller.mode === 'smart' &&
+                  kind === 'github-issue' &&
+                  /^#?\d+$/.test(value.trim())))
+            ) {
+              controller.setMode('codehub')
+            }
             onQueryChange(value)
             setSelection('')
           }}
@@ -272,7 +312,7 @@ export function WorkspaceAttachmentSearch({
               'No matching references. Try a title, number, or URL.'
             )}
             beforeResults={
-              direct ? (
+              direct && !codehubUrl ? (
                 <div className="border-b border-border p-1">
                   <CommandItem
                     value={directValue}
@@ -307,7 +347,8 @@ export function WorkspaceAttachmentSearch({
             error={props.error ?? scopeError}
             onRetry={onRetry}
           />
-          {/^[#!]?\d+$|^[a-z][a-z0-9]*-\d+$/i.test(query.trim()) ? (
+          {controller.mode !== 'codehub' &&
+          /^[#!]?\d+$|^[a-z][a-z0-9]*-\d+$/i.test(query.trim()) ? (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="xs">
