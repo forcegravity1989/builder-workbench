@@ -54,10 +54,15 @@ function App() {
       new URLSearchParams(location.search).get('mode') === 'planning'
     )
   const [actualScenario, setActualScenario] = useState('normal')
-  const [navigation, setNavigation] = useState(() => ({
-      date: localStorage.getItem(`${storageKey}-date`) || dateOf(day(currentDay) - 10),
-      sequence: 1
-    })),
+  const [navigation, setNavigation] = useState(() => {
+      let date = dateOf(day(currentDay) - 10)
+      try {
+        date = localStorage.getItem(`${storageKey}-date`) || date
+      } catch {
+        // The shared prototype runs in a sandbox without storage.
+      }
+      return { date, sequence: 1 }
+    }),
     [modal, setModal] = useState(null),
     [theme, setTheme] = useState('light'),
     [notice, setNotice] = useState(''),
