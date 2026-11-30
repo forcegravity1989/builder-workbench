@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
 const esbuild = require('esbuild')
-const output = path.join(__dirname, 'milestones.js')
+const vendor = path.join(__dirname, '../../version-planning/prototype/vendor.js')
 const dependencies = {
   react: ['React', 'useState', 'useRef', 'useEffect', 'forwardRef', 'createElement'],
   'react-dom/client': ['createRoot'],
@@ -46,6 +46,18 @@ const dependencies = {
     'Download'
   ]
 }
+
+function embedScript(html, name, source) {
+  const marker = new RegExp(`(<script data-milestone-script="${name}" src=")[^"]*("></script>)`)
+  if (!marker.test(html)) {
+    throw new Error(`Milestone prototype is missing the ${name} script.`)
+  }
+  const bytes = Buffer.from(source.replace(/\r\n/g, '\n'))
+  return html.replace(
+    marker,
+    (_, start, end) => `${start}data:text/javascript;base64,${bytes.toString('base64')}${end}`
+  )
+}
 esbuild
   .build({
     entryPoints: [path.join(__dirname, 'milestones.jsx')],
@@ -87,39 +99,23 @@ esbuild
     const result = build.outputFiles[0].text
     const entry = path.join(__dirname, '../prototype.html')
     const html = fs.readFileSync(entry, 'utf8')
-    const stamp = createHash('sha256')
-      .update(result.replace(/\r\n/g, '\n'))
-      .digest('hex')
-      .slice(0, 12)
     const cssStamp = createHash('sha256')
       .update(
         fs.readFileSync(path.join(__dirname, 'milestones.css'), 'utf8').replace(/\r\n/g, '\n')
       )
       .digest('hex')
       .slice(0, 12)
-    const nextHtml = html
-      .replace(
-        /src="prototype\/milestones\.js(?:\?v=[^"]*)?"/,
-        `src="prototype/milestones.js?v=${stamp}"`
-      )
-      .replace(
-        /href="prototype\/milestones\.css(?:\?v=[^"]*)?"/,
-        `href="prototype/milestones.css?v=${cssStamp}"`
-      )
-    if (!html.includes('src="prototype/milestones.js')) {
-      throw new Error('Milestone prototype entry is missing its script.')
-    }
+    const withVendor = embedScript(html, 'vendor', fs.readFileSync(vendor, 'utf8'))
+    const nextHtml = embedScript(withVendor, 'app', result).replace(
+      /href="prototype\/milestones\.css(?:\?v=[^"]*)?"/,
+      `href="prototype/milestones.css?v=${cssStamp}"`
+    )
     if (process.argv.includes('--check')) {
-      if (
-        html !== nextHtml ||
-        !fs.existsSync(output) ||
-        fs.readFileSync(output, 'utf8').replace(/\r\n/g, '\n') !== result.replace(/\r\n/g, '\n')
-      ) {
+      if (html !== nextHtml) {
         throw new Error('Rebuild milestone prototype from its feature JSX sources.')
       }
       console.log('Milestone prototype matches editable source.')
     } else {
-      fs.writeFileSync(output, result)
       fs.writeFileSync(entry, nextHtml)
     }
   })
