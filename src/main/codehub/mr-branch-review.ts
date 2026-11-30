@@ -5,6 +5,7 @@ import {
   type CodeHubRemote
 } from '../../shared/codehub'
 import type { CodeHubTaskDetail } from '../../shared/codehub-tasks'
+import { getReviewBranchSource } from '../github/client/lookup/tracked-upstream-branch'
 import { runCodeHubCli, type CodeHubExecOptions } from './cli'
 import { parseJson, projectArgs, viewCodeHubTask } from './mutations'
 import { resolveCodeHubWebIdentity } from './web-identity'
@@ -73,6 +74,42 @@ function projectMatches(url: unknown, remote: CodeHubRemote): boolean {
   return codeHubRepositoryMatches(url, remote)
 }
 
+/**
+ * Fork identities come from the branch's actual push remote — the same source native
+ * GitHub/GitLab review discovery uses. The target project stays the registered remote.
+ */
+async function readCodeHubForkSources(args: BranchReviewArgs): Promise<CodeHubRemote[]> {
+  const cwd = args.execOptions?.cwd
+  if (!cwd) {
+    return []
+  }
+  let urls: string[]
+  try {
+    const source = await getReviewBranchSource(cwd, args.sourceBranch, null, {
+      wslDistro: args.execOptions?.wslDistro
+    })
+    urls = source.urls
+  } catch {
+    // Without a provable push remote, keep same-repository matching only.
+    return []
+  }
+  const forks: CodeHubRemote[] = []
+  const seen = new Set<string>()
+  for (const url of urls) {
+    const parsed = parseCodeHubRemote(url)
+    if (!parsed) {
+      continue
+    }
+    const key = `${parsed.host}/${parsed.project.toLowerCase()}`
+    if (seen.has(key)) {
+      continue
+    }
+    seen.add(key)
+    forks.push(parsed)
+  }
+  return forks
+}
+
 function pageRecords(stdout: string, description: string): unknown[] {
   const value = parseJson(stdout)
   if (value === null && stdout.trim() === 'null') {
@@ -132,6 +169,15 @@ export async function readCodeHubBranchReview(
     throw new Error('CodeHub MR 来源和目标分支不能为空')
   }
   let remote = args.remote
+  const forkSources = await readCodeHubForkSources(args)
+  // A fork source only counts on the registered site, compared against the row-proven web identity.
+  const sourceProjectMatches = (url: unknown, current: CodeHubRemote): boolean =>
+    projectMatches(url, current) ||
+    forkSources.some(
+      (fork) =>
+        (fork.host === current.host || fork.host === current.webHost) &&
+        projectMatches(url, { ...fork, webHost: current.webHost ?? current.host })
+    )
   let uniqueReview: CodeHubBranchReview | null = null
   for (const state of args.states ?? ['opened', 'merged', 'closed']) {
     if (state === 'merged' && !args.currentHeadOid) {
@@ -186,7 +232,7 @@ export async function readCodeHubBranchReview(
         const targetUrl = objectRecord(row.target_project).web_url
         // List projections may omit web_url; the full detail below must prove both projects.
         if (
-          (sourceUrl != null && !projectMatches(sourceUrl, remote)) ||
+          (sourceUrl != null && !sourceProjectMatches(sourceUrl, remote)) ||
           (targetUrl != null && !projectMatches(targetUrl, remote))
         ) {
           continue
@@ -196,7 +242,7 @@ export async function readCodeHubBranchReview(
           throw new Error('CodeHub MR 详情缺少可核对的来源链接')
         }
         if (
-          !projectMatches(detail.sourceProjectUrl, remote) ||
+          !sourceProjectMatches(detail.sourceProjectUrl, remote) ||
           !projectMatches(detail.targetProjectUrl, remote)
         ) {
           continue
@@ -222,7 +268,8 @@ export async function readCodeHubBranchReview(
             : {}),
           ...(reviewState === 'merged' ? { confirmedContainedHeadOid: args.currentHeadOid! } : {})
         }
-        if (args.targetBranch) {
+        // A fork→main MR and a same-repository MR can both be open for one branch name.
+        if (state !== 'opened' && args.targetBranch) {
           return review
         }
         if (uniqueReview) {
@@ -236,6 +283,10 @@ export async function readCodeHubBranchReview(
       if (page === MAX_PAGES - 1) {
         throw new Error('CodeHub MR 列表超出可核对的分页范围')
       }
+    }
+    // Known target: the unique open MR takes precedence over historical matches.
+    if (args.targetBranch && uniqueReview) {
+      return uniqueReview
     }
   }
   return uniqueReview

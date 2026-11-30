@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { runCodeHubCliMock } = vi.hoisted(() => ({
-  runCodeHubCliMock: vi.fn()
+const { runCodeHubCliMock, getReviewBranchSourceMock } = vi.hoisted(() => ({
+  runCodeHubCliMock: vi.fn(),
+  getReviewBranchSourceMock: vi.fn()
 }))
 
 vi.mock('./cli', () => ({
   runCodeHubCli: runCodeHubCliMock
+}))
+
+vi.mock('../github/client/lookup/tracked-upstream-branch', () => ({
+  getReviewBranchSource: getReviewBranchSourceMock
 }))
 
 import { readCodeHubMrChecks, readCodeHubMrChanges } from './mr-reads'
@@ -44,6 +49,10 @@ describe('codehub mr reads', () => {
   beforeEach(() => {
     runCodeHubCliMock.mockReset()
     runCodeHubCliMock.mockResolvedValue('[]')
+    getReviewBranchSourceMock.mockReset()
+    getReviewBranchSourceMock.mockRejectedValue(
+      new Error('Cannot establish the branch review source')
+    )
   })
 
   it('reads gate checks and changed files through native jq projections', async () => {
@@ -350,5 +359,70 @@ describe('codehub mr reads', () => {
       .mockResolvedValueOnce(JSON.stringify(mr(7)))
       .mockRejectedValueOnce(new Error('read failed'))
     await expect(readCodeHubBranchReview(branchArgs)).rejects.toThrow('read failed')
+  })
+
+  it('accepts fork-to-main MRs from the branch push remote and keeps unrelated forks excluded', async () => {
+    const forkUrl = `https://${remote.host}/Me/repo`
+    const forkMr = {
+      ...mr(21, 'opened'),
+      source_project: { http_url_to_repo: `${forkUrl}.git`, web_url: forkUrl }
+    }
+    const notificationArgs = { ...branchArgs, targetBranch: undefined, states: ['opened'] as const }
+    getReviewBranchSourceMock.mockResolvedValue({
+      remoteName: 'origin',
+      urls: [`${forkUrl}.git`],
+      branchName: branchArgs.sourceBranch
+    })
+    runCodeHubCliMock.mockImplementation(async (args: string[]) =>
+      JSON.stringify(args[1] === 'list' ? [forkMr] : forkMr)
+    )
+    expect(await readCodeHubBranchReview(notificationArgs)).toMatchObject({
+      number: 21,
+      state: 'open'
+    })
+    expect(getReviewBranchSourceMock).toHaveBeenCalledWith('C:\\repo', 'bw/project', null, {
+      wslDistro: 'Ubuntu'
+    })
+
+    const unrelated = {
+      ...mr(22, 'opened'),
+      source_project: { web_url: `https://${remote.host}/Other/fork` }
+    }
+    runCodeHubCliMock.mockImplementation(async (args: string[]) =>
+      JSON.stringify(args[1] === 'list' ? [unrelated] : unrelated)
+    )
+    expect(await readCodeHubBranchReview(notificationArgs)).toBeNull()
+
+    getReviewBranchSourceMock.mockRejectedValue(
+      new Error('Cannot establish the branch review source')
+    )
+    runCodeHubCliMock.mockImplementation(async (args: string[]) =>
+      JSON.stringify(args[1] === 'list' ? [forkMr] : forkMr)
+    )
+    expect(await readCodeHubBranchReview(notificationArgs)).toBeNull()
+
+    // Adoption (known target) also fails loud when a same-repo and a fork MR are both open.
+    getReviewBranchSourceMock.mockResolvedValue({
+      remoteName: 'origin',
+      urls: [`${forkUrl}.git`],
+      branchName: branchArgs.sourceBranch
+    })
+    const sameRepoMr = mr(31, 'opened')
+    const ambiguousForkMr = {
+      ...mr(32, 'opened'),
+      source_project: { http_url_to_repo: `${forkUrl}.git`, web_url: forkUrl }
+    }
+    runCodeHubCliMock.mockImplementation(async (args: string[]) =>
+      JSON.stringify(
+        args[1] === 'list'
+          ? [sameRepoMr, ambiguousForkMr]
+          : Number(args[2]) === 31
+            ? sameRepoMr
+            : ambiguousForkMr
+      )
+    )
+    await expect(
+      readCodeHubBranchReview({ ...branchArgs, states: ['opened'] as const })
+    ).rejects.toThrow('多个开放 MR')
   })
 })
