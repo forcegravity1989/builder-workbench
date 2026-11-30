@@ -26,12 +26,12 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     } catch {
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
+      const productName = this.updateProductName
       this.sendInstallFailureStatus({
         state: 'error',
         version: pendingVersion,
         retryAction: 'install',
-        message:
-          'Could not check for other running Orca instances. Orca remains open. Try again. If the check keeps failing, close the other Orca instances and background orca serve servers, then quit Orca to let the update install on exit. Reopen Orca afterwards.'
+        message: `Could not check for other running ${productName} instances. ${productName} remains open. Try again. If the check keeps failing, close the other ${productName} instances and background orca serve servers, then quit ${productName} to let the update install on exit. Reopen ${productName} afterwards.`
       })
       recordUpdaterLifecycle('macos_running_instances_check_failed')
       return false
@@ -55,7 +55,7 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
         state: 'error',
         version: pendingVersion,
         retryAction: 'install',
-        message: serveInstallRefusalMessage(park),
+        message: serveInstallRefusalMessage(park, this.updateProductName),
         installBlock: {
           reason: park.reason === 'unregistered' ? 'running-instances' : park.reason,
           instances

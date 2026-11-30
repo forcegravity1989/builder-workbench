@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import logo from '../../../../../resources/logo.svg'
 import workbenchLogo from '../../../../../resources/icon.png'
+import { MONICA_DISPLAY_NAME } from '../../../../shared/i18n/monica-display-name'
 import { isWorkbenchShell } from '../../workbench/is-workbench-shell'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -31,7 +32,7 @@ import {
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
   const workbenchShell = isWorkbenchShell()
-  const appLabel = workbenchShell ? 'Workbench' : t('auto.App.5096cbbc86', 'Orca')
+  const appLabel = workbenchShell ? MONICA_DISPLAY_NAME : t('auto.App.5096cbbc86', 'Orca')
   const toggleSidebar = useAppStore((s) => s.toggleSidebar)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const canGoBackWorktree = useAppStore(canGoBackWorktreeHistory)
