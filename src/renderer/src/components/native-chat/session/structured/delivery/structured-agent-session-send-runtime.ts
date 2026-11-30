@@ -71,18 +71,16 @@ function returnToComposer(
 export function handBack(
   entry: StructuredAgentSessionPendingSend,
   notice: readonly AgentSessionWriteNoticePart[] | null,
-  expiredUploadIds?: ReadonlySet<string>
+  options?: { expiredUploadIds?: ReadonlySet<string>; showCallerOwnedNotice?: true }
 ): void {
   try {
-    if (entry.callerKeepsText) {
+    if (entry.callerKeepsText && !options?.showCallerOwnedNotice) {
       return
     }
-    const parts: readonly AgentSessionWriteNoticePart[] | null = returnToComposer(
-      entry,
-      expiredUploadIds
-    )
-      ? notice
-      : [...(notice ?? []), 'messageNotSaved']
+    const parts: readonly AgentSessionWriteNoticePart[] | null =
+      entry.callerKeepsText || returnToComposer(entry, options?.expiredUploadIds)
+        ? notice
+        : [...(notice ?? []), 'messageNotSaved']
     if (parts?.length) {
       publishStructuredAgentSessionSends(entry.sessionId, {
         notice: agentSessionWriteNoticeText(parts)
@@ -141,7 +139,7 @@ export function handBackRefused(
   handBack(
     entry,
     refusedSendParts(failure),
-    expired && new Set(expired.map(({ uploadId }) => uploadId))
+    expired && { expiredUploadIds: new Set(expired.map(({ uploadId }) => uploadId)) }
   )
 }
 

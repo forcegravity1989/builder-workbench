@@ -73,6 +73,8 @@ export type RuntimeStatus = {
   runtimeId: string
   /** Authenticated requester identity. Missing for in-process callers and older hosts. */
   pairedDeviceId?: string
+  /** Effective access of the authenticated requester, reported by the remote host. */
+  accessMode?: RuntimeAccessMode
   rendererGraphEpoch: number
   graphStatus: RuntimeGraphStatus
   authoritativeWindowId: number | null

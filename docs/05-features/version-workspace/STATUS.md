@@ -47,6 +47,8 @@
 
 ## 未验证与下一步
 
+- 已有 CodeHub 工作区的「配置 → 关联工作」补关联路径，含标题搜索、编号查询、链接添加和保存后读回，待在真实 CodeHub 环境验收（[#859](https://github.com/forcegravity1989/builder-workbench/issues/859)）。
+
 - J1 双版本并行切换、J2 真壳失败恢复、J5 旧材料与会话回看、J9 版本清理执行仍需真实 Electron 验收。
 - J3/J4 的 CodeHub 与混合 provider 范围、真实创建器父级预选、多候选激活和用户备注往返仍未验。
 - J6 的共享宿主 owner 路由、权限撤销、重启一致性及双机断连恢复仍未验。

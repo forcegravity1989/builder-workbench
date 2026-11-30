@@ -37,7 +37,11 @@ async function attempt(entry: StructuredAgentSessionPendingSend): Promise<void> 
     return
   }
   if (outcome.kind === 'not-sent') {
-    handBack(current, outcome.parts)
+    handBack(
+      current,
+      outcome.parts,
+      outcome.showCallerOwnedNotice ? { showCallerOwnedNotice: true } : undefined
+    )
   } else if (outcome.evidence.kind === 'recorded') {
     settleRecorded(current, outcome.submission, 'reply', outcome.cursor)
   } else if (outcome.evidence.kind === 'not-recorded') {

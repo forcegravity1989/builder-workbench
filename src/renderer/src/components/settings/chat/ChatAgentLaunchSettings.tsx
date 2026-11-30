@@ -31,6 +31,7 @@ import {
 import { ManagedRuntimeInstallRow } from '../../managed-runtime/ManagedRuntimeInstallRow'
 import { managedRuntimeInstallPending } from '../../managed-runtime/managed-runtime-install-view'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { getChatLaunchEntriesByKey } from './chat-launch-search'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -66,32 +67,32 @@ export function ChatAgentLaunchSettings({
     managedRuntimeChatAgents(LOCAL_EXECUTION_HOST_ID, undefined)
   )
   const entry = getChatLaunchEntriesByKey(t).agents
+  const installedRows: React.JSX.Element[] = []
+  const otherRows: React.JSX.Element[] = []
+  for (const agent of getAgentCatalog()) {
+    const cliDetected = detected === null ? null : detected.includes(agent.id)
+    const chatProgramHere = chatOnly.has(agent.id)
+    const opensAs = recomputeOn([hostAgentsVersion], () =>
+      buildAgentOpensAs({ agent: agent.id, cliDetected, chatProgramHere, settings, updateSettings })
+    )
+    if (!opensAs) {
+      continue
+    }
+    const Row =
+      managedChatAgents.has(agent.id) && !chatUnavailableOnThisDesktop(agent.id)
+        ? ManagedChatAgentRow
+        : ChatAgentRow
+    const rows = cliDetected || chatProgramHere ? installedRows : otherRows
+    rows.push(<Row key={agent.id} agent={agent.id} label={agent.label} opensAs={opensAs} />)
+  }
   return (
     <SettingsGroup title={entry.title} description={entry.description}>
-      {getAgentCatalog().map((agent) => {
-        const opensAs = recomputeOn([hostAgentsVersion], () =>
-          buildAgentOpensAs({
-            agent: agent.id,
-            cliDetected: detected === null ? null : detected.includes(agent.id),
-            chatProgramHere: chatOnly.has(agent.id),
-            settings,
-            updateSettings
-          })
-        )
-        if (!opensAs) {
-          return null
-        }
-        return managedChatAgents.has(agent.id) && !chatUnavailableOnThisDesktop(agent.id) ? (
-          <ManagedChatAgentRow
-            key={agent.id}
-            agent={agent.id}
-            label={agent.label}
-            opensAs={opensAs}
-          />
-        ) : (
-          <ChatAgentRow key={agent.id} agent={agent.id} label={agent.label} opensAs={opensAs} />
-        )
-      })}
+      {installedRows}
+      {otherRows.length > 0 ? (
+        <SettingsGroupDisclosure label={t('settings.chat.launch.otherAgents', 'Other')} flush>
+          {otherRows}
+        </SettingsGroupDisclosure>
+      ) : null}
     </SettingsGroup>
   )
 }
