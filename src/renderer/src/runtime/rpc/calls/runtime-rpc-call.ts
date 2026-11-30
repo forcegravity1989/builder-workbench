@@ -1,4 +1,3 @@
-import { notifyTeamReadDenied } from '@/workbench/team-read-denied-toast'
 import { waitForPromiseWithSignal } from '../../../../../shared/concurrency/abort-signal-reason'
 import type {
   RuntimeRpcResponse,
@@ -101,9 +100,7 @@ export async function callRuntimeRpcResponse<TResult>(
         })
   const envelope = response as RuntimeRpcResponse<TResult>
   if (!envelope.ok) {
-    const error = new RuntimeRpcCallError(envelope, target)
-    notifyTeamReadDenied(error)
-    throw error
+    throw new RuntimeRpcCallError(envelope, target)
   }
   return envelope
 }

@@ -10,7 +10,7 @@ description: >-
   Also use for reviewing real Issue sessions to improve this development workflow.
   Load historical week-screen context only when tracing its earlier decisions.
 metadata:
-  version: 0.4.16-pilot
+  version: 0.4.17-pilot
 ---
 
 # workbench-start — Workbench 开发与交付
@@ -33,7 +33,7 @@ metadata:
 3. 合并读取 Issue、当次补充、已认可制品及受影响调用链。区分认可的目标、当前实现、已验证结果与历史证据；源码说明现在怎样，不能独自决定应当怎样。追溯周一屏早期决定时才读 [历史参考](references/week-screen-v04.md)。
 4. 简述**本次范围与依据、是否需要原型对齐、怎样验证、真正缺哪个决定**。信息充分就继续，用户只需补任务独有信息；能独立调查的先查，不要求人重述仓规或选择常规工程实现。
 
-涉及 standard 的既有读写协议时读取其入口，避免破坏契约；不因资料已存在就忽略冲突或重问已确认决定。
+涉及 standard 读写协议时先读对应规范；改写 Issue 标签或版本归属前完整读取[通用 Issue 规范](../../../standard/references/issue-state.md)，按既有约束提出方案。
 
 ## 3. 分流：按意图与影响
 
@@ -76,7 +76,7 @@ metadata:
 
 ## 6. 从真实开发反馈改方法
 
-交付收尾完整读取 [真实任务反馈](references/workflow-feedback.md)，从原始会话提取、逐条标注，用脚本生成指标评论，再读回评论和 PR 标题前缀。Codex、Claude 与 Cursor 分别按 [Codex 执行参考](references/codex.md#会话反哺)、[Claude 执行参考](references/claude.md#会话反哺)与 [Cursor 执行参考](references/cursor.md#会话反哺)运行脚本。人审或返工发生变化时重算并原位更新评论。反哺候选在当次任务按该规范对齐，经人确认后修回原件，每周观察实际效果。
+首次交付及接手后续 PR 跟进时完整读取 [真实任务反馈](references/workflow-feedback.md)，从原始会话提取、逐条标注，用脚本生成指标评论，再读回评论和 PR 标题前缀。Codex、Claude 与 Cursor 分别按 [Codex 执行参考](references/codex.md#会话反哺)、[Claude 执行参考](references/claude.md#会话反哺)与 [Cursor 执行参考](references/cursor.md#会话反哺)运行脚本。合入或关闭前按该参考核对首交后的输入及最终处置。反哺候选在当次任务按该规范对齐，经人确认后修回原件，每周观察实际效果。
 
 修改方法沿第 1 节写作约定及上述反哺规范执行，按已确认的归属与范围写回原件。
 

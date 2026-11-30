@@ -3,6 +3,7 @@ import type {
   RuntimeHostStatusSnapshot
 } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { AppState } from '../../types'
 
 export type RuntimeStatusSlice = {
@@ -25,7 +26,7 @@ export type RuntimeStatusSlice = {
   refreshRuntimeEnvironmentStatus: (
     environmentId: string,
     timeoutMs?: number,
-    options?: { force?: true }
+    options?: { force?: true; onVerifiedStatus?: (status: RuntimeStatus) => void }
   ) => Promise<boolean>
   hydrateRuntimeEnvironmentStatuses: () => Promise<void>
 }

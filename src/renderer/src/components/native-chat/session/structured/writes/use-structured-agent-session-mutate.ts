@@ -15,7 +15,10 @@ import {
 import { structuredAgentSessionPayloadFingerprint } from '../../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { structuredSessionOperationId } from './structured-agent-session-operation-id'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import {
+  readTeamReadDenialMessage,
+  RuntimeRpcCallError
+} from '@/runtime/rpc/calls/runtime-rpc-result'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { supportsStructuredAgentSessionQuietRepeatedStop } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-support'
 import { structuredAgentSessionHostKey } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -127,6 +130,15 @@ export function useStructuredAgentSessionMutate(args: {
           ...fields
         })
       } catch (error) {
+        const teamReadDenial = readTeamReadDenialMessage(error)
+        if (teamReadDenial) {
+          return {
+            kind: 'not-done',
+            notice: teamReadDenial,
+            failure: { kind: 'failed' },
+            reportFailure: toast.error
+          }
+        }
         return notDone(
           agentSessionThrownFailure(
             error,

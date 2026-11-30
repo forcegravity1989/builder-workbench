@@ -576,6 +576,7 @@
         "off": "Chat UI 已關閉",
         "agents": "各代理程式的預設啟動模式",
         "agentsDescription": "選擇各代理程式要在 Chat UI 或 CLI 中開啟。",
+        "otherAgents": "其他",
         "chatDescription": "新代理程式預設會以聊天模式啟動。",
         "cliDescription": "新代理程式預設會以 CLI 啟動。",
         "turnOn": "開啟",

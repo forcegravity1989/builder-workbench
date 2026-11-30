@@ -17,6 +17,8 @@ import { parseGitHubIssueOrPRLink } from '../../../../../../shared/github/reposi
 import { parseGitLabIssueOrMRLink } from '../../../../../../shared/new-workspace/gitlab-links'
 import { parseLinearIssueInput } from '../../../../../../shared/linear/links'
 import { parseJiraIssueUrl } from '../../../../../../shared/jira/jira-issue-url'
+import { isCodeHubHost, parseCodeHubRemote } from '../../../../../../shared/codehub'
+import { parseTaskItemLink } from '../../../../../../shared/task-item-link'
 import { isWorkItemLinkQueryTooLarge } from '../../../../../../shared/new-workspace/work-item-link-query-bounds'
 
 export const ATTACHMENT_INPUT_KINDS = [
@@ -57,6 +59,7 @@ export function isAttachmentInputKind(value: string): value is AttachmentInputKi
 export function workspaceAttachmentProviderLabel(item: WorkspaceAttachment): string {
   const labels = {
     github: 'GitHub',
+    codehub: 'CodeHub',
     gitlab: 'GitLab',
     linear: 'Linear',
     jira: 'Jira',
@@ -88,6 +91,12 @@ export function parseWorkspaceAttachmentInput(
   const jira = parseJiraIssueUrl(value)
   const linear = parseLinearIssueInput(value)
   if (/^https?:\/\//i.test(value)) {
+    if (isCodeHubHost(URL.canParse(value) ? new URL(value).host : null)) {
+      const link = parseTaskItemLink(value)
+      return link?.provider === 'codehub' && link.kind === 'issue'
+        ? { provider: 'codehub', type: 'issue', number: link.number, url: value }
+        : null
+    }
     const otherReview = parseOtherReviewUrl(value)
     if (otherReview) {
       return otherReview
@@ -245,6 +254,23 @@ export function isWorkspaceRepositoryAttachment(
   item: WorkspaceAttachment,
   repo: Repo | undefined
 ): boolean {
+  if (item.provider === 'codehub' && item.type === 'issue') {
+    const link = item.url ? parseTaskItemLink(item.url) : null
+    const origin = item.taskSourceContext?.providerIdentity
+    const expected =
+      parseCodeHubRemote(repo?.gitRemoteIdentity?.remoteUrl) ??
+      parseCodeHubRemote(repo?.gitRemoteIdentity?.canonicalKey)
+    return (
+      origin?.provider === 'codehub' &&
+      expected !== null &&
+      origin.host === expected.host &&
+      origin.project?.toLowerCase() === expected.project.toLowerCase() &&
+      link?.provider === 'codehub' &&
+      link.kind === 'issue' &&
+      link.number === item.number &&
+      link.repository.toLowerCase() === expected.project.toLowerCase()
+    )
+  }
   if (!item.url) {
     return true
   }

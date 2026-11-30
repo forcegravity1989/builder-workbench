@@ -1,3 +1,4 @@
+import { useContext, useEffect, useState } from 'react'
 import { ExternalLink, Github, Gitlab, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/index'
@@ -12,6 +13,8 @@ import {
 import { getProviderAccountScope } from '../../provider-accounts/provider-account-scope'
 import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
 import { usePreflightCardStatuses } from './source-control-preflight-card-status'
+import { DesktopIntegrationPreflightContext } from './desktop-integration-preflight'
+import { IntegrationLoginTerminal } from './integration-login-terminal'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
@@ -53,7 +56,8 @@ export function ProviderAccountScopeDetails({
 }): React.JSX.Element {
   const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
-  const accountScope = getProviderAccountScope(settings, t)
+  const desktop = useContext(DesktopIntegrationPreflightContext) !== null
+  const accountScope = getProviderAccountScope(desktop ? null : settings, t)
   const subordinateRowClass = useIntegrationSubordinateRowClass('text-xs')
 
   return (
@@ -73,10 +77,17 @@ export function ProviderAccountScopeDetails({
 
 export function GitHubIntegrationCard(): React.JSX.Element {
   const t = useTranslate()
+  const desktop = useContext(DesktopIntegrationPreflightContext) !== null
+  const [loginAttempt, setLoginAttempt] = useState(0)
   const { statuses, unavailable, refresh } = usePreflightCardStatuses('gh')
   const status = unavailable ? 'unavailable' : statuses.ghStatus
   const connected = status === 'connected'
   const commandRowClass = useIntegrationCommandRowClass()
+  useEffect(() => {
+    if (connected) {
+      setLoginAttempt(0)
+    }
+  }, [connected])
 
   return (
     <IntegrationCardShell
@@ -159,19 +170,32 @@ export function GitHubIntegrationCard(): React.JSX.Element {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(event) =>
-                    openAppHttpLink('https://cli.github.com/manual/gh_auth_login', { event })
-                  }
-                >
-                  <ExternalLink className="size-3.5 mr-1.5" />
-                  {t(
-                    'auto.components.settings.cli.source.control.integration.cards.8cbc39f862',
-                    'Learn more'
-                  )}
-                </Button>
+                {desktop ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLoginAttempt((attempt) => attempt + 1)}
+                  >
+                    {t(
+                      'auto.components.settings.cli.source.control.integration.cards.loginButton',
+                      'Log in'
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(event) =>
+                      openAppHttpLink('https://cli.github.com/manual/gh_auth_login', { event })
+                    }
+                  >
+                    <ExternalLink className="size-3.5 mr-1.5" />
+                    {t(
+                      'auto.components.settings.cli.source.control.integration.cards.8cbc39f862',
+                      'Learn more'
+                    )}
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" onClick={refresh}>
                   {t(
                     'auto.components.settings.cli.source.control.integration.cards.d5b3be8ecd',
@@ -181,6 +205,31 @@ export function GitHubIntegrationCard(): React.JSX.Element {
               </div>
             </>
           )
+        ) : desktop && connected ? (
+          <Button variant="ghost" size="sm" onClick={refresh}>
+            {t(
+              'auto.components.settings.cli.source.control.integration.cards.d5b3be8ecd',
+              'Re-check'
+            )}
+          </Button>
+        ) : null}
+        {desktop && loginAttempt > 0 && !connected ? (
+          <IntegrationLoginTerminal
+            key={loginAttempt}
+            desktop
+            command="gh auth login"
+            title={t(
+              'auto.components.settings.cli.source.control.integration.cards.ghLoginTitle',
+              'GitHub login'
+            )}
+            ariaLabel={t(
+              'auto.components.settings.cli.source.control.integration.cards.ghLoginTerminalAriaLabel',
+              'GitHub login terminal'
+            )}
+            worktreeId="connectors-gh-login"
+            onTerminalExit={() => setLoginAttempt(0)}
+            onCommandFinished={refresh}
+          />
         ) : null}
       </ProviderAccountScopeDetails>
     </IntegrationCardShell>
