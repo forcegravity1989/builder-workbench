@@ -4,6 +4,8 @@ import menuBarIconRetinaPath from '../../../resources/tray/orca-menu-barTemplate
 import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-scene-mutation'
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
 import { translateMain } from '../i18n/main-i18n'
+import { MONICA_DISPLAY_NAME } from '../../shared/i18n/monica-display-name'
+import { isWorkbenchProduct } from '../startup/workbench-product'
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
 import { composeTrayAttentionIcon, tintTrayTemplateForAttention } from './tray-attention-icon'
 import { stampTrayDevBadge } from './tray-dev-badge'
@@ -44,10 +46,11 @@ let nativeThemeUpdatedListener: (() => void) | null = null
 
 // Per-worktree tooltips distinguish concurrent dev instances.
 function baseTooltip(): string {
+  const productName = isWorkbenchProduct() ? MONICA_DISPLAY_NAME : 'Orca'
   if (!devIndicator) {
-    return 'Orca'
+    return productName
   }
-  return devIndicator.label ? `Orca DEV (${devIndicator.label})` : 'Orca DEV'
+  return devIndicator.label ? `${productName} DEV (${devIndicator.label})` : `${productName} DEV`
 }
 
 // Downscale the app image for Windows' 16px notification-area slot.
