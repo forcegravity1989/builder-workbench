@@ -34,7 +34,6 @@ import { WorkbenchRail } from '../workbench/WorkbenchRail'
 import { MonicaNavigationDialog } from '../workbench/navigation/MonicaNavigationDialog'
 import { WorkbenchWorkspaceChoiceDialog } from '../workbench/WorkbenchWorkspaceChoiceDialog'
 import { WorkbenchVersionBindingDialog } from '../workbench/version-tree-bind-dialog'
-import { ReadOnlyHostMode } from '../workbench/ReadOnlyHostMode'
 
 // Skips the shell render each workspace switch causes; its props only change on toggle.
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
@@ -270,15 +269,6 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {layout.stackedSidebarOpen ? (
                 <div className="titlebar">{titlebarMainStrip}</div>
-              ) : null}
-              {workbenchShell && layout.workspaceChromeActive ? (
-                <ReadOnlyHostMode
-                  leadingSpace={
-                    layout.showSidebar && layout.leftTitlebarChromeLayout.isFloating
-                      ? layout.collapsedSidebarHeaderWidth
-                      : 0
-                  }
-                />
               ) : null}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}

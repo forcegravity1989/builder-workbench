@@ -25,30 +25,20 @@ function claimFirstExplanation(): boolean {
   return true
 }
 
-export function ReadOnlyHostMode({
-  leadingSpace
-}: {
-  leadingSpace: number
-}): React.JSX.Element | null {
+export function ReadOnlyHostMode(): React.JSX.Element | null {
   const environmentId = useAppStore((state) => {
     const target = getActiveWorkspaceOwnerTarget(state)
     return target?.kind === 'environment' ? target.environmentId : null
   })
   return environmentId ? (
-    <ActiveReadOnlyHostMode
-      key={environmentId}
-      environmentId={environmentId}
-      leadingSpace={leadingSpace}
-    />
+    <ActiveReadOnlyHostMode key={environmentId} environmentId={environmentId} />
   ) : null
 }
 
 function ActiveReadOnlyHostMode({
-  environmentId,
-  leadingSpace
+  environmentId
 }: {
   environmentId: string
-  leadingSpace: number
 }): React.JSX.Element | null {
   const [confirmedReadOnly, setConfirmedReadOnly] = useState(false)
   const hostName = useAppStore(
@@ -89,17 +79,11 @@ function ActiveReadOnlyHostMode({
   }, [environmentId, refreshStatus])
 
   return confirmedReadOnly && statusAccessMode === 'team-read' && hostName ? (
-    <ReadOnlyHostModeLabel hostName={hostName} leadingSpace={leadingSpace} />
+    <ReadOnlyHostModeLabel hostName={hostName} />
   ) : null
 }
 
-function ReadOnlyHostModeLabel({
-  hostName,
-  leadingSpace
-}: {
-  hostName: string
-  leadingSpace: number
-}): React.JSX.Element {
+function ReadOnlyHostModeLabel({ hostName }: { hostName: string }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
 
@@ -115,8 +99,7 @@ function ReadOnlyHostModeLabel({
   return (
     <div
       data-workbench-read-only-host=""
-      style={leadingSpace ? { paddingInlineStart: `calc(0.5rem + ${leadingSpace}px)` } : undefined}
-      className="flex h-6 min-w-0 shrink-0 items-center gap-1.5 border-b border-border bg-tab-bar px-2 text-xs"
+      className="flex h-6 min-w-0 shrink-0 items-center gap-1.5 border-t border-border bg-tab-bar px-2 text-xs"
     >
       <span className="min-w-0 max-w-48 truncate text-muted-foreground" title={hostName}>
         {hostName}
@@ -138,6 +121,7 @@ function ReadOnlyHostModeLabel({
           </button>
         </PopoverTrigger>
         <PopoverContent
+          side="top"
           align="start"
           className="max-w-[calc(100vw-2rem)] space-y-2 text-sm"
           onOpenAutoFocus={(event) => event.preventDefault()}
