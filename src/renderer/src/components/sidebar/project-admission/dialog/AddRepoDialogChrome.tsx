@@ -6,6 +6,7 @@ import { AddRepoStepIndicator } from './AddRepoStepIndicator'
 
 export function AddRepoDialogChrome({
   children,
+  contextLabel,
   hideBack = false,
   isAdding,
   isCloning,
@@ -16,6 +17,7 @@ export function AddRepoDialogChrome({
   step
 }: {
   children: ReactNode
+  contextLabel?: string
   hideBack?: boolean
   isAdding: boolean
   isCloning: boolean
@@ -49,6 +51,11 @@ export function AddRepoDialogChrome({
         }`}
       >
         <AddRepoStepIndicator step={step} isAdding={isAdding} hideBack={hideBack} onBack={onBack} />
+        {contextLabel && (
+          <p className="truncate text-xs text-muted-foreground" title={contextLabel}>
+            加入项目组 {contextLabel}
+          </p>
+        )}
         {children}
       </DialogContent>
     </Dialog>

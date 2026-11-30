@@ -1,5 +1,7 @@
 import { notifyWorkbenchError } from './error-feedback'
+import { toast } from 'sonner'
 import { useCallback, useRef, useState } from 'react'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, UsersRound, X } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
@@ -101,7 +103,18 @@ export function ProjectWallPage() {
       action()
     }
   }
-  const native = useWallNativeProjectActions(leave)
+  const [memberReveal, setMemberReveal] = useState<{
+    groupId: string
+    hostId: string
+  } | null>(null)
+  const clearMemberReveal = useCallback(() => setMemberReveal(null), [])
+  const native = useWallNativeProjectActions(leave, (group, repo) => {
+    toast.success(`已将 ${repo.displayName} 加入 ${group.name}`)
+    setType((current) =>
+      current === 'all' || current === (repo.projectVisibility ?? 'personal') ? current : 'all'
+    )
+    setMemberReveal({ groupId: group.id, hostId: getRepoExecutionHostId(group) })
+  })
   const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
   const filtered = cards.filter((card) =>
     card.displayName.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
@@ -278,6 +291,14 @@ export function ProjectWallPage() {
                           switching={switching === card.project.key}
                           configured={selectedCard?.project.key === card.project.key}
                           nativeMenu={native.projectMenu(card.project)}
+                          revealMembers={
+                            memberReveal &&
+                            card.project.group?.id === memberReveal.groupId &&
+                            getRepoExecutionHostId(card.project.group) === memberReveal.hostId
+                              ? memberReveal
+                              : undefined
+                          }
+                          onMembersRevealed={clearMemberReveal}
                           repoMenu={native.repoMenu}
                           onRepoSettings={native.settingsFor}
                           onClone={(slot) =>

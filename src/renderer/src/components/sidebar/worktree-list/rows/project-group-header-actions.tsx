@@ -27,6 +27,7 @@ export function ProjectGroupHeaderMenu({
   hostId,
   label,
   projectGroup,
+  repositoryActions,
   onRefreshProjectGroup,
   onRename,
   onDelete
@@ -36,6 +37,7 @@ export function ProjectGroupHeaderMenu({
   hostId?: ExecutionHostId
   label: string
   projectGroup: ProjectGroup | null
+  repositoryActions?: React.ReactNode
   onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
   onRename: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
@@ -75,6 +77,7 @@ export function ProjectGroupHeaderMenu({
         onClick={stopRepoHeaderMenuEvent}
         onKeyDown={stopRepoHeaderMenuEvent}
       >
+        {repositoryActions}
         {onRefresh ? (
           <DropdownMenuItem onSelect={onRefresh}>
             <RefreshCw className="size-3.5" />

@@ -1,5 +1,5 @@
 import { ErrorDetails } from './error-feedback'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
   CircleUserRound,
@@ -74,6 +74,8 @@ export function ProjectWallCard({
   onStage,
   onClone,
   nativeMenu,
+  revealMembers,
+  onMembersRevealed,
   repoMenu,
   onRepoSettings
 }: {
@@ -87,10 +89,19 @@ export function ProjectWallCard({
   onConfigure(trigger: HTMLButtonElement): void
   onStage(stage: 'plan' | 'tasks' | 'acceptance'): void
   nativeMenu: ReactNode
+  revealMembers?: object
+  onMembersRevealed: () => void
   repoMenu(repo: Repo): ReactNode
   onRepoSettings(repo: Repo): void
 }) {
   const { readings, project, primaryRepo } = card
+  const membersTrigger = useRef<HTMLButtonElement>(null)
+  const [membersOpen, setMembersOpen] = useState(false)
+  useEffect(() => {
+    if (revealMembers) {
+      membersTrigger.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [revealMembers])
   const identifiedVersion =
     readings.kind === 'version'
       ? readings.sourceLabel
@@ -207,9 +218,17 @@ export function ProjectWallCard({
           }))}
         />
         {project.group && (
-          <Popover>
+          <Popover
+            open={membersOpen || Boolean(revealMembers)}
+            onOpenChange={(open) => {
+              setMembersOpen(open)
+              if (!open && revealMembers) {
+                onMembersRevealed()
+              }
+            }}
+          >
             <PopoverTrigger asChild>
-              <button type="button" className="pcard-members">
+              <button ref={membersTrigger} type="button" className="pcard-members">
                 成员
               </button>
             </PopoverTrigger>
