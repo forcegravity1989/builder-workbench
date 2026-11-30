@@ -23,7 +23,7 @@ const ASSET_MIME: Record<string, string> = {
 // The share service stores one HTML string, so relative stylesheets, their @import chain and
 // url() assets would 404 on the share origin. Inline them for local source keys only; remote
 // tuples (["ssh", …] / ["editor", …]) name files this process cannot reach.
-const HAS_LOCAL_ASSETS = /<(?:link|style|img|source|video|audio)\b|\sstyle\s*=/i
+const HAS_LOCAL_ASSETS = /<(?:link|style|script|img|source|video|audio)\b|\sstyle\s*=/i
 
 export async function inlineLocalHtmlAssets(content: string, sourceKey: string): Promise<string> {
   const baseDir = localBaseDir(sourceKey)
@@ -53,7 +53,7 @@ type Edit = { start: number; end: number; text: string }
 
 // Consume quoted attributes and raw text before looking for asset-bearing elements.
 const HTML_SCAN =
-  /(?<comment><!--[\s\S]*?(?:-->|$))|<(?<rawText>script|textarea|title|xmp|iframe|noembed|noframes)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\k<rawText>\s*>|$)|(?<link><link(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)|(?<styleOpen><style(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)(?<styleBody>[\s\S]*?)<\/style\s*>|(?<tag><[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi
+  /(?<comment><!--[\s\S]*?(?:-->|$))|(?<rawOpen><(?<rawText>script|textarea|title|xmp|iframe|noembed|noframes)(?=[\t\n\f\r />])(?:[^"'<>]|"[^"]*"|'[^']*')*>)[\s\S]*?(?:<\/\k<rawText>[\t\n\f\r ]*>|$)|(?<link><link(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)|(?<styleOpen><style(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)(?<styleBody>[\s\S]*?)<\/style\s*>|(?<tag><[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi
 
 async function inlineHtml(content: string, baseDir: string): Promise<string> {
   const edits: Edit[] = []
@@ -62,7 +62,13 @@ async function inlineHtml(content: string, baseDir: string): Promise<string> {
     const link = match.groups?.link
     const styleOpen = match.groups?.styleOpen
     const tag = match.groups?.tag
-    if (link !== undefined) {
+    if (match.groups?.rawText?.toLowerCase() === 'script') {
+      const opening = match.groups.rawOpen!
+      const replacement = await inlineScript(opening, baseDir)
+      if (replacement !== null) {
+        edits.push({ start, end: start + opening.length, text: replacement })
+      }
+    } else if (link !== undefined) {
       const replacement = await inlineLinkTag(link, baseDir)
       if (replacement !== null) {
         edits.push({ start, end: start + match[0].length, text: replacement })
@@ -90,6 +96,42 @@ async function inlineHtml(content: string, baseDir: string): Promise<string> {
 const ATTR = /([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
 
 const TAG_NAME = /^<\s*([a-z][a-z0-9-]*)/i
+
+const SCRIPT_ATTR =
+  /[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >]+)))?/g
+
+async function inlineScript(tag: string, baseDir: string): Promise<string | null> {
+  const attrs = Array.from(tag.matchAll(SCRIPT_ATTR))
+  const first = (name: string) => attrs.find((attr) => attr[1]?.toLowerCase() === name)
+  const value = (attr: RegExpMatchArray | undefined) => attr?.[2] ?? attr?.[3] ?? attr?.[4] ?? ''
+  const explicitType = first('type')
+  const language = value(first('language'))
+  const type = explicitType ? value(explicitType) : language ? `text/${language}` : ''
+  const src = first('src')
+  const path = relativeLocalPath(value(src))
+  if (!src || !path || /^[a-z]:|^[/\\]/i.test(path) || extname(path).toLowerCase() !== '.js') {
+    return null
+  }
+  if (
+    type &&
+    !/^(?:(?:text|application)\/(?:x-)?(?:java|ecma)script|text\/(?:javascript1\.[0-5]|jscript|livescript))$/i.test(
+      type.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '')
+    )
+  ) {
+    return null
+  }
+  const bytes = await readResource(resolve(baseDir, path))
+  if (!bytes) {
+    return null
+  }
+  return applyEdits(tag, [
+    {
+      start: src.index,
+      end: src.index + src[0].length,
+      text: ` src="data:text/javascript;base64,${bytes.toString('base64')}"`
+    }
+  ])
+}
 
 // Image/media tags carry their source outside CSS, so `<style>` inlining alone leaves the share
 // page's pictures pointing at files that only exist beside the original HTML.
