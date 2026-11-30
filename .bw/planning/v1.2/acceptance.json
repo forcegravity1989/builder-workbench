@@ -1,0 +1,1835 @@
+{
+  "schema_version": 3,
+  "version": "v1.2",
+  "cycleId": "34a141b0-f7d1-4298-85c2-b539d7902d5f",
+  "planRef": {
+    "kind": "committed",
+    "version": "v1.2",
+    "cycleId": "a9d0f078-d712-4ef0-b013-7c389570b2e3",
+    "revision": "sha256:96efb20ac95c212a5d555b52d963a20946310edb4c7fb47fe09a7a61120f9872",
+    "sourceCommit": "e65efa6674a21484f5ff741339fefe651445a70a"
+  },
+  "preparedArtifacts": [],
+  "taskSnapshot": [
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 342,
+        "goalId": "G2"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 342,
+      "title": "【v1.2|G2】【团队多人协作】定义团队成员、项目可见范围与共享主机授权",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/342",
+      "labels": [
+        "Feature",
+        "特性",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:48.515Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 480,
+        "goalId": "G2"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 480,
+      "title": "【v1.2|G2】【团队多人协作】【特性#342】PR 评审在「不完全共享主机」下也能收到评审通知",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/480",
+      "labels": [
+        "enhancement",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:50.758Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 552,
+        "goalId": "G2"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 552,
+      "title": "【v1.2|G2】【团队多人协作】【特性#342】对接内部 WeLink 团队群",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/552",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:52.106Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 576,
+        "goalId": "G2"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 576,
+      "title": "【v1.2|G2】【团队多人协作】共享主机内双人实时批注（评审同一网页实时互见）",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/576",
+      "labels": [
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:52.357Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 396,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 396,
+      "title": "【v1.2|G3】【研发保障】将设计原则纳入 AGENTS.md，明确 agent 的设计约束与读取路径",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/396",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:50.481Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 479,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 479,
+      "title": "【v1.2|G3】【项目墙】项目墙组内共享：主机地址变化需手动重新批量导入，刷新同步不丝滑，是否引入项目组概念待定",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/479",
+      "labels": [
+        "enhancement",
+        "bw:plan:v1.0",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "yuzhup",
+      "readAt": "2026-11-30T03:09:49.714Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 541,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 541,
+      "title": "【v1.2|G3】【产品基础】产品名称仍有未统一处，应改为 builder-workbench",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/541",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "yuzhup",
+      "readAt": "2026-11-30T03:09:52.170Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 542,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 542,
+      "title": "【v1.2|G3】【任务管理】多用户连接时点击他人 worktree，任务屏会切成其他用户的内容",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/542",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "kanadead",
+      "readAt": "2026-11-30T03:09:51.795Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 582,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 582,
+      "title": "【v1.2|G3】【产品基础】内置浏览器不支持账号密码管理，每次访问需登录的网站都要重新登录",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/582",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:53.095Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 587,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 587,
+      "title": "【v1.2|G3】【指标能力】记分牌脚本报错原样铺在项目总览顶部，应复用 Orca 错误通知",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/587",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:54.827Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 588,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 588,
+      "title": "【v1.2|G3】【版本计划】目标下的 Issue 不再写进计划原始文件，改为按标签和标题过滤读回",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/588",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "yuzhup",
+      "readAt": "2026-11-30T03:09:54.303Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 614,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 614,
+      "title": "【v1.2|G3】【产品基础】反馈环境脚注与崩溃对话框硬编码文案残留 Orca 品牌(#553 跟进)",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/614",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:54.823Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 626,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 626,
+      "title": "【v1.2|G3】【产品基础】配对主机会话标签镜像回声复发：AGENTS.md 与 spec.md 关闭后反复出现并累积重复",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/626",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "yuzhup",
+      "readAt": "2026-11-30T03:09:55.591Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 638,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 638,
+      "title": "【v1.2|G3】【产品基础】BW 入门集成配置页只应展示已有配置的集成（gh 或 codehub 二选一），多余组件不显示",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/638",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:56.065Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 676,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 676,
+      "title": "【v1.2|G3】【产品基础】自建分享服务：把本地 HTML 产物上传到自管服务器并生成评审链接，替代 Orca 云端 artifacts",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/676",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:56.142Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 690,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 690,
+      "title": "【v1.2|G3】【产品基础】自建分享服务：客户端分享入口与服务器设置",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/690",
+      "labels": [
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:56.932Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 695,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 695,
+      "title": "【v1.2|G3】[文档] Windows 原生构建前置未文档化：新工作区 setup 因缺 C++ 工具链 / 头文件镜像 / 长路径失败",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/695",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:57.321Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 698,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 698,
+      "title": "【v1.2|G3】【任务管理】终端和会话任务链接优先在应用内打开 Issue、PR／MR",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/698",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:39.262Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 710,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 710,
+      "title": "【v1.2|G3】浏览器标签内页面批注在点击刷新后全部消失",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/710",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:40.308Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 712,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 712,
+      "title": "【v1.2|G3】【研发保障】会议屏高保真按设计系统示例页复刻成旧版应用壳",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/712",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:40.432Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 717,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 717,
+      "title": "【v1.2|G3】【版本会话管理】版本「进入主干时间」排序错误致当前版本选错，及旧验收材料 planRef 判别值不兼容",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/717",
+      "labels": [
+        "bug",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "yuzhup",
+      "readAt": "2026-11-30T03:09:40.447Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 720,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 720,
+      "title": "【v1.2|G3】【产品基础】内置浏览器按 F5 无法刷新当前网页",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/720",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:41.471Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 728,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 728,
+      "title": "【v1.2|G3】【产品基础】内置浏览器无法完成华为 SSO 免密（SPES）登录，需从系统浏览器导入会话来访问内网站点",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/728",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:42.127Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 729,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 729,
+      "title": "【v1.2|G3】【产品基础】内置浏览器：为内网 SSO 提供专用浏览器会话（Dedicated browser session for intranet SSO）",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/729",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:42.699Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 734,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 734,
+      "title": "【v1.2|G3】创建工作树按仓库托管配置切换 GitHub/CodeHub，并支持 CodeHub 议题",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/734",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:42.670Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 755,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 755,
+      "title": "【v1.2|G3】【产品基础】工件功能添加远程批注能力",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/755",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:43.038Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 760,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 760,
+      "title": "【v1.2|G3】【产物分享】分享链接上的多人元素级批注：任意查看者可批注、所有人可见",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/760",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:44.217Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 761,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 761,
+      "title": "【v1.2|G3】【版本验收】验收屏点击「打开原生 PR 页」报错:未在已登记项目中找到归档仓库",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/761",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:44.567Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 762,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 762,
+      "title": "【v1.2|G3】【版本会话管理】侧栏「显示活动工作区」对版本绑定工作树不生效:应定位到版本树",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/762",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:43.870Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 765,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 765,
+      "title": "【v1.2|G3】【产品基础】内置浏览器新增 W3 账户登录，复用 W3 会话免登访问内网站点（并以 W3 账户替代 Orca 账户）",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/765",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:45.033Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 767,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 767,
+      "title": "【v1.2|G3】【版本计划】计划屏自动采纳上版回顾来源的竞态抛「请先明确版本」致整个工作区外壳崩溃",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/767",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:45.341Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 768,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 768,
+      "title": "【v1.2|G3】【项目总览】规划里程碑点击偶发无响应、提交评审偶发「卡住」不提交（静默失败、无反馈）",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/768",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:45.847Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 769,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 769,
+      "title": "【v1.2|G3】【版本会话管理】恢复第二列「工作区选项」☰ 入口:PR #703 后默认按项目分组下筛选入口彻底消失",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/769",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:46.323Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 774,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 774,
+      "title": "【v1.2|G3】接通 Claude 会话反馈提取入口（claude-session-feedback）",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/774",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:46.714Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 778,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 778,
+      "title": "【v1.2|G3】【产品基础】在 BW 中创建并使用 Orca 原生 Bot",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/778",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:47.162Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 781,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 781,
+      "title": "【v1.2|G3】【研发保障】e2e 夹具用 path.resolve 比对路径：Windows 8.3 短路径下与应用登记的长路径永不相等，project-settings 用例本机稳定误红",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/781",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:47.314Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 783,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 783,
+      "title": "【v1.2|G3】【研发保障】批注交接浮动提单助手并衔接原生开工",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/783",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:47.953Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 786,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 786,
+      "title": "【v1.2|G3】【产物分享】分享外链本地样式的 HTML 后，分享页丢失边框等视觉元素",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/786",
+      "labels": [
+        "bug",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:33.893Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 787,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 787,
+      "title": "【v1.2|G3】【研发保障】测试版本条批注到 Issue 的反馈流程",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/787",
+      "labels": [
+        "bw:plan:v1.2",
+        "bw:improve-workbench"
+      ],
+      "readAt": "2026-11-30T03:09:34.529Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 796,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 796,
+      "title": "【v1.2|G3】【研发保障】交给改进助手的批注被截断并自动发送",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/796",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:35.193Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 798,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 798,
+      "title": "【v1.2|G3】【产品基础】自动更新被会话状态保存失败卡死且重试无效，应提供强制重启升级出口，并兜底升级失败后应用打不开",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/798",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:35.371Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 802,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 802,
+      "title": "【v1.2|G3】【研发保障】改进助手提单前先请用户确认，非 BW 问题只引导调整环境",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/802",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:35.865Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 807,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 807,
+      "title": "【v1.2|G3】【产品基础】浮动窗口打开的 Markdown 无法粘贴图片",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/807",
+      "labels": [
+        "bw:plan:v1.2",
+        "bw-bot-fix"
+      ],
+      "readAt": "2026-11-30T03:09:36.554Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 812,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 812,
+      "title": "【v1.2|G3】【研发保障】以两种 Orca 同步执行流程取代周期复核 Skill",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/812",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:37.246Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 814,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 814,
+      "title": "【v1.2|G3】【产品基础】从帮助打开跨项目复用的 Monica 使用与反馈助手",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/814",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:37.728Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 816,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 816,
+      "title": "【v1.2|G3】【产品基础】Windows 安装品牌与 README 统一为 Monica",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/816",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:37.972Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 818,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 818,
+      "title": "【v1.2|G3】【研发保障】从 BW 维护 Bot 自动发现已授权的 GitHub 小 Bug 并排队修到 PR",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/818",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:41.558Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 824,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 824,
+      "title": "【v1.2|G3】【版本计划】停止按版本自动创建计划与验收自动化",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/824",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2",
+        "bw:improve-workbench",
+        "bw-bot-fix"
+      ],
+      "readAt": "2026-11-30T03:09:39.240Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 857,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 857,
+      "title": "【v1.2|G3】【研发保障】提单现场、原路径复现与 PR 首交后反馈刷新",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/857",
+      "labels": [
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:09:39.033Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 159,
+        "goalId": "G1"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 159,
+      "title": "【v1.2|G1】【会议协作】会议工作台「初音」：各旅程会议易用与会议过程把控",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/159",
+      "labels": [
+        "bw:status:todo",
+        "bw:category:prototype",
+        "特性",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "forcegravity1989",
+      "readAt": "2026-11-30T03:38:14.770Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 447,
+        "goalId": "G1"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 447,
+      "title": "【v1.2|G1】【会议协作】【特性#159】会议协作原型与意图/规格入库",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/447",
+      "labels": [
+        "bw:status:todo",
+        "bw:category:prototype",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:38:16.125Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 527,
+        "goalId": "G1"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 527,
+      "title": "【v1.2|G1】【会议协作】【特性#159】原型评审会议旅程落地",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/527",
+      "labels": [
+        "enhancement",
+        "bw:plan:v1.1",
+        "bw:plan:v1.2"
+      ],
+      "assignee": "kanadead",
+      "readAt": "2026-11-30T03:38:17.323Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 808,
+        "goalId": "G1"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 808,
+      "title": "【v1.2|G1】【内部集成】让 Monica Bots 使用内部接入，以通用 WeLink 会议助手试点",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/808",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.2"
+      ],
+      "readAt": "2026-11-30T03:38:05.569Z"
+    }
+  ],
+  "results": [
+    {
+      "goalId": "G1",
+      "readings": [],
+      "decision": {
+        "outcome": "not-met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-11-30T03:39:46.028Z",
+        "materialRevision": "sha256:59b7a078c521b8f23097782c43c09ab249ac3cea52822327394fdf4b47200149",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": "",
+      "issueNotes": {
+        "github:github.com/forcegravity1989/builder-workbench:159": "彻底遗留，短期不重新跟进"
+      },
+      "issueMarks": {
+        "github:github.com/forcegravity1989/builder-workbench:159": {
+          "carry": true
+        }
+      }
+    },
+    {
+      "goalId": "G2",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-11-30T03:09:58.660Z",
+        "materialRevision": "sha256:375f10afc0d2a70d5be51c805aca317867c44755acb671e5220ad4b9a82a897a",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G3",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-11-30T03:10:02.299Z",
+        "materialRevision": "sha256:d11b7b18278adea8bbd7e643d80b3bfa253768ee7d3114196b824461770895af",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    }
+  ],
+  "minutes": {
+    "consensus": [
+      "G1 · 会议工作台不重复做实体，复用Monica 的bot能力，做轻量化会议助手",
+      "G2 · 已在V1.1.1版本发布",
+      "G3 · 无"
+    ],
+    "followups": [],
+    "confirmed": true,
+    "confirmedAt": "2026-11-30T03:39:31.814Z",
+    "updatedAt": "2026-11-30T03:39:28.734Z"
+  },
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-11-30T03:45:22.390Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 867
+    }
+  }
+}
