@@ -1,0 +1,28 @@
+docs/README.md
+  s_16a8db4813a1de::t_1f7fe63cb54dec 16-27
+docs/10-reference/windows-dev-launch.md
+  h_d0d195a8c70989 1-99
+src/renderer/src/workbench/SYNC.md
+  h_d0d195a8c70989 51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "e2692bb1ea9b48fcc4d89006b15a0405e7e59bb5",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_16a8db4813a1de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0c4fa1cf-581a-49c9-aef8-bcfb8e77c16b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
