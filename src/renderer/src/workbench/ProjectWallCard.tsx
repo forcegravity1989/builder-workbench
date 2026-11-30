@@ -90,7 +90,7 @@ export function ProjectWallCard({
   onStage(stage: 'plan' | 'tasks' | 'acceptance'): void
   nativeMenu: ReactNode
   revealMembers?: object
-  onMembersRevealed: () => void
+  onMembersRevealed?: () => void
   repoMenu(repo: Repo): ReactNode
   onRepoSettings(repo: Repo): void
 }) {
@@ -223,7 +223,7 @@ export function ProjectWallCard({
             onOpenChange={(open) => {
               setMembersOpen(open)
               if (!open && revealMembers) {
-                onMembersRevealed()
+                onMembersRevealed?.()
               }
             }}
           >
