@@ -23,8 +23,8 @@ export type SmartWorkspaceNameFieldProps = {
   value: string
   onValueChange: (value: string) => void
   onGitHubItemSelect: (item: GitHubWorkItem) => void
-  /** Optional; when omitted, GitLab paste-URL detection is silently skipped. */
   onCodeHubIssueSelect?: (item: CodeHubTaskItem, sourceContext: TaskSourceContext | null) => void
+  /** Optional; when omitted, GitLab paste-URL detection is silently skipped. */
   onGitLabItemSelect?: (item: GitLabWorkItem) => void
   onBranchSelect: (refName: string, localBranchName: string) => void
   onLinearIssueSelect: (issue: LinearIssue) => void
@@ -111,13 +111,15 @@ export type WorkItemSourceSearchProps = Pick<
   | 'repoBackedSearchRepos'
   | 'crossRepoSwitchTarget'
   | 'githubSourceContext'
-  | 'onCodeHubIssueSelect'
   | 'gitlabSourceContext'
   | 'linearSourceContext'
   | 'jiraSourceContext'
 > & {
   sourceSelected?: boolean
   gitlabEnabled?: boolean
+  codehubEnabled?: boolean
+  codehubExactIssueLookup?: boolean
+  initialMode?: SmartNameMode
   typedTextEnabled?: boolean
   defaultLinearWorkspaceId?: string
 }

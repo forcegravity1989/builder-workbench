@@ -5,8 +5,14 @@ import { AgentDetectionCatalog } from './AgentDetectionCatalog'
 import { Button } from '../../../ui/button'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { SettingsSwitchRow } from '../../form-controls/SettingsFormControls'
-import { scrollSubsectionIntoView } from '../../navigation/settings-navigation-foundations'
-import { getSettingsTitleTargetId } from '../../section-layout/settings-target-highlight'
+import {
+  getSettingsScrollTarget,
+  scrollSubsectionIntoView
+} from '../../navigation/settings-navigation-foundations'
+import {
+  getSettingsTitleTargetId,
+  requestSettingsTargetReveal
+} from '../../section-layout/settings-target-highlight'
 
 function AgentLists({ short = false }: { short?: boolean }): React.JSX.Element {
   const catalog = getAgentCatalog()
@@ -100,12 +106,15 @@ function AgentLists({ short = false }: { short?: boolean }): React.JSX.Element {
           <Button
             variant="outline"
             size="xs"
-            onClick={() =>
-              scrollSubsectionIntoView(
-                getSettingsTitleTargetId(shown.at(-1)!.label),
-                document.querySelector('[data-fixture-settings-page]')
-              )
-            }
+            onClick={() => {
+              const container = document.querySelector<HTMLElement>('[data-fixture-settings-page]')
+              const targetId = getSettingsTitleTargetId(shown.at(-1)!.label)
+              const target = getSettingsScrollTarget(targetId, container)
+              if (target) {
+                requestSettingsTargetReveal(target)
+                requestAnimationFrame(() => scrollSubsectionIntoView(targetId, container))
+              }
+            }}
           >
             Jump to last agent
           </Button>

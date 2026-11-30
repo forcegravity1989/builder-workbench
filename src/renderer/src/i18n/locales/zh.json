@@ -74,6 +74,7 @@
         "off": "Chat UI 已关闭",
         "agents": "每个智能体的默认启动模式",
         "agentsDescription": "选择每个智能体在 Chat UI 还是 CLI 中打开。",
+        "otherAgents": "其他",
         "chatDescription": "新智能体默认以聊天模式启动。",
         "cliDescription": "新智能体默认以 CLI 启动。",
         "turnOn": "开启",
@@ -11995,6 +11996,8 @@
                   "codehubLoginTitle": "登录 CodeHub",
                   "codehubLoginTerminalAriaLabel": "CodeHub 登录终端",
                   "loginButton": "登录",
+                  "ghLoginTitle": "GitHub 登录",
+                  "ghLoginTerminalAriaLabel": "GitHub 登录终端",
                   "pressEnterDescription": "按 Enter 运行命令。",
                   "installInProgressNote": "正在后台安装，完成后会通知你。",
                   "installingButton": "正在安装…",
@@ -23688,7 +23691,7 @@
       "fullPageView": "此页面在侧边栏中没有对应的行",
       "archived": "已归档的工作区不会列在侧边栏中",
       "botsOff": "Bots 已关闭，因此不会列出此 bot",
-      "botHidden": "此 bot 已暂停，并被 Bot 选项隐藏",
+      "botHidden": "此项已被 Bots 选项隐藏",
       "renameBotPage": "bot 或群组的页面不是工作树。要重命名，请使用其行菜单中的“重命名”。",
       "renameUnlisted": "此工作区当前未列在侧边栏中，因此无法在那里重命名"
     },
@@ -29251,7 +29254,8 @@
       "hidePaused": "隐藏已暂停的 bots",
       "hideSleepingWorkers": "隐藏休眠的工作者",
       "hideSleepingWorkersAria": "隐藏没有任何内容在运行的 bot 工作者工作区",
-      "allHidden": "所有 bots 均已暂停并隐藏"
+      "allHidden": "所有 bots 均已暂停并隐藏",
+      "noBotsOnSelectedHosts": "所选主机没有 Bots"
     },
     "lookSteps": {
       "slackThread": "Slack 话题",
@@ -30752,6 +30756,13 @@
   "workbench": {
     "improvement": {
       "startRepair": "开始修复"
+    },
+    "readOnlyHost": {
+      "actionRefused": "操作未完成。这台主机为只读。",
+      "explanation": "可以查看共享工作区、文件和会话。只读访问无法编辑文件、创建工作区或向主机发送输入。",
+      "label": "只读",
+      "requestAccess": "需要修改时，请让主机持有人在「共享此主机」中授予完全访问。",
+      "showExplanation": "查看 {{host}} 的只读访问说明"
     }
   }
 }

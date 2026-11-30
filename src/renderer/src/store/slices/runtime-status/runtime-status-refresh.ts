@@ -14,7 +14,8 @@ export async function refreshRuntimeEnvironmentStatus(
   force: boolean,
   publish: (status: RuntimeEnvironmentStatus) => void,
   // Snapshots carry the host verdict; applyRuntimeHostStatusSnapshot alone decides whether to null status.
-  applySnapshot: (snapshot: RuntimeHostStatusSnapshot) => void
+  applySnapshot: (snapshot: RuntimeHostStatusSnapshot) => void,
+  onVerifiedStatus?: (status: RuntimeStatus) => void
 ): Promise<boolean> {
   const expectedEnvironmentRevision = getRuntimeEnvironmentRevision(environmentId)
   try {
@@ -33,6 +34,12 @@ export async function refreshRuntimeEnvironmentStatus(
       } catch (error) {
         console.error('Failed to read runtime host status snapshot:', error)
       }
+      if (
+        response.ok &&
+        getRuntimeEnvironmentRevision(environmentId) === expectedEnvironmentRevision
+      ) {
+        onVerifiedStatus?.(response.result)
+      }
       return response.ok
     }
     const status = unwrapRuntimeRpcResult<RuntimeStatus>(response)
@@ -40,6 +47,7 @@ export async function refreshRuntimeEnvironmentStatus(
       return false
     }
     publish({ status, checkedAt: Date.now() })
+    onVerifiedStatus?.(status)
     return true
   } catch (error: unknown) {
     if (getRuntimeEnvironmentRevision(environmentId) !== expectedEnvironmentRevision) {
