@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { deriveGitRemoteIdentity } from './git/remotes/git-remote-identity'
 import type { Repo } from './repository/repo-types'
-import { findTaskItemLinkRepo, parseTaskItemLink, taskItemLinkIdentityKey } from './task-item-link'
+import {
+  findTaskItemLinkRepo,
+  parseTaskItemLink,
+  taskItemLinkIdentityKey,
+  taskItemLinkKindsMatch
+} from './task-item-link'
 
 function registeredRepo(id: string, remoteUrl: string, overrides: Partial<Repo> = {}): Repo {
   return {
@@ -162,5 +167,29 @@ describe('parseTaskItemLink', () => {
     expect(taskItemLinkIdentityKey({ ...link, host: 'codehub.example.com' })).not.toBe(
       taskItemLinkIdentityKey(link)
     )
+  })
+})
+
+// GitHub 的 Issue 与 PR 共用一个编号序列，`/issues/N` 在网页会重定向到同号 PR。
+describe('taskItemLinkKindsMatch', () => {
+  it('把 GitHub 的 issue 链接视为同号 PR 的同一任务，其余保持严格相等', () => {
+    const github = (kind: 'issue' | 'pr') => ({
+      provider: 'github' as const,
+      host: 'github.com',
+      repository: 'owner/project',
+      kind,
+      number: 7
+    })
+    const codehub = (kind: 'issue' | 'mr') => ({
+      provider: 'codehub' as const,
+      host: 'codehub.example.com',
+      repository: 'group/project',
+      kind,
+      number: 7
+    })
+    expect(taskItemLinkKindsMatch(github('issue'), github('pr'))).toBe(true)
+    expect(taskItemLinkKindsMatch(github('pr'), github('issue'))).toBe(false)
+    expect(taskItemLinkKindsMatch(github('pr'), github('pr'))).toBe(true)
+    expect(taskItemLinkKindsMatch(codehub('issue'), codehub('mr'))).toBe(false)
   })
 })
