@@ -16,6 +16,8 @@ import ClaudeAccountSwitchDialog from './components/provider-accounts/claude/Cla
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
+import { ReadOnlyHostMode } from './workbench/ReadOnlyHostMode'
+import { isWorkbenchShell } from './workbench/is-workbench-shell'
 import { WorkbenchShellBootstrap } from './workbench/WorkbenchShellBootstrap'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import {
@@ -117,6 +119,7 @@ function App(): React.JSX.Element {
             <WorkbenchShellBootstrap />
             <SpaceWindowStatePublisher />
             <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+            {layout.workspaceChromeActive && isWorkbenchShell() ? <ReadOnlyHostMode /> : null}
             <AppRootSurfaces
               floatingWorkspace={floatingWorkspace}
               onboardingGate={onboardingGate}

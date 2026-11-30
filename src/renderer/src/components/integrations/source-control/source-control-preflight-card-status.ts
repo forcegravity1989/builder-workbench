@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useContext, useRef, useState } from 'react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { localPreflightContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import { useAppStore } from '@/store/index'
 import { getPreflightIntegrationStatuses } from './integrations-pane-status'
+import { DesktopIntegrationPreflightContext } from './desktop-integration-preflight'
 import type {
   PreflightIntegrationStatuses,
   PreflightRefreshProvider
@@ -54,6 +55,8 @@ export type PreflightCardStatuses = {
 export function usePreflightCardStatuses(
   provider: PreflightRefreshProvider
 ): PreflightCardStatuses {
+  const desktop = useContext(DesktopIntegrationPreflightContext)
+  const refreshDesktop = desktop?.refresh
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusChecked = useAppStore((s) => s.preflightStatusChecked)
   const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
@@ -65,6 +68,7 @@ export function usePreflightCardStatuses(
   )
   const mountedRef = useMountedRef()
   const [refreshing, setRefreshing] = useState(false)
+  const latestRefresh = useRef(0)
   const refreshingProviders: ReadonlySet<PreflightRefreshProvider> = refreshing
     ? new Set<PreflightRefreshProvider>([provider])
     : new Set<PreflightRefreshProvider>()
@@ -79,13 +83,25 @@ export function usePreflightCardStatuses(
       ? preflightStatus
       : null
 
-  const refresh = (): void => {
+  const refresh = useCallback((): void => {
+    const id = ++latestRefresh.current
     setRefreshing(true)
-    void refreshPreflightStatus({ force: true, wakeWslDistro: true }).finally(() => {
-      if (mountedRef.current) {
+    const request = refreshDesktop
+      ? refreshDesktop()
+      : refreshPreflightStatus({ force: true, wakeWslDistro: true })
+    void request.finally(() => {
+      if (mountedRef.current && id === latestRefresh.current) {
         setRefreshing(false)
       }
     })
+  }, [mountedRef, refreshDesktop, refreshPreflightStatus])
+
+  if (desktop) {
+    return {
+      statuses: getPreflightIntegrationStatuses(desktop.status, refreshingProviders),
+      unavailable: !refreshing && desktop.unavailable,
+      refresh
+    }
   }
 
   return {

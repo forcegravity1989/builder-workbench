@@ -11,6 +11,7 @@ import type { AgentCatalogRowHost as RowHost } from './agent-catalog-row-placeme
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { SettingsBadge } from '../../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { SettingsGroupDisclosure } from '../../section-layout/SettingsGroupDisclosure'
 import { AGENTS_INSTALLED_SECTION_ID } from '../agents-search'
 
 export function AgentDetectionCatalog({
@@ -94,66 +95,61 @@ export function AgentDetectionCatalog({
         tabIndex={-1}
         className="space-y-8 scroll-mt-8 outline-none"
       >
-        {sections.map(({ agents, installed }) => (
-          <SettingsGroup
-            key={installed ? 'installed' : 'available'}
-            bodyRef={installed ? installedBody : availableBody}
-            className="has-[[data-settings-group-body]:empty]:hidden"
-            title={
-              installed ? (
-                <span className="flex flex-wrap items-center gap-2">
-                  {t('auto.components.settings.AgentsPane.02e0143be5', 'Installed')}
-                  <SettingsBadge tone="accent">
-                    {agents.length}{' '}
-                    {t('auto.components.settings.AgentsPane.ed3e110e61', 'detected')}
-                  </SettingsBadge>
-                  {activeServerName ? (
-                    <SettingsBadge tone="muted">
-                      {t('auto.components.settings.AgentsPane.03e1a5081a', 'on {{value0}}', {
-                        value0: activeServerName
-                      })}
-                    </SettingsBadge>
-                  ) : null}
-                </span>
-              ) : (
-                <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
-                  {t('auto.components.settings.AgentsPane.e8da2af684', 'Available to install')}
-                  <SettingsBadge tone="muted">
-                    {agents.length} {t('auto.components.settings.AgentsPane.024bd95089', 'agents')}
-                  </SettingsBadge>
-                </span>
-              )
-            }
-            action={
-              installed ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={onRefresh}
-                  disabled={isRefreshing}
-                  title={
-                    activeServerEnvironmentId
-                      ? t(
-                          'auto.components.settings.AgentsPane.25a41a9aad',
-                          'Re-detect agents installed on this server'
-                        )
-                      : t(
-                          'auto.components.settings.AgentsPane.13647f9f80',
-                          'Re-read your shell PATH and re-detect installed agents'
-                        )
-                  }
-                  className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <RefreshCw className={cn('size-3', isRefreshing && 'animate-spin')} />
-                  {isRefreshing
-                    ? t('auto.components.settings.AgentsPane.c9b33eb5c0', 'Refreshing…')
-                    : t('auto.components.settings.AgentsPane.0d9e293a02', 'Refresh')}
-                </Button>
-              ) : undefined
-            }
-          />
-        ))}
+        <SettingsGroup
+          bodyRef={installedBody}
+          className="has-[[data-settings-group-body]:empty]:hidden"
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              {t('auto.components.settings.AgentsPane.02e0143be5', 'Installed')}
+              <SettingsBadge tone="accent">
+                {detectedAgents.length}{' '}
+                {t('auto.components.settings.AgentsPane.ed3e110e61', 'detected')}
+              </SettingsBadge>
+              {activeServerName ? (
+                <SettingsBadge tone="muted">
+                  {t('auto.components.settings.AgentsPane.03e1a5081a', 'on {{value0}}', {
+                    value0: activeServerName
+                  })}
+                </SettingsBadge>
+              ) : null}
+            </span>
+          }
+          action={
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              title={
+                activeServerEnvironmentId
+                  ? t(
+                      'auto.components.settings.AgentsPane.25a41a9aad',
+                      'Re-detect agents installed on this server'
+                    )
+                  : t(
+                      'auto.components.settings.AgentsPane.13647f9f80',
+                      'Re-read your shell PATH and re-detect installed agents'
+                    )
+              }
+              className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <RefreshCw className={cn('size-3', isRefreshing && 'animate-spin')} />
+              {isRefreshing
+                ? t('auto.components.settings.AgentsPane.c9b33eb5c0', 'Refreshing…')
+                : t('auto.components.settings.AgentsPane.0d9e293a02', 'Refresh')}
+            </Button>
+          }
+        />
+        <SettingsGroup className={undetectedAgents.length === 0 ? 'hidden' : undefined}>
+          <SettingsGroupDisclosure
+            label={t('auto.components.settings.AgentsPane.e8da2af684', 'Available to install')}
+            description={`${undetectedAgents.length} ${t('auto.components.settings.AgentsPane.024bd95089', 'agents')}`}
+            flush
+          >
+            <div ref={availableBody} />
+          </SettingsGroupDisclosure>
+        </SettingsGroup>
         {/* A stable portal target preserves drafts and pending writes when a row changes cards. */}
         {rows.map(({ agent, row }) => (
           <AgentCatalogRowHost
