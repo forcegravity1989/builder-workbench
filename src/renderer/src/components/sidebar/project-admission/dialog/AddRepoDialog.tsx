@@ -261,6 +261,7 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
 
   const windowsDrive = useAddRepoWindowsDriveRefusal({
     isOpen,
+    hostLocked: Boolean(groupTarget),
     selectedHostId: hostSelection.selectedHostId,
     selectHost: hostSelection.handleSelectAddProjectHost,
     addLocalPath: handleAddLocalPath,
@@ -299,18 +300,17 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
     }
   }
 
-  const startStepNotice = groupTarget ? (
-    !hostSelection.selectedHostId ? (
+  const startStepNotice =
+    groupTarget && !hostSelection.selectedHostId ? (
       <p className="text-sm text-muted-foreground">
         {t(
           'workbench.groupAdmission.hostUnavailable',
           'The project group host is unavailable. Reconnect and try again.'
         )}
       </p>
-    ) : null
-  ) : (
-    (windowsDrive.notice ?? wslHostOffer.notice(handleAddLocalPath))
-  )
+    ) : (
+      (windowsDrive.notice ?? (groupTarget ? null : wslHostOffer.notice(handleAddLocalPath)))
+    )
   const directEntry = modalPaths.entryRequest !== null
   const suppressStartStep = modalPaths.entryRequest?.kind === 'picked-local-paths'
   const displayedStep = groupTarget && !hostSelection.selectedHostId ? 'add' : step

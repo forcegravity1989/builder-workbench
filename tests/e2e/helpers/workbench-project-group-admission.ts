@@ -14,7 +14,7 @@ export async function verifyWallProjectGroupAdmission(
   seededRepoPath: string,
   info: TestInfo
 ): Promise<void> {
-  const paths = ['direct-repo', 'move-repo', 'new-repo'].map((name) =>
+  const paths = ['direct-repo', 'move-repo', 'new-repo', 'peer-repo', 'bridge-repo'].map((name) =>
     path.join(path.dirname(seededRepoPath), name)
   )
   for (const cwd of paths) {
@@ -35,6 +35,15 @@ export async function verifyWallProjectGroupAdmission(
       { cwd }
     )
   }
+  for (const cwd of paths.slice(3)) {
+    execFileSync(
+      'git',
+      ['remote', 'add', 'origin', 'https://git.example.invalid/team/shared.git'],
+      {
+        cwd
+      }
+    )
+  }
   const fixture = await page.evaluate(
     async ({ seededRepoPath, paths }) => {
       const state = window.__store!.getState()
@@ -43,18 +52,30 @@ export async function verifyWallProjectGroupAdmission(
       )
       const direct = await state.addRepoPath(paths[0], 'git', { runtimeEnvironmentId: null })
       const move = await state.addRepoPath(paths[1], 'git', { runtimeEnvironmentId: null })
+      const peer = await state.addRepoPath(paths[3], 'git', { runtimeEnvironmentId: null })
+      const bridge = await state.addRepoPath(paths[4], 'git', { runtimeEnvironmentId: null })
+      const representative = await state.createProjectGroup('同仓项目组', 'local')
       const target = await state.createProjectGroup('目标项目组', 'local')
       const source = await state.createProjectGroup('来源项目组', 'local')
-      if (!seed || !direct || !move || !target || !source) {
+      if (!seed || !direct || !move || !peer || !bridge || !representative || !target || !source) {
         throw new Error('Could not prepare wall group admission fixture')
       }
       if (
         !(await state.moveProjectToGroup(seed, target.id)) ||
-        !(await state.moveProjectToGroup(move, source.id))
+        !(await state.moveProjectToGroup(move, source.id)) ||
+        !(await state.moveProjectToGroup(peer, representative.id))
       ) {
         throw new Error('Could not assign fixture group memberships')
       }
-      return { directId: direct.id, moveId: move.id, targetId: target.id, sourceId: source.id }
+      return {
+        directId: direct.id,
+        moveId: move.id,
+        bridgeId: bridge.id,
+        peerId: peer.id,
+        representativeId: representative.id,
+        targetId: target.id,
+        sourceId: source.id
+      }
     },
     { seededRepoPath, paths }
   )
@@ -129,5 +150,27 @@ export async function verifyWallProjectGroupAdmission(
   await page.screenshot({
     animations: 'disabled',
     path: info.outputPath('bw-wall-group-admitted.jpg')
+  })
+
+  await page.keyboard.press('Escape')
+  const search = page.getByRole('textbox', { name: '搜索项目' })
+  await search.fill('目标项目组')
+  await openPicker()
+  await page.getByRole('menuitem', { name: 'bridge-repo', exact: true }).click()
+  const mergedCard = wall.locator('[data-workbench-project-key]').filter({
+    has: page.getByRole('button', { name: '同仓项目组', exact: true })
+  })
+  await expect(card).toHaveCount(0)
+  await expect(mergedCard.getByRole('button', { name: '成员', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
+  await expect(members.getByRole('button', { name: 'new-repo', exact: true })).toBeVisible()
+  await expect(search).toHaveValue('目标项目组')
+  await expect.poll(() => membership(fixture.bridgeId)).toBe(fixture.targetId)
+  await expect.poll(() => membership(fixture.peerId)).toBe(fixture.representativeId)
+  await page.screenshot({
+    animations: 'disabled',
+    path: info.outputPath('bw-wall-group-merged-card.jpg')
   })
 }

@@ -111,6 +111,7 @@ export function ProjectWallPage() {
   const [memberReveal, setMemberReveal] = useState<{
     groupId: string
     hostId: string
+    repoId: string
   } | null>(null)
   const clearMemberReveal = useCallback(() => setMemberReveal(null), [])
   const cancelMemberHandoff = useRef<(() => void) | null>(null)
@@ -150,11 +151,29 @@ export function ProjectWallPage() {
     setType((current) =>
       current === 'all' || current === (repo.projectVisibility ?? 'personal') ? current : 'all'
     )
-    revealAfterOverlaysClose({ groupId: group.id, hostId: getRepoExecutionHostId(group) })
+    revealAfterOverlaysClose({
+      groupId: group.id,
+      hostId: getRepoExecutionHostId(group),
+      repoId: repo.id
+    })
   })
+  const revealedCard =
+    memberReveal &&
+    cards.find(
+      ({ project }) =>
+        project.group &&
+        project.rows.some(
+          (row) =>
+            row.id === memberReveal.repoId &&
+            row.projectGroupId === memberReveal.groupId &&
+            getRepoExecutionHostId(row) === memberReveal.hostId
+        )
+    )
   const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
-  const filtered = cards.filter((card) =>
-    card.displayName.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+  const filtered = cards.filter(
+    (card) =>
+      card === revealedCard ||
+      card.displayName.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   )
   return (
     <TooltipProvider>
@@ -329,11 +348,7 @@ export function ProjectWallPage() {
                           configured={selectedCard?.project.key === card.project.key}
                           nativeMenu={native.projectMenu(card.project)}
                           revealMembers={
-                            memberReveal &&
-                            card.project.group?.id === memberReveal.groupId &&
-                            getRepoExecutionHostId(card.project.group) === memberReveal.hostId
-                              ? memberReveal
-                              : undefined
+                            card === revealedCard ? (memberReveal ?? undefined) : undefined
                           }
                           onMembersRevealed={clearMemberReveal}
                           repoMenu={native.repoMenu}

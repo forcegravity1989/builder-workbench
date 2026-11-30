@@ -30755,6 +30755,7 @@
   },
   "workbench": {
     "groupAdmission": {
+      "chooseWslFolder": "请选择 WSL 文件系统中的目录",
       "hostUnavailable": "项目组所在主机暂不可用，请恢复连接后重试。",
       "repositoryDirectory": "请选择一个 Git 仓库目录。",
       "target": "加入项目组 {{target}}"
