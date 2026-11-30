@@ -31584,6 +31584,13 @@
     },
     "projectRemoval": {
       "registrationChanged": "The project registration changed. Close this dialog and confirm removal again."
+    },
+    "readOnlyHost": {
+      "actionRefused": "Action failed. This host is read-only.",
+      "explanation": "You can view shared workspaces, files and sessions. This access does not allow editing files, creating workspaces, or sending input to the host.",
+      "label": "Read-only",
+      "requestAccess": "To make changes, ask the host owner for full access in Share this host.",
+      "showExplanation": "Read-only access to {{host}}"
     }
   }
 }

@@ -276,7 +276,8 @@ export const createRuntimeStatusSlice: (
           })
         }
       },
-      (snapshot) => get().applyRuntimeHostStatusSnapshot(snapshot)
+      (snapshot) => get().applyRuntimeHostStatusSnapshot(snapshot),
+      options?.onVerifiedStatus
     ),
 
   hydrateRuntimeEnvironmentStatuses: createRuntimeStatusHydration({
