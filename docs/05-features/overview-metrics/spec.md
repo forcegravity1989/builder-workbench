@@ -6,8 +6,7 @@
 
 ## 原型入口与来源
 
-[项目里程碑原型](prototype.html?review=684)沿用原壳、日期旗帜、特性泳道与设计系统。可编辑来源为 [页面](prototype/milestones.jsx)、[日轴](prototype/milestones-timeline.jsx)、[节点](prototype/milestones-roadmap.jsx)、[排期计算](prototype/milestones-sdlc.js)、[样例](prototype/milestones-data.js)、[面板](prototype/milestones-panels.jsx)、[日历](prototype/milestones-calendar.js)与[样式](prototype/milestones.css)。运行 `node docs/05-features/overview-metrics/prototype/build-milestones.cjs` 重建，追加 `--check` 核对生成物。
-
+[项目里程碑原型](prototype.html?review=684)沿用原壳、日期旗帜、特性泳道与设计系统。可编辑来源为 [页面](prototype/milestones.jsx)、[日轴](prototype/milestones-timeline.jsx)、[节点](prototype/milestones-roadmap.jsx)、[排期计算](prototype/milestones-sdlc.js)、[样例](prototype/milestones-data.js)、[面板](prototype/milestones-panels.jsx)、[日历](prototype/milestones-calendar.js)与[样式](prototype/milestones.css)。运行 `node docs/05-features/overview-metrics/prototype/build-milestones.cjs` 重建，追加 `--check` 核对生成物。生成入口已带运行所需的脚本，可直接分享到 BW。
 
 ## 里程碑与版本联动
 
@@ -123,7 +122,6 @@ Build 用蓝色、Maintain 用暖黄色并保留文字和维护底线，避免�
 
 旅程覆盖：连续规划 → 首日计划纳入 → 本版未完成后延长 Build → 人工验收合入 → 隔一段时间再次维护并正式纳入 → 回看历史 → 重启独立读回。该链路属于 W05 的阶段安排和效果回看子链，正式结果仍由版本计划与验收承接。规格、原型和真实运行证据分别记录。
 
-
 ## 已有指标能力与认可范围
 
 本节保留 #411 已确认的记分牌与采集行为；#440 不重新设计指标。撤去“版本计划与验收”及游离的指标依据版本选择器后，记分牌从当前版本计划读取聚焦与完成线；无当前版本时取主干现行目录中的最新有效版本，不把里程碑时间轴视口当作指标上下文。
@@ -206,11 +204,12 @@ MJ01：普通项目 → 配置指标新会话 → 确认口径并实现历史脚
 
 本特性沿三类测试用例登记，E2E可以同时承担验收点和 W05 主旅程。登记字段固定为旅程 ID、所属特性、文件与测试标题、执行项目、真实环境、独立读回方式和当前状态。
 
-| 层级 | 当前入口 | 证据与边界 |
-| --- | --- | --- |
-| TDD | `src/main/workbench/metrics/*.test.ts`、`src/shared/workbench/metrics.test.ts`、`src/renderer/src/workbench/overview-*.test.ts` | 只看护指标协议、窗口/来源语义和记分牌配对等核心逻辑。UI 外观和交互由 E2E 与真壳验收。 |
-| 验收点 E2E | W05；`tests/e2e/workbench/acceptance/version-overview.spec.ts`，标题 `BW version overview: real sources, version identity and process restart`；执行项目 `electron-headless` | 真实 Electron fixture；通过 `tests/playwright.overview.config.ts` 显式运行，使用操作者提供的 GitHub 只读认证，不属于默认 PR CI。通过总览、版本材料和配置指标入口，独立读回绑定工作树材料与 renderer 重载。指标真实采集、外部来源和配置会话完整旅程仍是部分。 |
-| 用户旅程 E2E | W05；复用同一文件和测试标题 | 该条 E2E覆盖从版本材料回看进入总览的子链，不另建第二条业务 E2E。配置指标、试采、评审合入、验收采用和重启独立复算仍待真实环境。 |
+| 层级         | 当前入口                                                                                                                                                                     | 证据与边界                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TDD          | `src/main/workbench/metrics/*.test.ts`、`src/shared/workbench/metrics.test.ts`、`src/renderer/src/workbench/overview-*.test.ts`                                              | 只看护指标协议、窗口/来源语义和记分牌配对等核心逻辑。UI 外观和交互由 E2E 与真壳验收。                                                                                                                                                                        |
+| 验收点 E2E   | W05；`tests/e2e/workbench/acceptance/version-overview.spec.ts`，标题 `BW version overview: real sources, version identity and process restart`；执行项目 `electron-headless` | 真实 Electron fixture；通过 `tests/playwright.overview.config.ts` 显式运行，使用操作者提供的 GitHub 只读认证，不属于默认 PR CI。通过总览、版本材料和配置指标入口，独立读回绑定工作树材料与 renderer 重载。指标真实采集、外部来源和配置会话完整旅程仍是部分。 |
+| 用户旅程 E2E | W05；复用同一文件和测试标题                                                                                                                                                  | 该条 E2E覆盖从版本材料回看进入总览的子链，不另建第二条业务 E2E。配置指标、试采、评审合入、验收采用和重启独立复算仍待真实环境。                                                                                                                               |
+
 ## 布局约束
 
 1280 与 1920 两种窗口宽度下内容铺满 Orca 内容槽，不横向溢出。记分牌结果与引领左右并排，更窄时上下排列；场景页签过多时横向滚动。里程碑时间轴在自身区域横向滚动，特性标签固定；不在总览铺开计划/验收全文。页面本身允许纵向滚动。原型读数不是实时采集，真实 Electron 与脚本证据在实施后补齐。
