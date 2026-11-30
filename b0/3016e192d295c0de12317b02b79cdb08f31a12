@@ -1,0 +1,30 @@
+src/renderer/src/components/task-page/TaskPage.tsx
+  s_b49e01c3087949::t_131ffb908deae9 4,53,55
+docs/05-features/codehub/spec.md
+  h_d0d195a8c70989 13,35
+src/renderer/src/components/task-page/task-page-codehub-routing.test.ts
+  h_d0d195a8c70989 1-69
+src/renderer/src/components/task-page/task-page-codehub-routing.ts
+  h_d0d195a8c70989 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "b03016e192d295c0de12317b02b79cdb08f31a12",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b49e01c3087949": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ca329040-c776-4326-964c-9538d1684093",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
