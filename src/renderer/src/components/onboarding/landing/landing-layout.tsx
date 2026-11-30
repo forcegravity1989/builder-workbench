@@ -1,7 +1,10 @@
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import logo from '../../../../../../resources/logo.svg'
+import workbenchLogo from '../../../../../../resources/icon.png'
+import { MONICA_DISPLAY_NAME } from '../../../../../shared/i18n/monica-display-name'
 import { useTranslate } from '@/i18n/use-translate'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 export type LandingShortcutItem = {
   id: string
@@ -14,6 +17,7 @@ export const LANDING_ACTION_BUTTON_CLASS =
 
 export function LandingBrand(): React.JSX.Element {
   const t = useTranslate()
+  const workbenchShell = isWorkbenchShell()
   return (
     <>
       <div
@@ -21,13 +25,13 @@ export function LandingBrand(): React.JSX.Element {
         style={{ backgroundColor: '#12181e' }}
       >
         <img
-          src={logo}
+          src={workbenchShell ? workbenchLogo : logo}
           alt={t('auto.components.Landing.520304a067', 'Orca logo')}
           className="size-12"
         />
       </div>
       <h1 className="text-4xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
+        {workbenchShell ? MONICA_DISPLAY_NAME : t('auto.components.Landing.6ca6ff404e', 'ORCA')}
       </h1>
     </>
   )
