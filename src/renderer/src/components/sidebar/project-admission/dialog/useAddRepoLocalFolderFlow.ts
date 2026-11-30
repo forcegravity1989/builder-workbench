@@ -157,7 +157,12 @@ export function useAddRepoLocalFolderFlow({
           })
         )
         if (repositoriesOnly && scan?.selectedPathKind !== 'git_repo') {
-          toast.error('请选择一个 Git 仓库目录。')
+          toast.error(
+            translate(
+              'workbench.groupAdmission.repositoryDirectory',
+              'Choose a Git repository directory.'
+            )
+          )
           return { status: 'failed' }
         }
         if (scan?.selectedPathKind === 'non_git_folder' && mode === 'batch') {

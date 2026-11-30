@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import type { AddRepoDialogStep } from './add-repo-dialog-types'
@@ -27,6 +28,7 @@ export function AddRepoDialogChrome({
   onOpenChange: (open: boolean) => void
   step: AddRepoDialogStep
 }) {
+  const t = useTranslate()
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent
@@ -53,7 +55,9 @@ export function AddRepoDialogChrome({
         <AddRepoStepIndicator step={step} isAdding={isAdding} hideBack={hideBack} onBack={onBack} />
         {contextLabel && (
           <p className="truncate text-xs text-muted-foreground" title={contextLabel}>
-            加入项目组 {contextLabel}
+            {t('workbench.groupAdmission.target', 'Add to project group {{target}}', {
+              target: contextLabel
+            })}
           </p>
         )}
         {children}

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import { useAppStore } from '@/store/index'
+import { useTranslate } from '@/i18n/use-translate'
 import { useRemoteRepo } from './AddRepoSteps'
 import { useCreateRepo } from '../create/useCreateRepo'
 import { AddRepoDialogStepContent } from './AddRepoDialogStepContent'
@@ -29,6 +30,7 @@ import { useAddRepoWslHostOffer } from '../host-selection/use-add-repo-wsl-host-
 import { readAddRepoGroupTarget } from './add-repo-dialog-types'
 
 export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps) {
+  const t = useTranslate()
   const isOpen = useAppStore((s) => (hosted ? hosted.open : s.activeModal === 'add-repo'))
   const modalPaths = useAddRepoDialogModalPaths(Boolean(hosted), hosted?.entryRequest)
   const addRepoPath = useAppStore((s) => s.addRepoPath)
@@ -299,7 +301,12 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
 
   const startStepNotice = groupTarget ? (
     !hostSelection.selectedHostId ? (
-      <p className="text-sm text-muted-foreground">项目组所在主机暂不可用，请恢复连接后重试。</p>
+      <p className="text-sm text-muted-foreground">
+        {t(
+          'workbench.groupAdmission.hostUnavailable',
+          'The project group host is unavailable. Reconnect and try again.'
+        )}
+      </p>
     ) : null
   ) : (
     (windowsDrive.notice ?? wslHostOffer.notice(handleAddLocalPath))

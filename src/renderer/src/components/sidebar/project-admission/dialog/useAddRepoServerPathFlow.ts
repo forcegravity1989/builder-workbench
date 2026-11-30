@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import {
@@ -178,7 +179,12 @@ export function useAddRepoServerPathFlow({
             })
           )
           if (repositoriesOnly && scan?.selectedPathKind !== 'git_repo') {
-            toast.error('请选择一个 Git 仓库目录。')
+            toast.error(
+              translate(
+                'workbench.groupAdmission.repositoryDirectory',
+                'Choose a Git repository directory.'
+              )
+            )
             return
           }
           if (scan?.selectedPathKind === 'non_git_folder' && scan.repos.length > 0) {
