@@ -7,6 +7,8 @@ import {
   type Page,
   type TestInfo
 } from '@stablyai/playwright-test'
+import { launchHeadlessPairedRuntimeHost } from './headless-paired-runtime-host'
+import { selectPairedRuntimeEnvironment } from './paired-client-runtime-environment'
 
 export async function verifyWallProjectGroupAdmission(
   page: Page,
@@ -14,9 +16,14 @@ export async function verifyWallProjectGroupAdmission(
   seededRepoPath: string,
   info: TestInfo
 ): Promise<void> {
-  const paths = ['direct-repo', 'move-repo', 'new-repo', 'peer-repo', 'bridge-repo'].map((name) =>
-    path.join(path.dirname(seededRepoPath), name)
-  )
+  const paths = [
+    'direct-repo',
+    'move-repo',
+    'new-repo',
+    'peer-repo',
+    'bridge-repo',
+    'remote-anchor'
+  ].map((name) => path.join(path.dirname(seededRepoPath), name))
   for (const cwd of paths) {
     mkdirSync(cwd)
     execFileSync('git', ['init', '--initial-branch=main'], { cwd })
@@ -35,7 +42,7 @@ export async function verifyWallProjectGroupAdmission(
       { cwd }
     )
   }
-  for (const cwd of paths.slice(3)) {
+  for (const cwd of [paths[3], paths[4]]) {
     execFileSync(
       'git',
       ['remote', 'add', 'origin', 'https://git.example.invalid/team/shared.git'],
@@ -53,11 +60,10 @@ export async function verifyWallProjectGroupAdmission(
       const direct = await state.addRepoPath(paths[0], 'git', { runtimeEnvironmentId: null })
       const move = await state.addRepoPath(paths[1], 'git', { runtimeEnvironmentId: null })
       const peer = await state.addRepoPath(paths[3], 'git', { runtimeEnvironmentId: null })
-      const bridge = await state.addRepoPath(paths[4], 'git', { runtimeEnvironmentId: null })
       const representative = await state.createProjectGroup('同仓项目组', 'local')
       const target = await state.createProjectGroup('目标项目组', 'local')
       const source = await state.createProjectGroup('来源项目组', 'local')
-      if (!seed || !direct || !move || !peer || !bridge || !representative || !target || !source) {
+      if (!seed || !direct || !move || !peer || !representative || !target || !source) {
         throw new Error('Could not prepare wall group admission fixture')
       }
       if (
@@ -70,7 +76,6 @@ export async function verifyWallProjectGroupAdmission(
       return {
         directId: direct.id,
         moveId: move.id,
-        bridgeId: bridge.id,
         peerId: peer.id,
         representativeId: representative.id,
         targetId: target.id,
@@ -85,8 +90,12 @@ export async function verifyWallProjectGroupAdmission(
   const card = wall.locator('[data-workbench-project-key]').filter({
     has: page.getByRole('button', { name: '目标项目组', exact: true })
   })
-  const openPicker = async () => {
-    await card.locator('[data-repo-header-action]').click()
+  const openPicker = async (groupName = '目标项目组') => {
+    await wall
+      .locator('[data-workbench-project-key]')
+      .filter({ has: page.getByRole('button', { name: groupName, exact: true }) })
+      .locator('[data-repo-header-action]')
+      .click()
     await page
       .getByRole('menuitem', { name: '添加代码仓库到此组', exact: true })
       .press('ArrowRight')
@@ -153,24 +162,64 @@ export async function verifyWallProjectGroupAdmission(
   })
 
   await page.keyboard.press('Escape')
-  const search = page.getByRole('textbox', { name: '搜索项目' })
-  await search.fill('目标项目组')
-  await openPicker()
-  await page.getByRole('menuitem', { name: 'bridge-repo', exact: true }).click()
-  const mergedCard = wall.locator('[data-workbench-project-key]').filter({
-    has: page.getByRole('button', { name: '同仓项目组', exact: true })
-  })
-  await expect(card).toHaveCount(0)
-  await expect(mergedCard.getByRole('button', { name: '成员', exact: true })).toHaveAttribute(
-    'aria-expanded',
-    'true'
-  )
-  await expect(members.getByRole('button', { name: 'new-repo', exact: true })).toBeVisible()
-  await expect(search).toHaveValue('目标项目组')
-  await expect.poll(() => membership(fixture.bridgeId)).toBe(fixture.targetId)
-  await expect.poll(() => membership(fixture.peerId)).toBe(fixture.representativeId)
-  await page.screenshot({
-    animations: 'disabled',
-    path: info.outputPath('bw-wall-group-merged-card.jpg')
-  })
+  const host = await launchHeadlessPairedRuntimeHost()
+  try {
+    const seedRemoteGroup = async (repoPath: string, name: string) => {
+      const {
+        result: { repo }
+      } = await host.client.call<{ repo: { id: string } }>('repo.add', {
+        path: repoPath,
+        kind: 'git'
+      })
+      const {
+        result: { group }
+      } = await host.client.call<{ group: { id: string } }>('projectGroup.create', { name })
+      const repoSelector = `id:${repo.id}`
+      await host.client.call('repo.update', {
+        repo: repoSelector,
+        updates: { projectVisibility: 'team' }
+      })
+      await host.client.call('projectGroup.moveProject', { repo: repoSelector, groupId: group.id })
+      return { repoSelector, groupId: group.id }
+    }
+    const remote = await seedRemoteGroup(paths[4], '远程来源组')
+    const destination = await seedRemoteGroup(paths[5], '远程目标组')
+    await selectPairedRuntimeEnvironment(page, {
+      name: '项目组验收主机',
+      pairingUrl: host.offer.pairingUrl,
+      reusedProfile: false
+    })
+    await page.getByRole('button', { name: '刷新项目目录和墙卡信息', exact: true }).click()
+
+    const search = page.getByRole('textbox', { name: '搜索项目' })
+    await search.fill('远程目标组')
+    await openPicker('远程目标组')
+    await page.getByRole('menuitem', { name: /bridge-repo.*远程来源组/ }).click()
+    await page.getByRole('menuitem', { name: '移入 远程目标组', exact: true }).click()
+    const mergedCard = wall.locator('[data-workbench-project-key]').filter({
+      has: page.getByRole('button', { name: '同仓项目组', exact: true })
+    })
+    await expect(mergedCard.getByRole('button', { name: '成员', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    await expect(members.getByRole('button', { name: 'remote-anchor', exact: true })).toBeVisible()
+    await expect(search).toHaveValue('远程目标组')
+    await expect
+      .poll(async () => {
+        const { result } = await host.client.call<{ repo: { projectGroupId?: string } }>(
+          'repo.show',
+          { repo: remote.repoSelector }
+        )
+        return result.repo.projectGroupId
+      })
+      .toBe(destination.groupId)
+    await expect.poll(() => membership(fixture.peerId)).toBe(fixture.representativeId)
+    await page.screenshot({
+      animations: 'disabled',
+      path: info.outputPath('bw-wall-group-merged-card.jpg')
+    })
+  } finally {
+    await host.dispose()
+  }
 }
