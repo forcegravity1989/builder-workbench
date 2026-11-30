@@ -6,6 +6,7 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+import { isDesktopSetupTerminalWorktreeId } from '../../../../../shared/workspace-setup/ephemeral-setup-terminal-worktree-id'
 import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
 import { resolveExactWorktreeRoute } from './worktree-owner-route'
 import {
@@ -30,11 +31,12 @@ export type WorktreeOperationRoute = {
   runtimeEnvironmentId: string | null
 }
 
-/** The floating workspace has no host record; its files always live on this machine. */
+/** Floating and desktop setup workspaces have no host records and belong to this desktop. */
 export function getFloatingWorkspaceOperationRoute(
   worktreeId: string
 ): WorktreeOperationRoute | null {
-  return worktreeId === FLOATING_TERMINAL_WORKTREE_ID
+  return worktreeId === FLOATING_TERMINAL_WORKTREE_ID ||
+    isDesktopSetupTerminalWorktreeId(worktreeId)
     ? { executionHostId: LOCAL_EXECUTION_HOST_ID, runtimeEnvironmentId: null }
     : null
 }

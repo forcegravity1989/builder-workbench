@@ -10,7 +10,7 @@ export const STATUS_METHODS = [
     name: 'status.get',
     permission: 'workspace',
     params: StatusGetParams,
-    handler: async (params, { runtime, pairedDeviceId }) => {
+    handler: async (params, { runtime, pairedDeviceId, accessMode }) => {
       // Why: a liveness probe needs only an answer; the full status is ~12 KB on every idle probe.
       if (params.probe === true) {
         return { runtimeId: runtime.getRuntimeId() }
@@ -28,6 +28,7 @@ export const STATUS_METHODS = [
         ...(hostDescriptor ? { hostDescriptor } : {}),
         ...(hostMachine ? { hostMachine } : {}),
         ...(pairedDeviceId ? { pairedDeviceId } : {}),
+        ...(accessMode ? { accessMode } : {}),
         appVersion: snapshot.appVersion,
         remoteUpdateSupport: snapshot.support
       }
