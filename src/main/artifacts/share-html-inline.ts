@@ -102,7 +102,7 @@ const TAG_ASSET_ATTRS: Record<string, readonly string[]> = {
 
 async function inlineTagAssets(tag: string, baseDir: string): Promise<string | null> {
   const name = (TAG_NAME.exec(tag)?.[1] ?? '').toLowerCase()
-  const assetAttrs = TAG_ASSET_ATTRS[name] ?? []
+  const assetAttrs = Object.hasOwn(TAG_ASSET_ATTRS, name) ? TAG_ASSET_ATTRS[name] : undefined
   const edits: Edit[] = []
   for (const match of tag.matchAll(ATTR)) {
     const attr = (match[1] ?? '').toLowerCase()
@@ -110,7 +110,7 @@ async function inlineTagAssets(tag: string, baseDir: string): Promise<string | n
     let replacement: string | null = null
     if (attr === 'style') {
       replacement = await inlineCssUrls(value, baseDir)
-    } else if (assetAttrs.includes(attr)) {
+    } else if (assetAttrs?.includes(attr)) {
       replacement =
         attr === 'srcset'
           ? await inlineSrcset(value, baseDir)
