@@ -231,9 +231,16 @@ export function useSettingsRepoScrollEffects(
             timeoutMs: remaining,
             cancelOnInteraction: true,
             waitForLayout: true,
-            isTargetPresent: () =>
-              agentSettingsInventoryState(root) !== 'failed' &&
-              getSettingsScrollTarget(scrollTargetId, container) !== null,
+            isTargetPresent: () => {
+              const target = getSettingsScrollTarget(scrollTargetId, container)
+              if (!target || agentSettingsInventoryState(root) === 'failed') {
+                return false
+              }
+              if (target.closest('[hidden]')) {
+                requestSettingsTargetReveal(target)
+              }
+              return true
+            },
             isTargetUnavailable: () => agentSettingsInventoryState(root) !== 'pending',
             onTargetPresent: () => {
               if (pendingScrollTargetRef.current !== scrollTargetId) {

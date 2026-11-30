@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Loader2, MessageSquare, Terminal, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { IntegrationCardShell } from '../integrations/presentation/integration-card-shell'
@@ -6,7 +6,8 @@ import { useIntegrationCommandRowClass } from '../integrations/presentation/inte
 import { usePreflightCardStatuses } from '../integrations/source-control/source-control-preflight-card-status'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { OnboardingInlineCommandTerminal } from '../onboarding/OnboardingInlineCommandTerminal'
+import { DesktopIntegrationPreflightContext } from '../integrations/source-control/desktop-integration-preflight'
+import { IntegrationLoginTerminal } from '../integrations/source-control/integration-login-terminal'
 import { useIsLocalCliScope } from './use-local-cli-scope'
 import { useCliInstall } from './cli-install-action'
 import {
@@ -56,17 +57,26 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
   const status = unavailable ? 'unavailable' : statuses[config.statusField]
   const connected = status === 'connected'
   const commandRowClass = useIntegrationCommandRowClass()
-  const isLocalScope = useIsLocalCliScope()
-  const { installing, startInstall } = useCliInstall(config.installId)
+  const desktop = useContext(DesktopIntegrationPreflightContext) !== null
+  const localScope = useIsLocalCliScope()
+  const isLocalScope = desktop || localScope
+  const { installing, startInstall } = useCliInstall(
+    config.installId,
+    desktop ? refresh : undefined
+  )
   // Why (BW #323): login runs in the card-embedded inline terminal (user
   // decision 2026-10-19 — reverses the floating-terminal injection; the
   // upstream OnboardingInlineCommandTerminal pastes the command and the
   // human presses Enter, per the issue's original form).
-  const [loginTerminalOpen, setLoginTerminalOpen] = useState(false)
   // Why: clicking Log in again must start a fresh session (new tab + fresh
   // injection). The key change remounts the inline terminal; a plain boolean
   // toggle would no-op while the terminal is already open.
   const [loginAttempt, setLoginAttempt] = useState(0)
+  useEffect(() => {
+    if (connected) {
+      setLoginAttempt(0)
+    }
+  }, [connected])
 
   return (
     <IntegrationCardShell
@@ -144,7 +154,6 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setLoginTerminalOpen(true)
                       setLoginAttempt((n) => n + 1)
                     }}
                   >
@@ -174,24 +183,18 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
             and reopen the terminal with a fresh injection, flashing the error
             away. It unmounts only when the login succeeds (connected) or the
             shell exits. */}
-        {loginTerminalOpen && !connected ? (
-          <OnboardingInlineCommandTerminal
+        {loginAttempt > 0 && !connected ? (
+          <IntegrationLoginTerminal
             key={loginAttempt}
+            desktop={desktop}
             command={config.loginCommand}
             title={config.loginTitle()}
-            description={translate(
-              'auto.components.settings.cli.source.control.integration.cards.pressEnterDescription',
-              'Press Enter to run the command.'
-            )}
             ariaLabel={config.loginAriaLabel()}
             worktreeId={config.worktreeId}
-            terminalTopMarginPx={8}
             onTerminalExit={() => {
-              setLoginTerminalOpen(false)
+              setLoginAttempt(0)
             }}
-            onCommandFinished={() => {
-              refresh()
-            }}
+            onCommandFinished={refresh}
           />
         ) : null}
       </ProviderAccountScopeDetails>
