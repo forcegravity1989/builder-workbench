@@ -1,0 +1,19 @@
+.bw/planning/v1.3/data.json
+  s_e7d7fdadb0d959::t_96366f9447a721 52-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "638c681c1a108ca9a8c2a2383e1bf04da3ce30d6",
+  "prompts": {},
+  "sessions": {
+    "s_e7d7fdadb0d959": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "s_e7d7fdadb0d959",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
