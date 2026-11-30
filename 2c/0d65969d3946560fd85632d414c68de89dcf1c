@@ -1,0 +1,30 @@
+src/renderer/src/workbench/task-item-link-navigation.ts
+  s_8eb7a653be6244::t_3577f6402511da 17
+  s_8eb7a653be6244::t_4b99d0e4ba07de 183-184,187
+src/renderer/src/lib/work-items/github/github-work-item-source-lookup.ts
+  s_8eb7a653be6244::t_5744fefeaa2d79 133
+  s_8eb7a653be6244::t_181f926ba3de5b 222-246
+src/shared/task-item-link.ts
+  s_8eb7a653be6244::t_ece4c187de9aae 130
+  s_8eb7a653be6244::t_b22fef86f45191 127-129
+  s_8eb7a653be6244::t_d9d8106d48d3e1 5-8,120-126
+src/shared/task-item-link.test.ts
+  s_8eb7a653be6244::t_7a330c4eef8226 172-195
+  s_8eb7a653be6244::t_8587360fd59c14 4-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "2c0d65969d3946560fd85632d414c68de89dcf1c",
+  "prompts": {},
+  "sessions": {
+    "s_8eb7a653be6244": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da5b4a21-668c-4946-b5c7-fa307bbe1c25",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
