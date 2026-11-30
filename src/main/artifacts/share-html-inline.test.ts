@@ -111,12 +111,15 @@ describe('inlineLocalHtmlAssets', () => {
   it('inlines relative image sources, srcset candidates, posters and inline style urls', async () => {
     const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     const gifBytes = Buffer.from('GIF89a-demo-frame')
+    await put('proto/theme.css', '.card { color: red; }')
     await put('proto/imgs/a.png', pngBytes)
     await put('proto/imgs/demo.gif', gifBytes)
     const page = await put(
       'proto/image-page.html',
       [
         '<!doctype html><html><body>',
+        '<link rel="stylesheet" href="theme.css">',
+        '<constructor title="Keep custom markup"></constructor>',
         '<img alt="a > b" src="imgs/a.png">',
         '<textarea><img src="imgs/a.png"></textarea>',
         '<img src="imgs/demo.gif" srcset="imgs/a.png 1x, https://cdn.example.com/b.png 2x">',
@@ -138,6 +141,8 @@ describe('inlineLocalHtmlAssets', () => {
       const gifUri = `data:image/gif;base64,${gifBytes.toString('base64')}`
       expect(out).toContain(`<img alt="a > b" src="${pngUri}">`)
       expect(out).toContain('<textarea><img src="imgs/a.png"></textarea>')
+      expect(out).toContain('<style>.card { color: red; }</style>')
+      expect(out).toContain('<constructor title="Keep custom markup"></constructor>')
       expect(out).toContain(gifUri)
       expect(out).toContain(`srcset="${pngUri} 1x, https://cdn.example.com/b.png 2x"`)
       expect(out).toContain(`<source srcset="${pngUri} 480w">`)
