@@ -4,7 +4,7 @@ import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-prefli
 import { localPreflightContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import { useAppStore } from '@/store/index'
 import { getPreflightIntegrationStatuses } from './integrations-pane-status'
-import { DesktopIntegrationPreflightContext } from './desktop-integration-preflight'
+import { IntegrationsHostPreflightContext } from './integrations-host-preflight'
 import type {
   PreflightIntegrationStatuses,
   PreflightRefreshProvider
@@ -55,8 +55,8 @@ export type PreflightCardStatuses = {
 export function usePreflightCardStatuses(
   provider: PreflightRefreshProvider
 ): PreflightCardStatuses {
-  const desktop = useContext(DesktopIntegrationPreflightContext)
-  const refreshDesktop = desktop?.refresh
+  const hostPreflight = useContext(IntegrationsHostPreflightContext)
+  const refreshHost = hostPreflight?.refresh
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusChecked = useAppStore((s) => s.preflightStatusChecked)
   const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
@@ -86,20 +86,20 @@ export function usePreflightCardStatuses(
   const refresh = useCallback((): void => {
     const id = ++latestRefresh.current
     setRefreshing(true)
-    const request = refreshDesktop
-      ? refreshDesktop()
+    const request = refreshHost
+      ? refreshHost()
       : refreshPreflightStatus({ force: true, wakeWslDistro: true })
     void request.finally(() => {
       if (mountedRef.current && id === latestRefresh.current) {
         setRefreshing(false)
       }
     })
-  }, [mountedRef, refreshDesktop, refreshPreflightStatus])
+  }, [mountedRef, refreshHost, refreshPreflightStatus])
 
-  if (desktop) {
+  if (hostPreflight) {
     return {
-      statuses: getPreflightIntegrationStatuses(desktop.status, refreshingProviders),
-      unavailable: !refreshing && desktop.unavailable,
+      statuses: getPreflightIntegrationStatuses(hostPreflight.status, refreshingProviders),
+      unavailable: !refreshing && hostPreflight.unavailable,
       refresh
     }
   }

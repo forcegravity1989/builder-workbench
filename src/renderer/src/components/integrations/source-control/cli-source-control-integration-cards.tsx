@@ -1,19 +1,13 @@
 import { useContext, useEffect, useState } from 'react'
 import { ExternalLink, Github, Gitlab, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useAppStore } from '@/store/index'
 import {
   IntegrationCardDetails,
   IntegrationCardShell
 } from '../presentation/integration-card-shell'
-import {
-  useIntegrationCommandRowClass,
-  useIntegrationSubordinateRowClass
-} from '../presentation/integration-card-presentation'
-import { getProviderAccountScope } from '../../provider-accounts/provider-account-scope'
-import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
+import { useIntegrationCommandRowClass } from '../presentation/integration-card-presentation'
 import { usePreflightCardStatuses } from './source-control-preflight-card-status'
-import { DesktopIntegrationPreflightContext } from './desktop-integration-preflight'
+import { IntegrationsHostPreflightContext } from './integrations-host-preflight'
 import { IntegrationLoginTerminal } from './integration-login-terminal'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -49,35 +43,13 @@ export function integrationStatusLabel(
   }
 }
 
-export function ProviderAccountScopeDetails({
-  children
-}: {
-  children?: React.ReactNode
-}): React.JSX.Element {
-  const t = useTranslate()
-  const settings = useAppStore((s) => s.settings)
-  const desktop = useContext(DesktopIntegrationPreflightContext) !== null
-  const accountScope = getProviderAccountScope(desktop ? null : settings, t)
-  const subordinateRowClass = useIntegrationSubordinateRowClass('text-xs')
-
-  return (
-    <IntegrationCardDetails>
-      <ProviderHostScopeControl
-        labelPrefix={t(
-          'auto.components.settings.cli.source.control.integration.cards.account_scope_prefix',
-          'Account scope'
-        )}
-        scope={accountScope}
-        className={subordinateRowClass}
-      />
-      {children}
-    </IntegrationCardDetails>
-  )
-}
-
 export function GitHubIntegrationCard(): React.JSX.Element {
   const t = useTranslate()
-  const desktop = useContext(DesktopIntegrationPreflightContext) !== null
+  const hostPreflight = useContext(IntegrationsHostPreflightContext)
+  // Login runs in a desktop-client terminal, so it belongs to the local host only.
+  const localHost = hostPreflight?.target.kind === 'local'
+  // The install link opens on this desktop; never offer it for a remote host's card.
+  const remoteHost = hostPreflight?.target.kind === 'environment'
   const [loginAttempt, setLoginAttempt] = useState(0)
   const { statuses, unavailable, refresh } = usePreflightCardStatuses('gh')
   const status = unavailable ? 'unavailable' : statuses.ghStatus
@@ -109,7 +81,7 @@ export function GitHubIntegrationCard(): React.JSX.Element {
       statusTone={connected ? 'connected' : 'attention'}
       statusLabel={integrationStatusLabel(status, t)}
     >
-      <ProviderAccountScopeDetails>
+      <IntegrationCardDetails>
         {status !== 'checking' && !connected ? (
           status === 'unavailable' ? (
             <>
@@ -135,17 +107,19 @@ export function GitHubIntegrationCard(): React.JSX.Element {
                 )}
               </p>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(event) => openAppHttpLink('https://cli.github.com', { event })}
-                >
-                  <ExternalLink className="size-3.5 mr-1.5" />
-                  {t(
-                    'auto.components.settings.cli.source.control.integration.cards.7755c28af5',
-                    'Install GitHub CLI'
-                  )}
-                </Button>
+                {remoteHost ? null : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(event) => openAppHttpLink('https://cli.github.com', { event })}
+                  >
+                    <ExternalLink className="size-3.5 mr-1.5" />
+                    {t(
+                      'auto.components.settings.cli.source.control.integration.cards.7755c28af5',
+                      'Install GitHub CLI'
+                    )}
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" onClick={refresh}>
                   {t(
                     'auto.components.settings.cli.source.control.integration.cards.d5b3be8ecd',
@@ -170,7 +144,7 @@ export function GitHubIntegrationCard(): React.JSX.Element {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {desktop ? (
+                {localHost ? (
                   <Button
                     variant="outline"
                     size="sm"
@@ -205,7 +179,7 @@ export function GitHubIntegrationCard(): React.JSX.Element {
               </div>
             </>
           )
-        ) : desktop && connected ? (
+        ) : hostPreflight && connected ? (
           <Button variant="ghost" size="sm" onClick={refresh}>
             {t(
               'auto.components.settings.cli.source.control.integration.cards.d5b3be8ecd',
@@ -213,7 +187,7 @@ export function GitHubIntegrationCard(): React.JSX.Element {
             )}
           </Button>
         ) : null}
-        {desktop && loginAttempt > 0 && !connected ? (
+        {localHost && loginAttempt > 0 && !connected ? (
           <IntegrationLoginTerminal
             key={loginAttempt}
             desktop
@@ -231,7 +205,7 @@ export function GitHubIntegrationCard(): React.JSX.Element {
             onCommandFinished={refresh}
           />
         ) : null}
-      </ProviderAccountScopeDetails>
+      </IntegrationCardDetails>
     </IntegrationCardShell>
   )
 }
@@ -263,7 +237,7 @@ export function GitLabIntegrationCard(): React.JSX.Element {
       statusTone={connected ? 'connected' : 'attention'}
       statusLabel={integrationStatusLabel(status, t)}
     >
-      <ProviderAccountScopeDetails>
+      <IntegrationCardDetails>
         {status !== 'checking' && !connected ? (
           status === 'unavailable' ? (
             <>
@@ -352,7 +326,7 @@ export function GitLabIntegrationCard(): React.JSX.Element {
             </>
           )
         ) : null}
-      </ProviderAccountScopeDetails>
+      </IntegrationCardDetails>
     </IntegrationCardShell>
   )
 }

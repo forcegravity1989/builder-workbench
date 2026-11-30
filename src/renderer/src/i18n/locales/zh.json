@@ -8692,7 +8692,8 @@
           "imGroupTitle": "报告与诊断",
           "imGroupDescription": "用于向 BW 用户群空间发送报告和诊断文件。",
           "buildGroupTitle": "构建",
-          "buildGroupDescription": "用于流水线执行与出包的命令行工具。"
+          "buildGroupDescription": "用于流水线执行与出包的命令行工具。",
+          "hostPreflightUnavailable": "无法读取 {{host}} 的集成状态。确认服务器已连接后重新检查。"
         },
         "KagiSessionLinkForm": {
           "92f0b4e472": "清除",
@@ -11984,7 +11985,6 @@
                   "6f30fc4216": "此运行时暂不支持 GitHub CLI 状态",
                   "6b2cfb52b4": "gh",
                   "b4d900e7f1": "通过",
-                  "account_scope_prefix": "账户范围",
                   "statusConnected": "已连接",
                   "statusUnavailable": "不可用",
                   "statusNotInstalled": "未安装",

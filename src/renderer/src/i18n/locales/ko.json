@@ -11778,7 +11778,6 @@
                   "6f30fc4216": "이 런타임에서는 아직 GitHub CLI 상태를 사용할 수 없습니다.",
                   "6b2cfb52b4": "gh",
                   "b4d900e7f1": "PR, 이슈 및 검사는 다음을 통해 이루어집니다.",
-                  "account_scope_prefix": "계정 범위",
                   "statusConnected": "연결됨",
                   "statusUnavailable": "사용할 수 없음",
                   "statusNotInstalled": "설치되지 않음",

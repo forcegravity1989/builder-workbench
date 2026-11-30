@@ -11433,7 +11433,6 @@
                   "6f30fc4216": "このランタイムでは、GitHub CLI の状態をまだ取得できません。",
                   "6b2cfb52b4": "gh",
                   "b4d900e7f1": "PR、Issue、チェックは",
-                  "account_scope_prefix": "アカウントスコープ",
                   "statusConnected": "接続済み",
                   "statusUnavailable": "利用不可",
                   "statusNotInstalled": "未インストール",

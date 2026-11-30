@@ -1,12 +1,15 @@
 import { useContext, useEffect, useState } from 'react'
 import { Loader2, MessageSquare, Terminal, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { IntegrationCardShell } from '../integrations/presentation/integration-card-shell'
+import {
+  IntegrationCardDetails,
+  IntegrationCardShell
+} from '../integrations/presentation/integration-card-shell'
 import { useIntegrationCommandRowClass } from '../integrations/presentation/integration-card-presentation'
 import { usePreflightCardStatuses } from '../integrations/source-control/source-control-preflight-card-status'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { DesktopIntegrationPreflightContext } from '../integrations/source-control/desktop-integration-preflight'
+import { IntegrationsHostPreflightContext } from '../integrations/source-control/integrations-host-preflight'
 import { IntegrationLoginTerminal } from '../integrations/source-control/integration-login-terminal'
 import { useIsLocalCliScope } from './use-local-cli-scope'
 import { useCliInstall } from './cli-install-action'
@@ -14,10 +17,7 @@ import {
   formatBwCliInstallCommandLines,
   type BwCliInstallId
 } from '../../../../shared/bw-cli-install-commands'
-import {
-  integrationStatusLabel,
-  ProviderAccountScopeDetails
-} from '../integrations/source-control/cli-source-control-integration-cards'
+import { integrationStatusLabel } from '../integrations/source-control/cli-source-control-integration-cards'
 
 // Why (BW #323 / #366): CodeHub, WeLink and CloudBuild are BW-only CLIs, so
 // their cards live in a BW file instead of growing the upstream card module
@@ -57,12 +57,15 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
   const status = unavailable ? 'unavailable' : statuses[config.statusField]
   const connected = status === 'connected'
   const commandRowClass = useIntegrationCommandRowClass()
-  const desktop = useContext(DesktopIntegrationPreflightContext) !== null
+  const hostPreflight = useContext(IntegrationsHostPreflightContext)
   const localScope = useIsLocalCliScope()
-  const isLocalScope = desktop || localScope
+  // Why (BW #836 rework): install and login act on the host the page shows.
+  // A remote host's CLI cannot be installed or logged in from this desktop,
+  // so its cards stay read-only (status + Re-check) instead of mixing hosts.
+  const isLocalScope = hostPreflight ? hostPreflight.target.kind === 'local' : localScope
   const { installing, startInstall } = useCliInstall(
     config.installId,
-    desktop ? refresh : undefined
+    hostPreflight ? refresh : undefined
   )
   // Why (BW #323): login runs in the card-embedded inline terminal (user
   // decision 2026-10-19 — reverses the floating-terminal injection; the
@@ -95,7 +98,7 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
       statusTone={connected ? 'connected' : 'attention'}
       statusLabel={integrationStatusLabel(status, t)}
     >
-      <ProviderAccountScopeDetails>
+      <IntegrationCardDetails>
         {status !== 'checking' && !connected ? (
           status === 'unavailable' ? (
             <>
@@ -116,7 +119,8 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
                   <span className="break-all">{line}</span>
                 </div>
               ))}
-              {installing ? (
+              {/* The run happens on this desktop; a remote host's card must not claim it. */}
+              {isLocalScope && installing ? (
                 <p className="text-xs text-muted-foreground">
                   {translate(
                     'auto.components.settings.cli.source.control.integration.cards.installInProgressNote',
@@ -186,7 +190,7 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
         {loginAttempt > 0 && !connected ? (
           <IntegrationLoginTerminal
             key={loginAttempt}
-            desktop={desktop}
+            desktop={hostPreflight !== null}
             command={config.loginCommand}
             title={config.loginTitle()}
             ariaLabel={config.loginAriaLabel()}
@@ -197,7 +201,7 @@ function BwCliIntegrationCard(config: BwCliCardConfig): React.JSX.Element {
             onCommandFinished={refresh}
           />
         ) : null}
-      </ProviderAccountScopeDetails>
+      </IntegrationCardDetails>
     </IntegrationCardShell>
   )
 }

@@ -4,27 +4,27 @@
 
 ## 当前结论
 
-设置 → 集成已接入 GitHub、CodeHub、WeLink 和 CloudBuild 四张卡，状态推导、安装动作和卡内登录终端已有实现与协议看护。原型和协议测试不能证明四 CLI 的真实登录、安装、权限和重启读回。
+设置 → 集成已接入 GitHub、CodeHub、WeLink 和 CloudBuild 四张卡，卡片读取设置页所选主机的认证状态；安装与卡内登录只在本机主机提供。原型不能证明四 CLI 的真实登录、安装、权限和重启读回。
 
 ## W03/W04 crosswalk
 
-| 探索旅程 | 本特性承接 | 关系 |
-| --- | --- | --- |
-| W03「构建交付」 | GitHub、CodeHub 的安装和登录准备 | 为任务、PR/MR 和评审入口提供前置状态，不承接任务详情或评审结果 |
+| 探索旅程        | 本特性承接                                         | 关系                                                               |
+| --------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| W03「构建交付」 | GitHub、CodeHub 的安装和登录准备                   | 为任务、PR/MR 和评审入口提供前置状态，不承接任务详情或评审结果     |
 | W04「验收成果」 | WeLink 的安装和登录准备，CloudBuild 的构建入口状态 | 为报告、诊断和构建动作提供前置状态，不承接验收结论、报告聚合或发布 |
 
 IJ01「四 CLI 全缺 → 安装并登录 → 重新检查全绿 → 重启后仍绿」是旧标识，映射到上述前置准备，不作为 W03/W04 用户旅程登记。该特性没有独立 Explore 用户结果，当前不创建用户旅程 E2E。
 
 ## 六环状态
 
-| 环 | 状态 | 当前依据与边界 |
-| --- | --- | --- |
-| 1 intent | 已确认 | 用户结果、价值、范围、排除和 W03/W04 归属见 [intent.md](intent.md)。 |
-| 2 spec | 已确认 | 四 CLI 的命令、状态、路径、失败边界和 I01–I14 见 [spec.md](spec.md)。 |
-| 3 实现设计 | 已同步 | 设置入口、卡片骨架、CLI 探测、安装执行和卡内终端分别落在 `src/renderer/src/components/settings/integrations/IntegrationsPane.tsx`、`src/renderer/src/components/settings/bw-cli-integration-cards.tsx`、`src/main/preflight/agent-detection.ts`、`src/main/preflight/bw-cli-auth-status.ts`、`src/main/ipc/bw-cli-install.ts` 和 `src/shared/bw-cli-install-commands.ts`。 |
-| 4 TDD / 协议 | 已有 | `src/main/ipc/preflight-host-cli-status.test.ts`、`src/main/ipc/command-path-resolver.test.ts`、`src/renderer/src/components/settings/integrations-pane-status.test.ts` 和 `src/renderer/src/components/settings/cli-source-control-integration-cards.test.tsx` 看护探测、输出标记、状态推导、shim 路由和既有卡片行为。它们不替代真实 Electron 验收。 |
-| 5 验收点 E2E | 待验 | I01–I14 已定义，当前没有注册到 Workbench 白名单的业务 E2E。未来最多登记一条真实入口，执行项目、真实环境和独立读回需在登记时补齐。 |
-| 6 用户旅程 E2E | — | 集成是 W03/W04 的前置能力，没有独立 Explore 用户结果。IJ01 只作历史 crosswalk，不注册为当前用户旅程 E2E。 |
+| 环             | 状态   | 当前依据与边界                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 intent       | 已确认 | 用户结果、价值、范围、排除和 W03/W04 归属见 [intent.md](intent.md)。                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2 spec         | 已确认 | 四 CLI 的命令、状态、路径、失败边界和 I01–I14 见 [spec.md](spec.md)。                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 3 实现设计     | 已同步 | 设置入口、主机范围检查、卡片骨架、CLI 探测、安装执行和卡内终端分别落在 `src/renderer/src/components/settings/integrations/IntegrationsPane.tsx`、`src/renderer/src/components/integrations/source-control/integrations-host-preflight.tsx`、`src/renderer/src/components/settings/bw-cli-integration-cards.tsx`、`src/main/preflight/agent-detection.ts`、`src/main/preflight/bw-cli-auth-status.ts`、`src/main/ipc/bw-cli-install.ts` 和 `src/shared/bw-cli-install-commands.ts`。 |
+| 4 TDD / 协议   | 部分   | `src/main/ipc/command-path/command-path-resolver.test.ts` 看护 Windows shim 路径解析。此前登记的探测输出标记与卡片状态推导用例已随既往重构移除，状态推导当前由真壳验收看护；它们不替代真实 Electron 验收。                                                                                                                                                                                                                                                                          |
+| 5 验收点 E2E   | 待验   | I01–I14 已定义，当前没有注册到 Workbench 白名单的业务 E2E。未来最多登记一条真实入口，执行项目、真实环境和独立读回需在登记时补齐。                                                                                                                                                                                                                                                                                                                                                   |
+| 6 用户旅程 E2E | —      | 集成是 W03/W04 的前置能力，没有独立 Explore 用户结果。IJ01 只作历史 crosswalk，不注册为当前用户旅程 E2E。                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## E2E 登记
 
@@ -34,5 +34,5 @@ IJ01「四 CLI 全缺 → 安装并登录 → 重新检查全绿 → 重启后�
 
 - 四 CLI 的真实安装、登录交互、权限和状态读回尚未以同一条当前入口完整执行。CodeHub 的 `--all`、WeLink 的扫码和 CloudBuild 的 token 过期判断仍需真实环境核验。
 - 杀进程重开后的四卡独立读回尚未形成当前验收证据。缓存不代表重启后的事实。
-- Windows 桌面打开同事主机项目及切换项目或所选主机后，四卡本机读回、卡内登录和重新检查的双机证据待采。安装失败通知、登录失败留屏和内网 CLI 同样需按适用环境补采。
+- Host 菜单切换后的对应主机读回、远程不可用点名提示、已连接远程只读与手动复查已有 Windows 真壳 DOM 断言证据（见交付 PR 验证评论）。仍待采：远程侧完成登录后复查的完整闭环、远程主机「未安装」分支（现有可达服务器均已装 `gh`）、旧版远端 runtime 缺 BW 探测字段时的逐卡不可用降级、所选服务器被删除时的不可用提示、卡内登录回车执行后的自动复查、安装失败通知、登录失败留屏和内网 CLI 真实交互。
 - 原型播放、静态检查、协议测试和历史真壳记录不能替代 I01–I14 或 W03/W04 的真实旅程证据。运行结果写入对应 PR 验证评论，完成后只更新本篇当前状态。

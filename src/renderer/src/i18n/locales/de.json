@@ -11435,7 +11435,6 @@
                   "6f30fc4216": "Der Status der GitHub CLI ist in dieser Laufzeitumgebung noch nicht verfügbar.",
                   "6b2cfb52b4": "gh",
                   "b4d900e7f1": "Pull Requests, Issues und Checks über die",
-                  "account_scope_prefix": "Kontogeltungsbereich",
                   "statusConnected": "Verbunden",
                   "statusUnavailable": "Nicht verfügbar",
                   "statusNotInstalled": "Nicht installiert",

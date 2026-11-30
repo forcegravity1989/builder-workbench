@@ -16,8 +16,14 @@ import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
+import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { WorkbenchIntegrationsPane } from './WorkbenchIntegrationsPane'
-import { DesktopIntegrationPreflightProvider } from '../../integrations/source-control/desktop-integration-preflight'
+import {
+  IntegrationsHostPreflightProvider,
+  IntegrationsHostPreflightUnavailableNotice
+} from '../../integrations/source-control/integrations-host-preflight'
 
 // Flat presentation turns each provider into one row: -mx-4 cancels its inset, and inner rules are dropped so only rows divide.
 function ProviderRow({
@@ -35,17 +41,45 @@ function ProviderRow({
   )
 }
 
-export function IntegrationsPane(): React.JSX.Element {
+export function IntegrationsPane({
+  hostScope
+}: {
+  /** Desktop only: the host picked at the top of Settings owns the checks. */
+  hostScope?: SettingsHostScope
+}): React.JSX.Element {
   if (isWorkbenchShell()) {
     return isWebClientLocation() ? (
       <HostedWorkbenchIntegrationsPane />
     ) : (
-      <DesktopIntegrationPreflightProvider>
-        <WorkbenchIntegrationsPane />
-      </DesktopIntegrationPreflightProvider>
+      <DesktopHostIntegrationsPane hostScope={hostScope} />
     )
   }
   return <OrcaIntegrationsPane />
+}
+
+// Why (BW #836 rework): the desktop cards read the host selected in Settings —
+// this computer by default, or the server chosen in the Host menu. A removed
+// server shows the shared notice instead of another host's credentials.
+function DesktopHostIntegrationsPane({
+  hostScope
+}: {
+  hostScope?: SettingsHostScope
+}): React.JSX.Element {
+  if (hostScope && !hostScope.available) {
+    return <SettingsHostScopeUnavailableNotice />
+  }
+  const target = hostScope?.target ?? { kind: 'local' as const }
+  return (
+    <IntegrationsHostPreflightProvider
+      key={runtimeTargetEnvironmentId(target) ?? 'local'}
+      target={target}
+    >
+      <div className="space-y-4">
+        <IntegrationsHostPreflightUnavailableNotice />
+        <WorkbenchIntegrationsPane />
+      </div>
+    </IntegrationsHostPreflightProvider>
+  )
 }
 
 function HostedWorkbenchIntegrationsPane(): React.JSX.Element {

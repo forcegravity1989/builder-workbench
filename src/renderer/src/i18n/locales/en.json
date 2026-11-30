@@ -9598,7 +9598,8 @@
           "codeHostGroupDescription": "CLIs for tasks, pull requests, merge requests, and review status.",
           "codeHostGroupTitle": "Code hosting",
           "imGroupDescription": "Send reports and diagnostic files to the BW user-group space.",
-          "imGroupTitle": "Reports and diagnostics"
+          "imGroupTitle": "Reports and diagnostics",
+          "hostPreflightUnavailable": "Couldn't read integration status from {{host}}. Make sure the server is connected, then re-check."
         },
         "KagiSessionLinkForm": {
           "92f0b4e472": "Clear",
@@ -12833,7 +12834,6 @@
                   "6f30fc4216": "GitHub CLI status is not available in this runtime yet.",
                   "6b2cfb52b4": "gh",
                   "b4d900e7f1": "Pull requests, issues, and checks via the",
-                  "account_scope_prefix": "Account scope",
                   "statusConnected": "Connected",
                   "statusUnavailable": "Unavailable",
                   "statusNotInstalled": "Not installed",

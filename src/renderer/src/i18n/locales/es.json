@@ -11076,7 +11076,6 @@
                   "6f30fc4216": "El estado de la CLI de GitHub aún no está disponible en este runtime.",
                   "6b2cfb52b4": "gh",
                   "b4d900e7f1": "Pull requests, issues y checks mediante la",
-                  "account_scope_prefix": "Alcance de la cuenta",
                   "statusNotInstalled": "No instalado",
                   "statusConnected": "Conectado",
                   "statusUnavailable": "Indisponible",
