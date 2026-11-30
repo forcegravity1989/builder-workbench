@@ -15,7 +15,9 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { WorkbenchIntegrationsPane } from './WorkbenchIntegrationsPane'
+import { DesktopIntegrationPreflightProvider } from '../../integrations/source-control/desktop-integration-preflight'
 
 // Flat presentation turns each provider into one row: -mx-4 cancels its inset, and inner rules are dropped so only rows divide.
 function ProviderRow({
@@ -34,11 +36,26 @@ function ProviderRow({
 }
 
 export function IntegrationsPane(): React.JSX.Element {
+  if (isWorkbenchShell()) {
+    return isWebClientLocation() ? (
+      <HostedWorkbenchIntegrationsPane />
+    ) : (
+      <DesktopIntegrationPreflightProvider>
+        <WorkbenchIntegrationsPane />
+      </DesktopIntegrationPreflightProvider>
+    )
+  }
+  return <OrcaIntegrationsPane />
+}
+
+function HostedWorkbenchIntegrationsPane(): React.JSX.Element {
+  useIntegrationProviderStatusRefresh()
+  return <WorkbenchIntegrationsPane />
+}
+
+function OrcaIntegrationsPane(): React.JSX.Element {
   const t = useTranslate()
   useIntegrationProviderStatusRefresh()
-  if (isWorkbenchShell()) {
-    return <WorkbenchIntegrationsPane />
-  }
 
   return (
     <IntegrationCardPresentationProvider value="setup-guide">

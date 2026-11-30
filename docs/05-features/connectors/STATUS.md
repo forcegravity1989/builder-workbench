@@ -21,7 +21,7 @@ IJ01「四 CLI 全缺 → 安装并登录 → 重新检查全绿 → 重启后�
 | --- | --- | --- |
 | 1 intent | 已确认 | 用户结果、价值、范围、排除和 W03/W04 归属见 [intent.md](intent.md)。 |
 | 2 spec | 已确认 | 四 CLI 的命令、状态、路径、失败边界和 I01–I14 见 [spec.md](spec.md)。 |
-| 3 实现设计 | 已同步 | 设置入口、卡片骨架、CLI 探测、安装执行和卡内终端分别落在 `src/renderer/src/components/settings/IntegrationsPane.tsx`、`src/renderer/src/components/settings/bw-cli-integration-cards.tsx`、`src/main/preflight/agent-detection.ts`、`src/main/preflight/bw-cli-auth-status.ts`、`src/main/ipc/bw-cli-install.ts` 和 `src/shared/bw-cli-install-commands.ts`。 |
+| 3 实现设计 | 已同步 | 设置入口、卡片骨架、CLI 探测、安装执行和卡内终端分别落在 `src/renderer/src/components/settings/integrations/IntegrationsPane.tsx`、`src/renderer/src/components/settings/bw-cli-integration-cards.tsx`、`src/main/preflight/agent-detection.ts`、`src/main/preflight/bw-cli-auth-status.ts`、`src/main/ipc/bw-cli-install.ts` 和 `src/shared/bw-cli-install-commands.ts`。 |
 | 4 TDD / 协议 | 已有 | `src/main/ipc/preflight-host-cli-status.test.ts`、`src/main/ipc/command-path-resolver.test.ts`、`src/renderer/src/components/settings/integrations-pane-status.test.ts` 和 `src/renderer/src/components/settings/cli-source-control-integration-cards.test.tsx` 看护探测、输出标记、状态推导、shim 路由和既有卡片行为。它们不替代真实 Electron 验收。 |
 | 5 验收点 E2E | 待验 | I01–I14 已定义，当前没有注册到 Workbench 白名单的业务 E2E。未来最多登记一条真实入口，执行项目、真实环境和独立读回需在登记时补齐。 |
 | 6 用户旅程 E2E | — | 集成是 W03/W04 的前置能力，没有独立 Explore 用户结果。IJ01 只作历史 crosswalk，不注册为当前用户旅程 E2E。 |
@@ -34,5 +34,5 @@ IJ01「四 CLI 全缺 → 安装并登录 → 重新检查全绿 → 重启后�
 
 - 四 CLI 的真实安装、登录交互、权限和状态读回尚未以同一条当前入口完整执行。CodeHub 的 `--all`、WeLink 的扫码和 CloudBuild 的 token 过期判断仍需真实环境核验。
 - 杀进程重开后的四卡独立读回尚未形成当前验收证据。缓存不代表重启后的事实。
-- 远端运行时无安装和登录动作、WSL 按本机范围处理、安装失败通知、登录失败留屏和重新检查的真实 Electron 证据仍需按适用环境补采。
+- Windows 桌面打开同事主机项目及切换项目或所选主机后，四卡本机读回、卡内登录和重新检查的双机证据待采。安装失败通知、登录失败留屏和内网 CLI 同样需按适用环境补采。
 - 原型播放、静态检查、协议测试和历史真壳记录不能替代 I01–I14 或 W03/W04 的真实旅程证据。运行结果写入对应 PR 验证评论，完成后只更新本篇当前状态。

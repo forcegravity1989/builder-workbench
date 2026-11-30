@@ -25,7 +25,10 @@ const INSTALL_TOAST_DEFAULTS: Record<BwCliInstallId, { succeeded: string; failed
   }
 }
 
-export function useCliInstall(cli: BwCliInstallId): {
+export function useCliInstall(
+  cli: BwCliInstallId,
+  recheck?: () => void
+): {
   installing: boolean
   startInstall: () => void
 } {
@@ -53,11 +56,11 @@ export function useCliInstall(cli: BwCliInstallId): {
             defaults.succeeded
           )
         )
-        // Why (BW #323): the app ran the install, so it knows when it ends —
-        // re-check automatically (user decision 2026-10-16). Terminal-injected
-        // logins still rely on the manual Re-check because the app cannot see
-        // a terminal command's exit.
-        void useAppStore.getState().refreshPreflightStatus({ force: true })
+        if (recheck) {
+          recheck()
+        } else {
+          void useAppStore.getState().refreshPreflightStatus({ force: true })
+        }
       } else {
         toast.error(
           translate(
@@ -70,7 +73,7 @@ export function useCliInstall(cli: BwCliInstallId): {
         )
       }
     })
-  }, [cli])
+  }, [cli, recheck])
 
   const startInstall = useCallback((): void => {
     void window.api.cliInstall
