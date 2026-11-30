@@ -247,7 +247,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         // A synchronous throw carries the same installer text the 'error' event would have.
         message: quitAndInstallNativeInvokedBeforeReset
           ? this.withInstallFailureCause(this.getPreCommitInstallFailureMessage(), error)
-          : 'Could not restart to install the update. Quit and reopen Orca, then try again.'
+          : this.getRestartToInstallFailureMessage()
       })
     }
   }

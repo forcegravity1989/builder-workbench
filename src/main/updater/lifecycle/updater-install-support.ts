@@ -2,7 +2,9 @@ import { hasInProcessTerminalSessions } from '../../ipc/pty/provider/kill-all'
 import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
 import { app } from 'electron'
+import { MONICA_DISPLAY_NAME } from '../../../shared/i18n/monica-display-name'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import { isWorkbenchProduct } from '../../startup/workbench-product'
 import {
   isWindowsSignatureCheckUnavailableFailure,
   isWindowsSignatureMismatchFailure
@@ -242,11 +244,19 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     }
   }
 
+  protected get updateProductName(): string {
+    return isWorkbenchProduct() ? MONICA_DISPLAY_NAME : 'Orca'
+  }
+
   /** macOS quitting re-stages a Squirrel-rejected update; elsewhere restart is not known to help. */
   protected getPreCommitInstallFailureMessage(): string {
     return process.platform === 'darwin'
-      ? 'Could not restart to install the update. Quit and reopen Orca, then try again.'
-      : 'Could not start the update installer. Orca remains open.'
+      ? this.getRestartToInstallFailureMessage()
+      : `Could not start the update installer. ${this.updateProductName} remains open.`
+  }
+
+  protected getRestartToInstallFailureMessage(): string {
+    return `Could not restart to install the update. Quit and reopen ${this.updateProductName}, then try again.`
   }
 
   /** Force repeated failures through the preload abort relay or identical retries leave the renderer stuck at its restart checkpoint. */

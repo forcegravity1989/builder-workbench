@@ -1,7 +1,9 @@
 import { app } from 'electron'
 import { closeSync, fstatSync, openSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { MONICA_DISPLAY_NAME } from '../../../shared/i18n/monica-display-name'
 import { handleMainProcessPreflightFailure } from '../main-process-preflight-failure'
+import { isWorkbenchProduct } from '../workbench-product'
 
 /** Every renderer delay-loads this at child init; without it each one dies with 0x80000003 before any page loads. */
 const RENDERER_RUNTIME_FILES = ['ffmpeg.dll'] as const
@@ -37,10 +39,11 @@ export function ensureWindowsRendererRuntimeFiles(isServeMode: boolean): boolean
   if (!fileName) {
     return true
   }
+  const productName = isWorkbenchProduct() ? MONICA_DISPLAY_NAME : 'Orca'
   const message =
-    `Orca's installation is incomplete: ${fileName} is missing, empty, or in use. ` +
-    'If Orca is updating, wait for the installer to finish, then open Orca again. ' +
-    'Otherwise, reinstall Orca.'
+    `${productName}'s installation is incomplete: ${fileName} is missing, empty, or in use. ` +
+    `If ${productName} is updating, wait for the installer to finish, then open ${productName} again. ` +
+    `Otherwise, reinstall ${productName}.`
   console.error(`[startup] ${message}`)
   handleMainProcessPreflightFailure(new Error(message))
   return false
