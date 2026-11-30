@@ -66,6 +66,7 @@ export function ProjectGroupHeaderMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        data-wall-group-menu={repositoryActions ? true : undefined}
         align="end"
         side="bottom"
         sideOffset={6}

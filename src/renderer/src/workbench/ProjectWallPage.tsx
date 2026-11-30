@@ -1,6 +1,11 @@
 import { notifyWorkbenchError } from './error-feedback'
 import { toast } from 'sonner'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getVisibleOverlays } from '@/lib/overlay-interaction/visible-overlay'
+import {
+  isOverlayFocusSourceDismissed,
+  subscribeOverlayFocusChanges
+} from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, UsersRound, X } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -108,12 +113,44 @@ export function ProjectWallPage() {
     hostId: string
   } | null>(null)
   const clearMemberReveal = useCallback(() => setMemberReveal(null), [])
+  const cancelMemberHandoff = useRef<(() => void) | null>(null)
+  useEffect(() => () => cancelMemberHandoff.current?.(), [])
+  const revealAfterOverlaysClose = (target: NonNullable<typeof memberReveal>) => {
+    cancelMemberHandoff.current?.()
+    const sourceOverlays = getVisibleOverlays({ includeAriaHidden: true }).filter((element) =>
+      element.matches(
+        '[data-wall-group-menu], [data-wall-group-repo-list], [data-wall-group-admission]'
+      )
+    )
+    let frame: number | null = null
+    const deliver = () => {
+      if (
+        frame !== null ||
+        sourceOverlays.some((element) => !isOverlayFocusSourceDismissed(element))
+      ) {
+        return
+      }
+      frame = requestAnimationFrame(() => {
+        cancelMemberHandoff.current?.()
+        setMemberReveal(target)
+      })
+    }
+    const unsubscribe = subscribeOverlayFocusChanges(deliver)
+    cancelMemberHandoff.current = () => {
+      unsubscribe()
+      if (frame !== null) {
+        cancelAnimationFrame(frame)
+      }
+      cancelMemberHandoff.current = null
+    }
+    deliver()
+  }
   const native = useWallNativeProjectActions(leave, (group, repo) => {
     toast.success(`已将 ${repo.displayName} 加入 ${group.name}`)
     setType((current) =>
       current === 'all' || current === (repo.projectVisibility ?? 'personal') ? current : 'all'
     )
-    setMemberReveal({ groupId: group.id, hostId: getRepoExecutionHostId(group) })
+    revealAfterOverlaysClose({ groupId: group.id, hostId: getRepoExecutionHostId(group) })
   })
   const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
   const filtered = cards.filter((card) =>

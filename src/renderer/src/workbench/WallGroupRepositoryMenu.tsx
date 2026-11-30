@@ -198,7 +198,11 @@ export function WallGroupRepositoryMenu({
         <Plus />
         添加代码仓库到此组
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-64 max-w-[calc(100vw-1rem)]" scrollable>
+      <DropdownMenuSubContent
+        data-wall-group-repo-list
+        className="w-64 max-w-[calc(100vw-1rem)]"
+        scrollable
+      >
         {pendingRepo && sourceName ? (
           <>
             <DropdownMenuLabel className="whitespace-normal break-words">

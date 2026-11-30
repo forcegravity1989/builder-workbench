@@ -95,8 +95,8 @@ export async function verifyWallProjectGroupAdmission(
   await expect.poll(() => membership(fixture.moveId)).toBe(fixture.sourceId)
   await sourceRow.click()
   await page.getByRole('menuitem', { name: '移入 目标项目组', exact: true }).click()
-  await expect(members.getByRole('button', { name: 'move-repo', exact: true })).toBeVisible()
   await expect.poll(() => membership(fixture.moveId)).toBe(fixture.targetId)
+  await expect(members.getByRole('button', { name: 'move-repo', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
 
   await electronApp.evaluate(({ dialog }, pathToAdd) => {
@@ -104,12 +104,10 @@ export async function verifyWallProjectGroupAdmission(
   }, paths[2])
   await openPicker()
   await page.getByRole('menuitem', { name: '添加项目…', exact: true }).click()
-  const admission = page
-    .getByRole('dialog')
-    .filter({
-      hasText:
-        /(?:加入项目组|Add to project group) 目标项目组 · (?:本机|This Computer|This device|Local)/i
-    })
+  const admission = page.getByRole('dialog').filter({
+    hasText:
+      /(?:加入项目组|Add to project group) 目标项目组 · (?:本机|This Computer|This device|Local)/i
+  })
   await expect(admission).toBeVisible()
   await admission.getByRole('button', { name: /Browse folder|浏览文件夹/ }).click()
   await expect(admission).toBeHidden()
