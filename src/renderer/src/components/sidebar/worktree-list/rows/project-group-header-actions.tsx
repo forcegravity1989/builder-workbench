@@ -53,6 +53,7 @@ export function ProjectGroupHeaderMenu({
           size="icon-xs"
           className={REPO_HEADER_ACTION_BUTTON_CLASS}
           data-repo-header-action=""
+          data-wall-group-action={repositoryActions ? true : undefined}
           aria-label={t(
             'auto.components.sidebar.WorktreeList.79465e9034',
             'Group actions for {{value0}}',

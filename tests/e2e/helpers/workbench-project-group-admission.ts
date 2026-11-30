@@ -96,6 +96,10 @@ export async function verifyWallProjectGroupAdmission(
   await sourceRow.click()
   await page.getByRole('menuitem', { name: '移入 目标项目组', exact: true }).click()
   await expect.poll(() => membership(fixture.moveId)).toBe(fixture.targetId)
+  await expect(card.getByRole('button', { name: '成员', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
   await expect(members.getByRole('button', { name: 'move-repo', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
 

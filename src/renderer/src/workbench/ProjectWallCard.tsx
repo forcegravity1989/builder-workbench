@@ -232,7 +232,21 @@ export function ProjectWallCard({
                 成员
               </button>
             </PopoverTrigger>
-            <PopoverContent className="pcard-member-list p-3" align="end">
+            <PopoverContent
+              className="pcard-member-list p-3"
+              align="end"
+              onFocusOutside={(event) => {
+                const target = event.detail.originalEvent.target
+                if (
+                  revealMembers &&
+                  target instanceof HTMLElement &&
+                  target.matches('[data-wall-group-action]') &&
+                  target.closest('.pcard') === membersTrigger.current?.closest('.pcard')
+                ) {
+                  event.preventDefault()
+                }
+              }}
+            >
               {project.slots.map((member) => (
                 <div key={`${getRepoExecutionHostId(member.repo)}:${member.repoId}`}>
                   <button type="button" onClick={() => onOpen(member.repo)}>
