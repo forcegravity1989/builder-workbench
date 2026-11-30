@@ -31579,6 +31579,12 @@
     }
   },
   "workbench": {
+    "groupAdmission": {
+      "chooseWslFolder": "Choose a folder in the WSL filesystem",
+      "hostUnavailable": "The project group host is unavailable. Reconnect and try again.",
+      "repositoryDirectory": "Choose a Git repository directory.",
+      "target": "Add to project group {{target}}"
+    },
     "improvement": {
       "startRepair": "Start repair"
     },

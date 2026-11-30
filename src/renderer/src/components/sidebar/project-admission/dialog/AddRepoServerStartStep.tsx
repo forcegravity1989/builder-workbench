@@ -17,6 +17,7 @@ type AddRepoServerPathStartStepProps = {
   initialBrowsing?: boolean
   directEntry?: boolean
   onServerPathChange: (path: string) => void
+  repositoriesOnly?: boolean
   onAddServerPath: (kind: 'git' | 'folder') => void
   onOpenCloneStep: () => void
   onOpenCreateStep: () => void
@@ -32,6 +33,7 @@ export function AddRepoServerPathStartStep({
   initialBrowsing = false,
   directEntry = false,
   onServerPathChange,
+  repositoriesOnly = false,
   onAddServerPath,
   onOpenCloneStep,
   onOpenCreateStep
@@ -220,7 +222,7 @@ export function AddRepoServerPathStartStep({
             </Tooltip>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={repositoriesOnly ? 'grid' : 'grid grid-cols-2 gap-2'}>
           <Button
             onClick={() => onAddServerPath('git')}
             disabled={!serverPath.trim() || isAddingServerPath}
@@ -228,14 +230,16 @@ export function AddRepoServerPathStartStep({
           >
             {t('auto.components.sidebar.AddRepoServerStartStep.8da4d1a5be', 'Add Git Project')}
           </Button>
-          <Button
-            onClick={() => onAddServerPath('folder')}
-            disabled={!serverPath.trim() || isAddingServerPath}
-            variant="outline"
-            className="h-10"
-          >
-            {t('auto.components.sidebar.AddRepoServerStartStep.e1710bf831', 'Open as Folder')}
-          </Button>
+          {!repositoriesOnly && (
+            <Button
+              onClick={() => onAddServerPath('folder')}
+              disabled={!serverPath.trim() || isAddingServerPath}
+              variant="outline"
+              className="h-10"
+            >
+              {t('auto.components.sidebar.AddRepoServerStartStep.e1710bf831', 'Open as Folder')}
+            </Button>
+          )}
         </div>
         {isAddingServerPath && addProjectBusyLabel ? (
           <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">

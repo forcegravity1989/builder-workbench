@@ -25,11 +25,15 @@ type CompleteGitRepoAddOptions = {
   /** Hosted Add Project keeps the composer open and selects the project after normal telemetry. */
   finishProjectAdd?: CompleteGitRepoAdd
   stayOnProjectWall?: boolean
+  projectWallModal?: Record<string, unknown>
+  onRepositoryAdded?: (repoId: string, hostId?: ExecutionHostId) => Promise<void>
 }
 
 export function useCompleteGitRepoAdd({
   closeModal,
   finishProjectAdd,
+  projectWallModal,
+  onRepositoryAdded,
   stayOnProjectWall
 }: CompleteGitRepoAddOptions): CompleteGitRepoAdd {
   const detectedTelemetryTrackedRef = useRef<Set<string>>(new Set())
@@ -41,6 +45,9 @@ export function useCompleteGitRepoAdd({
       executionHostId?: ExecutionHostId,
       outcome?: GitRepoAddOutcome
     ): Promise<void> => {
+      if (onRepositoryAdded && useAppStore.getState().modalData !== projectWallModal) {
+        return
+      }
       const worktrees = (selectWorktreesByRepo(useAppStore.getState())[repoId] ?? []).filter(
         (worktree) =>
           executionHostId === undefined ||
@@ -74,9 +81,12 @@ export function useCompleteGitRepoAdd({
         source,
         executionHostId,
         closeModal,
+        onRegistered: onRepositoryAdded
+          ? () => onRepositoryAdded(repoId, executionHostId)
+          : undefined,
         ...(stayOnProjectWall ? { activateDefaultCheckout: false } : {})
       })
     },
-    [closeModal, finishProjectAdd, stayOnProjectWall]
+    [closeModal, finishProjectAdd, onRepositoryAdded, projectWallModal, stayOnProjectWall]
   )
 }

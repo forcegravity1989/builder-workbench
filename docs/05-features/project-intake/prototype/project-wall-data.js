@@ -199,6 +199,28 @@
       ]
     },
     {
+      id: 'sample-services',
+      group: true,
+      name: '服务工具组',
+      hosts: ['local'],
+      kind: 'git',
+      version: null,
+      repos: [
+        {
+          id: 'sample-alerts',
+          name: '告警工具',
+          path: 'E:/projects/services/alerts',
+          host: 'local'
+        },
+        {
+          id: 'sample-reports',
+          name: '报表工具',
+          path: 'E:/projects/services/reports',
+          host: 'local'
+        }
+      ]
+    },
+    {
       id: 'notes',
       name: '工作笔记',
       builder: '',
