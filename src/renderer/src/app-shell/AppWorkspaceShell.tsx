@@ -271,7 +271,15 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
               {layout.stackedSidebarOpen ? (
                 <div className="titlebar">{titlebarMainStrip}</div>
               ) : null}
-              {workbenchShell && layout.workspaceChromeActive ? <ReadOnlyHostMode /> : null}
+              {workbenchShell && layout.workspaceChromeActive ? (
+                <ReadOnlyHostMode
+                  leadingSpace={
+                    layout.showSidebar && layout.leftTitlebarChromeLayout.isFloating
+                      ? layout.collapsedSidebarHeaderWidth
+                      : 0
+                  }
+                />
+              ) : null}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (

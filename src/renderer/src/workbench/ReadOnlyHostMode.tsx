@@ -25,11 +25,32 @@ function claimFirstExplanation(): boolean {
   return true
 }
 
-export function ReadOnlyHostMode(): React.JSX.Element | null {
+export function ReadOnlyHostMode({
+  leadingSpace
+}: {
+  leadingSpace: number
+}): React.JSX.Element | null {
   const environmentId = useAppStore((state) => {
     const target = getActiveWorkspaceOwnerTarget(state)
     return target?.kind === 'environment' ? target.environmentId : null
   })
+  return environmentId ? (
+    <ActiveReadOnlyHostMode
+      key={environmentId}
+      environmentId={environmentId}
+      leadingSpace={leadingSpace}
+    />
+  ) : null
+}
+
+function ActiveReadOnlyHostMode({
+  environmentId,
+  leadingSpace
+}: {
+  environmentId: string
+  leadingSpace: number
+}): React.JSX.Element | null {
+  const [confirmedReadOnly, setConfirmedReadOnly] = useState(false)
   const hostName = useAppStore(
     (state) => state.runtimeEnvironments.find((host) => host.id === environmentId)?.name
   )
@@ -40,12 +61,20 @@ export function ReadOnlyHostMode(): React.JSX.Element | null {
   const refreshStatus = useAppStore((state) => state.refreshRuntimeEnvironmentStatus)
 
   useEffect(() => {
-    if (!environmentId) {
-      return
-    }
+    let active = true
     const refresh = (): void => {
       if (document.visibilityState === 'visible') {
-        void refreshStatus(environmentId)
+        void refreshStatus(environmentId, undefined, {
+          onVerifiedStatus: (status) => {
+            if (active) {
+              setConfirmedReadOnly(status.accessMode === 'team-read')
+            }
+          }
+        }).then((verified) => {
+          if (active && !verified) {
+            setConfirmedReadOnly(false)
+          }
+        })
       }
     }
     refresh()
@@ -53,17 +82,24 @@ export function ReadOnlyHostMode(): React.JSX.Element | null {
     // Permissions can change on the host while this workspace stays in the foreground.
     const timer = window.setInterval(refresh, ACTIVE_HOST_STATUS_REFRESH_MS)
     return () => {
+      active = false
       window.removeEventListener('focus', refresh)
       window.clearInterval(timer)
     }
   }, [environmentId, refreshStatus])
 
-  return statusAccessMode === 'team-read' && environmentId && hostName ? (
-    <ReadOnlyHostModeLabel key={environmentId} hostName={hostName} />
+  return confirmedReadOnly && statusAccessMode === 'team-read' && hostName ? (
+    <ReadOnlyHostModeLabel hostName={hostName} leadingSpace={leadingSpace} />
   ) : null
 }
 
-function ReadOnlyHostModeLabel({ hostName }: { hostName: string }): React.JSX.Element {
+function ReadOnlyHostModeLabel({
+  hostName,
+  leadingSpace
+}: {
+  hostName: string
+  leadingSpace: number
+}): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
 
@@ -79,6 +115,7 @@ function ReadOnlyHostModeLabel({ hostName }: { hostName: string }): React.JSX.El
   return (
     <div
       data-workbench-read-only-host=""
+      style={leadingSpace ? { paddingInlineStart: `calc(0.5rem + ${leadingSpace}px)` } : undefined}
       className="flex h-6 min-w-0 shrink-0 items-center gap-1.5 border-b border-border bg-tab-bar px-2 text-xs"
     >
       <span className="min-w-0 max-w-48 truncate text-muted-foreground" title={hostName}>
