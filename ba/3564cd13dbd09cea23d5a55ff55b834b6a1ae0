@@ -1,0 +1,19 @@
+docs/10-reference/windows-dev-launch.md
+  s_16a8db4813a1de::t_a253f1fe94ed64 3,5-7,11,14-17,20-22,25-26,33-36,41-43,65,69-78,80-98,104-121,126-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "ba3564cd13dbd09cea23d5a55ff55b834b6a1ae0",
+  "prompts": {},
+  "sessions": {
+    "s_16a8db4813a1de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0c4fa1cf-581a-49c9-aef8-bcfb8e77c16b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
