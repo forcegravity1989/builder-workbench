@@ -28059,7 +28059,7 @@
       "addWorkspace": "Add workspace",
       "finishInBrowser": "Finish in your browser",
       "tab": "Connectors",
-      "emptyNote": "Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.",
+      "emptyNote": "Let people reach {{name}} in Slack and GitHub, and let it work in your Google and other apps.",
       "add": "Add",
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you"
