@@ -2,6 +2,7 @@ import {
   execCommandInWslOrThrow,
   execLocalPreflightCommandOrThrow
 } from '../../ipc/preflight/preflight-command-exec'
+import { withSpan } from '../../observability/tracer'
 import { quotePosixShell as shellQuote } from '../../../shared/shell/launch/shell-argument-quoting'
 import { toLinuxPath } from '../../../shared/file-access/wsl-paths'
 import { WORKBENCH_REPORT_FOLDER_NAME } from './welink-report-config'
@@ -112,15 +113,26 @@ export async function runWelinkCli(
   args: string[],
   timeoutMs: number
 ): Promise<{ stdout: string; stderr: string }> {
-  try {
-    if (route.wslDistro) {
-      const command = ['welink-cli', ...args].map((part) => shellQuote(part)).join(' ')
-      return await execCommandInWslOrThrow({ distro: route.wslDistro }, command, timeoutMs)
+  // Single choke point for every welink-cli call, so team and reporting failures both
+  // leave a trace record (#870). The attribute stays at the subcommand names; a failure
+  // cause still carries the CLI's own text, which Node prefixes with the full command
+  // line — same exposure the reporting spans already have, redacted on write.
+  return withSpan('workbench.welink.cli', async (span) => {
+    span.setAttribute('command', args.slice(0, 2).join(' '))
+    try {
+      if (route.wslDistro) {
+        const command = ['welink-cli', ...args].map((part) => shellQuote(part)).join(' ')
+        return await execCommandInWslOrThrow({ distro: route.wslDistro }, command, timeoutMs)
+      }
+      return await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
+    } catch (error) {
+      const reportError = toWelinkReportError(error)
+      span.setAttribute('status', 'failed')
+      span.setAttribute('errorCode', reportError.category)
+      span.fail(reportError.detail)
+      throw reportError
     }
-    return await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
-  } catch (error) {
-    throw toWelinkReportError(error)
-  }
+  })
 }
 
 export async function downloadOneboxFile(
