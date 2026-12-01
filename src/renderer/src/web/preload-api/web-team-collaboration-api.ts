@@ -1,17 +1,17 @@
 import type { PreloadApi } from '../../../../preload/api-types'
+import { uncodedTeamCollaborationFailure } from '../../../../shared/team-collaboration-failure'
 
+// Web has no desktop process or welink-cli; return the same uncoded failure shape the IPC
+// handlers use so callers handle one contract and the message stays visible to the user.
 export function createWebTeamCollaborationApi(): Partial<PreloadApi> {
   return {
     teamCollaboration: {
-      readDirectory: async () => {
-        throw new Error('团队目录读取需要桌面 BW 和本机 welink-cli。')
-      },
-      syncHosts: async () => {
-        throw new Error('团队主机同步需要桌面 BW 和本机 welink-cli。')
-      },
-      writeDirectory: async () => {
-        throw new Error('团队目录同步需要桌面 BW 和本机 welink-cli。')
-      },
+      readDirectory: async () =>
+        uncodedTeamCollaborationFailure('团队目录读取需要桌面 BW 和本机 welink-cli。'),
+      syncHosts: async () =>
+        uncodedTeamCollaborationFailure('团队主机同步需要桌面 BW 和本机 welink-cli。'),
+      writeDirectory: async () =>
+        uncodedTeamCollaborationFailure('团队目录同步需要桌面 BW 和本机 welink-cli。'),
       listGroupSpaces: async () => {
         throw new Error('群列表读取需要桌面 BW 和已登录的 W3 账户。')
       },

@@ -20,6 +20,20 @@ import {
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
 export type { TeamDirectory } from '../../../shared/team-directory'
 
+/**
+ * A post-CLI contract failure the user can act on (e.g. the fetched team.json belongs to a
+ * different group/space). Carries its own wire code so the renderer shows a distinct message
+ * instead of collapsing into the generic `unknown` bucket.
+ */
+export class TeamDirectoryContractError extends Error {
+  readonly code: 'directory-mismatch'
+  constructor(message: string) {
+    super(message)
+    this.name = 'TeamDirectoryContractError'
+    this.code = 'directory-mismatch'
+  }
+}
+
 export type TeamDirectoryReadResult = {
   directory: TeamDirectory
   fileId: string | null
@@ -32,7 +46,9 @@ function parseDirectory(text: string, groupId: string, spaceId: string): TeamDir
     (parsed.team_group_id && parsed.team_group_id !== groupId) ||
     (parsed.team_space_id && parsed.team_space_id !== spaceId)
   ) {
-    throw new Error('The team directory does not match the requested group and space.')
+    throw new TeamDirectoryContractError(
+      'The team directory does not match the requested group and space.'
+    )
   }
   return {
     schema_version: 1,
@@ -130,8 +146,14 @@ function failTeamSpan(span: ActiveSpan, error: unknown): void {
     span.fail(error.detail)
     return
   }
-  // Directory mismatch, concurrent-save and fs failures carry no CLI category; keep the
-  // attribute present so trace queries can filter every failed read the same way.
+  if (error instanceof TeamDirectoryContractError) {
+    // #870: surface the same wire code the renderer shows so trace queries agree with the UI.
+    span.setAttribute('errorCode', error.code)
+    span.fail(error.message)
+    return
+  }
+  // Concurrent-save and fs failures carry no CLI category; keep the attribute present so trace
+  // queries can filter every failed read the same way.
   span.setAttribute('errorCode', 'unexpected')
 }
 

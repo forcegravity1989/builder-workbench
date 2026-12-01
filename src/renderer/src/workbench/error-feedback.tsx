@@ -16,7 +16,25 @@ export function workspaceGoneMessage(): string {
   return '工作区的工作树已删除；版本材料与目录已保留，可在版本总览回看，继续工作请重新准备工作区。'
 }
 
+// Structured team failures carry category + raw CLI output. Packaged stacks are minified and
+// useless to the reader, so prefer this shape over `error.stack` when present (#870).
+function isStructuredFailure(
+  value: unknown
+): value is { error: string; errorCode?: string; errorDetail?: string } {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const candidate = value as { ok?: unknown; error?: unknown }
+  return candidate.ok === false && typeof candidate.error === 'string'
+}
+
 function diagnosticText(error: unknown): string {
+  if (isStructuredFailure(error)) {
+    const header = error.errorCode ? `类别：${error.errorCode}` : error.error
+    const detail =
+      error.errorDetail && error.errorDetail !== error.error ? `\n\n${error.errorDetail}` : ''
+    return sanitizeCrashReportString(`${header}${detail}`, 12_000)
+  }
   const text = error instanceof Error ? (error.stack ?? error.message) : String(error ?? '')
   return sanitizeCrashReportString(text, 12_000)
 }
