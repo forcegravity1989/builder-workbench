@@ -4343,6 +4343,8 @@
         "codehubIssueTitle": "New issue title",
         "codehubLabelsSaved": "Labels updated",
         "codehubMerge": "Merge",
+        "codehubMergeBlockedByE2E": "Merge blocked: this merge request's E2E tickets don't satisfy CodeHub's merge gate. Correlate valid E2E tickets on the MR, then retry. (CH.00405181)",
+        "codehubMergeFailed": "Merge request failed",
         "codehubMerged": "Merge requested",
         "codehubMrClosed": "Merge request closed",
         "codehubNoMembers": "No project members found.",
