@@ -64,6 +64,7 @@ type AddRepoDialogStepContentProps = {
   onOpenRemoteStep: (targetId?: string | null) => void
   onStopNestedScan: () => void
   onServerPathChange: (path: string) => void
+  repositoriesOnly?: boolean
   onAddServerPath: (kind: 'git' | 'folder') => void
   onSelectTarget: (id: string) => void
   onRemotePathChange: (path: string) => void
@@ -131,6 +132,7 @@ export function AddRepoDialogStepContent({
   onOpenRemoteStep,
   onStopNestedScan,
   onServerPathChange,
+  repositoriesOnly = false,
   onAddServerPath,
   onSelectTarget,
   onRemotePathChange,
@@ -169,7 +171,7 @@ export function AddRepoDialogStepContent({
         hostSelector={hostSelector}
         actionsDisabled={actionsDisabled}
         browseHostKind={browseHostKind}
-        offersServerSshHosts={serverSsh !== null}
+        offersServerSshHosts={!repositoriesOnly && serverSsh !== null}
         onBrowse={onBrowse}
         onOpenCloneStep={onOpenCloneStep}
         onOpenRemoteStep={onOpenRemoteStep}
@@ -191,6 +193,7 @@ export function AddRepoDialogStepContent({
         initialBrowsing={!(serverPathPrefilled && serverPath.trim())}
         directEntry={directEntry}
         onServerPathChange={onServerPathChange}
+        repositoriesOnly={repositoriesOnly}
         onAddServerPath={onAddServerPath}
         onOpenCloneStep={onOpenCloneStep}
         onOpenCreateStep={onOpenCreateStep}

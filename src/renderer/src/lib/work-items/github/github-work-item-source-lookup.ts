@@ -130,7 +130,7 @@ export async function lookupGitHubWorkItemForSource(
   return row && records ? records.cache.acceptSearch([row], records.binding)[0] : row
 }
 
-export async function lookupGitHubWorkItemByOwnerRepoForSource(
+async function lookupGitHubWorkItemByOwnerRepoExact(
   args: GitHubWorkItemByOwnerRepoLookupArgs
 ): Promise<GitHubWorkItem | null> {
   if (args.accepts?.() === false) {
@@ -217,6 +217,31 @@ export async function lookupGitHubWorkItemByOwnerRepoForSource(
   return row && records && !args.accepts
     ? records.cache.acceptSearch([row], records.binding)[0]
     : row
+}
+
+/**
+ * GitHub numbers issues and pull requests from one sequence, so an `/issues/N` link can point at a
+ * pull request (the web redirects it). Resolve the platform's actual kind: when an issue lookup
+ * misses or answers with a different type, retry the same owner/repo/number as a pull request.
+ * Preview lookups already resolve through the platform, so only the explicit open path needs this.
+ */
+export async function lookupGitHubWorkItemByOwnerRepoForSource(
+  args: GitHubWorkItemByOwnerRepoLookupArgs
+): Promise<GitHubWorkItem | null> {
+  if (args.type === 'issue' && !args.preview) {
+    try {
+      const issue = await lookupGitHubWorkItemByOwnerRepoExact(args)
+      if (issue) {
+        return issue
+      }
+    } catch (error) {
+      if (!(error instanceof GitHubWorkItemTargetError)) {
+        throw error
+      }
+    }
+    return lookupGitHubWorkItemByOwnerRepoExact({ ...args, type: 'pr' })
+  }
+  return lookupGitHubWorkItemByOwnerRepoExact(args)
 }
 
 export async function lookupGitHubWorkItemDetailsForSource(

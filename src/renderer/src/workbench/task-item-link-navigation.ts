@@ -14,6 +14,7 @@ import {
   findTaskItemLinkRepo,
   parseTaskItemLink,
   taskItemLinkIdentityKey,
+  taskItemLinkKindsMatch,
   type TaskItemLink
 } from '../../../shared/task-item-link'
 import { parseCodeHubRemote } from '../../../shared/codehub'
@@ -128,11 +129,14 @@ export async function openWorkbenchTaskItemLink(
   if (disposition === 'repair') {
     const state = useAppStore.getState()
     const matchingRepos = state.repos.filter((candidate) => findTaskItemLinkRepo(link, [candidate]))
+    // An /issues/N link may resolve to pull request N; match the worktree's own link field by type.
+    const workItemIsPr = item!.type === 'pr'
     const outcome = dispatchScopedWorktrees({
       candidates: state.allWorktrees().flatMap((tree) => {
         const identity = tree.linkedTaskSourceContext?.providerIdentity
+        const linkedNumber = workItemIsPr ? tree.linkedPR : tree.linkedIssue
         if (
-          tree.linkedIssue !== link.number ||
+          linkedNumber !== link.number ||
           tree.isArchived ||
           (identity &&
             (identity.provider !== 'github' ||
@@ -154,7 +158,7 @@ export async function openWorkbenchTaskItemLink(
       state.openModal('new-workspace-composer', {
         ...githubWorkItemWorkspaceComposerData(item!, sourceContext),
         initialWorkspaceTarget: getRepoWorkspaceCreationTargetHint(repo, state.projectHostSetups),
-        initialNote: `拉取最新代码，按项目 workbench-start 处理 Issue ${item!.url}。`
+        initialNote: `拉取最新代码，按项目 workbench-start 处理 ${workItemIsPr ? 'PR' : 'Issue'} ${item!.url}。`
       })
     }
     return
@@ -178,12 +182,12 @@ function assertReturnedTaskLink(
 ): void {
   const returned = url ? parseTaskItemLink(url, useAppStore.getState().repos) : null
   if (
-    number !== expected.number ||
-    kind !== expected.kind ||
     !returned ||
+    number !== returned.number ||
+    kind !== returned.kind ||
     returned.provider !== expected.provider ||
-    returned.kind !== expected.kind ||
     returned.number !== expected.number ||
+    !taskItemLinkKindsMatch(expected, returned) ||
     taskItemLinkIdentityKey(returned) !== taskItemLinkIdentityKey(expected)
   ) {
     throw new Error('平台返回的任务与链接来源不一致，已停止打开')

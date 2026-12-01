@@ -1299,3 +1299,85 @@ dialog::backdrop {
     min-width: 260px;
   }
 }
+
+.review-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.review-row details {
+  position: relative;
+}
+.review-row details[open] {
+  flex-basis: 100%;
+}
+.review-row summary {
+  cursor: pointer;
+}
+.review-row details p {
+  margin: 6px 0;
+}
+.group-actions > span {
+  display: block;
+  padding: 5px 8px;
+  color: var(--muted-foreground);
+}
+.group-action-anchor {
+  position: relative;
+  display: inline-flex;
+}
+.group-action-tooltip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 5px);
+  right: 0;
+  display: none;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--popover-foreground);
+  background: var(--popover);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.group-action-anchor > button:is(:hover, :focus-visible) + .group-action-tooltip {
+  display: block;
+}
+
+.group-picker-context {
+  margin: 0 0 10px;
+  color: var(--muted-foreground);
+}
+.group-repo-picker {
+  display: grid;
+  max-height: 40vh;
+  overflow: auto;
+}
+.group-repo-picker button {
+  justify-content: flex-start;
+  min-height: 34px;
+}
+
+.group-actions > .group-add-project {
+  border-top: 1px solid var(--border);
+}
+.group-picker-context {
+  padding: 0 8px;
+  font-size: 12px;
+}
+#group-admission-note {
+  width: 100%;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.group-repo-picker button span {
+  text-align: left;
+}
+.group-repo-picker small {
+  display: block;
+  color: var(--muted-foreground);
+}

@@ -74,7 +74,11 @@ export function createRepoAddActions(
           }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
-          if (kind !== 'git' || !message.includes('Not a valid git repository')) {
+          if (
+            kind !== 'git' ||
+            options?.projectWallModal?.repoGroupTarget ||
+            !message.includes('Not a valid git repository')
+          ) {
             throw err
           }
           if (target.kind !== 'local') {

@@ -188,6 +188,7 @@ export async function finishProjectAddWithDefaultCheckout({
   source,
   selectedPath,
   closeModal,
+  onRegistered,
   executionHostId,
   activateDefaultCheckout = true
 }: {
@@ -195,11 +196,13 @@ export async function finishProjectAddWithDefaultCheckout({
   source: AddRepoDefaultCheckoutHandoffSource
   selectedPath?: string
   closeModal: () => void
+  onRegistered?: () => Promise<void>
   executionHostId?: ExecutionHostId
   activateDefaultCheckout?: boolean
 }): Promise<void> {
   await markOnboardingProjectAdded('addedRepo')
   closeModal()
+  await onRegistered?.()
   await openProjectDefaultCheckout({
     repoId,
     source,
