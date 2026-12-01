@@ -1,0 +1,30 @@
+src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
+  s_05ff536833cf37::t_e54b62509b2add 139-142
+  s_05ff536833cf37::t_677d5705bb8644 1
+  s_05ff536833cf37::t_b821e7e12b9181 2-4
+  s_05ff536833cf37::t_d6fa6d3e5c5af8 5-11
+src/renderer/src/components/terminal-pane/links/files/terminal-file-link-actions.ts
+  s_05ff536833cf37::t_46744dabd56720 186
+src/renderer/src/components/link-actions/LinkActionPopover.tsx
+  s_05ff536833cf37::t_5903588bee89e5 2
+  s_05ff536833cf37::t_aa0300fb68b373 47
+src/renderer/src/lib/browser/navigation/http-link-destinations.ts
+  s_05ff536833cf37::t_bb37791e05a4ec 68-69
+  s_05ff536833cf37::t_7aee19e02a63ad 148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "d7f99078efdc9dacaea10b9748c2760415d3ff14",
+  "prompts": {},
+  "sessions": {
+    "s_05ff536833cf37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e98d605-df2c-4301-b334-73d447c591b9",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
