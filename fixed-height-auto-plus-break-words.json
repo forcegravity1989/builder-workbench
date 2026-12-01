@@ -1,0 +1,44 @@
+{
+  "label": "fixed-height-auto-plus-break-words",
+  "measurement": {
+    "tag": "fixed-height-auto-plus-break-words",
+    "detailsOpen": true,
+    "liComputedHeight": "158.317px",
+    "liOverflow": "visible",
+    "initialHeightVar": "90.3166732788086px",
+    "liRect": {
+      "top": 534,
+      "bottom": 692.3,
+      "height": 158.3
+    },
+    "liScrollVsClient": {
+      "scrollHeight": 157,
+      "clientHeight": 157
+    },
+    "divRect": {
+      "top": 613.7,
+      "bottom": 677.7,
+      "height": 64
+    },
+    "overflowBelowCardPx": -14.5,
+    "containedInCard": true,
+    "divOverflowWrap": "break-word",
+    "divWordBreak": "normal",
+    "readDirectoryLineBoxes": 1,
+    "readDirectoryRects": [
+      {
+        "w": 76.7,
+        "top": 629.7
+      }
+    ],
+    "hOverflow": false,
+    "insideViewport": true,
+    "text": "Error: Error invoking remote method 'teamCollaboration:readDirectory': WelinkReportError: WeLink 群空间 ID 配置无效(空"
+  },
+  "clip": {
+    "x": 919.4667358398438,
+    "y": 517.9500122070312,
+    "width": 448.0000305175781,
+    "height": 190.31668090820312
+  }
+}
