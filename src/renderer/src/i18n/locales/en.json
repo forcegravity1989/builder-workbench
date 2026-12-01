@@ -27672,7 +27672,8 @@
       "settings": "Bot settings…",
       "hostDisconnected": "{{host}} disconnected",
       "disconnected": "Disconnected",
-      "runsOn": "Runs on {{host}}"
+      "runsOn": "Runs on {{host}}",
+      "sameNameHint": "Numbered because another bot shares this name"
     },
     "new": {
       "agentClaude": "Claude Code",
