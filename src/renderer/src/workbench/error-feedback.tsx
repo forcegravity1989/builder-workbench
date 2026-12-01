@@ -9,10 +9,7 @@ import { hasRuntimeRpcErrorCode } from '../../../shared/remote-runtime/rpc/runti
  */
 export function isWorkspaceGoneError(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code
-  return (
-    code === 'workspace-gone' ||
-    hasRuntimeRpcErrorCode(error, 'workspace-gone')
-  )
+  return code === 'workspace-gone' || hasRuntimeRpcErrorCode(error, 'workspace-gone')
 }
 
 export function workspaceGoneMessage(): string {
@@ -36,7 +33,7 @@ export function ErrorDetails({
   return (
     <details className={className}>
       <summary className="cursor-pointer">{summary}</summary>
-      <div className="scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-all text-xs">
+      <div className="scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-words text-xs">
         {diagnosticText(detail)}
       </div>
     </details>

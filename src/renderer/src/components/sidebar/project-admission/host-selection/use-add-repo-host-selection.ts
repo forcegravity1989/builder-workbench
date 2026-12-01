@@ -25,6 +25,7 @@ export function useAddRepoHostSelection({
   isOpen,
   setStep,
   preferredHostId = null,
+  requiredHostId = null,
   defaultHostId = null,
   openKey
 }: {
@@ -32,6 +33,7 @@ export function useAddRepoHostSelection({
   setStep: (step: AddRepoDialogStep) => void
   /** The host the dialog was opened for (a dropped folder's owner or explicit menu choice); wins over all defaults. */
   preferredHostId?: ExecutionHostId | null
+  requiredHostId?: ExecutionHostId | null
   /** Contextual default host (e.g. the composer's Run on host); wins over the focused host when selectable. */
   defaultHostId?: ExecutionHostId | null
   /** Distinguishes back-to-back entry requests while open. */
@@ -118,7 +120,7 @@ export function useAddRepoHostSelection({
   }
 
   // Why through the index: a connect saves the SSH id, which may now stand under its server's row.
-  const resolvedHost = hostsById.get(selectedAddProjectHostId)
+  const resolvedHost = hostsById.get(requiredHostId ?? selectedAddProjectHostId)
   const requestedHost =
     resolvedHost && selectableHostOptions.includes(resolvedHost) ? resolvedHost : undefined
   const requestedHostSelectable = requestedHost ? canSelectAddRepoHost(requestedHost) : false
@@ -129,7 +131,7 @@ export function useAddRepoHostSelection({
     (requestedHost.id !== LOCAL_EXECUTION_HOST_ID || (requestedHost.aliasHostIds?.length ?? 0) > 0)
   const selectedHost = requestedHostSelectable
     ? requestedHost
-    : requestedHostPending
+    : requestedHostPending || requiredHostId
       ? undefined
       : (pairedWebRuntimeHost ??
         selectableHostOptions.find(
@@ -137,7 +139,8 @@ export function useAddRepoHostSelection({
         ) ??
         selectableHostOptions.find((host) => canSelectAddRepoHost(host)))
   const selectedHostId =
-    selectedHost?.id ?? (isWebClient || requestedHostPending ? null : LOCAL_EXECUTION_HOST_ID)
+    (requiredHostId && selectedHost?.id !== requiredHostId ? null : selectedHost?.id) ??
+    (isWebClient || requestedHostPending || requiredHostId ? null : LOCAL_EXECUTION_HOST_ID)
   const displayedHostId = requestedHostPending ? (requestedHost?.id ?? null) : selectedHostId
   const selectedParsedHost = parseExecutionHostId(selectedHostId)
 

@@ -8,9 +8,13 @@ import { useProjectGroupDialogs } from '@/components/sidebar/worktree-list/rows/
 import { SidebarWorktreeListDialogs } from '@/components/sidebar/worktree-list/rows/ProjectGroupDialogs'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { WallGroupRepositoryMenu } from './WallGroupRepositoryMenu'
 import type { WallProject } from './workbench-wall-projects'
 
-export function useWallNativeProjectActions(guard: (action: () => void) => void) {
+export function useWallNativeProjectActions(
+  guard: (action: () => void) => void,
+  onGroupRepositoryAdded: (group: NonNullable<WallProject['group']>, repo: Repo) => void
+) {
   const repos = useAppStore((s) => s.repos)
   const projectGroups = useAppStore((s) => s.projectGroups)
   const settings = useAppStore((s) => s.settings)
@@ -64,20 +68,29 @@ export function useWallNativeProjectActions(guard: (action: () => void) => void)
   return {
     settingsFor,
     repoMenu,
-    projectMenu: (project: WallProject) =>
-      project.group ? (
+    projectMenu: (project: WallProject) => {
+      const group = project.group
+      return group ? (
         <ProjectGroupHeaderMenu
-          groupId={project.group.id}
-          hostId={getRepoExecutionHostId(project.group)}
-          label={project.group.name}
-          projectGroup={project.group}
+          groupId={group.id}
+          hostId={getRepoExecutionHostId(group)}
+          label={group.name}
+          projectGroup={group}
+          repositoryActions={
+            <WallGroupRepositoryMenu
+              group={group}
+              guard={guard}
+              onAdded={(repo) => onGroupRepositoryAdded(group, repo)}
+            />
+          }
           onRefreshProjectGroup={(group) => guard(() => dialogs.handleRefreshProjectGroup(group))}
           onRename={(...args) => guard(() => dialogs.handleRenameProjectGroup(...args))}
           onDelete={(...args) => guard(() => dialogs.handleDeleteProjectGroup(...args))}
         />
       ) : (
         repoMenu(project.rows[0])
-      ),
+      )
+    },
     dialogs: (
       <SidebarWorktreeListDialogs
         dialogs={dialogs}
