@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
+import { formatCodeHubMergeError, stripCodeHubIpcNoise } from './codehub-mr-merge-error'
 import type { CodeHubDetailState } from './use-codehub-detail'
 
 function PeopleList({
@@ -47,7 +48,8 @@ export function CodeHubPrSidebar({ state }: { state: CodeHubDetailState }): Reac
 
   const run = async (
     kind: 'merge' | 'close' | 'reviewers',
-    action: () => Promise<void>
+    action: () => Promise<void>,
+    formatError: (error: unknown) => string = stripCodeHubIpcNoise
   ): Promise<void> => {
     if (!item.repoPath || busy) {
       return
@@ -57,7 +59,7 @@ export function CodeHubPrSidebar({ state }: { state: CodeHubDetailState }): Reac
       await action()
       reloadDetail()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(formatError(error))
     } finally {
       setBusy(null)
     }
@@ -85,16 +87,20 @@ export function CodeHubPrSidebar({ state }: { state: CodeHubDetailState }): Reac
               'disabled:cursor-not-allowed disabled:opacity-50'
             )}
             onClick={() => {
-              void run('merge', async () => {
-                await state.api.mergeMr({
-                  repoPath: item.repoPath!,
-                  repoId: item.repoId,
-                  iid: item.iid
-                })
-                toast.success(
-                  translate('auto.components.TaskPage.codehubMerged', 'Merge requested')
-                )
-              })
+              void run(
+                'merge',
+                async () => {
+                  await state.api.mergeMr({
+                    repoPath: item.repoPath!,
+                    repoId: item.repoId,
+                    iid: item.iid
+                  })
+                  toast.success(
+                    translate('auto.components.TaskPage.codehubMerged', 'Merge requested')
+                  )
+                },
+                formatCodeHubMergeError
+              )
             }}
           >
             {busy === 'merge' ? (

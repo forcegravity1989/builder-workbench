@@ -194,6 +194,7 @@
         builder: '新的项目负责人'
       }
     }
+    W.$('group-admission-note').hidden = true
     W.$('scenario').value = scenario
     W.$('viewer').value = 'self'
     W.render()
@@ -228,6 +229,25 @@
     },
     'close-config': closeConfig,
     add: () => goReuse('add'),
+    'add-group-repo': (id) => W.openGroupRepositoryPicker(id),
+    'find-group-example': () =>
+      guarded(() => {
+        if (!W.project('shun')?.group) {
+          reset('mixed')
+        }
+        W.$('viewer').value = 'self'
+        Object.assign(s, {
+          viewer: 'self',
+          query: '',
+          filter: 'all',
+          category: 'all',
+          mode: 'wall'
+        })
+        W.render()
+        const trigger = W.$('group-trigger-shun')
+        trigger.scrollIntoView({ block: 'nearest' })
+        trigger.focus({ preventScroll: true })
+      }),
     'clone-local': (id) => goReuse('clone', id),
     scope: () => goReuse('scope'),
     refresh: () => {
@@ -441,8 +461,7 @@
       openProject(p.id)
     },
     theme: () => {
-      const dark = document.documentElement.dataset.theme !== 'dark'
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      const dark = document.documentElement.classList.toggle('dark')
       document.querySelector('[data-action="theme"]').textContent = dark ? '浅色' : '深色'
     },
     reset: () => guarded(() => reset())
@@ -527,6 +546,7 @@
     panel.style.left = `${left}px`
     panel.style.top = `${top}px`
   }
+  W.positionCardPopover = positionCardPopover
   document.addEventListener('click', (event) => {
     const trigger = event.target.closest('[popovertarget]')
     const panel = trigger && W.$(trigger.getAttribute('popovertarget'))
@@ -537,8 +557,14 @@
     if (panel.matches(':popover-open')) {
       panel.hidePopover()
     } else {
-      panel.showPopover()
+      if (panel.classList.contains('group-actions')) {
+        W.resetGroupMenu(panel)
+      }
+      panel.showPopover({ source: trigger })
       positionCardPopover(panel, trigger)
+      if (panel.classList.contains('group-actions')) {
+        panel.querySelector('button')?.focus()
+      }
     }
   })
   document.addEventListener('click', (event) => {
