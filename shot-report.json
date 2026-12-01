@@ -1,0 +1,211 @@
+{
+  "steps": [
+    {
+      "step": "binding seeded",
+      "value": [
+        "996840920634630304",
+        "996840920634630304"
+      ]
+    },
+    {
+      "step": "visibilityState",
+      "value": "visible"
+    },
+    {
+      "step": "navigated to wall",
+      "value": [
+        "wall"
+      ]
+    },
+    {
+      "step": "team settings entry count",
+      "value": 1
+    },
+    {
+      "step": "clicked team settings entry",
+      "value": true
+    },
+    {
+      "step": "real toast visible",
+      "value": true
+    },
+    {
+      "step": "details summary count",
+      "value": 1
+    },
+    {
+      "step": "details open",
+      "value": true
+    },
+    {
+      "step": "AFTER measurement",
+      "value": {
+        "tag": "after-break-words",
+        "className": "scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-words text-xs",
+        "overflowWrap": "break-word",
+        "wordBreak": "normal",
+        "readDirectoryFound": true,
+        "lineBoxes": 1,
+        "rects": [
+          {
+            "w": 76.7,
+            "top": 695.6,
+            "left": 1086.9
+          }
+        ],
+        "scrollWidth": 356,
+        "clientWidth": 356,
+        "horizontalOverflow": false,
+        "cardRect": {
+          "x": 933,
+          "y": 600,
+          "w": 416,
+          "h": 90
+        },
+        "elRect": {
+          "x": 977,
+          "y": 680,
+          "w": 356,
+          "h": 48
+        },
+        "insideViewport": true,
+        "textHead": "Error: Error invoking remote method 'teamCollaboration:readDirectory': WelinkReportError: WeLink 接口限流,请稍后重试。"
+      }
+    },
+    {
+      "step": "AFTER screenshot clip",
+      "value": {
+        "x": 921,
+        "y": 588,
+        "width": 440,
+        "height": 114
+      }
+    },
+    {
+      "step": "BEFORE measurement (same toast, class flipped back to break-all)",
+      "value": {
+        "tag": "before-break-all",
+        "className": "scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-all text-xs",
+        "overflowWrap": "anywhere",
+        "wordBreak": "break-all",
+        "readDirectoryFound": true,
+        "lineBoxes": 2,
+        "rects": [
+          {
+            "w": 41.4,
+            "top": 679.6,
+            "left": 1290.6
+          },
+          {
+            "w": 35.7,
+            "top": 695.6,
+            "left": 976.9
+          }
+        ],
+        "scrollWidth": 356,
+        "clientWidth": 356,
+        "horizontalOverflow": false,
+        "cardRect": {
+          "x": 933,
+          "y": 600,
+          "w": 416,
+          "h": 90
+        },
+        "elRect": {
+          "x": 977,
+          "y": 680,
+          "w": 356,
+          "h": 32
+        },
+        "insideViewport": true,
+        "textHead": "Error: Error invoking remote method 'teamCollaboration:readDirectory': WelinkReportError: WeLink 接口限流,请稍后重试。"
+      }
+    },
+    {
+      "step": "BEFORE screenshot clip",
+      "value": {
+        "x": 921,
+        "y": 588,
+        "width": 440,
+        "height": 114
+      }
+    },
+    {
+      "step": "class restored",
+      "value": "scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-words text-xs"
+    },
+    {
+      "step": "context screenshot saved",
+      "value": true
+    }
+  ],
+  "after": {
+    "tag": "after-break-words",
+    "className": "scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-words text-xs",
+    "overflowWrap": "break-word",
+    "wordBreak": "normal",
+    "readDirectoryFound": true,
+    "lineBoxes": 1,
+    "rects": [
+      {
+        "w": 76.7,
+        "top": 695.6,
+        "left": 1086.9
+      }
+    ],
+    "scrollWidth": 356,
+    "clientWidth": 356,
+    "horizontalOverflow": false,
+    "cardRect": {
+      "x": 933,
+      "y": 600,
+      "w": 416,
+      "h": 90
+    },
+    "elRect": {
+      "x": 977,
+      "y": 680,
+      "w": 356,
+      "h": 48
+    },
+    "insideViewport": true,
+    "textHead": "Error: Error invoking remote method 'teamCollaboration:readDirectory': WelinkReportError: WeLink 接口限流,请稍后重试。"
+  },
+  "before": {
+    "tag": "before-break-all",
+    "className": "scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-all text-xs",
+    "overflowWrap": "anywhere",
+    "wordBreak": "break-all",
+    "readDirectoryFound": true,
+    "lineBoxes": 2,
+    "rects": [
+      {
+        "w": 41.4,
+        "top": 679.6,
+        "left": 1290.6
+      },
+      {
+        "w": 35.7,
+        "top": 695.6,
+        "left": 976.9
+      }
+    ],
+    "scrollWidth": 356,
+    "clientWidth": 356,
+    "horizontalOverflow": false,
+    "cardRect": {
+      "x": 933,
+      "y": 600,
+      "w": 416,
+      "h": 90
+    },
+    "elRect": {
+      "x": 977,
+      "y": 680,
+      "w": 356,
+      "h": 32
+    },
+    "insideViewport": true,
+    "textHead": "Error: Error invoking remote method 'teamCollaboration:readDirectory': WelinkReportError: WeLink 接口限流,请稍后重试。"
+  }
+}
