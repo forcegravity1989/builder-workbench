@@ -1,4 +1,9 @@
-import type { TeamDirectory, TeamHostSyncResult } from '../../shared/team-directory'
+import type { TeamDirectory } from '../../shared/team-directory'
+import type {
+  TeamDirectoryReadIpcResult,
+  TeamDirectoryWriteIpcResult,
+  TeamHostSyncIpcResult
+} from '../../shared/team-collaboration-failure'
 import type {
   TeamGroupSpaceListResult,
   TeamGroupSpaceResolveResult
@@ -10,20 +15,16 @@ export type TeamCollaborationApi = {
     spaceId: string
     switching?: boolean
     refresh?: boolean
-  }) => Promise<{
-    directory: TeamDirectory
-    fileId: string | null
-    currentMemberId: string | null
-  }>
+  }) => Promise<TeamDirectoryReadIpcResult>
   syncHosts: (args: {
     groupId: string
     spaceId: string
     refresh?: boolean
-  }) => Promise<TeamHostSyncResult>
+  }) => Promise<TeamHostSyncIpcResult>
   writeDirectory: (
     directory: TeamDirectory,
     baseFileId?: string | null
-  ) => Promise<{ fileId: string }>
+  ) => Promise<TeamDirectoryWriteIpcResult>
   listGroupSpaces: () => Promise<TeamGroupSpaceListResult>
   resolveGroupSpace: (args: { spaceId: string }) => Promise<TeamGroupSpaceResolveResult>
 }

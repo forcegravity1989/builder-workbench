@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { setActiveSink } from '../../observability/tracer'
 import type * as PreflightCommandExec from '../../ipc/preflight/preflight-command-exec'
 import { _resetWelinkCliPacingForTests } from './welink-cli-pacing'
 import {
@@ -375,6 +376,38 @@ describe('welink onebox output protocol', () => {
     } finally {
       vi.useRealTimers()
       _resetWelinkCliPacingForTests()
+    }
+
+    // #870: every CLI failure must leave a span carrying argv, exit category and raw stderr so a
+    // production failure is diagnosable from the trace file / diagnostic bundle (kept inside this
+    // existing case to respect the workbench vitest count ratchet, which only shrinks).
+    const records: Record<string, unknown>[] = []
+    setActiveSink({
+      push: (record) => records.push(record as Record<string, unknown>),
+      flush() {},
+      close() {}
+    })
+    try {
+      execLocalMock.mockReset()
+      execLocalMock.mockRejectedValueOnce(
+        Object.assign(new Error('Command failed'), {
+          code: 1,
+          stderr: 'Error: This user does not exist.'
+        })
+      )
+      await expect(removeReportFile({}, '12345', '777')).rejects.toBeInstanceOf(WelinkReportError)
+      const span = records.find((record) => record.name === 'workbench.welink.cli')
+      expect(span).toBeTruthy()
+      const attributes = span!.attributes as Record<string, unknown>
+      expect(attributes.errorCode).toBe('config')
+      expect(String(attributes['cli.argv'])).toContain('file-remove')
+      expect(String(attributes['cli.stderr'])).toContain('This user does not exist.')
+      const exit = span!.exit as { _tag: string; cause?: string }
+      expect(exit._tag).toBe('Failure')
+      expect(exit.cause).toContain('This user does not exist.')
+    } finally {
+      setActiveSink(null)
+      execLocalMock.mockReset()
     }
   })
 })

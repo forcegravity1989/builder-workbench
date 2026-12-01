@@ -4,6 +4,12 @@ import type { Store } from '../persistence/loading-store/store'
 import { retireRemovedRuntimeEnvironment } from './runtime-environments/catalog/runtime-environment-removal-cleanup'
 import { runBeforeRuntimeEnvironmentRemoval } from './runtime-environments/catalog/runtime-environment-removal-hooks'
 import { resolveWelinkRoute } from '../workbench/reporting/report-submission'
+import { WelinkReportError } from '../workbench/reporting/welink-onebox-client'
+import {
+  teamCollaborationFailure,
+  uncodedTeamCollaborationFailure,
+  type TeamCollaborationFailure
+} from '../../shared/team-collaboration-failure'
 import {
   CSRF_COOKIE_NAME,
   ONEBOX_ENTRY_URL,
@@ -16,6 +22,7 @@ import {
 import {
   readTeamDirectory,
   writeTeamDirectory,
+  TeamDirectoryContractError,
   type TeamDirectory
 } from '../workbench/team-collaboration/team-directory-client'
 import { syncTeamHosts } from '../workbench/team-collaboration/team-host-sync'
@@ -170,6 +177,19 @@ function requireText(value: unknown, name: string, maxLength = 4096): string {
   return value
 }
 
+// Structured-clone across IPC drops custom Error props (category/detail), so handlers return this
+// object instead of throwing. CLI failures map to their WelinkFailureCategory; post-CLI contract
+// failures carry their own code; anything else keeps its own message as the English-free fallback.
+function toTeamCollaborationFailure(error: unknown): TeamCollaborationFailure {
+  if (error instanceof WelinkReportError) {
+    return teamCollaborationFailure(error.category, { detail: error.detail })
+  }
+  if (error instanceof TeamDirectoryContractError) {
+    return teamCollaborationFailure(error.code, { detail: error.message })
+  }
+  return uncodedTeamCollaborationFailure(error instanceof Error ? error.message : String(error))
+}
+
 function requireDirectory(value: unknown): TeamDirectory {
   if (!value || typeof value !== 'object') {
     throw new Error('directory must be an object.')
@@ -235,106 +255,120 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       _event,
       args: { groupId: string; spaceId: string; switching?: boolean; refresh?: boolean }
     ) => {
-      const groupId = requireId(args?.groupId, 'groupId')
-      const spaceId = requireId(args?.spaceId, 'spaceId')
-      const switching = args.switching === true
-      const previousBinding = activeBinding
-      const result = await readTeamDirectory({
-        route: await resolveWelinkRoute(),
-        groupId,
-        spaceId,
-        // An explicit bind/switch validates the signed-in member against the
-        // directory and rewrites the process binding, so it must not be served
-        // the shared snapshot that background reads reuse.
-        fresh: switching,
-        refresh: args.refresh === true
-      })
-      const matchesActiveBinding =
-        activeBinding?.groupId === groupId && activeBinding.spaceId === spaceId
-      // The wall and the settings can both read the saved team before either
-      // has initialized the process binding. An explicit switch still invalidates old reads.
-      const sharesInitialization =
-        !switching && !previousBinding && activeBinding?.initializedByRead && matchesActiveBinding
-      if (activeBinding !== previousBinding && !sharesInitialization) {
-        throw new Error('The team binding changed while reading the directory.')
+      try {
+        const groupId = requireId(args?.groupId, 'groupId')
+        const spaceId = requireId(args?.spaceId, 'spaceId')
+        const switching = args.switching === true
+        const previousBinding = activeBinding
+        const result = await readTeamDirectory({
+          route: await resolveWelinkRoute(),
+          groupId,
+          spaceId,
+          // An explicit bind/switch validates the signed-in member against the
+          // directory and rewrites the process binding, so it must not be served
+          // the shared snapshot that background reads reuse.
+          fresh: switching,
+          refresh: args.refresh === true
+        })
+        const matchesActiveBinding =
+          activeBinding?.groupId === groupId && activeBinding.spaceId === spaceId
+        // The wall and the settings can both read the saved team before either
+        // has initialized the process binding. An explicit switch still invalidates old reads.
+        const sharesInitialization =
+          !switching && !previousBinding && activeBinding?.initializedByRead && matchesActiveBinding
+        if (activeBinding !== previousBinding && !sharesInitialization) {
+          throw new Error('The team binding changed while reading the directory.')
+        }
+        if (
+          switching &&
+          !result.directory.hosts.some((host) => host.member_id === result.currentMemberId)
+        ) {
+          throw new Error('The signed-in WeLink account could not be matched to a team member.')
+        }
+        // Invalidate reads started before a successful change of binding.
+        if (switching || !matchesActiveBinding) {
+          activeBinding = { groupId, spaceId, initializedByRead: !switching && !previousBinding }
+        }
+        rememberTeamIdentity(userDataPath, result.directory.hosts, result.currentMemberId)
+        return { ok: true as const, ...result }
+      } catch (error) {
+        return toTeamCollaborationFailure(error)
       }
-      if (
-        switching &&
-        !result.directory.hosts.some((host) => host.member_id === result.currentMemberId)
-      ) {
-        throw new Error('The signed-in WeLink account could not be matched to a team member.')
-      }
-      // Invalidate reads started before a successful change of binding.
-      if (switching || !matchesActiveBinding) {
-        activeBinding = { groupId, spaceId, initializedByRead: !switching && !previousBinding }
-      }
-      rememberTeamIdentity(userDataPath, result.directory.hosts, result.currentMemberId)
-      return result
     }
   )
 
   ipcMain.handle(
     'teamCollaboration:syncHosts',
     async (_event, args: { groupId: string; spaceId: string; refresh?: boolean }) => {
-      const groupId = requireId(args?.groupId, 'groupId')
-      const spaceId = requireId(args?.spaceId, 'spaceId')
-      const previousBinding = activeBinding
-      if (
-        previousBinding &&
-        (previousBinding.groupId !== groupId || previousBinding.spaceId !== spaceId)
-      ) {
-        return { added: 0, updated: 0, failed: 0 }
-      }
-      const { directory, currentMemberId } = await readTeamDirectory({
-        route: await resolveWelinkRoute(),
-        groupId,
-        spaceId,
-        refresh: args.refresh === true
-      })
-      if (activeBinding !== previousBinding) {
-        return { added: 0, updated: 0, failed: 0 }
-      }
-      rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
-      return syncTeamHosts(directory.hosts, currentMemberId, {
-        userDataPath,
-        isCurrentBinding: () => activeBinding === previousBinding,
-        holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
-        invalidateTransport: invalidateRuntimeEnvironmentTransport,
-        removeStaleHost: async (environmentId, expectedPairingRevision) => {
-          if (store.getSettings().activeRuntimeEnvironmentId === environmentId) {
-            return false
-          }
-          await runBeforeRuntimeEnvironmentRemoval(environmentId)
-          if (
-            activeBinding !== previousBinding ||
-            store.getSettings().activeRuntimeEnvironmentId === environmentId
-          ) {
-            return false
-          }
-          await removeEnvironment(userDataPath, environmentId, { expectedPairingRevision })
-          await retireRemovedRuntimeEnvironment(
-            environmentId,
-            invalidateRuntimeEnvironmentTransport,
-            store,
-            userDataPath
-          ).catch((error: unknown) => {
-            console.warn('[workbench-team-hosts] Failed to retire removed host transport:', error)
-          })
-          return true
+      try {
+        const groupId = requireId(args?.groupId, 'groupId')
+        const spaceId = requireId(args?.spaceId, 'spaceId')
+        const previousBinding = activeBinding
+        if (
+          previousBinding &&
+          (previousBinding.groupId !== groupId || previousBinding.spaceId !== spaceId)
+        ) {
+          return { ok: true as const, added: 0, updated: 0, failed: 0 }
         }
-      })
+        const { directory, currentMemberId } = await readTeamDirectory({
+          route: await resolveWelinkRoute(),
+          groupId,
+          spaceId,
+          refresh: args.refresh === true
+        })
+        if (activeBinding !== previousBinding) {
+          return { ok: true as const, added: 0, updated: 0, failed: 0 }
+        }
+        rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
+        const result = await syncTeamHosts(directory.hosts, currentMemberId, {
+          userDataPath,
+          isCurrentBinding: () => activeBinding === previousBinding,
+          holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
+          invalidateTransport: invalidateRuntimeEnvironmentTransport,
+          removeStaleHost: async (environmentId, expectedPairingRevision) => {
+            if (store.getSettings().activeRuntimeEnvironmentId === environmentId) {
+              return false
+            }
+            await runBeforeRuntimeEnvironmentRemoval(environmentId)
+            if (
+              activeBinding !== previousBinding ||
+              store.getSettings().activeRuntimeEnvironmentId === environmentId
+            ) {
+              return false
+            }
+            await removeEnvironment(userDataPath, environmentId, { expectedPairingRevision })
+            await retireRemovedRuntimeEnvironment(
+              environmentId,
+              invalidateRuntimeEnvironmentTransport,
+              store,
+              userDataPath
+            ).catch((error: unknown) => {
+              console.warn('[workbench-team-hosts] Failed to retire removed host transport:', error)
+            })
+            return true
+          }
+        })
+        return { ok: true as const, ...result }
+      } catch (error) {
+        return toTeamCollaborationFailure(error)
+      }
     }
   )
 
   ipcMain.handle(
     'teamCollaboration:writeDirectory',
     async (_event, directory: TeamDirectory, baseFileId?: string | null) => {
-      const safeDirectory = requireDirectory(directory)
-      return writeTeamDirectory({
-        route: await resolveWelinkRoute(),
-        directory: safeDirectory,
-        ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
-      })
+      try {
+        const safeDirectory = requireDirectory(directory)
+        const result = await writeTeamDirectory({
+          route: await resolveWelinkRoute(),
+          directory: safeDirectory,
+          ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
+        })
+        return { ok: true as const, fileId: result.fileId }
+      } catch (error) {
+        return toTeamCollaborationFailure(error)
+      }
     }
   )
 

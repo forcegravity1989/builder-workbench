@@ -1,22 +1,29 @@
 import { ArrowRightLeft, LoaderCircle, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { TeamCollaborationFailure } from '../../../shared/team-collaboration-failure'
 import { TeamGroupSpaceCombobox } from './TeamGroupSpaceCombobox'
 import { useTeamGroupPicker, type TeamBindingSelection } from './use-team-group-picker'
+import { ErrorDetails } from './error-feedback'
+import { teamCollaborationFailureText } from './team-collaboration-error-copy'
 
 export function TeamDirectoryReadFailure({
   switchButtonRef,
+  failure,
   onSwitch,
   onRetry
 }: {
   switchButtonRef: React.Ref<HTMLButtonElement>
+  failure: TeamCollaborationFailure | null
   onSwitch: () => void
   onRetry: () => void
 }): React.JSX.Element {
   return (
     <div className="space-y-3">
       <p className="text-sm text-destructive" role="alert">
-        团队目录读取失败。已保留当前团队绑定。
+        团队目录读取失败，已保留当前团队绑定。
       </p>
+      {failure && <p className="text-sm">{teamCollaborationFailureText(failure)}</p>}
+      {failure?.errorDetail && <ErrorDetails detail={failure} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button ref={switchButtonRef} type="button" variant="ghost" onClick={onSwitch}>
           <ArrowRightLeft />
@@ -37,6 +44,7 @@ type TeamBindingFormProps = {
   editedLocally: boolean
   loading: boolean
   failed: boolean
+  failure: TeamCollaborationFailure | null
   onCancel: () => void
   onSubmit: () => void
 }
@@ -52,6 +60,7 @@ export function TeamBindingForm({
   editedLocally,
   loading,
   failed,
+  failure,
   onCancel,
   onSubmit
 }: TeamBindingFormProps): React.JSX.Element {
@@ -96,9 +105,12 @@ export function TeamBindingForm({
       )}
       {switching && editedLocally && <p className="text-sm">切换后将丢弃未保存的修改。</p>}
       {failed && (
-        <p className="text-sm text-destructive" role="alert">
-          未能读取新团队，当前团队保持不变。重新选择群后重试。
-        </p>
+        <div className="space-y-1.5">
+          <p className="text-sm text-destructive" role="alert">
+            {failure ? teamCollaborationFailureText(failure) : '未能读取新团队，当前团队保持不变。'}
+          </p>
+          {failure?.errorDetail && <ErrorDetails detail={failure} />}
+        </div>
       )}
       <div className="flex justify-end gap-2">
         {switching && (
