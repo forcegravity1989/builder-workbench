@@ -2,7 +2,10 @@ import { isCodeHubHost, isCodeHubGitRemote, parseCodeHubRemote } from './codehub
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from './execution-host/execution-host'
 import { parseGitHubIssueOrPRLink } from './github/repositories/links'
 import { githubRepoIdentityKey } from './github/repositories/repository-identity-key'
-import { getProjectProviderIdentity, parseGitHubRemoteUrl } from './project/host-setup/project-host-setup-projection'
+import {
+  getProjectProviderIdentity,
+  parseGitHubRemoteUrl
+} from './project/host-setup/project-host-setup-projection'
 import type { Repo } from './repository/repo-types'
 
 export type TaskItemLink = {
@@ -113,4 +116,15 @@ export function taskItemLinkIdentityKey(link: TaskItemLink): string {
     return githubRepoIdentityKey({ host: link.host, owner: owner!, repo: repo! })
   }
   return `${link.host}/${link.repository}`.toLowerCase()
+}
+
+/**
+ * GitHub numbers issues and pull requests from one sequence, so an `/issues/N` link that the web
+ * redirects to pull request N is still the same task. Every other provider keeps strict equality.
+ */
+export function taskItemLinkKindsMatch(expected: TaskItemLink, actual: TaskItemLink): boolean {
+  if (expected.kind === actual.kind) {
+    return true
+  }
+  return expected.provider === 'github' && expected.kind === 'issue' && actual.kind === 'pr'
 }
