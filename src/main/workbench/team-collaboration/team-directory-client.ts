@@ -8,7 +8,7 @@ import {
   listFolder,
   parseFirstJsonObject,
   removeReportFile,
-  runWelinkCli,
+  runWelinkCliWithRetry,
   WelinkReportError,
   type WelinkRoute,
   uploadOneboxFile
@@ -26,7 +26,7 @@ async function queryGroupMembers(
   route: WelinkRoute,
   groupId: string
 ): Promise<TeamDirectoryMember[]> {
-  const { stdout } = await runWelinkCli(
+  const { stdout } = await runWelinkCliWithRetry(
     route,
     ['im', 'query-group-member', '--group-id', groupId],
     30_000
@@ -128,7 +128,11 @@ async function withMemberProfiles(
   for (let index = 0; index < missing.length; index += CONTACT_DETAIL_BATCH) {
     const accounts = missing.slice(index, index + CONTACT_DETAIL_BATCH)
     try {
-      const { stdout } = await runWelinkCli(route, ['contact', 'detail', ...accounts], 30_000)
+      const { stdout } = await runWelinkCliWithRetry(
+        route,
+        ['contact', 'detail', ...accounts],
+        30_000
+      )
       for (const [account, profile] of parseContactProfiles(stdout)) {
         profileCache.set(account, { profile, expiresAt: now + PROFILE_CACHE_TTL_MS })
       }
@@ -203,7 +207,7 @@ function findCurrentMemberId(value: unknown): string | null {
 
 async function queryCurrentMemberId(route: WelinkRoute): Promise<string | null> {
   try {
-    const { stdout, stderr } = await runWelinkCli(route, ['auth', 'status'], 30_000)
+    const { stdout, stderr } = await runWelinkCliWithRetry(route, ['auth', 'status'], 30_000)
     const parsed = findCurrentMemberId(parseJsonPayload(stdout))
     if (parsed) {
       return parsed

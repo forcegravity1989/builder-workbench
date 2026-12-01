@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import type * as PreflightCommandExec from '../../ipc/preflight/preflight-command-exec'
 import {
   classifyWelinkErrorText,
+  downloadOneboxFile,
   ensureReportFolder,
   parseFirstJsonObject,
   parseFolderListing,
   parseUploadedFileId,
   removeReportFile,
+  shouldRetryWelinkFailure,
   uploadReportFile,
   WelinkReportError
 } from './welink-onebox-client'
@@ -233,5 +235,66 @@ describe('welink onebox output protocol', () => {
     await expect(removeReportFile({}, '12345', '777')).rejects.toMatchObject({
       category: 'cli-incompatible'
     })
+
+    // #854: transient failures get bounded spaced retries; deterministic ones surface at once.
+    expect(shouldRetryWelinkFailure(new WelinkReportError('rate-limit', 'd'), 0, 0)).toBe(true)
+    expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 2, 19_999)).toBe(true)
+    expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 3, 0)).toBe(false)
+    expect(shouldRetryWelinkFailure(new WelinkReportError('rate-limit', 'd'), 0, 20_000)).toBe(
+      false
+    )
+    for (const category of [
+      'not-installed',
+      'cli-incompatible',
+      'auth',
+      'config',
+      'file',
+      'unknown'
+    ] as const) {
+      expect(shouldRetryWelinkFailure(new WelinkReportError(category, 'd'), 0, 0)).toBe(false)
+    }
+    expect(shouldRetryWelinkFailure(new Error('boom'), 0, 0)).toBe(false)
+
+    // Commands that create server-side state only re-run on an explicit rejection:
+    // a lost response leaves it unknown whether the write already landed.
+    expect(shouldRetryWelinkFailure(new WelinkReportError('rate-limit', 'd'), 0, 0, true)).toBe(
+      true
+    )
+    expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 0, 0, true)).toBe(false)
+
+    // A 429'd download retries after the 1s spacing and succeeds on attempt 2.
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      execLocalMock.mockReset()
+      execLocalMock
+        .mockRejectedValueOnce(
+          Object.assign(new Error('Command failed'), {
+            stderr:
+              'Error: Download failed (status 429): {"message":"Frequency Control","code":"48503"}'
+          })
+        )
+        .mockResolvedValueOnce({ stdout: 'Download completed!', stderr: '' })
+      const pending = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      await vi.advanceTimersByTimeAsync(1_000)
+      await expect(pending).resolves.toBe('/tmp/bw-team')
+      expect(execLocalMock).toHaveBeenCalledTimes(2)
+      expect(execLocalMock).toHaveBeenNthCalledWith(
+        2,
+        'welink-cli',
+        [
+          'onebox',
+          'file-download',
+          '--space-id',
+          '20065474',
+          '--file-id',
+          '355',
+          '--output',
+          '/tmp/bw-team'
+        ],
+        { timeoutMs: 90_000 }
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
