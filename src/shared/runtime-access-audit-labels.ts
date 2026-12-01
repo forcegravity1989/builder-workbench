@@ -26,6 +26,8 @@ const EXACT_LABELS: Record<string, string> = {
   'workbench.package.launch': '启动版本包',
   'workbench.share.publish': '发布共享材料',
   'workbench.share.remove': '撤销共享材料',
+  'workbench.share.getEndpoint': '读取分享服务配置',
+  'workbench.share.setEndpoint': '设置分享服务地址',
   'workbench.versionBinding.set': '绑定版本',
   'workbench.versionWorkspace.prepare': '准备版本工作区',
   'workbench.fixedWorkspace.ensure': '创建固定工作区',

@@ -1,4 +1,5 @@
 import { ArtifactsSharedLinksSection } from '../ArtifactsSharedLinksSection'
+import { ShareServiceSettingsSection } from './ShareServiceSettingsSection'
 import { translate } from '@/i18n/i18n'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
@@ -42,6 +43,7 @@ export function WorkbenchArtifactsSettingsPane(): React.JSX.Element {
 
   return (
     <div className="divide-y divide-border">
+      {isWebClient ? null : <ShareServiceSettingsSection />}
       <section className="space-y-4 py-5">
         <div className="space-y-1">
           <h3 className="text-sm font-medium">

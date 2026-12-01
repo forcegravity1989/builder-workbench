@@ -13835,7 +13835,21 @@
           "sharedLinksTitle": "Files you've shared",
           "workbenchManageStepTitle": "Update or remove the link",
           "manageStepDescriptionV2": "Reopen the same file and use Share as artifact to publish new content over the same link.",
-          "sharedLinksWebDescription": "Desktop only. Open Settings → Artifacts on the host device to see and delete your shared links."
+          "sharedLinksWebDescription": "Desktop only. Open Settings → Artifacts on the host device to see and delete your shared links.",
+          "shareServiceLoadFailed": "Could not load the share service settings.",
+          "shareServiceSaveFailed": "Could not save the share service settings.",
+          "shareServiceTitle": "Share service",
+          "shareServiceDescription": "Artifacts publish to your team's self-hosted share server. Sharing never uses an Orca account — enter the address your team deployed.",
+          "shareServiceRetry": "Try again",
+          "shareServiceUrlLabel": "Server address",
+          "shareServiceUrlDefaultHint": "Using the built-in default. Enter your team server to override it.",
+          "shareServiceUrlCustomHint": "Publishing to your team's server.",
+          "shareServiceEnrollKeyLabel": "Enrollment key (optional)",
+          "shareServiceEnrollKeyPlaceholder": "Must match the server",
+          "shareServiceSaving": "Saving…",
+          "shareServiceSave": "Save",
+          "shareServiceSaved": "Saved. The next share uses this server.",
+          "shareServiceUrlPlaceholder": "http://share.example.internal:8787"
         },
         "w3Account": {
           "cancel": "Cancel",

@@ -10,6 +10,27 @@ export const ShareSourceSchema = z.object({ sourceKey: z.string().min(1).max(819
 
 export const ShareListSchema = z.object({}).strict()
 
+/** Reading the current share endpoint takes no parameters. */
+export const ShareEndpointQuerySchema = z.object({}).strict()
+
+/**
+ * An operator's override of the team share service. Validation of the URL scheme happens on the
+ * host (it owns the transport); this only bounds length so a pasted blob cannot fill the record.
+ */
+export const ShareEndpointUpdateSchema = z
+  .object({
+    serverUrl: z.string().min(1).max(2048),
+    enrollKey: z.string().max(512)
+  })
+  .strict()
+
+export type ShareEndpointView = {
+  serverUrl: string
+  enrollKey: string
+  /** True while sharing still points at the compiled default rather than a team override. */
+  isDefault: boolean
+}
+
 /**
  * The service answers 400 when a name carries a control character (`services/bw-share/src/payload.mjs`),
  * and it refuses the whole upload for it — so reject that here, where the message can name the file.
@@ -82,6 +103,8 @@ export type ShareErrorCode =
   | 'records-unreadable'
   | 'not-found'
   | 'unsupported'
+  /** The share endpoint an operator typed is not a usable http(s) URL. */
+  | 'invalid-endpoint'
   | 'network'
   | 'server'
   | 'unknown'
