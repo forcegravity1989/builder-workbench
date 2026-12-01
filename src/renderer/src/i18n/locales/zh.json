@@ -15920,7 +15920,15 @@
           "c1ee44aa7a": "GitHub 同样支持——通过 GitHub CLI 处理议题、拉取请求与 CI 检查",
           "09df324e47": "阅读、评论并合并拉取请求或合并请求，无需离开 Workbench",
           "bw_setup_later": "稍后设置",
-          "bw_setup_later_description": "可在「设置 → 集成」中连接 GitHub 或 CodeHub，也可在那里重试。"
+          "bw_setup_later_description": "可在「设置 → 集成」中连接 GitHub、CodeHub 或 WeLink，也可在那里重试。",
+          "welink_name": "WeLink",
+          "welink_optional": "（可选）",
+          "welink_description": "向 BW 用户群空间发送报告和诊断文件。",
+          "welink_unavailable": "当前运行时暂不支持读取 welink-cli 状态。",
+          "welink_install_button": "安装 WeLink CLI",
+          "welink_login_title": "WeLink 登录",
+          "welink_login_aria": "WeLink 登录命令",
+          "welink_login_description": "按回车执行 WeLink CLI 登录。命令结束后自动复查 WeLink。"
         },
         "NotificationStep": {
           "3bede04483": "发送测试通知",
@@ -15941,7 +15949,6 @@
           "72256f6d85": "选择桌面通知送达后 Workbench 播放的提示音。"
         },
         "OnboardingFlow": {
-          "1130745139": "设置任务源",
           "1b5e182e9f": "欢迎使用 Orca",
           "adaa0aa627": "前往入门步骤 {{value0}}：{{value1}}",
           "a249f81538": "Orca",
@@ -15960,7 +15967,7 @@
           "685d4ffbeb": "欢迎使用 Workbench",
           "43b8463d5c": "Workbench 兼容所有 CLI 智能体。选一个你最常用的，随时可以更换。",
           "54fbfde99e": "当智能体完成任务或需要帮助时，Workbench 会通知你。",
-          "9977a23fbe": "按需安装 CLI——CodeHub 管议题与合并请求，GitHub 管议题与拉取请求。两者都是可选的。"
+          "bw_integrations_subtitle": "按需安装 CLI——CodeHub 管议题与合并请求，GitHub 管议题与拉取请求，WeLink 管报告与诊断。全部可选。"
         },
         "OnboardingFooter": {
           "ba58547306": "返回",
