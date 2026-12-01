@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import type { AddRepoDialogStep } from './add-repo-dialog-types'
@@ -6,6 +7,7 @@ import { AddRepoStepIndicator } from './AddRepoStepIndicator'
 
 export function AddRepoDialogChrome({
   children,
+  contextLabel,
   hideBack = false,
   isAdding,
   isCloning,
@@ -16,6 +18,7 @@ export function AddRepoDialogChrome({
   step
 }: {
   children: ReactNode
+  contextLabel?: string
   hideBack?: boolean
   isAdding: boolean
   isCloning: boolean
@@ -25,9 +28,11 @@ export function AddRepoDialogChrome({
   onOpenChange: (open: boolean) => void
   step: AddRepoDialogStep
 }) {
+  const t = useTranslate()
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent
+        data-wall-group-admission={contextLabel ? true : undefined}
         // Radix calls this once the dialog's trap is live, so focusing Browse here cannot bounce through a parent dialog.
         onOpenAutoFocus={(event) => {
           const initialAction =
@@ -49,6 +54,13 @@ export function AddRepoDialogChrome({
         }`}
       >
         <AddRepoStepIndicator step={step} isAdding={isAdding} hideBack={hideBack} onBack={onBack} />
+        {contextLabel && (
+          <p className="truncate text-xs text-muted-foreground" title={contextLabel}>
+            {t('workbench.groupAdmission.target', 'Add to project group {{target}}', {
+              target: contextLabel
+            })}
+          </p>
+        )}
         {children}
       </DialogContent>
     </Dialog>
