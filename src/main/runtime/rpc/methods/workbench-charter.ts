@@ -8,7 +8,17 @@ import {
 import { workbenchRuntimeResult } from '../../../workbench/workbench-runtime-result'
 import { nativeCharterService } from '../../../workbench/charter-runtime'
 
+import { ProjectReviewDirectionRequestSchema } from '../../../../shared/workbench/project-review-direction'
+import { projectReviewDirection } from '../../../workbench/project-review-direction'
+
 export const WORKBENCH_CHARTER_METHODS = [
+  defineWorkbenchMethod({
+    name: 'workbench.projectReviewDirection',
+    permission: 'workspace',
+    params: ProjectReviewDirectionRequestSchema,
+    handler: (params, { runtime }) =>
+      workbenchRuntimeResult(() => projectReviewDirection(runtime, params))
+  }),
   defineWorkbenchMethod({
     name: 'workbench.charter.probeRemote',
     permission: 'workspace',

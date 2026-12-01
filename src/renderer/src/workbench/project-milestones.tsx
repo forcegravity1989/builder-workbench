@@ -387,6 +387,7 @@ export function ProjectMilestones({
           )}
           {hasReviewAction && (
             <MilestoneReviewButton
+              scope={scope ?? undefined}
               writing={model.writing}
               busy={busy || state.saving || !!project?.workingError}
               conflict={!!state.fileChanged || !!state.data.review.queryFailed}

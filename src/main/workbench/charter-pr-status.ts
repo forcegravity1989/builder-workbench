@@ -13,6 +13,7 @@ import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import { probeGitRemoteIdentity } from '../workspaces/catalog/repo-git-remote-identity'
 import { readCodeHubBranchReview } from '../codehub/mr-branch-review'
 import { runTrunkBaseline } from './trunk-baseline'
+import { resolveProjectReviewRemotes, resolveProjectReviewTarget } from './project-review-remotes'
 import type { WorkbenchWorkspaceRepo } from './workspace-resolver'
 
 type CharterGitExecOptions = { wslDistro?: string }
@@ -106,7 +107,16 @@ async function readCodeHubProjectBranchReview(
   if (parseExecutionHostId(executionHostId)?.kind === 'ssh') {
     throw new Error('CodeHub 名片 MR 读取尚不支持 SSH 宿主')
   }
-  const remote = parseCodeHubRemote(identity.remoteUrl) ?? parseCodeHubRemote(identity.canonicalKey)
+  const git = (args: string[]) =>
+    gitExecFileAsync(args, { ...execOptions, cwd: repo.path, timeout: 30_000 })
+  const route = await resolveProjectReviewRemotes(git)
+  const remote =
+    parseCodeHubRemote(route?.targetUrl ?? identity.remoteUrl) ??
+    parseCodeHubRemote(identity.canonicalKey)
+  const sourceRemote = route ? parseCodeHubRemote(route.pushUrl) : null
+  if (route && (!sourceRemote || sourceRemote.host !== remote?.host)) {
+    throw new Error('无法确认评审来源的 CodeHub 推送仓')
+  }
   if (!remote) {
     throw new Error('未解析项目的真实 CodeHub 来源')
   }
@@ -115,7 +125,10 @@ async function readCodeHubProjectBranchReview(
     remote,
     execOptions: { ...execOptions, cwd: repo.path },
     sourceBranch: CHARTER_BRANCH,
-    targetBranch: await charterTargetBranch(repo.path, repo.worktreeBaseRef ?? null, execOptions),
+    ...(sourceRemote ? { sourceRemote } : {}),
+    targetBranch: route
+      ? (await resolveProjectReviewTarget(git, repo.worktreeBaseRef ?? null, route)).sync.branchName
+      : await charterTargetBranch(repo.path, repo.worktreeBaseRef ?? null, execOptions),
     currentHeadOid: headOid
   })
   return { review, headOid }

@@ -33,6 +33,8 @@ import { RepositoryIconPicker } from './identity/RepositoryIconPicker'
 import { getRepositoryPaneSearchMetadata } from './repository-search'
 import { RepositoryHostSetupsSection } from './hosts/RepositoryHostSetupsSection'
 import { RepoSettingsDraftInput } from './RepositorySettingsDraftInput'
+import { ProjectReviewRemoteSettings } from '@/workbench/ProjectReviewRemoteSettings'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSection'
 import { RepositoryAgentTrustSection } from './RepositoryAgentTrustSection'
 import { RepositoryBrowserProfileSection } from './RepositoryBrowserProfileSection'
@@ -334,6 +336,13 @@ export function RepositoryPane({
               searchQuery={searchQuery}
               searchEntries={projectRuntimeEntries}
             />
+
+            {isWorkbenchShell() && selectedHostId === 'local' && (
+              <ProjectReviewRemoteSettings
+                key={repo.id}
+                scope={{ repoId: repo.id, hostId: selectedHostId }}
+              />
+            )}
 
             <RepositoryForkSyncSection
               repo={repo}

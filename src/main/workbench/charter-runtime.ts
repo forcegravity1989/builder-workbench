@@ -1,6 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { getRepoExecutionHostId, getRepoSshConnectionId } from '../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  getRepoSshConnectionId
+} from '../../shared/execution-host/execution-host'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
   execMessage,
@@ -39,6 +42,7 @@ import { WorkspaceScopeError } from './workspace-scope-error'
 import { editProjectToml } from '../../shared/workbench/project-charter-edit'
 
 import { createCharterReview } from './charter-create-review'
+import { resolveProjectReviewBase, resolveProjectReviewRemotes } from './project-review-remotes'
 import { serializeCharterSubmission } from './charter-submit-queue'
 
 export type CharterRuntimeHost = {
@@ -227,6 +231,23 @@ function createCharterService(runtime: CharterRuntimeHost) {
     } catch (e) {
       return { mode: 'failed', stage: 'write', error: `写树失败：${execMessage(e)}`, filled }
     }
+    let reviewRemotes: Awaited<ReturnType<typeof resolveProjectReviewRemotes>>
+    let baseBranch: string | undefined
+    try {
+      reviewRemotes = await resolveProjectReviewRemotes(git)
+      if (reviewRemotes) {
+        const baseline = await resolveProjectReviewBase(
+          git,
+          repo.worktreeBaseRef ?? null,
+          reviewRemotes
+        )
+        baseBranch = baseline.sync?.branchName
+        if (!baseBranch) throw new Error('无法确认主仓分支。')
+      }
+    } catch (error) {
+      return { mode: 'failed', stage: 'push', error: execMessage(error), filled }
+    }
+    const publish = reviewRemotes?.publish ?? 'origin'
     let madeCommit = false
     try {
       await git(['add', '--', PROJECT_TOML_REL, BW_GITIGNORE_REL])
@@ -240,7 +261,7 @@ function createCharterService(runtime: CharterRuntimeHost) {
       return { mode: 'failed', stage: 'commit', error: `提交没成：${execMessage(e)}`, filled }
     }
     // 重试幂等:上次 commit 成、push 败时本地领先 origin,必须补推而不是 noop。
-    let needPush = madeCommit
+    let needPush = madeCommit || Boolean(reviewRemotes)
     if (!needPush) {
       try {
         await git(['rev-parse', '--verify', '--quiet', `origin/${CHARTER_BRANCH}`])
@@ -256,7 +277,12 @@ function createCharterService(runtime: CharterRuntimeHost) {
     }
     if (needPush) {
       try {
-        await git(['push', '-u', 'origin', CHARTER_BRANCH], 180_000)
+        await git(
+          reviewRemotes
+            ? ['push', '-u', '--', publish, `HEAD:refs/heads/${CHARTER_BRANCH}`]
+            : ['push', '-u', 'origin', CHARTER_BRANCH],
+          180_000
+        )
       } catch (e) {
         return { mode: 'failed', stage: 'push', error: `推分支没成：${execMessage(e)}`, filled }
       }
@@ -293,6 +319,8 @@ function createCharterService(runtime: CharterRuntimeHost) {
       identity,
       execOptions,
       firstTime: params.firstTime,
+      reviewRemotes,
+      baseBranch,
       treePath,
       filled
     })

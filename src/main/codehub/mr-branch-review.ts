@@ -45,6 +45,7 @@ type BranchReviewArgs = {
   remote: CodeHubRemote
   execOptions?: CodeHubExecOptions
   sourceBranch: string
+  sourceRemote?: CodeHubRemote
   targetBranch?: string
   currentHeadOid?: string | null
   states?: readonly ('opened' | 'merged' | 'closed')[]
@@ -186,7 +187,7 @@ export async function readCodeHubBranchReview(
         const targetUrl = objectRecord(row.target_project).web_url
         // List projections may omit web_url; the full detail below must prove both projects.
         if (
-          (sourceUrl != null && !projectMatches(sourceUrl, remote)) ||
+          (sourceUrl != null && !projectMatches(sourceUrl, args.sourceRemote ?? remote)) ||
           (targetUrl != null && !projectMatches(targetUrl, remote))
         ) {
           continue
@@ -196,7 +197,7 @@ export async function readCodeHubBranchReview(
           throw new Error('CodeHub MR 详情缺少可核对的来源链接')
         }
         if (
-          !projectMatches(detail.sourceProjectUrl, remote) ||
+          !projectMatches(detail.sourceProjectUrl, args.sourceRemote ?? remote) ||
           !projectMatches(detail.targetProjectUrl, remote)
         ) {
           continue

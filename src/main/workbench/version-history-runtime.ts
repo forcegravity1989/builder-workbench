@@ -3,7 +3,8 @@ import { PlanningMaterialSchema } from '../../shared/workbench/version-material'
 import type { MetricScope } from '../../shared/workbench/metrics'
 import type { VersionHistoryPort } from '../../shared/workbench/version-history'
 import { runReadOnlyHistoryGit, type HistoryGitOutcome } from './history-git-core'
-import { runTrunkBaseline } from './trunk-baseline'
+import { resolveProjectReviewBase, resolveProjectReviewRemotes } from './project-review-remotes'
+import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import { resolveWorkbenchGitExecOptions } from './project-git-routing'
 import { createVersionHistoryService, type VersionHistoryHost } from './version-history-service'
 import { HistorySourceError } from './version-history-snapshot'
@@ -69,13 +70,15 @@ export function nativeVersionHistoryHost(runtime: HistoryRuntime): VersionHistor
       const { target, repo } = await workspaceFor(scope)
       const pinnedRef = repo.worktreeBaseRef?.trim() || null
       if (parseExecutionHostId(target.hostId)?.kind !== 'local') {
-        throw new WorkspaceScopeError('invalid-scope', '请通过 Orca 共享主机连接项目所在电脑后读取历史')
+        throw new WorkspaceScopeError(
+          'invalid-scope',
+          '请通过 Orca 共享主机连接项目所在电脑后读取历史'
+        )
       }
-      return runTrunkBaseline(
-        target.repoPath,
-        pinnedRef,
-        resolveWorkbenchGitExecOptions(runtime, repo)
-      )
+      const options = resolveWorkbenchGitExecOptions(runtime, repo)
+      const git = (args: string[]) =>
+        gitExecFileAsync(args, { ...options, cwd: target.repoPath, timeout: 30_000 })
+      return resolveProjectReviewBase(git, pinnedRef, await resolveProjectReviewRemotes(git))
     },
     async worktreeHead(scope) {
       const { target, repo } = await workspaceFor(scope)

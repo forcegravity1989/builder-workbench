@@ -238,7 +238,8 @@ export const AUDITED_TEAM_READ_METHODS = new Set([
   'workbench.materials.save',
   'workbench.milestones.save',
   'workbench.milestones.submit',
-  'workbench.charter.submit'
+  'workbench.charter.submit',
+  'workbench.projectReviewDirection'
 ])
 
 const TEAM_READ_DENIAL_MESSAGE =

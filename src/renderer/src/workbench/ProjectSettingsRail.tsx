@@ -11,7 +11,10 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { getRepoExecutionHostId, parseExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import { WorkbenchIconButton } from './WorkbenchIconButton'
 import { ProjectSettingsReview } from './ProjectSettingsReview'
 import { ProjectCharterFields } from './ProjectCharterFields'
@@ -221,6 +224,11 @@ export function ProjectSettingsRail({
                 撤销修改
               </button>
               <ProjectSettingsReview
+                scope={
+                  getRepoExecutionHostId(repo) === 'local'
+                    ? { repoId: repo.id, hostId: 'local' }
+                    : undefined
+                }
                 value={model.form?.value ?? null}
                 changes={model.changes}
                 localOnly={model.localOnly}

@@ -1,7 +1,16 @@
 import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { CHARTER_BRANCH } from '../../../shared/workbench/project-charter'
+import {
+  openProjectReviewSettings,
+  ProjectReviewRoute,
+  useProjectReviewDirection
+} from './ProjectReviewDirection'
+import type { ProjectReviewScope } from './project-review-direction-port'
+
 export function MilestoneReviewButton({
+  scope,
   busy,
   writing,
   conflict,
@@ -16,6 +25,7 @@ export function MilestoneReviewButton({
   secondary = false,
   submit
 }: {
+  scope?: ProjectReviewScope
   writing: boolean
   busy: boolean
   conflict: boolean
@@ -31,6 +41,14 @@ export function MilestoneReviewButton({
   submit(): void
 }) {
   const [open, setOpen] = useState(false)
+  const { direction, failure } = useProjectReviewDirection(scope, open)
+  const routeError = failure ?? direction?.error
+  const routePending = scope && !direction && !routeError
+  const configure = () => {
+    if (!scope) return
+    setOpen(false)
+    openProjectReviewSettings(scope)
+  }
   const submittable = dirty || retry
   useEffect(() => {
     if (!submittable) {
@@ -73,7 +91,7 @@ export function MilestoneReviewButton({
     )
   }
   const triggerDisabled = !canViewReview && (busy || conflict || !submittable)
-  const confirmDisabled = busy || conflict || !submittable
+  const confirmDisabled = busy || conflict || !submittable || Boolean(routePending || routeError)
   return (
     <Popover
       open={open}
@@ -100,6 +118,25 @@ export function MilestoneReviewButton({
       </span>
       <PopoverContent className="wb-ml-review" align="end">
         <strong>本次改动</strong>
+        {scope && direction && (
+          <ProjectReviewRoute
+            direction={direction}
+            branch={CHARTER_BRANCH}
+            onConfigure={() => {
+              setOpen(false)
+              openProjectReviewSettings(scope)
+            }}
+          />
+        )}
+        {routePending && <p role="status">正在核对提交方向…</p>}
+        {routeError && (
+          <p role="status">
+            {routeError}{' '}
+            <button type="button" className="underline" onClick={configure}>
+              配置远端
+            </button>
+          </p>
+        )}
         <ul>
           {changes.map((text, i) => (
             <li key={i}>{text}</li>

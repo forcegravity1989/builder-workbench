@@ -215,6 +215,34 @@
   }
   const section = (id, title, summary, body, open = false) =>
     `<details class="wb-config-section" data-section="${id}"${open ? ' open' : ''}><summary class="wb-config-toggle">${icon('card')}<span>${title}</span><span class="wb-config-summary">${esc(summary)}</span>${icon('chevron')}</summary><div class="wb-config-body">${body}</div></details>`
+  const remoteChoices = (p) => {
+    const path = p.remote.split('/').slice(1).join('/')
+    return [
+      ['upstream', path],
+      ['origin', 'xiaowang/' + path.split('/').at(-1)],
+      ['local', 'xiaowang/' + path.split('/').at(-1) + '-backup']
+    ]
+  }
+  W.reviewRoute = (p) => {
+    if (!p.remote) return null
+    const repos = new Map(remoteChoices(p))
+    return {
+      source: repos.get(p.reviewRemotes?.source || 'origin'),
+      target: repos.get(p.reviewRemotes?.target || 'upstream')
+    }
+  }
+  const remoteFields = (p) => {
+    const select = (role, label, fallback) =>
+      `<label for="review-remote-${role}"><span>${label}</span><select class="input" id="review-remote-${role}" data-review-remote="${role}">${remoteChoices(
+        p
+      )
+        .map(
+          ([name, path]) =>
+            `<option value="${name}"${name === (p.reviewRemotes?.[role] || fallback) ? ' selected' : ''}>${esc(path)} · ${name}</option>`
+        )
+        .join('')}</select></label>`
+    return `<p class="save-hint">推荐不对可在这里修改。设置只对本机的此项目生效。 ${W.help('优先按 origin 和 upstream 推荐。名称不明确时，CodeHub 可用仓库地址中的工号辅助判断。')}</p><div class="wb-config-fields">${select('source', '我的推送仓', 'origin')}${select('target', '主仓', 'upstream')}</div>`
+  }
   W.renderConfig = () => {
     const rail = W.$('config-rail')
     rail.hidden = !s.config
@@ -270,7 +298,7 @@
             '<button class="btn btn-secondary" data-action="simulate-reviewed">模拟评审已合入</button>'
           )
         : ''
-    }${info}</div><footer class="wb-config-footer" id="config-footer"></footer>`
+    }${info}${local && p.remote ? section('review-remotes', '提交方向', '', remoteFields(p)) : ''}</div><footer class="wb-config-footer" id="config-footer"></footer>`
     W.renderConfigFooter()
   }
   W.renderConfigFooter = () => {

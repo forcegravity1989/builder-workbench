@@ -63,7 +63,11 @@ function App() {
       }
       return { date, sequence: 1 }
     }),
-    [modal, setModal] = useState(null),
+    [modal, setModal] = useState(() =>
+      new URLSearchParams(location.search).get('demo') === 'fork-review'
+        ? { type: 'review', preview: true }
+        : null
+    ),
     [theme, setTheme] = useState('light'),
     [notice, setNotice] = useState(''),
     [saveError, setSaveError] = useState(''),
@@ -356,6 +360,12 @@ function App() {
       <div className="ml-review-strip">
         <MilestoneReviewNav screen="project" />
         <div className="ml-actions">
+          <button
+            className="btn btn-ghost"
+            onClick={() => setModal({ type: 'review', preview: true })}
+          >
+            演示：提交方向
+          </button>
           <select
             aria-label="原型注释：实际进度读取场景"
             value={actualScenario}
@@ -702,8 +712,10 @@ function App() {
           viewOnly={modal.viewOnly}
           invalid={submitting || Boolean(problem)}
           state={state}
-          changes={changes}
-          submit={() => void submit()}
+          changes={
+            modal.preview ? [{ title: '客户端试点', detail: '结束日期改为 12 月 18 日' }] : changes
+          }
+          submit={() => void submit(modal.preview ? 'success' : undefined)}
           markMerged={() => setState((s) => ({ ...s, review: 'merged' }))}
           close={() => setModal(null)}
         />

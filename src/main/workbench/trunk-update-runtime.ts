@@ -1,11 +1,19 @@
 import { readdir } from 'node:fs/promises'
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
 import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
+import {
+  resolveProjectReviewBase,
+  resolveProjectReviewRemotes,
+  resolveProjectReviewTarget
+} from './project-review-remotes'
 import { stripCredentialsFromMessage } from '../../shared/git/remotes/git-remote-error'
 import type { MetricScope } from '../../shared/workbench/metrics'
 import type { TrunkUpdateResult } from '../../shared/workbench/trunk-update'
 import { extractExecError } from '../git/command-runner/process-capture/exec-error'
-import { gitOptionsForWorktree, gitReadOptionsForWorktree } from '../git/command-runner/git-runtime-options'
+import {
+  gitOptionsForWorktree,
+  gitReadOptionsForWorktree
+} from '../git/command-runner/git-runtime-options'
 import {
   postponeRepoRefMaintenance,
   withRepoRefMaintenancePaused
@@ -21,7 +29,6 @@ import {
   type FlowUpdate
 } from './flow-trunk-sync'
 import { resolveWorkbenchGitExecOptions } from './project-git-routing'
-import { runTrunkBaseline } from './trunk-baseline'
 import {
   compareTrunk,
   decideTrunkUpdate,
@@ -86,11 +93,12 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
         checkout ? `请让会话模型处理 ${checkout.branch} 分支的代码更新。` : '请在会话中处理。'
 
       try {
-        const baseline = await runTrunkBaseline(
-          target.repoPath,
-          repo.worktreeBaseRef ?? null,
-          options
-        )
+        const remotes = await resolveProjectReviewRemotes(read)
+        const baseline = remotes
+          ? await resolveProjectReviewTarget(read, repo.worktreeBaseRef ?? null, remotes).then(
+              ({ sync }) => ({ ref: `${sync.remoteName}/${sync.branchName}`, sync })
+            )
+          : await resolveProjectReviewBase(read, repo.worktreeBaseRef ?? null, null)
         if (!baseline.sync) {
           return refuse(
             `代码未更新（基线 ${baseline.ref} 不是可同步的远端分支）。请在项目设置核对基线分支。`

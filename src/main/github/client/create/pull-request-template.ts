@@ -12,12 +12,46 @@ export async function findOpenPRByHeadBase(args: {
   repoPath: string
   repo: GitHubApiRepository
   head: string
+  sourceRepo?: GitHubApiRepository
   base: string
   connectionId?: string | null
   options?: HostedReviewExecutionOptions
 }): Promise<{ number: number; url: string } | null> {
   const localGitOptions = getHostedReviewLocalGitOptions(args.options)
   const context = githubRepoContext(args.repoPath, args.connectionId, localGitOptions)
+  if (args.sourceRepo) {
+    const { sourceRepo, repo, base, head } = args
+    const { stdout } = await ghExecFileAsync(
+      [
+        'api',
+        '--method',
+        'GET',
+        `repos/${repo.owner}/${repo.repo}/pulls`,
+        '-f',
+        'state=open',
+        '-f',
+        `head=${sourceRepo.owner}:${head}`,
+        '-f',
+        `base=${base}`
+      ],
+      { ...ghRepoExecOptions(context), ...githubHostExecOptions(repo) }
+    )
+    const expected = `${sourceRepo.owner}/${sourceRepo.repo}`.toLowerCase()
+    const items = JSON.parse(stdout) as {
+      number?: number
+      html_url?: string
+      head?: { ref?: string; repo?: { full_name?: string } }
+      base?: { ref?: string }
+    }[]
+    const matches = items.filter(
+      (item) =>
+        item.head?.repo?.full_name?.toLowerCase() === expected &&
+        item.head?.ref === head &&
+        item.base?.ref === base
+    )
+    const item = matches.length === 1 ? matches[0] : null
+    return item?.number && item.html_url ? { number: item.number, url: item.html_url } : null
+  }
   const { stdout } = await ghExecFileAsync(
     [
       'pr',

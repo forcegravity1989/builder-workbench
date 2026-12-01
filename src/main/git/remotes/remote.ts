@@ -2,6 +2,8 @@ import {
   normalizeGitErrorMessage,
   runPullWithDivergenceFallback
 } from '../../../shared/git/remotes/git-remote-error'
+import { isWorkbenchProduct } from '../../startup/workbench-product'
+import { resolveProjectReviewRemotes } from '../../workbench/project-review-remotes'
 import { resolveEffectiveGitUpstream } from '../../../shared/git/remotes/git-effective-upstream'
 import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
 import type { GitPushTarget } from '../../../shared/worktree/types'
@@ -36,11 +38,16 @@ export async function gitPush(
       await validateGitPushTarget(worktreePath, pushTarget, options)
     }
     // Honor configured fork push targets; use origin/HEAD only for first publication.
+    const runGit = (args: string[]) =>
+      gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
+    const workflow =
+      !pushTarget && isWorkbenchProduct() ? await resolveProjectReviewRemotes(runGit) : null
+    const configured = !pushTarget ? await resolveConfiguredGitPushTarget(runGit) : null
     const target = pushTarget
       ? explicitPushTarget(pushTarget)
-      : await resolveConfiguredGitPushTarget((args) =>
-          gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
-        )
+      : workflow && configured?.remote !== workflow.publish
+        ? { remote: workflow.publish, refspec: 'HEAD' }
+        : configured
     const args = [
       'push',
       ...(options.forceWithLease ? ['--force-with-lease'] : []),

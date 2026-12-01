@@ -1,5 +1,12 @@
 import { useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  openProjectReviewSettings,
+  ProjectReviewRoute,
+  useProjectReviewDirection
+} from './ProjectReviewDirection'
+import type { ProjectReviewScope } from './project-review-direction-port'
+import { CHARTER_BRANCH } from '../../../shared/workbench/project-charter'
 import { CHARTER_LABELS, type ProjectCharter } from './project-charter'
 
 type ReviewFields = {
@@ -45,9 +52,22 @@ export function ProjectSettingsReview({
   localOnly,
   busy,
   disabled,
-  onConfirm
-}: Omit<ReviewFields, 'value'> & { value: ProjectCharter | null; busy: boolean }) {
+  onConfirm,
+  scope
+}: Omit<ReviewFields, 'value'> & {
+  value: ProjectCharter | null
+  busy: boolean
+  scope?: ProjectReviewScope
+}) {
   const [open, setOpen] = useState(false)
+  const { direction, failure } = useProjectReviewDirection(scope, open && !localOnly)
+  const routeError = failure ?? direction?.error
+  const routePending = scope && !localOnly && !direction && !routeError
+  const configure = () => {
+    if (!scope) return
+    setOpen(false)
+    openProjectReviewSettings(scope)
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -60,12 +80,31 @@ export function ProjectSettingsReview({
         className="wb-ml-review max-h-[min(28rem,70vh)] overflow-auto scrollbar-sleek break-words"
         align="end"
       >
+        {scope && direction && (
+          <ProjectReviewRoute
+            direction={direction}
+            branch={CHARTER_BRANCH}
+            onConfigure={() => {
+              setOpen(false)
+              openProjectReviewSettings(scope)
+            }}
+          />
+        )}
+        {routePending && <p role="status">正在核对提交方向…</p>}
+        {routeError && (
+          <p role="status">
+            {routeError}{' '}
+            <button type="button" className="underline" onClick={configure}>
+              配置远端
+            </button>
+          </p>
+        )}
         {value && (
           <ProjectSettingsReviewSummary
             changes={changes}
             value={value}
             localOnly={localOnly}
-            disabled={disabled}
+            disabled={disabled || Boolean(routePending || routeError)}
             onConfirm={() => {
               setOpen(false)
               onConfirm()
