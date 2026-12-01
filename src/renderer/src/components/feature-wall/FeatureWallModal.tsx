@@ -10,6 +10,8 @@ import {
 import { useAppStore } from '@/store/index'
 import { FeatureWallTourSurface } from './FeatureWallTourSurface'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { DesktopIntegrationPreflightProvider } from '@/components/integrations/source-control/desktop-integration-preflight'
 import { useTranslate } from '@/i18n/use-translate'
 
 export default function FeatureWallModal(): JSX.Element | null {
@@ -30,6 +32,15 @@ export default function FeatureWallModal(): JSX.Element | null {
   if (!isOpen) {
     return null
   }
+
+  const tourSurface = (
+    <FeatureWallTourSurface
+      isOpen={isOpen}
+      source={source}
+      onDone={closeModal}
+      workbenchCatalog={workbenchCatalog}
+    />
+  )
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -57,12 +68,11 @@ export default function FeatureWallModal(): JSX.Element | null {
           </DialogDescription>
         </DialogHeader>
 
-        <FeatureWallTourSurface
-          isOpen={isOpen}
-          source={source}
-          onDone={closeModal}
-          workbenchCatalog={workbenchCatalog}
-        />
+        {workbenchCatalog && !isWebClientLocation() ? (
+          <DesktopIntegrationPreflightProvider>{tourSurface}</DesktopIntegrationPreflightProvider>
+        ) : (
+          tourSurface
+        )}
       </DialogContent>
     </Dialog>
   )
