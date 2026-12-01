@@ -1,0 +1,19 @@
+config/tsconfig.tc.web.json
+  s_f4e6ad02fb60be::t_5cb6621d37c7af 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "273e6464bd3383832a45bdd99b1df980cb6a8df0",
+  "prompts": {},
+  "sessions": {
+    "s_f4e6ad02fb60be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60ae3452-5c82-468b-ae67-5f1602201be1",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

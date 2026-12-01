@@ -1,0 +1,20 @@
+src/renderer/src/components/task-page/gitlab/Filters.tsx
+  s_34237431bb6ae3::t_a2d735a0ea4c30 112-113
+  s_34237431bb6ae3::t_646493e528698c 4-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "f658de2f120cf1ba1bffd46cefb0af5e097f7311",
+  "prompts": {},
+  "sessions": {
+    "s_34237431bb6ae3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f7ac5cc-a45a-4bc9-ba0b-7e40c0af1780",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
