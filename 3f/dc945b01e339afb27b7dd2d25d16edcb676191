@@ -1,0 +1,84 @@
+src/main/artifacts/self-hosted-share-service.ts
+  s_8109cea76e96e9::t_3921272cfb70aa 221-225
+  s_8109cea76e96e9::t_c39a8a18f77efa 207
+  s_8109cea76e96e9::t_4c655dc280294a 43-44,51-58
+  s_8109cea76e96e9::t_acffa376525875 171,176
+  s_8109cea76e96e9::t_8619bcd5597619 74,81-82,93,95
+  s_8109cea76e96e9::t_fe9d1412b96aec 110,113,115,121
+  s_8109cea76e96e9::t_db3f274beea2ef 21
+  s_8109cea76e96e9::t_1642a2489894d0 264,266
+src/main/artifacts/self-hosted-share-endpoint.ts
+  s_8109cea76e96e9::t_eeb09d1a038a3f 1-134
+src/renderer/src/components/artifacts/share-server-client.ts
+  s_8109cea76e96e9::t_6d80eab64d036c 67-95
+  s_8109cea76e96e9::t_86566806f2afd5 2
+src/main/runtime/rpc/methods/workbench-share.test.ts
+  s_8109cea76e96e9::t_3f04320934a188 137-214
+  s_8109cea76e96e9::t_a5669a4acf15a0 13-17,19-21
+src/main/artifacts/self-hosted-share-service.test.ts
+  s_8109cea76e96e9::t_0067942fbc0cd1 413-431
+src/renderer/src/components/settings/artifacts/WorkbenchArtifactsSettingsPane.tsx
+  s_8109cea76e96e9::t_13ee4e026c57be 46
+  s_8109cea76e96e9::t_235926b2260fe3 2
+src/main/artifacts/self-hosted-share-runtime.ts
+  s_8109cea76e96e9::t_871ca8cecfc5ed 3,7-11,17-19,23-24,28-46
+  s_8109cea76e96e9::t_2c00ae0a19b665 47
+src/renderer/src/components/settings/artifacts/ShareServiceSettingsSection.tsx
+  s_8109cea76e96e9::t_dce66126740d87 7-10
+  s_8109cea76e96e9::t_54579cab415d02 119-122
+  s_8109cea76e96e9::t_6873f5c4be7836 1-6,11-118,123-177
+  s_caa482dfb249df::t_00f7f7852579c9 178-180
+src/main/runtime/rpc/server/runtime-rpc-team-read-policy.ts
+  s_8109cea76e96e9::t_9c4079a2c5ecff 235
+src/shared/workbench/share.ts
+  s_8109cea76e96e9::t_0d430df47ab9b4 13-33
+  s_8109cea76e96e9::t_827923fef2d95c 106-107
+src/main/artifacts/self-hosted-share-endpoint.test.ts
+  s_8109cea76e96e9::t_edc244ef6ea572 1-96
+src/main/runtime/rpc/methods/workbench-share.ts
+  s_8109cea76e96e9::t_92d4437154b71c 4-15,28-41,78-108
+src/shared/runtime-access-audit-labels.ts
+  s_8109cea76e96e9::t_3722e31b4c83f3 29-30
+docs/05-features/artifact-sharing/spec.md
+  s_8109cea76e96e9::t_4be50264d9576d 16,57-77
+  s_8109cea76e96e9::t_459c6e22aba831 78
+docs/05-features/artifact-sharing/STATUS.md
+  s_8109cea76e96e9::t_dca7782cff8c82 12
+  s_8109cea76e96e9::t_dff231c33e3a6d 5,7-11,13-14
+src/renderer/src/i18n/locales/en.json
+  s_8b806cfe28072a::t_a723a37a7d3425 13838-13852
+src/shared/rpc-contract/rpc-params-catalog.generated.ts
+  s_8b806cfe28072a::t_c844e484bde718 1142-1148,2367,2372
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "3fdc945b01e339afb27b7dd2d25d16edcb676191",
+  "prompts": {},
+  "sessions": {
+    "s_8109cea76e96e9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "52ee877a-8f80-4c03-a58c-eaaa8de93e86",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_8b806cfe28072a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21cb5d98-473e-42ac-9f35-9e3ada78992f",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_caa482dfb249df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca3a087-8aee-40a8-9d90-6fb861add6cf",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
