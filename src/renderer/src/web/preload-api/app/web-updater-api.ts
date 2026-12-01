@@ -1,3 +1,5 @@
+import { resolveAppVersionInfo } from '../../../../../shared/app-lifecycle/identity/app-version-info'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { translate } from '@/i18n/i18n'
 import { noopUnsubscribe } from '../web-storage'
@@ -7,6 +9,15 @@ export function createUpdaterApi(): NonNullable<Partial<PreloadApi>['updater']> 
   const desktopOnlyMessage = 'Linux package install recovery is only available in the desktop app.'
   return {
     getVersion: () => Promise.resolve('web'),
+    getVersionInfo: () =>
+      Promise.resolve(
+        resolveAppVersionInfo({
+          isWorkbench: isWorkbenchShell(),
+          isPackaged: false,
+          appVersion: 'web',
+          runtime: 'web'
+        })
+      ),
     getStatus: () => Promise.resolve({ state: 'idle' } as never),
     check: () => Promise.resolve(),
     download: () => Promise.resolve(),

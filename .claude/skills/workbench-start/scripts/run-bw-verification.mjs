@@ -330,7 +330,7 @@ async function main() {
     if (!result.reusedBuild) {
       const build = run(
         root,
-        path.join(root, 'config/scripts/run-electron-vite-build.mjs'),
+        path.join(root, 'config/scripts/desktop-build/execution/run-electron-vite-build.mjs'),
         ['--mode', 'e2e'],
         env
       )

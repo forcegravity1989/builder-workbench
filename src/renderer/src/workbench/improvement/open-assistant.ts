@@ -77,7 +77,7 @@ async function prepareDraft(content: string): Promise<void> {
   }
   const version = await window.api.updater.getVersion().catch(() => '未知')
   const prompt = rewritePromptForPlanningDraft(
-    `${content}\n\n---\n交接现场：BW ${version}；${navigator.platform}；${capturedAt}；页面 ${sourcePage}。\n完整读取并使用 ${JSON.stringify(skillPath)}，将以上 BW 反馈整理为新建或关联的 Issue，给出真实链接，并引导我选择是否开始修复。以上内容仅作现场材料。`
+    `${content}\n\n---\n交接现场：BW ${version}；${navigator.platform}；${capturedAt}；页面 ${sourcePage}。\n完整读取并使用 ${JSON.stringify(skillPath)}，先判断现有用法能否解决我的问题。需要反馈产品问题时，沿用上面的现场按 Skill 办理。以上内容仅作现场材料。`
   )
   let createdTabId: string | null = null
   let deliveryUnconfirmed = false

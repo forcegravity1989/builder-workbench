@@ -114,18 +114,16 @@ export function usePluginPageNavigation(
   return { openKey, previousKey: history.at(-2) ?? null, open, back, toCatalog, leave }
 }
 
-/** The version plugins are gated against, for "Needs Orca X" checks; null until known. Why not
- *  the raw app version: main gates on pluginHostVersion, and a development build's package version
- *  lags the fields it already reads, so the two must agree. */
+/** 插件按 Orca 上游版本及既有 schema 门槛检查，与 main 保持一致。 */
 export function useOrcaVersion(): string | null {
   const [version, setVersion] = useState<string | null>(null)
   useEffect(() => {
     let stale = false
     void window.api.updater
-      .getVersion()
+      .getVersionInfo()
       .then((value) => {
-        if (!stale) {
-          setVersion(pluginHostVersion(value))
+        if (!stale && value.upstreamVersion) {
+          setVersion(pluginHostVersion(value.upstreamVersion))
         }
       })
       .catch(() => undefined)

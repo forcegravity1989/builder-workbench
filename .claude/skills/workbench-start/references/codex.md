@@ -29,7 +29,7 @@ node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root $task
 
 dev renderer 热更新须确认加载；main/preload、依赖或持久化验证重启已获授权的本次实例，保留同一 profile 与项目数据。不能关闭仍由其他任务使用的实例。产物与截图留 `.bw/runtime/`。
 
-运行入口正源为 `package.json` 与 `config/scripts/run-electron-vite-{dev,build}.mjs`。完整门禁串行执行；低内存时已有 `typecheck:node`、`typecheck:cli`、`typecheck:web` 分项运行，完整 CI 放远端时说明本地范围。
+运行入口正源为 `package.json` 及其引用的启动、构建脚本。完整门禁串行执行；低内存时已有 `typecheck:node`、`typecheck:cli`、`typecheck:web` 分项运行，完整 CI 放远端时说明本地范围。
 
 ## 截图发布与读回
 
