@@ -20,10 +20,8 @@ import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { searchAgentPickerEntries } from '@/lib/agent-catalog/agent-picker-search'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBoundedHostRows } from '@/components/host-picker/use-bounded-host-rows'
-import { HostListSearchField } from '@/components/host-picker/HostListSearchField'
-import { HostListOverflowNote } from '@/components/host-picker/HostListOverflowNote'
 import type { AutomationHostCatalogEntry } from '../hosts/automation-host-catalog-types'
+import { AutomationHostFilterGroups } from './AutomationHostFilterGroups'
 import {
   countAutomationListFilters,
   EMPTY_AUTOMATION_LIST_FILTER,
@@ -141,44 +139,6 @@ export function AutomationListFilterPills({
   )
 }
 
-/** One row per catalog host, bounded and searchable; selected hosts always stay listed. */
-function AutomationHostFilterRows({
-  entries,
-  selectedHostKeys,
-  onToggle
-}: {
-  entries: readonly AutomationHostCatalogEntry[]
-  selectedHostKeys: readonly string[]
-  onToggle: (stableKey: string) => void
-}): React.JSX.Element {
-  const selected = new Set(selectedHostKeys)
-  const rows = useBoundedHostRows(
-    entries.map((entry) => ({
-      id: entry.stableKey,
-      label: entry.label
-    })),
-    selected
-  )
-  return (
-    <>
-      {rows.searchable ? (
-        <HostListSearchField value={rows.query} onChange={rows.setQuery} inMenu />
-      ) : null}
-      {rows.shown.map((row) => (
-        <DropdownMenuCheckboxItem
-          key={row.id}
-          checked={selected.has(row.id)}
-          onCheckedChange={() => onToggle(row.id)}
-          onSelect={(event) => event.preventDefault()}
-        >
-          {row.label}
-        </DropdownMenuCheckboxItem>
-      ))}
-      <HostListOverflowNote hiddenCount={rows.hiddenCount} />
-    </>
-  )
-}
-
 export function AutomationListFilterMenu({
   filter,
   onChange,
@@ -247,7 +207,7 @@ export function AutomationListFilterMenu({
                 >
                   {t('auto.components.automations.hostPicker.allHosts', 'All hosts')}
                 </DropdownMenuCheckboxItem>
-                <AutomationHostFilterRows
+                <AutomationHostFilterGroups
                   entries={hostEntries}
                   selectedHostKeys={selectedHostKeys}
                   onToggle={toggleHost}
