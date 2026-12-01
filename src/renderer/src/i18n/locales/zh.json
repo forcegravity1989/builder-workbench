@@ -3642,7 +3642,9 @@
         "ghLabelsUpdateFailed": "更新标签失败。",
         "codehubStartWorkspaceFromIssue": "从 Issue 启动工作区",
         "codehubStartWorkspaceFromPr": "从 PR 启动工作区",
-        "codehubDuplicateOfLabel": "重复的 Issue 编号"
+        "codehubDuplicateOfLabel": "重复的 Issue 编号",
+        "codehubMergeBlockedByE2E": "合入被拒：该合并请求的 E2E 工单未满足 CodeHub 合入门禁。在 MR 上关联有效 E2E 工单后重试。（CH.00405181）",
+        "codehubMergeFailed": "合并请求失败"
       },
       "Terminal": {
         "73768427cf": "关闭",
@@ -30754,6 +30756,12 @@
     }
   },
   "workbench": {
+    "groupAdmission": {
+      "chooseWslFolder": "请选择 WSL 文件系统中的目录",
+      "hostUnavailable": "项目组所在主机暂不可用，请恢复连接后重试。",
+      "repositoryDirectory": "请选择一个 Git 仓库目录。",
+      "target": "加入项目组 {{target}}"
+    },
     "improvement": {
       "startRepair": "开始修复"
     },

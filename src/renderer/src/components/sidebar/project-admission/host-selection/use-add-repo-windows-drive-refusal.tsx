@@ -18,12 +18,14 @@ type RefusedAction = 'add' | 'create'
  */
 export function useAddRepoWindowsDriveRefusal({
   isOpen,
+  hostLocked,
   selectedHostId,
   selectHost,
   addLocalPath,
   createStep
 }: {
   isOpen: boolean
+  hostLocked: boolean
   selectedHostId: ExecutionHostId | null
   selectHost: (hostId: ExecutionHostId) => Promise<boolean>
   addLocalPath: (path: string, source: AddRepoExistingWorkspaceSource) => Promise<unknown>
@@ -95,8 +97,9 @@ export function useAddRepoWindowsDriveRefusal({
       shown && shown.hostId === selectedHostId ? (
         <AddRepoWindowsDriveNotice
           refusal={shown.refusal}
+          hostLocked={hostLocked}
           // Only a Windows desktop can add a Windows drive folder on this computer.
-          onAddOnThisComputer={isWindowsDesktopClient() ? addOnThisComputer : null}
+          onAddOnThisComputer={!hostLocked && isWindowsDesktopClient() ? addOnThisComputer : null}
         />
       ) : null,
     showRefusal
