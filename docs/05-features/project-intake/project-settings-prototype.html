@@ -1,39 +1,76 @@
 <!doctype html>
-<html lang="zh" data-theme="light">
+<html lang="zh" data-skin="ds" data-theme="claude">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Workbench · 添加项目与项目墙</title>
     <link rel="stylesheet" href="../../04-design-system/styles.css" />
+    <link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css" />
     <link rel="stylesheet" href="../../../src/renderer/src/workbench/project-settings.css" />
     <link rel="stylesheet" href="prototype/project-settings.css" />
     <script src="prototype/project-wall-data.js" defer></script>
     <script src="prototype/project-wall-views.js" defer></script>
     <script src="prototype/project-wall-dialogs.js" defer></script>
+    <script src="prototype/project-wall-group-add.js" defer></script>
     <script src="prototype/project-settings.js" defer></script>
   </head>
   <body>
-    <!-- Refactored #497 / #345 design candidate; all data and writes are in-memory simulations. -->
-    <header class="design-bar">
-      <strong>添加项目与项目墙</strong><span class="design-badge">原型 · 示例数据</span>
-      <span class="design-note">原型注释：G1 收窄稿 · 全部数据为示例 · 刷新重置</span
-      ><span class="grow"></span> <label class="sr-only" for="viewer">观察身份</label
-      ><select id="viewer" class="input">
-        <option value="self">我自己的项目墙</option>
-        <option value="peer">另一客户端看本机共享墙</option>
-      </select>
-      <button class="btn btn-ghost" data-action="scope">改动范围</button>
-      <label class="sr-only" for="scenario">演示场景</label>
-      <select id="scenario" class="input">
-        <option value="mixed">日常项目</option>
-        <option value="empty">首次使用</option>
-        <option value="error">主机读取失败</option>
-        <option value="info-failure">模拟信息提交失败</option>
-        <option value="merged">信息已合入待更新</option>
-        <option value="unknown">版本状态未知</option>
-      </select>
-      <button class="btn btn-ghost" data-action="theme" aria-label="切换深浅色">深色</button>
-      <button class="btn btn-ghost" data-action="reset">重置</button>
+    <header class="design-bar" aria-label="原型评审">
+      <div class="review-row">
+        <strong>项目纳入</strong><span>Monica · 项目墙 · 项目组</span>
+        <span class="design-badge">#871 待评审</span><span>演示数据 · 刷新重置</span>
+        <a href="intent.md">意图</a><a href="spec.md">规格</a><a href="STATUS.md">状态</a>
+      </div>
+      <div class="review-row">
+        <details>
+          <summary>旅程说明</summary>
+          <p>
+            在 shunfenger 卡点「⋯ →
+            添加代码仓库到此组」，从组菜单的列表选「个人网站」直接加入，或选「告警工具」在列表里确认移组。尚未纳入的仓库从列表底部的「添加项目…」复用
+            Monica 原生弹窗。
+          </p>
+          <button class="btn btn-secondary" data-action="find-group-example">定位示例组</button>
+        </details>
+        <select id="scenario" class="input" aria-label="演示场景">
+          <option value="mixed">日常项目</option>
+          <option value="empty">首次使用</option>
+          <option value="error">主机读取失败</option>
+          <option value="info-failure">模拟信息提交失败</option>
+          <option value="merged">信息已合入待更新</option>
+          <option value="unknown">版本状态未知</option>
+        </select>
+        <select id="viewer" class="input" aria-label="观察身份">
+          <option value="self">我的项目墙</option>
+          <option value="peer">队友视角</option>
+        </select>
+        <details>
+          <summary>参考来源</summary>
+          <p>
+            沿用项目墙原型。产品参照为
+            <a href="../../../src/renderer/src/workbench/ProjectWallPage.tsx">项目墙</a>、<a
+              href="../../../src/renderer/src/components/sidebar/worktree-list/rows/project-group-header-actions.tsx"
+              >组菜单</a
+            >与
+            <a
+              href="../../../src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialog.tsx"
+              >Orca 添加项目</a
+            >。
+          </p>
+        </details>
+        <button class="btn btn-ghost" data-action="theme" aria-label="切换深浅色">深色</button>
+        <button class="btn btn-ghost" data-action="reset">重置</button>
+        <details>
+          <summary>证据与限制</summary>
+          <p>
+            原型注释：基线 397924228925。加载 BW
+            主题与项目设置样式。外壳与组菜单采用静态参照，真壳视觉待校准。添加项目以评审注释指向
+            Monica
+            原生弹窗。重命名和删除在本次评审中仅作定位。示例覆盖在组卡列表选择已纳入仓库、关闭列表与原生添加入口交接。列表演示同主机的未分组仓库与已有组归属的仓库。shunfenger
+            使用本机个人项目样例。真实 Git、配对主机、队友可见性及重启读回待验证。
+          </p>
+        </details>
+      </div>
+      <p id="group-admission-note" role="status" tabindex="-1" hidden></p>
     </header>
     <div class="app-window">
       <header class="app-title">

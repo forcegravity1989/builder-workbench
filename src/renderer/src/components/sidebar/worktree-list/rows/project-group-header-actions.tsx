@@ -27,6 +27,7 @@ export function ProjectGroupHeaderMenu({
   hostId,
   label,
   projectGroup,
+  repositoryActions,
   onRefreshProjectGroup,
   onRename,
   onDelete
@@ -36,6 +37,7 @@ export function ProjectGroupHeaderMenu({
   hostId?: ExecutionHostId
   label: string
   projectGroup: ProjectGroup | null
+  repositoryActions?: React.ReactNode
   onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
   onRename: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
@@ -51,6 +53,7 @@ export function ProjectGroupHeaderMenu({
           size="icon-xs"
           className={REPO_HEADER_ACTION_BUTTON_CLASS}
           data-repo-header-action=""
+          data-wall-group-action={repositoryActions ? true : undefined}
           aria-label={t(
             'auto.components.sidebar.WorktreeList.79465e9034',
             'Group actions for {{value0}}',
@@ -64,6 +67,7 @@ export function ProjectGroupHeaderMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        data-wall-group-menu={repositoryActions ? true : undefined}
         align="end"
         side="bottom"
         sideOffset={6}
@@ -75,6 +79,7 @@ export function ProjectGroupHeaderMenu({
         onClick={stopRepoHeaderMenuEvent}
         onKeyDown={stopRepoHeaderMenuEvent}
       >
+        {repositoryActions}
         {onRefresh ? (
           <DropdownMenuItem onSelect={onRefresh}>
             <RefreshCw className="size-3.5" />
