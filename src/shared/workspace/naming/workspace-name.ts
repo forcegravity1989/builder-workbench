@@ -61,6 +61,21 @@ export type WorkspaceSeedNameOptions = {
   jiraIssueKeyCasing?: JiraIssueKeyCasing
 }
 
+/** Numbered GitHub/GitLab/CodeHub issue: positive number and no Linear/Jira identifier. */
+export function isNumberedGitIssue(
+  item: WorkspaceIntentWorkItem | null | undefined
+): item is WorkspaceIntentWorkItem & { type: 'issue' } {
+  return Boolean(
+    item &&
+    item.type === 'issue' &&
+    item.number > 0 &&
+    item.provider !== 'linear' &&
+    item.provider !== 'jira' &&
+    !item.linearIdentifier &&
+    !item.jiraIdentifier
+  )
+}
+
 // Restore casing only for the leading Jira key in generated seeds.
 export function applyJiraIssueKeyCasing(
   seedName: string,
@@ -213,6 +228,34 @@ export function getLinkedWorkItemWorkspaceName(
     return null
   }
   return { displayName, seedName }
+}
+
+/** Card/sidebar display label for a numbered git issue: `#383 Repair sidebar rendering`. */
+export function getNumberedIssueDisplayTitle(item: WorkspaceIntentWorkItem): string {
+  const title = item.title.trim()
+  return title === `#${item.number}` || title.startsWith(`#${item.number} `)
+    ? title
+    : `#${item.number}${title ? ` ${title}` : ''}`
+}
+
+// The native naming mode is authoritative; text equality never overrides a fixed label.
+export function isAutomaticLinkedIssueWorkspaceLabel(input: {
+  storedDisplayName: string | null | undefined
+  displayNameMode?: 'fixed' | 'automatic'
+  branchName?: string | null
+  linkedWorkItem?: WorkspaceIntentWorkItem | null
+}): boolean {
+  const item = input.linkedWorkItem
+  if (!isNumberedGitIssue(item)) {
+    return false
+  }
+  const name = input.storedDisplayName?.trim()
+  const branch = input.branchName?.replace(/^refs\/heads\//, '').trim()
+  if (input.displayNameMode) {
+    return input.displayNameMode === 'automatic'
+  }
+  // Older hosts omit the mode; only retain the native empty/branch fallback.
+  return !name || name === branch
 }
 
 function defaultActionForWorkItem(item: WorkspaceIntentWorkItem): string | null {

@@ -1,5 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import { isNumberedGitIssue } from '../../../../../../shared/workspace/naming/workspace-name'
 import type { IssueInfo } from '../../../../../../shared/github/pull-requests/pull-request-types'
 import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
 import { getWorktreeCardJiraIssueDisplay } from '../review/worktree-card-jira-issue-display'
@@ -92,18 +93,30 @@ export function useWorktreeCardLinkedDetails({
         }
     : null
   const jiraIssueDisplay = getWorktreeCardJiraIssueDisplay(worktree)
+  const linkedWorkItem = worktree.linkedWorkItem
+  const hasGitIssue = isNumberedGitIssue(linkedWorkItem)
+  // Only trust a fetched title that belongs to the linked issue; otherwise the title
+  // chain falls back to persisted `linkedWorkItem.title` (offline / fetch failure).
+  const fetchedTitleBelongsToLinkedIssue =
+    linkedWorkItem != null &&
+    linkedWorkItem.provider === 'github' &&
+    issueDisplay?.number === linkedWorkItem.number &&
+    (!linkedWorkItem.repoId || linkedWorkItem.repoId === worktree.repoId)
+  const issueTitle =
+    !hasGitIssue || fetchedTitleBelongsToLinkedIssue ? issueDisplay?.title : undefined
   const cardTitleDisplay = getWorktreeCardTitleDisplay({
     storedDisplayName: worktree.displayName,
     displayNameMode: worktree.displayNameMode,
+    linkedWorkItem: worktree.linkedWorkItem,
     branchName: branch,
-    // Fetched titles only: display fallbacks hold localized loading/unavailable placeholders.
     linearIssueTitle: linearIssue?.title,
     jiraIssueTitle: jiraIssueDisplay?.title,
-    issueTitle: issue?.title,
+    issueTitle,
     reviewTitle: prDisplay?.title
   })
   const legacyCardTitleDisplay = coerceWorktreeCardVisibleTitle(worktree.displayName)
-  const visibleCardTitle = newCardStyle ? cardTitleDisplay : legacyCardTitleDisplay
+  // Legacy cards still show linked numbered issues by task title, not the branch slug.
+  const visibleCardTitle = newCardStyle || hasGitIssue ? cardTitleDisplay : legacyCardTitleDisplay
   const isDeleting = deleteState?.isDeleting ?? false
   const isQueuedForDeletion = deleteState?.phase === 'queued'
   const deleteLabel = isQueuedForDeletion
