@@ -304,6 +304,10 @@
         "heading": "远程浏览",
         "headingDescription": "设置远程工作区页面的渲染位置，以及其网络流量的出口位置"
       },
+      "openLinksInSideTab": {
+        "title": "在新标签页打开链接与预览",
+        "description": "文件树文件、验收报告、编辑器 HTML 预览和常用链接会在右侧的新页签打开，不再接管当前窗格；关闭时保持默认的单窗格行为。"
+      },
       "userAgent": {
         "title": "浏览器身份",
         "descriptionPageKinds": "为此电脑显示的所有页面选择用户代理，包括 SSH 页面和设为“此设备”的远程页面。更改在重新启动后生效。",

@@ -933,6 +933,10 @@
         "heading": "Remote browsing",
         "headingDescription": "Where remote workspace pages render, and where their network traffic leaves from."
       },
+      "openLinksInSideTab": {
+        "title": "Open links and previews in a side tab",
+        "description": "Open files from the file tree, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Off keeps the default single-pane behavior."
+      },
       "userAgent": {
         "title": "Browser identity",
         "descriptionPageKinds": "Choose the user agent for every page this computer shows, including SSH pages and remote pages set to This device. Changes take effect after a restart.",
