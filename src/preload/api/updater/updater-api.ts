@@ -4,6 +4,7 @@ import type {
   UpdateCheckOptions,
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
+import type { AppVersionInfo } from '../../../shared/app-lifecycle/identity/app-version-info'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 
 export type UpdaterQuitAndInstallOptions = {
@@ -13,6 +14,7 @@ export type UpdaterQuitAndInstallOptions = {
 
 export type UpdaterApi = {
   getVersion: () => Promise<string>
+  getVersionInfo: () => Promise<AppVersionInfo>
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>

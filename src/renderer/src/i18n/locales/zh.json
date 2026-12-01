@@ -980,7 +980,10 @@
       },
       "about": {
         "title": "关于",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "upstreamVersion": "Orca 上游 {{version}}",
+        "development": "开发运行",
+        "unknownVersion": "未知"
       },
       "inlineBlameTitle": "行内 Git blame",
       "inlineBlameDescription": "在行尾显示光标所在行的最后修改者和修改时间",

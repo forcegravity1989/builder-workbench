@@ -1,4 +1,5 @@
 import { app, ipcMain } from 'electron'
+import { getAppVersionInfo } from './app-version-info'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import type {
@@ -216,6 +217,7 @@ export function scheduleMainWindowAutoUpdaterSetup(
 export function registerUpdaterHandlers(): void {
   ipcMain.removeHandler('updater:getStatus')
   ipcMain.removeHandler('updater:getVersion')
+  ipcMain.removeHandler('updater:getVersionInfo')
   ipcMain.removeHandler('updater:check')
   ipcMain.removeHandler('updater:download')
   ipcMain.removeHandler('updater:quitAndInstall')
@@ -228,6 +230,7 @@ export function registerUpdaterHandlers(): void {
 
   ipcMain.handle('updater:getStatus', () => getUpdateStatus())
   ipcMain.handle('updater:getVersion', () => app.getVersion())
+  ipcMain.handle('updater:getVersionInfo', () => getAppVersionInfo())
   ipcMain.handle('updater:check', (_event, options?: UpdateCheckOptions) => {
     ensureAutoUpdaterConfigured()
     return checkForUpdatesFromMenu(options)
