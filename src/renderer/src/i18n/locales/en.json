@@ -1847,6 +1847,11 @@
       "keywordSkills": "skills",
       "keywordShare": "share"
     },
+    "quickCommands": {
+      "emptyWhat": "A quick command is a terminal command you save once and then run in one click.",
+      "emptyWhere": "Use “Add command” to create one; it is saved on the host selected above.",
+      "emptyScope": "Scope each command to Global — every project, and also available in a remote workspace — or to a single project."
+    },
     "breadcrumb": {
       "settings": "Settings",
       "label": "Settings breadcrumb",
