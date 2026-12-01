@@ -22129,7 +22129,6 @@
       "checksUnknown": "未知",
       "checksNeutral": "中性",
       "allReviewChecks": "審查：{{count}} · 檢查：{{status}}",
-      "showLinked_other": "顯示 {{count}} 個已連結的審查與任務",
       "linkedCount_other": "已連結 {{count}} 項",
       "labels": "標籤：{{labels}}"
     },

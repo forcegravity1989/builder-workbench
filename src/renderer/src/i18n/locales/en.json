@@ -25968,8 +25968,6 @@
       "checksUnknown": "Unknown",
       "checksNeutral": "Neutral",
       "allReviewChecks": "Reviews: {{count}} · Checks: {{status}}",
-      "showLinked_one": "Show {{count}} linked review or task",
-      "showLinked_other": "Show {{count}} linked reviews and tasks",
       "linkedCount_one": "{{count}} linked",
       "linkedCount_other": "{{count}} linked",
       "addEmoji": "Add emoji",
