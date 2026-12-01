@@ -1,0 +1,19 @@
+src/renderer/src/workbench/WorkbenchRail.tsx
+  s_3b0b54cf1097ce::t_dd8e0d64007d1b 126-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "193169a39aae8909f54427ff91e61b6a3dc49132",
+  "prompts": {},
+  "sessions": {
+    "s_3b0b54cf1097ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5389ca0e-1327-4178-b1a3-7dc4a98f91d4",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
