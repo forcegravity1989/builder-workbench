@@ -1,9 +1,10 @@
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { ProjectReviewDirection } from '../../../shared/workbench/project-review-direction'
 import { callMetricRuntime } from './metric-runtime-rpc'
 
 export type ProjectReviewScope = {
   repoId: string
-  hostId: string
+  hostId: ExecutionHostId
   runtimeOwnerEnvironmentId?: string
 }
 
