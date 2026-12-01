@@ -10,7 +10,7 @@ description: >-
   Also use for reviewing real Issue sessions to improve this development workflow.
   Load historical week-screen context only when tracing its earlier decisions.
 metadata:
-  version: 0.4.17-pilot
+  version: 0.4.18-pilot
 ---
 
 # workbench-start — Workbench 开发与交付
@@ -70,7 +70,7 @@ metadata:
 
 交付用户可见变更时，按开发规范回查受影响的引导与矩阵证据，把验证结果和未验范围写入主验证评论。
 
-需要准备验证环境或发布截图时完整读取[验证执行参考](references/verification.md)，Windows Codex 再按其中入口读取宿主操作；纯文档报告相应检查，不强启真壳。涉及桌面行为、持久化或真实窗口时，必须按该参考区分复用、可见 dev 与后台 CDP，并以实际加载结果作为验证依据；沿当前授权完成交付，用户明确只本地时才停在本地；完成、合入与发布仍由人决定。
+确定验收旅程时，先从[特性矩阵](../../../docs/05-features/README.md)进入对应 STATUS.md 查可复用的用例、项目与环境。准备环境或发布截图前完整读取[验证执行参考](references/verification.md)，Windows Codex 再按其中入口读取宿主操作；纯文档报告相应检查，不强启真壳。涉及桌面行为、持久化或真实窗口时，必须按该参考区分复用、可见 dev 与后台 CDP，并以实际加载结果作为验证依据；沿当前授权完成交付，用户明确只本地时才停在本地；完成、合入与发布仍由人决定。
 
 交付说明简述最终变化、产物入口、实际验证与证据、未验范围和必要剩余决定；不要将历史或模拟证据说成当前验收。依赖其他 PR 时核对真实基线，未合入不能称共享基线就绪。
 
