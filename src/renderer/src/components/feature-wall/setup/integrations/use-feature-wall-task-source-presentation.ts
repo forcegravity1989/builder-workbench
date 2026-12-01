@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import { useAppStore } from '@/store/index'
-import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { getProviderRuntimeContextKey } from '@/runtime/hosts/observations/provider-runtime-context'
+import { DesktopIntegrationPreflightContext } from '@/components/integrations/source-control/desktop-integration-preflight'
+import { useIntegrationPreflightStatusFacts } from '@/components/integrations/source-control/use-integration-preflight-status-facts'
 import { deriveIntegrationConnectionStatus } from './use-integration-connection-status'
 import type { FeatureWallWorkflow } from '../../../../../../shared/feature-education/explore/feature-wall-workflows'
-import { localPreflightContextKey } from '../../../../runtime/hosts/preflight/local-preflight-context-key'
 
 export type FeatureWallTaskSourcePresentation = {
   workflow: FeatureWallWorkflow
@@ -17,11 +17,9 @@ export function useFeatureWallTaskSourcePresentation(
   isOpen: boolean,
   selected: FeatureWallWorkflow
 ): FeatureWallTaskSourcePresentation {
-  const preflightStatus = useAppStore((s) => s.preflightStatus)
-  const preflightStatusChecked = useAppStore((s) => s.preflightStatusChecked)
-  const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
-  const preflightStatusError = useAppStore((s) => s.preflightStatusError)
-  const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
+  const preflightFacts = useIntegrationPreflightStatusFacts()
+  // Under DesktopIntegrationPreflightProvider the provider refreshes the local check itself.
+  const desktopRefresh = useContext(DesktopIntegrationPreflightContext)?.refresh
   const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
   const linearStatus = useAppStore((s) => s.linearStatus)
   const linearStatusChecked = useAppStore((s) => s.linearStatusChecked)
@@ -32,13 +30,12 @@ export function useFeatureWallTaskSourcePresentation(
   const jiraStatusContextKey = useAppStore((s) => s.jiraStatusContextKey)
   const checkJiraConnection = useAppStore((s) => s.checkJiraConnection)
   const settings = useAppStore((s) => s.settings)
-  const expectedPreflightContextKey = useAppStore((s) =>
-    localPreflightContextKey(getLocalPreflightContext(s))
-  )
   const providerRuntimeContextKey = getProviderRuntimeContextKey(settings)
   const linearStatusCurrent = linearStatusContextKey === providerRuntimeContextKey
   const jiraStatusCurrent = jiraStatusContextKey === providerRuntimeContextKey
-  const preflightStatusCurrent = preflightStatusContextKey === expectedPreflightContextKey
+  const preflightStatusChecked = preflightFacts.preflightStatusChecked
+  const preflightStatusCurrent =
+    preflightFacts.preflightStatusContextKey === preflightFacts.expectedPreflightContextKey
 
   useEffect(() => {
     if (!isOpen) {
@@ -46,7 +43,11 @@ export function useFeatureWallTaskSourcePresentation(
     }
     // Refresh connection facts before choosing setup-oriented tour copy.
     if (!preflightStatusCurrent || !preflightStatusChecked) {
-      void refreshPreflightStatus()
+      if (desktopRefresh) {
+        void desktopRefresh()
+      } else {
+        void refreshPreflightStatus()
+      }
     }
     if (!linearStatusCurrent || !linearStatusChecked) {
       void checkLinearConnection()
@@ -57,7 +58,7 @@ export function useFeatureWallTaskSourcePresentation(
   }, [
     checkJiraConnection,
     checkLinearConnection,
-    expectedPreflightContextKey,
+    desktopRefresh,
     isOpen,
     jiraStatusCurrent,
     jiraStatusChecked,
@@ -65,20 +66,14 @@ export function useFeatureWallTaskSourcePresentation(
     linearStatusCurrent,
     linearStatusChecked,
     linearStatusContextKey,
-    preflightStatusContextKey,
-    preflightStatusCurrent,
     preflightStatusChecked,
+    preflightStatusCurrent,
     providerRuntimeContextKey,
     refreshPreflightStatus
   ])
 
   const taskSourceStatus = deriveIntegrationConnectionStatus({
-    preflightStatus,
-    preflightStatusChecked,
-    preflightStatusContextKey,
-    preflightStatusError,
-    preflightStatusLoading,
-    expectedPreflightContextKey,
+    ...preflightFacts,
     linearStatus,
     linearStatusChecked,
     linearStatusContextKey,
