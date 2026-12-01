@@ -248,14 +248,19 @@ export function useProjectGroupDialogs(args: {
       let incomplete = false
       const results = await Promise.all(
         projects.map((project) =>
-          loadRepoAutomationRemovalPreview(state, project.id, project.hostId).catch(() => {
-            incomplete = true
-            return { automations: [] as AutomationRemovalPreviewItem[] }
-          })
+          loadRepoAutomationRemovalPreview(state, project.id, project.hostId).catch(() => ({
+            automations: [] as AutomationRemovalPreviewItem[],
+            error: true
+          }))
         )
       )
       const byId = new Map<string, AutomationRemovalPreviewItem>()
       for (const result of results) {
+        // Why: a rejected or unresolved check (missing owner / unroutable host) reports error;
+        // fold it into Unknown like the bulk-SSH union, never an empty green list (#754, iron rule b).
+        if (result.error) {
+          incomplete = true
+        }
         for (const automation of result.automations) {
           byId.set(automation.id, automation)
         }

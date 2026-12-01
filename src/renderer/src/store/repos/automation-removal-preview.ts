@@ -16,9 +16,10 @@ export function loadSshTargetAutomationRemovalPreview(
 }
 
 /**
- * Preview the automations a confirmed project removal will cascade-delete, routed to
- * the same authority and host scope the removal itself uses (#754). Mirrors removeProject's
- * owner-row transport derivation so the dialog names exactly what that removal will delete.
+ * Preview the automations a confirmed project removal will cascade-delete, routed to the
+ * same authority the removal uses (#754). The desktop branch passes hostId; the runtime-RPC
+ * branch is authority-scoped (the remote derives the host from its own owner row), so it can
+ * only over-report, never miss. Mirrors removeProject's owner-row transport derivation.
  */
 export async function loadRepoAutomationRemovalPreview(
   state: AppState,

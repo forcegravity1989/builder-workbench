@@ -126,10 +126,7 @@ export const ProjectHostSetupUpdateIpcArgs = z.object({
 
 export const ProjectHostSetupDeleteIpcArgs = z.object({
   setupId: z.string().min(1),
-  hostId: IpcExecutionHostId.optional(),
-  // Why: human-confirmed setup removal opts into cascading its abandoned automations;
-  // automatic purge/rollback callers omit it (#754).
-  cascadeAutomations: z.boolean().optional()
+  hostId: IpcExecutionHostId.optional()
 })
 
 const FolderWorkspaceLinkedTaskArgs = WorkspaceLinkedItemSchema.nullable()
