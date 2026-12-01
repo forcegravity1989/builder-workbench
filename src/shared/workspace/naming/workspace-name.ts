@@ -57,6 +57,20 @@ export type WorkspaceIntentName = {
   seedName: string
 }
 
+export function isNumberedGitIssue(
+  item: WorkspaceIntentWorkItem | null | undefined
+): item is WorkspaceIntentWorkItem & { type: 'issue' } {
+  return Boolean(
+    item &&
+    item.type === 'issue' &&
+    item.number > 0 &&
+    item.provider !== 'linear' &&
+    item.provider !== 'jira' &&
+    !item.linearIdentifier &&
+    !item.jiraIdentifier
+  )
+}
+
 export type WorkspaceSeedNameOptions = {
   jiraIssueKeyCasing?: JiraIssueKeyCasing
 }
