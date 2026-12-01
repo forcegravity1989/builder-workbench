@@ -10,7 +10,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import TaskProjectSourceCombobox from '../source-selection/task-project-source-combobox'
-import { normalizeTaskRepoSelection } from '../../../../../shared/work-items/task-repo-selection'
+import {
+  getAllTaskPickerRepoIds,
+  normalizeTaskRepoSelection
+} from '../../../../../shared/work-items/task-repo-selection'
 import { LoaderCircle, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { isCodeHubGitRemote } from '../../../../../shared/codehub'
@@ -19,12 +22,7 @@ import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 export type CodeHubFiltersModel = CodeHubFilterModel &
   Pick<
     TaskPageRepoSelectionModel,
-    | 'eligibleRepos'
-    | 'repoSelection'
-    | 'setRepoSelection'
-    | 'taskPickerGroups'
-    | 'taskPickerRepos'
-    | 'updateSettings'
+    'eligibleRepos' | 'repoSelection' | 'setRepoSelection' | 'taskPickerGroups' | 'updateSettings'
   > & {
     codehubPreset: 'open' | 'mine' | 'review'
     codehubLoading: boolean
@@ -36,7 +34,6 @@ export type CodeHubFiltersModel = CodeHubFilterModel &
       typeof TaskProjectSourceCombobox
     >['getRepoHostLabel']
     workbenchScope: boolean
-    clearWorkbenchProject: () => void
   }
 
 export function TaskPageCodeHubFilters({
@@ -67,7 +64,6 @@ export function TaskPageCodeHubFilters({
     repoSelection,
     setRepoSelection,
     taskPickerGroups,
-    taskPickerRepos,
     getTaskPickerRepoHostLabel
   } = model
   const [createOpen, setCreateOpen] = useState(false)
@@ -155,7 +151,8 @@ export function TaskPageCodeHubFilters({
               }
             }}
             onSelectAll={() => {
-              setRepoSelection(new Set(taskPickerRepos.map((repo) => repo.id)))
+              // Why: "All projects" must read every repo, including twins folded into one row (#848 review ①).
+              setRepoSelection(new Set(getAllTaskPickerRepoIds(taskPickerGroups)))
               if (!model.workbenchScope) {
                 void updateSettings({ defaultRepoSelection: null }).catch(() => {
                   toast.error(

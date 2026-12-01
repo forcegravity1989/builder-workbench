@@ -55,9 +55,17 @@ export function getDefaultTaskRepoSelection(repos: readonly TaskRepo[]): Set<str
   return new Set([...selectedByProject.values()].map((repo) => repo.id))
 }
 
+/** Every repo a project group reads tasks from — including twins folded into one row. */
+export function getAllTaskPickerRepoIds<T extends TaskRepo>(
+  groups: readonly TaskProjectPickerGroup<T>[]
+): string[] {
+  return groups.flatMap((group) => group.sources.map((source) => source.id))
+}
+
 export function getTaskProjectPickerGroups<T extends TaskRepo>(
   repos: readonly T[],
-  preferredSelection: ReadonlySet<string> = new Set()
+  preferredSelection: ReadonlySet<string> = new Set(),
+  isSnapshotTwin?: (repo: T) => boolean
 ): TaskProjectPickerGroup<T>[] {
   const groupsByProject = new Map<string, TaskProjectPickerGroup<T>>()
   for (const repo of repos) {
@@ -77,22 +85,28 @@ export function getTaskProjectPickerGroups<T extends TaskRepo>(
     repo: group.repo,
     sources: [...group.sources].sort(compareDefaultTaskRepoCandidate)
   }))
-  return collapseDuplicateTaskProjectGroups(rawGroups, preferredSelection)
+  return collapseDuplicateTaskProjectGroups(rawGroups, preferredSelection, isSnapshotTwin)
 }
 
 /**
  * One physical project can surface under two keys: a provider identity (`github:owner/repo`)
  * and the canonical remote (`git:github.com/owner/repo`) name the same repo, and a remote-less
  * twin (a stopped host's catalog snapshot has no `gitRemoteIdentity`) falls back to `repo:<id>`.
- * Left alone the picker lists that project twice (#848). Merge such twins into one row while
- * keeping every repo selectable as a source.
+ * Left alone the picker lists that project twice (#848). Merge such twins into one row.
  *
- * Display-only: this never changes `getTaskRepoProjectKey`/`getTaskEligibleRepos`, so which repos
- * a selection reads stays exactly what it was — only the duplicated row disappears.
+ * Only removes the duplicated row: `getTaskEligibleRepos`/`getTaskRepoProjectKey` are untouched,
+ * every merged repo stays in `sources`, and "select all" (`getAllTaskPickerRepoIds`) plus the
+ * saved default still cover the whole set. A single row still exposes its other sources via the
+ * source menu.
+ *
+ * `isSnapshotTwin` is the safety key for the remote-less fold: only rows the caller certifies as a
+ * stopped-host snapshot are merged (name + folder alone can collide across different projects).
+ * When it is absent or returns false, such rows are left separate rather than risk a wrong merge.
  */
 export function collapseDuplicateTaskProjectGroups<T extends TaskRepo>(
   groups: readonly TaskProjectPickerGroup<T>[],
-  preferredSelection: ReadonlySet<string> = new Set()
+  preferredSelection: ReadonlySet<string> = new Set(),
+  isSnapshotTwin?: (repo: T) => boolean
 ): TaskProjectPickerGroup<T>[] {
   const kept: TaskProjectPickerGroup<T>[] = []
   const byFingerprint = new Map<string, TaskProjectPickerGroup<T>>()
@@ -112,15 +126,18 @@ export function collapseDuplicateTaskProjectGroups<T extends TaskRepo>(
     }
     mergePickerGroup(existing, group, preferredSelection)
   }
-  // A remote-less snapshot twin can only be recognised by name + folder; fold it into a resolved project of the same name.
   for (const group of hostLocal) {
-    const target = kept.find(
-      (candidate) =>
-        samePickerProjectName(candidate.repo, group.repo) &&
-        samePickerProjectPath(candidate.repo, group.repo)
-    )
+    // Without a certified snapshot twin (and a same-name resolved project) keep the row — name +
+    // folder alone cannot prove two remote-less rows are the same project (#848 review ②).
+    const target = isSnapshotTwin?.(group.repo)
+      ? kept.find(
+          (candidate) =>
+            samePickerProjectName(candidate.repo, group.repo) &&
+            samePickerProjectPath(candidate.repo, group.repo)
+        )
+      : undefined
     if (target) {
-      // Keep the resolved repo as the displayed row; the remote-less twin only joins as a source.
+      // Keep the resolved repo as the displayed row; the snapshot twin only joins as a source.
       target.sources.push(...group.sources)
       continue
     }

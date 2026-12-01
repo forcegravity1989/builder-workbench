@@ -1,7 +1,10 @@
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { cn } from '@/lib/class-names'
 import TaskProjectSourceCombobox from '@/components/task-page/source-selection/task-project-source-combobox'
-import { normalizeTaskRepoSelection } from '../../../../../../shared/work-items/task-repo-selection'
+import {
+  getAllTaskPickerRepoIds,
+  normalizeTaskRepoSelection
+} from '../../../../../../shared/work-items/task-repo-selection'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -23,7 +26,6 @@ export function TaskPageGitHubModeControls({
     repoSelection,
     setRepoSelection,
     taskPickerGroups,
-    taskPickerRepos,
     githubModeButtons,
     taskSource,
     getTaskPickerRepoHostLabel,
@@ -100,7 +102,8 @@ export function TaskPageGitHubModeControls({
             })
           }}
           onSelectAll={() => {
-            const allIds = new Set(taskPickerRepos.map((r) => r.id))
+            // Why: "All projects" must read every repo, including twins folded into one row (#848 review ①).
+            const allIds = new Set(getAllTaskPickerRepoIds(taskPickerGroups))
             setRepoSelection(allIds)
             if (model.workbenchScope) {
               return

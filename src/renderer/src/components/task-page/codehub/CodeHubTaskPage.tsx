@@ -236,7 +236,6 @@ export function CodeHubTaskPage({
                 repoSelection: selection.repoSelection,
                 setRepoSelection: selection.setRepoSelection,
                 taskPickerGroups: selection.taskPickerGroups,
-                taskPickerRepos: selection.taskPickerRepos,
                 getTaskPickerRepoHostLabel: (repo) => {
                   const hostId = getRepoExecutionHostId(repo)
                   const host = parseExecutionHostId(hostId)
@@ -250,8 +249,7 @@ export function CodeHubTaskPage({
                   return getExecutionHostLabel(hostId)
                 },
                 updateSettings,
-                workbenchScope: !!scope,
-                clearWorkbenchProject
+                workbenchScope: !!scope
               }}
             />
             <TaskPageScopeHeader model={scopeModel} />

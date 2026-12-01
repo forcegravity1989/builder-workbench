@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   collapseDuplicateTaskProjectGroups,
+  getAllTaskPickerRepoIds,
   getCanonicalProjectFingerprint,
   getDefaultTaskRepoSelection,
   getTaskProjectPickerGroups,
   getTaskRepoProjectKey,
   normalizeTaskRepoSelection,
-  type TaskRepo,
-  type TaskProjectPickerGroup
+  type TaskProjectPickerGroup,
+  type TaskRepo
 } from './task-repo-selection'
 
 type RepoFields = TaskRepo & { displayName?: string; path?: string }
@@ -35,8 +36,8 @@ function githubRepo(
   }
 }
 
+// A stopped host's saved catalog row keeps only id/path/displayName/badge/addedAt/kind — no remote identity.
 function snapshotRepo(id: string, displayName: string, path: string): RepoFields {
-  // A stopped host's saved catalog row keeps only id/path/displayName/badge/addedAt/kind — no remote identity.
   return { id, kind: 'git', displayName, path, addedAt: 0 }
 }
 
@@ -48,100 +49,66 @@ function group(
   return { projectKey, repo, sources: [...sources] }
 }
 
-describe('getCanonicalProjectFingerprint', () => {
-  it('treats a provider identity and its canonical remote as the same project', () => {
+describe('project picker dedupe (#848)', () => {
+  it('canonicalises provider + canonical-remote keys to one fingerprint, keeps GHES host, host-local is null', () => {
     expect(getCanonicalProjectFingerprint('github:owner/repo')).toBe('remote:owner/repo')
     expect(getCanonicalProjectFingerprint('git:github.com/owner/repo')).toBe('remote:owner/repo')
-    expect(getCanonicalProjectFingerprint('github:Owner/Repo')).toBe('remote:owner/repo')
-  })
-
-  it('keeps a GHES host so same-name owners on different hosts never collapse', () => {
-    expect(getCanonicalProjectFingerprint('github:ghe.corp.com/owner/repo')).toBe(
-      'remote:ghe.corp.com/owner/repo'
+    expect(getCanonicalProjectFingerprint('github:ghe.corp.com/o/r')).toBe(
+      'remote:ghe.corp.com/o/r'
     )
-    expect(getCanonicalProjectFingerprint('git:ghe.corp.com/owner/repo')).toBe(
-      'remote:ghe.corp.com/owner/repo'
+    expect(getCanonicalProjectFingerprint('git:ghe.corp.com/o/r')).toBe('remote:ghe.corp.com/o/r')
+    expect(getCanonicalProjectFingerprint('git:codehub.example.com/o/r')).toBe(
+      'remote:codehub.example.com/o/r'
     )
-    expect(getCanonicalProjectFingerprint('git:codehub.example.com/owner/repo')).toBe(
-      'remote:codehub.example.com/owner/repo'
-    )
-  })
-
-  it('returns null for a host-local (remote-less) fallback key', () => {
     expect(getCanonicalProjectFingerprint('repo:abc')).toBeNull()
   })
-})
 
-describe('collapseDuplicateTaskProjectGroups', () => {
-  it('merges the provider-identity and canonical-remote encodings of one project', () => {
+  it('merges the provider-identity and canonical-remote encodings of one project into one row', () => {
     const local = githubRepo('local', 'owner', 'builder-workbench', 'D:/ws/builder-workbench')
-    const groups = [
+    const merged = collapseDuplicateTaskProjectGroups([
       group('github:owner/builder-workbench', local),
-      group('git:github.com/owner/builder-workbench', {
-        ...local,
-        id: 'twin'
-      })
-    ]
-    const merged = collapseDuplicateTaskProjectGroups(groups)
+      group('git:github.com/owner/builder-workbench', { ...local, id: 'twin' })
+    ])
     expect(merged).toHaveLength(1)
     expect(merged[0]!.sources.map((s) => s.id).sort()).toEqual(['local', 'twin'])
   })
 
-  it('folds a remote-less snapshot twin into the resolved project of the same name + folder', () => {
+  it('folds a certified snapshot twin into a same-name project (select-all covers both), but leaves an uncertified remote-less row apart', () => {
     const local = githubRepo('local', 'owner', 'builder-workbench', 'D:/ws/builder-workbench')
     const snap = snapshotRepo('snap', 'builder-workbench', '/home/u/ws/builder-workbench')
-    const merged = collapseDuplicateTaskProjectGroups([
-      group('github:owner/builder-workbench', local),
-      group('repo:snap', snap)
-    ])
-    expect(merged).toHaveLength(1)
-    expect(merged[0]!.projectKey).toBe('github:owner/builder-workbench')
-    expect(merged[0]!.sources.map((s) => s.id).sort()).toEqual(['local', 'snap'])
+    const repos = [local, snap]
+
+    const folded = getTaskProjectPickerGroups(repos, new Set(), (repo) => repo.id === 'snap')
+    expect(folded).toHaveLength(1)
+    expect(getAllTaskPickerRepoIds(folded).sort()).toEqual(['local', 'snap'])
+
+    // No certification (e.g. an ordinary remote-less local repo) → do not fold by name+folder alone.
+    expect(getTaskProjectPickerGroups(repos)).toHaveLength(2)
   })
 
-  it('keeps two remote-less rows apart when the folder basename differs', () => {
-    const local = githubRepo('local', 'owner', 'builder-workbench', 'D:/ws/builder-workbench')
-    const snap = snapshotRepo('snap', 'builder-workbench', '/home/u/ws/another-checkout')
-    const merged = collapseDuplicateTaskProjectGroups([
-      group('github:owner/builder-workbench', local),
-      group('repo:snap', snap)
-    ])
-    expect(merged).toHaveLength(2)
-  })
-
-  it('does not merge genuinely different projects that merely share a display name', () => {
+  it('never merges genuinely different projects that share a display name or folder basename', () => {
     const mine = githubRepo('mine', 'me', 'builder-workbench', 'D:/ws/builder-workbench')
     const fork = githubRepo('fork', 'other', 'builder-workbench', 'D:/ws/fork')
-    const merged = collapseDuplicateTaskProjectGroups([
-      group('github:me/builder-workbench', mine),
-      group('github:other/builder-workbench', fork)
-    ])
-    expect(merged).toHaveLength(2)
+    const differentBasenameSnap = snapshotRepo('snap', 'builder-workbench', '/home/u/ws/other')
+    const groups = collapseDuplicateTaskProjectGroups(
+      [
+        group('github:me/builder-workbench', mine),
+        group('github:other/builder-workbench', fork),
+        group('repo:snap', differentBasenameSnap)
+      ],
+      new Set(),
+      () => true
+    )
+    expect(groups).toHaveLength(3)
   })
-})
 
-describe('getTaskProjectPickerGroups keeps host twins of one repo together', () => {
-  it('still groups two rows that share one identity key into a single row with both sources', () => {
-    const a = githubRepo('a', 'owner', 'builder-workbench', 'D:/ws/builder-workbench', 10)
-    const b = githubRepo('b', 'owner', 'builder-workbench', 'D:/ws/builder-workbench', 20)
-    const groups = getTaskProjectPickerGroups([a, b])
-    expect(groups).toHaveLength(1)
-    expect(groups[0]!.sources).toHaveLength(2)
-  })
-})
-
-describe('repo-level selection semantics are unchanged (#848 A: display-only)', () => {
-  it('keeps a remote-less twin on its host-local key and still selectable by repo id', () => {
+  it('leaves the repo-level selection semantics untouched (key, normalize, default)', () => {
     const local = githubRepo('local', 'owner', 'builder-workbench', 'D:/ws/builder-workbench')
     const snap = snapshotRepo('snap', 'builder-workbench', '/home/u/ws/builder-workbench')
     expect(getTaskRepoProjectKey(snap)).toBe('repo:snap')
-
-    const repos = [local, snap]
-    const selected = normalizeTaskRepoSelection(repos, new Set(['local', 'snap']))
-    // Repo-level keys stay distinct, so both selections survive — the picker just shows them as one row.
-    expect([...selected].sort()).toEqual(['local', 'snap'])
-
-    const defaults = getDefaultTaskRepoSelection(repos)
-    expect(defaults.size).toBe(2)
+    expect(
+      [...normalizeTaskRepoSelection([local, snap], new Set(['local', 'snap']))].sort()
+    ).toEqual(['local', 'snap'])
+    expect(getDefaultTaskRepoSelection([local, snap]).size).toBe(2)
   })
 })

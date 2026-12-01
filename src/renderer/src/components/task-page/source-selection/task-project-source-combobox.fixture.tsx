@@ -35,7 +35,13 @@ const snapshotTwin = {
 } as unknown as Repo
 
 // After #848: the picker collapses the twin into one row (source list still holds both repos).
-const dedupedGroups = getTaskProjectPickerGroups([resolved, snapshotTwin])
+// The snapshot row is certified as a stopped-host snapshot twin (same predicate the app wires from
+// isSavedHostCatalogRow), which is the safety key that authorises folding it into the resolved project.
+const dedupedGroups = getTaskProjectPickerGroups(
+  [resolved, snapshotTwin],
+  new Set(),
+  (repo) => repo.id === 'snap'
+)
 
 // Before #848: how the two keys used to surface — the same project listed twice.
 const rawTwinGroups: TaskProjectPickerGroup[] = [
