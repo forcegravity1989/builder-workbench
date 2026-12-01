@@ -83,31 +83,26 @@ describe('buildAutomationHostFilterGroups', () => {
     expect(model.groups[0].rows.map((row) => row.label)).toEqual(['web-01', 'web-02'])
   })
 
-  it('surfaces only the builder a search names, matching its label and its hosts', () => {
-    const model = buildAutomationHostFilterGroups(
-      [
-        desktopSsh('t1', 'web-01'),
-        runtimeSelf('env-a', '安迪'),
-        runtimeOrphan('env-a', '安迪'),
-        runtimeSelf('env-b', '浦健风')
-      ],
-      { selectedKeys: [], query: '安迪' }
-    )
+  it('narrows to the builder a search names (label or host) and drops everything else on a miss', () => {
+    const entries = [
+      desktopSsh('t1', 'web-01'),
+      runtimeSelf('env-a', '安迪'),
+      runtimeOrphan('env-a', '安迪'),
+      runtimeSelf('env-b', '浦健风')
+    ]
 
-    expect(model.groups.map((group) => group.authorityLabel)).toEqual(['安迪'])
-    expect(model.groups[0].rows.map((row) => row.label)).toEqual([
+    const hit = buildAutomationHostFilterGroups(entries, { selectedKeys: [], query: '安迪' })
+    expect(hit.groups.map((group) => group.authorityLabel)).toEqual(['安迪'])
+    expect(hit.groups[0].rows.map((row) => row.label)).toEqual([
       '安迪',
       'Unassigned legacy automations'
     ])
-  })
 
-  it('drops every builder when the search matches nothing', () => {
-    const model = buildAutomationHostFilterGroups(
-      [desktopSsh('t1', 'web-01'), runtimeSelf('env-a', '安迪')],
-      { selectedKeys: [], query: 'no-such-host' }
-    )
-
-    expect(model.groups).toHaveLength(0)
+    const miss = buildAutomationHostFilterGroups(entries, {
+      selectedKeys: [],
+      query: 'no-such-host'
+    })
+    expect(miss.groups).toHaveLength(0)
   })
 
   it('marks a builder with a selected host so the folded row still shows the choice', () => {

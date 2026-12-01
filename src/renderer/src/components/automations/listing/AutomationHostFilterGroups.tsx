@@ -44,11 +44,10 @@ export function AutomationHostFilterGroups({
         <div className="px-2 py-1.5 text-xs text-muted-foreground">{noHostsMatchLabel(t)}</div>
       ) : null}
       {model.groups.map((group) => {
-        const expanded =
-          !model.collapsible ||
-          queryActive ||
-          group.hasSelection ||
-          expandedKeys.includes(group.authorityKey)
+        // A search or a chosen host keeps the group open; its header must then not
+        // advertise a toggle that cannot close it.
+        const forced = queryActive || group.hasSelection
+        const expanded = !model.collapsible || forced || expandedKeys.includes(group.authorityKey)
         return (
           <React.Fragment key={group.authorityKey}>
             {model.collapsible ? (
@@ -56,7 +55,9 @@ export function AutomationHostFilterGroups({
                 aria-expanded={expanded}
                 onSelect={(event) => {
                   event.preventDefault()
-                  toggleGroup(group.authorityKey)
+                  if (!forced) {
+                    toggleGroup(group.authorityKey)
+                  }
                 }}
                 className="flex items-center justify-between gap-2"
               >
@@ -66,7 +67,9 @@ export function AutomationHostFilterGroups({
                   {group.hasSelection ? (
                     <span className="size-1 rounded-full bg-foreground" />
                   ) : null}
-                  <ChevronRight className={expanded ? 'size-3 rotate-90' : 'size-3'} />
+                  {forced ? null : (
+                    <ChevronRight className={expanded ? 'size-3 rotate-90' : 'size-3'} />
+                  )}
                 </span>
               </DropdownMenuItem>
             ) : null}

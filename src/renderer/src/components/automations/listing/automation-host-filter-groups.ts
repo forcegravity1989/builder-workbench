@@ -72,7 +72,7 @@ export function buildAutomationHostFilterGroups(
   }
   return {
     groups,
-    searchable: entries.length > HOST_LIST_ROW_LIMIT || options.query !== '',
+    searchable: entries.length > HOST_LIST_ROW_LIMIT || query !== '',
     collapsible: grouped.length > 1
   }
 }
