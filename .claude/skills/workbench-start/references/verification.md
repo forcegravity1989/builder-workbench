@@ -12,6 +12,10 @@ node .claude/skills/workbench-start/scripts/run-bw-verification.mjs prepare --ro
 
 Claude 使用 `--assistant claude`。脚本定位记录并检查现有 profile/项目；缺依赖沿项目 setup，缺 profile/项目沿原生 dev 启动和纳入入口准备，再核对登记与真实界面。`prepare` 只准备并记录机器事实，不启动 Electron、不会创建 CDP 连接，也不等于可以验收。记录存在或启动成功不代表环境可用；未知账号/网络能力保持未知，确需用户独有条件才询问。Windows Codex 真壳操作再完整读取 [Codex 执行参考](codex.md) 的真壳验证部分。
 
+先核对本机现有项目、身份和数据能否走完本次旅程。按所属特性 STATUS.md 的入口复用场景，例如 [W01 项目交接](../../../../docs/05-features/project-intake/STATUS.md) 的测试仓和共享操作。在当前授权内自行补齐缺少的条件。仍跑不通时，在 PR 写出尝试的入口、卡住的用户步骤及缺失的证据；费力跑通的场景也可在评论提出值得补入哪个参考。通用方法经确认后写回本 Skill 可索引的 Markdown，本机路径和实例状态留在本机。
+
+Windows 正常启动沿目标树的 package.json。遇到 pnpm 验签、冷树依赖、profile 锁或 CDP 连不上时，按[Windows 启动与故障排查](../../../../docs/10-reference/windows-dev-launch.md)核对适用条件，再选对应方法。
+
 ## 真实 dev 验证最短路径
 
 1. 先在任务 worktree 读取 `git rev-parse --show-toplevel`、当前分支和 HEAD，核对已有 dev 实例的源码根、profile、窗口和端口；匹配就复用，不匹配才启动新的实例。内部机器可按已确认资源并行运行两个或更多 dev；本机记录中的 `maxConcurrentHeavyJobs` 不能当成仓库规则。
@@ -28,7 +32,9 @@ Claude 使用 `--assistant claude`。脚本定位记录并检查现有 profile/�
 
 ## 截图发布与读回
 
-准备 manifest，例如 `{"files":[{"file":"before-plan.jpg","name":"before.jpg"},{"file":"after-plan.jpg","name":"after.jpg"}]}`。`file` 相对 manifest 所在目录或为绝对路径；`name` 为证据树中的唯一图片名。
+内部平台上传因尺寸超限失败时，裁取能看清结果的关键区域，或等比缩至 500×200 像素以内，再上传并在 PR 评论中内嵌。按最终显示大小复核文字和上下文。
+
+GitHub 发布时准备 manifest，例如 `{"files":[{"file":"before-plan.jpg","name":"before.jpg"},{"file":"after-plan.jpg","name":"after.jpg"}]}`。`file` 相对 manifest 所在目录或为绝对路径；`name` 为证据树中的唯一图片名。
 
 ```text
 node .claude/skills/workbench-start/scripts/publish-pr-evidence.mjs publish --root <当前工作树> --repo OWNER/REPO --branch shots/本任务分支 --manifest .bw/runtime/verification/图片清单.json --out .bw/runtime/verification/图片结果.json --push
