@@ -1,8 +1,10 @@
-import type { Worktree } from '../../../../../../shared/worktree/types'
+import { isNumberedGitIssue } from '../../../../../../shared/workspace/naming/workspace-name'
+import type { Worktree, WorkspaceLinkedItem } from '../../../../../../shared/worktree/types'
 
 type WorktreeCardTitleDisplayInput = {
   storedDisplayName: string | null | undefined
   displayNameMode: Worktree['displayNameMode']
+  linkedWorkItem?: WorkspaceLinkedItem | null
   branchName: string | null | undefined
   linearIssueTitle?: string | null
   jiraIssueTitle?: string | null
@@ -38,9 +40,32 @@ export function coerceWorktreeCardVisibleTitle(value: string | null | undefined)
   return typeof value === 'string' ? value : ''
 }
 
+export function resolveWorktreeCardVisibleTitle({
+  newCardStyle,
+  linkedWorkItem,
+  cardTitleDisplay,
+  storedDisplayName
+}: {
+  newCardStyle: boolean
+  linkedWorkItem: WorkspaceLinkedItem | null | undefined
+  cardTitleDisplay: string
+  storedDisplayName: string | null | undefined
+}): string {
+  // Why: numbered Issue workspaces get automatic labels from creation; the legacy card would show only that seed.
+  return newCardStyle || isNumberedGitIssue(linkedWorkItem)
+    ? cardTitleDisplay
+    : coerceWorktreeCardVisibleTitle(storedDisplayName)
+}
+
+function formatNumberedGitIssueTitle(number: number, title: string): string {
+  const prefix = `#${number}`
+  return new RegExp(`^${prefix}(?:$|[\\s:：\\-–—])`).test(title) ? title : `${prefix} ${title}`
+}
+
 export function getWorktreeCardTitleDisplay({
   storedDisplayName,
   displayNameMode,
+  linkedWorkItem,
   branchName,
   linearIssueTitle,
   jiraIssueTitle,
@@ -50,6 +75,22 @@ export function getWorktreeCardTitleDisplay({
   const normalizedStoredDisplayName = normalizeComparableTitle(storedDisplayName)
   const normalizedBranchName = normalizeComparableTitle(branchName)
   const visibleStoredDisplayName = coerceWorktreeCardVisibleTitle(storedDisplayName)
+
+  if (isNumberedGitIssue(linkedWorkItem)) {
+    const isAutomatic =
+      displayNameMode === undefined
+        ? !normalizedStoredDisplayName ||
+          isBranchTitle(normalizedStoredDisplayName, normalizedBranchName)
+        : displayNameMode === 'automatic'
+    if (!isAutomatic) {
+      return visibleStoredDisplayName
+    }
+    // Why: linked metadata is persisted, so the title survives while the provider read is pending or unavailable.
+    const confirmedTitle = normalizeTitle(issueTitle) ?? normalizeTitle(linkedWorkItem.title)
+    if (confirmedTitle) {
+      return formatNumberedGitIssueTitle(linkedWorkItem.number, confirmedTitle)
+    }
+  }
 
   if (!normalizedBranchName) {
     return normalizedStoredDisplayName ? visibleStoredDisplayName : ''
