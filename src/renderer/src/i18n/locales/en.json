@@ -1441,7 +1441,10 @@
       },
       "about": {
         "title": "About",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "upstreamVersion": "Orca upstream {{version}}",
+        "development": "Development",
+        "unknownVersion": "Unknown"
       },
       "inlineBlameTitle": "Inline git blame",
       "inlineBlameDescription": "Show who last changed the cursor line, and when, at the end of the line.",

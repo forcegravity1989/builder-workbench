@@ -21,7 +21,13 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isDelayedUpdatePending } from '../../../../../shared/updater/update-delay'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+import {
+  getReleaseNotesUrlForVersion,
+  IS_WORKBENCH_BUILD
+} from '../../../../../shared/updater/release-channel'
+import { MONICA_DISPLAY_NAME } from '../../../../../shared/i18n/monica-display-name'
+import type { AppVersionInfo } from '../../../../../shared/app-lifecycle/identity/app-version-info'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 
 export function GeneralUpdateSettingsSection({
@@ -29,6 +35,7 @@ export function GeneralUpdateSettingsSection({
 }: { children?: React.ReactNode } = {}): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
+  const isWorkbench = IS_WORKBENCH_BUILD || isWorkbenchShell()
   const updateStatus = useAppStore((s) => s.updateStatus)
   // Older hosts omit error versions; retain the target for accurate failure copy.
   const updateVersionRef = useRef<string | null>(null)
@@ -43,7 +50,10 @@ export function GeneralUpdateSettingsSection({
     updateVersionRef.current = null
   }
 
-  const [appVersion, setAppVersion] = useState<string | null>(null)
+  const [versionInfo, setVersionInfo] = useState<AppVersionInfo | null>(null)
+  const [versionReadFinished, setVersionReadFinished] = useState(false)
+  const unknownVersion = t('settings.general.about.unknownVersion', 'Unknown')
+  const productVersion = versionInfo?.productVersion ?? (versionReadFinished ? unknownVersion : '…')
   const installTarget = useAppStore((s) => s.retainedUpdateTarget)
   const [failedRestartTarget, setFailedRestartTarget] = useState<typeof installTarget>(null)
   const showManualRestart =
@@ -63,11 +73,19 @@ export function GeneralUpdateSettingsSection({
 
   useEffect(() => {
     let cancelled = false
-    void window.api.updater.getVersion().then((version) => {
-      if (!cancelled) {
-        setAppVersion(version)
-      }
-    })
+    void window.api.updater
+      .getVersionInfo()
+      .then((version) => {
+        if (!cancelled) {
+          setVersionInfo(version)
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) {
+          setVersionReadFinished(true)
+        }
+      })
     return () => {
       cancelled = true
     }
@@ -111,11 +129,30 @@ export function GeneralUpdateSettingsSection({
         className="space-y-3 py-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm">
-            {t('settings.general.about.version', 'Orca {{version}}', {
-              version: appVersion ?? '…'
-            })}
-          </span>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sm">
+              <span>
+                {isWorkbench
+                  ? `${MONICA_DISPLAY_NAME} ${productVersion}`
+                  : t('settings.general.about.version', 'Orca {{version}}', {
+                      version: productVersion
+                    })}
+              </span>
+              {isWorkbench && versionInfo?.runtime === 'development' ? (
+                <span className="text-xs text-muted-foreground">
+                  {t('settings.general.about.development', 'Development')}
+                </span>
+              ) : null}
+            </div>
+            {isWorkbench && versionInfo?.runtime !== 'web' ? (
+              <p className="text-xs text-muted-foreground">
+                {t('settings.general.about.upstreamVersion', 'Orca upstream {{version}}', {
+                  version:
+                    versionInfo?.upstreamVersion ?? (versionReadFinished ? unknownVersion : '…')
+                })}
+              </p>
+            ) : null}
+          </div>
           <Button
             variant="outline"
             size="sm"
