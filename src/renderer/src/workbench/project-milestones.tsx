@@ -399,8 +399,8 @@ export function ProjectMilestones({
               secondary={!editing}
               changes={changes}
               blockedReason={reviewBlockedReason}
-              submit={() => {
-                void model.submit()
+              submit={(confirmation) => {
+                void model.submit(confirmation)
               }}
             />
           )}

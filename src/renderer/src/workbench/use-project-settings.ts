@@ -190,7 +190,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     }
     return { main, scope: nativeWorkspaceScope(main) }
   }
-  const submit = async (): Promise<boolean> => {
+  const submit = async (reviewConfirmation?: string): Promise<boolean> => {
     if (
       busy ||
       loading ||
@@ -217,7 +217,8 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
         scope.runtimeOwnerEnvironmentId,
         { ...charter, ...(changes.includes('groupId') ? { groupId: groupId ?? '' } : {}) },
         false,
-        { expectedRaw: form.raw }
+        { expectedRaw: form.raw },
+        reviewConfirmation
       )
       if (outcome.mode === 'failed') {
         throw new Error(outcome.error)

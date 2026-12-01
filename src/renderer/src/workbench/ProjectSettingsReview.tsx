@@ -14,7 +14,7 @@ type ReviewFields = {
   value: ProjectCharter
   localOnly: boolean
   disabled?: boolean
-  onConfirm(): void
+  onConfirm(confirmation?: string): void
 }
 
 export function ProjectSettingsReviewSummary({
@@ -38,7 +38,7 @@ export function ProjectSettingsReviewSummary({
         type="button"
         className="wb-btn wb-btn-primary"
         disabled={disabled}
-        onClick={onConfirm}
+        onClick={() => onConfirm()}
       >
         {localOnly ? '确认保存' : '确认提交'}
       </button>
@@ -64,7 +64,9 @@ export function ProjectSettingsReview({
   const routeError = failure ?? direction?.error
   const routePending = scope && !localOnly && !direction && !routeError
   const configure = () => {
-    if (!scope) return
+    if (!scope) {
+      return
+    }
     setOpen(false)
     openProjectReviewSettings(scope)
   }
@@ -107,7 +109,7 @@ export function ProjectSettingsReview({
             disabled={disabled || Boolean(routePending || routeError)}
             onConfirm={() => {
               setOpen(false)
-              onConfirm()
+              onConfirm(direction?.confirmation)
             }}
           />
         )}

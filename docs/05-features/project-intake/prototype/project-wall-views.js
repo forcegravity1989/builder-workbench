@@ -219,12 +219,14 @@
     const path = p.remote.split('/').slice(1).join('/')
     return [
       ['upstream', path],
-      ['origin', 'xiaowang/' + path.split('/').at(-1)],
-      ['local', 'xiaowang/' + path.split('/').at(-1) + '-backup']
+      ['origin', `xiaowang/${path.split('/').at(-1)}`],
+      ['local', `xiaowang/${path.split('/').at(-1)}-backup`]
     ]
   }
   W.reviewRoute = (p) => {
-    if (!p.remote) return null
+    if (!p.remote) {
+      return null
+    }
     const repos = new Map(remoteChoices(p))
     return {
       source: repos.get(p.reviewRemotes?.source || 'origin'),

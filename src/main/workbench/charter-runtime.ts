@@ -42,7 +42,11 @@ import { WorkspaceScopeError } from './workspace-scope-error'
 import { editProjectToml } from '../../shared/workbench/project-charter-edit'
 
 import { createCharterReview } from './charter-create-review'
-import { resolveProjectReviewBase, resolveProjectReviewRemotes } from './project-review-remotes'
+import {
+  projectReviewConfirmation,
+  resolveProjectReviewBase,
+  resolveProjectReviewRemotes
+} from './project-review-remotes'
 import { serializeCharterSubmission } from './charter-submit-queue'
 
 export type CharterRuntimeHost = {
@@ -242,7 +246,15 @@ function createCharterService(runtime: CharterRuntimeHost) {
           reviewRemotes
         )
         baseBranch = baseline.sync?.branchName
-        if (!baseBranch) throw new Error('无法确认主仓分支。')
+        if (!baseBranch) {
+          throw new Error('无法确认主仓分支。')
+        }
+      }
+      if (
+        params.reviewConfirmation !== undefined &&
+        params.reviewConfirmation !== projectReviewConfirmation(reviewRemotes, baseBranch)
+      ) {
+        throw new Error('提交方向已变化，请重新核对后提交。')
       }
     } catch (error) {
       return { mode: 'failed', stage: 'push', error: execMessage(error), filled }

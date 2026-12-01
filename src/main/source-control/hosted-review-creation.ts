@@ -139,7 +139,7 @@ export async function getHostedReviewCreationEligibility(
   // Preview may replace a local-only parent candidate with a remotely resolvable default.
   const proposedBase = args.base?.trim() || null
   const candidateBase =
-    fork && proposedBase?.startsWith(fork.target + '/')
+    fork && proposedBase?.startsWith(`${fork.target}/`)
       ? proposedBase.slice(fork.target.length + 1)
       : proposedBase
   const candidateBaseOnRemote =
@@ -192,7 +192,9 @@ export async function getHostedReviewCreationEligibility(
           [branch]
         )
       ])
-      if (!repo || !sourceRepo) throw new Error('无法核对 GitHub 评审的两个仓库。')
+      if (!repo || !sourceRepo) {
+        throw new Error('无法核对 GitHub 评审的两个仓库。')
+      }
       const source = branches.get(branch)
       const head = source && !(source instanceof Error) ? (source.pushBranchName ?? branch) : branch
       review = await findOpenPRByHeadBase({
@@ -204,7 +206,7 @@ export async function getHostedReviewCreationEligibility(
         connectionId,
         options: args
       })
-    } else
+    } else {
       review = await getHostedReviewForBranch({
         repoPath: args.repoPath,
         branch,
@@ -221,6 +223,7 @@ export async function getHostedReviewCreationEligibility(
         requireFreshAbsence: true,
         ...hostedReviewExecutionContext(args)
       })
+    }
   } catch (error) {
     // Record unavailable and continue eligibility; do not turn failed lookup into no review.
     lookupFailed = true

@@ -10,6 +10,7 @@ import { WorkspaceScopeError } from './workspace-scope-error'
 import type { CharterRuntimeHost } from './charter-runtime'
 import { serializeCharterSubmission } from './charter-submit-queue'
 import {
+  projectReviewConfirmation,
   readProjectGitRemotes,
   resolveProjectReviewTarget,
   resolveProjectReviewRemotes
@@ -32,12 +33,15 @@ export async function projectReviewDirection(
     const key = 'monica.reviewRemotes'
     if (request.selection) {
       const selected = await resolveProjectReviewRemotes(git, request.selection)
-      if (!selected) throw new Error('请选择可识别的不同主仓和推送仓。')
+      if (!selected) {
+        throw new Error('请选择可识别的不同主仓和推送仓。')
+      }
       await git([...config, '--replace-all', key, `${selected.target} ${selected.publish}`])
     } else if (request.selection === null) {
       await git([...config, '--unset-all', key]).catch((error: unknown) => {
-        if (!(typeof error === 'object' && error && 'code' in error && error.code === 5))
+        if (!(typeof error === 'object' && error && 'code' in error && error.code === 5)) {
           throw error
+        }
       })
     }
     const [remotes, manual] = await Promise.all([
@@ -80,6 +84,7 @@ export async function projectReviewDirection(
       targetRepository: route?.targetUrl ?? null,
       sourceRepository: route ? normalizeGitRemoteUrl(route.pushUrl) : null,
       targetBranch,
+      confirmation: projectReviewConfirmation(route, targetBranch),
       manual,
       error
     }

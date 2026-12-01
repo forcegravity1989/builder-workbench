@@ -24,14 +24,20 @@ export function useProjectReviewDirection(scope: ProjectReviewScope | undefined,
   useEffect(() => {
     setState(null)
     setFailure(null)
-    if (!open || !repoId || !hostId) return
+    if (!open || !repoId || !hostId) {
+      return
+    }
     let current = true
     void getProjectReviewDirection({ repoId, hostId, runtimeOwnerEnvironmentId }).then(
       (value) => {
-        if (current) setState({ key, value })
+        if (current) {
+          setState({ key, value })
+        }
       },
       (reason: unknown) => {
-        if (current) setFailure(reason instanceof Error ? reason.message : String(reason))
+        if (current) {
+          setFailure(reason instanceof Error ? reason.message : String(reason))
+        }
       }
     )
     return () => {
@@ -51,7 +57,9 @@ export function ProjectReviewRoute({
   onConfigure(): void
 }) {
   const { sourceRepository, targetRepository, targetBranch } = direction
-  if (!sourceRepository || !targetRepository || !targetBranch) return null
+  if (!sourceRepository || !targetRepository || !targetBranch) {
+    return null
+  }
   return (
     <div
       className="my-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_26px] items-center gap-1.5 text-xs"

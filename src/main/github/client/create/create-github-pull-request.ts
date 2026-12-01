@@ -143,8 +143,12 @@ export async function createGitHubPullRequest(
               bodyPath
             ]
         if (!crossRepository) {
-          if (head) createArgs.push('--head', head)
-          if (input.draft) createArgs.push('--draft')
+          if (head) {
+            createArgs.push('--head', head)
+          }
+          if (input.draft) {
+            createArgs.push('--draft')
+          }
         }
         try {
           const context = githubRepoContext(repoPath, connectionId, localGitOptions)

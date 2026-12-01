@@ -241,8 +241,8 @@ export function ProjectSettingsRail({
                   !model.dirty ||
                   !model.form?.value.name.trim()
                 }
-                onConfirm={() => {
-                  void model.submit().then((ok) => {
+                onConfirm={(confirmation) => {
+                  void model.submit(confirmation).then((ok) => {
                     if (ok) {
                       setEditing(false)
                     }

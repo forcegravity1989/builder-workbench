@@ -38,14 +38,16 @@ export function MilestoneReviewButton({
   changes: string[]
   blockedReason?: string
   secondary?: boolean
-  submit(): void
+  submit(confirmation?: string): void
 }) {
   const [open, setOpen] = useState(false)
   const { direction, failure } = useProjectReviewDirection(scope, open)
   const routeError = failure ?? direction?.error
   const routePending = scope && !direction && !routeError
   const configure = () => {
-    if (!scope) return
+    if (!scope) {
+      return
+    }
     setOpen(false)
     openProjectReviewSettings(scope)
   }
@@ -156,7 +158,7 @@ export function MilestoneReviewButton({
           onClick={() => {
             if (validate()) {
               setOpen(false)
-              submit()
+              submit(direction?.confirmation)
             }
           }}
         >

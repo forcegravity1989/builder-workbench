@@ -37,7 +37,11 @@ import { resolveWorkbenchGitExecOptions } from './project-git-routing'
 import { trunkSyncSource } from './trunk-sync'
 import { serializeCharterSubmission } from './charter-submit-queue'
 import { createCharterReview } from './charter-create-review'
-import { resolveProjectReviewBase, resolveProjectReviewRemotes } from './project-review-remotes'
+import {
+  projectReviewConfirmation,
+  resolveProjectReviewBase,
+  resolveProjectReviewRemotes
+} from './project-review-remotes'
 import { readCharterStatus } from './charter-pr-status'
 import { oneLine } from './charter-remote-probe'
 import { readMilestoneSnapshot } from './milestone-snapshot'
@@ -319,6 +323,13 @@ export function nativeMilestoneService(runtime: Runtime) {
             c.repo.worktreeBaseRef ?? null,
             reviewRemotes
           )
+          if (
+            input.reviewConfirmation !== undefined &&
+            input.reviewConfirmation !==
+              projectReviewConfirmation(reviewRemotes, baseline.sync?.branchName)
+          ) {
+            throw new Error('提交方向已变化，请重新核对后提交。')
+          }
           const formal =
             baseline.commit === head
               ? committed

@@ -10,8 +10,12 @@ export function ProjectReviewRemoteSettings({ scope }: { scope: ProjectReviewSco
   const [pending, setPending] = useState(false)
   const [feedback, setFeedback] = useState('')
   const current = saved ?? direction
-  if (!current) return failure ? <p role="status">{failure}</p> : <p>正在读取项目远端…</p>
-  if (current.remotes.length < 2 && !current.manual) return null
+  if (!current) {
+    return failure ? <p role="status">{failure}</p> : <p>正在读取项目远端…</p>
+  }
+  if (current.remotes.length < 2 && !current.manual) {
+    return null
+  }
   const selection = draft ?? {
     target: current.target ?? '',
     publish: current.publish ?? ''
