@@ -39,7 +39,6 @@
   "auto.components.Landing.520304a067": "Orca logo",
   "auto.components.Landing.73e1ad4282": "Orca uses the GitHub CLI (gh) to show pull requests, issues, and checks.",
   "auto.components.settings.GeneralUpdateSettingsSection.ceb579abaf": "Check for app updates and install a newer Orca version.",
-  "settings.general.about.version": "Orca {{version}}",
   "settings.automaticUpdates.description": "On supported desktop installs, Orca downloads eligible updates on its regular check schedule and restarts to install them automatically.",
   "settings.updateDelay.description": "Wait this many days after a release is published before Orca offers it.",
   "updates.automatic.downloading": "Downloading Orca {{version}}…",

@@ -26,6 +26,9 @@ import {
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
 import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
 import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
+import { readBuildVersions } from './config/scripts/build-identity/build-versions.mjs'
+
+const buildVersions = readBuildVersions()
 
 // Official CI alone injects ORCA_BUILD_IDENTITY (stable|rc) and ORCA_POSTHOG_WRITE_KEY secrets; other builds substitute literal null.
 // Compile-time substitution gates telemetry at module load without runtime env fallback; declarations live in src/types/build-constants.d.ts.
@@ -226,6 +229,8 @@ export const electronViteConfig: UserConfig = {
     },
     define: {
       WORKBENCH_SHELL: JSON.stringify(process.env.WORKBENCH_SHELL === '1' ? '1' : '0'),
+      ORCA_UPSTREAM_VERSION: JSON.stringify(buildVersions.orcaUpstreamVersion),
+      WORKBENCH_PRODUCT_VERSION: JSON.stringify(buildVersions.workbenchProductVersion),
       ORCA_BUILD_IDENTITY: ORCA_BUILD_IDENTITY_LITERAL,
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
