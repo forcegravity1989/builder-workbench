@@ -1,0 +1,26 @@
+src/shared/document-preview/doc-preview-file-access.test.ts
+  s_ca49e5ddff9d74::t_c876df130067af 1-82
+src/main/browser/document-preview/doc-preview-grant-registry.test.ts
+  s_ca49e5ddff9d74::t_441d2256a175e0 1-54,58-59
+  s_ca49e5ddff9d74::t_02b67804924f20 55-57
+src/main/browser/document-preview/doc-preview-grant-registry.ts
+  s_ca49e5ddff9d74::t_50f0ff7e0cc6fc 248-251,258
+src/shared/document-preview/doc-preview-file-access.ts
+  s_ca49e5ddff9d74::t_ffc40483765401 93-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "ee43e51b40d4244e158601a50bc4cab3f44c34c2",
+  "prompts": {},
+  "sessions": {
+    "s_ca49e5ddff9d74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1fbd6716-116b-4dc9-b4b6-9609d9858e62",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
