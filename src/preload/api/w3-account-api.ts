@@ -12,6 +12,13 @@ export type W3AccountApi = {
   start: () => Promise<W3StartLoginResult>
   /** Harvest a passwordless SSO session from the system browser into the W3 partition. */
   sync: () => Promise<W3AccountStatus>
+  /**
+   * The startup automatic bridge. Unlike `sync` (a user action) this respects a
+   * persisted explicit sign-out and runs at most once per app process; `null`
+   * means it did not attempt anything (already attempted, or signed out on
+   * purpose), which is not the same as being signed out.
+   */
+  autoBridge: () => Promise<W3AccountStatus | null>
   cancel: () => Promise<W3AccountStatus>
   signOut: () => Promise<W3AccountStatus>
   /** Open the W3 home shortcut inside the signed-in W3 session (same partition). */
@@ -24,6 +31,7 @@ export const w3AccountApi = {
   status: () => ipcRenderer.invoke('w3Account:status'),
   start: () => ipcRenderer.invoke('w3Account:start'),
   sync: () => ipcRenderer.invoke('w3Account:sync'),
+  autoBridge: () => ipcRenderer.invoke('w3Account:autoBridge'),
   cancel: () => ipcRenderer.invoke('w3Account:cancel'),
   signOut: () => ipcRenderer.invoke('w3Account:signOut'),
   openWeb: (request) => ipcRenderer.invoke('w3Account:openWeb', request),

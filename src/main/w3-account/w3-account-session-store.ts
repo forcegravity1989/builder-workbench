@@ -15,6 +15,13 @@ const SCHEMA_VERSION = 1
 export type W3SessionState = {
   schemaVersion: number
   byOrcaProfileId: Record<string, string>
+  /**
+   * Orca profile ids whose user explicitly signed out. Suppresses every
+   * automatic bridge (startup and periodic) until the user signs in again, so
+   * a restart cannot resurrect a sign-out. Absent in files written before this
+   * field existed, which reads as "no suppression".
+   */
+  autoBridgeSuppressed: string[]
 }
 
 /** Minimal surface of the browser session registry that the W3 flow needs. */
@@ -32,11 +39,15 @@ export function w3SessionStatePath(profileDirectory: string): string {
   return join(profileDirectory, FILE_NAME)
 }
 
+function emptyState(): W3SessionState {
+  return { schemaVersion: SCHEMA_VERSION, byOrcaProfileId: {}, autoBridgeSuppressed: [] }
+}
+
 export function readW3SessionState(profileDirectory: string): W3SessionState {
   const path = w3SessionStatePath(profileDirectory)
   try {
     if (!existsSync(path)) {
-      return { schemaVersion: SCHEMA_VERSION, byOrcaProfileId: {} }
+      return emptyState()
     }
     const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<W3SessionState>
     const map =
@@ -49,10 +60,38 @@ export function readW3SessionState(profileDirectory: string): W3SessionState {
         byOrcaProfileId[key] = value
       }
     }
-    return { schemaVersion: SCHEMA_VERSION, byOrcaProfileId }
+    const autoBridgeSuppressed = Array.isArray(raw?.autoBridgeSuppressed)
+      ? raw.autoBridgeSuppressed.filter((id): id is string => typeof id === 'string' && id !== '')
+      : []
+    return { schemaVersion: SCHEMA_VERSION, byOrcaProfileId, autoBridgeSuppressed }
   } catch {
-    return { schemaVersion: SCHEMA_VERSION, byOrcaProfileId: {} }
+    return emptyState()
   }
+}
+
+/** Whether this Orca profile's user explicitly signed out of W3. */
+export function readAutoBridgeSuppressed(profileDirectory: string, orcaProfileId: string): boolean {
+  return readW3SessionState(profileDirectory).autoBridgeSuppressed.includes(orcaProfileId)
+}
+
+/**
+ * Record or lift the explicit sign-out for this Orca profile. Lifting happens on
+ * the next user-driven sign-in, which is what re-enables the automatic bridges.
+ */
+export function writeAutoBridgeSuppressed(
+  profileDirectory: string,
+  orcaProfileId: string,
+  suppressed: boolean
+): void {
+  const state = readW3SessionState(profileDirectory)
+  const present = state.autoBridgeSuppressed.includes(orcaProfileId)
+  if (present === suppressed) {
+    return
+  }
+  state.autoBridgeSuppressed = suppressed
+    ? [...state.autoBridgeSuppressed, orcaProfileId]
+    : state.autoBridgeSuppressed.filter((id) => id !== orcaProfileId)
+  writeW3SessionState(profileDirectory, state)
 }
 
 export function writeW3SessionState(profileDirectory: string, state: W3SessionState): void {
@@ -88,7 +127,11 @@ export async function ensureW3SessionProfile(args: {
   if (!created) {
     throw new Error('w3_session_profile_unavailable')
   }
-  state.byOrcaProfileId[args.orcaProfileId] = created.id
-  writeW3SessionState(args.profileDirectory, state)
+  // Re-read after the await: the explicit sign-out flag shares this file, and a
+  // write that landed while createProfile was in flight must not be clobbered
+  // by the stale snapshot taken before it.
+  const fresh = readW3SessionState(args.profileDirectory)
+  fresh.byOrcaProfileId[args.orcaProfileId] = created.id
+  writeW3SessionState(args.profileDirectory, fresh)
   return { profileId: created.id, partition: created.partition }
 }

@@ -9,12 +9,7 @@
 // was started for. After any await we re-check the binding, so a superseded
 // request (cancel / retry / sign-out / profile switch / dispose) can never
 // resurrect a signed-in identity or hijack a newer poller.
-import type {
-  W3AccountStatus,
-  W3FailureReason,
-  W3Identity,
-  W3StartLoginResult
-} from '../../shared/w3-account'
+import type { W3AccountStatus, W3FailureReason, W3StartLoginResult } from '../../shared/w3-account'
 import {
   checkW3AccountIdentity,
   type W3FetchInit,
@@ -25,6 +20,7 @@ import {
   type W3AccountConfig,
   type W3AccountConfigResult
 } from './w3-account-config'
+import { W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
 import type { W3SessionBridgeResult } from './w3-session-bridge'
 
 /** Minimal surface of the W3 login BrowserWindow the service needs. */
@@ -49,12 +45,18 @@ export type W3AccountServiceDeps = {
   /** Harvest a passwordless SSO session from the controlled system Chrome and transplant it. */
   syncSession: (partition: string, signal: AbortSignal) => Promise<W3SessionBridgeResult>
   broadcast: (status: W3AccountStatus) => void
+  /** Whether this Orca profile's user explicitly signed out (suppresses auto bridges). */
+  isAutoBridgeSuppressed: (orcaProfileId: string) => boolean
+  /** Record or lift that explicit sign-out. */
+  setAutoBridgeSuppressed: (orcaProfileId: string, suppressed: boolean) => void
   now?: () => number
   scheduler?: W3Scheduler
   /** Account-API poll cadence. */
   intervalMs?: number
   /** Per-request account-API timeout. */
   fetchTimeoutMs?: number
+  /** Periodic re-bridge cadence. */
+  refreshIntervalMs?: number
 }
 
 type Poller = {
@@ -95,16 +97,12 @@ export class W3AccountService {
   private readonly scheduler: W3Scheduler
   private readonly intervalMs: number
   private readonly fetchTimeoutMs: number
+  private readonly autoSession: W3AutoSessionKeeper
   private poller: Poller | null = null
   private sync: Sync | null = null
   private generation = 0
   /** Last confirmed signed-in identity, so start() can short-circuit (no 2nd window). */
-  private signedIn: {
-    orcaProfileId: string
-    sessionProfileId: string
-    partition: string
-    identity: W3Identity | null
-  } | null = null
+  private signedIn: W3SignedInSession | null = null
 
   constructor(deps: W3AccountServiceDeps) {
     this.deps = deps
@@ -115,6 +113,19 @@ export class W3AccountService {
     }
     this.intervalMs = deps.intervalMs ?? DEFAULT_INTERVAL_MS
     this.fetchTimeoutMs = deps.fetchTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS
+    this.autoSession = new W3AutoSessionKeeper(deps, {
+      isUserFlowActive: () => this.poller !== null || this.sync !== null,
+      generation: () => this.generation,
+      startBridge: () => this.syncFromSystemBrowser(),
+      onRenewed: (session) => {
+        this.signedIn = session
+      },
+      onLost: () => {
+        this.signedIn = null
+      },
+      fetchTimeoutMs: this.fetchTimeoutMs,
+      scheduler: this.scheduler
+    })
   }
 
   /** Logical status from in-memory state only — never resurrects a stale identity. */
@@ -126,6 +137,15 @@ export class W3AccountService {
       return { state: 'sync-pending', sessionProfileId: this.sync.sessionProfileId }
     }
     return { state: 'signed-out' }
+  }
+
+  /**
+   * The one automatic bridge this process may run when startup finds the user
+   * signed out. Delegated to the keeper, which also owns the periodic renewal
+   * and the persisted explicit-sign-out suppression.
+   */
+  async autoBridgeOnStartup(): Promise<W3AccountStatus | null> {
+    return this.autoSession.autoBridgeOnce()
   }
 
   /**
@@ -185,6 +205,9 @@ export class W3AccountService {
         partition: handle.partition,
         identity: result.identity
       }
+      // Idempotent, so the frequent getStatus() callers (every OneBox group
+      // listing resolves the partition through here) cannot keep postponing it.
+      this.autoSession.arm(orcaProfileId)
       return {
         state: 'signed-in',
         sessionProfileId: handle.profileId,
@@ -238,6 +261,9 @@ export class W3AccountService {
       return { status: { state: 'unconfigured' } }
     }
     const orcaProfileId = this.deps.getActiveProfileId()
+    // Opening the login window is the decision to be signed in again, so it
+    // lifts a previous explicit sign-out like the manual bridge does.
+    this.deps.setAutoBridgeSuppressed(orcaProfileId, false)
     if (this.poller) {
       if (this.poller.orcaProfileId !== orcaProfileId) {
         this.cancelPoller()
@@ -318,6 +344,9 @@ export class W3AccountService {
       return { state: 'unconfigured' }
     }
     const orcaProfileId = this.deps.getActiveProfileId()
+    // A user-driven bridge is the decision to be signed in again, so it lifts a
+    // previous explicit sign-out even if this particular attempt then fails.
+    this.deps.setAutoBridgeSuppressed(orcaProfileId, false)
     if (this.poller) {
       if (this.poller.orcaProfileId !== orcaProfileId) {
         this.cancelPoller()
@@ -416,6 +445,7 @@ export class W3AccountService {
         partition: sync.partition,
         identity: identity.identity
       }
+      this.autoSession.arm(sync.orcaProfileId)
       this.deps.broadcast({
         state: 'signed-in',
         sessionProfileId: sync.sessionProfileId,
@@ -458,6 +488,9 @@ export class W3AccountService {
     // cookies into the partition this call is about to clear, silently
     // resurrecting the sign-out on its next account-API hit.
     this.cancelSync()
+    // Same for a periodic renewal in flight, and stop the countdown so it cannot
+    // re-arm and re-bridge the session the user is asking to drop.
+    this.autoSession.cancel()
     this.signedIn = null
     const generation = ++this.generation
     const orcaProfileId = this.deps.getActiveProfileId()
@@ -478,6 +511,10 @@ export class W3AccountService {
     if (this.generation !== generation) {
       return this.statusNow(this.deps.getActiveProfileId())
     }
+    // Only recorded once the storage really is cleared: a failed sign-out leaves
+    // the session alive, and suppressing auto-bridge then would strand the user
+    // signed in with no way to be renewed.
+    this.deps.setAutoBridgeSuppressed(orcaProfileId, true)
     return { state: 'signed-out' }
   }
 
@@ -485,6 +522,7 @@ export class W3AccountService {
   dispose(): void {
     this.cancelPoller()
     this.cancelSync()
+    this.autoSession.cancel()
     this.generation += 1
     this.signedIn = null
   }
@@ -559,6 +597,7 @@ export class W3AccountService {
       }
       this.cancelPoller() // closes the login window
       this.generation += 1
+      this.autoSession.arm(poller.orcaProfileId)
       this.deps.broadcast(status)
       return
     }

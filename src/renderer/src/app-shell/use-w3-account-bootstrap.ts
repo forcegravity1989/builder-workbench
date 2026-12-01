@@ -13,16 +13,18 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/executio
 // Why: app-level (not page-level) thin mount. On startup / profile restore the
 // main process validates the W3 session against the trusted account API before
 // this runs, so the local default is only ever set from a confirmed identity.
-// When startup reports signed-out, the session bridge runs ONCE automatically
-// (passwordless, zero user action); after that the user drives it from the
-// settings pane. On sign-out the default is dropped and tabs that hold the
-// retired session are closed. Remote/ssh hosts, explicit profiles, doc
-// previews and client routes never pick this default up (see
+// When startup reports signed-out this asks the main process for its one
+// automatic bridge (passwordless, zero user action). The main process owns that
+// decision — including honouring an explicit sign-out across restarts, the
+// once-per-process guard, and the periodic renewal that keeps an established
+// session from lapsing — so this hook holds no policy of its own and a renderer
+// reload cannot re-trigger the bridge. On sign-out the default is dropped and
+// tabs that hold the retired session are closed. Remote/ssh hosts, explicit
+// profiles, doc previews and client routes never pick this default up (see
 // w3-local-browser-default).
 export function useW3AccountBootstrap(): void {
   const previousStateRef = useRef<W3AccountStatus['state'] | null>(null)
   const signedInProfileRef = useRef<W3LocalBrowserDefault | null>(null)
-  const autoSyncDoneRef = useRef(false)
 
   useEffect(() => {
     if (!isWorkbenchShell() || isWebClientLocation() || !window.api?.w3Account) {
@@ -65,12 +67,11 @@ export function useW3AccountBootstrap(): void {
           return
         }
         apply(status)
-        // Why startup-only: the first trusted check says signed-out, so try the
-        // passwordless bridge once. Later signed-out answers (user sign-out,
-        // failed sync) must NOT silently relaunch Chrome — the user decides.
-        if (status.state === 'signed-out' && !autoSyncDoneRef.current) {
-          autoSyncDoneRef.current = true
-          void accountApi.sync().catch(() => {})
+        // Only the startup check asks for the automatic bridge. Later signed-out
+        // answers (user sign-out, failed sync) must NOT silently relaunch
+        // Chrome — the user decides, and the main process enforces that.
+        if (status.state === 'signed-out') {
+          void accountApi.autoBridge().catch(() => {})
         }
       })
       .catch(() => {})
