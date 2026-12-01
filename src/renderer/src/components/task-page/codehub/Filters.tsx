@@ -140,9 +140,8 @@ export function TaskPageCodeHubFilters({
             getRepoHostLabel={getTaskPickerRepoHostLabel}
             onChange={(next) => {
               const normalized = normalizeTaskRepoSelection(eligibleRepos, next)
-              if (model.workbenchScope) {
-                model.clearWorkbenchProject()
-              }
+              // Why: a project pick inside a version/goal scope narrows within that scope; clearing the
+              // scope here made the two filters overwrite each other (#848).
               setRepoSelection(normalized)
               if (!model.workbenchScope) {
                 void updateSettings({ defaultRepoSelection: [...normalized] }).catch(() => {
@@ -156,9 +155,6 @@ export function TaskPageCodeHubFilters({
               }
             }}
             onSelectAll={() => {
-              if (model.workbenchScope) {
-                model.clearWorkbenchProject()
-              }
               setRepoSelection(new Set(taskPickerRepos.map((repo) => repo.id)))
               if (!model.workbenchScope) {
                 void updateSettings({ defaultRepoSelection: null }).catch(() => {

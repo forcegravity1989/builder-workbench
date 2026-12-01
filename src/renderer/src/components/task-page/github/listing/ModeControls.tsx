@@ -85,10 +85,9 @@ export function TaskPageGitHubModeControls({
           getRepoHostLabel={getTaskPickerRepoHostLabel}
           onChange={(next) => {
             const normalized = normalizeTaskRepoSelection(eligibleRepos, next)
-            if (model.workbenchScope) {
-              model.clearWorkbenchProject()
-            }
             setRepoSelection(normalized)
+            // Why: a project pick inside a version/goal scope narrows within that scope; only persist
+            // for the unscoped view. Clearing the scope here made the two filters overwrite each other (#848).
             if (model.workbenchScope) {
               return
             }
@@ -102,9 +101,6 @@ export function TaskPageGitHubModeControls({
           }}
           onSelectAll={() => {
             const allIds = new Set(taskPickerRepos.map((r) => r.id))
-            if (model.workbenchScope) {
-              model.clearWorkbenchProject()
-            }
             setRepoSelection(allIds)
             if (model.workbenchScope) {
               return
