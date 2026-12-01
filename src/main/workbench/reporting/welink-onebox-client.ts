@@ -87,25 +87,29 @@ export function classifyWelinkErrorText(text: string): WelinkFailureCategory {
   return 'unknown'
 }
 
-function errorOutput(error: unknown): string {
-  const stdout = (error as { stdout?: string }).stdout ?? ''
-  const stderr = (error as { stderr?: string }).stderr ?? ''
-  const message = error instanceof Error ? error.message : String(error)
-  return `${message}\n${stdout}\n${stderr}`
-}
-
-function toWelinkReportError(error: unknown): WelinkReportError {
+function toWelinkReportError(error: unknown, command: string): WelinkReportError {
   if (error instanceof WelinkReportError) {
     return error
   }
-  // spawn ENOENT = the CLI itself is missing (shim resolution found nothing).
-  if ((error as { code?: string }).code === 'ENOENT') {
-    return new WelinkReportError('not-installed', errorOutput(error))
+  const { code, stdout, stderr } = (error ?? {}) as {
+    code?: string | number
+    stdout?: string
+    stderr?: string
   }
-  if (String((error as { code?: unknown }).code) === '109') {
-    return new WelinkReportError('cli-incompatible', errorOutput(error))
+  const output = [stdout, stderr].filter(Boolean).join('\n').trim()
+  const message = error instanceof Error ? error.message : String(error)
+  let category: WelinkFailureCategory
+  if (code === 'ENOENT') {
+    category = 'not-installed'
+  } else if (String(code) === '109') {
+    category = 'cli-incompatible'
+  } else {
+    category = classifyWelinkErrorText(`${message}\n${output}`)
   }
-  return new WelinkReportError(classifyWelinkErrorText(errorOutput(error)), errorOutput(error))
+  // Process errors echo argv. Identity commands can also return member records in either stream.
+  const identityQuery = ['contact detail', 'im query-group-member', 'auth status'].includes(command)
+  const fallback = code == null ? category : `${category} (${code})`
+  return new WelinkReportError(category, identityQuery ? fallback : output || fallback)
 }
 
 export async function runWelinkCli(
@@ -113,12 +117,9 @@ export async function runWelinkCli(
   args: string[],
   timeoutMs: number
 ): Promise<{ stdout: string; stderr: string }> {
-  // Single choke point for every welink-cli call, so team and reporting failures both
-  // leave a trace record (#870). The attribute stays at the subcommand names; a failure
-  // cause still carries the CLI's own text, which Node prefixes with the full command
-  // line — same exposure the reporting spans already have, redacted on write.
+  const subcommand = args.slice(0, 2).join(' ')
   return withSpan('workbench.welink.cli', async (span) => {
-    span.setAttribute('command', args.slice(0, 2).join(' '))
+    span.setAttribute('command', subcommand)
     try {
       if (route.wslDistro) {
         const command = ['welink-cli', ...args].map((part) => shellQuote(part)).join(' ')
@@ -126,7 +127,7 @@ export async function runWelinkCli(
       }
       return await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
     } catch (error) {
-      const reportError = toWelinkReportError(error)
+      const reportError = toWelinkReportError(error, subcommand)
       span.setAttribute('status', 'failed')
       span.setAttribute('errorCode', reportError.category)
       span.fail(reportError.detail)
