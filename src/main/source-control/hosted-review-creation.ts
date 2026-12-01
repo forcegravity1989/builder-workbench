@@ -255,7 +255,8 @@ export async function getHostedReviewCreationEligibility(
     reviewLookupOutcome,
     defaultBaseRef,
     head: branch || null,
-    ...(githubRepository && isDefaultGitHubHost(githubRepository.host)
+    ...(fork ? { crossRepository: true } : {}),
+    ...(!fork && githubRepository && isDefaultGitHubHost(githubRepository.host)
       ? { stackedCreationSupported: true }
       : {})
   }

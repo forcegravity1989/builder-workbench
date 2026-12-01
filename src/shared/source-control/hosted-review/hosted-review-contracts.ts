@@ -233,6 +233,7 @@ export type HostedReviewCreationEligibility = {
   nextAction: HostedReviewCreationNextAction
   reviewLookupOutcome: HostedReviewLookupOutcome
   defaultBaseRef?: string | null
+  crossRepository?: boolean
   head?: string | null
   title?: string | null
   body?: string | null
