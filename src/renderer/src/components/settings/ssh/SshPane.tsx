@@ -278,7 +278,9 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
       </SshHostsHeaderPortal>
       <SshTargetDestructiveActions
         onRemove={handleRemove}
-        removeQuietly={removeTargetQuietly}
+        // Why: bulk removal is confirmed in the destructive dialog too, so each host's
+        // abandoned automations cascade exactly like the single-host removal (#754).
+        removeQuietly={(id) => removeTargetQuietly(id, true)}
         onBulkRemoveFinished={finishBulkRemove}
       >
         {({ busyActionForTarget, requestRemove, requestBulkRemove }) => (

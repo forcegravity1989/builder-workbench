@@ -26,7 +26,6 @@ import { updateProjectHostSetupWithProvenKind } from '../../workspaces/catalog/f
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { emitRepoAdded } from './repo-added-telemetry'
 import { notifyReposChanged } from './repos-changed-notification'
-import { notifyAutomationsChangedForRemoval } from './automations-changed-notification'
 import {
   ProjectHostSetupCreateIpcArgs,
   ProjectHostSetupDeleteIpcArgs,
@@ -115,16 +114,6 @@ export function registerProjectHostSetupHandlers(
       const result = store.deleteProjectHostSetup(args)
       if (!result) {
         throw new Error(`Project host setup not found: ${args.setupId}`)
-      }
-      // Why: a repo-backed setup delete removes that host's registration, abandoning its
-      // automations; cascade only on a human-confirmed opt-in and when a registration was
-      // actually removed. Automatic purge/rollback callers omit the opt-in (#754).
-      if (
-        args.cascadeAutomations &&
-        result.repo &&
-        store.cascadeDeleteAutomationsForRemovedRepo(result.repo.id, result.setup.hostId).length > 0
-      ) {
-        notifyAutomationsChangedForRemoval({ reason: 'definition' })
       }
       notifyReposChanged(mainWindow)
       return result

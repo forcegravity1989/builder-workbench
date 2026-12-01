@@ -8,8 +8,6 @@ import { findRepoForHost } from './repo-host-identity'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { ipcOrRuntimeTargetForHostId } from '../../runtime/rpc/targets/runtime-client-target'
 
-const EMPTY_PREVIEW: AutomationRemovalPreviewResult = { automations: [] }
-
 /** SSH targets live in the desktop catalog, so their preview is always desktop-native. */
 export function loadSshTargetAutomationRemovalPreview(
   targetId: string
@@ -32,7 +30,9 @@ export async function loadRepoAutomationRemovalPreview(
     hostId: hostId ?? undefined
   })
   if (!ownerRepo) {
-    return EMPTY_PREVIEW
+    // Why: the owner row is missing, so the affected set cannot be derived; the removal's
+    // paired-residue fallback still cascades, so surface Unknown, never an empty green list (#754, iron rule b).
+    return { automations: [], error: true }
   }
   const ownerHostId = getRepoExecutionHostId(ownerRepo)
   // Why: derive the transport from the owner row's host (as removeProject does) so an SSH-host

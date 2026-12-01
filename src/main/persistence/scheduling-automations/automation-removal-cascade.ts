@@ -123,9 +123,9 @@ export function automationsForRemovedRepo(
  * Delete each affected automation through the native operation, passing its current
  * owner precondition so the fence accepts the delete whether the record is healthy
  * or already orphaned. Run history and the prune gate cascade inside the operation.
- * The native operation flushes the whole state per record; a removed host with N
- * automations would otherwise do N synchronous serialize-and-rename cycles, so the
- * per-record flush is deferred and the batch is written once (#754).
+ * The native operation flushes per record; a removed host with N automations would
+ * otherwise trigger N separate durable write cycles, so the per-record flush is
+ * deferred and the batch is written once (#754).
  */
 export function cascadeDeleteAutomations(
   operations: AutomationDefinitionOperations,
