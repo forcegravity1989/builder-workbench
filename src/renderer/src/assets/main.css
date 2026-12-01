@@ -706,6 +706,16 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
   overflow: clip;
 }
 
+/* Why: Sonner pins each card to the height it measured at mount (`--initial-height`) and has no
+   ResizeObserver, so opening an error <details> — a pure DOM toggle that never re-renders React —
+   leaves the card at its collapsed height and paints the text outside it (measured: scrollHeight
+   143 vs clientHeight 89, detail box 53.5px below the card's bottom edge, `overflow: visible`).
+   Growing the card while details is open keeps the copy inside; a bottom-anchored toaster extends
+   upward, so the card's bottom edge and the toasts stacked behind it stay put. */
+[data-sonner-toaster] [data-sonner-toast]:has(details[open]) {
+  height: auto;
+}
+
 [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
   /* Move Sonner actions below copy to avoid squeezing long notices; align footer text after the icon. */
   margin-top: 2px;
