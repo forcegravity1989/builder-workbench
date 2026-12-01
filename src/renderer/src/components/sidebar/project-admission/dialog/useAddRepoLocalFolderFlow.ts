@@ -33,6 +33,7 @@ export function useAddRepoLocalFolderFlow({
   isOpen,
   droppedLocalPath,
   pickedLocalPaths = null,
+  repositoriesOnly = false,
   projectWallModal,
   onPickedPathsUnsettled,
   activeRuntimeEnvironmentId,
@@ -52,6 +53,7 @@ export function useAddRepoLocalFolderFlow({
   isOpen: boolean
   droppedLocalPath: string
   pickedLocalPaths?: readonly string[] | null
+  repositoriesOnly?: boolean
   projectWallModal?: Record<string, unknown>
   /** Close a suppressed start dialog when pre-picked paths finish without opening nested review or another modal. */
   onPickedPathsUnsettled?: () => void
@@ -122,6 +124,7 @@ export function useAddRepoLocalFolderFlow({
           onProgress: (progressScan) => {
             if (
               gen !== localAddGenRef.current ||
+              repositoriesOnly ||
               mode === 'batch' ||
               progressScan.selectedPathKind !== 'non_git_folder' ||
               progressScan.repos.length === 0
@@ -153,6 +156,15 @@ export function useAddRepoLocalFolderFlow({
             scan
           })
         )
+        if (repositoriesOnly && scan?.selectedPathKind !== 'git_repo') {
+          toast.error(
+            translate(
+              'workbench.groupAdmission.repositoryDirectory',
+              'Choose a Git repository directory.'
+            )
+          )
+          return { status: 'failed' }
+        }
         if (scan?.selectedPathKind === 'non_git_folder' && mode === 'batch') {
           return { status: 'skipped' }
         }
@@ -224,6 +236,7 @@ export function useAddRepoLocalFolderFlow({
       onGitRepoReady,
       openModal,
       projectWallModal,
+      repositoriesOnly,
       scanNestedRepos,
       setActiveNestedScanId,
       setAddProjectBusyLabel,
@@ -299,7 +312,12 @@ export function useAddRepoLocalFolderFlow({
     setIsAdding(true)
     setAddProjectBusyLabel(addRepoBusyLabels.chooseFolder())
     try {
-      const paths = await window.api.repos.pickFolders()
+      const directory = repositoriesOnly ? await window.api.repos.pickDirectory() : null
+      const paths = repositoriesOnly
+        ? directory
+          ? [directory]
+          : []
+        : await window.api.repos.pickFolders()
       if (paths.length === 0 || gen !== localAddGenRef.current) {
         return
       }
@@ -319,7 +337,14 @@ export function useAddRepoLocalFolderFlow({
         setAddProjectBusyLabel(null)
       }
     }
-  }, [clearNestedScanState, handleAddLocalPaths, offerWslHost, setAddProjectBusyLabel, setIsAdding])
+  }, [
+    clearNestedScanState,
+    handleAddLocalPaths,
+    offerWslHost,
+    repositoriesOnly,
+    setAddProjectBusyLabel,
+    setIsAdding
+  ])
 
   return { handleBrowse, resetLocalFolderFlow, handleAddLocalPath }
 }

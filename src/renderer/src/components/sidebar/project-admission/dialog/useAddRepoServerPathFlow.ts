@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import {
@@ -38,6 +40,7 @@ type ShowNestedRepoReview = (args: {
 export function useAddRepoServerPathFlow({
   addRepoPath,
   addNonGitFolder,
+  repositoriesOnly = false,
   projectWallModal,
   activeRuntimeEnvironmentId,
   closeModal,
@@ -57,6 +60,7 @@ export function useAddRepoServerPathFlow({
     options?: AddRepoPathOptions
   ) => Promise<Repo | null>
   addNonGitFolder: (path: string, options?: AddRepoPathOptions) => Promise<Repo | null>
+  repositoriesOnly?: boolean
   projectWallModal?: Record<string, unknown>
   activeRuntimeEnvironmentId: string | null
   closeModal: () => void
@@ -102,7 +106,7 @@ export function useAddRepoServerPathFlow({
   const handleAddServerPath = useCallback(
     async (kind: 'git' | 'folder'): Promise<void> => {
       const path = serverPath.trim()
-      if (!path) {
+      if (!path || (repositoriesOnly && (!activeRuntimeEnvironmentId || kind !== 'git'))) {
         return
       }
       // A WSL host refuses /mnt/<drive> up front, before a slow drvfs scan; the host re-checks by mount.
@@ -140,6 +144,7 @@ export function useAddRepoServerPathFlow({
                   onProgress: (progressScan: NestedRepoScanResult) => {
                     if (
                       gen !== serverAddGenRef.current ||
+                      repositoriesOnly ||
                       progressScan.selectedPathKind !== 'non_git_folder' ||
                       progressScan.repos.length === 0
                     ) {
@@ -173,6 +178,15 @@ export function useAddRepoServerPathFlow({
               scan
             })
           )
+          if (repositoriesOnly && scan?.selectedPathKind !== 'git_repo') {
+            toast.error(
+              translate(
+                'workbench.groupAdmission.repositoryDirectory',
+                'Choose a Git repository directory.'
+              )
+            )
+            return
+          }
           if (scan?.selectedPathKind === 'non_git_folder' && scan.repos.length > 0) {
             showNestedRepoReview({
               scan,
@@ -232,6 +246,7 @@ export function useAddRepoServerPathFlow({
       onGitRepoReady,
       onWindowsDriveRefusal,
       projectWallModal,
+      repositoriesOnly,
       scanNestedRepos,
       serverPath,
       setActiveNestedScanId,

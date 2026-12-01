@@ -706,6 +706,25 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
   overflow: clip;
 }
 
+/* Sonner caches heights before native details toggles. Keep expanded cards in flow so siblings
+   follow the open content; folded stacks retain Sonner's own positioning. */
+[data-sonner-toaster] [data-sonner-toast]:has(details[open]) {
+  height: auto;
+}
+
+[data-sonner-toaster][data-y-position='bottom']:has(
+    > [data-expanded='true'][data-visible='true'] details[open]
+  ) {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--gap);
+
+  > [data-sonner-toast][data-visible='true'][data-removed='false'] {
+    position: relative;
+    --offset: 0px !important;
+  }
+}
+
 [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
   /* Move Sonner actions below copy to avoid squeezing long notices; align footer text after the icon. */
   margin-top: 2px;

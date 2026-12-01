@@ -2,11 +2,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type { IssueInfo } from '../../../../../../shared/github/pull-requests/pull-request-types'
 import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
+import { isNumberedGitIssue } from '../../../../../../shared/workspace/naming/workspace-name'
 import { getWorktreeCardJiraIssueDisplay } from '../review/worktree-card-jira-issue-display'
 import type { WorktreeCardIssueDisplay } from '../metadata/worktree-card-meta-types'
 import {
-  coerceWorktreeCardVisibleTitle,
-  getWorktreeCardTitleDisplay
+  getWorktreeCardTitleDisplay,
+  resolveWorktreeCardVisibleTitle
 } from '../identity/worktree-card-title-display'
 import { useWorkspaceDeleteModifierPressed } from '../../workspace-actions/deletion/workspace-delete-quick-action'
 import type { WorktreeCardProps } from '../controller/worktree-card-model'
@@ -92,18 +93,31 @@ export function useWorktreeCardLinkedDetails({
         }
     : null
   const jiraIssueDisplay = getWorktreeCardJiraIssueDisplay(worktree)
+  const linkedIssue = isNumberedGitIssue(worktree.linkedWorkItem) ? worktree.linkedWorkItem : null
+  const issueTitle =
+    !linkedIssue ||
+    (linkedIssue.provider === 'github' &&
+      issueDisplay?.number === linkedIssue.number &&
+      (!linkedIssue.repoId || linkedIssue.repoId === worktree.repoId))
+      ? issue?.title
+      : undefined
   const cardTitleDisplay = getWorktreeCardTitleDisplay({
     storedDisplayName: worktree.displayName,
     displayNameMode: worktree.displayNameMode,
+    linkedWorkItem: worktree.linkedWorkItem,
     branchName: branch,
-    // Fetched titles only: display fallbacks hold localized loading/unavailable placeholders.
+    // Only fetched data belongs here; issueDisplay's fallback text is a localized loading placeholder.
     linearIssueTitle: linearIssue?.title,
     jiraIssueTitle: jiraIssueDisplay?.title,
-    issueTitle: issue?.title,
+    issueTitle,
     reviewTitle: prDisplay?.title
   })
-  const legacyCardTitleDisplay = coerceWorktreeCardVisibleTitle(worktree.displayName)
-  const visibleCardTitle = newCardStyle ? cardTitleDisplay : legacyCardTitleDisplay
+  const visibleCardTitle = resolveWorktreeCardVisibleTitle({
+    newCardStyle,
+    linkedWorkItem: worktree.linkedWorkItem,
+    cardTitleDisplay,
+    storedDisplayName: worktree.displayName
+  })
   const isDeleting = deleteState?.isDeleting ?? false
   const isQueuedForDeletion = deleteState?.phase === 'queued'
   const deleteLabel = isQueuedForDeletion

@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { withSpan, type ActiveSpan } from '../../observability/tracer'
 import {
   createFolder,
   downloadOneboxFile,
@@ -8,6 +9,7 @@ import {
   parseFirstJsonObject,
   removeReportFile,
   runWelinkCli,
+  WelinkReportError,
   type WelinkRoute,
   uploadOneboxFile
 } from '../reporting/welink-onebox-client'
@@ -310,7 +312,37 @@ async function findTeamDirectoryFile(
   )
 }
 
+/** Team-link failures must be readable from the trace bundle like workbench.reporting.* (#870). */
+function failTeamSpan(span: ActiveSpan, error: unknown): void {
+  span.setAttribute('status', 'failed')
+  if (error instanceof WelinkReportError) {
+    span.setAttribute('errorCode', error.category)
+    span.fail(error.detail)
+    return
+  }
+  // Directory mismatch, concurrent-save and fs failures carry no CLI category; keep the
+  // attribute present so trace queries can filter every failed read the same way.
+  span.setAttribute('errorCode', 'unexpected')
+}
+
 export async function readTeamDirectory(args: {
+  route: WelinkRoute
+  groupId: string
+  spaceId: string
+}): Promise<TeamDirectoryReadResult> {
+  return withSpan('workbench.team.readDirectory', async (span) => {
+    span.setAttribute('groupId', args.groupId)
+    span.setAttribute('spaceId', args.spaceId)
+    try {
+      return await performReadTeamDirectory(args)
+    } catch (error) {
+      failTeamSpan(span, error)
+      throw error
+    }
+  })
+}
+
+async function performReadTeamDirectory(args: {
   route: WelinkRoute
   groupId: string
   spaceId: string
@@ -410,6 +442,22 @@ export async function writeTeamDirectory(args: {
   route: WelinkRoute
   directory: TeamDirectory
   /** The team.json the draft was read from; `null` means no file existed. Omit to skip the check. */
+  baseFileId?: string | null
+}): Promise<{ fileId: string }> {
+  return withSpan('workbench.team.writeDirectory', async (span) => {
+    span.setAttribute('spaceId', args.directory.team_space_id)
+    try {
+      return await performWriteTeamDirectory(args)
+    } catch (error) {
+      failTeamSpan(span, error)
+      throw error
+    }
+  })
+}
+
+async function performWriteTeamDirectory(args: {
+  route: WelinkRoute
+  directory: TeamDirectory
   baseFileId?: string | null
 }): Promise<{ fileId: string }> {
   const root = await mkdtemp(join(tmpdir(), 'bw-team-directory-write-'))
