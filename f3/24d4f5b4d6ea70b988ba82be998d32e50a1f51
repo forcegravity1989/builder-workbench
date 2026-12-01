@@ -1,0 +1,27 @@
+src/renderer/src/components/settings/quick-commands/QuickCommandsList.tsx
+  s_abf39704c86d7d::t_7e657d269cc76f 179-180,195-214
+src/renderer/src/components/settings/quick-commands/QuickCommandsToolbar.tsx
+  s_abf39704c86d7d::t_53b26de2e89021 104-114
+  s_abf39704c86d7d::t_a89729787c82cc 52-55
+  s_abf39704c86d7d::t_84d63709167b7b 2
+src/renderer/src/i18n/locales/en.json
+  s_abf39704c86d7d::t_2d9ecac51926f0 1850-1854
+src/renderer/src/i18n/locales/zh.json
+  s_abf39704c86d7d::t_7730d93e7d8a35 775-779
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "f324d4f5b4d6ea70b988ba82be998d32e50a1f51",
+  "prompts": {},
+  "sessions": {
+    "s_abf39704c86d7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de463d4d-7023-4b59-84bf-d32361df29ee",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
