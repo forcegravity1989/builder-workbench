@@ -1,0 +1,37 @@
+src/renderer/src/components/bots/bot-connectors.test.ts
+  s_6e4daba56e010b::t_5a74ede51e71dc 1-36
+src/renderer/src/components/settings/navigation/settings-navigation-bots-sections.ts
+  s_6e4daba56e010b::t_86b86b7375eff3 5
+  s_6e4daba56e010b::t_763ea1b439125e 66
+src/renderer/src/i18n/locales/en.json
+  s_6e4daba56e010b::t_15a56dbed2e7b8 28062
+src/renderer/src/components/bots/bot-connectors.ts
+  s_6e4daba56e010b::t_1bef5122c78e63 105
+  s_6e4daba56e010b::t_9b1e68dc6e5e02 115-117
+  s_6e4daba56e010b::t_81d3db2d4e84e8 48-68,72-76
+src/renderer/src/components/settings/bots/BotConnectorsSection.tsx
+  s_6e4daba56e010b::t_ad450b4e874800 103
+  s_6e4daba56e010b::t_d4c93b33501a5e 110
+  s_6e4daba56e010b::t_307b33df3e7bb1 12
+src/renderer/src/i18n/locales/zh.json
+  s_6e4daba56e010b::t_6cf24ee801d92d 27051
+src/renderer/src/components/settings/bots/BotSettingsGroups.tsx
+  s_6e4daba56e010b::t_69e37350da2522 164
+  s_6e4daba56e010b::t_11f950dbd91aaa 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "7a4fe9cb4cc2363204d0f6161863b4106f957c4f",
+  "prompts": {},
+  "sessions": {
+    "s_6e4daba56e010b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ddd5290-2f44-47f8-99e7-bf0fee43f11b",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
