@@ -21,6 +21,7 @@ export type ProjectReviewDirection = {
   sourceRepository: string | null
   targetRepository: string | null
   targetBranch: string | null
+  targetTrackingRef?: string | null
   confirmation: string
   manual: boolean
   error: string | null

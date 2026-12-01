@@ -54,11 +54,15 @@ export async function resolveWorkbenchPromptAssets(scope: WorkbenchPromptScope, 
   const delivery =
     direction?.sourceRepository && direction.targetRepository && direction.targetBranch
       ? `如果本轮经用户授权提交，用当前固定工作树的分支。先核对项目本机 Git 各远端的实际地址，再推到 ${JSON.stringify(direction.publish)} 对应的 ${JSON.stringify(direction.sourceRepository)}，向 ${JSON.stringify(direction.targetRepository)} 的 ${JSON.stringify(direction.targetBranch)} 发起或沿用 PR/MR。即使分支同名也要按仓库核对两端。归档记录填写目标仓的评审地址与编号。若上述地址已变化，先核对当前项目设置，推送与提审的仓库未核清时保留本地改动。`
-      : direction?.error
+      : !direction || direction.error
         ? '项目的提交方向暂不可用。提交前先让用户在项目设置核对主仓与推送仓，保留本地改动。'
         : ''
+  const history =
+    scope.workflow === 'week-planning' && direction?.targetTrackingRef
+      ? `核验前版已归档验收来源时，本项目正式基线是主仓跟踪引用 ${JSON.stringify(direction.targetTrackingRef)}。若无法读取该引用，说明缺口并保留已有材料。`
+      : ''
   return {
-    prompt: [`完整读取并使用「${skillPath}」中的 Skill，${request ?? task}。`, delivery]
+    prompt: [`完整读取并使用「${skillPath}」中的 Skill，${request ?? task}。`, delivery, history]
       .filter(Boolean)
       .join('\n\n')
   }

@@ -7,6 +7,12 @@ import type { Repo } from '../../shared/repository/repo-types'
 import { isCodeHubGitRemote, parseCodeHubRemote } from '../../shared/codehub'
 import { CHARTER_BRANCH, PROJECT_TOML_REL } from '../../shared/workbench/project-charter'
 import type { CharterStatus } from '../../shared/workbench/charter'
+import { readForkPullRequest } from '../github/client/create/pull-request-template'
+import {
+  getGitHubApiRepositoryForRemote,
+  getGitHubApiRepositoryForRemoteUrl
+} from '../github/repositories/github-api-repository-remote-probe'
+import { hostedReviewSshConnectionId } from '../source-control/hosted-review-execution-host'
 import { getHostedReviewForBranch } from '../source-control/hosted-review'
 import { readGitBlobAtOidPath } from '../git/source-control/diffs/git-blob-read'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
@@ -34,11 +40,39 @@ async function readProjectBranchHead(
 }
 
 async function readProjectBranchReview(
-  repoPath: string,
+  repo: WorkbenchWorkspaceRepo,
   executionHostId: ExecutionHostId,
   execOptions: CharterGitExecOptions
 ) {
+  const repoPath = repo.path
   const headOid = await readProjectBranchHead(repoPath, executionHostId, execOptions)
+  if (parseExecutionHostId(executionHostId)?.kind === 'local') {
+    const git = (args: string[]) =>
+      gitExecFileAsync(args, { ...execOptions, cwd: repoPath, timeout: 30_000 })
+    const route = await resolveProjectReviewRemotes(git)
+    if (route) {
+      const connectionId = hostedReviewSshConnectionId(executionHostId)
+      const [targetRepo, sourceRepo, { sync }] = await Promise.all([
+        getGitHubApiRepositoryForRemote(repoPath, route.target, connectionId, execOptions),
+        getGitHubApiRepositoryForRemoteUrl(repoPath, route.pushUrl, connectionId, execOptions),
+        resolveProjectReviewTarget(git, repo.worktreeBaseRef ?? null, route)
+      ])
+      if (!targetRepo || !sourceRepo) {
+        throw new Error('无法核对 GitHub 评审的两个仓库。')
+      }
+      const review = await readForkPullRequest({
+        repoPath,
+        repo: targetRepo,
+        sourceRepo,
+        head: CHARTER_BRANCH,
+        base: sync.branchName,
+        currentHeadOid: headOid,
+        connectionId,
+        options: { localGitExecOptions: execOptions }
+      })
+      return { review, headOid }
+    }
+  }
   // The provider's merged-review visibility must use the material branch, not the main checkout.
   const review = await getHostedReviewForBranch({
     repoPath,
@@ -88,7 +122,7 @@ export async function lookupOpenCharterPr(
     return review === null ? null : { provider: 'codehub', number: review.number, url: review.url }
   }
   try {
-    const { review } = await readProjectBranchReview(repo.path, executionHostId, execOptions)
+    const { review } = await readProjectBranchReview(repo, executionHostId, execOptions)
     if (!review || (review.state !== 'open' && review.state !== 'draft')) {
       return null
     }
@@ -166,7 +200,7 @@ export async function readCharterStatus(
     const { review, headOid } =
       provider === 'codehub'
         ? await readCodeHubProjectBranchReview(repo, executionHostId, identity, execOptions)
-        : await readProjectBranchReview(repo.path, executionHostId, execOptions)
+        : await readProjectBranchReview(repo, executionHostId, execOptions)
     if (!review) {
       return { pr: null, headHasCharter, remoteAvailable }
     }

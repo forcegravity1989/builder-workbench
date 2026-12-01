@@ -1,6 +1,8 @@
 import { parseCodeHubRemote } from '../../shared/codehub'
+import { resolveConfiguredGitPushTarget } from '../../shared/git/remotes/git-push-target-resolution'
 import { normalizeGitRemoteUrl } from '../../shared/git/remotes/git-remote-identity'
 import { parseGitRemoteVerboseLine } from '../../shared/git/remotes/git-remote-url-index'
+import { branchFullRef } from '../../shared/workbench/branch-ref'
 import { resolveRemoteHeadBranchViaExec } from '../../shared/git/refs/git-default-base-ref'
 import {
   resolveTrunkBaseline,
@@ -13,6 +15,33 @@ export type ProjectReviewRemotes = {
   targetUrl: string
   publish: string
   pushUrl: string
+}
+
+export function projectReviewSelection(route: ProjectReviewRemotes): string {
+  return JSON.stringify([
+    route.target,
+    route.publish,
+    route.targetUrl,
+    normalizeGitRemoteUrl(route.pushUrl)
+  ])
+}
+
+function restoreProjectReviewSelection(
+  configured: string,
+  makeRoute: (target: string, publish: string) => ProjectReviewRemotes | null
+): ProjectReviewRemotes | null {
+  try {
+    const [target, publish] = JSON.parse(configured)
+    if (typeof target === 'string' && typeof publish === 'string') {
+      const route = makeRoute(target, publish)
+      if (route && projectReviewSelection(route) === configured) {
+        return route
+      }
+    }
+  } catch {
+    // Records without repository identities need to be confirmed again.
+  }
+  return null
 }
 
 export function projectReviewConfirmation(
@@ -84,8 +113,7 @@ export async function resolveProjectReviewRemotes(
     }
   )
   if (configured) {
-    const [target, publish, extra] = configured.split(/\s+/)
-    const route = target && publish && !extra ? makeRoute(target, publish) : null
+    const route = restoreProjectReviewSelection(configured, makeRoute)
     if (!route) {
       throw new Error('项目的主仓或推送仓已失效，请在项目设置重新选择。')
     }
@@ -102,19 +130,31 @@ export async function resolveProjectReviewRemotes(
         'origin 的推送地址无法用于同步 fork，请在项目设置选择拉取和推送地址都指向 fork 的远端。'
       )
     }
-    return route
+    if (route) {
+      return route
+    }
   }
+
+  const repositories = new Set([
+    ...[...targets.values()].map((key) => key.toLowerCase()),
+    ...[...pushUrls.values()].flatMap((urls) => [...urls.keys()].filter(Boolean))
+  ])
+  if (repositories.size <= 1) {
+    return null
+  }
+  const chooseRemotes = () =>
+    new Error('有多个仓库，无法确认提交方向。请在项目设置选择主仓和推送仓。')
 
   const codeHubRemotes = [...targets].flatMap(([name, key]) => {
     const project = parseCodeHubRemote(`https://${key}`)
     return project ? [{ name, project }] : []
   })
-  if (codeHubRemotes.length !== 2) {
-    return null
+  if (codeHubRemotes.length !== 2 || targets.size !== 2) {
+    throw chooseRemotes()
   }
   const [first, second] = codeHubRemotes
   if (!first || !second || first.project.host !== second.project.host) {
-    return null
+    throw chooseRemotes()
   }
   const personal = ({ project }: typeof first) =>
     project.project
@@ -122,7 +162,7 @@ export async function resolveProjectReviewRemotes(
       .slice(0, -1)
       .some((part) => /^\d{8}$/.test(part))
   if (personal(first) === personal(second)) {
-    return null
+    throw chooseRemotes()
   }
   const route = personal(first)
     ? makeRoute(second.name, first.name)
@@ -131,6 +171,29 @@ export async function resolveProjectReviewRemotes(
     throw new Error('无法确认 CodeHub 的推送仓，请在项目设置核对。')
   }
   return route
+}
+
+export async function resolveProjectReviewPushTarget(git: TrunkGitExec, publish: string) {
+  const configured = await resolveConfiguredGitPushTarget(git)
+  return configured?.remote === publish ? configured : { remote: publish, refspec: 'HEAD' }
+}
+
+export async function resolveProjectReviewHead(git: TrunkGitExec, publish: string, branch: string) {
+  const { refspec } = await resolveProjectReviewPushTarget(git, publish)
+  return refspec === 'HEAD' ? branch : refspec.slice('HEAD:'.length)
+}
+
+export async function readProjectPublishedOid(git: TrunkGitExec, publish: string, head: string) {
+  const ref = branchFullRef(head)
+  const { stdout } = await git(['ls-remote', '--refs', '--', publish, ref])
+  if (!stdout.trim()) {
+    return null
+  }
+  const [oid, resultRef, extra] = stdout.trim().split('\t')
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(oid ?? '') || resultRef !== ref || extra) {
+    throw new Error('无法核对推送仓的真实分支。')
+  }
+  return oid
 }
 
 export async function resolveProjectReviewTarget(

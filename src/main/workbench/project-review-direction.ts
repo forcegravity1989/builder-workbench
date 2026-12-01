@@ -11,6 +11,7 @@ import type { CharterRuntimeHost } from './charter-runtime'
 import { serializeCharterSubmission } from './charter-submit-queue'
 import {
   projectReviewConfirmation,
+  projectReviewSelection,
   readProjectGitRemotes,
   resolveProjectReviewTarget,
   resolveProjectReviewRemotes
@@ -36,7 +37,7 @@ export async function projectReviewDirection(
       if (!selected) {
         throw new Error('请选择可识别的不同主仓和推送仓。')
       }
-      await git([...config, '--replace-all', key, `${selected.target} ${selected.publish}`])
+      await git([...config, '--replace-all', key, projectReviewSelection(selected)])
     } else if (request.selection === null) {
       await git([...config, '--unset-all', key]).catch((error: unknown) => {
         if (!(typeof error === 'object' && error && 'code' in error && error.code === 5)) {
@@ -67,12 +68,18 @@ export async function projectReviewDirection(
     ])
     let route: Awaited<ReturnType<typeof resolveProjectReviewRemotes>> = null
     let targetBranch: string | null = null
+    let targetTrackingRef: string | null = null
     let error: string | null = null
     try {
       route = await resolveProjectReviewRemotes(git)
       if (route) {
-        const { sync } = await resolveProjectReviewTarget(git, repo.worktreeBaseRef ?? null, route)
+        const { sync, symbolic } = await resolveProjectReviewTarget(
+          git,
+          repo.worktreeBaseRef ?? null,
+          route
+        )
         targetBranch = sync.branchName
+        targetTrackingRef = symbolic
       }
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
@@ -84,6 +91,7 @@ export async function projectReviewDirection(
       targetRepository: route?.targetUrl ?? null,
       sourceRepository: route ? normalizeGitRemoteUrl(route.pushUrl) : null,
       targetBranch,
+      targetTrackingRef,
       confirmation: projectReviewConfirmation(route, targetBranch),
       manual,
       error

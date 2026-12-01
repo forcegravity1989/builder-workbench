@@ -3,7 +3,10 @@ import {
   runPullWithDivergenceFallback
 } from '../../../shared/git/remotes/git-remote-error'
 import { isWorkbenchProduct } from '../../startup/workbench-product'
-import { resolveProjectReviewRemotes } from '../../workbench/project-review-remotes'
+import {
+  resolveProjectReviewPushTarget,
+  resolveProjectReviewRemotes
+} from '../../workbench/project-review-remotes'
 import { resolveEffectiveGitUpstream } from '../../../shared/git/remotes/git-effective-upstream'
 import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
 import type { GitPushTarget } from '../../../shared/worktree/types'
@@ -42,12 +45,11 @@ export async function gitPush(
       gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
     const workflow =
       !pushTarget && isWorkbenchProduct() ? await resolveProjectReviewRemotes(runGit) : null
-    const configured = !pushTarget ? await resolveConfiguredGitPushTarget(runGit) : null
     const target = pushTarget
       ? explicitPushTarget(pushTarget)
-      : workflow && configured?.remote !== workflow.publish
-        ? { remote: workflow.publish, refspec: 'HEAD' }
-        : configured
+      : workflow
+        ? await resolveProjectReviewPushTarget(runGit, workflow.publish)
+        : await resolveConfiguredGitPushTarget(runGit)
     const args = [
       'push',
       ...(options.forceWithLease ? ['--force-with-lease'] : []),

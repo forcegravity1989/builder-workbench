@@ -368,6 +368,9 @@ export function teamReadParamsDenialReason(
     return null
   }
   const fields = params && typeof params === 'object' ? (params as Record<string, unknown>) : {}
+  if (method === 'workbench.projectReviewDirection' && Object.hasOwn(fields, 'selection')) {
+    return TEAM_READ_DENIAL_MESSAGE
+  }
   if (
     (method === 'terminal.create' || method === 'terminal.split') &&
     (hasPrompt(fields.command) ||
