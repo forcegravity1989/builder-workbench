@@ -51,6 +51,11 @@ import {
   type BotChatLookup,
   type RuntimeAutomationTargetResolvers
 } from './runtime-automation-target'
+import {
+  toAutomationRemovalPreview,
+  type AutomationRemovalPreviewRequest,
+  type AutomationRemovalPreviewResult
+} from '../../../../shared/automation-removal-preview'
 
 export class RuntimeAutomationController {
   private service: AutomationService | null = null
@@ -121,6 +126,22 @@ export class RuntimeAutomationController {
       throw new Error('runtime_unavailable')
     }
     return this.store.listAutomationsForScope(params)
+  }
+
+  /** Read-only preview of what a confirmed removal will cascade-delete (#754). */
+  previewRemovalCascade(request: AutomationRemovalPreviewRequest): AutomationRemovalPreviewResult {
+    if (request.kind === 'sshTarget') {
+      if (!this.store?.automationsForRemovedSshTarget) {
+        throw new Error('runtime_unavailable')
+      }
+      return toAutomationRemovalPreview(this.store.automationsForRemovedSshTarget(request.targetId))
+    }
+    if (!this.store?.automationsForRemovedRepo) {
+      throw new Error('runtime_unavailable')
+    }
+    return toAutomationRemovalPreview(
+      this.store.automationsForRemovedRepo(request.repoId, request.hostId)
+    )
   }
 
   ownerPrecondition(id: string): AutomationOwnerPrecondition | null {

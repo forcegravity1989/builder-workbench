@@ -2,6 +2,11 @@ import { useCallback, useRef, useState, type ReactNode } from 'react'
 
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { SshDestructiveActionDialog } from './SshDestructiveActionDialog'
+import {
+  AutomationRemovalPreviewList,
+  useAutomationRemovalPreview
+} from '../../../automations/AutomationRemovalPreview'
+import { loadSshTargetAutomationRemovalPreview } from '@/store/repos/automation-removal-preview'
 import type { SshTargetBusyAction } from './ssh-target-action-state'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -48,6 +53,11 @@ export function SshTargetDestructiveActions({
   const [targetActionsInFlight, setTargetActionsInFlight] = useState<
     Map<string, SshTargetBusyAction>
   >(new Map())
+
+  const removePreview = useAutomationRemovalPreview(
+    pendingRemove ? `ssh:${pendingRemove.id}` : null,
+    () => loadSshTargetAutomationRemovalPreview(pendingRemove?.id ?? '')
+  )
 
   const beginTargetAction = useCallback(
     (targetId: string, action: SshTargetBusyAction): boolean => {
@@ -166,6 +176,13 @@ export function SshTargetDestructiveActions({
         actionLabel={t('auto.components.settings.SshTargetDestructiveActions.remove', 'Remove')}
         busyLabel={t('auto.components.settings.SshTargetDestructiveActions.removing', 'Removing')}
         isBusy={pendingRemoveIsBusy}
+        preview={
+          <AutomationRemovalPreviewList
+            automations={removePreview.automations}
+            loading={removePreview.loading}
+            error={removePreview.error}
+          />
+        }
         onOpenChange={(open) => {
           if (pendingRemoveIsBusy) {
             return

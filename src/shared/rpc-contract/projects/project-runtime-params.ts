@@ -95,5 +95,8 @@ export const ProjectHostSetupUpdate = z.object({
 export const ProjectHostSetupDelete = z.object({
   setupId: requiredString('Missing setup ID'),
   hostId: RequestedHostId.optional(),
-  force: z.boolean().optional()
+  force: z.boolean().optional(),
+  // Why: human-confirmed setup removal opts into cascading its abandoned automations;
+  // automatic purge/rollback callers omit it (#754).
+  cascadeAutomations: z.boolean().optional()
 })

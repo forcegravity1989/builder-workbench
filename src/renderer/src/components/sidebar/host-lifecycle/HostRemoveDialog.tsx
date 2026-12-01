@@ -23,6 +23,11 @@ import {
 import { RemovalUnsavedFilesNotice } from '../workspace-actions/deletion/RemovalUnsavedFilesNotice'
 import { confirmUnsavedDiscard } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { projectRemovalTargets } from '../workspace-actions/deletion/removal-unsaved-files'
+import {
+  AutomationRemovalPreviewList,
+  useAutomationRemovalPreview
+} from '../../automations/AutomationRemovalPreview'
+import { loadSshTargetAutomationRemovalPreview } from '@/store/repos/automation-removal-preview'
 import { clearHostRename } from './host-rename-remove'
 import type { HostRemovalTarget } from './host-rename-remove'
 import { resolveSshHostRemoval } from './ssh-host-remove-resolution'
@@ -75,6 +80,11 @@ function HostRemoveDialogBody({
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore(selectWorktreesByRepo)
   const detectedWorktreesByRepo = useAppStore(selectDetectedWorktreesByRepo)
+
+  const removePreview = useAutomationRemovalPreview(
+    open && target.kind === 'ssh' ? `ssh:${target.targetId}` : null,
+    () => loadSshTargetAutomationRemovalPreview(target.kind === 'ssh' ? target.targetId : '')
+  )
 
   const sshResolution = useMemo(() => {
     if (target.kind !== 'ssh' || !worktreesByRepo) {
@@ -148,7 +158,8 @@ function HostRemoveDialogBody({
         dropOverridesForHost()
       } else {
         // Main refuses a managed server's host, and on success clears the target's live state and rename.
-        await window.api.ssh.removeTarget({ id: target.targetId })
+        // Why: this dialog lists the affected automations, so the confirmed host removal cascades them (#754).
+        await window.api.ssh.removeTarget({ id: target.targetId, cascadeAutomations: true })
       }
       if (mountedRef.current) {
         onOpenChange(false)
@@ -214,6 +225,13 @@ function HostRemoveDialogBody({
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
 
+      {target.kind === 'ssh' ? (
+        <AutomationRemovalPreviewList
+          automations={removePreview.automations}
+          loading={removePreview.loading}
+          error={removePreview.error}
+        />
+      ) : null}
       {target.kind === 'ssh' && hasWorkspaces ? (
         <div>
           <Button

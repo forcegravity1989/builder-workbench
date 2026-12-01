@@ -17,6 +17,7 @@ import { enrichMissingRepoGitRemoteIdentities } from '../../workspaces/catalog/r
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { notifyReposChanged } from './repos-changed-notification'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
+import { notifyAutomationsChangedForRemoval } from './automations-changed-notification'
 import { ProjectUpdateIpcArgs, parseProjectGroupIpcArgs } from './repo-ipc-arg-schemas'
 import {
   visibleProjectHostSetups,
@@ -126,7 +127,12 @@ export function registerRepoCatalogHandlers(
     'repos:removeForHost',
     async (
       _event,
-      args: { repoId: string; hostId: string; expected?: RepoRegistrationSnapshot }
+      args: {
+        repoId: string
+        hostId: string
+        expected?: RepoRegistrationSnapshot
+        cascadeAutomations?: boolean
+      }
     ) => {
       const hostId = normalizeExecutionHostId(args.hostId)
       if (!hostId) {
@@ -154,13 +160,25 @@ export function registerRepoCatalogHandlers(
       const host = parseExecutionHostId(hostId)
       // Runtime sweeps stop local/SSH sessions absent from renderer listings; paired-server rows are residue.
       if (row && host?.kind !== 'runtime') {
-        await runtime.removeProject(row, expected)
+        // Why: a human-confirmed removal cascades this host's abandoned automations through the
+        // same controller removal, sharing one durable write. Automatic callers omit the opt-in (#754).
+        await runtime.removeProject(row, expected, args.cascadeAutomations ?? false)
         scheduleCurrentWorktreeBaseDirectoryWatcherSync()
         return
       }
       store.removeProjectForHost({ id: args.repoId, executionHostId: hostId })
       if (host?.kind === 'runtime') {
         forgetHostRepoCatalogRepo(store, host.environmentId, args.repoId)
+      }
+      // Why: host-scoped removal abandons only this host's automations; a duplicate id on
+      // another host keeps its own. The registration is already dropped in memory above, so
+      // the cascade shares one durable write (kill-safe). Only a human-confirmed opt-in
+      // cascades; automatic residue sweeps omit it (#754).
+      if (
+        args.cascadeAutomations &&
+        store.cascadeDeleteAutomationsForRemovedRepo(args.repoId, hostId).length > 0
+      ) {
+        notifyAutomationsChangedForRemoval({ reason: 'definition' })
       }
       invalidateAuthorizedRootsCache()
       notifyReposChanged(mainWindow)

@@ -119,6 +119,9 @@ export type ProjectHostSetupUpdateArgs = ProjectHostSetupTarget & {
 export type ProjectHostSetupDeleteArgs = ProjectHostSetupTarget & {
   /** `false` refuses while the project has live terminals or workspace metadata; absent skips the check. */
   force?: boolean
+  // Why: only a human-confirmed removal opts into cascade-deleting the abandoned automations;
+  // automatic purge/rollback callers omit it so they never delete automations (#754).
+  cascadeAutomations?: boolean
 }
 
 export type ProjectHostSetupResult = {

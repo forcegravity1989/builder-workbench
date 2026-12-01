@@ -8,6 +8,10 @@ import type {
   ScopedExternalManagerListRequest
 } from '../../../shared/automations/external/external-automation-scope'
 import type { AutomationsChangedPayload } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
+import type {
+  AutomationRemovalPreviewRequest,
+  AutomationRemovalPreviewResult
+} from '../../../shared/automation-removal-preview'
 
 export const automationsApi = {
   listExternalManagerForOwner: (
@@ -23,6 +27,10 @@ export const automationsApi = {
     hostId: ExecutionHostId
     displayName: string
   }): Promise<number> => ipcRenderer.invoke('automations:snapshotWorkspaceName', args),
+  previewRemovalCascade: (
+    request: AutomationRemovalPreviewRequest
+  ): Promise<AutomationRemovalPreviewResult> =>
+    ipcRenderer.invoke('automations:previewRemovalCascade', request),
   onChanged: (callback: (payload: AutomationsChangedPayload) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: AutomationsChangedPayload) =>
       callback(payload)

@@ -6,7 +6,7 @@ export const WORKBENCH_REPO_REMOVAL_METHODS = [
     name: 'workbench.repo.removeRegistration',
     permission: 'workspace',
     params: WorkbenchGuardedRepoRemoval,
-    handler: ({ repoId, path, addedAt }, { runtime }) =>
-      runtime.removeProject(`id:${repoId}`, { path, addedAt })
+    handler: ({ repoId, path, addedAt, cascadeAutomations }, { runtime }) =>
+      runtime.removeProject(`id:${repoId}`, { path, addedAt }, cascadeAutomations ?? false)
   })
 ]

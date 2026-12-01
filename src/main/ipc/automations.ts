@@ -11,6 +11,11 @@ import {
 import { ExternalAutomationProbeScheduler } from '../automations/external-managers/external-automation-probe-scheduler'
 import { ownerKey } from '../../shared/automations/ownership/automation-owner-key'
 import type { AutomationOwnerRef } from '../../shared/automations/ownership/automation-owner-ref'
+import {
+  AutomationRemovalPreviewRequest,
+  toAutomationRemovalPreview,
+  type AutomationRemovalPreviewResult
+} from '../../shared/automation-removal-preview'
 import type {
   ScopedExternalManagerActionRequest,
   ScopedExternalManagerListRequest
@@ -89,6 +94,20 @@ export function registerAutomationHandlers(store: Store, service: AutomationServ
             args.displayName
           )
         : 0
+    }
+  )
+  // Read-only preview of the automations a confirmed removal will cascade-delete,
+  // answered from this desktop store so the dialog names exactly what goes (#754).
+  ipcMain.handle(
+    'automations:previewRemovalCascade',
+    (_event, request: unknown): AutomationRemovalPreviewResult => {
+      const parsed = AutomationRemovalPreviewRequest.parse(request)
+      if (parsed.kind === 'sshTarget') {
+        return toAutomationRemovalPreview(store.automationsForRemovedSshTarget(parsed.targetId))
+      }
+      return toAutomationRemovalPreview(
+        store.automationsForRemovedRepo(parsed.repoId, parsed.hostId)
+      )
     }
   )
 }

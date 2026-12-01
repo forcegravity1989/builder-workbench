@@ -59,6 +59,7 @@ type RuntimeProjectHostSetupDependencies = RepositoryMetadataOwner & {
   invalidateWorktreeScan: (repoId: string) => void
   notifyReposChanged: () => void
   countLiveTerminalsForRepo: (repo: Repo) => number
+  notifyAutomationsChanged: () => void
 }
 
 // cloneRepo runs locally; accepting SSH would register the client's checkout as a remote repo.
@@ -224,6 +225,16 @@ export class RuntimeProjectHostSetupController {
     }
     if (result.repo) {
       this.retireRepoCatalog(result.repo.id)
+    }
+    // Why: a repo-backed setup delete removes that host's registration, abandoning its
+    // automations; cascade only on a human-confirmed opt-in and when a registration was
+    // actually removed. Automatic purge/rollback callers omit the opt-in (#754).
+    if (
+      args.cascadeAutomations &&
+      result.repo &&
+      store.cascadeDeleteAutomationsForRemovedRepo?.(result.repo.id, result.setup.hostId).length
+    ) {
+      this.deps.notifyAutomationsChanged()
     }
     this.deps.invalidateResolvedWorktrees()
     this.deps.notifyReposChanged()

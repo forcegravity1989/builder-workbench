@@ -8,13 +8,17 @@ export async function removeRepoOnOwner(
   target: RuntimeClientTarget,
   projectId: string,
   ownerHostId: ExecutionHostId,
-  expected?: RepoRegistrationSnapshot
+  expected?: RepoRegistrationSnapshot,
+  // Why: only human-confirmed removal dialogs opt in; the cascade stays on the owning
+  // authority's store so a local removal never deletes a remote host's automations (#754).
+  cascadeAutomations = false
 ): Promise<void> {
   if (target.kind === 'local') {
     await window.api.repos.removeForHost({
       repoId: projectId,
       hostId: ownerHostId,
-      ...(expected ? { expected } : {})
+      ...(expected ? { expected } : {}),
+      ...(cascadeAutomations ? { cascadeAutomations: true } : {})
     })
     return
   }
@@ -22,10 +26,20 @@ export async function removeRepoOnOwner(
     await callRuntimeRpc(target, 'workbench.repo.removeRegistration', undefined, {
       timeoutMs: 15_000,
       wake: true,
-      paramsForStatus: () => ({ repoId: projectId, hostId: 'local', ...expected })
+      paramsForStatus: () => ({
+        repoId: projectId,
+        hostId: 'local',
+        ...expected,
+        ...(cascadeAutomations ? { cascadeAutomations: true } : {})
+      })
     })
     return
   }
   // The user's removal may wake an idle-stopped WSL host (#46567).
-  await callRuntimeRpc(target, 'repo.rm', { repo: projectId }, { timeoutMs: 15_000, wake: true })
+  await callRuntimeRpc(
+    target,
+    'repo.rm',
+    { repo: projectId, ...(cascadeAutomations ? { cascadeAutomations: true } : {}) },
+    { timeoutMs: 15_000, wake: true }
+  )
 }

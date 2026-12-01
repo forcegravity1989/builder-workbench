@@ -15,6 +15,8 @@ import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorktreePurgeTarget } from '@/store/slices/worktrees/teardown/worktree-purge-target'
 import { RemovalUnsavedFilesNotice } from '../../workspace-actions/deletion/RemovalUnsavedFilesNotice'
+import { AutomationRemovalPreviewList } from '../../../automations/AutomationRemovalPreview'
+import type { AutomationRemovalPreviewItem } from '../../../../../../shared/automation-removal-preview'
 
 const NO_UNSAVED_TARGETS: readonly WorktreePurgeTarget[] = []
 
@@ -24,6 +26,12 @@ type ProjectGroupDeleteDialogProps = {
   projectCount: number
   projectNames: string[]
   removeContainedProjects: boolean
+  // Why: aggregated automations the contained-project removal will cascade-delete (#754).
+  automationPreview?: {
+    automations: AutomationRemovalPreviewItem[]
+    loading: boolean
+    error?: boolean
+  }
   onRemoveContainedProjectsChange: (removeContainedProjects: boolean) => void
   onOpenChange: (open: boolean) => void
   onConfirm: () => Promise<void> | void
@@ -37,6 +45,7 @@ export function ProjectGroupDeleteDialog({
   projectCount,
   projectNames,
   removeContainedProjects,
+  automationPreview,
   onRemoveContainedProjectsChange,
   onOpenChange,
   onConfirm,
@@ -187,6 +196,13 @@ export function ProjectGroupDeleteDialog({
           </div>
         )}
         <RemovalUnsavedFilesNotice targets={unsavedTargets} enabled={open} />
+        {removeContainedProjects && automationPreview ? (
+          <AutomationRemovalPreviewList
+            automations={automationPreview.automations}
+            loading={automationPreview.loading}
+            error={automationPreview.error}
+          />
+        ) : null}
         <DialogFooter>
           <Button
             type="button"

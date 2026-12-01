@@ -176,7 +176,13 @@ export function createRepoRemovalActions(
           if (!vmServerDestroyed && !hostGone) {
             // Why: always host-scoped; this catalog may be stale and miss a same-id row on another host (#13071).
             assertSelectedRegistration()
-            await removeRepoOnOwner(target, projectId, ownerHostId, expected)
+            await removeRepoOnOwner(
+              target,
+              projectId,
+              ownerHostId,
+              expected,
+              options.cascadeAutomations
+            )
           }
         } catch (err) {
           // Why: the owner already dropped this project, so purge the local ghost row instead of aborting (#11994).
@@ -200,7 +206,8 @@ export function createRepoRemovalActions(
             await window.api.repos.removeForHost({
               repoId: projectId,
               hostId: ownerHostId,
-              ...(expected ? { expected } : {})
+              ...(expected ? { expected } : {}),
+              ...(options.cascadeAutomations ? { cascadeAutomations: true } : {})
             })
           } catch (error) {
             console.warn('[repos] failed to drop paired-host project residue', error)

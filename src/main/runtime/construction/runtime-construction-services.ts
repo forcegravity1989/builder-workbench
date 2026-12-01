@@ -48,6 +48,7 @@ import type { WorkspaceSessionState } from '../../../shared/workspace-session/wo
 import type * as PtyControllerContract from '../terminal/lifecycle/runtime-pty-controller-contract'
 import type { RuntimeClientEventBus } from '../client/events/runtime-client-event-bus'
 import type { RuntimeRepoSelector } from '../workspaces/catalog/runtime-repo-selector'
+import type { AutomationsChangedPayload } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { PtyPane, PtyPaneSource } from '../terminal/surface/pty-pane-query'
 
 export abstract class RuntimeConstructionServices extends RuntimeAgentStatusReadContract {
@@ -57,6 +58,9 @@ export abstract class RuntimeConstructionServices extends RuntimeAgentStatusRead
   abstract invalidateResolvedWorktreeCache(): void
   abstract invalidateWorktreeScanCacheForRepo(repoId: string): void
   abstract notifyWorktreesChanged(repoId: string, options?: { invalidateGitScans?: boolean }): void
+  // Why: implemented by the workspace-change-events mixin; declared here so removal construction
+  // sites can notify automation cascades the same way they notify repos (#754).
+  abstract notifyAutomationsChanged(payload?: AutomationsChangedPayload): void
   protected abstract notifyReposChanged(): void
   protected abstract isPtyKnownExited(ptyId: string): boolean
   protected abstract onPtyStopSettled(ptyId: string, stopped: boolean): void

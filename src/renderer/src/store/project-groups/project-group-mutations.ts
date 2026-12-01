@@ -193,7 +193,10 @@ export function createProjectGroupMutationActions(
           try {
             await get().removeProject(projectId, {
               hostId,
-              confirmedDiscards: options.confirmedDiscards
+              confirmedDiscards: options.confirmedDiscards,
+              // Why: the group-delete dialog lists the affected automations and the user opted
+              // into removing contained projects, so this human-confirmed removal cascades them (#754).
+              cascadeAutomations: true
             })
           } catch (err) {
             console.error('Failed to remove contained project:', err)

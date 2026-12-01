@@ -19980,6 +19980,12 @@
         },
         "editorRequest": {
           "unavailable": "Could not open this automation on its host. Refresh or reconnect, then try again."
+        },
+        "AutomationRemovalPreview": {
+          "checking": "Checking affected automations…",
+          "heading": "These automations will also be deleted:",
+          "unavailable": "Could not check which automations will be deleted. The removal still deletes the affected automations.",
+          "partial": "Some automations could not be checked; this list may be incomplete."
         }
       },
       "agent": {

@@ -157,3 +157,9 @@ export const RepoSparsePresetSave = RepoSelector.extend({
 export const RepoSparsePresetRemove = RepoSelector.extend({
   presetId: requiredString('Missing preset id')
 })
+
+// Why: a human-confirmed project removal opts into cascade-deleting its abandoned automations;
+// automatic purge/rollback callers omit the flag so they never delete automations (#754).
+export const RepoRemove = RepoSelector.extend({
+  cascadeAutomations: z.boolean().optional()
+})

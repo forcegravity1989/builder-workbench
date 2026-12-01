@@ -5,8 +5,11 @@ import { projectRemovalTargets } from '../../workspace-actions/deletion/removal-
 import { confirmUnsavedDiscard } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { translate } from '@/i18n/i18n'
 import { selectProjectGroupRemovalTargets } from '@/store/project-groups/project-group-removal-targets'
+import { useAutomationRemovalPreview } from '@/components/automations/AutomationRemovalPreview'
+import { loadRepoAutomationRemovalPreview } from '@/store/repos/automation-removal-preview'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { AutomationRemovalPreviewItem } from '../../../../../../shared/automation-removal-preview'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
@@ -232,6 +235,34 @@ export function useProjectGroupDialogs(args: {
         : [],
     [deleteTargets, detectedWorktreesByRepo, removeContainedProjects, worktreesByRepo]
   )
+  // Why: only removing the contained projects cascades their automations, so preview them once
+  // the user opts in. Aggregate across every contained project (deduped by id); one unreachable
+  // owner never blanks the others, but marks the list incomplete so it reads as Unknown (#754).
+  const deleteAutomationPreview = useAutomationRemovalPreview(
+    deleteDialog && removeContainedProjects
+      ? `group:${deleteDialog.groupId}:${(deleteTargets?.projectIds ?? []).join('|')}`
+      : null,
+    async () => {
+      const state = useAppStore.getState()
+      const projects = deleteTargets?.projects ?? []
+      let incomplete = false
+      const results = await Promise.all(
+        projects.map((project) =>
+          loadRepoAutomationRemovalPreview(state, project.id, project.hostId).catch(() => {
+            incomplete = true
+            return { automations: [] as AutomationRemovalPreviewItem[] }
+          })
+        )
+      )
+      const byId = new Map<string, AutomationRemovalPreviewItem>()
+      for (const result of results) {
+        for (const automation of result.automations) {
+          byId.set(automation.id, automation)
+        }
+      }
+      return { automations: [...byId.values()], error: incomplete }
+    }
+  )
 
   const handleDeleteProjectGroup = useCallback(
     (groupId: string, groupName: string, hostId?: ExecutionHostId) => {
@@ -273,6 +304,7 @@ export function useProjectGroupDialogs(args: {
     deleteProjectNames,
     removeContainedProjects,
     deleteUnsavedTargets,
+    deleteAutomationPreview,
     handleCreateGroupFromRepo,
     handleMoveProjectToGroup,
     handleRemoveProjectFromGroup,

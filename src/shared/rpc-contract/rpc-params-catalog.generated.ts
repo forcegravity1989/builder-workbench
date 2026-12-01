@@ -8,6 +8,7 @@ import {
   AiVaultSearchStatusRequestSchema,
   AiVaultSetSearchEnabledParamsSchema
 } from '../ai-vault/search/ai-vault-search-contract'
+import { AutomationRemovalPreviewRequest } from '../automation-removal-preview'
 import { UsageCallParams } from '../backend/backend-service-contract'
 import {
   BotGroupCreate,
@@ -810,6 +811,7 @@ import {
   RepoIssueCommandWrite,
   RepoList,
   RepoPath,
+  RepoRemove,
   RepoReorder,
   RepoSearchRefs,
   RepoSetBaseRef,
@@ -2147,7 +2149,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.list': RepoList,
   'repo.removeSparsePreset': RepoSparsePresetRemove,
   'repo.reorder': RepoReorder,
-  'repo.rm': RepoSelector,
+  'repo.rm': RepoRemove,
   'repo.saveSparsePreset': RepoSparsePresetSave,
   'repo.searchRefs': RepoSearchRefs,
   'repo.setBaseRef': RepoSetBaseRef,
@@ -2314,6 +2316,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'webhooks.sample': WebhookSample,
   'webhooks.secret': WebhookSecret,
   'workbench.archive.prStatus': ArchivePrStatusRequestSchema,
+  'workbench.automations.previewRemovalCascade': AutomationRemovalPreviewRequest,
   'workbench.charter.probeRemote': CharterProbeRequestSchema,
   'workbench.charter.read': CharterReadRequestSchema,
   'workbench.charter.status': CharterStatusRequestSchema,
