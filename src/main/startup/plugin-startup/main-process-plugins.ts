@@ -3,6 +3,7 @@ import { PluginImageCache } from '../../plugins/media/plugin-image-cache'
 import { installPluginImageProtocolHandler } from '../../plugins/media/plugin-image-protocol'
 import { getPluginDesktopFrameServices } from '../../plugins/panels/desktop-actions/plugin-frame-desktop-services'
 import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-host-version'
+import { getAppVersionInfo } from '../../updater/lifecycle/app-version-info'
 import { app, BrowserWindow, net } from 'electron'
 import { performance } from 'node:perf_hooks'
 import { PluginService } from '../../plugins/plugin-service'
@@ -63,6 +64,12 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   if (!keybindings || !runtime) {
     throw new Error('Keybindings and runtime must be initialized before plugins')
   }
+  const upstreamVersion = getAppVersionInfo().upstreamVersion
+  if (!upstreamVersion) {
+    console.warn('[plugins] Orca 上游版本未知，暂停插件初始化；桌面继续启动。')
+    return
+  }
+  const hostVersion = pluginHostVersion(upstreamVersion)
   const pluginSystemStartupStartedAt = performance.now()
   const pluginsDataDir = getPluginsDataDir(app.getPath('userData'))
   core.pluginKillListService = new PluginKillListService({ pluginsDataDir })
@@ -88,7 +95,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
     imageCache: pluginImageCache,
     pluginsDataDir,
     getKillListEntry: getPluginBlock,
-    hostVersion: pluginHostVersion(app.getVersion()),
+    hostVersion,
     getTeamCapabilities: getActiveTeamCapabilities
   })
   const requestOfficialMarketplaceSeed = (): void => {
@@ -107,7 +114,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   core.pluginMarketplaceInstaller = new PluginMarketplaceInstaller({
     marketplace: core.pluginMarketplaceService,
     userDataPath: app.getPath('userData'),
-    hostVersion: pluginHostVersion(app.getVersion()),
+    hostVersion,
     blockedPluginReason: (pluginKey) => core.pluginKillListService?.reason(pluginKey) ?? null,
     imageCache: pluginImageCache,
     revokeConsent: (pluginKey) =>
@@ -116,7 +123,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   const bundledPluginRoot = bundledPluginRootForApp(app)
   core.pluginService = new PluginService({
     userDataPath: app.getPath('userData'),
-    hostVersion: pluginHostVersion(app.getVersion()),
+    hostVersion,
     // Feature flag: with the setting off, discovery returns nothing and no
     // plugin code path runs at all.
     isPluginSystemEnabled: () =>
@@ -208,7 +215,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   const bundledPluginBootstrap = new PluginBundledBootstrapCoordinator({
     root: bundledPluginRoot,
     userDataPath: app.getPath('userData'),
-    hostVersion: pluginHostVersion(app.getVersion()),
+    hostVersion,
     isEnabled: () => store.getSettings().pluginSystemEnabled === true,
     blockedPluginReason: (pluginKey) => core.pluginKillListService?.reason(pluginKey) ?? null,
     // Why: a retired bundled plugin must not leave consent, theme choices or frame storage behind.
