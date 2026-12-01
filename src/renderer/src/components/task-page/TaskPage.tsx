@@ -1,7 +1,7 @@
 import React from 'react'
-import { isCodeHubGitRemote } from '../../../../shared/codehub'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { CodeHubTaskPage } from './codehub/CodeHubTaskPage'
+import { isImplicitCodeHubTaskPage } from './task-page-codehub-routing'
 import { useTaskPageStoreBindings } from './use-task-page-store-bindings'
 import {
   useTaskPageRepoSelection,
@@ -50,26 +50,9 @@ import { TaskPageSurface } from './Surface'
 
 export default function TaskPage(): React.JSX.Element {
   const selection = useTaskPageRepoSelection(useTaskPageStoreBindings())
-  const {
-    pageData,
-    selectedRepos,
-    preflightStatus,
-    preflightStatusCurrent,
-    preflightDescribesDesktop
-  } = selection
+  const { pageData, selectedRepos } = selection
   const explicitCodeHub = pageData.taskSource === 'codehub' || !!pageData.openCodeHubTask
-  const implicitCodeHub =
-    !pageData.taskSource &&
-    !pageData.workbenchTaskScope &&
-    !pageData.openGitHubWorkItem &&
-    !pageData.openGitLabWorkItem &&
-    !pageData.openLinearIssue &&
-    !pageData.openJiraIssue &&
-    preflightStatusCurrent &&
-    preflightDescribesDesktop &&
-    preflightStatus?.codehub?.installed === true &&
-    selectedRepos.length > 0 &&
-    selectedRepos.every((repo) => isCodeHubGitRemote(repo.gitRemoteIdentity))
+  const implicitCodeHub = isImplicitCodeHubTaskPage({ pageData, selectedRepos })
   return isWorkbenchShell() && (explicitCodeHub || implicitCodeHub) ? (
     <CodeHubTaskPage selection={selection} />
   ) : (
