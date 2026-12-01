@@ -36,5 +36,17 @@ describe('interpretOutcome', () => {
         code: 'collector-failed'
       })
     )
+    // #788/#838: an interpreter/command that never ran (Windows `python3` Store
+    // alias exits 9009) is reported as a missing interpreter, not a raw code.
+    for (const code of [127, 9009]) {
+      expect(() =>
+        interpretOutcome({ ...base, code, stdout: '', stderr: 'Python was not found' }, 900_000)
+      ).toThrowError(
+        expect.objectContaining({
+          name: 'MetricCollectorError',
+          code: 'collector-interpreter-missing'
+        })
+      )
+    }
   })
 })
