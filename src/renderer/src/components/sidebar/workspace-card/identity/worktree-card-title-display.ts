@@ -86,7 +86,7 @@ export function getWorktreeCardTitleDisplay({
       return visibleStoredDisplayName
     }
     // Why: linked metadata is persisted, so the title survives while the provider read is pending or unavailable.
-    const confirmedTitle = normalizeTitle(issueTitle) ?? normalizeTitle(linkedWorkItem.title)
+    const confirmedTitle = issueTitle?.trim() || linkedWorkItem.title?.trim()
     if (confirmedTitle) {
       return formatNumberedGitIssueTitle(linkedWorkItem.number, confirmedTitle)
     }

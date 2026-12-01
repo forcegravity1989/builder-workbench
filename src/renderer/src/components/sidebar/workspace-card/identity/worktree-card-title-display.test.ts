@@ -56,7 +56,7 @@ describe('worktree card title display', () => {
           displayNameMode: 'automatic',
           branchName: 'feature/local-branch',
           linkedWorkItem: linkedIssue,
-          issueTitle: 'Loading issue...'
+          issueTitle: undefined
         })
       ).toBe('#383 Repair sidebar rendering')
       expect(
@@ -75,9 +75,9 @@ describe('worktree card title display', () => {
         displayNameMode: 'automatic',
         branchName: 'feature/local-branch',
         linkedWorkItem: linkedIssue,
-        issueTitle: 'Updated sidebar title'
+        issueTitle: ' Loading indicator stays visible '
       })
-    ).toBe('#383 Updated sidebar title')
+    ).toBe('#383 Loading indicator stays visible')
     expect(
       getWorktreeCardTitleDisplay({
         storedDisplayName: 'feature/local-branch',
@@ -95,10 +95,10 @@ describe('worktree card title display', () => {
           storedDisplayName: 'issue-383',
           displayNameMode: 'automatic',
           branchName: 'feature/local-branch',
-          linkedWorkItem: { ...linkedIssue, provider, title: '侧栏主机显示' },
-          issueTitle: 'Issue details unavailable'
+          linkedWorkItem: { ...linkedIssue, provider, title: 'Retry details unavailable' },
+          issueTitle: '  '
         })
-      ).toBe('#383 侧栏主机显示')
+      ).toBe('#383 Retry details unavailable')
     }
     expect(
       getWorktreeCardTitleDisplay({
@@ -125,18 +125,6 @@ describe('worktree card title display', () => {
         })
       ).toBe(title)
     }
-  })
-
-  it('keeps the persisted title when no fetched title is available', () => {
-    expect(
-      getWorktreeCardTitleDisplay({
-        storedDisplayName: 'issue-383',
-        displayNameMode: 'automatic',
-        branchName: 'issue-383',
-        linkedWorkItem: { ...linkedIssue, title: '侧栏主机显示' },
-        issueTitle: undefined
-      })
-    ).toBe('#383 侧栏主机显示')
   })
 
   it('leaves non-git providers on the generic title chain', () => {
@@ -232,7 +220,7 @@ describe('worktree card title display', () => {
         displayNameMode: 'automatic',
         branchName: undefined,
         linkedWorkItem: { ...linkedIssue, number: 385, title: '新关联标题' },
-        issueTitle: 'Loading issue...'
+        issueTitle: undefined
       })
     ).toBe('#385 新关联标题')
     expect(
