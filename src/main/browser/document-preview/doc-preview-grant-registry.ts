@@ -245,13 +245,17 @@ export async function resolveCanonicalDocPreviewPath(
       canonicalRoots = Promise.all([
         realpath(grant.requestBase),
         entryAbsolute === null ? Promise.resolve(null) : realpath(entryAbsolute),
-        ...directoryAuthorityRoots(grant).map((root) => realpath(root))
+        // Why: an allowed folder missing on the owning host grants nothing; it must not abort the
+        // read, or one broken folder turns a readable document into an unreadable one. The request
+        // base below stays strict: it is the boundary the target is measured against.
+        ...directoryAuthorityRoots(grant).map((root) => realpath(root).catch(() => null))
       ]).then(([boundaryPath, entryPath, ...rootPaths]) => {
         const boundary = normalizeRootPath(boundaryPath)
         const flavor = pathFlavorFor(boundary)
         return {
           boundary,
           roots: rootPaths
+            .filter((root): root is string => root !== null)
             .map(normalizeRootPath)
             .filter((root) => isAtOrInsideRoot(boundary, root, flavor)),
           entry: entryPath !== null && isInsideRoot(boundary, entryPath, flavor) ? entryPath : null

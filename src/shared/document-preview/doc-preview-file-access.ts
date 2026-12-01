@@ -90,9 +90,13 @@ export async function openAuthorizedDocPreviewTarget(
       realpath(request.targetPath),
       request.implicitRootPath === null ? Promise.resolve(null) : realpath(request.implicitRootPath)
     ])
-  const canonicalAuthorizedRoots = await Promise.all(
-    request.authorizedRootPaths.map((root) => realpath(root))
-  )
+  // Why: an allowed folder that no longer resolves on the owning host (deleted, renamed, or a
+  // root-relative asset mapped onto a directory that never existed) can only subtract access — it
+  // must not fail the whole read, or one broken folder makes the entry document "unavailable".
+  // Boundary, entry and target stay strict below: those are the files actually being served.
+  const canonicalAuthorizedRoots = (
+    await Promise.all(request.authorizedRootPaths.map((root) => realpath(root).catch(() => null)))
+  ).filter((root): root is string => root !== null)
 
   const entryAuthorized =
     isPathInsideOrEqual(canonicalBoundary, canonicalEntry) && canonicalTarget === canonicalEntry
