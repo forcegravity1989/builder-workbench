@@ -57,6 +57,12 @@ type HostedReviewCreationEligibilityInput = Omit<
   enforceBaseOnRemote?: boolean
 } & HostedReviewExecutionOptions
 
+function reviewBaseBranch(base: string, targetRemote: string | undefined): string {
+  const prefix = targetRemote ? `${targetRemote}/` : ''
+  const branch = prefix && base.startsWith(prefix) ? base.slice(prefix.length) : base
+  return normalizeHostedReviewBaseRef(branch)
+}
+
 async function validateCurrentBranchCanCreateReview(
   repoPath: string,
   executionHostId: ExecutionHostId,
@@ -392,7 +398,11 @@ export async function createHostedReview(
         reason: 'branch_status_unverified'
       }
     }
-    hostedInput = { ...input, head: source.pushBranchName ?? source.branchName }
+    hostedInput = {
+      ...input,
+      base: reviewBaseBranch(input.base, fork.target),
+      head: source.pushBranchName ?? source.branchName
+    }
   }
   const result = fork
     ? await createGitHubPullRequest(repoPath, hostedInput, executionHostId, {
