@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatSubmodulePushFailureDetail,
   isNoUpstreamError,
-  isUnmappedGitUpstreamError,
   normalizeGitErrorMessage,
   runPullWithDivergenceFallback,
   stripCredentialsFromMessage
@@ -131,14 +130,6 @@ describe('formatSubmodulePushFailureDetail', () => {
 })
 
 describe('isNoUpstreamError', () => {
-  it('recognizes a configured upstream excluded by a narrow fetch refspec', () => {
-    const error = new Error(
-      "fatal: upstream branch 'refs/heads/bw/project' not stored as a remote-tracking branch"
-    )
-    expect(isUnmappedGitUpstreamError(error)).toBe(true)
-    expect(isNoUpstreamError(error)).toBe(false)
-  })
-
   it('does not treat unrelated ambiguous refs as no upstream', () => {
     const error = new Error(
       "fatal: ambiguous argument 'feature': unknown revision or path not in the working tree."

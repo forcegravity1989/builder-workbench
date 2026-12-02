@@ -1,3 +1,8 @@
+import { useAppStore } from '@/store/index'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { getGitHubItemUrlRepository } from '../../../../../../shared/worktree/github-linked-item-url'
+import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
 import { useSourceControlScope } from '../panel/worktree-scope'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
@@ -71,8 +76,41 @@ export function useSourceControlHostedReviewCreated({
       }
       try {
         const createdLink = resolveCreatedHostedReviewLink(result.provider, result.number)
+        const linkedGitHubPRUrl =
+          result.provider === 'github' &&
+          getGitHubItemUrlRepository(result.url, 'pr', result.number)
+            ? result.url
+            : undefined
         if (worktreeId && result.provider !== 'unsupported') {
-          await updateWorktreeMeta(worktreeId, createdLink.worktree)
+          const hostId =
+            scope?.executionHostId ?? (activeRepo ? getRepoExecutionHostId(activeRepo) : undefined)
+          const existing = useAppStore.getState().getKnownWorktreeById(worktreeId, hostId)
+          const items = getWorkspaceAttachments(existing)
+          const githubReview: WorkspaceAttachment | undefined = linkedGitHubPRUrl
+            ? { provider: 'github', type: 'pr', number: result.number, url: linkedGitHubPRUrl }
+            : undefined
+          const primary = existing?.linkedWorkItem
+          const updated = await updateWorktreeMeta(
+            worktreeId,
+            {
+              ...createdLink.worktree,
+              ...(githubReview
+                ? {
+                    linkedItems: [githubReview, ...items],
+                    linkedItemsBase: items,
+                    ...(primary?.provider === 'github' &&
+                    primary.type === 'pr' &&
+                    primary.number === result.number
+                      ? { linkedWorkItem: { ...primary, url: linkedGitHubPRUrl } }
+                      : {})
+                  }
+                : {})
+            },
+            { executionHostId: hostId }
+          )
+          if (!updated.ok) {
+            throw new Error(updated.error)
+          }
         }
         const linkedReviewNumbers = {
           linkedGitHubPR,
@@ -81,7 +119,8 @@ export function useSourceControlHostedReviewCreated({
           linkedBitbucketPR,
           linkedAzureDevOpsPR,
           linkedGiteaPR,
-          ...createdLink.lookup
+          ...createdLink.lookup,
+          linkedGitHubPRUrl
         }
         if (result.provider === 'gitlab') {
           await fetchHostedReviewForBranch(repoPath, branch, {
@@ -135,6 +174,7 @@ export function useSourceControlHostedReviewCreated({
     },
     [
       checksTab,
+      scope?.executionHostId,
       activeRepo,
       activeWorktreeId,
       branchName,

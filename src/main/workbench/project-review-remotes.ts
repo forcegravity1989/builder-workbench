@@ -185,31 +185,19 @@ export async function resolveProjectReviewHead(git: TrunkGitExec, publish: strin
   return refspec === 'HEAD' ? branch : refspec.slice('HEAD:'.length)
 }
 
-export async function resolveConfiguredForkTracking(git: TrunkGitExec) {
+export async function resolveWorkbenchForkPushTarget(git: TrunkGitExec) {
+  const route = await resolveProjectReviewRemotes(git)
+  if (!route) {
+    return null
+  }
   const branch = await getGitCurrentBranchName(git)
   if (!branch) {
-    return null
+    throw new Error('请先检出项目分支。')
   }
-  const config = async (key: string) => {
-    try {
-      return (await git(['config', '--get', `branch.${branch}.${key}`])).stdout.trim()
-    } catch (error) {
-      if (typeof error === 'object' && error && 'code' in error && error.code === 1) {
-        return ''
-      }
-      throw error
-    }
+  return {
+    remoteName: route.publish,
+    branchName: await resolveProjectReviewHead(git, route.publish, branch)
   }
-  const [remoteName, merge] = await Promise.all([config('remote'), config('merge')])
-  if (!remoteName || !merge.startsWith('refs/heads/')) {
-    return null
-  }
-  const route = await resolveProjectReviewRemotes(git)
-  if (!route || remoteName !== route.publish) {
-    return null
-  }
-  const branchName = await resolveProjectReviewHead(git, route.publish, branch)
-  return branchFullRef(branchName) === merge ? { remoteName, branchName } : null
 }
 
 export async function readProjectPublishedOid(git: TrunkGitExec, publish: string, head: string) {

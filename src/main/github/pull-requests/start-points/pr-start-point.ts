@@ -6,6 +6,10 @@ import { fetchCompareBaseRefWithLocalFallback } from '../../../git/remotes/compa
 import { isMissingRemoteRefGitError } from '../../../../shared/git/refs/git-missing-remote-ref'
 import { isTransientReviewHeadFetchError } from '../../../git/remotes/fetch-error-classification'
 import { getPullRequestPushTarget } from '../../client/lookup/pull-request-push-target'
+import { linkedPRUrlRepository } from '../../client/pull-request-lookup-candidates'
+import { getPRForBranchOutcome } from '../../client/lookup/pr-for-branch-outcome'
+import type { GitHubRepositoryIdentity } from '../../../../shared/github/repositories/repository-identity'
+import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
 import { getWorkItem } from '../../client/fetch/get-work-item'
 import {
   githubPullRequestHeadLocalRef,
@@ -18,6 +22,7 @@ type GitExec = (args: string[]) => Promise<{ stdout: string; stderr: string }>
 type ResolveGitHubPrStartPointArgs = {
   repoPath: string
   prNumber: number
+  linkedPRUrl?: string
   headRefName?: string
   baseRefName?: string
   isCrossRepository?: boolean
@@ -28,7 +33,7 @@ type ResolveGitHubPrStartPointArgs = {
   fetchRemoteTrackingRef: (remote: string, branch: string) => Promise<void>
   // Return the written durable ref so success never recomputes its remote identity.
   fetchPullRequestHeadRef: (remote: string, prNumber: number) => Promise<string>
-  resolveRemote: () => Promise<string>
+  resolveRemote: (repository?: GitHubRepositoryIdentity) => Promise<string>
 }
 
 type ResolveGitHubPrStartPointResult = GitHubPrStartPoint | { error: string }
@@ -41,6 +46,18 @@ export async function resolveGitHubPrStartPoint(
     args.connectionId,
     args.localGitOptions ?? {},
     async (): Promise<ResolveGitHubPrStartPointResult> => {
+      const exactRepository = args.linkedPRUrl
+        ? await linkedPRUrlRepository(
+            args.repoPath,
+            args.linkedPRUrl,
+            args.prNumber,
+            args.connectionId,
+            args.localGitOptions ?? {}
+          )
+        : undefined
+      if (args.linkedPRUrl && !exactRepository) {
+        return reviewStartPointFailure('github.prNotFound', { number: args.prNumber })
+      }
       let headRefName = args.headRefName?.trim() ?? ''
       let baseRefName = args.baseRefName?.trim() ?? ''
       let isCrossRepository = args.isCrossRepository === true
@@ -57,7 +74,8 @@ export async function resolveGitHubPrStartPoint(
             args.prNumber,
             args.connectionId ?? null,
             args.localGitOptions ?? {},
-            args.issueSourcePreference
+            args.issueSourcePreference,
+            exactRepository
           )
           pushTarget = resolved?.pushTarget
           maintainerCanModify = resolved?.maintainerCanModify
@@ -67,7 +85,27 @@ export async function resolveGitHubPrStartPoint(
         }
       }
 
-      if (!headRefName) {
+      if (exactRepository) {
+        const outcome = await getPRForBranchOutcome(
+          args.repoPath,
+          '',
+          args.prNumber,
+          args.connectionId,
+          null,
+          { localGitExecOptions: args.localGitOptions, exactRepository, includeDerivedData: false }
+        )
+        if (outcome.kind !== 'found') {
+          return reviewStartPointFailure('github.prNotFound', { number: args.prNumber })
+        }
+        headRefName = outcome.pr.headRefName?.trim() ?? ''
+        baseRefName = outcome.pr.baseRefName?.trim() ?? ''
+        isCrossRepository =
+          !!outcome.pr.headRepo &&
+          githubRepoIdentityKey(outcome.pr.headRepo) !== githubRepoIdentityKey(exactRepository)
+        if (!headRefName) {
+          return reviewStartPointFailure('github.prHeadBranchMissing', { number: args.prNumber })
+        }
+      } else if (!headRefName) {
         const item = await getWorkItem(
           args.repoPath,
           args.prNumber,
@@ -95,7 +133,7 @@ export async function resolveGitHubPrStartPoint(
 
       let remote: string
       try {
-        remote = await args.resolveRemote()
+        remote = await args.resolveRemote(exactRepository)
       } catch (error) {
         return { error: error instanceof Error ? error.message : 'Could not resolve git remote.' }
       }

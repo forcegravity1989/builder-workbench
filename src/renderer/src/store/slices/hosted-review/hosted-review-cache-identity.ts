@@ -8,6 +8,7 @@ import {
 
 export type LinkedReviewHints = {
   linkedGitHubPR?: number | null
+  linkedGitHubPRUrl?: string
   fallbackGitHubPR?: number | null
   linkedGitLabMR?: number | null
   linkedBitbucketPR?: number | null
@@ -61,5 +62,6 @@ export function linkedReviewHintKey(options?: LinkedReviewHints): string {
   return hints
     .filter(([, number]) => number !== null)
     .map(([provider, number]) => `${provider}:${number}`)
+    .concat(options?.linkedGitHubPRUrl ? [options.linkedGitHubPRUrl] : [])
     .join('|')
 }

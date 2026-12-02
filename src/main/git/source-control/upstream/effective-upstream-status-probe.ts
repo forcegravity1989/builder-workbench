@@ -1,6 +1,7 @@
 import type { GitUpstreamStatus } from '../../../../shared/git/status/git-status-types'
 import { getGitUpstreamStatusForUpstreamName } from '../../../../shared/git/remotes/git-effective-upstream'
 import { readEffectivePublicationStatus } from './upstream'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { splitRemoteBranchName } from '../../../../shared/git/remotes/git-remote-branch-name'
 
 import {
@@ -34,7 +35,9 @@ export async function readOrProbeEffectiveUpstreamStatus(
   bypassCache = false
 ): Promise<GitUpstreamStatus> {
   if (!bypassCache) {
-    const cached = readCachedEffectiveUpstreamStatus(cacheKey, Date.now())
+    const cached = isWorkbenchProduct()
+      ? undefined
+      : readCachedEffectiveUpstreamStatus(cacheKey, Date.now())
     if (cached) {
       return cached
     }
@@ -83,7 +86,7 @@ async function probeOrRevalidateEffectiveUpstreamStatus(
   bypassCache = false
 ): Promise<{ status: GitUpstreamStatus; probedSameNameOriginRef: boolean }> {
   const now = Date.now()
-  const cached = resolvedUpstreamNameCache.get(cacheKey)
+  const cached = isWorkbenchProduct() ? undefined : resolvedUpstreamNameCache.get(cacheKey)
   if (cached && (bypassCache || cached.expiresAt <= now)) {
     resolvedUpstreamNameCache.delete(cacheKey)
   } else if (cached) {
@@ -103,7 +106,7 @@ async function probeOrRevalidateEffectiveUpstreamStatus(
     }
   }
   const result = await probeEffectiveUpstreamStatus(worktreePath, branchName, options)
-  if (result.status.hasUpstream && result.status.upstreamName) {
+  if (!isWorkbenchProduct() && result.status.hasUpstream && result.status.upstreamName) {
     resolvedUpstreamNameCache.set(cacheKey, {
       upstreamName: result.status.upstreamName,
       expiresAt: Date.now() + RESOLVED_UPSTREAM_NAME_CACHE_TTL_MS
@@ -141,6 +144,9 @@ export function shouldProbeEffectiveUpstreamStatus(
   const branchName = getShortBranchName(branch)
   if (!branchName) {
     return false
+  }
+  if (isWorkbenchProduct()) {
+    return true
   }
   if (!upstreamName) {
     return true

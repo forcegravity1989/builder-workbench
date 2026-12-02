@@ -307,9 +307,6 @@ export async function getHostedReviewCreationEligibility(
       publication = { hasUpstream: undefined, ahead: 0, behind: 0 }
     }
   }
-  if (fork && typeof publication.hasUpstream === 'boolean') {
-    baseResult.forkPublication = { ...publication, hasUpstream: publication.hasUpstream }
-  }
   if (review) {
     return {
       ...baseResult,

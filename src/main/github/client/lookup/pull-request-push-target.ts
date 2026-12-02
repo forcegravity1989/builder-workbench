@@ -15,7 +15,10 @@ import { githubHostExecOptions } from '../../repositories/github-repository-host
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
 import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
 import { isNotFoundGhError } from './../gh-error-predicates'
-import { resolvePullRequestLookupCandidates } from './../pull-request-lookup-candidates'
+import {
+  exactRepositoryCandidates,
+  resolvePullRequestLookupCandidates
+} from './../pull-request-lookup-candidates'
 export function pickPushRemoteUrl(args: {
   originUrl: string | null
   cloneUrl: string
@@ -50,16 +53,22 @@ export async function getPullRequestPushTarget(
   prNumber: number,
   connectionId?: string | null,
   localGitOptions: LocalGitExecOptions = {},
-  preference?: IssueSourcePreference
+  preference?: IssueSourcePreference,
+  exactRepository?: GitHubApiRepository
 ): Promise<PullRequestPushTarget | null> {
   return withGitHubRepoExecution(repoPath, connectionId, localGitOptions, async () => {
     const context = githubRepoContext(repoPath, connectionId, localGitOptions)
     const ghOptions = ghRepoExecOptions(context)
-    const candidates = await resolvePullRequestLookupCandidates(
-      repoPath,
-      preference,
-      connectionId,
-      localGitOptions
+    const candidates = exactRepositoryCandidates(
+      exactRepository
+        ? []
+        : await resolvePullRequestLookupCandidates(
+            repoPath,
+            preference,
+            connectionId,
+            localGitOptions
+          ),
+      exactRepository
     )
     if (candidates.length === 0) {
       return null

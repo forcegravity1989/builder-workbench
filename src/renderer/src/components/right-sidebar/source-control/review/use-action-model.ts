@@ -71,20 +71,6 @@ export function useSourceControlActionModel({
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
   const createReviewEligibility = hasSuppressedGitHubPRState ? null : hostedReviewCreation
-  const useForkPublication =
-    !canUseHostedReviewPushTarget && createReviewEligibility?.crossRepository === true
-  const forkPublication = useForkPublication ? createReviewEligibility?.forkPublication : undefined
-  const actionStatus = forkPublication
-    ? {
-        hasUpstream: forkPublication.hasUpstream,
-        ahead: forkPublication.ahead,
-        behind: forkPublication.hasUpstream ? (remoteStatusForActions?.behind ?? 0) : 0,
-        comparisonNeedsFetch:
-          forkPublication.behind > 0 && remoteStatusForActions?.comparisonNeedsFetch === true
-      }
-    : useForkPublication
-      ? undefined
-      : remoteStatusForActions
   const createReviewHeaderEligibility = hasSuppressedGitHubPRState
     ? null
     : hostedReviewCreationForHeader
@@ -114,7 +100,7 @@ export function useSourceControlActionModel({
         hasUnresolvedConflicts: unresolvedConflictCount > 0,
         isCommitting,
         isRemoteOperationActive: isRemoteOperationActive || isAbortingOperation,
-        upstreamStatus: actionStatus,
+        upstreamStatus: remoteStatusForActions,
         prState: hostedReviewStateForActions,
         isPRStateLoading: isHostedReviewStateLoading,
         inFlightRemoteOpKind,
@@ -145,7 +131,7 @@ export function useSourceControlActionModel({
       branchSummary?.commitsAhead,
       branchSummary?.status,
       branchName,
-      actionStatus,
+      remoteStatusForActions,
       unresolvedConflictCount
     ]
   )
@@ -240,7 +226,7 @@ export function useSourceControlActionModel({
         isCommitting,
         isRemoteOperationActive: isRemoteOperationActive || isAbortingOperation,
         conflictOperation,
-        upstreamStatus: actionStatus,
+        upstreamStatus: remoteStatusForActions,
         prState: hostedReviewStateForActions,
         isPRStateLoading: isHostedReviewStateLoading,
         inFlightRemoteOpKind,
@@ -274,12 +260,12 @@ export function useSourceControlActionModel({
       branchSummary?.status,
       branchName,
       effectiveBaseRef,
-      actionStatus,
+      remoteStatusForActions,
       unresolvedConflictCount
     ]
   )
   return {
-    remoteActionStatus: useForkPublication ? actionStatus : (actionStatus ?? remoteStatus),
+    remoteActionStatus: remoteStatusForActions ?? remoteStatus,
     hasPartiallyStagedChanges,
     primaryAction,
     createPrHeaderAction,

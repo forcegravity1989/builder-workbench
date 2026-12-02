@@ -232,6 +232,7 @@ export function getVisibleHostedReviewRefreshTargets(
               repoId: candidate.repoId,
               repoOwnerExecutionHostId: getRepoExecutionHostId(candidate),
               fallbackGitHubPR: nonGitHub ? null : candidate.fallbackPRNumber,
+              linkedGitHubPRUrl: nonGitHub || exactRequest ? undefined : candidate.linkedPRUrl,
               currentHeadOid: exactRequest ? null : candidate.currentHeadOid,
               active: selected,
               admissionTier: selected ? 'interactive' : 'background',

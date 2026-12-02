@@ -124,7 +124,7 @@ export function useSourceControlHostedReviewEligibility({
       branch: branchName,
       status: 'loading'
     })
-    // Keep a known fork direction while rechecking its publication status.
+    // Keep the known fork direction while the provider rechecks creation eligibility.
     setHostedReviewCreationState((previous) =>
       previous?.repoId === activeRepoId &&
       previous.worktreeId === activeWorktreeId &&
@@ -132,7 +132,7 @@ export function useSourceControlHostedReviewEligibility({
       previous.data.crossRepository
         ? {
             ...previous,
-            data: { ...previous.data, canCreate: false, forkPublication: undefined }
+            data: { ...previous.data, canCreate: false }
           }
         : null
     )
