@@ -168,16 +168,19 @@ export async function readTeamDirectory(args: {
   spaceId: string
   /** Bypass dedupe and snapshot: an explicit bind/switch needs a real read. */
   fresh?: boolean
+  /** An explicit refresh must read the current directory file. */
+  refresh?: boolean
 }): Promise<TeamDirectoryReadResult> {
   const key = `${args.groupId}|${args.spaceId}`
   if (args.fresh) {
     // The membership check below compares against the signed-in identity, so a
     // cached one must not survive an account change made outside BW.
     invalidateCurrentMemberCache()
-    directorySnapshots.delete(key)
-    // Retire reads already in flight too: they resolved the identity this call
-    // just invalidated, so their result must not become the shared snapshot.
+    directorySnapshots.clear()
+    directoryInFlight.clear()
     snapshotEpoch += 1
+  } else if (args.refresh) {
+    invalidateTeamDirectorySnapshot(args.spaceId)
   } else {
     const snapshot = directorySnapshots.get(key)
     if (snapshot && Date.now() - snapshot.at < DIRECTORY_SNAPSHOT_TTL_MS) {
@@ -189,21 +192,12 @@ export async function readTeamDirectory(args: {
     }
   }
   const epochAtStart = snapshotEpoch
-  const pending = readTeamDirectoryTraced(args).then(
-    (result) => {
-      // Publish only if nothing was invalidated while this read was in flight;
-      // otherwise this would resurrect the very data the invalidation removed.
-      if (!args.fresh && epochAtStart === snapshotEpoch) {
-        directorySnapshots.set(key, { at: Date.now(), result })
-      }
-      return result
-    },
-    (error: unknown) => {
-      // A failed read must never be served as a snapshot.
-      directorySnapshots.delete(key)
-      throw error
+  const pending = readTeamDirectoryTraced(args).then((result) => {
+    if (!args.fresh && epochAtStart === snapshotEpoch) {
+      directorySnapshots.set(key, { at: Date.now(), result })
     }
-  )
+    return result
+  })
   if (!args.fresh) {
     directoryInFlight.set(key, pending)
     const clear = (): void => {
@@ -218,13 +212,13 @@ export async function readTeamDirectory(args: {
 
 /** Drop any cached read so the next one after a save reflects it. */
 export function invalidateTeamDirectorySnapshot(spaceId: string): void {
-  // Bump even when no snapshot matched: a read already in flight for this space
-  // would otherwise publish the pre-save directory it fetched before the write
-  // landed, and keep serving it for the next five seconds.
   snapshotEpoch += 1
-  for (const key of directorySnapshots.keys()) {
-    if (key.endsWith(`|${spaceId}`)) {
-      directorySnapshots.delete(key)
+  teamFileCache.delete(spaceId)
+  for (const cache of [directorySnapshots, directoryInFlight]) {
+    for (const key of cache.keys()) {
+      if (key.endsWith(`|${spaceId}`)) {
+        cache.delete(key)
+      }
     }
   }
 }
@@ -290,21 +284,28 @@ async function readSavedDirectory(
   groupId: string,
   spaceId: string
 ): Promise<{ directory: TeamDirectory; fileId: string } | null> {
+  const epochAtStart = snapshotEpoch
   const cached = teamFileCache.get(spaceId)
   if (cached && cached.expiresAt > Date.now()) {
     try {
       return await downloadDirectory(route, groupId, spaceId, cached.fileId)
     } catch {
-      teamFileCache.delete(spaceId)
+      if (epochAtStart === snapshotEpoch) {
+        teamFileCache.delete(spaceId)
+      }
     }
   }
   const node = await findTeamDirectoryFile(route, spaceId)
   if (!node) {
-    teamFileCache.delete(spaceId)
+    if (epochAtStart === snapshotEpoch) {
+      teamFileCache.delete(spaceId)
+    }
     return null
   }
   const saved = await downloadDirectory(route, groupId, spaceId, node.id)
-  teamFileCache.set(spaceId, { fileId: node.id, expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS })
+  if (epochAtStart === snapshotEpoch) {
+    teamFileCache.set(spaceId, { fileId: node.id, expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS })
+  }
   return saved
 }
 
@@ -373,20 +374,18 @@ async function performWriteTeamDirectory(args: {
     // The cached read can be minutes old; another member's save replaces team.json, and writing the
     // draft over it would silently drop their change.
     if (args.baseFileId !== undefined && (previous?.id ?? null) !== args.baseFileId) {
-      teamFileCache.delete(args.directory.team_space_id)
-      // Another member's save also invalidates the shared read snapshot.
       invalidateTeamDirectorySnapshot(args.directory.team_space_id)
       throw new Error(
         '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。'
       )
     }
     const fileId = await uploadOneboxFile(args.route, args.directory.team_space_id, folderId, path)
-    teamFileCache.delete(args.directory.team_space_id)
-    // Without this the caller's own post-save read could be served the pre-save
-    // snapshot and appear to have lost the change.
-    invalidateTeamDirectorySnapshot(args.directory.team_space_id)
-    if (previous && previous.id !== fileId) {
-      await removeReportFile(args.route, args.directory.team_space_id, previous.id)
+    try {
+      if (previous && previous.id !== fileId) {
+        await removeReportFile(args.route, args.directory.team_space_id, previous.id)
+      }
+    } finally {
+      invalidateTeamDirectorySnapshot(args.directory.team_space_id)
     }
     teamFileCache.set(args.directory.team_space_id, {
       fileId,

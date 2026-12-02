@@ -198,12 +198,18 @@ function findCurrentMemberId(value: unknown): string | null {
 // the user re-authenticates, yet it was re-queried on every directory read —
 // one more command in the burst that OneBox throttles.
 const AUTH_STATUS_TTL_MS = 10 * 60_000
-let authStatusCache: { memberId: string; expiresAt: number } | null = null
+let authStatusCache: { memberId: string; expiresAt: number; wslDistro?: string } | null = null
+let authStatusEpoch = 0
 
 export async function queryCurrentMemberId(route: WelinkRoute): Promise<string | null> {
-  if (authStatusCache && authStatusCache.expiresAt > Date.now()) {
+  if (
+    authStatusCache &&
+    authStatusCache.wslDistro === route.wslDistro &&
+    authStatusCache.expiresAt > Date.now()
+  ) {
     return authStatusCache.memberId
   }
+  const epochAtStart = authStatusEpoch
   try {
     const { stdout, stderr } = await runWelinkCliWithRetry(route, ['auth', 'status'], 30_000)
     const parsed = findCurrentMemberId(parseJsonPayload(stdout))
@@ -215,8 +221,12 @@ export async function queryCurrentMemberId(route: WelinkRoute): Promise<string |
     }
     // Only a resolved identity is cached: caching a failure would pin "current
     // member unknown" for ten minutes and break the switching membership check.
-    if (memberId) {
-      authStatusCache = { memberId, expiresAt: Date.now() + AUTH_STATUS_TTL_MS }
+    if (memberId && epochAtStart === authStatusEpoch) {
+      authStatusCache = {
+        memberId,
+        expiresAt: Date.now() + AUTH_STATUS_TTL_MS,
+        wslDistro: route.wslDistro
+      }
     }
     return memberId
   } catch {
@@ -226,5 +236,6 @@ export async function queryCurrentMemberId(route: WelinkRoute): Promise<string |
 
 /** Drop the cached signed-in identity so an explicit bind/switch re-reads it. */
 export function invalidateCurrentMemberCache(): void {
+  authStatusEpoch += 1
   authStatusCache = null
 }

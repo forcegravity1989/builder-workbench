@@ -267,20 +267,26 @@ export async function uploadOneboxFile(
 }
 
 async function withTransientRetry<T>(
-  fn: () => Promise<T>,
+  fn: (deadline?: { at: number; error: unknown }) => Promise<T>,
   createsServerSideState: boolean
 ): Promise<T> {
   const startedAt = Date.now()
+  const deadline = startedAt + TRANSIENT_RETRY_BUDGET_MS
+  let retry: { at: number; error: unknown } | undefined
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fn()
+      return await fn(retry)
     } catch (error) {
+      const now = Date.now()
+      const delay = TRANSIENT_RETRY_DELAYS_MS[attempt]
       if (
-        !shouldRetryWelinkFailure(error, attempt, Date.now() - startedAt, createsServerSideState)
+        !shouldRetryWelinkFailure(error, attempt, now - startedAt, createsServerSideState) ||
+        now + delay >= deadline
       ) {
         throw error
       }
-      await sleep(TRANSIENT_RETRY_DELAYS_MS[attempt])
+      await sleep(delay)
+      retry = { at: deadline, error }
     }
   }
 }
@@ -305,7 +311,17 @@ export function runWelinkCliWithRetry(
   options?: { createsServerSideState?: boolean }
 ): Promise<{ stdout: string; stderr: string }> {
   return withTransientRetry(
-    () => runPacedWelinkTask(() => runWelinkCli(route, args, timeoutMs)),
+    (deadline) =>
+      runPacedWelinkTask(() => {
+        if (!deadline) {
+          return runWelinkCli(route, args, timeoutMs)
+        }
+        const remainingMs = deadline.at - Date.now()
+        if (remainingMs <= 0) {
+          throw deadline.error
+        }
+        return runWelinkCli(route, args, Math.min(timeoutMs, remainingMs))
+      }, deadline),
     options?.createsServerSideState === true
   )
 }

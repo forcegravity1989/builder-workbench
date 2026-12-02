@@ -268,7 +268,7 @@ describe('welink onebox output protocol', () => {
     expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 0, 0, true)).toBe(false)
 
     // A 429'd download retries after the 1s spacing and succeeds on attempt 2.
-    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
     try {
       execLocalMock.mockReset()
       execLocalMock
@@ -296,8 +296,21 @@ describe('welink onebox output protocol', () => {
           '--output',
           '/tmp/bw-team'
         ],
-        { timeoutMs: 90_000 }
+        { timeoutMs: 19_000 }
       )
+
+      execLocalMock.mockReset()
+      execLocalMock.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) =>
+            setTimeout(() => reject(new WelinkReportError('rate-limit', 'late response')), 19_999)
+          )
+      )
+      const late = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const lateResult = expect(late).rejects.toMatchObject({ category: 'rate-limit' })
+      await vi.advanceTimersByTimeAsync(19_999)
+      await lateResult
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }
@@ -341,6 +354,24 @@ describe('welink onebox output protocol', () => {
       await vi.advanceTimersByTimeAsync(5_501)
       expect(execLocalMock).toHaveBeenCalledTimes(6)
       await expect(Promise.all(downloads)).resolves.toHaveLength(6)
+
+      _resetWelinkCliPacingForTests()
+      execLocalMock.mockReset()
+      execLocalMock
+        .mockRejectedValueOnce(new WelinkReportError('rate-limit', 'first attempt'))
+        .mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
+      const queuedRetry = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const expired = expect(queuedRetry).rejects.toMatchObject({ category: 'rate-limit' })
+      const backlog = Array.from({ length: 15 }, () =>
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      )
+      await vi.advanceTimersByTimeAsync(20_000)
+      await expired
+      expect(execLocalMock).toHaveBeenCalledTimes(16)
+      const following = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      await vi.advanceTimersByTimeAsync(3_000)
+      await expect(Promise.all([...backlog, following])).resolves.toHaveLength(16)
+      expect(execLocalMock).toHaveBeenCalledTimes(17)
     } finally {
       vi.useRealTimers()
       _resetWelinkCliPacingForTests()

@@ -40,6 +40,8 @@ const CLI_WINDOW_MS = 5_500
 /** Requests accepted inside one window; the gateway rejects the next one. */
 const CLI_WINDOW_BUDGET = 4
 
+type RetryDeadline = { at: number; error: unknown }
+
 const windowStarts: number[] = []
 let windowMs = CLI_WINDOW_MS
 let claimTail: Promise<void> = Promise.resolve()
@@ -53,9 +55,12 @@ function ignore(): void {
 }
 
 /** Block until this call may be one of the window's `CLI_WINDOW_BUDGET` requests. */
-async function claimWindowSlot(): Promise<void> {
+async function claimWindowSlot(deadline?: RetryDeadline): Promise<void> {
   for (;;) {
     const now = Date.now()
+    if (deadline && now >= deadline.at) {
+      throw deadline.error
+    }
     while (windowStarts.length > 0 && now - windowStarts[0] >= windowMs) {
       windowStarts.shift()
     }
@@ -64,7 +69,8 @@ async function claimWindowSlot(): Promise<void> {
       return
     }
     // The oldest start is still inside the window; resume just after it leaves.
-    await sleep(windowMs - (now - windowStarts[0]) + 1)
+    const slotWait = windowMs - (now - windowStarts[0]) + 1
+    await sleep(deadline ? Math.min(slotWait, deadline.at - now) : slotWait)
   }
 }
 
@@ -89,10 +95,23 @@ async function claimWindowSlot(): Promise<void> {
  * Only a call that would exceed the budget waits, so a read that stays inside it
  * keeps its full speed — pacing must not tax the normal path it is protecting.
  */
-export function runPacedWelinkTask<T>(task: () => Promise<T>): Promise<T> {
-  const slot = claimTail.then(claimWindowSlot)
+export function runPacedWelinkTask<T>(
+  task: () => Promise<T>,
+  deadline?: RetryDeadline
+): Promise<T> {
+  const slot = claimTail.then(() => claimWindowSlot(deadline))
   claimTail = slot.then(ignore, ignore)
-  return slot.then(task)
+  if (!deadline) {
+    return slot.then(task)
+  }
+  // A retry can expire before the FIFO reaches its claim.
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expiry = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(deadline.error), deadline.at - Date.now())
+  })
+  return Promise.race([slot, expiry])
+    .finally(() => clearTimeout(timer))
+    .then(task)
 }
 
 /**
