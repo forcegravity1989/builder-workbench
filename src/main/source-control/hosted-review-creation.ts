@@ -1,3 +1,4 @@
+import { normalizeGitRemoteUrl } from '../../shared/git/remotes/git-remote-identity'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import type {
   CreateHostedReviewInput,
@@ -181,17 +182,24 @@ export async function getHostedReviewCreationEligibility(
     }
   }
   const baseBranch = defaultBaseRef ? normalizeHostedReviewBaseRef(defaultBaseRef) : null
+  const forkPublishTarget =
+    fork && branch && branch !== 'HEAD'
+      ? {
+          remoteName: fork.publish,
+          branchName: await resolveProjectReviewHead(git, fork.publish, branch),
+          repository: normalizeGitRemoteUrl(fork.pushUrl) ?? ''
+        }
+      : undefined
   let review: { number: number; url: string } | null = null
   // Preserve lookup uncertainty separately from authoritative absence.
   let lookupFailed = false
   try {
-    if (fork && baseBranch && branch) {
+    if (fork && baseBranch && forkPublishTarget) {
       const connectionId = hostedReviewSshConnectionId(args.executionHostId)
       const gitOptions = getHostedReviewLocalGitOptions(args)
-      const [repo, sourceRepo, head] = await Promise.all([
+      const [repo, sourceRepo] = await Promise.all([
         getGitHubApiRepositoryForRemote(args.repoPath, fork.target, connectionId, gitOptions),
-        getGitHubApiRepositoryForRemoteUrl(args.repoPath, fork.pushUrl, connectionId, gitOptions),
-        resolveProjectReviewHead(git, fork.publish, branch)
+        getGitHubApiRepositoryForRemoteUrl(args.repoPath, fork.pushUrl, connectionId, gitOptions)
       ])
       if (!repo || !sourceRepo) {
         throw new Error('无法核对 GitHub 评审的两个仓库。')
@@ -200,7 +208,7 @@ export async function getHostedReviewCreationEligibility(
         repoPath: args.repoPath,
         repo,
         sourceRepo,
-        head,
+        head: forkPublishTarget.branchName,
         base: baseBranch,
         connectionId,
         options: args
@@ -242,13 +250,16 @@ export async function getHostedReviewCreationEligibility(
           args
         ).catch(() => null)
       : null
-  const baseResult = {
+  const baseResult: Omit<
+    HostedReviewCreationEligibility,
+    'canCreate' | 'blockedReason' | 'nextAction'
+  > = {
     provider,
     review: review ? { number: review.number, url: review.url } : null,
     reviewLookupOutcome,
     defaultBaseRef,
     head: branch || null,
-    ...(fork ? { crossRepository: true } : {}),
+    ...(fork ? { crossRepository: true, forkPublishTarget } : {}),
     ...(!fork && githubRepository && isDefaultGitHubHost(githubRepository.host)
       ? { stackedCreationSupported: true }
       : {})
@@ -256,6 +267,48 @@ export async function getHostedReviewCreationEligibility(
 
   if (!branch || branch === 'HEAD') {
     return { ...baseResult, canCreate: false, blockedReason: 'detached_head', nextAction: null }
+  }
+  let publication = {
+    hasUpstream: upstreamStatus.hasUpstream,
+    behind: upstreamStatus.behind ?? 0,
+    ahead: upstreamStatus.ahead ?? 0
+  }
+  if (fork && forkPublishTarget) {
+    try {
+      const head = forkPublishTarget.branchName
+      const [publishedOid, current] = await Promise.all([
+        readProjectPublishedOid(git, fork.publish, head),
+        args.currentHeadOid
+          ? { branch, headOid: args.currentHeadOid }
+          : getCurrentBranchAndHead(args.repoPath, args.executionHostId, args)
+      ])
+      if (current.branch !== branch || !current.headOid) {
+        return { ...baseResult, canCreate: false, blockedReason: null, nextAction: null }
+      }
+      const isDifferent = publishedOid !== null && publishedOid !== current.headOid
+      const canPush =
+        isDifferent &&
+        (await git(['merge-base', '--is-ancestor', publishedOid, current.headOid]).then(
+          () => true,
+          () => false
+        ))
+      publication = {
+        hasUpstream: publishedOid !== null,
+        behind: isDifferent && !canPush ? 1 : 0,
+        ahead: canPush
+          ? Number(
+              (
+                await git(['rev-list', '--count', `${publishedOid}..${current.headOid}`])
+              ).stdout.trim()
+            )
+          : 0
+      }
+    } catch {
+      publication = { hasUpstream: undefined, ahead: 0, behind: 0 }
+    }
+  }
+  if (fork && typeof publication.hasUpstream === 'boolean') {
+    baseResult.forkPublication = { ...publication, hasUpstream: publication.hasUpstream }
   }
   if (review) {
     return {
@@ -278,39 +331,6 @@ export async function getHostedReviewCreationEligibility(
   }
   if (args.hasUncommittedChanges) {
     return { ...baseResult, canCreate: false, blockedReason: 'dirty', nextAction: 'commit' }
-  }
-  let publication = {
-    hasUpstream: upstreamStatus.hasUpstream,
-    behind: upstreamStatus.behind ?? 0,
-    ahead: upstreamStatus.ahead ?? 0
-  }
-  if (fork) {
-    try {
-      const head = await resolveProjectReviewHead(git, fork.publish, branch)
-      const [publishedOid, current] = await Promise.all([
-        readProjectPublishedOid(git, fork.publish, head),
-        args.currentHeadOid
-          ? { branch, headOid: args.currentHeadOid }
-          : getCurrentBranchAndHead(args.repoPath, args.executionHostId, args)
-      ])
-      if (current.branch !== branch || !current.headOid) {
-        return { ...baseResult, canCreate: false, blockedReason: null, nextAction: null }
-      }
-      const isDifferent = publishedOid !== null && publishedOid !== current.headOid
-      const canPush =
-        isDifferent &&
-        (await git(['merge-base', '--is-ancestor', publishedOid, current.headOid]).then(
-          () => true,
-          () => false
-        ))
-      publication = {
-        hasUpstream: publishedOid !== null,
-        behind: isDifferent && !canPush ? 1 : 0,
-        ahead: canPush ? 1 : 0
-      }
-    } catch {
-      return { ...baseResult, canCreate: false, blockedReason: null, nextAction: null }
-    }
   }
   if (publication.hasUpstream === false) {
     return { ...baseResult, canCreate: false, blockedReason: 'no_upstream', nextAction: 'publish' }

@@ -2,7 +2,9 @@ import { readdir } from 'node:fs/promises'
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
 import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
 import {
+  readProjectPublishedOid,
   resolveProjectReviewBase,
+  resolveProjectReviewHead,
   resolveProjectReviewRemotes,
   resolveProjectReviewTarget
 } from './project-review-remotes'
@@ -110,7 +112,15 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
           return refuse(`工作树已切换分支，请回到 ${expectedBranch} 后重试。`)
         }
         const trunk = trunkSyncSource(baseline.sync)
-        const upstream = isTrunk ? null : await readFlowUpstream(read, start.branch)
+        let published = null
+        if (!isTrunk && remotes) {
+          const branch = await resolveProjectReviewHead(read, remotes.publish, start.branch)
+          if (await readProjectPublishedOid(read, remotes.publish, branch)) {
+            published = trunkSyncSource({ remoteName: remotes.publish, branchName: branch })
+          }
+        } else if (!isTrunk) {
+          published = await readFlowUpstream(read, start.branch)
+        }
 
         const fetchSource = async (source: TrunkSyncSource) => {
           try {
@@ -123,10 +133,10 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
         }
         const sources = [await fetchSource(trunk)]
         if (
-          upstream &&
-          (upstream.remoteName !== trunk.remoteName || upstream.branchName !== trunk.branchName)
+          published &&
+          (published.remoteName !== trunk.remoteName || published.branchName !== trunk.branchName)
         ) {
-          sources.push(await fetchSource(upstream))
+          sources.push(await fetchSource(published))
         }
 
         return await runWithGitWorktreeOperationLock(treePath, signal, async () => {

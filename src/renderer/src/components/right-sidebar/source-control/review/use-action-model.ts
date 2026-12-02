@@ -71,6 +71,18 @@ export function useSourceControlActionModel({
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
   const createReviewEligibility = hasSuppressedGitHubPRState ? null : hostedReviewCreation
+  const useForkPublication =
+    !canUseHostedReviewPushTarget && createReviewEligibility?.crossRepository === true
+  const forkPublication = useForkPublication ? createReviewEligibility?.forkPublication : undefined
+  const actionStatus = forkPublication
+    ? {
+        hasUpstream: forkPublication.hasUpstream,
+        ahead: forkPublication.ahead,
+        behind: forkPublication.hasUpstream ? (remoteStatusForActions?.behind ?? 0) : 0
+      }
+    : useForkPublication
+      ? undefined
+      : remoteStatusForActions
   const createReviewHeaderEligibility = hasSuppressedGitHubPRState
     ? null
     : hostedReviewCreationForHeader
@@ -100,7 +112,7 @@ export function useSourceControlActionModel({
         hasUnresolvedConflicts: unresolvedConflictCount > 0,
         isCommitting,
         isRemoteOperationActive: isRemoteOperationActive || isAbortingOperation,
-        upstreamStatus: remoteStatusForActions,
+        upstreamStatus: actionStatus,
         prState: hostedReviewStateForActions,
         isPRStateLoading: isHostedReviewStateLoading,
         inFlightRemoteOpKind,
@@ -131,7 +143,7 @@ export function useSourceControlActionModel({
       branchSummary?.commitsAhead,
       branchSummary?.status,
       branchName,
-      remoteStatusForActions,
+      actionStatus,
       unresolvedConflictCount
     ]
   )
@@ -226,7 +238,7 @@ export function useSourceControlActionModel({
         isCommitting,
         isRemoteOperationActive: isRemoteOperationActive || isAbortingOperation,
         conflictOperation,
-        upstreamStatus: remoteStatusForActions,
+        upstreamStatus: actionStatus,
         prState: hostedReviewStateForActions,
         isPRStateLoading: isHostedReviewStateLoading,
         inFlightRemoteOpKind,
@@ -260,11 +272,12 @@ export function useSourceControlActionModel({
       branchSummary?.status,
       branchName,
       effectiveBaseRef,
-      remoteStatusForActions,
+      actionStatus,
       unresolvedConflictCount
     ]
   )
   return {
+    remoteActionStatus: useForkPublication ? actionStatus : (actionStatus ?? remoteStatus),
     hasPartiallyStagedChanges,
     primaryAction,
     createPrHeaderAction,

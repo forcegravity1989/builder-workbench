@@ -234,6 +234,8 @@ export type HostedReviewCreationEligibility = {
   reviewLookupOutcome: HostedReviewLookupOutcome
   defaultBaseRef?: string | null
   crossRepository?: boolean
+  forkPublishTarget?: { remoteName: string; branchName: string; repository: string }
+  forkPublication?: { hasUpstream: boolean; ahead: number; behind: number }
   head?: string | null
   title?: string | null
   body?: string | null

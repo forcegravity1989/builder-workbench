@@ -2,6 +2,7 @@ import { useSourceControlScope } from '../panel/worktree-scope'
 import { useCallback } from 'react'
 import { translate } from '@/i18n/i18n'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { normalizeGitRemoteUrl } from '../../../../../../shared/git/remotes/git-remote-identity'
 import { createCreatePrIntentRunToken } from './create-pr-intent-flow'
 import { resolveWorktreeGitCopyNow } from '@/lib/workspace/ownership/worktree-git-copy'
 import type { SourceControlCommitAction } from '../commit/use-commit-action'
@@ -103,7 +104,7 @@ export function useSourceControlCreatePrIntentRun({
       // The run outlives navigation; its git answers stay on the copy it started from.
       pinnedCopy: resolveWorktreeGitCopyNow(activeWorktreeId, scope?.executionHostId)
     })
-    const operationTarget = getCreatePrIntentOperationTarget(token)
+    let operationTarget = getCreatePrIntentOperationTarget(token)
     let crossRepository = false
     const snapshot = createCreatePrIntentRunSnapshot({
       initialEntries: entries,
@@ -138,6 +139,27 @@ export function useSourceControlCreatePrIntentRun({
           return
         }
         crossRepository = eligibility?.crossRepository === true
+        const existingTarget = operationTarget.pushTarget
+        const projectTarget = eligibility?.forkPublishTarget
+        if (
+          crossRepository &&
+          existingTarget &&
+          (!projectTarget ||
+            existingTarget.remoteName !== projectTarget.remoteName ||
+            existingTarget.branchName !== projectTarget.branchName ||
+            (existingTarget.remoteUrl &&
+              normalizeGitRemoteUrl(existingTarget.remoteUrl)?.toLowerCase() !==
+                projectTarget.repository.toLowerCase()))
+        ) {
+          setNotice({
+            tone: 'destructive',
+            message: '此工作树绑定的评审分支与项目推送目标不同。请从项目的工作分支创建新 PR。'
+          })
+          return
+        }
+        if (crossRepository && existingTarget) {
+          operationTarget = { ...operationTarget, pushTarget: undefined }
+        }
       }
       const prepared = await runCreatePrIntentBranchPrep({
         generateCommitMessageForCreatePrIntent,
