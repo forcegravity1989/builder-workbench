@@ -153,6 +153,14 @@ function failTeamSpan(span: ActiveSpan, error: unknown): void {
 const DIRECTORY_SNAPSHOT_TTL_MS = 5_000
 const directorySnapshots = new Map<string, { at: number; result: TeamDirectoryReadResult }>()
 const directoryInFlight = new Map<string, Promise<TeamDirectoryReadResult>>()
+/**
+ * Bumped by every invalidation. A read takes seconds, so one that started
+ * before a save (or before an explicit bind/switch) can finish afterwards and
+ * would otherwise republish the data the invalidation just removed — leaving the
+ * next five seconds of background reads serving pre-save content, or a
+ * `currentMemberId` belonging to the account the switch moved away from.
+ */
+let snapshotEpoch = 0
 
 export async function readTeamDirectory(args: {
   route: WelinkRoute
@@ -167,6 +175,9 @@ export async function readTeamDirectory(args: {
     // cached one must not survive an account change made outside BW.
     invalidateCurrentMemberCache()
     directorySnapshots.delete(key)
+    // Retire reads already in flight too: they resolved the identity this call
+    // just invalidated, so their result must not become the shared snapshot.
+    snapshotEpoch += 1
   } else {
     const snapshot = directorySnapshots.get(key)
     if (snapshot && Date.now() - snapshot.at < DIRECTORY_SNAPSHOT_TTL_MS) {
@@ -177,9 +188,12 @@ export async function readTeamDirectory(args: {
       return running
     }
   }
+  const epochAtStart = snapshotEpoch
   const pending = readTeamDirectoryTraced(args).then(
     (result) => {
-      if (!args.fresh) {
+      // Publish only if nothing was invalidated while this read was in flight;
+      // otherwise this would resurrect the very data the invalidation removed.
+      if (!args.fresh && epochAtStart === snapshotEpoch) {
         directorySnapshots.set(key, { at: Date.now(), result })
       }
       return result
@@ -204,6 +218,10 @@ export async function readTeamDirectory(args: {
 
 /** Drop any cached read so the next one after a save reflects it. */
 export function invalidateTeamDirectorySnapshot(spaceId: string): void {
+  // Bump even when no snapshot matched: a read already in flight for this space
+  // would otherwise publish the pre-save directory it fetched before the write
+  // landed, and keep serving it for the next five seconds.
+  snapshotEpoch += 1
   for (const key of directorySnapshots.keys()) {
     if (key.endsWith(`|${spaceId}`)) {
       directorySnapshots.delete(key)

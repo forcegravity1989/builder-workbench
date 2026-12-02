@@ -309,6 +309,27 @@ describe('welink onebox output protocol', () => {
     _resetWelinkCliPacingForTests()
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
     try {
+      // The queue gates slot CLAIMS, not command execution: four slow commands
+      // inside the budget must all be in flight at once. A queue that also
+      // serialized execution would have issued only the first by now, and one
+      // 90s upload would freeze every other welink-cli feature behind it.
+      execLocalMock.mockReset()
+      execLocalMock.mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(() => resolve({ stdout: 'Download completed!', stderr: '' }), 2_000)
+          )
+      )
+      const slow = Array.from({ length: 4 }, () =>
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      )
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(4)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await expect(Promise.all(slow)).resolves.toHaveLength(4)
+
+      // Budget: six immediate calls, only four may go before the window slides.
+      _resetWelinkCliPacingForTests()
       execLocalMock.mockReset()
       execLocalMock.mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
       const downloads = Array.from({ length: 6 }, () =>
@@ -316,7 +337,8 @@ describe('welink onebox output protocol', () => {
       )
       await vi.advanceTimersByTimeAsync(10)
       expect(execLocalMock).toHaveBeenCalledTimes(4)
-      await vi.advanceTimersByTimeAsync(5_001)
+      // CLI_WINDOW_MS (5.5s, the measured 5s plus spawn-latency margin) + 1.
+      await vi.advanceTimersByTimeAsync(5_501)
       expect(execLocalMock).toHaveBeenCalledTimes(6)
       await expect(Promise.all(downloads)).resolves.toHaveLength(6)
     } finally {
