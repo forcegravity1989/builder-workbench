@@ -6,6 +6,7 @@ import { loadConfig } from './config.mjs'
 import { createClientTokenStore } from './client-tokens.mjs'
 import { createRequestHandler } from './http.mjs'
 import { createShareStore } from './store.mjs'
+import { loadViewerHtml } from './viewer-template.mjs'
 
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000
 const SHUTDOWN_GRACE_MS = 5000
@@ -24,7 +25,7 @@ export async function startServer(options = {}) {
   const clientTokens = createClientTokenStore({ dataDir: config.dataDir, log })
   await clientTokens.init()
   const annotations = createAnnotationStore({ dataDir: config.dataDir, log })
-  const viewerHtml = readFileSync(new URL('./viewer.html', import.meta.url), 'utf8')
+  const viewerHtml = loadViewerHtml()
   const bridgeScript = readFileSync(new URL('./bridge.js', import.meta.url), 'utf8')
   const removed = await store.sweep()
   if (removed > 0) {
