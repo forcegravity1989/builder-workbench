@@ -1,4 +1,14 @@
-import { Copy, ExternalLink, FileText, Globe, Quote, Search, Trash2, Undo2 } from 'lucide-react'
+import {
+  Copy,
+  ExternalLink,
+  FileText,
+  Globe,
+  PanelRight,
+  Quote,
+  Search,
+  Trash2,
+  Undo2
+} from 'lucide-react'
 import {
   useNativeChatRewindConfirm,
   useNativeChatSlackMirrorContext
@@ -126,5 +136,8 @@ function LinkActionIcon({ action }: { action: LinkAction }): React.JSX.Element {
   if (action.external === true) {
     return <ExternalLink />
   }
-  return action.external === false ? <Globe /> : <FileText />
+  if (action.external === false) {
+    return <Globe />
+  }
+  return action.newTab ? <PanelRight /> : <FileText />
 }
