@@ -183,6 +183,7 @@ export function buildFileLinkActions(
     fileContext.sourceHostResolved &&
     canOpenLinkInSourceGroup(useAppStore.getState(), deps.worktreeId, deps.sourceTabId)
       ? {
+          newTab: true,
           label: t(
             'auto.components.terminal.pane.TerminalLinkActionPopover.openInNewTab',
             'Open in new tab'
