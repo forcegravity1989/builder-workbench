@@ -13,6 +13,10 @@ import {
 } from '../../../../shared/rpc-contract/bots-tools-params'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { forgetBotToolCredentials } from '../../../bots/bot-tool-credentials'
+import {
+  forgetWelinkGatewayState,
+  welinkGatewayService
+} from '../../../bots/welink-gateway/welink-gateway-service'
 import { revokeBotToolSignIns } from '../../../bots/tool-oauth/bot-tool-oauth-revoke'
 import { botOwnTool, readBotToolServers } from '../../../bots/bot-tools-file'
 import {
@@ -130,6 +134,9 @@ export async function forgetDeletedBotTools(runtime: OrcaRuntimeService, bot: Bo
   // Whether or not its CLI could run, the bot's token and saved values go with it.
   botToolRelay.revoke(bot.id)
   revokeBotToolSignIns(forgetBotToolCredentials(botHomeFolder(bot)))
+  // Its WeLink assistant pair and conversation map go with it, and its gateway stops.
+  welinkGatewayService()?.stopBot(bot.id)
+  forgetWelinkGatewayState(bot.id)
 }
 
 /** A pasted URL, or the command line that starts a server; its name from the URL or package. */

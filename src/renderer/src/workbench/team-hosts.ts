@@ -30,12 +30,18 @@ export function hasTeamBinding(): boolean {
 }
 
 /** Saves the other members' published links as disconnected remote hosts; null without a binding. */
-export async function syncTeamHosts(): Promise<TeamHostSyncResult | null> {
+export async function syncTeamHosts(options?: {
+  refresh?: boolean
+}): Promise<TeamHostSyncResult | null> {
   const { groupId, spaceId } = rememberedTeamBinding()
   if (!groupId || !spaceId) {
     return null
   }
-  const result = await window.api.teamCollaboration.syncHosts({ groupId, spaceId })
+  const result = await window.api.teamCollaboration.syncHosts({
+    groupId,
+    spaceId,
+    ...(options?.refresh ? { refresh: true } : {})
+  })
   if (result.added + result.updated > 0) {
     await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
   }
