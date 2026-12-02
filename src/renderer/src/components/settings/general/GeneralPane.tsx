@@ -111,7 +111,8 @@ function GeneralPaneView({
   const visibility = useSettingsHostWorktreeVisibility(
     hostScope,
     async (updates) => {
-      await (props.updateSettingsOrThrow ?? props.updateSettings)(updates)
+      const update = props.updateSettingsOrThrow ?? props.updateSettings
+      await Promise.resolve(update(updates))
     }
   )
   if (query.trim() === '' && subPage) {
