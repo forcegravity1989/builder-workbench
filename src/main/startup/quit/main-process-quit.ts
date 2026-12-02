@@ -1,5 +1,6 @@
 import { closeEnvironmentStore } from '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import { app, type Event } from 'electron'
+import { welinkGatewayService } from '../../bots/welink-gateway/welink-gateway-service'
 import { shutdownPairedRuntimeBrowserClientHosts } from '../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-runtime'
 import { disposeDesktopBrowserBridge } from '../../ipc/browser/desktop-browser-bridge-wiring'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
@@ -100,6 +101,7 @@ function installWillQuitHandler(): void {
       return
     }
     const updateQuitInProgress = isQuittingForUpdate()
+    welinkGatewayService()?.stop()
     const coreTeardowns = beginDesktopCoreShutdown(
       state.core,
       {

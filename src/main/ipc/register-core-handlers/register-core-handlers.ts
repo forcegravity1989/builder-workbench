@@ -19,6 +19,7 @@ import { registerGitHubHandlers } from '../source-control/github'
 import { registerGitLabHandlers } from '../source-control/gitlab'
 import { registerCodeHubHandlers } from '../codehub'
 import { registerTeamCollaborationHandlers } from '../team-collaboration'
+import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
 import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { registerHostedReviewHandlers } from '../source-control/hosted-review'
 import { registerLinearHandlers } from '../linear/register-handlers'
@@ -169,6 +170,9 @@ export async function registerCoreHandlers(
     registerGitLabHandlers(store)
     registerCodeHubHandlers(store)
     registerTeamCollaborationHandlers(store)
+    if (isWorkbenchProduct()) {
+      registerWelinkProjectBotHandlers(runtime)
+    }
     registerMilestoneRecoveryHandlers()
     registerHostedReviewHandlers(store, stats)
     registerLinearHandlers()
