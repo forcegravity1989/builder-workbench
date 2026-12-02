@@ -125,5 +125,35 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
       'Project discussion: Friday 10:00–10:30, booked via WeLink.',
       'The meeting number and join link are ready.'
     ]
+  },
+  {
+    id: 'bw-project-bot',
+    category: 'planning',
+    name: 'WeLink project bot',
+    line: 'Lives in your project’s WeLink group and gets its work done there.',
+    firstChat:
+      'Checks its WeLink assistant credentials and the project it serves, then connects and answers the group.',
+    mascot: 'A1',
+    watches: 'Messages to its WeLink assistant',
+    does: 'Runs the request in the project it is bound to and answers in the WeLink conversation.',
+    reports: 'In the WeLink conversation, when asked',
+    connectors: [],
+    schedules: [],
+    events: [],
+    skills: [
+      'project-bot-conduct',
+      'codehub-issues',
+      'github-issues',
+      'group-history',
+      'onebox-archive',
+      'repo-research',
+      'welink-push'
+    ],
+    needsSetup:
+      'A WeLink AI assistant’s AK/SK in the bot’s settings, and the project it serves bound to its memory.',
+    example: [
+      '✅ Filed aipdu/benchmark#128 “Login page returns 500”, link inside.',
+      'Today in the group, by topic: three conclusions and who proposed them.'
+    ]
   }
 ]
