@@ -41,8 +41,9 @@ export async function searchSessionService(
   // Older clients reject the whole page when a hit has an unknown agent tag.
   const requestedAgents = request.filters?.agents
   const agents = requestedAgents?.length ? requestedAgents : AI_VAULT_AGENTS
+  const localDsh = transport === 'ipc' && process.platform === 'win32'
   const compatibleAgents = compatibleSearchAgents(
-    agents,
+    localDsh ? agents : agents.filter((agent) => agent !== 'dsh'),
     transport === 'ipc'
       ? { supportedAgents: [...AI_VAULT_AGENTS] }
       : {
@@ -100,7 +101,9 @@ export async function sessionSearchServiceStatus(
   return redactStatusForTransport(
     AiVaultSearchStatusSchema.parse({
       ...(service ? await service.status() : unavailableSessionSearchStatus()),
-      supportedAgents: [...AI_VAULT_AGENTS],
+      supportedAgents: AI_VAULT_AGENTS.filter(
+        (agent) => agent !== 'dsh' || (transport === 'ipc' && process.platform === 'win32')
+      ),
       supportsQoderHistory: true,
       supportsJcodeHistory: true
     }),

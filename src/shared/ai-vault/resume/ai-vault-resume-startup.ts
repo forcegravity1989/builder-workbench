@@ -5,6 +5,7 @@ import type { AiVaultSession } from '../contracts/ai-vault-types'
 import {
   buildAiVaultResumeCommand,
   buildAiVaultResumeShellCommand,
+  dshResumeNeedsPowerShellWrapper,
   realHomeCodexResumeEnvDeletion
 } from './ai-vault-resume-command'
 import {
@@ -116,13 +117,16 @@ export function buildAiVaultLocalResumeStartup(
 ): AiVaultResumeStartup {
   const { session, settings, embedCwd, clearEnvNames } = args
   const { platform, codexHome, liveShell } = args.host
+  // Login scripts can change cwd after the PTY starts, so DSH re-enters it before invoking the CLI.
+  const cwd = embedCwd || session.agent === 'dsh' ? session.cwd : null
+  const wrapInPowerShell = dshResumeNeedsPowerShellWrapper(session.agent, cwd, platform, liveShell)
+  const resumeShell = wrapInPowerShell ? 'powershell' : liveShell
   const resumeFilePath = normalizeAiVaultResumeFilePath(session.filePath, platform)
   // Why: Pi resumes by transcript path, spelled for the shell it runs in (#24408).
   const localProviderSession = getAiVaultAgentProviderSession({
     ...session,
     filePath: resumeFilePath
   })
-  const cwd = embedCwd ? session.cwd : null
   const startupCwd = !embedCwd && session.cwd ? { cwd: session.cwd } : {}
   if (isAntigravityReferenceSession(session)) {
     const reference = buildAntigravityReferenceStartup({
@@ -144,14 +148,14 @@ export function buildAiVaultLocalResumeStartup(
       cmdOverrides: resumeCommandOverrides(args),
       platform,
       agentHostPlatform: args.host.agentHostPlatform,
-      shell: liveShell,
+      shell: resumeShell,
       agentArgs:
         args.agentArgs ??
         resolveTuiAgentLaunchRawArgs(
           session.agent,
           settings,
           undefined,
-          resolveStartupShell(platform, liveShell)
+          resolveStartupShell(platform, resumeShell)
         ),
       agentEnv: {
         ...resolveTuiAgentLaunchEnv(session.agent, settings, platform),
@@ -180,8 +184,10 @@ export function buildAiVaultLocalResumeStartup(
                 cwd,
                 platform,
                 codexHome,
-                shell: liveShell,
-                clearEnvNames
+                shell: resumeShell,
+                clearEnvNames,
+                requireCwd: session.agent === 'dsh',
+                wrapInPowerShell
               }),
         ...(startupPlan.env ? { env: startupPlan.env } : {}),
         ...realHomeCodexResumeEnvDeletion(session),

@@ -19,11 +19,17 @@ DSH 的 hook bridge 还需要每个已初始化 profile 的 `node_modules` 中�
 - 识别区分官方 `dsh` 的 profile 和社区 launcher 的工作区参数；`web`、`headless`、`sdk`、`sdk-minimal`、`acp`、`desktop` 与 plugin 管理不当成交互 agent。launcher 后的 `web`、`plugin` 可以是普通目录名。
 - 状态使用 DSH 自己的 Claude Code hook bridge，托管块写在 `$DSH_HOME/cordis.patch.yml`，保留用户行。DSH 会过滤变量名含 KEY/TOKEN 的环境项，因此本地、daemon、relay 生成身份别名，WSL 透传别名，hook 再恢复原生 pane/launch 身份；别名不携带账号凭据。
 - 只有 bridge 报告的合法 `session_id` 能进入原生睡眠/恢复流程；续接命令固定 `--backend=dsh --resume <id>`，避免上次选择的其他 backend 接收 DSH id。仍须同一执行宿主和原工作目录，旧宿主通过 `agent-session.dsh-resume.v1` 能力门控降级；不新增 BW 会话库或跨主机迁移。
-- `ask_user_question` 的工具事件可以报告等待用户；权限批准没有独立 hook，不能保证显示 waiting。压缩 transcript 不加入会话历史扫描，没有 hook session ID 就不承诺自动续接。
+- `ask_user_question` 的工具事件可以报告等待用户；权限批准没有独立 hook，不能保证显示 waiting。睡眠和自动续接仍依赖 hook session ID。
 
 新版 dsh-tui `0.17` 的 launchpad 可能已能粘贴但尚不接受回车，首次引导也可能盖住输入页。上游 #33316 / #33499 借助后续会话系统的 held-draft 重试处理；本次不移植该系统、不盲目重复回车。首次引导须先完成；若首条任务留在输入框，等会话就绪后手动回车并记录 CLI 版本，不能记为自动首条提交通过。
 
 当前 BW 的 worker idle 等待读 OSC 状态，DSH 的 HTTP hook 状态不会直接进入该字段；编排 worker 的自动空闲等待不在接入契约内。hook 状态与 session ID 仍由现有 hook store 处理。
+
+## Windows 本机会话历史
+
+原生 AI Vault 从桌面进程环境的 `$DSH_HOME/sessions`（默认 `~/.dsh/sessions`）只读发现历史。自定义目录时，桌面进程和 DSH 启动配置需指向同一路径。扫描每个会话目录的最新日志代际，支持纯文本及追加 Zstandard 帧，排除委派子会话。列表和搜索共用现有记录、索引和工作区范围。 已识别会话的正文达到读取或解压上限时，保留恢复入口，预览可能截断。历史恢复使用日志头的 session ID 和原 Windows 工作目录，仍沿现有 TUI 启动链。目录缺失时由 Windows 终端启动入口拒绝回退。
+
+适配参考 [Orca #41640](https://github.com/stablyai/orca/pull/41640)，沿用 `dsh`、原生 session ID 和 AI Vault 数据结构。Orca 正式发布等价能力后，按 orca-sync 替换 DSH 来源、解析和恢复接线，并用相同日志和 Windows 恢复场景核对。会话正本由 DSH 保管。
 
 ## 内部人工验收
 
