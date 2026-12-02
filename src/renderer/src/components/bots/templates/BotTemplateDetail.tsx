@@ -29,7 +29,10 @@ export function BotTemplateDetail({
   const t = useTranslate()
   const [scrolled, setScrolled] = useState(false)
   const name = botTemplateWord(template, 'name', t)
-  const workbenchTemplate = template.id === 'bw-maintenance' || template.id === 'bw-meeting'
+  const workbenchTemplate =
+    template.id === 'bw-maintenance' ||
+    template.id === 'bw-meeting' ||
+    template.id === 'bw-project-bot'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div

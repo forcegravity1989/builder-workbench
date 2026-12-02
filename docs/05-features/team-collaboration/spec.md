@@ -16,7 +16,7 @@
 ### 现行界面复用
 
 - 项目墙继续使用 [ProjectWallPage](../../../src/renderer/src/workbench/ProjectWallPage.tsx)、[ProjectWallCard](../../../src/renderer/src/workbench/ProjectWallCard.tsx) 和现有 `ProjectSourceTag`。离线来源仍是状态标签并禁用点击；连接动作来自 [SshStatusSegment](../../../src/renderer/src/components/status-bar/SshStatusSegment.tsx) 的「管理远程主机」。
-- 团队设置是项目墙页头原「批量导入主机」位置的团队图标入口。弹窗只负责群目录、项目登记、地址输入/一键生成填入和同步群空间。常规目录读取、保存、登记项目和生成主机地址失败时复用 Orca 全局轻量通知，摘要说明结果和重试路径，技术原因放可展开详情，不把错误放在长列表底部。目录读取失败不继续发起主机同步；弹窗不自动轮询，限流后由成员稍后手动重试，已有目录与本次未保存的修改保留。
+- 团队设置是项目墙页头原「批量导入主机」位置的团队图标入口。弹窗只负责群目录、项目登记、地址输入/一键生成填入和同步群空间。常规目录读取、保存、登记项目和生成主机地址失败时复用 Orca 全局轻量通知，摘要说明结果和重试路径，技术原因放可展开详情，不把错误放在长列表底部。目录读取失败不继续发起主机同步；弹窗不自动轮询。BW 按实测窗口为应用内的 `welink-cli` 调用节流，并合并同一团队的后台重复读取。单条命令遇到限流或暂时无法连接时，最多再尝试 3 次，退避间隔为 1 秒、2 秒、4 秒。重试须在首次排队起 20 秒内派发，排队、退避和配额等待计入预算，重试执行也使用剩余时间。首次调用沿用各命令原有超时。创建文件夹或上传文件仅在明确被限流拒绝后重试。未登录、未安装、参数不兼容或空间无权限时，直接按原因反馈。重试耗尽或确定性失败后由成员稍后手动重试，已有目录与本次未保存的修改保留。
 - 远程连接、配对、撤销、授权列表和成员行级别切换复用 [RuntimeEnvironmentsPane](../../../src/renderer/src/components/settings/RuntimeEnvironmentsPane.tsx)、[RuntimePairingUrlGenerator](../../../src/renderer/src/components/settings/RuntimePairingUrlGenerator.tsx) 和 [RuntimeAccessGrantList](../../../src/renderer/src/components/settings/RuntimeAccessGrantList.tsx) 的 Orca 原生样式与调用链。
 - 评审沿用 [WorktreeContextMenuView](../../../src/renderer/src/components/sidebar/WorktreeContextMenuView.tsx)、[ReviewSendDialog](../../../src/renderer/src/workbench/pr-review-notifications/ReviewSendDialog.tsx) 和原生 PR 详情。G1 不新建团队专用评审系统。
 
@@ -37,7 +37,7 @@
 - 点击「切换团队」在同一弹窗中按群名称重新选择新团队，选择初始为空，不能沿用旧团队的群。点「读取并切换」，读取期间禁用重复提交和退出；成功后整体替换本机绑定、目录、成员身份与保存依据，不混用旧团队草稿。若群空间目录声明的 ID 与所选群矛盾，或当前 WeLink 账号无法匹配新团队成员，切换失败。
 - 取消返回原目录，保留未保存修改；读取失败保留原团队绑定与草稿，表单内提示重新选择群后重试，已选的群名保留，原因记入诊断日志。若存在未保存修改，提交前说明切换成功后会放弃这些修改。
 - 已保存的远程主机沿现行保留规则处理，切换不删除主机或改变已有连接与授权。切换表单明确说明可到「管理远程主机」删除。切换不改动群空间文件，主机同步继续沿用打开设置、启动和手动刷新入口。
-- 成员区刷新只读取当前已绑定团队；悬停或键盘聚焦按钮显示 Tooltip「刷新当前团队目录」，不会提交新 ID 或隐式切换团队。有未保存的目录修改时，提示先保存再刷新。
+- 成员区刷新只读取当前已绑定团队，主动读取群空间的最新目录；悬停或键盘聚焦按钮显示 Tooltip「刷新当前团队目录」，不会提交新 ID 或隐式切换团队。有未保存的目录修改时，提示先保存再刷新。
 
 原型用两组演示群名称、不同项目目录及评审区的读取结果开关展示成功、失败、取消与草稿保留；只在浏览器内模拟，不访问 WeLink 或 OneBox，不证明持久化、成员身份或双机能力。
 

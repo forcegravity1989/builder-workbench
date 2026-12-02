@@ -15,6 +15,9 @@ import { BOT_TEMPLATES_SUPPORT } from './bot-template-catalog/support'
 /** Ids from before templates carried packages; an older host knows only these. */
 const LEGACY_BOT_TEMPLATE_IDS = ['support', 'release', 'followup', 'feedback', 'briefing'] as const
 
+/** The WeLink project bot: its id doubles as the gateway's scan key and the settings gate. */
+export const PROJECT_BOT_TEMPLATE_ID = 'bw-project-bot'
+
 export const BOT_TEMPLATE_CATEGORIES = [
   'coding',
   'releases',
@@ -43,7 +46,16 @@ export const BOT_TEMPLATE_SKILLS = [
 ] as const
 /** A BW workflow skill a template ships whole from the workbench skill package: SKILL.md plus its
  *  references, unpacked from the archive instead of written from a single text. */
-export const BOT_TEMPLATE_BUNDLE_SKILLS = ['welink-meeting'] as const
+export const BOT_TEMPLATE_BUNDLE_SKILLS = [
+  'welink-meeting',
+  'project-bot-conduct',
+  'codehub-issues',
+  'github-issues',
+  'group-history',
+  'onebox-archive',
+  'repo-research',
+  'welink-push'
+] as const
 export type BotTemplateBundleSkill = (typeof BOT_TEMPLATE_BUNDLE_SKILLS)[number]
 export type BotTemplateSkill = (typeof BOT_TEMPLATE_SKILLS)[number] | BotTemplateBundleSkill
 export function isBotTemplateBundleSkill(skill: BotTemplateSkill): skill is BotTemplateBundleSkill {
@@ -127,7 +139,7 @@ export function botTemplateKickoff(template: Pick<BotTemplate, 'name'>): string 
 
 export function botTemplateAvailable(template: BotTemplate, workbench: boolean): boolean {
   if (!workbench) {
-    return template.id !== 'bw-meeting'
+    return template.id !== 'bw-meeting' && template.id !== PROJECT_BOT_TEMPLATE_ID
   }
   return template.connectors.length === 0 && template.events.length === 0
 }

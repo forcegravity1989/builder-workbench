@@ -17,6 +17,7 @@ export const W3_NOT_LOGGED_IN_STATUS = 421
 export type W3AccountPollResult =
   | { state: 'authenticated'; identity: W3Identity | null }
   | { state: 'unauthenticated' }
+  | { state: 'unavailable' }
   | { state: 'login-failed' }
   | { state: 'parse-failed' }
 
@@ -71,12 +72,12 @@ export async function checkW3AccountIdentity(
         signal: controller.signal
       })
     } catch {
-      return { state: 'unauthenticated' }
+      return { state: 'unavailable' }
     }
     if (response.networkError || response.status === 0) {
       // Why: a transient network blip is not a login failure — keep waiting
       // (the caller's bounded total timeout still applies).
-      return { state: 'unauthenticated' }
+      return { state: 'unavailable' }
     }
     if (
       typeof response.url === 'string' &&
@@ -89,7 +90,7 @@ export async function checkW3AccountIdentity(
     try {
       const raced = await Promise.race([response.text(), timeoutLatch])
       if (raced === null) {
-        return { state: 'unauthenticated' }
+        return { state: 'unavailable' }
       }
       body = raced
     } catch {
