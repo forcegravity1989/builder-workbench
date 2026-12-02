@@ -138,6 +138,11 @@ jobs:
           src/main/runtime/host-instance-identity.test.ts
           src/main/runtime/terminal/launch/wsl-host-agent-terminal-launch.test.ts
 
+      - name: Test DeepSeek Harness history and resume contracts
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts
+          src/main/ai-vault/scanners/dsh/session-scanner-dsh.test.ts
+
   verify:
     name: lint, typecheck, tests, build
     runs-on: ubuntu-latest

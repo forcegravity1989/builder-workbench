@@ -17,6 +17,7 @@ import {
 } from '@/lib/agent-session/resume/history/ai-vault-session-fork-startup'
 import { launchAiVaultSessionAndReveal } from '@/lib/agent-session/resume/history/launch-ai-vault-session-and-reveal'
 import { useAppStore } from '@/store/index'
+import { getAiVaultResumePlatform } from '@/lib/agent-session/resume/history/ai-vault-resume-platform'
 import {
   dropDeletedRemoteResumeCwd,
   prepareAiVaultSessionForFork,
@@ -34,7 +35,10 @@ import { adoptsCliConversations } from '../../../../../../shared/agent-session/v
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { describeAiVaultResumeFailure } from '@/lib/agent-session/resume/history/ai-vault-resume-refusal'
 import { resumeAiVaultSessionInNewChat } from './ai-vault-session-resume-in-chat-launch'
-import { resolveAiVaultTargetWorkspacePath } from './ai-vault-session-launch-target'
+import {
+  aiVaultResumeUnsupportedMessage,
+  resolveAiVaultTargetWorkspacePath
+} from './ai-vault-session-launch-target'
 import type {
   AiVaultResumeCommandSession,
   AiVaultResumeStartup
@@ -148,10 +152,17 @@ export function useAiVaultSessionLaunchActions({
       launchInTerminal(
         session,
         targetWorktreeId,
-        (worktreeId) =>
-          prepareAiVaultSessionForTerminalResume(session)
-            .then(dropDeletedRemoteResumeCwd)
-            .then((preparedSession) => buildResumeStartup(preparedSession, worktreeId)),
+        async (worktreeId) => {
+          if (
+            session.agent === 'dsh' &&
+            (!session.cwd ||
+              getAiVaultResumePlatform(useAppStore.getState(), worktreeId) !== 'win32')
+          ) {
+            throw new Error(aiVaultResumeUnsupportedMessage('local'))
+          }
+          const prepared = await prepareAiVaultSessionForTerminalResume(session)
+          return buildResumeStartup(await dropDeletedRemoteResumeCwd(prepared), worktreeId)
+        },
         (message) => describeAiVaultResumeFailure(new Error(message), session.agent)
       )
     },
