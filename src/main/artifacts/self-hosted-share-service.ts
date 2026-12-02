@@ -18,6 +18,7 @@ import {
   SHARE_ENROLL_KEY,
   SHARE_SERVER_URL
 } from './self-hosted-share-config'
+import type { ShareEndpoint } from './self-hosted-share-endpoint'
 import { createShareRecordStore } from './self-hosted-share-records'
 import { inlineLocalHtmlAssets } from './share-html-inline'
 
@@ -39,14 +40,22 @@ export function createShareService(options: {
   dataDir: () => string
   serverUrl?: string
   enrollKey?: string
+  /** Resolves the endpoint per operation so a settings change applies without a restart. */
+  resolveEndpoint?: () => Promise<ShareEndpoint>
   fetchImpl?: typeof fetch
   /** Overrides the service's default cap so tests can exercise oversize without a huge string. */
   maxContentBytes?: number
 }): ShareService {
   const tokenStore = createShareTokenStore(options)
   const recordStore = createShareRecordStore(options)
-  const serverUrl = options.serverUrl ?? SHARE_SERVER_URL
-  const enrollKey = options.enrollKey ?? SHARE_ENROLL_KEY
+  // Tests and direct callers pin a static endpoint; the Workbench runtime resolves the override
+  // file so an operator can repoint sharing at their team's server from Settings.
+  const resolveEndpoint =
+    options.resolveEndpoint ??
+    (async (): Promise<ShareEndpoint> => ({
+      serverUrl: options.serverUrl ?? SHARE_SERVER_URL,
+      enrollKey: options.enrollKey ?? SHARE_ENROLL_KEY
+    }))
   const maxContentBytes = options.maxContentBytes ?? SHARE_MAX_CONTENT_BYTES
   let enrollment: Promise<string> | null = null
 
@@ -62,15 +71,15 @@ export function createShareService(options: {
   }
 
   /** Enroll once per device; a stored token is reused for every later share. */
-  function uploadToken(): Promise<string> {
+  function uploadToken(endpoint: ShareEndpoint): Promise<string> {
     enrollment ??= (async () => {
       const stored = await tokenStore.read()
       if (stored) {
         return stored
       }
       const issued = await enrollClient({
-        serverUrl,
-        enrollKey,
+        serverUrl: endpoint.serverUrl,
+        enrollKey: endpoint.enrollKey,
         ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
       })
       await tokenStore.save(issued.token)
@@ -81,9 +90,9 @@ export function createShareService(options: {
     return enrollment
   }
 
-  function clientConfig(token: string): ShareClientConfig {
+  function clientConfig(endpoint: ShareEndpoint, token: string): ShareClientConfig {
     return {
-      serverUrl,
+      serverUrl: endpoint.serverUrl,
       uploadToken: token,
       ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
     }
@@ -98,17 +107,18 @@ export function createShareService(options: {
    * again, and retry the create once.
    */
   async function withUploadToken<T>(
+    endpoint: ShareEndpoint,
     operation: (config: ShareClientConfig) => Promise<T>
   ): Promise<T> {
-    const token = await uploadToken()
+    const token = await uploadToken(endpoint)
     try {
-      return await operation(clientConfig(token))
+      return await operation(clientConfig(endpoint, token))
     } catch (error) {
       if (!(error instanceof ShareServiceError) || error.code !== 'unauthorized') {
         throw error
       }
       await tokenStore.save('')
-      return operation(clientConfig(await uploadToken()))
+      return operation(clientConfig(endpoint, await uploadToken(endpoint)))
     }
   }
 
@@ -158,11 +168,12 @@ export function createShareService(options: {
         fileName: request.fileName,
         ...(request.title ? { title: request.title } : {})
       }
+      const endpoint = await resolveEndpoint()
       const existing = await recordStore.get(request.sourceKey)
       if (existing) {
         try {
           const updated = await updateShare(
-            clientConfig(''),
+            clientConfig(endpoint, ''),
             existing.id,
             existing.editToken,
             payload
@@ -193,7 +204,7 @@ export function createShareService(options: {
           await recordStore.remove(request.sourceKey)
         }
       }
-      const created = await withUploadToken((config) => createShare(config, payload))
+      const created = await withUploadToken(endpoint, (config) => createShare(config, payload))
       const record = {
         id: created.id,
         url: created.url,
@@ -207,7 +218,11 @@ export function createShareService(options: {
         // The link exists and its edit token dies with the failed write, which would leave a public
         // link nothing in the product can remove. Undo the create; if that fails too, say so where
         // an operator can find it, then report the original failure.
-        const undone = await deleteShare(clientConfig(''), created.id, created.editToken).then(
+        const undone = await deleteShare(
+          clientConfig(endpoint, ''),
+          created.id,
+          created.editToken
+        ).then(
           () => true,
           () => false
         )
@@ -246,8 +261,9 @@ export function createShareService(options: {
           if (!record) {
             return { ok: true, value: null }
           }
+          const endpoint = await resolveEndpoint()
           try {
-            await deleteShare(clientConfig(''), record.id, record.editToken)
+            await deleteShare(clientConfig(endpoint, ''), record.id, record.editToken)
           } catch (error) {
             // The server refuses this machine's edit token, so the link is no longer ours to
             // delete. Keeping the row would leave an entry that can never be removed; drop it and

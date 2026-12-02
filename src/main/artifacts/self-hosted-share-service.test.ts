@@ -410,4 +410,23 @@ describe('createShareService', () => {
       value: [{ sourceKey: '/repo/b.html' }]
     })
   })
+
+  it('resolves the endpoint per operation so a settings change applies without a restart', async () => {
+    let current = 'http://first.internal:8787'
+    const share = createShareService({
+      dataDir: () => dataDir,
+      resolveEndpoint: async () => ({ serverUrl: current, enrollKey: 'enroll-key' }),
+      fetchImpl: fetchImpl as unknown as typeof fetch
+    })
+
+    await share.publish({ sourceKey: '/repo/a.html', content: '<h1>A</h1>', fileName: 'a.html' })
+    expect(calls.some((call) => call.url.startsWith('http://first.internal:8787'))).toBe(true)
+
+    // Repoint sharing at a second server; the next share must not keep using the first.
+    current = 'http://second.internal:8787'
+    calls.length = 0
+    await share.publish({ sourceKey: '/repo/b.html', content: '<h1>B</h1>', fileName: 'b.html' })
+    expect(calls.some((call) => call.url.startsWith('http://second.internal:8787'))).toBe(true)
+    expect(calls.some((call) => call.url.startsWith('http://first.internal:8787'))).toBe(false)
+  })
 })

@@ -232,6 +232,7 @@ export const AUDITED_TEAM_READ_METHODS = new Set([
   'workbench.package.launch',
   'workbench.share.publish',
   'workbench.share.remove',
+  'workbench.share.setEndpoint',
   'workbench.versionBinding.set',
   'workbench.skills.prepare',
   'workbench.support.open',
