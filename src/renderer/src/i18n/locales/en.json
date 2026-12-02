@@ -27781,7 +27781,16 @@
         "setUpInFirstChat": "Set up in first chat"
       },
       "identityWatches": "Watches {{what}}",
-      "identityReports": "Reports {{what}}"
+      "identityReports": "Reports {{what}}",
+      "welink": {
+        "title": "WeLink assistant",
+        "hint": "Optional here — both can be set later in the bot’s settings. Without credentials the bot stays unconnected.",
+        "ak": "AK",
+        "sk": "SK",
+        "project": "Project",
+        "projectPlaceholder": "Choose a project on this computer",
+        "projectNone": "No projects on this computer yet"
+      }
     },
     "section": {
       "title": "Bots",
@@ -29676,6 +29685,17 @@
         "example1": "Project discussion: Friday 10:00–10:30, booked via WeLink.",
         "example2": "The meeting number and join link are ready."
       },
+      "bw-project-bot": {
+        "name": "WeLink project bot",
+        "line": "Lives in your project’s WeLink group and gets its work done there.",
+        "firstChat": "Checks its WeLink assistant credentials and the project it serves, then connects and answers the group.",
+        "watches": "Messages to its WeLink assistant",
+        "does": "Runs the request in the project it is bound to and answers in the WeLink conversation.",
+        "reports": "In the WeLink conversation, when asked",
+        "needsSetup": "A WeLink AI assistant’s AK/SK in the bot’s settings, and the project it serves bound to its memory.",
+        "example1": "✅ Filed aipdu/benchmark#128 “Login page returns 500”, link inside.",
+        "example2": "Today in the group, by topic: three conclusions and who proposed them."
+      },
       "incident-notes": {
         "name": "Incident notes",
         "line": "Keeps a timeline in an incident channel and drafts the write-up.",
@@ -30404,7 +30424,28 @@
       "youAndOthers_one": "You and {{count}} other",
       "youAndOthers_other": "You and {{count}} others",
       "shareAction": "Share",
-      "sharingOn": "On"
+      "sharingOn": "On",
+      "welink": {
+        "statusUnknown": "Status unknown",
+        "statusUnconfigured": "No credentials",
+        "statusConnecting": "Connecting",
+        "statusOpen": "Connected",
+        "statusClosedReason": "Not connected ({{reason}})",
+        "statusClosed": "Not connected",
+        "credentialsSaved": "WeLink assistant credentials saved",
+        "credentialsFailed": "Save failed, please try again",
+        "bindingSaved": "Bound project written to the bot’s memory",
+        "bindingFailed": "Save failed, please try again",
+        "title": "WeLink project assistant",
+        "connection": "Gateway connection",
+        "credentialsMissing": "Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.",
+        "ak": "AK",
+        "sk": "SK",
+        "save": "Save and reconnect",
+        "project": "Bound project",
+        "projectPlaceholder": "Choose a project on this computer",
+        "projectNoneAvailable": "No projects on this computer yet"
+      }
     },
     "items": {
       "activity": {
@@ -30801,6 +30842,13 @@
       "incidentTimeline": "incident-timeline",
       "workspaceHygiene": "workspace-hygiene",
       "welinkMeeting": "welink-meeting",
+      "projectBotConduct": "project-bot-conduct",
+      "codehubIssues": "codehub-issues",
+      "githubIssues": "github-issues",
+      "groupHistory": "group-history",
+      "oneboxArchive": "onebox-archive",
+      "repoResearch": "repo-research",
+      "welinkPush": "welink-push",
       "lines": {
         "pr-review-checklist": "Read a diff for behaviour changes, missing tests and risky edits; cite each finding.",
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
@@ -30815,7 +30863,14 @@
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "incident-timeline": "Keep a timestamped timeline, then draft a blameless write-up.",
         "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it.",
-        "welink-meeting": "Book a WeLink meeting and read back its details."
+        "welink-meeting": "Book a WeLink meeting and read back its details.",
+        "project-bot-conduct": "Read the bound project’s own AGENTS.md/CLAUDE.md first, ask in the reply rather than waiting on a card, and keep group replies short.",
+        "codehub-issues": "File, search and manage issues in the bound project’s CodeHub repo.",
+        "github-issues": "File, search and manage issues in the bound project’s GitHub repo.",
+        "group-history": "Pull the WeLink group’s recent messages to summarise or resolve references.",
+        "onebox-archive": "Upload a session’s artefacts to the bound project’s cloud space.",
+        "repo-research": "Read the bound project’s code and docs to answer how-and-why questions.",
+        "welink-push": "Push a result to another WeLink group or person when asked."
       }
     },
     "notices": {

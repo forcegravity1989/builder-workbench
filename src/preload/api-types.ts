@@ -11,6 +11,7 @@ import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { CodeHubApi } from '../shared/codehub-api'
 import type { MilestoneRecoveryApi } from '../shared/workbench/milestone-recovery'
 import type { TeamCollaborationApi } from './api/team-collaboration-api'
+import type { WelinkProjectBotApi } from './api/welink-project-bot-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
 import type {
@@ -126,6 +127,7 @@ export type PreloadApi = {
   gl: GitLabApi
   codehub: CodeHubApi
   teamCollaboration: TeamCollaborationApi
+  welinkProjectBot: WelinkProjectBotApi
   milestoneRecovery: MilestoneRecoveryApi
   bitbucket: BitbucketApi
   linear: LinearApi

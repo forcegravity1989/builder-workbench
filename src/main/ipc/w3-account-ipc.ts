@@ -12,14 +12,20 @@ import {
   type W3StartLoginResult
 } from '../../shared/w3-account'
 import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
+import { getOrcaProfileDirectory } from '../orca-profiles/profile-storage-paths'
 import { clearBrowserCookieJar } from '../browser/cookies/session-restore/browser-session-cookie-clear'
 import { browserSessionRegistry } from '../browser/sessions/profiles/browser-session-registry'
 import { isDashboardPopoutRenderer } from '../window/dashboard-popout-window'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 import { getW3AccountConfig, type W3AccountConfig } from '../w3-account/w3-account-config'
-import { ensureW3SessionProfile } from '../w3-account/w3-account-session-store'
+import {
+  ensureW3SessionProfile,
+  readAutoBridgeSuppressed,
+  writeAutoBridgeSuppressed
+} from '../w3-account/w3-account-session-store'
+import type { W3LoginWindowHandle } from '../w3-account/w3-account-deps'
 import type { W3FetchInit, W3FetchResponse } from '../w3-account/w3-account-identity'
-import { W3AccountService, type W3LoginWindowHandle } from '../w3-account/w3-account-service'
+import { W3AccountService } from '../w3-account/w3-account-service'
 import {
   syncW3SessionFromSystemBrowser,
   type W3SessionBridgeResult
@@ -287,14 +293,22 @@ function getService(): W3AccountService {
       getConfig: () => getW3AccountConfig(),
       getActiveProfileId: () => ensureActiveOrcaProfile().profile.id,
       ensureSessionProfile: async (orcaProfileId) => {
-        const active = ensureActiveOrcaProfile()
         return ensureW3SessionProfile({
           orcaProfileId,
-          profileDirectory: active.profileDirectory,
+          profileDirectory: getOrcaProfileDirectory(orcaProfileId),
           registry: browserSessionRegistry
         })
       },
       syncSession: (partition, signal) => syncSessionFromSystemChrome(partition, signal),
+      isAutoBridgeSuppressed: (profileId) => {
+        try {
+          return readAutoBridgeSuppressed(getOrcaProfileDirectory(profileId), profileId)
+        } catch {
+          return true
+        }
+      },
+      setAutoBridgeSuppressed: (profileId, suppressed) =>
+        writeAutoBridgeSuppressed(getOrcaProfileDirectory(profileId), profileId, suppressed),
       // Why: the SAME Electron session the login window uses, so the W3 login
       // cookies are visible to the account-API poll.
       fetch: async (partition, url, init: W3FetchInit): Promise<W3FetchResponse> => {
@@ -359,6 +373,7 @@ export function registerW3AccountHandlers(): void {
   ipcMain.removeHandler('w3Account:status')
   ipcMain.removeHandler('w3Account:start')
   ipcMain.removeHandler('w3Account:sync')
+  ipcMain.removeHandler('w3Account:autoBridge')
   ipcMain.removeHandler('w3Account:cancel')
   ipcMain.removeHandler('w3Account:signOut')
   ipcMain.removeHandler('w3Account:openWeb')
@@ -373,7 +388,7 @@ export function registerW3AccountHandlers(): void {
     if (!isTrustedBrowserRenderer(event.sender)) {
       return { state: 'signed-out' }
     }
-    return getService().getStatus()
+    return getService().getStatus(true)
   })
   ipcMain.handle('w3Account:start', async (event): Promise<W3StartLoginResult> => {
     if (!isTrustedBrowserRenderer(event.sender)) {
@@ -389,6 +404,18 @@ export function registerW3AccountHandlers(): void {
     // the resolved outcome itself; the return value only answers this caller.
     return getService().syncFromSystemBrowser()
   })
+  // Why gated like its siblings: this launches a headless system Chrome, so an
+  // untrusted caller (dashboard popout, W3 window) must not be able to trigger
+  // it — nor read the identity the outcome carries.
+  ipcMain.handle(
+    'w3Account:autoBridge',
+    async (event, shouldBridge: unknown): Promise<W3AccountStatus | null> => {
+      if (!isTrustedBrowserRenderer(event.sender)) {
+        return { state: 'signed-out' }
+      }
+      return getService().autoBridgeOnStartup(shouldBridge === true)
+    }
+  )
   ipcMain.handle('w3Account:cancel', async (event): Promise<W3AccountStatus> => {
     if (!isTrustedBrowserRenderer(event.sender)) {
       return { state: 'signed-out' }
