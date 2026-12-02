@@ -101,7 +101,7 @@ export function useSourceControlHostedReviewCreated({
                     ...(primary?.provider === 'github' &&
                     primary.type === 'pr' &&
                     primary.number === result.number
-                      ? { linkedWorkItem: { ...primary, url: linkedGitHubPRUrl } }
+                      ? { linkedWorkItem: { ...primary, url: result.url } }
                       : {})
                   }
                 : {})
