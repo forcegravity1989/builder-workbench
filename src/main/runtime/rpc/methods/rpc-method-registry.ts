@@ -109,6 +109,7 @@ import { WORKBENCH_REVIEW_NOTIFICATION_METHODS } from './workbench-review-notifi
 import { WORKBENCH_SHARE_METHODS } from './workbench-share'
 import { WORKBENCH_REPO_REMOVAL_METHODS } from './workbench-repo-removal'
 import { WORKBENCH_PROTOTYPE_REVIEW_ANNOTATION_METHODS } from './workbench-prototype-review-annotations'
+import { WORKBENCH_AGENT_CONFIG_METHODS } from './workbench-agent-config'
 import { CODEHUB_METHODS } from './codehub'
 import { BOT_METHODS } from './bots'
 import { BOT_TAKE_OVER_METHOD } from './bots-take-over'
@@ -229,6 +230,7 @@ const SERVICE_RPC_METHODS = [
   ...WORKBENCH_SHARE_METHODS,
   ...WORKBENCH_REPO_REMOVAL_METHODS,
   ...WORKBENCH_PROTOTYPE_REVIEW_ANNOTATION_METHODS,
+  ...WORKBENCH_AGENT_CONFIG_METHODS,
   ...CODEHUB_METHODS,
   ...TERMINAL_METHODS,
   ...TERMINAL_ORPHAN_METHODS,

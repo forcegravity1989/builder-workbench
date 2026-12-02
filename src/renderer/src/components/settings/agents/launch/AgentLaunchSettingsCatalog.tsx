@@ -8,7 +8,7 @@ import {
   savedChatPermissionMode
 } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { useChatProgramFacts } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { recomputeOn } from '@/lib/recompute-on'
 import type {
   AgentLaunchSettings,
@@ -75,6 +75,10 @@ import {
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
 import { chatProgramInstalled } from '../../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import { AgentConfigFileEditor } from '@/components/settings/AgentConfigFileEditor'
+import { isAgentConfigAgent } from '../../../../../../shared/agent-config'
+import { resolveLocalAccountRuntimeTarget } from '../../../../../../shared/agent-accounts/local-account-runtime'
+import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 
 export type AgentPermissionsRenderer = (props: AgentPermissionsSettingProps) => React.ReactNode
 
@@ -108,6 +112,11 @@ export function AgentLaunchSettingsCatalog({
   }
 }): React.JSX.Element {
   const t = useTranslate()
+  const [configDirtyAgents, setConfigDirtyAgents] = useState<Partial<Record<TuiAgent, boolean>>>({})
+  // Local pane only: the config editor reads host files, so the WSL policy gate applies here.
+  const localRuntimeTarget = local
+    ? resolveLocalAccountRuntimeTarget(local.settings, getRendererAppPlatform())
+    : null
   const {
     detectedIds: detected,
     detectionFailed,
@@ -230,91 +239,109 @@ export function AgentLaunchSettingsCatalog({
   const cliRowProps = (
     agent: (typeof catalog)[number],
     isDetected: boolean
-  ): AgentCatalogRowProps => ({
-    cliUpdate: isDetected ? (
-      <AgentCliUpdateButton detectionTarget={detectionTarget} agent={agent.id} />
-    ) : undefined,
-    agentId: agent.id,
-    label: agent.label,
-    homepageUrl: agent.homepageUrl,
-    defaultCmd: agent.cmd,
-    defaultArgs: typed ? '' : getTuiAgentDefaultArgs(agent.id),
-    defaultEnv: typed ? {} : getTuiAgentDefaultEnv(agent.id),
-    isDetected,
-    isEnabled: isTuiAgentEnabled(agent.id, settings.disabledTuiAgents),
-    defaultMark: effectiveDefault !== agent.id ? null : chosen === agent.id ? 'chosen' : 'auto',
-    isSavedDefault: chosen === agent.id,
-    cmdOverride: settings.agentCmdOverrides[agent.id],
-    argsOverride:
-      choicesSupported && settings.agentChoices
-        ? (settings.agentChoices.userArgs[agent.id] ?? '')
-        : typed
-          ? (typed.userArgs[agent.id] ?? '')
-          : resolveTuiAgentLaunchArgs(agent.id, settings),
-    launchArgs: typed ? (settings.agentDefaultArgs[agent.id] ?? '') : undefined,
-    envOverride: !local
+  ): AgentCatalogRowProps => {
+    const envOverride = !local
       ? {}
       : typed
         ? resolveTuiAgentLaunchEnv(agent.id, local.settings, window.api.platform.get().platform)
-        : resolveTuiAgentLaunchEnv(agent.id, { agentDefaultEnv: local.settings.agentDefaultEnv }),
-    permission: typed ? undefined : permissions.rows.get(agent.id),
-    permissionChoice: choiceRow(agent.id),
-    launchChoiceEditor:
-      choicesSupported && settings.agentChoices && (isDetected || chatOnly.has(agent.id))
-        ? (permissionControlRef) => (
-            <AgentLaunchChoiceEditor
-              permissionControlRef={permissionControlRef}
-              showArguments={isDetected}
-              catalogTarget={
-                detectionTarget.kind === 'ssh'
-                  ? null
-                  : detectionTarget.kind === 'runtime'
-                    ? { kind: 'environment', environmentId: detectionTarget.environmentId }
-                    : { kind: 'local' }
-              }
-              agent={agent.id}
-              label={agent.label}
-              choices={settings.agentChoices?.defaults[agent.id]}
-              userArgs={settings.agentChoices?.userArgs[agent.id] ?? ''}
-              permission={choiceRow(agent.id)}
-              save={(patch, userArgs) =>
-                mutate({ type: 'launch-choices', agent: agent.id, patch, userArgs })
-              }
-            />
-          )
-        : undefined,
-    onSetDefault: (isDefault) => save({ type: 'default', agent: isDefault ? agent.id : null }),
-    onSetEnabled: (enabled) => save({ type: 'availability', agent: agent.id, enabled }),
-    onSaveOverride: async (value) => {
-      const changed = value !== (settings.agentCmdOverrides[agent.id] ?? '')
-      await mutate({ type: 'command', agent: agent.id, value })
-      // Detection probes the override; local inventories reset on the settings change, a host's need a refresh.
-      if (changed && !local) {
-        void refresh()
-      }
-    },
-    onSaveArgs: (value) =>
-      typed
-        ? saveUserArgs(agent.id, agent.label, value)
-        : mutate({ type: 'arguments', agent: agent.id, value }),
-    onSaveEnv: (value) => local?.saveEnvironment(agent.id, value),
-    ...(!local
-      ? {
-          environmentNames: settings.environmentNames[agent.id] ?? [],
-          environmentEditor: (
-            <HostAgentEnvironmentEditor
-              agent={agent.id}
-              names={settings.environmentNames[agent.id] ?? []}
-              mutate={mutate}
-            />
-          )
+        : resolveTuiAgentLaunchEnv(agent.id, { agentDefaultEnv: local.settings.agentDefaultEnv })
+    return {
+      cliUpdate: isDetected ? (
+        <AgentCliUpdateButton detectionTarget={detectionTarget} agent={agent.id} />
+      ) : undefined,
+      agentId: agent.id,
+      label: agent.label,
+      homepageUrl: agent.homepageUrl,
+      defaultCmd: agent.cmd,
+      defaultArgs: typed ? '' : getTuiAgentDefaultArgs(agent.id),
+      defaultEnv: typed ? {} : getTuiAgentDefaultEnv(agent.id),
+      isDetected,
+      isEnabled: isTuiAgentEnabled(agent.id, settings.disabledTuiAgents),
+      defaultMark: effectiveDefault !== agent.id ? null : chosen === agent.id ? 'chosen' : 'auto',
+      isSavedDefault: chosen === agent.id,
+      cmdOverride: settings.agentCmdOverrides[agent.id],
+      argsOverride:
+        choicesSupported && settings.agentChoices
+          ? (settings.agentChoices.userArgs[agent.id] ?? '')
+          : typed
+            ? (typed.userArgs[agent.id] ?? '')
+            : resolveTuiAgentLaunchArgs(agent.id, settings),
+      launchArgs: typed ? (settings.agentDefaultArgs[agent.id] ?? '') : undefined,
+      envOverride,
+      permission: typed ? undefined : permissions.rows.get(agent.id),
+      permissionChoice: choiceRow(agent.id),
+      launchChoiceEditor:
+        choicesSupported && settings.agentChoices && (isDetected || chatOnly.has(agent.id))
+          ? (permissionControlRef) => (
+              <AgentLaunchChoiceEditor
+                permissionControlRef={permissionControlRef}
+                showArguments={isDetected}
+                catalogTarget={
+                  detectionTarget.kind === 'ssh'
+                    ? null
+                    : detectionTarget.kind === 'runtime'
+                      ? { kind: 'environment', environmentId: detectionTarget.environmentId }
+                      : { kind: 'local' }
+                }
+                agent={agent.id}
+                label={agent.label}
+                choices={settings.agentChoices?.defaults[agent.id]}
+                userArgs={settings.agentChoices?.userArgs[agent.id] ?? ''}
+                permission={choiceRow(agent.id)}
+                save={(patch, userArgs) =>
+                  mutate({ type: 'launch-choices', agent: agent.id, patch, userArgs })
+                }
+              />
+            )
+          : undefined,
+      onSetDefault: (isDefault) => save({ type: 'default', agent: isDefault ? agent.id : null }),
+      onSetEnabled: (enabled) => save({ type: 'availability', agent: agent.id, enabled }),
+      onSaveOverride: async (value) => {
+        const changed = value !== (settings.agentCmdOverrides[agent.id] ?? '')
+        await mutate({ type: 'command', agent: agent.id, value })
+        // Detection probes the override; local inventories reset on the settings change, a host's need a refresh.
+        if (changed && !local) {
+          void refresh()
         }
-      : {}),
-    sessionSourceHome:
-      local && isDetected && agent.id === 'codex'
-        ? buildCodexSessionSourceHomeControl(local.settings, local.updateSettings)
-        : undefined
-  })
+      },
+      onSaveArgs: (value) =>
+        typed
+          ? saveUserArgs(agent.id, agent.label, value)
+          : mutate({ type: 'arguments', agent: agent.id, value }),
+      onSaveEnv: (value) => local?.saveEnvironment(agent.id, value),
+      ...(!local
+        ? {
+            environmentNames: settings.environmentNames[agent.id] ?? [],
+            environmentEditor: (
+              <HostAgentEnvironmentEditor
+                agent={agent.id}
+                names={settings.environmentNames[agent.id] ?? []}
+                mutate={mutate}
+              />
+            )
+          }
+        : {}),
+      sessionSourceHome:
+        local && isDetected && agent.id === 'codex'
+          ? buildCodexSessionSourceHomeControl(local.settings, local.updateSettings)
+          : undefined,
+      configFileEditor:
+        local && isDetected && isAgentConfigAgent(agent.id) ? (
+          <AgentConfigFileEditor
+            agentId={agent.id}
+            agentLabel={agent.label}
+            envOverride={envOverride}
+            policyWsl={localRuntimeTarget?.runtime === 'wsl'}
+            onDirtyChange={(dirty) =>
+              setConfigDirtyAgents((previous) =>
+                previous[agent.id] === dirty ? previous : { ...previous, [agent.id]: dirty }
+              )
+            }
+          />
+        ) : undefined,
+      configFileDirty: configDirtyAgents[agent.id] ?? false
+    }
+  }
   const rowProps = (
     agent: (typeof catalog)[number],
     listedInstalled: boolean
