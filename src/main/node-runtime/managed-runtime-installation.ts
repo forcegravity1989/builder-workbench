@@ -16,10 +16,10 @@ import {
   runtimeReleaseMayBePublished,
   type ManagedRuntime
 } from './managed-runtime-release'
-import { installFailureText, installRuntimeRelease } from './managed-runtime-release-install'
+import { installRuntimeRelease } from './managed-runtime-release-install'
 import { ManagedRuntimeAutoUpdater, type AutomaticRunFlags } from './managed-runtime-auto-updater'
 
-const DEADLINE_MS = 45 * 60_000
+const INSTALL_DEADLINE_MINUTES = 90
 
 export type ManagedRuntimeInstallationDeps = {
   dataDirectory: string
@@ -252,7 +252,7 @@ export class ManagedRuntimeInstallation {
   }
 
   private async runInstall(run: Run): Promise<void> {
-    const deadline = AbortSignal.timeout(DEADLINE_MS)
+    const deadline = AbortSignal.timeout(INSTALL_DEADLINE_MINUTES * 60_000)
     const signal = AbortSignal.any([run.controller.signal, deadline])
     // The release chats ran before this install; they may still be running it.
     const before = (await this.facts?.read.catch(() => null)) ?? null
@@ -296,7 +296,11 @@ export class ManagedRuntimeInstallation {
         finish({ phase: 'cancelled' })
       } else {
         this.autoUpdater.failed(run, error)
-        const text = installFailureText(this.runtime.label, error, deadline)
+        const text = deadline.aborted
+          ? `Installing ${this.runtime.label} took longer than ${INSTALL_DEADLINE_MINUTES} minutes. Try again.`
+          : error instanceof Error
+            ? error.message
+            : String(error)
         finish({ phase: 'failed', error: this.autoUpdater.failureText(text, before) })
       }
     } finally {

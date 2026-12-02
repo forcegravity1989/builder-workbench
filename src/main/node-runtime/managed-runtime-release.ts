@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import type { ProviderProcessExit } from '../provider-process/managed-provider-process'
 import type { ArchiveDigest } from './runtime-archive-download'
+import { RUNTIME_PARTIAL_ARCHIVE } from './managed-runtime-archive'
 
 export type ManagedRuntimeMember = { path: string; sha256: string; bytes: number }
 
@@ -226,7 +227,7 @@ export async function reclaimRuntimeReleases(
   const names = await readdir(root).catch((error: NodeJS.ErrnoException) =>
     error.code === 'ENOENT' ? [] : Promise.reject(error)
   )
-  const stale = names.filter((name) => !keep.includes(name))
+  const stale = names.filter((name) => !keep.includes(name) && !RUNTIME_PARTIAL_ARCHIVE.test(name))
   const results = await Promise.allSettled(
     stale.map((name) => rm(join(root, name), { recursive: true, force: true }))
   )

@@ -11,6 +11,7 @@ import {
 } from '../../shared/source-control/ai/generation/commit-message-agent-output'
 import type { ManagedRuntimeOperation } from '../../shared/agent-launch/installation/managed-runtime-install'
 import { getMainHttpClient, type MainHttpClient } from '../network/http-client'
+import { DownloadChecksumError } from '../network/resumable-artifact-download'
 import { redactString } from '../../shared/observability/redactor'
 import {
   resolveInstalledRuntimeRelease,
@@ -25,11 +26,10 @@ import {
 import { verifyFileSha256 } from './pinned-runtime-materializer'
 import { extractPinnedZipMembers } from './pinned-zip-members'
 import {
-  downloadFailureMessage,
-  downloadVerifiedArchive,
-  extractRuntimeArchive,
-  RUNTIME_ARCHIVE_RETRY_DELAYS_MS
-} from './runtime-archive-download'
+  downloadManagedRuntimeArchive,
+  prepareRuntimePartialArchive
+} from './managed-runtime-archive'
+import { downloadFailureMessage, extractRuntimeArchive } from './runtime-archive-download'
 
 const FREE_SPACE_MARGIN_BYTES = 256 * 1024 * 1024
 const PROGRESS_INTERVAL_MS = 250
@@ -86,6 +86,7 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
     }
     publish({ phase: 'downloading' })
   }
+  const partial = await prepareRuntimePartialArchive(root, pin)
   const space = await statfs(root).catch((error: unknown) => {
     console.warn(`[managed-runtime] ${agent} free space unknown; not checked:`, error)
   })
@@ -96,47 +97,53 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
       : !('members' in pin)
         ? pin.archiveBytes * (1 + UNPACKED_RATIO)
         : pin.members.reduce((sum, m) => sum + m.bytes, pin.archiveBytes)
-  assertFreeSpace(label, space ? space.bavail * space.bsize : null, needed, input)
+  assertFreeSpace(
+    label,
+    space ? space.bavail * space.bsize : null,
+    needed - partial.savedBytes,
+    input
+  )
   const staging = join(root, `.download-${process.pid}-${randomUUID()}`)
   const release = join(staging, 'release')
   try {
     await mkdir(release, { recursive: true })
     const archive = join(staging, basename(new URL(pin.url).pathname))
     let shownAt = 0
-    await downloadVerifiedArchive(
-      {
-        label,
-        url: pin.url,
-        ...('archiveSha512' in pin
-          ? { archiveSha512: pin.archiveSha512 }
-          : { archiveSha256: pin.archiveSha256 }),
-        maxArchiveBytes: pin.archiveBytes
-      },
+    await downloadManagedRuntimeArchive(
+      pin,
+      partial.path,
       archive,
+      label,
       input.fetcher ?? getMainHttpClient().fetch,
       signal,
-      RUNTIME_ARCHIVE_RETRY_DELAYS_MS,
       (bytes) => {
-        if (Date.now() - shownAt >= PROGRESS_INTERVAL_MS) {
+        if (bytes === 0 || Date.now() - shownAt >= PROGRESS_INTERVAL_MS) {
           shownAt = Date.now()
           publish({ downloadedBytes: bytes })
         }
       }
-    ).catch(async (error: unknown) => {
+    ).catch((error: unknown) => {
       if (signal.aborted) {
         throw error
       }
       console.warn(`[managed-runtime] ${agent} download failed:`, error)
-      // Only a whole archive whose hash differs shows the release itself isn't the pinned one; a
-      // portal page, a proxy's error or a cut-off body is another size and may pass next time.
-      const whole =
-        isChecksumMismatch(error) &&
-        (await lstat(archive).then(
-          (file) => file.size === pin.archiveBytes,
-          () => false
-        ))
-      const Failure = whole ? ArchiveHashMismatchError : Error
-      throw new Failure(downloadFailureMessage(label, error), { cause: error })
+      if (error instanceof DownloadChecksumError) {
+        if (!error.resumed) {
+          throw new ArchiveHashMismatchError(
+            `The ${label} download didn't match its pinned checksum, so nothing was installed.`,
+            {
+              cause: error
+            }
+          )
+        }
+        throw new Error(
+          `The ${label} download failed its checksum. Retry to download a fresh copy.`,
+          {
+            cause: error
+          }
+        )
+      }
+      throw new Error(downloadFailureMessage(label, error), { cause: error })
     })
     publish({ phase: 'extracting', downloadedBytes: pin.archiveBytes })
     await (pin.format === 'file'
@@ -247,20 +254,6 @@ export function isFinalInstallFailure(error: unknown): boolean {
     error instanceof ArchiveHashMismatchError ||
     (error instanceof RuntimeStartRefusedError && error.ranAndRefused)
   )
-}
-
-export function installFailureText(label: string, error: unknown, deadline: AbortSignal): string {
-  const message = error instanceof Error ? error.message : String(error)
-  if (deadline.aborted) {
-    return `Installing ${label} took longer than 45 minutes. Try again.`
-  }
-  return isChecksumMismatch(error)
-    ? `The ${label} download did not match its pinned checksum, so nothing was installed.`
-    : message
-}
-
-function isChecksumMismatch(error: unknown): boolean {
-  return error instanceof Error && /checksum mismatch/.test(error.message)
 }
 
 async function validate(input: RuntimeReleaseInstall, folder: string): Promise<void> {
