@@ -81,15 +81,21 @@ export const stepCopy = {
   },
   integrations: {
     get title() {
+      // Why (BW #856): the step now also carries WeLink (reports/diagnostics),
+      // so it is no longer only task sources — reuse the setup checklist's
+      // existing "Connect integrations" heading instead of coining new copy.
       return isWorkbenchShell()
-        ? translate('auto.components.onboarding.OnboardingFlow.1130745139', 'Set up task sources')
+        ? translate(
+            'auto.components.feature.wall.feature.wall.setup.checklist.localized.copy.ad342dd4c6',
+            'Connect integrations'
+          )
         : translate('auto.components.onboarding.OnboardingFlow.ae3b00ca82', 'Set up GitHub tasks')
     },
     get subtitle() {
       return isWorkbenchShell()
         ? translate(
-            'auto.components.onboarding.OnboardingFlow.9977a23fbe',
-            'Install the CLIs you need — CodeHub for issues and merge requests, GitHub for issues and pull requests. Both are optional.'
+            'auto.components.onboarding.OnboardingFlow.bw_integrations_subtitle',
+            'Install the CLIs you need — CodeHub for issues and merge requests, GitHub for issues and pull requests, WeLink for reports and diagnostics. All are optional.'
           )
         : translate(
             'auto.components.onboarding.OnboardingFlow.97c42cda00',
