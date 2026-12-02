@@ -65,6 +65,8 @@ export type HttpLinkActionDestinations = {
 export type HttpLinkAction = {
   task?: boolean
   external?: boolean
+  /** Opens the link beside its source surface (a new tab); marks the icon rendered by the row. */
+  newTab?: boolean
   label: string
   run: () => void | Promise<void>
 }
@@ -143,6 +145,7 @@ export function buildHttpLinkActions(
     )
   ) {
     secondaryActions.push({
+      newTab: true,
       label: t(
         'auto.components.terminal.pane.TerminalLinkActionPopover.openInNewTab',
         'Open in new tab'
