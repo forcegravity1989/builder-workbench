@@ -26,7 +26,7 @@ export class RuntimeAiVaultCommands {
   ) {}
 
   list(args?: AiVaultListArgs, signal?: AbortSignal): Promise<AiVaultListResult> {
-    return listAiVaultSessions(args, { signal })
+    return listAiVaultSessions(args, { signal, excludeLocalDsh: true })
   }
 
   resolveTitles(
