@@ -16862,7 +16862,15 @@
           "c1ee44aa7a": "GitHub works too — issues, pull requests, and CI checks via the GitHub CLI",
           "09df324e47": "Read, comment on, and merge pull requests or merge requests without leaving Workbench",
           "bw_setup_later": "Set up later",
-          "bw_setup_later_description": "You can connect or retry GitHub and CodeHub in Settings → Integrations."
+          "bw_setup_later_description": "You can connect or retry GitHub, CodeHub, and WeLink in Settings → Integrations.",
+          "welink_name": "WeLink",
+          "welink_optional": "(optional)",
+          "welink_description": "Send reports and diagnostics to the BW user-group space.",
+          "welink_unavailable": "welink-cli status is not available in this runtime yet.",
+          "welink_install_button": "Install WeLink CLI",
+          "welink_login_title": "WeLink login",
+          "welink_login_aria": "WeLink sign in command",
+          "welink_login_description": "Press Enter to run WeLink CLI auth. WeLink re-checks automatically when the command finishes."
         },
         "NotificationStep": {
           "3bede04483": "Send test notification",
@@ -16883,7 +16891,6 @@
           "72256f6d85": "Pick the alert Workbench plays after a desktop notification is delivered."
         },
         "OnboardingFlow": {
-          "1130745139": "Set up task sources",
           "1b5e182e9f": "Welcome to Orca",
           "adaa0aa627": "Go to onboarding step {{value0}}: {{value1}}",
           "a249f81538": "Orca",
@@ -16902,7 +16909,7 @@
           "685d4ffbeb": "Welcome to Workbench",
           "43b8463d5c": "Workbench works with every CLI agent. Choose the one you'll reach for most. Switch any time.",
           "54fbfde99e": "Workbench will notify you when agents are done or need help.",
-          "9977a23fbe": "Install the CLIs you need — CodeHub for issues and merge requests, GitHub for issues and pull requests. Both are optional."
+          "bw_integrations_subtitle": "Install the CLIs you need — CodeHub for issues and merge requests, GitHub for issues and pull requests, WeLink for reports and diagnostics. All are optional."
         },
         "OnboardingFooter": {
           "ba58547306": "Back",
