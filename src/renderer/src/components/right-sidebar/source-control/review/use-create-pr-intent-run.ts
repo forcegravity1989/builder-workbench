@@ -153,7 +153,10 @@ export function useSourceControlCreatePrIntentRun({
         ) {
           setNotice({
             tone: 'destructive',
-            message: '此工作树绑定的评审分支与项目推送目标不同。请从项目的工作分支创建新 PR。'
+            message: translate(
+              'auto.components.right.sidebar.SourceControl.createPrIntentProjectTargetMismatch',
+              'This worktree points to a different review branch. Create the new PR from a project branch.'
+            )
           })
           return
         }

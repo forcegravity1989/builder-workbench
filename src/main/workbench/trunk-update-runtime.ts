@@ -112,7 +112,7 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
           return refuse(`工作树已切换分支，请回到 ${expectedBranch} 后重试。`)
         }
         const trunk = trunkSyncSource(baseline.sync)
-        let published = null
+        let published: TrunkSyncSource | null = null
         if (!isTrunk && remotes) {
           const branch = await resolveProjectReviewHead(read, remotes.publish, start.branch)
           if (await readProjectPublishedOid(read, remotes.publish, branch)) {
