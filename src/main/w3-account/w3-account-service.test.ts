@@ -1,0 +1,258 @@
+import { expect, it } from 'vitest'
+import type { W3AccountStatus } from '../../shared/w3-account'
+import type { W3AccountConfigResult } from './w3-account-config'
+import type { W3Scheduler } from './w3-account-deps'
+import type { W3FetchInit, W3FetchResponse } from './w3-account-identity'
+import { W3AccountService } from './w3-account-service'
+
+const CONFIG: W3AccountConfigResult = {
+  configured: true,
+  loginUrl: 'https://w3.huawei.com/next/indexa.html',
+  accountApiUrl: 'https://w3.huawei.com/account',
+  loginTimeoutMs: 120_000,
+  loginOrigin: 'https://w3.huawei.com',
+  accountApiOrigin: 'https://w3.huawei.com',
+  shortcutUrl: 'https://w3.huawei.com/next/index_zh.html',
+  shortcutHost: 'w3.huawei.com'
+}
+
+const PROFILE = 'orca-profile-1'
+const PARTITION = 'persist:w3-account'
+const REFRESH_MS = 25 * 60_000
+
+/** Drain the microtask queue the service's chained awaits settle on. */
+function flush(): Promise<void> {
+  return new Promise((resolve) => {
+    setImmediate(() => setImmediate(resolve))
+  })
+}
+
+type Harness = {
+  service: W3AccountService
+  advance: (ms: number) => Promise<void>
+  broadcasts: W3AccountStatus[]
+  bridgeCalls: () => number
+  suppressed: Set<string>
+  expire: () => void
+  renew: () => void
+  setUnavailable: (unavailable: boolean) => void
+  holdBridge: (pending: Promise<void>) => void
+  storageClears: () => number
+}
+
+/** `shared` lets a second harness model an app restart over the same persisted state. */
+function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boolean }): Harness {
+  const clock = { now: 0 }
+  const timers = new Map<number, { fn: () => void; at: number }>()
+  let nextTimerId = 1
+  const scheduler: W3Scheduler = {
+    setTimer: (fn, ms) => {
+      const id = nextTimerId++
+      timers.set(id, { fn, at: clock.now + ms })
+      return id
+    },
+    clearTimer: (handle) => {
+      timers.delete(handle as number)
+    }
+  }
+  const advance = async (ms: number): Promise<void> => {
+    const target = clock.now + ms
+    for (;;) {
+      const due = [...timers.entries()]
+        .filter(([, timer]) => timer.at <= target)
+        .sort((a, b) => a[1].at - b[1].at)[0]
+      if (!due) {
+        break
+      }
+      timers.delete(due[0])
+      clock.now = Math.max(clock.now, due[1].at)
+      due[1].fn()
+      await flush()
+    }
+    clock.now = target
+    await flush()
+  }
+
+  const suppressed = shared?.suppressed ?? new Set<string>()
+  let sessionValid = true
+  let bridgeCount = 0
+  let unavailable = false
+  let pendingBridge: Promise<void> | undefined
+  let clearCount = 0
+  const broadcasts: W3AccountStatus[] = []
+
+  const fetchImpl = async (
+    _partition: string,
+    url: string,
+    _init: W3FetchInit
+  ): Promise<W3FetchResponse> => {
+    if (unavailable) {
+      return { status: 503, url, text: async () => '' }
+    }
+    if (!sessionValid) {
+      return { status: 421, url, text: async () => 'No login user found.' }
+    }
+    return {
+      status: 200,
+      url,
+      text: async () => JSON.stringify({ employeeNumber: '30039791', displayName: ['cn=张三'] })
+    }
+  }
+
+  const service = new W3AccountService({
+    getConfig: () => CONFIG,
+    getActiveProfileId: () => PROFILE,
+    ensureSessionProfile: async () => ({ profileId: 'w3-session', partition: PARTITION }),
+    fetch: fetchImpl,
+    clearDedicatedStorage: async () => {
+      clearCount += 1
+      sessionValid = false
+    },
+    openLoginWindow: () => ({ isWindowClosed: () => false, closeWindow: () => {} }),
+    syncSession: async () => {
+      bridgeCount += 1
+      await pendingBridge
+      return { ok: true, imported: 3, failed: 0 }
+    },
+    broadcast: (status) => {
+      broadcasts.push(status)
+    },
+    isAutoBridgeSuppressed: (orcaProfileId) => suppressed.has(orcaProfileId),
+    setAutoBridgeSuppressed: (orcaProfileId, value) => {
+      if (shared?.failWrite?.()) {
+        throw new Error('session state is not writable')
+      }
+      if (value) {
+        suppressed.add(orcaProfileId)
+      } else {
+        suppressed.delete(orcaProfileId)
+      }
+    },
+    now: () => clock.now,
+    scheduler,
+    refreshIntervalMs: REFRESH_MS
+  })
+
+  return {
+    service,
+    advance,
+    broadcasts,
+    bridgeCalls: () => bridgeCount,
+    storageClears: () => clearCount,
+    holdBridge: (pending) => {
+      pendingBridge = pending
+    },
+    setUnavailable: (value) => {
+      unavailable = value
+    },
+    suppressed,
+    expire: () => {
+      sessionValid = false
+    },
+    renew: () => {
+      sessionValid = true
+    }
+  }
+}
+
+it('re-bridges ahead of expiry and stays silent when nothing changed', async () => {
+  const harness = createHarness()
+  expect((await harness.service.getStatus()).state).toBe('signed-in')
+  expect(harness.bridgeCalls()).toBe(0)
+  harness.broadcasts.length = 0
+
+  await harness.advance(REFRESH_MS)
+
+  expect(harness.bridgeCalls()).toBe(1)
+  // A renewal that confirms the same signed-in state must not re-broadcast:
+  // the renderer drops the team group-list cache on every status change.
+  expect(harness.broadcasts).toEqual([])
+
+  await harness.advance(REFRESH_MS)
+  expect(harness.bridgeCalls()).toBe(2)
+})
+
+it('publishes confirmed loss and recovery once and ignores a temporary account API failure', async () => {
+  const harness = createHarness()
+  await harness.service.getStatus()
+  expect(await harness.service.autoBridgeOnStartup(false)).toBeNull()
+
+  harness.setUnavailable(true)
+  await harness.advance(REFRESH_MS)
+  expect(harness.broadcasts).toEqual([])
+
+  expect((await harness.service.getStatus(true)).state).toBe('signed-out')
+  expect(await harness.service.autoBridgeOnStartup()).toBeNull()
+  harness.setUnavailable(false)
+  await harness.advance(REFRESH_MS)
+  expect(harness.broadcasts.map(({ state }) => state)).toEqual(['signed-in'])
+  harness.broadcasts.length = 0
+
+  harness.expire()
+  await harness.advance(REFRESH_MS * 2)
+  expect(harness.broadcasts).toEqual([{ state: 'signed-out' }])
+
+  harness.renew()
+  await harness.advance(REFRESH_MS * 2)
+  expect(harness.broadcasts.map(({ state }) => state)).toEqual(['signed-out', 'signed-in'])
+})
+
+it('drains an in-flight bridge before clearing storage and keeps sign-out across restart', async () => {
+  const persisted = { suppressed: new Set<string>() }
+  const beforeRestart = createHarness(persisted)
+  await beforeRestart.service.getStatus()
+
+  const pendingBridge = Promise.withResolvers<void>()
+  beforeRestart.holdBridge(pendingBridge.promise)
+  await beforeRestart.advance(REFRESH_MS)
+  expect(beforeRestart.bridgeCalls()).toBe(1)
+
+  const signingOut = beforeRestart.service.signOut()
+  await flush()
+  expect(beforeRestart.storageClears()).toBe(0)
+  expect((await beforeRestart.service.getStatus()).state).toBe('signed-out')
+  expect((await beforeRestart.service.autoBridgeOnStartup())?.state).toBe('signed-out')
+  pendingBridge.resolve()
+  expect((await signingOut).state).toBe('signed-out')
+  expect(beforeRestart.storageClears()).toBe(1)
+  expect(persisted.suppressed.has(PROFILE)).toBe(true)
+  await beforeRestart.advance(REFRESH_MS)
+  expect(beforeRestart.bridgeCalls()).toBe(1)
+
+  const afterRestart = createHarness(persisted)
+  expect(await afterRestart.service.autoBridgeOnStartup()).toEqual({ state: 'signed-out' })
+  await afterRestart.advance(REFRESH_MS * 2)
+  expect(afterRestart.bridgeCalls()).toBe(0)
+})
+
+it('keeps the session on a failed suppression write and allows sign-in after a successful retry', async () => {
+  let failWrite = true
+  const persisted = { suppressed: new Set<string>(), failWrite: () => failWrite }
+  const harness = createHarness(persisted)
+  await harness.service.getStatus()
+
+  expect(await harness.service.signOut()).toEqual({ state: 'failed', reason: 'sign-out-failed' })
+  expect(harness.storageClears()).toBe(0)
+  expect((await harness.service.getStatus()).state).toBe('signed-in')
+
+  failWrite = false
+  await harness.service.signOut()
+  expect(persisted.suppressed.has(PROFILE)).toBe(true)
+
+  const status = await harness.service.syncFromSystemBrowser()
+  expect(persisted.suppressed.has(PROFILE)).toBe(false)
+  expect(status.state).toBe('sync-pending')
+})
+
+it('does not let frequent status checks postpone the renewal deadline', async () => {
+  const harness = createHarness()
+  await harness.service.getStatus()
+
+  // Every OneBox group listing resolves the W3 partition through getStatus();
+  // re-arming on each confirmation would push the deadline out forever.
+  await harness.advance(REFRESH_MS - 1000)
+  expect((await harness.service.getStatus()).state).toBe('signed-in')
+  await harness.advance(1000)
+
+  expect(harness.bridgeCalls()).toBe(1)
+})

@@ -9,7 +9,7 @@ export function TeamHostRefreshMenuItem(): React.JSX.Element | null {
   }
   const refresh = async (): Promise<void> => {
     try {
-      const result = await syncTeamHosts()
+      const result = await syncTeamHosts({ refresh: true })
       if (result?.failed) {
         toast.warning(
           `有 ${result.failed} 位成员的主机未能同步。请在「管理远程主机」核对现有记录后重试。`

@@ -29,8 +29,12 @@ it('persists distinct profile bindings and restores the same partition on readba
   try {
     const ensure = (orcaProfileId: string) =>
       ensureW3SessionProfile({ orcaProfileId, profileDirectory: directory, registry })
-    const first = await ensure('alice')
-    const second = await ensure('bob')
+    const [first, duplicate, second] = await Promise.all([
+      ensure('alice'),
+      ensure('alice'),
+      ensure('bob')
+    ])
+    expect(duplicate).toEqual(first)
     expect(second.partition).not.toBe(first.partition)
     expect(readW3SessionState(directory).byOrcaProfileId).toEqual({
       alice: first.profileId,

@@ -5,6 +5,7 @@ import {
 import { withSpan } from '../../observability/tracer'
 import { quotePosixShell as shellQuote } from '../../../shared/shell/launch/shell-argument-quoting'
 import { toLinuxPath } from '../../../shared/file-access/wsl-paths'
+import { runPacedWelinkTask } from './welink-cli-pacing'
 import { WORKBENCH_REPORT_FOLDER_NAME } from './welink-report-config'
 
 export type WelinkRoute = {
@@ -49,10 +50,55 @@ export class WelinkReportError extends Error {
 // Uploads need a longer deadline than command discovery.
 const WELINK_UPLOAD_TIMEOUT_MS = 90_000
 const WELINK_METADATA_TIMEOUT_MS = 30_000
-const RATE_LIMIT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
+const TRANSIENT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
+// Cumulative wall-clock budget for retries: only fast transient failures (429,
+// DNS/connection refused) get re-run. A slow failure — above all the exec
+// timeout, which classifies as `network` — surfaces immediately instead of
+// multiplying the worst-case wait (#854: a read is 6+ CLI calls, and the
+// renderer awaits the whole round).
+const TRANSIENT_RETRY_BUDGET_MS = 20_000
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** Fast transient failures worth another attempt; everything else is deterministic. */
+const TRANSIENT_FAILURE_CATEGORIES: ReadonlySet<WelinkFailureCategory> =
+  new Set<WelinkFailureCategory>(['rate-limit', 'network'])
+
+/**
+ * What may be re-run for a command that creates server-side state (`folder-new`,
+ * `file-upload`): only an explicit rejection. A `network` failure there is
+ * ambiguous — the server may already have applied the write and only the
+ * response was lost, so re-running could leave a second folder or a second copy
+ * of the team directory. Reads and deletes are safe to repeat.
+ */
+const REJECTED_FAILURE_CATEGORIES: ReadonlySet<WelinkFailureCategory> =
+  new Set<WelinkFailureCategory>(['rate-limit'])
+
+/**
+ * Whether a failed welink-cli attempt gets re-run: retryable category, retries
+ * left, and the round still inside the cumulative budget. `unknown` is excluded
+ * on purpose — it currently absorbs deterministic curl/proxy failures (#854),
+ * so retrying it would only delay the same verdict.
+ */
+export function shouldRetryWelinkFailure(
+  error: unknown,
+  attempt: number,
+  elapsedMs: number,
+  createsServerSideState = false
+): boolean {
+  if (!(error instanceof WelinkReportError)) {
+    return false
+  }
+  const retryable = createsServerSideState
+    ? REJECTED_FAILURE_CATEGORIES
+    : TRANSIENT_FAILURE_CATEGORIES
+  return (
+    retryable.has(error.category) &&
+    attempt < TRANSIENT_RETRY_DELAYS_MS.length &&
+    elapsedMs < TRANSIENT_RETRY_BUDGET_MS
+  )
 }
 
 export function classifyWelinkErrorText(text: string): WelinkFailureCategory {
@@ -142,7 +188,7 @@ export async function downloadOneboxFile(
   fileId: string,
   outputDirectory: string
 ): Promise<string> {
-  await runWelinkCli(
+  await runWelinkCliWithRetry(
     route,
     [
       'onebox',
@@ -164,7 +210,7 @@ export async function findOneboxFile(
   spaceId: string,
   name: string
 ): Promise<OneboxNode | null> {
-  const { stdout } = await runWelinkCli(
+  const { stdout } = await runWelinkCliWithRetry(
     route,
     [
       'onebox',
@@ -207,10 +253,11 @@ export async function uploadOneboxFile(
   windowsFilePath: string
 ): Promise<string> {
   const cliPath = route.wslDistro ? toLinuxPath(windowsFilePath) : windowsFilePath
-  const { stdout } = await runWelinkCli(
+  const { stdout } = await runWelinkCliWithRetry(
     route,
     ['onebox', 'file-upload', '--space-id', spaceId, '--parent', folderId, cliPath],
-    WELINK_UPLOAD_TIMEOUT_MS
+    WELINK_UPLOAD_TIMEOUT_MS,
+    { createsServerSideState: true }
   )
   const fileId = parseUploadedFileId(stdout)
   if (!fileId) {
@@ -219,21 +266,64 @@ export async function uploadOneboxFile(
   return fileId
 }
 
-async function withRateLimitRetry<T>(fn: () => Promise<T>): Promise<T> {
+async function withTransientRetry<T>(
+  fn: (deadline?: { at: number; error: unknown }) => Promise<T>,
+  createsServerSideState: boolean
+): Promise<T> {
+  const startedAt = Date.now()
+  const deadline = startedAt + TRANSIENT_RETRY_BUDGET_MS
+  let retry: { at: number; error: unknown } | undefined
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fn()
+      return await fn(retry)
     } catch (error) {
-      const retryable =
-        error instanceof WelinkReportError &&
-        error.category === 'rate-limit' &&
-        attempt < RATE_LIMIT_RETRY_DELAYS_MS.length
-      if (!retryable) {
+      const now = Date.now()
+      const delay = TRANSIENT_RETRY_DELAYS_MS[attempt]
+      if (
+        !shouldRetryWelinkFailure(error, attempt, now - startedAt, createsServerSideState) ||
+        now + delay >= deadline
+      ) {
         throw error
       }
-      await sleep(RATE_LIMIT_RETRY_DELAYS_MS[attempt])
+      await sleep(delay)
+      retry = { at: deadline, error }
     }
   }
+}
+
+/**
+ * runWelinkCli paced against every other call by the shared window budget, with
+ * a bounded, spaced retry for transient failures. Retry sits OUTSIDE the paced
+ * task so every attempt keeps its own `workbench.welink.cli` span, and each
+ * attempt claims its own slot so a backoff sleep never holds up unrelated
+ * commands. Exhausted retries re-throw the last error for the normal toast path.
+ *
+ * Pacing is the cure and retry is only the net underneath it: see
+ * welink-cli-pacing.ts for the measured window the budget comes from.
+ *
+ * Pass `createsServerSideState` for `folder-new` / `file-upload`, which then
+ * only re-run on an explicit rejection — see REJECTED_FAILURE_CATEGORIES.
+ */
+export function runWelinkCliWithRetry(
+  route: WelinkRoute,
+  args: string[],
+  timeoutMs: number,
+  options?: { createsServerSideState?: boolean }
+): Promise<{ stdout: string; stderr: string }> {
+  return withTransientRetry(
+    (deadline) =>
+      runPacedWelinkTask(() => {
+        if (!deadline) {
+          return runWelinkCli(route, args, timeoutMs)
+        }
+        const remainingMs = deadline.at - Date.now()
+        if (remainingMs <= 0) {
+          throw deadline.error
+        }
+        return runWelinkCli(route, args, Math.min(timeoutMs, remainingMs))
+      }, deadline),
+    options?.createsServerSideState === true
+  )
 }
 
 /** Parse the trailing `File ID: <id>` line of `onebox file-upload` (text-only output). */
@@ -333,23 +423,21 @@ export async function listFolder(
   const files: OneboxNode[] = []
   let offset = 0
   for (;;) {
-    const { stdout } = await withRateLimitRetry(() =>
-      runWelinkCli(
-        route,
-        [
-          'onebox',
-          'folder-list',
-          '--space-id',
-          spaceId,
-          '--folder-id',
-          parentId,
-          '--limit',
-          '20',
-          '--offset',
-          String(offset)
-        ],
-        WELINK_METADATA_TIMEOUT_MS
-      )
+    const { stdout } = await runWelinkCliWithRetry(
+      route,
+      [
+        'onebox',
+        'folder-list',
+        '--space-id',
+        spaceId,
+        '--folder-id',
+        parentId,
+        '--limit',
+        '20',
+        '--offset',
+        String(offset)
+      ],
+      WELINK_METADATA_TIMEOUT_MS
     )
     const parsed = parseFirstJsonObject(stdout)
     const limit = parsed?.limit
@@ -389,12 +477,11 @@ export async function createFolder(
   parentId: string,
   name: string
 ): Promise<string> {
-  const { stdout } = await withRateLimitRetry(() =>
-    runWelinkCli(
-      route,
-      ['onebox', 'folder-new', '--space-id', spaceId, '--parent', parentId, '--name', name],
-      WELINK_METADATA_TIMEOUT_MS
-    )
+  const { stdout } = await runWelinkCliWithRetry(
+    route,
+    ['onebox', 'folder-new', '--space-id', spaceId, '--parent', parentId, '--name', name],
+    WELINK_METADATA_TIMEOUT_MS,
+    { createsServerSideState: true }
   )
   const parsed = parseFirstJsonObject(stdout)
   const id = normalizeOneboxId(parsed ? (parsed.id ?? parsed.folderId) : undefined)
@@ -442,12 +529,11 @@ export async function uploadReportFile(
   fileName: string
 ): Promise<string> {
   const cliPath = route.wslDistro ? toLinuxPath(windowsFilePath) : windowsFilePath
-  const { stdout } = await withRateLimitRetry(() =>
-    runWelinkCli(
-      route,
-      ['onebox', 'file-upload', '--space-id', spaceId, '--parent', folderId, cliPath],
-      WELINK_UPLOAD_TIMEOUT_MS
-    )
+  const { stdout } = await runWelinkCliWithRetry(
+    route,
+    ['onebox', 'file-upload', '--space-id', spaceId, '--parent', folderId, cliPath],
+    WELINK_UPLOAD_TIMEOUT_MS,
+    { createsServerSideState: true }
   )
   const fileId = parseUploadedFileId(stdout)
   if (!fileId) {
@@ -465,12 +551,10 @@ export async function removeReportFile(
   fileId: string
 ): Promise<void> {
   try {
-    await withRateLimitRetry(() =>
-      runWelinkCli(
-        route,
-        ['onebox', 'file-remove', '--space-id', spaceId, '--file-id', fileId],
-        WELINK_METADATA_TIMEOUT_MS
-      )
+    await runWelinkCliWithRetry(
+      route,
+      ['onebox', 'file-remove', '--space-id', spaceId, '--file-id', fileId],
+      WELINK_METADATA_TIMEOUT_MS
     )
   } catch (error) {
     // A retry after a lost acknowledgement must still finish local receipt cleanup.

@@ -15,9 +15,17 @@ export const WorkbenchSkillPrepareRequest = z.discriminatedUnion('topic', [
 ])
 
 /** Every topic the workbench skill package carries. Screen entries prepare the first three over
- *  RPC; the bot template unpacks its bundle skill (welink-meeting) from the same archive. */
+ *  RPC; the bot templates unpack their bundle skills (welink-meeting, and the project bot's six)
+ *  from the same archive. */
 export type WorkbenchSkillTopic =
   | 'week-planning'
   | 'version-acceptance'
   | 'metrics-refresh'
   | 'welink-meeting'
+  | 'project-bot-conduct'
+  | 'codehub-issues'
+  | 'github-issues'
+  | 'group-history'
+  | 'onebox-archive'
+  | 'repo-research'
+  | 'welink-push'
