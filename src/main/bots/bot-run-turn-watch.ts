@@ -58,6 +58,21 @@ const unavailable = (reason: BotRunUnavailable): BotTurnEnd => ({ unavailable: r
 
 /** How the turn this send started ended. Null while it hasn't. */
 async function readRunTurn(host: BotTurnHost, send: BotRunSend): Promise<BotTurnEnd | null> {
+  return (await readRunTurnState(host, send)).end
+}
+
+/** What the run's turn shows right now: its end once it has one, and whether it is stopped on a
+ * question for the user. Additive read for the WeLink gateway: a group that can't answer the
+ * question stops the turn instead of leaving the group waiting on it. */
+export async function peekRunTurn(host: BotTurnHost, send: BotRunSend): Promise<RunTurnState> {
+  return readRunTurnState(host, send)
+}
+
+type RunTurnState = { end: BotTurnEnd | null; asking: boolean }
+
+const turnState = (end: BotTurnEnd | null, asking = false): RunTurnState => ({ end, asking })
+
+async function readRunTurnState(host: BotTurnHost, send: BotRunSend): Promise<RunTurnState> {
   const { sessionId, clientMessageId } = send
   // Before the journal: a card handed over between the two reads then shows its handoff.
   const history = await host.history({ sessionId, direction: 'tail' })
@@ -74,26 +89,26 @@ async function readRunTurn(host: BotTurnHost, send: BotRunSend): Promise<BotTurn
   let sent: { itemId: string; turn: AgentJournalTurnLifecycle }
   switch (placed.kind) {
     case 'unsent':
-      return queued ? null : unavailable('removed')
+      return turnState(queued ? null : unavailable('removed'))
     case 'edited':
-      return unavailable('edited')
+      return turnState(unavailable('edited'))
     case 'shared':
       // Its prompt is handled in that turn, so the run ends as it does; never with its answer.
       if (!placed.turn) {
-        return unavailable('shared')
+        return turnState(unavailable('shared'))
       }
       sent = placed.turn
       break
     case 'pending':
-      return null
+      return turnState(null)
     case 'refused':
-      return {
+      return turnState({
         outcome: 'failure',
         message: '',
         ...(placed.rejection ? { refusal: placed.rejection } : {})
-      }
+      })
     case 'none':
-      return unavailable('unattributed')
+      return turnState(unavailable('unattributed'))
     case 'turn':
       sent = placed
       break
@@ -112,20 +127,22 @@ async function readRunTurn(host: BotTurnHost, send: BotRunSend): Promise<BotTurn
         pendingStructuredAgentSessionPrompt(work.scope)(item)
     )
   if (sent.turn.state === 'running' || (outcome === 'success' && asking)) {
-    return null
+    return turnState(null, asking)
   }
   if (shared && outcome === 'success') {
-    return unavailable('shared')
+    return turnState(unavailable('shared'))
   }
-  return outcome
-    ? {
-        outcome,
-        message: shared ? '' : structuredAgentSessionTurnAssistantMessage(items, sent.itemId),
-        ...(outcome === 'failure'
-          ? { error: structuredAgentSessionTurnFailureLine(items, sent.itemId) }
-          : {})
-      }
-    : unavailable('unread')
+  return turnState(
+    outcome
+      ? {
+          outcome,
+          message: shared ? '' : structuredAgentSessionTurnAssistantMessage(items, sent.itemId),
+          ...(outcome === 'failure'
+            ? { error: structuredAgentSessionTurnFailureLine(items, sent.itemId) }
+            : {})
+        }
+      : unavailable('unread')
+  )
 }
 
 /** Started before the prompt is sent, so a turn that ends before its session id is known still

@@ -21,6 +21,8 @@ import {
   prepareCodexSessionResumeForLaunch
 } from '../agent-accounts/codex-session-resume-launch'
 import { isRecoveryReloadInFlight } from './main-window-lifecycle-flags'
+import { isWorkbenchProduct } from '../workbench-product'
+import { startWelinkGatewayService } from '../../bots/welink-gateway/welink-gateway-service'
 
 let attachmentTail: Promise<void> = Promise.resolve()
 
@@ -131,6 +133,9 @@ async function installMainWindowCoreServices(
     throw new Error('Main window closed while preparing services')
   }
   automations.start()
+  if (isWorkbenchProduct()) {
+    startWelinkGatewayService(runtime)
+  }
   await attachMainWindowServices(
     window,
     store,

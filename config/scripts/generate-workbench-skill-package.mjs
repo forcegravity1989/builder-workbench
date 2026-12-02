@@ -5,7 +5,19 @@ import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 
 const root = path.resolve(import.meta.dirname, '../..')
-const workflowTopics = ['week-planning', 'version-acceptance', 'metrics-refresh', 'welink-meeting']
+const workflowTopics = [
+  'week-planning',
+  'version-acceptance',
+  'metrics-refresh',
+  'welink-meeting',
+  'project-bot-conduct',
+  'codehub-issues',
+  'github-issues',
+  'group-history',
+  'onebox-archive',
+  'repo-research',
+  'welink-push'
+]
 const featureMatrix = path.join(root, 'docs/05-features/README.md')
 const feedbackScripts = [
   'codex-session-feedback.mjs',

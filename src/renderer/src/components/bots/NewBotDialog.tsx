@@ -42,12 +42,17 @@ import { BOTS_TEMPLATES_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtim
 import { useBotHostHas } from '@/lib/bot-host-status'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../shared/bots/bot-avatar-color'
-import { botTemplate, type BotTemplateSkill } from '../../../../shared/bots/bot-templates'
+import {
+  botTemplate,
+  PROJECT_BOT_TEMPLATE_ID,
+  type BotTemplateSkill
+} from '../../../../shared/bots/bot-templates'
 import { botTemplateWord } from '../../../../shared/bots/bot-template-text'
 import { NewBotTemplateParts } from './NewBotTemplateParts'
 import type { BotCreateParams } from '../../../../shared/rpc-contract/bots-params'
 import { NewBotProposalFields, NewBotTakesOver } from './NewBotProposalFields'
 import { NewBotPurposeField } from './NewBotPurposeField'
+import { EMPTY_WELINK_DRAFT, NewBotWelinkProjectFields } from './NewBotWelinkProjectFields'
 import { BotCreateButton } from './BotCreateButton'
 import { BARE_HEADING_CLASS, keyboardNavMarkerHandlers } from './new-bot-bare-fields'
 import { openBotTemplates } from './templates/bot-templates-open'
@@ -165,6 +170,8 @@ export function NewBotDialog({
   const [kept, setKept] = useState<ReadonlySet<BotTemplateSkill>>(
     () => new Set(template?.skills ?? [])
   )
+  // The project bot's WeLink assistant pair and bound project, optional at create.
+  const [welink, setWelink] = useState(EMPTY_WELINK_DRAFT)
 
   const close = (made?: Bot): void => {
     setSubmitted(false)
@@ -244,6 +251,33 @@ export function NewBotDialog({
     setCreating(false)
     if (!bot) {
       return
+    }
+    // A project bot made here: save the WeLink pair and the bound project it was created with.
+    // Best-effort — the bot already exists, and its settings page edits both later.
+    if (
+      template?.id === PROJECT_BOT_TEMPLATE_ID &&
+      hostId === LOCAL_EXECUTION_HOST_ID &&
+      (welink.ak.trim() || welink.project)
+    ) {
+      const made = bot
+      try {
+        if (welink.ak.trim() && welink.sk.trim()) {
+          await window.api.welinkProjectBot.setCredentials({
+            botId: made.id,
+            ak: welink.ak.trim(),
+            sk: welink.sk.trim()
+          })
+        }
+        if (welink.project) {
+          // The chosen project carries its own name, path and proven repo identity.
+          await window.api.welinkProjectBot.bindProject({
+            botId: made.id,
+            ...welink.project.binding
+          })
+        }
+      } catch (error) {
+        toast.error(botErrorMessage(error))
+      }
     }
     // Closes once the bot exists, as a new workspace's composer does; its page opens next and shows
     // its agent starting.
@@ -402,6 +436,9 @@ export function NewBotDialog({
                   onChange={(fields) => keepDraft({ ...draft, ...fields })}
                 />
               </div>
+            ) : null}
+            {template?.id === PROJECT_BOT_TEMPLATE_ID ? (
+              <NewBotWelinkProjectFields value={welink} onChange={setWelink} />
             ) : null}
           </div>
           <DialogFooter className="mt-0 shrink-0">
