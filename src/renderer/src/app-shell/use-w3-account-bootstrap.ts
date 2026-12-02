@@ -67,12 +67,8 @@ export function useW3AccountBootstrap(): void {
           return
         }
         apply(status)
-        // Only the startup check asks for the automatic bridge. Later signed-out
-        // answers (user sign-out, failed sync) must NOT silently relaunch
-        // Chrome — the user decides, and the main process enforces that.
-        if (status.state === 'signed-out') {
-          void accountApi.autoBridge().catch(() => {})
-        }
+        // A restored session also consumes the startup attempt.
+        void accountApi.autoBridge(status.state === 'signed-out').catch(() => {})
       })
       .catch(() => {})
     const unsubscribe = accountApi.onStatusChanged((status) => {

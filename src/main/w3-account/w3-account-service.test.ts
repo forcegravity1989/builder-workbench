@@ -1,14 +1,9 @@
-// Why: the periodic re-bridge is a scheduling decision that cannot be exercised
-// against a real shell — the cadence is 25 minutes — so the service's injected
-// clock and scheduler are driven by virtual time here. These cases guard the
-// three things that are easy to get subtly wrong: renewing ahead of expiry
-// without turning into visible churn, an explicit sign-out actually surviving a
-// restart, and frequent status checks not postponing the deadline forever.
 import { expect, it } from 'vitest'
 import type { W3AccountStatus } from '../../shared/w3-account'
 import type { W3AccountConfigResult } from './w3-account-config'
+import type { W3Scheduler } from './w3-account-deps'
 import type { W3FetchInit, W3FetchResponse } from './w3-account-identity'
-import { W3AccountService, type W3Scheduler } from './w3-account-service'
+import { W3AccountService } from './w3-account-service'
 
 const CONFIG: W3AccountConfigResult = {
   configured: true,
@@ -40,10 +35,13 @@ type Harness = {
   suppressed: Set<string>
   expire: () => void
   renew: () => void
+  setUnavailable: (unavailable: boolean) => void
+  holdBridge: (pending: Promise<void>) => void
+  storageClears: () => number
 }
 
 /** `shared` lets a second harness model an app restart over the same persisted state. */
-function createHarness(shared?: { suppressed: Set<string> }): Harness {
+function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boolean }): Harness {
   const clock = { now: 0 }
   const timers = new Map<number, { fn: () => void; at: number }>()
   let nextTimerId = 1
@@ -78,30 +76,42 @@ function createHarness(shared?: { suppressed: Set<string> }): Harness {
   const suppressed = shared?.suppressed ?? new Set<string>()
   let sessionValid = true
   let bridgeCount = 0
+  let unavailable = false
+  let pendingBridge: Promise<void> | undefined
+  let clearCount = 0
   const broadcasts: W3AccountStatus[] = []
 
   const fetchImpl = async (
     _partition: string,
     url: string,
     _init: W3FetchInit
-  ): Promise<W3FetchResponse> =>
-    sessionValid
-      ? {
-          status: 200,
-          url,
-          text: async () => JSON.stringify({ employeeNumber: '30039791', displayName: ['cn=张三'] })
-        }
-      : { status: 421, url, text: async () => 'No login user found.' }
+  ): Promise<W3FetchResponse> => {
+    if (unavailable) {
+      return { status: 503, url, text: async () => '' }
+    }
+    if (!sessionValid) {
+      return { status: 421, url, text: async () => 'No login user found.' }
+    }
+    return {
+      status: 200,
+      url,
+      text: async () => JSON.stringify({ employeeNumber: '30039791', displayName: ['cn=张三'] })
+    }
+  }
 
   const service = new W3AccountService({
     getConfig: () => CONFIG,
     getActiveProfileId: () => PROFILE,
     ensureSessionProfile: async () => ({ profileId: 'w3-session', partition: PARTITION }),
     fetch: fetchImpl,
-    clearDedicatedStorage: async () => {},
+    clearDedicatedStorage: async () => {
+      clearCount += 1
+      sessionValid = false
+    },
     openLoginWindow: () => ({ isWindowClosed: () => false, closeWindow: () => {} }),
     syncSession: async () => {
       bridgeCount += 1
+      await pendingBridge
       return { ok: true, imported: 3, failed: 0 }
     },
     broadcast: (status) => {
@@ -109,6 +119,9 @@ function createHarness(shared?: { suppressed: Set<string> }): Harness {
     },
     isAutoBridgeSuppressed: (orcaProfileId) => suppressed.has(orcaProfileId),
     setAutoBridgeSuppressed: (orcaProfileId, value) => {
+      if (shared?.failWrite?.()) {
+        throw new Error('session state is not writable')
+      }
       if (value) {
         suppressed.add(orcaProfileId)
       } else {
@@ -125,6 +138,13 @@ function createHarness(shared?: { suppressed: Set<string> }): Harness {
     advance,
     broadcasts,
     bridgeCalls: () => bridgeCount,
+    storageClears: () => clearCount,
+    holdBridge: (pending) => {
+      pendingBridge = pending
+    },
+    setUnavailable: (value) => {
+      unavailable = value
+    },
     suppressed,
     expire: () => {
       sessionValid = false
@@ -152,45 +172,74 @@ it('re-bridges ahead of expiry and stays silent when nothing changed', async () 
   expect(harness.bridgeCalls()).toBe(2)
 })
 
-it('reports signed-out when a renewal can no longer confirm the session', async () => {
+it('publishes confirmed loss and recovery once and ignores a temporary account API failure', async () => {
   const harness = createHarness()
   await harness.service.getStatus()
-  harness.broadcasts.length = 0
-  harness.expire()
+  expect(await harness.service.autoBridgeOnStartup(false)).toBeNull()
 
+  harness.setUnavailable(true)
   await harness.advance(REFRESH_MS)
+  expect(harness.broadcasts).toEqual([])
 
-  expect(harness.bridgeCalls()).toBe(1)
-  // Honest state, not a failure toast: the pane shows its normal recovery entry.
+  expect((await harness.service.getStatus(true)).state).toBe('signed-out')
+  expect(await harness.service.autoBridgeOnStartup()).toBeNull()
+  harness.setUnavailable(false)
+  await harness.advance(REFRESH_MS)
+  expect(harness.broadcasts.map(({ state }) => state)).toEqual(['signed-in'])
+  harness.broadcasts.length = 0
+
+  harness.expire()
+  await harness.advance(REFRESH_MS * 2)
   expect(harness.broadcasts).toEqual([{ state: 'signed-out' }])
+
+  harness.renew()
+  await harness.advance(REFRESH_MS * 2)
+  expect(harness.broadcasts.map(({ state }) => state)).toEqual(['signed-out', 'signed-in'])
 })
 
-it('keeps an explicit sign-out across a restart instead of re-bridging it away', async () => {
+it('drains an in-flight bridge before clearing storage and keeps sign-out across restart', async () => {
   const persisted = { suppressed: new Set<string>() }
   const beforeRestart = createHarness(persisted)
   await beforeRestart.service.getStatus()
-  expect((await beforeRestart.service.signOut()).state).toBe('signed-out')
+
+  const pendingBridge = Promise.withResolvers<void>()
+  beforeRestart.holdBridge(pendingBridge.promise)
+  await beforeRestart.advance(REFRESH_MS)
+  expect(beforeRestart.bridgeCalls()).toBe(1)
+
+  const signingOut = beforeRestart.service.signOut()
+  await flush()
+  expect(beforeRestart.storageClears()).toBe(0)
+  expect((await beforeRestart.service.getStatus()).state).toBe('signed-out')
+  expect((await beforeRestart.service.autoBridgeOnStartup())?.state).toBe('signed-out')
+  pendingBridge.resolve()
+  expect((await signingOut).state).toBe('signed-out')
+  expect(beforeRestart.storageClears()).toBe(1)
   expect(persisted.suppressed.has(PROFILE)).toBe(true)
+  await beforeRestart.advance(REFRESH_MS)
+  expect(beforeRestart.bridgeCalls()).toBe(1)
 
   const afterRestart = createHarness(persisted)
-  const status = await afterRestart.service.autoBridgeOnStartup()
-
-  expect(status).toEqual({ state: 'signed-out' })
-  expect(afterRestart.bridgeCalls()).toBe(0)
+  expect(await afterRestart.service.autoBridgeOnStartup()).toEqual({ state: 'signed-out' })
   await afterRestart.advance(REFRESH_MS * 2)
   expect(afterRestart.bridgeCalls()).toBe(0)
 })
 
-it('lifts the sign-out suppression when the user asks to sign in again', async () => {
-  const persisted = { suppressed: new Set<string>() }
+it('keeps the session on a failed suppression write and allows sign-in after a successful retry', async () => {
+  let failWrite = true
+  const persisted = { suppressed: new Set<string>(), failWrite: () => failWrite }
   const harness = createHarness(persisted)
   await harness.service.getStatus()
+
+  expect(await harness.service.signOut()).toEqual({ state: 'failed', reason: 'sign-out-failed' })
+  expect(harness.storageClears()).toBe(0)
+  expect((await harness.service.getStatus()).state).toBe('signed-in')
+
+  failWrite = false
   await harness.service.signOut()
   expect(persisted.suppressed.has(PROFILE)).toBe(true)
 
-  harness.renew()
   const status = await harness.service.syncFromSystemBrowser()
-
   expect(persisted.suppressed.has(PROFILE)).toBe(false)
   expect(status.state).toBe('sync-pending')
 })

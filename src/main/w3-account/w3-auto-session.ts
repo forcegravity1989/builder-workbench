@@ -1,24 +1,9 @@
-// Why: keeping a confirmed W3 session alive is a different job from signing in.
-// W3AccountService answers "are we signed in?" and runs the user-driven login
-// and bridge flows; this keeper owns the two ways BW signs the user in without
-// being asked — the single automatic bridge at startup, and the periodic
-// renewal that re-runs ahead of the session's expiry so an established session
-// never lapses between two ticks (#915).
-//
-// Both are suppressed once the user explicitly signs out, and that suppression
-// outlives the process, so a restart cannot resurrect a sign-out.
 import type { W3AccountStatus, W3Identity } from '../../shared/w3-account'
+import type { W3AccountConfig } from './w3-account-config'
+import type { W3AccountServiceDeps, W3Scheduler } from './w3-account-deps'
 import { checkW3AccountIdentity } from './w3-account-identity'
-import type { W3AccountServiceDeps, W3Scheduler } from './w3-account-service'
 
-/**
- * Periodic renewal cadence. The W3/SPES session is treated as living about 30
- * minutes, so renewing at 25 minutes stays strictly ahead of expiry: an
- * established session never lapses between two ticks. Hardcoded by product
- * decision (#915) — the real TTL is not yet evidenced, and a wrong interval
- * costs a background headless-Chrome launch, never a wrong identity, because
- * the account API still decides.
- */
+// Hardcoded for #915. The actual server-side expiry is unverified.
 export const W3_REFRESH_INTERVAL_MS = 25 * 60_000
 
 /** The confirmed session the keeper renews and the service caches. */
@@ -48,7 +33,9 @@ export class W3AutoSessionKeeper {
   private readonly intervalMs: number
   private timer: unknown = null
   private timerProfileId: string | null = null
-  private inflight: { generation: number; abort: AbortController } | null = null
+  private inflight: { abort: AbortController; done: Promise<void> } | null = null
+  private announced: { profileId: string; status: W3AccountStatus } | null = null
+  private rendererSawSignedOut: string | null = null
   /** Guards the startup bridge for the whole process, surviving renderer reloads. */
   private startupBridgeAttempted = false
 
@@ -65,13 +52,16 @@ export class W3AutoSessionKeeper {
    * which the previous renderer-owned guard did, re-launching headless Chrome
    * on every reload.
    */
-  async autoBridgeOnce(): Promise<W3AccountStatus | null> {
+  async autoBridgeOnce(shouldBridge: boolean): Promise<W3AccountStatus | null> {
     if (this.startupBridgeAttempted) {
       // null, not a status: nothing was attempted, and inventing "signed-out"
       // here would contradict a session that may well be signed in.
       return null
     }
     this.startupBridgeAttempted = true
+    if (!shouldBridge) {
+      return null
+    }
     if (!this.deps.getConfig().configured) {
       return { state: 'unconfigured' }
     }
@@ -84,43 +74,50 @@ export class W3AutoSessionKeeper {
     return this.host.startBridge()
   }
 
-  /**
-   * Start (or keep) the renewal countdown for this profile.
-   *
-   * Idempotent by design: `getStatus()` is called often — every OneBox group
-   * listing resolves the W3 partition through it — and each call confirms
-   * signed-in. Re-arming on every confirmation would push the deadline out
-   * forever and the renewal would never fire, so a countdown already running
-   * for the same profile is left alone.
-   */
-  arm(orcaProfileId: string): void {
-    // Cheap check first: this runs on every authenticated getStatus(), which
-    // every OneBox group listing triggers, so the common "already counting down"
-    // case must not cost a synchronous read of the persisted state. A suppressed
-    // profile always has a null timer (sign-out cancels it), so this cannot skip
-    // a suppression that matters.
-    if (this.timer !== null && this.timerProfileId === orcaProfileId) {
-      return
+  confirm(session: W3SignedInSession, published = false): void {
+    const profileId = session.orcaProfileId
+    if (published) {
+      this.rendererSawSignedOut = null
     }
-    if (this.deps.isAutoBridgeSuppressed(orcaProfileId)) {
-      this.cancel()
+    if (published || this.announced?.profileId !== profileId) {
+      this.announced = { profileId, status: signedInStatus(session) }
+    }
+    this.arm(profileId)
+  }
+
+  noteRendererSignedOut(profileId: string): void {
+    this.rendererSawSignedOut = profileId
+  }
+
+  private arm(profileId: string): void {
+    if (this.timer !== null && this.timerProfileId === profileId) {
       return
     }
     this.stopTimer()
-    this.timerProfileId = orcaProfileId
+    if (this.deps.isAutoBridgeSuppressed(profileId)) {
+      return
+    }
+    this.timerProfileId = profileId
     this.timer = this.host.scheduler.setTimer(() => {
       this.timer = null
-      void this.renew(orcaProfileId)
+      try {
+        this.tick(profileId)
+      } catch {
+        // A profile index read can fail before the renewal starts.
+      }
     }, this.intervalMs)
   }
 
-  /** Stop the countdown and abort a renewal in flight. */
-  cancel(): void {
+  interrupt(): Promise<void> | undefined {
+    this.inflight?.abort.abort()
+    return this.inflight?.done
+  }
+
+  cancel(): Promise<void> | undefined {
     this.stopTimer()
-    if (this.inflight) {
-      this.inflight.abort.abort()
-      this.inflight = null
-    }
+    this.announced = null
+    this.rendererSawSignedOut = null
+    return this.interrupt()
   }
 
   private stopTimer(): void {
@@ -131,53 +128,52 @@ export class W3AutoSessionKeeper {
     this.timerProfileId = null
   }
 
-  /**
-   * One renewal: re-run the passwordless bridge, then verify with the same
-   * trusted account API. Defers instead of competing when the user is driving a
-   * login or a bridge.
-   *
-   * A failed bridge is NOT reported as a failure: the session it was renewing
-   * may still be perfectly valid, and a toast every 25 minutes would be noise.
-   * Only the verification decides what the user is told, and the only thing
-   * worth announcing is that the session is verifiably gone.
-   */
-  private async renew(orcaProfileId: string): Promise<void> {
+  private tick(profileId: string): void {
+    const config = this.deps.getConfig()
     if (
-      this.deps.getActiveProfileId() !== orcaProfileId ||
-      this.deps.isAutoBridgeSuppressed(orcaProfileId)
+      !config.configured ||
+      this.deps.getActiveProfileId() !== profileId ||
+      this.deps.isAutoBridgeSuppressed(profileId)
     ) {
       return
     }
-    const config = this.deps.getConfig()
-    if (!config.configured) {
+    this.arm(profileId)
+    if (this.inflight || this.host.isUserFlowActive()) {
       return
     }
-    if (this.host.isUserFlowActive()) {
-      this.arm(orcaProfileId)
-      return
-    }
+    const abort = new AbortController()
     const generation = this.host.generation()
-    const inflight = { generation, abort: new AbortController() }
-    this.inflight = inflight
-    const stale = (): boolean => generation !== this.host.generation() || this.inflight !== inflight
+    const isCurrent = (): boolean =>
+      !abort.signal.aborted &&
+      generation === this.host.generation() &&
+      this.deps.getActiveProfileId() === profileId
 
-    let handle: { profileId: string; partition: string }
-    try {
-      handle = await this.deps.ensureSessionProfile(orcaProfileId)
-    } catch {
-      this.finish(inflight)
-      this.arm(orcaProfileId)
+    const done = this.renew(profileId, config, abort.signal, isCurrent)
+      .catch(() => {
+        // Keep the next tick scheduled if a dependency fails unexpectedly.
+      })
+      .finally(() => {
+        this.inflight = null
+      })
+    this.inflight = { abort, done }
+  }
+
+  private async renew(
+    profileId: string,
+    config: W3AccountConfig,
+    signal: AbortSignal,
+    isCurrent: () => boolean
+  ): Promise<void> {
+    const handle = await this.deps.ensureSessionProfile(profileId)
+    if (!isCurrent()) {
       return
     }
-    if (stale()) {
-      return
-    }
     try {
-      await this.deps.syncSession(handle.partition, inflight.abort.signal)
+      await this.deps.syncSession(handle.partition, signal)
     } catch {
-      // Best-effort: the verification below is the only authority on the session.
+      // The account API still determines whether the existing session survived.
     }
-    if (stale()) {
+    if (!isCurrent()) {
       return
     }
     const identity = await checkW3AccountIdentity(
@@ -186,32 +182,51 @@ export class W3AutoSessionKeeper {
       handle.partition,
       this.host.fetchTimeoutMs
     )
-    if (stale()) {
+    if (!isCurrent()) {
       return
     }
-    this.finish(inflight)
-    this.arm(orcaProfileId)
     if (identity.state === 'authenticated') {
-      this.host.onRenewed({
-        orcaProfileId,
+      const session = {
+        orcaProfileId: profileId,
         sessionProfileId: handle.profileId,
         partition: handle.partition,
         identity: identity.identity
-      })
-      // No broadcast: the visible state was already signed-in and still is.
-      // Broadcasting would also drop the team group-list cache every 25 minutes.
-      return
+      }
+      this.host.onRenewed(session)
+      this.announce(profileId, signedInStatus(session))
+    } else if (identity.state === 'unauthenticated') {
+      this.host.onLost()
+      this.announce(profileId, { state: 'signed-out' })
     }
-    // Renewal could not confirm the session, so it is genuinely gone. Report the
-    // honest state — signed-out, not a failure — so the pane shows its welcome
-    // card and normal recovery entry instead of an error.
-    this.host.onLost()
-    this.deps.broadcast({ state: 'signed-out' })
   }
 
-  private finish(inflight: { generation: number; abort: AbortController }): void {
-    if (this.inflight === inflight) {
-      this.inflight = null
+  private announce(profileId: string, status: W3AccountStatus): void {
+    const previous = this.announced?.profileId === profileId ? this.announced.status : null
+    if (previous?.state === 'signed-out' && status.state === 'signed-out') {
+      return
     }
+    if (
+      this.rendererSawSignedOut !== profileId &&
+      previous?.state === 'signed-in' &&
+      status.state === 'signed-in' &&
+      previous.sessionProfileId === status.sessionProfileId &&
+      previous.sessionPartition === status.sessionPartition &&
+      previous.identity?.employeeNo === status.identity?.employeeNo &&
+      previous.identity?.displayName === status.identity?.displayName
+    ) {
+      return
+    }
+    this.announced = { profileId, status }
+    this.rendererSawSignedOut = null
+    this.deps.broadcast(status)
+  }
+}
+
+export function signedInStatus(session: W3SignedInSession): W3AccountStatus {
+  return {
+    state: 'signed-in',
+    sessionProfileId: session.sessionProfileId,
+    sessionPartition: session.partition,
+    identity: session.identity
   }
 }

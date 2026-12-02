@@ -2,7 +2,9 @@
 // profile across restarts. The mapping is persisted by Orca profile id — never by
 // label — so a same-named profile can't be mistaken for another profile's session.
 // The registry is injected so this module stays free of electron imports.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
+import { writeFileAtomically } from '../filesystem/atomic-file-publication'
 import { join } from 'node:path'
 import type {
   BrowserSessionProfile,
@@ -44,28 +46,34 @@ function emptyState(): W3SessionState {
 }
 
 export function readW3SessionState(profileDirectory: string): W3SessionState {
-  const path = w3SessionStatePath(profileDirectory)
+  let contents: string
   try {
-    if (!existsSync(path)) {
+    contents = readFileSync(w3SessionStatePath(profileDirectory), 'utf8')
+  } catch (error) {
+    if (isDefinitiveAbsence(error)) {
       return emptyState()
     }
-    const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<W3SessionState>
-    const map =
-      raw && typeof raw.byOrcaProfileId === 'object' && raw.byOrcaProfileId !== null
-        ? raw.byOrcaProfileId
-        : {}
-    const byOrcaProfileId: Record<string, string> = {}
-    for (const [key, value] of Object.entries(map)) {
-      if (typeof value === 'string' && value) {
-        byOrcaProfileId[key] = value
-      }
-    }
-    const autoBridgeSuppressed = Array.isArray(raw?.autoBridgeSuppressed)
-      ? raw.autoBridgeSuppressed.filter((id): id is string => typeof id === 'string' && id !== '')
-      : []
-    return { schemaVersion: SCHEMA_VERSION, byOrcaProfileId, autoBridgeSuppressed }
-  } catch {
-    return emptyState()
+    throw error
+  }
+  const raw = JSON.parse(contents) as Partial<W3SessionState> | null
+  if (
+    raw?.schemaVersion !== SCHEMA_VERSION ||
+    !raw.byOrcaProfileId ||
+    typeof raw.byOrcaProfileId !== 'object' ||
+    Array.isArray(raw.byOrcaProfileId) ||
+    (raw.autoBridgeSuppressed !== undefined &&
+      (!Array.isArray(raw.autoBridgeSuppressed) ||
+        raw.autoBridgeSuppressed.some((id) => typeof id !== 'string' || id === '')))
+  ) {
+    throw new Error('invalid_w3_session_state')
+  }
+  const byOrcaProfileId = Object.fromEntries(
+    Object.entries(raw.byOrcaProfileId).filter(([, id]) => typeof id === 'string' && id !== '')
+  )
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    byOrcaProfileId,
+    autoBridgeSuppressed: raw.autoBridgeSuppressed ?? []
   }
 }
 
@@ -94,13 +102,8 @@ export function writeAutoBridgeSuppressed(
   writeW3SessionState(profileDirectory, state)
 }
 
-export function writeW3SessionState(profileDirectory: string, state: W3SessionState): void {
-  try {
-    writeFileSync(w3SessionStatePath(profileDirectory), JSON.stringify(state), 'utf8')
-  } catch {
-    // Why: persistence is best-effort; a failure degrades to re-creating the W3
-    // browser session profile, never to authenticating with a stale identity.
-  }
+function writeW3SessionState(profileDirectory: string, state: W3SessionState): void {
+  writeFileAtomically(w3SessionStatePath(profileDirectory), JSON.stringify(state))
 }
 
 /**
@@ -108,11 +111,30 @@ export function writeW3SessionState(profileDirectory: string, state: W3SessionSt
  * Reuses the persisted profile when the registry still knows it; otherwise creates a
  * new isolated profile and rewrites the mapping (covers deletion / invalidation).
  */
-export async function ensureW3SessionProfile(args: {
+type W3SessionProfileRequest = {
   orcaProfileId: string
   profileDirectory: string
   registry: W3SessionRegistry
-}): Promise<{ profileId: string; partition: string }> {
+}
+type W3SessionProfile = { profileId: string; partition: string }
+const pendingProfiles = new Map<string, Promise<W3SessionProfile>>()
+
+export function ensureW3SessionProfile(args: W3SessionProfileRequest): Promise<W3SessionProfile> {
+  const key = JSON.stringify([args.profileDirectory, args.orcaProfileId])
+  const pending = pendingProfiles.get(key)
+  if (pending) {
+    return pending
+  }
+  const result = loadOrCreateW3SessionProfile(args).finally(() => {
+    pendingProfiles.delete(key)
+  })
+  pendingProfiles.set(key, result)
+  return result
+}
+
+async function loadOrCreateW3SessionProfile(
+  args: W3SessionProfileRequest
+): Promise<W3SessionProfile> {
   const state = readW3SessionState(args.profileDirectory)
   const existingId = state.byOrcaProfileId[args.orcaProfileId]
   if (existingId) {
