@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { Check, Copy, ExternalLink, Globe, ListTodo, Settings } from 'lucide-react'
+import { Check, Copy, ExternalLink, Globe, ListTodo, PanelRight, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
@@ -44,6 +44,7 @@ function ActionRow({
       {action.task ? <ListTodo className="size-3.5" aria-hidden /> : null}
       {action.external === true ? <ExternalLink className="size-3.5" /> : null}
       {action.external === false ? <Globe className="size-3.5" /> : null}
+      {action.newTab ? <PanelRight className="size-3.5" aria-hidden /> : null}
       <span className="min-w-0 flex-1 truncate text-left" title={action.label}>
         {action.label}
       </span>
