@@ -42,12 +42,17 @@ import { BOTS_TEMPLATES_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtim
 import { useBotHostHas } from '@/lib/bot-host-status'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../shared/bots/bot-avatar-color'
-import { botTemplate, type BotTemplateSkill } from '../../../../shared/bots/bot-templates'
+import {
+  botTemplate,
+  PROJECT_BOT_TEMPLATE_ID,
+  type BotTemplateSkill
+} from '../../../../shared/bots/bot-templates'
 import { botTemplateWord } from '../../../../shared/bots/bot-template-text'
 import { NewBotTemplateParts } from './NewBotTemplateParts'
 import type { BotCreateParams } from '../../../../shared/rpc-contract/bots-params'
 import { NewBotProposalFields, NewBotTakesOver } from './NewBotProposalFields'
 import { NewBotPurposeField } from './NewBotPurposeField'
+import { EMPTY_WELINK_DRAFT, NewBotWelinkProjectFields } from './NewBotWelinkProjectFields'
 import { BotCreateButton } from './BotCreateButton'
 import { BARE_HEADING_CLASS, keyboardNavMarkerHandlers } from './new-bot-bare-fields'
 import { openBotTemplates } from './templates/bot-templates-open'
@@ -134,7 +139,10 @@ export function NewBotDialog({
   const [draft, setDraft] = useState(() => draftOf(proposal, initialPurpose))
   const shown = shownDraft(proposal, draft, t)
   const keepDraft = (next: typeof draft): void => setDraft(canonicalDraft(proposal, next, t))
-  const hostChoice = useBotCreateHost(open, hosts, offerHostId)
+  const template = botTemplate(proposal?.templateId)
+  const isWelinkProject = template?.id === PROJECT_BOT_TEMPLATE_ID
+  const createHosts = isWelinkProject ? ([LOCAL_EXECUTION_HOST_ID] as const) : hosts
+  const hostChoice = useBotCreateHost(open, createHosts, offerHostId)
   const { hostId, blocked } = hostChoice.host
   const hostBots = useHostBots(hostId)
   const name = typedName ?? (fromShare ? freeBotName(fromShare.review.bot.name, hostBots) : '')
@@ -160,11 +168,12 @@ export function NewBotDialog({
   // From Bot templates itself (Blank bot), the row would only lead back to it.
   const fromTemplates = useAppStore((state) => state.activeModal === 'bot-templates')
   // From a template: what it comes with, its skills kept unless switched off; an older host takes the seed only.
-  const template = botTemplate(proposal?.templateId)
   const templatePackages = useBotHostHas(hostId, BOTS_TEMPLATES_RUNTIME_CAPABILITY)
   const [kept, setKept] = useState<ReadonlySet<BotTemplateSkill>>(
     () => new Set(template?.skills ?? [])
   )
+  // The project bot's WeLink assistant pair and bound project, optional at create.
+  const [welink, setWelink] = useState(EMPTY_WELINK_DRAFT)
 
   const close = (made?: Bot): void => {
     setSubmitted(false)
@@ -174,6 +183,7 @@ export function NewBotDialog({
     agentSetup.reset()
     picture.reset()
     intake.dismiss()
+    setWelink(EMPTY_WELINK_DRAFT)
     hostChoice.reset()
     onOpenChange(false, made)
   }
@@ -239,6 +249,25 @@ export function NewBotDialog({
       setCreating(false)
       toast.error(fromShare ? botShareErrorMessage(error) : botErrorMessage(error))
       return
+    }
+    if (bot && isWelinkProject) {
+      try {
+        if (welink.project) {
+          await window.api.welinkProjectBot.bindProject({
+            botId: bot.id,
+            ...welink.project.binding
+          })
+        }
+        if (welink.ak.trim() && welink.sk.trim()) {
+          await window.api.welinkProjectBot.setCredentials({
+            botId: bot.id,
+            ak: welink.ak.trim(),
+            sk: welink.sk.trim()
+          })
+        }
+      } catch (error) {
+        toast.error(botErrorMessage(error))
+      }
     }
     createInFlight.current = false
     setCreating(false)
@@ -374,7 +403,7 @@ export function NewBotDialog({
               choices={choices}
               onSetupChange={agentSetup.setSetup}
               keptPermission={agentSetup.intent}
-              onAddHost={hosts ? undefined : setAddHostMode}
+              onAddHost={createHosts ? undefined : setAddHostMode}
               showSubmitFeedback={submitted}
             />
             {template ? <NewBotTakesOver worktrees={proposal?.worktrees} /> : null}
@@ -402,6 +431,9 @@ export function NewBotDialog({
                   onChange={(fields) => keepDraft({ ...draft, ...fields })}
                 />
               </div>
+            ) : null}
+            {isWelinkProject ? (
+              <NewBotWelinkProjectFields value={welink} onChange={setWelink} />
             ) : null}
           </div>
           <DialogFooter className="mt-0 shrink-0">
