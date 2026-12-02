@@ -231,7 +231,10 @@ export function registerTeamCollaborationHandlers(store: Store): void {
   let activeBinding: { groupId: string; spaceId: string; initializedByRead: boolean } | undefined
   ipcMain.handle(
     'teamCollaboration:readDirectory',
-    async (_event, args: { groupId: string; spaceId: string; switching?: boolean }) => {
+    async (
+      _event,
+      args: { groupId: string; spaceId: string; switching?: boolean; refresh?: boolean }
+    ) => {
       const groupId = requireId(args?.groupId, 'groupId')
       const spaceId = requireId(args?.spaceId, 'spaceId')
       const switching = args.switching === true
@@ -239,7 +242,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const result = await readTeamDirectory({
         route: await resolveWelinkRoute(),
         groupId,
-        spaceId
+        spaceId,
+        // An explicit bind/switch validates the signed-in member against the
+        // directory and rewrites the process binding, so it must not be served
+        // the shared snapshot that background reads reuse.
+        fresh: switching,
+        refresh: args.refresh === true
       })
       const matchesActiveBinding =
         activeBinding?.groupId === groupId && activeBinding.spaceId === spaceId
@@ -267,7 +275,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
 
   ipcMain.handle(
     'teamCollaboration:syncHosts',
-    async (_event, args: { groupId: string; spaceId: string }) => {
+    async (_event, args: { groupId: string; spaceId: string; refresh?: boolean }) => {
       const groupId = requireId(args?.groupId, 'groupId')
       const spaceId = requireId(args?.spaceId, 'spaceId')
       const previousBinding = activeBinding
@@ -280,7 +288,8 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const { directory, currentMemberId } = await readTeamDirectory({
         route: await resolveWelinkRoute(),
         groupId,
-        spaceId
+        spaceId,
+        refresh: args.refresh === true
       })
       if (activeBinding !== previousBinding) {
         return { added: 0, updated: 0, failed: 0 }
