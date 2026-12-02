@@ -1,8 +1,12 @@
-import { readNodeFileWithinLimit } from '../../../../shared/file-content/node-bounded-file-reader'
+import {
+  NodeFileReadTooLargeError,
+  readNodeFileWithinLimit
+} from '../../../../shared/file-content/node-bounded-file-reader'
 import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
 import { isWslUncPath } from '../../../../shared/file-access/wsl-paths'
+import { readTranscriptSlice } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { dshSessionLines } from './session-scanner-dsh-log'
+import { DshHistoryLimitError, dshSessionLines } from './session-scanner-dsh-log'
 import { orcaDispatchTaskBodyOffset } from '../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import {
   throwIfAiVaultScanCancelled,
@@ -26,6 +30,7 @@ import type { TranscriptMessageSink } from '../../transcripts/session-transcript
 /** Checks an aborting scan between frames' worth of rows without awaiting per line. */
 const CANCELLATION_CHECK_INTERVAL = 256
 const MAX_DSH_LOG_BYTES = 32 * 1024 * 1024
+const MAX_DSH_HEADER_BYTES = 64 * 1024
 
 type DshSessionHeader = {
   sessionId: string | null
@@ -138,6 +143,57 @@ function foldDshRow(accumulator: SessionAccumulator, row: Record<string, unknown
   }
 }
 
+export async function readDshSessionScopeCwd(
+  file: FileWithMtime,
+  signal?: AbortSignal
+): Promise<string | null> {
+  const prefix = await readTranscriptSlice(file.path, 0, MAX_DSH_HEADER_BYTES, 'scan', signal)
+  const first = dshSessionLines(prefix, file.path.endsWith('.zstd'), signal).next()
+  return first.done ? null : (readDshSessionHeader(first.value)?.cwd ?? null)
+}
+
+async function readDshLog(filePath: string, signal?: AbortSignal) {
+  const options = { regularFileOnly: true, signal }
+  try {
+    const { buffer } = await readNodeFileWithinLimit(filePath, MAX_DSH_LOG_BYTES, options)
+    return { buffer, headerOnly: false }
+  } catch (error) {
+    if (!(error instanceof NodeFileReadTooLargeError)) {
+      throw error
+    }
+    const { buffer } = await readNodeFileWithinLimit(filePath, MAX_DSH_HEADER_BYTES, {
+      ...options,
+      window: { offset: 0, length: MAX_DSH_HEADER_BYTES }
+    })
+    return { buffer, headerOnly: true }
+  }
+}
+
+async function foldDshLog(
+  accumulator: SessionAccumulator,
+  lines: Iterable<string>,
+  messages?: TranscriptMessageSink,
+  signal?: AbortSignal
+): Promise<void> {
+  let rowIndex = 0
+  for (const line of lines) {
+    if (!line.trim()) {
+      continue
+    }
+    rowIndex += 1
+    if (rowIndex % CANCELLATION_CHECK_INTERVAL === 0) {
+      throwIfAiVaultScanCancelled(signal)
+    }
+    const row = parseJsonObject(line)
+    if (row) {
+      foldDshRow(accumulator, row)
+    }
+    if (messages?.active) {
+      await waitForAiVaultScan(messages.drain?.() ?? Promise.resolve(), signal)
+    }
+  }
+}
+
 export async function parseDshSessionFile(
   file: FileWithMtime,
   platform: NodeJS.Platform = process.platform,
@@ -147,10 +203,7 @@ export async function parseDshSessionFile(
   if (platform !== 'win32' || isWslUncPath(file.path)) {
     return null
   }
-  const { buffer } = await readNodeFileWithinLimit(file.path, MAX_DSH_LOG_BYTES, {
-    regularFileOnly: true,
-    signal
-  })
+  const { buffer, headerOnly } = await readDshLog(file.path, signal)
   const lines = dshSessionLines(buffer, file.path.endsWith('.zstd'), signal)
   const headerLine = lines.next()
   const header = headerLine.done ? null : readDshSessionHeader(headerLine.value)
@@ -174,21 +227,15 @@ export async function parseDshSessionFile(
   })
   accumulator.cwd = header.cwd
   accumulator.createdAt = timestampIso(header.createdAtMs)
-  let rowIndex = 0
-  for (const line of lines) {
-    if (!line.trim()) {
-      continue
-    }
-    rowIndex += 1
-    if (rowIndex % CANCELLATION_CHECK_INTERVAL === 0) {
-      throwIfAiVaultScanCancelled(signal)
-    }
-    const row = parseJsonObject(line)
-    if (row) {
-      foldDshRow(accumulator, row)
-    }
-    if (messages?.active) {
-      await waitForAiVaultScan(messages.drain?.() ?? Promise.resolve(), signal)
+  accumulator.previewMessagesTruncated = headerOnly
+  if (!headerOnly) {
+    try {
+      await foldDshLog(accumulator, lines, messages, signal)
+    } catch (error) {
+      if (!(error instanceof DshHistoryLimitError)) {
+        throw error
+      }
+      accumulator.previewMessagesTruncated = true
     }
   }
   return finalizeSession(accumulator, platform)

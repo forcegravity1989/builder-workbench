@@ -1,13 +1,15 @@
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { appendFile, mkdtemp, rm, stat, truncate, writeFile } from 'node:fs/promises'
 import { zstdCompressSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { buildAiVaultResumeCommand } from '../../../../shared/ai-vault/resume/ai-vault-resume-command'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildAiVaultLocalResumeStartup } from '../../../../shared/ai-vault/resume/ai-vault-resume-startup'
 import { registerTranscriptConsumer } from '../../transcripts/session-transcript-consumers'
 import { readWholeTranscript } from '../../transcripts/session-transcript-reader'
-import { dshSessionLines } from './session-scanner-dsh-log'
+import { parseDshSessionFile } from './session-scanner-dsh-parser'
 import { scanAiVaultSessions } from '../../session-scanner'
+import { AI_VAULT_SCOPE_CWD_SOURCES } from '../../scope/session-scope-cwd'
 import { isolatedScanRoots } from '../../scanner-fixtures/session-scanner-test-fixtures'
 import {
   DSH_FIXTURE_CWD,
@@ -31,7 +33,6 @@ describe('scanAiVaultSessions dsh', () => {
     const roots = isolatedScanRoots(root)
     const sessionFile = await writeDshScannerFixture(roots.dshSessionsDir)
     await writeDshSubagentFixture(roots.dshSessionsDir)
-
     const result = await scanAiVaultSessions({
       ...roots,
       platform: 'win32',
@@ -57,9 +58,55 @@ describe('scanAiVaultSessions dsh', () => {
     expect(startup.cwd).toBe(DSH_FIXTURE_CWD)
     expect(startup.providerSession).toEqual({ key: 'session_id', id: 'dsh-session' })
     expect(startup.command).toMatch(/--backend=dsh.+--resume.+dsh-session/)
+    expect(startup.command).toContain('Set-Location -LiteralPath')
     expect(buildAiVaultLocalResumeStartup({ ...args, embedCwd: true }).command).toContain(
       `Set-Location -LiteralPath '${DSH_FIXTURE_CWD}' -ErrorAction Continue; if ($?)`
     )
+
+    for (const cwd of ['C:\\Sessions\\%USERNAME%', '\\\\server\\share\\Session']) {
+      const session = { agent: 'dsh', cwd, sessionId: 'dsh-session', codexHome: null } as const
+      const host = { platform: 'win32', liveShell: 'cmd', codexHome: null } as const
+      const commands = [
+        buildAiVaultResumeCommand({ ...session, platform: 'win32' }),
+        buildAiVaultLocalResumeStartup({ session, host, settings: null, embedCwd: true }).command,
+        buildAiVaultLocalResumeStartup({ session, host, settings: null, embedCwd: false }).command
+      ]
+
+      for (const command of commands) {
+        const prefix = 'powershell.exe -NoProfile -EncodedCommand '
+        expect(command.startsWith(prefix)).toBe(true)
+        const script = Buffer.from(command.slice(prefix.length), 'base64').toString('utf16le')
+        expect(script).toContain('Set-Location -LiteralPath')
+        expect(script).toContain(cwd)
+        expect(script).toContain('if ($?)')
+        expect(script).toMatch(/--backend=dsh.+--resume.+dsh-session/)
+      }
+    }
+  })
+
+  it('reads scoped cwd from the opening frame without decoding the transcript tail', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-ai-vault-dsh-'))
+    tempRoots.push(root)
+    const path = join(root, 'session.v4.jsonl.zstd')
+    const header = JSON.stringify({ type: 'session', id: 'sample', cwd: DSH_FIXTURE_CWD })
+    await writeFile(
+      path,
+      Buffer.concat([
+        zstdCompressSync(Buffer.from(`${header}\n`)),
+        Buffer.from('invalid second frame')
+      ])
+    )
+    const source = AI_VAULT_SCOPE_CWD_SOURCES.dsh
+    expect(source.kind).toBe('read')
+    if (source.kind === 'read') {
+      await expect(
+        source.readCwd({
+          agent: 'dsh',
+          codexHome: null,
+          file: { path, mtimeMs: 0, modifiedAt: '' }
+        })
+      ).resolves.toEqual({ cwd: DSH_FIXTURE_CWD })
+    }
   })
 
   it('reads the newest generation per directory and keeps ordinary forks', async () => {
@@ -114,7 +161,7 @@ describe('scanAiVaultSessions dsh', () => {
     }
   })
 
-  it('reads a plain generation and bounds oversized decompression', async () => {
+  it('keeps a resumable row when on-disk or decoded history exceeds the limit', async () => {
     const root = await mkdtemp(join(tmpdir(), 'orca-ai-vault-dsh-'))
     tempRoots.push(root)
     const roots = isolatedScanRoots(root)
@@ -126,7 +173,24 @@ describe('scanAiVaultSessions dsh', () => {
     )
     const result = await scanAiVaultSessions({ ...roots, platform: 'win32' })
     expect(result.sessions.map((session) => session.filePath)).toEqual([path])
-    const oversized = zstdCompressSync(Buffer.alloc(9 * 1024 * 1024))
-    expect(() => [...dshSessionLines(oversized, true)]).toThrow()
+    await truncate(path, 33 * 1024 * 1024)
+    const oversizedFile = await parseDshSessionFile({ path, mtimeMs: 0, modifiedAt: '' }, 'win32')
+    expect(oversizedFile).toMatchObject({
+      sessionId: 'dsh-session',
+      cwd: DSH_FIXTURE_CWD,
+      previewMessagesTruncated: true
+    })
+
+    await appendFile(zstdPath, zstdCompressSync(Buffer.alloc(9 * 1024 * 1024)))
+    const oversizedFrame = await parseDshSessionFile(
+      { path: zstdPath, mtimeMs: 0, modifiedAt: '' },
+      'win32'
+    )
+    expect(oversizedFrame).toMatchObject({
+      sessionId: 'dsh-session',
+      cwd: DSH_FIXTURE_CWD,
+      title: 'Dsh vault title',
+      previewMessagesTruncated: true
+    })
   })
 })

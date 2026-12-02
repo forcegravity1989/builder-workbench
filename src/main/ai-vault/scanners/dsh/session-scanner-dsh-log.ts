@@ -13,6 +13,21 @@ const MAX_FRAME_BYTES = 8 * 1024 * 1024
 const MAX_DECODED_LOG_BYTES = 128 * 1024 * 1024
 const MAX_ROW_CHARS = 8 * 1024 * 1024
 
+export class DshHistoryLimitError extends Error {}
+
+function decodeDshFrame(frame: Buffer): Buffer {
+  try {
+    return zstdDecompressSync(frame, { maxOutputLength: MAX_FRAME_BYTES })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_BUFFER_TOO_LARGE') {
+      throw new DshHistoryLimitError('DSH frame exceeds the decoded history size limit', {
+        cause: error
+      })
+    }
+    throw error
+  }
+}
+
 /** Complete frames only; a torn final frame (crash mid-append) is reported instead of decoded. */
 function* scanZstdFrames(buffer: Buffer): Generator<Buffer> {
   let offset = 0
@@ -91,15 +106,15 @@ export function* dshSessionLines(
   let carry = ''
   for (const frame of scanZstdFrames(buffer)) {
     signal?.throwIfAborted()
-    const decoded = zstdDecompressSync(frame, { maxOutputLength: MAX_FRAME_BYTES })
+    const decoded = decodeDshFrame(frame)
     decodedBytes += decoded.length
     if (decodedBytes > MAX_DECODED_LOG_BYTES) {
-      throw new Error('DSH session exceeds the decoded history size limit')
+      throw new DshHistoryLimitError('DSH session exceeds the decoded history size limit')
     }
     const parts = (carry + decoder.write(decoded)).split('\n')
     carry = parts.pop() ?? ''
     if (carry.length > MAX_ROW_CHARS) {
-      throw new Error('DSH session exceeds the history row size limit')
+      throw new DshHistoryLimitError('DSH session exceeds the history row size limit')
     }
     yield* parts
   }

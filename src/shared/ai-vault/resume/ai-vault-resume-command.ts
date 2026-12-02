@@ -1,5 +1,6 @@
 // Build history resume lines for the execution platform and actual shell.
 import { quoteCmdDoubleQuoted } from '../../shell/launch/shell-argument-quoting'
+import { encodePowerShellCommand } from '../../shell/launch/powershell-command-encoding'
 import {
   isAntigravityReferenceSession,
   antigravityTranscriptReferencePrompt
@@ -18,6 +19,21 @@ import {
 } from '../../agent-launch/startup/tui-agent-startup-shell'
 import type { AiVaultAgent, AiVaultSession } from '../contracts/ai-vault-types'
 
+export function dshResumeNeedsPowerShellWrapper(
+  agent: AiVaultAgent,
+  cwd: string | null,
+  platform: NodeJS.Platform,
+  shell: AgentStartupShell | undefined
+): boolean {
+  return (
+    agent === 'dsh' &&
+    platform === 'win32' &&
+    (shell === undefined || shell === 'cmd') &&
+    cwd !== null &&
+    (/[!%]/.test(cwd) || /^[\\/]{2}/.test(cwd))
+  )
+}
+
 export function buildAiVaultResumeCommand(args: {
   agent: AiVaultAgent
   sessionId: string
@@ -29,8 +45,9 @@ export function buildAiVaultResumeCommand(args: {
   shell?: AgentStartupShell
   clearEnvNames?: readonly string[]
 }): string {
-  const { agent, sessionId, cwd, platform, commandOverride, codexHome, resumeFilePath, shell } =
-    args
+  const { agent, sessionId, cwd, platform, commandOverride, codexHome, resumeFilePath } = args
+  const wrapInPowerShell = dshResumeNeedsPowerShellWrapper(agent, cwd, platform, args.shell)
+  const shell = wrapInPowerShell ? 'powershell' : args.shell
   const baseCommand = commandOverride?.trim() || defaultAiVaultResumeCommandBase(agent)
   // OMP/Prime --resume accepts absolute transcript paths across custom roots/WSL; default-store ID lookup would miss them. Fall back to ID without a path.
   const resumeTarget =
@@ -63,7 +80,8 @@ export function buildAiVaultResumeCommand(args: {
     codexHome,
     shell,
     clearEnvNames: args.clearEnvNames,
-    requireCwd: agent === 'dsh'
+    requireCwd: agent === 'dsh',
+    wrapInPowerShell
   })
 }
 
@@ -75,6 +93,7 @@ export function buildAiVaultResumeShellCommand(args: {
   /** Remove env on the agent itself: env cannot run builtin cd and a child cd would not move the agent. */
   clearEnvNames?: readonly string[]
   requireCwd?: boolean
+  wrapInPowerShell?: boolean
   // Queued lines run in the live shell; persisted shell-less commands retain the self-contained cmd /d /s /c wrapper.
   shell?: AgentStartupShell
 }): string {
@@ -82,7 +101,7 @@ export function buildAiVaultResumeShellCommand(args: {
 
   // Choose grammar by live shell, including PowerShell on POSIX; shell-less persisted lines retain the legacy cmd wrapper.
   if (shell === 'powershell' || (platform === 'win32' && shell && shell !== 'cmd')) {
-    return buildResumeShellCommandForShell({
+    const command = buildResumeShellCommandForShell({
       resumeCommand: args.resumeCommand,
       cwd,
       codexHome: codexHome?.trim() || null,
@@ -90,6 +109,10 @@ export function buildAiVaultResumeShellCommand(args: {
       clearEnvNames,
       requireCwd: args.requireCwd
     })
+    // cmd expands percent variables inside quotes and cannot cd to a UNC share.
+    return args.wrapInPowerShell
+      ? `powershell.exe -NoProfile -EncodedCommand ${encodePowerShellCommand(command)}`
+      : command
   }
 
   const resolvedCodexHome = codexHome?.trim() || null

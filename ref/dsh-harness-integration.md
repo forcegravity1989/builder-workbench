@@ -27,7 +27,7 @@ DSH 的 hook bridge 还需要每个已初始化 profile 的 `node_modules` 中�
 
 ## Windows 本机会话历史
 
-原生 AI Vault 从桌面进程环境的 `$DSH_HOME/sessions`（默认 `~/.dsh/sessions`）只读发现历史。自定义目录时，桌面进程和 DSH 启动配置需指向同一路径。扫描每个会话目录的最新日志代际，支持纯文本及追加 Zstandard 帧，排除委派子会话。列表和搜索共用现有记录、索引和工作区范围。历史恢复使用日志头的 session ID 和原 Windows 工作目录，仍沿现有 TUI 启动链。目录缺失时由 Windows 终端启动入口拒绝回退。
+原生 AI Vault 从桌面进程环境的 `$DSH_HOME/sessions`（默认 `~/.dsh/sessions`）只读发现历史。自定义目录时，桌面进程和 DSH 启动配置需指向同一路径。扫描每个会话目录的最新日志代际，支持纯文本及追加 Zstandard 帧，排除委派子会话。列表和搜索共用现有记录、索引和工作区范围。 已识别会话的正文达到读取或解压上限时，保留恢复入口，预览可能截断。历史恢复使用日志头的 session ID 和原 Windows 工作目录，仍沿现有 TUI 启动链。目录缺失时由 Windows 终端启动入口拒绝回退。
 
 适配参考 [Orca #41640](https://github.com/stablyai/orca/pull/41640)，沿用 `dsh`、原生 session ID 和 AI Vault 数据结构。Orca 正式发布等价能力后，按 orca-sync 替换 DSH 来源、解析和恢复接线，并用相同日志和 Windows 恢复场景核对。会话正本由 DSH 保管。
 
