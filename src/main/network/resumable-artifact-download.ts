@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
+import { constants, createReadStream } from 'node:fs'
 import { open, rm, type FileHandle } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
@@ -48,7 +48,8 @@ export async function downloadResumableArtifact(
 ): Promise<void> {
   const { file, signal, onChunk, onProgress } = options
   signal.throwIfAborted()
-  const output = await open(file, 'a+', 0o600)
+  // Windows cannot truncate a handle opened for append.
+  const output = await open(file, constants.O_RDWR | constants.O_CREAT, 0o600)
   let checksumFailed = false
   try {
     let offset = (await output.stat()).size
@@ -77,7 +78,7 @@ export async function downloadResumableArtifact(
       resumed = start > 0
       try {
         await transfer(artifact, options, start, async (chunk) => {
-          await append(output, chunk)
+          await writeChunk(output, chunk, offset)
           offset += chunk.byteLength
           onProgress?.(offset)
           await onChunk?.(chunk)
@@ -252,10 +253,15 @@ function responseEnd(response: Response, size: number, start: number): number | 
   return end + 1
 }
 
-async function append(output: FileHandle, bytes: Uint8Array): Promise<void> {
+async function writeChunk(output: FileHandle, bytes: Uint8Array, position: number): Promise<void> {
   let written = 0
   while (written < bytes.byteLength) {
-    const { bytesWritten } = await output.write(bytes, written, bytes.byteLength - written)
+    const { bytesWritten } = await output.write(
+      bytes,
+      written,
+      bytes.byteLength - written,
+      position + written
+    )
     if (bytesWritten === 0) {
       throw new Error('Download write made no progress.')
     }

@@ -127,7 +127,11 @@ function heldServe() {
     init?.signal?.throwIfAborted()
     return new Response(new Uint8Array(PINNED.bytes))
   })
-  return { fetcher, release: () => gate.resolve() }
+  return {
+    fetcher,
+    release: () => gate.resolve(),
+    waitUntilRequested: () => vi.waitFor(() => expect(fetcher).toHaveBeenCalled())
+  }
 }
 
 async function runningId(subject: ManagedRuntimeInstallation): Promise<string> {
@@ -338,21 +342,16 @@ it('leaves runtimes that do not follow their pin to Update', async () => {
 it('treats a Cancel of an automatic update as declining that release', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   await seedRelease(OLD)
-  const { promise: held, resolve: release } = Promise.withResolvers<void>()
-  const fetcher = vi.fn<Fetch>(async (_url, init) => {
-    await held
-    init?.signal?.throwIfAborted()
-    return new Response(new Uint8Array(PINNED.bytes))
-  })
-  const subject = installation(fetcher)
+  const held = heldServe()
+  const subject = installation(held.fetcher)
   await subject.updateIfBehind()
-  const running = await subject.status(false)
-  const cancelled = subject.cancel(running.operation?.id ?? '')
-  release()
+  await held.waitUntilRequested()
+  const cancelled = subject.cancel(await runningId(subject))
+  held.release()
   expect((await cancelled)?.phase).toBe('cancelled')
   vi.setSystemTime(Date.now() + 48 * 60 * 60_000)
   await subject.updateIfBehind()
-  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(held.fetcher).toHaveBeenCalledTimes(1)
   expect(launches()).toMatchObject({ version: '1.5.0' })
 })
 
@@ -388,6 +387,7 @@ it('remembers a Cancel across restarts until Orca pins another release', async (
   const held = heldServe()
   const subject = installation(held.fetcher)
   await subject.updateIfBehind()
+  await held.waitUntilRequested()
   const cancelled = subject.cancel(await runningId(subject))
   held.release()
   expect((await cancelled)?.phase).toBe('cancelled')
@@ -407,6 +407,7 @@ it('treats a Cancel of an Update the user pressed as declining it too', async ()
   const held = heldServe()
   const subject = installation(held.fetcher)
   subject.install()
+  await held.waitUntilRequested()
   const cancelled = subject.cancel(await runningId(subject))
   held.release()
   expect((await cancelled)?.phase).toBe('cancelled')
@@ -499,6 +500,7 @@ describe('the managed CLI, which follows its latest release', () => {
     const held = heldServe()
     const subject = installation(held.fetcher, { runtime: cli() })
     await subject.updateIfBehind()
+    await held.waitUntilRequested()
     const cancelled = subject.cancel(await runningId(subject))
     held.release()
     expect((await cancelled)?.phase).toBe('cancelled')
