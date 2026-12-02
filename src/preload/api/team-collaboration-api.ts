@@ -5,12 +5,21 @@ import type {
 } from '../../shared/team-group-discovery'
 
 export type TeamCollaborationApi = {
-  readDirectory: (args: { groupId: string; spaceId: string; switching?: boolean }) => Promise<{
+  readDirectory: (args: {
+    groupId: string
+    spaceId: string
+    switching?: boolean
+    refresh?: boolean
+  }) => Promise<{
     directory: TeamDirectory
     fileId: string | null
     currentMemberId: string | null
   }>
-  syncHosts: (args: { groupId: string; spaceId: string }) => Promise<TeamHostSyncResult>
+  syncHosts: (args: {
+    groupId: string
+    spaceId: string
+    refresh?: boolean
+  }) => Promise<TeamHostSyncResult>
   writeDirectory: (
     directory: TeamDirectory,
     baseFileId?: string | null

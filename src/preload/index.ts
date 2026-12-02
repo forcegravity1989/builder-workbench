@@ -34,6 +34,7 @@ import { hostedReviewApi } from './api/hosted-review/hosted-review-bridge'
 import { glApi } from './api/gitlab/gitlab'
 import { codehubApi } from './codehub'
 import { teamCollaborationApi } from './api/team-collaboration-bridge'
+import { welinkProjectBotApi } from './api/welink-project-bot-bridge'
 import { milestoneRecoveryApi } from './milestone-recovery'
 import { bitbucketApi } from './api/hosted-review/bitbucket-bridge'
 import { linearApi } from './api/work-items/linear-bridge'
@@ -148,6 +149,7 @@ const api = {
   gl: glApi,
   codehub: codehubApi,
   teamCollaboration: teamCollaborationApi,
+  welinkProjectBot: welinkProjectBotApi,
   milestoneRecovery: milestoneRecoveryApi,
   bitbucket: bitbucketApi,
   linear: linearApi,

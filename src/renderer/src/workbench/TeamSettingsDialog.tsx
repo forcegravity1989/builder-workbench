@@ -108,9 +108,9 @@ export function TeamSettingsDialog({
       Boolean(remembered.groupId && remembered.spaceId) &&
       (groupId !== remembered.groupId || spaceId !== remembered.spaceId)
     if (switchingTeam || changingBinding) {
-      void loadDirectory(groupId, spaceId, true)
+      void loadDirectory(groupId, spaceId, 'switch')
     } else {
-      void loadDirectory(groupId, spaceId).then(syncLoadedTeamHosts)
+      void loadDirectory(groupId, spaceId, 'bind').then(syncLoadedTeamHosts)
     }
   }
 
@@ -144,7 +144,7 @@ export function TeamSettingsDialog({
       notifyWorkbenchError('团队目录未刷新', null, '先保存当前目录修改，再刷新。')
       return
     }
-    void loadDirectory(directory.team_group_id, directory.team_space_id)
+    void loadDirectory(directory.team_group_id, directory.team_space_id, 'refresh')
   }
 
   async function syncLoadedTeamHosts(loaded: boolean): Promise<void> {
@@ -161,7 +161,7 @@ export function TeamSettingsDialog({
   async function loadDirectory(
     requestedGroupId: string,
     requestedSpaceId: string,
-    switching = false
+    operation: 'read' | 'bind' | 'switch' | 'refresh' = 'read'
   ): Promise<boolean> {
     if (reading.current) {
       return false
@@ -180,7 +180,7 @@ export function TeamSettingsDialog({
       const result = await window.api.teamCollaboration.readDirectory({
         groupId: nextGroupId,
         spaceId: nextSpaceId,
-        ...(switching ? { switching: true } : {})
+        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' })
       })
       directorySnapshot = {
         directory: result.directory,
@@ -192,14 +192,14 @@ export function TeamSettingsDialog({
       directoryFileIdRef.current = result.fileId
       setCurrentMemberId(result.currentMemberId)
       rememberTeamBinding(result.directory.team_group_id, result.directory.team_space_id)
-      if (switching) {
+      if (operation === 'switch') {
         setSelectedProjectId('')
         setProjectRegisterOpen(false)
         cancelSwitch()
       }
       return true
     } catch (cause) {
-      if (switching) {
+      if (operation === 'switch') {
         logWorkbenchError('团队切换读取失败', cause)
         setLoadFailed(true)
         setSwitchFailed(true)

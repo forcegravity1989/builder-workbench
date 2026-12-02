@@ -8,7 +8,7 @@ import {
 } from '../../../shared/remote-runtime-caller-identity'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
 import { resolveWelinkRoute } from '../reporting/report-submission'
-import { resolveCurrentWelinkProfile } from './team-directory-client'
+import { resolveCurrentWelinkProfile } from './team-membership-client'
 
 const IDENTITY_FILE = 'workbench-team-identity.json'
 
