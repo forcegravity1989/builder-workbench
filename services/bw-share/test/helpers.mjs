@@ -8,6 +8,7 @@ import { createClientTokenStore } from '../src/client-tokens.mjs'
 import { DEFAULT_ENROLL_KEY } from '../src/config.mjs'
 import { createRequestHandler } from '../src/http.mjs'
 import { createShareStore } from '../src/store.mjs'
+import { loadViewerHtml } from '../src/viewer-template.mjs'
 
 /** @param {Record<string, unknown>} [overrides] */
 export function testConfig(dataDir, overrides = {}) {
@@ -60,7 +61,7 @@ export async function startTestServer(overrides = {}, options = {}) {
   const clientTokens = createClientTokenStore({ dataDir, log })
   await clientTokens.init()
   const annotations = createAnnotationStore({ dataDir, log })
-  const viewerHtml = readFileSync(new URL('../src/viewer.html', import.meta.url), 'utf8')
+  const viewerHtml = loadViewerHtml()
   const bridgeScript = readFileSync(new URL('../src/bridge.js', import.meta.url), 'utf8')
   const server = http.createServer(
     createRequestHandler({
