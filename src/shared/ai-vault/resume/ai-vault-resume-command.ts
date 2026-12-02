@@ -156,8 +156,8 @@ function buildResumeShellCommandForShell(args: {
   if (cwd && args.requireCwd) {
     // Windows PowerShell has no &&, and a failed Set-Location must not launch a folder-scoped session.
     segments.push(
-      'Set-Location -LiteralPath ' + quoteStartupArg(cwd, shell) + ' -ErrorAction Continue',
-      'if ($?) { ' + args.resumeCommand + ' }'
+      `Set-Location -LiteralPath ${quoteStartupArg(cwd, shell)} -ErrorAction Continue`,
+      `if ($?) { ${args.resumeCommand} }`
     )
     return segments.join(separator)
   }

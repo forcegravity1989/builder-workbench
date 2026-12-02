@@ -58,7 +58,7 @@ describe('scanAiVaultSessions dsh', () => {
     expect(startup.providerSession).toEqual({ key: 'session_id', id: 'dsh-session' })
     expect(startup.command).toMatch(/--backend=dsh.+--resume.+dsh-session/)
     expect(buildAiVaultLocalResumeStartup({ ...args, embedCwd: true }).command).toContain(
-      "Set-Location -LiteralPath '" + DSH_FIXTURE_CWD + "' -ErrorAction Continue; if ($?)"
+      `Set-Location -LiteralPath '${DSH_FIXTURE_CWD}' -ErrorAction Continue; if ($?)`
     )
   })
 
@@ -122,7 +122,7 @@ describe('scanAiVaultSessions dsh', () => {
     const path = zstdPath.replace('v4.jsonl.zstd', 'v5.jsonl')
     await writeFile(
       path,
-      JSON.stringify({ type: 'session', id: 'dsh-session', cwd: DSH_FIXTURE_CWD }) + '\n'
+      `${JSON.stringify({ type: 'session', id: 'dsh-session', cwd: DSH_FIXTURE_CWD })}\n`
     )
     const result = await scanAiVaultSessions({ ...roots, platform: 'win32' })
     expect(result.sessions.map((session) => session.filePath)).toEqual([path])

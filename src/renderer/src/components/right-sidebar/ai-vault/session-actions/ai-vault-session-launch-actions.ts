@@ -35,7 +35,10 @@ import { adoptsCliConversations } from '../../../../../../shared/agent-session/v
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { describeAiVaultResumeFailure } from '@/lib/agent-session/resume/history/ai-vault-resume-refusal'
 import { resumeAiVaultSessionInNewChat } from './ai-vault-session-resume-in-chat-launch'
-import { resolveAiVaultTargetWorkspacePath } from './ai-vault-session-launch-target'
+import {
+  aiVaultResumeUnsupportedMessage,
+  resolveAiVaultTargetWorkspacePath
+} from './ai-vault-session-launch-target'
 import type {
   AiVaultResumeCommandSession,
   AiVaultResumeStartup
@@ -155,12 +158,7 @@ export function useAiVaultSessionLaunchActions({
             (!session.cwd ||
               getAiVaultResumePlatform(useAppStore.getState(), worktreeId) !== 'win32')
           ) {
-            throw new Error(
-              translate(
-                'components.agentSessionHistory.dshOriginalDirectoryRequired',
-                'Resume this DeepSeek Harness session from its original Windows working directory.'
-              )
-            )
+            throw new Error(aiVaultResumeUnsupportedMessage('local'))
           }
           const prepared = await prepareAiVaultSessionForTerminalResume(session)
           return buildResumeStartup(await dropDeletedRemoteResumeCwd(prepared), worktreeId)
