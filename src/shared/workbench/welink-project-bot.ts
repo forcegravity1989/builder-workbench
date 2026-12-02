@@ -3,7 +3,7 @@
 // local project turns into that binding.
 import { foldComparableGitHubHost } from '../git/remotes/git-remote-host-alias'
 import { splitGitRemoteKey } from '../git/remotes/git-remote-identity'
-import { getPublicForgeProviderForHost } from '../git/remotes/public-forge-host'
+import { isCodeHubHost } from '../codehub'
 
 export type WelinkGatewayStatus =
   | { state: 'unconfigured' }
@@ -81,17 +81,14 @@ export function welinkBindingFromProject(project: {
   if (!parts) {
     return binding
   }
-  const provider = getPublicForgeProviderForHost(parts.host)
-  if (provider !== 'github' && provider !== null) {
-    // Another public forge (GitLab, Bitbucket, …) has no skill here yet: leave the repo identity
-    // out rather than naming a repo the skills would call with the wrong CLI.
+  const github = parts.host === 'github.com'
+  if (!github && !isCodeHubHost(parts.host)) {
     return binding
   }
   const repo = remotePathAsSpelled(project.remoteUrl, parts.host) ?? parts.tail
-  if (provider === 'github') {
+  if (github) {
     binding.githubRepo = repo
   } else {
-    // A self-hosted remote is this team's CodeHub: host and full path are what codehub-cli takes.
     binding.codehubDomain = parts.host
     binding.codehubRepo = repo
   }

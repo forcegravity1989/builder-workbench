@@ -29058,6 +29058,7 @@
       "shareAction": "分享",
       "sharingOn": "已开启",
       "welink": {
+        "statusUnknown": "连接状态未知",
         "statusUnconfigured": "未配置凭据",
         "statusConnecting": "连接中",
         "statusOpen": "已连接",

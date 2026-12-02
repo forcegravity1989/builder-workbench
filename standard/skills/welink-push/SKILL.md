@@ -19,7 +19,7 @@ welink-cli im send-to-user  --receiver "<账号>"     --text "<消息内容>"
 ```
 
 - 文本支持 `\n` 换行转义；过长内容先归纳成要点再推，不整段粘贴日志
-- 目标群号：用户给出的群号；不知道群号时可用 `welink-cli search group --keyword "<群名>"` 查找后与用户确认
+- 目标群号：用户给出的群号；不知道群号时可用 `welink-cli search group --text "<群名>"` 查找后与用户确认
 - 当前群的群号：取消息开头的 WeLink 来源行 `groupId`
 - **身份说明**：推送以 bot 所在主机的 welink-cli 登录账号发出（显示为该账号，不是助理机器人身份）；在同一会话里的正常回复不受影响，仍由网关以助理身份发出
 

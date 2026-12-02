@@ -19,7 +19,8 @@ const COPY = {
     '这一轮在等待交互式确认，群聊暂不支持。已停止本轮，请直接在群里发消息补充信息后继续。',
   newConversation: '好的，下一条消息将开始一个新会话。',
   cancelBlocked: '当前有任务正在执行，请先 /cancel 再开新会话。',
-  cancelled: '已中止在途任务。',
+  cancelled: '已请求中止在途任务。',
+  cancelFailed: '无法中止在途任务，请在 Workbench 查看会话。',
   nothingRunning: '当前没有在途任务。',
   emptyText: '（本轮没有文本输出，执行过程可在 Workbench 的 bot 会话中查看。）',
   unreadable: '本轮结果未能读回，请到 Workbench 的 bot 会话查看。',
@@ -35,18 +36,19 @@ const COPY = {
 }
 
 export type WelinkBotDriverDeps = {
-  bot: Bot
+  getBot: () => Bot | undefined
   connection: Pick<WelinkGatewayConnection, 'send' | 'currentStatus'>
   conversations: WelinkConversationStore
   sessions: Pick<BotAutomationSessions, 'startConversation' | 'sendToSession'>
   watchTurns: () => Promise<BotTurnWatch>
   sessionHost: () => StructuredAgentSessionHost | null
-  stopTurn: (sessionId: string) => Promise<void>
+  stopTurn: (sessionId: string) => Promise<boolean>
   turnRunning: (sessionId: string) => boolean
 }
 
 export class WelinkBotDriver {
   /** Ask-fallback timers still polling, so dispose() can stop them instead of leaking a 2s interval. */
+  private readonly watches = new Set<BotTurnWatch>()
   private readonly inFlightTimers = new Set<NodeJS.Timeout>()
   /** One conversation's sends go in order: two first messages must not each open a session. */
   private readonly tails = new Map<string, Promise<unknown>>()
@@ -72,6 +74,9 @@ export class WelinkBotDriver {
   }
 
   async handleInvoke(invoke: WelinkInvoke): Promise<void> {
+    if (this.disposed) {
+      return
+    }
     // Permission and question cards are not mapped in v1; the ask fallback stops such turns.
     if (invoke.action === 'create_session') {
       this.handleCreateSession(invoke)
@@ -119,6 +124,9 @@ export class WelinkBotDriver {
     sender: string
     text: string
   }): Promise<void> {
+    if (this.disposed) {
+      return
+    }
     const { toolSessionId, welinkSessionId, groupId, sender, text } = input
     const entry = this.deps.conversations.get(toolSessionId)
     if (!entry) {
@@ -161,6 +169,9 @@ export class WelinkBotDriver {
       this.pushText(toolSessionId, `${COPY.failedPrefix}${errorMessage(error)}`)
       return
     }
+    if (this.disposed) {
+      return
+    }
     this.deps.conversations.setOrcaSession(toolSessionId, send.sessionId)
     void this.followTurn(toolSessionId, send)
   }
@@ -170,15 +181,24 @@ export class WelinkBotDriver {
     text: string,
     groupId: string | null
   ): Promise<BotRunSend> {
+    const bot = this.deps.getBot()
+    if (!bot || this.disposed) {
+      throw new Error('WeLink project assistant is no longer available')
+    }
     const entry = this.deps.conversations.get(toolSessionId)
     if (entry?.orcaSessionId) {
       try {
-        return await this.deps.sessions.sendToSession(this.deps.bot, entry.orcaSessionId, text)
+        return await this.deps.sessions.sendToSession(bot, entry.orcaSessionId, text)
       } catch {
         // The session is gone (cleared, or its chat deleted): fall through to a new conversation.
       }
     }
-    return this.deps.sessions.startConversation(this.deps.bot, {
+    const currentBot = this.deps.getBot()
+    if (!currentBot || this.disposed) {
+      throw new Error('WeLink project assistant is no longer available')
+    }
+    return this.deps.sessions.startConversation(currentBot, {
+      beforeDelivery: () => !this.disposed,
       text,
       title: groupId ? `WeLink 群 ${groupId.slice(-8)}` : 'WeLink 私聊',
       actsFor: {
@@ -202,13 +222,13 @@ export class WelinkBotDriver {
         return
       }
       void peekRunTurn(host, send)
-        .then(({ end, asking }) => {
+        .then(async ({ end, asking }) => {
           if (!asking || end || settled || stoppedForAsk || this.disposed) {
             return
           }
           stoppedForAsk = true
-          this.pushText(toolSessionId, COPY.askStopped)
-          void this.deps.stopTurn(send.sessionId).catch(() => {})
+          const accepted = await this.deps.stopTurn(send.sessionId).catch(() => false)
+          this.pushText(toolSessionId, accepted ? COPY.askStopped : COPY.cancelFailed)
         })
         .catch(() => {})
     }, ASK_FALLBACK_POLL_MS)
@@ -219,6 +239,10 @@ export class WelinkBotDriver {
     let watch: BotTurnWatch | null = null
     try {
       watch = await this.deps.watchTurns()
+      if (this.disposed) {
+        return
+      }
+      this.watches.add(watch)
       const end = await watch.next(send)
       settled = true
       if (stoppedForAsk || this.disposed) {
@@ -250,7 +274,10 @@ export class WelinkBotDriver {
     } finally {
       clearInterval(askFallback)
       this.inFlightTimers.delete(askFallback)
-      watch?.dispose()
+      if (watch) {
+        this.watches.delete(watch)
+        watch.dispose()
+      }
     }
   }
 
@@ -274,8 +301,8 @@ export class WelinkBotDriver {
         return
       case '/cancel':
         if (sessionId && this.deps.turnRunning(sessionId)) {
-          await this.deps.stopTurn(sessionId).catch(() => {})
-          this.pushText(toolSessionId, COPY.cancelled)
+          const accepted = await this.deps.stopTurn(sessionId).catch(() => false)
+          this.pushText(toolSessionId, accepted ? COPY.cancelled : COPY.cancelFailed)
         } else {
           this.pushText(toolSessionId, COPY.nothingRunning)
         }
@@ -304,6 +331,9 @@ export class WelinkBotDriver {
   }
 
   private pushText(toolSessionId: string, text: string): void {
+    if (this.disposed) {
+      return
+    }
     for (const frame of buildReplyFrames(toolSessionId, text)) {
       this.deps.connection.send(frame)
     }
@@ -316,6 +346,10 @@ export class WelinkBotDriver {
       clearInterval(timer)
     }
     this.inFlightTimers.clear()
+    for (const watch of this.watches) {
+      watch.dispose()
+    }
+    this.watches.clear()
   }
 }
 

@@ -75,72 +75,84 @@ export class WelinkGatewayConnection {
         ? new this.ctor(this.options.url ?? WELINK_GATEWAY_URL, [subprotocol])
         : new this.ctor(this.options.url ?? WELINK_GATEWAY_URL)
       this.ws = ws
+      const fail = (reason: string): void => {
+        clearTimeout(timeout)
+        this.setStatus({ state: 'closed', reason })
+        reject(new Error(reason))
+        ws.terminate()
+      }
+      const timeoutMs = this.options.connectTimeoutMs ?? 10_000
       const timeout = setTimeout(() => {
-        const message = `WeLink gateway connect timed out (${this.options.connectTimeoutMs ?? 10_000}ms)`
-        ws.close()
-        reject(new Error(message))
-      }, this.options.connectTimeoutMs ?? 10_000)
+        if (this.ws === ws) {
+          fail(`WeLink gateway registration timed out (${timeoutMs}ms)`)
+        }
+      }, timeoutMs)
 
       ws.on('open', () => {
-        clearTimeout(timeout)
-        this.sendRaw(
-          buildRegisterMessage({
-            deviceName: this.options.deviceName,
-            toolType: this.options.toolType,
-            toolVersion: this.options.toolVersion
-          })
-        )
-        resolve()
+        if (this.ws === ws) {
+          this.sendRaw(
+            buildRegisterMessage({
+              deviceName: this.options.deviceName,
+              toolType: this.options.toolType,
+              toolVersion: this.options.toolVersion
+            })
+          )
+        }
       })
-      ws.on('message', (data: Buffer) => this.onMessage(data.toString()))
+      ws.on('message', (data: Buffer) => {
+        if (this.ws !== ws) {
+          return
+        }
+        const message = parseGatewayMessage(data.toString())
+        if (this.status.state === 'connecting') {
+          if (message?.type === 'register_ok') {
+            clearTimeout(timeout)
+            this.setStatus({ state: 'open' })
+            this.startHeartbeat()
+            resolve()
+          } else if (message?.type === 'register_rejected') {
+            if (message.reason === 'duplicate_connection') {
+              this.scheduleReconnect(DUPLICATE_CONNECTION_RETRY_MS)
+            }
+            fail(typeof message.reason === 'string' ? message.reason : 'register rejected')
+          }
+        } else if (this.isOpen && message?.type === 'invoke') {
+          this.options.onInvoke(message)
+        }
+      })
       ws.on('error', (error: Error) => {
-        clearTimeout(timeout)
-        this.setStatus({ state: 'closed', reason: error.message })
-        reject(error)
+        if (this.ws === ws && this.status.state !== 'closed') {
+          fail(error.message)
+        }
       })
       ws.on('close', (code: number, reason: Buffer) => {
         clearTimeout(timeout)
+        const reasonText = reason.toString() || `code ${code}`
+        reject(new Error(reasonText))
+        if (this.ws !== ws) {
+          return
+        }
+        this.ws = null
         this.stopHeartbeat()
-        const reasonText = reason?.toString() || `code ${code}`
         if (this.status.state !== 'closed') {
           this.setStatus({ state: 'closed', reason: reasonText })
         }
-        if (!this.shuttingDown && code !== 4409) {
+        if (code !== 4409) {
           this.scheduleReconnect()
         }
       })
+    }).catch((error: unknown) => {
+      // A synchronous WebSocket constructor rejection has no close event to schedule a retry.
+      if (!this.ws && !this.shuttingDown && this.status.state === 'connecting') {
+        this.setStatus({ state: 'closed' })
+        this.scheduleReconnect()
+      }
+      throw error
     })
   }
 
-  private onMessage(raw: string): void {
-    let message: WelinkInvoke & { type?: string }
-    try {
-      message = JSON.parse(raw) as WelinkInvoke & { type?: string }
-    } catch {
-      return
-    }
-    switch (message.type) {
-      case 'register_ok':
-        this.setStatus({ state: 'open' })
-        this.startHeartbeat()
-        break
-      case 'register_rejected':
-        this.setStatus({ state: 'closed', reason: message.reason ?? 'register rejected' })
-        if (message.reason === 'duplicate_connection') {
-          // Another host holds this assistant; try again on the bridge's proven delay.
-          this.scheduleReconnect(DUPLICATE_CONNECTION_RETRY_MS)
-        }
-        break
-      case 'invoke':
-        this.options.onInvoke(message)
-        break
-      default:
-        break
-    }
-  }
-
   send(message: unknown): boolean {
-    return this.sendRaw(message)
+    return this.isOpen && this.sendRaw(message)
   }
 
   private sendRaw(message: unknown): boolean {
@@ -190,5 +202,14 @@ export class WelinkGatewayConnection {
       this.ws = null
     }
     this.setStatus({ state: 'closed' })
+  }
+}
+
+function parseGatewayMessage(raw: string): (WelinkInvoke & { type?: string }) | null {
+  try {
+    const message: unknown = JSON.parse(raw)
+    return message !== null && typeof message === 'object' ? message : null
+  } catch {
+    return null
   }
 }

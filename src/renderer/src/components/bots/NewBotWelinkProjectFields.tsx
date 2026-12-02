@@ -26,11 +26,13 @@ const FIELD_CLASS =
 function CredentialField({
   label,
   type,
+  required,
   value,
   onChange
 }: {
   label: string
   type?: string
+  required: boolean
   value: string
   onChange: (value: string) => void
 }): React.JSX.Element {
@@ -39,6 +41,8 @@ function CredentialField({
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <input
         type={type ?? 'text'}
+        required={required}
+        pattern={required ? '.*\\S.*' : undefined}
         className={FIELD_CLASS}
         value={value}
         autoComplete="off"
@@ -71,12 +75,14 @@ export function NewBotWelinkProjectFields({
       <div className="grid grid-cols-2 gap-3">
         <CredentialField
           label={t('bots.new.welink.ak', 'AK')}
+          required={Boolean(value.sk.trim())}
           value={value.ak}
           onChange={(ak) => onChange({ ...value, ak })}
         />
         <CredentialField
           label={t('bots.new.welink.sk', 'SK')}
           type="password"
+          required={Boolean(value.ak.trim())}
           value={value.sk}
           onChange={(sk) => onChange({ ...value, sk })}
         />

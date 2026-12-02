@@ -56,23 +56,19 @@ const JOURNAL_WAKE = { flushMs: 300, maxWaitMs: 2_000 }
 
 const unavailable = (reason: BotRunUnavailable): BotTurnEnd => ({ unavailable: reason })
 
-/** How the turn this send started ended. Null while it hasn't. */
-async function readRunTurn(host: BotTurnHost, send: BotRunSend): Promise<BotTurnEnd | null> {
-  return (await readRunTurnState(host, send)).end
-}
-
-/** What the run's turn shows right now: its end once it has one, and whether it is stopped on a
- * question for the user. Additive read for the WeLink gateway: a group that can't answer the
- * question stops the turn instead of leaving the group waiting on it. */
 export async function peekRunTurn(host: BotTurnHost, send: BotRunSend): Promise<RunTurnState> {
-  return readRunTurnState(host, send)
+  return readRunTurnState(host, send, true)
 }
 
 type RunTurnState = { end: BotTurnEnd | null; asking: boolean }
 
 const turnState = (end: BotTurnEnd | null, asking = false): RunTurnState => ({ end, asking })
 
-async function readRunTurnState(host: BotTurnHost, send: BotRunSend): Promise<RunTurnState> {
+async function readRunTurnState(
+  host: BotTurnHost,
+  send: BotRunSend,
+  ownTurnOnly: boolean
+): Promise<RunTurnState> {
   const { sessionId, clientMessageId } = send
   // Before the journal: a card handed over between the two reads then shows its handoff.
   const history = await host.history({ sessionId, direction: 'tail' })
@@ -94,7 +90,7 @@ async function readRunTurnState(host: BotTurnHost, send: BotRunSend): Promise<Ru
       return turnState(unavailable('edited'))
     case 'shared':
       // Its prompt is handled in that turn, so the run ends as it does; never with its answer.
-      if (!placed.turn) {
+      if (ownTurnOnly || !placed.turn) {
         return turnState(unavailable('shared'))
       }
       sent = placed.turn
@@ -148,11 +144,14 @@ async function readRunTurnState(host: BotTurnHost, send: BotRunSend): Promise<Ru
 /** Started before the prompt is sent, so a turn that ends before its session id is known still
  *  counts. The run re-reads its turn at each turn end and journal change in its session: in a busy
  *  Chat other turns end first, and a turn end is announced only once no queued send is owed. */
-export function watchBotTurnEnds(host: BotTurnHost): BotTurnWatch {
+export function watchBotTurnEnds(
+  host: BotTurnHost,
+  { ownTurnOnly = false }: { ownTurnOnly?: boolean } = {}
+): BotTurnWatch {
   const turnEnds = new Map<string, number>()
   let ended = false
   let wake = (): void => {}
-  const dispose = host.subscribeTurnCompletions({
+  const unsubscribeTurnEnds = host.subscribeTurnCompletions({
     id: `bot-run:${randomUUID()}`,
     emit: (event) => {
       if (event.type === 'end') {
@@ -166,6 +165,13 @@ export function watchBotTurnEnds(host: BotTurnHost): BotTurnWatch {
       wake()
     }
   })
+  const dispose = (): void => {
+    if (!ended) {
+      ended = true
+      wake()
+    }
+    unsubscribeTurnEnds()
+  }
   return {
     dispose,
     next: async (send) => {
@@ -191,7 +197,11 @@ export function watchBotTurnEnds(host: BotTurnHost): BotTurnWatch {
         for (;;) {
           const before = seen()
           // A journal that can't be read can't tell which turn was the run's.
-          const end = await readRunTurn(host, send).catch(() => unavailable('unread'))
+          const end = (
+            await readRunTurnState(host, send, ownTurnOnly).catch(() => ({
+              end: unavailable('unread')
+            }))
+          ).end
           if (end) {
             return end
           }

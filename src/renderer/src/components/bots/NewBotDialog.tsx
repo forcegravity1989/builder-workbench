@@ -139,7 +139,10 @@ export function NewBotDialog({
   const [draft, setDraft] = useState(() => draftOf(proposal, initialPurpose))
   const shown = shownDraft(proposal, draft, t)
   const keepDraft = (next: typeof draft): void => setDraft(canonicalDraft(proposal, next, t))
-  const hostChoice = useBotCreateHost(open, hosts, offerHostId)
+  const template = botTemplate(proposal?.templateId)
+  const isWelinkProject = template?.id === PROJECT_BOT_TEMPLATE_ID
+  const createHosts = isWelinkProject ? [LOCAL_EXECUTION_HOST_ID] : hosts
+  const hostChoice = useBotCreateHost(open, createHosts, offerHostId)
   const { hostId, blocked } = hostChoice.host
   const hostBots = useHostBots(hostId)
   const name = typedName ?? (fromShare ? freeBotName(fromShare.review.bot.name, hostBots) : '')
@@ -165,7 +168,6 @@ export function NewBotDialog({
   // From Bot templates itself (Blank bot), the row would only lead back to it.
   const fromTemplates = useAppStore((state) => state.activeModal === 'bot-templates')
   // From a template: what it comes with, its skills kept unless switched off; an older host takes the seed only.
-  const template = botTemplate(proposal?.templateId)
   const templatePackages = useBotHostHas(hostId, BOTS_TEMPLATES_RUNTIME_CAPABILITY)
   const [kept, setKept] = useState<ReadonlySet<BotTemplateSkill>>(
     () => new Set(template?.skills ?? [])
@@ -181,6 +183,7 @@ export function NewBotDialog({
     agentSetup.reset()
     picture.reset()
     intake.dismiss()
+    setWelink(EMPTY_WELINK_DRAFT)
     hostChoice.reset()
     onOpenChange(false, made)
   }
@@ -247,37 +250,29 @@ export function NewBotDialog({
       toast.error(fromShare ? botShareErrorMessage(error) : botErrorMessage(error))
       return
     }
-    createInFlight.current = false
-    setCreating(false)
-    if (!bot) {
-      return
-    }
-    // A project bot made here: save the WeLink pair and the bound project it was created with.
-    // Best-effort — the bot already exists, and its settings page edits both later.
-    if (
-      template?.id === PROJECT_BOT_TEMPLATE_ID &&
-      hostId === LOCAL_EXECUTION_HOST_ID &&
-      (welink.ak.trim() || welink.project)
-    ) {
-      const made = bot
+    if (bot && isWelinkProject) {
       try {
-        if (welink.ak.trim() && welink.sk.trim()) {
-          await window.api.welinkProjectBot.setCredentials({
-            botId: made.id,
-            ak: welink.ak.trim(),
-            sk: welink.sk.trim()
+        if (welink.project) {
+          await window.api.welinkProjectBot.bindProject({
+            botId: bot.id,
+            ...welink.project.binding
           })
         }
-        if (welink.project) {
-          // The chosen project carries its own name, path and proven repo identity.
-          await window.api.welinkProjectBot.bindProject({
-            botId: made.id,
-            ...welink.project.binding
+        if (welink.ak.trim() && welink.sk.trim()) {
+          await window.api.welinkProjectBot.setCredentials({
+            botId: bot.id,
+            ak: welink.ak.trim(),
+            sk: welink.sk.trim()
           })
         }
       } catch (error) {
         toast.error(botErrorMessage(error))
       }
+    }
+    createInFlight.current = false
+    setCreating(false)
+    if (!bot) {
+      return
     }
     // Closes once the bot exists, as a new workspace's composer does; its page opens next and shows
     // its agent starting.
@@ -408,7 +403,7 @@ export function NewBotDialog({
               choices={choices}
               onSetupChange={agentSetup.setSetup}
               keptPermission={agentSetup.intent}
-              onAddHost={hosts ? undefined : setAddHostMode}
+              onAddHost={createHosts ? undefined : setAddHostMode}
               showSubmitFeedback={submitted}
             />
             {template ? <NewBotTakesOver worktrees={proposal?.worktrees} /> : null}
@@ -437,7 +432,7 @@ export function NewBotDialog({
                 />
               </div>
             ) : null}
-            {template?.id === PROJECT_BOT_TEMPLATE_ID ? (
+            {isWelinkProject ? (
               <NewBotWelinkProjectFields value={welink} onChange={setWelink} />
             ) : null}
           </div>

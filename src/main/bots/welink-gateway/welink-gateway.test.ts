@@ -102,7 +102,7 @@ describe('welink credentials', () => {
 
 describe('welinkBindingFromProject', () => {
   it('derives the repo identity a project proves, keeping the path as the remote spells it', () => {
-    // A self-hosted remote is CodeHub: host and full path, and the path keeps its own case rather
+    // CodeHub needs the host and full path. Keep the path as written in the URL rather
     // than the canonical key's folded one, since that is what codehub-cli addresses.
     expect(
       welinkBindingFromProject({
@@ -126,15 +126,16 @@ describe('welinkBindingFromProject', () => {
         remoteUrl: 'git@github.com:owner/app.git'
       })
     ).toEqual({ name: 'app', path: '/tmp/app', githubRepo: 'owner/app' })
-    // A forge with no skill here proves no repo identity rather than naming one for the wrong CLI.
-    expect(
-      welinkBindingFromProject({
-        displayName: 'lib',
-        path: '/tmp/lib',
-        canonicalKey: 'gitlab.com/group/lib',
-        remoteUrl: 'https://gitlab.com/group/lib.git'
-      })
-    ).toEqual({ name: 'lib', path: '/tmp/lib' })
+    for (const host of ['gitlab.com', 'git.intranet.example']) {
+      expect(
+        welinkBindingFromProject({
+          displayName: 'lib',
+          path: '/tmp/lib',
+          canonicalKey: `${host}/group/lib`,
+          remoteUrl: `https://${host}/group/lib.git`
+        })
+      ).toEqual({ name: 'lib', path: '/tmp/lib' })
+    }
     // No proven remote: name and path only, and the skills ask in their reply for the rest.
     expect(welinkBindingFromProject({ displayName: 'x', path: '/tmp/x' })).toEqual({
       name: 'x',

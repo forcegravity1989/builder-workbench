@@ -10,7 +10,9 @@ import { PROJECT_BOT_TEMPLATE_ID } from '../../../shared/bots/bot-templates'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { botTurns, runtimeBotAutomationSessions } from '../bot-automation-sessions'
-import { runtimeBotRunResults } from '../bot-run-results'
+import { requireStructuredHost } from '../bot-chat-session'
+import { watchBotTurnEnds } from '../bot-run-turn-watch'
+import { stopChat } from '../../external-conversations/external-conversation-chat'
 import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
 import { readWelinkCredentials, type WelinkAssistantCredentials } from './welink-credentials'
@@ -89,13 +91,15 @@ export function createWelinkGatewayService(runtime: OrcaRuntimeService): WelinkG
       }
     })
     const driver = new WelinkBotDriver({
-      bot,
+      getBot: () => runtime.bots.list().find((entry) => entry.id === configured.id),
       connection,
       conversations: new WelinkConversationStore(configured.id),
       sessions: runtimeBotAutomationSessions(runtime),
-      watchTurns: () => runtimeBotRunResults(runtime).watch(),
+      watchTurns: async () =>
+        watchBotTurnEnds(await requireStructuredHost(runtime), { ownTurnOnly: true }),
       sessionHost: getStructuredAgentSessionHost,
-      stopTurn: botTurns.stop,
+      stopTurn: async (sessionId) =>
+        (await stopChat(getStructuredAgentSessionHost(), { sessionId })).outcome === 'accepted',
       turnRunning: botTurns.running
     })
     instances.set(configured.id, { connection, driver })
@@ -112,15 +116,17 @@ export function createWelinkGatewayService(runtime: OrcaRuntimeService): WelinkG
     async start() {
       if (!quitHooked) {
         quitHooked = true
-        app.on('before-quit', () => {
+        app.on('will-quit', () => {
           for (const botId of instances.keys()) {
             stopBot(botId)
           }
         })
       }
-      for (const configured of configuredBots()) {
-        await connectBot(configured)
-      }
+      await Promise.all(
+        configuredBots()
+          .filter(({ id }) => !instances.has(id))
+          .map(connectBot)
+      )
     },
     stop() {
       for (const botId of instances.keys()) {

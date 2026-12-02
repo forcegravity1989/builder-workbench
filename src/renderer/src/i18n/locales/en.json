@@ -30419,6 +30419,7 @@
       "shareAction": "Share",
       "sharingOn": "On",
       "welink": {
+        "statusUnknown": "Status unknown",
         "statusUnconfigured": "No credentials",
         "statusConnecting": "Connecting",
         "statusOpen": "Connected",

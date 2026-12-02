@@ -1,9 +1,10 @@
 // A bot's WeLink assistant AK/SK, sealed whole with the host's keyring and bound to its bot id, so
 // the file can't be re-pointed at another bot. BW-owned envelope: the native tool-credential entry
 // schema is shaped for HTTP tools and stays untouched; only its unsealed-refusal rule is shared.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { getSecretStore, hasSecretStore } from '../../../shared/secure-storage/secret-store'
+import { writeSecureJsonFile } from '../../../shared/secure-storage/secure-file'
 import { refuseUnsealedSecrets } from '../bot-tool-credential-envelope'
 import { welinkGatewayFolder } from './welink-gateway-paths'
 
@@ -67,8 +68,7 @@ export function saveWelinkCredentials(
     version: FILE_VERSION,
     envelope: seal(botId, credentials)
   }
-  mkdirSync(folder, { recursive: true })
-  writeFileSync(credentialsFile(botId, folder), JSON.stringify(body))
+  writeSecureJsonFile(credentialsFile(botId, folder), body)
 }
 
 export function readWelinkCredentials(
