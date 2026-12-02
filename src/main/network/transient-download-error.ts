@@ -18,7 +18,8 @@ const RETRYABLE_NODE_ERROR_CODES = new Set([
   'EHOSTUNREACH',
   'EAI_AGAIN',
   'ENOTFOUND',
-  'ERR_STREAM_PREMATURE_CLOSE'
+  'ERR_STREAM_PREMATURE_CLOSE',
+  'UND_ERR_SOCKET'
 ])
 const RETRYABLE_HTTP_STATUSES = new Set([408, 416, 425, 429, 500, 502, 503, 504])
 
@@ -34,10 +35,12 @@ export function isRetryableDownloadError(error: unknown): boolean {
   if (statusCode !== undefined) {
     return RETRYABLE_HTTP_STATUSES.has(statusCode)
   }
-  const code = 'code' in error && typeof error.code === 'string' ? error.code : null
+  const cause = error.cause
+  const code =
+    'code' in error ? error.code : cause instanceof Error && 'code' in cause ? cause.code : null
   return (
     RETRYABLE_NET_ERROR.test(error.message) ||
     error.message.includes('without network activity') ||
-    (code !== null && RETRYABLE_NODE_ERROR_CODES.has(code))
+    (typeof code === 'string' && RETRYABLE_NODE_ERROR_CODES.has(code))
   )
 }

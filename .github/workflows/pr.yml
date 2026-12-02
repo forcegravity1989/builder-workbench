@@ -138,6 +138,13 @@ jobs:
           src/main/runtime/host-instance-identity.test.ts
           src/main/runtime/terminal/launch/wsl-host-agent-terminal-launch.test.ts
 
+      - name: Test managed runtime downloads and installation
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts
+          src/main/node-runtime/managed-runtime-installation.test.ts
+          src/main/node-runtime/managed-runtime-auto-update-space.test.ts
+          src/main/node-runtime/managed-runtime-publication.test.ts
+
       - name: Test DeepSeek Harness history and resume contracts
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
