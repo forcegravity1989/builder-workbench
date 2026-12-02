@@ -35,7 +35,7 @@ export async function projectReviewDirection(
     if (request.selection) {
       const selected = await resolveProjectReviewRemotes(git, request.selection)
       if (!selected) {
-        throw new Error('请选择可识别的不同主仓和推送仓。')
+        throw new Error('请选择可识别的主仓和推送仓，或两处都选 origin 以沿用原提交方式。')
       }
       await git([...config, '--replace-all', key, projectReviewSelection(selected)])
     } else if (request.selection === null) {
@@ -67,12 +67,14 @@ export async function projectReviewDirection(
       )
     ])
     let route: Awaited<ReturnType<typeof resolveProjectReviewRemotes>> = null
+    let sameRepository = false
     let targetBranch: string | null = null
     let targetTrackingRef: string | null = null
     let error: string | null = null
     try {
-      route = await resolveProjectReviewRemotes(git)
-      if (route) {
+      route = await resolveProjectReviewRemotes(git, undefined, true)
+      sameRepository = Boolean(route && route.target === route.publish)
+      if (route && !sameRepository) {
         const { sync, symbolic } = await resolveProjectReviewTarget(
           git,
           repo.worktreeBaseRef ?? null,
@@ -88,11 +90,11 @@ export async function projectReviewDirection(
       remotes,
       target: route?.target ?? null,
       publish: route?.publish ?? null,
-      targetRepository: route?.targetUrl ?? null,
-      sourceRepository: route ? normalizeGitRemoteUrl(route.pushUrl) : null,
+      targetRepository: sameRepository ? null : (route?.targetUrl ?? null),
+      sourceRepository: route && !sameRepository ? normalizeGitRemoteUrl(route.pushUrl) : null,
       targetBranch,
       targetTrackingRef,
-      confirmation: projectReviewConfirmation(route, targetBranch),
+      confirmation: projectReviewConfirmation(sameRepository ? null : route, targetBranch),
       manual,
       error
     }

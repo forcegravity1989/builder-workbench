@@ -37,7 +37,8 @@ export function ProjectReviewRemoteSettings({ scope }: { scope: ProjectReviewSco
     <div className="grid gap-2" data-settings-section="project-review-remotes">
       <p className="text-xs text-muted-foreground">
         优先根据 origin 和 upstream 推荐。CodeHub
-        可用仓库地址中的工号辅助推荐。修改只对本机的此项目生效。
+        可用仓库地址中的工号辅助推荐。同仓提交且无法自动判断时，两处都选 origin
+        可沿用原提交方式。修改只对本机的此项目生效。
       </p>
       <div className="wb-config-fields">
         <label>
@@ -85,7 +86,7 @@ export function ProjectReviewRemoteSettings({ scope }: { scope: ProjectReviewSco
             !draft ||
             !selection.target ||
             !selection.publish ||
-            selection.target === selection.publish
+            (selection.target === selection.publish && selection.target !== 'origin')
           }
           onClick={() => void save(selection)}
         >

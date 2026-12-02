@@ -81,7 +81,8 @@ export async function readProjectGitRemotes(git: TrunkGitExec) {
 
 export async function resolveProjectReviewRemotes(
   git: TrunkGitExec,
-  selection?: { target: string; publish: string }
+  selection?: { target: string; publish: string },
+  includeSameRepository = false
 ): Promise<ProjectReviewRemotes | null> {
   const { targets, pushUrls } = await readProjectGitRemotes(git)
   const makeRoute = (target: string, publish: string): ProjectReviewRemotes | null => {
@@ -92,7 +93,7 @@ export async function resolveProjectReviewRemotes(
       !project ||
       !source?.[0] ||
       targets.get(publish)?.toLowerCase() !== source[0] ||
-      project.toLowerCase() === source[0]
+      (project.toLowerCase() === source[0] && (target !== 'origin' || publish !== 'origin'))
     ) {
       return null
     }
@@ -117,7 +118,7 @@ export async function resolveProjectReviewRemotes(
     if (!route) {
       throw new Error('项目的主仓或推送仓已失效，请在项目设置重新选择。')
     }
-    return route
+    return route.target === route.publish && !includeSameRepository ? null : route
   }
 
   if (targets.has('upstream') && pushUrls.has('origin')) {

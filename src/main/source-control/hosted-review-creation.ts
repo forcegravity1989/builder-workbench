@@ -86,19 +86,13 @@ async function validateCurrentBranchCanCreateReview(
   }
 
   try {
-    const [dirty, upstreamStatus] = await Promise.all([
-      hasUncommittedChanges(repoPath, executionHostId, options),
-      getHostedReviewUpstreamStatus(repoPath, executionHostId, options)
-    ])
+    const dirty = await hasUncommittedChanges(repoPath, executionHostId, options)
     const submittedBase = normalizeHostedReviewBaseRef(input.base)
     const eligibility = await getHostedReviewCreationEligibility({
       repoPath,
       branch: requestedHead || currentBranch,
       base: submittedBase,
       hasUncommittedChanges: dirty,
-      hasUpstream: upstreamStatus.hasUpstream,
-      ahead: upstreamStatus.ahead,
-      behind: upstreamStatus.behind,
       currentHeadOid: headOid,
       executionHostId,
       // Providers use submitted base verbatim; recheck remote resolvability at creation.
@@ -142,40 +136,44 @@ export async function getHostedReviewCreationEligibility(
           runGitForHostedReview(args.repoPath, argv, args.executionHostId, args)
         )
       : null
+  const upstreamStatus =
+    args.enforceBaseOnRemote && !fork
+      ? await getHostedReviewUpstreamStatus(args.repoPath, args.executionHostId, args)
+      : args
   // Preview may replace a local-only parent candidate with a remotely resolvable default.
   const proposedBase = args.base?.trim() || null
   const candidateBase =
     fork && proposedBase?.startsWith(`${fork.target}/`)
       ? proposedBase.slice(fork.target.length + 1)
       : proposedBase
-  const candidateBaseOnRemote =
-    candidateBase != null &&
-    (fork
-      ? await runGitForHostedReview(
-          args.repoPath,
-          [
-            'show-ref',
-            '--verify',
-            '--quiet',
-            `refs/remotes/${fork.target}/${normalizeHostedReviewBaseRef(candidateBase)}`
-          ],
-          args.executionHostId,
-          args
-        ).then(
-          () => true,
-          () => false
-        )
-      : await baseRefExistsOnRemote(candidateBase, args.repoPath, args.executionHostId, args))
+  const git = (argv: string[]) =>
+    runGitForHostedReview(args.repoPath, argv, args.executionHostId, args)
+  let candidateBaseOnRemote = false
+  if (candidateBase && fork) {
+    const base = normalizeHostedReviewBaseRef(candidateBase)
+    const locallyTracked =
+      !args.enforceBaseOnRemote &&
+      (await git(['show-ref', '--verify', '--quiet', `refs/remotes/${fork.target}/${base}`]).then(
+        () => true,
+        () => false
+      ))
+    candidateBaseOnRemote =
+      locallyTracked ||
+      (await readProjectPublishedOid(git, fork.target, base).then(Boolean, () => false))
+  } else if (candidateBase) {
+    candidateBaseOnRemote = await baseRefExistsOnRemote(
+      candidateBase,
+      args.repoPath,
+      args.executionHostId,
+      args
+    )
+  }
   let defaultBaseRef: string | null
   if (candidateBase && candidateBaseOnRemote) {
     defaultBaseRef = candidateBase
   } else {
     if (fork) {
-      const { sync } = await resolveProjectReviewTarget(
-        (argv) => runGitForHostedReview(args.repoPath, argv, args.executionHostId, args),
-        null,
-        fork
-      )
+      const { sync } = await resolveProjectReviewTarget(git, null, fork)
       defaultBaseRef = sync.branchName
     } else {
       const repoDefaultBaseRef = await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
@@ -193,11 +191,7 @@ export async function getHostedReviewCreationEligibility(
       const [repo, sourceRepo, head] = await Promise.all([
         getGitHubApiRepositoryForRemote(args.repoPath, fork.target, connectionId, gitOptions),
         getGitHubApiRepositoryForRemoteUrl(args.repoPath, fork.pushUrl, connectionId, gitOptions),
-        resolveProjectReviewHead(
-          (argv) => runGitForHostedReview(args.repoPath, argv, args.executionHostId, args),
-          fork.publish,
-          branch
-        )
+        resolveProjectReviewHead(git, fork.publish, branch)
       ])
       if (!repo || !sourceRepo) {
         throw new Error('无法核对 GitHub 评审的两个仓库。')
@@ -286,14 +280,12 @@ export async function getHostedReviewCreationEligibility(
     return { ...baseResult, canCreate: false, blockedReason: 'dirty', nextAction: 'commit' }
   }
   let publication = {
-    hasUpstream: args.hasUpstream,
-    behind: args.behind ?? 0,
-    ahead: args.ahead ?? 0
+    hasUpstream: upstreamStatus.hasUpstream,
+    behind: upstreamStatus.behind ?? 0,
+    ahead: upstreamStatus.ahead ?? 0
   }
   if (fork) {
     try {
-      const git = (argv: string[]) =>
-        runGitForHostedReview(args.repoPath, argv, args.executionHostId, args)
       const head = await resolveProjectReviewHead(git, fork.publish, branch)
       const [publishedOid, current] = await Promise.all([
         readProjectPublishedOid(git, fork.publish, head),

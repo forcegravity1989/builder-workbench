@@ -30,6 +30,22 @@ function explicitPushTarget(target: GitPushTarget): { remote: string; refspec: s
   return { remote: target.remoteName, refspec: `HEAD:${target.branchName}` }
 }
 
+async function hasConfiguredTracking(runGit: (args: string[]) => Promise<{ stdout: string }>) {
+  const branch = (await runGit(['branch', '--show-current'])).stdout.trim()
+  if (!branch) {
+    return false
+  }
+  try {
+    const { stdout } = await runGit(['config', '--get', `branch.${branch}.merge`])
+    return Boolean(stdout.trim())
+  } catch (error) {
+    if (typeof error === 'object' && error && 'code' in error && error.code === 1) {
+      return false
+    }
+    throw error
+  }
+}
+
 export async function gitPush(
   worktreePath: string,
   _publish = false,
@@ -50,10 +66,11 @@ export async function gitPush(
       : workflow
         ? await resolveProjectReviewPushTarget(runGit, workflow.publish)
         : await resolveConfiguredGitPushTarget(runGit)
+    const setUpstream = !workflow || !(await hasConfiguredTracking(runGit))
     const args = [
       'push',
       ...(options.forceWithLease ? ['--force-with-lease'] : []),
-      '--set-upstream',
+      ...(setUpstream ? ['--set-upstream'] : []),
       ...(target ? [target.remote, target.refspec] : ['origin', 'HEAD'])
     ]
     await gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))

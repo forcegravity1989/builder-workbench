@@ -1,6 +1,7 @@
 import { useSourceControlScope } from '../panel/worktree-scope'
 import { useCallback } from 'react'
 import { translate } from '@/i18n/i18n'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { createCreatePrIntentRunToken } from './create-pr-intent-flow'
 import { resolveWorktreeGitCopyNow } from '@/lib/workspace/ownership/worktree-git-copy'
 import type { SourceControlCommitAction } from '../commit/use-commit-action'
@@ -103,6 +104,7 @@ export function useSourceControlCreatePrIntentRun({
       pinnedCopy: resolveWorktreeGitCopyNow(activeWorktreeId, scope?.executionHostId)
     })
     const operationTarget = getCreatePrIntentOperationTarget(token)
+    let crossRepository = false
     const snapshot = createCreatePrIntentRunSnapshot({
       initialEntries: entries,
       initialUpstreamStatus: remoteStatus,
@@ -110,6 +112,7 @@ export function useSourceControlCreatePrIntentRun({
       refreshGitStatusForCreatePrIntent,
       runIsCurrent: () => createPrIntentRunIsCurrent(operationStore, token),
       setIsExecutingBulk,
+      skipUpstreamRead: () => crossRepository,
       token
     })
     const setNotice = (notice: CreatePrIntentNotice | null): void =>
@@ -124,6 +127,18 @@ export function useSourceControlCreatePrIntentRun({
     })
 
     try {
+      if (isWorkbenchShell() && (!token.provider || token.provider === 'github')) {
+        const eligibility = await readHostedReviewCreationEligibilityForIntent({
+          token,
+          hasUncommittedChanges: entries.length > 0,
+          requireAuthoritativeDirection: true,
+          upstreamStatus: remoteStatus
+        })
+        if (snapshot.abortIfStale()) {
+          return
+        }
+        crossRepository = eligibility?.crossRepository === true
+      }
       const prepared = await runCreatePrIntentBranchPrep({
         generateCommitMessageForCreatePrIntent,
         handleCommit,
