@@ -143,6 +143,7 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/node-runtime/managed-runtime-installation.test.ts
           src/main/node-runtime/managed-runtime-auto-update-space.test.ts
+          src/main/node-runtime/managed-runtime-publication.test.ts
 
   verify:
     name: lint, typecheck, tests, build

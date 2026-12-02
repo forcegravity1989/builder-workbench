@@ -94,6 +94,7 @@ export class ManagedRuntimeStartError extends Error {
 }
 
 export const RUNTIME_RELEASE_RECEIPT = '.install-complete.json'
+export const RUNTIME_PENDING_INSTALL = /^\.pending-install-[a-f\d]{64}$/
 const RECEIPT_MAX_BYTES = 8 * 1024
 const VERSION_ORDER = new Intl.Collator(undefined, { numeric: true })
 
@@ -227,11 +228,24 @@ export async function reclaimRuntimeReleases(
   const names = await readdir(root).catch((error: NodeJS.ErrnoException) =>
     error.code === 'ENOENT' ? [] : Promise.reject(error)
   )
-  const stale = names.filter((name) => !keep.includes(name) && !RUNTIME_PARTIAL_ARCHIVE.test(name))
+  const stale = names.filter(
+    (name) =>
+      !keep.includes(name) &&
+      !RUNTIME_PARTIAL_ARCHIVE.test(name) &&
+      !RUNTIME_PENDING_INSTALL.test(name)
+  )
   const results = await Promise.allSettled(
     stale.map((name) => rm(join(root, name), { recursive: true, force: true }))
   )
   return stale.filter((_, index) => results[index]?.status === 'rejected')
+}
+
+export function runtimeReleaseMatchesPin(folder: string, pin: ManagedRuntimePin): boolean {
+  const read = readRelease(folder, pin.version)
+  if (read === 'unreadable') {
+    throw new Error(`Couldn't read the prepared runtime release in ${folder}.`)
+  }
+  return typeof read === 'object' && read.releaseId === runtimeReleaseId(pin)
 }
 
 function readRelease(folder: string, version: string): ReleaseRead {
