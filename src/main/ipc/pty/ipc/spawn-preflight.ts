@@ -9,8 +9,11 @@ import {
 import { getProvider } from '../provider/registry'
 import { resolvePtySpawnStartupTarget } from '../host-env/spawn-startup-target'
 import type { PtyIpcSpawnState } from './spawn-state'
+import { probeLocalStartupCwdDirectory } from '../host-env/startup-cwd-directory-exists'
 import { localPtySpawnCwd } from '../host-env/spawn-cwd'
 import { getConnectionExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
+import { isWslUncPath } from '../../../../shared/file-access/wsl-paths'
 
 export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promise<void> {
   const args = ctx.args
@@ -83,6 +86,13 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
     }
   }
   ctx.isClaudeLaunch = !ctx.preAdoptedStablePane && isClaudeLaunchCommand(args.command)
+  const strictDshCwd =
+    process.platform === 'win32' &&
+    args.launchAgent === 'dsh' &&
+    args.resumeProviderSession !== undefined &&
+    args.cwd !== undefined &&
+    isWindowsAbsolutePathLike(args.cwd) &&
+    !isWslUncPath(args.cwd)
   // Stable caller IDs preserve reconnect state; failure cleanup must remove only IDs minted by this request.
   const target = await resolvePtySpawnStartupTarget({
     worktreeId: args.worktreeId,
@@ -94,7 +104,13 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
     preAdopted: ctx.preAdoptedStablePane !== null,
     getSettings: ctx.deps.getSettings,
     resolveStartupCwd: (id, cwd, fallback) =>
-      ctx.deps.resolvePtySpawnStartupCwd(id, cwd, fallback, args.connectionId),
+      ctx.deps.resolvePtySpawnStartupCwd(
+        id,
+        cwd,
+        // DSH resolves the resume ID under the original directory.
+        strictDshCwd ? undefined : fallback,
+        args.connectionId
+      ),
     ...(args.wslPassiveRestore === true
       ? {
           wslStartHold: {
@@ -106,6 +122,14 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
         }
       : {})
   })
+  if (
+    strictDshCwd &&
+    (!target.cwd || (await probeLocalStartupCwdDirectory(target.cwd)) === false)
+  ) {
+    throw new Error(
+      'The original working directory is unavailable. Restore it before resuming this DeepSeek Harness session.'
+    )
+  }
   ctx.cwd = target.cwd
   ctx.prevalidatedCwd = target.prevalidatedCwd
   ctx.requestedCwd = target.requestedCwd

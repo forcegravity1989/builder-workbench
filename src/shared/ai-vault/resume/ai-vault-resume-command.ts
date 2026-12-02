@@ -62,7 +62,8 @@ export function buildAiVaultResumeCommand(args: {
     platform,
     codexHome,
     shell,
-    clearEnvNames: args.clearEnvNames
+    clearEnvNames: args.clearEnvNames,
+    requireCwd: agent === 'dsh'
   })
 }
 
@@ -73,6 +74,7 @@ export function buildAiVaultResumeShellCommand(args: {
   codexHome?: string | null
   /** Remove env on the agent itself: env cannot run builtin cd and a child cd would not move the agent. */
   clearEnvNames?: readonly string[]
+  requireCwd?: boolean
   // Queued lines run in the live shell; persisted shell-less commands retain the self-contained cmd /d /s /c wrapper.
   shell?: AgentStartupShell
 }): string {
@@ -85,7 +87,8 @@ export function buildAiVaultResumeShellCommand(args: {
       cwd,
       codexHome: codexHome?.trim() || null,
       shell,
-      clearEnvNames
+      clearEnvNames,
+      requireCwd: args.requireCwd
     })
   }
 
@@ -125,6 +128,7 @@ function buildResumeShellCommandForShell(args: {
   cwd: string | null
   codexHome: string | null
   shell: Exclude<AgentStartupShell, 'cmd'>
+  requireCwd?: boolean
   clearEnvNames?: readonly string[]
 }): string {
   const { cwd, codexHome, shell, clearEnvNames } = args
@@ -148,6 +152,14 @@ function buildResumeShellCommandForShell(args: {
   // PowerShell has no set -u hazard; keep removal before Set-Location.
   if (clearEnvNames?.length) {
     segments.push(clearEnvCommand(clearEnvNames, shell))
+  }
+  if (cwd && args.requireCwd) {
+    // Windows PowerShell has no &&, and a failed Set-Location must not launch a folder-scoped session.
+    segments.push(
+      'Set-Location -LiteralPath ' + quoteStartupArg(cwd, shell) + ' -ErrorAction Continue',
+      'if ($?) { ' + args.resumeCommand + ' }'
+    )
+    return segments.join(separator)
   }
   if (cwd) {
     segments.push(`Set-Location -LiteralPath ${quoteStartupArg(cwd, shell)}`)
@@ -225,6 +237,9 @@ function buildAgentResumeInvocation(
     case 'omp':
     case 'prime-agent':
       return `${baseCommand} --resume ${sessionArg}`
+    // Pin the backend, matching getAgentResumeArgv; dsh-tui otherwise boots its remembered one.
+    case 'dsh':
+      return `${baseCommand} --backend=dsh --resume ${sessionArg}`
     case 'antigravity':
       return `${baseCommand} --conversation ${sessionArg}`
     case 'kiro':

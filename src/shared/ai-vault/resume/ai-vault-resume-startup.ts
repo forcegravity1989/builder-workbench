@@ -181,7 +181,8 @@ export function buildAiVaultLocalResumeStartup(
                 platform,
                 codexHome,
                 shell: liveShell,
-                clearEnvNames
+                clearEnvNames,
+                requireCwd: session.agent === 'dsh'
               }),
         ...(startupPlan.env ? { env: startupPlan.env } : {}),
         ...realHomeCodexResumeEnvDeletion(session),
