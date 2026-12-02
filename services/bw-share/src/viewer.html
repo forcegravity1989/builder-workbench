@@ -33,6 +33,7 @@
         --background: #faf9f5;
         --foreground: #1f1e1d;
         --card: #fefdfa;
+        --popover: var(--card);
         --muted-foreground: #75716a;
         --accent: #fef0eb;
         --accent-foreground: #1f1e1d;
@@ -387,7 +388,7 @@
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        background: var(--card);
+        background: var(--popover);
         box-shadow: 0 10px 24px rgb(0 0 0 / 0.18);
       }
       /* After the base tray rule: a dark shadow needs a later source position to win. */
@@ -401,8 +402,8 @@
       .anno-head {
         display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 6px 8px 6px 6px;
+        gap: 8px;
+        padding: 8px 12px;
         flex: none;
       }
       .anno-toggle {
@@ -410,20 +411,22 @@
         min-width: 0;
         display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 6px;
+        gap: 8px;
+        padding: 0;
         border: 0;
         border-radius: var(--radius-md);
         background: none;
         color: var(--foreground);
         font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 500;
         text-align: left;
         cursor: pointer;
       }
-      .anno-toggle:hover {
-        background: var(--accent);
+      .anno-count-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .anno-toggle:focus-visible {
         outline: 2px solid var(--ring);
@@ -453,10 +456,22 @@
         flex: 1;
         overflow-y: auto;
         padding: 6px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
         min-height: 0;
+      }
+      .anno-head .vw-btn {
+        gap: 6px;
+        height: 24px;
+        padding: 0 6px;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .anno-copy {
+        border-color: var(--border);
+        background: var(--background);
+      }
+      .anno-copy[data-copied='true'] .copy-icon,
+      .anno-copy:not([data-copied='true']) .copied-icon {
+        display: none;
       }
       /* Zero annotations: a mini pill is the whole affordance until the first note lands. */
       .anno-mini {
@@ -490,132 +505,70 @@
         opacity: 0.6;
         cursor: default;
       }
-      .annotation-item {
-        display: flex;
-        gap: 8px;
-        padding: 6px 6px;
-        border-radius: var(--radius-md);
+      .annotation-tray-row[data-element] {
         cursor: pointer;
       }
-      .annotation-item:hover,
-      .annotation-item:focus-visible {
-        background: var(--accent);
-      }
-      .annotation-item:focus-visible {
-        outline: 2px solid var(--ring);
-        outline-offset: -2px;
-      }
-      /* Own annotations (this browser holds the delete token): terracotta left rail. */
-      .annotation-item.mine {
+      .annotation-tray-row.mine {
         box-shadow: inset 2px 0 0 var(--primary);
       }
-      .annotation-item .badge {
-        flex: none;
-        margin-top: 1px;
-        height: 20px;
-        width: 20px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 9999px;
-        background: var(--primary);
-        color: var(--primary-foreground);
-        font-size: 10px;
-        font-weight: 600;
+      .annotation-tray-row .annotation-tray-comment {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
       }
-      .annotation-item .main {
-        flex: 1;
-        min-width: 0;
+      .annotation-tray-row .annotation-tray-comment.expanded {
+        display: block;
       }
-      .annotation-item .title-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
+      .annotation-link {
+        max-width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
       }
-      .annotation-item .title {
-        flex: 1;
-        min-width: 0;
+      .annotation-target {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--foreground);
       }
-      .annotation-item .time {
-        flex: none;
-        color: var(--muted-foreground);
-        font-size: 11px;
-      }
-      .annotation-item .delete {
-        flex: none;
-        height: 20px;
-        width: 20px;
-        padding: 0;
-        border: 0;
-        border-radius: var(--radius-md);
-        background: none;
-        color: var(--muted-foreground);
-        font-size: 13px;
-        line-height: 1;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      /* Touch devices have no hover, so the delete action must stay visible there;
-         pointer devices keep it out of the way until the row is hovered (native can-hover). */
-      @media (hover: hover) {
-        .annotation-item .delete {
-          opacity: 0;
-        }
-        .annotation-item:hover .delete,
-        .annotation-item .delete:focus-visible {
-          opacity: 1;
-        }
-      }
-      .annotation-item .delete:hover {
-        background: var(--destructive-background);
-        color: var(--destructive);
-      }
-      .annotation-item .delete:focus-visible {
+      .annotation-link:focus-visible,
+      .annotation-delete:focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: -2px;
       }
-      .annotation-item .text {
-        margin: 2px 0 0;
-        font-size: 12px;
-        line-height: 1.5;
+      .annotation-delete.vw-btn {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        color: var(--muted-foreground);
+      }
+      .annotation-delete.vw-btn:hover {
         color: var(--foreground);
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+      }
+      .annotation-tray-meta time,
+      .annotation-tray-meta .read-full {
+        flex: none;
+      }
+      .annotation-tray-meta .selector-label {
         overflow: hidden;
-        white-space: pre-wrap;
-        word-break: break-word;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--font-mono);
+      }
+      .annotation-tray-meta .stale-label {
+        color: var(--warning-text);
+      }
+      .read-full:hover,
+      .read-full:focus-visible {
+        text-decoration: underline;
       }
       .selecting .anno-tray,
       .selecting .anno-mini {
         visibility: hidden;
       }
-      .annotation-item .text.expanded {
-        display: block;
-      }
-      .annotation-item .read-full {
-        padding: 1px 2px;
-        border: 0;
-        background: transparent;
-        color: var(--foreground);
-        font: inherit;
-        font-size: 11px;
-        text-decoration: underline;
-        cursor: pointer;
-      }
-      .annotation-item .meta {
-        margin-top: 3px;
-        font-size: 11px;
-        color: var(--muted-foreground);
+      .list-status:empty {
+        display: none;
       }
       .list-status {
         padding: 4px 12px 8px;
@@ -652,6 +605,7 @@
         font-size: 12px;
         cursor: pointer;
       }
+      /*__ANNOTATION_TRAY_CSS__*/
     </style>
   </head>
   <body>
@@ -740,8 +694,8 @@
               <button class="anno-toggle" id="anno-toggle" type="button" aria-expanded="true">
                 <svg
                   class="chevron"
-                  width="14"
-                  height="14"
+                  width="16"
+                  height="16"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -752,12 +706,24 @@
                 >
                   <path d="m6 9 6 6 6-6" />
                 </svg>
-                批注 <span id="anno-count"></span>
+                <span class="anno-count-label">批注 <span id="anno-count"></span></span>
               </button>
               <button class="vw-btn vw-btn-primary" id="add-btn" type="button" disabled>
                 添加批注
               </button>
+              <button class="vw-btn vw-btn-ghost anno-copy" id="copy-btn" type="button" aria-label="复制批注" title="复制全部批注" disabled>
+                <svg class="copy-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <svg class="copied-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span id="copy-label" aria-live="polite">复制</span>
+              </button>
             </div>
+            <div class="list-status" id="copy-status" role="status"></div>
             <div class="anno-body">
               <div class="anno-list" id="anno-list"></div>
               <div class="list-status" id="list-status"></div>
@@ -767,7 +733,16 @@
         </div>
       </div>
     </div>
-    <script>
+    <template id="annotation-delete">
+      <button class="vw-btn vw-btn-ghost annotation-delete" type="button" title="删除我的批注" aria-label="删除我的批注">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M10 11v6m4-6v6" />
+        </svg>
+      </button>
+    </template>
+    <script type="module">
+      /*__ANNOTATION_TRAY_JS__*/
+
       ;(function () {
         'use strict'
 
@@ -785,6 +760,9 @@
         var textInput = document.getElementById('text-input')
         var submitBtn = document.getElementById('submit-btn')
         var addBtn = document.getElementById('add-btn')
+        var copyBtn = document.getElementById('copy-btn')
+        var copyLabel = document.getElementById('copy-label')
+        var copyStatus = document.getElementById('copy-status')
         var bridgeHint = document.getElementById('bridge-hint')
         var listStatusEl = document.getElementById('list-status')
         var trayEl = document.getElementById('anno-tray')
@@ -811,6 +789,8 @@
         var staleIds = new Set()
         var expandedNotes = new Set()
         var listStatusTimer = null
+        var copyTimer = null
+        var copying = false
         // Both tray modes stay hidden until the first list load settles, so the mini pill
         // never flashes before the real annotation count is known.
         var listLoaded = false
@@ -1243,6 +1223,7 @@
         function renderTrayMode() {
           var showTray = listLoaded && (annotations.length > 0 || listFailed)
           trayEl.hidden = !showTray
+          copyBtn.disabled = listFailed || annotations.length === 0
           miniBtn.hidden = !(listLoaded && !listFailed && annotations.length === 0)
         }
 
@@ -1281,118 +1262,165 @@
           applyCollapsed(false)
         }
 
-        // Native-tray row shape: numbered badge, target title, two-line-clamped text, then a
-        // selector/stale meta line — no author line: annotations are anonymous.
+        function createRowElement(tag, props, ...children) {
+          const element = document.createElement(tag)
+          element.className = props.className
+          element.append(...children.filter((child) => child != null))
+          return element
+        }
+
         function renderList() {
-          listEl.innerHTML = ''
+          listEl.replaceChildren()
           countEl.textContent = annotations.length ? String(annotations.length) : ''
           renderTrayMode()
-          if (!annotations.length) {
-            return
-          }
-          annotations.forEach(function (annotation, index) {
-            var item = document.createElement('div')
-            item.className = 'annotation-item' + (myTokens[annotation.id] ? ' mine' : '')
-
-            var badge = document.createElement('span')
-            badge.className = 'badge'
-            badge.textContent = String(index + 1)
-            item.appendChild(badge)
-
-            var main = document.createElement('div')
-            main.className = 'main'
-
-            var titleRow = document.createElement('div')
-            titleRow.className = 'title-row'
-            var title = document.createElement('span')
-            title.className = 'title'
-            title.textContent = annotation.target
-              ? annotation.target.text || annotation.target.selector
-              : '整页批注'
-            titleRow.appendChild(title)
-            var time = document.createElement('span')
-            time.className = 'time'
-            time.textContent = formatTime(annotation.createdAt)
-            titleRow.appendChild(time)
-
-            if (myTokens[annotation.id]) {
-              var del = document.createElement('button')
-              del.type = 'button'
-              del.className = 'delete'
-              del.title = '删除我的批注'
-              del.setAttribute('aria-label', '删除我的批注')
-              del.textContent = '×'
-              del.addEventListener('click', function (event) {
-                event.stopPropagation()
-                deleteAnnotation(annotation.id)
+          annotations.forEach((annotation, index) => {
+            const target = annotation.target
+            let title = target ? target.text || target.selector : '整页批注'
+            function highlight() {
+              postToFrame({
+                type: 'bw-anno-highlight',
+                id: annotation.id,
+                selector: target.selector
               })
-              titleRow.appendChild(del)
             }
-            main.appendChild(titleRow)
+            if (target) {
+              const locate = document.createElement('button')
+              locate.type = 'button'
+              locate.className = 'annotation-link annotation-target'
+              locate.textContent = title
+              locate.setAttribute('aria-label', '定位批注 ' + (index + 1))
+              locate.addEventListener('click', highlight)
+              title = locate
+            }
 
-            var text = document.createElement('p')
-            text.className = 'text'
-            text.textContent = annotation.text
-            main.appendChild(text)
-
-            var readFull = document.createElement('button')
+            const meta = document.createDocumentFragment()
+            const time = document.createElement('time')
+            time.dateTime = annotation.createdAt
+            time.textContent = formatTime(annotation.createdAt)
+            meta.append(time)
+            if (target && (staleIds.has(annotation.id) || target.text)) {
+              const stale = staleIds.has(annotation.id)
+              const selector = document.createElement('span')
+              selector.className = stale ? 'stale-label' : 'selector-label'
+              selector.textContent = stale ? '元素已变化' : target.selector
+              selector.title = target.selector
+              meta.append(selector)
+            }
+            const readFull = document.createElement('button')
             readFull.type = 'button'
-            readFull.className = 'read-full'
-            function renderExpanded() {
-              var expanded = expandedNotes.has(annotation.id)
-              text.classList.toggle('expanded', expanded)
+            readFull.className = 'annotation-link read-full'
+            meta.append(readFull)
+
+            const own = Boolean(myTokens[annotation.id])
+            const actions = own ? document.getElementById('annotation-delete').content.cloneNode(true) : null
+            actions?.firstElementChild.addEventListener('click', () => deleteAnnotation(annotation.id))
+
+            const row = annotationTrayRow(createRowElement, {
+              index, title, comment: annotation.text, meta, actions
+            })
+            row.classList.toggle('mine', own)
+            if (target) {
+              row.dataset.element = ''
+              row.addEventListener('click', (event) => {
+                if (!event.target.closest('button')) {
+                  highlight()
+                }
+              })
+            }
+            const comment = row.querySelector('.annotation-tray-comment')
+            function updateExpanded() {
+              const expanded = expandedNotes.has(annotation.id)
+              comment.classList.toggle('expanded', expanded)
               readFull.textContent = expanded ? '收起全文' : '查看全文'
               readFull.setAttribute('aria-expanded', String(expanded))
             }
-            renderExpanded()
-            readFull.addEventListener('click', function (event) {
-              event.stopPropagation()
+            updateExpanded()
+            readFull.addEventListener('click', () => {
               if (expandedNotes.has(annotation.id)) {
                 expandedNotes.delete(annotation.id)
               } else {
                 expandedNotes.add(annotation.id)
               }
-              renderExpanded()
+              updateExpanded()
             })
-            main.appendChild(readFull)
-
-            // Without a text summary the title already shows the selector; repeat it only when
-            // the stale badge needs its own line or the title carries different text.
-            if (annotation.target && (staleIds.has(annotation.id) || annotation.target.text)) {
-              var stale = staleIds.has(annotation.id)
-              var meta = document.createElement('div')
-              meta.className = 'meta'
-              var tag = document.createElement('span')
-              tag.className = 'vw-tag ' + (stale ? 'vw-tag-stale' : 'vw-tag-target')
-              tag.textContent = stale ? '元素已变化' : annotation.target.selector
-              meta.appendChild(tag)
-              main.appendChild(meta)
-            }
-            item.appendChild(main)
-
-            // Only annotations with a target can jump to an element; page-level ones stay inert
-            // and out of the tab order instead of being focusable but dead.
-            if (annotation.target) {
-              var highlight = function () {
-                postToFrame({
-                  type: 'bw-anno-highlight',
-                  id: annotation.id,
-                  selector: annotation.target.selector
-                })
-              }
-              item.tabIndex = 0
-              item.setAttribute('role', 'button')
-              item.setAttribute('aria-label', '在内容中定位该批注')
-              item.addEventListener('click', highlight)
-              item.addEventListener('keydown', function (event) {
-                if (event.target === item && (event.key === 'Enter' || event.key === ' ')) {
-                  event.preventDefault()
-                  highlight()
-                }
-              })
-            }
-            listEl.appendChild(item)
+            listEl.append(row)
           })
+          updateReadFullControls()
+        }
+
+        function updateReadFullControls() {
+          if (listEl.clientWidth === 0) {
+            return
+          }
+          for (const row of listEl.children) {
+            const comment = row.querySelector('.annotation-tray-comment')
+            const readFull = row.querySelector('.read-full')
+            if (comment && readFull) {
+              readFull.hidden = !comment.classList.contains('expanded') &&
+                comment.scrollHeight <= comment.clientHeight
+            }
+          }
+        }
+
+        new ResizeObserver(updateReadFullControls).observe(listEl)
+
+        copyBtn.addEventListener('click', async () => {
+          if (copying) {
+            return
+          }
+          copying = true
+          clearTimeout(copyTimer)
+          setCopied(false)
+          copyStatus.textContent = ''
+          const sections = annotations.map((annotation, index) => {
+            const target = annotation.target
+            const title = target ? target.text || target.selector : '整页批注'
+            const selector = target && target.text ? '\n定位：' + target.selector : ''
+            const stale = staleIds.has(annotation.id) ? '\n状态：元素已变化' : ''
+            return (index + 1) + '. ' + title + selector + stale + '\n' + annotation.text
+          })
+          const text = ['## 批注', location.origin + location.pathname, ...sections].join('\n\n')
+          try {
+            await copyText(text)
+            setCopied(true)
+            copyTimer = setTimeout(() => setCopied(false), 1400)
+          } catch {
+            copyStatus.textContent = '无法复制批注，请检查浏览器权限后重试。'
+          } finally {
+            copying = false
+          }
+        })
+
+        function setCopied(copied) {
+          copyBtn.dataset.copied = String(copied)
+          copyBtn.setAttribute('aria-label', copied ? '已复制批注' : '复制批注')
+          copyLabel.textContent = copied ? '已复制' : '复制'
+        }
+
+        async function copyText(text) {
+          if (navigator.clipboard?.writeText) {
+            try {
+              await navigator.clipboard.writeText(text)
+              return
+            } catch {
+              // Some browsers disable the Clipboard API even when a user clicks Copy.
+            }
+          }
+          const previousFocus = document.activeElement
+          const field = document.createElement('textarea')
+          field.value = text
+          field.readOnly = true
+          field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none'
+          document.body.append(field)
+          field.select()
+          try {
+            if (!document.execCommand('copy')) {
+              throw new Error('copy_failed')
+            }
+          } finally {
+            field.remove()
+            previousFocus?.focus({ preventScroll: true })
+          }
         }
 
         function deleteAnnotation(annotationId) {
