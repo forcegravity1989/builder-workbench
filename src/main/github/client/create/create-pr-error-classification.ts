@@ -30,7 +30,11 @@ export function classifyCreatePRError(error: unknown): CreateHostedReviewResult 
       reason: 'existing_review'
     }
   }
-  if (lower.includes('timed out') || lower.includes('timeout')) {
+  if (
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('unexpected end of json input')
+  ) {
     return {
       ok: false,
       code: 'unknown_completion',

@@ -234,6 +234,7 @@ export function useSourceControlHostedReviewEligibility({
     prGenerating,
     remoteStatus?.ahead,
     remoteStatus?.behind,
+    remoteStatus?.comparisonNeedsFetch,
     remoteStatus?.hasUpstream,
     activeWorktreeId,
     worktreePath

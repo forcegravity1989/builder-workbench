@@ -1,8 +1,6 @@
 import type { GitUpstreamStatus } from '../../../../shared/git/status/git-status-types'
-import {
-  getEffectiveGitUpstreamStatus,
-  getGitUpstreamStatusForUpstreamName
-} from '../../../../shared/git/remotes/git-effective-upstream'
+import { getGitUpstreamStatusForUpstreamName } from '../../../../shared/git/remotes/git-effective-upstream'
+import { readEffectivePublicationStatus } from './upstream'
 import { splitRemoteBranchName } from '../../../../shared/git/remotes/git-remote-branch-name'
 
 import {
@@ -127,7 +125,7 @@ async function probeEffectiveUpstreamStatus(
   options: GitRuntimeOptions = {}
 ): Promise<{ status: GitUpstreamStatus; probedSameNameOriginRef: boolean }> {
   let probedSameNameOriginRef = false
-  const status = await getEffectiveGitUpstreamStatus((args) => {
+  const status = await readEffectivePublicationStatus((args) => {
     if (args[0] === 'rev-parse' && args.includes(`refs/remotes/origin/${branchName}`)) {
       probedSameNameOriginRef = true
     }

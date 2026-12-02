@@ -1,9 +1,11 @@
 import {
+  isUnmappedGitUpstreamError,
   normalizeGitErrorMessage,
   runPullWithDivergenceFallback
 } from '../../../shared/git/remotes/git-remote-error'
 import { isWorkbenchProduct } from '../../startup/workbench-product'
 import {
+  resolveConfiguredForkTracking,
   resolveProjectReviewPushTarget,
   resolveProjectReviewRemotes
 } from '../../workbench/project-review-remotes'
@@ -94,9 +96,16 @@ async function gitPullWithArgs(
       )
       return
     }
-    const upstream = await resolveEffectiveGitUpstream((args) =>
+    const git = (args: string[]) =>
       gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
-    )
+    let unmappedError: unknown
+    const upstream = await resolveEffectiveGitUpstream(git).catch((error) => {
+      if (!isWorkbenchProduct() || !isUnmappedGitUpstreamError(error)) {
+        throw error
+      }
+      unmappedError = error
+      return null
+    })
     if (upstream && !upstream.isConfiguredUpstream) {
       // Legacy worktrees may track origin/main; pull the effective branch shown by the UI.
       await gitExecFileAsync(
@@ -106,7 +115,15 @@ async function gitPullWithArgs(
       return
     }
 
-    await gitExecFileAsync(['pull', ...effectiveArgs], gitOptionsForWorktree(worktreePath, options))
+    const forkTracking = unmappedError ? await resolveConfiguredForkTracking(git) : null
+    if (unmappedError && !forkTracking) {
+      throw unmappedError
+    }
+    await git([
+      'pull',
+      ...effectiveArgs,
+      ...(forkTracking ? ['--', forkTracking.remoteName, forkTracking.branchName] : [])
+    ])
   }
 
   try {

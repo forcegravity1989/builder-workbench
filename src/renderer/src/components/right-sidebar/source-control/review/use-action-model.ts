@@ -78,7 +78,9 @@ export function useSourceControlActionModel({
     ? {
         hasUpstream: forkPublication.hasUpstream,
         ahead: forkPublication.ahead,
-        behind: forkPublication.hasUpstream ? (remoteStatusForActions?.behind ?? 0) : 0
+        behind: forkPublication.hasUpstream ? (remoteStatusForActions?.behind ?? 0) : 0,
+        comparisonNeedsFetch:
+          forkPublication.behind > 0 && remoteStatusForActions?.comparisonNeedsFetch === true
       }
     : useForkPublication
       ? undefined

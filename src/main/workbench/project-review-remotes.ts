@@ -1,4 +1,5 @@
 import { parseCodeHubRemote } from '../../shared/codehub'
+import { getGitCurrentBranchName } from '../../shared/git/refs/git-current-branch'
 import { resolveConfiguredGitPushTarget } from '../../shared/git/remotes/git-push-target-resolution'
 import { normalizeGitRemoteUrl } from '../../shared/git/remotes/git-remote-identity'
 import { parseGitRemoteVerboseLine } from '../../shared/git/remotes/git-remote-url-index'
@@ -182,6 +183,33 @@ export async function resolveProjectReviewPushTarget(git: TrunkGitExec, publish:
 export async function resolveProjectReviewHead(git: TrunkGitExec, publish: string, branch: string) {
   const { refspec } = await resolveProjectReviewPushTarget(git, publish)
   return refspec === 'HEAD' ? branch : refspec.slice('HEAD:'.length)
+}
+
+export async function resolveConfiguredForkTracking(git: TrunkGitExec) {
+  const branch = await getGitCurrentBranchName(git)
+  if (!branch) {
+    return null
+  }
+  const config = async (key: string) => {
+    try {
+      return (await git(['config', '--get', `branch.${branch}.${key}`])).stdout.trim()
+    } catch (error) {
+      if (typeof error === 'object' && error && 'code' in error && error.code === 1) {
+        return ''
+      }
+      throw error
+    }
+  }
+  const [remoteName, merge] = await Promise.all([config('remote'), config('merge')])
+  if (!remoteName || !merge.startsWith('refs/heads/')) {
+    return null
+  }
+  const route = await resolveProjectReviewRemotes(git)
+  if (!route || remoteName !== route.publish) {
+    return null
+  }
+  const branchName = await resolveProjectReviewHead(git, route.publish, branch)
+  return branchFullRef(branchName) === merge ? { remoteName, branchName } : null
 }
 
 export async function readProjectPublishedOid(git: TrunkGitExec, publish: string, head: string) {

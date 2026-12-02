@@ -257,3 +257,12 @@ export function isNoUpstreamError(error: unknown): boolean {
   const message = error.message
   return FATAL_PREFIX_PATTERN.test(message) && NO_UPSTREAM_PHRASE_PATTERN.test(message)
 }
+
+export function isUnmappedGitUpstreamError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /(?:^|\n)fatal: upstream branch '[^'\r\n]+' not stored as a remote-tracking branch/i.test(
+      error.message
+    )
+  )
+}
