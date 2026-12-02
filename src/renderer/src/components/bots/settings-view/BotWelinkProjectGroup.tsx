@@ -183,6 +183,8 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const boundPick = picks.find((pick) => binding && pick.binding.path === binding.path) ?? null
   const projectValue = binding ? (boundPick?.repoId ?? BOUND_ELSEWHERE) : ''
   const projectLabel = t('bots.settingsView.welink.project', 'Bound project')
+  const akLabel = t('bots.settingsView.welink.ak', 'AK')
+  const skLabel = t('bots.settingsView.welink.sk', 'SK')
   const saveLabel = t('bots.settingsView.welink.save', 'Save and reconnect')
 
   return (
@@ -204,8 +206,8 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
           <input
             className={FIELD_CLASS}
-            aria-label={t('bots.settingsView.welink.ak', 'AK')}
-            placeholder="AK"
+            aria-label={akLabel}
+            placeholder={akLabel}
             value={ak}
             disabled={saving || !sealed}
             autoComplete="off"
@@ -214,10 +216,10 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           />
           <input
             className={FIELD_CLASS}
-            aria-label={t('bots.settingsView.welink.sk', 'SK')}
+            aria-label={skLabel}
             // The mask says a secret is there; typing replaces all of it, since the sealed SK is
             // never in the field to be partly edited, and never on the clipboard to be taken.
-            placeholder={sealed?.hasSk ? SK_MASK : 'SK'}
+            placeholder={sealed?.hasSk ? SK_MASK : skLabel}
             type="password"
             value={skDraft}
             disabled={saving || !sealed}

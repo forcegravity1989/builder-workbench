@@ -2,7 +2,6 @@
 // one connection that lives until the app quits (an in-process module, like the automation
 // scheduler — bots' resident logic is main-process, only agents spawn). Statuses are the sockets'
 // own; nothing here can claim a connection that isn't.
-import { app } from 'electron'
 import { rmSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { join } from 'node:path'
@@ -43,7 +42,10 @@ export function forgetWelinkGatewayState(botId: string): void {
   rmSync(join(folder, `${botId}.conversations.json`), { force: true })
 }
 
-export function createWelinkGatewayService(runtime: OrcaRuntimeService): WelinkGatewayService {
+export function createWelinkGatewayService(
+  runtime: OrcaRuntimeService,
+  toolVersion: string
+): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
 
   const configuredBots = (): ConfiguredBot[] => {
@@ -80,7 +82,7 @@ export function createWelinkGatewayService(runtime: OrcaRuntimeService): WelinkG
       sk: configured.credentials.sk,
       deviceName: `${hostname()}-${configured.name}`,
       toolType: 'workbench-project-bot',
-      toolVersion: app.getVersion(),
+      toolVersion,
       onInvoke: (invoke) => {
         void instances
           .get(configured.id)
@@ -110,18 +112,8 @@ export function createWelinkGatewayService(runtime: OrcaRuntimeService): WelinkG
     })
   }
 
-  let quitHooked = false
-
   return {
     async start() {
-      if (!quitHooked) {
-        quitHooked = true
-        app.on('will-quit', () => {
-          for (const botId of instances.keys()) {
-            stopBot(botId)
-          }
-        })
-      }
       await Promise.all(
         configuredBots()
           .filter(({ id }) => !instances.has(id))
@@ -162,9 +154,12 @@ export function createWelinkGatewayService(runtime: OrcaRuntimeService): WelinkG
 let active: WelinkGatewayService | null = null
 
 /** The one gateway service of this Workbench process; started with the main window's services. */
-export function startWelinkGatewayService(runtime: OrcaRuntimeService): WelinkGatewayService {
+export function startWelinkGatewayService(
+  runtime: OrcaRuntimeService,
+  toolVersion: string
+): WelinkGatewayService {
   if (!active) {
-    active = createWelinkGatewayService(runtime)
+    active = createWelinkGatewayService(runtime, toolVersion)
   }
   void active.start()
   return active

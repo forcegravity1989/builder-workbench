@@ -141,7 +141,7 @@ export function NewBotDialog({
   const keepDraft = (next: typeof draft): void => setDraft(canonicalDraft(proposal, next, t))
   const template = botTemplate(proposal?.templateId)
   const isWelinkProject = template?.id === PROJECT_BOT_TEMPLATE_ID
-  const createHosts = isWelinkProject ? [LOCAL_EXECUTION_HOST_ID] : hosts
+  const createHosts = isWelinkProject ? ([LOCAL_EXECUTION_HOST_ID] as const) : hosts
   const hostChoice = useBotCreateHost(open, createHosts, offerHostId)
   const { hostId, blocked } = hostChoice.host
   const hostBots = useHostBots(hostId)

@@ -279,6 +279,7 @@ jobs:
           src/main/bots/bot-request-settlement.test.ts
           src/main/bots/bot-group-follow-up-mail.test.ts
           src/main/bots/tool-oauth/bot-tool-oauth.test.ts
+          src/main/bots/welink-gateway/welink-gateway.test.ts
           src/main/runtime/rpc/methods/bots-items-worker-origin.test.ts
           src/main/runtime/rpc/methods/bots-items-waiting-compat.test.ts
           src/main/runtime/rpc/methods/orchestration/federation/paired-server-asks.test.ts
