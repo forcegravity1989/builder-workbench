@@ -44,6 +44,7 @@ export function sanitizeRemoteName(owner: string, repo: string): string {
 /** Keep maintainer permissions outside the persisted GitPushTarget shape. */
 export type PullRequestPushTarget = {
   pushTarget: GitPushTarget
+  isCrossRepository: boolean
   /** false when the PR has "Allow edits from maintainers" off; a push may be rejected. */
   maintainerCanModify?: boolean
 }
@@ -128,13 +129,12 @@ export async function getPullRequestPushTarget(
       if (!owner || !repo || !branchName || !cloneUrl || !sshUrl) {
         return null
       }
-      if (
-        origin &&
-        githubRepoIdentityKey(origin) ===
-          githubRepoIdentityKey({ owner, repo, host: matchedRepository.host })
-      ) {
+      const headRepositoryKey = githubRepoIdentityKey({ owner, repo, host: matchedRepository.host })
+      const isCrossRepository = headRepositoryKey !== githubRepoIdentityKey(matchedRepository)
+      if (origin && githubRepoIdentityKey(origin) === headRepositoryKey) {
         return {
           pushTarget: { remoteName: 'origin', branchName },
+          isCrossRepository,
           ...(maintainerCanModify !== undefined ? { maintainerCanModify } : {})
         }
       }
@@ -152,6 +152,7 @@ export async function getPullRequestPushTarget(
           branchName,
           remoteUrl: pickPushRemoteUrl({ originUrl, cloneUrl, sshUrl })
         },
+        isCrossRepository,
         ...(maintainerCanModify !== undefined ? { maintainerCanModify } : {})
       }
     } finally {

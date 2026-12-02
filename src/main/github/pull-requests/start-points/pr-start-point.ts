@@ -9,7 +9,6 @@ import { getPullRequestPushTarget } from '../../client/lookup/pull-request-push-
 import { linkedPRUrlRepository } from '../../client/pull-request-lookup-candidates'
 import { getPRForBranchOutcome } from '../../client/lookup/pr-for-branch-outcome'
 import type { GitHubRepositoryIdentity } from '../../../../shared/github/repositories/repository-identity'
-import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
 import { getWorkItem } from '../../client/fetch/get-work-item'
 import {
   githubPullRequestHeadLocalRef,
@@ -64,10 +63,7 @@ export async function resolveGitHubPrStartPoint(
       let pushTarget: GitPushTarget | undefined
       let maintainerCanModify: boolean | undefined
 
-      const resolvePushTarget = async (): Promise<void> => {
-        if (pushTarget) {
-          return
-        }
+      const resolvePushTarget = async () => {
         try {
           const resolved = await getPullRequestPushTarget(
             args.repoPath,
@@ -79,9 +75,10 @@ export async function resolveGitHubPrStartPoint(
           )
           pushTarget = resolved?.pushTarget
           maintainerCanModify = resolved?.maintainerCanModify
+          return resolved
         } catch {
           // Missing fork metadata can block push-target discovery while the PR head ref remains fetchable.
-          pushTarget = undefined
+          return null
         }
       }
 
@@ -99,12 +96,11 @@ export async function resolveGitHubPrStartPoint(
         }
         headRefName = outcome.pr.headRefName?.trim() ?? ''
         baseRefName = outcome.pr.baseRefName?.trim() ?? ''
-        isCrossRepository =
-          !!outcome.pr.headRepo &&
-          githubRepoIdentityKey(outcome.pr.headRepo) !== githubRepoIdentityKey(exactRepository)
         if (!headRefName) {
           return reviewStartPointFailure('github.prHeadBranchMissing', { number: args.prNumber })
         }
+        const head = await resolvePushTarget()
+        isCrossRepository ||= head?.isCrossRepository !== false
       } else if (!headRefName) {
         const item = await getWorkItem(
           args.repoPath,
@@ -127,7 +123,7 @@ export async function resolveGitHubPrStartPoint(
         }
       }
 
-      if (isCrossRepository) {
+      if (isCrossRepository && !exactRepository) {
         await resolvePushTarget()
       }
 
@@ -241,7 +237,9 @@ export async function resolveGitHubPrStartPoint(
         if (isMissingRemoteRefGitError(error)) {
           const result = await fetchPullRequestHeadSha()
           if (!('error' in result)) {
-            await resolvePushTarget()
+            if (!exactRepository) {
+              await resolvePushTarget()
+            }
             const compareBaseFetched = await fetchCompareBaseRef()
             return {
               ...result,

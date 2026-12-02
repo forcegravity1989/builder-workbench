@@ -53,9 +53,9 @@ export async function resolveWorkbenchPromptAssets(scope: WorkbenchPromptScope, 
   const direction = await getProjectReviewDirection(scope).catch(() => null)
   const delivery =
     direction?.sourceRepository && direction.targetRepository && direction.targetBranch
-      ? `如果本轮经用户授权提交，用当前固定工作树的分支。先核对项目本机 Git 各远端的实际地址，再推到 ${JSON.stringify(direction.publish)} 对应的 ${JSON.stringify(direction.sourceRepository)}，向 ${JSON.stringify(direction.targetRepository)} 的 ${JSON.stringify(direction.targetBranch)} 发起或沿用 PR/MR。即使分支同名也要按仓库核对两端。归档记录填写目标仓的评审地址与编号。若上述地址已变化，先核对当前项目设置，推送与提审的仓库未核清时保留本地改动。`
+      ? `如果本轮经用户授权提交，用当前固定工作树的分支。先核对项目本机 Git 各远端的实际地址，再推到 ${JSON.stringify(direction.publish)} 对应的 ${JSON.stringify(direction.sourceRepository)}，向 ${JSON.stringify(direction.targetRepository)} 的 ${JSON.stringify(direction.targetBranch)} 发起或沿用 PR/MR。即使分支同名也要按仓库核对两端。归档记录填写目标仓的评审地址与编号。若上述地址已变化，先请用户在本机 Monica 的仓库设置中核对本项目的「主仓」和「我的推送仓」，方向未核清时保留本地改动。`
       : !direction || direction.error
-        ? '项目的提交方向暂不可用。提交前先让用户在项目设置核对主仓与推送仓，保留本地改动。'
+        ? '项目的提交方向暂不可用。提交前先请用户在本机 Monica 的仓库设置中核对本项目的「主仓」和「我的推送仓」，保留本地改动。'
         : ''
   const history =
     scope.workflow === 'week-planning' && direction?.targetTrackingRef
