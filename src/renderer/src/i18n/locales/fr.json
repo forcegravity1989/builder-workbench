@@ -15163,7 +15163,6 @@
           "72256f6d85": "Choisissez l'alerte que Workbench joue après la remise d'une notification de bureau."
         },
         "OnboardingFlow": {
-          "1130745139": "Configurer les sources de tâches",
           "1b5e182e9f": "Bienvenue dans Orca",
           "adaa0aa627": "Aller à l'étape {{value0}} de la prise en main : {{value1}}",
           "a249f81538": "Orca",
@@ -15181,8 +15180,7 @@
           "78d1d003d2": "Workbench",
           "685d4ffbeb": "Bienvenue dans Workbench",
           "43b8463d5c": "Workbench fonctionne avec tous les agents CLI. Choisissez celui que vous utiliserez le plus. Vous pourrez le changer à tout moment.",
-          "54fbfde99e": "Workbench vous avertit lorsque les agents ont terminé ou ont besoin d'aide.",
-          "9977a23fbe": "Installez les CLI dont vous avez besoin — CodeHub pour les issues et demandes de fusion, GitHub pour les issues et demandes de tirage. Les deux sont facultatifs."
+          "54fbfde99e": "Workbench vous avertit lorsque les agents ont terminé ou ont besoin d'aide."
         },
         "OnboardingFooter": {
           "ba58547306": "Retour",

@@ -1900,7 +1900,6 @@
     },
     "templateSkills": {
       "lines": {
-        "welink-meeting": "Book a WeLink meeting and read back its details.",
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
         "ci-failure-triage": "Tell a flaky check from a real failure or broken infrastructure, and find the commit that started it.",
         "dependency-upgrade": "Upgrade one group at a time, read the changelog, run the tests, one pull request each.",
@@ -1913,6 +1912,7 @@
         "security-checklist": "Secrets, injection, auth checks and unsafe defaults to look for in a change.",
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "status-brief": "Changed, blocked, needs a decision: a brief in under ten lines.",
+        "welink-meeting": "Book a WeLink meeting and read back its details.",
         "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it."
       }
     },
@@ -1980,6 +1980,22 @@
         "name": "Bug investigation",
         "reports": "Here, when it has a repro and a cause",
         "watches": "Bug reports you hand it, and Linear issues assigned to you"
+      },
+      "bw-maintenance": {
+        "does": "Starts one repair worker at a time and reports questions, progress and the pull request here.",
+        "example1": "#42 is being fixed. #51 is queued.",
+        "example2": "The pull request for #42 is ready to review.",
+        "firstChat": "Create this bot on the project computer. Select a registered project, then enable its scheduled check.",
+        "line": "Queues GitHub issues marked by a maintainer and hands them to repair workers.",
+        "name": "Monica Fix",
+        "reports": "When work is queued, needs attention or has a pull request",
+        "schedules": {
+          "labeled-issues": {
+            "what": "Check issues assigned to the bot",
+            "when": "Every 5 minutes"
+          }
+        },
+        "watches": "Open GitHub issues labeled bw-bot-fix, including older issues labeled later"
       },
       "bw-meeting": {
         "does": "Books a WeLink meeting and reads back the meeting number and join link.",
@@ -2180,22 +2196,6 @@
           }
         },
         "watches": "Your alert channel and incident issues"
-      },
-      "bw-maintenance": {
-        "name": "Monica Fix",
-        "line": "Queues GitHub issues marked by a maintainer and hands them to repair workers.",
-        "firstChat": "Create this bot on the project computer. Select a registered project, then enable its scheduled check.",
-        "watches": "Open GitHub issues labeled bw-bot-fix, including older issues labeled later",
-        "does": "Starts one repair worker at a time and reports questions, progress and the pull request here.",
-        "reports": "When work is queued, needs attention or has a pull request",
-        "example1": "#42 is being fixed. #51 is queued.",
-        "example2": "The pull request for #42 is ready to review.",
-        "schedules": {
-          "labeled-issues": {
-            "when": "Every 5 minutes",
-            "what": "Check issues assigned to the bot"
-          }
-        }
       },
       "pr-review": {
         "does": "Reviews each one and lists risky changes and missing tests, with file and line.",

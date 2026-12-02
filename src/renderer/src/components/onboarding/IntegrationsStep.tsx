@@ -11,6 +11,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { CodeHubRow } from './CodeHubRow'
+import { WeLinkRow } from './WeLinkRow'
 
 type GitHubSetupState = 'checking' | 'connected' | 'not-installed' | 'not-authenticated'
 
@@ -281,6 +282,7 @@ export function IntegrationsStep(): React.JSX.Element {
       <div className="space-y-3">
         {workbenchShell ? <CodeHubRow /> : null}
         <GitHubRow />
+        {workbenchShell ? <WeLinkRow /> : null}
         <div className="mt-4 rounded-xl border border-border bg-muted/10 px-5 py-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[14px] font-medium text-foreground/70">
@@ -292,7 +294,7 @@ export function IntegrationsStep(): React.JSX.Element {
               {workbenchShell
                 ? t(
                     'auto.components.onboarding.IntegrationsStep.bw_setup_later_description',
-                    'You can connect or retry GitHub and CodeHub in Settings → Integrations.'
+                    'You can connect or retry GitHub, CodeHub, and WeLink in Settings → Integrations.'
                   )
                 : t(
                     'auto.components.onboarding.IntegrationsStep.277f30eb34',
