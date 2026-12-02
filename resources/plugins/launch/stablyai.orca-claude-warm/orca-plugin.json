@@ -1,0 +1,31 @@
+{
+  "manifestVersion": 2,
+  "id": "orca-claude-warm",
+  "publisher": "stablyai",
+  "name": "Claude Warm for Orca",
+  "version": "1.0.0",
+  "execution": "data",
+  "description": "GitHub Light High Contrast 的文字/线条/主色全保留，卡片·侧栏·浮层·次级与悬停填充统一暖化（象牙）。",
+  "license": "MIT",
+  "repository": "https://github.com/forcegravity1989/builder-workbench/tree/main/resources/plugins/launch/stablyai.orca-claude-warm",
+  "engines": {
+    "orca": ">=1.4.245"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "claude-warm-ivory",
+        "title": "Claude Warm（象牙）",
+        "path": "themes/ivory.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "claude-warm-terminal",
+        "title": "Claude Warm · 终端",
+        "path": "terminal/light.json"
+      }
+    ]
+  },
+  "capabilities": []
+}
