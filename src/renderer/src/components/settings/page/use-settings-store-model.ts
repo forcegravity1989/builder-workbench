@@ -188,11 +188,13 @@ export function useSettingsStoreModel() {
     defaultScope.kind === 'environment' ? defaultScope.environmentId : null
   // Key by IDs so status-only catalog changes cannot restart host-scoped loads.
   const savedEnvironmentIdsKey = runtimeEnvironments.map((environment) => environment.id).join('\n')
-  // Web clients use their serving host and cannot offer host selection.
+  // Desktop settings open on this computer. "New projects open on" must not
+  // select another saved host; a deep link or the header picker still overrides.
+  // Web clients have no picker and stay on their serving host.
   const settingsHostScope = useMemo(
     () =>
       resolveSettingsHostScope({
-        choice: isWebClient ? null : settingsHostChoice,
+        choice: isWebClient ? null : (settingsHostChoice ?? { kind: 'local' }),
         defaultEnvironmentId: defaultRuntimeEnvironmentId,
         savedEnvironmentIds: savedEnvironmentIdsKey ? savedEnvironmentIdsKey.split('\n') : [],
         catalogHydrated: runtimeEnvironmentCatalogHydrated

@@ -18,6 +18,7 @@ import {
   useWindowsTerminalCapabilities
 } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useAppStore } from '@/store/index'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import {
@@ -142,7 +143,9 @@ export function buildSettingsNavigationMetadata(
     : sections
 }
 
-export function useSettingsNavigationMetadata(): SettingsNavSection[] {
+export function useSettingsNavigationMetadata(
+  runtimeTargetOverride?: RuntimeClientTarget
+): SettingsNavSection[] {
   const t = useTranslate()
   // The locale subscription must also invalidate the memo or labels retain the previous language.
   const languageRevision = useUiLanguageRevision()
@@ -166,11 +169,14 @@ export function useSettingsNavigationMetadata(): SettingsNavSection[] {
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
   const isLinearConnected = useLinearProviderConnected()
+  // The command palette has no host picker, so it lists this computer.
+  // Settings passes the header selection. A web client stays on its serving host.
+  const runtimeTarget =
+    runtimeTargetOverride ??
+    (isWebClient ? defaultScopeHost(settings) : { kind: 'local' as const })
   const windowsTerminalCapabilityOwnerKey = useWindowsTerminalCapabilityOwnerKey(
-    settings?.activeRuntimeEnvironmentId
+    runtimeTarget.kind === 'environment' ? runtimeTarget.environmentId : null
   )
-  // Why: navigation is shared with the palette, which has no host picker.
-  const runtimeTarget = defaultScopeHost(settings)
   const capabilityLoadTarget = isWebClient ? { kind: 'local' as const } : runtimeTarget
   const windowsTerminalCapabilities = useWindowsTerminalCapabilities(
     isWindows || isWebClient || runtimeTarget.kind === 'environment',
