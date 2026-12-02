@@ -1,0 +1,40 @@
+docs/05-features/team-collaboration/STATUS.md
+  s_2b249429e6ca5b::t_545e8a64e49681 12
+src/main/ipc/team-collaboration.ts
+  s_2b249429e6ca5b::t_3c0b07ae30d7fb 242-246
+src/main/workbench/reporting/welink-cli-pacing.ts
+  s_2b249429e6ca5b::t_3cdf0788c8d930 1-69
+src/main/workbench/reporting/welink-onebox-client.test.ts
+  s_2b249429e6ca5b::t_205e4b7a34e62a 3,26-29,169,304-325
+src/main/workbench/reporting/welink-onebox-client.ts
+  s_2b249429e6ca5b::t_44fc7717da729d 8,289-296,308
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_2b249429e6ca5b::t_dcdea262241e32 14-19,138-156,161-217,359-360,367-369
+src/main/workbench/team-collaboration/team-identity.ts
+  s_2b249429e6ca5b::t_1ddd46a8615157 11
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_2b249429e6ca5b::t_4d7ff09cd5e921 1-230
+docs/05-features/team-collaboration/spec.md
+  h_d0d195a8c70989 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "f947f663469cb8a39debe558af34851b9832a1dc",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_2b249429e6ca5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fed69ca5-ae5f-44a8-aa54-596531f484db",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
