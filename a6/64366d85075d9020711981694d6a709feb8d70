@@ -1,0 +1,19 @@
+src/shared/workbench/skill-package.json
+  s_bd6dcb670c5b75::t_803cec76126520 4-7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "a664366d85075d9020711981694d6a709feb8d70",
+  "prompts": {},
+  "sessions": {
+    "s_bd6dcb670c5b75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b5b3ead-d027-4fbc-9fe9-897b3d1c8a23",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
