@@ -239,7 +239,11 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const result = await readTeamDirectory({
         route: await resolveWelinkRoute(),
         groupId,
-        spaceId
+        spaceId,
+        // An explicit bind/switch validates the signed-in member against the
+        // directory and rewrites the process binding, so it must not be served
+        // the shared snapshot that background reads reuse.
+        fresh: switching
       })
       const matchesActiveBinding =
         activeBinding?.groupId === groupId && activeBinding.spaceId === spaceId

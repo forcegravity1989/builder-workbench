@@ -5,6 +5,7 @@ import {
 import { withSpan } from '../../observability/tracer'
 import { quotePosixShell as shellQuote } from '../../../shared/shell/launch/shell-argument-quoting'
 import { toLinuxPath } from '../../../shared/file-access/wsl-paths'
+import { runPacedWelinkTask } from './welink-cli-pacing'
 import { WORKBENCH_REPORT_FOLDER_NAME } from './welink-report-config'
 
 export type WelinkRoute = {
@@ -285,9 +286,14 @@ async function withTransientRetry<T>(
 }
 
 /**
- * runWelinkCli with a bounded, spaced retry for transient failures. Retry sits
- * OUTSIDE runWelinkCli so every attempt keeps its own `workbench.welink.cli`
- * span; exhausted retries re-throw the last error for the normal toast path.
+ * runWelinkCli paced against every other call by the shared window budget, with
+ * a bounded, spaced retry for transient failures. Retry sits OUTSIDE the paced
+ * task so every attempt keeps its own `workbench.welink.cli` span, and each
+ * attempt claims its own slot so a backoff sleep never holds up unrelated
+ * commands. Exhausted retries re-throw the last error for the normal toast path.
+ *
+ * Pacing is the cure and retry is only the net underneath it: see
+ * welink-cli-pacing.ts for the measured window the budget comes from.
  *
  * Pass `createsServerSideState` for `folder-new` / `file-upload`, which then
  * only re-run on an explicit rejection — see REJECTED_FAILURE_CATEGORIES.
@@ -299,7 +305,7 @@ export function runWelinkCliWithRetry(
   options?: { createsServerSideState?: boolean }
 ): Promise<{ stdout: string; stderr: string }> {
   return withTransientRetry(
-    () => runWelinkCli(route, args, timeoutMs),
+    () => runPacedWelinkTask(() => runWelinkCli(route, args, timeoutMs)),
     options?.createsServerSideState === true
   )
 }

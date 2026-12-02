@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type * as PreflightCommandExec from '../../ipc/preflight/preflight-command-exec'
+import { _resetWelinkCliPacingForTests } from './welink-cli-pacing'
 import {
   classifyWelinkErrorText,
   downloadOneboxFile,
@@ -22,6 +23,10 @@ vi.mock('../../ipc/preflight/preflight-command-exec', async (importOriginal) => 
 
 describe('welink onebox output protocol', () => {
   it('uses the CLI folder pagination and upload protocol without confusing parent flags', async () => {
+    // This case walks the protocol end to end, so it issues more CLI calls than
+    // the gateway window allows. They are mocked and never reach OneBox, so
+    // pacing is switched off here and asserted separately below.
+    _resetWelinkCliPacingForTests(0)
     // Exact shape from the field research (调研 §2): trailing `File ID:` line.
     const uploadStdout = [
       'Computing file MD5...',
@@ -161,7 +166,7 @@ describe('welink onebox output protocol', () => {
     expect(execLocalMock).toHaveBeenCalledTimes(7)
   })
 
-  it('classifies CLI failures and maps them to safe copy and deletion-retry handling', async () => {
+  it('classifies CLI failures, paces them inside the gateway window, and maps them to safe copy and deletion-retry handling', async () => {
     // All shapes below are verbatim from the field research (调研 §4).
     expect(
       classifyWelinkErrorText(
@@ -295,6 +300,28 @@ describe('welink onebox output protocol', () => {
       )
     } finally {
       vi.useRealTimers()
+    }
+
+    // Pacing at the measured ceiling: the gateway refuses the fifth request
+    // inside a rolling five seconds, so the fifth must wait for the window to
+    // slide instead of being sent and rejected. Calls inside the budget are
+    // never delayed — that is what keeps the normal three-command read fast.
+    _resetWelinkCliPacingForTests()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      execLocalMock.mockReset()
+      execLocalMock.mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
+      const downloads = Array.from({ length: 6 }, () =>
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      )
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(4)
+      await vi.advanceTimersByTimeAsync(5_001)
+      expect(execLocalMock).toHaveBeenCalledTimes(6)
+      await expect(Promise.all(downloads)).resolves.toHaveLength(6)
+    } finally {
+      vi.useRealTimers()
+      _resetWelinkCliPacingForTests()
     }
   })
 })
