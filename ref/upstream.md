@@ -21,8 +21,8 @@
 | 已采用基线       | 执行核和原生桌面组件均以 [v1.4.272](https://github.com/stablyai/orca/releases/tag/v1.4.272) 为基线                                        |
 | 已采用标签时间   | 2026-11-23 12:03:15 UTC                                                                                                                   |
 | 已采用源码锚点   | `6272306c5a5a59ed1c6b604896610bfadde180cc`                                                                                                |
-| 官方最新发布     | 截至本次核对为 [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274)，2026-11-24 22:52:16 UTC；尚未同步                      |
-| 本次核对日期     | 2026-11-25                                                                                                                                |
+| 官方最新发布 | [v1.4.287](https://github.com/stablyai/orca/releases/tag/v1.4.287)，2026-12-02 11:08:56 UTC。整版同步候选源码 2b532cbb78828706c43415fb5052adddca152c19，交付验证见 [#957](https://github.com/forcegravity1989/builder-workbench/pull/957)。 |
+| 本次核对日期 | 2026-12-03 |
 | BW fork baseline | `caa465d1da886b2697c85c18bf36f79f2d3b9e68`，2026-09-15                                                                                    |
 | 本次核对范围     | [#778](https://github.com/forcegravity1989/builder-workbench/issues/778) 的执行核、桌面组件、原生 Bot、连接器、跨主机群组及迁回的 BW 入口 |
 
