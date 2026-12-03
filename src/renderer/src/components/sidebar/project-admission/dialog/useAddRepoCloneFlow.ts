@@ -20,6 +20,7 @@ import {
 
 export function useAddRepoCloneFlow({
   step,
+  cloneEntry,
   hostId,
   activeRuntimeEnvironmentId,
   workspaceDir,
@@ -27,6 +28,7 @@ export function useAddRepoCloneFlow({
   onGitRepoReady
 }: {
   step: AddRepoDialogStep
+  cloneEntry?: { id: number; url?: string }
   /** The dialog's chosen host; null while it is unresolved, which blocks the clone. */
   hostId?: string | null
   activeRuntimeEnvironmentId: string | null | undefined
@@ -58,7 +60,10 @@ export function useAddRepoCloneFlow({
   handlePickDestination: () => Promise<void>
   handleClone: () => Promise<void>
 } {
-  const [cloneUrl, setCloneUrl] = useState('')
+  const entryId = cloneEntry?.id
+  const [cloneUrlEdit, setCloneUrlEdit] = useState<{ entryId?: number; url: string } | null>(null)
+  const cloneUrl =
+    cloneUrlEdit && cloneUrlEdit.entryId === entryId ? cloneUrlEdit.url : (cloneEntry?.url ?? '')
   const [cloneDestination, setCloneDestination] = useState('')
   const [isCloning, setIsCloning] = useState(false)
   const [cloneError, setCloneError] = useState<string | null>(null)
@@ -102,7 +107,7 @@ export function useAddRepoCloneFlow({
 
   const resetCloneFlow = useCallback((): void => {
     cloneGenRef.current++
-    setCloneUrl('')
+    setCloneUrlEdit(null)
     setCloneDestination('')
     setIsCloning(false)
     setCloneError(null)
@@ -111,10 +116,13 @@ export function useAddRepoCloneFlow({
   }, [resetCloneFolder])
 
   // Each edit clears the last clone failure, which no longer describes these inputs.
-  const changeCloneUrl = useCallback((url: string): void => {
-    setCloneUrl(url)
-    setCloneError(null)
-  }, [])
+  const changeCloneUrl = useCallback(
+    (url: string): void => {
+      setCloneUrlEdit({ entryId, url })
+      setCloneError(null)
+    },
+    [entryId]
+  )
   const changeCloneDestination = useCallback((destination: string): void => {
     setCloneDestination(destination)
     setCloneError(null)

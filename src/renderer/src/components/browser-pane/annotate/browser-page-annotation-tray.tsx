@@ -243,7 +243,6 @@ export function BrowserPageAnnotationTray({
                   ...row,
                   editor: (
                     <div
-                      className="min-w-0 flex-1"
                       data-slot="annotation-edit"
                       onKeyDown={(event) => {
                         // Why: useGrabMode's bail-out lets this reach any focused child; an image preview's portal only closes itself.
@@ -263,7 +262,6 @@ export function BrowserPageAnnotationTray({
                         onChange={(event) => setEditComment(event.target.value)}
                         onPaste={editImages.handlePaste}
                         maxLength={GRAB_BUDGET.annotationCommentMaxLength}
-                        className="h-16 w-full resize-none rounded-md border border-input bg-background px-2 py-1.5 text-xs outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
                         autoFocus
                         aria-label={t(
                           'auto.components.browser.pane.BrowserPane.d2a7092e6e',
@@ -312,7 +310,7 @@ export function BrowserPageAnnotationTray({
                           )
                         })}
                       </ToggleGroup>
-                      <div className="mt-1.5 flex justify-end gap-1.5">
+                      <div data-slot="annotation-edit-buttons">
                         <Button size="xs" variant="ghost" onClick={handleCancelEdit}>
                           {t(
                             'auto.components.browser.pane.annotate.browser.page.annotation.tray.024467ceac',
