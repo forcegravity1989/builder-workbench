@@ -1,3 +1,5 @@
+import { findInErrorChain } from '../provider-process/provider-error-chain'
+
 export type HttpStatusError = Error & {
   httpStatusCode?: number
   retryAfterMs?: number
@@ -19,28 +21,28 @@ const RETRYABLE_NODE_ERROR_CODES = new Set([
   'EAI_AGAIN',
   'ENOTFOUND',
   'ERR_STREAM_PREMATURE_CLOSE',
-  'UND_ERR_SOCKET'
+  'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT'
 ])
 const RETRYABLE_HTTP_STATUSES = new Set([408, 416, 425, 429, 500, 502, 503, 504])
 
+// Node fetch wraps transport failures as TypeError('fetch failed' | 'terminated') with the socket error as cause.
 export function isRetryableDownloadError(error: unknown): boolean {
-  if (!(error instanceof Error)) {
-    return false
+  return findInErrorChain(error, retryDecision) ?? false
+}
+
+function retryDecision(error: HttpStatusError): boolean | undefined {
+  if (error.retryable !== undefined) {
+    return error.retryable
   }
-  const downloadError: HttpStatusError = error
-  if (downloadError.retryable === true) {
-    return true
+  if (error.httpStatusCode !== undefined) {
+    return RETRYABLE_HTTP_STATUSES.has(error.httpStatusCode)
   }
-  const statusCode = downloadError.httpStatusCode
-  if (statusCode !== undefined) {
-    return RETRYABLE_HTTP_STATUSES.has(statusCode)
-  }
-  const cause = error.cause
-  const code =
-    'code' in error ? error.code : cause instanceof Error && 'code' in cause ? cause.code : null
-  return (
+  const code = 'code' in error && typeof error.code === 'string' ? error.code : null
+  const transient =
     RETRYABLE_NET_ERROR.test(error.message) ||
     error.message.includes('without network activity') ||
-    (typeof code === 'string' && RETRYABLE_NODE_ERROR_CODES.has(code))
-  )
+    (code !== null && RETRYABLE_NODE_ERROR_CODES.has(code))
+  // Undecided links let the walk continue into the cause.
+  return transient || undefined
 }

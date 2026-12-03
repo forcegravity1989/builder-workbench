@@ -3,7 +3,8 @@
 import { randomUUID } from 'node:crypto'
 import { lstat, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { readReleaseReceipt } from './managed-runtime-release'
+import { readReleaseReceipt, RUNTIME_PENDING_INSTALL } from './managed-runtime-release'
+import { RUNTIME_PARTIAL_ARCHIVE } from './managed-runtime-archive'
 import { preRecordingRelease, runtimeReleasesUse } from './managed-runtime-release-liveness'
 import {
   releaseRootIsHostLocal,
@@ -31,7 +32,9 @@ export async function reclaimRuntimeReleases(
     names.filter(stays).map((name) => join(root, name)),
     { identity: false }
   )
-  const candidates = names.filter((name) => !stays(name))
+  const candidates = names.filter(
+    (name) => !stays(name) && !RUNTIME_PARTIAL_ARCHIVE.test(name) && !RUNTIME_PENDING_INSTALL.test(name)
+  )
   if (candidates.length === 0) {
     return []
   }
