@@ -22,7 +22,8 @@ export async function verifyWallProjectGroupAdmission(
     'new-repo',
     'peer-repo',
     'bridge-repo',
-    'remote-anchor'
+    'remote-anchor',
+    'remote-clone-source'
   ].map((name) => path.join(path.dirname(seededRepoPath), name))
   for (const cwd of paths) {
     mkdirSync(cwd)
@@ -219,6 +220,32 @@ export async function verifyWallProjectGroupAdmission(
       animations: 'disabled',
       path: info.outputPath('bw-wall-group-merged-card.jpg')
     })
+
+    const cloneUrl = 'https://github.com/octocat/Hello-World.git'
+    execFileSync('git', ['remote', 'add', 'origin', cloneUrl], { cwd: paths[6] })
+    const { result } = await host.client.call<{ repo: { id: string } }>('repo.add', {
+      path: paths[6],
+      kind: 'git'
+    })
+    await host.client.call('repo.update', {
+      repo: `id:${result.repo.id}`,
+      updates: { projectVisibility: 'team' }
+    })
+    await search.fill('remote-clone-source')
+    await page.getByRole('button', { name: '刷新项目目录和墙卡信息', exact: true }).click()
+    const cloneCard = wall.locator('[data-workbench-project-key]').filter({
+      has: page.getByRole('button', { name: 'remote-clone-source', exact: true })
+    })
+    await cloneCard.getByRole('button', { name: '代码仓操作', exact: true }).click()
+    await page.getByRole('menuitem', { name: '克隆到本机', exact: true }).click()
+    const cloneDialog = page.getByRole('dialog')
+    await expect(cloneDialog).toBeVisible()
+    await page.screenshot({
+      animations: 'disabled',
+      path: info.outputPath('bw-wall-clone-to-local.jpg')
+    })
+    await expect(cloneDialog.getByRole('heading')).toHaveText(/Clone from URL|从 URL 克隆/)
+    await expect(cloneDialog.getByRole('textbox').first()).toHaveValue(cloneUrl)
   } finally {
     await host.dispose()
   }
