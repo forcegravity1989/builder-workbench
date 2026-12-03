@@ -41,7 +41,8 @@ async function readBatch(body: Parameters<TelemetryTransport['fetch']>[1]['body'
   if (typeof body === 'string') {
     raw = body
   } else {
-    const data = Buffer.from(body instanceof Uint8Array ? body : await body.arrayBuffer())
+    const data =
+      body instanceof Uint8Array ? Buffer.from(body) : Buffer.from(await body.arrayBuffer())
     raw = (data[0] === 0x1f && data[1] === 0x8b ? await unzip(data) : data).toString('utf8')
   }
   const payload = JSON.parse(raw)
