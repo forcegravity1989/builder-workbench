@@ -1201,7 +1201,7 @@
 
         // ---- list ---------------------------------------------------------------------------
 
-        function refresh() {
+        function refresh({ keepListOnError = false } = {}) {
           const revision = ++listRevision
           return fetch(API)
             .then(function (response) {
@@ -1220,7 +1220,7 @@
               probeTargets()
             })
             .catch(function () {
-              if (revision !== listRevision || editing) return
+              if (revision !== listRevision || editing || keepListOnError) return
               listLoaded = true
               listFailed = true
               renderTrayMode()
@@ -1290,6 +1290,10 @@
           return element
         }
 
+        function findEditButton(annotationId) {
+          return listEl.querySelector('[data-edit-id="' + annotationId + '"]')
+        }
+
         function startEdit(annotation) {
           if (editing) return
           const form = document.getElementById('annotation-edit-form').content.firstElementChild.cloneNode(true)
@@ -1304,9 +1308,7 @@
           function finish() {
             editing = null
             renderList()
-            for (const button of listEl.querySelectorAll('[data-edit-id]')) {
-              if (button.dataset.editId === annotation.id) button.focus()
-            }
+            findEditButton(annotation.id)?.focus()
           }
           cancel.addEventListener('click', finish)
           form.addEventListener('keydown', (event) => {
@@ -1345,9 +1347,9 @@
                 return
               }
               const updated = await response.json()
-              listRevision++
               annotations = annotations.map((item) => item.id === updated.id ? updated : item)
               finish()
+              refresh({ keepListOnError: true })
             } catch {
               status.textContent = '网络异常，请重试保存'
             } finally {
@@ -1359,13 +1361,14 @@
           if (index < 0) return
           const row = annotationTrayRow(createRowElement, { index, editor: form })
           row.classList.add('mine')
-          listEl.querySelector('[data-edit-id="' + annotation.id + '"]').closest('.annotation-tray-row').replaceWith(row)
+          findEditButton(annotation.id).closest('.annotation-tray-row').replaceWith(row)
           editing = { id: annotation.id, index, row }
           renderList()
           input.focus()
         }
 
         function renderList() {
+          const focusedEditId = document.activeElement?.dataset?.editId
           countEl.textContent = annotations.length ? String(annotations.length) : ''
           renderTrayMode()
           const before = document.createDocumentFragment()
@@ -1462,6 +1465,7 @@
           } else {
             listEl.replaceChildren(before)
           }
+          if (focusedEditId) findEditButton(focusedEditId)?.focus({ preventScroll: true })
           updateReadFullControls()
         }
 
