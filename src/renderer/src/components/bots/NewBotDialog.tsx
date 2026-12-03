@@ -53,7 +53,7 @@ import type { BotCreateParams } from '../../../../shared/rpc-contract/bots-param
 import { NewBotProposalFields, NewBotTakesOver } from './NewBotProposalFields'
 import { NewBotPurposeField } from './NewBotPurposeField'
 import { EMPTY_WELINK_DRAFT, NewBotWelinkProjectFields } from './NewBotWelinkProjectFields'
-import { BotCreateButton } from './BotCreateButton'
+import { botErrorMessage } from './bot-presentation'
 import { BARE_HEADING_CLASS, FIELD_ERROR, keyboardNavMarkerHandlers } from './new-bot-bare-fields'
 import { openBotTemplates } from './templates/bot-templates-open'
 import { pictureTintFor } from './avatar-picture-tint'

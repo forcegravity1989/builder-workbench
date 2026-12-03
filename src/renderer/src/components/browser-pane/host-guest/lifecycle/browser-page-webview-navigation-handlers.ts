@@ -35,7 +35,7 @@ export type BrowserPageWebviewNavigationHandlersArgs = {
   webview: Electron.WebviewTag
   browserTabId: string
   browserTabUrl: string
-  invalidateBrowserAnnotationDocumentRef: MutableRefObject<() => void>
+  invalidateBrowserAnnotationDocumentRef: MutableRefObject<(newDocument?: boolean) => void>
   recoveryNavigationValidationRef: MutableRefObject<BrowserPageRecoveryNavigationValidation | null>
   activeLoadFailureRef: MutableRefObject<BrowserLoadError | null>
   lastKnownWebviewUrlRef: MutableRefObject<string | null>
@@ -86,11 +86,11 @@ export function createBrowserPageWebviewNavigationHandlers({
   annotationViewportBridgeTokenRef,
   setBrowserOverlayViewport
 }: BrowserPageWebviewNavigationHandlersArgs): BrowserPageWebviewNavigationHandlers {
-  const invalidateDocument = (): void => {
+  const invalidateDocument = (newDocument = false): void => {
     if (isWorkbenchShell()) {
       useAppStore.getState().clearBrowserPageAnnotations(browserTabId)
     }
-    invalidateBrowserAnnotationDocumentRef.current()
+    invalidateBrowserAnnotationDocumentRef.current(newDocument)
   }
 
   const clearFaviconIfOriginChanges = (
@@ -128,7 +128,9 @@ export function createBrowserPageWebviewNavigationHandlers({
       ? (normalizeBrowserNavigationUrl(committedDocument) ?? committedDocument)
       : null
     if (normalizedCommittedDocument?.split('#')[0] !== startedUrl.split('#')[0]) {
-      invalidateDocument()
+      invalidateDocument(true)
+    } else if (normalizedCommittedDocument === startedUrl) {
+      invalidateBrowserAnnotationDocumentRef.current(true)
     }
     setBrowserOverlayViewport(INITIAL_BROWSER_OVERLAY_VIEWPORT)
     const pendingRecoveryNavigation = recoveryNavigationValidationRef.current
