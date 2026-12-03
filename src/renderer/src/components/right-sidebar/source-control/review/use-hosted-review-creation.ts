@@ -124,7 +124,11 @@ export function useSourceControlHostedReviewCreation({
         return
       }
 
-      if (!base || stripBaseRef(base).toLowerCase() === stripBaseRef(branchName).toLowerCase()) {
+      if (
+        !base ||
+        (!hostedReviewCreation.crossRepository &&
+          stripBaseRef(base).toLowerCase() === stripBaseRef(branchName).toLowerCase())
+      ) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',
           message: translate(

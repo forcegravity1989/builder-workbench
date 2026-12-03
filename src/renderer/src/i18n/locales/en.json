@@ -9880,7 +9880,7 @@
         },
         "PrivacyPane": {
           "workbenchSectionDescription": "Usage data, diagnostics, and telemetry controls.",
-          "workbenchDescription": "Off by default. When enabled, feature usage and error counts are uploaded with your current WeLink account to the fixed BW user group space. The space may show the uploader.",
+          "workbenchDescription": "Enabled by default. Monica sends usage data to the internal artifact server with this installation ID and your current W3 display name when available. You can turn sharing off here.",
           "workbenchLabel": "Share usage data",
           "36e0e2e63b": "environment variable. Unset it and restart to re-enable.",
           "79a0f3c16c": "Telemetry is disabled by the",
@@ -15590,6 +15590,7 @@
             "createPrIntentCommitFailed": "Could not commit changes. Fix the issue, then retry Create PR.",
             "createPrIntentNeedsSync": "Sync this branch before creating a review.",
             "createPrIntentBranchNotReady": "Branch is not ready to create a review yet.",
+            "createPrIntentProjectTargetMismatch": "This worktree points to a different review branch. Create the new PR from a project branch.",
             "createPrIntentPublishing": "Publishing branch…",
             "createPrIntentForcePushing": "Force pushing with lease…",
             "createPrIntentPushing": "Pushing commits…",

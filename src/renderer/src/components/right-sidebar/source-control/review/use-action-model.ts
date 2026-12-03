@@ -287,6 +287,7 @@ export function useSourceControlActionModel({
     ]
   )
   return {
+    remoteActionStatus: remoteStatusForActions ?? remoteStatus,
     hasPartiallyStagedChanges,
     primaryAction,
     createPrHeaderAction,

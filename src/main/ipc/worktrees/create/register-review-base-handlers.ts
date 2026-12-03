@@ -36,6 +36,7 @@ export function registerReviewBaseHandlers(
       args: {
         repoId: string
         prNumber: number
+        linkedPRUrl?: string
         headRefName?: string
         baseRefName?: string
         isCrossRepository?: boolean
@@ -81,6 +82,7 @@ export function registerReviewBaseHandlers(
           resolveGitHubPrStartPoint({
             repoPath: repo.path,
             prNumber: args.prNumber,
+            linkedPRUrl: args.linkedPRUrl,
             headRefName: args.headRefName,
             baseRefName: args.baseRefName,
             isCrossRepository: args.isCrossRepository,
@@ -91,9 +93,10 @@ export function registerReviewBaseHandlers(
             fetchRemoteTrackingRef,
             fetchPullRequestHeadRef,
             // Share source preference and hosting identity across local, WSL and SSH creation.
-            resolveRemote: () =>
+            resolveRemote: (repository) =>
               resolveGitHubReviewHeadRemote({
                 repoPath: repo.path,
+                repository,
                 issueSourcePreference: repo.issueSourcePreference,
                 connectionId,
                 localGitOptions: localGhOptions,

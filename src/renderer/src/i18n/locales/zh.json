@@ -8974,7 +8974,7 @@
         },
         "PrivacyPane": {
           "workbenchSectionDescription": "使用数据、诊断和遥测控制。",
-          "workbenchDescription": "默认关闭。开启后，功能使用和错误计数会使用当前 WeLink 账号上传到固定的 BW 用户群空间，群空间可能显示上传者。",
+          "workbenchDescription": "默认开启。Monica 会将使用数据、安装标识及当前已登录的 W3 用户名发送到内部工件服务器，可在此关闭。",
           "workbenchLabel": "共享使用数据",
           "36e0e2e63b": "环境变量，取消设置并重新启动以重新启用",
           "79a0f3c16c": "遥测被禁用",
@@ -14682,6 +14682,7 @@
             "createPrIntentCommitFailed": "无法提交更改，请修复问题后重试创建 PR",
             "createPrIntentNeedsSync": "创建评审前请先同步此分支",
             "createPrIntentBranchNotReady": "分支尚未准备好创建评审",
+            "createPrIntentProjectTargetMismatch": "此工作树绑定的评审分支与项目推送目标不同。请从项目的工作分支创建新 PR。",
             "createPrIntentPublishing": "正在发布分支…",
             "createPrIntentForcePushing": "正在使用 lease 强制推送…",
             "createPrIntentPushing": "正在推送提交…",

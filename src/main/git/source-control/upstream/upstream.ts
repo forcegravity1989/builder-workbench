@@ -8,8 +8,21 @@ import {
   isNoUpstreamError,
   normalizeGitErrorMessage
 } from '../../../../shared/git/remotes/git-remote-error'
-import { getEffectiveGitUpstreamStatus } from '../../../../shared/git/remotes/git-effective-upstream'
-import { getPublishTargetStatus } from '../../../../shared/git/remotes/git-publish-target-status'
+import {
+  getEffectiveGitUpstreamStatus,
+  getGitUpstreamStatusForUpstreamName
+} from '../../../../shared/git/remotes/git-effective-upstream'
+import { hasCommitObjectViaGitExec } from '../../refs/resolution/commit-object-ref'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
+import {
+  readProjectPublishedOid,
+  resolveWorkbenchForkPushTarget
+} from '../../../workbench/project-review-remotes'
+import type { GitCommandRunner } from '../../../../shared/git/remotes/git-effective-upstream'
+import {
+  getPublishTargetDisplayName,
+  getPublishTargetStatus
+} from '../../../../shared/git/remotes/git-publish-target-status'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { validateGitPushTarget } from '../../remotes/push-target-validation'
 import { nativeAndWslGitUpstreamStatusReadOwner } from './git-upstream-status-read-owner'
@@ -35,32 +48,60 @@ function gitExecOptions(
   }
 }
 
-async function probeDivergedUpstream(
-  worktreePath: string,
-  upstreamName: string,
-  options: GitExecOptions = {}
+export async function probeDivergedUpstream(
+  git: GitCommandRunner,
+  upstreamName: string
 ): Promise<DivergedUpstreamProbe> {
   try {
-    const { stdout } = await gitExecFileAsync(
-      [
-        'log',
-        '--no-show-signature',
-        '--no-color',
-        // Topo order lists the upstream tip first, giving its OID without another process.
-        '--format=%m %H',
-        '--topo-order',
-        '--cherry-mark',
-        '--right-only',
-        `HEAD...${upstreamName}`,
-        '--'
-      ],
-      gitExecOptions(worktreePath, options)
-    )
+    const { stdout } = await git([
+      'log',
+      '--no-show-signature',
+      '--no-color',
+      // Topo order lists the upstream tip first, giving its OID without another process.
+      '--format=%m %H',
+      '--topo-order',
+      '--cherry-mark',
+      '--right-only',
+      `HEAD...${upstreamName}`,
+      '--'
+    ])
     return parseDivergedUpstreamProbe(stdout)
   } catch {
     // Failed patch-equivalence probes retain the conservative pull-first behavior.
     return { behindCommitsArePatchEquivalent: false }
   }
+}
+
+export async function readEffectivePublicationStatus(
+  git: GitCommandRunner,
+  getPatchEquivalence?: (upstreamName: string) => Promise<DivergedUpstreamProbe>
+): Promise<GitUpstreamStatus> {
+  const target = isWorkbenchProduct() ? await resolveWorkbenchForkPushTarget(git) : null
+  if (!target) {
+    return getEffectiveGitUpstreamStatus(git, getPatchEquivalence)
+  }
+  return readForkPublicationStatus(git, target, getPatchEquivalence)
+}
+
+async function readForkPublicationStatus(
+  git: GitCommandRunner,
+  target: GitPushTarget,
+  getPatchEquivalence?: (upstreamName: string) => Promise<DivergedUpstreamProbe>
+): Promise<GitUpstreamStatus> {
+  const tracked = await getPublishTargetStatus(git, target, getPatchEquivalence)
+  if (tracked.hasUpstream) {
+    return tracked
+  }
+  const upstreamName = getPublishTargetDisplayName(target)
+  const published = await readProjectPublishedOid(git, target.remoteName, target.branchName)
+  if (!published) {
+    return { ...tracked, upstreamName }
+  }
+  if (!(await hasCommitObjectViaGitExec(git, published))) {
+    return { hasUpstream: true, upstreamName, ahead: 0, behind: 0, comparisonNeedsFetch: true }
+  }
+  const publication = await getGitUpstreamStatusForUpstreamName(git, published, getPatchEquivalence)
+  return { ...publication, upstreamName }
 }
 
 async function readUpstreamStatus(
@@ -69,17 +110,16 @@ async function readUpstreamStatus(
   options: GitExecOptions = {}
 ): Promise<GitUpstreamStatus> {
   try {
+    const git = (args: string[]) => gitExecFileAsync(args, gitExecOptions(worktreePath, options))
     if (pushTarget) {
       const target = await validateGitPushTarget(worktreePath, pushTarget, options)
-      return await getPublishTargetStatus(
-        (args) => gitExecFileAsync(args, gitExecOptions(worktreePath, options)),
-        target,
-        (upstreamName) => probeDivergedUpstream(worktreePath, upstreamName, options)
+      const readStatus = isWorkbenchProduct() ? readForkPublicationStatus : getPublishTargetStatus
+      return await readStatus(git, target, (upstreamName) =>
+        probeDivergedUpstream(git, upstreamName)
       )
     }
-    return await getEffectiveGitUpstreamStatus(
-      (args) => gitExecFileAsync(args, gitExecOptions(worktreePath, options)),
-      (upstreamName) => probeDivergedUpstream(worktreePath, upstreamName, options)
+    return await readEffectivePublicationStatus(git, (upstreamName) =>
+      probeDivergedUpstream(git, upstreamName)
     )
   } catch (error) {
     // Suppress only proven no-upstream errors; auth, corruption and unavailable repos must surface.

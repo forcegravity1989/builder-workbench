@@ -58,17 +58,24 @@ export async function resolvePRForBranchOutcome(input: {
     localGitOptions
   )
   const { headRepo } = resolved
-  const candidates = exactRepositoryCandidates(
-    resolved.candidates,
+  const exactRepository =
     options.exactRepository ??
-      (await linkedPRUrlRepository(
-        repoPath,
-        options.linkedPRUrl,
-        linkedPRNumber,
-        connectionId,
-        localGitOptions
-      ))
-  )
+    (await linkedPRUrlRepository(
+      repoPath,
+      options.linkedPRUrl,
+      linkedPRNumber,
+      connectionId,
+      localGitOptions
+    ))
+  if (options.linkedPRUrl && !exactRepository) {
+    return {
+      kind: 'upstream-error',
+      errorType: 'repo_unavailable',
+      message: 'Could not verify the linked pull request repository.',
+      fetchedAt: Date.now()
+    }
+  }
+  const candidates = exactRepositoryCandidates(resolved.candidates, exactRepository)
   const reads = { checkPageLimit: options.checkPageLimit, userRefresh: options.userRefresh }
   // Without local cwd, unresolved connection-backed lookups could follow ambient GH_REPO/GH_HOST.
   if (connectionId && candidates.length === 0) {

@@ -133,6 +133,7 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
     resolvePrBase: async ({
       repoId,
       prNumber,
+      linkedPRUrl,
       headRefName,
       baseRefName,
       isCrossRepository,
@@ -141,6 +142,7 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
       callRuntimeResult('worktree.resolvePrBase', {
         repo: repoId,
         prNumber,
+        ...(linkedPRUrl ? { linkedPRUrl } : {}),
         headRefName,
         baseRefName,
         isCrossRepository,

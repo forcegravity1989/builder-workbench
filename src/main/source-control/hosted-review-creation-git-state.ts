@@ -112,7 +112,7 @@ async function listSuffixRemoteBaseRefs(
 }
 
 /** Require an explicit local route: nullable connectionId conflates local, unresolved and remote-host ownership. */
-async function runGitForHostedReview(
+export async function runGitForHostedReview(
   repoPath: string,
   args: string[],
   executionHostId: ExecutionHostId,

@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { useAppStore } from '@/store/index'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import {
@@ -161,6 +162,9 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
   const markDelivered = useCallback(
     (notes: readonly TNote[]) => {
       onDelivered(notes)
+      if (notes.length) {
+        trackUsageAction('review.notes_send')
+      }
     },
     [onDelivered]
   )

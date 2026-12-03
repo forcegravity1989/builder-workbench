@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { sourceControlConnectionId, useSourceControlScope } from '../panel/worktree-scope'
 import { isSyncPushStageError } from '@/lib/source-control/remote/source-control-remote-error'
-import { shouldForcePushWithLeaseForUpstream } from '../../../../../../shared/git/remotes/git-upstream-status'
 import {
   captureSourceControlRecoveryEntrySnapshot,
   type SourceControlActionError,
@@ -53,8 +52,6 @@ export function useSourceControlRemoteActionRunner({
   refreshActiveGitStatusAfterMutation,
   refreshBranchCompareRef,
   refreshGitHistoryRef,
-  remoteStatus,
-  remoteStatusForActions,
   syncBranch,
   worktreePath
 }: {
@@ -74,8 +71,6 @@ export function useSourceControlRemoteActionRunner({
   refreshActiveGitStatusAfterMutation: SourceControlStatusRefresh['refreshActiveGitStatusAfterMutation']
   refreshBranchCompareRef: React.RefObject<() => Promise<void>>
   refreshGitHistoryRef: React.RefObject<() => Promise<void>>
-  remoteStatus: SourceControlWorktreeContext['remoteStatus']
-  remoteStatusForActions: SourceControlWorktreeContext['remoteStatus']
   syncBranch: SourceControlStoreActions['syncBranch']
   worktreePath: string | null
 }) {
@@ -290,22 +285,14 @@ export function useSourceControlRemoteActionRunner({
 
   // Run remote follow-ups only after commit succeeds.
   const runCompoundCommitAction = useCallback(
-    async (remoteKind: 'push' | 'sync'): Promise<void> => {
+    async (remoteKind: 'push' | 'force_push' | 'sync'): Promise<void> => {
       const ok = await handleCommit()
       if (!ok) {
         return
       }
-      // Commit & Force Push retains remoteKind push; select the explicit lease-force path.
-      if (
-        remoteKind === 'push' &&
-        shouldForcePushWithLeaseForUpstream(remoteStatusForActions ?? remoteStatus)
-      ) {
-        await runRemoteAction('force_push')
-        return
-      }
       await runRemoteAction(remoteKind)
     },
-    [handleCommit, remoteStatus, remoteStatusForActions, runRemoteAction]
+    [handleCommit, runRemoteAction]
   )
 
   return { runCompoundCommitAction, runRemoteAction }

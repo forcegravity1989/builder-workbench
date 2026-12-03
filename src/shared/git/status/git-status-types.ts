@@ -138,6 +138,8 @@ export type GitUpstreamStatus = {
   behindCommitsArePatchEquivalent?: boolean
   // Upstream tip, read only for diverged branches by the same probe as patch equivalence.
   upstreamOid?: string
+  /** The branch exists remotely, but its commit is missing locally. */
+  comparisonNeedsFetch?: boolean
 }
 
 export type GitBranchChangeStatus = 'modified' | 'added' | 'deleted' | 'renamed' | 'copied'

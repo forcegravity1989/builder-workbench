@@ -2,7 +2,18 @@ import {
   normalizeGitErrorMessage,
   runPullWithDivergenceFallback
 } from '../../../shared/git/remotes/git-remote-error'
-import { resolveEffectiveGitUpstream } from '../../../shared/git/remotes/git-effective-upstream'
+import { isWorkbenchProduct } from '../../startup/workbench-product'
+import {
+  readProjectPublishedOid,
+  resolveWorkbenchForkPushTarget
+} from '../../workbench/project-review-remotes'
+import {
+  resolveEffectiveGitUpstream,
+  getGitUpstreamStatusForUpstreamName
+} from '../../../shared/git/remotes/git-effective-upstream'
+import { shouldForcePushWithLeaseForUpstream } from '../../../shared/git/remotes/git-upstream-status'
+import { probeDivergedUpstream } from '../source-control/upstream/upstream'
+import { branchFullRef } from '../../../shared/workbench/branch-ref'
 import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
 import type { GitPushTarget } from '../../../shared/worktree/types'
 
@@ -25,6 +36,22 @@ function explicitPushTarget(target: GitPushTarget): { remote: string; refspec: s
   return { remote: target.remoteName, refspec: `HEAD:${target.branchName}` }
 }
 
+async function hasConfiguredTracking(runGit: (args: string[]) => Promise<{ stdout: string }>) {
+  const branch = (await runGit(['branch', '--show-current'])).stdout.trim()
+  if (!branch) {
+    return false
+  }
+  try {
+    const { stdout } = await runGit(['config', '--get', `branch.${branch}.merge`])
+    return Boolean(stdout.trim())
+  } catch (error) {
+    if (typeof error === 'object' && error && 'code' in error && error.code === 1) {
+      return false
+    }
+    throw error
+  }
+}
+
 export async function gitPush(
   worktreePath: string,
   _publish = false,
@@ -36,16 +63,45 @@ export async function gitPush(
       await validateGitPushTarget(worktreePath, pushTarget, options)
     }
     // Honor configured fork push targets; use origin/HEAD only for first publication.
+    const runGit = (args: string[]) =>
+      gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
+    const workflow =
+      !pushTarget && isWorkbenchProduct() ? await resolveWorkbenchForkPushTarget(runGit) : null
     const target = pushTarget
       ? explicitPushTarget(pushTarget)
-      : await resolveConfiguredGitPushTarget((args) =>
-          gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
-        )
+      : workflow
+        ? explicitPushTarget(workflow)
+        : await resolveConfiguredGitPushTarget(runGit)
+    const setUpstream = !workflow || !(await hasConfiguredTracking(runGit))
+    let force = options.forceWithLease ? '--force-with-lease' : null
+    let verifiedRefspec: string | undefined
+    if (force && workflow) {
+      const [oid, local] = await Promise.all([
+        readProjectPublishedOid(runGit, workflow.remoteName, workflow.branchName),
+        runGit(['rev-parse', '--verify', 'HEAD'])
+      ])
+      const localOid = local.stdout.trim()
+      const status = oid
+        ? await getGitUpstreamStatusForUpstreamName(runGit, oid, (ref) =>
+            probeDivergedUpstream(runGit, ref)
+          )
+        : undefined
+      if (
+        !oid ||
+        !shouldForcePushWithLeaseForUpstream(status) ||
+        (await runGit(['rev-parse', '--verify', 'HEAD'])).stdout.trim() !== localOid
+      ) {
+        throw new Error('无法确认推送仓的提交可安全替换。请先核对 fork 上的分支。')
+      }
+      const remoteRef = branchFullRef(workflow.branchName)
+      force = `--force-with-lease=${remoteRef}:${oid}`
+      verifiedRefspec = `${localOid}:${remoteRef}`
+    }
     const args = [
       'push',
-      ...(options.forceWithLease ? ['--force-with-lease'] : []),
-      '--set-upstream',
-      ...(target ? [target.remote, target.refspec] : ['origin', 'HEAD'])
+      ...(force ? [force] : []),
+      ...(setUpstream && !verifiedRefspec ? ['--set-upstream'] : []),
+      ...(target ? [target.remote, verifiedRefspec ?? target.refspec] : ['origin', 'HEAD'])
     ]
     await gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
   } catch (error) {
@@ -68,19 +124,19 @@ async function gitPullWithArgs(
       )
       return
     }
-    const upstream = await resolveEffectiveGitUpstream((args) =>
+    const git = (args: string[]) =>
       gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
-    )
-    if (upstream && !upstream.isConfiguredUpstream) {
-      // Legacy worktrees may track origin/main; pull the effective branch shown by the UI.
-      await gitExecFileAsync(
-        ['pull', ...effectiveArgs, upstream.remoteName, upstream.branchName],
-        gitOptionsForWorktree(worktreePath, options)
-      )
+    const fork = isWorkbenchProduct() ? await resolveWorkbenchForkPushTarget(git) : null
+    if (fork) {
+      await git(['pull', ...effectiveArgs, '--', fork.remoteName, fork.branchName])
       return
     }
-
-    await gitExecFileAsync(['pull', ...effectiveArgs], gitOptionsForWorktree(worktreePath, options))
+    const upstream = await resolveEffectiveGitUpstream(git)
+    if (upstream && !upstream.isConfiguredUpstream) {
+      await git(['pull', ...effectiveArgs, '--', upstream.remoteName, upstream.branchName])
+      return
+    }
+    await git(['pull', ...effectiveArgs])
   }
 
   try {

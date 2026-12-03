@@ -34,6 +34,7 @@ export type ForgeProviderRepositoryContext = HostedReviewExecutionOptions & {
 export type ForgeReviewForBranchInput = ForgeProviderRepositoryContext & {
   branch: string
   linkedReviewNumber?: number | null
+  linkedPRUrl?: string
   fallbackReviewNumber?: number | null
   // The inspected checkout HEAD scopes implicit merged-review visibility.
   currentHeadOid?: string | null
@@ -164,7 +165,8 @@ const gitHubForgeProvider = {
         ...executionArgs[0],
         ...(input.userRefresh === true ? { userRefresh: true } : {}),
         ...(fallbackReviewNumber !== null ? { acceptMergedFallbackPR: true } : {}),
-        currentHeadOid: input.currentHeadOid ?? null
+        currentHeadOid: input.currentHeadOid ?? null,
+        linkedPRUrl: input.linkedPRUrl
       }
     )
     return unwrapGitHubPRForBranchOutcome(outcome)

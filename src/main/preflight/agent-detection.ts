@@ -288,7 +288,10 @@ async function readPreflightStatus(
           MAX_WSL_PREFLIGHT_DISTRO_ENTRIES
         )
       } else {
-        cached = result
+        // A transient Windows gh auth failure must be retried by ordinary preflight callers.
+        const retryWindowsGhAuth =
+          process.platform === 'win32' && result.gh.installed && !result.gh.authenticated
+        cached = retryWindowsGhAuth ? null : result
       }
     }
     return result

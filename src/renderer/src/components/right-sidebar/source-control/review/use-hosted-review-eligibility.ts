@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { GIT_GRAPH_REFRESH_EVENT } from '@/lib/source-control/graph/git-graph-refresh-event'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
   buildLocalBlockerHostedReviewCreationEligibility,
   resolveHostedReviewCreationProviderForTarget
@@ -83,6 +85,20 @@ export function useSourceControlHostedReviewEligibility({
     currentHeadOidRef.current = currentHeadOid
   })
 
+  const [gitMutation, setGitMutation] = useState(0)
+  useEffect(() => {
+    if (!isWorkbenchShell() || !activeWorktreeId || provisionalHostedReviewProvider !== 'github') {
+      return
+    }
+    const onGitMutation = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === activeWorktreeId) {
+        setGitMutation((current) => current + 1)
+      }
+    }
+    window.addEventListener(GIT_GRAPH_REFRESH_EVENT, onGitMutation)
+    return () => window.removeEventListener(GIT_GRAPH_REFRESH_EVENT, onGitMutation)
+  }, [activeWorktreeId, provisionalHostedReviewProvider])
+
   useEffect(() => {
     if (
       !isBranchVisible ||
@@ -108,8 +124,18 @@ export function useSourceControlHostedReviewEligibility({
       branch: branchName,
       status: 'loading'
     })
-    // Invalidate old eligibility immediately; changed upstream/status may make it unsafe to click.
-    setHostedReviewCreationState(null)
+    // Keep the known fork direction while the provider rechecks creation eligibility.
+    setHostedReviewCreationState((previous) =>
+      previous?.repoId === activeRepoId &&
+      previous.worktreeId === activeWorktreeId &&
+      previous.branch === branchName &&
+      previous.data.crossRepository
+        ? {
+            ...previous,
+            data: { ...previous.data, canCreate: false }
+          }
+        : null
+    )
     void getHostedReviewCreationEligibility({
       repoPath: activeRepoPath,
       repoId: activeRepoId,
@@ -157,16 +183,21 @@ export function useSourceControlHostedReviewEligibility({
           }
         )
         if (localBlocker) {
-          setHostedReviewCreationState({
+          setHostedReviewCreationState((previous) => ({
             repoId: activeRepoId,
             worktreeId: activeWorktreeId,
             branch: branchName,
-            data: localBlocker
-          })
+            data: {
+              ...localBlocker,
+              ...(previous?.data.crossRepository ? { crossRepository: true } : {})
+            }
+          }))
           setHostedReviewCreationRequestState(null)
           return
         }
-        setHostedReviewCreationState(null)
+        setHostedReviewCreationState((previous) =>
+          previous?.data.crossRepository ? previous : null
+        )
         setHostedReviewCreationRequestState({
           repoId: activeRepoId,
           worktreeId: activeWorktreeId,
@@ -186,6 +217,7 @@ export function useSourceControlHostedReviewEligibility({
     branchName,
     effectiveBaseRef,
     getHostedReviewCreationEligibility,
+    gitMutation,
     hasUncommittedEntries,
     setHostedReviewCreationRequestState,
     setHostedReviewCreationState,
@@ -202,6 +234,7 @@ export function useSourceControlHostedReviewEligibility({
     prGenerating,
     remoteStatus?.ahead,
     remoteStatus?.behind,
+    remoteStatus?.comparisonNeedsFetch,
     remoteStatus?.hasUpstream,
     activeWorktreeId,
     worktreePath

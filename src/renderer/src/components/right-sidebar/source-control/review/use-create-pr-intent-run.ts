@@ -1,6 +1,8 @@
 import { useSourceControlScope } from '../panel/worktree-scope'
 import { useCallback } from 'react'
 import { translate } from '@/i18n/i18n'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { normalizeGitRemoteUrl } from '../../../../../../shared/git/remotes/git-remote-identity'
 import { createCreatePrIntentRunToken } from './create-pr-intent-flow'
 import { resolveWorktreeGitCopyNow } from '@/lib/workspace/ownership/worktree-git-copy'
 import type { SourceControlCommitAction } from '../commit/use-commit-action'
@@ -103,7 +105,8 @@ export function useSourceControlCreatePrIntentRun({
       // The run outlives navigation; its git answers stay on the copy it started from.
       pinnedCopy: resolveWorktreeGitCopyNow(activeWorktreeId, scope?.executionHostId)
     })
-    const operationTarget = getCreatePrIntentOperationTarget(token)
+    let operationTarget = getCreatePrIntentOperationTarget(token)
+    let crossRepository = false
     const snapshot = createCreatePrIntentRunSnapshot({
       initialEntries: entries,
       initialUpstreamStatus: remoteStatus,
@@ -111,6 +114,7 @@ export function useSourceControlCreatePrIntentRun({
       refreshGitStatusForCreatePrIntent,
       runIsCurrent: () => createPrIntentRunIsCurrent(operationStore, token),
       setIsExecutingBulk,
+      skipUpstreamRead: () => crossRepository,
       token
     })
     const setNotice = (notice: CreatePrIntentNotice | null): void =>
@@ -127,6 +131,42 @@ export function useSourceControlCreatePrIntentRun({
     await runWithFinally(
       async () => {
         try {
+          if (isWorkbenchShell() && (!token.provider || token.provider === 'github')) {
+            const eligibility = await readHostedReviewCreationEligibilityForIntent({
+              token,
+              hasUncommittedChanges: entries.length > 0,
+              requireAuthoritativeDirection: true,
+              upstreamStatus: remoteStatus
+            })
+            if (snapshot.abortIfStale()) {
+              return
+            }
+            crossRepository = eligibility?.crossRepository === true
+            const existingTarget = operationTarget.pushTarget
+            const projectTarget = eligibility?.forkPublishTarget
+            if (
+              crossRepository &&
+              existingTarget &&
+              (!projectTarget ||
+                existingTarget.remoteName !== projectTarget.remoteName ||
+                existingTarget.branchName !== projectTarget.branchName ||
+                (existingTarget.remoteUrl &&
+                  normalizeGitRemoteUrl(existingTarget.remoteUrl)?.toLowerCase() !==
+                    projectTarget.repository.toLowerCase()))
+            ) {
+              setNotice({
+                tone: 'destructive',
+                message: translate(
+                  'auto.components.right.sidebar.SourceControl.createPrIntentProjectTargetMismatch',
+                  'This worktree points to a different review branch. Create the new PR from a project branch.'
+                )
+              })
+              return
+            }
+            if (crossRepository && existingTarget) {
+              operationTarget = { ...operationTarget, pushTarget: undefined }
+            }
+          }
           const prepared = await runCreatePrIntentBranchPrep({
             generateCommitMessageForCreatePrIntent,
             handleCommit,

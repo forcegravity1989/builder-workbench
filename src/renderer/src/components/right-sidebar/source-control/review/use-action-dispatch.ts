@@ -25,7 +25,6 @@ export function useSourceControlActionDispatch({
   isCreatingPr,
   primaryAction,
   prGenerating,
-  remoteStatus,
   remoteStatusForActions,
   runCompoundCommitAction,
   runCreatePrIntent,
@@ -42,7 +41,6 @@ export function useSourceControlActionDispatch({
   isCreatingPr: boolean
   primaryAction: SourceControlActionModel['primaryAction']
   prGenerating: boolean
-  remoteStatus: SourceControlWorktreeContext['remoteStatus']
   remoteStatusForActions: SourceControlWorktreeContext['remoteStatus']
   runCompoundCommitAction: SourceControlRemoteActionRunner['runCompoundCommitAction']
   runCreatePrIntent: () => Promise<void>
@@ -58,7 +56,9 @@ export function useSourceControlActionDispatch({
           void handleCommit()
           return
         case 'commit_push':
-          void runCompoundCommitAction('push')
+          void runCompoundCommitAction(
+            shouldForcePushWithLeaseForUpstream(remoteStatusForActions) ? 'force_push' : 'push'
+          )
           return
         case 'commit_sync':
           void runCompoundCommitAction('sync')
@@ -98,6 +98,7 @@ export function useSourceControlActionDispatch({
       isCreatingPr,
       isCreatePrIntentInFlight,
       prGenerating,
+      remoteStatusForActions,
       runCreatePrIntent,
       runCompoundCommitAction,
       runRemoteAction
@@ -113,9 +114,7 @@ export function useSourceControlActionDispatch({
       case 'push':
         // Force Push retains kind push in the primary model; dispatch the explicit force path.
         handleActionInvoke(
-          shouldForcePushWithLeaseForUpstream(remoteStatusForActions ?? remoteStatus)
-            ? 'force_push'
-            : 'push'
+          shouldForcePushWithLeaseForUpstream(remoteStatusForActions) ? 'force_push' : 'push'
         )
         return
       case 'commit':
@@ -132,7 +131,6 @@ export function useSourceControlActionDispatch({
     handleActionInvoke,
     handleStageAllPrimary,
     primaryAction.kind,
-    remoteStatus,
     remoteStatusForActions,
     runCreatePrIntent
   ])

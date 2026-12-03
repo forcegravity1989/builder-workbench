@@ -2,6 +2,9 @@ import type { TaskPageJiraSummaryGenerationModel } from './jira/creation/use-tas
 import { useEffect } from 'react'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+
+const GITHUB_AUTH_RETRY_INTERVAL_MS = 30_000
 
 function isTextEntryTarget(target: HTMLElement): boolean {
   return (
@@ -26,6 +29,7 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     closeTaskPage,
     closeTaskDetailPage,
     taskSource,
+    taskSourceHostAvailability,
     activeModal,
     linearStatusContextKey,
     preflightStatusChecked,
@@ -33,6 +37,7 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     checkLinearConnection,
     refreshPreflightStatus,
     expectedPreflightContextKey,
+    nativeWindowsPreflight,
     jiraStatusContextKey,
     checkJiraConnection,
     providerRuntimeContextKey,
@@ -135,6 +140,24 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     preflightStatusCurrent,
     refreshPreflightStatus
   ])
+
+  const retryWindowsGitHubAuth =
+    taskSource === 'github' &&
+    nativeWindowsPreflight &&
+    taskSourceHostAvailability.some(
+      ({ hostId, reason }) =>
+        hostId === LOCAL_EXECUTION_HOST_ID && reason === 'missing-provider-auth'
+    )
+  useEffect(() => {
+    if (!retryWindowsGitHubAuth) {
+      return
+    }
+    const timer = window.setInterval(
+      () => void refreshPreflightStatus(),
+      GITHUB_AUTH_RETRY_INTERVAL_MS
+    )
+    return () => window.clearInterval(timer)
+  }, [expectedPreflightContextKey, refreshPreflightStatus, retryWindowsGitHubAuth])
 
   const nextModel = model as typeof model & {
     githubTasksBusy: typeof githubTasksBusy

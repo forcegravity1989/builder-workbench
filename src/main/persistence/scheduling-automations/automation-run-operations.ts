@@ -1,3 +1,5 @@
+import { track } from '../../telemetry/client'
+import { isWorkbenchProduct } from '../../startup/workbench-product'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
@@ -169,6 +171,11 @@ export function createAutomationRun(
     operations.recordManualRun()
   }
   operations.flush()
+  if (isWorkbenchProduct() && (trigger === 'manual' || trigger === 'scheduled')) {
+    track('bw_usage_action', {
+      action_id: trigger === 'manual' ? 'automation.run_manual' : 'automation.run_scheduled'
+    })
+  }
   return run
 }
 

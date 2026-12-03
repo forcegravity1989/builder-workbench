@@ -41,6 +41,7 @@ import {
 } from './status-branch-line-total-input'
 import { reconcileDriveCheckoutSuspects } from '../drive-checkout/drive-checkout-suspect-status'
 import { markRecursiveSubmoduleRestores } from '../submodules/submodule-restore-recurse'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { withRepositoryGitCause } from '../../repository-git-cause'
 
 export async function getStatus(
@@ -190,6 +191,7 @@ async function runGetStatus(
   }
   await dropSharedSymlinkUntrackedEntries(worktreePath, entries, options)
 
+  let upstreamProbeFailed = false
   if (statusSucceeded && !didHitLimit && shouldProbeEffectiveUpstreamStatus(branch, upstreamName)) {
     const branchName = getShortBranchName(branch)
     if (branchName) {
@@ -210,6 +212,7 @@ async function runGetStatus(
           options.bypassEffectiveUpstreamNegativeCache === true
         )
       } catch {
+        upstreamProbeFailed = true
         // Polling tolerates upstream probe failures; explicit upstream actions surface them.
       }
     }
@@ -269,7 +272,7 @@ async function runGetStatus(
     ...(branchLineTotal ? { branchLineTotal } : {}),
     ...(branchLineTotalUnavailable ? { branchLineTotalUnavailable } : {}),
     ...(didHitLimit ? { didHitLimit: true, statusLength: parser.statusLength } : {}),
-    ...(statusSucceeded
+    ...(statusSucceeded && (!upstreamProbeFailed || !isWorkbenchProduct())
       ? {
           upstreamStatus:
             effectiveUpstreamStatus ??

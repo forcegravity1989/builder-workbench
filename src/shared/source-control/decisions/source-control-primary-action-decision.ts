@@ -142,6 +142,10 @@ export function resolveSourceControlPrimaryActionDecision(
     return unpublishedAction
   }
 
+  if (upstreamStatus.comparisonNeedsFetch) {
+    return { kind: 'pull', labelIntent: 'pull', titleIntent: 'pull_remote_branch', disabled: false }
+  }
+
   // After an Orca rebase the remote holds old copies; Sync or Pull would merge them back.
   const pullSuppressed = inputs.suppressPullAfterRebase === true
   if (upstreamStatus.ahead > 0 && upstreamStatus.behind > 0) {

@@ -208,6 +208,29 @@ export function normalizeWorkspaceAttachmentUpdate(
             getWorkspaceAttachments(existing),
             updates.linkedItems
           )
+    const selectedPR =
+      linkedItemsSelectionChanged && typeof requested.linkedPR === 'number'
+        ? updates.linkedItems.find(
+            (item) =>
+              item.provider === 'github' &&
+              item.type === 'pr' &&
+              item.number === requested.linkedPR &&
+              item.url
+          )
+        : undefined
+    const selectedIndex = selectedPR
+      ? items.findIndex(
+          (item) =>
+            item.provider === selectedPR.provider &&
+            item.type === selectedPR.type &&
+            item.number === selectedPR.number &&
+            item.url === selectedPR.url
+        )
+      : -1
+    if (selectedIndex > 0) {
+      // Linked PR numbers are scoped to a repository. Keep the explicitly selected URL first.
+      items.unshift(...items.splice(selectedIndex, 1))
+    }
     const normalized = {
       ...requested,
       ...synchronizeSelection(merged, items, requested)

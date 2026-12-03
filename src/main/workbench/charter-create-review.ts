@@ -4,7 +4,9 @@ import { CHARTER_BRANCH } from '../../shared/workbench/project-charter'
 import type { CharterSubmitOutcome } from '../../shared/workbench/charter'
 import { createGitHubPullRequest } from '../github/client/create/create-github-pull-request'
 import { createCodeHubMr } from '../codehub/mr-creation'
+import { readCodeHubBranchReview } from '../codehub/mr-branch-review'
 import { runTrunkBaseline } from './trunk-baseline'
+import type { ProjectReviewRemotes } from './project-review-remotes'
 import { execMessage, oneLine } from './charter-remote-probe'
 import type { WorkbenchWorkspaceRepo } from './workspace-resolver'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
@@ -21,6 +23,8 @@ export async function createCharterReview({
   firstTime,
   treePath,
   filled,
+  reviewRemotes,
+  baseBranch,
   review
 }: {
   repo: WorkbenchWorkspaceRepo
@@ -30,19 +34,23 @@ export async function createCharterReview({
   firstTime: boolean
   treePath: string
   filled: string[]
+  reviewRemotes?: ProjectReviewRemotes | null
+  baseBranch?: string
   review?: { title: string; body: string }
 }): Promise<CharterSubmitOutcome> {
   const body = review?.body ?? (firstTime ? FIRST_CHARTER_BODY : EDIT_CHARTER_BODY)
   const title = review?.title ?? (firstTime ? '项目约定' : '项目信息改动')
   // PR/MR 目标分支统一走主干基线解析：钉值或主检出当前分支；解析不出如实
   // 失败，不猜名、不设兜底分支。
-  let targetBranch = ''
+  let targetBranch = baseBranch ?? ''
   try {
-    const baseline = await runTrunkBaseline(repo.path, repo.worktreeBaseRef ?? null, execOptions)
-    if (!baseline.sync) {
-      throw new Error(`基线 ${baseline.ref} 不是一条可推送的分支`)
+    if (!targetBranch) {
+      const baseline = await runTrunkBaseline(repo.path, repo.worktreeBaseRef ?? null, execOptions)
+      if (!baseline.sync) {
+        throw new Error(`基线 ${baseline.ref} 不是一条可推送的分支`)
+      }
+      targetBranch = baseline.sync.branchName
     }
-    targetBranch = baseline.sync.branchName
   } catch (e) {
     return {
       mode: 'failed',
@@ -51,8 +59,8 @@ export async function createCharterReview({
       filled
     }
   }
-  if (isCodeHubGitRemote(identity)) {
-    const remote = parseCodeHubRemote(identity.remoteUrl)
+  if (isCodeHubGitRemote(identity) || parseCodeHubRemote(reviewRemotes?.targetUrl)) {
+    const remote = parseCodeHubRemote(reviewRemotes?.targetUrl ?? identity.remoteUrl)
     if (!remote) {
       return {
         mode: 'failed',
@@ -62,6 +70,28 @@ export async function createCharterReview({
       }
     }
     try {
+      if (reviewRemotes) {
+        const sourceRemote = parseCodeHubRemote(reviewRemotes.pushUrl)
+        if (!sourceRemote || sourceRemote.host !== remote.host) {
+          throw new Error('无法确认同一 CodeHub 站点的推送仓。')
+        }
+        const existing = await readCodeHubBranchReview({
+          remote,
+          sourceRemote,
+          sourceBranch: CHARTER_BRANCH,
+          targetBranch,
+          execOptions: { ...execOptions, cwd: treePath },
+          states: ['opened']
+        })
+        if (existing) {
+          return {
+            mode: 'pr',
+            pr: { provider: 'codehub', number: existing.number, url: existing.url, adopted: true },
+            filled
+          }
+        }
+        throw new Error('请在 CodeHub 从推送仓向主仓创建跨仓 MR，然后重试关联。')
+      }
       const created = await createCodeHubMr({
         remote,
         execOptions: { ...execOptions, cwd: treePath },
@@ -93,7 +123,7 @@ export async function createCharterReview({
     treePath,
     { provider: 'github', base: targetBranch, head: CHARTER_BRANCH, title, body, draft: false },
     executionHostId,
-    { localGitExecOptions: execOptions }
+    { localGitExecOptions: execOptions, ...(reviewRemotes ? { reviewRemotes } : {}) }
   )
   if (result.ok) {
     return {
