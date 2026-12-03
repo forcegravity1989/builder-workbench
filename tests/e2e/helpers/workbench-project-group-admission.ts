@@ -284,7 +284,7 @@ export async function verifyWallProjectGroupAdmission(
     expect(originalKey).toBeTruthy()
     await cloneCard.getByRole('button', { name: '代码仓操作', exact: true }).click()
     await page.getByRole('menuitem', { name: '克隆到本机', exact: true }).click()
-    const cloneDialog = page.getByRole('dialog')
+    const cloneDialog = page.getByRole('dialog', { name: /^(Clone to this computer|克隆到本机)$/ })
     await expect(cloneDialog).toBeVisible()
     await page.screenshot({
       animations: 'disabled',
@@ -320,6 +320,14 @@ export async function verifyWallProjectGroupAdmission(
         }, localRepo?.id)
       )
       .toBe(true)
+    const versionGuide = page.locator('[data-contextual-tour-panel="workbench-versions"]')
+    if (await versionGuide.isVisible()) {
+      await versionGuide.locator('[data-contextual-tour-skip]').click()
+    }
+    await page.screenshot({
+      animations: 'disabled',
+      path: info.outputPath('bw-wall-clone-workspace.jpg')
+    })
     await page.getByRole('button', { name: '项目墙', exact: true }).click()
     await search.fill('remote-clone')
     const mergedCloneCard = wall.locator('[data-workbench-project-key]')
