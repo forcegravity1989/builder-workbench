@@ -36,6 +36,7 @@ it('enables a new or upgraded profile once and respects later opt-out', () => {
 
 it('persists event-time names and installation IDs while excluding unrelated payload properties', async () => {
   env.path = await mkdtemp(join(tmpdir(), 'monica-usage-'))
+  env.upload.mockRejectedValue(new Error('offline'))
   const transport = createUsageTransport(() => true)
   try {
     const at = new Date().toISOString()

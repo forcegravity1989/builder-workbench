@@ -146,6 +146,7 @@ export function createUsageTransport(enabled: () => boolean): TelemetryTransport
         })
     }
   }
+  schedule()
   const timer = setInterval(schedule, 60_000)
   timer.unref()
   return {
@@ -168,6 +169,7 @@ export function createUsageTransport(enabled: () => boolean): TelemetryTransport
       })
       writes = write.catch(() => {})
       await write
+      schedule()
       return response
     },
     async shutdown(remainingMs) {
