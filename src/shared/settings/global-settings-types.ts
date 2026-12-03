@@ -405,6 +405,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   agentDefaultEnv?: Partial<Record<TuiAgent, Record<string, string>>>
   /** One-shot guard for adding yolo-mode default args to untouched agent launch profiles. */
   agentYoloDefaultsMigrated?: boolean
+  /** One-shot guard for seeding Cursor's NODE_USE_SYSTEM_CA default on Windows. */
+  cursorSystemCaEnvDefaultedOnWindows?: boolean
   /** Why: disabling must persist so startup doesn't reinstall global agent hook entries the user just removed. */
   agentStatusHooksEnabled: boolean
   /** Local agent-state-rules.json replaces downloaded/bundled rules for testing. */

@@ -21,6 +21,7 @@ import { migratePortugueseUiLanguageOnLoad } from '../../../../shared/i18n/portu
 import { migrateAgentYoloDefaults } from '../../applying-settings/terminal-settings-migrations'
 import { hasTypedAgentPermission } from '../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { migrateAgentPermissionChoice } from '../../../../shared/agent-launch/permissions/tui-agent-permission-lift'
+import { migrateCursorSystemCaDefaultEnv } from '../../../../shared/agent-launch/choices/cursor-system-ca-default-env'
 import {
   normalizeLoadedOnboardingState,
   normalizeNotificationSettings,
@@ -56,6 +57,7 @@ export type PreparedLoadedProfileSettings = {
     'agentDefaultArgs' | 'agentDefaultEnv' | 'agentYoloDefaultsMigrated'
   >
   migratedAgentPermission: ReturnType<typeof migrateAgentPermissionChoice>
+  migratedCursorSystemCaEnv: ReturnType<typeof migrateCursorSystemCaDefaultEnv>['settings']
   migratedWindowsRuntimeDefault: GlobalSettings['localWindowsRuntimeDefault']
   migratedLocalAccountRuntime: GlobalSettings['localAccountRuntime']
   loadedCompactWorktreeCards: boolean
@@ -174,6 +176,16 @@ export function prepareLoadedProfileSettings(
     },
     process.platform
   )
+  // Runs on the permission-lifted env: lifting strips permission keys, so seeding before it would
+  // resurrect them when this result is spread last.
+  const cursorSystemCaEnv = migrateCursorSystemCaDefaultEnv(
+    migratedAgentPermission.agentDefaultEnv,
+    parsed.settings?.cursorSystemCaEnvDefaultedOnWindows,
+    process.platform
+  )
+  if (cursorSystemCaEnv.needsSave) {
+    markNeedsSave()
+  }
   if (
     parsed.settings?.agentYoloDefaultsMigrated !== true ||
     !hasTypedAgentPermission(parsed.settings) ||
@@ -291,6 +303,7 @@ export function prepareLoadedProfileSettings(
     migratedDisabledTuiAgents,
     migratedAgentYoloDefaults,
     migratedAgentPermission,
+    migratedCursorSystemCaEnv: cursorSystemCaEnv.settings,
     migratedWindowsRuntimeDefault,
     migratedLocalAccountRuntime,
     loadedCompactWorktreeCards,
