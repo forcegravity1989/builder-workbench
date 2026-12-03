@@ -30,9 +30,9 @@
 
 执行核负责会话、调度、终端进程、Git 工作树、宿主路由和 Agent provider。原生桌面组件提供 Chat、终端界面、TaskPage、Automations、Explorer/SC/Diff 和 Bots。BW 复用两层实现，由 BW 叠层定义自己的导航、项目和版本工作区。
 
-[#778](https://github.com/forcegravity1989/builder-workbench/issues/778) 以 v1.4.272 为桌面与执行基线，迁回 Workbench 导航、项目与版本工作区、材料以及现有内部集成的入口。Bot Home、Chat、待处理事项、工作派发、自动化、连接器和跨主机群组使用同一提交的原生实现。连接器继续沿上游账号和服务，内部账号、WeLink 和 CodeHub 沿 BW 现有集成。早期桌面走查范围见 [PR #785 验证记录](https://github.com/forcegravity1989/builder-workbench/pull/785#issuecomment-7134631514)。
+[#778](https://github.com/forcegravity1989/builder-workbench/issues/778) 以 v1.4.272 为桌面与执行基线，迁回 Workbench 导航、项目与版本工作区、材料以及现有内部集成的入口。Bot Home、Chat、待处理事项、工作派发、自动化、连接器和跨主机群组使用同一提交的原生实现。当前 Monica 的本机、内部集成与云连接边界见 [BW 产品入口与服务去向](#bw-产品入口与服务去向)。早期桌面走查范围见 [PR #785 验证记录](https://github.com/forcegravity1989/builder-workbench/pull/785#issuecomment-7134631514)。
 
-2026-11-27 核对 [#785](https://github.com/forcegravity1989/builder-workbench/pull/785) 的代码提交 `cad6c0916491732d676efc139ff762dc50d2c0ad`（当时 main 为 `6a1db93382174766ee55520aa53544de0bab03a4`）。该提交关联的 10 项检查全部通过，包括 [Workbench CI 的 5 项检查（含 Electron E2E）](https://github.com/forcegravity1989/builder-workbench/actions/runs/45819829454)、[Issue 关联](https://github.com/forcegravity1989/builder-workbench/actions/runs/45819818071)和 [Cloud Verify 的 4 项检查](https://github.com/forcegravity1989/builder-workbench/actions/runs/45819829420)。这些运行覆盖远端自动检查；内部双机验收以 A、B 使用的临时包提交及实测结果为据。
+v1.4.272 同步时的验证提交、CI 与双机验收范围见 [#785 验证记录](https://github.com/forcegravity1989/builder-workbench/pull/785#issuecomment-7134631514)。
 
 配对协作以 Orca 共享地址为入口，材料由工作树所属的本机或配对宿主读写。旧直连 SSH 项目的材料通道与尚未上线的旧团队只读邀请无需迁移。Orca 原生普通 SSH 工作区仍沿上游入口。
 
@@ -82,7 +82,7 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 | 执行与会话         | Git 工作树、终端进程、Chat、CLI/RPC、任务与自动化的公共链路                                                                                                                                                                               | 材料与固定工作区、版本绑定、计划/验收 Skill 草稿、CodeHub 任务。见 §2.3–2.4。智能体专项目录的源码对照见 §0.4               |
 | 远程与共享宿主     | Orca 配对、宿主目录、远端会话与路由                                                                                                                                                                                                       | BW 团队共享、访问控制、访问日志、批量纳入、材料读写落到所属主机。核对本机与已配对宿主的同名项目。见 §0.2、§0.5、§2.3、§2.7 |
 | 浏览器与批注       | 原生页面、标签、配置、浏览器同步及批注公共依赖随基线更新                                                                                                                                                                                  | W3 专用配置与退出清理、远程镜像防回显、批注定位及浮动提单交接。见 §2.3、§2.7                                               |
-| Bots 及云端能力    | Bot、连接器、跨主机群组的桌面及主进程代码采用固定版，依赖兼容的 Orca 账号和服务。云端按服务核对：v1.4.272 的 `cloud/apps/{connector-wake,relay-edge,relay-ingress}` 与 `cloud/packages/cloud-database` 未迁入。实际部署版本由服务环境核实 | BW 内部登录、集成、遥测及产物分享仍走原产品链路。见 §0.2、§2.1、§2.3                                                       |
+| Bots 及云端能力    | 固定版是 Bot、连接器、跨主机群组的源码基线。Monica 实际启用范围见 [BW 产品入口与服务去向](#bw-产品入口与服务去向)。云端按服务核对：v1.4.272 的 `cloud/apps/{connector-wake,relay-edge,relay-ingress}` 与 `cloud/packages/cloud-database` 未迁入。实际部署版本由服务环境核实 | BW 内部登录、集成、遥测及产物分享仍走原产品链路。见 §0.2、§2.1、§2.3                                                       |
 | 移动端、资源与工程 | 保留共享配对协议，按桌面依赖采用原生资源及构建组件                                                                                                                                                                                        | Orca Mobile 产品已移除，BW 文档、Skill、打包和验证按仓内规则维护。见 §2.1、§2.2、§2.6                                      |
 
 ### 0.7 BW 桌面入口核对
@@ -96,7 +96,7 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 | 浮动工作区            | 通过悬浮按钮或快捷键打开，Windows 默认 `Ctrl+Alt+A`。可在设置搜索「浮动工作区」调整按钮位置和使用方式                      | 复用原生全局终端、浏览器及 Markdown 标签页。同步时沿现有浮动入口核对 BW 的批注交接。[主窗口](../src/renderer/src/app-shell/AppWorkspaceShell.tsx)、[快捷键](../src/shared/keybindings/definitions-core-1.ts)                                                                     |
 | Skills                | 设置 → 分享技能 → 打开技能。桌面主窗口可打开原生 Skills 页。分享与安装链接沿上游服务                                       | BW 通过已有设置入口进入 Skills，并沿项目分发内部完整包。外部发布停用，用户可主动导入原有链接。见 §2.3 的产品入口与服务去向。                                                                                                                                                     |
 | 插件与浏览器设置      | 设置 → 插件（Alpha）。设置 → 浏览器可以查看本机浏览器配置的密码、CSV 导入与扩展选项                                        | 插件操作取决于来源与权限。密码区仅桌面本机浏览器会话范围显示，扩展选项也要求本机范围。[插件导航](../src/renderer/src/components/settings/navigation/settings-navigation-remote-sections.ts)、[浏览器设置](../src/renderer/src/components/settings/browser/BrowserPane.tsx)       |
-| Bots 与自动化         | 工作区侧栏的 Bots，最左导航的自动化。Bots 可用性受设置及宿主能力影响                                                       | 本机 Bot 和自动化可从现有入口进入。跨主机群组与云连接器按实际宿主、Orca 账号及服务能力核对。[Bots 侧栏](../src/renderer/src/components/sidebar/index.tsx)、[BW 导航](../src/renderer/src/workbench/WorkbenchRail.tsx)                                                            |
+| Bots 与自动化         | 工作区侧栏的 Bots，最左导航的自动化。Bots 可用性受设置及宿主能力影响                                                       | 本机 Bot 和自动化可从现有入口进入。跨主机功能须按执行宿主验证；云连接器按 [Monica 宿主策略](#bw-产品入口与服务去向)核对。[Bots 侧栏](../src/renderer/src/components/sidebar/index.tsx)、[BW 导航](../src/renderer/src/workbench/WorkbenchRail.tsx)                                                            |
 | GitHub Projects       | 原生任务页的 Projects 模式仍在代码中，BW 紧凑任务栏省略该模式，恢复任务状态时回到 Issue/PR 列表                            | 可局部接回模式入口，需同时接通模式恢复，并复验 GitHub 项目权限、BW 版本范围和详情返回。[任务工具栏](../src/renderer/src/components/task-page/ListChrome.tsx)、[模式恢复](../src/renderer/src/components/task-page/use-task-page-resume-restoration.ts)                           |
 | 其他原生集成          | BW 集成页列 GitHub、CodeHub、WeLink、CloudBuild。GitLab、Bitbucket、Azure DevOps、Gitea、Linear、Jira 的原生集成卡留在源码 | 单卡展示可定向接回。任务、评审、宿主账号和权限需要按平台验收，GitLab、Linear、Jira 还涉及任务来源入口。[集成页](../src/renderer/src/components/settings/integrations/IntegrationsPane.tsx)、[任务来源](../src/renderer/src/components/task-page/SourceBar.tsx)                   |
 | Orca 帐户与应用导航栏 | 原生账号可从 Bot 连接器入口打开，原生 App rail 独立导航                                                                    | Monica 的日常账号走 W3，Bots 连接器入口打开执行机集成设置。主窗口使用 BW 导航。[账号导航](../src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts)、[Bots 集成入口](../src/renderer/src/components/settings/bots/BotConnectorsSection.tsx) |
@@ -291,7 +291,7 @@ BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListC
 
 同步采用两种粒度：移植一个修复 PR，或把 BW 已采用的 Orca 能力整体对齐一个固定发布版。单项修复记录来源 PR/SHA，整版基线保持原值；整版对齐时更新 §0 采用范围、版本/SHA、BW PR 和核对日期。共享依赖只保留一处实现，并检查全部消费者。执行步骤见 [orca-sync](../.claude/skills/orca-sync/SKILL.md)。
 
-升级桌面基线时，以 BW main 和升级前的固定 Orca 版本定位 BW 对原生文件的改动，把新版改动与该差异按用户场景对照；沿重命名、拆分后的调用链继续核对 §2.3。检查范围包含自动合并的文件、BW 主动移除的入口，以及两套界面共用的样式、容器和显示条件。发现存量回退时优先恢复 BW main 原实现，接口变化处沿新版调用链做最小适配。界面按点击路径核对入口、位置和动作，数据或分享协议核对最终写入位置，由对应 PR 留下新版证据。
+整版同步按 Skill 生成逐文件清单；本篇按用户行为维护仍生效的取舍。同一行为涉及多个文件时，共用一处原因、调用入口、验收判据和来源。文件搬迁时更新入口。社区实现通过同一判据且被采用后，移除过时差异。逐文件归属、未核实项及本轮验证结果留在同步 PR。
 
 原生差异分为上游已一致、原生代码移植、必要基线适配、BW 产品挂载/保留修正、上游有而本次未迁、固定上游无及未核对。上游已覆盖 BW 修正时，核对同一用户行为及其看护后删除被替代实现，不留双路径；每个保留改造在 PR 指明人可理解的场景、代码落点、看护用例或未验项。当前稳定边界写回本篇，逐文件对照、测试结果与取舍过程留在 PR，不新增常驻流水。
 
