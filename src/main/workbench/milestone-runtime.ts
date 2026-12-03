@@ -316,10 +316,11 @@ export function nativeMilestoneService(runtime: Runtime) {
           if (problems.length || !material.success) {
             throw new Error(problems.join('；') || '请补全里程碑文件后再提交。')
           }
-          const exec = async (args: string[]) => ({ stdout: await git(args) })
-          const reviewRemotes = await resolveProjectReviewRemotes(exec)
+          const readProjectGit = (args: string[]) =>
+            gitExecFileAsync(args, { ...c.options, cwd: c.repo.path, timeout: 30_000 })
+          const reviewRemotes = await resolveProjectReviewRemotes(readProjectGit)
           const baseline = await resolveProjectReviewBase(
-            exec,
+            readProjectGit,
             c.repo.worktreeBaseRef ?? null,
             reviewRemotes
           )

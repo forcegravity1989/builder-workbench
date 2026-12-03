@@ -82,8 +82,10 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
       const options = { ...resolveWorkbenchGitExecOptions(runtime, repo), signal }
       const isTrunk = target.isMainWorktree
       const treePath = isTrunk ? target.repoPath : target.worktreePath
-      const read = (args: string[]) =>
-        gitExecFileAsync(args, { ...gitReadOptionsForWorktree(treePath, options), timeout: 30_000 })
+      const readGit = (path: string) => (args: string[]) =>
+        gitExecFileAsync(args, { ...gitReadOptionsForWorktree(path, options), timeout: 30_000 })
+      const read = readGit(treePath)
+      const readProjectGit = readGit(target.repoPath)
       const run = (args: string[]) =>
         gitExecFileAsync(args, {
           ...gitOptionsForWorktree(treePath, options),
@@ -95,12 +97,14 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
         checkout ? `请让会话模型处理 ${checkout.branch} 分支的代码更新。` : '请在会话中处理。'
 
       try {
-        const remotes = await resolveProjectReviewRemotes(read)
+        const remotes = await resolveProjectReviewRemotes(readProjectGit)
         const baseline = remotes
-          ? await resolveProjectReviewTarget(read, repo.worktreeBaseRef ?? null, remotes).then(
-              ({ sync }) => ({ ref: `${sync.remoteName}/${sync.branchName}`, sync })
-            )
-          : await resolveProjectReviewBase(read, repo.worktreeBaseRef ?? null, null)
+          ? await resolveProjectReviewTarget(
+              readProjectGit,
+              repo.worktreeBaseRef ?? null,
+              remotes
+            ).then(({ sync }) => ({ ref: `${sync.remoteName}/${sync.branchName}`, sync }))
+          : await resolveProjectReviewBase(readProjectGit, repo.worktreeBaseRef ?? null, null)
         if (!baseline.sync) {
           return refuse(
             `代码未更新（基线 ${baseline.ref} 不是可同步的远端分支）。请在项目设置核对基线分支。`
