@@ -45,6 +45,14 @@ for (const path of [...paths].sort()) {
     else if (!common) row.lineage = 'absent-at-ancestor'
     else row.lineage = 'both-diverged-from-ancestor'
   }
+  if (candidate && row.modifiedOriginal && original !== theirs) {
+    const result = candidate.get(path)
+    if (ours === theirs && result === theirs) row.candidateResult = 'both-match'
+    else if (result === ours) row.candidateResult = 'monica'
+    else if (result === theirs) row.candidateResult = theirs ? 'upstream' : 'removed-upstream'
+    else if (!result) row.candidateResult = 'removed-in-candidate'
+    else row.candidateResult = 'adapted'
+  }
   if (candidate && group === 'monica-only') row.preserved = candidate.get(path) === ours
   rows.push(row)
 }
