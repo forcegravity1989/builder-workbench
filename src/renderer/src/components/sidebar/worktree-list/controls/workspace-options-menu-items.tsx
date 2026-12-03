@@ -104,7 +104,7 @@ function HostsOptionItem({
 }: OptionItemProps): JSX.Element {
   const t = useTranslate()
   const visibleWorkspaceHostIds = useAppStore((s) => s.visibleWorkspaceHostIds)
-  const { setWorkspaceHostScope, setVisibleWorkspaceHostIds } = getAppStoreState()
+  const { setVisibleWorkspaceHostIds } = getAppStoreState()
   return (
     <SidebarHostScopeMenuSection
       hostVisibilityLabel={getSidebarHostVisibilityLabel(visibleWorkspaceHostIds, hostOptions, t)}
