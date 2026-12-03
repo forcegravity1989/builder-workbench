@@ -5,6 +5,7 @@ import { useRepoMap } from '@/store/repos/use-repository-catalog'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { localPreflightContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import {
   getProviderRuntimeContextKey,
   isEnvironmentRuntimeContextKey
@@ -69,6 +70,16 @@ export function useTaskPageStoreBindings() {
   const expectedPreflightContextKey = useAppStore((s) =>
     localPreflightContextKey(getLocalPreflightContext(s))
   )
+  const nativeWindowsPreflight = useAppStore((s) => {
+    if (getRendererAppPlatform() !== 'win32') {
+      return false
+    }
+    const context = getLocalPreflightContext(s)
+    const runtime = context?.projectRuntime
+    return runtime
+      ? runtime.status === 'resolved' && runtime.runtime.kind === 'windows-host'
+      : !context?.runtimeContextKey && !context?.wslDistro && !context?.wslDefault
+  })
   const jiraStatus = useAppStore((s) => s.jiraStatus)
   const jiraStatusChecked = useAppStore((s) => s.jiraStatusChecked)
   const jiraStatusContextKey = useAppStore((s) => s.jiraStatusContextKey)
@@ -143,6 +154,7 @@ export function useTaskPageStoreBindings() {
     checkLinearConnection,
     refreshPreflightStatus,
     expectedPreflightContextKey,
+    nativeWindowsPreflight,
     jiraStatus,
     jiraStatusChecked,
     jiraStatusContextKey,
