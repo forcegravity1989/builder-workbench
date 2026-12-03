@@ -34,7 +34,9 @@
 
 Monica 以已有设备上传令牌调用 `POST /api/usage-batches`，响应 `{"stored":true}` 表示批次已保存。此路径不创建分享链接。事件中的可选 W3 用户名来自操作发生时的桌面登录状态，仅供运营归组。服务端按应用事件日期保存至 `<dataDir>/usage-batches/YYYY-MM-DD/`，每天为 UTC 日，定时清理约 90 天前的明细。统计按事件 ID 和安装去重。
 
-在有权读取数据的仓库 checkout 中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](../../src/shared/workbench/usage-action-catalog.json)为准。
+运营人员使用 HTTPS 打开工件服务的 `/operations`，账号填 `operations`，口令由部署环境的 `BW_SHARE_OPERATIONS_PASSWORD` 提供。日期默认近 7 天，按北京时间最多选择 90 天，可按功能分类查看。程序读取汇总使用同样的认证访问 `GET /api/usage-summary?start=YYYY-MM-DD&end=YYYY-MM-DD`。口令留空时，两个入口均返回 404。部署目录与工件服务共用，系统服务启动后即可访问。
+
+在有权读取数据的环境中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](usage-action-catalog.json)为准。
 
 ## HTTP 接口
 

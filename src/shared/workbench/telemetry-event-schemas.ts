@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import catalog from './usage-action-catalog.json'
+import catalog from '../../../services/bw-share/usage-action-catalog.json'
 
 const observedActionIds = new Set(
   catalog.actions.filter((action) => !action.derivedFrom).map((action) => action.id)

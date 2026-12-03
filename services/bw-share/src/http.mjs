@@ -1,3 +1,4 @@
+import { serveUsageDashboard } from './usage-dashboard.mjs'
 import { storeUsageBatch } from './usage-batches.mjs'
 import { isShareError, ShareError } from './errors.mjs'
 import { parseSharePayload } from './payload.mjs'
@@ -110,6 +111,12 @@ export function createRequestHandler({
         }
         requireEnrollKey(request, config)
         sendJson(response, 201, await clientTokens.issue())
+        return
+      }
+
+      if (pathname === '/operations' || pathname === '/api/usage-summary') {
+        route = pathname
+        await serveUsageDashboard(request, response, config, url, now())
         return
       }
 

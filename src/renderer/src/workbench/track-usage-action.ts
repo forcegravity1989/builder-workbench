@@ -1,4 +1,4 @@
-import catalog from '../../../shared/workbench/usage-action-catalog.json'
+import catalog from '../../../../services/bw-share/usage-action-catalog.json'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { isWorkbenchShell } from './is-workbench-shell'
 
