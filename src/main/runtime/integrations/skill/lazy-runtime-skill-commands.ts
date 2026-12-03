@@ -2,8 +2,12 @@ import {
   assertAgentSkillSharingAllowed,
   isAgentSkillSharingEnabled
 } from '../../../../shared/skills/sharing/agent-skill-sharing-gate'
-import { SharingUnavailableOnHostError } from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host'
+import {
+  SharingUnavailableOnHostError,
+  WORKBENCH_PUBLISHING_UNAVAILABLE_MESSAGE
+} from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host'
 import type { SkillCloudService } from '../../../skills/cloud/skill-cloud-package-service'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import type {
   RuntimeSkillCommandHost,
   RuntimeSkillCommandOwner
@@ -66,11 +70,14 @@ export class LazyRuntimeSkillCommands implements RuntimeSkillCommandOwner {
     state.loaded?.setSkillCloudService(service)
   }
 
-  hasSkillCloudService(): boolean {
-    return getState(this).skillCloudService !== null
+  hasSkillPublishingService(): boolean {
+    return !isWorkbenchProduct() && getState(this).skillCloudService !== null
   }
 
   assertAgentSkillSharingAllowed(): void {
+    if (isWorkbenchProduct()) {
+      throw new SharingUnavailableOnHostError(WORKBENCH_PUBLISHING_UNAVAILABLE_MESSAGE, [])
+    }
     const state = getState(this)
     if (!state.skillCloudService) {
       throw new SharingUnavailableOnHostError()

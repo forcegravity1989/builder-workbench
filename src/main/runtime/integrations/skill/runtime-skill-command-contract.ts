@@ -131,7 +131,7 @@ export type RuntimeSkillCommandSurface = {
 }
 
 export type RuntimeSkillCommandOwner = RuntimeSkillCommandSurface & {
-  hasSkillCloudService(): boolean
+  hasSkillPublishingService(): boolean
 }
 
 export function installRuntimeSkillCommandSurface(

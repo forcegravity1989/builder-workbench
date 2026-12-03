@@ -1,7 +1,7 @@
 import { RateLimitServiceFullCyclePreparation } from './service-full-cycle-preparation'
 import { isZcodeUsageCredentialCurrent } from '../providers/zcode/zcode-usage-credentials'
 import { settleSiblingProviderResult } from './service-sibling-provider-result'
-import { previousCursorUsageForAccount } from '../cursor-usage-account-policy'
+import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy'
 import { resolveMuseCycleState, startMuseUsageFetch } from './service-muse-usage-fetch'
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { GatedUsageProvider } from './service-types'
@@ -178,12 +178,35 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
     if (signal.aborted) {
       return
     }
+    const latestCursorAuth =
+      !cursorDisabled && isCurrent('cursor')
+        ? await import('../providers/cursor/cursor-auth').then(({ readCursorAuthSession }) =>
+            readCursorAuthSession()
+          )
+        : undefined
+    if (signal.aborted) {
+      return
+    }
     const shouldApplyGrok = !grokDisabled && isCurrent('grok')
-    const shouldApplyCursor = !cursorDisabled && isCurrent('cursor')
+    const shouldApplyCursor = latestCursorAuth !== undefined && isCurrent('cursor')
     const shouldApplyZcode =
       !zcodeSkipped && isCurrent('zcode') && zcodeGeneration === this.zcodeFetchGeneration
     const grok = settleSiblingProviderResult('grok', grokSettled)
-    const cursor = settleSiblingProviderResult('cursor', cursorSettled)
+    let cursor = settleSiblingProviderResult('cursor', cursorSettled)
+    if (shouldApplyCursor && latestCursorAuth) {
+      this.cursorAuthConfigured = latestCursorAuth.status === 'ok'
+      if (cursorAuthProvenance(latestCursorAuth) !== (cursor.usageMetadata?.authProvenance ?? null)) {
+        cursor = {
+          provider: 'cursor',
+          session: null,
+          weekly: null,
+          updatedAt: Date.now(),
+          status: 'error',
+          error: 'Cursor sign-in changed — refresh usage',
+          usageMetadata: { failureKind: 'usage-unavailable' }
+        }
+      }
+    }
     const settledZcode = settleSiblingProviderResult('zcode', zcodeSettled)
     const zcode =
       shouldApplyZcode && !isZcodeUsageCredentialCurrent(settledZcode)
