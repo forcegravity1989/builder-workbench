@@ -1,3 +1,10 @@
+import {
+  getDefaultPresetForGitHubTaskKind,
+  getGitHubTaskKind,
+  normalizeGitHubTaskPreset
+} from '../../../../../../shared/work-items/task-github-search'
+import { getTaskPresetQuery } from '../../../../../../shared/work-items/task-preset-query'
+import { parseTaskQuery } from '../../../../../../shared/work-items/task-query'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { WORKBENCH_GOAL_SEARCH_PLACEHOLDER } from '@/workbench/TaskScopePanel'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
@@ -7,7 +14,7 @@ import {
   getIssueTaskQueryPresets
 } from '@/components/task-page/task-page-localized-options'
 import { cn } from '@/lib/class-names'
-import PRFilterDropdowns from '@/components/github/PRFilterDropdowns'
+import PRFilterDropdowns, { getPRFilterPills } from '@/components/github/PRFilterDropdowns'
 import { Search, X, Plus, LoaderCircle, RefreshCw } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
@@ -107,6 +114,14 @@ export function WorkbenchGitHubFilters({
     githubTasksBusy
   } = model
   const workbench = isWorkbenchShell()
+  const savedPreset = normalizeGitHubTaskPreset(model.settings?.defaultTaskViewPreset)
+  const savedQuery = getTaskPresetQuery(savedPreset)
+  const defaultQuery =
+    getGitHubTaskKind(savedPreset, savedQuery) === activeGithubTaskKind
+      ? savedQuery
+      : getTaskPresetQuery(getDefaultPresetForGitHubTaskKind(activeGithubTaskKind))
+  const defaultFilters = parseTaskQuery(defaultQuery)
+  const pills = getPRFilterPills(appliedTaskQuery, defaultFilters, t)
   const highlightedPreset = deriveGitHubTaskPreset(activeGithubTaskKind, appliedTaskQuery)
   const prStateChip = deriveGitHubPRStateChip(appliedTaskQuery)
   const prWhoChip = deriveGitHubPRWhoChip(appliedTaskQuery)
@@ -210,6 +225,8 @@ export function WorkbenchGitHubFilters({
           )}
         >
           <PRFilterDropdowns
+            defaultFilters={defaultFilters}
+            activeCount={pills.length}
             parsed={appliedTaskQuery}
             kind={activeGithubTaskKind}
             authorLogins={loadedGitHubAuthorLogins}
