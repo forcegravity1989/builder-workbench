@@ -115,6 +115,9 @@ export async function readDocPreviewTerminalFile(
     ) {
       throw new Error(UPDATE_REQUIRED_MESSAGE)
     }
+    if ('exists' in resolved && resolved.exists === false) {
+      throw new Error('Not found')
+    }
     return resolved.absolutePath
   })
   if (canonicalPath !== targetPath) {
