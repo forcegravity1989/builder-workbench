@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readDocPreviewTerminalFile } from './doc-preview-terminal-file-reader'
 import {
   authorizeDocPreviewDirectory,
   mintDocPreviewGrant,
@@ -7,9 +8,22 @@ import {
   type DocPreviewGrant
 } from './doc-preview-grant-registry'
 
+const { callRuntimeEnvironment } = vi.hoisted(() => ({ callRuntimeEnvironment: vi.fn() }))
+
+vi.mock('../../ipc/runtime-environments/requests/runtime-environment-transport-routing', () => ({
+  callRuntimeEnvironment
+}))
+vi.mock('../../ipc/runtime-environments/catalog/runtime-environment-registry-root', () => ({
+  getRuntimeEnvironmentRegistryRoot: () => '/envs'
+}))
+vi.mock('../../../shared/remote-runtime/host-store/runtime-environment-store', () => ({
+  resolveEnvironment: async () => ({ pairingRevision: 1 })
+}))
+
 let grant: DocPreviewGrant | null = null
 
 afterEach(() => {
+  callRuntimeEnvironment.mockReset()
   if (grant) {
     revokeDocPreviewGrant(grant.id)
     grant = null
@@ -22,7 +36,8 @@ function grantWithAllowedApiFolder(): DocPreviewGrant {
       kind: 'runtime',
       environmentId: 'env',
       worktreeSelector: 'wt',
-      worktreeRoot: '/repo'
+      worktreeRoot: '/workspace',
+      fileAccess: 'terminal-artifact'
     },
     requestBase: '/repo',
     root: '/repo/docs',
@@ -37,21 +52,38 @@ describe('resolveCanonicalDocPreviewPath', () => {
   it('keeps the entry readable and retries a restored allowed folder under the same grant', async () => {
     grant = grantWithAllowedApiFolder()
     let apiAvailable = false
-    const realpath = async (path: string): Promise<string> => {
-      if (!apiAvailable && path === '/repo/api') {
-        throw new Error('ENOENT')
+    callRuntimeEnvironment.mockImplementation(
+      async (_root, _environment, _method, { pathText }: { pathText: string }) => {
+        const exists = pathText !== '/repo/api' || apiAvailable
+        const absolutePath = apiAvailable ? pathText.replace('/repo/api', '/repo/assets') : pathText
+        const isDirectory = exists && !pathText.endsWith('.html') && !pathText.endsWith('.js')
+        return {
+          ok: true,
+          result: {
+            worktree: 'wt',
+            relativePath: null,
+            absolutePath,
+            exists,
+            isDirectory,
+            openTarget:
+              exists && !isDirectory
+                ? { kind: 'absolute-file', absolutePath, grantId: 'file-grant' }
+                : undefined
+          }
+        }
       }
-      return path
-    }
+    )
 
-    await expect(
-      resolveCanonicalDocPreviewPath(grant, '/repo/docs/index.html', realpath)
-    ).resolves.toBe('/repo/docs/index.html')
+    await expect(readDocPreviewTerminalFile(grant, '/repo/docs/index.html')).resolves.toMatchObject(
+      {
+        grantedFile: { absolutePath: '/repo/docs/index.html' }
+      }
+    )
 
     apiAvailable = true
-    await expect(resolveCanonicalDocPreviewPath(grant, '/repo/api/x.js', realpath)).resolves.toBe(
-      '/repo/api/x.js'
-    )
+    await expect(readDocPreviewTerminalFile(grant, '/repo/api/x.js')).resolves.toMatchObject({
+      grantedFile: { absolutePath: '/repo/assets/x.js' }
+    })
   })
 
   it('keeps the request base strict when it cannot be resolved', async () => {
