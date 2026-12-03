@@ -193,14 +193,7 @@ export function createRequestHandler({
         // Sandboxed share content cannot send this content type without a CORS preflight (which
         // this API never allows), so requiring it keeps untrusted shared pages from writing
         // annotations to their own share while the same-origin viewer keeps working.
-        const contentType = headerValue(request.headers['content-type'])
-          .split(';')[0]
-          .trim()
-          .toLowerCase()
-        if (contentType !== 'application/json') {
-          throw new ShareError(415, 'unsupported_media_type', 'Use content-type: application/json.')
-        }
-        const input = await readJsonBody(request, ANNOTATION_BODY_LIMIT_BYTES, bodyBudget)
+        const input = await readAnnotationBody(request, bodyBudget)
         const created = await annotations.add(id, input)
         sendJson(response, 201, created, method)
         return
@@ -211,8 +204,8 @@ export function createRequestHandler({
         const id = apiAnnotation[1]
         const annotationId = apiAnnotation[2]
         route = '/api/shares/:id/annotations/:annotationId'
-        if (method !== 'DELETE') {
-          throw methodNotAllowed('DELETE')
+        if (method !== 'DELETE' && method !== 'PATCH') {
+          throw methodNotAllowed('DELETE, PATCH')
         }
         const shareMeta = isValidShareId(id) ? await store.meta(id) : null
         if (!shareMeta) {
@@ -220,6 +213,16 @@ export function createRequestHandler({
         }
         if (!allowWrite(clientIp(request, config))) {
           throw new ShareError(429, 'rate_limited', 'Too many writes; retry in a minute.')
+        }
+        if (method === 'PATCH') {
+          const authorToken = headerValue(request.headers['x-delete-token'])
+          if (!authorToken) {
+            throw new ShareError(403, 'forbidden', 'Missing x-delete-token (author) header.')
+          }
+          const input = await readAnnotationBody(request, bodyBudget)
+          const updated = await annotations.updateByAuthor(id, annotationId, authorToken, input)
+          sendJson(response, 200, updated, method)
+          return
         }
         const editToken = headerValue(request.headers['x-edit-token'])
         if (editToken) {
@@ -364,6 +367,21 @@ function requireEnrollKey(req, config) {
   if (!tokenMatches(provided, config.enrollKey)) {
     throw new ShareError(401, 'unauthorized', 'Missing or invalid x-enroll-key header.')
   }
+}
+
+/**
+ * @param {import('node:http').IncomingMessage} request
+ * @param {ReturnType<typeof createBodyBudget>} bodyBudget
+ */
+function readAnnotationBody(request, bodyBudget) {
+  const contentType = headerValue(request.headers['content-type'])
+    .split(';')[0]
+    .trim()
+    .toLowerCase()
+  if (contentType !== 'application/json') {
+    throw new ShareError(415, 'unsupported_media_type', 'Use content-type: application/json.')
+  }
+  return readJsonBody(request, ANNOTATION_BODY_LIMIT_BYTES, bodyBudget)
 }
 
 /**
