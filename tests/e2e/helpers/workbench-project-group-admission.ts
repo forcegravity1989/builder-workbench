@@ -263,7 +263,7 @@ export async function verifyWallProjectGroupAdmission(
     const workspaceDir = path.join(cloneParent, 'workspaces')
     mkdirSync(workspaceDir, { recursive: true })
     await page.evaluate(
-      (dir) => window.__store!.getState().updateSettings({ workspaceDir: dir }),
+      (dir) => window.__store!.getState().updateSettings({ workspaceDir: dir, uiLanguage: 'zh' }),
       workspaceDir
     )
     execFileSync('git', ['remote', 'add', 'origin', cloneUrl], { cwd: paths[6] })
@@ -284,16 +284,16 @@ export async function verifyWallProjectGroupAdmission(
     expect(originalKey).toBeTruthy()
     await cloneCard.getByRole('button', { name: '代码仓操作', exact: true }).click()
     await page.getByRole('menuitem', { name: '克隆到本机', exact: true }).click()
-    const cloneDialog = page.getByRole('dialog', { name: /^(Clone to this computer|克隆到本机)$/ })
+    const cloneDialog = page.getByRole('dialog', { name: '克隆到本机', exact: true })
     await expect(cloneDialog).toBeVisible()
     await page.screenshot({
       animations: 'disabled',
       path: info.outputPath('bw-wall-clone-to-local.jpg')
     })
-    await expect(cloneDialog.getByRole('heading')).toHaveText(/Clone to this computer|克隆到本机/)
+    await expect(cloneDialog.getByText('父文件夹', { exact: true })).toBeVisible()
     await expect(cloneDialog.getByRole('textbox').nth(0)).toHaveValue(cloneUrl)
     await expect(cloneDialog.getByRole('textbox').nth(1)).toHaveValue(cloneParent)
-    const confirmClone = cloneDialog.getByRole('button', { name: /^(Clone|克隆)$/ })
+    const confirmClone = cloneDialog.getByRole('button', { name: '克隆', exact: true })
     await expect(confirmClone).toBeFocused()
     await confirmClone.press('Enter')
     await expect(cloneDialog).toBeHidden()
