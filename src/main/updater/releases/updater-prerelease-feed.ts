@@ -26,7 +26,7 @@ let olderReleasesCache: {
 
 // Atom includes stable and prerelease tags without channel filtering.
 const ENTRY_RE = /<entry>([\s\S]*?)<\/entry>/g
-const ESCAPED_RELEASES_URL = RELEASES_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\const TAG_HREF_RE = /href="https:\/\/github\.com\/stablyai\/orca\/releases\/tag\/([^"]+)"/')
+const ESCAPED_RELEASES_URL = RELEASES_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const TAG_HREF_RE = new RegExp(`href="${ESCAPED_RELEASES_URL}/tag/([^"]+)"`)
 const ENTRY_UPDATED_RE = /<updated>([^<]+)<\/updated>/
 

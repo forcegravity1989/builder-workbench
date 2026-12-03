@@ -9,7 +9,6 @@ import {
   type Modifier
 } from '@dnd-kit/core'
 import { useAppStore } from '@/store/index'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarHeader from './chrome/SidebarHeader'

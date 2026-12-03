@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { getWorktreeGitHubPRUrl } from '../../../../../../shared/worktree/github-linked-item-url'
 import type {
-  HostedReviewCreationEligibility,
   HostedReviewInfo
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import {
