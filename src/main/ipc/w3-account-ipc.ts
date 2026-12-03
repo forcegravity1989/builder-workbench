@@ -287,6 +287,10 @@ function syncSessionFromSystemChrome(
   })
 }
 
+export function getCurrentW3DisplayName(): string | undefined {
+  return service?.getSignedInDisplayName()
+}
+
 function getService(): W3AccountService {
   if (!service) {
     service = new W3AccountService({

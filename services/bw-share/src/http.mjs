@@ -1,3 +1,5 @@
+import { serveUsageDashboard } from './usage-dashboard.mjs'
+import { storeUsageBatch } from './usage-batches.mjs'
 import { isShareError, ShareError } from './errors.mjs'
 import { parseSharePayload } from './payload.mjs'
 import { isValidShareId } from './store.mjs'
@@ -44,6 +46,7 @@ const ANNOTATION_BODY_LIMIT_BYTES = 64 * 1024
  * @param {ReturnType<import('./store.mjs').createShareStore>} options.store
  * @param {ReturnType<import('./annotations-store.mjs').createAnnotationStore>} options.annotations
  * @param {ReturnType<import('./client-tokens.mjs').createClientTokenStore>} options.clientTokens
+ * @param {ReturnType<import('./client-tokens.mjs').createClientTokenStore>} options.usageTokens
  * @param {import('./config.mjs').ShareConfig} options.config
  * @param {string} options.viewerHtml  Template with `__BW_FILE_NAME__` / `__BW_CREATED_AT__` placeholders.
  * @param {string} options.bridgeScript  Element-picking bridge appended to /s/:id/content.
@@ -54,6 +57,7 @@ export function createRequestHandler({
   store,
   annotations,
   clientTokens,
+  usageTokens,
   config,
   viewerHtml,
   bridgeScript,
@@ -61,6 +65,7 @@ export function createRequestHandler({
   now = Date.now
 }) {
   const allowWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
+  const allowUsageWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const bodyBudget = createBodyBudget(MAX_IN_FLIGHT_BODY_BYTES)
 
   return function handle(req, res) {
@@ -99,16 +104,40 @@ export function createRequestHandler({
         return
       }
 
-      if (pathname === '/api/client-tokens') {
-        route = '/api/client-tokens'
+      if (pathname === '/api/client-tokens' || pathname === '/api/usage-client-tokens') {
+        route = pathname
+        const usage = pathname === '/api/usage-client-tokens'
         if (method !== 'POST') {
           throw methodNotAllowed('POST')
         }
-        if (!allowWrite(clientIp(request, config))) {
+        if (!(usage ? allowUsageWrite : allowWrite)(clientIp(request, config))) {
           throw new ShareError(429, 'rate_limited', 'Too many writes; retry in a minute.')
         }
         requireEnrollKey(request, config)
-        sendJson(response, 201, await clientTokens.issue())
+        sendJson(response, 201, await (usage ? usageTokens : clientTokens).issue())
+        return
+      }
+
+      if (pathname === '/operations' || pathname === '/api/usage-summary') {
+        route = pathname
+        await serveUsageDashboard(request, response, config, url, now())
+        return
+      }
+
+      if (pathname === '/api/usage-batches') {
+        route = '/api/usage-batches'
+        if (method !== 'POST') {
+          throw methodNotAllowed('POST')
+        }
+        if (!allowUsageWrite(clientIp(request, config))) {
+          throw new ShareError(429, 'rate_limited', 'Too many writes.')
+        }
+        if (!usageTokens.matches(headerValue(request.headers['x-upload-token']))) {
+          throw new ShareError(401, 'unauthorized', 'Device token required.')
+        }
+        const batch = await readAnnotationBody(request, bodyBudget)
+        await storeUsageBatch(config.dataDir, batch)
+        sendJson(response, 200, { stored: true }, method)
         return
       }
 

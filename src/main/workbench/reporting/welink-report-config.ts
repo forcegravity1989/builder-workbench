@@ -5,9 +5,6 @@ export const WELINK_REPORT_SPACE_ID = '24160277'
 
 export const WORKBENCH_REPORT_FOLDER_NAME = 'Workbench 上报'
 
-// Keep periodic telemetry batches out of the human-facing reports directory.
-export const WORKBENCH_TELEMETRY_FOLDER_NAME = 'Workbench 遥测'
-
 export type WelinkReportConfig = {
   readonly spaceId: string
 }
