@@ -220,7 +220,7 @@ git rev-parse 'v1.4.272^{commit}'
 
 相关行为正本分别在 `docs/05-features/`、`docs/architecture.md` 和源码契约中；本篇只保留同步时必须知道的取舍。
 
-- **设置、帮助与宿主帐户入口**。BW 的设置和帮助集中在最左侧导航，工作区列表底部保留定位当前工作区与工作区看板。宿主选择用于按主机生效的原生设置。BW 日常设置显示 W3 帐户，从 Bot 等原生入口明确进入时可打开 Orca 帐户。检查 [工作区工具栏](../src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx) 和 [设置导航](../src/renderer/src/components/settings/navigation/use-settings-navigation-model.ts)，在本机及配对宿主之间切换后核对左侧菜单。
+- **设置、帮助与宿主帐户入口**。BW 的设置和帮助集中在最左侧导航，工作区列表底部保留定位当前工作区与工作区看板。宿主选择用于按主机生效的原生设置。BW 日常设置显示 W3 帐户，Bot 的[连接器入口](../src/renderer/src/components/settings/bots/BotConnectorsSection.tsx)打开执行机的集成设置，云登录与重连策略见下表。检查 [工作区工具栏](../src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx) 和 [设置导航](../src/renderer/src/components/settings/navigation/use-settings-navigation-model.ts)，在本机及配对宿主之间切换后核对左侧菜单。
 
 - **工作树右键的版本绑定与发送评审**。原生工作树和版本区的工作树共用 [右键菜单](../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuView.tsx)，单选时挂载 BW 的绑定、更改、解除和发送评审。绑定通过 [版本绑定接口](../src/renderer/src/workbench/version-binding-port.ts) 读写工作树归属宿主，发送评审根据 [所选工作树](../src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx) 解析宿主和代码托管来源。升级时用本机及配对宿主上有版本绑定的工作树核对菜单、读回和评审预填。
 
@@ -286,6 +286,7 @@ BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListC
 | 批注收起后再展开，草稿和贴图仍在                                 | **已由原生替代**：BW 独立折叠状态已删，只保留原生 tray；同文档刷新/fragment 保留批注，跨文档清除                                                                          | [批注 tray](../src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx)                                                                                                                       | [导航留存](../src/renderer/src/components/browser-pane/host-guest/browser-page-annotation-retention.test.ts)；旧 tray 编辑测试已移除，收起展开、中文草稿及贴图保留仍按 #579 人工判据验证 |
 | 关联 Issue 的侧栏工作树显示 `#编号`＋已保存标题                  | BW 保留的标题显示适配：编号 Git Issue 的自动名走标题链，并回退已保存的 `linkedWorkItem.title`；fixed 自定义名不变                                                         | [标题解析](../src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-title-display.ts)、[卡片接线](../src/renderer/src/components/sidebar/workspace-card/details/use-worktree-card-linked-details.ts) | [标题显示用例](../src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-title-display.test.ts)                                                                       |
 | composer「设置项目位置」→「从 URL 克隆」本地主机预填默认项目位置 | BW 保留修正（#692 / #694，曾被 v1.4.272 整版同步 #785 抹掉后重新落回）；默认值复用原生 `getDefaultCreateProjectParent()`，与「新建项目」同源；远程 SSH / Runtime 保持为空 | [克隆表单预填](../src/renderer/src/components/new-workspace/project-location/SetProjectLocationDialog.tsx)                                                                                                               | 无自动化看护：UI 单测属负面清单不恢复，BW E2E allowlist 无克隆断言；整版同步时人工保留，真壳前后对照证据在交付 PR                                                                        |
+| 项目墙远端项目「克隆到本机」 | 项目有远端 URL 且尚未在本机登记时，沿原生添加仓库流程固定使用本机并预填 URL（[#954](https://github.com/forcegravity1989/builder-workbench/pull/954)） | [卡片操作](../src/renderer/src/workbench/ProjectWallCard.tsx)、[本机克隆入口](../src/renderer/src/workbench/ProjectWallPage.tsx) | 从配对宿主项目卡打开，核对目标主机与地址；检查无 URL、已有本机登记和取消操作。 |
 
 ## 3. 同步取舍
 
