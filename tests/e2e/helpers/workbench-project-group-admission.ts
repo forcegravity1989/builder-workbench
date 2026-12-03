@@ -221,6 +221,7 @@ export async function verifyWallProjectGroupAdmission(
       path: info.outputPath('bw-wall-group-merged-card.jpg')
     })
 
+    await page.evaluate(() => window.__store!.getState().updateSettings({ uiLanguage: 'zh' }))
     const cloneUrl = 'https://github.com/octocat/Hello-World.git'
     execFileSync('git', ['remote', 'add', 'origin', cloneUrl], { cwd: paths[6] })
     const { result } = await host.client.call<{ repo: { id: string } }>('repo.add', {
@@ -239,7 +240,7 @@ export async function verifyWallProjectGroupAdmission(
     await cloneCard.getByRole('button', { name: '代码仓操作', exact: true }).click()
     await page.getByRole('menuitem', { name: '克隆到本机', exact: true }).click()
     const cloneDialog = page.getByRole('dialog')
-    await expect(cloneDialog).toBeVisible()
+    await expect(cloneDialog.getByRole('heading', { name: '添加项目', exact: true })).toBeVisible()
     await page.screenshot({
       animations: 'disabled',
       path: info.outputPath('bw-wall-clone-to-local.jpg')
