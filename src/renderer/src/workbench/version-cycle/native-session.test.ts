@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { AppState } from '@/store/types'
 import type { CycleScope } from './ports'
-import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 const mocks = vi.hoisted(() => ({
   state: {} as AppState
 }))
@@ -41,7 +41,7 @@ it('resolves the focused native tab: agent session, terminal leaf, or null for n
   expect(getActiveCycleSession(mocks.state, scope, 'wt')).toMatchObject({
     tabId: 'b',
     sessionId: 'session-b',
-    paneKey: structuredAgentSessionPaneKey('b', 'session-b')
+    paneKey: chatPaneKey('session-b')
   })
 
   mocks.state.getActiveTab = () => ({ contentType: 'editor' }) as never
