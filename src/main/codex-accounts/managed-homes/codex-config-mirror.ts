@@ -159,6 +159,10 @@ export class CodexConfigMirror {
   ): Promise<void> | undefined {
     const distro = parseWslUncPath(managedHomePath)?.distro
     if (distro) {
+      if (!canonicalConfig) {
+        // Launch preparation handles guest homes when registration has no config to seed.
+        return undefined
+      }
       // Registration is a user act, so it may start the distro.
       return this.syncWslHomes(distro, [{ id: expectedAccountId, managedHomePath }], {
         forLaunch: true
