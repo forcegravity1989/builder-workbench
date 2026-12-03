@@ -90,6 +90,8 @@ export const PersistedRuntimeEnvironmentSchema = lazyZodSchema(() =>
     updatedAt: z.number().finite(),
     pairingRevision: z.number().finite().optional(),
     pairedDeviceId: z.string().min(1).optional(),
+    accessMode: z.enum(['full', 'team-read']).optional(),
+    reconnectOnLaunch: z.boolean().optional(),
     lastUsedAt: z.number().finite().nullable(),
     runtimeId: z.string().min(1).nullable(),
     source: RuntimeEnvironmentSourceSchema.optional(),
