@@ -43,8 +43,6 @@ afterEach(async () => {
 
 describe('readAuthorizedDocPreviewFile', () => {
   it('keeps the entry document readable when an allowed folder no longer exists on the host', async () => {
-    // Why: a root-relative asset can authorize a folder that never existed on this host. Its missing
-    // realpath must only drop that folder's authority, never fail the entry document read (#806).
     const read = await readAuthorizedDocPreviewFile(
       request({ authorizedRootPaths: [join(boundary, 'api')] })
     )
@@ -52,14 +50,14 @@ describe('readAuthorizedDocPreviewFile', () => {
     expect(read.content).toContain('review')
   })
 
-  it('still reads a target inside an allowed folder that does exist', async () => {
+  it('reads an existing authorized resource alongside a missing authorized folder', async () => {
     const assetsDir = join(boundary, 'assets')
     const assetPath = join(assetsDir, 'app.js')
     await mkdir(assetsDir, { recursive: true })
     await writeFile(assetPath, 'console.log(1)')
 
     const read = await readAuthorizedDocPreviewFile(
-      request({ authorizedRootPaths: [assetsDir], targetPath: assetPath })
+      request({ authorizedRootPaths: [join(boundary, 'api'), assetsDir], targetPath: assetPath })
     )
     expect(read.content).toBe('console.log(1)')
   })

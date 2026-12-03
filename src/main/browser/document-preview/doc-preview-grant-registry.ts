@@ -238,18 +238,20 @@ export async function resolveCanonicalDocPreviewPath(
   absolutePath: string,
   realpath: (path: string) => Promise<string>
 ): Promise<string | null> {
+  let canonicalRoots = canonicalRootByGrantId.get(grant.id)
   try {
-    let canonicalRoots = canonicalRootByGrantId.get(grant.id)
     if (!canonicalRoots) {
       const entryAbsolute = resolveEntryAbsolutePath(grant)
       canonicalRoots = Promise.all([
         realpath(grant.requestBase),
         entryAbsolute === null ? Promise.resolve(null) : realpath(entryAbsolute),
-        // Why: an allowed folder missing on the owning host grants nothing; it must not abort the
-        // read, or one broken folder turns a readable document into an unreadable one. The request
-        // base below stays strict: it is the boundary the target is measured against.
-        ...directoryAuthorityRoots(grant).map((root) => realpath(root).catch(() => null))
+        ...(grant.root === grant.requestBase ? [] : [realpath(grant.root)]),
+        ...grant.authorizedRoots.map((root) => realpath(root).catch(() => null))
       ]).then(([boundaryPath, entryPath, ...rootPaths]) => {
+        // Retry unresolved grants on the next read without evicting a newer authorization.
+        if (rootPaths.includes(null) && canonicalRootByGrantId.get(grant.id) === canonicalRoots) {
+          canonicalRootByGrantId.delete(grant.id)
+        }
         const boundary = normalizeRootPath(boundaryPath)
         const flavor = pathFlavorFor(boundary)
         return {
@@ -274,7 +276,9 @@ export async function resolveCanonicalDocPreviewPath(
       : null
   } catch {
     // Canonicalization failure must not fall back to lexical containment.
-    canonicalRootByGrantId.delete(grant.id)
+    if (canonicalRootByGrantId.get(grant.id) === canonicalRoots) {
+      canonicalRootByGrantId.delete(grant.id)
+    }
     return null
   }
 }

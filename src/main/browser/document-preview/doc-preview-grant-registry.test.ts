@@ -16,7 +16,6 @@ afterEach(() => {
   }
 })
 
-/** requestBase `/repo`, entry `/repo/docs/index.html`, plus an allowed folder `/repo/api` (#806). */
 function grantWithAllowedApiFolder(): DocPreviewGrant {
   const minted = mintDocPreviewGrant({
     owner: {
@@ -35,16 +34,24 @@ function grantWithAllowedApiFolder(): DocPreviewGrant {
 }
 
 describe('resolveCanonicalDocPreviewPath', () => {
-  it('resolves the entry document when an allowed folder is missing on the host', async () => {
-    // Why: the allowed folder `/repo/api` never existed here. Its missing realpath must only drop
-    // that folder's authority, not turn the readable entry document into an unreadable one (#806).
+  it('keeps the entry readable and retries a restored allowed folder under the same grant', async () => {
     grant = grantWithAllowedApiFolder()
-    const realpath = (path: string): Promise<string> =>
-      path === '/repo/api' ? Promise.reject(new Error('ENOENT')) : Promise.resolve(path)
+    let apiAvailable = false
+    const realpath = async (path: string): Promise<string> => {
+      if (!apiAvailable && path === '/repo/api') {
+        throw new Error('ENOENT')
+      }
+      return path
+    }
 
     await expect(
       resolveCanonicalDocPreviewPath(grant, '/repo/docs/index.html', realpath)
     ).resolves.toBe('/repo/docs/index.html')
+
+    apiAvailable = true
+    await expect(resolveCanonicalDocPreviewPath(grant, '/repo/api/x.js', realpath)).resolves.toBe(
+      '/repo/api/x.js'
+    )
   })
 
   it('keeps the request base strict when it cannot be resolved', async () => {
