@@ -238,20 +238,26 @@ export async function resolveCanonicalDocPreviewPath(
   absolutePath: string,
   realpath: (path: string) => Promise<string>
 ): Promise<string | null> {
+  let canonicalRoots = canonicalRootByGrantId.get(grant.id)
   try {
-    let canonicalRoots = canonicalRootByGrantId.get(grant.id)
     if (!canonicalRoots) {
       const entryAbsolute = resolveEntryAbsolutePath(grant)
       canonicalRoots = Promise.all([
         realpath(grant.requestBase),
         entryAbsolute === null ? Promise.resolve(null) : realpath(entryAbsolute),
-        ...directoryAuthorityRoots(grant).map((root) => realpath(root))
+        ...(grant.root === grant.requestBase ? [] : [realpath(grant.root)]),
+        ...grant.authorizedRoots.map((root) => realpath(root).catch(() => null))
       ]).then(([boundaryPath, entryPath, ...rootPaths]) => {
+        // Retry unresolved grants on the next read without evicting a newer authorization.
+        if (rootPaths.includes(null) && canonicalRootByGrantId.get(grant.id) === canonicalRoots) {
+          canonicalRootByGrantId.delete(grant.id)
+        }
         const boundary = normalizeRootPath(boundaryPath)
         const flavor = pathFlavorFor(boundary)
         return {
           boundary,
           roots: rootPaths
+            .filter((root): root is string => root !== null)
             .map(normalizeRootPath)
             .filter((root) => isAtOrInsideRoot(boundary, root, flavor)),
           entry: entryPath !== null && isInsideRoot(boundary, entryPath, flavor) ? entryPath : null
@@ -270,7 +276,9 @@ export async function resolveCanonicalDocPreviewPath(
       : null
   } catch {
     // Canonicalization failure must not fall back to lexical containment.
-    canonicalRootByGrantId.delete(grant.id)
+    if (canonicalRootByGrantId.get(grant.id) === canonicalRoots) {
+      canonicalRootByGrantId.delete(grant.id)
+    }
     return null
   }
 }

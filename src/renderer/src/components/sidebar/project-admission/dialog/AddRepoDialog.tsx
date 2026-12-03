@@ -33,6 +33,8 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
   const t = useTranslate()
   const isOpen = useAppStore((s) => (hosted ? hosted.open : s.activeModal === 'add-repo'))
   const modalPaths = useAddRepoDialogModalPaths(Boolean(hosted), hosted?.entryRequest)
+  const cloneEntry =
+    isOpen && modalPaths.entryRequest?.kind === 'clone' ? modalPaths.entryRequest : undefined
   const addRepoPath = useAppStore((s) => s.addRepoPath)
   const addNonGitFolder = useAppStore((s) => s.addNonGitFolder)
   const openModal = useAppStore((s) => s.openModal)
@@ -59,7 +61,8 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
     isOpen,
     setStep,
     preferredHostId: modalPaths.preferredHostId,
-    requiredHostId: groupTarget?.hostId,
+    requiredHostId:
+      groupTarget?.hostId ?? (cloneEntry?.url ? (cloneEntry.hostId ?? undefined) : undefined),
     openKey: modalPaths.entryRequest?.id ?? null
   })
   const selectedRuntimeEnvironmentId =
@@ -171,6 +174,7 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
     handleClone
   } = useAddRepoCloneFlow({
     step,
+    cloneEntry,
     hostId: hostSelection.selectedHostId,
     activeRuntimeEnvironmentId: selectedRuntimeEnvironmentId,
     workspaceDir: settings?.workspaceDir,
@@ -341,6 +345,7 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
         serverPathPrefilled={prefilledServerPath !== null && prefilledServerPath === serverPath}
         directEntry={directEntry}
         isAddingServerPath={isAddingServerPath}
+        cloneFromWall={Boolean(cloneEntry?.url)}
         cloneUrl={cloneUrl}
         cloneDestination={cloneDestination}
         cloneError={cloneError}

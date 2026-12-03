@@ -9,6 +9,7 @@ import type { CloneFolderOverride } from '../clone-folder/use-clone-folder-overr
 import { CloneFolderNameField } from '../clone-folder/CloneFolderNameField'
 
 type CloneStepProps = {
+  cloneFromWall?: boolean
   cloneUrl: string
   cloneDestination: string
   cloneError: string | null
@@ -28,6 +29,7 @@ type CloneStepProps = {
 }
 
 export function CloneStep({
+  cloneFromWall = false,
   cloneUrl,
   cloneDestination,
   cloneError,
@@ -51,7 +53,8 @@ export function CloneStep({
     !!cloneUrl.trim() &&
     !!cloneDestination.trim() &&
     (!cloneFolder || !!cloneFolder.name.trim()) &&
-    !isCloning
+    !isCloning &&
+    !submitDisabled
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -92,19 +95,29 @@ export function CloneStep({
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('auto.components.sidebar.AddRepoSteps.c05f88a31f', 'Clone from URL')}
+          {cloneFromWall
+            ? t(
+                'auto.components.sidebar.AddRepoSteps.cloneToThisComputer',
+                'Clone to this computer'
+              )
+            : t('auto.components.sidebar.AddRepoSteps.c05f88a31f', 'Clone from URL')}
         </DialogTitle>
         <DialogDescription>
-          {cloneTargetLabel
+          {cloneFromWall
             ? t(
-                'auto.components.sidebar.AddRepoSteps.cloneOnHostDescription',
-                'Enter the Git URL and choose where to clone it on {{value0}}.',
-                { value0: cloneTargetLabel }
+                'auto.components.sidebar.AddRepoSteps.cloneToThisComputerDescription',
+                'Opens the local workspace when cloning finishes.'
               )
-            : t(
-                'auto.components.sidebar.AddRepoSteps.5b2ea674b1',
-                'Enter the Git URL and choose where to clone it.'
-              )}
+            : cloneTargetLabel
+              ? t(
+                  'auto.components.sidebar.AddRepoSteps.cloneOnHostDescription',
+                  'Enter the Git URL and choose where to clone it on {{value0}}.',
+                  { value0: cloneTargetLabel }
+                )
+              : t(
+                  'auto.components.sidebar.AddRepoSteps.5b2ea674b1',
+                  'Enter the Git URL and choose where to clone it.'
+                )}
         </DialogDescription>
       </DialogHeader>
 
@@ -123,7 +136,7 @@ export function CloneStep({
             )}
             className="h-8 text-xs"
             disabled={isCloning}
-            autoFocus
+            autoFocus={!cloneFromWall}
           />
         </div>
 
@@ -134,6 +147,7 @@ export function CloneStep({
           <div className="flex gap-2">
             <Input
               value={cloneDestination}
+              data-add-repo-initial-focus={(cloneFromWall && !cloneDestination) || undefined}
               onChange={(e) => onDestChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={
@@ -186,7 +200,12 @@ export function CloneStep({
 
         {cloneError && <p className="text-[11px] text-destructive">{cloneError}</p>}
 
-        <Button onClick={onClone} disabled={!canClone || submitDisabled} className="w-full">
+        <Button
+          onClick={onClone}
+          disabled={!canClone}
+          data-add-repo-initial-focus={cloneFromWall || undefined}
+          className="w-full"
+        >
           {isCloning
             ? t('auto.components.sidebar.AddRepoSteps.69f5b5380d', 'Cloning...')
             : t('auto.components.sidebar.AddRepoSteps.32a7256d85', 'Clone')}
