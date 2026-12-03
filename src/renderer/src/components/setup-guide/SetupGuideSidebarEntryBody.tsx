@@ -15,6 +15,7 @@ import {
 import type { FeatureWallSetupProgress } from '../feature-wall/setup/feature-wall-setup-progress'
 import { SetupGuideProgressRing } from './SetupGuideProgressRing'
 import { useTranslate } from '@/i18n/use-translate'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 export function SetupGuideSidebarEntryBody({
   renderedProgress,
@@ -31,7 +32,7 @@ export function SetupGuideSidebarEntryBody({
 }): React.JSX.Element {
   const t = useTranslate()
   const firstUnfinishedSetupStepId: FeatureWallSetupStepId =
-    getFirstIncompleteFeatureWallSetupStepId(renderedProgress.stepDone)
+    getFirstIncompleteFeatureWallSetupStepId(renderedProgress.stepDone, isWorkbenchShell())
 
   return (
     <ContextMenu>
