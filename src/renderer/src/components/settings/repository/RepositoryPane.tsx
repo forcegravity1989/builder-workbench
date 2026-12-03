@@ -13,7 +13,7 @@ import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-
 import { getRepoKindLabel, isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 // oxfmt-ignore
-import { getRepoExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId, parseExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { Label } from '../../ui/label'
 import { useShallow } from 'zustand/react/shallow'
 import { RepositoryHooksSection } from './hooks/RepositoryHooksSection'
@@ -337,12 +337,15 @@ export function RepositoryPane({
               searchEntries={projectRuntimeEntries}
             />
 
-            {isWorkbenchShell() && selectedHostId === 'local' && (
-              <ProjectReviewRemoteSettings
-                key={repo.id}
-                scope={{ repoId: repo.id, hostId: selectedHostId }}
-              />
-            )}
+            {isWorkbenchShell() &&
+              (selectedHostId === 'local' ||
+                parseExecutionHostId(selectedHostId)?.kind === 'runtime') && (
+                <ProjectReviewRemoteSettings
+                  key={repo.id}
+                  scope={{ repoId: repo.id, hostId: selectedHostId }}
+                  readOnly={selectedHostId !== 'local'}
+                />
+              )}
 
             <RepositoryForkSyncSection
               repo={repo}
