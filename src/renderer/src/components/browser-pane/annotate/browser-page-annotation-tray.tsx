@@ -243,7 +243,6 @@ export function BrowserPageAnnotationTray({
                   ...row,
                   editor: (
                     <div
-                      className="annotation-tray-editor"
                       data-slot="annotation-edit"
                       onKeyDown={(event) => {
                         // Why: useGrabMode's bail-out lets this reach any focused child; an image preview's portal only closes itself.
@@ -311,7 +310,7 @@ export function BrowserPageAnnotationTray({
                           )
                         })}
                       </ToggleGroup>
-                      <div className="annotation-tray-edit-buttons">
+                      <div data-slot="annotation-edit-buttons">
                         <Button size="xs" variant="ghost" onClick={handleCancelEdit}>
                           {t(
                             'auto.components.browser.pane.annotate.browser.page.annotation.tray.024467ceac',

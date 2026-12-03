@@ -1149,13 +1149,13 @@
 
       function editNote(note, main) {
         const editor = document.createElement('form')
-        editor.className = 'annotation-tray-editor'
+        editor.dataset.slot = 'annotation-edit'
         const input = document.createElement('textarea')
         input.setAttribute('aria-label', '批注正文')
         input.maxLength = 2000
         input.value = note.text
         const buttons = document.createElement('div')
-        buttons.className = 'annotation-tray-edit-buttons'
+        buttons.dataset.slot = 'annotation-edit-buttons'
         const cancel = document.createElement('button')
         cancel.type = 'button'
         cancel.className = 'vw-btn vw-btn-ghost'

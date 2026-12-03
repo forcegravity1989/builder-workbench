@@ -734,9 +734,9 @@
       </div>
     </div>
     <template id="annotation-edit-form">
-      <form class="annotation-tray-editor">
+      <form data-slot="annotation-edit">
         <textarea maxlength="2000" aria-label="批注正文"></textarea>
-        <div class="annotation-tray-edit-buttons">
+        <div data-slot="annotation-edit-buttons">
           <button class="vw-btn vw-btn-ghost" type="button">取消</button>
           <button class="vw-btn vw-btn-primary" type="submit">保存</button>
         </div>
