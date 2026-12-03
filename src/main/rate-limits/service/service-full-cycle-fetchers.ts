@@ -6,6 +6,7 @@ import type {
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
 import type { GrokAuthReadResult } from '../providers/grok/grok-auth'
+import type { CursorAuthReadResult } from '../providers/cursor/cursor-auth'
 import type { OpenCodeGoApiKeyResolution } from '../providers/opencode-go/opencode-go-api-key-source'
 import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
 import {
@@ -133,7 +134,7 @@ export type StartFullCycleProviderFetchesArgs = {
   grokDisabled: boolean
   grokAuthReadResult: GrokAuthReadResult | null
   cursorDisabled: boolean
-  onCursorAuthConfigured: (configured: boolean) => void
+  onCursorAuthRead: (auth: CursorAuthReadResult) => ProviderRateLimits | null
   zcodeSkipped: boolean
   zcodePlanConfigResult: ZcodePlanResolvedConfig
   zcodePlanCredential: { apiKey: string; baseUrl: string } | null
@@ -186,8 +187,10 @@ export function startFullCycleProviderFetches(
           if (cursorSignal.aborted) {
             return providerDisabledUsageSnapshot('cursor')
           }
-          args.onCursorAuthConfigured(authReadResult.status === 'ok')
-          return fetchCursorRateLimits({ signal: cursorSignal, authReadResult })
+          return (
+            args.onCursorAuthRead(authReadResult) ??
+            fetchCursorRateLimits({ signal: cursorSignal, authReadResult })
+          )
         })
   )
 
