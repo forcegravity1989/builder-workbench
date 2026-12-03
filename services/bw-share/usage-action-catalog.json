@@ -602,17 +602,10 @@
       "granularity": "unavailable"
     },
     {
-      "id": "artifact.annotation_add",
+      "id": "artifact.annotation",
       "category": "工件分享与反馈",
-      "name": "提交工件批注",
-      "trigger": "批注在服务端保存成功；外部访客单列",
-      "granularity": "unavailable"
-    },
-    {
-      "id": "artifact.annotation_edit",
-      "category": "工件分享与反馈",
-      "name": "编辑工件批注",
-      "trigger": "修改在服务端保存成功",
+      "name": "使用工件批注",
+      "trigger": "新增或编辑批注保存成功；同一使用者在窗口内去重，外部访客单列",
       "granularity": "unavailable"
     },
     {
