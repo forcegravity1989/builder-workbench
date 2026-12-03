@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 // Every listed host's bots, read from its runtime; the catalog-change bridge refreshes the host that changed.
 import { useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Bot } from '../../../shared/bot-types'
@@ -207,6 +208,7 @@ function botsEnabled(state: AppState): boolean {
 /** Makes the bot on `hostId`; it answers stamped with that host, so calls about it go there. */
 export async function createBot(hostId: ExecutionHostId, params: BotCreateParams): Promise<Bot> {
   const { bot } = await callRuntimeRpc<{ bot: Bot }>(botHostTarget(hostId), 'bots.create', params)
+  trackUsageAction('bot.create')
   await refreshBotHost(hostId)
   return stampBotHost(hostId, bot)
 }
@@ -386,5 +388,9 @@ export async function openBotHomeTabById(ref: BotRef): Promise<boolean> {
     await refreshBotHost(ref.hostId)
   }
   const bot = find()
-  return bot ? openBotHomeTab(bot) : false
+  if (!bot || !(await openBotHomeTab(bot))) {
+    return false
+  }
+  trackUsageAction('bot.chat_open')
+  return true
 }

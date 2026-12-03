@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { writeWorkbenchCreationBinding } from '@/workbench/post-create-version-binding'
 import { prepareWorktreeCreationHooks, setupCreateArgs } from './worktree-creation-hook-preparation'
 import { useAppStore } from '@/store/index'
@@ -144,6 +145,7 @@ export async function executeWorktreeCreation(
   }
 
   const worktree = result.worktree
+
   // Why: cancellation can race a successful backend adoption; clean up again after it settles so an adopted workspace cannot outlive its destroyed VM.
   if (!useAppStore.getState().pendingWorktreeCreations[creationId]) {
     if (preparedRequest.ephemeralVmRuntimeId) {
@@ -320,4 +322,10 @@ export async function executeWorktreeCreation(
     hostPlannedStartup: result.hostPlannedStartup === true,
     focusOnCompletion: shouldActivateOnCompletion
   })
+  if (!preparedRequest.agent) {
+    trackUsageAction(
+      'worktree.create',
+      creationHostId && creationHostId !== 'local' ? 'shared' : 'local'
+    )
+  }
 }

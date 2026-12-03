@@ -64,6 +64,7 @@ export type TelemetryTransportFetchResponse = {
 }
 
 export type TelemetryTransport = {
+  currentUserName?: () => string | undefined
   fetch: (
     url: string,
     options: Parameters<PostHog['fetch']>[1]
@@ -85,10 +86,10 @@ function productionTransport() {
   if (!TELEMETRY_ENABLED) {
     return null
   }
-  // Workbench consent applies to WeLink and must never enable the Orca destination.
+  // Workbench consent applies to the internal transport and must never enable the Orca destination.
   if (isWorkbenchProduct()) {
     return workbenchTransport
-      ? { channel: 'stable' as const, writeKey: 'workbench-welink-transport' }
+      ? { channel: 'stable' as const, writeKey: 'workbench-usage-transport' }
       : null
   }
   return IS_OFFICIAL_BUILD && BUILD_IDENTITY !== null && WRITE_KEY !== null
@@ -292,10 +293,16 @@ function enqueueCapture(name: events.EventName, props: CaptureProperties): void 
     throw new Error('telemetry common props missing')
   }
   // Node SDK requires per-capture person-profile suppression.
+  const userName = workbenchTransport?.currentUserName?.()
   const message = {
     distinctId: commonProps.install_id,
     event: name,
-    properties: { ...commonProps, ...props, $process_person_profile: false }
+    properties: {
+      ...commonProps,
+      ...props,
+      ...(userName ? { w3_user_name: userName } : {}),
+      $process_person_profile: false
+    }
   }
   if (posthog) {
     posthog.capture(message)

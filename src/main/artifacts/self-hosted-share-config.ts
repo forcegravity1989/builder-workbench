@@ -20,11 +20,12 @@ type StoredShareClient = { version: 2; uploadToken: string }
  * The per-device upload token is minted on first use and kept in a Workbench-owned file, so a
  * user never copies or pastes credentials. The renderer never sees the token.
  */
-export function createShareTokenStore(options: { dataDir: () => string }): {
+export function createShareTokenStore(options: { dataDir: () => string; purpose?: 'usage' }): {
   read: () => Promise<string>
   save: (token: string) => Promise<void>
 } {
-  const configPath = (): string => join(options.dataDir(), 'config.json')
+  const configPath = (): string =>
+    join(options.dataDir(), options.purpose === 'usage' ? 'usage-config.json' : 'config.json')
 
   async function read(): Promise<string> {
     let raw: string

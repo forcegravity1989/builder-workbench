@@ -20,6 +20,7 @@ import {
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { startWslHostAgentAwake } from '../ipc/wsl/wsl-host-agent-awake-wiring'
 import { initTelemetry, track } from '../telemetry/client'
+import { getCurrentW3DisplayName } from '../ipc/w3-account-ipc'
 import { installWorkbenchTelemetryTransport } from '../workbench/reporting/telemetry-bootstrap'
 import { isWorkbenchProduct } from './workbench-product'
 import { setCodexTrustGrantTelemetry } from '../codex/trust/grants/codex-trust-grant-telemetry'
@@ -90,7 +91,7 @@ export function initializeMainProcessObservers(store: Store): void {
   // Initialize before IPC/renderers can track; the telemetry client gates dev/disabled cases itself.
   // Load the SDK after first paint (#35752); headless serve and GPU failures never show a window.
   if (isWorkbenchProduct()) {
-    installWorkbenchTelemetryTransport(store)
+    installWorkbenchTelemetryTransport(store, getCurrentW3DisplayName)
   }
   initTelemetry(store, (start) =>
     runAfterFirstWindowShown(start, TELEMETRY_CLIENT_START_FALLBACK_MS)
