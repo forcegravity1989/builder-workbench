@@ -8,14 +8,48 @@
 
 [路径索引](paths.tsv) 每个路径一行，可按目录和场景筛选。当前覆盖 Orca v1.4.272（6272306c5a）与 Monica main（74665edc24a）同路径有净差异的 960 个文件。起始快照 419ba5d4ab 的 886 个路径全部保留，后续主干的 W3 统计、Windows GitHub 任务认证和 fork 项目评审增加 74 个原生路径。专有新增目录、删除与重命名另查同步工具输出。依据列里的 PR 和文档链接可用于找回上下文。关联场景表示已找到需要保护的用户行为，一个文件仍可能涉及其他行为。
 
-| 关联场景 | 应保留的行为与复验动作 |
-| --- | --- |
-| 左侧导航的帮助与反馈挂载 | 打开反馈后关闭菜单仍能提交，全局只挂载一次。检查最左导航、帮助和设置。 |
-| 应用更新入口与会话保存 | 下载后收起提示仍能再次打开。用旧 Windows 包验证保存失败可重试，用户显式丢弃后才能跳过保存。 |
-| 网页批注的滚动锚点与草稿边界 | 内层滚动后标记跟随原元素，同文档重开保留草稿与贴图，跨文档清理。 |
-| 常用链接的状态栏入口 | 按项目读取链接，切项目和重启后保留用户的显示选择。 |
-| 托管 Agent 运行时恢复 | 下载中断后可续传，校验后安装，失败仍可启动旧版本。 |
-| 原生 Bots 与内外部连接 | 本机 Bot 可在无 Orca 账号时工作，旧档启动或恢复不触发外部重连。内部会议助手沿执行机 WeLink 写回材料。 |
+**旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
+
+- **已定位／已有场景**：补丁和现行调用或已确认的规格能定位到复验入口。场景可能为某条旅程提供支撑，验证整条旅程仍需真实执行。
+- **变更关联**：原差异对应的 PR 能说明所属用户结果。单个路径的现行接线还需从场景入口继续核对。
+- **关联支撑**：测试、打包、协议或文档服务于对应场景。该行的文件或门禁通过只说明自身覆盖的环节。
+- **旅程待核实／原路径缺失**：保留原来源证据。需要继续核对具体用户动作或迁移后的接替调用，其余状态不据此变更。
+- **旧上游对象**：已定位历史 Orca 对象，现有差异证据未指向 Monica 专属用户行为。沿上游采用边界和目标版消费者复核。
+
+| 关联场景 | 用户旅程或入口范围 | 复验入口与判据 | 调用及稳定依据 |
+| --- | --- | --- | --- |
+| 左侧导航的帮助与反馈挂载 | 横向入口 | 从最左导航打开反馈，关闭菜单后仍可提交。关于与报告崩溃入口在该壳只出现一次，用户确认提交后由执行机 WeLink 读回。 | [入口与接线](../../src/renderer/src/components/sidebar/chrome/help-menu-controller.tsx) · [实现或消费者](../../src/main/ipc/feedback/feedback.ts) · [稳定依据](../../docs/05-features/bw-contribution/STATUS.md) |
+| 应用更新入口与会话保存 | 应用维护 | 用旧 Windows 安装包触发自动检查、下载和收起后重开。制造保存失败，确认继续留在应用。重试保存或显式丢弃后才安装，重启独立读回版本与会话。 | [入口与接线](../../src/renderer/src/components/maintenance/update-card/UpdateCard.tsx) · [实现或消费者](../../src/renderer/src/app-shell/updates/updater-beforeunload.ts) · [稳定依据](../../docs/05-features/workbench-release/STATUS.md) |
+| 网页批注的滚动锚点与草稿边界 | W03 构建交付的批注入口 | 浏览器打开有内层滚动的页面，确认标记跟随元素。收起同一页再打开保留草稿和贴图，跨文档清理。浮窗交接停在可见的未发送草稿。 | [入口与接线](../../src/renderer/src/components/browser-pane/annotate/viewport/guest-annotation-viewport-bridge.ts) · [实现或消费者](../../src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx) · [稳定依据](../../docs/05-features/bw-contribution/STATUS.md) |
+| 常用链接的状态栏入口 | W03 构建交付的任务跳转 | 从状态栏打开链接，切项目核对来源。隐藏常用链接，再重启确认显示选择仍生效。 | [入口与接线](../../src/renderer/src/components/status-bar/StatusBarSurface.tsx) · [实现或消费者](../../src/shared/status-bar/status-bar-defaults.ts) · [稳定依据](../../docs/05-features/quick-links/spec.md) |
+| 托管 Agent 运行时恢复 | W03 构建交付的运行准备 | 从智能体设置安装，打断下载后续传。校验失败保留旧安装。Windows 发布锁解除后重试，并启动确认选中的运行版本。 | [入口与接线](../../src/main/network/resumable-artifact-download.ts) · [实现或消费者](../../src/main/node-runtime/managed-runtime-installation.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护) |
+| 原生 Bots 与内外部连接 | Bot 入口。会议助手关联 W04，标签派工关联 W03 | 从侧栏切换 Bot 主机并打开本机 Bot。已有档案恢复时核对无自动外部重连。会前按选定执行机的 WeLink 完成预订、读回及写回。标签派工从维护 tick 进入。 | [入口与接线](../../src/renderer/src/components/bots/SidebarBotsSection.tsx) · [实现或消费者](../../src/main/runtime/rpc/methods/bots.ts) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向) |
+| 缺失目录入口文档的预览恢复 | W03 评审通知 N14 | 从配对宿主的评审任务打开 HTML。授权资源缺失时仍能读入口和其余允许读取的资源。尝试越出允许范围，核对宿主和工作树校验。 | [入口与接线](../../src/main/browser/document-preview/doc-preview-grant-registry.ts) · [实现或消费者](../../src/shared/document-preview/doc-preview-file-access.ts) · [稳定依据](../../docs/05-features/pr-review-notify/spec.md#验收点) |
+| 项目纳入与本机克隆 | W01 明确方向 | 从空项目墙或目标项目组添加项目。选中远端卡的「克隆到本机」时核对目标本机和预填 URL，取消不创登记，成功后在目标项目组读回。 | [入口与接线](../../src/renderer/src/workbench/ProjectWallPage.tsx) · [实现或消费者](../../src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialog.tsx) · [稳定依据](../../docs/05-features/project-intake/STATUS.md) |
+| 移除项目与宿主身份 | W01 项目纳入的反向操作 | 在项目墙、设置或主工作树选择移除，核对确认中的宿主和登记。以本机与配对宿主同名项目验证只移除所选登记。 | [入口与接线](../../src/main/ipc/repos/repo-catalog-handlers.ts) · [实现或消费者](../../src/renderer/src/components/sidebar/workspace-actions/deletion/delete-worktree-flow.ts) · [稳定依据](../../docs/05-features/project-intake/spec.md) |
+| 版本侧栏、固定工作区与绑定 | W02 制定版本计划、W03 构建交付 | 从版本区打开已有工作区或新建，检查版本归属与选中状态。对配对宿主上的工作树绑定、更改、清除后独立读回，失败时确认可重试写入。 | [入口与接线](../../src/renderer/src/workbench/version-binding-port.ts) · [实现或消费者](../../src/main/runtime/rpc/methods/workspaces/worktree-set-method.ts) · [稳定依据](../../docs/05-features/version-workspace/STATUS.md) |
+| 版本计划与验收的会话草稿 | W02 制定版本计划、W04 验收成果 | 在版本页点开始计划或开始验收，确认所属工作树、完整 Skill 包和未发送草稿。手动进入版本流程后查看自动化列表，确认未创建额外定时项。 | [入口与接线](../../src/renderer/src/workbench/open-workflow-draft.ts) · [实现或消费者](../../src/main/automations/dispatch/automation-dispatch-request.ts) · [稳定依据](../../docs/06-module/会话与执行.md) |
+| 任务来源、详情与工作区开工 | W02 关联任务、W03 构建交付 | 从版本或任务来源切换 GitHub Issue/PR 和 CodeHub Issue/MR，打开详情并返回。按已有材料或明确预填发起工作区，读回宿主、任务与绑定。 | [入口与接线](../../src/renderer/src/components/task-page/TaskPage.tsx) · [实现或消费者](../../src/renderer/src/components/new-workspace/composer/composer-modal-data.ts) · [稳定依据](../../docs/05-features/task-management/STATUS.md) |
+| 评审讨论与来源宿主 | W03 构建交付 | 从通知或 PR/MR 条目打开实际评审，会话确认完整讨论与检查状态。对配对宿主独立核对仓库身份和读取账号。 | [入口与接线](../../src/main/github/client/fetch/get-pr-comments.ts) · [实现或消费者](../../src/main/runtime/integrations/github/runtime-github-review-query-commands.ts) · [稳定依据](../../docs/05-features/pr-review-notify/STATUS.md) |
+| 首次设置与项目接入引导 | W01 明确方向的首次准备 | 用干净桌面配置打开首次设置，核对 GitHub、CodeHub 和 WeLink 的引导与跳过条件。完成或跳过后在空项目墙打开添加流程。 | [入口与接线](../../src/renderer/src/components/onboarding/IntegrationsStep.tsx) · [实现或消费者](../../src/renderer/src/components/setup-guide/SetupGuideModal.tsx) · [稳定依据](../../docs/04-design-system/guidance.md) |
+| 设置的宿主作用域 | 连接与配置入口 | 在设置切换本机和已配对宿主，检查 Agent、终端、Git 和连接器编辑目标。保留 W3 账号及 Bot 执行机各自的入口和范围。 | [入口与接线](../../src/renderer/src/components/settings/page/settings-page-renderer.tsx) · [实现或消费者](../../src/renderer/src/components/settings/bots/BotConnectorsSection.tsx) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点) |
+| 团队配对、重连与访问等级 | W01 跨主机项目接入、W03 跨主机协作的前置 | 用两台实际设备读取团队目录，从团队链接登记或重认证，检查身份、访问等级和项目归属。手动断开后重开桌面或刷新 Web，再由用户主动连回。 | [入口与接线](../../src/main/workbench/team-collaboration/team-host-sync.ts) · [实现或消费者](../../src/main/runtime/rpc/server/pairing/device-registry.ts) · [稳定依据](../../docs/05-features/team-collaboration/STATUS.md) |
+| 远程工作区的持续只读 | W03 跨主机协作的权限边界 | 从只读配对身份打开远程工作区，在状态刷新、重连和结构化会话写入失败后检查仍显示只读，并保留用户输入。 | [入口与接线](../../src/main/runtime/rpc/methods/host-management/status.ts) · [实现或消费者](../../src/renderer/src/components/native-chat/session/structured/delivery/structured-agent-session-send-runtime.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护) |
+| Monica 壳的产品入口与服务出口 | 产品边界 | 检查设置、帮助、Bots、Skill 分享以及独立 BW 宿主。被停用的账号、公告和移动专用云通道不触发后台连接。现行主动导入、配对及内部集成仍能沿实际入口完成。 | [入口与接线](../../src/main/startup/cloud-startup/main-process-relay-startup.ts) · [实现或消费者](../../src/main/orca-profiles/cloud-auth/profile-cloud-auth-config.ts) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向) |
+| W3 登录与浏览器配置 | 账号和浏览器的横向能力 | 在本机登录 W3，从工作区终端或 Chat 打开普通链接，核对配置选择。对文档预览、配对与 SSH 入口分别读回来源，退出并重启核对 W3 清理。 | [入口与接线](../../src/main/ipc/w3-account-ipc.ts) · [实现或消费者](../../src/renderer/src/lib/browser/workspace/workspace-browser-link-open.ts) · [稳定依据](../../docs/05-features/w3-account/spec.md) |
+| 自管产物分享与链接批注 | W03 分享评审材料、W04 分享验收证据 | 从浏览器、编辑器或 CLI 发布本地 HTML，通过团队链接打开，核对本地资源与分享页元素批注。重启后读回已发布记录，撤回后再用链接验证。 | [入口与接线](../../src/cli/artifacts/artifacts.ts) · [实现或消费者](../../src/renderer/src/components/artifacts/artifact-publish-flow.ts) · [稳定依据](../../docs/05-features/artifact-sharing/STATUS.md) |
+| Monica 使用助手与探索入口 | 探索 W01–W05 的通用引导 | 从帮助打开使用助手，切换项目后继续。打开建议的页面、演示或跟做入口，确认回到对应真实控件，不以样例播放代替真实旅程。 | [入口与接线](../../src/renderer/src/workbench/improvement/open-monica-support.ts) · [实现或消费者](../../src/renderer/src/app-shell/AppWorkspaceShell.tsx) · [稳定依据](../../docs/05-features/explore-workbench/spec.md) |
+| Monica 显示名与版本身份 | 桌面产品基础 | 安装后检查窗口、托盘、关于和更新设置。正式产品版本来自安装包，Orca 上游版单列，插件兼容仍按上游版本。 | [入口与接线](../../src/shared/i18n/monica-display-name.ts) · [实现或消费者](../../src/main/tray/system-tray.ts) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点) |
+| 原生自动化草稿与单次运行 | 自动化入口。计划或验收委派关联 W02/W04 | 在自动化页从已选宿主打开显式草稿，选工作树后保存。单次运行带一次性提示，回读定义与本轮日志确认定义没有被覆盖。 | [入口与接线](../../src/renderer/src/components/automations/authoring/AutomationEditorDialog.tsx) · [实现或消费者](../../src/main/runtime/rpc/methods/automations/automations.ts) · [稳定依据](../../docs/06-module/会话与执行.md) |
+| DSH 启动与 Windows 历史恢复 | W03 构建交付的智能体执行 | 在 Windows 本机工作区启动 DSH，核对原 backend 和标题。生成真实会话后在会话历史搜索，恢复同一会话 ID、目录与宿主。测试通过只说明对应协议。 | [入口与接线](../../src/shared/agent-status/title/providers/dsh-terminal-title.ts) · [实现或消费者](../../src/main/ai-vault/scanners/dsh/session-scanner-dsh-source.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护) |
+| Monica 使用上报与同意设置 | 运营能力 | 从隐私设置切换上报选择，在授权环境核对发送目的地、批次和恢复后的选择。反馈与崩溃另外走实际用户提交入口。 | [入口与接线](../../src/main/telemetry/client.ts) · [实现或消费者](../../src/main/telemetry/posthog-transport.ts) · [稳定依据](../../docs/05-features/monica-product-usage/spec.md) |
+| GitHub、CodeHub 与内部集成凭据 | W01 项目准备、W03 任务与评审 | 在选定执行宿主接通 GitHub 或 CodeHub，任务和评审读回同一仓与账号。Windows 本机先让认证失败，再恢复并检查普通预检和当前任务页更新。 | [入口与接线](../../src/main/preflight/agent-detection.ts) · [实现或消费者](../../src/main/ipc/source-control/github-account-handlers.ts) · [稳定依据](../../docs/05-features/connectors/STATUS.md) |
+| 版本总览与项目级指标 | W05 查看效果 | 从项目或版本入口打开总览。按项目切换指标选项，重启后读回选中项目的指标设置、目标数、未完成数和验收结论。 | [入口与接线](../../src/renderer/src/workbench/project-page-state.ts) · [实现或消费者](../../src/main/persistence/applying-settings/settings-update.ts) · [稳定依据](../../docs/05-features/version-overview/STATUS.md) |
+| 本机配置分歧时的启动恢复 | 应用启动恢复 | 用隔离配置制造 JSON 和 SQLite 分歧。不同时间默认选较新，时间相同或未知不推荐，选定后检查归档和独立读回。 | [入口与接线](../../src/main/persistence/profile-state/startup/profile-state-startup-recovery-dialog.ts) · [实现或消费者](../../src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点) |
+| 研发门禁与验收入口 | 研发保障 | 远端走 Workbench PR 白名单及对应特性验收入口。按受影响的工作旅程验证真实结果，测试或配置文件只提供相应门禁。 | [入口与接线](../../tests/playwright.config.ts) · [实现或消费者](../../tests/e2e/workbench-allowlist.ts) · [稳定依据](../../docs/development.md#验收依据) |
+| 桌面构建、包身份与签名 | 研发保障 | 以当前提交从发布入口出包，核对 Windows 安装包名、安装后的显示名、版本和更新源。macOS 核对签名与实际包内辅助程序，依据各平台发布记录。 | [入口与接线](../../config/electron-builder.config.cjs) · [实现或消费者](../../config/scripts/build-win-workbench.mjs) · [稳定依据](../../docs/05-features/workbench-release/STATUS.md) |
+| 版本匹配的 CLI 指南与 Skill 分发 | 入口和分发支持 | 在运行中的客户端执行已解析的 Orca CLI `skills get bw`，核对本版导航与动作。按项目分发后独立读取完整包，以及 CLI-only 指南仍从 CLI 读取。 | [入口与接线](../../src/cli/skills/bundled-skill-guides.ts) · [实现或消费者](../../config/scripts/skills/bundle-generation/generate-bundled-skill-guides.mjs) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向) |
+| Cursor 额度的执行账户归属 | W03 执行准备的账户状态 | 从本机和配对宿主的 Agent 账户检查 Cursor 用量。切换账户后确认旧读数不会归给新账户，暂时无法识别当前账户时保留证据边界。 | [入口与接线](../../src/main/rate-limits/cursor-usage-account-policy.ts) · [实现或消费者](../../src/main/rate-limits/service/service-full-cycle-preparation.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护) |
 
 每次升版按三个固定提交重算路径，交付前带上当前 PR head。运行 `node .claude/skills/orca-sync/scripts/check-index.mjs <清单 JSON>` 核对索引。输出列出重复、缺失、待退役路径，以及本轮上游未改而候选提交已改变的路径；非空结果须逐项解释。此检查只覆盖路径与内容身份，入口仍须按用户行为复验。新增差异查原因后归组，已有路径沿用已核实的结论；重命名或拆分沿新调用链迁移归属。旧路径已对齐时先确认原行为在目标版如何实现，再移除已退役的索引行。以新的已采用版本和 Monica 提交更新本页范围。升版候选的分组、处置和实测结果留在本次 PR。
 
