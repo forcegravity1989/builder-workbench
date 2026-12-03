@@ -7,6 +7,7 @@ import type { WorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cle
 import { registerWorkspaceCleanupRunnerLoader } from '../workspaces/cleanup/workspace-cleanup-runner-registry'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
+import { isWorkbenchProduct } from '../startup/workbench-product'
 
 const STAR_NAG_IPC_CHANNELS = [
   'star-nag:dismiss',
@@ -46,10 +47,12 @@ export function registerDeferredDesktopCoreServices(
       starNag.start()
       return starNag
     }))
-  registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
-    const starNag = await ensureStarNag()
-    starNag.registerIpcHandlers(ipc)
-  })
+  if (!isWorkbenchProduct()) {
+    registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
+      const starNag = await ensureStarNag()
+      starNag.registerIpcHandlers(ipc)
+    })
+  }
 
   void providerMaintenanceReady.then(async () => {
     if (isQuitting()) {
@@ -60,9 +63,11 @@ export function registerDeferredDesktopCoreServices(
       ensureCleanupRunner().catch((error: unknown) =>
         console.warn('[workspace-cleanup] deferred startup failed:', error)
       ),
-      ensureStarNag().catch((error: unknown) =>
-        console.warn('[star-nag] deferred startup failed:', error)
-      )
+      isWorkbenchProduct()
+        ? null
+        : ensureStarNag().catch((error: unknown) =>
+            console.warn('[star-nag] deferred startup failed:', error)
+          )
     ])
     if (!isQuitting()) {
       scheduleStalePluginGitTempSweep()

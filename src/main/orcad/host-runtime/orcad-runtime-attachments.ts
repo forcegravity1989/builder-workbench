@@ -8,6 +8,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/executio
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { installOrcadRelayAndAccount } from '../orcad-orca-account'
+import { isWorkbenchProduct } from '../../startup/workbench-product'
 
 /** Wires store-backed runtime services that orcad owns once the runtime is constructed. */
 export async function attachOrcadRuntimeServices(args: {
@@ -53,9 +54,11 @@ export async function attachOrcadRuntimeServices(args: {
     allowedOrigins: skillPackageDownloadOrigins(!isPackaged),
     requireHttps: isPackaged
   })
-  // Agents here set Google up through a paired desktop's browser; their key and secret stay here.
-  const { installGoogleSetupHostWatch } = await import('../../google/google-setup-host-watch')
-  registerCleanup(installGoogleSetupHostWatch(runtime))
+  if (!isWorkbenchProduct()) {
+    // Agents here set Google up through a paired desktop's browser; their key and secret stay here.
+    const { installGoogleSetupHostWatch } = await import('../../google/google-setup-host-watch')
+    registerCleanup(installGoogleSetupHostWatch(runtime))
+  }
   return relay
 }
 

@@ -2,11 +2,17 @@ import { ipcMain } from 'electron'
 import type { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 import type { MobileRelayStatusDetail } from '../../shared/remote-runtime/relay/mobile-relay-status'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
+import type { MobileHandlerDependencies } from './mobile'
 
 const LAZY_MOBILE_CHANNELS = [
   'mobile:listNetworkInterfaces',
   'mobile:getPairingQR',
   'mobile:getRuntimePairingUrl',
+  'mobile:getRuntimeAccessLinkUrl',
+  'mobile:restoreRuntimePairingUrl',
+  'mobile:setRuntimeAccessMode',
+  'mobile:listRuntimeAccessAudit',
+  'mobile:clearRuntimeAccessAudit',
   'mobile:listDevices',
   'mobile:listRuntimeAccessGrants',
   'mobile:revokeDevice',
@@ -21,6 +27,7 @@ export function registerLazyMobileHandlers(
   rpcServer: OrcaRuntimeRpcServer,
   dependencies: {
     getRelayStatus: () => MobileRelayStatusDetail
+    resolveLinkOwnerIdentity?: MobileHandlerDependencies['resolveLinkOwnerIdentity']
     consumePendingUnpairedDeviceAuthFailure: (webContentsId: number) => boolean
   }
 ): void {
@@ -32,6 +39,7 @@ export function registerLazyMobileHandlers(
   })
   registerLazyIpcHandleGroup(LAZY_MOBILE_CHANNELS, async (ipc) => {
     const { registerMobileHandlers } = await import('./mobile')
-    registerMobileHandlers(rpcServer, { getRelayStatus: dependencies.getRelayStatus }, ipc)
+    const { getRelayStatus, resolveLinkOwnerIdentity } = dependencies
+    registerMobileHandlers(rpcServer, { getRelayStatus, resolveLinkOwnerIdentity }, ipc)
   })
 }

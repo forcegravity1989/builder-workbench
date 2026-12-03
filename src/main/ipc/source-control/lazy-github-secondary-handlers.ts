@@ -47,6 +47,7 @@ const GITHUB_ISSUE_MUTATION_CHANNELS = [
 
 const GITHUB_ACCOUNT_CHANNELS = [
   'gh:viewer',
+  'gh:repoViewer',
   'gh:checkOrcaStarred',
   'gh:starOrca',
   'gh:rateLimit',
