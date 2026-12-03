@@ -20,6 +20,7 @@ import {
   type NodeRuntimeTarget
 } from '../../shared/node-runtime/node-runtime-pin'
 import { errorMessage } from '../../shared/errors/error-message'
+import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 
 export type PinnedRuntimeMaterializeOptions = {
   fetcher?: MainHttpClient['fetch']
@@ -302,27 +303,36 @@ export function materializeCachedNodeRuntime(
   )
 }
 
+export class RuntimeFileMismatchError extends Error {}
+
 export async function verifyFileSha256(
   path: string,
   expected: string,
   label: string,
   signal?: AbortSignal
 ): Promise<void> {
-  const actual = await fileSha256(path, signal)
+  const actual = await readFileSha256(path, signal).catch((error: unknown) => {
+    if (isDefinitiveAbsence(error)) {
+      return null
+    }
+    throw error
+  })
   signal?.throwIfAborted()
   if (actual !== expected) {
-    throw new Error(`${label} checksum mismatch: expected ${expected}, got ${actual ?? 'missing'}`)
+    throw new RuntimeFileMismatchError(
+      `${label} checksum mismatch: expected ${expected}, got ${actual ?? 'missing'}`
+    )
   }
 }
 
-export async function fileSha256(path: string, signal?: AbortSignal): Promise<string | null> {
-  try {
-    const hash = createHash('sha256')
-    for await (const chunk of createReadStream(path, { signal })) {
-      hash.update(chunk)
-    }
-    return hash.digest('hex')
-  } catch {
-    return null
+export function fileSha256(path: string, signal?: AbortSignal): Promise<string | null> {
+  return readFileSha256(path, signal).catch(() => null)
+}
+
+async function readFileSha256(path: string, signal?: AbortSignal): Promise<string> {
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(path, { signal })) {
+    hash.update(chunk)
   }
+  return hash.digest('hex')
 }
