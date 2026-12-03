@@ -40,7 +40,7 @@ test('annotations round-trip: public readback of an element annotation', async (
   assert.deepEqual(listed.items[0], annotation.annotation)
 })
 
-test('annotation deletion checks author and owner credentials', async (t) => {
+test('annotation edits and deletion check author and owner credentials', async (t) => {
   const server = await startTestServer()
   t.after(() => server.close())
   const created = await json(
@@ -61,6 +61,24 @@ test('annotation deletion checks author and owner credentials', async (t) => {
     ).status,
     403
   )
+
+  const patch = (headers, text) =>
+    fetch(item(first.annotation.id), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify({ text })
+    })
+  assert.equal((await patch({ 'x-edit-token': created.editToken }, 'wrong owner')).status, 403)
+  assert.equal((await patch({ 'x-delete-token': second.deleteToken }, 'wrong author')).status, 403)
+  const author = { 'x-delete-token': first.deleteToken }
+  assert.equal((await patch(author, ' ')).status, 400)
+  const update = await patch(author, '  corrected  ')
+  assert.equal(update.status, 200)
+  assert.deepEqual(await json(update), { ...first.annotation, text: 'corrected' })
+  assert.deepEqual((await json(await fetch(api))).items[0], {
+    ...first.annotation,
+    text: 'corrected'
+  })
 
   // The share owner's edit token deletes any annotation without an author token.
   const ownerDelete = await fetch(item(second.annotation.id), {

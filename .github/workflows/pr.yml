@@ -138,6 +138,18 @@ jobs:
           src/main/runtime/host-instance-identity.test.ts
           src/main/runtime/terminal/launch/wsl-host-agent-terminal-launch.test.ts
 
+      - name: Test managed runtime downloads and installation
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts
+          src/main/node-runtime/managed-runtime-installation.test.ts
+          src/main/node-runtime/managed-runtime-auto-update-space.test.ts
+          src/main/node-runtime/managed-runtime-publication.test.ts
+
+      - name: Test DeepSeek Harness history and resume contracts
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts
+          src/main/ai-vault/scanners/dsh/session-scanner-dsh.test.ts
+
   verify:
     name: lint, typecheck, tests, build
     runs-on: ubuntu-latest
@@ -208,6 +220,7 @@ jobs:
           src/main/ipc/w3-account-ipc.test.ts
           src/main/w3-account/w3-account-config.test.ts
           src/main/w3-account/w3-account-identity.test.ts
+          src/main/w3-account/w3-account-service.test.ts
           src/main/w3-account/w3-account-session-store.test.ts
           src/main/w3-account/w3-session-bridge.test.ts
           src/renderer/src/components/settings/navigation/settings-navigation-w3-account.test.ts
@@ -246,6 +259,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
+          src/shared/app-lifecycle/identity/app-version-info.test.ts
+          src/shared/app-lifecycle/identity/build-versions.test.ts
           src/main/updater/recoverable-update-feed.test.ts
           src/main/updater/releases/updater-release-policy.test.ts
           src/main/updater/resumable-update-download.test.ts
@@ -272,6 +287,7 @@ jobs:
           src/main/bots/bot-request-settlement.test.ts
           src/main/bots/bot-group-follow-up-mail.test.ts
           src/main/bots/tool-oauth/bot-tool-oauth.test.ts
+          src/main/bots/welink-gateway/welink-gateway.test.ts
           src/main/runtime/rpc/methods/bots-items-worker-origin.test.ts
           src/main/runtime/rpc/methods/bots-items-waiting-compat.test.ts
           src/main/runtime/rpc/methods/orchestration/federation/paired-server-asks.test.ts

@@ -1,6 +1,8 @@
+import { annotationTrayRow } from '../../../../../../services/bw-share/src/annotation-tray-row.mjs'
+import '../../../../../../services/bw-share/src/annotation-tray-row.css'
 import { PrototypeReviewSubmitButton } from '@/workbench/pr-review-notifications/PrototypeReviewSubmitButton'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
-import { useState } from 'react'
+import { createElement, useState, type ReactNode } from 'react'
 import {
   ChevronDown,
   ChevronRight,
@@ -235,17 +237,12 @@ export function BrowserPageAnnotationTray({
           >
             {browserAnnotations.map((annotation, index) => {
               const isEditing = annotation.id === editingAnnotationId
-              return (
-                <div
-                  key={annotation.id}
-                  className="group flex gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent focus-within:bg-accent"
-                >
-                  <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-                    {index + 1}
-                  </div>
-                  {isEditing ? (
+              const row = { rowProps: { key: annotation.id }, index }
+              if (isEditing) {
+                return annotationTrayRow<ReactNode, React.JSX.Element>(createElement, {
+                  ...row,
+                  editor: (
                     <div
-                      className="min-w-0 flex-1"
                       data-slot="annotation-edit"
                       onKeyDown={(event) => {
                         // Why: useGrabMode's bail-out lets this reach any focused child; an image preview's portal only closes itself.
@@ -265,7 +262,6 @@ export function BrowserPageAnnotationTray({
                         onChange={(event) => setEditComment(event.target.value)}
                         onPaste={editImages.handlePaste}
                         maxLength={GRAB_BUDGET.annotationCommentMaxLength}
-                        className="h-16 w-full resize-none rounded-md border border-input bg-background px-2 py-1.5 text-xs outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
                         autoFocus
                         aria-label={t(
                           'auto.components.browser.pane.BrowserPane.d2a7092e6e',
@@ -314,7 +310,7 @@ export function BrowserPageAnnotationTray({
                           )
                         })}
                       </ToggleGroup>
-                      <div className="mt-1.5 flex justify-end gap-1.5">
+                      <div data-slot="annotation-edit-buttons">
                         <Button size="xs" variant="ghost" onClick={handleCancelEdit}>
                           {t(
                             'auto.components.browser.pane.annotate.browser.page.annotation.tray.024467ceac',
@@ -329,72 +325,70 @@ export function BrowserPageAnnotationTray({
                         </Button>
                       </div>
                     </div>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium text-foreground">
-                          {annotation.payload.target.accessibility.accessibleName ||
-                            annotation.payload.target.textSnippet ||
-                            annotation.payload.target.tagName}
-                        </div>
-                        <div className="mt-0.5 line-clamp-2 text-muted-foreground">
-                          {annotation.comment}
-                        </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span>
-                            {annotation.author
-                              ? `${annotation.author} · ${annotation.intent}`
-                              : annotation.intent}
-                          </span>
-                          {annotation.imagePaths?.length ? (
-                            <span className="flex items-center gap-0.5">
-                              <ImageIcon className="size-3" />
-                              {annotation.imagePaths.length}
-                            </span>
-                          ) : null}
-                          {currentUrl !== undefined &&
-                          !browserAnnotationMatchesPageUrl(
-                            annotation.payload.page.sanitizedUrl,
-                            currentUrl
-                          ) ? (
-                            <span className="truncate" title={annotation.payload.page.sanitizedUrl}>
-                              {annotation.payload.page.sanitizedUrl}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-start gap-0.5">
-                        <Button
-                          size="icon-xs"
-                          variant="ghost"
-                          className="can-hover:opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100"
-                          onClick={() => handleStartEdit(annotation)}
-                          aria-label={t(
-                            'auto.components.browser.pane.annotate.browser.page.annotation.tray.09a7c1df70',
-                            'Edit annotation {{value0}}',
-                            { value0: index + 1 }
-                          )}
-                        >
-                          <Pencil className="size-3" />
-                        </Button>
-                        <Button
-                          size="icon-xs"
-                          variant="ghost"
-                          className="can-hover:opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100"
-                          onClick={() => handleDeleteBrowserAnnotation(annotation.id)}
-                          aria-label={t(
-                            'auto.components.browser.pane.BrowserPane.f2d0c22d67',
-                            'Delete annotation {{value0}}',
-                            { value0: index + 1 }
-                          )}
-                        >
-                          <Trash2 className="size-3" />
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )
+                  )
+                })
+              }
+
+              return annotationTrayRow<ReactNode, React.JSX.Element>(createElement, {
+                ...row,
+                title:
+                  annotation.payload.target.accessibility.accessibleName ||
+                  annotation.payload.target.textSnippet ||
+                  annotation.payload.target.tagName,
+                comment: annotation.comment,
+                meta: (
+                  <>
+                    <span>
+                      {annotation.author
+                        ? `${annotation.author} · ${annotation.intent}`
+                        : annotation.intent}
+                    </span>
+                    {annotation.imagePaths?.length ? (
+                      <span className="flex items-center gap-0.5">
+                        <ImageIcon className="size-3" />
+                        {annotation.imagePaths.length}
+                      </span>
+                    ) : null}
+                    {currentUrl !== undefined &&
+                    !browserAnnotationMatchesPageUrl(
+                      annotation.payload.page.sanitizedUrl,
+                      currentUrl
+                    ) ? (
+                      <span className="truncate" title={annotation.payload.page.sanitizedUrl}>
+                        {annotation.payload.page.sanitizedUrl}
+                      </span>
+                    ) : null}
+                  </>
+                ),
+                actions: (
+                  <>
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() => handleStartEdit(annotation)}
+                      aria-label={t(
+                        'auto.components.browser.pane.annotate.browser.page.annotation.tray.09a7c1df70',
+                        'Edit annotation {{value0}}',
+                        { value0: index + 1 }
+                      )}
+                    >
+                      <Pencil className="size-3" />
+                    </Button>
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() => handleDeleteBrowserAnnotation(annotation.id)}
+                      aria-label={t(
+                        'auto.components.browser.pane.BrowserPane.f2d0c22d67',
+                        'Delete annotation {{value0}}',
+                        { value0: index + 1 }
+                      )}
+                    >
+                      <Trash2 className="size-3" />
+                    </Button>
+                  </>
+                )
+              })
             })}
           </div>
         </CollapsibleContent>

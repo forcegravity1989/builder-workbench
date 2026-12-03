@@ -1,3 +1,4 @@
+import type { Dirent } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pathSegments } from './session-file-discovery'
@@ -15,6 +16,7 @@ import { isClineSessionMetadataPath } from '../scanners/cline/session-scanner-cl
 import { cursorChatMetaPath } from '../scanners/cursor/session-scanner-cursor-chat-meta'
 import { devinSessionsDbDependencyPath } from '../scanners/devin/session-scanner-devin-db'
 import { resolveKimiSessionsDir } from '../scanners/kimi/session-scanner-kimi-paths'
+import { DSH_AGENT_SOURCE } from '../scanners/dsh/session-scanner-dsh-source'
 import { resolveMuseSessionsDir } from '../../../shared/agent-hook-listener/providers/muse/muse-session-log'
 import { isKiroSessionMetadataPath } from '../scanners/kiro/session-scanner-kiro-parser'
 
@@ -82,6 +84,8 @@ export type AiVaultAgentSource = {
   directoryPredicate?: (name: string, depth: number) => boolean
   // Share the per-agent limit across alternate roots for one install.
   mergeRootDiscoveries?: boolean
+  // Choose one transcript in a provider's session directory before the recency limit.
+  selectDirectoryFile?: (entries: readonly Dirent[]) => string | undefined
   // Skip a root that resolves (symlink or junction) to an earlier one.
   dedupeRealRootDirs?: boolean
 }
@@ -300,7 +304,8 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     extensions: ['.jsonl'],
     // Exclude log, SQLite and materialized-projection sidecars.
     filePredicate: (filePath) => basename(filePath) === 'session.jsonl'
-  }
+  },
+  dsh: DSH_AGENT_SOURCE
 }
 
 // The Pi walk labels the OMP transcripts it reads, so an OMP row can sit under Pi's roots too.

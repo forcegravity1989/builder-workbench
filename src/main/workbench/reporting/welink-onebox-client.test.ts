@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import type * as PreflightCommandExec from '../../ipc/preflight/preflight-command-exec'
+import { _resetWelinkCliPacingForTests } from './welink-cli-pacing'
 import {
   classifyWelinkErrorText,
+  downloadOneboxFile,
   ensureReportFolder,
   parseFirstJsonObject,
   parseFolderListing,
   parseUploadedFileId,
   removeReportFile,
+  shouldRetryWelinkFailure,
   uploadReportFile,
   WelinkReportError
 } from './welink-onebox-client'
@@ -20,6 +23,10 @@ vi.mock('../../ipc/preflight/preflight-command-exec', async (importOriginal) => 
 
 describe('welink onebox output protocol', () => {
   it('uses the CLI folder pagination and upload protocol without confusing parent flags', async () => {
+    // This case walks the protocol end to end, so it issues more CLI calls than
+    // the gateway window allows. They are mocked and never reach OneBox, so
+    // pacing is switched off here and asserted separately below.
+    _resetWelinkCliPacingForTests(0)
     // Exact shape from the field research (调研 §2): trailing `File ID:` line.
     const uploadStdout = [
       'Computing file MD5...',
@@ -159,7 +166,7 @@ describe('welink onebox output protocol', () => {
     expect(execLocalMock).toHaveBeenCalledTimes(7)
   })
 
-  it('classifies CLI failures and maps them to safe copy and deletion-retry handling', async () => {
+  it('classifies CLI failures, paces them inside the gateway window, and maps them to safe copy and deletion-retry handling', async () => {
     // All shapes below are verbatim from the field research (调研 §4).
     expect(
       classifyWelinkErrorText(
@@ -233,5 +240,141 @@ describe('welink onebox output protocol', () => {
     await expect(removeReportFile({}, '12345', '777')).rejects.toMatchObject({
       category: 'cli-incompatible'
     })
+
+    // #854: transient failures get bounded spaced retries; deterministic ones surface at once.
+    expect(shouldRetryWelinkFailure(new WelinkReportError('rate-limit', 'd'), 0, 0)).toBe(true)
+    expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 2, 19_999)).toBe(true)
+    expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 3, 0)).toBe(false)
+    expect(shouldRetryWelinkFailure(new WelinkReportError('rate-limit', 'd'), 0, 20_000)).toBe(
+      false
+    )
+    for (const category of [
+      'not-installed',
+      'cli-incompatible',
+      'auth',
+      'config',
+      'file',
+      'unknown'
+    ] as const) {
+      expect(shouldRetryWelinkFailure(new WelinkReportError(category, 'd'), 0, 0)).toBe(false)
+    }
+    expect(shouldRetryWelinkFailure(new Error('boom'), 0, 0)).toBe(false)
+
+    // Commands that create server-side state only re-run on an explicit rejection:
+    // a lost response leaves it unknown whether the write already landed.
+    expect(shouldRetryWelinkFailure(new WelinkReportError('rate-limit', 'd'), 0, 0, true)).toBe(
+      true
+    )
+    expect(shouldRetryWelinkFailure(new WelinkReportError('network', 'd'), 0, 0, true)).toBe(false)
+
+    // A 429'd download retries after the 1s spacing and succeeds on attempt 2.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      execLocalMock.mockReset()
+      execLocalMock
+        .mockRejectedValueOnce(
+          Object.assign(new Error('Command failed'), {
+            stderr:
+              'Error: Download failed (status 429): {"message":"Frequency Control","code":"48503"}'
+          })
+        )
+        .mockResolvedValueOnce({ stdout: 'Download completed!', stderr: '' })
+      const pending = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      await vi.advanceTimersByTimeAsync(1_000)
+      await expect(pending).resolves.toBe('/tmp/bw-team')
+      expect(execLocalMock).toHaveBeenCalledTimes(2)
+      expect(execLocalMock).toHaveBeenNthCalledWith(
+        2,
+        'welink-cli',
+        [
+          'onebox',
+          'file-download',
+          '--space-id',
+          '20065474',
+          '--file-id',
+          '355',
+          '--output',
+          '/tmp/bw-team'
+        ],
+        { timeoutMs: 19_000 }
+      )
+
+      execLocalMock.mockReset()
+      execLocalMock.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) =>
+            setTimeout(() => reject(new WelinkReportError('rate-limit', 'late response')), 19_999)
+          )
+      )
+      const late = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const lateResult = expect(late).rejects.toMatchObject({ category: 'rate-limit' })
+      await vi.advanceTimersByTimeAsync(19_999)
+      await lateResult
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+
+    // Pacing at the measured ceiling: the gateway refuses the fifth request
+    // inside a rolling five seconds, so the fifth must wait for the window to
+    // slide instead of being sent and rejected. Calls inside the budget are
+    // never delayed — that is what keeps the normal three-command read fast.
+    _resetWelinkCliPacingForTests()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      // The queue gates slot CLAIMS, not command execution: four slow commands
+      // inside the budget must all be in flight at once. A queue that also
+      // serialized execution would have issued only the first by now, and one
+      // 90s upload would freeze every other welink-cli feature behind it.
+      execLocalMock.mockReset()
+      execLocalMock.mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(() => resolve({ stdout: 'Download completed!', stderr: '' }), 2_000)
+          )
+      )
+      const slow = Array.from({ length: 4 }, () =>
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      )
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(4)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await expect(Promise.all(slow)).resolves.toHaveLength(4)
+
+      // Budget: six immediate calls, only four may go before the window slides.
+      _resetWelinkCliPacingForTests()
+      execLocalMock.mockReset()
+      execLocalMock.mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
+      const downloads = Array.from({ length: 6 }, () =>
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      )
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(4)
+      // CLI_WINDOW_MS (5.5s, the measured 5s plus spawn-latency margin) + 1.
+      await vi.advanceTimersByTimeAsync(5_501)
+      expect(execLocalMock).toHaveBeenCalledTimes(6)
+      await expect(Promise.all(downloads)).resolves.toHaveLength(6)
+
+      _resetWelinkCliPacingForTests()
+      execLocalMock.mockReset()
+      execLocalMock
+        .mockRejectedValueOnce(new WelinkReportError('rate-limit', 'first attempt'))
+        .mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
+      const queuedRetry = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const expired = expect(queuedRetry).rejects.toMatchObject({ category: 'rate-limit' })
+      const backlog = Array.from({ length: 15 }, () =>
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      )
+      await vi.advanceTimersByTimeAsync(20_000)
+      await expired
+      expect(execLocalMock).toHaveBeenCalledTimes(16)
+      const following = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      await vi.advanceTimersByTimeAsync(3_000)
+      await expect(Promise.all([...backlog, following])).resolves.toHaveLength(16)
+      expect(execLocalMock).toHaveBeenCalledTimes(17)
+    } finally {
+      vi.useRealTimers()
+      _resetWelinkCliPacingForTests()
+    }
   })
 })

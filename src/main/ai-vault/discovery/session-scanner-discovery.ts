@@ -56,6 +56,7 @@ export async function discoverFiles(args: {
   directoryPredicate?: (name: string, depth: number) => boolean
   // Sees each listing the walk already made, so callers can read layout without another readdir.
   onDirectoryEntries?: (dirPath: string, entries: readonly Dirent[]) => void
+  selectDirectoryFile?: (entries: readonly Dirent[]) => string | undefined
   // A scoped scan walks every file this agent has, not only the newest `limit`.
   keepScopeFiles?: boolean
   statCache?: SessionDiscoveryStatCache
@@ -185,7 +186,11 @@ export async function discoverFiles(args: {
       source.close = openAiVaultScanSource(args.signal, args.agent)
     }
     args.onDirectoryEntries?.(path, entries)
-    return entries
+    if (!args.selectDirectoryFile) {
+      return entries
+    }
+    const selected = args.selectDirectoryFile(entries)
+    return entries.filter((entry) => entry.isDirectory() || entry.name === selected)
   }
 
   try {

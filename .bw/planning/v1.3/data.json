@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "version": "v1.3",
+  "cycleId": "b6cfbdea-66f7-4745-9eb8-d8b60f8219f1",
+  "timeWindow": {
+    "start": "2026-11-30",
+    "end": "2026-12-04"
+  },
+  "summary": {
+    "progress": "",
+    "risks": "",
+    "progressSource": {
+      "version": "v1.2",
+      "cycleId": "34a141b0-f7d1-4298-85c2-b539d7902d5f",
+      "sourceCommit": "17cb32fa21c2cc28be5304cb5c985e1d0f0e558e",
+      "revision": "sha256:2b09f2828ea932243d54d4874ad9a787335951bb69de4c4dfb11c49c56f64b65"
+    }
+  },
+  "goals": [
+    {
+      "goalId": "G1",
+      "title": "团队里有会议助手、每个项目一个项目助手，以及一个能找项目助手的团队助手",
+      "acceptance": "本版不强制验收。\n1. #865：固定例会一次订完；解析不到的与会人不静默丢掉。\n2. 项目助手：一个项目一个，在负责人机器上。\n3. 一键入住 WeLink，不强制。\n4. 团队助手：能读本团队项目信息，并 @ 项目助手。",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G2",
+      "title": "【版本会话管理】版本工作区更好用",
+      "acceptance": "打磨左侧边栏、会话屏、右侧边栏。做到什么程度按实际使用再定。",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G3",
+      "title": "清理 Monica 的 bug，并让其他组一部分人迁到 Monica 上工作",
+      "acceptance": "1. 清理 Monica 的 bug。\n2. 其他组一部分人用 Monica 推进自己项目里的一件真事。只装软件不算。",
+      "metricTargets": []
+    }
+  ],
+  "tasks": [],
+  "minutes": {
+    "consensus": [
+      "本版注重易用性提升，不叠加新功能。"
+    ],
+    "followups": [],
+    "confirmed": true,
+    "confirmedAt": "2026-11-30T14:09:02.540Z",
+    "sources": "本会话口述决定（2026-11-30）。未读取 eMeeting 语音转写稿，未收到板面批注。",
+    "updatedAt": "2026-11-30T14:08:57.370Z"
+  },
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-11-30T14:11:40.019Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 884
+    }
+  }
+}

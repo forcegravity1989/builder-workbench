@@ -47,6 +47,8 @@
 
 ## 未验证与下一步
 
+- [#937](https://github.com/forcegravity1989/builder-workbench/issues/937) 的 Windows DSH 历史、搜索与续接需用真实账号、日志和 Electron 验证。判据见[规格](spec.md#dsh-tui-会话历史)。
+
 - 已有 CodeHub 工作区的「配置 → 关联工作」补关联路径，含标题搜索、编号查询、链接添加和保存后读回，待在真实 CodeHub 环境验收（[#859](https://github.com/forcegravity1989/builder-workbench/issues/859)）。
 
 - J1 双版本并行切换、J2 真壳失败恢复、J5 旧材料与会话回看、J9 版本清理执行仍需真实 Electron 验收。

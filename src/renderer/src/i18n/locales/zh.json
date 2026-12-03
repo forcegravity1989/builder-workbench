@@ -980,7 +980,10 @@
       },
       "about": {
         "title": "关于",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "upstreamVersion": "Orca 上游 {{version}}",
+        "development": "开发运行",
+        "unknownVersion": "未知"
       },
       "inlineBlameTitle": "行内 Git blame",
       "inlineBlameDescription": "在行尾显示光标所在行的最后修改者和修改时间",
@@ -6428,6 +6431,8 @@
           "3e64e8a70d": "连接失败",
           "32a7256d85": "克隆",
           "69f5b5380d": "克隆...",
+          "cloneToThisComputer": "克隆到本机",
+          "cloneToThisComputerDescription": "克隆完成后会打开本机工作区。",
           "cloneOnHostDescription": "输入 Git URL，并选择要在 {{value0}} 上克隆到的位置",
           "cloneParentFolder": "父文件夹",
           "remoteCloneParentPlaceholder": "/home/user/projects",
@@ -15917,7 +15922,15 @@
           "c1ee44aa7a": "GitHub 同样支持——通过 GitHub CLI 处理议题、拉取请求与 CI 检查",
           "09df324e47": "阅读、评论并合并拉取请求或合并请求，无需离开 Workbench",
           "bw_setup_later": "稍后设置",
-          "bw_setup_later_description": "可在「设置 → 集成」中连接 GitHub 或 CodeHub，也可在那里重试。"
+          "bw_setup_later_description": "可在「设置 → 集成」中连接 GitHub、CodeHub 或 WeLink，也可在那里重试。",
+          "welink_name": "WeLink",
+          "welink_optional": "（可选）",
+          "welink_description": "向 BW 用户群空间发送报告和诊断文件。",
+          "welink_unavailable": "当前运行时暂不支持读取 welink-cli 状态。",
+          "welink_install_button": "安装 WeLink CLI",
+          "welink_login_title": "WeLink 登录",
+          "welink_login_aria": "WeLink 登录命令",
+          "welink_login_description": "按回车执行 WeLink CLI 登录。命令结束后自动复查 WeLink。"
         },
         "NotificationStep": {
           "3bede04483": "发送测试通知",
@@ -15938,7 +15951,6 @@
           "72256f6d85": "选择桌面通知送达后 Workbench 播放的提示音。"
         },
         "OnboardingFlow": {
-          "1130745139": "设置任务源",
           "1b5e182e9f": "欢迎使用 Orca",
           "adaa0aa627": "前往入门步骤 {{value0}}：{{value1}}",
           "a249f81538": "Orca",
@@ -15957,7 +15969,7 @@
           "685d4ffbeb": "欢迎使用 Workbench",
           "43b8463d5c": "Workbench 兼容所有 CLI 智能体。选一个你最常用的，随时可以更换。",
           "54fbfde99e": "当智能体完成任务或需要帮助时，Workbench 会通知你。",
-          "9977a23fbe": "按需安装 CLI——CodeHub 管议题与合并请求，GitHub 管议题与拉取请求。两者都是可选的。"
+          "bw_integrations_subtitle": "按需安装 CLI——CodeHub 管议题与合并请求，GitHub 管议题与拉取请求，WeLink 管报告与诊断。全部可选。"
         },
         "OnboardingFooter": {
           "ba58547306": "返回",
@@ -27457,6 +27469,17 @@
         "example1": "项目讨论，周五 10:00–10:30，已在 WeLink 预订。",
         "example2": "已读回会议号和入会链接。"
       },
+      "bw-project-bot": {
+        "name": "WeLink 项目助手",
+        "line": "驻扎在你项目的 WeLink 群里，把群里交办的事办成。",
+        "firstChat": "核对 WeLink 助理凭据和所服务的项目，然后建立连接并回应群消息。",
+        "watches": "发给它的 WeLink 助理消息",
+        "does": "在绑定项目里执行请求，并在 WeLink 会话里回答。",
+        "reports": "在 WeLink 会话里，随问随答",
+        "needsSetup": "在 bot 设置里保存 WeLink AI 助理的 AK/SK，并把所服务的项目绑定到它的记忆。",
+        "example1": "✅ 已提单 aipdu/benchmark#128「登录页返回 500」，链接在内。",
+        "example2": "今天群里按主题：三条结论和提出人。"
+      },
       "incident-notes": {
         "name": "事故记录",
         "line": "在事故频道中维护时间线，并起草事后报告",
@@ -27640,7 +27663,16 @@
         "setUpInFirstChat": "在首次聊天中设置"
       },
       "identityWatches": "关注{{what}}",
-      "identityReports": "汇报：{{what}}"
+      "identityReports": "汇报：{{what}}",
+      "welink": {
+        "title": "WeLink 助理",
+        "hint": "此处可选——AK/SK 与绑定项目都可稍后在 bot 设置里配置。未填凭据则 bot 不会连接。",
+        "ak": "AK",
+        "sk": "SK",
+        "project": "绑定项目",
+        "projectPlaceholder": "选择本机的项目",
+        "projectNone": "本机还没有项目"
+      }
     },
     "googleSetup": {
       "otherAccount": "切换账号",
@@ -28256,6 +28288,13 @@
       "incidentTimeline": "事故时间线",
       "workspaceHygiene": "工作区整理规范",
       "welinkMeeting": "WeLink 会议",
+      "projectBotConduct": "行为准则",
+      "codehubIssues": "CodeHub 单据",
+      "githubIssues": "GitHub 单据",
+      "groupHistory": "群聊历史",
+      "oneboxArchive": "云空间归档",
+      "repoResearch": "仓库调研",
+      "welinkPush": "WeLink 推送",
       "lines": {
         "pr-review-checklist": "阅读差异，查找行为变化、缺失的测试和有风险的修改；每项发现都要注明出处",
         "bug-reproduction": "在寻找原因之前，先写下能重现 Bug 的确切步骤",
@@ -28270,7 +28309,14 @@
         "spec-format": "一页规格说明：问题、决策、范围、待定问题",
         "incident-timeline": "维护带时间戳的时间线，然后起草不追责的事后报告",
         "workspace-hygiene": "工作区何时算已完成或已废弃，以及移除前要检查什么",
-        "welink-meeting": "预订 WeLink 会议并读回会议信息"
+        "welink-meeting": "预订 WeLink 会议并读回会议信息",
+        "project-bot-conduct": "先读绑定项目自己的 AGENTS.md/CLAUDE.md，缺信息在回帖里问而不等待卡片，群回复保持简短",
+        "codehub-issues": "在绑定项目的 CodeHub 仓库提单、查单和管单",
+        "github-issues": "在绑定项目的 GitHub 仓库提单、查单和管单",
+        "group-history": "拉取 WeLink 群历史消息，用于总结或补全指代",
+        "onebox-archive": "把会话产物上传到绑定项目的云空间",
+        "repo-research": "阅读绑定项目的代码与文档，回答使用与设计问题",
+        "welink-push": "按要求把结果推送到其他 WeLink 群或用户"
       }
     },
     "firstScreen": {
@@ -29019,7 +29065,28 @@
       },
       "youAndOthers_other": "你和另外 {{count}} 人",
       "shareAction": "分享",
-      "sharingOn": "已开启"
+      "sharingOn": "已开启",
+      "welink": {
+        "statusUnknown": "连接状态未知",
+        "statusUnconfigured": "未配置凭据",
+        "statusConnecting": "连接中",
+        "statusOpen": "已连接",
+        "statusClosedReason": "未连接（{{reason}}）",
+        "statusClosed": "未连接",
+        "credentialsSaved": "WeLink 助理凭据已保存",
+        "credentialsFailed": "保存失败，请重试",
+        "bindingSaved": "绑定项目已写入 bot 记忆",
+        "bindingFailed": "保存失败，请重试",
+        "title": "WeLink 项目助手",
+        "connection": "网关连接",
+        "credentialsMissing": "填入 WeLink AI 助理的 AK/SK 并保存，Workbench 启动时会自动建立连接。",
+        "ak": "AK",
+        "sk": "SK",
+        "save": "保存并重连",
+        "project": "绑定项目",
+        "projectPlaceholder": "选择本机的项目",
+        "projectNoneAvailable": "本机还没有项目"
+      }
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Orca 期间，事件触发已暂停",

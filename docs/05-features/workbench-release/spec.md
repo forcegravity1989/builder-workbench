@@ -19,6 +19,8 @@
 
 Windows 试用包从 [BW 发布基线](../../../config/workbench-release-baseline.json)读取正式版本，追加 `-local.<时间戳>.<构建提交>`。本机可用 `--version <version>` 或 `WORKBENCH_RELEASE_VERSION` 显式指定版本，试用包工作流 `bw-package.yml` 接受可选的 `version` 输入。无法读取或识别发布基线时，构建会要求显式指定版本。
 
+Monica 产品版本与 Orca 上游版本独立：正式安装包自报的产品版本必须与该包 `latest.yml` 一致，用于更新比较；根 `package.json.version` 保留 Orca 源码基线，在构建时独立固化。设置 → 通用 → 关于分别显示两者，插件兼容检查使用 Orca 上游版本。开发壳采用显式产品构建版本或本地发布基线并标注开发运行，不能把上游数字显示成 Monica 产品版本；版本来源缺失时显示未知。
+
 试用包工作流会给默认版本使用 `v<包内版本>` 标签，给显式版本使用 `bw-trial-v<包内版本>.<运行 ID>.<运行次数>` 标签。两种标签均指向实际构建的提交，显式版本会原样写入安装包。
 
 ## 发布

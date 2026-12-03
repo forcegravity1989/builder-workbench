@@ -6,7 +6,11 @@ import {
   isOverlayFocusSourceDismissed,
   subscribeOverlayFocusChanges
 } from '@/lib/overlay-interaction/overlay-focus-ownership'
-import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../shared/execution-host/execution-host'
+import { createCloneEntryRequest } from '@/components/sidebar/project-admission/menu/launch-add-project-menu-action'
 import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, UsersRound, X } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
@@ -354,11 +358,16 @@ export function ProjectWallPage() {
                           repoMenu={native.repoMenu}
                           onRepoSettings={native.settingsFor}
                           onClone={(slot) =>
-                            leave(() =>
-                              useAppStore
-                                .getState()
-                                .openModal('add-repo', { initialCloneUrl: slot.remoteUrl })
-                            )
+                            leave(() => {
+                              if (slot.remoteUrl) {
+                                useAppStore.getState().openModal('add-repo', {
+                                  entryRequest: createCloneEntryRequest(
+                                    LOCAL_EXECUTION_HOST_ID,
+                                    slot.remoteUrl
+                                  )
+                                })
+                              }
+                            })
                           }
                           onOpen={(repo = card.primaryRepo) =>
                             leave(() => {

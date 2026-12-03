@@ -61,6 +61,7 @@ describe('w3 account IPC sender trust', () => {
       'w3Account:status': { state: 'signed-out' },
       'w3Account:start': { status: { state: 'signed-out' } },
       'w3Account:sync': { state: 'signed-out' },
+      'w3Account:autoBridge': { state: 'signed-out' },
       'w3Account:cancel': { state: 'signed-out' },
       'w3Account:signOut': { state: 'signed-out' },
       'w3Account:openWeb': { ok: false, reason: 'not-signed-in' }
