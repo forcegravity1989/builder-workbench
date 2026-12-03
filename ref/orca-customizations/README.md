@@ -2,7 +2,7 @@
 
 供整版同步、移植修复和独立检视时按路径查找现行取舍。产品边界和验收依据由 [upstream](../upstream.md) 维护。同步步骤和清单生成命令见 [orca-sync](../../.claude/skills/orca-sync/SKILL.md)。修改入口、确认差异原因或退役定制时更新对应路径与场景；历史版本由 Git 保存。
 
-来源分类区分有补丁依据的产品改动（confirmed_product_change）、工程改动（engineering）、与旧社区对象一致（older_upstream_object）及来源待核查（unresolved）。四类均计入 A。来源证据和用户验收分别维护。
+来源分类区分有补丁依据的产品改动（confirmed_product_change）、工程改动（engineering）、与旧社区对象一致（older_upstream_object）及已追到具体改动补丁、仍需判断用户行为的路径（patch_traced）。四类均计入 A。来源证据和用户验收分别维护。
 
 ## 怎样使用
 
