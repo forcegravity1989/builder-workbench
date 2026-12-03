@@ -30,21 +30,30 @@
 
 单个 HTML 文件，不打包相对路径资源。BW 客户端在上传前把本机 HTML 的相对样式表（含 `@import` 链）与其引用的字体/图片，以及正文里的 `<img src>`、`srcset`、`poster` 和元素 `style` 属性内的 `url()` 内联进文档，分享页因此还原本地观感；外部脚本、绝对 URL 与客户端读不到的资源仍需作者自行处理。服务端只存上传后的单份 HTML，此边界不变。
 
+## 产品使用遥测
+
+Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后以该令牌调用 `POST /api/usage-batches`，响应 `{"stored":true}` 表示批次已保存。此路径不创建分享链接。事件中的可选 W3 用户名来自操作发生时的桌面登录状态，仅供运营归组。服务端按应用事件日期保存至 `<dataDir>/usage-batches/YYYY-MM-DD/`，每天为 UTC 日，定时清理约 90 天前的明细。统计按事件 ID 和安装去重。遥测登记和批次上传共用独立的每来源 IP 写入额度，额度大小沿用 `BW_SHARE_RATE_LIMIT`。遥测令牌哈希保存在 `<dataDir>/usage-tokens/client-tokens.json`，分享和批注继续使用自己的额度。
+
+运营人员使用 HTTPS 打开工件服务的 `/operations`，账号填 `operations`，口令由部署环境的 `BW_SHARE_OPERATIONS_PASSWORD` 提供。日期默认近 7 天，按北京时间最多选择 90 天，可按功能分类查看。程序读取汇总使用同样的认证访问 `GET /api/usage-summary?start=YYYY-MM-DD&end=YYYY-MM-DD`。口令留空时，两个入口均返回 404。部署目录与工件服务共用，系统服务启动后即可访问。
+
+在有权读取数据的环境中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](usage-action-catalog.json)为准。
+
 ## HTTP 接口
 
-| 方法与路径                                | 用途        | 请求头                             | 成功响应                              |
-| ----------------------------------------- | ----------- | ---------------------------------- | ------------------------------------- |
-| `GET /healthz`                            | 存活检查    | —                                  | `200 {"status":"ok","time":"..."}`    |
-| `POST /api/client-tokens`                 | 登记设备    | `x-enroll-key`                     | `201 {token, createdAt}`              |
-| `POST /api/shares`                        | 新建分享    | `x-upload-token`                   | `201 {id, url, editToken, expiresAt}` |
-| `PUT /api/shares/:id`                     | 覆盖内容    | `x-edit-token`                     | `200 {id, url, expiresAt, updatedAt}` |
-| `DELETE /api/shares/:id`                  | 删除        | `x-edit-token`                     | `204`                                 |
-| `GET /s/:id`                              | 打开查看页  | —                                  | `200 text/html`                       |
-| `GET /s/:id/raw`                          | 原始 HTML   | —                                  | `200 text/html`                       |
-| `GET /s/:id/content`                      | 内容+批注桥 | —                                  | `200 text/html`                       |
-| `GET /api/shares/:id/annotations`         | 批注列表    | —                                  | `200 {items:[...]}`                   |
-| `POST /api/shares/:id/annotations`        | 添加批注    | `content-type: application/json`   | `201 {annotation, deleteToken}`       |
-| `DELETE /api/shares/:id/annotations/:aid` | 删除批注    | `x-delete-token` 或 `x-edit-token` | `204`                                 |
+| 方法与路径                                | 用途         | 请求头                             | 成功响应                              |
+| ----------------------------------------- | ------------ | ---------------------------------- | ------------------------------------- |
+| `GET /healthz`                            | 存活检查     | —                                  | `200 {"status":"ok","time":"..."}`    |
+| `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                     | `201 {token, createdAt}`              |
+| `POST /api/shares`                        | 新建分享     | `x-upload-token`                   | `201 {id, url, editToken, expiresAt}` |
+| `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                     | `200 {id, url, expiresAt, updatedAt}` |
+| `DELETE /api/shares/:id`                  | 删除         | `x-edit-token`                     | `204`                                 |
+| `GET /s/:id`                              | 打开查看页   | —                                  | `200 text/html`                       |
+| `GET /s/:id/raw`                          | 原始 HTML    | —                                  | `200 text/html`                       |
+| `GET /s/:id/content`                      | 内容+批注桥  | —                                  | `200 text/html`                       |
+| `GET /api/shares/:id/annotations`         | 批注列表     | —                                  | `200 {items:[...]}`                   |
+| `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`   | `201 {annotation, deleteToken}`       |
+| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | `x-delete-token`，JSON             | `200` 更新后的批注                    |
+| `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | `x-delete-token` 或 `x-edit-token` | `204`                                 |
 
 创建与更新的请求体：
 
@@ -61,6 +70,7 @@
 
 - `POST` 请求体：`{"author":"名字（可空，空则匿名）","text":"批注内容","target":{"selector":"#btn","text":"元素摘要","rect":{"x":0,"y":0,"width":0,"height":0}}}`；`target` 可省略（页面级批注）。文字上限 2000 字符、作者名 50、selector 500、元素摘要 200；元素摘要可为空字符串（图标、图片、svg 等无文本元素），但字段须为字符串。批注内容本身不可为空。单链接批注上限 500 条，写满返回 409 `annotations_full`。
 - `POST` 必须带 `content-type: application/json`，否则 `415`。这不只是契约：沙箱里的被分享内容发不出这个类型的跨域请求（预检不被允许），`text/plain` 简单请求又被 `415` 挡下——被分享的 HTML 灌不了自己链接的批注。
+- 修改正文沿用该条批注的 `x-delete-token`，请求体为 `{"text":"修订后的正文"}`。定位、作者和创建时间沿用原值。
 - 删除批注双路径：作者用查看页发的 `x-delete-token`（服务端只存哈希）；**分享者/运维用编辑令牌直调** `curl -X DELETE .../annotations/<aid> -H 'x-edit-token: <编辑令牌>'` 可删任意批注——这是清理滥用批注的运维入口，BW CLI 本期不加命令。
 - 批注随链接删除或过期一起消失；覆盖内容不影响批注（selector 失效的元素级批注在查看页加载/刷新时经桥主动探测并标注「元素已变化」，文字保留）。
 - `GET /s/:id` 是查看页（沙箱 iframe + 悬浮批注托盘），`GET /s/:id/content` 在原始内容后追加批注桥脚本（content-length 覆盖两者），`GET /s/:id/raw` 与上传内容逐字节一致。

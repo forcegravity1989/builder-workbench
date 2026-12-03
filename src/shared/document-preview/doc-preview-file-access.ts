@@ -90,8 +90,9 @@ export async function openAuthorizedDocPreviewTarget(
       realpath(request.targetPath),
       request.implicitRootPath === null ? Promise.resolve(null) : realpath(request.implicitRootPath)
     ])
+  // An unresolved optional directory grants no access for this read.
   const canonicalAuthorizedRoots = await Promise.all(
-    request.authorizedRootPaths.map((root) => realpath(root))
+    request.authorizedRootPaths.map((root) => realpath(root).catch(() => null))
   )
 
   const entryAuthorized =
@@ -103,7 +104,9 @@ export async function openAuthorizedDocPreviewTarget(
     isPathInsideOrEqual(canonicalImplicitRoot, canonicalTarget)
   const explicitRootAuthorized = canonicalAuthorizedRoots.some(
     (root) =>
-      isPathInsideOrEqual(canonicalBoundary, root) && isPathInsideOrEqual(root, canonicalTarget)
+      root !== null &&
+      isPathInsideOrEqual(canonicalBoundary, root) &&
+      isPathInsideOrEqual(root, canonicalTarget)
   )
   if (
     !isPathInsideOrEqual(canonicalBoundary, canonicalTarget) ||

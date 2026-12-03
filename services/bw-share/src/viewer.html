@@ -533,17 +533,17 @@
         white-space: nowrap;
       }
       .annotation-link:focus-visible,
-      .annotation-delete:focus-visible {
+      .annotation-action:focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: -2px;
       }
-      .annotation-delete.vw-btn {
+      .annotation-action.vw-btn {
         width: 24px;
         height: 24px;
         padding: 0;
         color: var(--muted-foreground);
       }
-      .annotation-delete.vw-btn:hover {
+      .annotation-action.vw-btn:hover {
         color: var(--foreground);
       }
       .annotation-tray-meta time,
@@ -733,8 +733,24 @@
         </div>
       </div>
     </div>
-    <template id="annotation-delete">
-      <button class="vw-btn vw-btn-ghost annotation-delete" type="button" title="删除我的批注" aria-label="删除我的批注">
+    <template id="annotation-edit-form">
+      <form data-slot="annotation-edit">
+        <textarea maxlength="2000" aria-label="批注正文"></textarea>
+        <div data-slot="annotation-edit-buttons">
+          <button class="vw-btn vw-btn-ghost" type="button">取消</button>
+          <button class="vw-btn vw-btn-primary" type="submit">保存</button>
+        </div>
+        <div class="list-status" role="status"></div>
+      </form>
+    </template>
+    <template id="annotation-actions">
+      <button class="vw-btn vw-btn-ghost annotation-action" type="button" title="编辑我的批注" aria-label="编辑我的批注">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21.17 8.83a2.83 2.83 0 0 0-4-4L4 18l-1 4 4-1Z" />
+          <path d="m15 7 4 4" />
+        </svg>
+      </button>
+      <button class="vw-btn vw-btn-ghost annotation-action" type="button" title="删除我的批注" aria-label="删除我的批注">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 6h18M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M10 11v6m4-6v6" />
         </svg>
@@ -777,6 +793,8 @@
         var POP_MARGIN = 16
 
         var annotations = []
+        var editing = null
+        var listRevision = 0
         var myTokens = readTokens()
         var picking = false
         var submitting = false
@@ -1183,7 +1201,8 @@
 
         // ---- list ---------------------------------------------------------------------------
 
-        function refresh() {
+        function refresh({ keepListOnError = false } = {}) {
+          const revision = ++listRevision
           return fetch(API)
             .then(function (response) {
               if (!response.ok) {
@@ -1192,6 +1211,7 @@
               return response.json()
             })
             .then(function (data) {
+              if (revision !== listRevision) return
               annotations = data.items || []
               listLoaded = true
               listFailed = false
@@ -1200,6 +1220,7 @@
               probeTargets()
             })
             .catch(function () {
+              if (revision !== listRevision || editing || keepListOnError) return
               listLoaded = true
               listFailed = true
               renderTrayMode()
@@ -1221,10 +1242,10 @@
         // Zero annotations collapse the whole tray into the mini pill; a failed load keeps the
         // tray up so the retry button stays reachable.
         function renderTrayMode() {
-          var showTray = listLoaded && (annotations.length > 0 || listFailed)
+          var showTray = listLoaded && (annotations.length > 0 || listFailed || editing)
           trayEl.hidden = !showTray
           copyBtn.disabled = listFailed || annotations.length === 0
-          miniBtn.hidden = !(listLoaded && !listFailed && annotations.length === 0)
+          miniBtn.hidden = showTray || !listLoaded
         }
 
         function applyCollapsed(collapsed) {
@@ -1269,11 +1290,96 @@
           return element
         }
 
+        function findEditButton(annotationId) {
+          return listEl.querySelector('[data-edit-id="' + annotationId + '"]')
+        }
+
+        function startEdit(annotation) {
+          if (editing) return
+          const form = document.getElementById('annotation-edit-form').content.firstElementChild.cloneNode(true)
+          const input = form.querySelector('textarea')
+          const cancel = form.querySelector('button[type="button"]')
+          const save = form.querySelector('button[type="submit"]')
+          const status = form.querySelector('[role="status"]')
+          input.value = annotation.text
+          input.addEventListener('input', () => {
+            save.disabled = !input.value.trim()
+          })
+          function finish() {
+            editing = null
+            renderList()
+            findEditButton(annotation.id)?.focus()
+          }
+          cancel.addEventListener('click', finish)
+          form.addEventListener('keydown', (event) => {
+            if (event.isComposing || event.keyCode === 229) return
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              if (!cancel.disabled) finish()
+            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              if (!save.disabled) form.requestSubmit()
+            }
+          })
+          form.addEventListener('submit', async (event) => {
+            event.preventDefault()
+            const text = input.value.trim()
+            if (!text || save.disabled) return
+            input.readOnly = cancel.disabled = save.disabled = true
+            status.textContent = ''
+            try {
+              const response = await fetch(API + '/' + annotation.id, {
+                method: 'PATCH',
+                headers: {
+                  'content-type': 'application/json',
+                  'x-delete-token': myTokens[annotation.id] || ''
+                },
+                body: JSON.stringify({ text })
+              })
+              if (!response.ok) {
+                const messages = {
+                  403: '无法保存：此浏览器的批注权限已失效',
+                  404: '无法保存：批注已被删除或分享已失效',
+                  429: '操作太频繁，请稍后再试'
+                }
+                status.textContent = messages[response.status] || '保存失败，请稍后再试'
+                return
+              }
+              const updated = await response.json()
+              annotations = annotations.map((item) => item.id === updated.id ? updated : item)
+              finish()
+              refresh({ keepListOnError: true })
+            } catch {
+              status.textContent = '网络异常，请重试保存'
+            } finally {
+              input.readOnly = cancel.disabled = save.disabled = false
+              if (editing?.id === annotation.id) input.focus()
+            }
+          })
+          const index = annotations.findIndex((item) => item.id === annotation.id)
+          if (index < 0) return
+          const row = annotationTrayRow(createRowElement, { index, editor: form })
+          row.classList.add('mine')
+          findEditButton(annotation.id).closest('.annotation-tray-row').replaceWith(row)
+          editing = { id: annotation.id, index, row }
+          renderList()
+          input.focus()
+        }
+
         function renderList() {
-          listEl.replaceChildren()
+          const focusedEditId = document.activeElement?.dataset?.editId
           countEl.textContent = annotations.length ? String(annotations.length) : ''
           renderTrayMode()
+          const before = document.createDocumentFragment()
+          const after = document.createDocumentFragment()
+          const updatedIndex = editing ? annotations.findIndex((item) => item.id === editing.id) : -1
+          const editorIndex = updatedIndex < 0 ? editing?.index : updatedIndex
+          if (updatedIndex >= 0) {
+            editing.row.querySelector('.annotation-tray-number').textContent = String(updatedIndex + 1)
+          }
           annotations.forEach((annotation, index) => {
+            if (annotation.id === editing?.id) return
             const target = annotation.target
             let title = target ? target.text || target.selector : '整页批注'
             function highlight() {
@@ -1312,8 +1418,13 @@
             meta.append(readFull)
 
             const own = Boolean(myTokens[annotation.id])
-            const actions = own ? document.getElementById('annotation-delete').content.cloneNode(true) : null
-            actions?.firstElementChild.addEventListener('click', () => deleteAnnotation(annotation.id))
+            const actions = own ? document.getElementById('annotation-actions').content.cloneNode(true) : null
+            if (actions) {
+              actions.firstElementChild.disabled = Boolean(editing)
+              actions.firstElementChild.dataset.editId = annotation.id
+              actions.firstElementChild.addEventListener('click', () => startEdit(annotation))
+              actions.lastElementChild.addEventListener('click', () => deleteAnnotation(annotation.id))
+            }
 
             const row = annotationTrayRow(createRowElement, {
               index, title, comment: annotation.text, meta, actions
@@ -1343,8 +1454,18 @@
               }
               updateExpanded()
             })
-            listEl.append(row)
+            const container = editing && index >= editorIndex ? after : before
+            container.append(row)
           })
+          if (editing) {
+            while (editing.row.previousSibling) editing.row.previousSibling.remove()
+            while (editing.row.nextSibling) editing.row.nextSibling.remove()
+            editing.row.before(before)
+            editing.row.after(after)
+          } else {
+            listEl.replaceChildren(before)
+          }
+          if (focusedEditId) findEditButton(focusedEditId)?.focus({ preventScroll: true })
           updateReadFullControls()
         }
 

@@ -91,6 +91,25 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
   }
 
   /**
+   * @param {string} id
+   * @param {string} annotationId
+   * @param {string} authorToken
+   * @param {{ text?: unknown } | null} input
+   */
+  function updateByAuthor(id, annotationId, authorToken, input) {
+    return withLock(id, async () => {
+      const file = await requireAnnotationsFile(id)
+      const annotation = findAnnotation(file, annotationId)
+      if (!tokenMatchesHash(authorToken, annotation.deleteTokenHash)) {
+        throw new ShareError(403, 'forbidden', 'Author token does not match this annotation.')
+      }
+      annotation.text = normalizeText(input?.text, MAX_TEXT_CHARS, 'text')
+      await writeAnnotationsFile(id, file)
+      return toPublicAnnotation(annotation)
+    })
+  }
+
+  /**
    * The author path: the viewer-held delete token must match the stored hash. The share owner
    * (verified by edit token in the HTTP layer) uses {@link removeAny} instead.
    *
@@ -217,7 +236,7 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
     }
   }
 
-  return { list, add, removeByAuthor, removeAny }
+  return { list, add, updateByAuthor, removeByAuthor, removeAny }
 }
 
 /** @param {Annotation} annotation */

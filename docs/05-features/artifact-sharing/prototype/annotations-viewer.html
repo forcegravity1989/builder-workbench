@@ -21,12 +21,13 @@
   交互对齐 spec 与人确认的调整（2026-11-26）：「添加批注」直接进入选择模式（无独立「选择元素」按钮，
   无作者署名——批注只显示内容、时间与定位，提交作者固定匿名不展示）；点击内容中的元素在元素旁
   弹出批注小窗，点击空白处写页面级批注；提交后小窗关闭、批注进入右下角悬浮托盘（零批注时托盘收成迷你按钮，#853）；点击列表项高亮元素；
-  selector 失效在列表标注「元素已变化」（真实实现加载/刷新即主动探测）；凭本机删除令牌删自己的批注；轮询 30 秒可见。
+  selector 失效在列表标注「元素已变化」（真实实现加载/刷新即主动探测）；凭本机批注令牌编辑或删除自己的批注；轮询 30 秒可见。
   分享页无智能体语境，故小窗不含 Orca 的「意图（改变 / 疑问）」分段；批注类型若要引入须另立行为定义。
   界面文案已随实现定稿（viewer 纯中文，不进 BW i18n；先例：服务端 404 页中英双语）。
   数据与链接地址均为示意。原型不表示能力已交付。
 -->
     <link rel="stylesheet" href="../../../04-design-system/styles.css" />
+    <link rel="stylesheet" href="../../../../services/bw-share/src/annotation-tray-row.css" />
     <style>
       html,
       body {
@@ -595,6 +596,7 @@
         font-size: 10px;
         font-weight: 600;
       }
+
       .annotation-item .main {
         flex: 1;
         min-width: 0;
@@ -735,6 +737,7 @@
       <button class="btn btn-secondary" id="peer-note-btn" type="button">
         模拟他人批注（演示轮询可见）
       </button>
+      <label class="demo-note"><input type="checkbox" id="demo-edit-rejected" /> 模拟保存被拒</label>
       <span class="demo-note"
         >业界参考：批注托盘对齐 Orca 原生
         BrowserPageAnnotationTray（右下角悬浮、可折叠、零批注收成迷你按钮）；点击内容定位批注参考
@@ -1144,6 +1147,60 @@
           .forEach((el) => el.classList.remove('demo-highlight'))
       }
 
+      function editNote(note, main) {
+        const editor = document.createElement('form')
+        editor.dataset.slot = 'annotation-edit'
+        const input = document.createElement('textarea')
+        input.setAttribute('aria-label', '批注正文')
+        input.maxLength = 2000
+        input.value = note.text
+        const buttons = document.createElement('div')
+        buttons.dataset.slot = 'annotation-edit-buttons'
+        const cancel = document.createElement('button')
+        cancel.type = 'button'
+        cancel.className = 'vw-btn vw-btn-ghost'
+        cancel.textContent = '取消'
+        const save = document.createElement('button')
+        save.type = 'submit'
+        save.className = 'vw-btn vw-btn-primary'
+        save.textContent = '保存'
+        buttons.append(cancel, save)
+        const status = document.createElement("div")
+        status.setAttribute("role", "status")
+        status.style.color = "var(--destructive)"
+        editor.append(input, buttons, status)
+        editor.addEventListener('click', (event) => event.stopPropagation())
+        cancel.addEventListener('click', renderList)
+        input.addEventListener('input', () => {
+          save.disabled = !input.value.trim()
+        })
+        editor.addEventListener('submit', (event) => {
+          event.preventDefault()
+          const text = input.value.trim()
+          if (!text) return
+          if (document.getElementById("demo-edit-rejected").checked) {
+            status.textContent = "无法保存：此浏览器的批注权限已失效"
+            input.focus()
+            return
+          }
+          note.text = text
+          renderList()
+        })
+        input.addEventListener('keydown', (event) => {
+          if (event.isComposing || event.keyCode === 229) return
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            renderList()
+          } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault()
+            if (!save.disabled) editor.requestSubmit()
+          }
+        })
+        main.replaceChildren(editor)
+        input.focus()
+      }
+
       function renderList() {
         countEl.textContent = `${notes.length}`
         renderTrayMode()
@@ -1177,6 +1234,19 @@
           time.textContent = note.time
           titleRow.appendChild(time)
           if (note.mine) {
+            const pencil = document.createElement('button')
+            pencil.className = 'delete'
+            pencil.type = 'button'
+            pencil.title = '编辑我的批注'
+            pencil.setAttribute('aria-label', pencil.title)
+            pencil.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21.17 8.83a2.83 2.83 0 0 0-4-4L4 18l-1 4 4-1Z M15 7l4 4" /></svg>'
+            pencil.addEventListener('click', (event) => {
+              event.stopPropagation()
+              renderList()
+              const row = Array.from(list.children).find((child) => child.dataset.id === String(note.id))
+              editNote(note, row.querySelector('.main'))
+            })
+            titleRow.appendChild(pencil)
             const del = document.createElement('button')
             del.className = 'delete'
             del.type = 'button'

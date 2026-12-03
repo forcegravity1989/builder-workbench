@@ -113,7 +113,7 @@ export function PrivacyPane({ settings }: PrivacyPaneProps): React.JSX.Element {
             {workbench ? (
               t(
                 'auto.components.settings.PrivacyPane.workbenchDescription',
-                'Off by default. When enabled, feature usage and error counts are uploaded with your current WeLink account to the fixed BW user group space. The space may show the uploader.'
+                'Enabled by default. Monica sends usage data to the internal artifact server with this installation ID and your current W3 display name when available. You can turn sharing off here.'
               )
             ) : (
               <>
