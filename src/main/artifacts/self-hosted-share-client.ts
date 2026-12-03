@@ -132,12 +132,14 @@ function toNetworkError(error: unknown): ShareServiceError {
 export async function enrollClient(config: {
   serverUrl: string
   enrollKey: string
+  purpose?: 'usage'
   fetchImpl?: typeof fetch
 }): Promise<{ token: string; createdAt: string }> {
   const fetchImpl = config.fetchImpl ?? globalThis.fetch
   let response: Response
   try {
-    response = await fetchImpl(requestUrl(config.serverUrl, '/api/client-tokens'), {
+    const endpoint = config.purpose === 'usage' ? '/api/usage-client-tokens' : '/api/client-tokens'
+    response = await fetchImpl(requestUrl(config.serverUrl, endpoint), {
       method: 'POST',
       headers: { 'x-enroll-key': config.enrollKey },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)

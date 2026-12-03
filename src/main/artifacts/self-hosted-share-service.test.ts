@@ -44,12 +44,18 @@ describe('createShareService', () => {
       const request = new Request(input as string, init)
       const body = init?.body ? JSON.parse(init.body as string) : null
       calls.push({ method: request.method, url: request.url, headers: request.headers, body })
-      if (request.url.endsWith('/api/client-tokens')) {
+      if (
+        request.url.endsWith('/api/client-tokens') ||
+        request.url.endsWith('/api/usage-client-tokens')
+      ) {
         issuedTokens += 1
         return jsonResponse(201, {
           token: `enrolled-token-${issuedTokens}`,
           createdAt: '2026-11-16T00:00:00.000Z'
         })
+      }
+      if (request.url.endsWith('/api/usage-batches')) {
+        return jsonResponse(200, { stored: true })
       }
       if (request.method === 'POST') {
         return jsonResponse(201, created)
@@ -68,6 +74,24 @@ describe('createShareService', () => {
 
   afterEach(async () => {
     await rm(dataDir, { recursive: true, force: true })
+  })
+
+  it('enrolls and persists distinct credentials for telemetry and sharing', async () => {
+    const share = service()
+    await share.uploadUsageBatch('[]')
+    await share.publish({ sourceKey: '/repo/a.html', content: '<h1>A</h1>', fileName: 'a.html' })
+    await service().uploadUsageBatch('[]')
+
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual([
+      '/api/usage-client-tokens',
+      '/api/usage-batches',
+      '/api/client-tokens',
+      '/api/shares',
+      '/api/usage-batches'
+    ])
+    expect(calls[1].headers.get('x-upload-token')).toBe('enrolled-token-1')
+    expect(calls[3].headers.get('x-upload-token')).toBe('enrolled-token-2')
+    expect(calls[4].headers.get('x-upload-token')).toBe('enrolled-token-1')
   })
 
   it('enrolls on first use and reuses the token for later shares', async () => {

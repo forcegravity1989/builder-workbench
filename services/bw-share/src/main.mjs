@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createAnnotationStore } from './annotations-store.mjs'
 import { loadConfig } from './config.mjs'
@@ -24,7 +25,8 @@ export async function startServer(options = {}) {
   const store = createShareStore({ ...config, log })
   await store.init()
   const clientTokens = createClientTokenStore({ dataDir: config.dataDir, log })
-  await clientTokens.init()
+  const usageTokens = createClientTokenStore({ dataDir: join(config.dataDir, 'usage-tokens'), log })
+  await Promise.all([clientTokens.init(), usageTokens.init()])
   const annotations = createAnnotationStore({ dataDir: config.dataDir, log })
   const viewerHtml = loadViewerHtml()
   const bridgeScript = readFileSync(new URL('./bridge.js', import.meta.url), 'utf8')
@@ -43,6 +45,7 @@ export async function startServer(options = {}) {
       store,
       annotations,
       clientTokens,
+      usageTokens,
       config,
       viewerHtml,
       bridgeScript,

@@ -21,7 +21,7 @@ test('device uploads only store allowed usage fields and retries reuse the same 
     }
   ]
   assert.equal((await writeRequest(url, batch)).status, 401)
-  const { token } = await server.clientTokens.issue()
+  const { token } = await server.usageTokens.issue()
   const headers = { 'x-upload-token': token }
   assert.equal(
     (await writeRequest(url, [{ ...batch[0], message: 'excluded' }], headers)).status,
@@ -42,7 +42,7 @@ test('device uploads only store allowed usage fields and retries reuse the same 
 test('operations views require a separate password and expose only deduplicated aggregates', async (t) => {
   const server = await startTestServer({ operationsPassword: 'test-operations-secret' })
   t.after(() => server.close())
-  const { token } = await server.clientTokens.issue()
+  const { token } = await server.usageTokens.issue()
   const headers = {
     authorization: `Basic ${Buffer.from('operations:test-operations-secret').toString('base64')}`
   }
@@ -74,4 +74,55 @@ test('operations views require a separate password and expose only deduplicated 
   const html = await fetch(page, { headers })
   assert.equal(html.status, 200)
   assert.match(await html.text(), /Monica.*<table/s)
+})
+
+test('telemetry enrollment and backfill can hit their quota while share enrollment, publishing and annotations succeed', async (t) => {
+  const server = await startTestServer({ rateLimitPerMinute: 3 })
+  t.after(() => server.close())
+  const enrollmentHeaders = { 'x-enroll-key': server.config.enrollKey }
+  const enrollUsageUrl = `${server.base}/api/usage-client-tokens`
+  const enrollment = await writeRequest(enrollUsageUrl, {}, enrollmentHeaders)
+  assert.equal(enrollment.status, 201)
+  const { token } = await enrollment.json()
+  const batchUrl = `${server.base}/api/usage-batches`
+  const batch = [
+    {
+      id: 'backfill',
+      at: new Date().toISOString(),
+      install: 'install',
+      version: '1',
+      event: 'bw_usage_action',
+      attributes: { action_id: 'worktree.create' }
+    }
+  ]
+  const uploadHeaders = { 'x-upload-token': token }
+  assert.equal((await writeRequest(batchUrl, batch, uploadHeaders)).status, 200)
+  assert.equal((await writeRequest(batchUrl, batch, uploadHeaders)).status, 200)
+  assert.equal((await writeRequest(batchUrl, batch, uploadHeaders)).status, 429)
+  assert.equal((await writeRequest(enrollUsageUrl, {}, enrollmentHeaders)).status, 429)
+
+  const shareEnrollment = await writeRequest(
+    `${server.base}/api/client-tokens`,
+    {},
+    enrollmentHeaders
+  )
+  assert.equal(shareEnrollment.status, 201)
+  const { token: shareToken } = await shareEnrollment.json()
+  assert.notEqual(shareToken, token)
+  const share = await writeRequest(
+    `${server.base}/api/shares`,
+    {
+      content: '<h1>Review</h1>',
+      fileName: 'review.html'
+    },
+    { 'x-upload-token': shareToken }
+  )
+  assert.equal(share.status, 201)
+  const { id } = await share.json()
+  const annotationUrl = `${server.base}/api/shares/${id}/annotations`
+  const annotation = await writeRequest(annotationUrl, { text: 'Review note' })
+  assert.equal(annotation.status, 201)
+  const listed = await fetch(annotationUrl).then((response) => response.json())
+  assert.equal(listed.items[0].text, 'Review note')
+  assert.equal((await writeRequest(annotationUrl, { text: 'Over quota' })).status, 429)
 })

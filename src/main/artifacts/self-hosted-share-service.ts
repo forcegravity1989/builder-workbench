@@ -45,12 +45,12 @@ export function createShareService(options: {
   /** Overrides the service's default cap so tests can exercise oversize without a huge string. */
   maxContentBytes?: number
 }): ShareService {
-  const tokenStore = createShareTokenStore(options)
   const recordStore = createShareRecordStore(options)
   const serverUrl = options.serverUrl ?? SHARE_SERVER_URL
   const enrollKey = options.enrollKey ?? SHARE_ENROLL_KEY
   const maxContentBytes = options.maxContentBytes ?? SHARE_MAX_CONTENT_BYTES
-  let enrollment: Promise<string> | null = null
+  const withShareToken = createTokenUploader()
+  const withUsageToken = createTokenUploader('usage')
 
   function failure(error: unknown): ShareResult<never> {
     if (error instanceof ShareServiceError) {
@@ -63,26 +63,6 @@ export function createShareService(options: {
     return { ok: false, error: { code: 'unknown', message } }
   }
 
-  /** Enroll once per device; a stored token is reused for every later share. */
-  function uploadToken(): Promise<string> {
-    enrollment ??= (async () => {
-      const stored = await tokenStore.read()
-      if (stored) {
-        return stored
-      }
-      const issued = await enrollClient({
-        serverUrl,
-        enrollKey,
-        ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
-      })
-      await tokenStore.save(issued.token)
-      return issued.token
-    })().finally(() => {
-      enrollment = null
-    })
-    return enrollment
-  }
-
   function clientConfig(token: string): ShareClientConfig {
     return {
       serverUrl,
@@ -91,26 +71,43 @@ export function createShareService(options: {
     }
   }
 
-  /**
-   * Only creating a share needs the per-device upload token. Updates and deletes authenticate
-   * with the link's own edit token, so they must keep working even if this device can no longer
-   * enroll.
-   *
-   * A token revoked or wiped on the server should heal itself: drop the stored value, enroll
-   * again, and retry the create once.
-   */
-  async function withUploadToken<T>(
-    operation: (config: ShareClientConfig) => Promise<T>
-  ): Promise<T> {
-    const token = await uploadToken()
-    try {
-      return await operation(clientConfig(token))
-    } catch (error) {
-      if (!(error instanceof ShareServiceError) || error.code !== 'unauthorized') {
-        throw error
+  function createTokenUploader(purpose?: 'usage') {
+    const tokenStore = createShareTokenStore({ ...options, purpose })
+    let enrollment: Promise<string> | null = null
+
+    function uploadToken(): Promise<string> {
+      enrollment ??= (async () => {
+        const stored = await tokenStore.read()
+        if (stored) {
+          return stored
+        }
+        const issued = await enrollClient({
+          serverUrl,
+          enrollKey,
+          purpose,
+          ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
+        })
+        await tokenStore.save(issued.token)
+        return issued.token
+      })().finally(() => {
+        enrollment = null
+      })
+      return enrollment
+    }
+
+    return async function withUploadToken<T>(
+      operation: (config: ShareClientConfig) => Promise<T>
+    ): Promise<T> {
+      const token = await uploadToken()
+      try {
+        return await operation(clientConfig(token))
+      } catch (error) {
+        if (!(error instanceof ShareServiceError) || error.code !== 'unauthorized') {
+          throw error
+        }
+        await tokenStore.save('')
+        return operation(clientConfig(await uploadToken()))
       }
-      await tokenStore.save('')
-      return operation(clientConfig(await uploadToken()))
     }
   }
 
@@ -195,7 +192,7 @@ export function createShareService(options: {
           await recordStore.remove(request.sourceKey)
         }
       }
-      const created = await withUploadToken((config) => createShare(config, payload))
+      const created = await withShareToken((config) => createShare(config, payload))
       const record = {
         id: created.id,
         url: created.url,
@@ -228,7 +225,7 @@ export function createShareService(options: {
   }
 
   return {
-    uploadUsageBatch: (body) => withUploadToken((config) => sendUsageBatch(config, body)),
+    uploadUsageBatch: (body) => withUsageToken((config) => sendUsageBatch(config, body)),
     publish(request) {
       return serialized(request.sourceKey, () => publishOnce(request))
     },
