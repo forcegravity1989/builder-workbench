@@ -79,6 +79,45 @@ describe('host PR cache backfill', () => {
     expect(readWorkspaceReviewPR(linked, repo, cache())?.state).toBe('merged')
   })
 
+  it('backfills the exact linked repository even when another repository has a merged PR with the same number', async () => {
+    const url = 'https://github.com/team/main/pull/7'
+    const linked = worktree('feature', 7, {
+      linkedWorkItem: { provider: 'github', type: 'pr', number: 7, url }
+    })
+    let cache: PersistedState['githubCache'] = {
+      pr: {
+        'repo-1::feature': {
+          data: { ...pr('merged'), url: 'https://github.com/me/fork/pull/7' },
+          fetchedAt: 1
+        }
+      },
+      issue: {}
+    }
+    const readPR = vi.fn(async () => {
+      hostCache.record(
+        repo,
+        linked.branch,
+        { kind: 'found', pr: { ...pr('open'), url }, fetchedAt: 2 },
+        { linkedPRNumber: 7, linkedPRUrl: url }
+      )
+    })
+    const hostCache = createHostPRCache({
+      store: {
+        getGitHubCache: () => cache,
+        setGitHubCache: (next) => {
+          cache = next
+        }
+      },
+      listWorktrees: async () => ({ worktrees: [linked], repos: [repo] }),
+      readPR,
+      now: () => 2
+    })
+    expect(readWorkspaceReviewPR(linked, repo, cache.pr)).toBeNull()
+    await hostCache.backfill({ wait: true })
+    expect(readPR).toHaveBeenCalledWith(repo, linked.branch, 7, linked.head, undefined, url)
+    expect(readWorkspaceReviewPR(linked, repo, cache.pr)).toMatchObject({ state: 'open', url })
+  })
+
   it('skips merged and fresh entries and retries an attempt only after the TTL', async () => {
     const readPR = vi.fn(async () => undefined)
     let time = 1_000_000

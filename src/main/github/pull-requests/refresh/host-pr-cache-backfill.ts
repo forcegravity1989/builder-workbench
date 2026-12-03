@@ -1,7 +1,10 @@
 import type { PRSnapshotReply } from '../../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { withOwnerRepos } from '../../../../shared/sidebar-list/feed-facts/workspace-rows'
-import { getWorktreeGitHubPRUrl } from '../../../../shared/worktree/github-linked-item-url'
+import {
+  getWorktreeGitHubPRUrl,
+  gitHubPullRequestUrlIdentity
+} from '../../../../shared/worktree/github-linked-item-url'
 import {
   blockedWslDistroForPath,
   wslDistroForPath
@@ -60,8 +63,8 @@ const HOST_PR_BACKFILL_CONCURRENCY = 2
 // Unawaited runs (worktree.ps) are throttled so a polling client adds no per-call work.
 const HOST_PR_BACKFILL_UNAWAITED_MIN_GAP_MS = 30_000
 
-const linkedPRAttemptKey = (cacheKey: string, linkedPR: number): string =>
-  `${cacheKey}\0${linkedPR}`
+const linkedPRAttemptKey = (cacheKey: string, linkedPR: number, linkedPRUrl?: string): string =>
+  `${cacheKey}\0${gitHubPullRequestUrlIdentity(linkedPRUrl, linkedPR) ?? linkedPR}`
 
 export function createHostPRCache(deps: {
   store: HostPRCacheStore
@@ -86,11 +89,19 @@ export function createHostPRCache(deps: {
   const inFlight = new Map<string, Promise<void>>()
   let lastUnawaitedRunAt = -Infinity
 
-  const isFreshOrFinal = (cacheKey: string, attemptKey: string, linkedPR: number, at: number) => {
+  const isFreshOrFinal = (
+    cacheKey: string,
+    attemptKey: string,
+    linkedPR: number,
+    at: number,
+    linkedPRUrl?: string
+  ) => {
     const entry = deps.store.getGitHubCache().pr[cacheKey]
+    const exactPR = gitHubPullRequestUrlIdentity(linkedPRUrl, linkedPR)
     // Only a cached answer for THIS linked PR counts as fresh or final; stale null or older PRs still refresh.
     if (
       entry?.data?.number === linkedPR &&
+      (!exactPR || gitHubPullRequestUrlIdentity(entry.data.url, entry.data.number) === exactPR) &&
       (entry.data.state === 'merged' || at - entry.fetchedAt < HOST_PR_BACKFILL_TTL_MS)
     ) {
       return true
@@ -136,7 +147,8 @@ export function createHostPRCache(deps: {
       if (!key) {
         continue
       }
-      const attemptKey = linkedPRAttemptKey(key, linkedPR)
+      const linkedPRUrl = getWorktreeGitHubPRUrl(worktree, linkedPR)
+      const attemptKey = linkedPRAttemptKey(key, linkedPR, linkedPRUrl)
       if (seen.has(attemptKey)) {
         continue
       }
@@ -146,7 +158,7 @@ export function createHostPRCache(deps: {
         pending.push(running)
         continue
       }
-      if (isFreshOrFinal(key, attemptKey, linkedPR, at)) {
+      if (isFreshOrFinal(key, attemptKey, linkedPR, at, linkedPRUrl)) {
         continue
       }
       if (wslDistroForPath(repo.path)) {
@@ -159,7 +171,6 @@ export function createHostPRCache(deps: {
           continue
         }
       }
-      const linkedPRUrl = getWorktreeGitHubPRUrl(worktree, linkedPR)
       targets.push({
         attemptKey,
         cacheKey: key,
@@ -186,7 +197,7 @@ export function createHostPRCache(deps: {
           continue
         }
         const at = now()
-        if (isFreshOrFinal(target.cacheKey, target.attemptKey, target.linkedPR, at)) {
+        if (isFreshOrFinal(target.cacheKey, target.attemptKey, target.linkedPR, at, target.linkedPRUrl)) {
           continue
         }
         noteBoundedBackfillTime(attemptedAt, target.attemptKey, at)
@@ -221,10 +232,14 @@ export function createHostPRCache(deps: {
       }
       const at = now()
       if (typeof request?.linkedPRNumber === 'number' && request.linkedPRNumber > 0) {
-        noteBoundedBackfillTime(checkedAt, linkedPRAttemptKey(key, request.linkedPRNumber), at)
+        noteBoundedBackfillTime(checkedAt, linkedPRAttemptKey(key, request.linkedPRNumber, request.linkedPRUrl), at)
       }
       if ('kind' in outcome && outcome.kind === 'found') {
         noteBoundedBackfillTime(checkedAt, linkedPRAttemptKey(key, outcome.pr.number), at)
+        const url = outcome.pr.url
+        if (gitHubPullRequestUrlIdentity(url, outcome.pr.number)) {
+          noteBoundedBackfillTime(checkedAt, linkedPRAttemptKey(key, outcome.pr.number, url), at)
+        }
       }
     },
     async backfill(options = {}) {

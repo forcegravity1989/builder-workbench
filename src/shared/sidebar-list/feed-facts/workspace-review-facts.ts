@@ -4,6 +4,10 @@ import type { Repo } from '../../repository/repo-types'
 import type { Worktree } from '../../worktree/types'
 import { getGitHubPRCacheKeyCandidates } from '../../github/cache/github-cache-key'
 import { isGitHubPRSuppressed } from '../../worktree/hosted-review/github-pr-suppression'
+import {
+  getWorktreeGitHubPRUrl,
+  gitHubPullRequestUrlIdentity
+} from '../../worktree/github-linked-item-url'
 import { getPRGroupKeyForState, type PRGroupKey } from '../../workspace-view/workspace-pr-groups'
 import type { PairedServerWorkspaceRow } from './paired-server-rows'
 import { parseExecutionHostId } from '../../execution-host/execution-host'
@@ -32,7 +36,7 @@ export const WorkspaceReviewFactsSnapshotSchema = lazyZodSchema(() =>
 export type WorkspaceReviewFact = z.infer<typeof WorkspaceReviewFactSchema>
 export type WorkspaceReviewFactsSnapshot = z.infer<typeof WorkspaceReviewFactsSnapshotSchema>
 
-type CachedPR = { number?: number; state?: string }
+type CachedPR = { number?: number; state?: string; url?: string }
 
 /** The window's PR cache, or main's persisted copy of it. */
 export type PRCacheView<T extends CachedPR = CachedPR> = Readonly<
@@ -41,7 +45,7 @@ export type PRCacheView<T extends CachedPR = CachedPR> = Readonly<
 
 /** Cached PR for the workspace branch, excluding one the user unlinked. */
 export function readWorkspaceReviewPR<T extends CachedPR>(
-  worktree: Pick<Worktree, 'branch' | 'linkedPR' | 'suppressedGitHubPR'>,
+  worktree: Pick<Worktree, 'branch' | 'linkedPR' | 'suppressedGitHubPR' | 'linkedWorkItem' | 'linkedItems'>,
   repo: Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'> | undefined,
   prCache: PRCacheView<T>
 ): T | null {
@@ -65,11 +69,19 @@ export function readWorkspaceReviewPR<T extends CachedPR>(
   ) {
     return null
   }
+  const linkedUrl = getWorktreeGitHubPRUrl(worktree, worktree.linkedPR)
+  if (
+    linkedUrl &&
+    gitHubPullRequestUrlIdentity(linkedUrl, worktree.linkedPR) !==
+      gitHubPullRequestUrlIdentity(pr.url, pr.number)
+  ) {
+    return null
+  }
   return pr
 }
 
 export function readWorkspaceReviewFact(
-  worktree: Pick<Worktree, 'branch' | 'linkedPR' | 'suppressedGitHubPR'>,
+  worktree: Pick<Worktree, 'branch' | 'linkedPR' | 'suppressedGitHubPR' | 'linkedWorkItem' | 'linkedItems'>,
   repo: Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'> | undefined,
   prCache: PRCacheView
 ): WorkspaceReviewFact | null {
@@ -99,7 +111,7 @@ export function workspaceReviewFactsEqual(
 export function buildWorkspaceReviewFacts(
   worktrees: readonly Pick<
     Worktree,
-    'id' | 'repoId' | 'hostId' | 'branch' | 'linkedPR' | 'suppressedGitHubPR'
+    'id' | 'repoId' | 'hostId' | 'branch' | 'linkedPR' | 'suppressedGitHubPR' | 'linkedWorkItem' | 'linkedItems'
   >[],
   repos: readonly Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'>[],
   prCache: PRCacheView

@@ -99,7 +99,7 @@ export class RuntimeHostedReviewCommands {
       if ('kind' in outcome && outcome.kind === 'found') {
         this.deps.recordCreated(repo.id, outcome.pr.number, outcome.pr.url)
       }
-      this.deps.recordPROutcome?.(repo, branch, outcome, { linkedPRNumber, currentHeadOid })
+      this.deps.recordPROutcome?.(repo, branch, outcome, { linkedPRNumber, linkedPRUrl, currentHeadOid })
       return outcome
     }
     const lookupOptions: GitHubPRBranchLookupOptions = {

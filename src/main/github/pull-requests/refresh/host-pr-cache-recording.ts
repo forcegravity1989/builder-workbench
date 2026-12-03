@@ -5,6 +5,7 @@ import type { PRSnapshotReply } from '../../../../shared/github/pull-requests/re
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { getGitHubPRCacheKeyCandidates } from '../../../../shared/github/cache/github-cache-key'
 import { withBoundedCacheEntry } from '../../../../shared/github/cache/bounded-cache-entries'
+import { gitHubPullRequestUrlIdentity } from '../../../../shared/worktree/github-linked-item-url'
 
 export type HostPRCacheStore = {
   getGitHubCache(): PersistedState['githubCache']
@@ -16,6 +17,7 @@ export type HostPRCacheRepo = Pick<Repo, 'id' | 'path' | 'connectionId' | 'execu
 /** What the read asked for; a miss without a linked PR is weaker evidence than a recorded merged PR. */
 export type HostPRReadRequest = {
   linkedPRNumber?: number | null
+  linkedPRUrl?: string
   currentHeadOid?: string | null
 }
 
@@ -43,8 +45,20 @@ export function recordHostPROutcome(
     return null
   }
   const data = outcome.kind === 'found' ? outcome.pr : null
+  const exactPR = gitHubPullRequestUrlIdentity(request.linkedPRUrl, request.linkedPRNumber)
+  if (exactPR && data && gitHubPullRequestUrlIdentity(data.url, data.number) !== exactPR) {
+    return null
+  }
   const cache = store.getGitHubCache()
   const previous = cache.pr[key]
+  if (
+    exactPR &&
+    !data &&
+    previous?.data &&
+    gitHubPullRequestUrlIdentity(previous.data.url, previous.data.number) !== exactPR
+  ) {
+    return key
+  }
   const keepsPrevious =
     (previous && previous.fetchedAt > outcome.fetchedAt) ||
     (outcome.kind === 'no-pr' &&
