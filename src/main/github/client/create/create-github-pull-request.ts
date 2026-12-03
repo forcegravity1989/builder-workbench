@@ -22,7 +22,12 @@ import {
   getHostedReviewLocalGitOptions,
   type HostedReviewExecutionOptions
 } from '../../../source-control/hosted-review-git-options'
-import { getOriginGitHubApiRepository } from '../../repositories/github-api-repository-remote-probe'
+import {
+  getGitHubApiRepositoryForRemote,
+  getGitHubApiRepositoryForRemoteUrl,
+  getOriginGitHubApiRepository
+} from '../../repositories/github-api-repository-remote-probe'
+import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import { classifyCreatePRError, parseCreatePRPayload } from './create-pr-error-classification'
 import { findOpenPRByHeadBase, readPullRequestTemplate } from './pull-request-template'
@@ -31,7 +36,9 @@ export async function createGitHubPullRequest(
   repoPath: string,
   input: CreateHostedReviewInput,
   executionHostId: ExecutionHostId,
-  options: HostedReviewExecutionOptions = {}
+  options: HostedReviewExecutionOptions & {
+    reviewRemotes?: { target: string; pushUrl: string }
+  } = {}
 ): Promise<CreateHostedReviewResult> {
   if (input.provider !== 'github') {
     return {
@@ -50,13 +57,27 @@ export async function createGitHubPullRequest(
     connectionId,
     getHostedReviewLocalGitOptions(options),
     async () => {
-      // The unqualified head branch belongs to origin; retain its resolved host.
-      const ownerRepo = await getOriginGitHubApiRepository(
-        repoPath,
-        connectionId,
-        getHostedReviewLocalGitOptions(options)
-      )
-      if (!ownerRepo) {
+      const localGitOptions = getHostedReviewLocalGitOptions(options)
+      const remoteRoute = options.reviewRemotes
+      const [ownerRepo, sourceRepo] = await Promise.all([
+        remoteRoute
+          ? getGitHubApiRepositoryForRemote(
+              repoPath,
+              remoteRoute.target,
+              connectionId,
+              localGitOptions
+            )
+          : getOriginGitHubApiRepository(repoPath, connectionId, localGitOptions),
+        remoteRoute
+          ? getGitHubApiRepositoryForRemoteUrl(
+              repoPath,
+              remoteRoute.pushUrl,
+              connectionId,
+              localGitOptions
+            )
+          : null
+      ])
+      if (!ownerRepo || (remoteRoute && !sourceRepo)) {
         return {
           ok: false,
           code: 'unsupported_provider',
@@ -77,7 +98,19 @@ export async function createGitHubPullRequest(
           error: 'Create PR failed: base branch and title are required.'
         }
       }
-      if (head && head.toLowerCase() === base.toLowerCase()) {
+      const crossRepository =
+        sourceRepo && githubRepoIdentityKey(sourceRepo) !== githubRepoIdentityKey(ownerRepo)
+      if (
+        crossRepository &&
+        (!head || (sourceRepo.host ?? 'github.com') !== (ownerRepo.host ?? 'github.com'))
+      ) {
+        return {
+          ok: false,
+          code: 'validation',
+          error: 'Create PR failed: select a source branch on the same GitHub host.'
+        }
+      }
+      if (!crossRepository && head && head.toLowerCase() === base.toLowerCase()) {
         return {
           ok: false,
           code: 'validation',
@@ -95,32 +128,47 @@ export async function createGitHubPullRequest(
             ? await readPullRequestTemplate(repoPath, connectionId)
             : (input.body ?? '')
         await writeFile(bodyPath, body, 'utf8')
-        const createArgs = [
-          'pr',
-          'create',
-          '--repo',
-          repoArg,
-          '--base',
-          base,
-          '--title',
-          title,
-          '--body-file',
-          bodyPath
-        ]
-        if (head) {
-          createArgs.push('--head', head)
-        }
-        if (input.draft) {
-          createArgs.push('--draft')
+        const createArgs = crossRepository
+          ? ['api', '--method', 'POST', `repos/${repoArg}/pulls`, '--input', '-']
+          : [
+              'pr',
+              'create',
+              '--repo',
+              repoArg,
+              '--base',
+              base,
+              '--title',
+              title,
+              '--body-file',
+              bodyPath
+            ]
+        if (!crossRepository) {
+          if (head) {
+            createArgs.push('--head', head)
+          }
+          if (input.draft) {
+            createArgs.push('--draft')
+          }
         }
         try {
-          const localGitOptions = getHostedReviewLocalGitOptions(options)
           const context = githubRepoContext(repoPath, connectionId, localGitOptions)
           const { stdout } = await ghExecFileAsync(createArgs, {
             ...ghRepoExecOptions(context),
             ...githubHostExecOptions(ownerRepo),
             timeout: 60_000,
-            idempotent: false
+            idempotent: false,
+            ...(crossRepository
+              ? {
+                  stdin: JSON.stringify({
+                    title,
+                    body,
+                    base,
+                    draft: input.draft === true,
+                    head: `${sourceRepo.owner}:${head}`,
+                    head_repo: sourceRepo.repo
+                  })
+                }
+              : {})
           })
           const created = parseCreatePRPayload(stdout)
           if (created) {
@@ -131,6 +179,7 @@ export async function createGitHubPullRequest(
                 repoPath,
                 repo: ownerRepo,
                 head,
+                ...(crossRepository ? { sourceRepo } : {}),
                 base,
                 connectionId,
                 options
@@ -156,6 +205,7 @@ export async function createGitHubPullRequest(
               repoPath,
               repo: ownerRepo,
               head,
+              ...(crossRepository ? { sourceRepo } : {}),
               base,
               connectionId,
               options

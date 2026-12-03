@@ -54,6 +54,7 @@ export type HostedReviewInfo = {
 }
 
 export type HostedReviewForBranchArgs = {
+  linkedGitHubPRUrl?: string
   force?: boolean
   /** Only a manual click invalidates pre-click work; force also serves automatic polling. */
   userRefresh?: boolean
@@ -233,6 +234,8 @@ export type HostedReviewCreationEligibility = {
   nextAction: HostedReviewCreationNextAction
   reviewLookupOutcome: HostedReviewLookupOutcome
   defaultBaseRef?: string | null
+  crossRepository?: boolean
+  forkPublishTarget?: { remoteName: string; branchName: string; repository: string }
   head?: string | null
   title?: string | null
   body?: string | null

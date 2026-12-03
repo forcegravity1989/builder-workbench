@@ -13,6 +13,7 @@ export const HostedReviewForBranch = z.object({
   // Only the caller's selected worktree; the host caps how many earn the fast tier.
   active: z.boolean().optional(),
   linkedGitHubPR: z.number().int().positive().nullable().optional(),
+  linkedGitHubPRUrl: z.string().max(4096).optional(),
   fallbackGitHubPR: z.number().int().positive().nullable().optional(),
   linkedGitLabMR: z.number().int().positive().nullable().optional(),
   linkedBitbucketPR: z.number().int().positive().nullable().optional(),

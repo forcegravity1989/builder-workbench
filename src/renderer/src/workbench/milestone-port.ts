@@ -77,11 +77,19 @@ export const discardMilestoneWorking = (scope: MilestoneScope, expectedRevision:
     (owner) => ({ expectedRevision, scope: owner }),
     90_000
   )
-export const submitMilestones = (scope: MilestoneScope, expectedRevision: string) =>
+export const submitMilestones = (
+  scope: MilestoneScope,
+  expectedRevision: string,
+  reviewConfirmation?: string
+) =>
   callMetricRuntime<MilestoneSubmitResult>(
     wireScope(scope),
     scope.runtimeOwnerEnvironmentId,
     'workbench.milestones.submit',
-    (owner) => ({ expectedRevision, scope: owner }),
+    (owner) => ({
+      expectedRevision,
+      scope: owner,
+      ...(reviewConfirmation === undefined ? {} : { reviewConfirmation })
+    }),
     300_000
   )

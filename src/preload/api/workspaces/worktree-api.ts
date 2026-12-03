@@ -88,6 +88,7 @@ export type WorktreeApi = {
   resolvePrBase: (args: {
     repoId: string
     prNumber: number
+    linkedPRUrl?: string
     headRefName?: string
     baseRefName?: string
     isCrossRepository?: boolean
