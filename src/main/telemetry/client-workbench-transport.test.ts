@@ -58,7 +58,7 @@ vi.mock('../network/http-client', () => ({
   getMainHttpClient: () => ({ fetch: nativeFetch })
 }))
 
-describe('Workbench WeLink telemetry transport under official-build identity', () => {
+describe('Workbench internal telemetry transport under official-build identity', () => {
   let client: typeof TelemetryClient
   let createClient: MockInstance<typeof createPostHogClient>
   let envStash: Record<string, string | undefined>
@@ -127,7 +127,7 @@ describe('Workbench WeLink telemetry transport under official-build identity', (
     expect(nativeFetch).not.toHaveBeenCalled()
   })
 
-  it('transmits nothing while consent is off (the BW default)', async () => {
+  it('transmits nothing while consent is off', async () => {
     const spy = makeTransportSpy()
     client.setWorkbenchTelemetryTransport(spy.transport)
 

@@ -1,26 +1,25 @@
-// Apply BW consent before initializing the native pipeline; inject the destination
-// here so telemetry does not depend on workbench modules.
-
 import type { Store } from '../../persistence/loading-store/store'
 import { setWorkbenchTelemetryTransport } from '../../telemetry/client'
-import { shutdownTelemetryTransport, transportFetch } from './welink-telemetry-sink'
+import { resolveConsent, telemetryWithOptIn } from '../../telemetry/consent'
+import { createUsageTransport } from './usage-transport'
 
-export function installWorkbenchTelemetryTransport(store: Store): void {
-  applyWorkbenchTelemetryDefaultOff(store)
+export function installWorkbenchTelemetryTransport(
+  store: Store,
+  currentUserName: () => string | undefined
+): void {
+  applyWorkbenchTelemetryDefaultOn(store)
   setWorkbenchTelemetryTransport({
-    fetch: transportFetch,
-    shutdown: shutdownTelemetryTransport
+    ...createUsageTransport(() => resolveConsent(store.getSettings()).effective === 'enabled'),
+    currentUserName
   })
 }
 
-/** The marker preserves choices made after BW's initial default-off migration. */
-export function applyWorkbenchTelemetryDefaultOff(store: Store): void {
-  const telemetry = store.getSettings().telemetry
-  if (!telemetry || telemetry.workbenchDefaultOffApplied === true) {
+export function applyWorkbenchTelemetryDefaultOn(store: Store): void {
+  const settings = store.getSettings()
+  if (!settings.telemetry || settings.telemetry.workbenchDefaultOnApplied) {
     return
   }
-  // Deep-merge (persistence updateSettings) keeps installId / cohort markers.
   store.updateSettings({
-    telemetry: { ...telemetry, optedIn: false, workbenchDefaultOffApplied: true }
+    telemetry: { ...telemetryWithOptIn(settings, true), workbenchDefaultOnApplied: true }
   })
 }

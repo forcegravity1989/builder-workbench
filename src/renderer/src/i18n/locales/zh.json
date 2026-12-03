@@ -8974,7 +8974,7 @@
         },
         "PrivacyPane": {
           "workbenchSectionDescription": "使用数据、诊断和遥测控制。",
-          "workbenchDescription": "默认关闭。开启后，功能使用和错误计数会使用当前 WeLink 账号上传到固定的 BW 用户群空间，群空间可能显示上传者。",
+          "workbenchDescription": "默认开启。Monica 会将使用数据、安装标识及当前已登录的 W3 用户名发送到内部工件服务器，可在此关闭。",
           "workbenchLabel": "共享使用数据",
           "36e0e2e63b": "环境变量，取消设置并重新启动以重新启用",
           "79a0f3c16c": "遥测被禁用",

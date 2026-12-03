@@ -43,3 +43,15 @@ export type W3AccountServiceDeps = {
 export type W3OpenWebTarget =
   | { ok: true; partition: string; url: string }
   | { ok: false; reason: 'not-signed-in' | 'invalid-url' }
+
+export type W3LoginPoller = {
+  running: boolean
+  generation: number
+  orcaProfileId: string
+  sessionProfileId: string
+  partition: string
+  startedAt: number
+  timeoutMs: number
+  timer: unknown
+  window: W3LoginWindowHandle
+}

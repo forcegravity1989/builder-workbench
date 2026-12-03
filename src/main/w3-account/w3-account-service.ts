@@ -14,24 +14,13 @@ import { isAllowedW3ShortcutUrl, type W3AccountConfig } from './w3-account-confi
 import type {
   W3AccountServiceDeps,
   W3LoginWindowHandle,
+  W3LoginPoller as Poller,
   W3OpenWebTarget,
   W3Scheduler
 } from './w3-account-deps'
 import { checkW3AccountIdentity } from './w3-account-identity'
 import { signedInStatus, W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
 import type { W3SessionBridgeResult } from './w3-session-bridge'
-
-type Poller = {
-  running: boolean
-  generation: number
-  orcaProfileId: string
-  sessionProfileId: string
-  partition: string
-  startedAt: number
-  timeoutMs: number
-  timer: unknown
-  window: W3LoginWindowHandle
-}
 
 type Sync = {
   generation: number
@@ -92,6 +81,14 @@ export class W3AccountService {
     })
   }
 
+  /** Snapshot for product usage attribution. Reading it must never start a login or renewal. */
+  getSignedInDisplayName(): string | undefined {
+    if (this.signingOut || this.poller || this.sync) {
+      return undefined
+    }
+    return this.signedIn?.identity?.displayName || undefined
+  }
+
   /** Logical status from in-memory state only — never resurrects a stale identity. */
   private statusNow(orcaProfileId: string): W3AccountStatus {
     if (this.poller?.running && this.poller.orcaProfileId === orcaProfileId) {
@@ -123,10 +120,15 @@ export class W3AccountService {
     }
     const config = this.deps.getConfig()
     if (!config.configured) {
+      this.signedIn = null
       return { state: 'unconfigured' }
     }
     const orcaProfileId = this.deps.getActiveProfileId()
+    if (this.signedIn && this.signedIn.orcaProfileId !== orcaProfileId) {
+      this.signedIn = null
+    }
     if (this.deps.isAutoBridgeSuppressed(orcaProfileId)) {
+      this.signedIn = null
       return { state: 'signed-out' }
     }
     if (this.poller && this.poller.orcaProfileId !== orcaProfileId) {

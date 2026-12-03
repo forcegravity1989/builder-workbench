@@ -17,6 +17,7 @@ export const DEFAULT_ENROLL_KEY = 'bwshare-enroll-7d41c9ab6e2f5083'
  * @property {number} port
  * @property {string} dataDir
  * @property {string} uploadToken  Static upload/admin token; empty disables the check (development only).
+ * @property {string} [operationsPassword] Password for the usage dashboard.
  * @property {string} enrollKey  Required by POST /api/client-tokens to mint per-device tokens.
  * @property {string} publicBaseUrl  Empty string derives links from the request Host header.
  * @property {number} maxBytes  Maximum decoded HTML payload size.
@@ -65,6 +66,7 @@ export function loadConfig(env = process.env) {
     port,
     dataDir,
     uploadToken,
+    operationsPassword: (env.BW_SHARE_OPERATIONS_PASSWORD ?? '').trim(),
     enrollKey,
     publicBaseUrl,
     maxBytes,
