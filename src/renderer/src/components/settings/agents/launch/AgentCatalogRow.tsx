@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { ExternalLink, MoreHorizontal } from 'lucide-react'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -6,6 +6,14 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { Switch } from '../../../ui/switch'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '../../../ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,6 +80,9 @@ export type AgentCatalogRowProps = {
   /** The text a terminal launch gets, when it differs from the editable Arguments. */
   launchArgs?: string
   environmentEditor?: React.ReactNode
+  configFileEditor?: React.ReactNode
+  /** Reported by the config editor; collapsing with an unsaved draft needs confirmation. */
+  configFileDirty?: boolean
   /** Whether new sessions open as a chat or the CLI; absent where this computer offers no choice. */
   opensAs?: AgentOpensAs
   /** Leaves room for the Chat | CLI choice on rows without it, so columns line up. */
@@ -110,6 +121,8 @@ export function AgentCatalogRow({
   sessionSourceHome,
   environmentNames,
   environmentEditor,
+  configFileEditor,
+  configFileDirty,
   launchChoiceEditor,
   permission,
   permissionChoice,
@@ -127,6 +140,15 @@ export function AgentCatalogRow({
     useAgentCatalogRowExpansion(cmdOpen, setCmdOpen)
   const panelId = useId()
   const nameId = useId()
+  const [configDiscardOpen, setConfigDiscardOpen] = useState(false)
+  // Collapsing with an unsaved config draft asks first; every toggle entry point shares this guard.
+  const requestToggle = (): void => {
+    if (cmdOpen && configFileDirty) {
+      setConfigDiscardOpen(true)
+      return
+    }
+    toggleOpen()
+  }
   return (
     <div
       ref={rowRef}
@@ -144,7 +166,7 @@ export function AgentCatalogRow({
             event.currentTarget.contains(target) &&
             !target.closest('button, a, input')
           ) {
-            toggleOpen()
+            requestToggle()
           }
         }}
       >
@@ -163,7 +185,7 @@ export function AgentCatalogRow({
             <button
               id={nameId}
               type="button"
-              onClick={toggleOpen}
+              onClick={requestToggle}
               aria-expanded={cmdOpen}
               aria-controls={panelId}
               className={cn(
@@ -290,7 +312,7 @@ export function AgentCatalogRow({
             open={cmdOpen}
             panelId={panelId}
             nameId={nameId}
-            onToggle={toggleOpen}
+            onToggle={requestToggle}
           />
         </div>
       </div>
@@ -398,8 +420,48 @@ export function AgentCatalogRow({
               </p>
             </div>
           )}
+          {configFileEditor}
         </div>
       )}
+
+      <Dialog open={configDiscardOpen} onOpenChange={setConfigDiscardOpen}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {t(
+                'auto.components.settings.AgentConfigFileEditor.discardTitle',
+                'Discard unsaved changes?'
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {t(
+                'auto.components.settings.AgentConfigFileEditor.discardDescription',
+                'The config file draft has not been saved; leaving discards it.'
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConfigDiscardOpen(false)}
+            >
+              {t('auto.components.settings.AgentConfigFileEditor.cancel', 'Cancel')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setConfigDiscardOpen(false)
+                setCmdOpen(false)
+              }}
+            >
+              {t('auto.components.settings.AgentConfigFileEditor.discard', 'Discard changes')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

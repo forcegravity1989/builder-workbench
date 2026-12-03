@@ -1,0 +1,510 @@
+/* 智能体配置文件编辑 · 原型样式
+   评审区与窗口骨架沿用任务管理样板（PR #748）的静态转写约定；
+   设置页布局对照 components/settings/SettingsSidebar.tsx、settings-page-renderer.tsx、
+   AgentDetectionCatalog.tsx、AgentCatalogRow.tsx 的当前结构。 */
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* 裸元素基础样式（评审区与对话框控件）；产品画布控件用 .btn/.input/.tag 类覆盖 */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button,
+input,
+select,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  padding: 6px 10px;
+}
+button:hover {
+  background: var(--accent);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---- 评审区（产品画布之外） ---- */
+.review {
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  background: var(--muted);
+}
+.review > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.review > div + div {
+  margin-top: 10px;
+}
+.review span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.review label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.review a {
+  color: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.review details {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.review details summary {
+  cursor: pointer;
+}
+.review details p {
+  margin: 6px 0 0;
+  max-width: 720px;
+  line-height: 1.7;
+}
+.review .input {
+  width: auto;
+  min-height: 26px;
+  font-size: 12px;
+}
+
+/* ---- 窗口与设置页骨架 ---- */
+.window {
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--worktree-sidebar);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.titlebar strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.settings-shell {
+  display: flex;
+  min-height: 620px;
+}
+.settings-sidebar {
+  display: flex;
+  width: 280px;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--worktree-sidebar-border);
+  background: var(--worktree-sidebar);
+  color: var(--worktree-sidebar-foreground);
+}
+.settings-sidebar .back {
+  padding: 12px;
+  border-bottom: 1px solid var(--worktree-sidebar-border);
+}
+.settings-sidebar .search {
+  padding: 12px;
+  border-bottom: 1px solid var(--worktree-sidebar-border);
+}
+.settings-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+.settings-nav .group-title {
+  margin: 0 0 8px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--muted-foreground);
+}
+.settings-nav .nav-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: transparent;
+  color: color-mix(in srgb, var(--worktree-sidebar-foreground) 60%, transparent);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-nav .nav-item:hover {
+  background: color-mix(in srgb, var(--worktree-sidebar-accent) 60%, transparent);
+}
+.settings-nav .nav-item[aria-current='page'] {
+  background: var(--worktree-sidebar-accent);
+  color: var(--worktree-sidebar-accent-foreground);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ring) 25%, transparent);
+}
+.settings-nav .nav-static {
+  opacity: 0.55;
+  cursor: default;
+}
+.settings-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+.settings-content-inner {
+  max-width: 896px;
+  margin: 0 auto;
+  padding: 40px 32px 96px;
+}
+.section-head h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.section-head p {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.subsection {
+  margin-top: 28px;
+}
+.subsection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.subsection-head .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---- 智能体行（对照 AgentCatalogRow） ---- */
+.agent-list {
+  border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+}
+.agent-row {
+  padding: 12px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+}
+.agent-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.agent-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--background) 50%, transparent);
+  font-size: 12px;
+  font-weight: 650;
+}
+.agent-id {
+  min-width: 0;
+  flex: 1;
+}
+.agent-id .name {
+  font-size: 14px;
+  font-weight: 500;
+}
+.agent-id .cmd {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.agent-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.agent-controls .btn {
+  height: 28px;
+  font-size: 12px;
+}
+.icon-btn {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: color-mix(in srgb, var(--muted) 50%, transparent);
+  color: var(--foreground);
+}
+.icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.chevron svg {
+  transition: transform 0.15s;
+}
+.chevron[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.agent-expand {
+  margin-top: 12px;
+  padding-left: 40px;
+  display: grid;
+  gap: 8px;
+}
+.static-field label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-bottom: 4px;
+}
+.static-field .input {
+  font-size: 12px;
+  min-height: 28px;
+}
+.expand-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+/* ---- 配置文件区（本次增量） ---- */
+.config-section {
+  margin-top: 4px;
+  display: grid;
+  gap: 8px;
+}
+.config-section > .label {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.config-file-list {
+  display: grid;
+  gap: 4px;
+}
+.config-file {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+}
+.config-file:hover {
+  background: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+.config-file[aria-current='true'] {
+  border-color: var(--border);
+  background: var(--card);
+}
+.config-file .fname {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.config-file .fpath {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.config-editor {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+.config-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.config-editor-head .fname {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.config-editor-head .fpath {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.config-editor textarea {
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  tab-size: 2;
+}
+.config-editor textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  outline-offset: 1px;
+}
+.config-editor .desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+.config-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.config-status {
+  font-size: 12px;
+}
+.config-status.ok {
+  color: var(--color-success-deep);
+}
+.config-status.err {
+  color: var(--color-danger-deep);
+}
+.config-note {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-deep);
+}
+.config-note.info {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.config-unsupported {
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+}
+.config-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--color-danger-deep);
+  background: color-mix(in srgb, var(--color-danger-soft) 50%, transparent);
+}
+
+/* ---- 对话框 ---- */
+dialog {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 18px;
+  max-width: 560px;
+  width: calc(100vw - 48px);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.18);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+dialog h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+dialog p,
+dialog li {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+}
+dialog p strong,
+dialog li strong {
+  color: var(--foreground);
+}
+dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+dialog a {
+  color: inherit;
+}
+
+@media (max-width: 900px) {
+  .settings-sidebar {
+    width: 220px;
+  }
+  .agent-controls {
+    margin-left: 0;
+  }
+}

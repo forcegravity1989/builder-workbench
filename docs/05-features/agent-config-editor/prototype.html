@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh" data-skin="ds" data-theme="claude">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>智能体配置文件编辑 · 原型评审</title>
+    <link rel="stylesheet" href="../../04-design-system/styles.css" />
+    <link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css" />
+    <link rel="stylesheet" href="prototype.css" />
+  </head>
+  <body>
+    <header class="review">
+      <div>
+        <strong>智能体配置文件编辑</strong><span>设置 → 智能体 → 已安装行展开区</span
+        ><span>待评审 · 第一期 Claude/Codex/DSH</span><span>全部为演示数据</span
+        ><a href="intent.md">意图</a><a href="spec.md">规格</a><a href="STATUS.md">状态</a>
+      </div>
+      <div>
+        <details>
+          <summary>旅程</summary>
+          <p>
+            展开已安装智能体 → 选择配置文件 → 编辑 → 保存（格式校验 +
+            基线一致才写）→ 读回「已保存 · 新起的会话生效」；杀进程重开后读回一致。
+          </p>
+        </details>
+        <label
+          >场景
+          <select id="scenario">
+            <option value="normal">正常</option>
+            <option value="missing">文件缺失</option>
+            <option value="conflict">外部冲突</option>
+            <option value="readfail">读取失败</option>
+            <option value="wsl">WSL 不支持</option>
+          </select></label
+        ><label
+          ><input type="checkbox" id="injectInvalid" />模拟 TOML/YAML 校验失败</label
+        ><button id="references">参考来源</button
+        ><label
+          >样式
+          <select id="theme">
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select></label
+        ><button id="reset">重置</button><button id="evidence">依据与边界</button>
+      </div>
+    </header>
+    <div class="window">
+      <div class="titlebar"><strong>Workbench</strong> <span>设置 · 智能体</span></div>
+      <div class="settings-shell">
+        <aside class="settings-sidebar" aria-label="原型注释：设置导航静态转写">
+          <div class="back">
+            <button class="btn btn-ghost" disabled title="原型静态控件">← 返回应用</button>
+          </div>
+          <div class="search">
+            <input
+              class="input"
+              type="search"
+              placeholder="搜索设置"
+              aria-label="搜索设置"
+              disabled
+            />
+          </div>
+          <nav class="settings-nav" aria-label="设置分组">
+            <div>
+              <p class="group-title">AI 能力</p>
+              <button class="nav-item" aria-current="page">智能体</button>
+              <button class="nav-item nav-static" disabled>
+                AI 提供商账户 <span class="tag tag-neutral">可选</span>
+              </button>
+              <button class="nav-item nav-static" disabled>编排</button>
+              <button class="nav-item nav-static" disabled>计算机控制</button>
+              <button class="nav-item nav-static" disabled>语音</button>
+            </div>
+            <div><p class="group-title">初始设置</p></div>
+            <div><p class="group-title">工作流程</p></div>
+            <div><p class="group-title">界面</p></div>
+            <div><p class="group-title">远程主机</p></div>
+            <div><p class="group-title">隐私与安全</p></div>
+            <div><p class="group-title">高级</p></div>
+            <div><p class="group-title">实验性</p></div>
+          </nav>
+        </aside>
+        <main class="settings-content">
+          <div class="settings-content-inner">
+            <div class="section-head">
+              <h1>智能体</h1>
+              <p>管理 AI 智能体、设置默认值并自定义命令。</p>
+            </div>
+            <div class="subsection">
+              <div class="subsection-head">
+                <div class="title">
+                  已安装 <span class="tag tag-accent">3 已检测</span>
+                </div>
+                <button class="btn btn-ghost" disabled title="原型静态控件">刷新</button>
+              </div>
+              <div class="agent-list" id="agentList"></div>
+            </div>
+            <div class="subsection">
+              <div class="subsection-head">
+                <div class="title" style="color: var(--muted-foreground)">
+                  可安装 <span class="tag tag-neutral">2 智能体</span>
+                </div>
+              </div>
+              <div class="agent-list" id="availableList"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <dialog id="discardDialog">
+      <h2>放弃未保存的修改？</h2>
+      <p id="discardText">当前文件有未保存的修改。离开将丢弃这些修改，磁盘内容不变。</p>
+      <footer>
+        <button id="discardCancel" type="button">继续编辑</button
+        ><button id="discardConfirm" type="button" class="btn btn-danger">放弃修改</button>
+      </footer>
+    </dialog>
+    <dialog id="referencesDialog">
+      <h2>原型注释：参考来源</h2>
+      <p>
+        <strong>自有设计</strong>：本特性 intent / spec / design
+        为正本；入口沿用设置 → 智能体现有展开区，不新造平行入口。
+      </p>
+      <p>
+        <strong>cc-switch（MIT）评估</strong>：其 provider
+        档案、一键切换与密钥搬运机制超出本期「直接编辑工具自己的配置文件」的简化方向，未引入；仅参考其「按工具管理接入配置」的问题定义。
+      </p>
+      <p><strong>源码参照</strong>（静态转写依据）：</p>
+      <ul>
+        <li>
+          <a href="../../../src/renderer/src/components/settings/AgentCatalogRow.tsx"
+            >智能体行与展开区</a
+          >
+          ·
+          <a href="../../../src/renderer/src/components/settings/AgentDetectionCatalog.tsx"
+            >已安装 / 可安装分组</a
+          >
+          ·
+          <a href="../../../src/renderer/src/components/settings/SettingsSidebar.tsx">设置侧栏</a>
+        </li>
+        <li>
+          <a href="../../../src/main/codex-accounts/fs-utils.ts">原子写与基线守卫</a> ·
+          <a href="../../../src/main/claude/claude-config-dir-pin.ts">Claude 配置目录</a> ·
+          <a href="../../../src/main/codex/codex-home-paths.ts">Codex 目录</a> ·
+          <a href="../../../src/main/dsh/hook-settings.ts">DSH home</a> ·
+          <a href="../../../src/main/dsh/dsh-home-patch.ts">DSH 托管钩子区域</a>
+        </li>
+      </ul>
+      <p>
+        <strong>上游核对</strong>：DSH 凭据文件 <code>.credentials.yaml</code> 的默认路径、<code
+          >version: 1</code
+        >
+        + <code>refs:</code> 布局与热加载行为，核对自 deepseek-ai/deepseek-harness 的
+        credentials-local README 与源码（2026-12-02）。
+      </p>
+      <form method="dialog"><button>关闭</button></form>
+    </dialog>
+    <dialog id="evidenceDialog">
+      <h2>原型注释：依据与验证边界</h2>
+      <p>
+        源码基线：98d395451a（main）。当前为静态转写，未加载真实 React
+        组件；复用设计系统基础 CSS 与当前 BW 的 workbench-tokens.css
+        主题覆盖。全部文件内容、路径与账号状态为演示数据，操作只修改内存，重置恢复。
+      </p>
+      <p>
+        已检查路径：展开 / 收起、文件切换、编辑、保存读回、缺失创建、JSON
+        格式校验拦截（真实 JSON.parse）、外部冲突与重新加载确认、读取失败重试、WSL
+        不支持说明、草稿丢弃确认、浅色 / 深色。
+      </p>
+      <p>
+        静态边界：侧栏仅转写 AI
+        能力分组，其余分组只保留标题；返回应用、搜索、刷新、启用 /
+        禁用、设置默认值与命令 / 参数 / 环境输入为静态控件；「可安装」行不可展开；智能体图标以字母占位。TOML / YAML
+        不做真实解析，勾选「模拟 TOML/YAML 校验失败」演示拦截路径；真实实现用 smol-toml / yaml
+        校验。WSL 场景演示 Claude 选中 WSL 托管账号，Codex / DSH 不受影响。
+      </p>
+      <p>
+        仍需验证（见 STATUS）：真壳保存与杀进程重启读回、新起会话实际生效、Codex 托管账号目录解析与所有权校验、Windows
+        权限 / ACL、真实外部冲突。原型播放不构成这些行为证据。
+      </p>
+      <form method="dialog"><button>关闭</button></form>
+    </dialog>
+    <script src="prototype.js"></script>
+  </body>
+</html>

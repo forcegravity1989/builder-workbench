@@ -2,6 +2,11 @@
 // run `pnpm run generate:rpc-params-catalog`.
 import type { z } from 'zod'
 import { AntigravityChatAuthConfigSchema } from '../agent-accounts/antigravity/antigravity-chat-auth-config'
+import {
+  AgentConfigListParamsSchema,
+  AgentConfigReadParamsSchema,
+  AgentConfigWriteParamsSchema
+} from '../agent-config'
 import { HostAccountLaunchEnvParams } from '../agent-launch/startup/host-account-launch-env'
 import {
   AiVaultSearchRequestSchema,
@@ -2312,6 +2317,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'webhooks.rotate': WebhookRotate,
   'webhooks.sample': WebhookSample,
   'webhooks.secret': WebhookSecret,
+  'workbench.agent-config.list': AgentConfigListParamsSchema,
+  'workbench.agent-config.read': AgentConfigReadParamsSchema,
+  'workbench.agent-config.write': AgentConfigWriteParamsSchema,
   'workbench.archive.prStatus': ArchivePrStatusRequestSchema,
   'workbench.charter.probeRemote': CharterProbeRequestSchema,
   'workbench.charter.read': CharterReadRequestSchema,
