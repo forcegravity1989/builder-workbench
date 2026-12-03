@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type {
   ReviewIncomingRequest,
@@ -96,6 +97,9 @@ export async function deliverReviewRequest(
         error: error instanceof Error ? error.message : String(error)
       })
     }
+  }
+  if (results.some((result) => result.ok)) {
+    trackUsageAction('review.request')
   }
   return { sentAt: request.sentAt, results }
 }

@@ -1,3 +1,4 @@
+import { trackUsageAction } from './track-usage-action'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { FolderGit2, Plus } from 'lucide-react'
@@ -116,6 +117,9 @@ export function WallGroupRepositoryMenu({
     setSaving(true)
     try {
       if (await state.moveProjectToGroup(current, group.id)) {
+        if (hostId !== 'local') {
+          trackUsageAction('host.project_regroup', 'shared')
+        }
         closeMenu()
         onAdded(current)
       } else {
@@ -164,6 +168,9 @@ export function WallGroupRepositoryMenu({
               repo.projectGroupId === group.id ||
               (await currentState.moveProjectToGroup(repo, group.id))
             ) {
+              if (repo.projectGroupId !== group.id && hostId !== 'local') {
+                trackUsageAction('host.project_regroup', 'shared')
+              }
               if (isWallRowVisible(repo)) {
                 onAdded(repo)
               } else {

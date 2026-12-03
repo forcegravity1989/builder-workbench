@@ -1,4 +1,15 @@
 import { z } from 'zod'
+import catalog from '../../../services/bw-share/usage-action-catalog.json'
+
+const observedActionIds = new Set(
+  catalog.actions.filter((action) => !action.derivedFrom).map((action) => action.id)
+)
+export const usageActionSchema = z
+  .object({
+    action_id: z.string().refine((id) => observedActionIds.has(id)),
+    host_type: z.enum(['local', 'shared']).optional()
+  })
+  .strict()
 
 export const bwAssistantRequestActionIdSchema = z.enum([
   'deploy',
