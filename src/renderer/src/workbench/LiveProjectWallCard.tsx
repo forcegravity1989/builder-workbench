@@ -1,8 +1,12 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { useAppStore } from '@/store'
 import { buildWallHostFact } from './wall-host-facts'
 import { useEffect, type ComponentProps } from 'react'
 import { toast } from 'sonner'
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../shared/execution-host/execution-host'
 import { ProjectWallCard } from './ProjectWallCard'
 import { useWallReadings } from './use-wall-readings'
 import type { useWallRefresh } from './wall-refresh'
@@ -59,6 +63,9 @@ export function LiveProjectWallCard({
               return
             }
             openProjectOverviewSource(source)
+            if (getRepoExecutionHostId(source) !== 'local') {
+              trackUsageAction('host.project_open', 'shared')
+            }
           })
         }
         onStage={(stage) =>

@@ -1,3 +1,5 @@
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
+import { track } from '../../../telemetry/client'
 import type { PtyRendererDelivery } from '../session'
 import { getPtyIpc } from '../pty-host-bindings'
 import type { OrcaRuntimeService } from '../../../runtime/orca-runtime'
@@ -23,10 +25,20 @@ export function installPtyWriteIpcHandlers(deps: {
   // Input from every client lands here; agent sleep reads it back with who else is viewing.
   installPtyTerminalAttentionIpcHandler(deps)
 
+  let terminalActivityDay = -1
+  let nextCheck = 0
   ipcMain.removeAllListeners('pty:noteUserInput')
   ipcMain.on('pty:noteUserInput', (event) => {
     if (isPtyWriteEventFromMainWindow(event)) {
       observeTerminalUserInput()
+      const now = Date.now()
+      const day = Math.floor((now + 8 * 3600_000) / 86400_000)
+      if (day !== terminalActivityDay && now >= nextCheck && isWorkbenchProduct()) {
+        nextCheck = now + 60_000
+        if (track('bw_usage_action', { action_id: 'terminal.active_day' })) {
+          terminalActivityDay = day
+        }
+      }
     }
   })
 

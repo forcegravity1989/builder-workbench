@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -306,6 +307,10 @@ export async function launchStructuredWorktreeSession(
   } finally {
     abandoned.signal.removeEventListener('abort', stopWaiting)
     unsubscribe()
+  }
+  const host = request.workspaceRunContext?.hostId ?? request.executionHostId
+  if (chatOpened && host?.startsWith('runtime:')) {
+    trackUsageAction('session.create', 'shared')
   }
   return { ...settled, activation, primaryTabId }
 }
