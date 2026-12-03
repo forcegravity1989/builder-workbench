@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -283,6 +284,9 @@ export function RuntimePairingUrlGenerator({
           )
         }
         return
+      }
+      if (intent !== 'local') {
+        trackUsageAction('host.share_enable')
       }
       cacheGeneratedRuntimePairingLink({
         address,

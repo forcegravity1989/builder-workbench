@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store/index'
@@ -254,7 +255,12 @@ export default function AiVaultPanel({
   })
   const rowHandlers = useAiVaultSessionRowHandlers({
     jumpToOriginalPane: paneActions.jumpToOriginalPane,
-    onSessionOpened,
+    onSessionOpened: () => {
+      if (searching) {
+        trackUsageAction('session.open_from_search')
+      }
+      onSessionOpened?.()
+    },
     copyResumeCommand: launchActions.copyResumeCommand,
     requestDelete
   })

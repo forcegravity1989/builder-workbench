@@ -1,3 +1,4 @@
+import { trackUsageInteraction } from '@/workbench/track-usage-action'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import {
   mergeFeatureInteractionState,
@@ -44,6 +45,7 @@ export function createUiFeatureActions(set: UISliceSet, get: UISliceGet): Partia
         if (!s.persistedUIReady) {
           return s
         }
+        trackUsageInteraction(id)
         tourProgression = getContextualTourProgressionForFeatureInteraction(s, id)
         const existing = s.featureInteractions[id]
         const next: FeatureInteractionState = {

@@ -1,0 +1,623 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "id": "repo.add",
+      "category": "项目与工作树",
+      "name": "添加仓库",
+      "trigger": "项目登记成功",
+      "sourceEvent": "repo_added",
+      "match": {},
+      "granularity": "event"
+    },
+    {
+      "id": "worktree.create",
+      "category": "项目与工作树",
+      "name": "创建工作树",
+      "trigger": "显式创建的工作树就绪",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "worktree.create"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "workspace.open",
+      "category": "项目与工作树",
+      "name": "打开工作区",
+      "trigger": "用户选中的工作区显示",
+      "granularity": "unavailable"
+    },
+    {
+      "id": "workspace.open_from_search",
+      "category": "项目与工作树",
+      "name": "搜索并打开工作区",
+      "trigger": "从搜索结果进入目标工作区",
+      "interactionId": "cmd-j-workspace-open",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "workspace.open_from_search"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "workspace.board_view",
+      "category": "项目与工作树",
+      "name": "查看工作区看板",
+      "trigger": "用户主动打开看板",
+      "interactionId": "workspace-board",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "workspace.board_view"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "workspace.cleanup",
+      "category": "项目与工作树",
+      "name": "清理工作区空间",
+      "trigger": "清理操作完成",
+      "granularity": "unavailable"
+    },
+    {
+      "id": "session.create",
+      "category": "会话与 Agent",
+      "name": "新建会话",
+      "trigger": "主动新建的会话就绪",
+      "sourceEvent": "agent_started",
+      "match": {
+        "request_kind": "new"
+      },
+      "granularity": "event",
+      "exclude": {
+        "launch_source": ["orchestration", "cli", "unknown"]
+      },
+      "alternateSource": {
+        "sourceEvent": "bw_usage_action",
+        "match": {
+          "action_id": "session.create",
+          "host_type": "shared"
+        }
+      }
+    },
+    {
+      "id": "session.continue",
+      "category": "会话与 Agent",
+      "name": "继续已有会话",
+      "trigger": "用户的后续消息被已有会话接受",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "session.continue"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "session.open_from_search",
+      "category": "会话与 Agent",
+      "name": "搜索并打开会话",
+      "trigger": "从搜索结果进入目标会话",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "session.open_from_search"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "session.resume",
+      "category": "会话与 Agent",
+      "name": "恢复休眠会话",
+      "trigger": "用户主动恢复且会话可用",
+      "sourceEvent": "agent_started",
+      "match": {
+        "request_kind": "resume"
+      },
+      "granularity": "event",
+      "exclude": {
+        "launch_source": ["orchestration", "cli", "unknown"]
+      }
+    },
+    {
+      "id": "session.dictate",
+      "category": "会话与 Agent",
+      "name": "使用语音输入",
+      "trigger": "用户启动一次听写",
+      "interactionId": "voice-dictation",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "session.dictate"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "agent.board_view",
+      "category": "会话与 Agent",
+      "name": "查看 Agent 看板",
+      "trigger": "用户主动打开看板",
+      "sourceEvent": "agent_dashboard_opened",
+      "match": {},
+      "granularity": "event"
+    },
+    {
+      "id": "terminal.active_day",
+      "category": "终端与浏览器",
+      "name": "使用交互终端",
+      "trigger": "每天每安装首次有效人工输入，仅记使用日",
+      "granularity": "install-day",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "terminal.active_day"
+      }
+    },
+    {
+      "id": "terminal.split",
+      "category": "终端与浏览器",
+      "name": "拆分终端",
+      "trigger": "新增分屏就绪",
+      "sourceEvent": "terminal_pane_split",
+      "match": {},
+      "granularity": "event"
+    },
+    {
+      "id": "terminal.command_save",
+      "category": "终端与浏览器",
+      "name": "保存快捷命令",
+      "trigger": "新增或修改的命令保存成功",
+      "interactionId": "quick-commands",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "terminal.command_save"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "browser.tab_create",
+      "category": "终端与浏览器",
+      "name": "新建浏览器标签",
+      "trigger": "用户显式创建的标签就绪",
+      "interactionId": "browser-tab-created",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "browser.tab_create"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "browser.element_grab",
+      "category": "终端与浏览器",
+      "name": "抓取网页元素",
+      "trigger": "用户选中的元素抓取成功",
+      "interactionId": "browser-grab",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "browser.element_grab"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "browser.annotations_send",
+      "category": "终端与浏览器",
+      "name": "向助手发送网页批注",
+      "trigger": "批注送达目标会话",
+      "interactionId": "browser-annotations-sent-to-agent",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "browser.annotations_send"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "bot.create",
+      "category": "Bot 与自动化",
+      "name": "创建 Bot",
+      "trigger": "Bot 配置首次保存成功",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "bot.create"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "bot.chat_open",
+      "category": "Bot 与自动化",
+      "name": "打开 Bot 会话",
+      "trigger": "用户主动进入目标 Bot 会话",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "bot.chat_open"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "bot.dispatch",
+      "category": "Bot 与自动化",
+      "name": "向 Bot 派活",
+      "trigger": "Bot 接受用户提交的请求",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "bot.dispatch"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "automation.create",
+      "category": "Bot 与自动化",
+      "name": "创建定时任务",
+      "trigger": "新的定时任务保存成功",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "automation.create"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "automation.run_manual",
+      "category": "Bot 与自动化",
+      "name": "手动运行自动化",
+      "trigger": "用户启动的一次运行入队",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "automation.run_manual"
+      }
+    },
+    {
+      "id": "automation.run_scheduled",
+      "category": "Bot 与自动化",
+      "name": "定时运行自动化",
+      "trigger": "到点触发的运行入队，仅计系统运行",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "automation.run_scheduled"
+      },
+      "actor": "system"
+    },
+    {
+      "id": "host.share_enable",
+      "category": "共享主机与协作",
+      "name": "开启主机网络共享",
+      "trigger": "用户主动为网络访问生成可用配对链接；仅本机链接排除",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "host.share_enable"
+      }
+    },
+    {
+      "id": "host.connect",
+      "category": "共享主机与协作",
+      "name": "连接共享主机",
+      "trigger": "用户发起连接且主机可用",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "host.connect"
+      }
+    },
+    {
+      "id": "host.project_open",
+      "category": "共享主机与协作",
+      "name": "查看共享主机项目",
+      "trigger": "从团队目录进入项目",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "host.project_open"
+      }
+    },
+    {
+      "id": "worktree.create_shared",
+      "category": "共享主机与协作",
+      "name": "在共享主机创建工作树",
+      "trigger": "用户指定远端且工作树就绪；属创建工作树的共享主机子集",
+      "derivedFrom": "worktree.create",
+      "filter": {
+        "hostType": "shared"
+      },
+      "granularity": "derived"
+    },
+    {
+      "id": "session.create_shared",
+      "category": "共享主机与协作",
+      "name": "在共享主机开启会话",
+      "trigger": "新会话在指定共享主机就绪；属新建会话的共享主机子集",
+      "derivedFrom": "session.create",
+      "filter": {
+        "hostType": "shared"
+      },
+      "granularity": "derived"
+    },
+    {
+      "id": "host.project_regroup",
+      "category": "共享主机与协作",
+      "name": "调整共享主机项目分组",
+      "trigger": "目标项目分组变更保存成功",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "host.project_regroup"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "task.open",
+      "category": "任务与评审",
+      "name": "打开任务详情",
+      "trigger": "用户选择的 Issue 详情显示",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "task.open"
+      }
+    },
+    {
+      "id": "task.start",
+      "category": "任务与评审",
+      "name": "从任务开工",
+      "trigger": "请求打开关联工作区或成功进入新工作；只打开选择器不计",
+      "sourceEvent": "bw_task_start",
+      "match": {
+        "outcome": "opened"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "task.link_workspace",
+      "category": "任务与评审",
+      "name": "关联已有工作区",
+      "trigger": "任务与工作区的关联保存成功",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "task.link_workspace"
+      }
+    },
+    {
+      "id": "review.open",
+      "category": "任务与评审",
+      "name": "打开 PR 或 MR",
+      "trigger": "用户选中的评审详情显示",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "review.open"
+      }
+    },
+    {
+      "id": "review.request",
+      "category": "任务与评审",
+      "name": "发起评审通知",
+      "trigger": "评审请求成功提交",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "review.request"
+      }
+    },
+    {
+      "id": "review.notes_send",
+      "category": "任务与评审",
+      "name": "向 Agent 发送评审意见",
+      "trigger": "选定的评审意见送达会话",
+      "granularity": "event",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "review.notes_send"
+      }
+    },
+    {
+      "id": "project.wall_view",
+      "category": "项目与版本计划",
+      "name": "查看项目墙",
+      "trigger": "用户主动进入项目墙",
+      "interactionId": "workbench-wall",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "project.wall_view"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "project.overview_view",
+      "category": "项目与版本计划",
+      "name": "查看项目总览",
+      "trigger": "用户主动进入项目总览",
+      "interactionId": "workbench-overview",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "project.overview_view"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "project.milestones_view",
+      "category": "项目与版本计划",
+      "name": "查看里程碑计划",
+      "trigger": "用户主动进入里程碑视图",
+      "interactionId": "workbench-milestones",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "project.milestones_view"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "version.create",
+      "category": "项目与版本计划",
+      "name": "创建版本",
+      "trigger": "版本创建成功",
+      "sourceEvent": "bw_version_created",
+      "match": {},
+      "granularity": "event"
+    },
+    {
+      "id": "version.plan_view",
+      "category": "项目与版本计划",
+      "name": "查看版本计划",
+      "trigger": "用户主动打开计划屏",
+      "interactionId": "workbench-plan",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "version.plan_view"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "version.goal_breakdown",
+      "category": "项目与版本计划",
+      "name": "请求拆解目标",
+      "trigger": "拆解目标的请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "breakdown-goal"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.view",
+      "category": "验收与部署",
+      "name": "查看版本验收",
+      "trigger": "用户主动进入验收屏",
+      "interactionId": "workbench-acceptance",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "acceptance.view"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.build_request",
+      "category": "验收与部署",
+      "name": "发起出包",
+      "trigger": "构建入口接受请求",
+      "sourceEvent": "bw_package_build",
+      "match": {
+        "outcome": "launched"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.deploy_request",
+      "category": "验收与部署",
+      "name": "请求部署",
+      "trigger": "部署请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "deploy"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.meeting_request",
+      "category": "验收与部署",
+      "name": "请求预订验收会议",
+      "trigger": "预订请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "book-meeting"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.report_request",
+      "category": "验收与部署",
+      "name": "请求汇总验收报告",
+      "trigger": "汇总请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "aggregate-report"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.minutes_request",
+      "category": "验收与部署",
+      "name": "请求整理会议纪要",
+      "trigger": "整理请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "organize-minutes"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.minutes_sync_request",
+      "category": "验收与部署",
+      "name": "请求同步会议纪要",
+      "trigger": "同步请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "sync-minutes"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.archive_request",
+      "category": "验收与部署",
+      "name": "请求归档验收",
+      "trigger": "归档请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "archive-pr"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "acceptance.release_request",
+      "category": "验收与部署",
+      "name": "请求发布版本",
+      "trigger": "发布请求送达助手",
+      "sourceEvent": "bw_assistant_request_sent",
+      "match": {
+        "action_id": "release"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "artifact.share",
+      "category": "工件分享与反馈",
+      "name": "分享工件",
+      "trigger": "新分享链接生成",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "artifact.share"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "artifact.update",
+      "category": "工件分享与反馈",
+      "name": "更新已分享工件",
+      "trigger": "已有链接的内容更新成功",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "artifact.update"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "artifact.view",
+      "category": "工件分享与反馈",
+      "name": "打开分享页",
+      "trigger": "查看页首次展示；外部访客单列",
+      "granularity": "unavailable"
+    },
+    {
+      "id": "artifact.annotation",
+      "category": "工件分享与反馈",
+      "name": "使用工件批注",
+      "trigger": "新增或编辑批注保存成功；同一使用者在窗口内去重，外部访客单列",
+      "granularity": "unavailable"
+    },
+    {
+      "id": "artifact.unshare",
+      "category": "工件分享与反馈",
+      "name": "撤销工件分享",
+      "trigger": "服务确认分享已撤销",
+      "sourceEvent": "bw_usage_action",
+      "match": {
+        "action_id": "artifact.unshare"
+      },
+      "granularity": "event"
+    }
+  ]
+}
