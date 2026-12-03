@@ -1,5 +1,4 @@
 import { app } from 'electron'
-import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-host-version'
 import type { DesktopCore } from '../../core-desktop/desktop-core'
 import type { Store } from '../../persistence/loading-store/store'
 import type { PluginBundledBootstrapCoordinator } from '../../plugins/bootstrap/plugin-bundled-bootstrap-coordinator'
@@ -10,7 +9,8 @@ export function createLazyBundledPluginBootstrapRequester(
   core: DesktopCore,
   store: Store,
   pluginService: PluginService,
-  bundledPluginRoot: string
+  bundledPluginRoot: string,
+  hostVersion: string
 ): () => void {
   let coordinatorPromise: Promise<PluginBundledBootstrapCoordinator> | null = null
   const getCoordinator = (): Promise<PluginBundledBootstrapCoordinator> =>
@@ -29,7 +29,7 @@ export function createLazyBundledPluginBootstrapRequester(
         new PluginBundledBootstrapCoordinator({
           root: bundledPluginRoot,
           userDataPath: app.getPath('userData'),
-          hostVersion: pluginHostVersion(app.getVersion()),
+          hostVersion,
           isEnabled: () => store.getSettings().pluginSystemEnabled === true,
           blockedPluginReason: (pluginKey) => core.pluginKillListService?.reason(pluginKey) ?? null,
           // Why: a retired bundled plugin must not leave consent, theme choices or frame storage behind.

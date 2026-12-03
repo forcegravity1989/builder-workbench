@@ -10,10 +10,12 @@ import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
 import { ensureAutoUpdaterConfigured } from './main-window-updater'
+import { getAppVersionInfo } from './app-version-info'
 
 const UPDATER_IPC_CHANNELS = [
   'updater:getStatus',
   'updater:getVersion',
+  'updater:getVersionInfo',
   'updater:check',
   'updater:download',
   'updater:quitAndInstall',
@@ -32,6 +34,7 @@ export function registerUpdaterHandlers(): void {
 
   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
   ipcMain.handle('updater:getVersion', () => app.getVersion())
+  ipcMain.handle('updater:getVersionInfo', () => getAppVersionInfo())
   ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
     await ensureAutoUpdaterConfigured()
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
