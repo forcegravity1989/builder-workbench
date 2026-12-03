@@ -49,6 +49,8 @@ jobs:
           src/shared/remote-runtime/e2ee/node/mobile-e2ee-v2-node-key-schedule.test.ts
           src/shared/remote-runtime/host-store/runtime-environment-store-unreadable-records.test.ts
           src/shared/remote-runtime/host-store/runtime-environment-store-team-refresh.test.ts
+          src/shared/document-preview/doc-preview-file-access.test.ts
+          src/main/browser/document-preview/doc-preview-grant-registry.test.ts
           src/shared/team-host-address.test.ts
           src/shared/team-host-refresh.test.ts
           src/shared/remote-runtime/session-graph/session-tabs-tab-delta.test.ts
