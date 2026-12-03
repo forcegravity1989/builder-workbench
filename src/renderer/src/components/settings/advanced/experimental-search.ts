@@ -243,7 +243,7 @@ export function getOptInOnlyExperimentVisibility(
     | undefined
 ): OptInOnlyExperimentVisibility {
   return {
-    agentDashboard: settings?.experimentalAgentDashboardPopout === true,
+    agentDashboard: isWorkbenchShell() || settings?.experimentalAgentDashboardPopout === true,
     terminalAttention: settings?.experimentalTerminalAttention === true
   }
 }
