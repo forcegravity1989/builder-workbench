@@ -1,3 +1,4 @@
+import { storeUsageBatch } from './usage-batches.mjs'
 import { isShareError, ShareError } from './errors.mjs'
 import { parseSharePayload } from './payload.mjs'
 import { isValidShareId } from './store.mjs'
@@ -109,6 +110,23 @@ export function createRequestHandler({
         }
         requireEnrollKey(request, config)
         sendJson(response, 201, await clientTokens.issue())
+        return
+      }
+
+      if (pathname === '/api/usage-batches') {
+        route = '/api/usage-batches'
+        if (method !== 'POST') {
+          throw methodNotAllowed('POST')
+        }
+        if (!allowWrite(clientIp(request, config))) {
+          throw new ShareError(429, 'rate_limited', 'Too many writes.')
+        }
+        if (!clientTokens.matches(headerValue(request.headers['x-upload-token']))) {
+          throw new ShareError(401, 'unauthorized', 'Device token required.')
+        }
+        const batch = await readAnnotationBody(request, bodyBudget)
+        await storeUsageBatch(config.dataDir, batch)
+        sendJson(response, 200, { stored: true }, method)
         return
       }
 

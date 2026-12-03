@@ -5,6 +5,7 @@ import { createAnnotationStore } from './annotations-store.mjs'
 import { loadConfig } from './config.mjs'
 import { createClientTokenStore } from './client-tokens.mjs'
 import { createRequestHandler } from './http.mjs'
+import { sweepUsageBatches } from './usage-batches.mjs'
 import { createShareStore } from './store.mjs'
 import { loadViewerHtml } from './viewer-template.mjs'
 
@@ -27,6 +28,7 @@ export async function startServer(options = {}) {
   const annotations = createAnnotationStore({ dataDir: config.dataDir, log })
   const viewerHtml = loadViewerHtml()
   const bridgeScript = readFileSync(new URL('./bridge.js', import.meta.url), 'utf8')
+  await sweepUsageBatches(config.dataDir)
   const removed = await store.sweep()
   if (removed > 0) {
     log(`removed ${removed} expired share(s) at startup`)
@@ -62,7 +64,7 @@ export async function startServer(options = {}) {
     })
   })
   const sweeper = setInterval(() => {
-    store.sweep().catch((error) => {
+    Promise.all([store.sweep(), sweepUsageBatches(config.dataDir)]).catch((error) => {
       log(`sweep failed: ${error instanceof Error ? error.message : String(error)}`)
     })
   }, SWEEP_INTERVAL_MS)

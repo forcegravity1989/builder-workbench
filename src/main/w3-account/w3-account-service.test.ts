@@ -158,6 +158,7 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
 it('re-bridges ahead of expiry and stays silent when nothing changed', async () => {
   const harness = createHarness()
   expect((await harness.service.getStatus()).state).toBe('signed-in')
+  expect(harness.service.getSignedInDisplayName()).toBe('张三')
   expect(harness.bridgeCalls()).toBe(0)
   harness.broadcasts.length = 0
 
@@ -208,6 +209,7 @@ it('drains an in-flight bridge before clearing storage and keeps sign-out across
   expect(beforeRestart.bridgeCalls()).toBe(1)
 
   const signingOut = beforeRestart.service.signOut()
+  expect(beforeRestart.service.getSignedInDisplayName()).toBeUndefined()
   await flush()
   expect(beforeRestart.storageClears()).toBe(0)
   expect((await beforeRestart.service.getStatus()).state).toBe('signed-out')

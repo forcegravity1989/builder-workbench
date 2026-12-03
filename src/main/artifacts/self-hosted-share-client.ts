@@ -4,7 +4,8 @@ import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 export class ShareServiceError extends Error {
   constructor(
     readonly code: ShareErrorCode,
-    message: string
+    message: string,
+    readonly httpStatus?: number
   ) {
     super(message)
     this.name = 'ShareServiceError'
@@ -91,9 +92,13 @@ function toShareError(status: number, serviceCode: string, message: string): Sha
   }
   const code = CODE_BY_SERVICE_CODE[serviceCode] ?? CODE_BY_STATUS[status]
   if (!code) {
-    return new ShareServiceError('server', `分享服务返回 ${status}${message ? `：${message}` : ''}`)
+    return new ShareServiceError(
+      'server',
+      `分享服务返回 ${status}${message ? `：${message}` : ''}`,
+      status
+    )
   }
-  return new ShareServiceError(code, MESSAGE_BY_CODE[code] ?? `分享服务返回 ${status}`)
+  return new ShareServiceError(code, MESSAGE_BY_CODE[code] ?? `分享服务返回 ${status}`, status)
 }
 
 /** Drains the body on every path: an unread body can take the whole process down (orca#8695). */
@@ -162,7 +167,12 @@ export async function enrollClient(config: {
 async function requestJson<T>(
   config: ShareClientConfig,
   path: string,
-  init: { method: string; headers?: Record<string, string>; body?: string }
+  init: {
+    method: string
+    headers?: Record<string, string>
+    body?: string
+    redirect?: RequestRedirect
+  }
 ): Promise<T> {
   const fetchImpl = config.fetchImpl ?? globalThis.fetch
   let response: Response
@@ -182,6 +192,18 @@ async function requestJson<T>(
   } catch {
     await cancelUnreadResponseBody(response)
     throw new ShareServiceError('server', '分享服务返回了无法解析的结果')
+  }
+}
+
+export async function sendUsageBatch(config: ShareClientConfig, body: string): Promise<void> {
+  const receipt = await requestJson<{ stored?: boolean }>(config, '/api/usage-batches', {
+    method: 'POST',
+    redirect: 'error',
+    headers: { 'content-type': 'application/json', 'x-upload-token': config.uploadToken },
+    body
+  })
+  if (receipt?.stored !== true) {
+    throw new ShareServiceError('server', 'Usage batch receipt missing')
   }
 }
 

@@ -1,5 +1,6 @@
 import { codexHistoryMoveStatusSchema } from './schemas/telemetry-codex-history-move-event-schemas'
 import {
+  usageActionSchema,
   bwAssistantRequestSentSchema,
   bwPackageBuildSchema,
   bwTaskStartSchema,
@@ -143,6 +144,7 @@ import {
 
 // Breaking payload changes require a new event name to keep historical rows distinguishable; optional additions are safe.
 export const eventSchemas = {
+  bw_usage_action: usageActionSchema,
   bw_assistant_request_sent: bwAssistantRequestSentSchema,
   bw_package_build: bwPackageBuildSchema,
   bw_task_start: bwTaskStartSchema,

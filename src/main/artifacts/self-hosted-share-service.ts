@@ -7,6 +7,7 @@ import {
   type ShareResult
 } from '../../shared/workbench/share'
 import {
+  sendUsageBatch,
   createShare,
   deleteShare,
   enrollClient,
@@ -22,6 +23,7 @@ import { createShareRecordStore } from './self-hosted-share-records'
 import { inlineLocalHtmlAssets } from './share-html-inline'
 
 export type ShareService = {
+  uploadUsageBatch: (body: string) => Promise<void>
   publish: (request: {
     sourceKey: string
     content: string
@@ -226,6 +228,7 @@ export function createShareService(options: {
   }
 
   return {
+    uploadUsageBatch: (body) => withUploadToken((config) => sendUsageBatch(config, body)),
     publish(request) {
       return serialized(request.sourceKey, () => publishOnce(request))
     },

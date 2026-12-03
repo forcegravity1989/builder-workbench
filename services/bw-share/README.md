@@ -30,6 +30,12 @@
 
 单个 HTML 文件，不打包相对路径资源。BW 客户端在上传前把本机 HTML 的相对样式表（含 `@import` 链）与其引用的字体/图片，以及正文里的 `<img src>`、`srcset`、`poster` 和元素 `style` 属性内的 `url()` 内联进文档，分享页因此还原本地观感；外部脚本、绝对 URL 与客户端读不到的资源仍需作者自行处理。服务端只存上传后的单份 HTML，此边界不变。
 
+## 产品使用遥测
+
+Monica 以已有设备上传令牌调用 `POST /api/usage-batches`，响应 `{"stored":true}` 表示批次已保存。此路径不创建分享链接。事件中的可选 W3 用户名来自操作发生时的桌面登录状态，仅供运营归组。服务端按应用事件日期保存至 `<dataDir>/usage-batches/YYYY-MM-DD/`，每天为 UTC 日，定时清理约 90 天前的明细。统计按事件 ID 和安装去重。
+
+在有权读取数据的仓库 checkout 中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](../../src/shared/workbench/usage-action-catalog.json)为准。
+
 ## HTTP 接口
 
 | 方法与路径                                | 用途         | 请求头                             | 成功响应                              |
