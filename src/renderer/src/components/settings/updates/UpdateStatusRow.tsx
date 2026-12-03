@@ -11,7 +11,8 @@ import {
 } from '@/app-shell/updates/update-check-click-options'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { getReleaseNotesUrlForVersion, IS_WORKBENCH_BUILD, UPDATE_PRODUCT_NAME } from '../../../../../shared/updater/release-channel'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import type { UpdateStatusLine, UpdateStatusRowModel } from './update-status-row-model'
@@ -159,7 +160,9 @@ export function UpdateStatusRow({
           )}
         >
           <span className="shrink-0">
-            {t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
+            {IS_WORKBENCH_BUILD || isWorkbenchShell()
+              ? [UPDATE_PRODUCT_NAME, version.semver].filter(Boolean).join(' ')
+              : t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
           </span>
           {version.suffix ? <span className="min-w-0 truncate">{version.suffix}</span> : null}
         </div>

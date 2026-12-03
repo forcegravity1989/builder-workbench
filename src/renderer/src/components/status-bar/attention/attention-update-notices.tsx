@@ -1,5 +1,6 @@
 import type React from 'react'
 import { AlertCircle, CheckCircle2, Clock3, Download, Loader2, RefreshCw } from 'lucide-react'
+import { UPDATE_PRODUCT_NAME } from '../../../../../shared/updater/release-channel'
 import type { Translate } from '@/i18n/use-translate'
 import type { AppState } from '@/store/types'
 import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/update-install-block-guidance'
@@ -32,7 +33,7 @@ export function appUpdateNotice(
   if (status.state !== 'downloading' && status.state !== 'downloaded' && status.state !== 'error') {
     return null
   }
-  const name = t('statusBar.attention.orca', 'Orca')
+  const name = UPDATE_PRODUCT_NAME
   if (status.state === 'downloading') {
     const pct = Math.max(0, Math.min(100, Math.round(status.percent)))
     return {
@@ -42,8 +43,8 @@ export function appUpdateNotice(
       status: `${pct}%`,
       tooltip: t(
         'auto.components.status.bar.UpdateStatusSegment.248ee5d8ef',
-        'Orca v{{value0}} downloading… {{value1}}%',
-        { value0: status.version, value1: pct }
+        '{{productName}} v{{value0}} downloading… {{value1}}%',
+        { productName: name, value0: status.version, value1: pct }
       ),
       attention: false,
       count: 1
@@ -92,8 +93,8 @@ export function appUpdateNotice(
       status: t('auto.components.status.bar.UpdateStatusSegment.57a29c3b0e', 'Update ready'),
       tooltip: t(
         'auto.components.status.bar.UpdateStatusSegment.9d13213a56',
-        'Orca v{{value0}} ready to install',
-        { value0: readyVersion }
+        '{{productName}} v{{value0}} ready to install',
+        { productName: name, value0: readyVersion }
       ),
       attention: false,
       count: 1
