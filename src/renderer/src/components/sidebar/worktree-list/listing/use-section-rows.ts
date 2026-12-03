@@ -303,7 +303,10 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     orderedHostOptions,
     rows
   ])
-  const renderedSidebarRowKeys = useMemo(() => collectRenderedSidebarRowKeys(sectionRows), [sectionRows])
+  const renderedSidebarRowKeys = useMemo(
+    () => collectRenderedSidebarRowKeys(sectionRows),
+    [sectionRows]
+  )
   const headerHostOptions: readonly ExecutionHostRegistryEntry[] = hostOptions
   return {
     occurrencePlan: rowPlan.occurrencePlan,

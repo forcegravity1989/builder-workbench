@@ -138,7 +138,9 @@ export function SidebarHeaderActions({
           onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
         />
       ) : null}
-      {inboxShowing || isWorkbenchShell() ? null : <NewWorkspaceButton preserveWorkspaceBoardOpen />}
+      {inboxShowing || isWorkbenchShell() ? null : (
+        <NewWorkspaceButton preserveWorkspaceBoardOpen />
+      )}
     </div>
   )
 }

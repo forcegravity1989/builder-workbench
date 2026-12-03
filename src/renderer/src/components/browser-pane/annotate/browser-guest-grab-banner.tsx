@@ -103,24 +103,26 @@ export function BrowserGuestGrabBanner({
       {grabIntent === 'annotate' ? (
         <SendNotesSlot className="justify-end">
           {submitToHost ? (
-            browserAnnotationsLength > 0 ? <PrototypeReviewSubmitButton submit={submitToHost} /> : null
+            browserAnnotationsLength > 0 ? (
+              <PrototypeReviewSubmitButton submit={submitToHost} />
+            ) : null
           ) : (
             <BrowserAnnotationSendMenu
-            annotationCount={browserAnnotationsLength}
-            sendableCount={sendableAnnotationCount}
-            open={annotationBannerSendOpen}
-            onOpenChange={handleAnnotationBannerSendOpenChange}
-            worktreeId={worktreeId}
-            groupId={activeGroupId ?? worktreeId}
-            prompt={browserAnnotationsPrompt}
-            includePageDetails={includePageDetails}
-            onIncludePageDetailsChange={handleIncludePageDetailsChange}
-            onPromptDelivered={handleBrowserAnnotationsSentToAgent}
-            onPromptHandedOff={handleBrowserAnnotationsHandedOff}
-            canSendPrompt={canSendBrowserAnnotations}
-            onCopy={handleCopyBrowserAnnotations}
-            createClearRequest={createBrowserAnnotationsClearRequest}
-            size="sm"
+              annotationCount={browserAnnotationsLength}
+              sendableCount={sendableAnnotationCount}
+              open={annotationBannerSendOpen}
+              onOpenChange={handleAnnotationBannerSendOpenChange}
+              worktreeId={worktreeId}
+              groupId={activeGroupId ?? worktreeId}
+              prompt={browserAnnotationsPrompt}
+              includePageDetails={includePageDetails}
+              onIncludePageDetailsChange={handleIncludePageDetailsChange}
+              onPromptDelivered={handleBrowserAnnotationsSentToAgent}
+              onPromptHandedOff={handleBrowserAnnotationsHandedOff}
+              canSendPrompt={canSendBrowserAnnotations}
+              onCopy={handleCopyBrowserAnnotations}
+              createClearRequest={createBrowserAnnotationsClearRequest}
+              size="sm"
             />
           )}
         </SendNotesSlot>

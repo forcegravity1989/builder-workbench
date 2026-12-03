@@ -195,10 +195,10 @@ export function WorktreeContextMenuPopup({
           />
           {!isMultiContext && (
             <>
-            <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
-            <WorkbenchVersionBindingMenuItems worktree={worktree} disabled={isDeleting} />
-            <WorkbenchSendReviewMenuItems worktree={worktree} disabled={isDeleting} />
-          </>
+              <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
+              <WorkbenchVersionBindingMenuItems worktree={worktree} disabled={isDeleting} />
+              <WorkbenchSendReviewMenuItems worktree={worktree} disabled={isDeleting} />
+            </>
           )}
           {!isMultiContext && (
             <>

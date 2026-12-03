@@ -80,9 +80,9 @@ export function SkillsPageHeader({
           />
           {onStartShare ? (
             <RailPageSecondaryButton
-            icon={<Share2 className="size-3.5" />}
-            label={shareLabel}
-            aria-label={shareLabel}
+              icon={<Share2 className="size-3.5" />}
+              label={shareLabel}
+              aria-label={shareLabel}
               onClick={onStartShare}
             />
           ) : null}

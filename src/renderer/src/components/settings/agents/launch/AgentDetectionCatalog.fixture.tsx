@@ -5,8 +5,14 @@ import { AgentDetectionCatalog } from './AgentDetectionCatalog'
 import { Button } from '../../../ui/button'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { SettingsSwitchRow } from '../../form-controls/SettingsFormControls'
-import { getSettingsScrollTarget, scrollSubsectionIntoView } from '../../navigation/settings-navigation-foundations'
-import { getSettingsTitleTargetId, requestSettingsTargetReveal } from '../../section-layout/settings-target-highlight'
+import {
+  getSettingsScrollTarget,
+  scrollSubsectionIntoView
+} from '../../navigation/settings-navigation-foundations'
+import {
+  getSettingsTitleTargetId,
+  requestSettingsTargetReveal
+} from '../../section-layout/settings-target-highlight'
 import { revealInstalledAgentChoice } from '../surfaces/installed-agent-choice-reveal'
 
 function AgentLists({ short = false }: { short?: boolean }): React.JSX.Element {

@@ -77,7 +77,7 @@ export function ProjectGroupHeaderMenu({
             hostId={hostId}
             label={label}
             projectGroup={projectGroup}
-          repositoryActions={repositoryActions}
+            repositoryActions={repositoryActions}
             onRefreshProjectGroup={onRefreshProjectGroup}
             onRename={onRename}
             onDelete={onDelete}

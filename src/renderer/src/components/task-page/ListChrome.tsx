@@ -31,7 +31,9 @@ function WorkbenchTaskPageListChrome({
 
           <WorkbenchTaskFilterRow helpEnabled={!taskPageListChromeHidden && !newIssueOpen}>
             {model.taskSource === 'github' ? (
-              model.githubMode === 'items' ? <WorkbenchGitHubFilters model={model} /> : null
+              model.githubMode === 'items' ? (
+                <WorkbenchGitHubFilters model={model} />
+              ) : null
             ) : (
               <TaskPageProviderFilters model={model} />
             )}

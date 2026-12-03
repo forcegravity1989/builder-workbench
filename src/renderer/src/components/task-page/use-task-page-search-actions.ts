@@ -44,17 +44,19 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
   const applyPRFilterChange = useCallback(
     (change: PRFilterChange): void => {
       const queryInput = workbenchScope ? taskSearchInput : appliedTaskSearch
-      const applied = workbenchScope?.goalId && !queryInput.trim()
-        ? ''
-        : scopeGitHubTaskSearch(queryInput, activeGithubTaskKind)
+      const applied =
+        workbenchScope?.goalId && !queryInput.trim()
+          ? ''
+          : scopeGitHubTaskSearch(queryInput, activeGithubTaskKind)
       const next = patchGitHubTaskQuery(applied, change)
       // Why: a query equal to a saved PR preset is applied as that preset, or restore, prefetch keys and the phone see an unknown string.
       const preset = activeGithubTaskKind === 'prs' ? matchGitHubPRPreset(next) : null
       const query = preset ? getTaskPresetQuery(preset) : next
       // Carry the filter change into a pending draft so its idle submit keeps the filter and the edits.
-      const draft = !workbenchScope && taskSearchInput.trim()
-        ? scopeGitHubTaskSearch(taskSearchInput, activeGithubTaskKind)
-        : applied
+      const draft =
+        !workbenchScope && taskSearchInput.trim()
+          ? scopeGitHubTaskSearch(taskSearchInput, activeGithubTaskKind)
+          : applied
       const patchedDraft = draft === applied ? query : patchGitHubTaskQuery(draft, change)
       const draftPreset =
         activeGithubTaskKind !== 'prs' || patchedDraft === query

@@ -51,8 +51,10 @@ export function StatusBarVisibilityMenu({
     itemVisible: statusBarItems.includes('antigravity')
   }
   // Plugins moved here from its status bar icon; with the app rail on it lives on the rail instead.
-  const showPlugins = useAppStore((s) => shouldShowPluginsStatusSegment(s.settings)) &&
-    !isWorkbenchShell() && !isPairedWebClientWindow()
+  const showPlugins =
+    useAppStore((s) => shouldShowPluginsStatusSegment(s.settings)) &&
+    !isWorkbenchShell() &&
+    !isPairedWebClientWindow()
   const pluginsShortcut = useShortcutKeyComboDetails('view.plugins')
 
   return (

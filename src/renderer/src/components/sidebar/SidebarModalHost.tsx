@@ -31,7 +31,9 @@ export function SidebarModalHost({
   return (
     <React.Suspense fallback={null}>
       {activeModal === 'edit-meta' ? <WorktreeMetaDialog /> : null}
-      {!isWorkbenchShell() && activeModal === 'confirm-remove-folder' ? <RemoveFolderDialog /> : null}
+      {!isWorkbenchShell() && activeModal === 'confirm-remove-folder' ? (
+        <RemoveFolderDialog />
+      ) : null}
       {activeModal === 'confirm-sleep-twin' ? <SleepTwinWorkspaceDialog /> : null}
       {activeModal === 'worktree-visibility' ? <WorktreeVisibilityDialog /> : null}
       {activeModal === 'confirm-orca-yaml-hooks' ? <OrcaYamlTrustDialog /> : null}

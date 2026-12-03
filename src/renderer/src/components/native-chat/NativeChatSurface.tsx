@@ -64,7 +64,9 @@ export function NativeChatSurface({
       style={appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
-      <NativeChatLinkProviders links={{ onLinkClick: onOpenLink ? onLinkClick : defaultLinkClick, openFile }}>
+      <NativeChatLinkProviders
+        links={{ onLinkClick: onOpenLink ? onLinkClick : defaultLinkClick, openFile }}
+      >
         <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
           <NativeChatFindQueryContext value={find.isOpen ? find.query : ''}>
             {children}

@@ -45,7 +45,8 @@ export function useWorkspaceReferenceDetails(
     if (attachments.length === 0) {
       return EMPTY_REQUESTS
     }
-    const knownProvider = review?.state && review.provider !== 'codehub' ? review.provider : undefined
+    const knownProvider =
+      review?.state && review.provider !== 'codehub' ? review.provider : undefined
     return attachments.map((item) => ({
       ...getWorkspaceReferenceRequest(item, workspace, repo, runtimeVersion),
       knownProvider

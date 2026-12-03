@@ -182,7 +182,10 @@ export function useAddRepoServerPathFlow({
             )
             if (repositoriesOnly && scan?.selectedPathKind !== 'git_repo') {
               toast.error(
-                translate('workbench.groupAdmission.repositoryDirectory', 'Choose a Git repository directory.')
+                translate(
+                  'workbench.groupAdmission.repositoryDirectory',
+                  'Choose a Git repository directory.'
+                )
               )
               return
             }

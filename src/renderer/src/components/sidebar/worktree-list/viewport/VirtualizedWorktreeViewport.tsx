@@ -449,22 +449,22 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
             worktreeDragState: runtime.worktreeDragState
           })}
           {renderWorktreeVirtualRows(rowContext, virtualItems, t, (vItem) => {
-              return (
-                <div
-                  key={vItem.key}
-                  role="presentation"
-                  data-worktree-virtual-row
-                  data-worktree-virtual-row-key={String(vItem.key)}
-                  data-index={vItem.index}
-                  ref={measureVirtualRowElement}
-                  className="absolute inset-x-0 top-0"
-                  style={{ transform: getVirtualRowTransform(vItem.start) }}
-                >
-                  <AfterPinnedScrollProvider value={afterPinnedScrollApi}>
-                    {props.afterPinnedContent}
-                  </AfterPinnedScrollProvider>
-                </div>
-              )
+            return (
+              <div
+                key={vItem.key}
+                role="presentation"
+                data-worktree-virtual-row
+                data-worktree-virtual-row-key={String(vItem.key)}
+                data-index={vItem.index}
+                ref={measureVirtualRowElement}
+                className="absolute inset-x-0 top-0"
+                style={{ transform: getVirtualRowTransform(vItem.start) }}
+              >
+                <AfterPinnedScrollProvider value={afterPinnedScrollApi}>
+                  {props.afterPinnedContent}
+                </AfterPinnedScrollProvider>
+              </div>
+            )
           })}
         </div>
       </div>

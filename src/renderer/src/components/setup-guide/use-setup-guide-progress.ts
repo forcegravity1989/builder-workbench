@@ -235,8 +235,10 @@ export function useSetupGuideProgress(
     preflightStatusChecked: !taskSourceStatus.checking,
     linearStatusChecked: true,
     jiraStatusChecked: true,
-    browserUseSkillDiscoveryLoading: !workbenchShell && !browserUseBlocked && detectedBrowserUseSkillLoading,
-    computerUseSkillDiscoveryLoading: !workbenchShell && !computerUseBlocked && computerUseSkillLoading,
+    browserUseSkillDiscoveryLoading:
+      !workbenchShell && !browserUseBlocked && detectedBrowserUseSkillLoading,
+    computerUseSkillDiscoveryLoading:
+      !workbenchShell && !computerUseBlocked && computerUseSkillLoading,
     orchestrationSkillDiscoveryLoading: !workbenchShell && detectedOrchestrationSkillLoading,
     setupScriptProbeReady: currentSetupScriptProbe.ready,
     computerUseSkillInstalled: !workbenchShell && !computerUseBlocked && computerUseSkillInstalled,

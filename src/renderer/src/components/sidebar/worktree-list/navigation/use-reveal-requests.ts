@@ -66,7 +66,8 @@ export function useSidebarRevealRequests(args: {
     hasFilters,
     revealWorkspaceFilters
   } = args
-  const { setSidebarBody, setGroupBy, revealSidebarRow, revealWorktreeInSidebar } = getAppStoreState()
+  const { setSidebarBody, setGroupBy, revealSidebarRow, revealWorktreeInSidebar } =
+    getAppStoreState()
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
   const confirm = useConfirmationDialog()
   const confirmationPending = useRef(false)

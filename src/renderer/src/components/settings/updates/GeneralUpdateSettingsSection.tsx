@@ -12,7 +12,10 @@ import { AutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { IS_WORKBENCH_BUILD, UPDATE_PRODUCT_NAME } from '../../../../../shared/updater/release-channel'
+import {
+  IS_WORKBENCH_BUILD,
+  UPDATE_PRODUCT_NAME
+} from '../../../../../shared/updater/release-channel'
 import {
   getOrcaCloudTeamCapabilities,
   teamDisablesUpdatesFor
@@ -48,8 +51,8 @@ export function GeneralUpdateSettingsSection({
   const installTarget = useAppStore((s) => s.retainedUpdateTarget)
   const appIcon = useAppStore((s) => s.settings?.appIcon)
   const automaticUpdateMode = useAppStore((s) => resolveAutomaticUpdateMode(s.settings))
-  const teamPolicy = useAppStore(
-    (s) => workbench ? undefined : getOrcaCloudTeamCapabilities(s.orcaProfileAuthStatus)?.teamPolicy
+  const teamPolicy = useAppStore((s) =>
+    workbench ? undefined : getOrcaCloudTeamCapabilities(s.orcaProfileAuthStatus)?.teamPolicy
   )
   const teamDelayDays = teamPolicy?.updateDelayDays
   const updatesDisabledByTeam = teamDisablesUpdatesFor(teamPolicy, appVersion)
@@ -80,11 +83,13 @@ export function GeneralUpdateSettingsSection({
     const readVersion = workbench
       ? window.api.updater.getVersionInfo().then((version) => version.productVersion)
       : window.api.updater.getVersion()
-    void readVersion.then((version) => {
-      if (!cancelled) {
-        setAppVersion(version)
-      }
-    }).catch(() => undefined)
+    void readVersion
+      .then((version) => {
+        if (!cancelled) {
+          setAppVersion(version)
+        }
+      })
+      .catch(() => undefined)
     return () => {
       cancelled = true
     }
@@ -129,7 +134,13 @@ export function GeneralUpdateSettingsSection({
   return (
     <SettingsGroup
       key="updates"
-      title={workbench ? t('settings.general.about.productUpdates', '{{productName}} Updates', { productName: UPDATE_PRODUCT_NAME }) : t('settings.general.about.title', 'Orca Updates')}
+      title={
+        workbench
+          ? t('settings.general.about.productUpdates', '{{productName}} Updates', {
+              productName: UPDATE_PRODUCT_NAME
+            })
+          : t('settings.general.about.title', 'Orca Updates')
+      }
       action={
         // The header sits 4px in; this lines a ghost action's text up with the rows' 20px right edge.
         headerAction ? <div className="pe-2">{headerAction}</div> : undefined

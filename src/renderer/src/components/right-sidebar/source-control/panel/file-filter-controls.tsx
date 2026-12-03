@@ -62,7 +62,9 @@ export function SourceControlFilterToggle({
       ref={ref}
       type="button"
       data-testid="source-control-filter-toggle"
-      data-contextual-tour-target={isWorkbenchShell() && !filterExpanded ? 'workbench-source-control-filter' : undefined}
+      data-contextual-tour-target={
+        isWorkbenchShell() && !filterExpanded ? 'workbench-source-control-filter' : undefined
+      }
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
         className ?? (embedded ? 'size-6' : 'size-7'),
@@ -125,7 +127,9 @@ export function SourceControlFilterRow({
         <ImeInput
           ref={filterInputRef}
           data-testid="source-control-filter-input"
-          data-contextual-tour-target={isWorkbenchShell() ? 'workbench-source-control-filter' : undefined}
+          data-contextual-tour-target={
+            isWorkbenchShell() ? 'workbench-source-control-filter' : undefined
+          }
           type="text"
           value={filterQuery}
           onChange={(event) => onFilterQueryChange(event.target.value)}

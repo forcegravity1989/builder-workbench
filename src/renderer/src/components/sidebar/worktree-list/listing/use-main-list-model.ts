@@ -243,7 +243,10 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     () => overlayWindowSectionRows(rendered.sectionRows, worktreeByIdentity, folderByKey),
     [rendered.sectionRows, worktreeByIdentity, folderByKey]
   )
-  const renderedSidebarRowKeys = useMemo(() => collectRenderedSidebarRowKeys(sectionRows), [sectionRows])
+  const renderedSidebarRowKeys = useMemo(
+    () => collectRenderedSidebarRowKeys(sectionRows),
+    [sectionRows]
+  )
   const allRepoIds = useMemo(() => repos.map((repo) => repo.id), [repos])
   const { orderedHostOptions } = planned
   const handleReorderHostSections = useCallback(

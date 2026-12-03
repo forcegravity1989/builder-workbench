@@ -296,7 +296,9 @@ function GeneralRootSettings({
         />
       ) : null}
       {aboutMatches ? (
-        <GeneralUpdateSettingsSection headerAction={isWorkbenchShell() ? undefined : <GeneralSupportStarAction />} />
+        <GeneralUpdateSettingsSection
+          headerAction={isWorkbenchShell() ? undefined : <GeneralSupportStarAction />}
+        />
       ) : null}
     </>
   )

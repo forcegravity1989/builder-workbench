@@ -199,7 +199,9 @@ const WorktreeList = React.memo(function WorktreeList({
   }, [allProjectsCollapsed, projectCollapseKeys, setCollapsedGroups])
   // Full-page Tasks/Activity views have no selected worktree card.
   const activeCardWorktreeId =
-    activeView === 'tasks' || activeView === 'activity' || (isWorkbenchShell() && activeView === 'artifacts')
+    activeView === 'tasks' ||
+    activeView === 'activity' ||
+    (isWorkbenchShell() && activeView === 'artifacts')
       ? null
       : currentSidebarWorktreeId
   const selection = useSidebarWorktreeSelection({

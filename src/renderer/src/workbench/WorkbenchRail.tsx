@@ -1,13 +1,27 @@
 import React from 'react'
-import { BookOpen, CalendarClock, LayoutDashboard, LayoutGrid, List, PackageCheck } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarClock,
+  LayoutDashboard,
+  LayoutGrid,
+  List,
+  PackageCheck
+} from 'lucide-react'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import { SidebarSettingsHelpMenu } from '@/components/sidebar/chrome/SidebarSettingsHelpMenu'
 import { SidebarTaskNavButton } from '@/components/sidebar/chrome/SidebarTaskNavButton'
-import { WORKBENCH_RAIL_WIDTH, WORKSPACE_LIST_REGION_ID } from '@/components/app-rail/app-rail-layout'
+import {
+  WORKBENCH_RAIL_WIDTH,
+  WORKSPACE_LIST_REGION_ID
+} from '@/components/app-rail/app-rail-layout'
 import { ActivityRailButton } from '@/components/app-rail/ActivityRailButton'
 import { AppRailCustomizeMenu } from '@/components/app-rail/AppRailCustomizeMenu'
-import { activateListRailItem, isListRailItemActive, navigateFromRail } from '@/components/app-rail/app-rail-navigation'
+import {
+  activateListRailItem,
+  isListRailItemActive,
+  navigateFromRail
+} from '@/components/app-rail/app-rail-navigation'
 import { setRailDestinationShown } from '@/components/app-rail/app-rail-destinations'
 import { useWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
 import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'

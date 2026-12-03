@@ -174,7 +174,10 @@ export function useAddRepoLocalFolderFlow({
           )
           if (repositoriesOnly && scan?.selectedPathKind !== 'git_repo') {
             toast.error(
-              translate('workbench.groupAdmission.repositoryDirectory', 'Choose a Git repository directory.')
+              translate(
+                'workbench.groupAdmission.repositoryDirectory',
+                'Choose a Git repository directory.'
+              )
             )
             return { status: 'failed' }
           }
@@ -311,7 +314,11 @@ export function useAddRepoLocalFolderFlow({
     await runWithFinally(
       async () => {
         const directory = repositoriesOnly ? await window.api.repos.pickDirectory() : null
-        const paths = repositoriesOnly ? (directory ? [directory] : []) : await window.api.repos.pickFolders()
+        const paths = repositoriesOnly
+          ? directory
+            ? [directory]
+            : []
+          : await window.api.repos.pickFolders()
         if (paths.length === 0 || gen !== localAddGenRef.current) {
           return
         }
@@ -327,7 +334,14 @@ export function useAddRepoLocalFolderFlow({
       },
       () => finishAddAttempt(gen)
     )
-  }, [finishAddAttempt, handleAddLocalPaths, offerWslHost, repositoriesOnly, setAddProjectBusyLabel, setIsAdding])
+  }, [
+    finishAddAttempt,
+    handleAddLocalPaths,
+    offerWslHost,
+    repositoriesOnly,
+    setAddProjectBusyLabel,
+    setIsAdding
+  ])
 
   return { handleBrowse, resetLocalFolderFlow, handleAddLocalPath }
 }
