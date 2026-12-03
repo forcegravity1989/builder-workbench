@@ -16,10 +16,13 @@ import {
   runtimeReleaseMayBePublished,
   type ManagedRuntime
 } from './managed-runtime-release'
-import { installFailureText, installRuntimeRelease } from './managed-runtime-release-install'
+import {
+  installRuntimeRelease,
+  recoverPendingRuntimeBackups
+} from './managed-runtime-release-install'
 import { ManagedRuntimeAutoUpdater, type AutomaticRunFlags } from './managed-runtime-auto-updater'
 
-const DEADLINE_MS = 45 * 60_000
+const INSTALL_DEADLINE_MINUTES = 90
 
 export type ManagedRuntimeInstallationDeps = {
   dataDirectory: string
@@ -63,6 +66,7 @@ export class ManagedRuntimeInstallation {
   private readonly state: RevisionedState<ManagedRuntimeOperation | null>
   private readonly root: string
   private running: Run | null = null
+  private readonly ready: Promise<void>
   private mutation: Promise<void>
   private facts: { phase: string; read: Promise<InstalledFacts> } | null = null
   private readonly autoUpdater: ManagedRuntimeAutoUpdater
@@ -85,11 +89,15 @@ export class ManagedRuntimeInstallation {
         this.state.set(this.state.get().value)
       }
     })
-    this.mutation = this.reclaim()
+    this.ready = recoverPendingRuntimeBackups(this.root).catch((error: unknown) => {
+      console.warn(`[managed-runtime] ${this.agent} pending backups unreadable:`, error)
+    })
+    this.mutation = this.ready.then(() => this.reclaim())
   }
 
   /** Reread disk/PATH on fresh reads or phase changes, never byte-progress updates. */
   async status(fresh = true): Promise<ManagedRuntimeInstallState> {
+    await this.ready
     const { value: operation, revision } = this.state.get()
     const phase = `${operation?.id}:${operation?.phase}`
     let facts = this.facts
@@ -152,7 +160,10 @@ export class ManagedRuntimeInstallation {
   }
 
   updateIfBehind(): Promise<void> {
-    return this.autoUpdater.updateIfBehind(() => runtimeReleaseMayBePublished(this.root))
+    return this.autoUpdater.updateIfBehind(async () => {
+      await this.ready
+      return runtimeReleaseMayBePublished(this.root)
+    })
   }
 
   /** Turned off mid-download: stop the automatic install before it publishes, without declining it. */
@@ -252,7 +263,7 @@ export class ManagedRuntimeInstallation {
   }
 
   private async runInstall(run: Run): Promise<void> {
-    const deadline = AbortSignal.timeout(DEADLINE_MS)
+    const deadline = AbortSignal.timeout(INSTALL_DEADLINE_MINUTES * 60_000)
     const signal = AbortSignal.any([run.controller.signal, deadline])
     // The release chats ran before this install; they may still be running it.
     const before = (await this.facts?.read.catch(() => null)) ?? null
@@ -296,7 +307,11 @@ export class ManagedRuntimeInstallation {
         finish({ phase: 'cancelled' })
       } else {
         this.autoUpdater.failed(run, error)
-        const text = installFailureText(this.runtime.label, error, deadline)
+        const text = deadline.aborted
+          ? `Installing ${this.runtime.label} took longer than ${INSTALL_DEADLINE_MINUTES} minutes. Try again.`
+          : error instanceof Error
+            ? error.message
+            : String(error)
         finish({ phase: 'failed', error: this.autoUpdater.failureText(text, before) })
       }
     } finally {

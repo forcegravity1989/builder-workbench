@@ -1,8 +1,7 @@
 // Verify/start in staging, then publish by rename; commit precedes cleanup so later failures cannot undo installation.
 
-import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { chmod, lstat, mkdir, rename, rm, statfs } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { chmod, lstat, mkdir, readdir, rename, rm, statfs } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import {
   excerptAgentFailureOutput,
@@ -11,31 +10,37 @@ import {
 } from '../../shared/source-control/ai/generation/commit-message-agent-output'
 import type { ManagedRuntimeOperation } from '../../shared/agent-launch/installation/managed-runtime-install'
 import { getMainHttpClient, type MainHttpClient } from '../network/http-client'
+import { DownloadChecksumError } from '../network/resumable-artifact-download'
 import { redactString } from '../../shared/observability/redactor'
+import { renameFileWithWindowsRetryAsync } from '../../shared/file-write/windows-retry-file-operations'
+import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import {
   resolveInstalledRuntimeRelease,
   ManagedRuntimeStartError,
+  RUNTIME_PENDING_INSTALL,
   RUNTIME_RELEASE_RECEIPT,
+  runtimeReleaseId,
+  runtimeReleaseMatchesPin,
   writeRuntimeReleaseReceipt,
   type ManagedRuntime,
   type ManagedRuntimeMember,
   type ManagedRuntimePin,
   type ManagedRuntimeStartFailure
 } from './managed-runtime-release'
-import { verifyFileSha256 } from './pinned-runtime-materializer'
+import { RuntimeFileMismatchError, verifyFileSha256 } from './pinned-runtime-materializer'
 import { extractPinnedZipMembers } from './pinned-zip-members'
 import {
-  downloadFailureMessage,
-  downloadVerifiedArchive,
-  extractRuntimeArchive,
-  RUNTIME_ARCHIVE_RETRY_DELAYS_MS
-} from './runtime-archive-download'
+  downloadManagedRuntimeArchive,
+  prepareRuntimePartialArchive
+} from './managed-runtime-archive'
+import { downloadFailureMessage, extractRuntimeArchive } from './runtime-archive-download'
 
 const FREE_SPACE_MARGIN_BYTES = 256 * 1024 * 1024
 const PROGRESS_INTERVAL_MS = 250
 // Unpacked files aren't listed up front; packages unpack to about three times their download.
 const UNPACKED_RATIO = 3
 const EXTRACT_TIMEOUT_MS = 10 * 60_000
+const PUBLISH_RETRY_DELAYS_MS = [100, 250, 500, 1_000, 2_000, 4_000, 5_000]
 
 export type RuntimeReleaseInstall = {
   agent: string
@@ -56,8 +61,15 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
   const { agent, root, pin, signal, publish } = input
   const { label } = input.runtime
   const folder = join(root, pin.version)
+  const key = createHash('sha256')
+    .update(JSON.stringify([pin.version, pin.url, runtimeReleaseId(pin), pin.archiveBytes]))
+    .digest('hex')
+  const staging = join(root, `.pending-install-${key}`)
+  const release = join(staging, 'release')
+  const previous = join(staging, 'previous', pin.version)
   await mkdir(root, { recursive: true })
-  if (existsSync(folder)) {
+  await prunePendingInstalls(root, staging)
+  if (await runtimePathExists(folder)) {
     const receiptCurrent = (): boolean =>
       resolveInstalledRuntimeRelease(root, pin).release?.current === true
     publish({ phase: 'verifying' })
@@ -82,10 +94,39 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
         await writeRuntimeReleaseReceipt(folder, pin)
       }
       input.commit()
+      await cleanStaging(staging)
       return
     }
     publish({ phase: 'downloading' })
   }
+  if (runtimeReleaseMatchesPin(release, pin)) {
+    publish({ phase: 'verifying', downloadedBytes: pin.archiveBytes })
+    const stillVerified = await verifyMembers(release, pin, label, signal).then(
+      () => true,
+      (error: unknown) => {
+        signal.throwIfAborted()
+        if (!(error instanceof RuntimeFileMismatchError)) {
+          throw new Error(`Couldn't read the prepared ${label} download. Try again.`, {
+            cause: error
+          })
+        }
+        console.warn(`[managed-runtime] ${agent} prepared release is damaged:`, error)
+        return false
+      }
+    )
+    if (stillVerified) {
+      await publishRuntimeRelease(input, release, folder, previous)
+      await cleanStaging(staging)
+      return
+    }
+  }
+  await restorePreviousIfNeeded(previous, folder)
+  // Preserve the only backup if an earlier rollback could not put it back.
+  if (await runtimePathExists(previous)) {
+    throw new Error(`Couldn't recover the previous ${label} installation. Try again.`)
+  }
+  await rm(staging, { recursive: true, force: true, maxRetries: 3 })
+  const partial = await prepareRuntimePartialArchive(root, pin)
   const space = await statfs(root).catch((error: unknown) => {
     console.warn(`[managed-runtime] ${agent} free space unknown; not checked:`, error)
   })
@@ -96,47 +137,52 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
       : !('members' in pin)
         ? pin.archiveBytes * (1 + UNPACKED_RATIO)
         : pin.members.reduce((sum, m) => sum + m.bytes, pin.archiveBytes)
-  assertFreeSpace(label, space ? space.bavail * space.bsize : null, needed, input)
-  const staging = join(root, `.download-${process.pid}-${randomUUID()}`)
-  const release = join(staging, 'release')
+  assertFreeSpace(
+    label,
+    space ? space.bavail * space.bsize : null,
+    needed - partial.savedBytes,
+    input
+  )
+  let prepared = false
   try {
     await mkdir(release, { recursive: true })
     const archive = join(staging, basename(new URL(pin.url).pathname))
     let shownAt = 0
-    await downloadVerifiedArchive(
-      {
-        label,
-        url: pin.url,
-        ...('archiveSha512' in pin
-          ? { archiveSha512: pin.archiveSha512 }
-          : { archiveSha256: pin.archiveSha256 }),
-        maxArchiveBytes: pin.archiveBytes
-      },
+    await downloadManagedRuntimeArchive(
+      pin,
+      partial.path,
       archive,
+      label,
       input.fetcher ?? getMainHttpClient().fetch,
       signal,
-      RUNTIME_ARCHIVE_RETRY_DELAYS_MS,
       (bytes) => {
-        if (Date.now() - shownAt >= PROGRESS_INTERVAL_MS) {
+        if (bytes === 0 || Date.now() - shownAt >= PROGRESS_INTERVAL_MS) {
           shownAt = Date.now()
           publish({ downloadedBytes: bytes })
         }
       }
-    ).catch(async (error: unknown) => {
+    ).catch((error: unknown) => {
       if (signal.aborted) {
         throw error
       }
       console.warn(`[managed-runtime] ${agent} download failed:`, error)
-      // Only a whole archive whose hash differs shows the release itself isn't the pinned one; a
-      // portal page, a proxy's error or a cut-off body is another size and may pass next time.
-      const whole =
-        isChecksumMismatch(error) &&
-        (await lstat(archive).then(
-          (file) => file.size === pin.archiveBytes,
-          () => false
-        ))
-      const Failure = whole ? ArchiveHashMismatchError : Error
-      throw new Failure(downloadFailureMessage(label, error), { cause: error })
+      if (error instanceof DownloadChecksumError) {
+        if (!error.resumed) {
+          throw new ArchiveHashMismatchError(
+            `The ${label} download didn't match its pinned checksum, so nothing was installed.`,
+            {
+              cause: error
+            }
+          )
+        }
+        throw new Error(
+          `The ${label} download failed its checksum. Retry to download a fresh copy.`,
+          {
+            cause: error
+          }
+        )
+      }
+      throw new Error(downloadFailureMessage(label, error), { cause: error })
     })
     publish({ phase: 'extracting', downloadedBytes: pin.archiveBytes })
     await (pin.format === 'file'
@@ -150,15 +196,118 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
     await verifyMembers(release, pin, label, signal)
     await validate(input, release)
     await writeRuntimeReleaseReceipt(release, pin)
-    signal.throwIfAborted()
-    if (existsSync(folder)) {
-      await rename(folder, join(staging, 'damaged'))
-    }
-    await rename(release, folder)
-    input.commit()
+    prepared = true
+    await publishRuntimeRelease(input, release, folder, previous)
+    await cleanStaging(staging)
   } finally {
-    await rm(staging, { recursive: true, force: true })
+    if (!prepared) {
+      await cleanStaging(staging)
+    }
   }
+}
+
+async function publishRuntimeRelease(
+  input: RuntimeReleaseInstall,
+  release: string,
+  folder: string,
+  previous: string
+): Promise<void> {
+  const { signal } = input
+  const isCurrent = () => !signal.aborted
+  const options = { delays: PUBLISH_RETRY_DELAYS_MS, signal }
+  try {
+    signal.throwIfAborted()
+    if (await runtimePathExists(folder)) {
+      if (await runtimePathExists(previous)) {
+        throw new Error('The prior runtime backup is already present.')
+      }
+      await mkdir(dirname(previous), { recursive: true })
+      if (!(await renameFileWithWindowsRetryAsync(folder, previous, isCurrent, options))) {
+        signal.throwIfAborted()
+      }
+    }
+    if (!(await renameFileWithWindowsRetryAsync(release, folder, isCurrent, options))) {
+      signal.throwIfAborted()
+    }
+    input.commit()
+  } catch (error) {
+    await restorePreviousIfNeeded(previous, folder).catch((restoreError: unknown) => {
+      console.warn(`[managed-runtime] ${input.agent} previous release not restored:`, restoreError)
+    })
+    signal.throwIfAborted()
+    console.warn(`[managed-runtime] ${input.agent} prepared release not published:`, error)
+    throw new Error(
+      `Couldn't finish installing ${input.runtime.label}. The download is ready. Try again to finish installation.`,
+      { cause: error }
+    )
+  }
+}
+
+async function restorePreviousIfNeeded(previous: string, folder: string): Promise<void> {
+  if ((await runtimePathExists(previous)) && !(await runtimePathExists(folder))) {
+    await renameFileWithWindowsRetryAsync(previous, folder, undefined, {
+      delays: PUBLISH_RETRY_DELAYS_MS
+    })
+  }
+}
+
+async function runtimePathExists(path: string): Promise<boolean> {
+  return lstat(path).then(
+    () => true,
+    (error: unknown) => {
+      if (isDefinitiveAbsence(error)) {
+        return false
+      }
+      throw error
+    }
+  )
+}
+
+export async function recoverPendingRuntimeBackups(root: string): Promise<void> {
+  for (const pending of await readRuntimeDirectories(root)) {
+    if (!RUNTIME_PENDING_INSTALL.test(pending)) {
+      continue
+    }
+    const backups = join(root, pending, 'previous')
+    for (const version of await readRuntimeDirectories(backups)) {
+      if (version.startsWith('.')) {
+        continue
+      }
+      await restorePreviousIfNeeded(join(backups, version), join(root, version)).catch(
+        (error: unknown) => console.warn('[managed-runtime] previous release not restored:', error)
+      )
+    }
+  }
+}
+
+async function readRuntimeDirectories(path: string): Promise<string[]> {
+  const entries = await readdir(path, { withFileTypes: true }).catch((error: unknown) => {
+    if (isDefinitiveAbsence(error)) {
+      return []
+    }
+    throw error
+  })
+  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+}
+
+async function prunePendingInstalls(root: string, current: string): Promise<void> {
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    const path = join(root, entry.name)
+    if (
+      entry.isDirectory() &&
+      RUNTIME_PENDING_INSTALL.test(entry.name) &&
+      path !== current &&
+      (await readRuntimeDirectories(join(path, 'previous')).catch(() => null))?.length === 0
+    ) {
+      await cleanStaging(path)
+    }
+  }
+}
+
+async function cleanStaging(staging: string): Promise<void> {
+  await rm(staging, { recursive: true, force: true, maxRetries: 3 }).catch((error: unknown) => {
+    console.warn('[managed-runtime] install staging not removed:', error)
+  })
 }
 
 async function placeOnlyFile(
@@ -249,20 +398,6 @@ export function isFinalInstallFailure(error: unknown): boolean {
   )
 }
 
-export function installFailureText(label: string, error: unknown, deadline: AbortSignal): string {
-  const message = error instanceof Error ? error.message : String(error)
-  if (deadline.aborted) {
-    return `Installing ${label} took longer than 45 minutes. Try again.`
-  }
-  return isChecksumMismatch(error)
-    ? `The ${label} download did not match its pinned checksum, so nothing was installed.`
-    : message
-}
-
-function isChecksumMismatch(error: unknown): boolean {
-  return error instanceof Error && /checksum mismatch/.test(error.message)
-}
-
 async function validate(input: RuntimeReleaseInstall, folder: string): Promise<void> {
   const { runtime, pin, signal } = input
   await runtime.validate?.(folder, pin, signal).catch((error: unknown) => {
@@ -308,9 +443,14 @@ async function verifyMembers(
   if (!('members' in pin)) {
     for (const executable of pin.executables) {
       const path = join(root, ...executable.split('/'))
-      const file = await lstat(path).catch(() => null)
+      const file = await lstat(path).catch((error: unknown) => {
+        if (isDefinitiveAbsence(error)) {
+          return null
+        }
+        throw error
+      })
       if (!file?.isFile()) {
-        throw new Error(`The ${label} download is missing ${executable}.`)
+        throw new RuntimeFileMismatchError(`The ${label} download is missing ${executable}.`)
       }
       if (process.platform !== 'win32') {
         await chmod(path, 0o755)

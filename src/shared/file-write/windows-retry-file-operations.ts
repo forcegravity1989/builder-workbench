@@ -27,7 +27,8 @@ export function renameFileWithWindowsRetry(
 export async function renameFileWithWindowsRetryAsync(
   source: string,
   target: string,
-  isCurrent: () => boolean = () => true
+  isCurrent: () => boolean = () => true,
+  options?: { delays: readonly number[]; signal?: AbortSignal }
 ): Promise<boolean> {
   for (let attempt = 1; ; attempt++) {
     if (!isCurrent()) {
@@ -37,10 +38,11 @@ export async function renameFileWithWindowsRetryAsync(
       await rename(source, target)
       return true
     } catch (error) {
-      if (!shouldRetryFileOperation(error, attempt)) {
+      const delay = options ? options.delays[attempt - 1] : attempt < 6 ? attempt * 50 : undefined
+      if (delay === undefined || !isRetryableWindowsFileOperation(error)) {
         throw error
       }
-      await setTimeout(attempt * 50)
+      await setTimeout(delay, undefined, { signal: options?.signal })
     }
   }
 }
@@ -70,9 +72,12 @@ function runFileOperationWithWindowsRetry(operation: () => void): void {
 }
 
 function shouldRetryFileOperation(error: unknown, attempt: number): boolean {
+  return attempt < 6 && isRetryableWindowsFileOperation(error)
+}
+
+function isRetryableWindowsFileOperation(error: unknown): boolean {
   return (
     process.platform === 'win32' &&
-    attempt < 6 &&
     error instanceof Error &&
     'code' in error &&
     (error.code === 'EPERM' || error.code === 'EACCES' || error.code === 'EBUSY')

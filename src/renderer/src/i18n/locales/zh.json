@@ -6431,6 +6431,8 @@
           "3e64e8a70d": "连接失败",
           "32a7256d85": "克隆",
           "69f5b5380d": "克隆...",
+          "cloneToThisComputer": "克隆到本机",
+          "cloneToThisComputerDescription": "克隆完成后会打开本机工作区。",
           "cloneOnHostDescription": "输入 Git URL，并选择要在 {{value0}} 上克隆到的位置",
           "cloneParentFolder": "父文件夹",
           "remoteCloneParentPlaceholder": "/home/user/projects",

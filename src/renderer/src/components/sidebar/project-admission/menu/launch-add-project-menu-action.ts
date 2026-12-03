@@ -19,6 +19,13 @@ function allocateEntryRequestId(): number {
   return nextEntryRequestId++
 }
 
+export function createCloneEntryRequest(
+  hostId: ExecutionHostId,
+  url?: string
+): AddRepoDialogEntryRequest {
+  return { id: allocateEntryRequestId(), kind: 'clone', hostId, ...(url ? { url } : {}) }
+}
+
 export async function launchAddProjectMenuAction({
   action,
   hostId,
@@ -32,7 +39,7 @@ export async function launchAddProjectMenuAction({
     return
   }
   if (action === 'clone') {
-    onOpenEntryRequest({ id: allocateEntryRequestId(), kind: 'clone', hostId })
+    onOpenEntryRequest(createCloneEntryRequest(hostId))
     return
   }
   if (action === 'create') {

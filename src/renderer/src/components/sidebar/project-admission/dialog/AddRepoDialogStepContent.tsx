@@ -29,6 +29,7 @@ type AddRepoDialogStepContentProps = {
   serverPathPrefilled?: boolean
   directEntry?: boolean
   isAddingServerPath: boolean
+  cloneFromWall?: boolean
   cloneUrl: string
   cloneDestination: string
   cloneError: string | null
@@ -98,6 +99,7 @@ export function AddRepoDialogStepContent({
   serverPathPrefilled = false,
   directEntry = false,
   isAddingServerPath,
+  cloneFromWall,
   cloneUrl,
   cloneDestination,
   cloneError,
@@ -221,6 +223,7 @@ export function AddRepoDialogStepContent({
   if (step === 'clone') {
     return (
       <CloneStep
+        cloneFromWall={cloneFromWall}
         cloneUrl={cloneUrl}
         cloneDestination={cloneDestination}
         cloneError={cloneError}
