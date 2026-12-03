@@ -325,7 +325,6 @@ export function TaskPageGitHubList({
           extraLoading={showGitHubTaskSkeletons}
           filteredCount={filteredWorkItems.length}
         />
-      </div>
       </RailPageScroll>
 
       {/* Why: pagination sits outside the scroll container so it

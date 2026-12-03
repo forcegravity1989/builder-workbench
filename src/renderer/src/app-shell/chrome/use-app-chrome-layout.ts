@@ -14,7 +14,6 @@ import {
   WORKBENCH_RAIL_WIDTH,
   selectRailPageHidesWorkspaceList
 } from '../../components/app-rail/app-rail-layout'
-} from '../../components/app-rail/app-rail-layout'
 import { isWorkbenchShell } from '../../workbench/is-workbench-shell'
 import { useWorkbenchObjectContext } from '../../workbench/workbench-object-context'
 import {

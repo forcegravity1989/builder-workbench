@@ -1,10 +1,17 @@
 import React from 'react'
-import { BookOpen, CalendarClock, LayoutDashboard, LayoutGrid, PackageCheck } from 'lucide-react'
+import { BookOpen, CalendarClock, LayoutDashboard, LayoutGrid, List, PackageCheck } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import { SidebarSettingsHelpMenu } from '@/components/sidebar/chrome/SidebarSettingsHelpMenu'
 import { SidebarTaskNavButton } from '@/components/sidebar/chrome/SidebarTaskNavButton'
-import { WORKBENCH_RAIL_WIDTH } from '@/components/app-rail/app-rail-layout'
+import { WORKBENCH_RAIL_WIDTH, WORKSPACE_LIST_REGION_ID } from '@/components/app-rail/app-rail-layout'
+import { ActivityRailButton } from '@/components/app-rail/ActivityRailButton'
+import { AppRailCustomizeMenu } from '@/components/app-rail/AppRailCustomizeMenu'
+import { activateListRailItem, isListRailItemActive, navigateFromRail } from '@/components/app-rail/app-rail-navigation'
+import { setRailDestinationShown } from '@/components/app-rail/app-rail-destinations'
+import { useWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
+import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
+import { useTranslate } from '@/i18n/use-translate'
 import { SshStatusSegment } from '@/components/status-bar/host-connections/SshStatusSegment'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isWorkbenchShell } from './is-workbench-shell'
@@ -53,7 +60,14 @@ function RailButton({ entry }: { entry: RailEntry }): React.JSX.Element {
 }
 
 export function WorkbenchRail(): React.JSX.Element | null {
+  const t = useTranslate()
   const activeView = useAppStore((s) => s.activeView)
+  const activityInbox = useAppStore(selectActivityInboxEnabled)
+  const activityActive = useAppStore((state) => isListRailItemActive(state, 'activity'))
+  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const listRegionPresent = useWorkspaceListRegionPresent()
+  const showTasks = useAppStore((state) => state.settings?.showTasksButton !== false)
+  const showAutomations = useAppStore((state) => state.settings?.showAutomationsButton !== false)
   const taskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)
   const openAutomationsPage = useAppStore((s) => s.openAutomationsPage)
   const setActiveView = useAppStore((s) => s.setActiveView)
@@ -88,7 +102,7 @@ export function WorkbenchRail(): React.JSX.Element | null {
       id: 'version-workspace',
       label: '版本工作区',
       icon: PackageCheck,
-      active: objectContext,
+      active: objectContext && !(activityInbox && activityActive),
       onSelect: enterObjectContext
     },
     {
@@ -116,6 +130,23 @@ export function WorkbenchRail(): React.JSX.Element | null {
     }
   ]
 
+  const customizeRows = [
+    {
+      id: 'tasks',
+      label: t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks'),
+      icon: <List className="size-3.5" aria-hidden />,
+      shown: showTasks,
+      onToggle: () => setRailDestinationShown('tasks', !showTasks)
+    },
+    {
+      id: 'automations',
+      label: t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations'),
+      icon: <CalendarClock className="size-3.5" aria-hidden />,
+      shown: showAutomations,
+      onToggle: () => setRailDestinationShown('automations', !showAutomations)
+    }
+  ]
+
   return (
     <aside
       aria-label="Monica 导航"
@@ -137,17 +168,27 @@ export function WorkbenchRail(): React.JSX.Element | null {
         aria-label="Monica 导航"
         className="flex w-full flex-col items-center gap-1 border-t border-worktree-sidebar-border pt-2"
       >
-        {entries.slice(0, 2).map((entry) => (
-          <RailButton key={entry.id} entry={entry} />
-        ))}
-        <SidebarTaskNavButton
-          variant="workbench-rail"
-          active={activeView === 'tasks' && !taskScope?.version}
-          onBeforeNavigate={closeProjectPage}
-        />
-        {entries.slice(2).map((entry) => (
-          <RailButton key={entry.id} entry={entry} />
-        ))}
+        <RailButton entry={entries[0]} />
+        {activityInbox ? (
+          <ActivityRailButton
+            active={activityActive}
+            expanded={activityActive ? sidebarOpen : undefined}
+            controls={activityActive && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined}
+            tabStop
+            onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
+          />
+        ) : null}
+        <RailButton entry={entries[1]} />
+        {showTasks ? (
+          <SidebarTaskNavButton
+            variant="workbench-rail"
+            active={activeView === 'tasks' && !taskScope?.version}
+            onBeforeNavigate={closeProjectPage}
+          />
+        ) : null}
+        {showAutomations ? <RailButton entry={entries[2]} /> : null}
+        <RailButton entry={entries[3]} />
+        <AppRailCustomizeMenu rows={customizeRows} tabStop />
       </nav>
       <div className="flex-1" />
       <TooltipProvider delayDuration={400}>

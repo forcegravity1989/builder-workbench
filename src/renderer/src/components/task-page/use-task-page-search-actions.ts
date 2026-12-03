@@ -15,41 +15,58 @@ import { seedWorkbenchTaskQuery } from '../../../../shared/workbench/task-scope'
 import { getTaskPresetQuery } from '../../../../shared/work-items/task-preset-query'
 import { shouldSuppressEnterSubmit } from '@/lib/workspace/creation/new-workspace-enter-guard'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+
 export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel) {
   const {
     setTaskResumeState,
     activeModal,
-    updateSettings,
     taskSource,
     githubMode,
-    taskSearchInput,
-    setTaskSearchInput,
-    setAppliedTaskSearch,
     taskSearchInputRef,
-    setActiveTaskPreset,
-    setTasksFiltering,
-    setTaskRefreshNonce,
     dialogWorkItem,
     newIssueOpen,
     newLinearProjectOpen,
     newLinearIssueOpen,
+    newJiraIssueOpen,
+    updateSettings,
+    taskSearchInput,
+    appliedTaskSearch,
+    filteredDraftResumeRef,
+    setTaskSearchInput,
+    setAppliedTaskSearch,
+    setActiveTaskPreset,
+    setTasksFiltering,
+    setTaskRefreshNonce,
     activeGithubTaskKind,
-    workbenchScope,
-    newJiraIssueOpen
+    workbenchScope
   } = model
   const applyPRFilterChange = useCallback(
     (change: PRFilterChange): void => {
-      // Round-trip through parseTaskQuery so dropdown patches preserve other filters and free text.
-      const next = patchGitHubTaskQuery(
-        workbenchScope?.goalId && !taskSearchInput.trim()
-          ? ''
-          : scopeGitHubTaskSearch(taskSearchInput, activeGithubTaskKind),
-        change
-      )
+      const queryInput = workbenchScope ? taskSearchInput : appliedTaskSearch
+      const applied = workbenchScope?.goalId && !queryInput.trim()
+        ? ''
+        : scopeGitHubTaskSearch(queryInput, activeGithubTaskKind)
+      const next = patchGitHubTaskQuery(applied, change)
       // Why: a query equal to a saved PR preset is applied as that preset, or restore, prefetch keys and the phone see an unknown string.
       const preset = activeGithubTaskKind === 'prs' ? matchGitHubPRPreset(next) : null
       const query = preset ? getTaskPresetQuery(preset) : next
-      setTaskSearchInput(query)
+      // Carry the filter change into a pending draft so its idle submit keeps the filter and the edits.
+      const draft = !workbenchScope && taskSearchInput.trim()
+        ? scopeGitHubTaskSearch(taskSearchInput, activeGithubTaskKind)
+        : applied
+      const patchedDraft = draft === applied ? query : patchGitHubTaskQuery(draft, change)
+      const draftPreset =
+        activeGithubTaskKind !== 'prs' || patchedDraft === query
+          ? preset
+          : matchGitHubPRPreset(patchedDraft)
+      const draftQuery = draftPreset ? getTaskPresetQuery(draftPreset) : patchedDraft
+      // A filter click used to commit the draft immediately, so resume that click if we leave before idle.
+      filteredDraftResumeRef.current =
+        draftQuery === query
+          ? null
+          : { appliedQuery: query, githubItemsPreset: draftPreset, githubItemsQuery: draftQuery }
+      setTaskSearchInput(draftQuery)
       setAppliedTaskSearch(query)
       setActiveTaskPreset(preset)
       if (!workbenchScope) {
@@ -64,6 +81,8 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
     [
       activeGithubTaskKind,
       workbenchScope,
+      appliedTaskSearch,
+      filteredDraftResumeRef,
       setTaskResumeState,
       taskSearchInput,
       setActiveTaskPreset,
@@ -78,6 +97,7 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
       workbenchScope?.goalId && !taskSearchInput.trim()
         ? ''
         : scopeGitHubTaskSearch(taskSearchInput, activeGithubTaskKind)
+    filteredDraftResumeRef.current = null
     setTaskSearchInput(scoped)
     setAppliedTaskSearch(scoped)
     setActiveTaskPreset(null)
@@ -91,6 +111,7 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
   }, [
     activeGithubTaskKind,
     workbenchScope,
+    filteredDraftResumeRef,
     setTaskResumeState,
     taskSearchInput,
     setTasksFiltering,
@@ -136,6 +157,7 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
         }
         query = seedWorkbenchTaskQuery(serializeTaskQuery(parsed), workbenchScope)
       }
+      filteredDraftResumeRef.current = null
       setTaskSearchInput(query)
       setAppliedTaskSearch(query)
       setActiveTaskPreset(workbenchScope ? null : preset)
@@ -150,6 +172,7 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
     [
       workbenchScope,
       taskSearchInput,
+      filteredDraftResumeRef,
       setTaskResumeState,
       setActiveTaskPreset,
       setTasksFiltering,
@@ -202,6 +225,7 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
   )
   useEffect(() => {
     if (
+      !isWorkbenchShell() ||
       taskSource !== 'github' ||
       githubMode !== 'items' ||
       dialogWorkItem ||
@@ -251,22 +275,15 @@ export function useTaskPageSearchActions(model: TaskPageGitHubQuietRefreshModel)
     taskSource,
     taskSearchInputRef
   ])
-  const nextModel = model as typeof model & {
-    applyPRFilterChange: typeof applyPRFilterChange
-    handleApplyTaskSearch: typeof handleApplyTaskSearch
-    handleTaskSearchChange: typeof handleTaskSearchChange
-    handleSetDefaultTaskPreset: typeof handleSetDefaultTaskPreset
-    handleSelectGithubTaskKind: typeof handleSelectGithubTaskKind
-    handleResetGithubTaskSearch: typeof handleResetGithubTaskSearch
-    handleTaskSearchKeyDown: typeof handleTaskSearchKeyDown
+  return {
+    ...model,
+    applyPRFilterChange,
+    handleApplyTaskSearch,
+    handleTaskSearchChange,
+    handleSetDefaultTaskPreset,
+    handleSelectGithubTaskKind,
+    handleResetGithubTaskSearch,
+    handleTaskSearchKeyDown
   }
-  nextModel.applyPRFilterChange = applyPRFilterChange
-  nextModel.handleApplyTaskSearch = handleApplyTaskSearch
-  nextModel.handleTaskSearchChange = handleTaskSearchChange
-  nextModel.handleSetDefaultTaskPreset = handleSetDefaultTaskPreset
-  nextModel.handleSelectGithubTaskKind = handleSelectGithubTaskKind
-  nextModel.handleResetGithubTaskSearch = handleResetGithubTaskSearch
-  nextModel.handleTaskSearchKeyDown = handleTaskSearchKeyDown
-  return nextModel
 }
 export type TaskPageSearchActionsModel = ReturnType<typeof useTaskPageSearchActions>
