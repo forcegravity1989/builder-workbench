@@ -97,10 +97,13 @@ function installation(
 }
 
 async function settled(subject: ManagedRuntimeInstallation) {
-  await vi.waitFor(async () => {
-    const phase = (await subject.status(false)).operation?.phase
-    expect(['succeeded', 'failed', 'cancelled']).toContain(phase)
-  })
+  await vi.waitFor(
+    async () => {
+      const phase = (await subject.status(false)).operation?.phase
+      expect(['succeeded', 'failed', 'cancelled']).toContain(phase)
+    },
+    { timeout: 5_000 }
+  )
   return subject.status(false)
 }
 
@@ -124,7 +127,11 @@ function heldServe() {
     init?.signal?.throwIfAborted()
     return new Response(new Uint8Array(PINNED.bytes))
   })
-  return { fetcher, release: () => gate.resolve() }
+  return {
+    fetcher,
+    release: () => gate.resolve(),
+    waitUntilRequested: () => vi.waitFor(() => expect(fetcher).toHaveBeenCalled())
+  }
 }
 
 async function runningId(subject: ManagedRuntimeInstallation): Promise<string> {
@@ -132,6 +139,77 @@ async function runningId(subject: ManagedRuntimeInstallation): Promise<string> {
   expect(operation?.phase).toBe('downloading')
   return operation?.id ?? ''
 }
+
+function interruptedDownload(prefixBytes: number, error: Error): Response {
+  let sentPrefix = false
+  return new Response(
+    new ReadableStream({
+      pull(controller) {
+        if (sentPrefix) {
+          controller.error(error)
+        } else {
+          sentPrefix = true
+          controller.enqueue(PINNED.bytes.subarray(0, prefixBytes))
+        }
+      }
+    })
+  )
+}
+
+it('resumes from disk after both an automatic retry and a new install operation', async () => {
+  const prefixBytes = 8
+  const error = new TypeError('terminated', {
+    cause: Object.assign(new Error('connection closed'), { code: 'UND_ERR_SOCKET' })
+  })
+  const fetcher = vi
+    .fn<Fetch>()
+    .mockImplementationOnce(async () => interruptedDownload(prefixBytes, error))
+    .mockResolvedValueOnce(new Response('denied', { status: 403 }))
+    .mockResolvedValueOnce(
+      new Response(new Uint8Array(PINNED.bytes.subarray(prefixBytes)), {
+        status: 206,
+        headers: {
+          'Content-Range': `bytes ${prefixBytes}-${PINNED.bytes.length - 1}/${PINNED.bytes.length}`
+        }
+      })
+    )
+
+  const first = installation(fetcher)
+  first.install()
+  expect((await settled(first)).operation).toMatchObject({
+    phase: 'failed',
+    downloadedBytes: prefixBytes
+  })
+  expect(launches()).toBeNull()
+
+  const reopened = installation(fetcher)
+  reopened.install()
+  expect((await settled(reopened)).operation?.phase).toBe('succeeded')
+  expect(fetcher.mock.calls.map(([, init]) => new Headers(init?.headers).get('range'))).toEqual([
+    null,
+    'bytes=8-',
+    'bytes=8-'
+  ])
+  expect(await readFile(join(root, PINNED.pin.version, 'server'))).toEqual(PINNED.bytes)
+  expect(await readdir(root)).toEqual([PINNED.pin.version])
+})
+
+it('restarts once with a full GET if the server rejects the range', async () => {
+  const fetcher = serve()
+    .mockImplementationOnce(async () =>
+      interruptedDownload(8, new Error('net::ERR_CONTENT_LENGTH_MISMATCH'))
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 416 }))
+  const subject = installation(fetcher)
+  subject.install()
+  expect((await settled(subject)).operation?.phase).toBe('succeeded')
+  expect(fetcher.mock.calls.map(([, init]) => new Headers(init?.headers).get('range'))).toEqual([
+    null,
+    'bytes=8-',
+    null
+  ])
+  expect(await readFile(join(root, PINNED.pin.version, 'server'))).toEqual(PINNED.bytes)
+})
 
 it('updates an older Orca install to the pinned release without a click', async () => {
   await seedRelease(OLD)
@@ -264,21 +342,16 @@ it('leaves runtimes that do not follow their pin to Update', async () => {
 it('treats a Cancel of an automatic update as declining that release', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   await seedRelease(OLD)
-  const { promise: held, resolve: release } = Promise.withResolvers<void>()
-  const fetcher = vi.fn<Fetch>(async (_url, init) => {
-    await held
-    init?.signal?.throwIfAborted()
-    return new Response(new Uint8Array(PINNED.bytes))
-  })
-  const subject = installation(fetcher)
+  const held = heldServe()
+  const subject = installation(held.fetcher)
   await subject.updateIfBehind()
-  const running = await subject.status(false)
-  const cancelled = subject.cancel(running.operation?.id ?? '')
-  release()
+  await held.waitUntilRequested()
+  const cancelled = subject.cancel(await runningId(subject))
+  held.release()
   expect((await cancelled)?.phase).toBe('cancelled')
   vi.setSystemTime(Date.now() + 48 * 60 * 60_000)
   await subject.updateIfBehind()
-  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(held.fetcher).toHaveBeenCalledTimes(1)
   expect(launches()).toMatchObject({ version: '1.5.0' })
 })
 
@@ -314,6 +387,7 @@ it('remembers a Cancel across restarts until Orca pins another release', async (
   const held = heldServe()
   const subject = installation(held.fetcher)
   await subject.updateIfBehind()
+  await held.waitUntilRequested()
   const cancelled = subject.cancel(await runningId(subject))
   held.release()
   expect((await cancelled)?.phase).toBe('cancelled')
@@ -333,6 +407,7 @@ it('treats a Cancel of an Update the user pressed as declining it too', async ()
   const held = heldServe()
   const subject = installation(held.fetcher)
   subject.install()
+  await held.waitUntilRequested()
   const cancelled = subject.cancel(await runningId(subject))
   held.release()
   expect((await cancelled)?.phase).toBe('cancelled')
@@ -425,6 +500,7 @@ describe('the managed CLI, which follows its latest release', () => {
     const held = heldServe()
     const subject = installation(held.fetcher, { runtime: cli() })
     await subject.updateIfBehind()
+    await held.waitUntilRequested()
     const cancelled = subject.cancel(await runningId(subject))
     held.release()
     expect((await cancelled)?.phase).toBe('cancelled')

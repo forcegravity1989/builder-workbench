@@ -28,7 +28,11 @@ function readModalEntryRequest(value: unknown): AddRepoDialogEntryRequest | null
     (record.kind === 'clone' || record.kind === 'create' || record.kind === 'browse-runtime') &&
     (record.hostId === null || isExecutionHostId(record.hostId))
   ) {
-    return { id: record.id, kind: record.kind, hostId: record.hostId }
+    const { id, kind, hostId, url } = record
+    if (kind === 'clone' && typeof url === 'string' && url.trim()) {
+      return { id, kind, hostId, url: url.trim() }
+    }
+    return { id, kind, hostId }
   }
   if (!isExecutionHostId(record.hostId)) {
     return null

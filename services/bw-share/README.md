@@ -32,19 +32,20 @@
 
 ## HTTP 接口
 
-| 方法与路径                                | 用途        | 请求头                             | 成功响应                              |
-| ----------------------------------------- | ----------- | ---------------------------------- | ------------------------------------- |
-| `GET /healthz`                            | 存活检查    | —                                  | `200 {"status":"ok","time":"..."}`    |
-| `POST /api/client-tokens`                 | 登记设备    | `x-enroll-key`                     | `201 {token, createdAt}`              |
-| `POST /api/shares`                        | 新建分享    | `x-upload-token`                   | `201 {id, url, editToken, expiresAt}` |
-| `PUT /api/shares/:id`                     | 覆盖内容    | `x-edit-token`                     | `200 {id, url, expiresAt, updatedAt}` |
-| `DELETE /api/shares/:id`                  | 删除        | `x-edit-token`                     | `204`                                 |
-| `GET /s/:id`                              | 打开查看页  | —                                  | `200 text/html`                       |
-| `GET /s/:id/raw`                          | 原始 HTML   | —                                  | `200 text/html`                       |
-| `GET /s/:id/content`                      | 内容+批注桥 | —                                  | `200 text/html`                       |
-| `GET /api/shares/:id/annotations`         | 批注列表    | —                                  | `200 {items:[...]}`                   |
-| `POST /api/shares/:id/annotations`        | 添加批注    | `content-type: application/json`   | `201 {annotation, deleteToken}`       |
-| `DELETE /api/shares/:id/annotations/:aid` | 删除批注    | `x-delete-token` 或 `x-edit-token` | `204`                                 |
+| 方法与路径                                | 用途         | 请求头                             | 成功响应                              |
+| ----------------------------------------- | ------------ | ---------------------------------- | ------------------------------------- |
+| `GET /healthz`                            | 存活检查     | —                                  | `200 {"status":"ok","time":"..."}`    |
+| `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                     | `201 {token, createdAt}`              |
+| `POST /api/shares`                        | 新建分享     | `x-upload-token`                   | `201 {id, url, editToken, expiresAt}` |
+| `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                     | `200 {id, url, expiresAt, updatedAt}` |
+| `DELETE /api/shares/:id`                  | 删除         | `x-edit-token`                     | `204`                                 |
+| `GET /s/:id`                              | 打开查看页   | —                                  | `200 text/html`                       |
+| `GET /s/:id/raw`                          | 原始 HTML    | —                                  | `200 text/html`                       |
+| `GET /s/:id/content`                      | 内容+批注桥  | —                                  | `200 text/html`                       |
+| `GET /api/shares/:id/annotations`         | 批注列表     | —                                  | `200 {items:[...]}`                   |
+| `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`   | `201 {annotation, deleteToken}`       |
+| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | `x-delete-token`，JSON             | `200` 更新后的批注                    |
+| `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | `x-delete-token` 或 `x-edit-token` | `204`                                 |
 
 创建与更新的请求体：
 
@@ -61,6 +62,7 @@
 
 - `POST` 请求体：`{"author":"名字（可空，空则匿名）","text":"批注内容","target":{"selector":"#btn","text":"元素摘要","rect":{"x":0,"y":0,"width":0,"height":0}}}`；`target` 可省略（页面级批注）。文字上限 2000 字符、作者名 50、selector 500、元素摘要 200；元素摘要可为空字符串（图标、图片、svg 等无文本元素），但字段须为字符串。批注内容本身不可为空。单链接批注上限 500 条，写满返回 409 `annotations_full`。
 - `POST` 必须带 `content-type: application/json`，否则 `415`。这不只是契约：沙箱里的被分享内容发不出这个类型的跨域请求（预检不被允许），`text/plain` 简单请求又被 `415` 挡下——被分享的 HTML 灌不了自己链接的批注。
+- 修改正文沿用该条批注的 `x-delete-token`，请求体为 `{"text":"修订后的正文"}`。定位、作者和创建时间沿用原值。
 - 删除批注双路径：作者用查看页发的 `x-delete-token`（服务端只存哈希）；**分享者/运维用编辑令牌直调** `curl -X DELETE .../annotations/<aid> -H 'x-edit-token: <编辑令牌>'` 可删任意批注——这是清理滥用批注的运维入口，BW CLI 本期不加命令。
 - 批注随链接删除或过期一起消失；覆盖内容不影响批注（selector 失效的元素级批注在查看页加载/刷新时经桥主动探测并标注「元素已变化」，文字保留）。
 - `GET /s/:id` 是查看页（沙箱 iframe + 悬浮批注托盘），`GET /s/:id/content` 在原始内容后追加批注桥脚本（content-length 覆盖两者），`GET /s/:id/raw` 与上传内容逐字节一致。

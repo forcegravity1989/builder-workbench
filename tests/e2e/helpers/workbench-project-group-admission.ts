@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFile } from 'node:fs'
+import { createServer } from 'node:http'
 import path from 'node:path'
 import {
   expect,
@@ -9,6 +10,40 @@ import {
 } from '@stablyai/playwright-test'
 import { launchHeadlessPairedRuntimeHost } from './headless-paired-runtime-host'
 import { selectPairedRuntimeEnvironment } from './paired-client-runtime-environment'
+
+async function serveCloneFixture(repoPath: string) {
+  execFileSync('git', ['update-server-info'], { cwd: repoPath })
+  const gitDir = path.join(repoPath, '.git')
+  const prefix = '/remote-clone.git/'
+  const server = createServer((request, response) => {
+    const pathname = new URL(request.url ?? '/', 'http://localhost').pathname
+    const file = path.resolve(gitDir, pathname.slice(prefix.length))
+    if (!pathname.startsWith(prefix) || !file.startsWith(gitDir + path.sep)) {
+      response.writeHead(404).end()
+      return
+    }
+    readFile(file, (error, contents) => {
+      if (error) {
+        response.writeHead(404).end()
+        return
+      }
+      response.end(contents)
+    })
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const address = server.address()
+  if (!address || typeof address === 'string') {
+    server.close()
+    throw new Error('Clone fixture did not listen on TCP')
+  }
+  return {
+    url: `http://127.0.0.1:${address.port}/remote-clone.git`,
+    close: () => server.close()
+  }
+}
 
 export async function verifyWallProjectGroupAdmission(
   page: Page,
@@ -22,7 +57,8 @@ export async function verifyWallProjectGroupAdmission(
     'new-repo',
     'peer-repo',
     'bridge-repo',
-    'remote-anchor'
+    'remote-anchor',
+    'remote-clone-source'
   ].map((name) => path.join(path.dirname(seededRepoPath), name))
   for (const cwd of paths) {
     mkdirSync(cwd)
@@ -163,6 +199,7 @@ export async function verifyWallProjectGroupAdmission(
 
   await page.keyboard.press('Escape')
   const host = await launchHeadlessPairedRuntimeHost()
+  let cloneOrigin: Awaited<ReturnType<typeof serveCloneFixture>> | undefined
   try {
     const seedRemoteGroup = async (repoPath: string, name: string) => {
       const {
@@ -219,7 +256,89 @@ export async function verifyWallProjectGroupAdmission(
       animations: 'disabled',
       path: info.outputPath('bw-wall-group-merged-card.jpg')
     })
+
+    cloneOrigin = await serveCloneFixture(paths[6])
+    const cloneUrl = cloneOrigin.url
+    const cloneParent = path.join(path.dirname(seededRepoPath), 'clone-target')
+    const workspaceDir = path.join(cloneParent, 'workspaces')
+    mkdirSync(workspaceDir, { recursive: true })
+    await page.evaluate(
+      (dir) => window.__store!.getState().updateSettings({ workspaceDir: dir, uiLanguage: 'zh' }),
+      workspaceDir
+    )
+    execFileSync('git', ['remote', 'add', 'origin', cloneUrl], { cwd: paths[6] })
+    const { result } = await host.client.call<{ repo: { id: string } }>('repo.add', {
+      path: paths[6],
+      kind: 'git'
+    })
+    await host.client.call('repo.update', {
+      repo: `id:${result.repo.id}`,
+      updates: { projectVisibility: 'team' }
+    })
+    await search.fill('remote-clone-source')
+    await page.getByRole('button', { name: '刷新项目目录和墙卡信息', exact: true }).click()
+    const cloneCard = wall.locator('[data-workbench-project-key]').filter({
+      has: page.getByRole('button', { name: 'remote-clone-source', exact: true })
+    })
+    const originalKey = await cloneCard.getAttribute('data-workbench-project-key')
+    expect(originalKey).toBeTruthy()
+    await cloneCard.getByRole('button', { name: '代码仓操作', exact: true }).click()
+    await page.getByRole('menuitem', { name: '克隆到本机', exact: true }).click()
+    const cloneDialog = page.getByRole('dialog', { name: '克隆到本机', exact: true })
+    await expect(cloneDialog).toBeVisible()
+    await page.screenshot({
+      animations: 'disabled',
+      path: info.outputPath('bw-wall-clone-to-local.jpg')
+    })
+    await expect(cloneDialog.getByText('父文件夹', { exact: true })).toBeVisible()
+    await expect(cloneDialog.getByRole('textbox').nth(0)).toHaveValue(cloneUrl)
+    await expect(cloneDialog.getByRole('textbox').nth(1)).toHaveValue(cloneParent)
+    const confirmClone = cloneDialog.getByRole('button', { name: '克隆', exact: true })
+    await expect(confirmClone).toBeFocused()
+    await confirmClone.press('Enter')
+    await expect(cloneDialog).toBeHidden()
+    const clonePath = path.join(cloneParent, 'remote-clone')
+    expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: clonePath, encoding: 'utf8' })).toBe(
+      execFileSync('git', ['rev-parse', 'HEAD'], { cwd: paths[6], encoding: 'utf8' })
+    )
+    const localRepo = await page.evaluate(
+      async (checkoutPath) =>
+        (await window.api.repos.list()).find((repo) => repo.path === checkoutPath),
+      clonePath
+    )
+    expect(localRepo?.id).toBeTruthy()
+    await expect
+      .poll(() =>
+        page.evaluate((repoId) => {
+          const state = window.__store!.getState()
+          return (
+            !!repoId &&
+            state.worktreesByRepo[repoId]?.some(
+              (worktree) => worktree.id === state.activeWorktreeId
+            )
+          )
+        }, localRepo?.id)
+      )
+      .toBe(true)
+    const versionGuide = page.locator('[data-contextual-tour-panel="workbench-versions"]')
+    if (await versionGuide.isVisible()) {
+      await versionGuide.locator('[data-contextual-tour-skip]').click()
+    }
+    await page.screenshot({
+      animations: 'disabled',
+      path: info.outputPath('bw-wall-clone-workspace.jpg')
+    })
+    await page.getByRole('button', { name: '项目墙', exact: true }).click()
+    await search.fill('remote-clone')
+    const mergedCloneCard = wall.locator('[data-workbench-project-key]')
+    await expect(mergedCloneCard).toHaveCount(1)
+    await expect(mergedCloneCard).toHaveAttribute('data-workbench-project-key', originalKey!)
+    const cloneSources = mergedCloneCard.getByRole('group', { name: '项目来源（主机）' })
+    await expect(cloneSources.locator('.pcard-avatar-trigger')).toHaveCount(2)
+    await mergedCloneCard.getByRole('button', { name: '代码仓操作', exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: '克隆到本机', exact: true })).toBeDisabled()
   } finally {
+    cloneOrigin?.close()
     await host.dispose()
   }
 }
