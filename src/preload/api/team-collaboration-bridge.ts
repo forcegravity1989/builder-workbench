@@ -3,9 +3,9 @@ import type { PreloadApi } from '../api-types'
 import type { TeamDirectory } from '../../shared/team-directory'
 
 export const teamCollaborationApi = {
-  readDirectory: (args: { groupId: string; spaceId: string; switching?: boolean }) =>
+  readDirectory: (args: Parameters<PreloadApi['teamCollaboration']['readDirectory']>[0]) =>
     ipcRenderer.invoke('teamCollaboration:readDirectory', args),
-  syncHosts: (args: { groupId: string; spaceId: string }) =>
+  syncHosts: (args: Parameters<PreloadApi['teamCollaboration']['syncHosts']>[0]) =>
     ipcRenderer.invoke('teamCollaboration:syncHosts', args),
   writeDirectory: (directory: TeamDirectory, baseFileId?: string | null) =>
     ipcRenderer.invoke('teamCollaboration:writeDirectory', directory, baseFileId),

@@ -1,0 +1,314 @@
+// The project bot's WeLink section: its assistant AK/SK, the gateway connection as the socket
+// really is, and the project it is bound to. The sealed AK is shown so it can be edited; the SK is
+// not — its field carries a mask and takes a whole new secret, so nothing sealed can be copied out
+// or edited in place. Picking a project binds it at once, carrying its name, path and repo identity
+// into the bot's memory. Rendered only for the project-bot template on its own computer; another
+// computer's bot shows nothing to edit here.
+import { useCallback, useEffect, useState } from 'react'
+import { FolderGit2, RadioTower, Save } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useTranslate } from '@/i18n/use-translate'
+import type { Bot } from '../../../../../shared/bot-types'
+import type {
+  WelinkCredentialsView,
+  WelinkGatewayStatus,
+  WelinkProjectBinding
+} from '../../../../../shared/workbench/welink-project-bot'
+import { useLocalProjectPicks, type LocalProjectPick } from '../use-local-project-picks'
+import { SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
+
+const STATUS_POLL_MS = 5_000
+
+/** How a sealed SK appears in its field. The secret stays in main; this is all the window sees. */
+const SK_MASK = '••••••••'
+
+/** The select's value while the bound project is no longer one of this computer's projects. */
+const BOUND_ELSEWHERE = 'bound-elsewhere'
+
+const FIELD_CLASS =
+  'h-8 w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+
+export function welinkStatusLine(
+  status: WelinkGatewayStatus | null,
+  t: (key: string, fallback: string, values?: Record<string, unknown>) => string
+): string {
+  if (!status) {
+    return t('bots.settingsView.welink.statusUnknown', 'Status unknown')
+  }
+  if (status.state === 'unconfigured') {
+    return t('bots.settingsView.welink.statusUnconfigured', 'No credentials')
+  }
+  if (status.state === 'connecting') {
+    return t('bots.settingsView.welink.statusConnecting', 'Connecting')
+  }
+  if (status.state === 'open') {
+    return t('bots.settingsView.welink.statusOpen', 'Connected')
+  }
+  return status.reason
+    ? t('bots.settingsView.welink.statusClosedReason', 'Not connected ({{reason}})', {
+        reason: status.reason
+      })
+    : t('bots.settingsView.welink.statusClosed', 'Not connected')
+}
+
+export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element {
+  const t = useTranslate()
+  const picks = useLocalProjectPicks()
+  const [status, setStatus] = useState<WelinkGatewayStatus | null>(null)
+  const [sealed, setSealed] = useState<WelinkCredentialsView | null>(null)
+  // The AK field reads the sealed value until it is edited, so the status poll cannot overwrite
+  // what the user is typing; null means "not edited, show what is sealed".
+  const [akDraft, setAkDraft] = useState<string | null>(null)
+  // The SK field only ever holds a whole new secret. Empty means the sealed one stays as it is.
+  const [skDraft, setSkDraft] = useState('')
+  const [binding, setBinding] = useState<WelinkProjectBinding | null>()
+  const [saving, setSaving] = useState(false)
+  const [bindingBusy, setBindingBusy] = useState(false)
+
+  const refreshStatus = useCallback(async () => {
+    try {
+      setStatus(await window.api.welinkProjectBot.status({ botId: bot.id }))
+    } catch {
+      setStatus(null)
+    }
+  }, [bot.id])
+
+  useEffect(() => {
+    void refreshStatus()
+    const timer = setInterval(() => void refreshStatus(), STATUS_POLL_MS)
+    return () => clearInterval(timer)
+  }, [refreshStatus])
+
+  useEffect(() => {
+    if (sealed && binding !== undefined) {
+      return
+    }
+    let active = true
+    const loadSetup = (): void => {
+      if (!sealed) {
+        void window.api.welinkProjectBot
+          .credentials({ botId: bot.id })
+          .then((credentials) => {
+            if (active) {
+              setSealed((current) => current ?? credentials ?? { ak: '', hasSk: false })
+            }
+          })
+          .catch(() => {})
+      }
+      if (binding === undefined) {
+        void window.api.welinkProjectBot
+          .readBinding({ botId: bot.id })
+          .then((project) => {
+            if (active) {
+              setBinding((current) => (current === undefined ? project : current))
+            }
+          })
+          .catch(() => {})
+      }
+    }
+    loadSetup()
+    const timer = setInterval(loadSetup, STATUS_POLL_MS)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [bot.id, sealed, binding])
+
+  const sealedAk = sealed?.ak ?? ''
+  const ak = akDraft ?? sealedAk
+  const sk = skDraft.trim()
+  // Saving is worth offering only when it would change something: a new AK, a new SK, or both.
+  const changed = ak.trim() !== sealedAk || sk !== ''
+  const canSave = sealed && changed && ak.trim() !== '' && (sk !== '' || sealed.hasSk)
+
+  const saveCredentials = async (): Promise<void> => {
+    if (!canSave) {
+      return
+    }
+    setSaving(true)
+    try {
+      const next = await window.api.welinkProjectBot.setCredentials({
+        botId: bot.id,
+        ak: ak.trim(),
+        sk
+      })
+      setStatus(next)
+      setSealed({ ak: ak.trim(), hasSk: true })
+      setAkDraft(null)
+      setSkDraft('')
+      toast.success(
+        t('bots.settingsView.welink.credentialsSaved', 'WeLink assistant credentials saved')
+      )
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('bots.settingsView.welink.credentialsFailed', 'Save failed, please try again')
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // One project per bot, so choosing is binding: the pick carries the name, path and repo identity
+  // into the bot's memory with no separate confirmation step.
+  const bindProject = async (pick: LocalProjectPick): Promise<void> => {
+    setBindingBusy(true)
+    try {
+      setBinding(await window.api.welinkProjectBot.bindProject({ botId: bot.id, ...pick.binding }))
+      toast.success(
+        t('bots.settingsView.welink.bindingSaved', 'Bound project written to the bot’s memory')
+      )
+    } catch (error) {
+      // The box keeps showing what is really bound, so a failed switch is visible as no switch.
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('bots.settingsView.welink.bindingFailed', 'Save failed, please try again')
+      )
+    } finally {
+      setBindingBusy(false)
+    }
+  }
+
+  const boundPick = picks.find((pick) => binding && pick.binding.path === binding.path) ?? null
+  const projectValue = binding ? (boundPick?.repoId ?? BOUND_ELSEWHERE) : ''
+  const projectLabel = t('bots.settingsView.welink.project', 'Bound project')
+  const akLabel = t('bots.settingsView.welink.ak', 'AK')
+  const skLabel = t('bots.settingsView.welink.sk', 'SK')
+  const saveLabel = t('bots.settingsView.welink.save', 'Save and reconnect')
+
+  return (
+    <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink project assistant')}>
+      <SettingsInsetRow
+        icon={<RadioTower />}
+        title={t('bots.settingsView.welink.connection', 'Gateway connection')}
+        value={welinkStatusLine(status, t)}
+      />
+      <div className="space-y-2 px-3 py-2.5">
+        {sealed && !sealed.hasSk ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'bots.settingsView.welink.credentialsMissing',
+              'Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.'
+            )}
+          </p>
+        ) : null}
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+          <input
+            className={FIELD_CLASS}
+            aria-label={akLabel}
+            placeholder={akLabel}
+            value={ak}
+            disabled={saving || !sealed}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => setAkDraft(event.target.value)}
+          />
+          <input
+            className={FIELD_CLASS}
+            aria-label={skLabel}
+            // The mask says a secret is there; typing replaces all of it, since the sealed SK is
+            // never in the field to be partly edited, and never on the clipboard to be taken.
+            placeholder={sealed?.hasSk ? SK_MASK : skLabel}
+            type="password"
+            value={skDraft}
+            disabled={saving || !sealed}
+            autoComplete="off"
+            spellCheck={false}
+            onCopy={(event) => event.preventDefault()}
+            onCut={(event) => event.preventDefault()}
+            onChange={(event) => setSkDraft(event.target.value)}
+          />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button
+                  type="button"
+                  aria-label={saveLabel}
+                  size="icon-sm"
+                  variant="outline"
+                  disabled={saving || !canSave}
+                  onClick={() => void saveCredentials()}
+                >
+                  <Save aria-hidden />
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{saveLabel}</TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
+      <SettingsInsetRow
+        icon={<FolderGit2 />}
+        title={projectLabel}
+        className="[&>span:nth-child(2)]:flex-none [&>fieldset]:min-w-0 [&>fieldset]:flex-1"
+        end={
+          <Select
+            value={projectValue}
+            disabled={picks.length === 0 || binding === undefined || bindingBusy}
+            onValueChange={(repoId) => {
+              const pick = picks.find((entry) => entry.repoId === repoId)
+              if (pick) {
+                void bindProject(pick)
+              }
+            }}
+          >
+            <SelectTrigger
+              className="w-full min-w-0"
+              aria-label={projectLabel}
+              title={binding?.path}
+            >
+              <SelectValue
+                placeholder={
+                  picks.length === 0
+                    ? t(
+                        'bots.settingsView.welink.projectNoneAvailable',
+                        'No projects on this computer yet'
+                      )
+                    : t(
+                        'bots.settingsView.welink.projectPlaceholder',
+                        'Choose a project on this computer'
+                      )
+                }
+              >
+                {binding ? (
+                  <>
+                    <span className="max-w-[55%] shrink-0 truncate">
+                      {boundPick?.label ?? binding.name}
+                    </span>
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">
+                      {binding.path}
+                    </span>
+                  </>
+                ) : null}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent position="popper" align="end">
+              {binding && !boundPick ? (
+                // Bound to a project this computer no longer lists: named, and not a choice to make.
+                <SelectItem value={BOUND_ELSEWHERE} disabled>
+                  {binding.name}
+                </SelectItem>
+              ) : null}
+              {picks.map((pick) => (
+                <SelectItem key={pick.repoId} value={pick.repoId}>
+                  {pick.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+    </SettingsInsetGroup>
+  )
+}

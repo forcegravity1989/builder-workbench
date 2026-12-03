@@ -28,6 +28,16 @@ vi.mock('electron', () => ({
   }
 }))
 
+// Directory ACL propagation can still be running when the temporary fixture is removed.
+vi.mock(
+  import('../../../../../shared/secure-storage/secure-path-windows-acl'),
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    restrictWindowsDirectory: async () => true,
+    restrictWindowsPathSync: () => true
+  })
+)
+
 describe('mobile pairing userData path stability', () => {
   let root: string
   let canonicalDir: string

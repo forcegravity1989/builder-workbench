@@ -154,6 +154,20 @@ function translatedSkillName(skill: BotTemplateSkill, t: Translate): string {
       return t('bots.templateSkills.workspaceHygiene', 'workspace-hygiene')
     case 'welink-meeting':
       return t('bots.templateSkills.welinkMeeting', 'welink-meeting')
+    case 'project-bot-conduct':
+      return t('bots.templateSkills.projectBotConduct', 'project-bot-conduct')
+    case 'codehub-issues':
+      return t('bots.templateSkills.codehubIssues', 'codehub-issues')
+    case 'github-issues':
+      return t('bots.templateSkills.githubIssues', 'github-issues')
+    case 'group-history':
+      return t('bots.templateSkills.groupHistory', 'group-history')
+    case 'onebox-archive':
+      return t('bots.templateSkills.oneboxArchive', 'onebox-archive')
+    case 'repo-research':
+      return t('bots.templateSkills.repoResearch', 'repo-research')
+    case 'welink-push':
+      return t('bots.templateSkills.welinkPush', 'welink-push')
   }
 }
 

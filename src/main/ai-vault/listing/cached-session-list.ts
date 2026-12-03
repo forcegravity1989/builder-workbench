@@ -68,17 +68,21 @@ let forcedRefreshEpoch = 0
 
 export async function listAiVaultSessions(
   args?: AiVaultListArgs,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; excludeLocalDsh?: boolean } = {}
 ): Promise<AiVaultListResult> {
-  const key = aiVaultLocalScanScopeKey(args)
+  // Remote lists exclude desktop-only sessions before applying the shared recency limit.
+  const suffix = options.excludeLocalDsh ? ':remote-history' : ''
+  const key = aiVaultLocalScanScopeKey(args) + suffix
   const depth = requestedAiVaultSessionDepth(args)
-  const scanKey = aiVaultLocalScanKey(args)
+  const scanKey = aiVaultLocalScanKey(args) + suffix
   const now = Date.now()
   if (args?.force === true) {
     clearAiVaultBackgroundRestartCircuit()
   }
   // A full list for the same paths holds every row a scope-only one would, so All -> Project needs no rescan.
-  const fullKey = args?.scopeOnly ? aiVaultLocalScanScopeKey({ ...args, scopeOnly: false }) : key
+  const fullKey = args?.scopeOnly
+    ? aiVaultLocalScanScopeKey({ ...args, scopeOnly: false }) + suffix
+    : key
   const cachedList =
     args?.force === true ? undefined : servingCachedList([key, fullKey], depth, args, now)
   if (cachedList) {
@@ -114,6 +118,7 @@ export async function listAiVaultSessions(
           scopePaths: args?.scopePaths ? scope.scanScopePaths : undefined,
           scopeOnly: args?.scopeOnly,
           ...roots,
+          excludeLocalDsh: options.excludeLocalDsh,
           // Listing only: search has no conversation to index in these sessions.
           cursorAcpSessions: cursorChatAcpSessions()
         },
