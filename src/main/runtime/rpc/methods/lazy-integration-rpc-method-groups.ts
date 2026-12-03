@@ -1,6 +1,11 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 
 export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
+  prefixRpcMethodGroup(
+    ['workbench.', 'codehub.'],
+    async () => (await import('./workbench-rpc-methods')).WORKBENCH_RPC_METHODS
+  ),
   prefixRpcMethodGroup(
     ['bots.', 'mcpServers.', 'webhooks.'],
     async () => (await import('./bot-rpc-methods')).BOT_RPC_METHODS,
@@ -74,7 +79,7 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
   }),
   prefixRpcMethodGroup(
     ['artifacts.'],
-    async () => (await import('./artifacts/artifacts')).ARTIFACT_METHODS
+    async () => (isWorkbenchProduct() ? [] : (await import('./artifacts/artifacts')).ARTIFACT_METHODS)
   ),
   prefixRpcMethodGroup(['skills.'], async () => (await import('./skills/skills')).SKILL_METHODS),
   prefixRpcMethodGroup(
