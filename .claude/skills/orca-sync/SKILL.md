@@ -22,7 +22,7 @@ description: 在 BW 中移植一个指定的 Orca 修复 PR，或把 BW 已采�
 
 ## 周更时核对 Monica 存量
 
-用 `node .claude/skills/orca-sync/scripts/inventory.mjs <旧 Orca> <Monica main> <新 Orca> [PR head]` 生成本轮 JSON。脚本比较 Git 对象与文件模式，支持没有下载完整文件内容的仓库。`modifiedOriginal` 标记 Monica 修改过的原同名文件。新增、删除与同路径结果一致的项分别保留。路径清单不判断重命名、调用关系和产品意图。
+用 `node .claude/skills/orca-sync/scripts/inventory.mjs <旧 Orca> <Monica main> <新 Orca> [PR head]` 生成本轮 JSON。脚本比较 Git 对象与文件模式，支持没有下载完整文件内容的仓库。`modifiedOriginal` 标记 Monica 修改过的原同名文件。新增、删除与同路径结果一致的项分别保留。lineage 对照旧 Orca 和 Monica 的共同祖先。若 Monica 与祖先相同，只能确认该路径的净结果相同；是否主动保留需查采纳记录。浅克隆先核对共同祖先，需要时补历史。路径清单不判断重命名、调用关系和产品意图。
 
 第一次按用户行为把全部原文件差异归组。每组给出改动原因、源文件与实际调用入口、依据 PR 或主干代码、验收动作和已有看护，稳定结论写入 upstream 的相应行。一次改造横跨多个文件时共用一条理由。配置、生成物、测试及主动排除项注明来源和处理依据。缺依据的项留在同步 PR，写明尚待核实，不能仅凭路径或提交标题推定产品意图。
 
