@@ -1,3 +1,5 @@
+import { WorkbenchSourceControlHelp } from '@/workbench/WorkbenchDeliveryHelp'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { SourceControlBranchPicker } from '../branches/SourceControlBranchPicker'
 import { BulkActionBar } from '../commit/bulk-action-bar'
 import { SourceControlHeaderToolbar } from './header-toolbar'
@@ -113,6 +115,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
               panelActions={panelActions}
               triggerClassName="size-5"
             />
+            {isWorkbenchShell() ? <WorkbenchSourceControlHelp /> : null}
           </>
         )
       }

@@ -349,13 +349,17 @@ export function renderActiveFamilyBackdrops(
 export function renderWorktreeVirtualRows(
   ctx: WorktreeVirtualRowContext,
   virtualItems: readonly VirtualItem[],
-  t?: Translate
+  t?: Translate,
+  renderVersionRow?: (virtualItem: VirtualItem) => React.ReactNode
 ): React.JSX.Element {
   return (
     <>
       {renderActiveFamilyBackdrops(ctx, virtualItems)}
       {virtualItems.map((vItem) => {
         const row = ctx.renderRows[vItem.index]
+        if (row?.type === 'workbench-versions') {
+          return renderVersionRow?.(vItem) ?? null
+        }
         return row ? renderWorktreeVirtualRow(ctx, row, vItem, t) : null
       })}
     </>

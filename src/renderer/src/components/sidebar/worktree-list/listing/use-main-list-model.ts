@@ -1,3 +1,4 @@
+import { collectRenderedSidebarRowKeys } from './rendered-row-keys'
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store/index'
@@ -242,6 +243,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     () => overlayWindowSectionRows(rendered.sectionRows, worktreeByIdentity, folderByKey),
     [rendered.sectionRows, worktreeByIdentity, folderByKey]
   )
+  const renderedSidebarRowKeys = useMemo(() => collectRenderedSidebarRowKeys(sectionRows), [sectionRows])
   const allRepoIds = useMemo(() => repos.map((repo) => repo.id), [repos])
   const { orderedHostOptions } = planned
   const handleReorderHostSections = useCallback(
@@ -270,6 +272,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       effectiveCollapsedGroups,
       rows: rendered.rows,
       sectionRows,
+      renderedSidebarRowKeys,
       allRepoIds,
       placeholderRepoIds: planned.placeholderRepoIds,
       handleReorderHostSections,

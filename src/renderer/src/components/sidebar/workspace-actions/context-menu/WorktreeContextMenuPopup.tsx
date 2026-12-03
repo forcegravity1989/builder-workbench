@@ -27,6 +27,8 @@ import {
   WorktreeProjectGroupSubMenu
 } from './WorktreeContextMenuSubMenus'
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
+import { WorkbenchSendReviewMenuItems } from '@/workbench/WorkbenchSendReviewMenuItems'
+import { WorkbenchVersionBindingMenuItems } from '@/workbench/WorkbenchVersionBindingMenuItems'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
 import {
   shouldShowWorktreeContextMenuDeleteShortcut,
@@ -192,7 +194,11 @@ export function WorktreeContextMenuPopup({
             workspaceStatuses={workspaceStatuses}
           />
           {!isMultiContext && (
+            <>
             <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
+            <WorkbenchVersionBindingMenuItems worktree={worktree} disabled={isDeleting} />
+            <WorkbenchSendReviewMenuItems worktree={worktree} disabled={isDeleting} />
+          </>
           )}
           {!isMultiContext && (
             <>
