@@ -28,13 +28,13 @@ type DragUnitRowRanges = {
   byGroup: Map<string, Map<string, DragUnitRowRange>>
 }
 
-const dragUnitGroupsCache = new WeakMap<readonly RenderRow[], WorktreeDragUnitGroup[]>()
+const dragUnitGroupsCache = new WeakMap<readonly HostSectionRow[], WorktreeDragUnitGroup[]>()
 const dragRangesCache = new WeakMap<
   readonly RenderRow[],
   WeakMap<LineageRowProjection, DragUnitRowRanges>
 >()
 
-function getCachedWorktreeDragUnitGroups(rows: readonly RenderRow[]): WorktreeDragUnitGroup[] {
+function getCachedWorktreeDragUnitGroups(rows: readonly HostSectionRow[]): WorktreeDragUnitGroup[] {
   let cached = dragUnitGroupsCache.get(rows)
   if (!cached) {
     cached = getWorktreeDragUnitGroups(rows)
@@ -108,7 +108,8 @@ function computeDragRanges(
 function getCachedDragRanges(
   rows: readonly RenderRow[],
   projection: LineageRowProjection,
-  indexes: ReturnType<typeof getWorktreeDragIndexes>
+  indexes: ReturnType<typeof getWorktreeDragIndexes>,
+  units: readonly WorktreeDragUnitGroup[]
 ): DragUnitRowRanges {
   let byProjection = dragRangesCache.get(rows)
   if (!byProjection) {
@@ -117,7 +118,7 @@ function getCachedDragRanges(
   }
   let cached = byProjection.get(projection)
   if (!cached) {
-    cached = computeDragRanges(rows, projection, indexes, getCachedWorktreeDragUnitGroups(rows))
+    cached = computeDragRanges(rows, projection, indexes, units)
     byProjection.set(projection, cached)
   }
   return cached
@@ -133,80 +134,15 @@ export function useWorktreeRowGeometry(args: {
   scrollRef: React.RefObject<HTMLDivElement | null>
 }) {
   const { rows, renderRows, projection, virtualization, scrollRef } = args
-  const units = useMemo(() => getWorktreeDragUnitGroups(rows), [rows])
   const indexes = useMemo(() => getWorktreeDragIndexes(rows), [rows])
-  const ranges = useMemo(() => {
-    const rowByGroupIdentity = new Map<string, Map<string, number>>()
-    renderRows.forEach((row, index) => {
-      if (row.type !== 'item') {
-        return
-      }
-      const group = indexes.groupKeyByRowKey.get(row.rowKey)
-      if (!group) {
-        return
-      }
-      let members = rowByGroupIdentity.get(group)
-      if (!members) {
-        rowByGroupIdentity.set(group, (members = new Map()))
-      }
-      members.set(getWorktreeHostIdentity(row.worktree), index)
-    })
-    const byRow = new Map<
-      number,
-      {
-        group: string
-        identity: string
-        groupIndex: number
-        first: number
-        last: number
-        trailing: number
-        next: number | undefined
-      }
-    >()
-    const byGroup = new Map<string, Map<string, NonNullable<ReturnType<typeof byRow.get>>>>()
-    for (const group of units) {
-      const members = rowByGroupIdentity.get(group.key)
-      const ranges = new Map<string, NonNullable<ReturnType<typeof byRow.get>>>()
-      group.units.forEach((unit, groupIndex) => {
-        const first = members?.get(unit.worktreeId)
-        const last = members?.get(unit.worktreeIds.at(-1)!)
-        if (first === undefined || last === undefined) {
-          return
-        }
-        let trailing = 0
-        let parent = projection.frames[first].parent
-        while (parent !== null) {
-          if (projection.frames[parent].end === last) {
-            trailing += 7
-          }
-          parent = projection.frames[parent].parent
-        }
-        const range = {
-          group: group.key,
-          identity: unit.worktreeId,
-          groupIndex,
-          first,
-          last,
-          trailing,
-          next: members?.get(group.units[groupIndex + 1]?.worktreeId ?? '')
-        }
-        ranges.set(unit.worktreeId, range)
-        for (const identity of unit.worktreeIds) {
-          const index = members?.get(identity)
-          if (index !== undefined) {
-            byRow.set(index, range)
-          }
-        }
-      })
-      byGroup.set(group.key, ranges)
-    }
-    return { byRow, byGroup }
-  }, [indexes, projection, renderRows, units])
-  const getUnits = useCallback(() => units, [units])
-  const getRanges = useCallback(() => ranges, [ranges])
+  const getUnits = useCallback(() => getCachedWorktreeDragUnitGroups(rows), [rows])
+  const getRanges = useCallback(
+    () => getCachedDragRanges(renderRows, projection, indexes, getUnits()),
+    [getUnits, indexes, projection, renderRows]
+  )
   const getRects = useCallback(
     (group: string, retained: readonly string[] = []): WorktreeSidebarDragRect[] => {
-      const ranges = getCachedDragRanges(rows, projection, indexes)
+      const ranges = getRanges()
       const selected = new Map<string, DragUnitRowRange>()
       for (const item of virtualization.virtualizer.getVirtualItems()) {
         const range = ranges.byRow.get(item.index)
@@ -249,7 +185,7 @@ export function useWorktreeRowGeometry(args: {
         })
         .sort((a, b) => a.top - b.top)
     },
-    [indexes, projection, rows, virtualization.virtualizer]
+    [getRanges, projection, virtualization.virtualizer]
   )
   const keepsFolderParent = useCallback(
     (identity: string, point: WorktreeReorderDropPoint | undefined, contentRect?: DOMRect) => {

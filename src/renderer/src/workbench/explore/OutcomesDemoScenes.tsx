@@ -83,20 +83,20 @@ const baseDefinition: Omit<MetricDefinition, 'name' | 'role'> = {
 
 function DemoMeasure({
   name,
-  role,
+  measureRole,
   values,
   target
 }: {
   name: string
-  role: '结果' | '引领'
+  measureRole: '结果' | '引领'
   values: (number | null)[]
   target?: string
 }) {
   const latest = values.at(-1) ?? null
   return (
     <Measure
-      role={role}
-      def={{ ...baseDefinition, name, role: role === '结果' ? 'lagging' : 'leading' }}
+      role={measureRole}
+      def={{ ...baseDefinition, name, role: measureRole === '结果' ? 'lagging' : 'leading' }}
       target={target}
       view={{
         valueText: latest === null ? '未知' : `${latest}%`,
@@ -173,13 +173,13 @@ export function OutcomesScoreboardDemo({ time }: { time: number }) {
         <div className="wb-sb-body">
           <div className="wb-sb-duo">
             <DemoMeasure
-              role="结果"
+              measureRole="结果"
               name={booking ? '预约完成率' : '活动详情打开率'}
               target={booking ? '≥60%' : undefined}
               values={booking ? [null, 41, 46, 53, 48] : [null, 31, 31, 33, 34]}
             />
             <DemoMeasure
-              role="引领"
+              measureRole="引领"
               name={booking ? '场次查看率' : '活动列表触达率'}
               values={booking ? [null, 62, 68, 73, 76] : [null, 45, 56, 59, 61]}
             />
@@ -220,7 +220,11 @@ export function OutcomesRecoveryDemo({ time }: { time: number }) {
         )}
         <div className="wb-sb-body">
           <div className="wb-sb-duo">
-            <DemoMeasure role="结果" name="预约完成率" values={[null, null, null, null, null]} />
+            <DemoMeasure
+              measureRole="结果"
+              name="预约完成率"
+              values={[null, null, null, null, null]}
+            />
           </div>
         </div>
       </ScoreboardDemoFrame>
