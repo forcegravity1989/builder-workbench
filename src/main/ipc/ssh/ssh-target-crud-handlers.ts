@@ -23,11 +23,12 @@ import {
   isManagedOrcadSshTarget,
   isRuntimeOwnedSshTarget
 } from '../../ssh/targets/ssh-target-runtime-ownership'
-import { connectionManager } from './ssh-ipc-context'
+import { connectionManager, persistedStore } from './ssh-ipc-context'
 import { sshDesktopHost } from '../../ssh/application/ssh-desktop-host'
 import { runTargetLifecycle } from './ssh-target-lifecycle-queue'
 import { fingerprintRuntimeSshTarget } from '../../ssh/runtime-access/runtime-ssh-target-fingerprint'
 import { removeRegisteredSshTarget } from './ssh-session-teardown'
+import { notifyAutomationsChangedForRemoval } from '../repos/automations-changed-notification'
 import {
   requestDesktopBrowserBridgeReconcile,
   setDesktopBrowserBridgeHostStopped
@@ -153,10 +154,20 @@ function updateSshTarget(id: string, updates: SshTargetUpdateInput): SshTarget |
   return updated
 }
 
-async function removeSshTarget(id: string): Promise<void> {
+async function removeSshTarget(id: string, cascadeAutomations = false): Promise<void> {
   assertNotRuntimeOwned(id, 'removed')
   assertNotManagedServerHost(id)
+  // Why: a human-confirmed host removal abandons its automations. Remove the target first, then
+  // cascade; the affected set is stable after removal (stored target + workspace pin, not the
+  // target row). The shared removeRegisteredSshTarget stays cascade-free so automatic VM
+  // rollback/cleanup and paired-RPC mutations never delete automations (#754).
   await removeRegisteredSshTarget(id)
+  if (
+    cascadeAutomations &&
+    persistedStore?.cascadeDeleteAutomationsForRemovedSshTarget(id).length
+  ) {
+    notifyAutomationsChangedForRemoval({ reason: 'definition' })
+  }
   requestDesktopBrowserBridgeReconcile()
 }
 
@@ -178,7 +189,9 @@ export function registerSshTargetCrudHandlers(handle: RegisterSshRequest): void 
     updateSshTarget(args.id, args.updates)
   )
 
-  handle('ssh:removeTarget', (args: { id: string }) => removeSshTarget(args.id))
+  handle('ssh:removeTarget', (args: { id: string; cascadeAutomations?: boolean }) =>
+    removeSshTarget(args.id, args.cascadeAutomations ?? false)
+  )
 
   handle('ssh:importConfig', async (args?: { reAdopt?: boolean }) => {
     const { targets, repoReadoptions } =

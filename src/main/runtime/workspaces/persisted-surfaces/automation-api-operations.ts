@@ -7,6 +7,10 @@ import type {
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
 import type {
+  AutomationRemovalPreviewRequest,
+  AutomationRemovalPreviewResult
+} from '../../../../shared/automation-removal-preview'
+import type {
   RuntimeAutomationCreateInput,
   RuntimeAutomationUpdateInput
 } from '../../integrations/automations/runtime-automation-run-context'
@@ -183,6 +187,14 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
 
   listAutomationsForScope(params = {}): AutomationListResult {
     return this.automation.withExternalProbePriority(() => this.automation.listForScope(params))
+  }
+
+  previewAutomationRemovalCascade(
+    request: AutomationRemovalPreviewRequest
+  ): AutomationRemovalPreviewResult {
+    return this.automation.withExternalProbePriority(() =>
+      this.automation.previewRemovalCascade(request)
+    )
   }
 
   automationOwnerPrecondition(id: string): AutomationOwnerPrecondition | null {

@@ -13,6 +13,11 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
+  AutomationRemovalPreviewList,
+  useAutomationRemovalPreview
+} from '../../../automations/AutomationRemovalPreview'
+import { loadRepoAutomationRemovalPreview } from '@/store/repos/automation-removal-preview'
+import {
   getRepoExecutionHostId,
   isRuntimeOwnedSshTargetId,
   normalizeExecutionHostId,
@@ -104,6 +109,11 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       sshConnectionId
     )
   })
+
+  const removePreview = useAutomationRemovalPreview(
+    isOpen && repoId && !registrationChanged ? `repo:${repoId}:${hostId ?? ''}` : null,
+    () => loadRepoAutomationRemovalPreview(useAppStore.getState(), repoId, hostId)
+  )
 
   const onRecipeVmServer = useAppStore(
     (s) =>
@@ -199,7 +209,10 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
         hostId,
         expectedRegistration: confirmed,
         errorFeedback: 'toast',
-        confirmedDiscards: confirmUnsavedDiscard(useAppStore.getState, unsavedTargets)
+        confirmedDiscards: confirmUnsavedDiscard(useAppStore.getState, unsavedTargets),
+        // Why: this dialog lists the affected automations above, so the human-confirmed
+        // removal cascades them (#754).
+        cascadeAutomations: true
       })
     }
     closeModal()
@@ -247,6 +260,13 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
           ) : null}
         </DialogHeader>
         <RemovalUnsavedFilesNotice targets={unsavedTargets} enabled={isOpen} />
+        {!registrationChanged ? (
+          <AutomationRemovalPreviewList
+            automations={removePreview.automations}
+            loading={removePreview.loading}
+            error={removePreview.error}
+          />
+        ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             {t('auto.components.sidebar.RemoveFolderDialog.d36883e046', 'Cancel')}

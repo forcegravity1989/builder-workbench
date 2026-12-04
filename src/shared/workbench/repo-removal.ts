@@ -16,7 +16,10 @@ export const WorkbenchRepoRemoval = z.object({
     return hostId
   }),
   path: z.string().min(1),
-  addedAt: z.number()
+  addedAt: z.number(),
+  // Why: cascade-delete the abandoned automations only when a human-confirmed removal
+  // opts in; automatic purge/rollback callers omit it so they never delete automations (#754).
+  cascadeAutomations: z.boolean().optional()
 })
 
 export type ConfirmedRepoRegistration = z.output<typeof WorkbenchRepoRemoval>

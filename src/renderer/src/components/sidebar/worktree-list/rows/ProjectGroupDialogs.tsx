@@ -115,6 +115,7 @@ export function SidebarWorktreeListDialogs({
             current ? { ...current, removeContainedProjects } : current
           )
         }}
+        automationPreview={dialogs.deleteAutomationPreview}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteDialog(null)

@@ -2,6 +2,12 @@ import { useCallback, useRef, useState, type ReactNode } from 'react'
 
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { SshDestructiveActionDialog } from './SshDestructiveActionDialog'
+import {
+  AutomationRemovalPreviewList,
+  useAutomationRemovalPreview
+} from '../../../automations/AutomationRemovalPreview'
+import { loadSshTargetAutomationRemovalPreview } from '@/store/repos/automation-removal-preview'
+import type { AutomationRemovalPreviewItem } from '../../../../../../shared/automation-removal-preview'
 import type { SshTargetBusyAction } from './ssh-target-action-state'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -48,6 +54,43 @@ export function SshTargetDestructiveActions({
   const [targetActionsInFlight, setTargetActionsInFlight] = useState<
     Map<string, SshTargetBusyAction>
   >(new Map())
+
+  const removePreview = useAutomationRemovalPreview(
+    pendingRemove ? `ssh:${pendingRemove.id}` : null,
+    () => loadSshTargetAutomationRemovalPreview(pendingRemove?.id ?? '')
+  )
+
+  // Why: the bulk confirm removes several hosts at once, so preview the union of their
+  // abandoned automations; a failed check on any host reads as Unknown, never empty green (#754).
+  const bulkPreview = useAutomationRemovalPreview(
+    pendingBulk ? `ssh-bulk:${pendingBulk.targets.map((target) => target.id).join('|')}` : null,
+    async () => {
+      const targets = pendingBulk?.targets ?? []
+      const settled = await Promise.allSettled(
+        targets.map((target) => loadSshTargetAutomationRemovalPreview(target.id))
+      )
+      const byId = new Map<string, AutomationRemovalPreviewItem>()
+      let error = false
+      for (const outcome of settled) {
+        if (outcome.status !== 'fulfilled') {
+          error = true
+          continue
+        }
+        const result = outcome.value
+        if (!Array.isArray(result?.automations)) {
+          error = true
+          continue
+        }
+        if (result.error) {
+          error = true
+        }
+        for (const automation of result.automations) {
+          byId.set(automation.id, automation)
+        }
+      }
+      return { automations: [...byId.values()], ...(error ? { error: true } : {}) }
+    }
+  )
 
   const beginTargetAction = useCallback(
     (targetId: string, action: SshTargetBusyAction): boolean => {
@@ -166,6 +209,13 @@ export function SshTargetDestructiveActions({
         actionLabel={t('auto.components.settings.SshTargetDestructiveActions.remove', 'Remove')}
         busyLabel={t('auto.components.settings.SshTargetDestructiveActions.removing', 'Removing')}
         isBusy={pendingRemoveIsBusy}
+        preview={
+          <AutomationRemovalPreviewList
+            automations={removePreview.automations}
+            loading={removePreview.loading}
+            error={removePreview.error}
+          />
+        }
         onOpenChange={(open) => {
           if (pendingRemoveIsBusy) {
             return
@@ -213,6 +263,13 @@ export function SshTargetDestructiveActions({
                   '{{count}} hosts are connected. Their remote terminals will be closed.',
                   { count: pendingBulk.connectedCount }
                 )
+        }
+        preview={
+          <AutomationRemovalPreviewList
+            automations={bulkPreview.automations}
+            loading={bulkPreview.loading}
+            error={bulkPreview.error}
+          />
         }
         actionLabel={t(
           'auto.components.settings.SshTargetDestructiveActions.bulkAction',

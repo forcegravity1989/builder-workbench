@@ -310,6 +310,9 @@ export type RepoSlice = {
       confirmedDiscards?: ConfirmedUnsavedDiscards
       /** Paired servers only: skip the unreachable server now and replay its repo.rm on reconnect. */
       localOnly?: boolean
+      // Why: only human-confirmed removal dialogs opt into cascading the project's abandoned
+      // automations; automatic purge/rollback callers omit it so they never cascade (#754).
+      cascadeAutomations?: boolean
     }
   ) => Promise<void>
   updateProject: (

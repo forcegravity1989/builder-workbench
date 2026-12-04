@@ -51,6 +51,7 @@ export type RepositoryApi = {
     repoId: string
     hostId: string
     expected?: RepoRegistrationSnapshot
+    cascadeAutomations?: boolean
   }) => Promise<void>
   reorder: (args: { orderedIds: string[] }) => Promise<{ status: 'applied' | 'rejected' }>
   reorderForHost: (args: {

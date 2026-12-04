@@ -29,6 +29,7 @@ import {
   RepoList,
   RepoPath,
   RepoReorder,
+  RepoRemove,
   RepoSearchRefs,
   RepoSetBaseRef,
   RepoSetHidden,
@@ -196,8 +197,9 @@ export const REPO_METHODS = [
   defineMethod({
     name: 'repo.rm',
     permission: 'workspace',
-    params: RepoSelector,
-    handler: async (params, { runtime }) => runtime.removeProject(params.repo)
+    params: RepoRemove,
+    handler: async (params, { runtime }) =>
+      runtime.removeProject(params.repo, undefined, params.cascadeAutomations ?? false)
   }),
   defineMethod({
     name: 'repo.reorder',

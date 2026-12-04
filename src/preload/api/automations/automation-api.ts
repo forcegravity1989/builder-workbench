@@ -6,6 +6,10 @@ import type {
   ScopedExternalManagerListRequest
 } from '../../../shared/automations/external/external-automation-scope'
 import type { AutomationsChangedPayload } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
+import type {
+  AutomationRemovalPreviewRequest,
+  AutomationRemovalPreviewResult
+} from '../../../shared/automation-removal-preview'
 
 export type ExternalAutomationManagerResult = {
   /** Null once a probe succeeded and found no manager configured for this scope. */
@@ -26,5 +30,8 @@ export type AutomationsApi = {
     hostId: ExecutionHostId
     displayName: string
   }) => Promise<number>
+  previewRemovalCascade: (
+    request: AutomationRemovalPreviewRequest
+  ) => Promise<AutomationRemovalPreviewResult>
   onChanged: (callback: (payload: AutomationsChangedPayload) => void) => () => void
 }

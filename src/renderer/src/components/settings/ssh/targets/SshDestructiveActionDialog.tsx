@@ -1,4 +1,5 @@
 import { Info, Loader2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -24,6 +25,7 @@ type SshDestructiveActionDialogProps = {
   actionLabel: string
   busyLabel?: string
   isBusy?: boolean
+  preview?: ReactNode
   onOpenChange: (open: boolean) => void
   onConfirm: () => void | Promise<void>
 }
@@ -38,6 +40,7 @@ export function SshDestructiveActionDialog({
   actionLabel,
   busyLabel,
   isBusy = false,
+  preview,
   onOpenChange,
   onConfirm
 }: SshDestructiveActionDialogProps): React.JSX.Element {
@@ -93,6 +96,8 @@ export function SshDestructiveActionDialog({
             {notice}
           </p>
         ) : null}
+
+        {preview}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>

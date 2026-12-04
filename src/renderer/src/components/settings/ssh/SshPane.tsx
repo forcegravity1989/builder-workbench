@@ -193,13 +193,17 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
     requestPlainRemove(target)
   }
 
-  const removeTargetQuietly = async (id: string): Promise<void> => {
-    await window.api.ssh.removeTarget({ id })
+  const removeTargetQuietly = async (id: string, cascadeAutomations = false): Promise<void> => {
+    await window.api.ssh.removeTarget(
+      cascadeAutomations ? { id, cascadeAutomations: true } : { id }
+    )
   }
 
   const handleRemove = async (id: string): Promise<void> => {
     try {
-      await removeTargetQuietly(id)
+      // Why: the destructive dialog lists the affected automations, so this human-confirmed
+      // host removal cascades them (#754).
+      await removeTargetQuietly(id, true)
       if (mountedRef.current) {
         toast.success(t('auto.components.settings.SshPane.a0237eb1ca', 'Target removed'))
       }
@@ -274,7 +278,9 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
       </SshHostsHeaderPortal>
       <SshTargetDestructiveActions
         onRemove={handleRemove}
-        removeQuietly={removeTargetQuietly}
+        // Why: bulk removal is confirmed in the destructive dialog too, so each host's
+        // abandoned automations cascade exactly like the single-host removal (#754).
+        removeQuietly={(id) => removeTargetQuietly(id, true)}
         onBulkRemoveFinished={finishBulkRemove}
       >
         {({ busyActionForTarget, requestRemove, requestBulkRemove }) => (

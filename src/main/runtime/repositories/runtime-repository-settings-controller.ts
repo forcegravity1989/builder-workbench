@@ -2,7 +2,10 @@ import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { isRepoHidden } from '../../../shared/project/catalog/hidden-projects'
 import { commitProvenRepoKindChange } from '../../workspaces/catalog/folder-repo-git-conversion'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  type ExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import type { SetupAgentStartupPolicy } from '../../../shared/workspace-setup/orca-yaml-hook-types'
 import { buildSetupAgentStartupHookSettings } from '../../../shared/workspace-setup/repo-hook-settings-defaults'
 import type { RuntimeRepoSelector } from '../workspaces/catalog/runtime-repo-selector'
@@ -33,6 +36,7 @@ type RuntimeRepositorySettingsDependencies = {
   invalidateResolvedWorktrees: () => void
   invalidateWorktreeScan: (repoId: string) => void
   notifyReposChanged: () => void
+  notifyAutomationsChanged: () => void
   notifyWorktreesChanged: (repoId: string, options: { invalidateGitScans: false }) => void
 }
 
@@ -190,7 +194,8 @@ export class RuntimeRepositorySettingsController {
   /** `repo.rm` names a selector; this desktop's own removal names the exact host row. */
   async remove(
     target: string | Repo,
-    expected?: RepoRegistrationSnapshot
+    expected?: RepoRegistrationSnapshot,
+    cascadeAutomations = false
   ): Promise<{ removed: true }> {
     const store = this.deps.getStore()
     if (!store?.removeProjectForHost) {
@@ -229,6 +234,9 @@ export class RuntimeRepositorySettingsController {
     assertNoProjectWorktreeCreate(repo)
     releaseWorktreeCreatePreparationsForRepo(store, repo)
     store.removeProjectForHost(repo)
+    // Why: cascade synchronously after the in-memory registration drop, before the next await,
+    // so the single durable flush captures both the removal and the abandoned automations (#754).
+    this.cascadeAutomations(store, repo.id, getRepoExecutionHostId(repo), cascadeAutomations)
     // Sweep again for terminals spawned during stop. Retire chats only after the final WSL fence because that step is irreversible.
     await stopProjectTerminals(teardownStops('project-removal', 'structured-chat'))
     this.deps.forgetTerminalTopology(repo.id)
@@ -250,6 +258,23 @@ export class RuntimeRepositorySettingsController {
     this.deps.invalidateResolvedWorktrees()
     this.deps.notifyReposChanged()
     return { status: 'applied' }
+  }
+
+  // Why: removal abandons this authority's automations for the project. The registration is
+  // dropped in memory first so the cascade shares one durable write — a kill between the two
+  // must not leave automations gone with the project still registered. Scoped to the removed
+  // host so a duplicate id on another host keeps its own; the affected set is stable after
+  // removal (stored-target attribution). Only a human-confirmed opt-in cascades; automatic
+  // purge/rollback callers omit it. Each authority cascades only its own store (#754).
+  private cascadeAutomations(
+    store: RuntimeStore,
+    repoId: string,
+    hostId: ExecutionHostId | undefined,
+    enabled: boolean
+  ): void {
+    if (enabled && store.cascadeDeleteAutomationsForRemovedRepo?.(repoId, hostId).length) {
+      this.deps.notifyAutomationsChanged()
+    }
   }
 
   private requireStore(): RuntimeStore {

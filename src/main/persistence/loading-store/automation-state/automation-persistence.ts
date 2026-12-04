@@ -63,6 +63,12 @@ import {
   automationOwnerPrecondition as automationOwnerPreconditionOperation,
   listAutomationsForScope as listAutomationsForScopeOperation
 } from '../../scheduling-automations/automation-owner-projection'
+import {
+  automationsForRemovedRepo as automationsForRemovedRepoOperation,
+  automationsForRemovedSshTarget as automationsForRemovedSshTargetOperation,
+  cascadeDeleteAutomations
+} from '../../scheduling-automations/automation-removal-cascade'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
 import type { WriteFlushBarrierOperations } from '../profile-writing/write-flush-barriers'
@@ -193,6 +199,37 @@ export class AutomationPersistence {
 
   deleteAutomation(id: string, options?: { expectedOwner?: AutomationOwnerPrecondition }): void {
     deleteAutomationOperation(getAutomationDefinitionOperations(this), id, options)
+  }
+
+  automationsForRemovedSshTarget(targetId: string): Automation[] {
+    return automationsForRemovedSshTargetOperation(
+      this[automationPersistenceContext].runtime.state,
+      targetId
+    )
+  }
+
+  automationsForRemovedRepo(repoId: string, hostId?: ExecutionHostId): Automation[] {
+    const runtime = this[automationPersistenceContext].runtime
+    return automationsForRemovedRepoOperation(
+      runtime.state,
+      runtime.storageAuthority,
+      repoId,
+      hostId
+    )
+  }
+
+  cascadeDeleteAutomationsForRemovedSshTarget(targetId: string): string[] {
+    return cascadeDeleteAutomations(
+      getAutomationDefinitionOperations(this),
+      this.automationsForRemovedSshTarget(targetId)
+    )
+  }
+
+  cascadeDeleteAutomationsForRemovedRepo(repoId: string, hostId?: ExecutionHostId): string[] {
+    return cascadeDeleteAutomations(
+      getAutomationDefinitionOperations(this),
+      this.automationsForRemovedRepo(repoId, hostId)
+    )
   }
 
   createAutomationRun(...args: ArgsAfterOperations<typeof createAutomationRunOperation>) {

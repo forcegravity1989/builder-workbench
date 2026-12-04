@@ -18445,6 +18445,12 @@
         "AutomationsPageBreadcrumb": {
           "ariaLabel": "自动化面包屑导航"
         },
+        "AutomationRemovalPreview": {
+          "checking": "正在检查受影响的自动化…",
+          "heading": "以下自动化也将被删除：",
+          "unavailable": "无法检查将被删除的自动化；移除仍会删除受影响的自动化。",
+          "partial": "部分自动化无法检查，清单可能不完整。"
+        },
         "AutomationCustomCronPanel": {
           "3e3b2c369f": "cron",
           "e81a02d61b": "保存前输入有效的五字段 cron",

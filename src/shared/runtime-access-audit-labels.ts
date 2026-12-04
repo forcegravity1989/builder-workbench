@@ -34,6 +34,7 @@ const EXACT_LABELS: Record<string, string> = {
   'workbench.repo.removeRegistration': '移除项目登记',
   'workbench.repo.deleteGroup': '删除项目分组',
   'workbench.support.open': '打开 Monica 使用助手',
+  'workbench.automations.previewRemovalCascade': '预览移除将删除的自动化',
   'workbench.skills.prepare': '开始计划/验收会话',
   'terminal.createAgentSession': '启动 Agent 会话',
   'terminal.ensureAgentSession': '续接 Agent 会话',

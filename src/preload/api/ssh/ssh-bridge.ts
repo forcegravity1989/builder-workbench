@@ -32,7 +32,7 @@ export const sshApi = {
   updateTarget: (args: { id: string; updates: SshTargetUpdateInput }): Promise<SshTarget> =>
     ipcRenderer.invoke('ssh:updateTarget', args),
 
-  removeTarget: (args: { id: string }): Promise<void> =>
+  removeTarget: (args: { id: string; cascadeAutomations?: boolean }): Promise<void> =>
     ipcRenderer.invoke('ssh:removeTarget', args),
 
   importConfig: (args?: { reAdopt?: boolean }): Promise<SshConfigImportResult> =>
