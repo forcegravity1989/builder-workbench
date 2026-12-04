@@ -30,7 +30,8 @@ export const BOT_TEMPLATE_SKILL_LINES: Record<BotTemplateSkill, string> = {
   'incident-timeline': 'Keep a timestamped timeline, then draft a blameless write-up.',
   'workspace-hygiene':
     'When a workspace is done or abandoned, and what to check before removing it.',
-  'welink-meeting': 'Book a WeLink meeting and read back its details.',
+  'welink-meeting':
+    'Book a WeLink meeting, reuse a recurring setup, add topics, and read the meeting back.',
   'project-bot-conduct':
     'Read the bound project’s own AGENTS.md/CLAUDE.md first, ask in the reply rather than waiting on a card, and keep group replies short.',
   'codehub-issues': 'File, search and manage issues in the bound project’s CodeHub repo.',
