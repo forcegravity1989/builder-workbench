@@ -8,6 +8,7 @@ import {
   normalizeClaudePromptId,
   normalizeGrokPromptId
 } from '../../../shared/agent-hook-listener/listener-limits'
+import { usesClaudePromptTurns } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order'
 import {
   readAgentProcessPresence,
   type AgentProcessPresence
@@ -99,6 +100,7 @@ export function normalizeRemoteEnvelopeFields(envelope: {
   agentPresence?: unknown
 }): RemoteEnvelopeFields {
   const source = isAgentHookSource(envelope.source) ? envelope.source : undefined
+  const claudePromptTurns = source !== undefined && usesClaudePromptTurns(source)
   return {
     hookEventName:
       typeof envelope.hookEventName === 'string' && envelope.hookEventName.trim().length > 0
@@ -106,7 +108,7 @@ export function normalizeRemoteEnvelopeFields(envelope: {
         : undefined,
     source,
     providerPromptId:
-      source === 'claude'
+      claudePromptTurns
         ? normalizeClaudePromptId(envelope.providerPromptId)
         : source === 'grok'
           ? normalizeGrokPromptId(envelope.providerPromptId)
@@ -114,7 +116,7 @@ export function normalizeRemoteEnvelopeFields(envelope: {
     grokPromptBoundary:
       source === 'grok' && envelope.grokPromptBoundary === true ? true : undefined,
     opensTurn:
-      source === 'claude' && envelope.opensTurn === true && envelope.isReplay !== true
+      claudePromptTurns && envelope.opensTurn === true && envelope.isReplay !== true
         ? true
         : undefined,
     hostTurnEnd: {

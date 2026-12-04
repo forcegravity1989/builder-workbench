@@ -16,6 +16,7 @@ import {
   normalizeClaudePromptId,
   normalizeGrokPromptId
 } from '../../../shared/agent-hook-listener/listener-limits'
+import { usesClaudePromptTurns } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import type { AgentHookAuthorityEvidence, EnrichedAgentHookEventPayload } from './server-types'
 import { isValidPaneKey, isValidPiProviderSessionOnly } from './server-status-identity'
@@ -143,7 +144,7 @@ export function sanitizeHydratedEntry(
   }
   const source = isAgentHookSource(record.source) ? record.source : undefined
   const providerPromptId =
-    source === 'claude'
+    source !== undefined && usesClaudePromptTurns(source)
       ? normalizeClaudePromptId(record.providerPromptId)
       : source === 'grok'
         ? normalizeGrokPromptId(record.providerPromptId)
