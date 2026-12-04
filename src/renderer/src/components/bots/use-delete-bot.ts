@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { deleteFolderWorkspaceUnlessUnsaved } from '@/components/sidebar/workspace-actions/deletion/folder-workspace-delete'
 import { useTranslate } from '@/i18n/use-translate'
-import { deleteBot } from '@/lib/bot-catalog'
+import { deleteBot, forgetBotLocally } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
 import type { Bot } from '../../../../shared/bot-types'
@@ -64,5 +64,37 @@ export function useDeleteBot(bot: Bot): () => Promise<boolean> {
       toast.error(botErrorMessage(error))
       return false
     }
+  }
+}
+
+/**
+ * Asks, then drops the bot from this computer's list while its server is unreachable; the bot's files
+ * stay on the host, and it is listed here again if that server reconnects and still has it.
+ */
+export function useRemoveBotFromThisComputer(
+  bot: Bot,
+  hostLabel: string | null
+): () => Promise<boolean> {
+  const t = useTranslate()
+  const confirm = useConfirmationDialog()
+  return async () => {
+    const host = hostLabel ?? bot.hostId
+    const confirmed = await confirm({
+      title: t('bots.row.removeLocalTitle', 'Remove {{name}} from this computer?', {
+        name: bot.name
+      }),
+      description: t(
+        'bots.row.removeLocalDescription',
+        '{{host}} isn’t connected. Its folder and files stay on the host, and the bot appears here again if {{host}} reconnects while it still has it.',
+        { host }
+      ),
+      confirmLabel: t('bots.row.removeLocalConfirm', 'Remove from this computer'),
+      confirmVariant: 'destructive'
+    })
+    if (!confirmed) {
+      return false
+    }
+    forgetBotLocally(bot)
+    return true
   }
 }

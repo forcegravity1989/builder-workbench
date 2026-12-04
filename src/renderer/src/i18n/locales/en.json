@@ -27691,7 +27691,11 @@
       "hostDisconnected": "{{host}} disconnected",
       "disconnected": "Disconnected",
       "runsOn": "Runs on {{host}}",
-      "sameNameHint": "Numbered because another bot shares this name"
+      "sameNameHint": "Numbered because another bot shares this name",
+      "removeLocal": "Remove from this computer",
+      "removeLocalTitle": "Remove {{name}} from this computer?",
+      "removeLocalDescription": "{{host}} isn’t connected. Its folder and files stay on the host, and the bot appears here again if {{host}} reconnects while it still has it.",
+      "removeLocalConfirm": "Remove from this computer"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -30399,6 +30403,7 @@
       "agent": "Agent and model",
       "computer": "Computer",
       "deleteBot": "Delete bot…",
+      "deleteOffline": "{{host}} isn’t connected. Reconnect it to delete this bot from its computer, or remove it from this computer from its row’s menu.",
       "openAsFile": "Open as file",
       "backToSettings": "Back to Settings",
       "backToItems": "Back to Home",

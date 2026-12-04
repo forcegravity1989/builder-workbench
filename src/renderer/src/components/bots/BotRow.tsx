@@ -27,7 +27,7 @@ import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
 import { usageLimitStopTip } from './BotUsageLimitMark'
 import { BotUpNextCount } from './BotUpNextCount'
 import { revealBotUpNext } from './bot-up-next-reveal'
-import { useDeleteBot } from './use-delete-bot'
+import { useDeleteBot, useRemoveBotFromThisComputer } from './use-delete-bot'
 import { setBotPurpose } from './bot-purpose-cache'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 
@@ -90,6 +90,7 @@ export function BotRow({
     work.catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
   const handleDelete = useDeleteBot(bot)
+  const handleRemoveLocal = useRemoveBotFromThisComputer(bot, hostLabel)
   return (
     <BotSidebarRow
       avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
@@ -179,14 +180,19 @@ export function BotRow({
       menuFooter={
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem
-            variant="destructive"
-            disabled={offline}
-            onSelect={() => void handleDelete()}
-          >
-            <Trash2 className="size-3.5" />
-            {t('bots.row.delete', 'Delete bot')}
-          </ContextMenuItem>
+          {/* Its host is unreachable, so bots.delete can't run: remove the row from this computer
+              instead, leaving its files on the host. */}
+          {offline ? (
+            <ContextMenuItem variant="destructive" onSelect={() => void handleRemoveLocal()}>
+              <Trash2 className="size-3.5" />
+              {t('bots.row.removeLocal', 'Remove from this computer')}
+            </ContextMenuItem>
+          ) : (
+            <ContextMenuItem variant="destructive" onSelect={() => void handleDelete()}>
+              <Trash2 className="size-3.5" />
+              {t('bots.row.delete', 'Delete bot')}
+            </ContextMenuItem>
+          )}
         </>
       }
     />

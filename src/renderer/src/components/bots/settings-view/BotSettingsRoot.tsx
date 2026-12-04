@@ -384,6 +384,15 @@ export function BotSettingsRoot({
           <Trash2 />
           {t('bots.settingsView.deleteBot', 'Delete bot…')}
         </Button>
+        {controlsOff ? (
+          <p className="mt-1.5 px-1 text-xs leading-4 text-muted-foreground">
+            {t(
+              'bots.settingsView.deleteOffline',
+              '{{host}} isn’t connected. Reconnect it to delete this bot from its computer, or remove it from this computer from its row’s menu.',
+              { host: computer }
+            )}
+          </p>
+        ) : null}
       </div>
     </>
   )
