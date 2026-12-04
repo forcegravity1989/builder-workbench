@@ -8,7 +8,14 @@ const core = await import(new URL('lib/core.mjs', scripts).href)
 const topics = await import(new URL('lib/topics.mjs', scripts).href)
 const runner = await import(new URL('lib/welink-runner.mjs', scripts).href)
 
-function profile(attendees = defaultAttendees()) {
+type MeetingAttendee = {
+  name: string
+  w3account?: string
+  account?: string
+  welinkId?: string
+}
+
+function profile(attendees: MeetingAttendee[] = defaultAttendees()) {
   return {
     id: 'weekly',
     name: '周例会',
@@ -22,7 +29,7 @@ function profile(attendees = defaultAttendees()) {
   }
 }
 
-function defaultAttendees() {
+function defaultAttendees(): MeetingAttendee[] {
   return [
     { name: '甲', w3account: 'a001', account: 'a001' },
     { name: '乙', w3account: 'b002', account: 'b002' }
