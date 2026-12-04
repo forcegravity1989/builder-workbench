@@ -1,0 +1,19 @@
+src/shared/workbench/skill-package.json
+  s_f50f9e800b7aa4::t_d36638781a6392 4-7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "c7d5e1e2f8d3580fd92c3f501ea04855a02a174b",
+  "prompts": {},
+  "sessions": {
+    "s_f50f9e800b7aa4": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "s_f50f9e800b7aa4",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
