@@ -72,7 +72,10 @@ export function createWelinkGatewayService(
       }
     })
     const driver = new WelinkBotDriver({
-      getBot: () => runtime.bots.list().find((entry) => entry.id === bot.id),
+      getBot: () =>
+        runtime.bots.enabled()
+          ? runtime.bots.list().find((entry) => entry.id === bot.id)
+          : undefined,
       connection,
       conversations: new WelinkConversationStore(bot.id),
       sessions: runtimeBotAutomationSessions(runtime),

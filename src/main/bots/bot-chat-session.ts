@@ -160,7 +160,8 @@ export function botChatSessions(deps: BotChatDependencies) {
     sessionId: string,
     text: string,
     from?: BotChatSender,
-    run?: BotRunFields
+    run?: BotRunFields,
+    beforeRun?: () => void
   ): Promise<Delivered> => {
     const sender =
       from === 'bot-created' || from === 'card-answer'
@@ -178,6 +179,7 @@ export function botChatSessions(deps: BotChatDependencies) {
       callerKey: `bot-chat:${botId}`,
       turn: {
         body,
+        ...(beforeRun ? { beforeRun } : {}),
         ...(from ? {} : { personsMessage: true }),
         operationId: mintAgentSessionOperationId(Date.now()),
         expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
@@ -228,10 +230,11 @@ export function botChatSessions(deps: BotChatDependencies) {
     sessionId: string,
     text: string,
     run?: BotRunFields,
-    from?: BotChatSender
+    from?: BotChatSender,
+    beforeRun?: () => void
   ): Promise<Delivered> =>
     deliverUnderLock(botId, async (host, _bot, admitting) =>
-      deliver(host, admitting, botId, sessionId, text, from, run)
+      deliver(host, admitting, botId, sessionId, text, from, run, beforeRun)
     )
 
   return { ensure, reset, withChat, sendToChat: send, sendToSession }

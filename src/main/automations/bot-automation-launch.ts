@@ -51,7 +51,13 @@ export type BotAutomationSessions = {
     homeIfGone?: boolean
   ): Promise<BotRunSend>
   /** A chat of the bot's by its session, behind its running turn. */
-  sendToSession(bot: Bot, sessionId: string, text: string, run?: BotRunFields): Promise<BotRunSend>
+  sendToSession(
+    bot: Bot,
+    sessionId: string,
+    text: string,
+    run?: BotRunFields,
+    beforeRun?: () => void
+  ): Promise<BotRunSend>
   /** Stops the agent of a finished run's own conversation now, unless someone watches it or it owes
    *  work; replying later resumes it. Never rejects. */
   release(sessionId: string): Promise<void>
