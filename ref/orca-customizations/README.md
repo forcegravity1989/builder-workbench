@@ -57,7 +57,7 @@
 | 内置主题的装载与选择 | 桌面资源共用依赖 | 从已安装桌面的设置进入外观，选中 Claude Warm。核对设置读回与实际生效主题，同时从包内确认主题清单和插件版本。 | [入口与接线](../../src/renderer/src/components/settings/appearance/themes/use-catalog-app-themes.ts) · [实现或消费者](../../src/main/plugins/bootstrap/plugin-bundled-bootstrap.ts) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点) |
 | fork 项目向主仓评审 | 任务开工与评审 | 从 fork 发起评审，确认推到自己的分支、目标是主仓；两个仓同号 PR 打开正确的讨论。 | [主干改动 #919](https://github.com/forcegravity1989/builder-workbench/pull/919) |
 | W3 使用统计 | 内部隐私设置 | 关闭上报后停止发送，启用时以当前安装与可用的 W3 身份汇总。 | [主干改动 #958](https://github.com/forcegravity1989/builder-workbench/pull/958) |
-| Windows GitHub 任务身份 | Windows 任务页 | 在任务页完成 GitHub 登录后刷新，旧认证提示应消失。 | [主干改动 #960](https://github.com/forcegravity1989/builder-workbench/pull/960) |
+| Windows GitHub 任务身份 | Windows 任务页 | 留在任务页完成 GitHub 登录，无需重启或手动刷新，旧认证提示会自动消失；普通预检也能读到恢复后的登录状态。 | [主干改动 #960](https://github.com/forcegravity1989/builder-workbench/pull/960) |
 
 每次升版按三个固定提交重算路径，交付前带上当前 PR head。运行 `node .claude/skills/orca-sync/scripts/check-index.mjs <清单 JSON>` 核对索引。输出列出重复、缺失、待退役路径，以及本轮上游未改而候选提交已改变的路径；非空结果须逐项解释。此检查只覆盖路径与内容身份，入口仍须按用户行为复验。新增差异查原因后归组，已有路径沿用已核实的结论；重命名或拆分沿新调用链迁移归属。旧路径已对齐时先确认原行为在目标版如何实现，再移除已退役的索引行。以新的已采用版本和 Monica 提交更新本页范围。升版候选的分组、处置和实测结果留在本次 PR。
 
