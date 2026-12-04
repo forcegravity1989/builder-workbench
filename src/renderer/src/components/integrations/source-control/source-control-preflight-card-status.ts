@@ -104,6 +104,7 @@ export function usePreflightCardStatuses(
     return {
       statuses: getPreflightIntegrationStatuses(desktop.status, refreshingProviders),
       unavailable: !refreshing && desktop.unavailable,
+      host: desktop.status ? { target: { kind: 'local' }, followsWorkspace: false } : null,
       refresh
     }
   }
