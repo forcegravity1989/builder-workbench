@@ -88,8 +88,7 @@ export function handleNativeChatWebLink(
     restoreFocus: deps.restoreFocus,
     ...buildHttpLinkActions(deps.destinations, open, {
       ...deps,
-      url,
-      openInSourceGroup: () => openNativeChatWebLink(url, deps, 'orca', true)
+      url
     })
   })
   return true

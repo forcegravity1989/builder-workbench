@@ -44,6 +44,7 @@ import {
 } from '../controls/sidebar-host-options'
 import { selectPendingWorktreeCreationKeys } from './pending-worktree-creation-keys'
 import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 function createSidebarHostOptionsSelector() {
   let inputs: readonly unknown[] = []
@@ -268,8 +269,10 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
           localHostLabel: getLocalExecutionHostLabel(),
           collapsedHostKeys: effectiveCollapsedGroups,
           forceCollapseHosts: hostDragActive,
-          // Why: projects/workspaces are the primary sidebar object; host sections are only an explicit host-filter view.
-          preferProjectGrouping: true
+          // Why: in the Workbench shell the current project is already named in the top nav, so the
+          // workspace list uses host sections as the second level (项目 → 主机) instead of repeating the
+          // project. Native Orca keeps project grouping as the primary object.
+          preferProjectGrouping: !isWorkbenchShell()
         })
     })
     return hostScopedGroups

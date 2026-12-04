@@ -6,7 +6,7 @@ import {
 } from '../scanners/claude/claude-project-dir-encoding'
 
 export type CwdBucketLayout = {
-  agent: Extract<AiVaultAgent, 'claude' | 'pi' | 'codebuddy'>
+  agent: Extract<AiVaultAgent, 'claude' | 'pi' | 'codebuddy' | 'codeagent'>
   encodeScopePrefixes: (scopePath: string) => string[]
   isDirInScope: (dirName: string, prefixes: ReadonlySet<string>) => boolean
   /** Folders whose children are cwd buckets; defaults to the root itself. */
@@ -63,6 +63,13 @@ function codebuddyScopePrefix(path: string): string {
     prefix += character
   }
   return prefix
+}
+
+// CodeAgentCLI uses Claude Code's project-bucket encoding under ~/.cac/projects.
+export const CODEAGENT_CWD_BUCKET_LAYOUT: CwdBucketLayout = {
+  agent: 'codeagent',
+  encodeScopePrefixes: claudeProjectBucketScopePrefixes,
+  isDirInScope: isClaudeProjectBucketInScope
 }
 
 export const CODEBUDDY_CWD_BUCKET_LAYOUT: CwdBucketLayout = {

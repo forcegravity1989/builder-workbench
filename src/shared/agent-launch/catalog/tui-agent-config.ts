@@ -54,6 +54,14 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
     detectCmdAliases: ['cbc'],
     promptInjectionMode: 'argv'
   },
+  // Windows `codeagent.bat` forwards `%*`, which splits a multiline argv at the first newline.
+  // `-p/--print` exits, so the prompt is pasted after the interactive TUI is up.
+  // The running image is codeagentcli.exe, not the launcher name.
+  codeagent: {
+    detectCmd: 'codeagent',
+    expectedProcess: 'codeagentcli',
+    promptInjectionMode: 'stdin-after-start'
+  },
   openclaude: {
     detectCmd: 'openclaude',
     promptInjectionMode: 'argv',

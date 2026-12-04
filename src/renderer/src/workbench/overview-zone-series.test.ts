@@ -9,6 +9,7 @@ import {
   ZONE_DAY_BUCKETS,
   ZONE_WEEK_BUCKETS
 } from './overview-zone-series'
+import { metricFailureGuidance } from './metrics/metric-failure-guidance'
 
 const NOW = '2026-09-24T10:00:00.000Z' // Thursday of 2026-W39
 const TZ = 'UTC'
@@ -92,6 +93,18 @@ describe('zonePointState', () => {
     }
     expect(state.message).toBeTruthy()
     expect(state.stale).toEqual({ value: 7, collectedAt: '2026-09-21T12:00:00.000Z' })
+    // #838: a failure is a card with a human reason + next step, never spliced
+    // command/exception output in the summary.
+    const interpreter = metricFailureGuidance({
+      code: 'collector-interpreter-missing',
+      message: 'Python was not found; run without arguments to install from the Microsoft Store'
+    })
+    expect(interpreter.summary).not.toContain('Microsoft Store')
+    expect(interpreter.nextStep).toContain('python')
+    expect(metricFailureGuidance({ code: 'collector-timeout', message: 'x' }).nextStep).toContain(
+      '刷新'
+    )
+    expect(metricFailureGuidance({ code: 'unmapped', message: 'x' }).summary).toBeTruthy()
   })
 
   it('历史点按真实窗口落桶、缺失留空；字符串读数只作当前值文本', () => {

@@ -48,6 +48,8 @@ type BotRowProps = {
   /** The Bots section's reorder: this row is where a drag starts. */
   dragHandle?: boolean
   visibleHostLabel?: string
+  /** This bot's place among the listed bots that share its name; null when its name is unique. */
+  nameOrdinal?: number | null
 }
 
 export function BotRow({
@@ -57,7 +59,8 @@ export function BotRow({
   onOpen,
   fold = null,
   dragHandle = false,
-  visibleHostLabel
+  visibleHostLabel,
+  nameOrdinal = null
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
   const details = useBotRowDetails(bot, home)
@@ -91,6 +94,7 @@ export function BotRow({
     <BotSidebarRow
       avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
       name={bot.name}
+      nameOrdinal={nameOrdinal}
       workspaceId={workspaceId}
       hostId={bot.hostId}
       status={offline ? null : status}
