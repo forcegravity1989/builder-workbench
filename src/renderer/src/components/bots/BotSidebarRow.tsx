@@ -6,6 +6,7 @@ import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace
 import { WorktreeCardNotificationsMutedBadge } from '@/components/sidebar/workspace-card/identity/WorktreeCardNotificationsMutedBadge'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
 import type { WorktreeStatus } from '../../../../shared/worktree/row-display/worktree-status-rollup'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
@@ -84,6 +85,7 @@ export function BotSidebarRow({
   menuItems,
   menuFooter
 }: BotSidebarRowProps): React.JSX.Element {
+  const t = useTranslate()
   const [renameRequested, setRenameRequested] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [hoverOpen, setHoverOpen] = useState(false)
