@@ -199,6 +199,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   openLinksInAppPreferencePrompted: boolean
   /** Opt-in: Shift+modifier click inverts openLinksInApp instead of always forcing the system browser. Off keeps the historical one-way escape hatch. */
   openLinksInAppModifierInverts?: boolean
+  /** Workbench opt-in: open links and local HTML previews from Workbench surfaces (file tree, acceptance reports, Quick Links, editor preview) in a new tab beside the source (right/adjacent group) instead of taking over the current pane. Off preserves upstream single-pane behavior. */
+  openLinksAndPreviewsInSideTab?: boolean
   /** Show link actions on plain click in the terminal and chat; off restores modifier-click-only terminal links. */
   terminalLinkActionPopoverEnabled?: boolean
   /** Plain-click behavior for terminal links; optional for profiles saved before this setting existed. */
@@ -405,6 +407,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   agentDefaultEnv?: Partial<Record<TuiAgent, Record<string, string>>>
   /** One-shot guard for adding yolo-mode default args to untouched agent launch profiles. */
   agentYoloDefaultsMigrated?: boolean
+  /** One-shot guard for seeding Cursor's NODE_USE_SYSTEM_CA default on Windows. */
+  cursorSystemCaEnvDefaultedOnWindows?: boolean
   /** Why: disabling must persist so startup doesn't reinstall global agent hook entries the user just removed. */
   agentStatusHooksEnabled: boolean
   /** Local agent-state-rules.json replaces downloaded/bundled rules for testing. */

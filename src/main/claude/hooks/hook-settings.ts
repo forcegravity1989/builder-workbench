@@ -29,7 +29,14 @@ import {
 } from './claude-async-permission-request'
 
 export type ClaudeCompatibleHookSettings = {
-  configDirName: '.claude' | '.openclaude' | '.qoder' | '.qoder-cn' | '.qwen' | '.codebuddy'
+  configDirName:
+    | '.claude'
+    | '.openclaude'
+    | '.qoder'
+    | '.qoder-cn'
+    | '.qwen'
+    | '.codebuddy'
+    | '.cac'
   scriptBaseName:
     | 'claude-hook'
     | 'openclaude-hook'
@@ -37,6 +44,7 @@ export type ClaudeCompatibleHookSettings = {
     | 'qoder-cn-hook'
     | 'qwen-code-hook'
     | 'codebuddy-hook'
+    | 'codeagent-hook'
   usesWindowsCompatLauncher: boolean
   windowsHookShell?: 'powershell'
 }

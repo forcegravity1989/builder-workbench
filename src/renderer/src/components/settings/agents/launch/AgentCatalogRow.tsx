@@ -270,20 +270,24 @@ export function AgentCatalogRow({
                   ? t('settings.agents.clearDefault', 'Clear default agent')
                   : t('auto.components.settings.AgentsPane.5f986a9b92', 'Set as default')}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a
-                  href={homepageUrl}
-                  target="_blank"
-                  onClick={openAppHttpLinkFromAnchor}
-                  rel="noopener noreferrer"
-                >
-                  {isDetected
-                    ? t('auto.components.settings.AgentsPane.fe4d630c94', 'Docs')
-                    : t('auto.components.settings.AgentsPane.f95b5c79b8', 'Install')}
-                  <ExternalLink className="ml-auto size-3" />
-                </a>
-              </DropdownMenuItem>
+              {homepageUrl ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <a
+                      href={homepageUrl}
+                      target="_blank"
+                      onClick={openAppHttpLinkFromAnchor}
+                      rel="noopener noreferrer"
+                    >
+                      {isDetected
+                        ? t('auto.components.settings.AgentsPane.fe4d630c94', 'Docs')
+                        : t('auto.components.settings.AgentsPane.f95b5c79b8', 'Install')}
+                      <ExternalLink className="ml-auto size-3" />
+                    </a>
+                  </DropdownMenuItem>
+                </>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
           <AgentRowDetailsToggle

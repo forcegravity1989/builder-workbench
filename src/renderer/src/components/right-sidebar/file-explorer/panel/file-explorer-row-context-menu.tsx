@@ -26,7 +26,7 @@ import {
 import { useAppStore } from '@/store/index'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
-import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
+import { openWorkspaceFilePreviewEntry } from '@/workbench/browser/open-entry-placement'
 import { useTranslate } from '@/i18n/use-translate'
 import { LocalOnlyMenuHint } from '@/components/ui/local-only-menu-hint'
 import {
@@ -124,7 +124,10 @@ export function FileExplorerRowContextMenu({
     if (!activeWorktreeId) {
       return
     }
-    const result = openFileInBrowserTab({ filePath: node.path, worktreeId: activeWorktreeId })
+    const result = openWorkspaceFilePreviewEntry({
+      filePath: node.path,
+      worktreeId: activeWorktreeId
+    })
     if (result.status === 'unsupported') {
       toast.error(result.message)
     }

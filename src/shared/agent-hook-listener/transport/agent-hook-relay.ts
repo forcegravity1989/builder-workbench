@@ -19,6 +19,7 @@ const AGENT_HOOK_SOURCES = [
   'qoder-cn',
   'qwen-code',
   'codebuddy',
+  'codeagent',
   'gemini',
   'antigravity',
   'amp',

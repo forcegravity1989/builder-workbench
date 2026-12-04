@@ -39,7 +39,7 @@ test('device uploads only store allowed usage fields and retries reuse the same 
   assert.equal((await fetch(url)).status, 405)
 })
 
-test('operations views require a separate password and expose only deduplicated aggregates', async (t) => {
+test('operations profiles stay behind the operations password and summary stays aggregate-only', async (t) => {
   const server = await startTestServer({ operationsPassword: 'test-operations-secret' })
   t.after(() => server.close())
   const { token } = await server.usageTokens.issue()
@@ -62,6 +62,18 @@ test('operations views require a separate password and expose only deduplicated 
     event: 'bw_usage_action',
     attributes: { action_id: 'worktree.create' }
   }))
+  batch[1].version = '2'
+  batch.push({
+    ...batch[0],
+    id: 'agent-error',
+    event: 'agent_error',
+    attributes: { agent_kind: 'codex' }
+  })
+  batch.push({
+    ...batch[0],
+    id: 'scheduled-automation',
+    attributes: { action_id: 'automation.run_scheduled' }
+  })
   const upload = await writeRequest(`${server.base}/api/usage-batches`, batch, {
     'x-upload-token': token
   })
@@ -73,7 +85,38 @@ test('operations views require a separate password and expose only deduplicated 
   assert.deepEqual([JSON.parse(payload).activeUsers, JSON.parse(payload).activeInstalls], [1, 2])
   const html = await fetch(page, { headers })
   assert.equal(html.status, 200)
-  assert.match(await html.text(), /Monica.*<table/s)
+  const overview = await html.text()
+  assert.match(overview, /Monica.*<table/s)
+  assert.match(overview, /被使用的功能<\/span><strong>1<\/strong>/)
+  assert.doesNotMatch(overview, /定时运行自动化/)
+  const scheduled = JSON.parse(payload).features.find(({ id }) => id === 'automation.run_scheduled')
+  assert.equal(scheduled.events, 1)
+  assert.equal(scheduled.users, 0)
+  const profilePath = overview
+    .match(/href="([^"]+person=[a-f0-9]{64})"/)[1]
+    .replaceAll('&amp;', '&')
+  assert.equal((await fetch(server.base + profilePath)).status, 401)
+  const detail = await fetch(`${server.base + profilePath}&log=errors`, { headers })
+  assert.equal(detail.status, 200)
+  const profile = await detail.text()
+  assert.match(profile, /example-user/)
+  assert.match(profile, /Agent 异常 · codex/)
+  assert.doesNotMatch(profile, /install-one|install-two/)
+  const search = await fetch(page, {
+    method: 'POST',
+    headers,
+    body: new URLSearchParams({ q: 'example-user', version: '2' }),
+    redirect: 'manual'
+  })
+  assert.equal(search.status, 303)
+  const searchPath = search.headers.get('location')
+  assert.doesNotMatch(searchPath, /example-user/)
+  const searchPage = await (await fetch(server.base + searchPath, { headers })).text()
+  assert.match(searchPage, /1 \/ 1 位活跃用户/)
+  assert.match(searchPage, /value="example-user"/)
+  const filtered = await (await fetch(`${page}?version=3`, { headers })).text()
+  assert.match(filtered, /0 \/ 1 位活跃用户/)
+  assert.match(filtered, /活跃用户<\/span><strong>1<\/strong>/)
 })
 
 test('telemetry enrollment and backfill can hit their quota while share enrollment, publishing and annotations succeed', async (t) => {
@@ -125,4 +168,43 @@ test('telemetry enrollment and backfill can hit their quota while share enrollme
   const listed = await fetch(annotationUrl).then((response) => response.json())
   assert.equal(listed.items[0].text, 'Review note')
   assert.equal((await writeRequest(annotationUrl, { text: 'Over quota' })).status, 429)
+})
+
+test('operations links keep the deployment path prefix from publicBaseUrl', async (t) => {
+  const server = await startTestServer({
+    operationsPassword: 'test-operations-secret',
+    // The service itself is mounted behind a proxy that strips "/monica"; links must add it back.
+    publicBaseUrl: 'http://example.test/monica'
+  })
+  t.after(() => server.close())
+  const headers = {
+    authorization: `Basic ${Buffer.from('operations:test-operations-secret').toString('base64')}`
+  }
+  const { token } = await server.usageTokens.issue()
+  await writeRequest(
+    `${server.base}/api/usage-batches`,
+    [
+      {
+        id: 'action',
+        install: 'install',
+        user: 'example-user',
+        at: new Date().toISOString(),
+        version: '1',
+        event: 'bw_usage_action',
+        attributes: { action_id: 'worktree.create' }
+      }
+    ],
+    { 'x-upload-token': token }
+  )
+  const overview = await (await fetch(`${server.base}/operations`, { headers })).text()
+  assert.match(overview, /href="\/monica\/operations\?/)
+  assert.match(overview, /action="\/monica\/operations"/)
+  const search = await fetch(`${server.base}/operations`, {
+    method: 'POST',
+    headers,
+    body: new URLSearchParams({ q: 'example-user' }),
+    redirect: 'manual'
+  })
+  assert.equal(search.status, 303)
+  assert.match(search.headers.get('location'), /^\/monica\/operations\?/)
 })

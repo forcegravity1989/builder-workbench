@@ -10,7 +10,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import TaskProjectSourceCombobox from '../source-selection/task-project-source-combobox'
-import { normalizeTaskRepoSelection } from '../../../../../shared/work-items/task-repo-selection'
+import {
+  getAllTaskPickerRepoIds,
+  normalizeTaskRepoSelection
+} from '../../../../../shared/work-items/task-repo-selection'
 import { LoaderCircle, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { isCodeHubGitRemote } from '../../../../../shared/codehub'
@@ -19,12 +22,7 @@ import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 export type CodeHubFiltersModel = CodeHubFilterModel &
   Pick<
     TaskPageRepoSelectionModel,
-    | 'eligibleRepos'
-    | 'repoSelection'
-    | 'setRepoSelection'
-    | 'taskPickerGroups'
-    | 'taskPickerRepos'
-    | 'updateSettings'
+    'eligibleRepos' | 'repoSelection' | 'setRepoSelection' | 'taskPickerGroups' | 'updateSettings'
   > & {
     codehubPreset: 'open' | 'mine' | 'review'
     codehubLoading: boolean
@@ -36,7 +34,6 @@ export type CodeHubFiltersModel = CodeHubFilterModel &
       typeof TaskProjectSourceCombobox
     >['getRepoHostLabel']
     workbenchScope: boolean
-    clearWorkbenchProject: () => void
   }
 
 export function TaskPageCodeHubFilters({
@@ -67,7 +64,6 @@ export function TaskPageCodeHubFilters({
     repoSelection,
     setRepoSelection,
     taskPickerGroups,
-    taskPickerRepos,
     getTaskPickerRepoHostLabel
   } = model
   const [createOpen, setCreateOpen] = useState(false)
@@ -140,9 +136,8 @@ export function TaskPageCodeHubFilters({
             getRepoHostLabel={getTaskPickerRepoHostLabel}
             onChange={(next) => {
               const normalized = normalizeTaskRepoSelection(eligibleRepos, next)
-              if (model.workbenchScope) {
-                model.clearWorkbenchProject()
-              }
+              // Why: a project pick inside a version/goal scope narrows within that scope; clearing the
+              // scope here made the two filters overwrite each other (#848).
               setRepoSelection(normalized)
               if (!model.workbenchScope) {
                 void updateSettings({ defaultRepoSelection: [...normalized] }).catch(() => {
@@ -156,10 +151,8 @@ export function TaskPageCodeHubFilters({
               }
             }}
             onSelectAll={() => {
-              if (model.workbenchScope) {
-                model.clearWorkbenchProject()
-              }
-              setRepoSelection(new Set(taskPickerRepos.map((repo) => repo.id)))
+              // Why: "All projects" must read every repo, including twins folded into one row (#848 review ①).
+              setRepoSelection(new Set(getAllTaskPickerRepoIds(taskPickerGroups)))
               if (!model.workbenchScope) {
                 void updateSettings({ defaultRepoSelection: null }).catch(() => {
                   toast.error(

@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { loadSsoConfig } from './sso.mjs'
 
 /** Defaults are the documented production posture; every value is overridable by env. */
 export const DEFAULT_PORT = 8787
@@ -24,6 +25,7 @@ export const DEFAULT_ENROLL_KEY = 'bwshare-enroll-7d41c9ab6e2f5083'
  * @property {number} retentionDays  0 keeps links until they are deleted explicitly.
  * @property {number} rateLimitPerMinute  Write requests allowed per source IP; 0 disables.
  * @property {boolean} trustProxy  Read X-Forwarded-* for client IP, scheme and host.
+ * @property {import('./sso.mjs').SsoSettings} sso  Disabled until the identity-source variables are complete.
  */
 
 /**
@@ -61,6 +63,7 @@ export function loadConfig(env = process.env) {
     100000
   )
   const trustProxy = readBoolean(env.BW_SHARE_TRUST_PROXY)
+  const sso = loadSsoConfig(env, publicBaseUrl)
   return {
     host,
     port,
@@ -72,7 +75,8 @@ export function loadConfig(env = process.env) {
     maxBytes,
     retentionDays,
     rateLimitPerMinute,
-    trustProxy
+    trustProxy,
+    sso
   }
 }
 

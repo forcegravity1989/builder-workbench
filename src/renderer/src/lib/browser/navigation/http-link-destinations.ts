@@ -7,11 +7,7 @@ import {
   openWorkbenchTaskItemLink,
   workbenchTaskItemLink
 } from '@/workbench/task-item-link-routing'
-import {
-  openHttpLink,
-  captureHttpLinkIntent,
-  canHttpLinkOpenInSourceGroup
-} from '@/lib/browser/navigation/http-link-routing'
+import { openHttpLink, captureHttpLinkIntent } from '@/lib/browser/navigation/http-link-routing'
 import { isRemoteLoopbackHttpLink } from '@/lib/browser/navigation/http-link-localhost-route'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { BrowserLinkOpenContext } from './browser-link-destination'
@@ -67,8 +63,15 @@ export type HttpLinkAction = {
   external?: boolean
   /** Opens the link beside its source surface (a new tab); marks the icon rendered by the row. */
   newTab?: boolean
+  /** Optional key hint rendered on this row (e.g. Alt+Click for task links). */
+  shortcutKeys?: string[]
   label: string
   run: () => void | Promise<void>
+}
+
+export type BuildHttpLinkActionsOptions = {
+  /** Only terminal links surface the Alt+Click shortcut on their task-link row. */
+  taskShortcutKeys?: string[]
 }
 
 export function canSourceOwnerOpenInOrca(
@@ -121,9 +124,9 @@ export function buildHttpLinkActions(
     url?: string
     sourceOwner?: HttpLinkSourceOwner
     sourceTabId?: string | null
-    openInSourceGroup: () => void | Promise<void>
   },
-  t: Translate = translate
+  t: Translate = translate,
+  options?: BuildHttpLinkActionsOptions
 ): { primary: HttpLinkAction; alternate?: HttpLinkAction; secondaryActions?: HttpLinkAction[] } {
   const primaryDestination = destinations?.primary
   const primary: HttpLinkAction = {
@@ -134,29 +137,11 @@ export function buildHttpLinkActions(
     run: () => open(primaryDestination)
   }
   const secondaryActions: HttpLinkAction[] = []
-  if (
-    source &&
-    (destinations?.primary === 'orca' || destinations?.alternate === 'orca') &&
-    canHttpLinkOpenInSourceGroup(
-      source.worktreeId,
-      source.sourceTabId,
-      source.url,
-      source.sourceOwner
-    )
-  ) {
-    secondaryActions.push({
-      newTab: true,
-      label: t(
-        'auto.components.terminal.pane.TerminalLinkActionPopover.openInNewTab',
-        'Open in new tab'
-      ),
-      run: source.openInSourceGroup
-    })
-  }
   if (source?.url && workbenchTaskItemLink(source.url)) {
     const url = source.url
     secondaryActions.push({
       task: true,
+      ...(options?.taskShortcutKeys ? { shortcutKeys: [...options.taskShortcutKeys] } : {}),
       label: t(
         'auto.components.terminal.pane.TerminalLinkActionPopover.openInTask',
         'Open in Task'

@@ -933,6 +933,10 @@
         "heading": "Remote browsing",
         "headingDescription": "Where remote workspace pages render, and where their network traffic leaves from."
       },
+      "openLinksInSideTab": {
+        "title": "Open links and previews in a side tab",
+        "description": "Open files from the file tree, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Off keeps the default single-pane behavior."
+      },
       "userAgent": {
         "title": "Browser identity",
         "descriptionPageKinds": "Choose the user agent for every page this computer shows, including SSH pages and remote pages set to This device. Changes take effect after a restart.",
@@ -2446,6 +2450,7 @@
           "mimo_code_label": "MiMo Code",
           "opencode2_label": "OpenCode 2",
           "codebuddy_label": "CodeBuddy",
+          "codeagent_label": "CodeAgent",
           "qoder_cn_label": "Qoder CLI China",
           "jcode_label": "Jcode"
         },
@@ -13677,6 +13682,9 @@
           "skillPanelTitle": "Linear skill",
           "showDescription": "Include Linear in the Tasks page source picker and sidebar shortcuts."
         },
+        "TaskSourceCodeHubCard": {
+          "connectionHelp": "You can connect or retry GitHub and CodeHub in Settings → Integrations."
+        },
         "TaskSourceProviderCard": {
           "statusChecking": "Checking…",
           "statusReady": "Ready",
@@ -19009,8 +19017,8 @@
                       "body": "Annotate elements and send those notes to an agent."
                     },
                     "logins": {
-                      "title": "Stay logged in",
-                      "body": "Bring your existing logins into Orca to stay signed in immediately."
+                      "title": "Stay signed in",
+                      "body": "Sign in once in Orca and your login is kept in this browser profile, so it survives restarts and updates. You can also import logins you already have in Chrome, Edge, or another browser."
                     },
                     "extensions": {
                       "intro": {
@@ -19148,7 +19156,7 @@
             "e0e125e074": "From File…",
             "0c6d254eca": "From {{value0}}",
             "244266c122": "Import…",
-            "e52a955e6f": "You can always find this in Settings > Browser.",
+            "e52a955e6f": "Your sign-in is kept in this browser profile and stays after restarts and updates; import to bring in logins you already have elsewhere. You can always find this in Settings > Browser.",
             "4f5ffaa6a1": "Import browser data",
             "02e89014c5": "Imported {{value0}} cookies from {{value1}}{{value2}}.",
             "d40d584769": "Imported {{value0}} cookies from file."
@@ -25978,8 +25986,6 @@
       "checksUnknown": "Unknown",
       "checksNeutral": "Neutral",
       "allReviewChecks": "Reviews: {{count}} · Checks: {{status}}",
-      "showLinked_one": "Show {{count}} linked review or task",
-      "showLinked_other": "Show {{count}} linked reviews and tasks",
       "linkedCount_one": "{{count}} linked",
       "linkedCount_other": "{{count}} linked",
       "addEmoji": "Add emoji",
@@ -27685,7 +27691,8 @@
       "settings": "Bot settings…",
       "hostDisconnected": "{{host}} disconnected",
       "disconnected": "Disconnected",
-      "runsOn": "Runs on {{host}}"
+      "runsOn": "Runs on {{host}}",
+      "sameNameHint": "Numbered because another bot shares this name"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -28081,7 +28088,7 @@
       "addWorkspace": "Add workspace",
       "finishInBrowser": "Finish in your browser",
       "tab": "Connectors",
-      "emptyNote": "Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.",
+      "emptyNote": "Let people reach {{name}} in Slack and GitHub, and let it work in your Google and other apps.",
       "add": "Add",
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you"
@@ -29679,14 +29686,14 @@
       },
       "bw-meeting": {
         "name": "WeLink meeting assistant",
-        "line": "Books a WeLink meeting after you confirm the details.",
-        "firstChat": "Checks WeLink on this computer, then previews the subject, time and attendees before booking.",
+        "line": "Books a WeLink meeting after you confirm the details, including a saved recurring setup.",
+        "firstChat": "Checks WeLink on this computer, then previews attendees, time, topics and the group notice before booking.",
         "watches": "Your meeting request",
-        "does": "Books a WeLink meeting and reads back the meeting number and join link.",
+        "does": "Books a confirmed WeLink meeting, adds topics, notifies the group, and reads the meeting back.",
         "reports": "Here, when you ask",
         "needsSetup": "welink-cli signed in on this machine; run welink-cli auth status to check.",
-        "example1": "Project discussion: Friday 10:00–10:30, booked via WeLink.",
-        "example2": "The meeting number and join link are ready."
+        "example1": "Friday 10:00–11:00: topics added and the group notified.",
+        "example2": "One person had no account, so the booking stayed on the preview."
       },
       "bw-project-bot": {
         "name": "WeLink project bot",
@@ -30866,7 +30873,7 @@
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "incident-timeline": "Keep a timestamped timeline, then draft a blameless write-up.",
         "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it.",
-        "welink-meeting": "Book a WeLink meeting and read back its details.",
+        "welink-meeting": "Book a WeLink meeting, reuse a recurring setup, add topics, and read the meeting back.",
         "project-bot-conduct": "Read the bound project’s own AGENTS.md/CLAUDE.md first, ask in the reply rather than waiting on a card, and keep group replies short.",
         "codehub-issues": "File, search and manage issues in the bound project’s CodeHub repo.",
         "github-issues": "File, search and manage issues in the bound project’s GitHub repo.",
