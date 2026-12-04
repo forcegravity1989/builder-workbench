@@ -123,16 +123,18 @@ export function WorkbenchRail(): React.JSX.Element | null {
       style={{ width: WORKBENCH_RAIL_WIDTH }}
       data-workbench-rail
     >
-      <button
-        type="button"
-        onClick={() => openProjectWall()}
-        aria-label="项目墙"
-        aria-current={projectPage?.kind === 'wall' ? 'page' : undefined}
-        title="项目墙"
-        className="mb-1 grid size-9 place-items-center rounded-[9px] bg-foreground text-background"
-      >
-        <LayoutGrid className="size-4" strokeWidth={2} />
-      </button>
+      {/* 项目墙入口与相邻导航项共用 RailButton，统一尺寸、图标线宽与选中态样式。 */}
+      <div className="mb-1">
+        <RailButton
+          entry={{
+            id: 'project-wall',
+            label: '项目墙',
+            icon: LayoutGrid,
+            active: projectPage?.kind === 'wall',
+            onSelect: openProjectWall
+          }}
+        />
+      </div>
       <nav
         aria-label="Monica 导航"
         className="flex w-full flex-col items-center gap-1 border-t border-worktree-sidebar-border pt-2"

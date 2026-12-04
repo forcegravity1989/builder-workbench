@@ -142,6 +142,23 @@ export const OPENCLAUDE_MANAGED_HOOK_PLAN: ClaudeManagedHookPlan = {
   statusLine: 'leave'
 }
 
+export const CLAUDE_COMPATIBLE_LIFECYCLE_HOOK_PLAN: ClaudeManagedHookPlan = {
+  install: [
+    'SessionStart',
+    'SessionEnd',
+    'UserPromptSubmit',
+    'PreToolUse',
+    'PostToolUse',
+    'PostToolUseFailure',
+    'PermissionRequest',
+    'Stop',
+    'StopFailure',
+    'Notification'
+  ].map((eventName) => ({ eventName, definition: {} })),
+  retire: [],
+  statusLine: 'leave'
+}
+
 /** A plan-owned `async` replaces any earlier value, so a downgrade drops it; other events keep a user's choice. */
 export function withPlannedAsync(
   plan: ClaudeManagedHookPlan,

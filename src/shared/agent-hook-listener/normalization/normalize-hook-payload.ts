@@ -29,7 +29,10 @@ import { readString } from '../tool-input-preview'
 import { readClaudeBatchSettledRequests } from '../claude-settled-permission-requests'
 import { hasSeparateHookSessionAdmission, readPaneSessionContext } from '../pane-provider-session'
 import { routeJcodeHelperHook } from '../providers/jcode/jcode-helper-permission-wait'
-import { orderClaudeHook } from '../providers/claude/lifecycle/claude-prompt-turn-order'
+import {
+  orderClaudeHook,
+  usesClaudePromptTurns
+} from '../providers/claude/lifecycle/claude-prompt-turn-order'
 /** Canonical transport-agnostic normalization entry shared by main and relay listeners. */
 
 export function normalizeHookPayload(
@@ -120,12 +123,11 @@ export function normalizeHookPayload(
   if (tuiAdmission !== 'preserve-poster') {
     trackOpenCodePaneLaunchToken(state, paneKey, launchToken)
   }
-  const providerPromptId =
-    source === 'claude'
-      ? normalizeClaudePromptId(hookPayloadRecord.prompt_id)
-      : source === 'grok'
-        ? normalizeGrokPromptId(hookPayloadRecord.promptId ?? hookPayloadRecord.prompt_id)
-        : undefined
+  const providerPromptId = usesClaudePromptTurns(source)
+    ? normalizeClaudePromptId(hookPayloadRecord.prompt_id)
+    : source === 'grok'
+      ? normalizeGrokPromptId(hookPayloadRecord.promptId ?? hookPayloadRecord.prompt_id)
+      : undefined
   const compactTrigger =
     source === 'claude' &&
     (eventName === 'PreCompact' || eventName === 'PostCompact') &&

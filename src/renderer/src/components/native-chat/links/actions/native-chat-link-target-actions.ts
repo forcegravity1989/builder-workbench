@@ -108,18 +108,7 @@ export function nativeChatLinkActions(
         worktreeId: context.worktreeId,
         sourceTabId: context.sourceTabId,
         sourceOwner: routing.sourceOwner,
-        url: route.url,
-        openInSourceGroup: () =>
-          openNativeChatWebLink(
-            route.url,
-            {
-              worktreeId: context.worktreeId,
-              sourceTabId: context.sourceTabId,
-              sourceOwner: routing.sourceOwner
-            },
-            'orca',
-            true
-          )
+        url: route.url
       },
       t
     )

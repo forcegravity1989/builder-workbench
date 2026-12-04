@@ -2,6 +2,7 @@ import { serveUsageDashboard } from './usage-dashboard.mjs'
 import { storeUsageBatch } from './usage-batches.mjs'
 import { isShareError, ShareError } from './errors.mjs'
 import { parseSharePayload } from './payload.mjs'
+import { createSsoRuntime, dispatchAuthRoute, viewerLoginLocation } from './sso.mjs'
 import { isValidShareId } from './store.mjs'
 import { tokenMatches, tokenMatchesHash } from './tokens.mjs'
 
@@ -67,6 +68,7 @@ export function createRequestHandler({
   const allowWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const allowUsageWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const bodyBudget = createBodyBudget(MAX_IN_FLIGHT_BODY_BYTES)
+  const sso = createSsoRuntime({ sso: config.sso ?? { enabled: false }, log, now })
 
   return function handle(req, res) {
     const startedAt = process.hrtime.bigint()
@@ -101,6 +103,25 @@ export function createRequestHandler({
           throw methodNotAllowed('GET, HEAD')
         }
         sendJson(response, 200, { status: 'ok', time: new Date(now()).toISOString() }, method)
+        return
+      }
+
+      if (
+        url.pathname === '/api/auth/session' ||
+        url.pathname === '/api/auth/sso/login' ||
+        url.pathname === '/api/auth/sso/callback'
+      ) {
+        route = url.pathname
+        await dispatchAuthRoute({
+          request,
+          response,
+          url,
+          method,
+          sso,
+          sendJson,
+          writeHeaders,
+          methodNotAllowed
+        })
         return
       }
 
@@ -212,9 +233,13 @@ export function createRequestHandler({
         if (!isValidShareId(id) || !(await store.meta(id))) {
           throw new ShareError(404, 'not_found', 'Share not found.')
         }
+        const session = sso.readSession(request)
         if (method === 'GET') {
-          sendJson(response, 200, { items: await annotations.list(id) }, method)
+          sendJson(response, 200, { items: await annotations.list(id, session?.sub ?? '') }, method)
           return
+        }
+        if (config.sso?.enabled && !session) {
+          throw new ShareError(401, 'login_required', 'Sign in before annotating.')
         }
         if (!allowWrite(clientIp(request, config))) {
           throw new ShareError(429, 'rate_limited', 'Too many writes; retry in a minute.')
@@ -223,7 +248,11 @@ export function createRequestHandler({
         // this API never allows), so requiring it keeps untrusted shared pages from writing
         // annotations to their own share while the same-origin viewer keeps working.
         const input = await readAnnotationBody(request, bodyBudget)
-        const created = await annotations.add(id, input)
+        const created = await annotations.add(
+          id,
+          input,
+          session && config.sso?.enabled ? { subject: session.sub, author: session.username } : null
+        )
         sendJson(response, 201, created, method)
         return
       }
@@ -243,13 +272,23 @@ export function createRequestHandler({
         if (!allowWrite(clientIp(request, config))) {
           throw new ShareError(429, 'rate_limited', 'Too many writes; retry in a minute.')
         }
+        const session = sso.readSession(request)
         if (method === 'PATCH') {
-          const authorToken = headerValue(request.headers['x-delete-token'])
-          if (!authorToken) {
+          const authorToken = headerValue(request.headers['x-delete-token']).trim()
+          if (!authorToken && !session) {
+            if (config.sso?.enabled) {
+              throw new ShareError(401, 'login_required', 'Sign in before editing this annotation.')
+            }
             throw new ShareError(403, 'forbidden', 'Missing x-delete-token (author) header.')
           }
           const input = await readAnnotationBody(request, bodyBudget)
-          const updated = await annotations.updateByAuthor(id, annotationId, authorToken, input)
+          const updated = await annotations.updateByAuthor(
+            id,
+            annotationId,
+            authorToken,
+            input,
+            session?.sub ?? ''
+          )
           sendJson(response, 200, updated, method)
           return
         }
@@ -261,15 +300,22 @@ export function createRequestHandler({
           }
           await annotations.removeAny(id, annotationId)
         } else {
-          const deleteToken = headerValue(request.headers['x-delete-token'])
-          if (!deleteToken) {
+          const deleteToken = headerValue(request.headers['x-delete-token']).trim()
+          if (!deleteToken && !session) {
+            if (config.sso?.enabled) {
+              throw new ShareError(
+                401,
+                'login_required',
+                'Sign in before deleting this annotation.'
+              )
+            }
             throw new ShareError(
               403,
               'forbidden',
               'Missing x-delete-token (author) or x-edit-token (owner) header.'
             )
           }
-          await annotations.removeByAuthor(id, annotationId, deleteToken)
+          await annotations.removeByAuthor(id, annotationId, deleteToken, session?.sub ?? '')
         }
         writeHeaders(response, 204, { 'cache-control': 'no-store' })
         response.end()
@@ -324,6 +370,19 @@ export function createRequestHandler({
         const meta = isValidShareId(viewShare[1]) ? await store.meta(viewShare[1]) : null
         if (!meta) {
           sendNotFoundPage(response, method)
+          return
+        }
+        if (
+          config.sso?.enabled &&
+          !url.searchParams.has('sso_error') &&
+          !sso.readSession(request)
+        ) {
+          writeHeaders(response, 302, {
+            location: viewerLoginLocation(config.publicBaseUrl, viewShare[1]),
+            'cache-control': 'no-store',
+            'referrer-policy': 'no-referrer'
+          })
+          response.end()
           return
         }
         const body = Buffer.from(

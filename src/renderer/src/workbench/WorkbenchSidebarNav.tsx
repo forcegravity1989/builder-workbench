@@ -47,6 +47,25 @@ export function WorkbenchSidebarNav(): React.JSX.Element {
 }
 
 /**
+ * Names the global-capabilities zone that sits above the current project.
+ *
+ * Why: the search entry, Agent Dashboard (仪表盘) and Bots are app-wide, while the
+ * rows below only describe the current project. Without a label the two read as one
+ * flat list. This header only states the boundary; it owns no state and is safe to
+ * remove when the product decides a different grouping.
+ */
+export function WorkbenchSidebarGlobalHeader(): React.JSX.Element {
+  return (
+    <div
+      className="flex shrink-0 items-center px-3 pb-0.5 pt-1 text-[10px] font-semibold tracking-[0.08em] text-worktree-sidebar-foreground/45"
+      data-workbench-global-group
+    >
+      全局
+    </div>
+  )
+}
+
+/**
  * Only the business directory is inserted between native Pinned and native project groups.
  */
 export function WorkbenchSidebarVersions({

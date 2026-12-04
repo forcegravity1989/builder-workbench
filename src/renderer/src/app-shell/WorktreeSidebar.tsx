@@ -3,7 +3,7 @@ import Sidebar from '../components/sidebar'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { isWorkbenchShell } from '../workbench/is-workbench-shell'
-import { WorkbenchSidebarNav } from '../workbench/WorkbenchSidebarNav'
+import { WorkbenchSidebarGlobalHeader, WorkbenchSidebarNav } from '../workbench/WorkbenchSidebarNav'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 
 type WorktreeSidebarScrollRefs = {
@@ -39,6 +39,7 @@ export function WorktreeSidebar({
     >
       <Sidebar
         workbenchTitle={workbenchShell ? <WorkbenchSidebarNav /> : undefined}
+        workbenchTopContent={workbenchShell ? <WorkbenchSidebarGlobalHeader /> : undefined}
         worktreeScrollOffsetRef={scrollRefs.scrollOffsetRef}
         worktreeScrollAnchorRef={scrollRefs.scrollAnchorRef}
       />

@@ -304,6 +304,10 @@
         "heading": "远程浏览",
         "headingDescription": "设置远程工作区页面的渲染位置，以及其网络流量的出口位置"
       },
+      "openLinksInSideTab": {
+        "title": "在新标签页打开链接与预览",
+        "description": "文件树文件、验收报告、编辑器 HTML 预览和常用链接会在右侧的新页签打开，不再接管当前窗格；关闭时保持默认的单窗格行为。"
+      },
       "userAgent": {
         "title": "浏览器身份",
         "descriptionPageKinds": "为此电脑显示的所有页面选择用户代理，包括 SSH 页面和设为“此设备”的远程页面。更改在重新启动后生效。",
@@ -1782,6 +1786,7 @@
           "muse_label": "Muse",
           "opencode2_label": "OpenCode 2",
           "codebuddy_label": "CodeBuddy",
+          "codeagent_label": "CodeAgent",
           "zcode_label": "ZCode",
           "jcode_label": "Jcode",
           "freebuff_label": "Freebuff",
@@ -12866,6 +12871,9 @@
           "skillPanelTitle": "Linear 技能",
           "showDescription": "在任务来源选择器和侧边栏快捷键中显示 Linear"
         },
+        "TaskSourceCodeHubCard": {
+          "connectionHelp": "可在「设置 → 集成」中连接 GitHub 或 CodeHub，也可在那里重试。"
+        },
         "TaskSourceProviderCard": {
           "statusChecking": "检查中…",
           "statusReady": "就绪",
@@ -18050,8 +18058,8 @@
                       "body": "为元素添加批注，并把这些备注发送给智能体"
                     },
                     "logins": {
-                      "title": "保持登录状态",
-                      "body": "把现有登录信息导入 Orca，立即保持登录状态"
+                      "title": "保持登录",
+                      "body": "在 Orca 里登录一次，登录状态会保存在当前浏览器配置文件中，重启或更新后仍然有效。也可以用「导入浏览器数据」把 Chrome、Edge 等已有登录带进来。"
                     },
                     "extensions": {
                       "intro": {
@@ -18189,7 +18197,7 @@
             "e0e125e074": "从文件...",
             "0c6d254eca": "从 {{value0}}",
             "244266c122": "导入…",
-            "e52a955e6f": "您始终可以在\"设置\">\"浏览器\"中找到它",
+            "e52a955e6f": "登录状态保存在当前浏览器配置文件中，重启或更新后仍保持；导入可带入你在其他浏览器里已有的登录。随时可在「设置」>「浏览器」中找到。",
             "4f5ffaa6a1": "导入浏览器数据",
             "02e89014c5": "从 {{value1}}{{value2}} 导入 {{value0}} cookie",
             "d40d584769": "已从文件导入 {{value0}} 个 Cookie"
@@ -25307,7 +25315,6 @@
       "checksUnknown": "未知",
       "checksNeutral": "中性",
       "allReviewChecks": "评审：{{count}} · 检查：{{status}}",
-      "showLinked_other": "显示 {{count}} 个关联的审查和任务",
       "linkedCount_other": "已关联 {{count}} 项",
       "labels": "标签：{{labels}}",
       "addEmoji": "添加表情符号",
@@ -27061,7 +27068,7 @@
       "addOrg": "添加组织",
       "addWorkspace": "添加工作区",
       "finishInBrowser": "在浏览器中完成",
-      "emptyNote": "让大家在 Slack、GitHub 和 Linear 中联系 {{name}}，并让它在你的 Google 及其他应用中工作",
+      "emptyNote": "让大家在 Slack 和 GitHub 中联系 {{name}}，并让它在你的 Google 及其他应用中工作",
       "add": "添加",
       "needYou_one": "{{count}} 个需要你",
       "needYou_other": "{{count}} 个需要你"
@@ -27461,14 +27468,14 @@
       },
       "bw-meeting": {
         "name": "WeLink 会议助手",
-        "line": "在你确认后预订 WeLink 会议。",
-        "firstChat": "先检查执行机上的 WeLink，再给出主题、时间和与会人预览。",
+        "line": "确认后预订 WeLink 会议，也可沿用已保存的例会。",
+        "firstChat": "先检查执行机上的 WeLink，再预览与会人、时间、议题和群通知。",
         "watches": "你的会议请求",
-        "does": "预订 WeLink 会议，读回会议号和入会链接。",
+        "does": "确认后预订 WeLink 会议，写入议题并通知群，读回会议号和入会链接。",
         "reports": "在原对话回报预订结果",
         "needsSetup": "请在执行机的 Monica「设置 → 集成 → WeLink」完成登录。",
-        "example1": "项目讨论，周五 10:00–10:30，已在 WeLink 预订。",
-        "example2": "已读回会议号和入会链接。"
+        "example1": "周五例会 10:00–11:00，议题已写入，群通知已发出。",
+        "example2": "有人没有账号，订会停在预览，没有建会。"
       },
       "bw-project-bot": {
         "name": "WeLink 项目助手",
@@ -28310,7 +28317,7 @@
         "spec-format": "一页规格说明：问题、决策、范围、待定问题",
         "incident-timeline": "维护带时间戳的时间线，然后起草不追责的事后报告",
         "workspace-hygiene": "工作区何时算已完成或已废弃，以及移除前要检查什么",
-        "welink-meeting": "预订 WeLink 会议并读回会议信息",
+        "welink-meeting": "预订 WeLink 会议，可复用例会配置、写入议题并读回会议信息",
         "project-bot-conduct": "先读绑定项目自己的 AGENTS.md/CLAUDE.md，缺信息在回帖里问而不等待卡片，群回复保持简短",
         "codehub-issues": "在绑定项目的 CodeHub 仓库提单、查单和管单",
         "github-issues": "在绑定项目的 GitHub 仓库提单、查单和管单",

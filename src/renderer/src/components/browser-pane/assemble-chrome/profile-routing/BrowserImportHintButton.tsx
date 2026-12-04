@@ -200,7 +200,7 @@ export function BrowserImportHintButton({
             <p className="text-[11px] leading-4 text-muted-foreground/80">
               {t(
                 'auto.components.browser.pane.BrowserImportHintButton.e52a955e6f',
-                'You can always find this in Settings > Browser.'
+                'Your sign-in is kept in this browser profile and stays after restarts and updates; import to bring in logins you already have elsewhere. You can always find this in Settings > Browser.'
               )}
             </p>
           </div>
