@@ -95,7 +95,7 @@ function DemoMeasure({
   const latest = values.at(-1) ?? null
   return (
     <Measure
-      role={measureRole}
+      measureRole={measureRole}
       def={{ ...baseDefinition, name, role: measureRole === '结果' ? 'lagging' : 'leading' }}
       target={target}
       view={{

@@ -209,7 +209,7 @@ export function OverviewScoreboard({
             <div className="wb-sb-body" onClickCapture={onNotesClick}>
               <div className="wb-sb-duo">
                 <Measure
-                  role="结果"
+                  measureRole="结果"
                   def={active.lagging}
                   target={active.lagging ? active.targets[active.lagging.name] : undefined}
                   view={activeViews.lagging}
@@ -226,7 +226,7 @@ export function OverviewScoreboard({
                   onOpenNotes={notes.openPanel}
                 />
                 <Measure
-                  role={active.leading?.role === 'lagging' ? '结果' : '引领'}
+                  measureRole={active.leading?.role === 'lagging' ? '结果' : '引领'}
                   def={active.leading}
                   target={active.leading ? active.targets[active.leading.name] : undefined}
                   view={activeViews.leading}
