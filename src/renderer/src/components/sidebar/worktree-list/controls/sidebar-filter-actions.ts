@@ -50,10 +50,11 @@ let cachedSidebarFilterState: Pick<AppState, keyof SidebarFilterState> | undefin
 export function selectSidebarFilterState(
   state: AppState
 ): Pick<AppState, keyof SidebarFilterState> {
+  const filterRepoIds = isWorkbenchShell() ? NO_SELECTED_PROJECTS : state.filterRepoIds
   if (
     cachedSidebarFilterState &&
     cachedSidebarFilterState.showSleepingWorkspaces === state.showSleepingWorkspaces &&
-    cachedSidebarFilterState.filterRepoIds === state.filterRepoIds &&
+    cachedSidebarFilterState.filterRepoIds === filterRepoIds &&
     cachedSidebarFilterState.hideDefaultBranchWorkspace === state.hideDefaultBranchWorkspace &&
     cachedSidebarFilterState.hideAutomationGeneratedWorkspaces ===
       state.hideAutomationGeneratedWorkspaces &&
@@ -70,7 +71,7 @@ export function selectSidebarFilterState(
   }
   cachedSidebarFilterState = {
     showSleepingWorkspaces: state.showSleepingWorkspaces,
-    filterRepoIds: isWorkbenchShell() ? NO_SELECTED_PROJECTS : state.filterRepoIds,
+    filterRepoIds,
     hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces: state.hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces: state.hideCliCreatedWorkspaces,
