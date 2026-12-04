@@ -1760,7 +1760,8 @@
       },
       "about": {
         "title": "Mises à jour d’Orca",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "productUpdates": "Mises à jour de {{productName}}"
       },
       "inlineBlameTitle": "Git blame en ligne",
       "inlineBlameDescription": "Afficher en fin de ligne qui a modifié en dernier la ligne du curseur, et quand.",
@@ -1783,9 +1784,7 @@
       "skipDelayOnceHint": "Rechercher cette version maintenant. Votre réglage du délai reste le même.",
       "keywordDelay": "délai",
       "keywordCooldown": "attente",
-      "keywordSecurity": "sécurité",
-      "upToDateWithHeld": "Vous êtes à jour. Une version plus récente est en attente jusqu’au {{date}}.",
-      "heldReleaseReady": "Une version plus récente est prête. Recherchez les mises à jour pour l’obtenir."
+      "keywordSecurity": "sécurité"
     },
     "mcpServers": {
       "custom": {
@@ -4478,8 +4477,7 @@
           "statusDownloaded": "Mise à jour prête à être installée",
           "statusError": "Erreur de mise à jour"
         },
-        "2d6c3703a9": "Vos sessions de terminal et la plupart des chats ne seront pas interrompus pendant la mise à jour.",
-        "b3b02a9d84": "Réessayer"
+        "2d6c3703a9": "Vos sessions de terminal et la plupart des chats ne seront pas interrompus pendant la mise à jour."
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Déplacer",
@@ -5879,9 +5877,7 @@
             "windowWeeks": "{{value0}} sem.",
             "museUsageMenu": "Utilisation de Muse",
             "staleCodexSessions_many": "{{count}} sessions Codex utilisent encore l’ancien compte.",
-            "antigravityUsageMenu": "Utilisation d’Antigravity",
-            "c1df0d67ec": "Utilisation Gemini",
-            "antigravityUsage": "Utilisation Antigravity"
+            "antigravityUsageMenu": "Utilisation d’Antigravity"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Connecter un compte",
@@ -5908,10 +5904,7 @@
             "8533c12c3c": "Échec de la mise à jour",
             "248ee5d8ef": "Téléchargement d'{{productName}} v{{value0}}… {{value1}} %",
             "57a29c3b0e": "Mise à jour prête",
-            "9d13213a56": "{{productName}} v{{value0}} prête à installer",
-            "5cd13105a3": "Échec de la mise à jour. Cliquez pour déplier.",
-            "962404f68e": "Mise à jour prête à installer. Cliquez pour déplier.",
-            "fd1d3b3a1d": "Téléchargement de la mise à jour, {{value0}} pour cent. Cliquez pour déplier."
+            "9d13213a56": "{{productName}} v{{value0}} prête à installer"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Mis à jour",
@@ -6692,8 +6685,7 @@
           "remoteShareNotice": "Ces skills se trouvent sur {{host}}. Ouvrez Skills sur cette machine pour les partager.",
           "viewSwitch": "Afficher",
           "searchLinks": "Rechercher des liens",
-          "deleteSkills": "Supprimer des skills…",
-          "filterSource": "Filtrer par source"
+          "deleteSkills": "Supprimer des skills…"
         },
         "SkillFreshnessNudge": {
           "titleOne": "Un skill Orca installé n'est pas à jour",
@@ -9527,19 +9519,7 @@
           "02dc082e70": "Impossible de démarrer le téléchargement de la mise à jour.",
           "ceb579abaf": "Recherche les mises à jour de l'application et installe une version plus récente d'Orca.",
           "6d27bd46e3": "Rechercher des mises à jour",
-          "externallyManagedVersionAvailable": "La version {{version}} est disponible. Mettez Orca à jour avec le gestionnaire de paquets de votre système. Orca ne peut pas installer cette version lui-même.",
-          "8a52ca1d02": "Notes de version",
-          "bd79d412f0": "Échec de la vérification des mises à jour. {{value0}}",
-          "b9ad70c30d": "Erreur de mise à jour. {{value0}}",
-          "f40d88390d": "Vous utilisez la dernière version.",
-          "31fd7150cf": "Recherche de mises à jour...",
-          "d69a09b672": "Les mises à jour sont vérifiées automatiquement au lancement.",
-          "downloadUpdate": "Télécharger la mise à jour",
-          "restartToUpdate": "Redémarrer pour mettre à jour",
-          "versionAvailable": "La version {{version}} est disponible.",
-          "versionReadyToInstall": "La version {{version}} est prête à être installée.",
-          "versionInstalling": "Installation de la version {{version}} en cours.",
-          "downloadingVersion": "Téléchargement de la version {{version}} ({{percent}} %)…"
+          "externallyManagedVersionAvailable": "La version {{version}} est disponible. Mettez Orca à jour avec le gestionnaire de paquets de votre système. Orca ne peut pas installer cette version lui-même."
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "Choisissez les applications proposées dans le menu « Ouvrir dans » d'un espace de travail.",
@@ -9958,7 +9938,8 @@
           "e3970bbbf5": "La télémétrie est désactivée car une variable d'environnement CI est définie. Supprimez-la et redémarrez.",
           "fe904ac984": "Partager les données d'utilisation anonymes",
           "77410e0566": "Politique de confidentialité",
-          "8bfdd23a88": "Aidez-nous à décider quoi développer ensuite. Orca envoie anonymement des comptages des fonctionnalités que vous utilisez et des endroits où ça casse."
+          "8bfdd23a88": "Aidez-nous à décider quoi développer ensuite. Orca envoie anonymement des comptages des fonctionnalités que vous utilisez et des endroits où ça casse.",
+          "workbenchDescription": "Activé par défaut. Monica envoie les données d’utilisation au serveur interne d’artefacts avec cet identifiant d’installation et votre nom d’affichage W3 actuel, si disponible. Vous pouvez désactiver le partage ici."
         },
         "QuickCommandsList": {
           "noSearchMatches": "Aucune commande ne correspond à cette recherche."
@@ -13813,7 +13794,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "Horaire",
           "adhocLabel": "Ponctuel",
-          "devChannelPlatforms": "macOS et Windows"
+          "devChannelPlatforms": "macOS et Windows",
+          "dailyLabel": "Quotidien"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "Valeur par défaut du système",
@@ -14267,8 +14249,7 @@
             "snapshotSpace": "Non effectué : cet hôte n'a pas assez d'espace pour la copie qu'Orca effectue avant la mise à jour. Libérez de l'espace sur l'hôte, puis réessayez.",
             "policyRefused": "Non effectué : Orca n'activera pas cette version sur cet hôte. Vérifiez l'hôte et relancez la mise à jour, ou mettez d'abord Orca à jour si une version plus récente d'Orca l'a exécuté en dernier.",
             "hostNewer": "Non effectué : le serveur de cet hôte a été exécuté en dernier par une version plus récente d'Orca. Mettez Orca à jour, puis réessayez.",
-            "preflightFailed": "Non effectué : le nouveau serveur Orca a échoué à sa vérification de démarrage sur cet hôte, donc Orca a laissé l'hôte tel quel.",
-            "defaultServer": "Non effectué : ce serveur est l’hôte par défaut des nouveaux projets. Choisissez-en un autre dans « Les nouveaux projets s’ouvrent sur » avant de l’arrêter."
+            "preflightFailed": "Non effectué : le nouveau serveur Orca a échoué à sa vérification de démarrage sur cet hôte, donc Orca a laissé l'hôte tel quel."
           },
           "reassurance": "S’exécute sur chaque hôte, accessible via votre propre connexion SSH. Votre code et vos fichiers restent où ils sont. Seule la liste des projets, onglets et terminaux d’Orca passe sur l’hôte."
         },
@@ -19223,14 +19204,7 @@
             "756bfc25c9": "Ouvert",
             "09a9489aa5": "Afficher",
             "2a4c4b8e1f": "Copier",
-            "fileUrlUnsupported": "Cet onglet du navigateur ne peut pas ouvrir les fichiers locaux. Utilisez plutôt \"Ouvrir l'aperçu sur le côté\" sur le fichier.",
-            "11c5084aa2": "Effacer les annotations",
-            "734e4343ec": "Effacer les annotations du navigateur",
-            "d51ef37351": "Copier",
-            "6f4ab3592b": "Copied",
-            "499b31b84e": "Tout copier",
-            "ea6af700da": "{{value0}} annotation",
-            "c13693fe27": "{{value0}} annotations"
+            "fileUrlUnsupported": "Cet onglet du navigateur ne peut pas ouvrir les fichiers locaux. Utilisez plutôt \"Ouvrir l'aperçu sur le côté\" sur le fichier."
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "Annuler",
@@ -19315,9 +19289,7 @@
                     "449d2c2629": "Intention d'annotation",
                     "includePageDetails": "Inclure les détails de la page",
                     "copyFeedback": "Copier les commentaires",
-                    "copyFeedbackWithPageDetails": "Copier les commentaires avec les détails de la page",
-                    "38d320108c": "Réduire les annotations",
-                    "9f209891a7": "Développer les annotations"
+                    "copyFeedbackWithPageDetails": "Copier les commentaires avec les détails de la page"
                   }
                 }
               }
@@ -26941,9 +26913,7 @@
       "instanceGuidance": "Quittez les autres instances Orca, puis réessayez. Votre mise à jour téléchargée restera prête.",
       "preparingLabel": "Préparation de la mise à jour",
       "browserSummary": "Le navigateur d'un serveur Orca en arrière-plan utilise toujours cette application.",
-      "browserGuidance": "Terminez le processus ci-dessous, puis réessayez : son serveur continue de fonctionner sans navigateur. Si un autre ordinateur utilise ce Mac comme hôte SSH, la mise à jour d’Orca sur cet ordinateur permet au navigateur de se mettre automatiquement en pause lors des mises à jour.",
-      "waitingAriaLabel": "Mise à jour en attente d'autres instances Orca. Cliquez pour développer.",
-      "preparingAriaLabel": "Préparation de la mise à jour. Cliquez pour développer."
+      "browserGuidance": "Terminez le processus ci-dessous, puis réessayez : son serveur continue de fonctionner sans navigateur. Si un autre ordinateur utilise ce Mac comme hôte SSH, la mise à jour d’Orca sur cet ordinateur permet au navigateur de se mettre automatiquement en pause lors des mises à jour."
     },
     "wslMoveInstallHeld": "Un projet est en cours de déplacement vers son hôte WSL. Installez la mise à jour une fois le déplacement terminé.",
     "wslMoveUndoInstallHeld": "Un projet est en train de revenir de son hôte WSL. Installez la mise à jour une fois l'opération terminée.",

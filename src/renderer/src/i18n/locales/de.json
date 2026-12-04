@@ -1478,7 +1478,8 @@
       },
       "about": {
         "title": "Orca-Updates",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "productUpdates": "{{productName}}-Updates"
       },
       "inlineBlameTitle": "Inline-Git-Blame",
       "inlineBlameDescription": "Am Ende der Zeile anzeigen, wer die Zeile am Cursor zuletzt geändert hat und wann.",
@@ -2130,9 +2131,7 @@
       "skipDelayOnceHint": "Jetzt nach dieser Version suchen. Die Verzögerungseinstellung bleibt unverändert.",
       "keywordDelay": "Verzögerung",
       "keywordCooldown": "Wartezeit",
-      "keywordSecurity": "Sicherheit",
-      "upToDateWithHeld": "Du bist auf dem aktuellen Stand. Eine neuere Version wird bis {{date}} zurückgehalten.",
-      "heldReleaseReady": "Eine neuere Version ist verfügbar. Suche nach Updates, um sie zu erhalten."
+      "keywordSecurity": "Sicherheit"
     },
     "mcpServers": {
       "custom": {
@@ -4801,8 +4800,7 @@
           "statusDownloaded": "Aktualisierung zur Installation bereit",
           "statusError": "Aktualisierungsfehler"
         },
-        "2d6c3703a9": "Deine Terminalsitzungen und die meisten Chats werden durch das Update nicht unterbrochen.",
-        "b3b02a9d84": "Erneut versuchen"
+        "2d6c3703a9": "Deine Terminalsitzungen und die meisten Chats werden durch das Update nicht unterbrochen."
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Navigieren",
@@ -6185,9 +6183,7 @@
             "staleCodexSessions_other": "{{count}} Codex-Sitzungen verwenden noch das alte Konto.",
             "windowWeeks": "{{value0}} Wo.",
             "museUsageMenu": "Muse-Nutzung",
-            "antigravityUsageMenu": "Antigravity-Nutzung",
-            "c1df0d67ec": "Gemini-Nutzung",
-            "antigravityUsage": "Antigravity-Nutzung"
+            "antigravityUsageMenu": "Antigravity-Nutzung"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Konto verbinden",
@@ -6213,10 +6209,7 @@
             "8533c12c3c": "Aktualisierung fehlgeschlagen",
             "248ee5d8ef": "{{productName}} v{{value0}} wird heruntergeladen… {{value1}}%",
             "57a29c3b0e": "Update bereit",
-            "9d13213a56": "{{productName}} v{{value0}} ist zur Installation bereit",
-            "5cd13105a3": "Update fehlgeschlagen. Zum Ausklappen klicken.",
-            "962404f68e": "Update ist zur Installation bereit. Zum Ausklappen klicken.",
-            "fd1d3b3a1d": "Update wird heruntergeladen, {{value0}} Prozent. Zum Ausklappen klicken."
+            "9d13213a56": "{{productName}} v{{value0}} ist zur Installation bereit"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Aktualisiert",
@@ -6982,8 +6975,7 @@
           "remoteShareNotice": "Diese Skills befinden sich auf {{host}}. Zum Teilen die Skills auf diesem Rechner öffnen.",
           "viewSwitch": "Anzeigen",
           "searchLinks": "Links suchen",
-          "deleteSkills": "Skills löschen…",
-          "filterSource": "Nach Quelle filtern"
+          "deleteSkills": "Skills löschen…"
         },
         "SkillFreshnessNudge": {
           "titleOne": "Ein installierter Orca-Skill ist veraltet",
@@ -9745,19 +9737,7 @@
           "02dc082e70": "Der Update-Download konnte nicht gestartet werden.",
           "ceb579abaf": "Nach App-Updates suchen und eine neuere Orca-Version installieren.",
           "6d27bd46e3": "Nach Updates suchen",
-          "externallyManagedVersionAvailable": "Version {{version}} ist verfügbar. Aktualisiere Orca über die Paketverwaltung deines Systems. Orca kann diese Version nicht selbst installieren.",
-          "8a52ca1d02": "Versionshinweise",
-          "bd79d412f0": "Suche nach Updates fehlgeschlagen. {{value0}}",
-          "b9ad70c30d": "Update-Fehler. {{value0}}",
-          "f40d88390d": "Die neueste Version ist installiert.",
-          "31fd7150cf": "Nach Updates wird gesucht…",
-          "d69a09b672": "Beim Start wird automatisch nach Updates gesucht.",
-          "downloadUpdate": "Update herunterladen",
-          "restartToUpdate": "Zum Aktualisieren neu starten",
-          "versionAvailable": "Version {{version}} ist verfügbar.",
-          "versionReadyToInstall": "Version {{version}} ist bereit zur Installation.",
-          "versionInstalling": "Version {{version}} wird installiert.",
-          "downloadingVersion": "Version {{version}} wird heruntergeladen ({{percent}} %)…"
+          "externallyManagedVersionAvailable": "Version {{version}} ist verfügbar. Aktualisiere Orca über die Paketverwaltung deines Systems. Orca kann diese Version nicht selbst installieren."
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "Apps auswählen, die im Menü „Öffnen in“ eines Arbeitsbereichs verfügbar sind.",
@@ -10175,7 +10155,8 @@
           "e3970bbbf5": "Telemetrie ist deaktiviert, weil eine CI-Umgebungsvariable gesetzt ist. Die Variable entfernen und neu starten.",
           "fe904ac984": "Anonyme Nutzungsdaten teilen",
           "77410e0566": "Datenschutzerklärung",
-          "8bfdd23a88": "Hilft bei der Entscheidung, welche Funktionen als Nächstes entwickelt werden. Orca sendet anonymisierte Zählwerte zur Nutzung von Funktionen und zu auftretenden Fehlern."
+          "8bfdd23a88": "Hilft bei der Entscheidung, welche Funktionen als Nächstes entwickelt werden. Orca sendet anonymisierte Zählwerte zur Nutzung von Funktionen und zu auftretenden Fehlern.",
+          "workbenchDescription": "Standardmäßig aktiviert. Monica sendet Nutzungsdaten mit dieser Installations-ID und, falls verfügbar, Ihrem aktuellen W3-Anzeigenamen an den internen Artefaktserver. Sie können die Freigabe hier deaktivieren."
         },
         "QuickCommandsList": {
           "noSearchMatches": "Keine Befehle entsprechen dieser Suche."
@@ -13964,7 +13945,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "Stündlich",
           "adhocLabel": "Ad hoc",
-          "devChannelPlatforms": "macOS und Windows"
+          "devChannelPlatforms": "macOS und Windows",
+          "dailyLabel": "Täglich"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "Systemstandard",
@@ -14362,8 +14344,7 @@
             "snapshotSpace": "Nicht abgeschlossen: Auf diesem Host ist kein Platz für die Kopie, die Orca vor dem Update anlegt. Speicherplatz auf dem Host freigeben und dann erneut versuchen.",
             "policyRefused": "Nicht abgeschlossen: Orca aktiviert diesen Build auf diesem Host nicht. Den Host prüfen und erneut aktualisieren oder zuerst Orca aktualisieren, falls zuletzt eine neuere Orca-Version ihn ausgeführt hat.",
             "hostNewer": "Nicht abgeschlossen: Der Server dieses Hosts wurde zuletzt von einer neueren Orca-Version ausgeführt. Orca aktualisieren und dann erneut versuchen.",
-            "preflightFailed": "Nicht abgeschlossen: Der neue Orca-Server hat seine Startprüfung auf diesem Host nicht bestanden. Orca hat den Host daher unverändert gelassen.",
-            "defaultServer": "Nicht abgeschlossen: Dieser Server ist der Standard-Host für neue Projekte. Vor dem Stoppen unter „Neue Projekte öffnen auf“ einen anderen Host auswählen."
+            "preflightFailed": "Nicht abgeschlossen: Der neue Orca-Server hat seine Startprüfung auf diesem Host nicht bestanden. Orca hat den Host daher unverändert gelassen."
           },
           "reassurance": "Läuft auf jedem Host, erreichbar über die eigene SSH-Verbindung. Code und Dateien bleiben an ihrem Ort. Nur die Liste der Projekte, Tabs und Terminals von Orca wird auf den Host verschoben."
         },
@@ -19324,14 +19305,7 @@
             "devToolsClose": "DevTools schließen",
             "e852e20cea": "Kopiert — drücke S für einen Screenshot oder wähle ein anderes Element aus",
             "074f0ed10b": "{{value0}} Anmerkung bereit. Wähle ein weiteres Element aus oder kopiere das gesamte Feedback.",
-            "a2164a6e5a": "{{value0}} Anmerkungen bereit. Wähle ein weiteres Element aus oder kopiere das gesamte Feedback.",
-            "11c5084aa2": "Anmerkungen entfernen",
-            "734e4343ec": "Browser-Anmerkungen entfernen",
-            "d51ef37351": "Kopieren",
-            "6f4ab3592b": "Kopiert",
-            "499b31b84e": "Alles kopieren",
-            "ea6af700da": "{{value0}} Anmerkung",
-            "c13693fe27": "{{value0}} Anmerkungen"
+            "a2164a6e5a": "{{value0}} Anmerkungen bereit. Wähle ein weiteres Element aus oder kopiere das gesamte Feedback."
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "Abbrechen",
@@ -19419,9 +19393,7 @@
                     "449d2c2629": "Zweck der Anmerkung",
                     "includePageDetails": "Seitendetails einbeziehen",
                     "copyFeedback": "Feedback kopieren",
-                    "copyFeedbackWithPageDetails": "Feedback mit Seitendetails kopieren",
-                    "38d320108c": "Anmerkungen einklappen",
-                    "9f209891a7": "Anmerkungen ausklappen"
+                    "copyFeedbackWithPageDetails": "Feedback mit Seitendetails kopieren"
                   }
                 }
               }
@@ -26320,9 +26292,7 @@
       "serverGuidance": "Den Server über das Terminal oder den Dienst stoppen, mit dem er gestartet wurde, und erneut versuchen. Verbundene Geräte werden getrennt.",
       "mixedGuidance": "Alle anderen Orca-Fenster schließen und den Server über das Terminal oder den Dienst stoppen, mit dem er gestartet wurde. Verbundene Geräte werden getrennt. Anschließend erneut versuchen.",
       "instanceGuidance": "Andere Orca-Instanzen beenden und erneut versuchen. Das heruntergeladene Update bleibt bereit.",
-      "preparingLabel": "Update wird vorbereitet",
-      "waitingAriaLabel": "Das Update wartet auf andere Orca-Instanzen. Zum Aufklappen klicken.",
-      "preparingAriaLabel": "Das Update wird vorbereitet. Zum Aufklappen klicken."
+      "preparingLabel": "Update wird vorbereitet"
     },
     "wslMoveInstallHeld": "Ein Projekt wird auf seinen WSL-Host verschoben. Das Update nach Abschluss des Verschiebens installieren.",
     "wslMoveUndoInstallHeld": "Ein Projekt wird von seinem WSL-Host zurückgeholt. Das Update danach installieren.",

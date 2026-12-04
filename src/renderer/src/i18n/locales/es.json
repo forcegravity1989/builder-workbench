@@ -1382,7 +1382,8 @@
       },
       "about": {
         "title": "Actualizaciones de Orca",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "productUpdates": "Actualizaciones de {{productName}}"
       },
       "inlineBlameTitle": "Git blame en línea",
       "inlineBlameDescription": "Muestra al final de la línea quién cambió por última vez la línea del cursor y cuándo.",
@@ -1405,9 +1406,7 @@
       "skipDelayOnceHint": "Busca esta versión ahora. La configuración del retraso no cambia.",
       "keywordDelay": "retraso",
       "keywordCooldown": "espera",
-      "keywordSecurity": "seguridad",
-      "upToDateWithHeld": "Estás al día. Hay una versión más reciente aplazada hasta el {{date}}.",
-      "heldReleaseReady": "Hay una versión más reciente lista. Busca actualizaciones para obtenerla."
+      "keywordSecurity": "seguridad"
     },
     "mcpServers": {
       "custom": {
@@ -4096,8 +4095,7 @@
           "statusDownloaded": "Actualización lista para instalar",
           "statusError": "Error de actualización"
         },
-        "2d6c3703a9": "Tus sesiones de terminal y la mayoría de los chats no se interrumpirán durante la actualización.",
-        "b3b02a9d84": "Intentar de nuevo"
+        "2d6c3703a9": "Tus sesiones de terminal y la mayoría de los chats no se interrumpirán durante la actualización."
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Mover",
@@ -5507,9 +5505,7 @@
             "windowWeeks": "{{value0}} sem",
             "museUsageMenu": "Uso de Muse",
             "staleCodexSessions_many": "{{count}} sesiones de Codex siguen en la cuenta anterior.",
-            "antigravityUsageMenu": "Uso de Antigravity",
-            "c1df0d67ec": "Uso de Gemini",
-            "antigravityUsage": "Uso de Antigravity"
+            "antigravityUsageMenu": "Uso de Antigravity"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Conectar una cuenta",
@@ -5527,10 +5523,7 @@
             "8533c12c3c": "La actualización falló",
             "248ee5d8ef": "{{productName}} v{{value0}} descargando… {{value1}}%",
             "57a29c3b0e": "Actualización lista",
-            "9d13213a56": "{{productName}} v{{value0}} lista para instalar",
-            "5cd13105a3": "La actualización falló. Haz clic para expandir.",
-            "962404f68e": "Actualización lista para instalar. Haz clic para expandir.",
-            "fd1d3b3a1d": "Descargando actualización, {{value0}} por ciento. Haz clic para expandir."
+            "9d13213a56": "{{productName}} v{{value0}} lista para instalar"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Actualizado",
@@ -6320,8 +6313,7 @@
           "remoteShareNotice": "Estas skills están en {{host}}. Abre Skills en esa máquina para compartirlas.",
           "viewSwitch": "Mostrar",
           "searchLinks": "Buscar enlaces",
-          "deleteSkills": "Eliminar skills…",
-          "filterSource": "Filtrar por origen"
+          "deleteSkills": "Eliminar skills…"
         },
         "SkillShareSelectionControls": {
           "01c5a15e02": "Compartir skills",
@@ -9155,19 +9147,7 @@
           "02dc082e70": "No se pudo iniciar la descarga de la actualización.",
           "ceb579abaf": "Busca actualizaciones de la app e instala una versión más reciente de Orca.",
           "6d27bd46e3": "Buscar actualizaciones",
-          "externallyManagedVersionAvailable": "La versión {{version}} está disponible. Actualiza Orca con el gestor de paquetes del sistema. Orca no puede instalar esta versión por su cuenta.",
-          "8a52ca1d02": "Notas de la versión",
-          "bd79d412f0": "No se pudo buscar actualizaciones. {{value0}}",
-          "b9ad70c30d": "Error al actualizar. {{value0}}",
-          "f40d88390d": "Estás en la última versión.",
-          "31fd7150cf": "Buscando actualizaciones...",
-          "d69a09b672": "Las actualizaciones se verifican automáticamente al iniciarse.",
-          "downloadUpdate": "Descargar actualización",
-          "restartToUpdate": "Reiniciar para actualizar",
-          "versionAvailable": "La versión {{version}} está disponible.",
-          "versionReadyToInstall": "La versión {{version}} está lista para instalar.",
-          "versionInstalling": "Se está instalando la versión {{version}}.",
-          "downloadingVersion": "Descargando la versión {{version}} ({{percent}} %)…"
+          "externallyManagedVersionAvailable": "La versión {{version}} está disponible. Actualiza Orca con el gestor de paquetes del sistema. Orca no puede instalar esta versión por su cuenta."
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "Elige las apps disponibles en el menú Abrir en de un espacio de trabajo.",
@@ -9548,7 +9528,8 @@
           "e3970bbbf5": "La telemetría está desactivada porque hay una variable de entorno de CI configurada. Quítala y reinicia.",
           "fe904ac984": "Compartir datos de uso anónimos",
           "77410e0566": "Política de privacidad",
-          "8bfdd23a88": "Ayúdanos a descubrir qué crear a continuación. Orca envía recuentos anónimos de qué funciones usas y dónde fallan las cosas."
+          "8bfdd23a88": "Ayúdanos a descubrir qué crear a continuación. Orca envía recuentos anónimos de qué funciones usas y dónde fallan las cosas.",
+          "workbenchDescription": "Activado de forma predeterminada. Monica envía datos de uso al servidor interno de artefactos con este ID de instalación y tu nombre visible actual en W3, si está disponible. Puedes desactivar el envío aquí."
         },
         "QuickCommandsPane": {
           "8764c6e9e4": "Quitar {{value0}}",
@@ -13774,7 +13755,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "Cada hora",
           "adhocLabel": "Puntual",
-          "devChannelPlatforms": "macOS y Windows"
+          "devChannelPlatforms": "macOS y Windows",
+          "dailyLabel": "Diario"
         },
         "TerminalRenderingSection": {
           "fffab5890b": "Muestre imágenes directamente en el terminal utilizando los protocolos gráficos SIXEL, iTerm2 (IIP) y Kitty.",
@@ -13894,8 +13876,7 @@
             "snapshotSpace": "No se hizo: este host no tiene espacio para la copia que Orca hace antes de actualizar. Libera espacio en el host y vuelve a intentarlo.",
             "policyRefused": "No se hizo: Orca no activará esta compilación en este host. Revisa el host y vuelve a actualizar, o actualiza Orca primero si una versión más reciente de Orca lo ejecutó por última vez.",
             "hostNewer": "No se hizo: una versión más reciente de Orca ejecutó por última vez el servidor de este host. Actualiza Orca y vuelve a intentarlo.",
-            "preflightFailed": "No se hizo: el nuevo servidor de Orca no superó su comprobación de inicio en este host, así que Orca dejó el host como estaba.",
-            "defaultServer": "No se hizo: este servidor es el host predeterminado para proyectos nuevos. Elige otro en «Los proyectos nuevos se abren en» antes de detenerlo."
+            "preflightFailed": "No se hizo: el nuevo servidor de Orca no superó su comprobación de inicio en este host, así que Orca dejó el host como estaba."
           },
           "reassurance": "Se ejecuta en cada host y se accede a través de tu propia conexión SSH. Tu código y tus archivos se quedan donde están. Solo la lista de proyectos, pestañas y terminales de Orca pasa al host."
         },
@@ -18850,14 +18831,7 @@
             "09a9489aa5": "Mostrar",
             "2a4c4b8e1f": "Copiar",
             "b71dc3d930": "Reconectar",
-            "fileUrlUnsupported": "Esta pestaña del navegador no puede abrir archivos locales. Usa \"Abrir vista previa al lado\" en el archivo.",
-            "11c5084aa2": "Borrar anotaciones",
-            "734e4343ec": "Borrar anotaciones del navegador",
-            "d51ef37351": "Copiar",
-            "6f4ab3592b": "Copiado",
-            "499b31b84e": "Copiar todo",
-            "ea6af700da": "{{value0}} anotación",
-            "c13693fe27": "{{value0}} anotaciones"
+            "fileUrlUnsupported": "Esta pestaña del navegador no puede abrir archivos locales. Usa \"Abrir vista previa al lado\" en el archivo."
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "Cancelar",
@@ -18942,9 +18916,7 @@
                     "449d2c2629": "Intención de la anotación",
                     "includePageDetails": "Incluir detalles de la página",
                     "copyFeedback": "Copiar comentarios",
-                    "copyFeedbackWithPageDetails": "Copiar comentarios con detalles de la página",
-                    "38d320108c": "Contraer anotaciones",
-                    "9f209891a7": "Expandir anotaciones"
+                    "copyFeedbackWithPageDetails": "Copiar comentarios con detalles de la página"
                   }
                 }
               }
@@ -26851,9 +26823,7 @@
       "instanceGuidance": "Cierra las demás instancias de Orca y vuelve a intentarlo. Tu actualización descargada se mantendrá lista.",
       "preparingLabel": "Preparando actualización",
       "browserSummary": "El navegador de un servidor Orca en segundo plano todavía usa esta aplicación.",
-      "browserGuidance": "Finaliza el proceso que aparece abajo y vuelve a intentarlo: su servidor seguirá funcionando sin navegador. Si otro equipo usa este Mac como host SSH, actualiza Orca en ese equipo para que el navegador pueda pausarse automáticamente durante las actualizaciones.",
-      "waitingAriaLabel": "Actualización en espera de otras instancias de Orca. Haz clic para expandir.",
-      "preparingAriaLabel": "Preparando actualización. Haz clic para expandir."
+      "browserGuidance": "Finaliza el proceso que aparece abajo y vuelve a intentarlo: su servidor seguirá funcionando sin navegador. Si otro equipo usa este Mac como host SSH, actualiza Orca en ese equipo para que el navegador pueda pausarse automáticamente durante las actualizaciones."
     },
     "wslMoveInstallHeld": "Un proyecto se está moviendo a su host WSL. Instala la actualización cuando termine el movimiento.",
     "wslMoveUndoInstallHeld": "Un proyecto está volviendo desde su host WSL. Instala la actualización cuando termine.",

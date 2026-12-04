@@ -1592,9 +1592,7 @@
       "about": {
         "title": "Orca Updates",
         "version": "Orca {{version}}",
-        "upstreamVersion": "Orca upstream {{version}}",
-        "development": "Development",
-        "unknownVersion": "Unknown"
+        "productUpdates": "{{productName}} Updates"
       },
       "inlineBlameTitle": "Inline git blame",
       "inlineBlameDescription": "Show who last changed the cursor line, and when, at the end of the line.",
@@ -1970,9 +1968,7 @@
       "keywordCooldown": "cooldown",
       "keywordSecurity": "security",
       "1b4d825e0e": "Update delay",
-      "teamManaged": "Set by your team",
-      "upToDateWithHeld": "You’re up to date. A newer release is on hold until {{date}}.",
-      "heldReleaseReady": "A newer release is ready. Check for updates to get it."
+      "teamManaged": "Set by your team"
     },
     "editorFormatOnSave": {
       "description": "Format text before manual saves and auto save. Configure a formatter command in Settings > Projects. Off by default.",
@@ -5026,7 +5022,6 @@
           "statusError": "Update error"
         },
         "2d6c3703a9": "Your terminal sessions and most chats won't be interrupted during the update.",
-        "b3b02a9d84": "Try again",
         "sessionSaveFailed": "Session State Could Not Be Saved",
         "sessionSaveFailedNextStep": "The update is downloaded, but session state could not be saved before quitting. Retry and Restart to Update runs the save checks again, then installs the update if they pass.",
         "retrySessionSave": "Retry and Restart to Update",
@@ -6416,8 +6411,6 @@
             "windowWeeks": "{{value0}}wk",
             "museUsageMenu": "Muse Usage",
             "antigravityUsageMenu": "Antigravity Usage",
-            "c1df0d67ec": "Gemini Usage",
-            "antigravityUsage": "Antigravity Usage",
             "quickLinks": "Quick Links"
           },
           "StatusBarUsageEmptyCta": {
@@ -6444,10 +6437,7 @@
             "8533c12c3c": "Update failed",
             "248ee5d8ef": "{{productName}} v{{value0}} downloading… {{value1}}%",
             "57a29c3b0e": "Update ready",
-            "9d13213a56": "{{productName}} v{{value0}} ready to install",
-            "5cd13105a3": "Update failed. Click to expand.",
-            "962404f68e": "Update ready to install. Click to expand.",
-            "fd1d3b3a1d": "Update downloading, {{value0}} percent. Click to expand."
+            "9d13213a56": "{{productName}} v{{value0}} ready to install"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Updated",
@@ -7217,8 +7207,7 @@
           "remoteShareNotice": "These skills live on {{host}}. Open Skills on that machine to share them.",
           "viewSwitch": "Show",
           "searchLinks": "Search links",
-          "deleteSkills": "Delete skills…",
-          "filterSource": "Filter by source"
+          "deleteSkills": "Delete skills…"
         },
         "SkillFreshnessNudge": {
           "titleOne": "An installed Orca skill is out of date",
@@ -10007,19 +9996,7 @@
           "02dc082e70": "Could not start the update download.",
           "ceb579abaf": "Check for app updates and install a newer Orca version.",
           "6d27bd46e3": "Check for updates",
-          "externallyManagedVersionAvailable": "Version {{version}} is available. Update Orca through your system package manager — Orca cannot install this release itself.",
-          "8a52ca1d02": "Release notes",
-          "bd79d412f0": "Update check failed. {{value0}}",
-          "b9ad70c30d": "Update error. {{value0}}",
-          "f40d88390d": "You’re on the latest version.",
-          "31fd7150cf": "Checking for updates...",
-          "d69a09b672": "Updates are checked automatically on launch.",
-          "downloadUpdate": "Download update",
-          "restartToUpdate": "Restart to update",
-          "versionAvailable": "Version {{version}} is available.",
-          "versionReadyToInstall": "Version {{version}} is ready to install.",
-          "versionInstalling": "Version {{version}} is being installed.",
-          "downloadingVersion": "Downloading version {{version}} ({{percent}}%)…"
+          "externallyManagedVersionAvailable": "Version {{version}} is available. Update Orca through your system package manager — Orca cannot install this release itself."
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "Choose apps available from a workspace's Open in menu.",
@@ -10446,10 +10423,7 @@
           "e3970bbbf5": "Telemetry is disabled because a CI environment variable is set. Unset it and restart.",
           "fe904ac984": "Share anonymous usage data",
           "77410e0566": "Privacy policy",
-          "8bfdd23a88": "Help us figure out what to build next. Orca sends anonymous counts of which features you use and where things break.",
-          "workbenchSectionDescription": "Usage data, diagnostics, and telemetry controls.",
-          "workbenchDescription": "Off by default. When enabled, feature usage and error counts are uploaded with your current WeLink account to the fixed BW user group space. The space may show the uploader.",
-          "workbenchLabel": "Share usage data"
+          "8bfdd23a88": "Help us figure out what to build next. Orca sends anonymous counts of which features you use and where things break."
         },
         "QuickCommandsList": {
           "noSearchMatches": "No commands match this search."
@@ -14331,7 +14305,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "Hourly",
           "adhocLabel": "Ad hoc",
-          "devChannelPlatforms": "macOS and Windows"
+          "devChannelPlatforms": "macOS and Windows",
+          "dailyLabel": "Daily"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "System default",
@@ -14746,8 +14721,7 @@
             "policyRefused": "Not done: Orca won’t activate this build on this host. Check the host and update again, or update Orca first if a newer Orca last ran it.",
             "hostNewer": "Not done: a newer Orca last ran this host’s server. Update Orca, then try again.",
             "preflightFailed": "Not done: the new Orca server failed its startup check on this host, so Orca left the host as it was.",
-            "defaultServerRowMenu": "Not done: this server is the default host for new projects. Change the default from a server’s ⋯ menu before stopping it.",
-            "defaultServer": "Not done: this server is the default host for new projects. Choose another one under New projects open on before stopping it."
+            "defaultServerRowMenu": "Not done: this server is the default host for new projects. Change the default from a server’s ⋯ menu before stopping it."
           },
           "reassurance": "Runs on each host, reached over your own SSH connection. Your code and files stay where they are. Only Orca’s list of projects, tabs and terminals moves to the host."
         },
@@ -15101,8 +15075,7 @@
           "add": "Add",
           "noServers": "No servers",
           "makeLocalDefault": "Open new projects on this computer",
-          "updateArrow": "→ {{version}}",
-          "shareRowHint": "Let another Orca connect here."
+          "updateArrow": "→ {{version}}"
         },
         "sshBulkRemove": {
           "removedCount": "{{count}} removed",
@@ -19840,14 +19813,7 @@
             "devToolsClose": "Close DevTools",
             "e852e20cea": "Copied — press S to screenshot, or select another element",
             "074f0ed10b": "{{value0}} annotation ready. Select another element or copy all feedback.",
-            "a2164a6e5a": "{{value0}} annotations ready. Select another element or copy all feedback.",
-            "11c5084aa2": "Clear annotations",
-            "734e4343ec": "Clear browser annotations",
-            "d51ef37351": "Copy",
-            "6f4ab3592b": "Copied",
-            "499b31b84e": "Copy All",
-            "ea6af700da": "{{value0}} annotation",
-            "c13693fe27": "{{value0}} annotations"
+            "a2164a6e5a": "{{value0}} annotations ready. Select another element or copy all feedback."
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "Cancel",
@@ -19935,9 +19901,7 @@
                     "449d2c2629": "Annotation intent",
                     "includePageDetails": "Include page details",
                     "copyFeedback": "Copy feedback",
-                    "copyFeedbackWithPageDetails": "Copy feedback with page details",
-                    "38d320108c": "Collapse annotations",
-                    "9f209891a7": "Expand annotations"
+                    "copyFeedbackWithPageDetails": "Copy feedback with page details"
                   }
                 }
               }
@@ -26918,8 +26882,7 @@
       "title": "Update ready to install",
       "summary": "Quit Orca. Reopen after installation.",
       "quit": "Quit Orca",
-      "later": "Later",
-      "keepWorking": "Keep Working"
+      "later": "Later"
     },
     "installBlock": {
       "instancesLabel": "Instances using Orca",
@@ -26948,9 +26911,7 @@
       "serverGuidance": "Stop the server from the terminal or service that started it, then retry. Connected devices will disconnect.",
       "mixedGuidance": "Close any other Orca windows and stop the server from the terminal or service that started it. Connected devices will disconnect. Then retry.",
       "instanceGuidance": "Quit other Orca instances, then retry. Your downloaded update will be kept ready.",
-      "preparingLabel": "Preparing update",
-      "waitingAriaLabel": "Update waiting for other Orca instances. Click to expand.",
-      "preparingAriaLabel": "Preparing update. Click to expand."
+      "preparingLabel": "Preparing update"
     },
     "wslMoveInstallHeld": "A project is moving to its WSL host. Install the update once the move finishes.",
     "wslMoveUndoInstallHeld": "A project is coming back from its WSL host. Install the update once that finishes.",
@@ -32384,7 +32345,6 @@
       "resumeAll": "Resume all",
       "retry": "Retry",
       "open": "Open",
-      "orca": "Orca",
       "servers": "Servers",
       "skills": "Skills",
       "resumingProgress": "Resuming {{done}}/{{total}}",

@@ -810,6 +810,7 @@
           "syncedServerSingular": "Synced {{count}} server"
         },
         "SshPaneToolbar": {
+          "hostCount": "{{count}} hosts",
           "hostCount_one": "{{count}} host",
           "hostCount_other": "{{count}} hosts"
         },
@@ -903,6 +904,7 @@
           }
         },
         "restartServer": {
+          "terminalsRunning": "{{count}} terminals are still running on this host. Close them, then restart Orca’s server.",
           "terminalsRunning_one": "{{count}} terminal is still running on this host. Close it, then restart Orca’s server.",
           "terminalsRunning_other": "{{count}} terminals are still running on this host. Close them, then restart Orca’s server."
         },
@@ -1969,25 +1971,25 @@
       "lines": {
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
         "ci-failure-triage": "Tell a flaky check from a real failure or broken infrastructure, and find the commit that started it.",
+        "codehub-issues": "File, search and manage issues in the bound project’s CodeHub repo.",
         "dependency-upgrade": "Upgrade one group at a time, read the changelog, run the tests, one pull request each.",
         "feedback-themes": "Group feedback into themes with counts and short quotes; link existing issues.",
+        "github-issues": "File, search and manage issues in the bound project’s GitHub repo.",
+        "group-history": "Pull the WeLink group’s recent messages to summarise or resolve references.",
         "incident-timeline": "Keep a timestamped timeline, then draft a blameless write-up.",
         "issue-triage": "Label, find duplicates, ask for missing repro details in one comment.",
+        "onebox-archive": "Upload a session’s artefacts to the bound project’s cloud space.",
         "pr-review-checklist": "Read a diff for behaviour changes, missing tests and risky edits; cite each finding.",
+        "project-bot-conduct": "Read the bound project’s own AGENTS.md/CLAUDE.md first, ask in the reply rather than waiting on a card, and keep group replies short.",
         "release-notes-style": "Notes for users: new, fixed, changed; leave out refactors and code names.",
         "release-readiness": "What blocks a release and how to list it: checks, reviews, open blockers.",
+        "repo-research": "Read the bound project’s code and docs to answer how-and-why questions.",
         "security-checklist": "Secrets, injection, auth checks and unsafe defaults to look for in a change.",
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "status-brief": "Changed, blocked, needs a decision: a brief in under ten lines.",
-        "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it.",
-        "codehub-issues": "File, search and manage issues in the bound project’s CodeHub repo.",
-        "github-issues": "File, search and manage issues in the bound project’s GitHub repo.",
-        "group-history": "Pull the WeLink group’s recent messages to summarise or resolve references.",
-        "onebox-archive": "Upload a session’s artefacts to the bound project’s cloud space.",
-        "project-bot-conduct": "Read the bound project’s own AGENTS.md/CLAUDE.md first, ask in the reply rather than waiting on a card, and keep group replies short.",
-        "repo-research": "Read the bound project’s code and docs to answer how-and-why questions.",
         "welink-meeting": "Book a WeLink meeting and read back its details.",
-        "welink-push": "Push a result to another WeLink group or person when asked."
+        "welink-push": "Push a result to another WeLink group or person when asked.",
+        "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it."
       }
     },
     "templates": {
@@ -2054,6 +2056,44 @@
         "name": "Bug investigation",
         "reports": "Here, when it has a repro and a cause",
         "watches": "Bug reports you hand it, and Linear issues assigned to you"
+      },
+      "bw-maintenance": {
+        "does": "Starts one repair worker at a time and reports questions, progress and the pull request here.",
+        "example1": "#42 is being fixed. #51 is queued.",
+        "example2": "The pull request for #42 is ready to review.",
+        "firstChat": "Create this bot on the project computer. Select a registered project, then enable its scheduled check.",
+        "line": "Queues GitHub issues marked by a maintainer and hands them to repair workers.",
+        "name": "Monica Fix",
+        "reports": "When work is queued, needs attention or has a pull request",
+        "schedules": {
+          "labeled-issues": {
+            "what": "Check issues assigned to the bot",
+            "when": "Every 5 minutes"
+          }
+        },
+        "watches": "Open GitHub issues labeled bw-bot-fix, including older issues labeled later"
+      },
+      "bw-meeting": {
+        "does": "Books a WeLink meeting and reads back the meeting number and join link.",
+        "example1": "Project discussion: Friday 10:00–10:30, booked via WeLink.",
+        "example2": "The meeting number and join link are ready.",
+        "firstChat": "Checks WeLink on this computer, then previews the subject, time and attendees before booking.",
+        "line": "Books a WeLink meeting after you confirm the details.",
+        "name": "WeLink meeting assistant",
+        "needsSetup": "welink-cli signed in on this machine; run welink-cli auth status to check.",
+        "reports": "Here, when you ask",
+        "watches": "Your meeting request"
+      },
+      "bw-project-bot": {
+        "does": "Runs the request in the project it is bound to and answers in the WeLink conversation.",
+        "example1": "✅ Filed aipdu/benchmark#128 “Login page returns 500”, link inside.",
+        "example2": "Today in the group, by topic: three conclusions and who proposed them.",
+        "firstChat": "Checks its WeLink assistant credentials and the project it serves, then connects and answers the group.",
+        "line": "Lives in your project’s WeLink group and gets its work done there.",
+        "name": "WeLink project bot",
+        "needsSetup": "A WeLink AI assistant’s AK/SK in the bot’s settings, and the project it serves bound to its memory.",
+        "reports": "In the WeLink conversation, when asked",
+        "watches": "Messages to its WeLink assistant"
       },
       "ci-failures": {
         "does": "Tells flaky checks from real failures, explains each failure, and keeps a list of flaky checks.",
@@ -2381,44 +2421,6 @@
           }
         },
         "watches": "Your Orca workspaces and their pull requests"
-      },
-      "bw-maintenance": {
-        "does": "Starts one repair worker at a time and reports questions, progress and the pull request here.",
-        "example1": "#42 is being fixed. #51 is queued.",
-        "example2": "The pull request for #42 is ready to review.",
-        "firstChat": "Create this bot on the project computer. Select a registered project, then enable its scheduled check.",
-        "line": "Queues GitHub issues marked by a maintainer and hands them to repair workers.",
-        "name": "Monica Fix",
-        "reports": "When work is queued, needs attention or has a pull request",
-        "schedules": {
-          "labeled-issues": {
-            "what": "Check issues assigned to the bot",
-            "when": "Every 5 minutes"
-          }
-        },
-        "watches": "Open GitHub issues labeled bw-bot-fix, including older issues labeled later"
-      },
-      "bw-meeting": {
-        "does": "Books a WeLink meeting and reads back the meeting number and join link.",
-        "example1": "Project discussion: Friday 10:00–10:30, booked via WeLink.",
-        "example2": "The meeting number and join link are ready.",
-        "firstChat": "Checks WeLink on this computer, then previews the subject, time and attendees before booking.",
-        "line": "Books a WeLink meeting after you confirm the details.",
-        "name": "WeLink meeting assistant",
-        "needsSetup": "welink-cli signed in on this machine; run welink-cli auth status to check.",
-        "reports": "Here, when you ask",
-        "watches": "Your meeting request"
-      },
-      "bw-project-bot": {
-        "does": "Runs the request in the project it is bound to and answers in the WeLink conversation.",
-        "example1": "✅ Filed aipdu/benchmark#128 “Login page returns 500”, link inside.",
-        "example2": "Today in the group, by topic: three conclusions and who proposed them.",
-        "firstChat": "Checks its WeLink assistant credentials and the project it serves, then connects and answers the group.",
-        "line": "Lives in your project’s WeLink group and gets its work done there.",
-        "name": "WeLink project bot",
-        "needsSetup": "A WeLink AI assistant’s AK/SK in the bot’s settings, and the project it serves bound to its memory.",
-        "reports": "In the WeLink conversation, when asked",
-        "watches": "Messages to its WeLink assistant"
       }
     },
     "upNext": {
@@ -3784,24 +3786,32 @@
         "count_other": "{{count}} skills"
       },
       "tidyUp": {
+        "changes": "{{count}} changes",
         "changes_one": "{{count}} change",
         "changes_other": "{{count}} changes",
+        "filed": "Filed {{count}} lines into memory/{{topic}}.md",
         "filed_one": "Filed {{count}} line into memory/{{topic}}.md",
         "filed_other": "Filed {{count}} lines into memory/{{topic}}.md",
+        "merged": "Merged {{count}} repeated lines",
         "merged_one": "Merged {{count}} repeated line",
         "merged_other": "Merged {{count}} repeated lines",
+        "moved": "Moved {{count}} old lines to memory/archive.md",
         "moved_one": "Moved {{count}} old line to memory/archive.md",
         "moved_other": "Moved {{count}} old lines to memory/archive.md",
+        "readChats": "read {{count}} chats",
         "readChats_one": "read {{count}} chat",
         "readChats_other": "read {{count}} chats"
       }
     },
     "browser": {
       "passwords": {
+        "importInvalid": "{{count}} unreadable rows",
         "importInvalid_one": "{{count}} unreadable row",
         "importInvalid_other": "{{count}} unreadable rows",
+        "imported": "Imported {{count}} passwords",
         "imported_one": "Imported {{count}} password",
         "imported_other": "Imported {{count}} passwords",
+        "neverHeading": "Never saved for {{count}} sites",
         "neverHeading_one": "Never saved for {{count}} site",
         "neverHeading_other": "Never saved for {{count}} sites"
       }

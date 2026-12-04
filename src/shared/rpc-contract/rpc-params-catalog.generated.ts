@@ -169,8 +169,8 @@ import {
   AutomationCreate,
   AutomationId,
   AutomationList,
-  AutomationRunNow,
   AutomationRunCancel,
+  AutomationRunNow,
   AutomationRuns,
   AutomationUpdate
 } from './automations/automation-params'
@@ -1186,7 +1186,6 @@ import {
   SkillUploadChunkRequestSchema,
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
-import { NetworkPortForwardAttachParams } from '../workspace/ports/port-forward-loopback-host'
 import { ArchivePrStatusRequestSchema } from '../workbench/archive-pr-status'
 import {
   CharterProbeRequestSchema,
@@ -1247,6 +1246,7 @@ import {
 } from '../workbench/version-material-request'
 import { VersionWorkspacePrepareSchema } from '../workbench/version-workspace-prepare'
 import { WorkflowCommentsRequestSchema } from '../workbench/workflow-comments'
+import { NetworkPortForwardAttachParams } from '../workspace/ports/port-forward-loopback-host'
 
 // Why: the host parses params with these schemas, so a client that matches this map
 // matches the dispatcher. Clients must import it for types only — parsing a params

@@ -2210,7 +2210,8 @@
       },
       "about": {
         "title": "Orca 更新",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "productUpdates": "{{productName}} 更新"
       },
       "inlineBlameTitle": "行內 git blame",
       "inlineBlameDescription": "在游標所在行的行尾顯示最後修改這一行的人與時間。",
@@ -2233,9 +2234,7 @@
       "skipDelayOnceHint": "立即檢查這個版本，保留原有的延遲設定。",
       "keywordDelay": "延遲",
       "keywordCooldown": "等待",
-      "keywordSecurity": "安全性",
-      "upToDateWithHeld": "目前使用的是最新可用版本。較新的版本將延至 {{date}} 提供。",
-      "heldReleaseReady": "有較新的版本可用。檢查更新即可取得。"
+      "keywordSecurity": "安全性"
     },
     "about": {
       "star": {
@@ -4742,8 +4741,7 @@
           "statusDownloaded": "更新已準備就緒，可安裝",
           "statusError": "更新錯誤"
         },
-        "2d6c3703a9": "更新期間，你的終端機工作階段和大多數聊天不會中斷。",
-        "b3b02a9d84": "重試"
+        "2d6c3703a9": "更新期間，你的終端機工作階段和大多數聊天不會中斷。"
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "移動",
@@ -6109,9 +6107,7 @@
             "staleCodexSessions_other": "{{count}} 個 Codex 工作階段仍在使用舊帳戶。",
             "windowWeeks": "{{value0}} 週",
             "museUsageMenu": "Muse 用量",
-            "antigravityUsageMenu": "Antigravity 用量",
-            "c1df0d67ec": "Gemini 用量",
-            "antigravityUsage": "Antigravity 用量"
+            "antigravityUsageMenu": "Antigravity 用量"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "連結帳戶",
@@ -6136,10 +6132,7 @@
             "8533c12c3c": "更新失敗",
             "248ee5d8ef": "{{productName}} v{{value0}} 正在下載... {{value1}}%",
             "57a29c3b0e": "更新準備就緒",
-            "9d13213a56": "{{productName}} v{{value0}} 已準備好安裝",
-            "5cd13105a3": "更新失敗。按一下以展開。",
-            "962404f68e": "更新已準備好安裝。按一下以展開。",
-            "fd1d3b3a1d": "更新下載，{{value0}}%。按一下以展開。"
+            "9d13213a56": "{{productName}} v{{value0}} 已準備好安裝"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "已更新",
@@ -6883,8 +6876,7 @@
           "remoteShareNotice": "這些技能位於 {{host}}。請在該電腦上開啟「技能」進行分享。",
           "viewSwitch": "顯示",
           "searchLinks": "搜尋連結",
-          "deleteSkills": "刪除技能…",
-          "filterSource": "按來源篩選"
+          "deleteSkills": "刪除技能…"
         },
         "SkillFreshnessNudge": {
           "titleOne": "已安裝的 Orca 技能不是最新版本",
@@ -9585,19 +9577,7 @@
           "02dc082e70": "無法開始更新下載。",
           "ceb579abaf": "檢查應用程式更新並安裝較新的 Orca 版本。",
           "6d27bd46e3": "檢查更新",
-          "externallyManagedVersionAvailable": "版本 {{version}} 已可使用。Orca 無法自行安裝此版本，請透過系統的套件管理程式更新。",
-          "8a52ca1d02": "發行說明",
-          "bd79d412f0": "更新檢查失敗。 {{value0}}",
-          "b9ad70c30d": "更新錯誤。 {{value0}}",
-          "f40d88390d": "您使用的是最新版本。",
-          "31fd7150cf": "正在檢查更新…",
-          "d69a09b672": "啟動時會自動檢查更新。",
-          "downloadUpdate": "下載更新",
-          "restartToUpdate": "重新啟動以更新",
-          "versionAvailable": "版本 {{version}} 已可使用。",
-          "versionReadyToInstall": "版本 {{version}} 已可安裝。",
-          "versionInstalling": "正在安裝版本 {{version}}。",
-          "downloadingVersion": "正在下載版本 {{version}}（{{percent}}%）…"
+          "externallyManagedVersionAvailable": "版本 {{version}} 已可使用。Orca 無法自行安裝此版本，請透過系統的套件管理程式更新。"
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "選擇工作區「開啟方式」選單中可用的應用程式。",
@@ -10015,7 +9995,8 @@
           "e3970bbbf5": "由於設定了 CI 環境變數，遙測被停用。取消設定並重新啟動。",
           "fe904ac984": "共用匿名使用資料",
           "77410e0566": "隱私權政策",
-          "8bfdd23a88": "幫助我們弄清楚下一步要建置什麼。Orca 會傳送匿名計數，記錄你使用的功能以及出現故障的位置。"
+          "8bfdd23a88": "幫助我們弄清楚下一步要建置什麼。Orca 會傳送匿名計數，記錄你使用的功能以及出現故障的位置。",
+          "workbenchDescription": "預設開啟。Monica 會將使用資料連同此安裝識別碼及目前的 W3 顯示名稱（若可取得）傳送至內部成品伺服器。你可以在此關閉分享。"
         },
         "QuickCommandsList": {
           "noSearchMatches": "沒有命令與此搜尋相符。"
@@ -13804,7 +13785,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "每小時版",
           "adhocLabel": "分支版",
-          "devChannelPlatforms": "macOS 和 Windows"
+          "devChannelPlatforms": "macOS 和 Windows",
+          "dailyLabel": "每日"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "系統預設",
@@ -14202,8 +14184,7 @@
             "snapshotSpace": "未完成：此主機沒有足夠空間存放 Orca 在更新前建立的副本。請釋放主機空間後重試。",
             "policyRefused": "未完成：Orca 不會在此主機上啟用此建置版本。請檢查主機後再次更新；如果上次執行它的是較新版本的 Orca，請先更新 Orca。",
             "hostNewer": "未完成：上次執行此主機伺服器的是較新版本的 Orca。請更新 Orca 後重試。",
-            "preflightFailed": "未完成：新的 Orca 伺服器未通過此主機上的啟動檢查，因此 Orca 沒有變更此主機。",
-            "defaultServer": "未完成：此伺服器是新專案的預設主機。停止前，請先在「新專案開啟位置」選擇其他主機。"
+            "preflightFailed": "未完成：新的 Orca 伺服器未通過此主機上的啟動檢查，因此 Orca 沒有變更此主機。"
           },
           "reassurance": "在各臺主機上執行，並透過自己的 SSH 連線存取。程式碼與檔案會留在原處，只有 Orca 的專案、分頁與終端機清單會遷移至主機。"
         },
@@ -19114,14 +19095,7 @@
             "devToolsClose": "關閉 DevTools",
             "e852e20cea": "已複製 — 按 S 可截圖，或選取其他元素",
             "074f0ed10b": "{{value0}} 則註解已就緒。請選取其他元素，或複製所有回饋。",
-            "a2164a6e5a": "{{value0}} 則註解已就緒。請選取其他元素，或複製所有回饋。",
-            "11c5084aa2": "清除註解",
-            "734e4343ec": "清除瀏覽器註解",
-            "d51ef37351": "複製",
-            "6f4ab3592b": "已複製",
-            "499b31b84e": "全部複製",
-            "ea6af700da": "{{value0}} 條註解",
-            "c13693fe27": "{{value0}} 條註解"
+            "a2164a6e5a": "{{value0}} 則註解已就緒。請選取其他元素，或複製所有回饋。"
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "取消",
@@ -19209,9 +19183,7 @@
                     "449d2c2629": "註解意圖",
                     "includePageDetails": "包含頁面詳細資料",
                     "copyFeedback": "複製回饋",
-                    "copyFeedbackWithPageDetails": "複製回饋及頁面詳細資料",
-                    "38d320108c": "摺疊註解",
-                    "9f209891a7": "展開註解"
+                    "copyFeedbackWithPageDetails": "複製回饋及頁面詳細資料"
                   }
                 }
               }
@@ -25972,9 +25944,7 @@
       "serverGuidance": "請從啟動伺服器的終端機或服務中停止它，然後重試。已連線的裝置將中斷連線。",
       "mixedGuidance": "關閉所有其他 Orca 視窗，並從啟動伺服器的終端機或服務中停止伺服器。已連線的裝置將中斷連線。然後重試。",
       "instanceGuidance": "結束其他 Orca 執行個體，然後重試。你下載的更新將保持就緒。",
-      "preparingLabel": "正在準備更新",
-      "waitingAriaLabel": "更新正在等待其他 Orca 執行個體。點選展開。",
-      "preparingAriaLabel": "正在準備更新。點選展開。"
+      "preparingLabel": "正在準備更新"
     },
     "wslMoveInstallHeld": "專案正在移到其 WSL 主機。移動完成後再安裝更新。",
     "wslMoveUndoInstallHeld": "專案正在從其 WSL 主機移回。完成後再安裝更新。",

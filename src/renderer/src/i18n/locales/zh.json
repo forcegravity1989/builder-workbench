@@ -1003,9 +1003,7 @@
       "about": {
         "title": "Orca 更新",
         "version": "Orca {{version}}",
-        "upstreamVersion": "Orca 上游 {{version}}",
-        "development": "开发运行",
-        "unknownVersion": "未知"
+        "productUpdates": "{{productName}} 更新"
       },
       "inlineBlameTitle": "行内 Git blame",
       "inlineBlameDescription": "在行尾显示光标所在行的最后修改者和修改时间",
@@ -1044,9 +1042,7 @@
       "keywordCooldown": "冷却",
       "keywordSecurity": "安全",
       "1b4d825e0e": "更新延迟",
-      "teamManaged": "由你的团队设置",
-      "upToDateWithHeld": "已是最新版本，更新的版本将暂缓至 {{date}} 提供",
-      "heldReleaseReady": "有更新的版本可用，检查更新即可获取"
+      "teamManaged": "由你的团队设置"
     },
     "breadcrumb": {
       "settings": "设置",
@@ -4047,8 +4043,7 @@
         "sessionSaveFailedNextStep": "更新已下载，但退出前未能保存会话状态。重试并重启更新会再次保存，通过后安装更新。",
         "retrySessionSave": "重试并重启更新",
         "sessionSaveFailedForceExplainer": "强制重启升级会放弃尚未保存的会话状态，然后安装已下载的更新。",
-        "sessionSaveFailedForceAction": "强制重启升级",
-        "b3b02a9d84": "重试"
+        "sessionSaveFailedForceAction": "强制重启升级"
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "移动",
@@ -5423,9 +5418,7 @@
             "signedOutAccounts": "已退出登录",
             "addAnotherAccount": "添加其他账户…",
             "museUsageMenu": "Muse 使用情况",
-            "antigravityUsageMenu": "Antigravity 用量",
-            "c1df0d67ec": "Gemini 使用情况",
-            "antigravityUsage": "Antigravity 使用情况"
+            "antigravityUsageMenu": "Antigravity 用量"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "连接账户",
@@ -5443,10 +5436,7 @@
             "8533c12c3c": "更新失败",
             "248ee5d8ef": "{{productName}} v{{value0}} 正在下载... {{value1}}%",
             "57a29c3b0e": "更新准备就绪",
-            "9d13213a56": "{{productName}} v{{value0}} 已准备好安装",
-            "5cd13105a3": "更新失败，单击以展开",
-            "962404f68e": "更新准备安装，单击以展开",
-            "fd1d3b3a1d": "更新下载，{{value0}}%，单击以展开"
+            "9d13213a56": "{{productName}} v{{value0}} 已准备好安装"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "已更新",
@@ -6189,8 +6179,7 @@
           "remoteShareNotice": "这些技能位于 {{host}}，请在该机器上打开“技能”以进行共享",
           "viewSwitch": "显示",
           "searchLinks": "搜索链接",
-          "deleteSkills": "删除技能…",
-          "filterSource": "按来源筛选"
+          "deleteSkills": "删除技能…"
         },
         "SkillShareSelectionControls": {
           "01c5a15e02": "分享技能",
@@ -8894,19 +8883,7 @@
           "02dc082e70": "无法开始更新下载",
           "ceb579abaf": "检查应用程序更新并安装较新的 Orca 版本",
           "6d27bd46e3": "检查更新",
-          "externallyManagedVersionAvailable": "版本 {{version}} 已可用。Orca 无法自行安装此版本，请通过系统软件包管理器更新",
-          "8a52ca1d02": "发行说明",
-          "bd79d412f0": "更新检查失败，{{value0}}",
-          "b9ad70c30d": "更新错误，{{value0}}",
-          "f40d88390d": "您使用的是最新版本",
-          "31fd7150cf": "正在检查更新…",
-          "d69a09b672": "启动时会自动检查更新",
-          "downloadUpdate": "下载更新",
-          "restartToUpdate": "重启并更新",
-          "versionAvailable": "版本 {{version}} 已可用。",
-          "versionReadyToInstall": "版本 {{version}} 已准备就绪，可以安装。",
-          "versionInstalling": "正在安装版本 {{version}}。",
-          "downloadingVersion": "正在下载版本 {{version}}（{{percent}}%）…"
+          "externallyManagedVersionAvailable": "版本 {{version}} 已可用。Orca 无法自行安装此版本，请通过系统软件包管理器更新"
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "从工作区的“打开方式”菜单中选择可用的应用程序",
@@ -9287,17 +9264,14 @@
         },
         "PrivacyPane": {
           "workbenchSectionDescription": "使用数据、诊断和遥测控制。",
-          "workbenchDescription": "默认开启。Monica 会将使用数据、安装标识及当前已登录的 W3 用户名发送到内部工件服务器，可在此关闭。",
+          "workbenchDescription": "默认开启。Monica 会将使用数据连同此安装 ID 及当前 W3 显示名称（如可获取）发送到内部工件服务器。你可以在此关闭共享。",
           "workbenchLabel": "共享使用数据",
           "36e0e2e63b": "环境变量，取消设置并重新启动以重新启用",
           "79a0f3c16c": "遥测被禁用",
           "e3970bbbf5": "由于设置了 CI 环境变量，遥测被禁用，取消设置并重新启动",
           "fe904ac984": "共享匿名使用数据",
           "77410e0566": "隐私政策",
-          "8bfdd23a88": "帮助我们弄清楚下一步要构建什么，Orca 会发送匿名计数，记录你使用的功能以及出现故障的位置",
-          "workbenchSectionDescription": "使用数据、诊断和遥测控制。",
-          "workbenchDescription": "默认关闭。开启后，功能使用和错误计数会使用当前 WeLink 账号上传到固定的 BW 用户群空间，群空间可能显示上传者。",
-          "workbenchLabel": "共享使用数据"
+          "8bfdd23a88": "帮助我们弄清楚下一步要构建什么，Orca 会发送匿名计数，记录你使用的功能以及出现故障的位置"
         },
         "QuickCommandsPane": {
           "8764c6e9e4": "删除 {{value0}}",
@@ -13306,7 +13280,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "每小时版",
           "adhocLabel": "分支版",
-          "devChannelPlatforms": "macOS 和 Windows"
+          "devChannelPlatforms": "macOS 和 Windows",
+          "dailyLabel": "每日"
         },
         "TerminalTccAttributionNotice": {
           "body": "终端守护进程由已卸载的 Orca 启动，macOS 无法正确归因权限，重启守护进程可修复(运行中会话会关闭)",
@@ -13725,8 +13700,7 @@
             "snapshotSpace": "未完成：此主机没有足够空间存放 Orca 在更新前创建的副本，请释放主机空间后重试",
             "policyRefused": "未完成：Orca 不会在此主机上激活此构建版本，请检查主机后重新更新；如果上次运行它的是较新的 Orca 版本，请先更新 Orca",
             "hostNewer": "未完成：上次运行此主机服务器的是较新的 Orca 版本，请更新 Orca 后重试",
-            "preflightFailed": "未完成：新的 Orca 服务器未通过此主机上的启动检查，因此 Orca 未改动此主机",
-            "defaultServer": "未执行：此服务器是新项目的默认主机，停止前请在“新项目打开位置”中选择其他主机"
+            "preflightFailed": "未完成：新的 Orca 服务器未通过此主机上的启动检查，因此 Orca 未改动此主机"
           },
           "reassurance": "在各个主机上运行，通过你自己的 SSH 连接访问，你的代码和文件留在原处，只有 Orca 的项目、标签页和终端列表会移到该主机"
         },
@@ -18631,14 +18605,7 @@
             "devToolsClose": "关闭 DevTools",
             "e852e20cea": "已复制 — 按 S 进行屏幕截图，或选择另一个元素",
             "074f0ed10b": "{{value0}} 条注释已准备好，请选择另一个元素或复制所有反馈",
-            "a2164a6e5a": "{{value0}} 条注释已准备好，请选择另一个元素或复制所有反馈",
-            "11c5084aa2": "清晰的注释",
-            "734e4343ec": "清除浏览器注释",
-            "d51ef37351": "复制",
-            "6f4ab3592b": "已复制",
-            "499b31b84e": "全部复制",
-            "ea6af700da": "{{value0}} 条注释",
-            "c13693fe27": "{{value0}} 条注释"
+            "a2164a6e5a": "{{value0}} 条注释已准备好，请选择另一个元素或复制所有反馈"
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "取消",
@@ -18726,9 +18693,7 @@
                     "449d2c2629": "注释意图",
                     "includePageDetails": "包含页面详情",
                     "copyFeedback": "复制反馈",
-                    "copyFeedbackWithPageDetails": "复制反馈及页面详情",
-                    "38d320108c": "折叠注释",
-                    "9f209891a7": "展开注释"
+                    "copyFeedbackWithPageDetails": "复制反馈及页面详情"
                   }
                 }
               }
@@ -26322,9 +26287,7 @@
       "instanceGuidance": "退出其他 Orca 实例，然后重试，你下载的更新将保持就绪",
       "preparingLabel": "正在准备更新",
       "browserGuidance": "结束下方进程后重试，其服务器在没有浏览器时仍会继续运行，如果有另一台电脑将这台 Mac 用作 SSH 主机，在那台电脑上更新 Orca 后，浏览器就能自行为更新暂停",
-      "browserSummary": "后台 Orca 服务器的浏览器仍在使用此应用",
-      "waitingAriaLabel": "更新正在等待其他 Orca 实例，点击展开",
-      "preparingAriaLabel": "正在准备更新，点击展开"
+      "browserSummary": "后台 Orca 服务器的浏览器仍在使用此应用"
     },
     "wslMoveInstallHeld": "项目正在移到其 WSL 主机。移动完成后再安装更新",
     "wslMoveUndoInstallHeld": "项目正在从其 WSL 主机移回。完成后再安装更新",

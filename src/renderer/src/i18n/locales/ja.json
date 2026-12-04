@@ -774,7 +774,8 @@
       },
       "about": {
         "title": "Orca のアップデート",
-        "version": "Orca {{version}}"
+        "version": "Orca {{version}}",
+        "productUpdates": "{{productName}} のアップデート"
       },
       "inlineBlameTitle": "インライン Git blame",
       "inlineBlameDescription": "カーソル行を最後に変更した人と日時を、行の末尾に表示します。",
@@ -897,9 +898,7 @@
       "keywordCooldown": "クールダウン",
       "keywordSecurity": "セキュリティ",
       "1b4d825e0e": "アップデートの遅延",
-      "teamManaged": "チームによって設定されています",
-      "upToDateWithHeld": "最新の状態です。新しいリリースは {{date}} まで保留中です。",
-      "heldReleaseReady": "新しいリリースの準備ができました。入手するにはアップデートを確認してください。"
+      "teamManaged": "チームによって設定されています"
     },
     "editorFormatOnSave": {
       "description": "手動保存と自動保存の前にテキストをフォーマットします。設定 > プロジェクトでフォーマッターコマンドを設定してください。デフォルトではオフです。",
@@ -4015,8 +4014,7 @@
           "statusDownloaded": "アップデートのインストール準備完了",
           "statusError": "更新エラー"
         },
-        "2d6c3703a9": "アップデート中もターミナルのセッションとほとんどのチャットは中断されません。",
-        "b3b02a9d84": "再試行"
+        "2d6c3703a9": "アップデート中もターミナルのセッションとほとんどのチャットは中断されません。"
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "移動",
@@ -5390,9 +5388,7 @@
             "staleCodexSessions_other": "{{count}} 件の Codex セッションがまだ以前のアカウントを使用しています。",
             "windowWeeks": "{{value0}}週",
             "museUsageMenu": "Muse 使用量",
-            "antigravityUsageMenu": "Antigravity 使用量",
-            "c1df0d67ec": "Gemini 使用量",
-            "antigravityUsage": "Antigravity の使用状況"
+            "antigravityUsageMenu": "Antigravity 使用量"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "アカウントを接続する",
@@ -5410,10 +5406,7 @@
             "8533c12c3c": "更新に失敗しました",
             "248ee5d8ef": "{{productName}} v{{value0}} ダウンロード中… {{value1}}%",
             "57a29c3b0e": "アップデートの準備ができました",
-            "9d13213a56": "{{productName}} v{{value0}} をインストールする準備ができました",
-            "5cd13105a3": "アップデートに失敗しました。クリックして展開します。",
-            "962404f68e": "アップデートをインストールする準備ができました。クリックして展開します。",
-            "fd1d3b3a1d": "アップデートのダウンロード、{{value0}} パーセント。クリックして展開します。"
+            "9d13213a56": "{{productName}} v{{value0}} をインストールする準備ができました"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "更新済み",
@@ -6156,8 +6149,7 @@
           "remoteShareNotice": "これらのスキルは {{host}} にあります。共有するには、そのマシンでスキルを開いてください。",
           "viewSwitch": "表示",
           "searchLinks": "リンクを検索",
-          "deleteSkills": "スキルを削除…",
-          "filterSource": "ソースで絞り込み"
+          "deleteSkills": "スキルを削除…"
         },
         "SkillShareSelectionControls": {
           "01c5a15e02": "スキルを共有",
@@ -8843,19 +8835,7 @@
           "02dc082e70": "アップデートのダウンロードを開始できませんでした。",
           "ceb579abaf": "アプリのアップデートを確認し、新規 Orca バージョンをインストールします。",
           "6d27bd46e3": "アップデートをチェックする",
-          "externallyManagedVersionAvailable": "バージョン {{version}} が利用できます。このバージョンは Orca からインストールできないため、システムのパッケージマネージャーで更新してください。",
-          "8a52ca1d02": "リリースノート",
-          "bd79d412f0": "更新チェックに失敗しました。 {{value0}}",
-          "b9ad70c30d": "アップデートエラー。 {{value0}}",
-          "f40d88390d": "最新バージョンを使用しています。",
-          "31fd7150cf": "アップデートをチェックしています…",
-          "d69a09b672": "アップデートは起動時に自動的にチェックされます。",
-          "downloadUpdate": "アップデートをダウンロード",
-          "restartToUpdate": "再起動して更新",
-          "versionAvailable": "バージョン {{version}} が利用できます。",
-          "versionReadyToInstall": "バージョン {{version}} をインストールできます。",
-          "versionInstalling": "バージョン {{version}} をインストールしています。",
-          "downloadingVersion": "バージョン {{version}} をダウンロード中（{{percent}}%）…"
+          "externallyManagedVersionAvailable": "バージョン {{version}} が利用できます。このバージョンは Orca からインストールできないため、システムのパッケージマネージャーで更新してください。"
         },
         "GeneralWorkspaceSettingsSection": {
           "3d538a98f7": "ワークスペースの「開く」メニューから利用可能なアプリを選択します。",
@@ -9273,7 +9253,8 @@
           "e3970bbbf5": "CI 環境変数が設定されているため、テレメトリは無効になっています。設定を解除して再起動してください。",
           "fe904ac984": "匿名の使用状況データを共有する",
           "77410e0566": "プライバシーポリシー",
-          "8bfdd23a88": "次に何を構築するかを考えるのに協力してください。 Orca は、使用した機能と問題が発生した場所の匿名のカウントを送信します。"
+          "8bfdd23a88": "次に何を構築するかを考えるのに協力してください。 Orca は、使用した機能と問題が発生した場所の匿名のカウントを送信します。",
+          "workbenchDescription": "既定で有効です。Monica は、このインストール ID と、取得できる場合は現在の W3 表示名を添えて、使用状況データを内部アーティファクトサーバーに送信します。ここで共有を無効にできます。"
         },
         "QuickCommandsPane": {
           "8764c6e9e4": "{{value0}} を削除",
@@ -13174,7 +13155,8 @@
           "rcLabel": "RC",
           "hourlyLabel": "毎時",
           "adhocLabel": "ブランチ版",
-          "devChannelPlatforms": "macOS と Windows"
+          "devChannelPlatforms": "macOS と Windows",
+          "dailyLabel": "毎日"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "システムのデフォルト",
@@ -13590,8 +13572,7 @@
             "snapshotSpace": "未完了: このホストには、Orca が更新前に作成するコピーを保存する空き容量がありません。ホストの空き容量を増やしてから、もう一度お試しください。",
             "policyRefused": "未完了: Orca はこのホストでこのビルドを有効化しません。ホストを確認してからもう一度更新するか、より新しい Orca が最後に実行していた場合は先に Orca を更新してください。",
             "hostNewer": "未完了: このホストのサーバーを最後に実行したのは、より新しい Orca です。Orca を更新してから、もう一度お試しください。",
-            "preflightFailed": "未完了: 新しい Orca サーバーがこのホストで起動チェックに失敗したため、Orca はホストを元の状態のままにしました。",
-            "defaultServer": "実行されませんでした: このサーバーは新しいプロジェクトの既定のホストです。停止する前に「新しいプロジェクトを開く場所」で別のものを選んでください。"
+            "preflightFailed": "未完了: 新しい Orca サーバーがこのホストで起動チェックに失敗したため、Orca はホストを元の状態のままにしました。"
           },
           "reassurance": "各ホスト上で動作し、あなた自身の SSH 接続を通じて利用します。コードやファイルは今の場所から動きません。ホストに移るのは、Orca のプロジェクト、タブ、ターミナルの一覧だけです。"
         },
@@ -18415,14 +18396,7 @@
             "devToolsClose": "DevTools を閉じる",
             "e852e20cea": "コピー済み — S キーでスクリーンショットをコピー、または別の要素を選択",
             "074f0ed10b": "注釈 {{value0}} 件。別の要素を選ぶか、すべてコピーしてください。",
-            "a2164a6e5a": "注釈 {{value0}} 件。別の要素を選ぶか、すべてコピーしてください。",
-            "11c5084aa2": "注釈をクリアする",
-            "734e4343ec": "ブラウザの注釈をクリアする",
-            "d51ef37351": "コピー",
-            "6f4ab3592b": "コピーしました",
-            "499b31b84e": "すべてコピー",
-            "ea6af700da": "{{value0}} 件の注釈",
-            "c13693fe27": "{{value0}} 件の注釈"
+            "a2164a6e5a": "注釈 {{value0}} 件。別の要素を選ぶか、すべてコピーしてください。"
           },
           "BrowserToolbarMenu": {
             "429ef481f9": "キャンセル",
@@ -18510,9 +18484,7 @@
                     "449d2c2629": "注釈の意図",
                     "includePageDetails": "ページの詳細を含める",
                     "copyFeedback": "フィードバックをコピー",
-                    "copyFeedbackWithPageDetails": "ページの詳細付きでフィードバックをコピー",
-                    "38d320108c": "注釈を折りたたむ",
-                    "9f209891a7": "注釈を展開"
+                    "copyFeedbackWithPageDetails": "ページの詳細付きでフィードバックをコピー"
                   }
                 }
               }
@@ -26087,9 +26059,7 @@
       "instanceGuidance": "他の Orca インスタンスを終了してから、再試行してください。ダウンロード済みの更新は準備されたままになります。",
       "preparingLabel": "更新を準備中",
       "browserGuidance": "以下のプロセスを終了してから再試行してください。サーバーはブラウザなしで実行を続けます。別のコンピュータがこの Mac を SSH ホストとして使用している場合、そのコンピュータの Orca を更新すると、更新時にブラウザが自動的に一時停止するようになります。",
-      "browserSummary": "バックグラウンド Orca サーバーのブラウザはまだこのアプリを使用しています。",
-      "waitingAriaLabel": "他の Orca インスタンスを待機中の更新。クリックして展開します。",
-      "preparingAriaLabel": "更新を準備中。クリックして展開します。"
+      "browserSummary": "バックグラウンド Orca サーバーのブラウザはまだこのアプリを使用しています。"
     },
     "wslMoveInstallHeld": "プロジェクトを WSL ホストへ移動しています。移動が完了してからアップデートをインストールしてください。",
     "wslMoveUndoInstallHeld": "プロジェクトを WSL ホストから戻しています。完了してからアップデートをインストールしてください。",
