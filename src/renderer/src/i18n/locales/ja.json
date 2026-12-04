@@ -23716,7 +23716,6 @@
       "checksUnknown": "不明",
       "checksNeutral": "中立",
       "allReviewChecks": "レビュー: {{count}} · チェック: {{status}}",
-      "showLinked_other": "リンクされたレビューとタスク {{count}} 件を表示",
       "linkedCount_other": "{{count}} 件リンク済み",
       "addEmoji": "絵文字を追加",
       "addEmojiTooltip": "絵文字を追加 (または : を入力)",

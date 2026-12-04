@@ -4,7 +4,8 @@ import {
   editorViewPlacement,
   editorViewTab
 } from '@/store/slices/editor/tabs/editor-view-placement'
-import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
+import { openFileInBrowserTab, openFilePreviewToSide } from '@/lib/browser/documents/file-preview'
+import { openLinksAndPreviewsInSideTabEnabled } from '@/workbench/browser/open-entry-placement'
 import { resolveFileBrowserLinkExecutionHostId } from '@/lib/browser/documents/file-preview-link-open'
 import { captureBrowserLinkReveal } from '@/lib/browser/navigation/browser-link-reveal'
 import { createBrowserLinkHostMatcher } from '@/lib/browser/navigation/browser-link-owner'
@@ -89,6 +90,18 @@ export async function openEditorHtmlPreview(
         fileExecutionHostId
       )(placement.executionHostId)
     ) {
+      return
+    }
+    // Workbench 开关：打开时把 HTML 预览落到右侧/相邻分组，保持源编辑器可见；
+    // 关闭时沿用上游「主工作区整页页签」行为（#654）。
+    if (openLinksAndPreviewsInSideTabEnabled(state.settings)) {
+      openFilePreviewToSide({
+        language: 'html',
+        filePath: currentFile.filePath,
+        worktreeId: currentFile.worktreeId,
+        placementWorkspaceId: placement.placementWorkspaceId,
+        sourceGroupId: placement.targetGroupId ?? source.groupId
+      })
       return
     }
     await new Promise<void>((resolve) => {

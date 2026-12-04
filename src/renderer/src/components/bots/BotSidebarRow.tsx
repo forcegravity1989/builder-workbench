@@ -28,6 +28,8 @@ export type BotSidebarRowProps = {
   /** The row's picture: a bot's avatar, or a group's member faces. */
   avatar: React.ReactNode
   name: string
+  /** This bot's place among the listed bots that share its name; null when its name is unique. */
+  nameOrdinal?: number | null
   /** Its home's key: the status and unread mark are the home's. */
   workspaceId: string
   hostId: ExecutionHostId
@@ -63,6 +65,7 @@ export type BotSidebarRowProps = {
 export function BotSidebarRow({
   avatar,
   name,
+  nameOrdinal = null,
   workspaceId,
   hostId,
   status,
@@ -154,6 +157,18 @@ export function BotSidebarRow({
                       beginEditing={renameRequested}
                       onBeginEditingConsumed={() => setRenameRequested(false)}
                     />
+                    {nameOrdinal ? (
+                      // Another listed bot shares this name, so the row marks its place among them.
+                      <span
+                        className="shrink-0 rounded bg-muted px-1 text-3xs leading-4 font-medium text-muted-foreground tabular-nums"
+                        title={t(
+                          'bots.row.sameNameHint',
+                          'Numbered because another bot shares this name'
+                        )}
+                      >
+                        {nameOrdinal}
+                      </span>
+                    ) : null}
                     {age ? (
                       <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums">
                         {age}
