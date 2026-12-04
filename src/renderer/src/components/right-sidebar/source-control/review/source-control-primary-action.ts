@@ -232,6 +232,8 @@ function resolvePrimaryActionTitle(
       return localizedForcePushWithLease(decision.count, decision.upstreamName)
     case 'sync_counts':
       return localizedSyncCounts(decision.ahead ?? 0, decision.behind ?? 0)
+    case 'pull_remote_branch':
+      return t('auto.components.right.sidebar.source.control.primary.action.d64292a938', 'Pull')
     case 'pull_count':
       return localizedPullCount(decision.count ?? 0)
     case 'push_count':

@@ -54,6 +54,7 @@ export type CreateHostedReviewComposerProps = {
   className?: string
   provider: HostedReviewProvider
   branch: string
+  crossRepository?: boolean
   base: string
   setBase: (value: string) => void
   repoDefaultBase: string | null
@@ -93,6 +94,7 @@ export function CreateHostedReviewComposer({
   className,
   provider,
   branch,
+  crossRepository = false,
   base,
   setBase,
   repoDefaultBase,
@@ -146,7 +148,8 @@ export function CreateHostedReviewComposer({
     setStackSelection({ key: stackSelectionKey ?? '', enabled })
   }
   const strippedBranch = stripBaseRef(branch)
-  const baseSameAsBranch = normalizedBase.toLowerCase() === strippedBranch.toLowerCase()
+  const baseSameAsBranch =
+    !crossRepository && normalizedBase.toLowerCase() === strippedBranch.toLowerCase()
   const createDisabled =
     imageUploadPending ||
     primaryAction.disabled ||

@@ -9,6 +9,7 @@ export function hasUsableHostedReviewPushTarget(args: {
   pushTarget?: GitPushTarget
   upstreamStatus?: GitUpstreamStatus
   hasResolvableHostedReviewPushTargetLink?: boolean
+  hasExactGitHubReviewLink?: boolean
   branchName?: string
 }): boolean {
   if (args.pushTarget) {
@@ -16,6 +17,9 @@ export function hasUsableHostedReviewPushTarget(args: {
       args.upstreamStatus === undefined ||
       args.upstreamStatus.upstreamName === getPublishTargetDisplayName(args.pushTarget)
     )
+  }
+  if (args.hasExactGitHubReviewLink) {
+    return false
   }
   if (args.hasResolvableHostedReviewPushTargetLink) {
     // Before hydration, same-repo heads may match the upstream branch leaf; forks stay blocked until strict remote/branch matching is possible.
@@ -104,6 +108,7 @@ export type HostedReviewPushTargetForActions = {
 export function resolveHostedReviewPushTargetForActions(args: {
   hasHostedReviewLink: boolean
   hasResolvableHostedReviewPushTargetLink: boolean
+  hasExactGitHubReviewLink?: boolean
   hostedReviewState?: HostedReviewState | null
   isHostedReviewStateLoading: boolean
   pushTarget?: GitPushTarget
@@ -114,6 +119,7 @@ export function resolveHostedReviewPushTargetForActions(args: {
     pushTarget: args.pushTarget,
     upstreamStatus: args.upstreamStatus,
     hasResolvableHostedReviewPushTargetLink: args.hasResolvableHostedReviewPushTargetLink,
+    hasExactGitHubReviewLink: args.hasExactGitHubReviewLink,
     branchName: args.branchName
   })
   const hostedReviewStateForActions = resolveHostedReviewStateForActions({

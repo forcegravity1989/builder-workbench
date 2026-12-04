@@ -243,6 +243,7 @@ export async function refreshGitStatusForWorktreeStrict({
   worktreePath,
   connectionId,
   pushTarget,
+  skipUpstreamRead,
   deps
 }: {
   /** The worktree owner's transport. */
@@ -253,10 +254,11 @@ export async function refreshGitStatusForWorktreeStrict({
   worktreePath: string
   connectionId?: string
   pushTarget?: GitPushTarget
+  skipUpstreamRead?: boolean
   deps: Omit<GitStatusRefreshDeps, 'fetchUpstreamStatus'> & {
     fetchUpstreamStatus?: GitStatusRefreshDeps['fetchUpstreamStatus']
   }
-}): Promise<{ status: GitStatusResult; upstreamStatus: GitUpstreamStatus }> {
+}): Promise<{ status: GitStatusResult; upstreamStatus: GitUpstreamStatus | undefined }> {
   beginStrictUpstreamRefresh(worktreeId)
   clearAutomaticPushTargetUpstreamStatusCache()
   const strictBranchLineTotalMergeBase = getBranchLineTotalMergeBase(worktreeId)
@@ -289,6 +291,9 @@ export async function refreshGitStatusForWorktreeStrict({
     },
     ownerHostId
   )
+  if (skipUpstreamRead) {
+    return { status, upstreamStatus: undefined }
+  }
   if (pushTarget) {
     // Use Orca's explicit publish target for PR-created worktrees rather than Git's configured upstream.
     const upstreamStatus = await getRuntimeGitUpstreamStatus(

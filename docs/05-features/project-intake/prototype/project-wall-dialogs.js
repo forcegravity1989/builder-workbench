@@ -33,7 +33,13 @@
     const changes = W.fields.filter(([key]) => s.draft[key].trim() !== (p[key] || '').trim())
     const review = W.$('info-confirm')
     returnFocus = document.activeElement
-    review.innerHTML = `<strong>本次改动</strong><ul class="info-change-list">${changes.map(([key, label]) => `<li><span>${label}</span><del>${esc(p[key]?.trim() || '—')}</del><span>→ ${esc(s.draft[key].trim() || '—')}</span></li>`).join('')}</ul><p class="save-hint">${p.remote ? '提交评审，合入并更新后生效。' : '保存到项目所在主机。'}</p><footer class="review-actions"><button class="btn btn-ghost" data-action="close-dialog">继续编辑</button><button class="btn btn-primary" data-action="save-info">${p.remote ? '确认提交' : '确认保存'}</button></footer><small class="prototype-caption">原型注释：沿用里程碑的简短确认交互，调用现有项目信息提交流程。</small>`
+    const route = W.reviewRoute(p)
+    const routeChip = (repo, branch) =>
+      `<span class="review-route-chip" title="${esc(repo)} · ${esc(branch)}"><span class="review-route-repo">${esc(repo)}</span><span class="review-route-branch">${esc(branch)}</span></span>`
+    const direction = p.remote
+      ? `<div class="review-route" aria-label="提交方向">${routeChip(route.source, 'bw/project')}<span aria-label="合到">→</span>${routeChip(route.target, 'main')}${W.button('review-remote-settings', 'settings', '配置远端', '', 'review-route-settings')}</div>`
+      : ''
+    review.innerHTML = `<strong>本次改动</strong>${direction}<ul class="info-change-list">${changes.map(([key, label]) => `<li><span>${label}</span><del>${esc(p[key]?.trim() || '—')}</del><span>→ ${esc(s.draft[key].trim() || '—')}</span></li>`).join('')}</ul><p class="save-hint">${p.remote ? '提交评审，合入并更新后生效。' : '保存到项目所在主机。'}</p><footer class="review-actions"><button class="btn btn-ghost" data-action="close-dialog">继续编辑</button><button class="btn btn-primary" data-action="save-info">${p.remote ? '确认提交' : '确认保存'}</button></footer><small class="prototype-caption">原型注释：沿用里程碑的简短确认交互，调用现有项目信息提交流程。</small>`
     review.showPopover()
     return true
   }

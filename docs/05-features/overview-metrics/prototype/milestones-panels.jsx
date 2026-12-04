@@ -289,6 +289,27 @@ export function PlanningReviewPanel({
       </p>
       {confirming ? (
         <>
+          <div className="review-route" aria-label="提交方向">
+            <span className="review-route-chip" title="xiaowang/builder-workbench · bw/project">
+              <span className="review-route-repo">xiaowang/builder-workbench</span>
+              <span className="review-route-branch">bw/project</span>
+            </span>
+            <span aria-label="合到">→</span>
+            <span className="review-route-chip" title="example/builder-workbench · main">
+              <span className="review-route-repo">example/builder-workbench</span>
+              <span className="review-route-branch">main</span>
+            </span>
+            <a
+              className="review-route-settings"
+              href="../project-intake/project-settings-prototype.html?demo=remote-settings"
+              target="_blank"
+              rel="noopener"
+              aria-label="配置远端（在新标签页打开）"
+              title="配置远端"
+            >
+              ⚙
+            </a>
+          </div>
           {changes.map((c, i) => (
             <div className="ml-confirm-row" key={i}>
               <strong>{c.title}</strong>

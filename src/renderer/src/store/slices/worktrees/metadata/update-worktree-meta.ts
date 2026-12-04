@@ -7,6 +7,7 @@ import {
   getWorkspaceAttachments,
   normalizeWorkspaceAttachmentUpdate
 } from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import { getWorktreeGitHubPRUrl } from '../../../../../../shared/worktree/github-linked-item-url'
 import { normalizeGitHubPRSuppressionUpdate } from '../../../../../../shared/worktree/hosted-review/github-pr-suppression'
 import { translate } from '@/i18n/i18n'
 import { isPositiveHostedReviewNumber } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
@@ -107,12 +108,17 @@ export function createUpdateWorktreeMeta(
             ...(executionHostId ? { hostId: executionHostId } : {})
           })
         : null
+    const linkedPRUrl = getWorktreeGitHubPRUrl(
+      { ...existingWorktree, ...normalizedUpdates },
+      linkedPrForPushTarget
+    )
     const resolvedPushTarget =
       pushTargetOwner && existingWorktree && linkedPrForPushTarget !== null
         ? await resolveGitHubReviewPushTarget(
             pushTargetOwner,
             existingWorktree.repoId,
-            linkedPrForPushTarget
+            linkedPrForPushTarget,
+            linkedPRUrl
           )
         : undefined
     const worktreeForUpdate = get().getKnownWorktreeById(worktreeId, executionHostId)
@@ -124,7 +130,13 @@ export function createUpdateWorktreeMeta(
       worktreeForUpdate?.linkedPR
     )
     const currentResolvedPushTarget =
-      normalizedUpdates.linkedPR === linkedPrForPushTarget ? resolvedPushTarget : undefined
+      normalizedUpdates.linkedPR === linkedPrForPushTarget &&
+      getWorktreeGitHubPRUrl(
+        { ...worktreeForUpdate, ...normalizedUpdates },
+        linkedPrForPushTarget
+      ) === linkedPRUrl
+        ? resolvedPushTarget
+        : undefined
     const existingHostedReviewPushTargetLookup = worktreeForUpdate
       ? getHostedReviewPushTargetLookup(worktreeForUpdate)
       : null
@@ -139,7 +151,15 @@ export function createUpdateWorktreeMeta(
       existingHostedReviewPushTargetLookup !== null &&
       existingHostedReviewPushTargetLookup.key !== nextHostedReviewPushTargetLookup?.key
     const shouldRefreshHostedReview = Boolean(
-      worktreeForUpdate && hasChangedHostedReviewLinkUpdates(normalizedUpdates, worktreeForUpdate)
+      worktreeForUpdate &&
+      (hasChangedHostedReviewLinkUpdates(normalizedUpdates, worktreeForUpdate) ||
+        getWorktreeGitHubPRUrl(worktreeForUpdate, worktreeForUpdate.linkedPR) !==
+          getWorktreeGitHubPRUrl(
+            { ...worktreeForUpdate, ...normalizedUpdates },
+            normalizedUpdates.linkedPR === undefined
+              ? worktreeForUpdate.linkedPR
+              : normalizedUpdates.linkedPR
+          ))
     )
     const reviewRepo =
       shouldRefreshHostedReview && worktreeForUpdate

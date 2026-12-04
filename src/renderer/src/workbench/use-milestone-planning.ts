@@ -303,7 +303,7 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
     }
   }
 
-  const submit = () =>
+  const submit = (reviewConfirmation?: string) =>
     act('submit', async (project) => {
       const s = sessions.get(key)
       if (!s) {
@@ -331,7 +331,7 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
         toast.error('里程碑文件版本未读到，未提交。请重试读取后再提交。')
         return
       }
-      const { outcome } = await submitMilestones(project, revision)
+      const { outcome } = await submitMilestones(project, revision, reviewConfirmation)
       await reload()
       if (outcome.mode === 'failed') {
         patch({ retry: true, submitError: outcome.error })
