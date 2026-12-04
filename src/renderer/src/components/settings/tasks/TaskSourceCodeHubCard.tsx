@@ -56,7 +56,7 @@ export function TaskSourceCodeHubCard({
         {!connected && !checking ? (
           <p className="text-xs text-muted-foreground">
             {t(
-              'auto.components.onboarding.IntegrationsStep.bw_setup_later_description',
+              'auto.components.settings.TaskSourceCodeHubCard.integrationSetupHint',
               'You can connect or retry GitHub and CodeHub in Settings → Integrations.'
             )}
           </p>

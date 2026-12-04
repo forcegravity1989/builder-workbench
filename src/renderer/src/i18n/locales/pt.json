@@ -8383,6 +8383,9 @@
             }
           }
         },
+        "TaskSourceCodeHubCard": {
+          "integrationSetupHint": "Você pode conectar o GitHub e o CodeHub ou tentar novamente em Configurações → Integrações."
+        },
         "TasksPane": {
           "6b23a34f6d": "Jira",
           "09ae2d7c51": "Linear",
