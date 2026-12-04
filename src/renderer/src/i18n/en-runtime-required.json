@@ -1918,7 +1918,7 @@
         "security-checklist": "Secrets, injection, auth checks and unsafe defaults to look for in a change.",
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "status-brief": "Changed, blocked, needs a decision: a brief in under ten lines.",
-        "welink-meeting": "Book a WeLink meeting and read back its details.",
+        "welink-meeting": "Book a WeLink meeting, reuse a recurring setup, add topics, and read the meeting back.",
         "welink-push": "Push a result to another WeLink group or person when asked.",
         "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it."
       }
@@ -2005,11 +2005,11 @@
         "watches": "Open GitHub issues labeled bw-bot-fix, including older issues labeled later"
       },
       "bw-meeting": {
-        "does": "Books a WeLink meeting and reads back the meeting number and join link.",
-        "example1": "Project discussion: Friday 10:00–10:30, booked via WeLink.",
-        "example2": "The meeting number and join link are ready.",
-        "firstChat": "Checks WeLink on this computer, then previews the subject, time and attendees before booking.",
-        "line": "Books a WeLink meeting after you confirm the details.",
+        "does": "Books a confirmed WeLink meeting, adds topics, notifies the group, and reads the meeting back.",
+        "example1": "Friday 10:00–11:00: topics added and the group notified.",
+        "example2": "One person had no account, so the booking stayed on the preview.",
+        "firstChat": "Checks WeLink on this computer, then previews attendees, time, topics and the group notice before booking.",
+        "line": "Books a WeLink meeting after you confirm the details, including a saved recurring setup.",
         "name": "WeLink meeting assistant",
         "needsSetup": "welink-cli signed in on this machine; run welink-cli auth status to check.",
         "reports": "Here, when you ask",
