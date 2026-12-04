@@ -18,19 +18,19 @@
 | 项               | 本次核对结果                                                                                                                              |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Orca 仓库        | [stablyai/orca](https://github.com/stablyai/orca)                                                                                         |
-| 已采用基线       | 执行核和原生桌面组件均以 [v1.4.272](https://github.com/stablyai/orca/releases/tag/v1.4.272) 为基线                                        |
-| 已采用标签时间   | 2026-11-23 12:03:15 UTC                                                                                                                   |
-| 已采用源码锚点   | `6272306c5a5a59ed1c6b604896610bfadde180cc`                                                                                                |
-| 官方最新发布 | [v1.4.287](https://github.com/stablyai/orca/releases/tag/v1.4.287)，2026-12-02 11:08:56 UTC。整版同步候选源码 2b532cbb78828706c43415fb5052adddca152c19，交付验证见 [#957](https://github.com/forcegravity1989/builder-workbench/pull/957)。 |
+| 本源码树的执行核与桌面基线 | [Orca v1.4.287](https://github.com/stablyai/orca/releases/tag/v1.4.287)。进入 Monica 主干及真实包验收的状态见 [#957](https://github.com/forcegravity1989/builder-workbench/pull/957)。 |
+| 该正式版发布时间 | 2026-12-02 11:08:56 UTC |
+| 源码锚点 | 2b532cbb78828706c43415fb5052adddca152c19 |
+| 本轮差异清单起点 | 上次采用的 v1.4.272（6272306c5a），对照 Monica main 976520470fc；[改动索引](orca-customizations/README.md)覆盖 987 个同路径差异文件。 |
 | 本次核对日期 | 2026-12-03 |
 | BW fork baseline | `caa465d1da886b2697c85c18bf36f79f2d3b9e68`，2026-09-15                                                                                    |
-| 本次核对范围     | [#778](https://github.com/forcegravity1989/builder-workbench/issues/778) 的执行核、桌面组件、原生 Bot、连接器、跨主机群组及迁回的 BW 入口 |
+| 本次核对范围 | 整版同步 Monica 使用的 Orca 执行核和桌面组件，保留产品入口、发布渠道与内部服务边界。 |
 
 公开版本不是本仓当前同步基线；本仓的 fork baseline 仍是单独的历史锚点。没有完成一次实际代码比较时，不把“最新 release”写成“已同步”。
 
 ### 0.2 与 BW 边界直接相关的能力
 
-287 候选沿用社区宿主工具（MCP）范围。普通 Chat 可用宿主已启用且适用于当前工作区的工具，未指定工作区的启用项适用于全部工作区。空列表不提供工具，Bot 仍须单独启用。
+本源码树沿用社区宿主工具（MCP）范围。普通 Chat 可用宿主已启用且适用于当前工作区的工具，未指定工作区的启用项适用于全部工作区。空列表不提供工具，Bot 仍须单独启用。
 
 执行核负责会话、调度、终端进程、Git 工作树、宿主路由和 Agent provider。原生桌面组件提供 Chat、终端界面、TaskPage、Automations、Explorer/SC/Diff 和 Bots。BW 复用两层实现，由 BW 叠层定义自己的导航、项目和版本工作区。
 
