@@ -1,0 +1,62 @@
+{
+  "S1": {
+    "compact": true,
+    "per": {
+      "Monica 噜噜打工版": "false",
+      "Monica-噜噜皇爵版": "false"
+    },
+    "chatRows": 0,
+    "collapsed": [
+      "pinned",
+      "host:runtime:6e9fbca8-75da-43dc-810e-8e3ea0cdd138"
+    ]
+  },
+  "S2": {
+    "compact": true,
+    "per": {
+      "Monica 噜噜打工版": "true",
+      "Monica-噜噜皇爵版": "false"
+    },
+    "chatRows": 1,
+    "collapsed": [
+      "pinned",
+      "host:runtime:6e9fbca8-75da-43dc-810e-8e3ea0cdd138"
+    ]
+  },
+  "S3": {
+    "compact": true,
+    "per": {
+      "Monica 噜噜打工版": "false",
+      "Monica-噜噜皇爵版": "false"
+    },
+    "chatRows": 0,
+    "collapsed": [
+      "pinned",
+      "host:runtime:6e9fbca8-75da-43dc-810e-8e3ea0cdd138"
+    ]
+  },
+  "S4": {
+    "compact": false,
+    "per": {
+      "Monica 噜噜打工版": "true",
+      "Monica-噜噜皇爵版": "true"
+    },
+    "chatRows": 3,
+    "collapsed": [
+      "pinned",
+      "host:runtime:6e9fbca8-75da-43dc-810e-8e3ea0cdd138"
+    ]
+  },
+  "S5": {
+    "compact": true,
+    "per": {
+      "Monica 噜噜打工版": "false",
+      "Monica-噜噜皇爵版": "false"
+    },
+    "chatRows": 0,
+    "collapsed": [
+      "pinned",
+      "host:runtime:6e9fbca8-75da-43dc-810e-8e3ea0cdd138"
+    ]
+  }
+}
