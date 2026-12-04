@@ -4,7 +4,8 @@ import { callbackUrl, exchangeCode } from './sso-oauth.mjs'
 
 export { claimString, extractMatchedText } from './sso-oauth.mjs'
 
-const COOKIE_NAME = 'bw_share_session'
+const COOKIE_NAME = 'bw_share_session_v2'
+const STATE_COOKIE_PREFIX = 'bw_share_login_'
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000
 const STATE_TTL_MS = 10 * 60 * 1000
 const STATE_LIMIT = 1000
@@ -79,7 +80,7 @@ export function loadSsoConfig(env, publicBaseUrl) {
     throw new Error('BW_SHARE_SSO_SESSION_SECRET must be at least 16 characters.')
   }
   const subjectClaim = envValue(env, 'BW_SHARE_SSO_SUBJECT_CLAIM') || 'sub'
-  const usernameClaim = envValue(env, 'BW_SHARE_SSO_USERNAME_CLAIM') || 'preferred_username'
+  const usernameClaim = envValue(env, 'BW_SHARE_SSO_USERNAME_CLAIM') || 'uid'
   const displayNameClaim = envValue(env, 'BW_SHARE_SSO_DISPLAY_NAME_CLAIM') || 'name'
   readClaimName('BW_SHARE_SSO_SUBJECT_CLAIM', subjectClaim)
   readClaimName('BW_SHARE_SSO_USERNAME_CLAIM', usernameClaim)
@@ -100,9 +101,15 @@ export function loadSsoConfig(env, publicBaseUrl) {
     publicBaseUrl,
     clientId: envValue(env, 'BW_SHARE_SSO_CLIENT_ID'),
     clientSecret: envValue(env, 'BW_SHARE_SSO_CLIENT_SECRET'),
-    authorizeUrl: readHttpUrl(envValue(env, 'BW_SHARE_SSO_AUTHORIZE_URL'), 'BW_SHARE_SSO_AUTHORIZE_URL'),
+    authorizeUrl: readHttpUrl(
+      envValue(env, 'BW_SHARE_SSO_AUTHORIZE_URL'),
+      'BW_SHARE_SSO_AUTHORIZE_URL'
+    ),
     tokenUrl: readHttpUrl(envValue(env, 'BW_SHARE_SSO_TOKEN_URL'), 'BW_SHARE_SSO_TOKEN_URL'),
-    userinfoUrl: readHttpUrl(envValue(env, 'BW_SHARE_SSO_USERINFO_URL'), 'BW_SHARE_SSO_USERINFO_URL'),
+    userinfoUrl: readHttpUrl(
+      envValue(env, 'BW_SHARE_SSO_USERINFO_URL'),
+      'BW_SHARE_SSO_USERINFO_URL'
+    ),
     scope: envValue(env, 'BW_SHARE_SSO_SCOPE'),
     subjectClaim,
     usernameClaim,
@@ -118,15 +125,16 @@ export function loadSsoConfig(env, publicBaseUrl) {
  * Only a same-service share page may be restored after login.
  *
  * @param {unknown} raw
+ * @param {string} [prefix]
  */
-export function safeShareRedirect(raw) {
+export function safeShareRedirect(raw, prefix = '') {
   const value = String(raw ?? '').trim()
   if (
     !value.startsWith('/') ||
     value.startsWith('//') ||
     value.includes('\\') ||
     value.length > 512 ||
-    /[\u0000-\u001f\u007f]/.test(value)
+    /\p{Cc}/u.test(value)
   ) {
     return '/'
   }
@@ -136,8 +144,11 @@ export function safeShareRedirect(raw) {
   } catch {
     return '/'
   }
-  // A public base may include a path prefix (/monica/s/:id). Only that viewer path may come back.
-  if (url.origin !== 'http://share.local' || !/^(\/[A-Za-z0-9._~-]+)*\/s\/[A-Za-z0-9_-]{22}$/.test(url.pathname)) {
+  if (
+    url.origin !== 'http://share.local' ||
+    !url.pathname.startsWith(`${prefix}/`) ||
+    !/^\/s\/[A-Za-z0-9_-]{22}$/.test(url.pathname.slice(prefix.length))
+  ) {
     return '/'
   }
   return `${url.pathname}${url.search}`
@@ -164,41 +175,70 @@ export function viewerLoginLocation(publicBaseUrl, shareId) {
  * @param {() => number} [options.now]
  * @param {typeof fetch} [options.fetchImpl]
  */
-export function createSsoRuntime({ sso, log = () => {}, now = Date.now, fetchImpl = globalThis.fetch }) {
-  /** @type {Map<string, { redirect: string, expiresAt: number }>} */
+export function createSsoRuntime({
+  sso,
+  log = () => {},
+  now = Date.now,
+  fetchImpl = globalThis.fetch
+}) {
+  const cookiePath = sso.publicBaseUrl ? new URL(sso.publicBaseUrl).pathname : '/'
+  const prefix = cookiePath === '/' ? '' : cookiePath
+  /** @type {Map<string, { redirect: string, browserNonce: string, expiresAt: number }>} */
   const states = new Map()
 
+  /** @param {string | null} redirect */
   function beginLogin(redirect) {
     assertEnabled()
-    const safe = safeShareRedirect(redirect)
+    const safe = safeShareRedirect(redirect, prefix)
+    if (safe === '/') {
+      throw new ShareError(400, 'bad_request', 'SSO login requires a share viewer redirect.')
+    }
     pruneStates()
     const state = randomBytes(32).toString('base64url')
-    states.set(state, { redirect: safe, expiresAt: now() + STATE_TTL_MS })
-    return buildAuthorizeUrl(/** @type {Required<SsoSettings>} */ (sso), state)
+    const browserNonce = randomBytes(32).toString('base64url')
+    states.set(state, { redirect: safe, browserNonce, expiresAt: now() + STATE_TTL_MS })
+    return {
+      location: buildAuthorizeUrl(/** @type {Required<SsoSettings>} */ (sso), state),
+      cookie: writeStateCookie(state, browserNonce, STATE_TTL_MS)
+    }
   }
 
   /**
    * @param {URLSearchParams} query
-   * @returns {Promise<{ location: string, cookie?: string }>}
+   * @param {string} cookies
+   * @returns {Promise<{ location: string, cookies?: string[] }>}
    */
-  async function completeLogin(query) {
+  async function completeLogin(query, cookies) {
     assertEnabled()
-    const pending = takeState((query.get('state') ?? '').trim())
-    const failed = withSsoError(pending?.redirect ?? '/')
+    const state = (query.get('state') ?? '').trim()
+    const pending = states.get(state)
+    if (!pending || readCookie(cookies, STATE_COOKIE_PREFIX + state) !== pending.browserNonce) {
+      return { location: withSsoError(cookiePath) }
+    }
+    states.delete(state)
+    const clearState = writeStateCookie(state, '', 0)
+    const failed = { location: withSsoError(pending.redirect), cookies: [clearState] }
     const providerError = (query.get('error') ?? '').trim()
     const code = (query.get('code') ?? '').trim()
-    if (!pending || providerError || !code) {
+    if (pending.expiresAt <= now() || providerError || !code) {
       if (providerError) {
-        log(`sso authorize error: ${providerError.slice(0, 80)}`)
+        log('sso authorization rejected by identity provider')
       }
-      return { location: failed }
+      return failed
     }
     try {
-      const identity = await exchangeCode(/** @type {Required<SsoSettings>} */ (sso), code, fetchImpl)
-      return { location: pending.redirect, cookie: writeCookie(seal(identity), SESSION_TTL_MS) }
+      const identity = await exchangeCode(
+        /** @type {Required<SsoSettings>} */ (sso),
+        code,
+        fetchImpl
+      )
+      return {
+        location: pending.redirect,
+        cookies: [clearState, writeCookie(COOKIE_NAME, seal(identity), SESSION_TTL_MS, cookiePath)]
+      }
     } catch (error) {
       log(`sso login failed: ${error instanceof Error ? error.message : String(error)}`)
-      return { location: failed }
+      return failed
     }
   }
 
@@ -210,9 +250,7 @@ export function createSsoRuntime({ sso, log = () => {}, now = Date.now, fetchImp
     if (!sso.enabled || !sso.sessionSecret) {
       return null
     }
-    const header = request.headers.cookie
-    const raw = Array.isArray(header) ? header.join('; ') : (header ?? '')
-    return openCookie(readCookie(raw, COOKIE_NAME), sso.sessionSecret, now)
+    return openCookie(readCookie(request.headers.cookie ?? '', COOKIE_NAME), sso.sessionSecret, now)
   }
 
   /** @param {import('node:http').IncomingMessage} request */
@@ -220,25 +258,8 @@ export function createSsoRuntime({ sso, log = () => {}, now = Date.now, fetchImp
     const user = readSession(request)
     return {
       ssoEnabled: sso.enabled,
-      user: user ? { subject: user.sub, username: user.username, name: user.name } : null
+      user: user ? { username: user.username } : null
     }
-  }
-
-  function clearCookie() {
-    return writeCookie('', 0)
-  }
-
-  /** @param {string} token */
-  function takeState(token) {
-    if (!token) {
-      return null
-    }
-    const pending = states.get(token) ?? null
-    states.delete(token)
-    if (!pending || pending.expiresAt <= now()) {
-      return null
-    }
-    return pending
   }
 
   function pruneStates() {
@@ -264,14 +285,30 @@ export function createSsoRuntime({ sso, log = () => {}, now = Date.now, fetchImp
   }
 
   /**
+   * @param {string} state
    * @param {string} value
    * @param {number} maxAgeMs
    */
-  function writeCookie(value, maxAgeMs) {
+  function writeStateCookie(state, value, maxAgeMs) {
+    return writeCookie(
+      STATE_COOKIE_PREFIX + state,
+      value,
+      maxAgeMs,
+      new URL(callbackUrl(sso)).pathname
+    )
+  }
+
+  /**
+   * @param {string} name
+   * @param {string} value
+   * @param {number} maxAgeMs
+   * @param {string} path
+   */
+  function writeCookie(name, value, maxAgeMs, path) {
     const parts = [
-      `${COOKIE_NAME}=${value}`,
+      `${name}=${value}`,
       'HttpOnly',
-      'Path=/',
+      `Path=${path}`,
       'SameSite=Lax',
       `Max-Age=${Math.floor(maxAgeMs / 1000)}`
     ]
@@ -298,7 +335,7 @@ export function createSsoRuntime({ sso, log = () => {}, now = Date.now, fetchImp
     return `${payload}.${signature}`
   }
 
-  return { beginLogin, completeLogin, readSession, sessionView, clearCookie }
+  return { beginLogin, completeLogin, readSession, sessionView }
 }
 
 /**
@@ -336,8 +373,10 @@ export async function dispatchAuthRoute({
     if (method !== 'GET') {
       throw methodNotAllowed('GET')
     }
+    const login = sso.beginLogin(url.searchParams.get('redirect'))
     writeHeaders(response, 302, {
-      location: sso.beginLogin(url.searchParams.get('redirect')),
+      location: login.location,
+      'set-cookie': login.cookie,
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer'
     })
@@ -348,28 +387,17 @@ export async function dispatchAuthRoute({
     if (method !== 'GET') {
       throw methodNotAllowed('GET')
     }
-    const result = await sso.completeLogin(url.searchParams)
+    const result = await sso.completeLogin(url.searchParams, request.headers.cookie ?? '')
     /** @type {Record<string, string>} */
     const headers = {
       location: result.location,
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer'
     }
-    if (result.cookie) {
-      headers['set-cookie'] = result.cookie
+    if (result.cookies) {
+      response.setHeader('set-cookie', result.cookies)
     }
     writeHeaders(response, 302, headers)
-    response.end()
-    return true
-  }
-  if (url.pathname === '/api/auth/logout') {
-    if (method !== 'POST') {
-      throw methodNotAllowed('POST')
-    }
-    writeHeaders(response, 204, {
-      'set-cookie': sso.clearCookie(),
-      'cache-control': 'no-store'
-    })
     response.end()
     return true
   }
@@ -503,9 +531,11 @@ function readAuthorizeParams(raw) {
       !PARAM_NAME.test(key) ||
       typeof value !== 'string' ||
       value.length > 200 ||
-      /[\u0000-\u001f\u007f]/.test(value)
+      /\p{Cc}/u.test(value)
     ) {
-      throw new Error(`BW_SHARE_SSO_AUTHORIZE_PARAMS entry "${key}" must be a short string parameter.`)
+      throw new Error(
+        `BW_SHARE_SSO_AUTHORIZE_PARAMS entry "${key}" must be a short string parameter.`
+      )
     }
     params[key] = value
   }

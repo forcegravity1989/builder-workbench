@@ -35,7 +35,7 @@ const ANNOTATION_ID_BYTES = 8
 
 /**
  * Without SSO the author string is client-supplied free text and the only capability is a random
- * delete token. With SSO the HTTP layer passes the signed-in subject and display name; that
+ * delete token. With SSO the HTTP layer passes the signed-in subject and account; that
  * subject can edit the annotation from another browser. The store trusts the HTTP layer to have
  * checked the share exists; it guards its own file mechanics and write limits.
  *
@@ -59,7 +59,7 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
    * @param {string} id
    * @param {{ author?: unknown, text?: unknown, target?: unknown }} input
    * @param {{ subject: string, author: string } | null} [identity]  Set when SSO stamped the author.
-   * @returns {Promise<{ annotation: Record<string, unknown>, deleteToken: string }>}
+   * @returns {Promise<{ annotation: Record<string, unknown>, deleteToken?: string }>}
    */
   function add(id, input, identity = null) {
     return withLock(id, async () => {
@@ -79,7 +79,7 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
       const author = identity ? normalizeAuthor(identity.author) : normalizeAuthor(input.author)
       const authorSubject = identity ? normalizeSubject(identity.subject) : ''
       const target = normalizeTarget(input.target)
-      const deleteToken = randomBytes(32).toString('base64url')
+      const deleteToken = authorSubject ? '' : randomBytes(32).toString('base64url')
       /** @type {Annotation} */
       const annotation = {
         id: randomBytes(ANNOTATION_ID_BYTES).toString('hex'),
@@ -92,13 +92,15 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
       }
       file.items.push(annotation)
       await writeAnnotationsFile(id, file)
-      return { annotation: toPublicAnnotation(annotation, authorSubject), deleteToken }
+      return {
+        annotation: toPublicAnnotation(annotation, authorSubject),
+        ...(deleteToken ? { deleteToken } : {})
+      }
     })
   }
 
   /**
-   * A matching delete token or the same SSO subject may revise the text. A wrong token does not
-   * block the signed-in owner: the browser may still be holding a token from before login.
+   * Anonymous notes use a delete token. Signed notes use the account that wrote them.
    *
    * @param {string} id
    * @param {string} annotationId
@@ -280,6 +282,9 @@ function toPublicAnnotation(annotation, viewerSubject = '') {
   if (annotation.target) {
     publicAnnotation.target = annotation.target
   }
+  if (annotation.authorSubject) {
+    publicAnnotation.signed = true
+  }
   if (viewerSubject) {
     publicAnnotation.mine = annotation.authorSubject === viewerSubject
   }
@@ -292,10 +297,10 @@ function toPublicAnnotation(annotation, viewerSubject = '') {
  * @param {string} subject
  */
 function annotationOwned(annotation, token, subject) {
-  if (token && tokenMatchesHash(token, annotation.deleteTokenHash)) {
-    return true
+  if (annotation.authorSubject) {
+    return annotation.authorSubject === subject
   }
-  return Boolean(subject) && annotation.authorSubject === subject
+  return Boolean(token) && tokenMatchesHash(token, annotation.deleteTokenHash)
 }
 
 /**
@@ -327,7 +332,7 @@ function normalizeSubject(value) {
     throw new ShareError(400, 'bad_request', 'Annotation author subject must be a string.')
   }
   const trimmed = value.trim()
-  if (!trimmed || trimmed.length > 128 || /[\u0000-\u001f\u007f]/.test(trimmed)) {
+  if (!trimmed || trimmed.length > 128 || /\p{Cc}/u.test(trimmed)) {
     throw new ShareError(400, 'bad_request', 'Annotation author subject is missing or unusable.')
   }
   return trimmed

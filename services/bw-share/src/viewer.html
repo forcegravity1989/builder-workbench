@@ -1212,8 +1212,10 @@
             .then(function (response) {
               if (response.ok) {
                 return response.json().then(function (data) {
-                  myTokens[data.annotation.id] = data.deleteToken
-                  saveToken(data.annotation.id, data.deleteToken)
+                  if (data.deleteToken) {
+                    myTokens[data.annotation.id] = data.deleteToken
+                    saveToken(data.annotation.id, data.deleteToken)
+                  }
                   if (seq !== popSeq) {
                     // The user already cancelled and may be writing a new draft; leave that alone.
                     refresh()
@@ -1470,7 +1472,7 @@
             }
 
             const meta = document.createDocumentFragment()
-            if (ssoEnabled && annotation.author && annotation.author !== '匿名') {
+            if (ssoEnabled && annotation.signed) {
               const author = document.createElement('span')
               author.className = 'author-label'
               author.textContent = annotation.author
@@ -1494,7 +1496,7 @@
             readFull.className = 'annotation-link read-full'
             meta.append(readFull)
 
-            const own = Boolean(myTokens[annotation.id])
+            const own = annotation.signed ? annotation.mine === true : Boolean(myTokens[annotation.id])
             const actions = own ? document.getElementById('annotation-actions').content.cloneNode(true) : null
             if (actions) {
               actions.firstElementChild.disabled = Boolean(editing)
@@ -1576,7 +1578,7 @@
             const selector = target && target.text ? '\n定位：' + target.selector : ''
             const stale = staleIds.has(annotation.id) ? '\n状态：元素已变化' : ''
             const author =
-              ssoEnabled && annotation.author && annotation.author !== '匿名'
+              ssoEnabled && annotation.signed
                 ? '\n批注人：' + annotation.author
                 : ''
             return (index + 1) + '. ' + title + selector + author + stale + '\n' + annotation.text

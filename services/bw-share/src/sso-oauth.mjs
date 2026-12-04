@@ -21,7 +21,12 @@ export function claimString(info, claim) {
   }
   let current = /** @type {unknown} */ (info)
   for (const part of claim.split('.')) {
-    if (!current || typeof current !== 'object' || Array.isArray(current) || !(part in current)) {
+    if (
+      !current ||
+      typeof current !== 'object' ||
+      Array.isArray(current) ||
+      !Object.hasOwn(current, part)
+    ) {
       return ''
     }
     current = /** @type {Record<string, unknown>} */ (current)[part]
@@ -254,16 +259,19 @@ function envelopeMessage(stage, info) {
  */
 function identityFromClaims(settings, info) {
   const subject = plainId(claimString(info, settings.subjectClaim ?? ''), 128)
-  const username = clip(claimString(info, settings.usernameClaim ?? ''), 50)
+  const username = plainId(claimString(info, settings.usernameClaim ?? ''), 50)
   const named = clip(
-    extractMatchedText(claimString(info, settings.displayNameClaim ?? ''), settings.displayNameClaimMatch ?? ''),
+    extractMatchedText(
+      claimString(info, settings.displayNameClaim ?? ''),
+      settings.displayNameClaimMatch ?? ''
+    ),
     50
   )
   const name = named || username
-  if (!subject || !name) {
+  if (!subject || !username) {
     const keys = Object.keys(info).sort().join(', ')
     throw new Error(
-      `sso profile is missing a subject (${settings.subjectClaim}) or a display name (have ${keys})`
+      `sso profile is missing a subject (${settings.subjectClaim}) or an author account (${settings.usernameClaim}; have ${keys})`
     )
   }
   return { sub: subject, username, name }
@@ -275,7 +283,7 @@ function identityFromClaims(settings, info) {
  */
 function plainId(value, max) {
   const trimmed = value.trim()
-  if (!trimmed || trimmed.length > max || /[\u0000-\u001f\u007f]/.test(trimmed)) {
+  if (!trimmed || trimmed.length > max || /\p{Cc}/u.test(trimmed)) {
     return ''
   }
   return trimmed
@@ -286,6 +294,6 @@ function plainId(value, max) {
  * @param {number} max
  */
 function clip(value, max) {
-  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, '').trim()
+  const cleaned = value.replace(/\p{Cc}/gu, '').trim()
   return [...cleaned].slice(0, max).join('')
 }

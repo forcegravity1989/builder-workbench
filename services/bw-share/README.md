@@ -46,7 +46,6 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 | `GET /api/auth/session`                   | 当前登录     | Cookie（可无）                     | `200 {ssoEnabled, user}`              |
 | `GET /api/auth/sso/login`                 | 跳到身份源   | —                                  | `302` 到授权地址                      |
 | `GET /api/auth/sso/callback`              | 登录回调     | —                                  | `302` 回分享页并写会话 Cookie         |
-| `POST /api/auth/logout`                   | 退出         | —                                  | `204`，清除会话 Cookie                |
 | `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                     | `201 {token, createdAt}`              |
 | `POST /api/shares`                        | 新建分享     | `x-upload-token`                   | `201 {id, url, editToken, expiresAt}` |
 | `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                     | `200 {id, url, expiresAt, updatedAt}` |
@@ -74,8 +73,8 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 - `POST` 请求体：`{"text":"批注内容","target":{"selector":"#btn","text":"元素摘要","rect":{"x":0,"y":0,"width":0,"height":0}}}`；`target` 可省略（页面级批注）。未配置 SSO 时仍接受可选 `author`（空则记为「匿名」，查看页不展示）。配置 SSO 后忽略 `author`，作者改由会话写入；没有会话返回 `401 login_required`。文字上限 2000 字符、作者名 50、selector 500、元素摘要 200；元素摘要可为空字符串（图标、图片、svg 等无文本元素），但字段须为字符串。批注内容本身不可为空。单链接批注上限 500 条，写满返回 409 `annotations_full`。
 - `POST` 必须带 `content-type: application/json`，否则 `415`。这不只是契约：沙箱里的被分享内容发不出这个类型的跨域请求（预检不被允许），`text/plain` 简单请求又被 `415` 挡下——被分享的 HTML 灌不了自己链接的批注。
-- 修改正文沿用该条批注的 `x-delete-token`，或在 SSO 会话的 subject 与该条一致时只带 Cookie。请求体为 `{"text":"修订后的正文"}`。定位、作者和创建时间沿用原值。
-- 删除批注：作者用查看页发的 `x-delete-token`（服务端只存哈希），或用与该条 subject 一致的 SSO 会话；**分享者/运维用编辑令牌直调** `curl -X DELETE .../annotations/<aid> -H 'x-edit-token: <编辑令牌>'` 可删任意批注——这是清理滥用批注的运维入口，BW CLI 本期不加命令。
+- 匿名批注凭 `x-delete-token` 修改正文。W3 署名批注凭与作者账号一致的会话 Cookie 修改。请求体为 `{"text":"修订后的正文"}`。定位、作者和创建时间沿用原值。
+- 删除批注：匿名批注凭查看页发的 `x-delete-token`（服务端只存哈希），W3 署名批注凭作者的 SSO 会话；**分享者/运维用编辑令牌直调** `curl -X DELETE .../annotations/<aid> -H 'x-edit-token: <编辑令牌>'` 可删任意批注——这是清理滥用批注的运维入口，BW CLI 本期不加命令。
 - 批注随链接删除或过期一起消失；覆盖内容不影响批注（selector 失效的元素级批注在查看页加载/刷新时经桥主动探测并标注「元素已变化」，文字保留）。
 - `GET /s/:id` 是查看页（沙箱 iframe + 悬浮批注托盘），`GET /s/:id/content` 在原始内容后追加批注桥脚本（content-length 覆盖两者），`GET /s/:id/raw` 与上传内容逐字节一致。
 
@@ -121,24 +120,24 @@ Windows 上不要用 `VAR=x cmd` 的 POSIX 前缀写法和 `pnpm exec`；前者�
 
 全部留空则不启用登录，批注保持匿名。只要设置了任一 `BW_SHARE_SSO_*`，下面的必填项和 `BW_SHARE_PUBLIC_BASE_URL` 就必须齐，否则进程拒绝启动。回调地址是 `{BW_SHARE_PUBLIC_BASE_URL}/api/auth/sso/callback`，要原样登记到身份源；启动日志会再打出这一条。域名、客户端凭据和 claim 名由部署时填入，代码不写死某一家身份源。
 
-授权码流程与 axodendron 控制台的 OAuth 登录相同：`state` 一次有效，用授权码换 access token，先用 Bearer GET 读 userinfo，若返回错误包再改用 JSON POST。userinfo 里的字段盖过 token 响应里的同名字段。显示名可用正则取第一个捕获组。
+授权码流程与 axodendron 控制台的 OAuth 登录相同：`state` 通过短期 Cookie 绑定到发起登录的浏览器，一次有效，用授权码换 access token，先用 Bearer GET 读 userinfo，若返回错误包再改用 JSON POST。userinfo 里的字段盖过 token 响应里的同名字段。显示名可用正则取第一个捕获组。
 
-| 变量 | 默认 | 含义 |
-| --- | --- | --- |
-| `BW_SHARE_SSO_CLIENT_ID` | 空 | 身份源客户端 ID。留空且其余 SSO 变量也空，则关闭登录 |
-| `BW_SHARE_SSO_CLIENT_SECRET` | 空 | 客户端密钥。启用 SSO 时必填 |
-| `BW_SHARE_SSO_AUTHORIZE_URL` | 空 | 授权地址 |
-| `BW_SHARE_SSO_TOKEN_URL` | 空 | 换票地址 |
-| `BW_SHARE_SSO_USERINFO_URL` | 空 | 用户资料地址 |
-| `BW_SHARE_SSO_SESSION_SECRET` | 空 | 签名会话 Cookie 的密钥，至少 16 字符 |
-| `BW_SHARE_SSO_SCOPE` | 空 | 可选 scope，例如 `openid` |
-| `BW_SHARE_SSO_SUBJECT_CLAIM` | `sub` | 稳定账号字段，可写成一层嵌套 `user.uid` |
-| `BW_SHARE_SSO_USERNAME_CLAIM` | `preferred_username` | 批注上显示的账号。W3 工号把这项设为 `uid` |
+| 变量                              | 默认   | 含义                                                              |
+| --------------------------------- | ------ | ----------------------------------------------------------------- |
+| `BW_SHARE_SSO_CLIENT_ID`          | 空     | 身份源客户端 ID。留空且其余 SSO 变量也空，则关闭登录              |
+| `BW_SHARE_SSO_CLIENT_SECRET`      | 空     | 客户端密钥。启用 SSO 时必填                                       |
+| `BW_SHARE_SSO_AUTHORIZE_URL`      | 空     | 授权地址                                                          |
+| `BW_SHARE_SSO_TOKEN_URL`          | 空     | 换票地址                                                          |
+| `BW_SHARE_SSO_USERINFO_URL`       | 空     | 用户资料地址                                                      |
+| `BW_SHARE_SSO_SESSION_SECRET`     | 空     | 签名会话 Cookie 的密钥，至少 16 字符                              |
+| `BW_SHARE_SSO_SCOPE`              | 空     | 可选 scope，例如 `openid`                                         |
+| `BW_SHARE_SSO_SUBJECT_CLAIM`      | `sub`  | 稳定账号字段，可写成一层嵌套 `user.uid`                           |
+| `BW_SHARE_SSO_USERNAME_CLAIM`     | `uid`  | 批注上显示的账号字段，W3 使用工号                                 |
 | `BW_SHARE_SSO_DISPLAY_NAME_CLAIM` | `name` | 姓名字段。W3 的 `displayName` 是 `cn=` / `en=` 双语名，不写入批注 |
-| `BW_SHARE_SSO_DISPLAY_NAME_MATCH` | 空 | 可选正则；取第一个捕获组作为显示名 |
-| `BW_SHARE_SSO_AUTHORIZE_PARAMS` | 空 | 可选 JSON 对象，附加到授权地址的查询参数，最多 10 项 |
+| `BW_SHARE_SSO_DISPLAY_NAME_MATCH` | 空     | 可选正则；取第一个捕获组作为显示名                                |
+| `BW_SHARE_SSO_AUTHORIZE_PARAMS`   | 空     | 可选 JSON 对象，附加到授权地址的查询参数，最多 10 项              |
 
-会话 Cookie 名 `bw_share_session`，HttpOnly、SameSite=Lax，公网地址是 https 时带 Secure，12 小时过期。被分享的 HTML 在不透明沙箱里，读不到这枚 Cookie。未配置 SSO 时打开链接不要求登录。配置之后，打开查看页会跳到身份源；`/s/:id/content` 和 `/s/:id/raw` 仍直接返回内容。登录失败带回 `sso_error` 时停在查看页，避免来回跳。
+会话 Cookie 名 `bw_share_session_v2`，仅发送到分享服务路径，HttpOnly、SameSite=Lax，公网地址是 https 时带 Secure，12 小时过期。被分享的 HTML 在不透明沙箱里，读不到这枚 Cookie。未配置 SSO 时打开链接不要求登录。配置之后，打开查看页会跳到身份源；`/s/:id/content` 和 `/s/:id/raw` 仍直接返回内容。登录失败带回 `sso_error` 时停在查看页，避免来回跳。
 
 ## 部署
 
@@ -179,4 +178,4 @@ cd services/bw-share && node --test "test/*.test.mjs"
 
 用 `*.test.mjs` glob 与 CI 一致：`test/helpers.mjs` 是共享夹具，不是用例，裸 `node --test` 会把它当作一个 0 例文件计入总数。
 
-覆盖配置解析、载荷校验、存储（令牌哈希、过期清理、并发写、临时文件回收、元数据不可用按缺失处理并可被清理回收、长度与实际流出的字节同源、读取未结束时更新不产生文件系统错误、读完与中途中止都释放句柄）、设备登记（拒错密钥、只落哈希、重载后仍生效、注册表损坏/截断/形状不对/未知版本时拒绝新建与登记而非退回匿名、损坏时仍可读链接且静态令牌仍可用、无注册表的全新实例仍开放写入、注册表满返回 `enrollment_full`）、HTTP 全链路（鉴权、限流与伪造 `X-Forwarded-For` 前缀、413/415/405、CSP、HEAD、公网地址推导、trustProxy、过期 404、并发读写不出现 500 与长度不一致）、批注（存储层：字段校验与上限、空元素摘要（图标/图片/svg）接受、删除令牌哈希比对、随链接删除连带清理、损坏文件读空写治愈；HTTP 层：列表/写入/删除往返、作者与分享者双删除权限、content-type 校验（大小写不敏感）、空摘要元素批注、限流共享（含删除）、过期分享 404、清理任务回收孤儿批注文件、HEAD 查看页/内容/原始、查看页转义与桥注入、viewer `frame-ancestors 'none'` 禁框）、SSO（未配齐拒绝启动、userinfo 的 GET 错误包改走 JSON POST、登录后署名忽略客户端作者、同一账号可改删、他人不可、未配置时登录路由关闭）。CI 在 PR 上跑同一套（`node --test "services/bw-share/test/*.test.mjs"`）。接口改动先改测试。
+覆盖配置解析、载荷校验、存储（令牌哈希、过期清理、并发写、临时文件回收、元数据不可用按缺失处理并可被清理回收、长度与实际流出的字节同源、读取未结束时更新不产生文件系统错误、读完与中途中止都释放句柄）、设备登记（拒错密钥、只落哈希、重载后仍生效、注册表损坏/截断/形状不对/未知版本时拒绝新建与登记而非退回匿名、损坏时仍可读链接且静态令牌仍可用、无注册表的全新实例仍开放写入、注册表满返回 `enrollment_full`）、HTTP 全链路（鉴权、限流与伪造 `X-Forwarded-For` 前缀、413/415/405、CSP、HEAD、公网地址推导、trustProxy、过期 404、并发读写不出现 500 与长度不一致）、批注（存储层：字段校验与上限、空元素摘要（图标/图片/svg）接受、删除令牌哈希比对、随链接删除连带清理、损坏文件读空写治愈；HTTP 层：列表/写入/删除往返、作者与分享者双删除权限、content-type 校验（大小写不敏感）、空摘要元素批注、限流共享（含删除）、过期分享 404、清理任务回收孤儿批注文件、HEAD 查看页/内容/原始、查看页转义与桥注入、viewer `frame-ancestors 'none'` 禁框）、SSO（未配齐拒绝启动、回调与浏览器绑定、userinfo 的 GET 错误包改走 JSON POST、登录后署名忽略客户端作者、同一账号可改删、他人不可、未配置时登录路由关闭）。CI 在 PR 上跑同一套（`node --test "services/bw-share/test/*.test.mjs"`）。接口改动先改测试。

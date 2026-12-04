@@ -109,8 +109,7 @@ export function createRequestHandler({
       if (
         url.pathname === '/api/auth/session' ||
         url.pathname === '/api/auth/sso/login' ||
-        url.pathname === '/api/auth/sso/callback' ||
-        url.pathname === '/api/auth/logout'
+        url.pathname === '/api/auth/sso/callback'
       ) {
         route = url.pathname
         await dispatchAuthRoute({
@@ -252,9 +251,7 @@ export function createRequestHandler({
         const created = await annotations.add(
           id,
           input,
-          session && config.sso?.enabled
-            ? { subject: session.sub, author: session.username || session.name }
-            : null
+          session && config.sso?.enabled ? { subject: session.sub, author: session.username } : null
         )
         sendJson(response, 201, created, method)
         return
@@ -365,7 +362,11 @@ export function createRequestHandler({
           sendNotFoundPage(response, method)
           return
         }
-        if (config.sso?.enabled && !url.searchParams.has('sso_error') && !sso.readSession(request)) {
+        if (
+          config.sso?.enabled &&
+          !url.searchParams.has('sso_error') &&
+          !sso.readSession(request)
+        ) {
           writeHeaders(response, 302, {
             location: viewerLoginLocation(config.publicBaseUrl, viewShare[1]),
             'cache-control': 'no-store',
