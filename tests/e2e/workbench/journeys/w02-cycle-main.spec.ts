@@ -94,7 +94,7 @@ async function enterCycleScreen(page: Page, label: '计划' | '验收'): Promise
 
 async function verifyNoImplicitCycleAutomation(page: Page, evidencePath: string): Promise<void> {
   await page.getByRole('button', { name: '自动化', exact: true }).click()
-  await expect(page.locator('[data-automations-page-search]')).toBeVisible()
+  await expect(page.locator('[data-contextual-tour-target="automations-list"]')).toBeVisible()
   await expect(page.locator('[data-automation-row-id]')).toHaveCount(0)
   expect(await readCycleAutomations(page)).toEqual([])
   await page.screenshot({ path: evidencePath })
