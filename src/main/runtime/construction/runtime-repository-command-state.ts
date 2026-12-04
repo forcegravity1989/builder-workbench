@@ -1,6 +1,6 @@
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import { getRepoRoutingConnectionId, LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { splitWorktreeId } from '../../../shared/worktree/id'
 import { runtimeVisibleRepos } from '../workspaces/catalog/runtime-visible-catalog'
 import { createScopedWorktreeReads } from '../workspaces/catalog/scoped-worktree-row-resolution'
@@ -41,7 +41,6 @@ import { OrcaRuntimeWithFileCommands } from './runtime-file-command-state'
 import { getWorktreeCreatePrefetchGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { createCodeHubService } from '../../codehub/service'
 import { getRepoAuthenticatedViewer } from '../../github/client/fetch/authenticated-viewer'
-import { getRepoRoutingConnectionId } from '../../../shared/execution-host/execution-host'
 import { projectGroupHookOwner } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 
 export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithFileCommands {
