@@ -36,6 +36,8 @@ export function isNewTurnEvent(source: AgentHookSource, eventName: unknown): boo
     case 'kimi':
       // Why: Kimi Code emits Claude-compatible hook events, so UserPromptSubmit is its new-turn boundary too.
       return eventName === 'UserPromptSubmit'
+    case 'codeagent':
+      return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'muse':
       // Muse uses Claude-compatible lifecycle events.
       return eventName === 'UserPromptSubmit'
@@ -103,6 +105,7 @@ export function isTurnEndEvent(source: AgentHookSource, eventName: unknown): boo
     case 'codebuddy':
     case 'kimi':
     case 'muse':
+    case 'codeagent':
       return eventName === 'Stop' || eventName === 'StopFailure'
     case 'dsh':
     case 'zcode':
@@ -217,6 +220,7 @@ export function extractToolFields(
     // Why: Kimi Code uses Claude's tool_name/tool_input payload fields verbatim.
     // falls through
     case 'codebuddy':
+    case 'codeagent':
     case 'kimi':
     // Muse uses Claude-compatible tool fields.
     // falls through

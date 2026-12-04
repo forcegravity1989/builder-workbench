@@ -91,6 +91,20 @@ export function normalizeProviderEvent(input: {
         hookPayload
       )
       break
+    case 'codeagent': {
+      payload = normalizeClaudeEvent(
+        state,
+        eventName,
+        promptText,
+        paneKey,
+        hookPayload,
+        input.opensTurn
+      )
+      if (payload) {
+        payload = { ...payload, agentType: 'codeagent' }
+      }
+      break
+    }
     case 'claude':
       payload = normalizeClaudeEvent(
         state,

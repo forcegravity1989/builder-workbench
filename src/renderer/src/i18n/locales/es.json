@@ -1043,6 +1043,7 @@
           "muse_label": "Muse",
           "zcode_label": "ZCode",
           "codebuddy_label": "CodeBuddy",
+          "codeagent_label": "CodeAgent",
           "jcode_label": "Jcode",
           "freebuff_label": "Freebuff",
           "dsh_label": "DeepSeek Harness",

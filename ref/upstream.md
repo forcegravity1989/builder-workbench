@@ -62,6 +62,7 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 | DSH            | `dsh/`                                                    | 实现一致。BW 增加 hooks 包和接入协议的两个测试文件。目录外保留[终端标题识别](../src/shared/agent-status/title/providers/dsh-terminal-title.ts)，避免与 Gemini 状态混淆。启动、续接和 Windows 会话历史适配见 §2.7。 |
 | GitHub Copilot | `copilot/`                                                | 目录内容一致。                                                                                                                                                                                                     |
 | OpenCode       | `opencode/`、`opencode2/`、`opencode-usage/`              | 目录内容一致。                                                                                                                                                                                                     |
+| CodeAgent      | `codeagent/`                                              | 不在 Orca v1.4.272 基线。BW 按 Claude 兼容 CLI 接入：启动 `codeagent`，进程映像 `codeagentcli`，hooks 与 jsonl 历史在 `~/.cac`。                                                                                    |
 
 升级时用目标标签重新比较这些目录，并沿实际调用链核对共享的启动、账号与额度、会话恢复和宿主路由。共享的托管运行时安装恢复见 §2.3。按新基线替换本表，保留仍生效的 BW 差异。CLI 版本和登录状态取决于执行宿主，各智能体的实机验证范围见交付 PR。
 

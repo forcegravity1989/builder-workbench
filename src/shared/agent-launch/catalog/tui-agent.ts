@@ -2,6 +2,7 @@ export type TuiAgent =
   | 'claude'
   | 'claude-agent-teams' // Claude Code Agent Teams via Orca native panes
   | 'codebuddy'
+  | 'codeagent' // CodeAgentCLI (`codeagent` → codeagentcli.exe, Claude-compatible)
   | 'openclaude'
   | 'codex'
   | 'autohand'

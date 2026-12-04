@@ -10,9 +10,11 @@ import { isWslUncPath } from '../../shared/file-access/wsl-paths'
 import { forEachSessionFile } from '../ai-vault/discovery/session-scanner-discovery'
 import {
   claudeProjectsHostDirs,
+  codeagentProjectsDir,
   codexHomeSessionsDir,
   ompSessionsRootDirs,
-  uniqueDirs
+  uniqueDirs,
+  type SessionHomeAgent
 } from '../ai-vault/discovery/session-scanner-roots'
 import { resolveOrcaManagedCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
 import {
@@ -128,13 +130,22 @@ export async function resolveSessionFilePath(
 
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.
   const wslTier = !jsonlHookPath
-  const resolved = await resolveSessionFileById(
-    transcriptAgent,
-    sessionId,
-    options,
-    wslTier,
-    signal
-  )
+  // CodeAgentCLI transcripts are Claude-shaped files under ~/.cac, not ~/.claude.
+  const resolved =
+    agent === 'codeagent'
+      ? await resolveTiered(
+          'claude',
+          sessionId,
+          options.claudeProjectsDir ? [options.claudeProjectsDir] : [codeagentProjectsDir()],
+          {
+            wslTier: wslTier && !options.claudeProjectsDir,
+            wslHomeAgent: 'codeagent',
+            cwd: options.cwd,
+            signal,
+            strictErrors: options.strictErrors
+          }
+        )
+      : await resolveSessionFileById(transcriptAgent, sessionId, options, wslTier, signal)
   if (!resolved && unavailable) {
     throw unavailable
   }
@@ -202,6 +213,7 @@ async function resolveTiered(
   hostDirs: readonly string[],
   options: {
     wslTier: boolean
+    wslHomeAgent?: SessionHomeAgent
     accountDirs?: () => readonly string[]
     cwd?: string
     signal?: AbortSignal
@@ -220,7 +232,9 @@ async function resolveTiered(
   }
   signal?.throwIfAborted()
   // Defer WSL process/filesystem discovery until host roots miss.
-  const wslDirs = (await wslAgentSessionsDirs(agent)).filter((dir) => !hostDirs.includes(dir))
+  const wslDirs = (await wslAgentSessionsDirs(options.wslHomeAgent ?? agent)).filter(
+    (dir) => !hostDirs.includes(dir)
+  )
   signal?.throwIfAborted()
   return findFirstInDirs(agent, sessionId, wslDirs, options)
 }

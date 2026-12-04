@@ -121,7 +121,7 @@ export function normalizeHookPayload(
     trackOpenCodePaneLaunchToken(state, paneKey, launchToken)
   }
   const providerPromptId =
-    source === 'claude'
+    source === 'claude' || source === 'codeagent'
       ? normalizeClaudePromptId(hookPayloadRecord.prompt_id)
       : source === 'grok'
         ? normalizeGrokPromptId(hookPayloadRecord.promptId ?? hookPayloadRecord.prompt_id)
