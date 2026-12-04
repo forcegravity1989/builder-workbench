@@ -61,7 +61,8 @@ export function BotSidebarEntry({
   isActive,
   onOpen,
   drag,
-  visibleHostLabel
+  visibleHostLabel,
+  nameOrdinal = null
 }: {
   bot: Bot
   home: FolderWorkspace
@@ -69,6 +70,8 @@ export function BotSidebarEntry({
   onOpen: () => void
   drag?: BotSidebarEntryDrag
   visibleHostLabel?: string
+  /** This bot's place among the listed bots that share its name; null when its name is unique. */
+  nameOrdinal?: number | null
 }): React.JSX.Element {
   // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
   const offline = useBotHostOffline(bot.hostId)
@@ -151,6 +154,7 @@ export function BotSidebarEntry({
         onOpen={onOpen}
         dragHandle={drag !== undefined && !offline}
         visibleHostLabel={visibleHostLabel}
+        nameOrdinal={nameOrdinal}
         // A down host's bot is its row alone, so it has nothing to fold.
         fold={
           offline

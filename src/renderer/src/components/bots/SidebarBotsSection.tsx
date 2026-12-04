@@ -47,6 +47,7 @@ import {
   getActiveSidebarWorkspaceId
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
+import { duplicateNameOrdinals } from '../../../../shared/bots/bot-name-disambiguation'
 import { getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { readBotHostIds, readBotHostState, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { BotSidebarDragFrame, BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
@@ -166,6 +167,18 @@ export function SidebarBotsSection({
   const rows = useMemo(
     () => entries.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
     [entries]
+  )
+  // A row whose name another listed bot shares shows its place among them, so lookalikes read apart.
+  const nameOrdinals = useMemo(
+    () =>
+      duplicateNameOrdinals(
+        rows.map((entry) => ({
+          key: entry.id,
+          name: entry.bot.name,
+          createdAt: entry.bot.createdAt
+        }))
+      ),
+    [rows]
   )
   const hasEntries = savedEntries.length > 0
   // Folds even while empty, so the onboarding card can be put away. A fold landing mid-search
@@ -452,6 +465,7 @@ export function SidebarBotsSection({
                         onOpen={onOpenBot}
                         drag={entryDrag}
                         visibleHostLabel={visibleHostLabel}
+                        nameOrdinal={nameOrdinals.get(entry.id) ?? null}
                       />
                     )
                   }}
