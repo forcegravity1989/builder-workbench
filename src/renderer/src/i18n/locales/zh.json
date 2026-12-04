@@ -27468,14 +27468,14 @@
       },
       "bw-meeting": {
         "name": "WeLink 会议助手",
-        "line": "在你确认后预订 WeLink 会议。",
-        "firstChat": "先检查执行机上的 WeLink，再给出主题、时间和与会人预览。",
+        "line": "确认后预订 WeLink 会议，也可沿用已保存的例会。",
+        "firstChat": "先检查执行机上的 WeLink，再预览与会人、时间、议题和群通知。",
         "watches": "你的会议请求",
-        "does": "预订 WeLink 会议，读回会议号和入会链接。",
+        "does": "确认后预订 WeLink 会议，写入议题并通知群，读回会议号和入会链接。",
         "reports": "在原对话回报预订结果",
         "needsSetup": "请在执行机的 Monica「设置 → 集成 → WeLink」完成登录。",
-        "example1": "项目讨论，周五 10:00–10:30，已在 WeLink 预订。",
-        "example2": "已读回会议号和入会链接。"
+        "example1": "周五例会 10:00–11:00，议题已写入，群通知已发出。",
+        "example2": "有人没有账号，订会停在预览，没有建会。"
       },
       "bw-project-bot": {
         "name": "WeLink 项目助手",
@@ -28317,7 +28317,7 @@
         "spec-format": "一页规格说明：问题、决策、范围、待定问题",
         "incident-timeline": "维护带时间戳的时间线，然后起草不追责的事后报告",
         "workspace-hygiene": "工作区何时算已完成或已废弃，以及移除前要检查什么",
-        "welink-meeting": "预订 WeLink 会议并读回会议信息",
+        "welink-meeting": "预订 WeLink 会议，可复用例会配置、写入议题并读回会议信息",
         "project-bot-conduct": "先读绑定项目自己的 AGENTS.md/CLAUDE.md，缺信息在回帖里问而不等待卡片，群回复保持简短",
         "codehub-issues": "在绑定项目的 CodeHub 仓库提单、查单和管单",
         "github-issues": "在绑定项目的 GitHub 仓库提单、查单和管单",

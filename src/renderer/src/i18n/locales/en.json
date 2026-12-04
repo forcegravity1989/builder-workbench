@@ -29686,14 +29686,14 @@
       },
       "bw-meeting": {
         "name": "WeLink meeting assistant",
-        "line": "Books a WeLink meeting after you confirm the details.",
-        "firstChat": "Checks WeLink on this computer, then previews the subject, time and attendees before booking.",
+        "line": "Books a WeLink meeting after you confirm the details, including a saved recurring setup.",
+        "firstChat": "Checks WeLink on this computer, then previews attendees, time, topics and the group notice before booking.",
         "watches": "Your meeting request",
-        "does": "Books a WeLink meeting and reads back the meeting number and join link.",
+        "does": "Books a confirmed WeLink meeting, adds topics, notifies the group, and reads the meeting back.",
         "reports": "Here, when you ask",
         "needsSetup": "welink-cli signed in on this machine; run welink-cli auth status to check.",
-        "example1": "Project discussion: Friday 10:00–10:30, booked via WeLink.",
-        "example2": "The meeting number and join link are ready."
+        "example1": "Friday 10:00–11:00: topics added and the group notified.",
+        "example2": "One person had no account, so the booking stayed on the preview."
       },
       "bw-project-bot": {
         "name": "WeLink project bot",
@@ -30873,7 +30873,7 @@
         "spec-format": "A one-page spec: problem, decision, scope, open questions.",
         "incident-timeline": "Keep a timestamped timeline, then draft a blameless write-up.",
         "workspace-hygiene": "When a workspace is done or abandoned, and what to check before removing it.",
-        "welink-meeting": "Book a WeLink meeting and read back its details.",
+        "welink-meeting": "Book a WeLink meeting, reuse a recurring setup, add topics, and read the meeting back.",
         "project-bot-conduct": "Read the bound project’s own AGENTS.md/CLAUDE.md first, ask in the reply rather than waiting on a card, and keep group replies short.",
         "codehub-issues": "File, search and manage issues in the bound project’s CodeHub repo.",
         "github-issues": "File, search and manage issues in the bound project’s GitHub repo.",
