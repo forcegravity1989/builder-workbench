@@ -211,6 +211,8 @@ export const electronViteConfig: UserConfig = {
       },
       rollupOptions: {
         input: MAIN_BUILD_ENTRY_POINTS,
+        // Load Playwright from the packaged runtime dependencies so its internal modules stay intact.
+        external: ['playwright-core'],
         onwarn: ignoreIneffectiveDynamicImport,
         // CLI builds replace exported entries; keep their internals separate without moving startup paths.
         preserveEntrySignatures: 'exports-only',

@@ -82,7 +82,7 @@ describe('host PR cache backfill', () => {
   it('backfills the exact linked repository even when another repository has a merged PR with the same number', async () => {
     const url = 'https://github.com/team/main/pull/7'
     const linked = worktree('feature', 7, {
-      linkedWorkItem: { provider: 'github', type: 'pr', number: 7, url }
+      linkedWorkItem: { provider: 'github', type: 'pr', number: 7, title: 'Feature', url }
     })
     let cache: PersistedState['githubCache'] = {
       pr: {
