@@ -37,6 +37,11 @@ export type ClaudeTurnOrder = {
   turnKey?: string
 }
 
+/** CodeAgentCLI posts Claude's prompt_id and tool_use_id; its panes share this turn order. */
+export function usesClaudePromptTurns(source: AgentHookSource): boolean {
+  return source === 'claude' || source === 'codeagent'
+}
+
 /**
  * Claude does not wait for Orca's UserPromptSubmit hook, so its post can land after later events of its turn.
  * The turn is Claude's prompt_id instead: the first admitted main-agent event with an unseen one opens the turn, and
@@ -56,7 +61,7 @@ function orderClaudeTurn(
   // Plugin-made tool calls can run after Stop and do not belong to the lead's turn order either. A permission request
   // always follows its call's PreToolUse, which already placed it; one without a tool_use_id may be a plugin call's.
   if (
-    source !== 'claude' ||
+    !usesClaudePromptTurns(source) ||
     readFirstString(hookPayload, ['agent_id', 'agentId']) !== undefined ||
     isClaudePluginToolCall(hookPayload) ||
     (eventName === 'PermissionRequest' &&
@@ -162,7 +167,7 @@ export function orderClaudeHook(
     ...(order.turnKey ? { nativeTurnKey: order.turnKey } : {}),
     ...(order.opensTurn ? { opensTurn: true as const } : {})
   }
-  if (source !== 'claude') {
+  if (!usesClaudePromptTurns(source)) {
     return { ...order, hookPayload, hostTurnSignals }
   }
   return {

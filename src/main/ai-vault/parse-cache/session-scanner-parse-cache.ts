@@ -59,6 +59,8 @@ function resumableStateFactoryFor(
       return (messages) => createQoderSessionResumeState(candidate.file, messages)
     case 'codebuddy':
       return (messages) => createCodebuddySessionResumeState(candidate.file, messages)
+    case 'codeagent':
+      return (messages) => createClaudeSessionResumeState(candidate.file, messages, 'codeagent')
     case 'codex':
       return (messages) =>
         createCodexSessionResumeState(candidate.file, candidate.codexHome, messages)

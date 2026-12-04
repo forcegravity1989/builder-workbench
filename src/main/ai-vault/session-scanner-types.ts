@@ -19,6 +19,7 @@ export type AiVaultScanOptions = {
   /** Account `projects` folders the System default does not link; resolved by the host process. */
   claudeProfileProjectsDirs?: readonly string[]
   codebuddyProjectsDir?: string
+  codeagentProjectsDir?: string
   qoderProjectsDir?: string
   codexSessionsDir?: string
   additionalCodexSessionsDirs?: readonly string[]

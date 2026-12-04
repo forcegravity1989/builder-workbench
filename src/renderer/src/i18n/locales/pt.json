@@ -3913,6 +3913,7 @@
           "qoder_label": "Qoder CLI",
           "zcode_label": "ZCode",
           "codebuddy_label": "CodeBuddy",
+          "codeagent_label": "CodeAgent",
           "qoder_cn_label": "Qoder CLI China",
           "jcode_label": "Jcode"
         },

@@ -12,6 +12,7 @@ import {
 } from '../../native-chat/transcript-streaming/transcript-zstd-decompression'
 import {
   CLAUDE_CWD_BUCKET_LAYOUT,
+  CODEAGENT_CWD_BUCKET_LAYOUT,
   CODEBUDDY_CWD_BUCKET_LAYOUT,
   PI_CWD_BUCKET_LAYOUT,
   type CwdBucketLayout
@@ -118,6 +119,7 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
   claude: { kind: 'bucket', layout: CLAUDE_CWD_BUCKET_LAYOUT },
   pi: { kind: 'bucket', layout: PI_CWD_BUCKET_LAYOUT },
   codebuddy: { kind: 'bucket', layout: CODEBUDDY_CWD_BUCKET_LAYOUT },
+  codeagent: { kind: 'bucket', layout: CODEAGENT_CWD_BUCKET_LAYOUT },
   // Codex base instructions can enlarge the first record beyond the default read chunk.
   codex: head(
     (record) => (record.type === 'session_meta' ? asRecord(record.payload)?.cwd : undefined),

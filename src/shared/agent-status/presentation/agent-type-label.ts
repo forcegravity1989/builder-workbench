@@ -4,6 +4,7 @@ import type { AgentType } from '../contracts/agent-status-types'
 const WELL_KNOWN_LABELS: Record<string, string> = {
   claude: 'Claude',
   codebuddy: 'CodeBuddy',
+  codeagent: 'CodeAgent',
   openclaude: 'OpenClaude',
   codex: 'Codex',
   qoder: 'Qoder CLI',

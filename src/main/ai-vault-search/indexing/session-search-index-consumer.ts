@@ -24,6 +24,7 @@ export const SELF_CONTAINED_TRANSCRIPT_AGENTS = {
   claude: true,
   qoder: true,
   codebuddy: true,
+  codeagent: true,
   codex: false, // session_index.jsonl can override titles.
   copilot: true,
   cursor: false, // Sibling chat metadata enriches the transcript.

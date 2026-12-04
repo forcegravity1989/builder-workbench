@@ -15,6 +15,8 @@ export function getAgentResumeArgv(
   switch (agent) {
     case 'codebuddy':
       return providerSession.key === 'session_id' ? ['codebuddy', '--resume', id] : null
+    case 'codeagent':
+      return providerSession.key === 'session_id' ? ['codeagent', '--resume', id] : null
     case 'claude':
       return providerSession.key === 'session_id'
         ? [

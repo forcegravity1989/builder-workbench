@@ -21,7 +21,9 @@ import { KIRO_AGENT_SOURCE } from '../scanners/kiro/session-scanner-kiro-sources
 import { OPENCLAW_AGENT_SOURCE } from '../scanners/openclaw/openclaw-session-layout'
 import { isOmpConversationDirectory } from '../scanners/omp/session-scanner-omp-subagent-transcripts'
 import {
+  AGENT_SESSION_HOME_SEGMENTS,
   claudeProjectsRootDirs,
+  codeagentProjectsDir,
   codexHomeSessionsDir,
   ompSessionsRootDirs,
   sessionRootDirs,
@@ -43,6 +45,7 @@ const COPILOT_SESSIONS_DIR = join(
 )
 const CURSOR_PROJECTS_DIR = join(homedir(), '.cursor', 'projects')
 const CODEBUDDY_PROJECTS_DIR = join(homedir(), '.codebuddy', 'projects')
+const CODEAGENT_PROJECTS_DIR = codeagentProjectsDir()
 const ROVO_SESSIONS_DIR = join(homedir(), '.rovodev', 'sessions')
 export function piSessionHistorySessionsDir(): string {
   return normalizeAgentSessionsDir(
@@ -113,6 +116,15 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     extensions: ['.jsonl'],
     // Nested subagent transcripts are not independent top-level conversations.
     directoryPredicate: (name) => name !== SUBAGENT_DIR_NAME
+  },
+  // CodeAgentCLI stores Claude-shaped project buckets under ~/.cac/projects.
+  codeagent: {
+    rootDirs: (options, wslHomeDirs) =>
+      sessionRootDirs(options.codeagentProjectsDir ?? CODEAGENT_PROJECTS_DIR, wslHomeDirs, [
+        ...AGENT_SESSION_HOME_SEGMENTS.codeagent[0]
+      ]),
+    extensions: ['.jsonl'],
+    directoryPredicate: isClaudeProjectBucketDirectory
   },
   codex: {
     rootDirs: (options, wslHomeDirs) =>
