@@ -131,7 +131,7 @@ export async function resolveSessionFilePath(
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.
   const wslTier = !jsonlHookPath
   const resolved = await resolveSessionFileById(
-    agent === 'codeagent' ? agent : transcriptAgent,
+    agent === 'codeagent' ? 'codeagent' : transcriptAgent,
     sessionId,
     options,
     wslTier,
