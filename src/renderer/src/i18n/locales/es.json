@@ -10203,7 +10203,7 @@
           "92ea40234c": "Guardar cambios"
         },
         "TaskSourceCodeHubCard": {
-          "integrationSetupHint": "Puedes conectar GitHub y CodeHub, o volver a intentarlo, en Configuración → Integraciones."
+          "connectionHelp": "Puedes conectar GitHub y CodeHub, o volver a intentarlo, en Configuración → Integraciones."
         },
         "TasksPane": {
           "6b23a34f6d": "Jira",

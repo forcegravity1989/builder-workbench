@@ -10664,7 +10664,7 @@
           "92ea40234c": "儲存變更"
         },
         "TaskSourceCodeHubCard": {
-          "integrationSetupHint": "可在「設定 → 整合」連線 GitHub 和 CodeHub，或重試連線。"
+          "connectionHelp": "可在「設定 → 整合」連線 GitHub 和 CodeHub，或重試連線。"
         },
         "TasksPane": {
           "6b23a34f6d": "Jira",

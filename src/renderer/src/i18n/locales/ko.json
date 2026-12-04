@@ -10010,7 +10010,7 @@
           "92ea40234c": "변경 사항 저장"
         },
         "TaskSourceCodeHubCard": {
-          "integrationSetupHint": "설정 → 연동에서 GitHub와 CodeHub를 연결하거나 다시 시도할 수 있습니다."
+          "connectionHelp": "설정 → 연동에서 GitHub와 CodeHub를 연결하거나 다시 시도할 수 있습니다."
         },
         "TasksPane": {
           "6b23a34f6d": "Jira",

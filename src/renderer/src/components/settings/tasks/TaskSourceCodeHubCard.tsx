@@ -56,7 +56,7 @@ export function TaskSourceCodeHubCard({
         {!connected && !checking ? (
           <p className="text-xs text-muted-foreground">
             {t(
-              'auto.components.settings.TaskSourceCodeHubCard.integrationSetupHint',
+              'auto.components.settings.TaskSourceCodeHubCard.connectionHelp',
               'You can connect or retry GitHub and CodeHub in Settings → Integrations.'
             )}
           </p>
