@@ -43,6 +43,7 @@ export type SourceControlPrimaryActionTitleIntent =
   | 'force_push_with_lease'
   | 'sync_counts'
   | 'pull_count'
+  | 'pull_remote_branch'
   | 'push_count'
   | 'create_review'
   | 'nothing_to_commit_up_to_date'

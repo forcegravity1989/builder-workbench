@@ -34,10 +34,14 @@ import {
 } from './workspace-resolver'
 import type { CharterRuntimeHost } from './charter-runtime'
 import { resolveWorkbenchGitExecOptions } from './project-git-routing'
-import { runTrunkBaseline } from './trunk-baseline'
 import { trunkSyncSource } from './trunk-sync'
 import { serializeCharterSubmission } from './charter-submit-queue'
 import { createCharterReview } from './charter-create-review'
+import {
+  projectReviewConfirmation,
+  resolveProjectReviewBase,
+  resolveProjectReviewRemotes
+} from './project-review-remotes'
 import { readCharterStatus } from './charter-pr-status'
 import { oneLine } from './charter-remote-probe'
 import { readMilestoneSnapshot } from './milestone-snapshot'
@@ -103,10 +107,17 @@ export function nativeMilestoneService(runtime: Runtime) {
     includeProject = false
   ): Promise<MilestoneRead> {
     const c = await resolve(scope)
-    const [baseline, { trees, started }] = await Promise.all([
-      runTrunkBaseline(c.repo.path, c.repo.worktreeBaseRef ?? null, c.options),
+    const exec = (args: string[]) =>
+      gitExecFileAsync(args, { ...c.options, cwd: c.repo.path, timeout: 30_000 })
+    const [reviewRemotes, { trees, started }] = await Promise.all([
+      resolveProjectReviewRemotes(exec),
       readWorktrees(c.repo.id)
     ])
+    const baseline = await resolveProjectReviewBase(
+      exec,
+      c.repo.worktreeBaseRef ?? null,
+      reviewRemotes
+    )
     const pending = formalReads.get(runtime) ?? new Map()
     formalReads.set(runtime, pending)
     const key = JSON.stringify([
@@ -191,7 +202,7 @@ export function nativeMilestoneService(runtime: Runtime) {
       const upstream = await source.git([
         'for-each-ref',
         '--format=%(objectname)',
-        `refs/remotes/origin/${CHARTER_BRANCH}`
+        `refs/remotes/${reviewRemotes?.publish ?? 'origin'}/${CHARTER_BRANCH}`
       ])
       const unpublished =
         !!upstream &&
@@ -305,11 +316,21 @@ export function nativeMilestoneService(runtime: Runtime) {
           if (problems.length || !material.success) {
             throw new Error(problems.join('；') || '请补全里程碑文件后再提交。')
           }
-          const baseline = await runTrunkBaseline(
-            c.repo.path,
+          const readProjectGit = (args: string[]) =>
+            gitExecFileAsync(args, { ...c.options, cwd: c.repo.path, timeout: 30_000 })
+          const reviewRemotes = await resolveProjectReviewRemotes(readProjectGit)
+          const baseline = await resolveProjectReviewBase(
+            readProjectGit,
             c.repo.worktreeBaseRef ?? null,
-            c.options
+            reviewRemotes
           )
+          if (
+            input.reviewConfirmation !== undefined &&
+            input.reviewConfirmation !==
+              projectReviewConfirmation(reviewRemotes, baseline.sync?.branchName)
+          ) {
+            throw new Error('提交方向已变化，请重新核对后提交。')
+          }
           const formal =
             baseline.commit === head
               ? committed
@@ -354,7 +375,11 @@ export function nativeMilestoneService(runtime: Runtime) {
             return [MILESTONES_PATH]
           })
           try {
-            await git(['push', '-u', 'origin', CHARTER_BRANCH])
+            await git(
+              reviewRemotes
+                ? ['push', '-u', '--', reviewRemotes.publish, `HEAD:refs/heads/${CHARTER_BRANCH}`]
+                : ['push', '-u', 'origin', CHARTER_BRANCH]
+            )
           } catch (error) {
             return {
               outcome: {
@@ -371,6 +396,8 @@ export function nativeMilestoneService(runtime: Runtime) {
             identity: identity.identity,
             execOptions: c.options,
             firstTime: false,
+            reviewRemotes,
+            baseBranch: baseline.sync?.branchName,
             treePath: c.root,
             filled: paths,
             review: {

@@ -126,8 +126,7 @@ export function useSourceControlPanelModel() {
     isCreatingPr,
     primaryAction: actionModel.primaryAction,
     prGenerating,
-    remoteStatus,
-    remoteStatusForActions,
+    remoteStatusForActions: actionModel.remoteActionStatus,
     runCompoundCommitAction,
     runCreatePrIntent: createPrIntentFlows.runCreatePrIntent,
     runRemoteAction

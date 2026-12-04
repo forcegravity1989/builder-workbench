@@ -1128,6 +1128,7 @@ import {
   MilestoneSubmitRequestSchema,
   MilestoneWorkingRequestSchema
 } from '../workbench/project-milestones'
+import { ProjectReviewDirectionRequestSchema } from '../workbench/project-review-direction'
 import {
   PrototypeReviewAnnotationAddSchema,
   PrototypeReviewAnnotationDeleteSchema,
@@ -2344,6 +2345,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'workbench.package.latest': PackageLatestSchema,
   'workbench.package.launch': PackageLaunchSchema,
   'workbench.package.list': PackagePipelineListSchema,
+  'workbench.projectReviewDirection': ProjectReviewDirectionRequestSchema,
   'workbench.prototypeReview.annotations.add': PrototypeReviewAnnotationAddSchema,
   'workbench.prototypeReview.annotations.delete': PrototypeReviewAnnotationDeleteSchema,
   'workbench.prototypeReview.annotations.list': PrototypeReviewAnnotationListSchema,

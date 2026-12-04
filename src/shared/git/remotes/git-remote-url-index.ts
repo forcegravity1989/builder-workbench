@@ -10,9 +10,9 @@ export type GitRemoteVerboseEntry = {
 }
 
 // Greedy prefix so a URL containing spaces or parentheses keeps them.
-const REMOTE_VERBOSE_URL_PATTERN = /^(.*) \((fetch|push)\)$/
+const REMOTE_VERBOSE_URL_PATTERN = /^(.*) \((fetch|push)\)(?:\s+\[[^\]\r\n]*\])?$/
 
-/** Parse one `<name>\t<url> (fetch|push)` row. */
+/** Parse one remote row, including the optional Git partial-clone object filter. */
 export function parseGitRemoteVerboseLine(line: string): GitRemoteVerboseEntry | null {
   const tabIndex = line.indexOf('\t')
   if (tabIndex === -1) {

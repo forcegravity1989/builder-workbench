@@ -314,6 +314,22 @@
       W.closeModal()
       W.renderConfig()
     },
+    'demo-charter-review': () => {
+      openConfig('bw', document.activeElement, () => {
+        s.editing = true
+        s.draft.brief = '补充本轮试点范围'
+        W.renderConfig()
+        W.reviewInfo()
+      })
+    },
+    'review-remote-settings': () => {
+      W.closeInfoReview()
+      const section = document.querySelector('[data-section="review-remotes"]')
+      if (section) {
+        section.open = true
+        W.$('review-remote-source').focus()
+      }
+    },
     'review-info': () => {
       if (W.dirty() && s.draft.name.trim()) {
         W.reviewInfo()
@@ -615,6 +631,18 @@
         W.$('viewer').value = value
         W.render()
       })
+    } else if (el.dataset.reviewRemote) {
+      const p = W.project(s.config)
+      const role = el.dataset.reviewRemote
+      const settings = { source: 'origin', target: 'upstream', ...p.reviewRemotes }
+      const next = { ...settings, [role]: el.value }
+      if (next.source === next.target) {
+        el.value = settings[role]
+        W.toast('主仓和推送仓请选择不同的仓库')
+        return
+      }
+      p.reviewRemotes = next
+      W.toast('提交方向已保存到本机')
     } else if (el.id === 'project-visibility') {
       const p = W.project(s.config)
       if (!p.hosts.includes('local') || s.viewer !== 'self') {
@@ -649,4 +677,10 @@
     }
   })
   reset()
+  const demo = new URLSearchParams(location.search).get('demo')
+  if (demo === 'remote-settings') {
+    openConfig('bw', null, actions['review-remote-settings'])
+  } else if (demo === 'charter-review') {
+    actions['demo-charter-review']()
+  }
 })()
