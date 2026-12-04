@@ -176,15 +176,23 @@ export class WelinkBotDriver {
     void this.followTurn(toolSessionId, send)
   }
 
+  private activeBot(): Bot {
+    const bot = this.deps.getBot()
+    if (!bot || this.disposed) {
+      throw new Error('WeLink bot is no longer available')
+    }
+    if (bot.paused) {
+      throw new Error('机器人已暂停，请在 Workbench 恢复后重试。')
+    }
+    return bot
+  }
+
   private async sendMessage(
     toolSessionId: string,
     text: string,
     groupId: string | null
   ): Promise<BotRunSend> {
-    const bot = this.deps.getBot()
-    if (!bot || this.disposed) {
-      throw new Error('WeLink project assistant is no longer available')
-    }
+    const bot = this.activeBot()
     const entry = this.deps.conversations.get(toolSessionId)
     if (entry?.orcaSessionId) {
       try {
@@ -193,12 +201,11 @@ export class WelinkBotDriver {
         // The session is gone (cleared, or its chat deleted): fall through to a new conversation.
       }
     }
-    const currentBot = this.deps.getBot()
-    if (!currentBot || this.disposed) {
-      throw new Error('WeLink project assistant is no longer available')
-    }
-    return this.deps.sessions.startConversation(currentBot, {
-      beforeDelivery: () => !this.disposed,
+    return this.deps.sessions.startConversation(this.activeBot(), {
+      beforeDelivery: () => {
+        const latest = this.deps.getBot()
+        return !this.disposed && !!latest && !latest.paused
+      },
       text,
       title: groupId ? `WeLink 群 ${groupId.slice(-8)}` : 'WeLink 私聊',
       actsFor: {

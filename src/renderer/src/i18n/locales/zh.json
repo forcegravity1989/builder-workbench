@@ -29085,7 +29085,7 @@
         "credentialsFailed": "保存失败，请重试",
         "bindingSaved": "绑定项目已写入 bot 记忆",
         "bindingFailed": "保存失败，请重试",
-        "title": "WeLink 项目助手",
+        "title": "WeLink",
         "connection": "网关连接",
         "credentialsMissing": "填入 WeLink AI 助理的 AK/SK 并保存，Workbench 启动时会自动建立连接。",
         "ak": "AK",

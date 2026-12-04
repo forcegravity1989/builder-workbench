@@ -30446,7 +30446,7 @@
         "credentialsFailed": "Save failed, please try again",
         "bindingSaved": "Bound project written to the bot’s memory",
         "bindingFailed": "Save failed, please try again",
-        "title": "WeLink project assistant",
+        "title": "WeLink",
         "connection": "Gateway connection",
         "credentialsMissing": "Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.",
         "ak": "AK",
