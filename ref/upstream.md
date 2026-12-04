@@ -30,6 +30,8 @@
 
 ### 0.2 与 BW 边界直接相关的能力
 
+287 候选沿用社区宿主工具（MCP）范围。普通 Chat 可用宿主已启用且适用于当前工作区的工具，未指定工作区的启用项适用于全部工作区。空列表不提供工具，Bot 仍须单独启用。
+
 执行核负责会话、调度、终端进程、Git 工作树、宿主路由和 Agent provider。原生桌面组件提供 Chat、终端界面、TaskPage、Automations、Explorer/SC/Diff 和 Bots。BW 复用两层实现，由 BW 叠层定义自己的导航、项目和版本工作区。
 
 [#778](https://github.com/forcegravity1989/builder-workbench/issues/778) 以 v1.4.272 为桌面与执行基线，迁回 Workbench 导航、项目与版本工作区、材料以及现有内部集成的入口。Bot Home、Chat、待处理事项、工作派发、自动化、连接器和跨主机群组使用同一提交的原生实现。当前 Monica 的本机、内部集成与云连接边界见 [BW 产品入口与服务去向](#bw-产品入口与服务去向)。早期桌面走查范围见 [PR #785 验证记录](https://github.com/forcegravity1989/builder-workbench/pull/785#issuecomment-7134631514)。
