@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
+import { isWorkbenchProduct } from '../../startup/workbench-product'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 
 const GITHUB_PROJECT_VIEW_CHANNELS = [
@@ -48,13 +49,13 @@ const GITHUB_ISSUE_MUTATION_CHANNELS = [
 const GITHUB_ACCOUNT_CHANNELS = [
   'gh:viewer',
   'gh:repoViewer',
-  'gh:checkOrcaStarred',
-  'gh:starOrca',
   'gh:rateLimit',
   'gh:diagnoseAuth',
   'gh:listBindableAccounts',
   'gh:validateAccountBinding'
 ] as const
+
+const GITHUB_STAR_CHANNELS = ['gh:checkOrcaStarred', 'gh:starOrca'] as const
 
 function clearChannels(channels: readonly string[]): void {
   for (const channel of channels) {
@@ -87,8 +88,11 @@ export function registerLazyGitHubSecondaryHandlers(store: Store): void {
     registerGitHubIssueMutationHandlers(store, ipc)
   })
 
-  clearChannels(GITHUB_ACCOUNT_CHANNELS)
-  registerLazyIpcHandleGroup(GITHUB_ACCOUNT_CHANNELS, async (ipc) => {
+  const accountChannels = isWorkbenchProduct()
+    ? GITHUB_ACCOUNT_CHANNELS
+    : [...GITHUB_ACCOUNT_CHANNELS, ...GITHUB_STAR_CHANNELS]
+  clearChannels(accountChannels)
+  registerLazyIpcHandleGroup(accountChannels, async (ipc) => {
     const { registerGitHubAccountHandlers } = await import('./github-account-handlers')
     registerGitHubAccountHandlers(store, ipc)
   })
