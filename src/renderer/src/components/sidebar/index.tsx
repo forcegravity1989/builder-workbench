@@ -116,6 +116,7 @@ function Sidebar({
   const showAgentDashboard = settings?.experimentalAgentDashboardPopout === true
   // With the experimental Activity Center and app rail on, Activity is an inbox opened from the rail; it mounts only while open.
   const activityInbox = useAppStore(selectActivityInboxEnabled)
+  const showingActivityInbox = activityInbox && sidebarBody === 'agents'
   const agentDashboardDrawerOpen = useAppStore((s) => s.agentDashboardDrawerOpen)
   const setAgentDashboardDrawerOpen = useAppStore((s) => s.setAgentDashboardDrawerOpen)
   const agentReadFilter = useAppStore((s) => s.agentsReadFilter)
@@ -244,11 +245,11 @@ function Sidebar({
       {/* Why: the Workbench sidebar stacks global entries (search, dashboard, Bots) above the
           current project. A divider keeps the project zone visibly separate when Bots is off;
           with Bots on, the Bots/Projects split already draws this seam. */}
-      {workbenchTitle && !botsShown ? (
+      {workbenchTitle && !showingActivityInbox && !botsShown ? (
         <div className="mx-2 mt-1 shrink-0 border-t border-worktree-sidebar-border" aria-hidden />
       ) : null}
       <SidebarHeader
-        titleContent={activityInbox && sidebarBody === 'agents' ? undefined : workbenchTitle}
+        titleContent={showingActivityInbox ? undefined : workbenchTitle}
         activityInbox={activityInbox}
         activityBadgeTarget={setAgentBadgeTarget}
         activityTooltipTarget={setAgentBadgeTooltipTarget}
@@ -336,9 +337,9 @@ function Sidebar({
                 }}
               >
                 <SidebarContentViewport>
-                  {workbenchTitle ? (workbenchTopContent ?? null) : null}
+                  {workbenchTitle && !showingActivityInbox ? (workbenchTopContent ?? null) : null}
                   {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
-                  {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
+                  {showingActivityInbox ? null : <SidebarNav />}
                   {projectsFirst ? [projectsSection, botsSection] : [botsSection, projectsSection]}
                 </SidebarContentViewport>
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
