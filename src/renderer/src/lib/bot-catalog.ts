@@ -42,7 +42,8 @@ import {
   readBotHostIds,
   readHostBots,
   stampBotHost,
-  subscribeToBotChanges
+  subscribeToBotChanges,
+  forgetBotFromHost
 } from './bot-catalog-snapshot'
 import { withKeptBotHomes } from './bot-host-kept-homes'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
@@ -328,6 +329,15 @@ export async function deleteBot(
 ): Promise<void> {
   await callBotRpc(bot, 'bots.delete', { ...params, botId: bot.id })
   await refreshBotHost(bot.hostId)
+}
+
+/**
+ * Removes the bot from this computer's list only, leaving its files on its host; for a bot whose
+ * server is unreachable and so cannot run bots.delete. If that server later reconnects while it
+ * still has the bot, the bot is listed here again.
+ */
+export function forgetBotLocally(bot: BotRef): void {
+  forgetBotFromHost(bot.hostId, bot.id)
 }
 
 /** False when the home is not in the catalog (or not reachable) yet. */

@@ -179,6 +179,35 @@ export function publishBots(
   listeners.forEach((listener) => listener())
 }
 
+/**
+ * Drops one bot from its host's listed bots without calling that host: the row for a bot on a
+ * disconnected server, whose files stay on the host. A reconnected server that still has the bot
+ * lists it again. Its kept record follows, so a restart while the server is away keeps it gone.
+ */
+export function forgetBotFromHost(hostId: ExecutionHostId, botId: string): void {
+  const entry = entryOf(hostId)
+  if (!entry) {
+    return
+  }
+  const bots = entry.bots.filter((bot) => bot.id !== botId)
+  if (bots.length === entry.bots.length) {
+    return
+  }
+  entry.bots = bots
+  if (hostId !== LOCAL_EXECUTION_HOST_ID) {
+    keepBotHostList(hostId, {
+      bots,
+      threadReplies: entry.threadReplies,
+      webhooks: entry.webhooks,
+      connectorNeedsSignIn: entry.connectorNeedsSignIn,
+      connectorStatus: entry.connectorStatus,
+      waits: entry.waits
+    })
+  }
+  reflatten()
+  listeners.forEach((listener) => listener())
+}
+
 /** Takes the host's counts unless the entry holds a later count; none (an older host) clears them. */
 function takeNeedsYou(entry: BotHostEntry, needsYou: BotNeedsYouCounts | undefined): void {
   if (!needsYou) {
