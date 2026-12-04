@@ -4,7 +4,7 @@
 
 ## 入口与旅程关系
 
-桌面入口是设置 → 集成。四张卡始终检查运行桌面客户端的操作系统；打开同事主机上的项目、切换项目或设置页头所选主机时，仍读取这台电脑的 CLI。Windows 桌面检查 Windows CLI。若要让新项目使用服务器，从卡片进入「设置 → 远程 Orca 服务器 → 新项目打开位置」。设置页与 Workbench 入门复用 CLI 探测、安装和登录能力。首次启动向导的集成步同样列出 CodeHub、GitHub 与可选 WeLink（#856），复用同一套探测、安装与卡内登录能力；WeLink 不作为任务或评审来源的门槛。
+桌面入口是设置 → 集成。四张卡始终检查运行桌面客户端的操作系统；打开同事主机上的项目、切换项目或设置页头所选主机时，仍读取这台电脑的 CLI。Windows 桌面检查 Windows CLI。若要让新项目使用服务器，从卡片进入「设置 → 远程 Orca 服务器 → 新项目打开位置」。设置页与 Workbench 入门复用 CLI 探测、安装和登录能力。首次启动向导的集成步同样列出 CodeHub、GitHub 与可选 WeLink（#856），复用同一套探测、安装与卡内登录能力；WeLink 不作为任务或评审来源的门槛。Workbench 入门 feature wall 的集成卡及其连接状态同样读取这台电脑的 CLI（桌面端走本机 `preflight.check`，不随聚焦工作区或所选主机切换）。
 
 集成是 W03「构建交付」和 W04「验收成果」的前置能力。W03 使用 GitHub 或 CodeHub 任务、评审入口，W04 可选使用 WeLink 发送报告与诊断。CloudBuild 属于构建入口。IJ01 是旧旅程标识，当前不独立登记用户旅程 E2E。
 
@@ -52,7 +52,7 @@ Monica 的 Bot 沿用执行机的集成设置。Monica 宿主停用 Orca Cloud �
 - 状态信号只能从当前探测和输出标记推导。探测失败或无法确认时显示不可用。
 - CodeHub、WeLink 和 CloudBuild 的 `auth status` 退出码不能单独证明已登录。CodeHub 读取主机表的登录标记，WeLink 读取 User Token 行，CloudBuild 读取 `Token Expires` 行。WeLink 的 `EXPIRED` 和 CloudBuild 的 `(expired)` 均按未登录处理。
 - Windows npm 全局 CLI 的 `.cmd` 或 `.bat` shim 需要按本机 PATH 解析并经 `cmd.exe` 执行。不能因探测到 shim 就直接报告已安装。
-- 桌面集成设置以外，入门和网页客户端沿各自已有的运行时规则。WeLink 是可选报告与诊断能力，不参与任务或评审来源完成判断。
+- 桌面集成设置与 Workbench 入门 feature wall 的集成卡都读取桌面客户端本机，不随聚焦工作区或所选主机切换；网页客户端沿其服务端的运行时规则。WeLink 是可选报告与诊断能力，不参与任务或评审来源完成判断。
 - 原型中的模拟状态、模拟安装和模拟登录不能替代真实 CLI、真实权限或重启后的独立读回。
 
 ## 验收判据
