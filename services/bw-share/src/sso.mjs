@@ -1,0 +1,540 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { ShareError } from './errors.mjs'
+import { callbackUrl, exchangeCode } from './sso-oauth.mjs'
+
+export { claimString, extractMatchedText } from './sso-oauth.mjs'
+
+const COOKIE_NAME = 'bw_share_session'
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000
+const STATE_TTL_MS = 10 * 60 * 1000
+const STATE_LIMIT = 1000
+const CLAIM_NAME = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/
+const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+const REQUIRED_ENV = [
+  'BW_SHARE_SSO_CLIENT_ID',
+  'BW_SHARE_SSO_CLIENT_SECRET',
+  'BW_SHARE_SSO_AUTHORIZE_URL',
+  'BW_SHARE_SSO_TOKEN_URL',
+  'BW_SHARE_SSO_USERINFO_URL',
+  'BW_SHARE_SSO_SESSION_SECRET'
+]
+const OPTIONAL_ENV = [
+  'BW_SHARE_SSO_SCOPE',
+  'BW_SHARE_SSO_SUBJECT_CLAIM',
+  'BW_SHARE_SSO_USERNAME_CLAIM',
+  'BW_SHARE_SSO_DISPLAY_NAME_CLAIM',
+  'BW_SHARE_SSO_DISPLAY_NAME_MATCH',
+  'BW_SHARE_SSO_AUTHORIZE_PARAMS'
+]
+
+/**
+ * One configured identity source, or SSO left off.
+ * The field set follows axodendron's OAuth provider: authorize / token / userinfo,
+ * subject and username claims, and an optional display-name expression.
+ *
+ * @typedef {object} SsoSettings
+ * @property {boolean} enabled
+ * @property {string} [publicBaseUrl]
+ * @property {string} [clientId]
+ * @property {string} [clientSecret]
+ * @property {string} [authorizeUrl]
+ * @property {string} [tokenUrl]
+ * @property {string} [userinfoUrl]
+ * @property {string} [scope]
+ * @property {string} [subjectClaim]
+ * @property {string} [usernameClaim]
+ * @property {string} [displayNameClaim]
+ * @property {string} [displayNameClaimMatch]
+ * @property {Record<string, string>} [authorizeParams]
+ * @property {string} [sessionSecret]
+ * @property {boolean} [secureCookie]
+ */
+
+/**
+ * Empty SSO settings leave the service in its anonymous annotation mode.
+ * Any SSO variable turns the rest into a startup requirement, including the public origin
+ * the identity source will redirect back to.
+ *
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} publicBaseUrl
+ * @returns {SsoSettings}
+ */
+export function loadSsoConfig(env, publicBaseUrl) {
+  const touched = [...REQUIRED_ENV, ...OPTIONAL_ENV].some((key) => envValue(env, key) !== '')
+  if (!touched) {
+    return { enabled: false }
+  }
+  const missing = REQUIRED_ENV.filter((key) => envValue(env, key) === '')
+  if (!publicBaseUrl) {
+    missing.push('BW_SHARE_PUBLIC_BASE_URL')
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `SSO configuration is incomplete. Set ${missing.join(', ')}, or leave every BW_SHARE_SSO_* variable empty.`
+    )
+  }
+  const sessionSecret = envValue(env, 'BW_SHARE_SSO_SESSION_SECRET')
+  if (sessionSecret.length < 16) {
+    throw new Error('BW_SHARE_SSO_SESSION_SECRET must be at least 16 characters.')
+  }
+  const subjectClaim = envValue(env, 'BW_SHARE_SSO_SUBJECT_CLAIM') || 'sub'
+  const usernameClaim = envValue(env, 'BW_SHARE_SSO_USERNAME_CLAIM') || 'preferred_username'
+  const displayNameClaim = envValue(env, 'BW_SHARE_SSO_DISPLAY_NAME_CLAIM') || 'name'
+  readClaimName('BW_SHARE_SSO_SUBJECT_CLAIM', subjectClaim)
+  readClaimName('BW_SHARE_SSO_USERNAME_CLAIM', usernameClaim)
+  readClaimName('BW_SHARE_SSO_DISPLAY_NAME_CLAIM', displayNameClaim)
+  const displayNameClaimMatch = envValue(env, 'BW_SHARE_SSO_DISPLAY_NAME_MATCH')
+  if (displayNameClaimMatch) {
+    if (displayNameClaimMatch.length > 200) {
+      throw new Error('BW_SHARE_SSO_DISPLAY_NAME_MATCH must be at most 200 characters.')
+    }
+    try {
+      new RegExp(displayNameClaimMatch)
+    } catch {
+      throw new Error('BW_SHARE_SSO_DISPLAY_NAME_MATCH must be a valid regular expression.')
+    }
+  }
+  return {
+    enabled: true,
+    publicBaseUrl,
+    clientId: envValue(env, 'BW_SHARE_SSO_CLIENT_ID'),
+    clientSecret: envValue(env, 'BW_SHARE_SSO_CLIENT_SECRET'),
+    authorizeUrl: readHttpUrl(envValue(env, 'BW_SHARE_SSO_AUTHORIZE_URL'), 'BW_SHARE_SSO_AUTHORIZE_URL'),
+    tokenUrl: readHttpUrl(envValue(env, 'BW_SHARE_SSO_TOKEN_URL'), 'BW_SHARE_SSO_TOKEN_URL'),
+    userinfoUrl: readHttpUrl(envValue(env, 'BW_SHARE_SSO_USERINFO_URL'), 'BW_SHARE_SSO_USERINFO_URL'),
+    scope: envValue(env, 'BW_SHARE_SSO_SCOPE'),
+    subjectClaim,
+    usernameClaim,
+    displayNameClaim,
+    displayNameClaimMatch,
+    authorizeParams: readAuthorizeParams(envValue(env, 'BW_SHARE_SSO_AUTHORIZE_PARAMS')),
+    sessionSecret,
+    secureCookie: publicBaseUrl.startsWith('https:')
+  }
+}
+
+/**
+ * Only a same-service share page may be restored after login.
+ *
+ * @param {unknown} raw
+ */
+export function safeShareRedirect(raw) {
+  const value = String(raw ?? '').trim()
+  if (
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\') ||
+    value.length > 512 ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  ) {
+    return '/'
+  }
+  let url
+  try {
+    url = new URL(value, 'http://share.local')
+  } catch {
+    return '/'
+  }
+  // A public base may include a path prefix (/monica/s/:id). Only that viewer path may come back.
+  if (url.origin !== 'http://share.local' || !/^(\/[A-Za-z0-9._~-]+)*\/s\/[A-Za-z0-9_-]{22}$/.test(url.pathname)) {
+    return '/'
+  }
+  return `${url.pathname}${url.search}`
+}
+
+/**
+ * Browser location for the viewer document. The public base may include a prefix
+ * (/monica); a root-relative Location would drop that prefix at the reverse proxy.
+ *
+ * @param {string} publicBaseUrl
+ * @param {string} shareId
+ */
+export function viewerLoginLocation(publicBaseUrl, shareId) {
+  const base = new URL(publicBaseUrl)
+  const prefix = base.pathname.replace(/\/+$/, '')
+  const returnPath = `${prefix}/s/${shareId}`
+  return `${base.origin}${prefix}/api/auth/sso/login?redirect=${encodeURIComponent(returnPath)}`
+}
+
+/**
+ * @param {object} options
+ * @param {SsoSettings} options.sso
+ * @param {(line: string) => void} [options.log]
+ * @param {() => number} [options.now]
+ * @param {typeof fetch} [options.fetchImpl]
+ */
+export function createSsoRuntime({ sso, log = () => {}, now = Date.now, fetchImpl = globalThis.fetch }) {
+  /** @type {Map<string, { redirect: string, expiresAt: number }>} */
+  const states = new Map()
+
+  function beginLogin(redirect) {
+    assertEnabled()
+    const safe = safeShareRedirect(redirect)
+    pruneStates()
+    const state = randomBytes(32).toString('base64url')
+    states.set(state, { redirect: safe, expiresAt: now() + STATE_TTL_MS })
+    return buildAuthorizeUrl(/** @type {Required<SsoSettings>} */ (sso), state)
+  }
+
+  /**
+   * @param {URLSearchParams} query
+   * @returns {Promise<{ location: string, cookie?: string }>}
+   */
+  async function completeLogin(query) {
+    assertEnabled()
+    const pending = takeState((query.get('state') ?? '').trim())
+    const failed = withSsoError(pending?.redirect ?? '/')
+    const providerError = (query.get('error') ?? '').trim()
+    const code = (query.get('code') ?? '').trim()
+    if (!pending || providerError || !code) {
+      if (providerError) {
+        log(`sso authorize error: ${providerError.slice(0, 80)}`)
+      }
+      return { location: failed }
+    }
+    try {
+      const identity = await exchangeCode(/** @type {Required<SsoSettings>} */ (sso), code, fetchImpl)
+      return { location: pending.redirect, cookie: writeCookie(seal(identity), SESSION_TTL_MS) }
+    } catch (error) {
+      log(`sso login failed: ${error instanceof Error ? error.message : String(error)}`)
+      return { location: failed }
+    }
+  }
+
+  /**
+   * @param {import('node:http').IncomingMessage} request
+   * @returns {{ sub: string, username: string, name: string } | null}
+   */
+  function readSession(request) {
+    if (!sso.enabled || !sso.sessionSecret) {
+      return null
+    }
+    const header = request.headers.cookie
+    const raw = Array.isArray(header) ? header.join('; ') : (header ?? '')
+    return openCookie(readCookie(raw, COOKIE_NAME), sso.sessionSecret, now)
+  }
+
+  /** @param {import('node:http').IncomingMessage} request */
+  function sessionView(request) {
+    const user = readSession(request)
+    return {
+      ssoEnabled: sso.enabled,
+      user: user ? { subject: user.sub, username: user.username, name: user.name } : null
+    }
+  }
+
+  function clearCookie() {
+    return writeCookie('', 0)
+  }
+
+  /** @param {string} token */
+  function takeState(token) {
+    if (!token) {
+      return null
+    }
+    const pending = states.get(token) ?? null
+    states.delete(token)
+    if (!pending || pending.expiresAt <= now()) {
+      return null
+    }
+    return pending
+  }
+
+  function pruneStates() {
+    const current = now()
+    for (const [token, pending] of states) {
+      if (pending.expiresAt <= current) {
+        states.delete(token)
+      }
+    }
+    while (states.size >= STATE_LIMIT) {
+      const oldest = states.keys().next().value
+      if (oldest === undefined) {
+        break
+      }
+      states.delete(oldest)
+    }
+  }
+
+  function assertEnabled() {
+    if (!sso.enabled) {
+      throw new ShareError(404, 'sso_disabled', 'SSO is not configured on this share service.')
+    }
+  }
+
+  /**
+   * @param {string} value
+   * @param {number} maxAgeMs
+   */
+  function writeCookie(value, maxAgeMs) {
+    const parts = [
+      `${COOKIE_NAME}=${value}`,
+      'HttpOnly',
+      'Path=/',
+      'SameSite=Lax',
+      `Max-Age=${Math.floor(maxAgeMs / 1000)}`
+    ]
+    if (sso.secureCookie) {
+      parts.push('Secure')
+    }
+    return parts.join('; ')
+  }
+
+  /**
+   * @param {{ sub: string, username: string, name: string }} identity
+   */
+  function seal(identity) {
+    const payload = Buffer.from(
+      JSON.stringify({
+        v: 1,
+        sub: identity.sub,
+        username: identity.username,
+        name: identity.name,
+        exp: Math.floor((now() + SESSION_TTL_MS) / 1000)
+      })
+    ).toString('base64url')
+    const signature = sign(payload, /** @type {string} */ (sso.sessionSecret))
+    return `${payload}.${signature}`
+  }
+
+  return { beginLogin, completeLogin, readSession, sessionView, clearCookie }
+}
+
+/**
+ * Auth routes live here so the share handler stays a dispatcher.
+ *
+ * @param {object} ctx
+ * @param {import('node:http').IncomingMessage} ctx.request
+ * @param {import('node:http').ServerResponse} ctx.response
+ * @param {URL} ctx.url
+ * @param {string} ctx.method
+ * @param {ReturnType<typeof createSsoRuntime>} ctx.sso
+ * @param {Function} ctx.sendJson
+ * @param {Function} ctx.writeHeaders
+ * @param {(allow: string) => ShareError} ctx.methodNotAllowed
+ * @returns {Promise<boolean>}
+ */
+export async function dispatchAuthRoute({
+  request,
+  response,
+  url,
+  method,
+  sso,
+  sendJson,
+  writeHeaders,
+  methodNotAllowed
+}) {
+  if (url.pathname === '/api/auth/session') {
+    if (method !== 'GET' && method !== 'HEAD') {
+      throw methodNotAllowed('GET, HEAD')
+    }
+    sendJson(response, 200, sso.sessionView(request), method)
+    return true
+  }
+  if (url.pathname === '/api/auth/sso/login') {
+    if (method !== 'GET') {
+      throw methodNotAllowed('GET')
+    }
+    writeHeaders(response, 302, {
+      location: sso.beginLogin(url.searchParams.get('redirect')),
+      'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer'
+    })
+    response.end()
+    return true
+  }
+  if (url.pathname === '/api/auth/sso/callback') {
+    if (method !== 'GET') {
+      throw methodNotAllowed('GET')
+    }
+    const result = await sso.completeLogin(url.searchParams)
+    /** @type {Record<string, string>} */
+    const headers = {
+      location: result.location,
+      'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer'
+    }
+    if (result.cookie) {
+      headers['set-cookie'] = result.cookie
+    }
+    writeHeaders(response, 302, headers)
+    response.end()
+    return true
+  }
+  if (url.pathname === '/api/auth/logout') {
+    if (method !== 'POST') {
+      throw methodNotAllowed('POST')
+    }
+    writeHeaders(response, 204, {
+      'set-cookie': sso.clearCookie(),
+      'cache-control': 'no-store'
+    })
+    response.end()
+    return true
+  }
+  return false
+}
+
+/**
+ * @param {string} payload
+ * @param {string} secret
+ */
+function sign(payload, secret) {
+  return createHmac('sha256', secret).update(payload).digest('base64url')
+}
+
+/**
+ * @param {string} token
+ * @param {string} secret
+ * @param {() => number} now
+ * @returns {{ sub: string, username: string, name: string } | null}
+ */
+function openCookie(token, secret, now) {
+  const parts = token.split('.')
+  if (parts.length !== 2) {
+    return null
+  }
+  const [payload, signature] = parts
+  const expected = sign(payload, secret)
+  const actualBytes = Buffer.from(signature)
+  const expectedBytes = Buffer.from(expected)
+  if (actualBytes.length !== expectedBytes.length || !timingSafeEqual(actualBytes, expectedBytes)) {
+    return null
+  }
+  let data
+  try {
+    data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+  } catch {
+    return null
+  }
+  if (
+    !data ||
+    data.v !== 1 ||
+    typeof data.sub !== 'string' ||
+    typeof data.name !== 'string' ||
+    typeof data.exp !== 'number' ||
+    data.exp * 1000 <= now()
+  ) {
+    return null
+  }
+  return {
+    sub: data.sub,
+    username: typeof data.username === 'string' ? data.username : '',
+    name: data.name
+  }
+}
+
+/**
+ * @param {Required<SsoSettings>} settings
+ * @param {string} state
+ */
+function buildAuthorizeUrl(settings, state) {
+  const url = new URL(settings.authorizeUrl)
+  for (const [key, value] of Object.entries(settings.authorizeParams)) {
+    url.searchParams.set(key, value)
+  }
+  url.searchParams.set('response_type', 'code')
+  url.searchParams.set('client_id', settings.clientId)
+  url.searchParams.set('redirect_uri', callbackUrl(settings))
+  url.searchParams.set('state', state)
+  if (settings.scope) {
+    url.searchParams.set('scope', settings.scope)
+  }
+  return url.toString()
+}
+
+function withSsoError(path) {
+  const url = new URL(path, 'http://share.local')
+  url.searchParams.set('sso_error', 'login_failed')
+  return `${url.pathname}${url.search}`
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} key
+ */
+function envValue(env, key) {
+  return (env[key] ?? '').trim()
+}
+
+/**
+ * @param {string} raw
+ * @param {string} name
+ */
+function readHttpUrl(raw, name) {
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new Error(`${name} must be an absolute http(s) URL.`)
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`${name} must use http or https.`)
+  }
+  if (url.username || url.password) {
+    throw new Error(`${name} must not carry credentials.`)
+  }
+  return url.toString()
+}
+
+/** @param {string} raw */
+function readAuthorizeParams(raw) {
+  if (!raw) {
+    return {}
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new Error('BW_SHARE_SSO_AUTHORIZE_PARAMS must be a JSON object.')
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('BW_SHARE_SSO_AUTHORIZE_PARAMS must be a JSON object.')
+  }
+  const entries = Object.entries(parsed)
+  if (entries.length > 10) {
+    throw new Error('BW_SHARE_SSO_AUTHORIZE_PARAMS accepts at most 10 entries.')
+  }
+  /** @type {Record<string, string>} */
+  const params = {}
+  for (const [key, value] of entries) {
+    if (
+      !PARAM_NAME.test(key) ||
+      typeof value !== 'string' ||
+      value.length > 200 ||
+      /[\u0000-\u001f\u007f]/.test(value)
+    ) {
+      throw new Error(`BW_SHARE_SSO_AUTHORIZE_PARAMS entry "${key}" must be a short string parameter.`)
+    }
+    params[key] = value
+  }
+  return params
+}
+
+/**
+ * @param {string} name
+ * @param {string} claim
+ */
+function readClaimName(name, claim) {
+  if (!CLAIM_NAME.test(claim)) {
+    throw new Error(`${name} must be a claim name, optionally nested one level (user.uid).`)
+  }
+}
+
+/**
+ * @param {string} header
+ * @param {string} name
+ */
+function readCookie(header, name) {
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=')
+    if (eq === -1) {
+      continue
+    }
+    if (part.slice(0, eq).trim() === name) {
+      return part.slice(eq + 1).trim()
+    }
+  }
+  return ''
+}

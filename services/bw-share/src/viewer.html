@@ -13,8 +13,9 @@
       claude theme) are inlined below — the share server's CSP only allows inline styles, so no
       external stylesheet or font file. The annotation popover follows the Orca element-annotation
       dialog (element text title, monospace selector, large terracotta-bordered textarea, 取消 /
-      添加, Ctrl+Enter). No intent segments and no author field: annotations are anonymous and the
-      list shows text + time + target only.
+      添加, Ctrl+Enter). No author input: without SSO the list shows text, time and target only.
+      With SSO configured, opening this page redirects to the identity source until a
+      session exists. The row shows the employee id, not the bilingual display name.
     -->
     <style>
       *,
@@ -118,6 +119,9 @@
       .vw-btn:disabled {
         pointer-events: none;
         opacity: 0.5;
+      }
+      .vw-btn[hidden] {
+        display: none;
       }
       .vw-btn:focus-visible {
         border-color: var(--ring);
@@ -465,6 +469,15 @@
         font-size: 12px;
         line-height: 16px;
       }
+      .sso-status {
+        padding: 4px 12px 0;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .sso-status:empty {
+        display: none;
+      }
       .anno-copy {
         border-color: var(--border);
         background: var(--background);
@@ -723,6 +736,7 @@
                 <span id="copy-label" aria-live="polite">复制</span>
               </button>
             </div>
+            <div class="sso-status" id="sso-status" role="status"></div>
             <div class="list-status" id="copy-status" role="status"></div>
             <div class="anno-body">
               <div class="anno-list" id="anno-list"></div>
@@ -762,7 +776,11 @@
       ;(function () {
         'use strict'
 
-        var shareId = (location.pathname.match(/^\/s\/([A-Za-z0-9_-]{22})/) || [])[1]
+        // The public site may be mounted under a prefix (/monica/s/:id). The proxy strips that
+        // prefix before the service sees the request, so the browser has to put it back.
+        var shareMatch = location.pathname.match(/^(.*)\/s\/([A-Za-z0-9_-]{22})$/) || []
+        var basePath = shareMatch[1] || ''
+        var shareId = shareMatch[2]
         var frame = document.getElementById('content-frame')
         var contentEl = document.getElementById('viewer-content')
         var viewerEl = document.getElementById('viewer')
@@ -785,7 +803,7 @@
         var miniBtn = document.getElementById('anno-mini')
         var toggleBtn = document.getElementById('anno-toggle')
 
-        var API = '/api/shares/' + shareId + '/annotations'
+        var API = basePath + '/api/shares/' + shareId + '/annotations'
         var TOKENS_PREFIX = 'bw-anno-tokens:' + shareId + ':'
         var TRAY_KEY = 'bw-anno-tray:' + shareId
         var POLL_MS = 30_000
@@ -793,6 +811,8 @@
         var POP_MARGIN = 16
 
         var annotations = []
+        var ssoEnabled = false
+        var ssoUser = null
         var editing = null
         var listRevision = 0
         var myTokens = readTokens()
@@ -816,7 +836,7 @@
         // Set when a submit lands while the tray is collapsed; applied on the next expand.
         var pendingScrollToNewest = false
 
-        frame.src = '/s/' + shareId + '/content'
+        frame.src = basePath + '/s/' + shareId + '/content'
 
         // ---- bridge handshake ---------------------------------------------------------------
 
@@ -1073,7 +1093,50 @@
 
         // ---- form ---------------------------------------------------------------------------
 
+        function returnPath() {
+          var params = new URLSearchParams(location.search)
+          params.delete('sso_error')
+          var query = params.toString()
+          return location.pathname + (query ? '?' + query : '')
+        }
+
+        function loginLocation() {
+          return basePath + '/api/auth/sso/login?redirect=' + encodeURIComponent(returnPath())
+        }
+
+        function needsLogin() {
+          return ssoEnabled && !ssoUser
+        }
+
+        function loadSession() {
+          return fetch(basePath + '/api/auth/session')
+            .then(function (response) {
+              return response.ok ? response.json() : null
+            })
+            .then(function (data) {
+              ssoEnabled = Boolean(data && data.ssoEnabled)
+              ssoUser = data && data.user ? data.user : null
+              var loginFailed = new URLSearchParams(location.search).get('sso_error')
+              if (needsLogin() && !loginFailed) {
+                location.assign(loginLocation())
+                return
+              }
+              if (loginFailed) {
+                document.getElementById('sso-status').textContent = 'W3 登录没有完成，请重试'
+                history.replaceState(null, '', returnPath())
+              }
+            })
+            .catch(function () {
+              ssoEnabled = false
+              ssoUser = null
+            })
+        }
+
         function requestAdd() {
+          if (needsLogin()) {
+            location.assign(loginLocation())
+            return
+          }
           if (picking) {
             stopPicking()
             return
@@ -1119,6 +1182,10 @@
           if (submitting) {
             return
           }
+          if (needsLogin()) {
+            location.assign(loginLocation())
+            return
+          }
           var text = textInput.value.trim()
           if (!text) {
             showFormError('批注内容不能为空')
@@ -1131,8 +1198,8 @@
           submitting = true
           submitBtn.disabled = true
           var seq = popSeq
-          // Author stays out of the request: annotations are anonymous, and the list shows no
-          // author. The store keeps its own placeholder.
+          // The server stamps the W3 employee id from the session cookie when SSO is on.
+          // The request never carries an author the viewer typed.
           var body = { text: text }
           if (pickedTarget) {
             body.target = pickedTarget
@@ -1184,6 +1251,9 @@
           }
           if (code === 'rate_limited') {
             return '操作太频繁，请稍后再试'
+          }
+          if (code === 'login_required') {
+            return '请先登录 W3 账号后再提交批注'
           }
           if (code === 'not_found') {
             return '分享链接不存在或已过期'
@@ -1242,7 +1312,7 @@
         // Zero annotations collapse the whole tray into the mini pill; a failed load keeps the
         // tray up so the retry button stays reachable.
         function renderTrayMode() {
-          var showTray = listLoaded && (annotations.length > 0 || listFailed || editing)
+          var showTray = listLoaded && (annotations.length > 0 || listFailed || editing || ssoEnabled)
           trayEl.hidden = !showTray
           copyBtn.disabled = listFailed || annotations.length === 0
           miniBtn.hidden = showTray || !listLoaded
@@ -1400,6 +1470,13 @@
             }
 
             const meta = document.createDocumentFragment()
+            if (ssoEnabled && annotation.author && annotation.author !== '匿名') {
+              const author = document.createElement('span')
+              author.className = 'author-label'
+              author.textContent = annotation.author
+              author.title = annotation.author
+              meta.append(author)
+            }
             const time = document.createElement('time')
             time.dateTime = annotation.createdAt
             time.textContent = formatTime(annotation.createdAt)
@@ -1498,7 +1575,11 @@
             const title = target ? target.text || target.selector : '整页批注'
             const selector = target && target.text ? '\n定位：' + target.selector : ''
             const stale = staleIds.has(annotation.id) ? '\n状态：元素已变化' : ''
-            return (index + 1) + '. ' + title + selector + stale + '\n' + annotation.text
+            const author =
+              ssoEnabled && annotation.author && annotation.author !== '匿名'
+                ? '\n批注人：' + annotation.author
+                : ''
+            return (index + 1) + '. ' + title + selector + author + stale + '\n' + annotation.text
           })
           const text = ['## 批注', location.origin + location.pathname, ...sections].join('\n\n')
           try {
@@ -1676,7 +1757,7 @@
           }
         }
 
-        refresh()
+        loadSession().then(refresh)
       })()
     </script>
   </body>

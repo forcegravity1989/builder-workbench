@@ -58,6 +58,16 @@
   font-size: 0.6875rem;
 }
 
+.annotation-tray-row .author-label {
+  flex: none;
+  max-width: 8rem;
+  overflow: hidden;
+  color: var(--foreground);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .annotation-tray-row .annotation-tray-actions {
   display: flex;
   flex: none;
