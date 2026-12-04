@@ -56,6 +56,14 @@ describe('welink meeting plan', () => {
       )
     ).toThrow(/乙/)
 
+    expect(() =>
+      core.buildPlan(
+        profile([
+          { name: '甲', w3account: 'a001' },
+          { name: '乙', w3account: 'a001' }
+        ])
+      )
+    ).toThrow(/账号重复/)
     const plan = core.buildPlan(profile())
     expect(plan.attendees).toHaveLength(plan.meeting.create.attendees.length)
     expect(plan.meeting.create.attendees).toEqual(['a001', 'b002'])

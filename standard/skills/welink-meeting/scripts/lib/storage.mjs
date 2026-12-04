@@ -16,7 +16,7 @@ export function profilePath(id, { dataRoot = userDataRoot() } = {}) {
 }
 
 export async function saveProfile(profile, options = {}) {
-  validateProfile(profile, { allowDraft: true })
+  validateProfile(profile, { allowDraft: profile.status === 'draft' })
   const path = profilePath(profile.id, options)
   await mkdir(join(path, '..'), { recursive: true })
   const temp = `${path}.${process.pid}.tmp`

@@ -139,15 +139,14 @@ async function writeDraft(targetId, plan) {
   return results
 }
 
+const plan = command === 'write' ? loadDraft() : null
 if (command === 'write' && !confirm) {
-  const plan = loadDraft()
   console.log(
     `# 纪要草稿预览\n\n目标会议：${enMeetingId}\n\n${readableDraft(plan)}\n\n只写草稿，不发送。\n确认码：${minutesToken(enMeetingId, plan)}\n`
   )
   process.exit(0)
 }
 if (command === 'write') {
-  const plan = loadDraft()
   const token = minutesToken(enMeetingId, plan)
   if (confirm !== token) {
     console.error('纪要预览已变化，请重新查看全文后再确认')
@@ -164,7 +163,7 @@ try {
     )
   }
   if (command === 'write') {
-    const results = await writeDraft(tabId, loadDraft())
+    const results = await writeDraft(tabId, plan)
     console.log(JSON.stringify({ enMeetingId, results }, null, 2))
     if (results.some((item) => !item.ok)) {
       process.exitCode = 1

@@ -32,3 +32,5 @@ node "<本技能目录>/scripts/profile-command.mjs" <profile.json> --save --con
 ```
 
 可以订会的配置是 `status: "active"`。草稿不能交给订会命令。
+
+自定义群通知模板需保留 {date}、{startTime}、{endTime}、{topics} 和 {url}，便于与会人核对时间、议题和入会地址。

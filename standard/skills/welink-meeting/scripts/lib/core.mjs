@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -116,6 +116,9 @@ export function validateProfile(profile, { allowDraft = false } = {}) {
     if (String(attendee.account || account).trim() !== account) {
       throw new Error(`${attendee.name} 的 account 必须等于 w3account，不能改用 welinkId`)
     }
+    if (accounts.includes(account)) {
+      throw new Error(`与会人账号重复：${account}，请核对名单`)
+    }
     accounts.push(account)
   }
   if (!allowDraft && accounts.length !== profile.attendees.length) {
@@ -197,6 +200,11 @@ function renderNotification(profile, context) {
   const template =
     profile.notification.template ||
     '【{subject}】\n时间：{date} {startTime}–{endTime}\n{locationLine}议题：\n{topics}\n\n入会：\n{url}'
+  for (const field of ['{date}', '{startTime}', '{endTime}', '{topics}', '{url}']) {
+    if (!template.includes(field)) {
+      throw new Error(`群通知模板缺少 ${field}，请修正后重新预览`)
+    }
+  }
   return template
     .replaceAll('{subject}', profile.subject)
     .replaceAll('{date}', context.date)
@@ -363,33 +371,24 @@ export function droppedAccounts(result, accounts) {
   }
 }
 
-export function onlineMeetingAccess(result) {
-  const message = result?.response?.onlineMeeting?.onlineMeetingMsg
-  if (typeof message !== 'string' || !message.trim()) {
-    return null
+function meetingReceipt(result, meetingId, plan) {
+  assertBusinessOk(result, '读回会议')
+  const info = result?.response ?? result?.data ?? result
+  const links = info?.jumpUrls
+  const getLink = (type) =>
+    Array.isArray(links) ? links.find((entry) => entry.type === type)?.url : links?.[type]
+  const link = getLink('basic') || getLink('summary')
+  const number = String(info?.meetingNo ?? '').trim()
+  if (
+    String(info?.id ?? info?.meetingId) !== meetingId ||
+    !number ||
+    !/^https?:\/\//i.test(link || '') ||
+    Number(info?.startTime) !== plan.meeting.create.startTime ||
+    Number(info?.endTime) !== plan.meeting.create.endTime
+  ) {
+    throw new Error(`会议 ${meetingId} 的会议号、时间或入会链接未核实，已停止通知。请核对后续跑。`)
   }
-  try {
-    const parsed = JSON.parse(message)
-    const host = String(parsed?.host ?? '').trim()
-    const guest = String(parsed?.guest ?? '').trim()
-    const id = String(parsed?.meetingID ?? parsed?.id ?? '').trim()
-    if (!host && !guest && !id) {
-      return null
-    }
-    const lines = []
-    if (host) {
-      lines.push(`Host：${host}`)
-    }
-    if (guest) {
-      lines.push(`Guest：${guest}`)
-    }
-    if (id) {
-      lines.push(`会议ID：${id}`)
-    }
-    return lines.join('\n')
-  } catch {
-    return null
-  }
+  return { meetingNo: number, joinUrl: link, start: plan.start, end: plan.end }
 }
 
 async function perform(state, statePath, step, operation, runner, now) {
@@ -465,6 +464,26 @@ export async function executePlan(
 
   const directory = meetingDirectory(dataRoot, plan.profileId, plan.date)
   const statePath = join(directory, 'state.json')
+  await mkdir(directory, { recursive: true })
+  const lockPath = join(directory, 'execution.lock')
+  try {
+    await writeFile(lockPath, String(process.pid), { flag: 'wx' })
+  } catch (error) {
+    if (error.code === 'EEXIST') {
+      throw new Error(
+        '这场会议已有执行记录锁。请等待当前运行结束；若进程异常退出，先核对进程和 WeLink 结果再恢复。'
+      )
+    }
+    throw error
+  }
+  try {
+    return await executeLocked(plan, actualToken, statePath, runner, now)
+  } finally {
+    await unlink(lockPath)
+  }
+}
+
+async function executeLocked(plan, actualToken, statePath, runner, now) {
   let state = await readState(statePath)
   if (!state) {
     state = initialState(plan)
@@ -527,10 +546,18 @@ export async function executePlan(
   }
 
   const minutesUrl = `https://w3.huawei.com/emeeting/#/meeting/minutes/${enMeetingId}`
-  const meetingEntry = onlineMeetingAccess(state.steps.create.result) || minutesUrl
-  const notificationText = plan.notification.previewText.replace(
+  if (!state.receipt) {
+    state.receipt = meetingReceipt(
+      await runner({ kind: 'info', input: { meetingId } }),
+      meetingId,
+      plan
+    )
+    await saveState(statePath, state)
+  }
+  const meetingEntry = state.receipt.joinUrl
+  const notificationText = plan.notification.previewText.replaceAll(
     '（创建视频会议后生成）',
-    meetingEntry
+    () => meetingEntry
   )
   await perform(
     state,

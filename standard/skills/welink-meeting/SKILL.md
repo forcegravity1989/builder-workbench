@@ -17,7 +17,7 @@ metadata:
 
 本技能目录是包含这份说明的文件夹。命令里的脚本都在 `scripts/`。
 
-1. 做哪一步，就先完整读那一页，不要靠本页摘要动手：
+1. 完整读取[公共执行规范](../../references/execution.md)。绑定项目时完整读取其 AGENTS.md。做哪一步，就先完整读那一页，不要靠本页摘要动手：
    - 订会、与会人、限流和中断：[预订与恢复](references/meeting-preparation.md)
    - 保存或修改例会：[例会配置](references/recurring-profile.md)
    - 会后改议题：[议题](references/topics.md)

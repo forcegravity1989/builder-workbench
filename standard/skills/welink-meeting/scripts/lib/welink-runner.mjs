@@ -28,6 +28,9 @@ function operationArgs(operation) {
       ...input.attendees
     ]
   }
+  if (operation.kind === 'info') {
+    return ['meeting', 'info', '--meeting-id', String(input.meetingId)]
+  }
   if (operation.kind === 'topic') {
     return [
       'meeting',
@@ -49,7 +52,10 @@ function operationArgs(operation) {
 }
 
 export function isRateLimited(result, error) {
-  const text = `${error?.message || ''} ${result ? JSON.stringify(result) : ''}`
+  if (result && ['0', '200'].includes(String(result.code ?? result.resultCode))) {
+    return false
+  }
+  const text = `${error?.stderr || ''} ${result?.code ?? result?.resultCode ?? ''} ${result?.message ?? result?.resultContext ?? ''}`
   return /\b429\b|too many requests|rate limit|限流|请求过于频繁/i.test(text)
 }
 

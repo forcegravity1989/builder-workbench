@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, sync_playwright
 
 from booking.capacity_utils import CAPACITY_TIERS, CAPACITY_UI_OPTIONS
 from booking.config import BookingConfig
@@ -976,10 +976,7 @@ class MeetingRoomBooker:
         if checkbox.count() == 0:
             checkbox = self._p.locator('[aria-label="追加视频会议"]')
         if checkbox.count() == 0:
-            self.logger.warning(
-                "Video meeting checkbox not found, continuing without it"
-            )
-            return
+            raise BookingError("Video meeting checkbox not found")
 
         checked = checkbox.first.get_attribute("aria-checked") or "false"
         if checked == "true":
@@ -992,10 +989,7 @@ class MeetingRoomBooker:
 
         checked = checkbox.first.get_attribute("aria-checked") or "false"
         if checked != "true":
-            self.logger.warning(
-                "Failed to enable video meeting, continuing without it"
-            )
-            return
+            raise BookingError("Failed to enable video meeting")
 
         self.logger.info("Video meeting enabled")
 
@@ -1018,12 +1012,18 @@ class MeetingRoomBooker:
         book_btn = self._p.locator("#ev_bt_1001")
         if book_btn.count() == 0:
             raise BookingError("Book button #ev_bt_1001 not found")
+        self._booking_receipt = self._p.get_by_text(re.compile(r"^(?:预订成功|预定成功|预约成功|预订会议成功|Booking successful)[！!。.]?$", re.I))
+        if self._booking_receipt.first.is_visible():
+            raise BookingError("已有成功提示，无法核实本次预约")
         book_btn.first.click(force=True)
         self.logger.info("Book button clicked")
 
     def verify_and_hold(self) -> None:
         cfg = self.config
-        self._wait(2)
+        try:
+            self._booking_receipt.first.wait_for(state="visible", timeout=15000)
+        except PlaywrightTimeoutError as exc:
+            raise BookingError("预约结果未确认，请核对我的预订，勿重复提交") from exc
         self.logger.info(
             "Booking completed: room=%s time=%s-%s theme=%s add_video_meeting=%s",
             self._target_room,
