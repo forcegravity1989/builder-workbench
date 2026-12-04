@@ -34,7 +34,7 @@
 
 Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后以该令牌调用 `POST /api/usage-batches`，响应 `{"stored":true}` 表示批次已保存。此路径不创建分享链接。事件中的可选 W3 用户名来自操作发生时的桌面登录状态，仅供运营归组。服务端按应用事件日期保存至 `<dataDir>/usage-batches/YYYY-MM-DD/`，每天为 UTC 日，定时清理约 90 天前的明细。统计按事件 ID 和安装去重。遥测登记和批次上传共用独立的每来源 IP 写入额度，额度大小沿用 `BW_SHARE_RATE_LIMIT`。遥测令牌哈希保存在 `<dataDir>/usage-tokens/client-tokens.json`，分享和批注继续使用自己的额度。
 
-运营人员使用 HTTPS 打开工件服务的 `/operations`，账号填 `operations`，口令由部署环境的 `BW_SHARE_OPERATIONS_PASSWORD` 提供。日期默认近 7 天，按北京时间最多选择 90 天，可按功能分类查看。程序读取汇总使用同样的认证访问 `GET /api/usage-summary?start=YYYY-MM-DD&end=YYYY-MM-DD`。口令留空时，两个入口均返回 404。部署目录与工件服务共用，系统服务启动后即可访问。
+运营人员使用 HTTPS 打开工件服务的 `/operations`，账号填 `operations`，口令由部署环境的 `BW_SHARE_OPERATIONS_PASSWORD` 提供。日期默认近 7 天，按北京时间最多选择 90 天，总览汇总所有版本；用户画像可按 W3 用户名、版本、功能、活跃和异常筛选，点击卡片查看该用户在期间内的操作记录。个人页与总览共用运营认证。程序读取汇总使用同样的认证访问 `GET /api/usage-summary?start=YYYY-MM-DD&end=YYYY-MM-DD`。口令留空时，两个入口均返回 404。部署目录与工件服务共用，系统服务启动后即可访问。
 
 在有权读取数据的环境中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](usage-action-catalog.json)为准。
 

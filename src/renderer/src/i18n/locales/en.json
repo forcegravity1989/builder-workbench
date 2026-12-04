@@ -13681,6 +13681,9 @@
           "skillPanelTitle": "Linear skill",
           "showDescription": "Include Linear in the Tasks page source picker and sidebar shortcuts."
         },
+        "TaskSourceCodeHubCard": {
+          "connectionHelp": "You can connect or retry GitHub and CodeHub in Settings → Integrations."
+        },
         "TaskSourceProviderCard": {
           "statusChecking": "Checking…",
           "statusReady": "Ready",
