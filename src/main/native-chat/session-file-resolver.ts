@@ -10,9 +10,11 @@ import { isWslUncPath } from '../../shared/file-access/wsl-paths'
 import { forEachSessionFile } from '../ai-vault/discovery/session-scanner-discovery'
 import {
   claudeProjectsHostDirs,
+  codeagentProjectsDir,
   codexHomeSessionsDir,
   ompSessionsRootDirs,
-  uniqueDirs
+  uniqueDirs,
+  type SessionHomeAgent
 } from '../ai-vault/discovery/session-scanner-roots'
 import { resolveOrcaManagedCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
 import {
@@ -63,7 +65,7 @@ function grokSessionsDir(): string {
 export type ResolveSessionFileOptions = {
   strictErrors?: boolean
   claudeProjectsDir?: string
-  /** Claude only: probe this cwd's project bucket first in each root. */
+  /** Claude-compatible transcripts: probe this cwd's project bucket first in each root. */
   cwd?: string
   /** Defaults to managed Codex then CODEX_HOME/~/.codex, in order. */
   codexSessionsDirs?: string[]
@@ -129,7 +131,7 @@ export async function resolveSessionFilePath(
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.
   const wslTier = !jsonlHookPath
   const resolved = await resolveSessionFileById(
-    transcriptAgent,
+    agent === 'codeagent' ? 'codeagent' : transcriptAgent,
     sessionId,
     options,
     wslTier,
@@ -142,7 +144,7 @@ export async function resolveSessionFilePath(
 }
 
 async function resolveSessionFileById(
-  transcriptAgent: NativeChatTranscriptAgent,
+  transcriptAgent: NativeChatTranscriptAgent | 'codeagent',
   sessionId: string,
   options: ResolveSessionFileOptions,
   wslTier: boolean,
@@ -157,10 +159,16 @@ async function resolveSessionFileById(
   }
 
   // Explicit roots pin an account; fallback could silently read another account’s transcript.
-  if (transcriptAgent === 'claude') {
-    const override = options.claudeProjectsDir
-    return resolveTiered('claude', trimmedId, override ? [override] : claudeProjectsDirs(), {
+  if (transcriptAgent === 'claude' || transcriptAgent === 'codeagent') {
+    const override = transcriptAgent === 'claude' ? options.claudeProjectsDir : undefined
+    const roots = override
+      ? [override]
+      : transcriptAgent === 'codeagent'
+        ? [codeagentProjectsDir()]
+        : claudeProjectsDirs()
+    return resolveTiered('claude', trimmedId, roots, {
       wslTier: wslTier && !override,
+      wslHomeAgent: transcriptAgent,
       cwd: options.cwd,
       signal,
       strictErrors: options.strictErrors
@@ -202,6 +210,7 @@ async function resolveTiered(
   hostDirs: readonly string[],
   options: {
     wslTier: boolean
+    wslHomeAgent?: SessionHomeAgent
     accountDirs?: () => readonly string[]
     cwd?: string
     signal?: AbortSignal
@@ -220,7 +229,9 @@ async function resolveTiered(
   }
   signal?.throwIfAborted()
   // Defer WSL process/filesystem discovery until host roots miss.
-  const wslDirs = (await wslAgentSessionsDirs(agent)).filter((dir) => !hostDirs.includes(dir))
+  const wslDirs = (await wslAgentSessionsDirs(options.wslHomeAgent ?? agent)).filter(
+    (dir) => !hostDirs.includes(dir)
+  )
   signal?.throwIfAborted()
   return findFirstInDirs(agent, sessionId, wslDirs, options)
 }

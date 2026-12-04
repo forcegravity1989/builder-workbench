@@ -2450,6 +2450,7 @@
           "mimo_code_label": "MiMo Code",
           "opencode2_label": "OpenCode 2",
           "codebuddy_label": "CodeBuddy",
+          "codeagent_label": "CodeAgent",
           "qoder_cn_label": "Qoder CLI China",
           "jcode_label": "Jcode"
         },

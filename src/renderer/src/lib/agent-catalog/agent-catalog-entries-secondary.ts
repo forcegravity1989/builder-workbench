@@ -149,6 +149,12 @@ export function secondaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://www.codebuddy.ai/cli'
     },
     {
+      id: 'codeagent',
+      label: translate('auto.lib.agent.catalog.codeagent_label', 'CodeAgent'),
+      cmd: 'codeagent',
+      homepageUrl: ''
+    },
+    {
       id: 'jcode',
       label: translate('auto.lib.agent.catalog.jcode_label', 'Jcode'),
       cmd: 'jcode',
