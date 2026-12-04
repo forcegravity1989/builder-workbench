@@ -1012,7 +1012,7 @@ class MeetingRoomBooker:
         book_btn = self._p.locator("#ev_bt_1001")
         if book_btn.count() == 0:
             raise BookingError("Book button #ev_bt_1001 not found")
-        self._booking_receipt = self._p.get_by_text(re.compile(r"^(?:预订成功|预定成功|预约成功|预订会议成功|Booking successful)[！!。.]?$", re.I))
+        self._booking_receipt = self._p.get_by_text(re.compile(r"^(?:预订成功|预定成功|预约成功|预订会议成功|会议室预[订定]成功|Booking successful)[！!。.]?$", re.I))
         if self._booking_receipt.first.is_visible():
             raise BookingError("已有成功提示，无法核实本次预约")
         book_btn.first.click(force=True)

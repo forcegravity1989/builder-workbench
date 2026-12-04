@@ -371,24 +371,40 @@ export function droppedAccounts(result, accounts) {
   }
 }
 
-function meetingReceipt(result, meetingId, plan) {
+function matchesMeetingTime(value, expected) {
+  if (typeof value === 'number' || /^\d+$/.test(String(value))) {
+    return Number(value) === expected || Number(value) * 1000 === expected
+  }
+  return (
+    typeof value === 'string' &&
+    /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) &&
+    Date.parse(value) === expected
+  )
+}
+
+function meetingReceipt(result, createStep, plan) {
   assertBusinessOk(result, '读回会议')
   const info = result?.response ?? result?.data ?? result
+  const created = createStep.result?.response ?? createStep.result?.data ?? createStep.result
   const links = info?.jumpUrls
-  const getLink = (type) =>
-    Array.isArray(links) ? links.find((entry) => entry.type === type)?.url : links?.[type]
-  const link = getLink('basic') || getLink('summary')
-  const number = String(info?.meetingNo ?? '').trim()
-  if (
-    String(info?.id ?? info?.meetingId) !== meetingId ||
-    !number ||
-    !/^https?:\/\//i.test(link || '') ||
-    Number(info?.startTime) !== plan.meeting.create.startTime ||
-    Number(info?.endTime) !== plan.meeting.create.endTime
-  ) {
-    throw new Error(`会议 ${meetingId} 的会议号、时间或入会链接未核实，已停止通知。请核对后续跑。`)
+  const getLink = (type) => {
+    const entry = Array.isArray(links) ? links.find((item) => item?.type === type) : links?.[type]
+    const link = typeof entry === 'string' ? entry : (entry?.value ?? entry?.url)
+    return typeof link === 'string' && /^https?:\/\//i.test(link) ? link : null
   }
-  return { meetingNo: number, joinUrl: link, start: plan.start, end: plan.end }
+  const link = getLink('basic') || getLink('summary')
+  const number = String(info?.meetingNo ?? '').trim() || String(created?.meetingNo ?? '').trim()
+  if (
+    String(info?.meetingId ?? info?.id) !== createStep.meetingId ||
+    !link ||
+    !matchesMeetingTime(info?.meetingStartTime ?? info?.startTime, plan.meeting.create.startTime) ||
+    !matchesMeetingTime(info?.meetingEndTime ?? info?.endTime, plan.meeting.create.endTime)
+  ) {
+    throw new Error(
+      `会议 ${createStep.meetingId} 的时间或入会链接未核实，已停止通知。请核对后续跑。`
+    )
+  }
+  return { meetingNo: number || null, joinUrl: link, start: plan.start, end: plan.end }
 }
 
 async function perform(state, statePath, step, operation, runner, now) {
@@ -549,7 +565,7 @@ async function executeLocked(plan, actualToken, statePath, runner, now) {
   if (!state.receipt) {
     state.receipt = meetingReceipt(
       await runner({ kind: 'info', input: { meetingId } }),
-      meetingId,
+      state.steps.create,
       plan
     )
     await saveState(statePath, state)
