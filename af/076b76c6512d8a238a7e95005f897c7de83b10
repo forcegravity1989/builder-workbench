@@ -1,0 +1,19 @@
+ref/upstream.md
+  s_5ad64ca59a1636::t_b1882a89cc1761 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "af076b76c6512d8a238a7e95005f897c7de83b10",
+  "prompts": {},
+  "sessions": {
+    "s_5ad64ca59a1636": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a2810e7e713409e66",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
