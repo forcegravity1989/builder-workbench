@@ -13681,6 +13681,9 @@
           "skillPanelTitle": "Linear skill",
           "showDescription": "Include Linear in the Tasks page source picker and sidebar shortcuts."
         },
+        "TaskSourceCodeHubCard": {
+          "connectionHelp": "You can connect or retry GitHub and CodeHub in Settings → Integrations."
+        },
         "TaskSourceProviderCard": {
           "statusChecking": "Checking…",
           "statusReady": "Ready",
@@ -16870,7 +16873,6 @@
           "09df324e47": "Read, comment on, and merge pull requests or merge requests without leaving Workbench",
           "bw_setup_later": "Set up later",
           "bw_setup_later_description": "You can connect or retry GitHub, CodeHub, and WeLink in Settings → Integrations.",
-          "bw_codehub_setup_later_description": "You can connect or retry GitHub and CodeHub in Settings → Integrations.",
           "welink_name": "WeLink",
           "welink_optional": "(optional)",
           "welink_description": "Send reports and diagnostics to the BW user-group space.",

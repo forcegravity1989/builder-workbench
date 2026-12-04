@@ -12870,6 +12870,9 @@
           "skillPanelTitle": "Linear 技能",
           "showDescription": "在任务来源选择器和侧边栏快捷键中显示 Linear"
         },
+        "TaskSourceCodeHubCard": {
+          "connectionHelp": "可在「设置 → 集成」中连接 GitHub 或 CodeHub，也可在那里重试。"
+        },
         "TaskSourceProviderCard": {
           "statusChecking": "检查中…",
           "statusReady": "就绪",
