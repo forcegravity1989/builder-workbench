@@ -1,6 +1,7 @@
 import type { IDisposable, Terminal } from '@xterm/xterm'
 import {
   isTerminalLinkActionActivation,
+  isTerminalLinkAltClickActivation,
   isTerminalLinkDirectActivation,
   isTerminalMiddleClickActivation
 } from './terminal-link-activation'
@@ -23,7 +24,9 @@ export function installTerminalLinkPtyMouseSuppression(
   terminal: Terminal,
   shouldSuppressMouseEvent: (event: MouseEvent) => boolean,
   shouldDeferPlainMouseEvent: (event: MouseEvent) => boolean = () => false,
-  shouldContinueDeferring: (event: MouseEvent) => boolean = () => true
+  shouldContinueDeferring: (event: MouseEvent) => boolean = () => true,
+  /** Alt+click belongs to a link only on task links; elsewhere it must reach the TUI. */
+  shouldDeferAltClick: (event: MouseEvent) => boolean = () => false
 ): TerminalLinkPtyMouseSuppression {
   const terminalElement = terminal.element
   const ownerDocument = terminalElement?.ownerDocument
@@ -73,15 +76,25 @@ export function installTerminalLinkPtyMouseSuppression(
   const captureCurrentMouseEvent = (): void => {
     capturesPtyInput = true
   }
+  const beginDeferredInput = (): void => {
+    finishDeferredInput()
+    deferredPtyInput = []
+    addDeferredListeners()
+    captureCurrentMouseEvent()
+  }
   const handleMouseDown = (event: MouseEvent): void => {
     if (
       (isTerminalLinkActionActivation(event) || isTerminalMiddleClickActivation(event)) &&
       shouldDeferPlainMouseEvent(event)
     ) {
-      finishDeferredInput()
-      deferredPtyInput = []
-      addDeferredListeners()
-      captureCurrentMouseEvent()
+      beginDeferredInput()
+      return
+    }
+    // Alt+click is deferred only when it targets a link that claims the gesture (task links),
+    // so the mouse report never reaches a mouse-aware TUI. Other Alt+clicks fall through below
+    // and stay with the terminal.
+    if (isTerminalLinkAltClickActivation(event) && shouldDeferAltClick(event)) {
+      beginDeferredInput()
       return
     }
     if (!isTerminalLinkDirectActivation(event) || !shouldSuppressMouseEvent(event)) {

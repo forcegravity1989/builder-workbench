@@ -28,12 +28,15 @@ function ActionRow({
   onRun: () => void
 }): React.JSX.Element {
   const isMac = navigator.userAgent.includes('Mac')
+  // A row can carry its own hint (e.g. the terminal task row's Alt+Click); otherwise the
+  // primary/alternate click gestures describe themselves.
   const keys =
-    shortcut === 'alternate'
+    action.shortcutKeys ??
+    (shortcut === 'alternate'
       ? ['⇧', isMac ? '⌘' : 'Ctrl', 'Click']
       : shortcut === 'primary'
         ? [isMac ? '⌘' : 'Ctrl', 'Click']
-        : null
+        : null)
 
   return (
     <Button
