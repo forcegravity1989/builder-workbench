@@ -6,6 +6,7 @@ import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { CURSOR_MINIMUM_VERSIONS } from '../acp/launch/acp-minimum-versions'
 import { deliverCursorInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
+import { repairCursorAgentHttp1 } from './cli-config-http1-repair'
 import type { StructuredAgentSessionHistory } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 
 // `--resume <id>` reads the terminal store; it cannot open a chat's ACP session.
@@ -21,6 +22,8 @@ function cursorConfigDirectory(homePath: string, env: NodeJS.ProcessEnv): string
   return xdg ? join(xdg, 'cursor') : join(homePath, '.cursor')
 }
 
+const cursorAccountBinding = directoryAccountBinding('CURSOR_CONFIG_DIR', cursorConfigDirectory)
+
 export const CURSOR_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'cursor',
   command: 'cursor-agent',
@@ -30,7 +33,18 @@ export const CURSOR_LAUNCH_SPEC: AcpLaunchSpec = {
   dialect: CURSOR_ACP_DIALECT,
   loginCommand: agentSessionSetupFor('cursor')?.loginCommand ?? [],
   // No authMethod: `authenticate` while signed out opens a browser and waits.
-  account: directoryAccountBinding('CURSOR_CONFIG_DIR', cursorConfigDirectory),
+  account: {
+    ...cursorAccountBinding,
+    // The pinned account dir is only known here, and a terminal launch cannot await a rewrite from
+    // its synchronous env builder, so this is the one spawn that repairs its own config dir.
+    prepare: async (env) => {
+      // A rejected prepare aborts the spawn, so this optional repair must not be able to throw;
+      // the repair itself already reports a blocked rewrite.
+      await repairCursorAgentHttp1(env).catch((error: unknown) => {
+        console.warn('[cursor] HTTP/1 repair failed before spawn:', error)
+      })
+    }
+  },
   // The install script's default prefix.
   installDirectories: ({ homePath }) => [join(homePath, '.local', 'bin')],
   minimumVersions: CURSOR_MINIMUM_VERSIONS,

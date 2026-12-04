@@ -9,6 +9,7 @@ import {
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { reconcileStartupManagedAgentHooks } from '../../agent-hooks/installation/managed-agent-hook-startup'
 import { refreshInstalledOpenCodeStatusPlugins } from '../../opencode/status-hooks/opencode-status-plugin-startup-refresh'
+import { repairCursorAgentHttp1 } from '../../cursor/cli-config-http1-repair'
 import type { ProfilePreferences } from '../../persistence/loading-store/profile-preferences/profile-preferences'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { AgentHookServer } from '../../agent-hooks/server/agent-hook-server'
@@ -75,5 +76,10 @@ export function startOrcadManagedAgentHooks(
   } catch (error) {
     console.warn('[orcad] could not refresh OpenCode status plugins:', error)
   }
+  // A terminal launch builds its env synchronously and cannot await a rewrite, so repair the
+  // default config dir here; an account-pinned dir is repaired by the ACP launch's own prepare.
+  void repairCursorAgentHttp1().catch((error: unknown) =>
+    console.warn('[orcad] could not repair the Cursor agent HTTP/1 override:', error)
+  )
   return { readinessPublished: () => published.resolve() }
 }
