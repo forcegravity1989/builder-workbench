@@ -34,7 +34,7 @@ function openSearch(sealed) {
   }
 }
 
-async function redirectFilters(request, response) {
+async function redirectFilters(request, response, basePath) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     throw new ShareError(415, 'invalid_filters', 'Use application/x-www-form-urlencoded.')
   }
@@ -60,8 +60,26 @@ async function redirectFilters(request, response) {
   if (query) {
     params.set('search', sealSearch(query))
   }
-  response.writeHead(303, { location: `/operations?${params}#profiles` })
+  response.writeHead(303, { location: `${basePath}/operations?${params}#profiles` })
   response.end()
+}
+
+/**
+ * Deployment path prefix (e.g. "/monica") taken from BW_SHARE_PUBLIC_BASE_URL. The service usually
+ * sits behind a reverse proxy that strips the prefix, so every link we emit must add it back or the
+ * browser lands on the gateway's root instead of this dashboard.
+ *
+ * @param {import('./config.mjs').ShareConfig} config
+ */
+function basePathOf(config) {
+  if (!config.publicBaseUrl) {
+    return ''
+  }
+  try {
+    return new URL(config.publicBaseUrl).pathname.replace(/\/+$/, '')
+  } catch {
+    return ''
+  }
 }
 
 /**
@@ -90,8 +108,9 @@ export async function serveUsageDashboard(request, response, config, url, now) {
     response.end()
     return
   }
+  const basePath = basePathOf(config)
   if (url.pathname === '/operations' && request.method === 'POST') {
-    await redirectFilters(request, response)
+    await redirectFilters(request, response, basePath)
     return
   }
   if (request.method !== 'GET') {
@@ -137,6 +156,8 @@ export async function serveUsageDashboard(request, response, config, url, now) {
       "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
   })
   response.end(
-    person ? operationsPerson(report, params, profile) : operationsOverview(report, params, query)
+    person
+      ? operationsPerson(report, params, profile, basePath)
+      : operationsOverview(report, params, query, basePath)
   )
 }

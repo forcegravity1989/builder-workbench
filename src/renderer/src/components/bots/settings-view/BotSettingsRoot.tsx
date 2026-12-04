@@ -32,7 +32,6 @@ import {
 } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
 import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
-import { PROJECT_BOT_TEMPLATE_ID } from '../../../../../shared/bots/bot-templates'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
@@ -388,9 +387,8 @@ export function BotSettingsRoot({
       </SettingsInsetGroup>
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
-      {/* The project bot's WeLink assistant: only on its own computer, where the gateway runs. */}
-      {bot.templateId === PROJECT_BOT_TEMPLATE_ID && bot.hostId === LOCAL_EXECUTION_HOST_ID ? (
-        <BotWelinkProjectGroup bot={bot} />
+      {isWorkbenchShell() && bot.hostId === LOCAL_EXECUTION_HOST_ID ? (
+        <BotWelinkProjectGroup key={bot.id} bot={bot} />
       ) : null}
       {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
       <AccessGroup bot={bot} open={open} />

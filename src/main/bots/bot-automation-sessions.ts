@@ -113,8 +113,10 @@ export function botAutomationSessions(
       }
       return chatThatTookIt(await deps.chats.sendToSession(bot.id, chat.sessionId, text, run))
     },
-    sendToSession: async (bot, sessionId, text, run) =>
-      chatThatTookIt(await deps.chats.sendToSession(bot.id, sessionId, text, run)),
+    sendToSession: async (bot, sessionId, text, run, beforeRun) =>
+      chatThatTookIt(
+        await deps.chats.sendToSession(bot.id, sessionId, text, run, undefined, beforeRun)
+      ),
     sendToChat: async (bot, text, run) =>
       chatThatTookIt(await deps.chats.sendToChat(bot.id, text, undefined, run))
   }

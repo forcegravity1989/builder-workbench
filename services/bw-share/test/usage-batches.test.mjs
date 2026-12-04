@@ -169,3 +169,42 @@ test('telemetry enrollment and backfill can hit their quota while share enrollme
   assert.equal(listed.items[0].text, 'Review note')
   assert.equal((await writeRequest(annotationUrl, { text: 'Over quota' })).status, 429)
 })
+
+test('operations links keep the deployment path prefix from publicBaseUrl', async (t) => {
+  const server = await startTestServer({
+    operationsPassword: 'test-operations-secret',
+    // The service itself is mounted behind a proxy that strips "/monica"; links must add it back.
+    publicBaseUrl: 'http://example.test/monica'
+  })
+  t.after(() => server.close())
+  const headers = {
+    authorization: `Basic ${Buffer.from('operations:test-operations-secret').toString('base64')}`
+  }
+  const { token } = await server.usageTokens.issue()
+  await writeRequest(
+    `${server.base}/api/usage-batches`,
+    [
+      {
+        id: 'action',
+        install: 'install',
+        user: 'example-user',
+        at: new Date().toISOString(),
+        version: '1',
+        event: 'bw_usage_action',
+        attributes: { action_id: 'worktree.create' }
+      }
+    ],
+    { 'x-upload-token': token }
+  )
+  const overview = await (await fetch(`${server.base}/operations`, { headers })).text()
+  assert.match(overview, /href="\/monica\/operations\?/)
+  assert.match(overview, /action="\/monica\/operations"/)
+  const search = await fetch(`${server.base}/operations`, {
+    method: 'POST',
+    headers,
+    body: new URLSearchParams({ q: 'example-user' }),
+    redirect: 'manual'
+  })
+  assert.equal(search.status, 303)
+  assert.match(search.headers.get('location'), /^\/monica\/operations\?/)
+})

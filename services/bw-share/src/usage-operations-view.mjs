@@ -66,7 +66,7 @@ function html(value) {
     .replaceAll('"', '&quot;')
 }
 
-function link(params, changes = {}, anchor = '') {
+function link(params, changes = {}, anchor = '', basePath = '') {
   const query = new URLSearchParams(params)
   for (const [name, value] of Object.entries(changes)) {
     if (value == null || value === '') {
@@ -75,7 +75,7 @@ function link(params, changes = {}, anchor = '') {
       query.set(name, value)
     }
   }
-  return html(`/operations?${query}${anchor}`)
+  return html(`${basePath}/operations?${query}${anchor}`)
 }
 
 function rangeFields(report, type = 'date') {
@@ -139,12 +139,12 @@ function trend(report) {
       .join('')}</tbody></table></div></details>`
 }
 
-function pageControls(params, current, pages, parameter, anchor) {
+function pageControls(params, current, pages, parameter, anchor, basePath = '') {
   if (pages <= 1) {
     return ''
   }
   const jump = (n, label) =>
-    `<a class="button" href="${link(params, { [parameter]: n }, anchor)}">${label}</a>`
+    `<a class="button" href="${link(params, { [parameter]: n }, anchor, basePath)}">${label}</a>`
   return `<div class="pagination">${current > 1 ? jump(current - 1, '上一页') : ''}
     <span>${current} / ${pages}</span>${current < pages ? jump(current + 1, '下一页') : ''}</div>`
 }
@@ -153,7 +153,7 @@ function pageNumber(value, pages) {
   return Math.min(pages || 1, Math.max(1, Number.parseInt(value, 10) || 1))
 }
 
-function profileList(report, params, features, q) {
+function profileList(report, params, features, q, basePath = '') {
   const version = params.get('version')
   const feature = params.get('feature')
   const activity = params.get('activity')
@@ -189,7 +189,7 @@ function profileList(report, params, features, q) {
   const page = pageNumber(params.get('page'), pages)
   const cards = people.slice((page - 1) * 10, page * 10).map((profile) => {
     const favorite = [...profile.features].sort(([, a], [, b]) => b.count - a.count)[0]?.[0]
-    return `<a class="person" href="${link(params, { person: profile.key })}">
+    return `<a class="person" href="${link(params, { person: profile.key }, '', basePath)}">
       <div class="identity"><span class="avatar" aria-hidden="true">${html([...profile.user][0])}</span><b>${html(profile.user)}</b></div>
       <div class="stats">${[
         ['活跃天', profile.days.size],
@@ -219,16 +219,16 @@ function profileList(report, params, features, q) {
         )
         .join('')}</select>`
   })
-  const reset = link({ start: report.start, end: report.end }, {}, '#profiles')
+  const reset = link({ start: report.start, end: report.end }, {}, '#profiles', basePath)
   return `<section id="profiles"><div class="row"><h2>用户画像</h2><small>${count(people.length)} / ${count(report.activeUsers)} 位活跃用户</small></div>
-    <form class="filters" method="post" action="/operations#profiles">${rangeFields(report, 'hidden')}
+    <form class="filters" method="post" action="${basePath}/operations#profiles">${rangeFields(report, 'hidden')}
     <input type="search" name="q" aria-label="搜索 W3 用户名" placeholder="搜索 W3 用户名" maxlength="256" value="${html(q)}">
     ${controls.join('')}<button>筛选</button><a href="${reset}">重置</a></form>
     <div class="people">${cards.join('')}</div>${cards.length ? '' : '<p>没有符合条件的用户。</p>'}
-    ${pageControls(params, page, pages, 'page', '#profiles')}</section>`
+    ${pageControls(params, page, pages, 'page', '#profiles', basePath)}</section>`
 }
 
-function featureRanks(report, features) {
+function featureRanks(report, features, basePath = '') {
   return Object.entries(groups)
     .map(([group, categories], index) => {
       const rows = features
@@ -243,7 +243,7 @@ function featureRanks(report, features) {
       .map(
         ({ id, name, users }) => `<div class="rank"><span>${html(name)}</span>
       <progress aria-label="${html(name)}使用人数占比" value="${users ?? 0}" max="${Math.max(1, report.activeUsers ?? 0)}"></progress>
-      ${users > 0 ? `<a href="${link({ start: report.start, end: report.end, feature: id }, {}, '#profiles')}">${count(users)} 人</a>` : count(users)}
+      ${users > 0 ? `<a href="${link({ start: report.start, end: report.end, feature: id }, {}, '#profiles', basePath)}">${count(users)} 人</a>` : count(users)}
     </div>`
       )
       .join('')}</details>`
@@ -251,13 +251,13 @@ function featureRanks(report, features) {
     .join('')
 }
 
-export function operationsOverview(report, params, query) {
+export function operationsOverview(report, params, query, basePath = '') {
   const features = report.features.filter(({ id }) => report.humanFeatureIds.includes(id))
   const breadth = report.people.filter(({ features }) => features.size >= 3).length
   const repeat = report.activeUsers == null ? null : report.repeatUsers
   const activeFeatures = features.filter(({ events }) => events > 0).length
   return shell(`<div class="row heading"><div><h1>用户与功能使用</h1><small>${report.start} — ${report.end} · 北京时间</small></div>
-    <form method="get" action="/operations">${rangeFields(report)}<button>更新报告</button></form></div>
+    <form method="get" action="${basePath}/operations">${rangeFields(report)}<button>更新报告</button></form></div>
     <div class="kpis">${tile('活跃用户', report.activeUsers, compare(report.delta.activeUsers))}
     ${tile('首次观察到的用户', report.firstObservedUsers, compare(report.delta.firstObservedUsers))}
     ${tile('跨天使用用户', repeat, compare(report.priorRepeatUsers == null ? null : repeat - report.priorRepeatUsers))}
@@ -268,13 +268,13 @@ export function operationsOverview(report, params, query) {
       <div><small>使用至少 3 项功能</small><strong>${share(breadth, report.activeUsers)}</strong><small>${count(report.activeUsers == null ? null : breadth)} / ${count(report.activeUsers)} 位活跃用户</small></div>
       <div><small>活跃安装</small><strong>${count(report.activeInstalls)}</strong><small>含未识别活动 ${count(report.installsWithUnidentifiedActivity)} 个安装</small></div></aside></div>
     <p class="note">首次观察以保留记录为准。折线断点表示当天无可用活动记录。最早可用日期 ${report.dataAvailableFrom ?? '—'}。推广版默认开启遥测，采集覆盖可能随升级变化。切换日期待确认。</p></section>
-    ${profileList(report, params, features, query)}
+    ${profileList(report, params, features, query, basePath)}
     <section><div class="row"><h2>功能使用人数</h2><small>各类按 W3 用户去重</small></div>
-    <div class="ranks">${featureRanks(report, features)}</div></section>`)
+    <div class="ranks">${featureRanks(report, features, basePath)}</div></section>`)
 }
 
-export function operationsPerson(report, params, profile) {
-  const back = link(params, { person: null, log: null, logPage: null }, '#profiles')
+export function operationsPerson(report, params, profile, basePath = '') {
+  const back = link(params, { person: null, log: null, logPage: null }, '#profiles', basePath)
   if (!profile) {
     return shell(`<a href="${back}">← 返回用户画像</a><h1>当前期间没有该用户的活跃记录</h1>`)
   }
@@ -299,7 +299,7 @@ export function operationsPerson(report, params, profile) {
           )
           .join('') || '<p>本期只有活跃记录。</p>'
       }</section>
-    <section><div class="row"><h2>操作时间线</h2><a href="${link(params, { log: onlyErrors ? null : 'errors', logPage: null })}">
+    <section><div class="row"><h2>操作时间线</h2><a href="${link(params, { log: onlyErrors ? null : 'errors', logPage: null }, '', basePath)}">
       ${onlyErrors ? '查看全部记录' : '只看异常'}</a></div>
       ${
         logs
@@ -312,7 +312,7 @@ export function operationsPerson(report, params, profile) {
           )
           .join('') || '<p>没有符合条件的记录。</p>'
       }
-      ${pageControls(params, page, pages, 'logPage', '')}</section></div>`)
+      ${pageControls(params, page, pages, 'logPage', '', basePath)}</section></div>`)
 }
 
 function shell(content) {
