@@ -23,6 +23,7 @@ export function testConfig(dataDir, overrides = {}) {
     retentionDays: 30,
     rateLimitPerMinute: 0,
     trustProxy: false,
+    sso: { enabled: false },
     ...overrides
   }
 }
