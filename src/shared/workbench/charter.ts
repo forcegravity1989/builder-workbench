@@ -40,6 +40,7 @@ export const CharterSubmitRequestSchema = z.strictObject({
   intent: CharterIntentSchema,
   /** true=接入首建(PR 标题「项目约定」);false=编辑名片(「项目信息改动」)。 */
   firstTime: z.boolean(),
+  reviewConfirmation: z.string().optional(),
   edit: z.optional(z.strictObject({ expectedRaw: z.string().nullable() }))
 })
 export type CharterSubmitRequest = z.infer<typeof CharterSubmitRequestSchema>

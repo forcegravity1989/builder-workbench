@@ -284,6 +284,7 @@ export function ChecksPanelEmptyContent({
               setBody={setPrBody}
               draft={prDraft}
               setDraft={setPrDraft}
+              crossRepository={hostedReviewCreation?.crossRepository}
               stackedCreationSupported={prStackedCreationSupported}
               stackParentReview={stackParentReview}
               baseQuery={prBaseQuery}

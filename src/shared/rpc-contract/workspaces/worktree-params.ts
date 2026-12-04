@@ -292,6 +292,7 @@ export const WorktreeResolvePrBase = z.object({
     .unknown()
     .transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0))
     .pipe(z.number().int().positive('Missing PR number')),
+  linkedPRUrl: z.string().max(4096).optional(),
   headRefName: OptionalString,
   baseRefName: OptionalString,
   isCrossRepository: OptionalBoolean,

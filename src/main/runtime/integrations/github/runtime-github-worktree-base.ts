@@ -20,6 +20,7 @@ import { reviewStartPointFailure } from '../../../../shared/worktree/hosted-revi
 export type RuntimeGitHubWorktreeBaseArgs = {
   repoSelector: string
   prNumber: number
+  linkedPRUrl?: string
   headRefName?: string
   baseRefName?: string
   isCrossRepository?: boolean
@@ -51,9 +52,12 @@ export async function resolveRuntimeGitHubWorktreeBase(
   const localGitExecOptions = getLocalProjectGitExecOptions(deps.store, repo)
   const localGhOptions = getLocalProjectGhExecOptions(deps.store, repo)
   const gitExec = (gitArgs: string[]) => gitExecFileAsync(gitArgs, localGitExecOptions)
-  const resolveRemote = (): Promise<string> =>
+  const resolveRemote: Parameters<typeof resolveGitHubPrStartPoint>[0]['resolveRemote'] = (
+    repository
+  ) =>
     resolveGitHubReviewHeadRemote({
       repoPath: repo.path,
+      repository,
       issueSourcePreference: repo.issueSourcePreference,
       connectionId: null,
       localGitOptions: localGhOptions,
@@ -73,6 +77,7 @@ export async function resolveRuntimeGitHubWorktreeBase(
       resolveGitHubPrStartPoint({
         repoPath: repo.path,
         prNumber: args.prNumber,
+        linkedPRUrl: args.linkedPRUrl,
         headRefName: args.headRefName,
         baseRefName: args.baseRefName,
         isCrossRepository: args.isCrossRepository,

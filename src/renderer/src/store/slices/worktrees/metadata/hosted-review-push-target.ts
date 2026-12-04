@@ -1,3 +1,4 @@
+import { getWorktreeGitHubPRUrl } from '../../../../../../shared/worktree/github-linked-item-url'
 import { callRuntimeRpc } from '../../../../runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { isPositiveHostedReviewNumber } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
@@ -12,16 +13,21 @@ export const hostedReviewPushTargetLookupsInFlight = new Set<string>()
 export async function resolveGitHubReviewPushTarget(
   target: RuntimeClientTarget,
   repoId: string,
-  prNumber: number
+  prNumber: number,
+  linkedPRUrl?: string
 ): Promise<GitPushTarget | undefined> {
   try {
     const result =
       target.kind === 'local'
-        ? await window.api.worktrees.resolvePrBase({ repoId, prNumber })
+        ? await window.api.worktrees.resolvePrBase({
+            repoId,
+            prNumber,
+            ...(linkedPRUrl ? { linkedPRUrl } : {})
+          })
         : await callRuntimeRpc<GitHubPrStartPoint | { error: string }>(
             target,
             'worktree.resolvePrBase',
-            { repo: repoId, prNumber },
+            { repo: repoId, prNumber, ...(linkedPRUrl ? { linkedPRUrl } : {}) },
             { timeoutMs: 30_000 }
           )
     if ('error' in result) {
@@ -74,9 +80,11 @@ export function getHostedReviewPushTargetLookup(worktree: Worktree): {
   const hostScope = worktree.hostId ?? ''
   if (isPositiveHostedReviewNumber(worktree.linkedPR)) {
     const prNumber = worktree.linkedPR
+    const linkedPRUrl = getWorktreeGitHubPRUrl(worktree, prNumber)
     return {
-      key: `${worktree.id}:${hostScope}:github:${prNumber}`,
-      resolve: (target) => resolveGitHubReviewPushTarget(target, worktree.repoId, prNumber)
+      key: `${worktree.id}:${hostScope}:github:${prNumber}${linkedPRUrl ? `:${linkedPRUrl}` : ''}`,
+      resolve: (target) =>
+        resolveGitHubReviewPushTarget(target, worktree.repoId, prNumber, linkedPRUrl)
     }
   }
   if (isPositiveHostedReviewNumber(worktree.linkedGitLabMR)) {
