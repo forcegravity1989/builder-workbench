@@ -280,7 +280,7 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
           const value = report.details[field]
           if (typeof value === 'string') {
             const summary = sanitizeCrashReportString(value).split('\n').slice(0, 8).join('\n')
-            console.error('[workbench-e2e] ' + field + ': ' + summary)
+            console.error(`[workbench-e2e] ${field}: ${summary}`)
           }
         }
       }
