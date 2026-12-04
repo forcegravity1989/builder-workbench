@@ -27,6 +27,7 @@ export function createCreatePrIntentRunSnapshot({
   refreshGitStatusForCreatePrIntent,
   runIsCurrent,
   setIsExecutingBulk,
+  skipUpstreamRead,
   token
 }: {
   initialEntries: GitStatusEntry[]
@@ -35,6 +36,7 @@ export function createCreatePrIntentRunSnapshot({
   refreshGitStatusForCreatePrIntent: SourceControlCreatePrIntentProbes['refreshGitStatusForCreatePrIntent']
   runIsCurrent: () => boolean
   setIsExecutingBulk: (value: boolean) => void
+  skipUpstreamRead: () => boolean
   token: CreatePrIntentRunToken
 }): CreatePrIntentRunSnapshot {
   let latestStatusEntries = initialEntries
@@ -50,7 +52,7 @@ export function createCreatePrIntentRunSnapshot({
   }
 
   const refreshIntentSnapshot = async (): Promise<boolean> => {
-    const refreshed = await refreshGitStatusForCreatePrIntent(token)
+    const refreshed = await refreshGitStatusForCreatePrIntent(token, skipUpstreamRead())
     if (!refreshed) {
       return false
     }

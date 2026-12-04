@@ -129,6 +129,17 @@ describe('team-read RPC policy', () => {
     ).toBeNull()
   })
 
+  it('allows reading a project review direction but requires full access to persist or reset it', () => {
+    const method = 'workbench.projectReviewDirection'
+    const read = { repoId: 'project', hostId: 'local' }
+    expect(teamReadParamsDenialReason('team-read', method, read)).toBeNull()
+    for (const selection of [null, { target: 'upstream', publish: 'origin' }]) {
+      const params = { ...read, selection }
+      expect(teamReadParamsDenialReason('team-read', method, params)).not.toBeNull()
+      expect(teamReadParamsDenialReason('full', method, params)).toBeNull()
+    }
+  })
+
   it('lets a member start a session but not hand it a prompt', () => {
     for (const method of [
       'terminal.createAgentSession',

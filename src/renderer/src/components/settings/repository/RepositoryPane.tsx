@@ -13,7 +13,7 @@ import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-
 import { getRepoKindLabel, isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 // oxfmt-ignore
-import { getRepoExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId, parseExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { Label } from '../../ui/label'
 import { useShallow } from 'zustand/react/shallow'
 import { RepositoryHooksSection } from './hooks/RepositoryHooksSection'
@@ -33,6 +33,8 @@ import { RepositoryIconPicker } from './identity/RepositoryIconPicker'
 import { getRepositoryPaneSearchMetadata } from './repository-search'
 import { RepositoryHostSetupsSection } from './hosts/RepositoryHostSetupsSection'
 import { RepoSettingsDraftInput } from './RepositorySettingsDraftInput'
+import { ProjectReviewRemoteSettings } from '@/workbench/ProjectReviewRemoteSettings'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSection'
 import { RepositoryAgentTrustSection } from './RepositoryAgentTrustSection'
 import { RepositoryBrowserProfileSection } from './RepositoryBrowserProfileSection'
@@ -334,6 +336,16 @@ export function RepositoryPane({
               searchQuery={searchQuery}
               searchEntries={projectRuntimeEntries}
             />
+
+            {isWorkbenchShell() &&
+              (selectedHostId === 'local' ||
+                parseExecutionHostId(selectedHostId)?.kind === 'runtime') && (
+                <ProjectReviewRemoteSettings
+                  key={repo.id}
+                  scope={{ repoId: repo.id, hostId: selectedHostId }}
+                  readOnly={selectedHostId !== 'local'}
+                />
+              )}
 
             <RepositoryForkSyncSection
               repo={repo}

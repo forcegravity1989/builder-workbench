@@ -142,6 +142,10 @@ export function resolveSourceControlPrimaryActionDecision(
     return unpublishedAction
   }
 
+  if (upstreamStatus.comparisonNeedsFetch) {
+    return { kind: 'pull', labelIntent: 'pull', titleIntent: 'pull_remote_branch', disabled: false }
+  }
+
   if (upstreamStatus.ahead > 0 && upstreamStatus.behind > 0) {
     if (shouldForcePushWithLeaseForUpstream(upstreamStatus)) {
       return {

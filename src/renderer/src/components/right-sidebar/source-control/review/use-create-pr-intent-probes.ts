@@ -73,10 +73,12 @@ export function useSourceControlCreatePrIntentProbes({
     async ({
       token,
       hasUncommittedChanges,
+      requireAuthoritativeDirection,
       upstreamStatus
     }: {
       token: CreatePrIntentRunToken
       hasUncommittedChanges: boolean
+      requireAuthoritativeDirection?: boolean
       upstreamStatus?: NonNullable<SourceControlWorktreeContext['remoteStatus']>
     }): Promise<HostedReviewCreationEligibility | null> => {
       if (!activeRepo || !token.branch) {
@@ -112,6 +114,9 @@ export function useSourceControlCreatePrIntentProbes({
         })
       } catch (error) {
         console.warn('[SourceControl] Create PR intent eligibility failed', error)
+        if (requireAuthoritativeDirection) {
+          throw error
+        }
         // Continue with actionable local blockers; otherwise rethrow so the outer handler replaces Preparing with retry guidance.
         const fallback = buildCreatePrIntentUnavailableEligibility(token.provider, {
           branch: token.branch,
@@ -148,7 +153,7 @@ export function useSourceControlCreatePrIntentProbes({
   )
 
   const refreshGitStatusForCreatePrIntent = useCallback(
-    async (token: CreatePrIntentRunToken) => {
+    async (token: CreatePrIntentRunToken, skipUpstreamRead: boolean) => {
       if (isFolder) {
         return null
       }
@@ -161,6 +166,7 @@ export function useSourceControlCreatePrIntentProbes({
         worktreePath: target.worktreePath,
         connectionId: target.connectionId,
         pushTarget: target.pushTarget,
+        skipUpstreamRead,
         deps: {
           setGitStatus,
           updateWorktreeGitIdentity,
