@@ -30,7 +30,11 @@ export function classifyCreatePRError(error: unknown): CreateHostedReviewResult 
       reason: 'existing_review'
     }
   }
-  if (lower.includes('timed out') || lower.includes('timeout')) {
+  if (
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('unexpected end of json input')
+  ) {
     return {
       ok: false,
       code: 'unknown_completion',
@@ -61,9 +65,10 @@ export function parseCreatePRPayload(stdout: string): { number: number; url: str
     return null
   }
   try {
-    const parsed = JSON.parse(trimmed) as { number?: unknown; url?: unknown }
+    const parsed = JSON.parse(trimmed) as { number?: unknown; url?: unknown; html_url?: unknown }
     const number = Number(parsed.number)
-    const url = typeof parsed.url === 'string' ? parsed.url.trim() : ''
+    const rawUrl = parsed.html_url ?? parsed.url
+    const url = typeof rawUrl === 'string' ? rawUrl.trim() : ''
     if (Number.isInteger(number) && number > 0 && url) {
       return { number, url }
     }

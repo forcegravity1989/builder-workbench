@@ -22,7 +22,7 @@
 
 计划准备先读本版 `summary.progressSource`，已有引用保持不变。在工作树所属宿主仓库用 `git show <sourceCommit>:.bw/planning/<version>/acceptance.json` 读固定验收，核对版本与 cycleId；对 Git blob 原始字节计算 `sha256:` 修订，与引用 revision 比较，避免 PowerShell 文本管道重编码。沿验收 planRef 的固定提交读取计划 data.json，同样核对身份与修订。
 
-来源提交须可从项目实际基线追溯；基线取原生 repo show 读回的 worktreeBaseRef，缺省才用登记主检出的 HEAD，不默认 origin/main。材料服务 read 只读当前流程树，不能借它绕过绑定守卫跨版读验收。没有 progressSource 时先重读宿主已采用的来源；仍缺且无法核验时报告缺口，不跳到更早版本、不改读验收草稿、不编造历史命令。
+来源提交须可从项目实际基线追溯；以宿主提供的项目正式基线为准。fork 项目使用流程入口提供的主仓跟踪引用；主仓方向暂不可用时先核对项目设置，保留已有材料。普通单仓项目取原生 repo show 读回的 worktreeBaseRef，缺省才用登记主检出的 HEAD。材料服务 read 只读当前流程树，不能借它绕过绑定守卫跨版读验收。没有 progressSource 时先重读宿主已采用的来源；仍缺且无法核验时报告缺口，不跳到更早版本、不改读验收草稿、不编造历史命令。
 
 ## 补写阶段状态（存量材料升级）
 

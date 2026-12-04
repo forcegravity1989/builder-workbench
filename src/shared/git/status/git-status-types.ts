@@ -86,6 +86,8 @@ export type GitUpstreamStatus = {
   hasConfiguredPushTarget?: boolean
   // Rebases can leave older patch-equivalent upstream commits; pulling restores stale history, requiring lease-protected force push instead.
   behindCommitsArePatchEquivalent?: boolean
+  /** The branch exists remotely, but its commit is missing locally. */
+  comparisonNeedsFetch?: boolean
 }
 
 export type GitBranchChangeStatus = 'modified' | 'added' | 'deleted' | 'renamed' | 'copied'

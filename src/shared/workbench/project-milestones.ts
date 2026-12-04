@@ -222,7 +222,8 @@ export const MilestoneSaveRequestSchema = z.strictObject({
 })
 export const MilestoneSubmitRequestSchema = z.strictObject({
   scope: MetricScopeSchema,
-  expectedRevision: z.string()
+  expectedRevision: z.string(),
+  reviewConfirmation: z.string().optional()
 })
 export const MilestoneDiscardRequestSchema = MilestoneSubmitRequestSchema.extend({
   expectedRevision: z.string().nullable()
