@@ -42,6 +42,24 @@ export function isTerminalMiddleClickActivation(
   )
 }
 
+/**
+ * Option/Alt + left click with no other modifiers. Unlike the ctrl/cmd gestures this is not
+ * a general link gesture: only workbench task links claim it, so ordinary Alt+click keeps
+ * reaching the terminal/TUI.
+ */
+export function isTerminalLinkAltClickActivation(
+  event: TerminalLinkMouseEvent | undefined
+): boolean {
+  return Boolean(
+    event &&
+    (event.button === undefined || event.button === 0) &&
+    event.altKey &&
+    !event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey
+  )
+}
+
 export function isTerminalOwnedLinkGesture(event: TerminalLinkMouseEvent | undefined): boolean {
   return (
     isTerminalLinkDirectActivation(event) ||

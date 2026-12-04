@@ -26166,8 +26166,6 @@
       "checksUnknown": "Bilinmiyor",
       "checksNeutral": "Nötr",
       "allReviewChecks": "İncelemeler: {{count}} · Kontroller: {{status}}",
-      "showLinked_other": "Bağlantılı {{count}} inceleme ve görevi göster",
-      "showLinked_one": "Bağlantılı {{count}} inceleme ve görevi göster",
       "linkedCount_other": "{{count}} bağlantılı",
       "linkedCount_one": "{{count}} bağlantılı",
       "labels": "Etiketler: {{labels}}",

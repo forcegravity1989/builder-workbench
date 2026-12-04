@@ -11,6 +11,8 @@ import { useBoardAnnotations } from './annotations/use-board-annotations'
 import { BoardActionButton } from './board-ui'
 import { notifyWorkbenchError } from './error-feedback'
 import { MetricProblemsPanel } from './metric-problems-panel'
+import { MetricCollectionFailureCard } from './metrics/MetricCollectionFailureCard'
+import type { MetricCollectionFailure } from './metrics/metric-failure-guidance'
 import { OverviewRefresh } from './overview-controls'
 import { useOverviewViewState } from './overview-view-state'
 import type {
@@ -28,10 +30,14 @@ import { sendScoreboardNotes } from './send-scoreboard-notes'
 /** 记分牌走势固定为周窗口。 */
 export const SCOREBOARD_GRANULARITY = 'week' as const
 
+/** Stable empty default so the array literal isn't re-created on every render. */
+const EMPTY_FAILURES: readonly MetricCollectionFailure[] = []
+
 export function OverviewScoreboard({
   catalog,
   readings,
   problems,
+  failures = EMPTY_FAILURES,
   busy,
   pendingReadings,
   onRefresh,
@@ -49,6 +55,7 @@ export function OverviewScoreboard({
   catalog: MetricCatalog | null
   readings: Record<string, MetricReading | null>
   problems: string[]
+  failures?: readonly MetricCollectionFailure[]
   busy: boolean
   pendingReadings: ReadonlySet<string> | null
   onRefresh(): void
@@ -181,6 +188,10 @@ export function OverviewScoreboard({
           />
         </div>
       </header>
+      <MetricCollectionFailureCard
+        failures={failures}
+        className="wb-metric-failure-card wb-sb-failure-card"
+      />
       <MetricProblemsPanel
         className="wb-sb-annot-notice"
         summary={

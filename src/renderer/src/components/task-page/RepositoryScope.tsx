@@ -1,6 +1,6 @@
 import type { TaskPageComposerActionsModel } from './use-task-page-composer-actions'
 import TaskProjectSourceCombobox from '@/components/task-page/source-selection/task-project-source-combobox'
-import { normalizeTaskRepoSelection } from '../../../../shared/work-items/task-repo-selection'
+import { getAllTaskPickerRepoIds, normalizeTaskRepoSelection } from '../../../../shared/work-items/task-repo-selection'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -17,7 +17,6 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
     repoSelection,
     setRepoSelection,
     taskPickerGroups,
-    taskPickerRepos,
     getTaskPickerRepoHostLabel,
     selectedGitHubRepoExternalLink,
     taskSource,
@@ -43,7 +42,7 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
             })
           }}
           onSelectAll={() => {
-            const allIds = new Set(taskPickerRepos.map((r) => r.id))
+            const allIds = new Set(getAllTaskPickerRepoIds(taskPickerGroups))
             setRepoSelection(allIds)
             void updateSettings({
               defaultRepoSelection: null

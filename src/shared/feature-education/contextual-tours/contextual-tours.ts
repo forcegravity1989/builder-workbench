@@ -152,8 +152,8 @@ export const CONTEXTUAL_TOURS = [
       },
       {
         id: 'browser-logins',
-        title: 'Stay logged in',
-        body: 'Bring your existing logins into Orca to stay signed in immediately.',
+        title: 'Stay signed in',
+        body: 'Sign in once in Orca and your login is kept in this browser profile, so it survives restarts and updates. You can also import logins you already have in Chrome, Edge, or another browser.',
         // Prefer visible Import; use overflow after the hint is dismissed.
         targetSelector:
           '[data-contextual-tour-target="browser-import-hint"], [data-contextual-tour-target="browser-import-cookies-control"]',

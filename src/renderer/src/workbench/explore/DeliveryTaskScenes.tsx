@@ -79,7 +79,6 @@ function DeliveryWall({ closed }: { closed: boolean }) {
           onStage={ignore}
           nativeMenu={null}
           repoMenu={() => null}
-          onRepoSettings={ignore}
         />
       </div>
     </div>

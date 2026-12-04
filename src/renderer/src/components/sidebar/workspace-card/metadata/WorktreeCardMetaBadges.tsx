@@ -1,5 +1,5 @@
 import React from 'react'
-import { CalendarClock, CircleDot, Link2, SquareTerminal, StickyNote } from 'lucide-react'
+import { CalendarClock, CircleDot, SquareTerminal, StickyNote } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { JiraIcon } from '@/components/icons/JiraIcon'
@@ -95,21 +95,6 @@ export const WorktreeCardMetaBadges = React.forwardRef<
       className={cn('ml-auto flex shrink-0 items-center gap-1 pr-1.5', className)}
       aria-label={t('auto.components.sidebar.WorktreeCardMeta.3e65e11cc6', 'Workspace metadata')}
     >
-      {linkedItemCount > 0 &&
-      !referenceItems?.length &&
-      !issue &&
-      !linearIssue &&
-      !jiraIssue &&
-      !review ? (
-        <MetaIconBadge
-          label={t('workspace.links.showLinked', 'Show {{count}} linked reviews and tasks', {
-            count: linkedItemCount,
-            defaultValue_one: 'Show {{count}} linked review or task'
-          })}
-        >
-          <Link2 />
-        </MetaIconBadge>
-      ) : null}
       {hasComment(comment) && (
         <MetaIconBadge
           label={t('auto.components.sidebar.WorktreeCardMeta.fe075cb851', 'Workspace notes')}

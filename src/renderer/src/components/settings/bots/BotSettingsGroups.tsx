@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
 import {
-  ACCOUNT_CONNECTORS,
+  OFFERED_ACCOUNT_CONNECTORS,
   type BotConnector,
   useBotConnectorAvailable
 } from '@/components/bots/bot-connectors'
@@ -161,7 +161,7 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
         <BotHostSignInNotice hostId={computer.hostId} host={computer.name} />
       )}
       <ul className="divide-y divide-border rounded-md border border-border">
-        {ACCOUNT_CONNECTORS.map((connector) => (
+        {OFFERED_ACCOUNT_CONNECTORS.map((connector) => (
           <li
             key={connector.id}
             aria-disabled={!available(connector)}

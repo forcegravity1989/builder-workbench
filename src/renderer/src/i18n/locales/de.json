@@ -26166,8 +26166,6 @@
       "checksUnknown": "Unbekannt",
       "checksNeutral": "Neutral",
       "allReviewChecks": "Reviews: {{count}} · Checks: {{status}}",
-      "showLinked_one": "{{count}} verknüpftes Review oder verknüpfte Aufgabe anzeigen",
-      "showLinked_other": "{{count}} verknüpfte Reviews und Aufgaben anzeigen",
       "linkedCount_one": "{{count}} verknüpft",
       "linkedCount_other": "{{count}} verknüpft",
       "addEmoji": "Emoji hinzufügen",

@@ -35,6 +35,7 @@ import {
   getActiveSidebarWorkspaceId
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
+import { duplicateNameOrdinals } from '../../../../shared/bots/bot-name-disambiguation'
 import { getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { readBotHostIds, readBotHostState, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { BotSidebarDragFrame, BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
@@ -63,6 +64,7 @@ import { BotsRevealProvider } from './bots-sidebar-reveal-context'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
+import { pruneBotSidebarCompactFold } from './bot-sidebar-compact-fold'
 
 /** Lists bots from this computer and paired servers in the sidebar. */
 export function SidebarBotsSection({
@@ -75,6 +77,9 @@ export function SidebarBotsSection({
   const t = useTranslate()
   const bots = useBots()
   const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
+  // Compact mode folds every bot's chats by default, so the per-section "collapse all" has nothing
+  // left to do and would only flip saved folds the compact view ignores.
+  const compactMode = useAppStore((s) => s.agentsCompactMode)
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
   const activeWorkspaceId = useAppStore((s) =>
     s.activeView === 'tasks' ||
@@ -149,6 +154,10 @@ export function SidebarBotsSection({
     [savedHomes, savedHomeWorkers]
   )
   const entries = useBotSidebarArrangement(scopedEntries, savedHomeWorkers)
+  // Keep compact mode's per-bot expands only for bots still listed.
+  useEffect(() => {
+    pruneBotSidebarCompactFold(new Set(entries.map((entry) => entry.id)))
+  }, [entries])
   const listRef = useRef<HTMLDivElement>(null)
   // Search shows the list in place and nothing drags while it is open. Its toggle lives only in the
   // unfolded header, so a search always starts unfolded.
@@ -161,6 +170,18 @@ export function SidebarBotsSection({
   const rows = useMemo(
     () => entries.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
     [entries]
+  )
+  // A row whose name another listed bot shares shows its place among them, so lookalikes read apart.
+  const nameOrdinals = useMemo(
+    () =>
+      duplicateNameOrdinals(
+        rows.map((entry) => ({
+          key: entry.id,
+          name: entry.bot.name,
+          createdAt: entry.bot.createdAt
+        }))
+      ),
+    [rows]
   )
   const hasEntries = savedEntries.length > 0
   const cardHidden = useAppStore((s) => s.settings?.botsOnboardingCardHidden === true)
@@ -275,7 +296,7 @@ export function SidebarBotsSection({
           onToggle: toggleBots
         }}
         titleAccessory={
-          !collapsed && collapseAll && !searchOpen ? (
+          !collapsed && collapseAll && !searchOpen && !compactMode ? (
             <BotsCollapseAllButton collapseAll={collapseAll} />
           ) : null
         }
@@ -399,6 +420,7 @@ export function SidebarBotsSection({
                         onBeginRenameConsumed={() =>
                           setPendingRenameKey((current) => (current === entry.id ? null : current))
                         }
+                        nameOrdinal={nameOrdinals.get(entry.id) ?? null}
                       />
                     )
                   }}

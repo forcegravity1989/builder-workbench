@@ -8,8 +8,7 @@ import {
   FilePenLine,
   FolderGit2,
   LayoutDashboard,
-  LoaderCircle,
-  SlidersHorizontal
+  LoaderCircle
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -76,8 +75,7 @@ export function ProjectWallCard({
   nativeMenu,
   revealMembers,
   onMembersRevealed,
-  repoMenu,
-  onRepoSettings
+  repoMenu
 }: {
   card: WallCardView
   mode?: WallCardMode
@@ -92,7 +90,6 @@ export function ProjectWallCard({
   revealMembers?: object
   onMembersRevealed?: () => void
   repoMenu(repo: Repo): ReactNode
-  onRepoSettings(repo: Repo): void
 }) {
   const { readings, project, primaryRepo } = card
   const membersTrigger = useRef<HTMLButtonElement>(null)
@@ -154,10 +151,6 @@ export function ProjectWallCard({
                   >
                     <ExternalLink />
                     {slot.repo.kind === 'folder' ? '打开文件夹' : '打开代码仓'}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onRepoSettings(slot.repo)}>
-                    <SlidersHorizontal />
-                    仓库设置
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!slot.remoteUrl || slot.hostIds.includes('local')}

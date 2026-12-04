@@ -2,7 +2,15 @@ import { defineFixture } from '../../component-fixtures/component-fixture'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
 import { worktreeWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { chat, clickText, fixtureFor, HOUR, NOW, worker } from './bot-sidebar-entry-fixture'
+import { chat, clickText, fixtureFor as sidebarFixtureFor, HOUR, NOW, worker } from './bot-sidebar-entry-fixture'
+
+function fixtureFor(...args: Parameters<typeof sidebarFixtureFor>) {
+  const fixture = sidebarFixtureFor(...args)
+  return defineFixture({
+    ...fixture,
+    store: { ...fixture.store, agentsCompactMode: false }
+  })
+}
 
 const HOME_WORKERS = [
   worker('paired-bots-relay-auth', 'needs-you'),
@@ -197,3 +205,31 @@ export const runListed = runFixture(false)
 
 /** Opened from a notification: the same row, selected in place. */
 export const runOpen = runFixture(true)
+
+const COMPACT_BASE = fixtureFor(normalDay(HOME_WORKERS))
+
+/** Compact mode on: every bot folds its chats by default, so the list shows only bot rows. */
+export const compactCollapsed = defineFixture({
+  ...COMPACT_BASE,
+  store: { ...COMPACT_BASE.store, agentsCompactMode: true }
+})
+
+/** Compact mode on, a bot expanded by its chevron: only that bot's chats show. */
+export const compactExpanded = defineFixture({
+  ...COMPACT_BASE,
+  store: { ...COMPACT_BASE.store, agentsCompactMode: true },
+  interact: async (frame) => {
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    const fold = frame.querySelector<HTMLButtonElement>(
+      '[data-bot-sidebar-list] button[aria-expanded="false"][aria-label]'
+    )
+    fold?.click()
+    // Wait for the chats read to land so the shot shows the expanded rows.
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      if (frame.innerText.includes('主聊天')) {
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  }
+})

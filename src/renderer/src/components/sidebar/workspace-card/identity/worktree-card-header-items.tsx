@@ -402,7 +402,10 @@ export function WorktreeCardQuickActions({
   return (
     <div
       className={cn(
-        'pointer-events-none flex items-center gap-0.5 opacity-0 transition-opacity',
+        // Why: the row actions overlay the title row's trailing time instead of reserving width in the
+        // flex row, so the time stays right-aligned at the card's edge and only the hovered card's
+        // buttons cover it. A faint card-colored backdrop keeps the buttons legible over the time.
+        'pointer-events-none absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded bg-worktree-sidebar/85 px-0.5 backdrop-blur-[1px] opacity-0 transition-opacity',
         'group-hover/worktree-card:pointer-events-auto group-hover/worktree-card:opacity-100',
         'group-focus-within/worktree-card:pointer-events-auto group-focus-within/worktree-card:opacity-100',
         'focus-within:pointer-events-auto focus-within:opacity-100'

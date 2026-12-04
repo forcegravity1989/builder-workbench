@@ -42,6 +42,7 @@ import {
 import { backfillFolderScopeConnectionIds } from '../../restoring-sessions/folder-scope-migration'
 import { prepareLoadedTerminalSettings } from './prepare-loaded-terminal-settings'
 import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
+import { migrateCursorSystemCaDefaultEnv } from '../../../../shared/agent-launch/choices/cursor-system-ca-default-env'
 import { normalizeLoadedProfileState } from './normalize-loaded-profile-state'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
@@ -221,6 +222,21 @@ export class LoadedStateParsingOperations {
       if (process.platform === 'win32' && isWorkbenchProduct() && existsSync('D:\\')) {
         result.settings.workspaceDir = WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
         this.runtime.loadNeedsSave = true
+      }
+      // A first run has no profile file, so the load-time migration never sees it; without this the
+      // very first Cursor session on a corporate network still fails on the enterprise root.
+      if (process.platform === 'win32') {
+        const seeded = migrateCursorSystemCaDefaultEnv(
+          result.settings.agentDefaultEnv,
+          result.settings.cursorSystemCaEnvDefaultedOnWindows,
+          process.platform
+        )
+        if (seeded.needsSave) {
+          result.settings.agentDefaultEnv = seeded.settings.agentDefaultEnv
+          result.settings.cursorSystemCaEnvDefaultedOnWindows =
+            seeded.settings.cursorSystemCaEnvDefaultedOnWindows
+          this.runtime.loadNeedsSave = true
+        }
       }
     }
 

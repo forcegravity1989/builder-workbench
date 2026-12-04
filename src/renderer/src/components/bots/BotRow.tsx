@@ -47,6 +47,8 @@ type BotRowProps = {
   visibleHostLabel?: string
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
+  /** This bot's place among the listed bots that share its name; null when its name is unique. */
+  nameOrdinal?: number | null
 }
 
 export function BotRow({
@@ -58,7 +60,8 @@ export function BotRow({
   dragHandle = false,
   visibleHostLabel,
   beginRename = false,
-  onBeginRenameConsumed
+  onBeginRenameConsumed,
+  nameOrdinal = null
 }: BotRowProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -89,6 +92,7 @@ export function BotRow({
     <BotSidebarRow
       avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
       name={bot.name}
+      nameOrdinal={nameOrdinal}
       workspaceId={workspaceId}
       hostId={bot.hostId}
       status={offline ? null : status}

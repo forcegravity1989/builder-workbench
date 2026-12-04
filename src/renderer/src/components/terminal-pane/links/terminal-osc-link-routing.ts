@@ -7,7 +7,10 @@ import { isWindowsAbsolutePathLike } from '../../../../../shared/file-access/cro
 import { WINDOWS_DRIVE_PATH_PREFIX } from '../../../../../shared/file-links/file-uri-path'
 import type { LinkHandlerDeps } from './files/terminal-link-handlers'
 import { classifyTerminalOscLinkTarget } from '../../../../../shared/terminal/links/terminal-osc-link-target'
-import { isTerminalOwnedLinkGesture } from './gestures/terminal-link-activation'
+import {
+  isTerminalLinkAltClickActivation,
+  isTerminalOwnedLinkGesture
+} from './gestures/terminal-link-activation'
 import { handleTerminalHttpLink } from './http/terminal-url-link-hit-testing'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { TerminalLinkActionContext } from './terminal-link-action-request'
@@ -44,7 +47,8 @@ export function handleOscLink(
     }
 ): boolean {
   // Desktop links require an intentional gesture; ordinary clicks/selecting must not open them. Mobile taps use WebView routing.
-  if (!isTerminalOwnedLinkGesture(event)) {
+  // Alt+click is allowed through only so a task link can claim it; non-task targets still return false below.
+  if (!isTerminalOwnedLinkGesture(event) && !isTerminalLinkAltClickActivation(event)) {
     return false
   }
   const finish = (handled: boolean): boolean => {
