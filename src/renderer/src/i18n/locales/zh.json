@@ -776,6 +776,11 @@
       "keywordSkills": "技能",
       "keywordShare": "分享"
     },
+    "quickCommands": {
+      "emptyWhat": "快捷命令是你保存一次、之后一键运行的终端命令。",
+      "emptyWhere": "用“新增命令”创建一个，它会保存在上方所选的主机上。",
+      "emptyScope": "每条命令可设为全局（所有项目，远程工作区也可用），或限定到某一个项目。"
+    },
     "groupHooks": {
       "title": "项目设置 > {{name}}",
       "example": "示例：在每个仓库中创建一个工作树（仅限此计算机）",
