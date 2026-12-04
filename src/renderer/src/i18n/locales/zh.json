@@ -25307,7 +25307,6 @@
       "checksUnknown": "未知",
       "checksNeutral": "中性",
       "allReviewChecks": "评审：{{count}} · 检查：{{status}}",
-      "showLinked_other": "显示 {{count}} 个关联的审查和任务",
       "linkedCount_other": "已关联 {{count}} 项",
       "labels": "标签：{{labels}}",
       "addEmoji": "添加表情符号",
