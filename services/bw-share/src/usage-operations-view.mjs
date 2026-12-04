@@ -252,7 +252,7 @@ function featureRanks(report, features) {
 }
 
 export function operationsOverview(report, params, query) {
-  const features = report.features.filter(({ granularity }) => granularity !== 'unavailable')
+  const features = report.features.filter(({ id }) => report.humanFeatureIds.includes(id))
   const breadth = report.people.filter(({ features }) => features.size >= 3).length
   const repeat = report.activeUsers == null ? null : report.repeatUsers
   const activeFeatures = features.filter(({ events }) => events > 0).length
@@ -267,7 +267,7 @@ export function operationsOverview(report, params, query) {
       <div><small>跨天使用占比</small><strong>${share(repeat, report.activeUsers)}</strong><small>${count(repeat)} / ${count(report.activeUsers)} 位活跃用户</small></div>
       <div><small>使用至少 3 项功能</small><strong>${share(breadth, report.activeUsers)}</strong><small>${count(report.activeUsers == null ? null : breadth)} / ${count(report.activeUsers)} 位活跃用户</small></div>
       <div><small>活跃安装</small><strong>${count(report.activeInstalls)}</strong><small>含未识别活动 ${count(report.installsWithUnidentifiedActivity)} 个安装</small></div></aside></div>
-    <p class="note">首次观察以保留记录为准。折线断点表示当天无可用活动记录。最早可用日期 ${report.dataAvailableFrom ?? '—'}。</p></section>
+    <p class="note">首次观察以保留记录为准。折线断点表示当天无可用活动记录。最早可用日期 ${report.dataAvailableFrom ?? '—'}。推广版默认开启遥测，采集覆盖可能随升级变化。切换日期待确认。</p></section>
     ${profileList(report, params, features, query)}
     <section><div class="row"><h2>功能使用人数</h2><small>各类按 W3 用户去重</small></div>
     <div class="ranks">${featureRanks(report, features)}</div></section>`)

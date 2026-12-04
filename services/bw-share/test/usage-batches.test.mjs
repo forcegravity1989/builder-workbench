@@ -69,6 +69,11 @@ test('operations profiles stay behind the operations password and summary stays 
     event: 'agent_error',
     attributes: { agent_kind: 'codex' }
   })
+  batch.push({
+    ...batch[0],
+    id: 'scheduled-automation',
+    attributes: { action_id: 'automation.run_scheduled' }
+  })
   const upload = await writeRequest(`${server.base}/api/usage-batches`, batch, {
     'x-upload-token': token
   })
@@ -82,6 +87,11 @@ test('operations profiles stay behind the operations password and summary stays 
   assert.equal(html.status, 200)
   const overview = await html.text()
   assert.match(overview, /Monica.*<table/s)
+  assert.match(overview, /被使用的功能<\/span><strong>1<\/strong>/)
+  assert.doesNotMatch(overview, /定时运行自动化/)
+  const scheduled = JSON.parse(payload).features.find(({ id }) => id === 'automation.run_scheduled')
+  assert.equal(scheduled.events, 1)
+  assert.equal(scheduled.users, 0)
   const profilePath = overview
     .match(/href="([^"]+person=[a-f0-9]{64})"/)[1]
     .replaceAll('&amp;', '&')

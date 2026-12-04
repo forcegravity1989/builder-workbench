@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -6,6 +6,14 @@ const catalog = JSON.parse(
   await readFile(new URL('../usage-action-catalog.json', import.meta.url), 'utf8')
 )
 
+const personKey = randomBytes(32)
+const systemActions = new Set(
+  catalog.actions.filter(({ actor }) => actor === 'system').map(({ id }) => id)
+)
+const humanFeatures = catalog.actions.filter(
+  ({ id, derivedFrom, granularity }) =>
+    granularity !== 'unavailable' && !systemActions.has(derivedFrom ?? id)
+)
 const actionsByEvent = new Map()
 const derivedByAction = new Map()
 for (const action of catalog.actions) {
@@ -121,6 +129,9 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
         if (day < start) {
           if (profiles && day >= priorStart && day <= priorEnd) {
             for (const base of actions) {
+              if (systemActions.has(base.id)) {
+                continue
+              }
               priorFeatures.add(base.id)
               for (const derived of derivedByAction.get(base.id) ?? []) {
                 if (row.attributes.host_type === derived.filter.hostType) {
@@ -196,7 +207,7 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
     if (!people.has(user)) {
       people.set(user, {
         user,
-        key: createHash('sha256').update(user).digest('hex'),
+        key: createHmac('sha256', personKey).update(user).digest('hex'),
         days: new Set(),
         versions: new Set(),
         installs: new Set(),
@@ -284,7 +295,11 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
         byDay.set(day, (byDay.get(day) ?? 0) + 1)
         return byDay
       }, new Map()),
-      priorFeatures: prior.available && current.available ? priorFeatures.size : null,
+      humanFeatureIds: humanFeatures.map(({ id }) => id),
+      priorFeatures:
+        prior.available && current.available
+          ? humanFeatures.filter(({ id }) => priorFeatures.has(id)).length
+          : null,
       repeatUsers: [...people.values()].filter((profile) => profile.days.size > 1).length,
       priorRepeatUsers:
         prior.available && current.available
