@@ -227,6 +227,8 @@ function fixtureFor(
   return defineFixture({
     width: 260,
     store: {
+      // These fixtures exercise the chat rows, so show them the non-compact way by default.
+      agentsCompactMode: false,
       folderWorkspaces: [
         makeFolderWorkspace({
           id: BOT.folderWorkspaceId,
@@ -402,3 +404,32 @@ export const runListed = runFixture(false)
 
 /** Opened from a notification: the same row, selected in place. */
 export const runOpen = runFixture(true)
+
+const COMPACT_BASE = fixtureFor(normalDay(HOME_WORKERS))
+
+/** Compact mode on: every bot folds its chats by default, so the list shows only bot rows. */
+export const compactCollapsed = defineFixture({
+  ...COMPACT_BASE,
+  store: { ...COMPACT_BASE.store, agentsCompactMode: true }
+})
+
+/** Compact mode on, a bot expanded by its chevron: only that bot's chats show. */
+export const compactExpanded = defineFixture({
+  ...COMPACT_BASE,
+  store: { ...COMPACT_BASE.store, agentsCompactMode: true },
+  interact: async (frame) => {
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    // The bot's own chevron (its label ends with the bot's name) unfolds it in compact mode.
+    const fold = [...frame.querySelectorAll<HTMLButtonElement>('button[aria-label]')].find(
+      (button) => (button.getAttribute('aria-label') ?? '').endsWith(BOT.name)
+    )
+    fold?.click()
+    // Wait for the chats read to land so the shot shows the expanded rows.
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      if (frame.innerText.includes('主聊天')) {
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  }
+})
