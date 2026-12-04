@@ -127,12 +127,13 @@ export class CodexAccountHistoryPasses {
             }
           })
       )
-      this.importsPromise = pending.catch((error) => {
-        if (this.importsPromise === pending) {
+      const loading = pending.catch((error) => {
+        if (this.importsPromise === loading) {
           this.importsPromise = null
         }
         throw error
       })
+      this.importsPromise = loading
     }
     return this.importsPromise
   }
