@@ -66,6 +66,12 @@ describe('a bot made from the BW meeting template', () => {
     expect(await readFile(join(skill, 'references', 'meeting-preparation.md'), 'utf8')).toContain(
       '预订与恢复'
     )
+    expect(await readFile(join(skill, 'scripts', 'prep-command.mjs'), 'utf8')).toContain(
+      'w3account'
+    )
+    expect(
+      await readFile(join(skill, 'scripts', 'room', 'book_metting_room.py'), 'utf8')
+    ).toContain('book_metting_room')
   })
 
   it('installs nothing the owner unticked', async () => {

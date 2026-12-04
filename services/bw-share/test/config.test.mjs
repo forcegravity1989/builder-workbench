@@ -12,6 +12,7 @@ test('loadConfig applies documented defaults', () => {
   assert.equal(config.uploadToken, '')
   assert.equal(config.publicBaseUrl, '')
   assert.equal(config.trustProxy, false)
+  assert.equal(config.sso.enabled, false)
 })
 
 test('loadConfig trims the public base url to an origin and optional prefix', () => {

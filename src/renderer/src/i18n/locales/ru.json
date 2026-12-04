@@ -1622,6 +1622,7 @@
           "mimo_code_label": "MiMo Code",
           "opencode2_label": "OpenCode 2",
           "codebuddy_label": "CodeBuddy",
+          "codeagent_label": "CodeAgent",
           "qoder_cn_label": "Qoder CLI China",
           "jcode_label": "Jcode"
         },
@@ -23188,10 +23189,6 @@
       "checksUnknown": "Неизвестно",
       "checksNeutral": "Нейтрально",
       "allReviewChecks": "Ревью: {{count}} · Проверки: {{status}}",
-      "showLinked_one": "Показать {{count}} связанную проверку или задачу",
-      "showLinked_few": "Показать {{count}} связанные проверки и задачи",
-      "showLinked_many": "Показать {{count}} связанных проверок и задач",
-      "showLinked_other": "Показать связанные проверки и задачи: {{count}}",
       "linkedCount_one": "Связано: {{count}}",
       "linkedCount_few": "Связано: {{count}}",
       "linkedCount_many": "Связано: {{count}}",

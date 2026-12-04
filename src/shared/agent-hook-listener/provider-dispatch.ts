@@ -92,6 +92,7 @@ export function normalizeProviderEvent(input: {
       )
       break
     case 'claude':
+    case 'codeagent':
       payload = normalizeClaudeEvent(
         state,
         eventName,
@@ -100,6 +101,9 @@ export function normalizeProviderEvent(input: {
         hookPayload,
         input.opensTurn
       )
+      if (source === 'codeagent' && payload) {
+        payload = { ...payload, agentType: source }
+      }
       break
     case 'codex':
       payload = normalizeCodexEvent(

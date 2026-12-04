@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import { getRepoExecutionHostId, parseExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import {
   worktreeHostMatchOptions,
   worktreeMatchesHost
@@ -29,6 +32,7 @@ import { useWorkbenchScreenGuide, WorkbenchOverviewHelp } from './WorkbenchScree
 import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 import { ErrorDetails, notifyWorkbenchError } from './error-feedback'
 import { useOverviewMetricCollection } from './use-overview-metric-collection'
+import { metricFailureToastText } from './metrics/metric-failure-guidance'
 import { useOverviewHistory } from './use-overview-history'
 import { useMetricsSetup } from './version-cycle/metrics-setup'
 import { overviewWorkflowTrees } from './version-cycle/native-cycle-workspace'
@@ -122,7 +126,18 @@ export function OverviewPage(): React.JSX.Element {
     identity: dataIdentity,
     granularity: SCOREBOARD_GRANULARITY
   })
-  const { catalog, zoneReadings, busy, refreshing, refreshReadings, reloadCatalog } = metrics
+  const { catalog, zoneReadings, busy, refreshing, refreshReadings, reloadCatalog, failures } =
+    metrics
+  // #838: a user-triggered refresh that ends with collection failures pops a
+  // lightweight toast card (reason + next step); the scoreboard keeps the full card.
+  const failureToast = refreshing || failures.length === 0 ? '' : metricFailureToastText(failures)
+  const wasRefreshing = useRef(false)
+  useEffect(() => {
+    if (wasRefreshing.current && !refreshing && failureToast) {
+      toast.error('指标采集失败', { description: failureToast })
+    }
+    wasRefreshing.current = refreshing
+  }, [refreshing, failureToast])
   const historyState = useOverviewHistory({
     baseScope,
     baseWorktreeId,
@@ -337,6 +352,7 @@ export function OverviewPage(): React.JSX.Element {
               readings={zoneReadings}
               pendingReadings={metrics.pendingReadings}
               problems={metrics.problems}
+              failures={failures}
               busy={busy}
               onRefresh={() => void refreshReadings()}
               anchor={metrics.anchor}

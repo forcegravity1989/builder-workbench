@@ -25,9 +25,12 @@ import {
   JIRA_INTEGRATION_SECTION_ID,
   LINEAR_INTEGRATION_SECTION_ID
 } from '../../integrations/task-trackers/task-provider-integration-section-ids'
+import { INTEGRATION_SETTING_TARGET_IDS } from '../integrations/integrations-search'
 import { getTasksPaneSearchKeywords } from './tasks-search'
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
 import { useTaskSourceProviderReadiness } from './use-task-source-provider-readiness'
+import { TaskSourceCodeHubCard } from './TaskSourceCodeHubCard'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -98,6 +101,10 @@ const PROVIDER_META: Record<
 export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.JSX.Element {
   const t = useTranslate()
   const visibleProviders = normalizeVisibleTaskProviders(settings.visibleTaskProviders)
+  // Workbench only surfaces the internal sources: GitHub here, plus CodeHub as its own card below.
+  // GitLab, Linear and Jira are not in the BW workflow, so their rows are not rendered (#833).
+  const workbench = isWorkbenchShell()
+  const shownProviders: readonly TaskProvider[] = workbench ? ['github'] : TASK_PROVIDERS
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
   const checkJiraConnection = useAppStore((s) => s.checkJiraConnection)
@@ -106,11 +113,11 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
   useIntegrationProviderStatusRefresh()
 
   // Warn only about started-then-stalled setup; untouched providers are the default.
-  const stalledVisible = getStalledVisibleTaskProviders(TASK_PROVIDERS, readinessByProvider)
+  const stalledVisible = getStalledVisibleTaskProviders(shownProviders, readinessByProvider)
   // Claim sticky expansion through render state before passive effects; rechecks must preserve open install terminals without impure ref writes.
   const [previousAutoExpanded, setPreviousAutoExpanded] = useState<TaskProvider | null>(null)
   const autoExpandedProvider = resolveStickyAutoExpandedTaskProvider({
-    providers: TASK_PROVIDERS,
+    providers: shownProviders,
     readinessByProvider,
     previousAutoExpanded
   })
@@ -182,12 +189,13 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
         keywords={getTasksPaneSearchKeywords()}
         className="divide-y divide-border"
       >
-        {TASK_PROVIDERS.map((provider) => {
+        {shownProviders.map((provider) => {
           const meta = PROVIDER_META[provider]
           const readiness = readinessByProvider[provider]
           const Icon = meta.Icon
           const visible = readiness.visible
-          const canHide = visibleProviders.length > 1
+          // In Workbench GitHub is the only rendered source, so keep it visible rather than hideable.
+          const canHide = workbench ? false : visibleProviders.length > 1
 
           return (
             <TaskSourceProviderCard
@@ -238,6 +246,11 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
             </TaskSourceProviderCard>
           )
         })}
+        {workbench ? (
+          <TaskSourceCodeHubCard
+            onOpenIntegrations={() => openIntegrations(INTEGRATION_SETTING_TARGET_IDS.codehub)}
+          />
+        ) : null}
       </SearchableSetting>
 
       <p data-settings-row="" className="py-3 text-xs text-muted-foreground">

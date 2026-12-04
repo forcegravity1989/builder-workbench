@@ -45,8 +45,34 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   }
 ]
 
+/**
+ * Connector ↔ integration mapping: the integrations this team actually runs bots on. A connector is
+ * offered only while its service is one of these four. The other connectors stay in `BOT_CONNECTORS`
+ * so a bot that already has them still renders its row; they are just no longer offered as new
+ * options. Discord has no integration yet (an invalid "coming soon" option) and Linear is not used
+ * (#833), so neither is enabled.
+ */
+export const ENABLED_BOT_INTEGRATIONS = ['google', 'github', 'slack', 'webhooks'] as const
+
+export type BotConnectorIntegration = (typeof ENABLED_BOT_INTEGRATIONS)[number]
+
+/** Whether this connector's integration is one the team runs, so it belongs in lists we offer. */
+export function connectorEnabled(id: BotConnector['id']): id is BotConnectorIntegration {
+  return (ENABLED_BOT_INTEGRATIONS as readonly BotConnector['id'][]).includes(id)
+}
+
+/** The connectors people can add, mapping to an enabled integration. The rest are hidden. */
+export const OFFERED_BOT_CONNECTORS = BOT_CONNECTORS.filter((connector) =>
+  connectorEnabled(connector.id)
+)
+
 /** The connectors that link an account, for lists of linked accounts across bots. */
 export const ACCOUNT_CONNECTORS = BOT_CONNECTORS.filter((connector) => connector.add === 'link')
+
+/** The account connectors we offer: the enabled ones only. */
+export const OFFERED_ACCOUNT_CONNECTORS = ACCOUNT_CONNECTORS.filter((connector) =>
+  connectorEnabled(connector.id)
+)
 
 /** Whether an account connector can be added now on the host: Linear and GitHub also wait for its cloud. */
 export function useBotConnectorAvailable(
@@ -76,7 +102,7 @@ export function connectorAdded(bot: Bot, id: BotConnector['id']): boolean {
  * answers with its hooks; until then, or with webhooks off, they're not offered.
  */
 export function useBotConnectorState(bot: Bot): {
-  /** The registry, less webhooks while they aren't offered. */
+  /** The enabled connectors, less webhooks while they aren't offered. */
   catalog: readonly BotConnector[]
   available: (connector: BotConnector) => boolean
   added: (connector: BotConnector) => boolean
@@ -86,7 +112,9 @@ export function useBotConnectorState(bot: Bot): {
   // Slack, Linear and GitHub set up on the bot's host; an older one can't from here.
   const setUpHere = useBotHostHas(bot.hostId, BOTS_CONNECTORS_RUNTIME_CAPABILITY)
   return {
-    catalog: BOT_CONNECTORS.filter((connector) => connector.id !== 'webhooks' || webhooks !== null),
+    catalog: OFFERED_BOT_CONNECTORS.filter(
+      (connector) => connector.id !== 'webhooks' || webhooks !== null
+    ),
     available: (connector) =>
       connector.id === 'webhooks'
         ? webhooks !== null

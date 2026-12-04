@@ -47,6 +47,9 @@ export type MetricsCollectRequest = {
   env: Record<string, string>
   timeoutMs: number
 }
+/** POSIX shells and cmd.exe report a command/interpreter they cannot find with these. */
+const COMMAND_NOT_FOUND_EXITS: ReadonlySet<number> = new Set([127, 9009])
+
 export type MetricsOperationRequest =
   | { operation: 'configuration'; request: MetricsConfigurationRequest }
   | { operation: 'fingerprint'; request: MetricsFingerprintRequest }
@@ -97,6 +100,14 @@ export function interpretOutcome(
   }
   if (outcome.code !== 0) {
     const detail = traceStderrTail(outcome.stderr)
+    if (outcome.code !== null && COMMAND_NOT_FOUND_EXITS.has(outcome.code)) {
+      // The interpreter/command never ran (e.g. Windows `python3` Store alias
+      // exits 9009). Surface an actionable reason instead of a raw exit code. #838
+      throw new MetricCollectorError(
+        'collector-interpreter-missing',
+        `找不到采集脚本的解释器或命令${detail ? `：${detail}` : ''}。Windows 上请用 python 而非 python3，并确认它已安装。`
+      )
+    }
     throw new MetricCollectorError(
       'collector-failed',
       `采集脚本以 ${outcome.code ?? outcome.signal ?? '未知方式'} 结束${detail ? `：${detail}` : ''}`
