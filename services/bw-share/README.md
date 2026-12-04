@@ -55,7 +55,7 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 | `GET /s/:id/content`                      | 内容+批注桥  | —                                              | `200 text/html`                       |
 | `GET /api/shares/:id/annotations`         | 批注列表     | —                                              | `200 {items:[...]}`                   |
 | `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`               | `201 {annotation, deleteToken?}`      |
-| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | `x-delete-token`，JSON                         | `200` 更新后的批注                    |
+| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | SSO Cookie 或 `x-delete-token`，JSON           | `200` 更新后的批注                    |
 | `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | SSO Cookie、`x-delete-token` 或 `x-edit-token` | `204`                                 |
 
 创建与更新的请求体：
