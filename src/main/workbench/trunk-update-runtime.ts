@@ -1,11 +1,21 @@
 import { readdir } from 'node:fs/promises'
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
 import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
+import {
+  readProjectPublishedOid,
+  resolveProjectReviewBase,
+  resolveProjectReviewHead,
+  resolveProjectReviewRemotes,
+  resolveProjectReviewTarget
+} from './project-review-remotes'
 import { stripCredentialsFromMessage } from '../../shared/git/remotes/git-remote-error'
 import type { MetricScope } from '../../shared/workbench/metrics'
 import type { TrunkUpdateResult } from '../../shared/workbench/trunk-update'
 import { extractExecError } from '../git/command-runner/process-capture/exec-error'
-import { gitOptionsForWorktree, gitReadOptionsForWorktree } from '../git/command-runner/git-runtime-options'
+import {
+  gitOptionsForWorktree,
+  gitReadOptionsForWorktree
+} from '../git/command-runner/git-runtime-options'
 import {
   postponeRepoRefMaintenance,
   withRepoRefMaintenancePaused
@@ -21,7 +31,6 @@ import {
   type FlowUpdate
 } from './flow-trunk-sync'
 import { resolveWorkbenchGitExecOptions } from './project-git-routing'
-import { runTrunkBaseline } from './trunk-baseline'
 import {
   compareTrunk,
   decideTrunkUpdate,
@@ -73,8 +82,10 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
       const options = { ...resolveWorkbenchGitExecOptions(runtime, repo), signal }
       const isTrunk = target.isMainWorktree
       const treePath = isTrunk ? target.repoPath : target.worktreePath
-      const read = (args: string[]) =>
-        gitExecFileAsync(args, { ...gitReadOptionsForWorktree(treePath, options), timeout: 30_000 })
+      const readGit = (path: string) => (args: string[]) =>
+        gitExecFileAsync(args, { ...gitReadOptionsForWorktree(path, options), timeout: 30_000 })
+      const read = readGit(treePath)
+      const readProjectGit = readGit(target.repoPath)
       const run = (args: string[]) =>
         gitExecFileAsync(args, {
           ...gitOptionsForWorktree(treePath, options),
@@ -86,11 +97,14 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
         checkout ? `请让会话模型处理 ${checkout.branch} 分支的代码更新。` : '请在会话中处理。'
 
       try {
-        const baseline = await runTrunkBaseline(
-          target.repoPath,
-          repo.worktreeBaseRef ?? null,
-          options
-        )
+        const remotes = await resolveProjectReviewRemotes(readProjectGit)
+        const baseline = remotes
+          ? await resolveProjectReviewTarget(
+              readProjectGit,
+              repo.worktreeBaseRef ?? null,
+              remotes
+            ).then(({ sync }) => ({ ref: `${sync.remoteName}/${sync.branchName}`, sync }))
+          : await resolveProjectReviewBase(readProjectGit, repo.worktreeBaseRef ?? null, null)
         if (!baseline.sync) {
           return refuse(
             `代码未更新（基线 ${baseline.ref} 不是可同步的远端分支）。请在项目设置核对基线分支。`
@@ -102,7 +116,15 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
           return refuse(`工作树已切换分支，请回到 ${expectedBranch} 后重试。`)
         }
         const trunk = trunkSyncSource(baseline.sync)
-        const upstream = isTrunk ? null : await readFlowUpstream(read, start.branch)
+        let published: TrunkSyncSource | null = null
+        if (!isTrunk && remotes) {
+          const branch = await resolveProjectReviewHead(read, remotes.publish, start.branch)
+          if (await readProjectPublishedOid(read, remotes.publish, branch)) {
+            published = trunkSyncSource({ remoteName: remotes.publish, branchName: branch })
+          }
+        } else if (!isTrunk) {
+          published = await readFlowUpstream(read, start.branch)
+        }
 
         const fetchSource = async (source: TrunkSyncSource) => {
           try {
@@ -115,10 +137,10 @@ export function createTrunkUpdateService(runtime: TrunkUpdateRuntime) {
         }
         const sources = [await fetchSource(trunk)]
         if (
-          upstream &&
-          (upstream.remoteName !== trunk.remoteName || upstream.branchName !== trunk.branchName)
+          published &&
+          (published.remoteName !== trunk.remoteName || published.branchName !== trunk.branchName)
         ) {
-          sources.push(await fetchSource(upstream))
+          sources.push(await fetchSource(published))
         }
 
         return await runWithGitWorktreeOperationLock(treePath, signal, async () => {

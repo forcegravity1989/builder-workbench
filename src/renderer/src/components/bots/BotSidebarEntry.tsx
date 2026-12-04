@@ -33,6 +33,7 @@ import { useBotWorkerWorkspaces, useLiveWorkspaceStatuses } from './use-bot-work
 import { observeBotActiveLine } from './bot-auto-unfold-memory'
 import { setBotSidebarChildren } from './bot-sidebar-child-presence'
 import { useBotSidebarPaging } from './bot-sidebar-paging'
+import { resolveBotSidebarFolded, useBotSidebarCompactFold } from './bot-sidebar-compact-fold'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { useBotsRevealSettle } from './bots-sidebar-reveal-context'
@@ -60,7 +61,8 @@ export function BotSidebarEntry({
   isActive,
   onOpen,
   drag,
-  visibleHostLabel
+  visibleHostLabel,
+  nameOrdinal = null
 }: {
   bot: Bot
   home: FolderWorkspace
@@ -68,13 +70,23 @@ export function BotSidebarEntry({
   onOpen: () => void
   drag?: BotSidebarEntryDrag
   visibleHostLabel?: string
+  /** This bot's place among the listed bots that share its name; null when its name is unique. */
+  nameOrdinal?: number | null
 }): React.JSX.Element {
   // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
   const offline = useBotHostOffline(bot.hostId)
   const frameDrag = drag && offline ? { ...drag, onPointerDown: ignorePointerDown } : drag
   const groupKey = getLineageGroupKey(folderWorkspaceKey(home.id))
-  const folded = useAppStore((s) => s.collapsedGroups.has(groupKey))
+  const entryKey = botSidebarEntryKey(bot)
+  // Compact mode (the Activity list's setting) also folds every bot's chats by default here; the
+  // row's chevron still expands a single bot. Outside compact mode the saved group folds rule exactly
+  // as before, so turning compact mode off restores today's behavior.
+  const compactMode = useAppStore((s) => s.agentsCompactMode)
+  const compactFold = useBotSidebarCompactFold(entryKey)
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
+  const userFolded = useAppStore((s) => s.collapsedGroups.has(groupKey))
+  const folded = resolveBotSidebarFolded(compactMode, compactFold.expanded, userFolded)
+  const toggleFold = compactMode ? compactFold.toggle : () => toggleCollapsedGroup(groupKey)
   const newCardStyle = useAppStore(selectDrawsNewWorktreeCards)
   // Full-page Tasks/Activity views have no open workspace line, as in AttachedWorktreeCards.
   const activeWorktreeId = useAppStore((s) =>
@@ -114,7 +126,6 @@ export function BotSidebarEntry({
     return ordered.filter((worktree) => !sleeping.has(worktree.id))
   }, [ordered, sleepingIds])
   const workspaceIds = useMemo(() => workspaces.map((worktree) => worktree.id), [workspaces])
-  const entryKey = botSidebarEntryKey(bot)
   useEffect(() => {
     setBotSidebarChildren(entryKey, { workspaces: workspaces.length > 0, available: !offline })
   }, [entryKey, workspaces.length, offline])
@@ -143,6 +154,7 @@ export function BotSidebarEntry({
         onOpen={onOpen}
         dragHandle={drag !== undefined && !offline}
         visibleHostLabel={visibleHostLabel}
+        nameOrdinal={nameOrdinal}
         // A down host's bot is its row alone, so it has nothing to fold.
         fold={
           offline
@@ -151,7 +163,7 @@ export function BotSidebarEntry({
                 folded,
                 total: workspaces.length,
                 counts: countLiveBotWorkspaces(statuses),
-                onToggle: () => toggleCollapsedGroup(groupKey)
+                onToggle: toggleFold
               }
         }
       />

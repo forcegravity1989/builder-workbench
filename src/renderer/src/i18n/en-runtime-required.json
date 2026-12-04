@@ -380,7 +380,6 @@
         },
         "IntegrationsStep": {
           "09df324e47": "Read, comment on, and merge pull requests or merge requests without leaving Workbench",
-          "6d4596cdf7": "Browse CodeHub issues and merge requests in the Tasks view without leaving Workbench",
           "c1ee44aa7a": "GitHub works too — issues, pull requests, and CI checks via the GitHub CLI",
           "c773943637": "Start a workspace from any CodeHub issue or merge request, prefilled with its title and context"
         }
@@ -4074,9 +4073,7 @@
   "workspace": {
     "links": {
       "linkedCount_one": "{{count}} linked",
-      "linkedCount_other": "{{count}} linked",
-      "showLinked_one": "Show {{count}} linked review or task",
-      "showLinked_other": "Show {{count}} linked reviews and tasks"
+      "linkedCount_other": "{{count}} linked"
     }
   },
   "workspaceSpace": {

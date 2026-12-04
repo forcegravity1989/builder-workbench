@@ -18,7 +18,9 @@ export type ChatUiLaunchTipCohort =
 export type TelemetrySettings = {
   /** New users: true at install. Existing users: null until they resolve the first-launch banner. */
   optedIn: boolean | null
-  /** Workbench starts off once, then retains the user's WeLink sharing choice. */
+  /** Applied once to both fresh and existing profiles for the product usage rollout. */
+  workbenchDefaultOnApplied?: true
+  /** Legacy migration marker from the WeLink transport. */
   workbenchDefaultOffApplied?: true
   /** Local day sharing last turned on after being off; daily rows up to it are never sent. */
   sharingResumedDay?: string

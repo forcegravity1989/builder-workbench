@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createAnnotationStore } from './annotations-store.mjs'
 import { loadConfig } from './config.mjs'
 import { createClientTokenStore } from './client-tokens.mjs'
 import { createRequestHandler } from './http.mjs'
+import { sweepUsageBatches } from './usage-batches.mjs'
 import { createShareStore } from './store.mjs'
 import { loadViewerHtml } from './viewer-template.mjs'
 
@@ -23,13 +25,18 @@ export async function startServer(options = {}) {
   const store = createShareStore({ ...config, log })
   await store.init()
   const clientTokens = createClientTokenStore({ dataDir: config.dataDir, log })
-  await clientTokens.init()
+  const usageTokens = createClientTokenStore({ dataDir: join(config.dataDir, 'usage-tokens'), log })
+  await Promise.all([clientTokens.init(), usageTokens.init()])
   const annotations = createAnnotationStore({ dataDir: config.dataDir, log })
   const viewerHtml = loadViewerHtml()
   const bridgeScript = readFileSync(new URL('./bridge.js', import.meta.url), 'utf8')
+  await sweepUsageBatches(config.dataDir)
   const removed = await store.sweep()
   if (removed > 0) {
     log(`removed ${removed} expired share(s) at startup`)
+  }
+  if (config.sso?.enabled) {
+    log(`sso enabled; register callback ${config.sso.publicBaseUrl}/api/auth/sso/callback`)
   }
   if (!config.uploadToken && clientTokens.size() === 0 && !clientTokens.isDegraded()) {
     log(
@@ -41,6 +48,7 @@ export async function startServer(options = {}) {
       store,
       annotations,
       clientTokens,
+      usageTokens,
       config,
       viewerHtml,
       bridgeScript,
@@ -62,7 +70,7 @@ export async function startServer(options = {}) {
     })
   })
   const sweeper = setInterval(() => {
-    store.sweep().catch((error) => {
+    Promise.all([store.sweep(), sweepUsageBatches(config.dataDir)]).catch((error) => {
       log(`sweep failed: ${error instanceof Error ? error.message : String(error)}`)
     })
   }, SWEEP_INTERVAL_MS)

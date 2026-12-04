@@ -25,6 +25,7 @@ const ANNOTATION_ID_BYTES = 8
  * @typedef {object} Annotation
  * @property {string} id
  * @property {string} author
+ * @property {string} [authorSubject]  Stable SSO subject. Absent on anonymous annotations.
  * @property {string} text
  * @property {string} createdAt
  * @property {AnnotationTarget} [target]  Absent for page-level annotations.
@@ -33,9 +34,10 @@ const ANNOTATION_ID_BYTES = 8
  */
 
 /**
- * Annotations are anonymous by design: the author name is free text, and the only capability is a
- * random delete token minted by the viewer page. The store trusts the HTTP layer to have checked
- * the share exists; it guards its own file mechanics and write limits.
+ * Without SSO the author string is client-supplied free text and the only capability is a random
+ * delete token. With SSO the HTTP layer passes the signed-in subject and account; that
+ * subject can edit the annotation from another browser. The store trusts the HTTP layer to have
+ * checked the share exists; it guards its own file mechanics and write limits.
  *
  * @param {{ dataDir: string, log?: (line: string) => void }} options
  */
@@ -45,19 +47,21 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
 
   /**
    * @param {string} id
-   * @returns {Promise<Annotation[]>}
+   * @param {string} [viewerSubject]  When set, each item gains `mine` for that signed-in subject.
+   * @returns {Promise<Array<Record<string, unknown>>>}
    */
-  async function list(id) {
+  async function list(id, viewerSubject = '') {
     const file = await readAnnotationsFile(id)
-    return (file?.items ?? []).map(toPublicAnnotation)
+    return (file?.items ?? []).map((item) => toPublicAnnotation(item, viewerSubject))
   }
 
   /**
    * @param {string} id
    * @param {{ author?: unknown, text?: unknown, target?: unknown }} input
-   * @returns {Promise<{ annotation: Omit<Annotation, 'deleteTokenHash'>, deleteToken: string }>}
+   * @param {{ subject: string, author: string } | null} [identity]  Set when SSO stamped the author.
+   * @returns {Promise<{ annotation: Record<string, unknown>, deleteToken?: string }>}
    */
-  function add(id, input) {
+  function add(id, input, identity = null) {
     return withLock(id, async () => {
       if (typeof input !== 'object' || input === null) {
         // JSON `null`, an array or a bare primitive must answer 400, not crash on input.text.
@@ -72,9 +76,10 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
         )
       }
       const text = normalizeText(input.text, MAX_TEXT_CHARS, 'text')
-      const author = normalizeAuthor(input.author)
+      const author = identity ? normalizeAuthor(identity.author) : normalizeAuthor(input.author)
+      const authorSubject = identity ? normalizeSubject(identity.subject) : ''
       const target = normalizeTarget(input.target)
-      const deleteToken = randomBytes(32).toString('base64url')
+      const deleteToken = authorSubject ? '' : randomBytes(32).toString('base64url')
       /** @type {Annotation} */
       const annotation = {
         id: randomBytes(ANNOTATION_ID_BYTES).toString('hex'),
@@ -82,47 +87,67 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
         text,
         createdAt: new Date().toISOString(),
         ...(target ? { target } : {}),
+        ...(authorSubject ? { authorSubject } : {}),
         deleteTokenHash: hashToken(deleteToken).toString('hex')
       }
       file.items.push(annotation)
       await writeAnnotationsFile(id, file)
-      return { annotation: toPublicAnnotation(annotation), deleteToken }
+      return {
+        annotation: toPublicAnnotation(annotation, authorSubject),
+        ...(deleteToken ? { deleteToken } : {})
+      }
     })
   }
 
   /**
+   * Anonymous notes use a delete token. Signed notes use the account that wrote them.
+   *
    * @param {string} id
    * @param {string} annotationId
    * @param {string} authorToken
    * @param {{ text?: unknown } | null} input
+   * @param {string} [subject]
    */
-  function updateByAuthor(id, annotationId, authorToken, input) {
+  function updateByAuthor(id, annotationId, authorToken, input, subject = '') {
     return withLock(id, async () => {
       const file = await requireAnnotationsFile(id)
       const annotation = findAnnotation(file, annotationId)
-      if (!tokenMatchesHash(authorToken, annotation.deleteTokenHash)) {
-        throw new ShareError(403, 'forbidden', 'Author token does not match this annotation.')
+      if (!annotationOwned(annotation, authorToken, subject)) {
+        throw new ShareError(
+          403,
+          'forbidden',
+          authorToken
+            ? 'Author token does not match this annotation.'
+            : 'Signed-in account does not own this annotation.'
+        )
       }
       annotation.text = normalizeText(input?.text, MAX_TEXT_CHARS, 'text')
       await writeAnnotationsFile(id, file)
-      return toPublicAnnotation(annotation)
+      return toPublicAnnotation(annotation, subject)
     })
   }
 
   /**
-   * The author path: the viewer-held delete token must match the stored hash. The share owner
+   * The author path: the viewer-held delete token or the same SSO subject. The share owner
    * (verified by edit token in the HTTP layer) uses {@link removeAny} instead.
    *
    * @param {string} id
    * @param {string} annotationId
    * @param {string} deleteToken
+   * @param {string} [subject]
    */
-  function removeByAuthor(id, annotationId, deleteToken) {
+  function removeByAuthor(id, annotationId, deleteToken, subject = '') {
     return withLock(id, async () => {
       const file = await requireAnnotationsFile(id)
       const annotation = findAnnotation(file, annotationId)
-      if (!tokenMatchesHash(deleteToken, annotation.deleteTokenHash)) {
-        throw new ShareError(403, 'forbidden', 'Delete token does not match this annotation.')
+      if (!annotationOwned(annotation, deleteToken, subject)) {
+        throw new ShareError(
+          403,
+          'forbidden',
+          deleteToken
+            ? 'Delete token does not match this annotation.'
+            : 'Signed-in account does not own this annotation.'
+        )
       }
       await persistRemoval(id, file, annotationId)
     })
@@ -239,10 +264,43 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
   return { list, add, updateByAuthor, removeByAuthor, removeAny }
 }
 
-/** @param {Annotation} annotation */
-function toPublicAnnotation(annotation) {
-  const { deleteTokenHash: _deleteTokenHash, ...publicAnnotation } = annotation
+/**
+ * `authorSubject` never leaves the file. `mine` is added only for a signed-in viewer so the
+ * anonymous response shape stays unchanged.
+ *
+ * @param {Annotation} annotation
+ * @param {string} [viewerSubject]
+ */
+function toPublicAnnotation(annotation, viewerSubject = '') {
+  /** @type {Record<string, unknown>} */
+  const publicAnnotation = {
+    id: annotation.id,
+    author: annotation.author,
+    text: annotation.text,
+    createdAt: annotation.createdAt
+  }
+  if (annotation.target) {
+    publicAnnotation.target = annotation.target
+  }
+  if (annotation.authorSubject) {
+    publicAnnotation.signed = true
+  }
+  if (viewerSubject) {
+    publicAnnotation.mine = annotation.authorSubject === viewerSubject
+  }
   return publicAnnotation
+}
+
+/**
+ * @param {Annotation} annotation
+ * @param {string} token
+ * @param {string} subject
+ */
+function annotationOwned(annotation, token, subject) {
+  if (annotation.authorSubject) {
+    return annotation.authorSubject === subject
+  }
+  return Boolean(token) && tokenMatchesHash(token, annotation.deleteTokenHash)
 }
 
 /**
@@ -264,6 +322,18 @@ function normalizeText(value, maxChars, field) {
       'text_too_long',
       `Annotation ${field} exceeds ${maxChars} characters.`
     )
+  }
+  return trimmed
+}
+
+/** @param {unknown} value */
+function normalizeSubject(value) {
+  if (typeof value !== 'string') {
+    throw new ShareError(400, 'bad_request', 'Annotation author subject must be a string.')
+  }
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 128 || /\p{Cc}/u.test(trimmed)) {
+    throw new ShareError(400, 'bad_request', 'Annotation author subject is missing or unusable.')
   }
   return trimmed
 }
@@ -335,6 +405,10 @@ function isAnnotationsFile(value) {
       item !== null &&
       typeof item.id === 'string' &&
       typeof item.author === 'string' &&
+      (item.authorSubject === undefined ||
+        (typeof item.authorSubject === 'string' &&
+          item.authorSubject.length > 0 &&
+          item.authorSubject.length <= 128)) &&
       typeof item.text === 'string' &&
       typeof item.createdAt === 'string' &&
       typeof item.deleteTokenHash === 'string'

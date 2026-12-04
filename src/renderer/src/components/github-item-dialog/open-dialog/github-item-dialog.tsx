@@ -1,6 +1,7 @@
 import { getTaskSourceCacheScope } from '../../../../../shared/work-items/task-source-context'
 import { GitHubWorkItemTargetContext } from '../load-item-details/github-work-item-target-context'
-import React, { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { trackUsageAction } from '@/workbench/track-usage-action'
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useAppStore } from '@/store/index'
@@ -129,6 +130,16 @@ function GitHubItemDialogItem({
   })
   const { linkCopied, setLinkCopyButtonRef, handleCopyWorkItemLink } =
     useGitHubItemDialogLinkCopy(workItem)
+
+  const recordedDetail = useRef(false)
+  const itemType = workItem?.type
+  useEffect(() => {
+    if (!detailsLoaded || !itemType || recordedDetail.current) {
+      return
+    }
+    recordedDetail.current = true
+    trackUsageAction(itemType === 'issue' ? 'task.open' : 'review.open')
+  }, [detailsLoaded, itemType])
 
   const resolvedWorkItemState = details?.item.state ?? workItemState
   // Why: the opening list row can be stale; the detail payload has authoritative state, so refresh the local edit UI from it.

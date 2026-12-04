@@ -1,6 +1,7 @@
 import type { IBufferLine, IDisposable, Terminal } from '@xterm/xterm'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import {
+  isTerminalLinkAltClickActivation,
   isTerminalLinkDirectActivation as isTerminalHttpLinkActivation,
   isTerminalOwnedLinkGesture
 } from '../gestures/terminal-link-activation'
@@ -23,6 +24,11 @@ import {
   requestTerminalLinkAction,
   type TerminalLinkActionContext
 } from '../terminal-link-action-request'
+import {
+  openWorkbenchTaskItemLink,
+  workbenchTaskItemLink
+} from '@/workbench/task-item-link-routing'
+import { isMacPlatform } from '../terminal-link-open-hints'
 
 type UrlLinkHitTestDeps = {
   worktreeId: string
@@ -63,6 +69,11 @@ export function handleTerminalHttpLink(
   event: MouseEvent | undefined,
   deps: UrlLinkHitTestDeps
 ): boolean {
+  // Alt+click opens a workbench task link directly; every other Alt+click stays with the terminal.
+  if (isTerminalLinkAltClickActivation(event) && workbenchTaskItemLink(url)) {
+    void openWorkbenchTaskItemLink(url)
+    return true
+  }
   if (isTerminalHttpLinkActivation(event)) {
     const forceDestination =
       deps.actionDestinations &&
@@ -82,12 +93,9 @@ export function handleTerminalHttpLink(
       deps.actionDestinations,
       (destination) =>
         openRoutedHttpLink(url, { ...deps, modifierHeld: false, forceDestination: destination }),
-      {
-        ...deps,
-        url,
-        openInSourceGroup: () =>
-          openRoutedHttpLink(url, { ...deps, forceDestination: 'orca', openInSourceGroup: true })
-      }
+      { ...deps, url },
+      undefined,
+      { taskShortcutKeys: isMacPlatform() ? ['⌥', 'Click'] : ['Alt', 'Click'] }
     )
   })
 }
@@ -111,7 +119,10 @@ export function findHttpLinkAtTerminalMouseEvent(
   terminal: Terminal,
   event: MouseEvent
 ): string | null {
-  if ((event.button !== 0 && event.button !== 1) || !isTerminalOwnedLinkGesture(event)) {
+  if (
+    (event.button !== 0 && event.button !== 1) ||
+    (!isTerminalOwnedLinkGesture(event) && !isTerminalLinkAltClickActivation(event))
+  ) {
     return null
   }
   const position = getTerminalBufferPositionForMouseEvent(terminal, event)
@@ -137,6 +148,10 @@ export function installHttpLinkClickFallback(
 ): HttpLinkClickFallbackBinding {
   const isLinkMouseEvent = (event: MouseEvent): boolean =>
     isTerminalLinkAtMouseEvent(terminal, event)
+  const isTaskLinkMouseEvent = (event: MouseEvent): boolean => {
+    const url = findHttpLinkAtTerminalMouseEvent(terminal, event)
+    return Boolean(url && workbenchTaskItemLink(url))
+  }
   const ptyMouseSuppression = installTerminalLinkPtyMouseSuppression(
     terminal,
     isLinkMouseEvent,
@@ -144,17 +159,28 @@ export function installHttpLinkClickFallback(
       const context = deps.getLinkActionContext?.()
       return Boolean(context?.pointerGesture.canRequestAction(event) && isLinkMouseEvent(event))
     },
-    (event) => Boolean(deps.getLinkActionContext?.()?.pointerGesture.canRequestAction(event))
+    (event) =>
+      Boolean(deps.getLinkActionContext?.()?.pointerGesture.canRequestAction(event)) ||
+      isTaskLinkMouseEvent(event),
+    isTaskLinkMouseEvent
   )
   const handleMouseUp = (event: MouseEvent): void => {
-    if (!isDesktopHttpLinkFallbackActivation(event)) {
+    const altClick = isTerminalLinkAltClickActivation(event)
+    if (!isDesktopHttpLinkFallbackActivation(event) && !altClick) {
       return
     }
 
     // Why: xterm's WebLinksAddon misses first clicks before hover state exists.
     const url = findHttpLinkAtTerminalMouseEvent(terminal, event)
+    if (!url) {
+      return
+    }
+    // Alt+click belongs to us only on workbench task links; every other link keeps the
+    // terminal/TUI behavior (Alt+non-task must not be swallowed here).
+    if (altClick && !workbenchTaskItemLink(url)) {
+      return
+    }
     const handled = Boolean(
-      url &&
       handleTerminalHttpLink(url, event, {
         worktreeId: deps.worktreeId,
         sourceTabId: deps.sourceTabId,
@@ -165,6 +191,10 @@ export function installHttpLinkClickFallback(
       })
     )
     if (handled) {
+      // Why: drop the deferred mouse report so a mouse-aware TUI never sees the consumed click.
+      if (altClick) {
+        ptyMouseSuppression.claimAction()
+      }
       event.preventDefault()
       terminal.clearSelection()
     }

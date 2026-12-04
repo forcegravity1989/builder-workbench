@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import type {
   ShareErrorCode,
   ShareListEntry,
@@ -23,17 +24,21 @@ export class ShareLinkError extends Error {
   }
 }
 
-export function publishShare(request: {
+export async function publishShare(request: {
   sourceKey: string
   content: string
   fileName: string
   title?: string
 }): Promise<ShareResult<SharePublishResult>> {
-  return callRuntimeRpc<ShareResult<SharePublishResult>>(
+  const result = await callRuntimeRpc<ShareResult<SharePublishResult>>(
     LOCAL_RUNTIME,
     'workbench.share.publish',
     request
   )
+  if (result.ok) {
+    trackUsageAction(result.value.change === 'created' ? 'artifact.share' : 'artifact.update')
+  }
+  return result
 }
 
 export async function getShareLink(sourceKey: string): Promise<string | null> {
@@ -48,8 +53,14 @@ export async function getShareLink(sourceKey: string): Promise<string | null> {
   return result.value?.url ?? null
 }
 
-export function removeShare(sourceKey: string): Promise<ShareResult<null>> {
-  return callRuntimeRpc<ShareResult<null>>(LOCAL_RUNTIME, 'workbench.share.remove', { sourceKey })
+export async function removeShare(sourceKey: string): Promise<ShareResult<null>> {
+  const result = await callRuntimeRpc<ShareResult<null>>(LOCAL_RUNTIME, 'workbench.share.remove', {
+    sourceKey
+  })
+  if (result.ok) {
+    trackUsageAction('artifact.unshare')
+  }
+  return result
 }
 
 export async function listShares(): Promise<ShareListEntry[]> {

@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '@/components/status-bar/composition/status-bar-context-menu-policy'
 import { useAppStore } from '@/store'
 import { useActiveRepo } from '@/store/repos/use-repository-catalog'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { translate } from '@/i18n/i18n'
 import {
   displayQuickLinkUrl,
@@ -14,6 +15,7 @@ import {
   type QuickLink
 } from '../../../../shared/workbench/quick-links'
 import { loadQuickLinks, saveQuickLinks } from './quick-links-store'
+import { openHttpLinkEntrySideTab } from '@/workbench/browser/open-entry-placement'
 
 type QuickLinksStatusSegmentProps = {
   compact?: boolean
@@ -160,10 +162,13 @@ export function QuickLinksStatusSegment({
       recordFeatureInteraction('quick-links')
       const isMac = navigator.userAgent.includes('Mac')
       // 与端口行一致：Shift+Cmd/Ctrl 是转系统浏览器的快捷方式。
-      const toSystemBrowser =
-        modifiers.shiftKey && (isMac ? modifiers.metaKey : modifiers.ctrlKey)
+      const toSystemBrowser = modifiers.shiftKey && (isMac ? modifiers.metaKey : modifiers.ctrlKey)
       if (toSystemBrowser || !activeWorktreeId) {
         void window.api.shell.openUrl(link.url)
+        return
+      }
+      // 开关打开时落到右侧/相邻分组的新页签；关闭时保持原整页页签行为。
+      if (openHttpLinkEntrySideTab({ worktreeId: activeWorktreeId, url: link.url })) {
         return
       }
       createBrowserTab(activeWorktreeId, link.url)
@@ -171,16 +176,13 @@ export function QuickLinksStatusSegment({
     [activeWorktreeId, createBrowserTab, recordFeatureInteraction]
   )
 
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      setOpen(nextOpen)
-      if (!nextOpen) {
-        setFormMode({ kind: 'list' })
-        setFormError(null)
-      }
-    },
-    []
-  )
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    setOpen(nextOpen)
+    if (!nextOpen) {
+      setFormMode({ kind: 'list' })
+      setFormError(null)
+    }
+  }, [])
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -191,11 +193,9 @@ export function QuickLinksStatusSegment({
               type="button"
               {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent/70"
-              aria-label={translate(
-                'auto.workbench.quickLinks.trigger',
-                'Quick Links, {{count}}',
-                { count: links.length }
-              )}
+              aria-label={translate('auto.workbench.quickLinks.trigger', 'Quick Links, {{count}}', {
+                count: links.length
+              })}
             >
               <Link className="size-3 text-muted-foreground" />
               {!iconOnly && (
@@ -262,7 +262,7 @@ export function QuickLinksStatusSegment({
               className="w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-ring"
               onChange={(event) => setUrlDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === 'Enter' && !isImeOwnedKeyboardEvent(event)) {
                   void submitForm()
                 }
               }}

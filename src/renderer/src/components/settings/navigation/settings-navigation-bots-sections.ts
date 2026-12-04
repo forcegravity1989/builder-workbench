@@ -2,7 +2,7 @@ import { Bot as BotIcon } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
-import { ACCOUNT_CONNECTORS } from '@/components/bots/bot-connectors'
+import { OFFERED_ACCOUNT_CONNECTORS } from '@/components/bots/bot-connectors'
 import {
   BOTS_SETTINGS_SECTION_ID,
   botSettingsSectionId
@@ -63,7 +63,7 @@ export function buildBotSettingsSections({
           translate('settings.bots.notifications', 'Notifications'),
           translate('settings.bots.connectors', 'Connectors'),
           // Not Webhooks: only the bot's host knows whether it offers them, and asking means a host read.
-          ...ACCOUNT_CONNECTORS.filter((connector) => connector.available).map(
+          ...OFFERED_ACCOUNT_CONNECTORS.filter((connector) => connector.available).map(
             (connector) => connector.label
           ),
           translate('settings.bots.whoCanAsk', 'Who can ask {{bot}}', { bot: bot.name })

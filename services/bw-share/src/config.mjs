@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { loadSsoConfig } from './sso.mjs'
 
 /** Defaults are the documented production posture; every value is overridable by env. */
 export const DEFAULT_PORT = 8787
@@ -17,12 +18,14 @@ export const DEFAULT_ENROLL_KEY = 'bwshare-enroll-7d41c9ab6e2f5083'
  * @property {number} port
  * @property {string} dataDir
  * @property {string} uploadToken  Static upload/admin token; empty disables the check (development only).
+ * @property {string} [operationsPassword] Password for the usage dashboard.
  * @property {string} enrollKey  Required by POST /api/client-tokens to mint per-device tokens.
  * @property {string} publicBaseUrl  Empty string derives links from the request Host header.
  * @property {number} maxBytes  Maximum decoded HTML payload size.
  * @property {number} retentionDays  0 keeps links until they are deleted explicitly.
  * @property {number} rateLimitPerMinute  Write requests allowed per source IP; 0 disables.
  * @property {boolean} trustProxy  Read X-Forwarded-* for client IP, scheme and host.
+ * @property {import('./sso.mjs').SsoSettings} sso  Disabled until the identity-source variables are complete.
  */
 
 /**
@@ -60,17 +63,20 @@ export function loadConfig(env = process.env) {
     100000
   )
   const trustProxy = readBoolean(env.BW_SHARE_TRUST_PROXY)
+  const sso = loadSsoConfig(env, publicBaseUrl)
   return {
     host,
     port,
     dataDir,
     uploadToken,
+    operationsPassword: (env.BW_SHARE_OPERATIONS_PASSWORD ?? '').trim(),
     enrollKey,
     publicBaseUrl,
     maxBytes,
     retentionDays,
     rateLimitPerMinute,
-    trustProxy
+    trustProxy,
+    sso
   }
 }
 

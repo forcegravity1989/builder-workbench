@@ -96,12 +96,15 @@ export const WORKTREE_SIDEBAR_RESIZE_HANDLE_LINE_CLASS_NAME =
 
 type SidebarProps = {
   workbenchTitle?: React.ReactElement
+  /** Workbench-only header shown above the global entries, e.g. the 全局 group label. */
+  workbenchTopContent?: React.ReactElement
   worktreeScrollOffsetRef: React.MutableRefObject<number>
   worktreeScrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
 }
 
 function Sidebar({
   workbenchTitle,
+  workbenchTopContent,
   worktreeScrollOffsetRef,
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
@@ -235,6 +238,12 @@ function Sidebar({
   ) : null
   const projectsSection = (
     <React.Fragment key="projects">
+      {/* Why: the Workbench sidebar stacks global entries (search, dashboard, Bots) above the
+          current project. A divider keeps the project zone visibly separate when Bots is off;
+          with Bots on, the Bots/Projects split already draws this seam. */}
+      {workbenchTitle && !botsShown ? (
+        <div className="mx-2 mt-1 shrink-0 border-t border-worktree-sidebar-border" aria-hidden />
+      ) : null}
       <SidebarHeader
         titleContent={workbenchTitle}
         activityBadgeTarget={setAgentBadgeTarget}
@@ -317,6 +326,7 @@ function Sidebar({
                 }}
               >
                 <SidebarContentViewport>
+                  {workbenchTitle ? (workbenchTopContent ?? null) : null}
                   <SidebarNav />
                   {projectsFirst ? [projectsSection, botsSection] : [botsSection, projectsSection]}
                 </SidebarContentViewport>

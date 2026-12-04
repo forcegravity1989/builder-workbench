@@ -1,5 +1,10 @@
 import { createHostedReviewCreation } from './hosted-review-creation'
 import type { StateCreator } from 'zustand'
+import { getWorktreeGitHubPRUrl } from '../../../../../shared/worktree/github-linked-item-url'
+import {
+  getRepoExecutionHostId,
+  getWorktreeExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
 import type {
   CreateHostedReviewResult,
   CreateStackedHostedReviewResult,
@@ -107,6 +112,19 @@ export const createHostedReviewSlice: StateCreator<AppState, [], [], HostedRevie
     const repo = findHostedReviewRepoForFetch(get().repos, repoPath, options)
     if (repo === null) {
       return null
+    }
+    if (repo && options?.linkedGitHubPR && !options.linkedGitHubPRUrl) {
+      const candidates = (get().worktreesByRepo[repo.id] ?? []).filter(
+        (tree) =>
+          tree.branch.replace(/^refs\/heads\//, '') === branch.replace(/^refs\/heads\//, '') &&
+          tree.linkedPR === options?.linkedGitHubPR &&
+          getWorktreeExecutionHostId(tree, repo) === getRepoExecutionHostId(repo)
+      )
+      const url =
+        candidates.length === 1 && getWorktreeGitHubPRUrl(candidates[0], options.linkedGitHubPR)
+      if (url) {
+        options = { ...options, linkedGitHubPRUrl: url }
+      }
     }
     const target = hostedReviewRepoOwnerTarget(repo)
     const cacheKey =

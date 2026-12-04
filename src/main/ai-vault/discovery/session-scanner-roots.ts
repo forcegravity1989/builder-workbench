@@ -16,7 +16,8 @@ export const AGENT_SESSION_HOME_SEGMENTS = {
     ['.codex', 'sessions']
   ],
   grok: [['.grok', 'sessions']],
-  omp: [['.omp', 'agent', 'sessions']]
+  omp: [['.omp', 'agent', 'sessions']],
+  codeagent: [['.cac', 'projects']]
 } as const satisfies Record<string, readonly (readonly string[])[]>
 
 export type SessionHomeAgent = keyof typeof AGENT_SESSION_HOME_SEGMENTS
@@ -28,6 +29,10 @@ export function claudeProjectsHostDirs(): string[] {
     join(resolveAbsoluteDirOverride(process.env.CLAUDE_CONFIG_DIR, defaultHome), 'projects'),
     join(defaultHome, 'projects')
   ])
+}
+
+export function codeagentProjectsDir(): string {
+  return join(homedir(), ...AGENT_SESSION_HOME_SEGMENTS.codeagent[0])
 }
 
 export function codexHomeSessionsDir(): string {

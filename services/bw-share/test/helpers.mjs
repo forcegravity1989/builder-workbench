@@ -23,6 +23,7 @@ export function testConfig(dataDir, overrides = {}) {
     retentionDays: 30,
     rateLimitPerMinute: 0,
     trustProxy: false,
+    sso: { enabled: false },
     ...overrides
   }
 }
@@ -59,7 +60,8 @@ export async function startTestServer(overrides = {}, options = {}) {
   const store = createShareStore({ ...config, log })
   await store.init()
   const clientTokens = createClientTokenStore({ dataDir, log })
-  await clientTokens.init()
+  const usageTokens = createClientTokenStore({ dataDir: path.join(dataDir, 'usage-tokens'), log })
+  await Promise.all([clientTokens.init(), usageTokens.init()])
   const annotations = createAnnotationStore({ dataDir, log })
   const viewerHtml = loadViewerHtml()
   const bridgeScript = readFileSync(new URL('../src/bridge.js', import.meta.url), 'utf8')
@@ -68,6 +70,7 @@ export async function startTestServer(overrides = {}, options = {}) {
       store,
       annotations,
       clientTokens,
+      usageTokens,
       config,
       viewerHtml,
       bridgeScript,
@@ -82,6 +85,7 @@ export async function startTestServer(overrides = {}, options = {}) {
     config,
     store,
     clientTokens,
+    usageTokens,
     logs,
     server,
     async close() {

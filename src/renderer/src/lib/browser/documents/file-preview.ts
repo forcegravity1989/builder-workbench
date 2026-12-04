@@ -195,6 +195,8 @@ function openDocPreviewTab(
 export function openFileInBrowserTab(
   params: FileBrowserLinkTarget & {
     targetGroupId?: string
+    /** Workbench opt-in side placement: create the tab in a new split group instead of targetGroupId. */
+    split?: CreateBrowserTabOptions['split']
     clientLocal?: boolean
     linkContext?: BrowserLinkOpenContext
     onLinkOutcome?: (outcome: BrowserOpenOutcome) => void
@@ -228,13 +230,18 @@ export function openFileInBrowserTab(
     return plan
   }
   if (plan.status === 'doc-preview') {
-    openDocPreviewTab(state, { ...params, activate: true }, { targetGroupId: params.targetGroupId })
+    openDocPreviewTab(
+      state,
+      { ...params, activate: true },
+      { targetGroupId: params.targetGroupId, ...(params.split ? { split: params.split } : {}) }
+    )
     return plan
   }
 
   state.createBrowserTab(params.worktreeId, plan.url, {
     title: plan.title,
     ...(params.targetGroupId ? { targetGroupId: params.targetGroupId } : {}),
+    ...(params.split ? { split: params.split } : {}),
     activate: true,
     ...(params.clientLocal ? { browserRuntimeEnvironmentId: null } : {})
   })

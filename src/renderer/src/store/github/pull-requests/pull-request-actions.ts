@@ -1,3 +1,8 @@
+import {
+  getWorktreeGitHubPRUrl,
+  getGitHubItemUrlRepository
+} from '../../../../../shared/worktree/github-linked-item-url'
+import { githubRepoIdentityKey } from '../../../../../shared/github/repositories/repository-identity-key'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
 import type { GitHubSlice } from '../github-slice-contract'
@@ -81,18 +86,28 @@ export const createPullRequestActions = (
         ? null
         : (options?.fallbackPRSource ??
           (explicitFallbackPRNumber != null ? 'explicit' : 'hosted-review'))
+    const worktree = options?.worktreeId
+      ? findWorktreeById(get(), options.worktreeId, repo ? getRepoExecutionHostId(repo) : undefined)
+      : null
+    const linkedPRUrl =
+      worktree?.linkedPR === linkedPRNumber
+        ? getWorktreeGitHubPRUrl(worktree, linkedPRNumber)
+        : undefined
     const lookupHintKey = JSON.stringify([
       prLookupHintKey(linkedPRNumber, fallbackPRNumber),
-      options?.worktreeId
-        ? (findWorktreeById(
-            get(),
-            options.worktreeId,
-            repo ? getRepoExecutionHostId(repo) : undefined
-          )?.head ?? null)
-        : null
+      worktree?.head ?? null,
+      linkedPRUrl ?? null
     ])
+    const expectedRepository = getGitHubItemUrlRepository(linkedPRUrl, 'pr', linkedPRNumber)
+    const cachedRepository = getGitHubItemUrlRepository(cached?.data?.url, 'pr', linkedPRNumber)
+    const cachedExactMismatch =
+      expectedRepository &&
+      cached?.data &&
+      (!cachedRepository ||
+        githubRepoIdentityKey(cachedRepository) !== githubRepoIdentityKey(expectedRepository))
     const linkedRefetch =
-      cached?.data === null && (linkedPRNumber !== null || fallbackPRNumber !== null)
+      cachedExactMismatch ||
+      (cached?.data === null && (linkedPRNumber !== null || fallbackPRNumber !== null))
     if (!options?.force && !options?.userRefresh && !linkedRefetch && isFresh(cached)) {
       // Why: even a fresh cache hit carries the head-scoped divergence signal; if a prior clear was declined for a mid-request head move and we're back on that head, clear the durable link.
       if (

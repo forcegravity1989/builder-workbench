@@ -356,7 +356,6 @@ export function ProjectWallPage() {
                           }
                           onMembersRevealed={clearMemberReveal}
                           repoMenu={native.repoMenu}
-                          onRepoSettings={native.settingsFor}
                           onClone={(slot) =>
                             leave(() => {
                               if (slot.remoteUrl) {

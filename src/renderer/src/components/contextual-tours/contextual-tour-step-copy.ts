@@ -110,11 +110,11 @@ const LOCALIZED_STEP_COPY: Partial<Record<string, StepCopyThunk>> = {
   'browser-logins': () => ({
     title: translate(
       'auto.components.contextual.tours.contextual.tour.step.copy.browser.logins.title',
-      'Stay logged in'
+      'Stay signed in'
     ),
     body: translate(
       'auto.components.contextual.tours.contextual.tour.step.copy.browser.logins.body',
-      'Bring your existing logins into Orca to stay signed in immediately.'
+      'Sign in once in Orca and your login is kept in this browser profile, so it survives restarts and updates. You can also import logins you already have in Chrome, Edge, or another browser.'
     )
   }),
   'browser-extensions-intro': () => ({

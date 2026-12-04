@@ -1,6 +1,6 @@
 import { useAppStore } from '@/store'
 import { openHttpLink, type HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
-import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
+import { openWorkspaceFilePreviewEntry } from '@/workbench/browser/open-entry-placement'
 import { resolveMarkdownLinkTarget } from '@/components/editor/markdown/link-routing/markdown-internal-links'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { VersionCycleContext } from '../version-cycle/cycle-context'
@@ -55,7 +55,7 @@ export async function openAcceptanceMaterial(
   const absolutePath =
     target.kind === 'file' || target.kind === 'markdown' ? target.absolutePath : undefined
   if (absolutePath && /\.html?$/i.test(absolutePath)) {
-    const plan = openFileInBrowserTab({ filePath: absolutePath, worktreeId })
+    const plan = openWorkspaceFilePreviewEntry({ filePath: absolutePath, worktreeId })
     if (plan.status !== 'unsupported') {
       revealPlanChat()
       return

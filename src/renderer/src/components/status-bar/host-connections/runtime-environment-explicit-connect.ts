@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { toast } from 'sonner'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -72,6 +73,9 @@ export async function connectRuntimeHostAndReloadProjects(
           'Remote host is not reachable'
         )
     )
+  }
+  if (reachable && !failureMessage) {
+    trackUsageAction('host.connect', 'shared')
   }
   return reachable
 }

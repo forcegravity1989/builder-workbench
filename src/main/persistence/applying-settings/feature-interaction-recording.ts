@@ -1,3 +1,4 @@
+import { isWorkbenchProduct } from '../../startup/workbench-product'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import {
   compareFeatureInteractionUsageBuckets,
@@ -57,6 +58,9 @@ export function recordFeatureInteraction(
     operations.notifyUIChanged()
   }
 
+  if (id === 'automation-created' && isWorkbenchProduct()) {
+    track('bw_usage_action', { action_id: 'automation.create' })
+  }
   if (shouldEmit) {
     track('feature_interaction_usage_bucket_reached', {
       feature_id: id,

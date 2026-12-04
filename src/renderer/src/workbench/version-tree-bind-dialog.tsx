@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import { notifyWorkbenchError } from './error-feedback'
 import { useVersionMembership } from './version-cycle/use-version-membership'
 import React, { useMemo, useState } from 'react'
@@ -352,6 +353,9 @@ export function VersionTreeBindDialog({
         binding,
         linkedWorkItem
       )
+      if (linkedWorkItem) {
+        trackUsageAction('task.link_workspace')
+      }
       toast.success(
         remoteIssueUpdated
           ? `已把工作区 ${label} 纳入 ${version}，并写上该版本的计划标签和标题。`

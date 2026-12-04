@@ -196,6 +196,7 @@ export const WORKTREE_METHODS = [
       runtime.resolveManagedPrBase({
         repoSelector: params.repo,
         prNumber: params.prNumber,
+        linkedPRUrl: params.linkedPRUrl,
         headRefName: params.headRefName,
         baseRefName: params.baseRefName,
         isCrossRepository: params.isCrossRepository,
