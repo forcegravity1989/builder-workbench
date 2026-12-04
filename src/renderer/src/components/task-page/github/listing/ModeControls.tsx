@@ -1,7 +1,10 @@
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { cn } from '@/lib/class-names'
 import TaskProjectSourceCombobox from '@/components/task-page/source-selection/task-project-source-combobox'
-import { normalizeTaskRepoSelection } from '../../../../../../shared/work-items/task-repo-selection'
+import {
+  getAllTaskPickerRepoIds,
+  normalizeTaskRepoSelection
+} from '../../../../../../shared/work-items/task-repo-selection'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -23,7 +26,6 @@ export function TaskPageGitHubModeControls({
     repoSelection,
     setRepoSelection,
     taskPickerGroups,
-    taskPickerRepos,
     githubModeButtons,
     taskSource,
     getTaskPickerRepoHostLabel,
@@ -85,10 +87,9 @@ export function TaskPageGitHubModeControls({
           getRepoHostLabel={getTaskPickerRepoHostLabel}
           onChange={(next) => {
             const normalized = normalizeTaskRepoSelection(eligibleRepos, next)
-            if (model.workbenchScope) {
-              model.clearWorkbenchProject()
-            }
             setRepoSelection(normalized)
+            // Why: a project pick inside a version/goal scope narrows within that scope; only persist
+            // for the unscoped view. Clearing the scope here made the two filters overwrite each other (#848).
             if (model.workbenchScope) {
               return
             }
@@ -101,10 +102,8 @@ export function TaskPageGitHubModeControls({
             })
           }}
           onSelectAll={() => {
-            const allIds = new Set(taskPickerRepos.map((r) => r.id))
-            if (model.workbenchScope) {
-              model.clearWorkbenchProject()
-            }
+            // Why: "All projects" must read every repo, including twins folded into one row (#848 review ①).
+            const allIds = new Set(getAllTaskPickerRepoIds(taskPickerGroups))
             setRepoSelection(allIds)
             if (model.workbenchScope) {
               return

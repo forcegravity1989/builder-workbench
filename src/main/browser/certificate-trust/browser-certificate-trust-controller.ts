@@ -3,10 +3,7 @@ import type {
   BrowserCertificateFailure,
   BrowserCertificateProceedResult
 } from '../../../shared/browser/workspaces/browser-workspace-types'
-import {
-  isEligibleLocalCertificateHost,
-  toSecureCertificateEndpoint
-} from '../../../shared/browser/navigation/browser-url'
+import { toSecureCertificateEndpoint } from '../../../shared/browser/navigation/browser-url'
 import {
   certificateChallengeIdentityMatches,
   CERTIFICATE_CHALLENGE_TTL_MS,
@@ -85,7 +82,6 @@ export class BrowserCertificateTrustController {
         args.isMainFrame &&
         parsed.protocol === 'https:' &&
         error === SUPPORTED_CERTIFICATE_ERROR &&
-        isEligibleLocalCertificateHost(parsed.hostname) &&
         this.sessions.has(session) &&
         this.decisions.canOffer(session, identity)
       ) {

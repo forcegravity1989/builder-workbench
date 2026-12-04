@@ -8,6 +8,7 @@ import {
 } from './overview-metric-readings'
 import type { NativeWorkspaceScope } from './version-cycle/native-workspace'
 import type { ZoneGranularity } from './overview-zone-series'
+import type { MetricCollectionFailure } from './metrics/metric-failure-guidance'
 import { createSnapshotCache, useSnapshotCache } from './snapshot-cache'
 
 const cache = createSnapshotCache(() => ({
@@ -208,22 +209,25 @@ export function useOverviewMetricCollection(args: {
     return () => window.clearInterval(timer)
   }, [watch, baseScope, baseWorktreeId, entry, load])
   const reading = snapshot.readings[granularity]
+  const failures: MetricCollectionFailure[] = Object.entries(reading?.map ?? {}).flatMap(
+    ([key, result]) => {
+      if (result?.status !== 'error') {
+        return []
+      }
+      const definition = snapshot.catalog?.definitions.find(
+        (item) => item.ref.definitionHash === key
+      )
+      return [{ name: definition?.name, reason: result.reason }]
+    }
+  )
   return {
     ...snapshot,
     zoneReadings: reading?.map ?? {},
+    failures,
     problems: [
       ...(snapshot.catalogError ? [snapshot.catalogError] : []),
       ...(snapshot.catalog?.problems.map(metricProblemText) ?? []),
-      ...(reading?.problems ?? []),
-      ...Object.entries(reading?.map ?? {}).flatMap(([key, result]) => {
-        if (result?.status !== 'error') {
-          return []
-        }
-        const definition = snapshot.catalog?.definitions.find(
-          (item) => item.ref.definitionHash === key
-        )
-        return [metricProblemText({ ...result.reason, name: definition?.name })]
-      })
+      ...(reading?.problems ?? [])
     ],
     reloadCatalog: () => load('reload'),
     refreshReadings: () => load('recollect')
