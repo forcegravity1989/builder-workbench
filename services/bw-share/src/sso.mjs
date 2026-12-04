@@ -206,14 +206,14 @@ export function createSsoRuntime({
   /**
    * @param {URLSearchParams} query
    * @param {string} cookies
-   * @returns {Promise<{ location: string, cookies?: string[] }>}
+   * @returns {Promise<{ location: string, cookies: string[] } | null>}
    */
   async function completeLogin(query, cookies) {
     assertEnabled()
     const state = (query.get('state') ?? '').trim()
     const pending = states.get(state)
     if (!pending || readCookie(cookies, STATE_COOKIE_PREFIX + state) !== pending.browserNonce) {
-      return { location: withSsoError(cookiePath) }
+      return null
     }
     states.delete(state)
     const clearState = writeStateCookie(state, '', 0)
@@ -388,16 +388,25 @@ export async function dispatchAuthRoute({
       throw methodNotAllowed('GET')
     }
     const result = await sso.completeLogin(url.searchParams, request.headers.cookie ?? '')
-    /** @type {Record<string, string>} */
-    const headers = {
+    if (!result) {
+      writeHeaders(response, 400, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'content-security-policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        'referrer-policy': 'no-referrer'
+      })
+      response.end(
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>W3 登录已失效</title>' +
+          '<h1>W3 登录已失效</h1><p>请重新打开原分享链接，再登录 W3。</p></html>'
+      )
+      return true
+    }
+    response.setHeader('set-cookie', result.cookies)
+    writeHeaders(response, 302, {
       location: result.location,
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer'
-    }
-    if (result.cookies) {
-      response.setHeader('set-cookie', result.cookies)
-    }
-    writeHeaders(response, 302, headers)
+    })
     response.end()
     return true
   }

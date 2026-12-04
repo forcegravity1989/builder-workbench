@@ -121,7 +121,7 @@ test('userinfo falls back from an error envelope to JSON POST, and login cannot 
   )
   authorize.searchParams.set('code', 'abc')
   const unrelatedBrowser = await runtime.completeLogin(authorize.searchParams, '')
-  assert.equal(unrelatedBrowser.cookies, undefined)
+  assert.equal(unrelatedBrowser, null)
   assert.deepEqual(methods, [])
   const done = await runtime.completeLogin(authorize.searchParams, browserCookie)
   assert.equal(done.location, redirect)
@@ -132,8 +132,7 @@ test('userinfo falls back from an error envelope to JSON POST, and login cannot 
   assert.deepEqual(methods, ['POST', 'GET', 'POST'])
 
   const again = await runtime.completeLogin(authorize.searchParams, browserCookie)
-  assert.equal(again.location, '/?sso_error=login_failed')
-  assert.equal(again.cookies, undefined)
+  assert.equal(again, null)
 
   const session = runtime.sessionView({
     headers: { cookie: sessionCookie.split(';')[0] }
@@ -165,6 +164,9 @@ test('a configured share service stamps the W3 account and ignores a client-supp
   const failedPage = await failed.text()
   assert.equal(failedPage.includes('sso-account'), false)
   assert.match(failedPage, /author-label/)
+  const lostState = await fetch(`${server.base}/api/auth/sso/callback`, { redirect: 'manual' })
+  assert.equal(lostState.status, 400)
+  assert.match(await lostState.text(), /请重新打开原分享链接/)
   const redirect = `/monica/s/${created.id}`
   const alice = await signIn(server.base, 'alice', redirect)
   const bob = await signIn(server.base, 'bob', redirect)
@@ -192,6 +194,7 @@ test('a configured share service stamps the W3 account and ignores a client-supp
   assert.equal('mine' in anonymousList.items[0], false)
 
   const item = `${api}/${createdNote.annotation.id}`
+  assert.equal((await fetch(item, { method: 'DELETE' })).status, 401)
   assert.equal(
     (
       await fetch(item, {

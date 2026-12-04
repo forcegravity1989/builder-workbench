@@ -276,6 +276,9 @@ export function createRequestHandler({
         if (method === 'PATCH') {
           const authorToken = headerValue(request.headers['x-delete-token']).trim()
           if (!authorToken && !session) {
+            if (config.sso?.enabled) {
+              throw new ShareError(401, 'login_required', 'Sign in before editing this annotation.')
+            }
             throw new ShareError(403, 'forbidden', 'Missing x-delete-token (author) header.')
           }
           const input = await readAnnotationBody(request, bodyBudget)
@@ -299,6 +302,13 @@ export function createRequestHandler({
         } else {
           const deleteToken = headerValue(request.headers['x-delete-token']).trim()
           if (!deleteToken && !session) {
+            if (config.sso?.enabled) {
+              throw new ShareError(
+                401,
+                'login_required',
+                'Sign in before deleting this annotation.'
+              )
+            }
             throw new ShareError(
               403,
               'forbidden',

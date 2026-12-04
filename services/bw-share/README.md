@@ -40,23 +40,23 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 ## HTTP 接口
 
-| 方法与路径                                | 用途         | 请求头                             | 成功响应                              |
-| ----------------------------------------- | ------------ | ---------------------------------- | ------------------------------------- |
-| `GET /healthz`                            | 存活检查     | —                                  | `200 {"status":"ok","time":"..."}`    |
-| `GET /api/auth/session`                   | 当前登录     | Cookie（可无）                     | `200 {ssoEnabled, user}`              |
-| `GET /api/auth/sso/login`                 | 跳到身份源   | —                                  | `302` 到授权地址                      |
-| `GET /api/auth/sso/callback`              | 登录回调     | —                                  | `302` 回分享页并写会话 Cookie         |
-| `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                     | `201 {token, createdAt}`              |
-| `POST /api/shares`                        | 新建分享     | `x-upload-token`                   | `201 {id, url, editToken, expiresAt}` |
-| `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                     | `200 {id, url, expiresAt, updatedAt}` |
-| `DELETE /api/shares/:id`                  | 删除         | `x-edit-token`                     | `204`                                 |
-| `GET /s/:id`                              | 打开查看页   | —                                  | `200 text/html`                       |
-| `GET /s/:id/raw`                          | 原始 HTML    | —                                  | `200 text/html`                       |
-| `GET /s/:id/content`                      | 内容+批注桥  | —                                  | `200 text/html`                       |
-| `GET /api/shares/:id/annotations`         | 批注列表     | —                                  | `200 {items:[...]}`                   |
-| `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`   | `201 {annotation, deleteToken}`       |
-| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | `x-delete-token`，JSON             | `200` 更新后的批注                    |
-| `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | `x-delete-token` 或 `x-edit-token` | `204`                                 |
+| 方法与路径                                | 用途         | 请求头                                         | 成功响应                              |
+| ----------------------------------------- | ------------ | ---------------------------------------------- | ------------------------------------- |
+| `GET /healthz`                            | 存活检查     | —                                              | `200 {"status":"ok","time":"..."}`    |
+| `GET /api/auth/session`                   | 当前登录     | Cookie（可无）                                 | `200 {ssoEnabled, user}`              |
+| `GET /api/auth/sso/login`                 | 跳到身份源   | —                                              | `302` 到授权地址                      |
+| `GET /api/auth/sso/callback`              | 登录回调     | —                                              | `302` 回分享页并写会话 Cookie         |
+| `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                                 | `201 {token, createdAt}`              |
+| `POST /api/shares`                        | 新建分享     | `x-upload-token`                               | `201 {id, url, editToken, expiresAt}` |
+| `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                                 | `200 {id, url, expiresAt, updatedAt}` |
+| `DELETE /api/shares/:id`                  | 删除         | `x-edit-token`                                 | `204`                                 |
+| `GET /s/:id`                              | 打开查看页   | —                                              | `200 text/html`                       |
+| `GET /s/:id/raw`                          | 原始 HTML    | —                                              | `200 text/html`                       |
+| `GET /s/:id/content`                      | 内容+批注桥  | —                                              | `200 text/html`                       |
+| `GET /api/shares/:id/annotations`         | 批注列表     | —                                              | `200 {items:[...]}`                   |
+| `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`               | `201 {annotation, deleteToken?}`      |
+| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | `x-delete-token`，JSON                         | `200` 更新后的批注                    |
+| `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | SSO Cookie、`x-delete-token` 或 `x-edit-token` | `204`                                 |
 
 创建与更新的请求体：
 
@@ -137,7 +137,7 @@ Windows 上不要用 `VAR=x cmd` 的 POSIX 前缀写法和 `pnpm exec`；前者�
 | `BW_SHARE_SSO_DISPLAY_NAME_MATCH` | 空     | 可选正则；取第一个捕获组作为显示名                                |
 | `BW_SHARE_SSO_AUTHORIZE_PARAMS`   | 空     | 可选 JSON 对象，附加到授权地址的查询参数，最多 10 项              |
 
-会话 Cookie 名 `bw_share_session_v2`，仅发送到分享服务路径，HttpOnly、SameSite=Lax，公网地址是 https 时带 Secure，12 小时过期。被分享的 HTML 在不透明沙箱里，读不到这枚 Cookie。未配置 SSO 时打开链接不要求登录。配置之后，打开查看页会跳到身份源；`/s/:id/content` 和 `/s/:id/raw` 仍直接返回内容。登录失败带回 `sso_error` 时停在查看页，避免来回跳。
+会话 Cookie 名 `bw_share_session_v2`，仅发送到分享服务路径，HttpOnly、SameSite=Lax，公网地址是 https 时带 Secure，12 小时过期。被分享的 HTML 在不透明沙箱里，读不到这枚 Cookie。未配置 SSO 时打开链接不要求登录。配置之后，打开查看页会跳到身份源；`/s/:id/content` 和 `/s/:id/raw` 仍直接返回内容。登录失败时回到原查看页并提示重试。回调丢失原登录状态时，请重新打开原分享链接。
 
 ## 部署
 

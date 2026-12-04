@@ -813,6 +813,7 @@
         var annotations = []
         var ssoEnabled = false
         var ssoUser = null
+        var loginFailed = false
         var editing = null
         var listRevision = 0
         var myTokens = readTokens()
@@ -1116,7 +1117,7 @@
             .then(function (data) {
               ssoEnabled = Boolean(data && data.ssoEnabled)
               ssoUser = data && data.user ? data.user : null
-              var loginFailed = new URLSearchParams(location.search).get('sso_error')
+              loginFailed = new URLSearchParams(location.search).get('sso_error') === 'login_failed'
               if (needsLogin() && !loginFailed) {
                 location.assign(loginLocation())
                 return
@@ -1255,7 +1256,7 @@
             return '操作太频繁，请稍后再试'
           }
           if (code === 'login_required') {
-            return '请先登录 W3 账号后再提交批注'
+            return 'W3 登录已失效。请复制草稿，再刷新分享页重新登录'
           }
           if (code === 'not_found') {
             return '分享链接不存在或已过期'
@@ -1314,7 +1315,7 @@
         // Zero annotations collapse the whole tray into the mini pill; a failed load keeps the
         // tray up so the retry button stays reachable.
         function renderTrayMode() {
-          var showTray = listLoaded && (annotations.length > 0 || listFailed || editing || ssoEnabled)
+          var showTray = listLoaded && (annotations.length > 0 || listFailed || editing || loginFailed)
           trayEl.hidden = !showTray
           copyBtn.disabled = listFailed || annotations.length === 0
           miniBtn.hidden = showTray || !listLoaded
@@ -1405,13 +1406,14 @@
                 method: 'PATCH',
                 headers: {
                   'content-type': 'application/json',
-                  'x-delete-token': myTokens[annotation.id] || ''
+                  'x-delete-token': annotation.signed ? '' : myTokens[annotation.id] || ''
                 },
                 body: JSON.stringify({ text })
               })
               if (!response.ok) {
                 const messages = {
-                  403: '无法保存：此浏览器的批注权限已失效',
+                  401: 'W3 登录已失效。请复制草稿，再刷新分享页重新登录',
+                  403: '无法保存：当前账号或浏览器无权编辑这条批注',
                   404: '无法保存：批注已被删除或分享已失效',
                   429: '操作太频繁，请稍后再试'
                 }
@@ -1502,7 +1504,7 @@
               actions.firstElementChild.disabled = Boolean(editing)
               actions.firstElementChild.dataset.editId = annotation.id
               actions.firstElementChild.addEventListener('click', () => startEdit(annotation))
-              actions.lastElementChild.addEventListener('click', () => deleteAnnotation(annotation.id))
+              actions.lastElementChild.addEventListener('click', () => deleteAnnotation(annotation))
             }
 
             const row = annotationTrayRow(createRowElement, {
@@ -1627,10 +1629,11 @@
           }
         }
 
-        function deleteAnnotation(annotationId) {
+        function deleteAnnotation(annotation) {
+          const annotationId = annotation.id
           fetch(API + '/' + annotationId, {
             method: 'DELETE',
-            headers: { 'x-delete-token': myTokens[annotationId] || '' }
+            headers: { 'x-delete-token': annotation.signed ? '' : myTokens[annotationId] || '' }
           })
             .then(function (response) {
               if (response.ok || response.status === 404) {
@@ -1640,8 +1643,10 @@
                 refresh()
                 return
               }
-              if (response.status === 403) {
-                showListStatus('删除失败：本机删除令牌已失效，无法删除该批注')
+              if (response.status === 401) {
+                showListStatus('W3 登录已失效。请刷新分享页重新登录')
+              } else if (response.status === 403) {
+                showListStatus('删除失败：当前账号或浏览器无权删除这条批注')
               } else if (response.status === 429) {
                 showListStatus('操作太频繁，请稍后再试')
               } else {
