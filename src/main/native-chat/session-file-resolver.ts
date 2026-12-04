@@ -65,7 +65,7 @@ function grokSessionsDir(): string {
 export type ResolveSessionFileOptions = {
   strictErrors?: boolean
   claudeProjectsDir?: string
-  /** Claude only: probe this cwd's project bucket first in each root. */
+  /** Claude-compatible transcripts: probe this cwd's project bucket first in each root. */
   cwd?: string
   /** Defaults to managed Codex then CODEX_HOME/~/.codex, in order. */
   codexSessionsDirs?: string[]
@@ -130,22 +130,13 @@ export async function resolveSessionFilePath(
 
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.
   const wslTier = !jsonlHookPath
-  // CodeAgentCLI transcripts are Claude-shaped files under ~/.cac, not ~/.claude.
-  const resolved =
-    agent === 'codeagent'
-      ? await resolveTiered(
-          'claude',
-          sessionId,
-          options.claudeProjectsDir ? [options.claudeProjectsDir] : [codeagentProjectsDir()],
-          {
-            wslTier: wslTier && !options.claudeProjectsDir,
-            wslHomeAgent: 'codeagent',
-            cwd: options.cwd,
-            signal,
-            strictErrors: options.strictErrors
-          }
-        )
-      : await resolveSessionFileById(transcriptAgent, sessionId, options, wslTier, signal)
+  const resolved = await resolveSessionFileById(
+    agent === 'codeagent' ? agent : transcriptAgent,
+    sessionId,
+    options,
+    wslTier,
+    signal
+  )
   if (!resolved && unavailable) {
     throw unavailable
   }
@@ -153,7 +144,7 @@ export async function resolveSessionFilePath(
 }
 
 async function resolveSessionFileById(
-  transcriptAgent: NativeChatTranscriptAgent,
+  transcriptAgent: NativeChatTranscriptAgent | 'codeagent',
   sessionId: string,
   options: ResolveSessionFileOptions,
   wslTier: boolean,
@@ -168,10 +159,16 @@ async function resolveSessionFileById(
   }
 
   // Explicit roots pin an account; fallback could silently read another account’s transcript.
-  if (transcriptAgent === 'claude') {
-    const override = options.claudeProjectsDir
-    return resolveTiered('claude', trimmedId, override ? [override] : claudeProjectsDirs(), {
+  if (transcriptAgent === 'claude' || transcriptAgent === 'codeagent') {
+    const override = transcriptAgent === 'claude' ? options.claudeProjectsDir : undefined
+    const roots = override
+      ? [override]
+      : transcriptAgent === 'codeagent'
+        ? [codeagentProjectsDir()]
+        : claudeProjectsDirs()
+    return resolveTiered('claude', trimmedId, roots, {
       wslTier: wslTier && !override,
+      wslHomeAgent: transcriptAgent,
       cwd: options.cwd,
       signal,
       strictErrors: options.strictErrors

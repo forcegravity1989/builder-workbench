@@ -85,9 +85,10 @@ describe('CodeAgentCLI launch and history contracts', () => {
       await mkdir(join(claudeFile, '..'), { recursive: true })
       await writeFile(claudeFile, '')
       expect(codeagentProjectsDir()).toBe(join(home, '.cac', 'projects'))
-      expect(await resolveSessionFilePath('codeagent', sessionId, { cwd })).toBeNull()
+      const options = { cwd, claudeProjectsDir: join(home, '.claude', 'projects') }
+      expect(await resolveSessionFilePath('codeagent', sessionId, options)).toBeNull()
       await writeFile(sessionFile, '')
-      expect(await resolveSessionFilePath('codeagent', sessionId, { cwd })).toBe(sessionFile)
+      expect(await resolveSessionFilePath('codeagent', ` ${sessionId} `, options)).toBe(sessionFile)
     } finally {
       mockedHome.value = ''
       await rm(home, { recursive: true, force: true })

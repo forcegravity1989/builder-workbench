@@ -30,14 +30,13 @@ export function isNewTurnEvent(source: AgentHookSource, eventName: unknown): boo
     case 'qwen-code':
     case 'qoder':
     case 'claude':
+    case 'codeagent':
       // SessionStart is idle but must clear previous-session tool/prompt caches (STA-3386).
       return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'codebuddy':
     case 'kimi':
       // Why: Kimi Code emits Claude-compatible hook events, so UserPromptSubmit is its new-turn boundary too.
       return eventName === 'UserPromptSubmit'
-    case 'codeagent':
-      return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'muse':
       // Muse uses Claude-compatible lifecycle events.
       return eventName === 'UserPromptSubmit'
