@@ -1,0 +1,32 @@
+src/main/orcad/host-runtime/orcad-managed-agent-hooks.ts
+  h_d0d195a8c70989 12,79-83
+src/main/cursor/cursor-acp-launch-spec.ts
+  h_d0d195a8c70989 9,25-26,36-40,43-47
+  h_d0d195a8c70989 41-42
+src/main/cursor/cli-config-http1-repair.ts
+  h_d0d195a8c70989 1-3,5-69,72-73,77-79
+  s_167b08d8b3b201::t_75570305b23766 4,70-71,74-76
+src/main/cursor/cli-config-http1-repair.test.ts
+  h_d0d195a8c70989 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "bd7b7f0ce002c767609330d29f9c47ade5691a05",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_167b08d8b3b201": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "864a581f-039d-4c88-8f64-b541424bfde4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
