@@ -31,7 +31,6 @@ export const AI_VAULT_DELETABLE_AGENTS = [
   'omp',
   'claude',
   'codebuddy',
-  'codeagent',
   'rovo',
   'grok',
   'cline'
