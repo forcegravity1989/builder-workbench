@@ -1,5 +1,6 @@
 import { useAppStore } from '@/store'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
+import { TeamCollaborationRequestError } from './team-collaboration-error-copy'
 
 const TEAM_GROUP_STORAGE_KEY = 'bw:team-group-id'
 const TEAM_SPACE_STORAGE_KEY = 'bw:team-space-id'
@@ -42,8 +43,12 @@ export async function syncTeamHosts(options?: {
     spaceId,
     ...(options?.refresh ? { refresh: true } : {})
   })
+  if (!result.ok) {
+    // Surface the structured failure (category + raw detail) to the caller's toast/log.
+    throw new TeamCollaborationRequestError(result)
+  }
   if (result.added + result.updated > 0) {
     await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
   }
-  return result
+  return { added: result.added, updated: result.updated, failed: result.failed }
 }

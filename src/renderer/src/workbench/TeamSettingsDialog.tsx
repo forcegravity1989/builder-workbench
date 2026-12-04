@@ -24,11 +24,13 @@ import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsMembers } from './TeamSettingsMembers'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
 import {
-  hasTeamBinding,
-  rememberedTeamBinding,
-  rememberTeamBinding,
-  syncTeamHosts
-} from './team-hosts'
+  notifyTeamFailure,
+  TeamCollaborationRequestError,
+  unwrapTeamCollaborationResult
+} from './team-collaboration-error-copy'
+import type { TeamCollaborationFailure } from '../../../shared/team-collaboration-failure'
+import { TeamSettingsFilePreview } from './TeamSettingsFilePreview'
+import { rememberedTeamBinding, rememberTeamBinding, syncTeamHosts } from './team-hosts'
 import type { TeamBindingSelection } from './use-team-group-picker'
 
 type TeamSettingsDialogProps = {
@@ -60,6 +62,8 @@ export function TeamSettingsDialog({
   const [projectRegisterOpen, setProjectRegisterOpen] = useState(false)
   const [filePreviewOpen, setFilePreviewOpen] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  // The structured failure (category + raw detail) behind the current inline error, if any.
+  const [loadFailure, setLoadFailure] = useState<TeamCollaborationFailure | null>(null)
   const [switchingTeam, setSwitchingTeam] = useState(false)
   const [switchFailed, setSwitchFailed] = useState(false)
   const reading = useRef(false)
@@ -88,6 +92,7 @@ export function TeamSettingsDialog({
       setProjectRegisterOpen(false)
       setFilePreviewOpen(false)
       setLoadFailed(false)
+      setLoadFailure(null)
       setSwitchingTeam(false)
       setSwitchFailed(false)
       setPendingSelection(null)
@@ -154,7 +159,7 @@ export function TeamSettingsDialog({
     try {
       await syncTeamHosts()
     } catch (cause) {
-      notifyWorkbenchError('团队主机同步失败', cause, '稍后从「管理远程主机」刷新团队主机。')
+      notifyTeamFailure('团队主机同步失败', cause, '稍后从「管理远程主机」刷新团队主机。')
     }
   }
 
@@ -177,11 +182,14 @@ export function TeamSettingsDialog({
     setLoadFailed(false)
     setSwitchFailed(false)
     try {
-      const result = await window.api.teamCollaboration.readDirectory({
-        groupId: nextGroupId,
-        spaceId: nextSpaceId,
-        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' })
-      })
+      const result = unwrapTeamCollaborationResult(
+        await window.api.teamCollaboration.readDirectory({
+          groupId: nextGroupId,
+          spaceId: nextSpaceId,
+          ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' })
+        })
+      )
+      setLoadFailure(null)
       directorySnapshot = {
         directory: result.directory,
         fileId: result.fileId,
@@ -199,18 +207,16 @@ export function TeamSettingsDialog({
       }
       return true
     } catch (cause) {
+      const failure = cause instanceof TeamCollaborationRequestError ? cause.failure : null
+      setLoadFailure(failure)
+      setLoadFailed(true)
       if (operation === 'switch') {
-        logWorkbenchError('团队切换读取失败', cause)
-        setLoadFailed(true)
+        logWorkbenchError('团队切换读取失败', failure ?? cause)
         setSwitchFailed(true)
         return false
       }
-      setLoadFailed(true)
-      notifyWorkbenchError(
-        '团队目录读取失败',
-        cause,
-        hasTeamBinding() ? '检查 WeLink 连接后重试。' : '检查 WeLink 连接，再重新选择 WeLink 群。'
-      )
+      // Category-based guidance instead of a hard-coded "pick the group again" line (#870).
+      notifyTeamFailure('团队目录读取失败', cause, '')
       return false
     } finally {
       reading.current = false
@@ -248,15 +254,14 @@ export function TeamSettingsDialog({
     }
     setSaving(true)
     try {
-      const written = await window.api.teamCollaboration.writeDirectory(
-        directory,
-        directoryFileIdRef.current
+      const written = unwrapTeamCollaborationResult(
+        await window.api.teamCollaboration.writeDirectory(directory, directoryFileIdRef.current)
       )
       directoryFileIdRef.current = written.fileId
       setDirectoryBase(JSON.stringify(directory))
       rememberTeamBinding(directory.team_group_id, directory.team_space_id)
     } catch (cause) {
-      notifyWorkbenchError('团队目录未保存', cause, '修改已保留；若接口限流，稍后再保存。')
+      notifyTeamFailure('团队目录未保存', cause, '修改已保留；若接口限流，稍后再保存。')
     } finally {
       setSaving(false)
     }
@@ -355,9 +360,11 @@ export function TeamSettingsDialog({
         }
     try {
       if (!alreadyRegistered) {
-        const written = await window.api.teamCollaboration.writeDirectory(
-          nextDirectory,
-          directoryFileIdRef.current
+        const written = unwrapTeamCollaborationResult(
+          await window.api.teamCollaboration.writeDirectory(
+            nextDirectory,
+            directoryFileIdRef.current
+          )
         )
         directoryFileIdRef.current = written.fileId
       }
@@ -428,6 +435,7 @@ export function TeamSettingsDialog({
         ) : savedDirectoryFailed ? (
           <TeamDirectoryReadFailure
             switchButtonRef={switchButton}
+            failure={loadFailure}
             onSwitch={beginSwitch}
             onRetry={() =>
               void loadDirectory(savedBinding.groupId, savedBinding.spaceId).then(
@@ -443,6 +451,7 @@ export function TeamSettingsDialog({
             editedLocally={editedLocally}
             loading={loading}
             failed={switchFailed}
+            failure={loadFailure}
             onCancel={cancelSwitch}
             onSubmit={enterTeam}
           />
@@ -597,19 +606,11 @@ export function TeamSettingsDialog({
                 保存到群空间
               </Button>
             </div>
-            <Dialog open={filePreviewOpen} onOpenChange={setFilePreviewOpen}>
-              <DialogContent className="sm:max-w-[560px]">
-                <DialogHeader>
-                  <DialogTitle>BW/team.json</DialogTitle>
-                  <DialogDescription className="sr-only">
-                    当前团队目录将写入群空间的内容。
-                  </DialogDescription>
-                </DialogHeader>
-                <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
-                  {JSON.stringify(directory, null, 2)}
-                </pre>
-              </DialogContent>
-            </Dialog>
+            <TeamSettingsFilePreview
+              open={filePreviewOpen}
+              onOpenChange={setFilePreviewOpen}
+              directory={directory}
+            />
           </>
         )}
         <Button
