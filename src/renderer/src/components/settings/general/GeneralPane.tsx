@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useEffect, useRef } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import type { WorktreeVisibilityDefaults } from '../../../../../shared/repository/repo-types'
 import { useAppStore } from '../../../store/index'
 import { CliSection } from '../cli/install/CliSection'
 import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSection'
@@ -29,8 +30,8 @@ import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SettingsNavigationRow } from '../form-controls/SettingsNavigationRow'
 import { useTranslate } from '@/i18n/use-translate'
 import { DefaultWindowsProjectRuntimeSetting } from './project-runtime/DefaultWindowsProjectRuntimeSetting'
-import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { useSettingsHostWorktreeVisibility } from './settings-host-worktree-visibility'
 import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
@@ -106,16 +107,14 @@ function GeneralPaneView({
   const t = useTranslate()
   // This owner survives search presentation changes, but ends when its selected page is left.
   const openInDraft = useOpenInMenuDraft(props.settings.openInApplications)
-  const sourceRuntimeId = useAppStore(
-    (state) => state.worktreeVisibilitySourceDefaultsSupportedRuntimeEnvironmentId
+  const hostScope = props.hostScope ?? LOCAL_SETTINGS_HOST_SCOPE
+  const visibility = useSettingsHostWorktreeVisibility(
+    hostScope,
+    async (updates) => {
+      const update = props.updateSettingsOrThrow ?? props.updateSettings
+      await Promise.resolve(update(updates))
+    }
   )
-  const defaultsRuntimeId = useAppStore(
-    (state) => state.worktreeVisibilityDefaultsSupportedRuntimeEnvironmentId
-  )
-  const target = defaultScopeHost(props.settings)
-  const defaultsSupported = target.kind === 'local' || target.environmentId === defaultsRuntimeId
-  const sourceDefaultsSupported =
-    defaultsSupported && (target.kind === 'local' || target.environmentId === sourceRuntimeId)
   if (query.trim() === '' && subPage) {
     return subPage === 'editor' ? (
       <GeneralEditorSettingsSection {...props} />
@@ -124,8 +123,10 @@ function GeneralPaneView({
         {...props}
         page={subPage}
         openInDraft={openInDraft}
-        defaultsSupported={defaultsSupported}
-        sourceDefaultsSupported={sourceDefaultsSupported}
+        defaultsSupported={visibility.defaultsSupported}
+        sourceDefaultsSupported={visibility.sourceDefaultsSupported}
+        visibilityDefaults={visibility.defaults}
+        visibilityUpdate={visibility.update}
       />
     )
   }
@@ -134,7 +135,12 @@ function GeneralPaneView({
   })
   return (
     <div className="space-y-6">
-      <GeneralRootSettings {...props} query={query} showNavigation={showNavigation} />
+      <GeneralRootSettings
+        {...props}
+        query={query}
+        showNavigation={showNavigation}
+        visibilityDefaults={visibility.defaults}
+      />
       {query.trim() && !showNavigation ? (
         <GeneralSearchResults query={query} onSelect={props.onSelectSubPage} />
       ) : null}
@@ -152,8 +158,13 @@ function GeneralRootSettings({
   wslAvailable,
   wslCapabilitiesLoading,
   wslDistros = EMPTY_WSL_DISTROS,
-  hostScope = LOCAL_SETTINGS_HOST_SCOPE
-}: GeneralPaneProps & { query: string; showNavigation: boolean }): React.JSX.Element {
+  hostScope = LOCAL_SETTINGS_HOST_SCOPE,
+  visibilityDefaults
+}: GeneralPaneProps & {
+  query: string
+  showNavigation: boolean
+  visibilityDefaults?: WorktreeVisibilityDefaults
+}): React.JSX.Element {
   const t = useTranslate()
   const nestWorkspaces = useNestWorkspacesSetting(hostScope, settings, updateSettings)
   const tabsEntries = getGeneralNavigationSearchEntries()
@@ -166,7 +177,7 @@ function GeneralRootSettings({
     ...getGeneralUpdateSearchEntries(),
     ...getGeneralSupportSearchEntries()
   ])
-  const worktreeDefaults = settings.worktreeVisibilityDefaults
+  const worktreeDefaults = visibilityDefaults
   const visibilitySummary =
     Object.keys(worktreeDefaults?.sourcePreferences?.builtIn ?? {}).length ||
     Object.keys(worktreeDefaults?.sourcePreferences?.custom ?? {}).length ||

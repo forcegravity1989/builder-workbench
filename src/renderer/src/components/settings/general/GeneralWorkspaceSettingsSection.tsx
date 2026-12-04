@@ -2,6 +2,7 @@ import { GENERAL_SETTING_ANCHORS } from './general-setting-anchors'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import type React from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import type { WorktreeVisibilityDefaults } from '../../../../../shared/repository/repo-types'
 import { OpenInMenuEditor, type useOpenInMenuDraft } from './OpenInMenuSetting'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -27,6 +28,8 @@ type GeneralWorkspaceSettingsSectionProps = {
   updateSettingsOrThrow?: (updates: Partial<GlobalSettings>) => void | Promise<void>
   defaultsSupported?: boolean
   sourceDefaultsSupported?: boolean
+  visibilityDefaults?: WorktreeVisibilityDefaults
+  visibilityUpdate?: (updates: Partial<GlobalSettings>) => Promise<void>
   /** The host whose workspace creates read Folder per project. */
   hostScope?: SettingsHostScope
 }
@@ -56,6 +59,8 @@ export function GeneralWorkspaceSettingsSection({
   updateSettingsOrThrow = updateSettings,
   defaultsSupported = true,
   sourceDefaultsSupported = true,
+  visibilityDefaults,
+  visibilityUpdate,
   hostScope = LOCAL_SETTINGS_HOST_SCOPE
 }: GeneralWorkspaceSettingsSectionProps): React.JSX.Element {
   const t = useTranslate()
@@ -133,10 +138,14 @@ export function GeneralWorkspaceSettingsSection({
             ]}
           >
             <GlobalWorktreeVisibilitySourcesSetting
-              settings={settings}
+              settings={
+                visibilityUpdate
+                  ? { ...settings, worktreeVisibilityDefaults: visibilityDefaults }
+                  : settings
+              }
               defaultsSupported={defaultsSupported}
               sourceDefaultsSupported={sourceDefaultsSupported}
-              updateSettings={updateSettingsOrThrow}
+              updateSettings={visibilityUpdate ?? updateSettingsOrThrow}
             />
           </SearchableSetting>
         </div>

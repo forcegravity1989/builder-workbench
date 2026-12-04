@@ -170,7 +170,7 @@ git rev-parse 'v1.4.272^{commit}'
 - **升级时选择本机配置**。同一配置的 JSON 与 SQLite 出现分歧时，BW 的[恢复弹窗](../src/main/persistence/profile-state/startup/profile-state-startup-recovery-dialog.ts)默认选中保存时间较新的副本。时间相同或任一时间未知时不标推荐，默认退出。用户仍可选任一副本，归档和恢复沿原生流程。
 - **共享主机手动断开**。桌面和 Web 保留用户的断开选择，重启或刷新后仍暂停自动重连。用户主动点连接或重新配对后才解除暂停。升级时核对当前连接状态和保存的重连偏好，Web 侧沿[设置接口](../src/renderer/src/web/preload-api/runtime/web-runtime-environments-api.ts)和[启动恢复](../src/renderer/src/web/web-preload-api.ts)检查。
 
-- **设置作用域**。BW 桌面采用 v1.4.272 的[页头主机选择](../src/renderer/src/components/settings/page/settings-page-renderer.tsx)。有已登记宿主或当前指向远端时，在多数设置页显示。Bots 和 W3 账号页保留各自的作用域。切换宿主时分别核对 Agent、终端和 Git 的读写目标，以及 BW 自有集成与隐私入口。
+- **设置作用域**。BW 桌面采用 v1.4.272 的[页头主机选择](../src/renderer/src/components/settings/page/settings-page-renderer.tsx)。有已登记宿主或当前指向远端时，在多数设置页显示。Orca 在尚未选择时用「新项目打开位置」作为页头主机。BW 桌面打开设置时先看本机（[#948](https://github.com/forcegravity1989/builder-workbench/issues/948)）；本次停留中的页头切换，以及带 hostScope 的入口，仍打开指定主机。网页客户端没有该选择，仍停在当前服务主机。「新项目打开位置」不因打开设置而改变。通用里的外部工作树规则跟随页头主机读写，见 [页头读写](../src/renderer/src/components/settings/general/settings-host-worktree-visibility.ts)。Bots 和 W3 账号页保留各自的作用域。升级时在「新项目打开位置」指向已保存远端的情况下打开设置，页头应为本机，该行仍指向原来的远端；再核对切换后 Agent、终端和 Git 的读写目标，以及 BW 自有集成与隐私入口。
 
 - **批注交接与任务开工**。BW 批注复用原生 React Grab、浮动终端和草稿投递，改进 Skill 只由本机桌面准备。选中的批注带入浮窗中的未发送草稿，失败时重试同一个会话。GitHub、CodeHub 任务链接继续提供「在任务中打开」，BW 浮窗中的本仓 GitHub Issue 另有「开始修复」，沿原生工作区创建器选中实际宿主并预填草稿。升级时沿 [批注快捷键](../src/renderer/src/hooks/app-commands/use-global-keybindings.ts)、[助手入口](../src/renderer/src/workbench/improvement/open-assistant.ts)和[链接动作](../src/renderer/src/lib/browser/navigation/http-link-destinations.ts)核对。用户路径及证据见 [贡献 BW 规格](../docs/05-features/bw-contribution/spec.md)。
 
