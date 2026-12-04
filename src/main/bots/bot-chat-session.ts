@@ -172,13 +172,19 @@ export function botChatSessions(deps: BotChatDependencies) {
       callerKey: `bot-chat:${botId}`,
       turn: {
         body,
-        ...(beforeRun ? { beforeRun } : {}),
         ...(from ? {} : { personsMessage: true }),
         operationId,
         expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
         delivery: 'queue',
         // Asked again once a mutation queued ahead of it lets the send run.
-        ...(run?.beforeDelivery ? { beforeRun: () => assertBotRunWanted(run) } : {}),
+        ...(run?.beforeDelivery || beforeRun
+          ? {
+              beforeRun: () => {
+                assertBotRunWanted(run)
+                beforeRun?.()
+              }
+            }
+          : {}),
         ...botRunAdmission(run, () => assertBotRunWanted(run), sessionId, operationId, body)
       }
     })

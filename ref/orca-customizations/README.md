@@ -6,7 +6,7 @@
 
 ## 怎样使用
 
-[路径索引](paths.tsv) 每个路径一行，可按目录和场景筛选。当前覆盖 Orca v1.4.272（6272306c5a）与 Monica main（ed9b16ce180）两树中同路径且内容或模式有净差异的 1,020 个文件。原 74665edc24a 快照的 960 个路径全部保留，累计新增 60 个，退役 0 个，原有路径中 39 个的 Monica 树条目有后续变化。与上一快照 3b4c0ae19c9 相比，[CodeAgent #964](https://github.com/forcegravity1989/builder-workbench/pull/964) 新增 33 个 W 路径并修改 22 个已有路径。[分享登录 #963](https://github.com/forcegravity1989/builder-workbench/pull/963) 涉及 Monica 自有路径，W 内无变化。上一快照中的 [#966](https://github.com/forcegravity1989/builder-workbench/pull/966) 更新了三个已有语言目录路径。更早的 419ba5d4ab 快照记录 886 个路径。专有新增目录、删除与重命名另查同步工具输出。依据列里的 PR 和文档链接可用于找回上下文。关联场景表示已找到需要保护的用户行为，一个文件仍可能涉及其他行为。
+[路径索引](paths.tsv) 每个路径一行，可按目录和场景筛选。当前覆盖 Orca v1.4.272（6272306c5a）与 Monica main（d96ed283e97）两树中同路径且内容或模式有净差异的 1,024 个文件。原 74665edc24a 快照的 960 个路径全部保留，累计新增 64 个，退役 0 个，原有路径中 43 个的 Monica 树条目有后续变化。与上一快照 ed9b16ce180 相比，本机 Bot 接入 WeLink、固定例会和 HTTPS 证书确认共新增 4 个 W 路径并更新 7 个已有路径。此前较 3b4c0ae19c9，[CodeAgent #964](https://github.com/forcegravity1989/builder-workbench/pull/964) 新增 33 个 W 路径并修改 22 个已有路径。[分享登录 #963](https://github.com/forcegravity1989/builder-workbench/pull/963) 涉及 Monica 自有路径，W 内无变化。上一快照中的 [#966](https://github.com/forcegravity1989/builder-workbench/pull/966) 更新了三个已有语言目录路径。更早的 419ba5d4ab 快照记录 886 个路径。专有新增目录、删除与重命名另查同步工具输出。依据列里的 PR 和文档链接可用于找回上下文。关联场景表示已找到需要保护的用户行为，一个文件仍可能涉及其他行为。
 
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
 
@@ -70,6 +70,9 @@
 | 终端链接菜单与任务入口 | W03 终端与任务导航 | 打开终端链接菜单并验证 Alt+Click 打开任务。确认 Chat 或看板打开链接沿实际工作区路由。 | [主干改动 #936](https://github.com/forcegravity1989/builder-workbench/pull/936) |
 | Windows Cursor 系统证书配置 | W03 Windows 智能体执行准备 | 在 Windows 用干净配置启动 Cursor，检查系统证书环境变量。已有用户值和主动删除后的选择可读回。 | [主干改动 #959](https://github.com/forcegravity1989/builder-workbench/pull/959) |
 | CodeAgent 终端启动与历史恢复 | W03 智能体执行与会话恢复 | 在终端选择并启动 CodeAgent CLI，核对运行状态和历史列表。使用原会话 ID 恢复，确认恢复前后仍归对应工作目录与会话来源。 | [主干改动 #964](https://github.com/forcegravity1989/builder-workbench/pull/964) |
+| 本机 Bot 接入 WeLink | Bots 设置与 WeLink 消息 | 从不同模板的本机 Bot 设置连接 WeLink。在群内触发一次聊天，核对消息进入对应 Bot，停用后的消息按可用性处理。 | [主干改动 #971](https://github.com/forcegravity1989/builder-workbench/pull/971) |
+| 固定例会准备与纪要 | 会议助手 | 按已有例会配置准备议题与与会人，经用户确认后订会并核对结果。会后读取纪要与写回结果。 | [主干改动 #968](https://github.com/forcegravity1989/builder-workbench/pull/968) |
+| HTTPS 站点证书确认 | 内置浏览器 | 用受控的非本地 HTTPS 站点触发可确认的证书告警，检查提示、取消和确认。使用正常证书访问时核对无需确认。 | [主干改动 #969](https://github.com/forcegravity1989/builder-workbench/pull/969) |
 
 每次升版按三个固定提交重算路径，交付前带上当前 PR head。运行 `node .claude/skills/orca-sync/scripts/check-index.mjs <清单 JSON>` 核对索引。输出列出重复、缺失、待退役路径，以及本轮上游未改而候选提交已改变的路径；非空结果须逐项解释。此检查只覆盖路径与内容身份，入口仍须按用户行为复验。新增差异查原因后归组，已有路径沿用已核实的结论；重命名或拆分沿新调用链迁移归属。旧路径已对齐时先确认原行为在目标版如何实现，再移除已退役的索引行。以新的已采用版本和 Monica 提交更新本页范围。升版候选的分组、处置和实测结果留在本次 PR。
 
