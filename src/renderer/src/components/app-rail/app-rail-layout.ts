@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
 /** Matches the right sidebar's side activity bar. */
 export const APP_RAIL_WIDTH = 40
@@ -20,4 +21,36 @@ export function selectAppRailWidth(state: AppRailSettingsState): number {
     : selectAppRailVisible(state)
       ? APP_RAIL_WIDTH
       : 0
+}
+
+/** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
+export const APP_RAIL_DESTINATION_IDS = [
+  'tasks',
+  'automations',
+  'artifacts',
+  'skills',
+  'plugins',
+  'mobile'
+] as const
+export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
+
+type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
+
+/** A rail destination is open with the rail on: the page fills the width and the workspace list body collapses. */
+export function selectRailPageHidesWorkspaceList(state: AppRailPageState): boolean {
+  return (
+    !isWorkbenchShell() &&
+    selectAppRailVisible(state) &&
+    APP_RAIL_DESTINATION_IDS.some((id) => id === state.activeView)
+  )
+}
+
+/**
+ * Whether the workspace list is shown. Only layout reads this; the saved `sidebarOpen` is never written for a rail
+ * page, so leaving the page restores exactly what the user chose.
+ */
+export function selectWorkspaceListOpen(
+  state: AppRailPageState & Pick<UISlice, 'sidebarOpen'>
+): boolean {
+  return state.sidebarOpen && !selectRailPageHidesWorkspaceList(state)
 }
