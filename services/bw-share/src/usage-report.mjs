@@ -1,9 +1,27 @@
+import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const catalog = JSON.parse(
   await readFile(new URL('../usage-action-catalog.json', import.meta.url), 'utf8')
 )
+
+const actionsByEvent = new Map()
+const derivedByAction = new Map()
+for (const action of catalog.actions) {
+  for (const event of new Set(
+    [action.sourceEvent, action.alternateSource?.sourceEvent].filter(Boolean)
+  )) {
+    const actions = actionsByEvent.get(event) ?? []
+    actions.push(action)
+    actionsByEvent.set(event, actions)
+  }
+  if (action.derivedFrom) {
+    const actions = derivedByAction.get(action.derivedFrom) ?? []
+    actions.push(action)
+    derivedByAction.set(action.derivedFrom, actions)
+  }
+}
 
 export const DAY_MS = 86_400_000
 export const shanghaiDay = new Intl.DateTimeFormat('sv-SE', {
@@ -20,7 +38,8 @@ export function isUsageDay(day) {
   return new Date(Date.parse(day)).toISOString().slice(0, 10) === day
 }
 
-export async function readUsageReport(root, start, end) {
+export async function readUsageReport(root, start, end, { profiles = false, person } = {}) {
+  const people = new Map()
   const totals = new Map()
   const daily = new Map()
   const observed = new Set()
@@ -34,6 +53,9 @@ export async function readUsageReport(root, start, end) {
   const daysMs = DAY_MS
   const windowMs = Date.parse(end) - Date.parse(start) + daysMs
   const shift = (date, ms) => new Date(Date.parse(date) + ms).toISOString().slice(0, 10)
+  const priorStart = shift(start, -windowMs)
+  const priorEnd = shift(end, -windowMs)
+  const priorFeatures = new Set()
   let receivedEvents = 0
   const rootDir = join(root, 'usage-batches')
   function matches(row, action) {
@@ -43,14 +65,14 @@ export async function readUsageReport(root, start, end) {
       Object.entries(action.exclude ?? {}).every(([k, v]) => !v.includes(row.attributes[k]))
     )
   }
-  function count(map, key, row) {
+  function count(map, key, row, day) {
     const entry = map.get(key) ?? counts()
     entry.events++
     entry.installs.add(row.install)
     if (row.user) {
       entry.users.add(row.user)
       const days = entry.userDays.get(row.user) ?? new Set()
-      days.add(shanghaiDay.format(new Date(row.at)))
+      days.add(day)
       entry.userDays.set(row.user, days)
     }
     map.set(key, entry)
@@ -68,7 +90,7 @@ export async function readUsageReport(root, start, end) {
   const directories =
     (await readWhileRetained(() => readdir(rootDir, { withFileTypes: true }))) ?? []
   for (const dayDir of directories) {
-    if (!dayDir.isDirectory() || !/^\d{4}-\d{2}-\d{2}$/.test(dayDir.name) || dayDir.name > end) {
+    if (!dayDir.isDirectory() || !/^\d{4}-\d{2}-\d{2}$/.test(dayDir.name)) {
       continue
     }
     const directory = join(rootDir, dayDir.name)
@@ -85,7 +107,7 @@ export async function readUsageReport(root, start, end) {
           continue
         }
         observed.add(identity)
-        const actions = catalog.actions.filter(
+        const actions = (actionsByEvent.get(row.event) ?? []).filter(
           (a) => matches(row, a) || (a.alternateSource && matches(row, a.alternateSource))
         )
         const active =
@@ -97,9 +119,41 @@ export async function readUsageReport(root, start, end) {
           userHistory.set(row.user, history)
         }
         if (day < start) {
+          if (profiles && day >= priorStart && day <= priorEnd) {
+            for (const base of actions) {
+              priorFeatures.add(base.id)
+              for (const derived of derivedByAction.get(base.id) ?? []) {
+                if (row.attributes.host_type === derived.filter.hostType) {
+                  priorFeatures.add(derived.id)
+                }
+              }
+            }
+          }
           continue
         }
         receivedEvents++
+        const profile =
+          profiles && row.user && (active || row.event === 'agent_error')
+            ? getProfile(row.user)
+            : undefined
+        if (profile && active) {
+          profile.days.add(day)
+          profile.installs.add(row.install)
+          profile.versions.add(row.version)
+          profile.last = Math.max(profile.last, Date.parse(row.at))
+        }
+        if (profile && row.event === 'agent_error') {
+          profile.errors++
+          if (profile.key === person) {
+            profile.timeline.push({
+              at: row.at,
+              version: row.version,
+              error: true,
+              agent: row.attributes.agent_kind
+            })
+          }
+        }
+        let actionLogged = false
         for (const base of actions) {
           if (base.id === 'terminal.active_day') {
             const installDay = JSON.stringify([row.install, day])
@@ -108,17 +162,27 @@ export async function readUsageReport(root, start, end) {
             }
             terminalDays.add(installDay)
           }
-          count(totals, base.id, base.actor === 'system' ? { ...row, user: undefined } : row)
-          for (const derived of catalog.actions.filter((a) => a.derivedFrom === base.id)) {
+          count(totals, base.id, base.actor === 'system' ? { ...row, user: undefined } : row, day)
+          if (profile && base.actor !== 'system') {
+            countProfileAction(profile, base, row)
+            if (!actionLogged) {
+              profile.actions++
+              actionLogged = true
+            }
+          }
+          for (const derived of derivedByAction.get(base.id) ?? []) {
             if (row.attributes.host_type === derived.filter.hostType) {
-              count(totals, derived.id, row)
+              count(totals, derived.id, row, day)
+              if (profile && base.actor !== 'system') {
+                countProfileAction(profile, derived, row)
+              }
             }
           }
         }
         if (!active) {
           continue
         }
-        count(daily, day, row)
+        count(daily, day, row, day)
         installs.add(row.install)
         if (row.user) {
           users.add(row.user)
@@ -128,6 +192,34 @@ export async function readUsageReport(root, start, end) {
       }
     }
   }
+  function getProfile(user) {
+    if (!people.has(user)) {
+      people.set(user, {
+        user,
+        key: createHash('sha256').update(user).digest('hex'),
+        days: new Set(),
+        versions: new Set(),
+        installs: new Set(),
+        features: new Map(),
+        actions: 0,
+        errors: 0,
+        last: 0,
+        timeline: []
+      })
+    }
+    return people.get(user)
+  }
+
+  function countProfileAction(profile, action, row) {
+    const feature = profile.features.get(action.id) ?? { count: 0, versions: new Set() }
+    feature.count++
+    feature.versions.add(row.version)
+    profile.features.set(action.id, feature)
+    if (profile.key === person && !action.derivedFrom) {
+      profile.timeline.push({ at: row.at, version: row.version, feature: action.name })
+    }
+  }
+
   const dataAvailableFrom = [...receivedDays].sort()[0] ?? null
 
   function cohort(from, to) {
@@ -152,7 +244,7 @@ export async function readUsageReport(root, start, end) {
     }
   }
   const current = cohort(start, end)
-  const prior = cohort(shift(start, -windowMs), shift(end, -windowMs))
+  const prior = cohort(priorStart, priorEnd)
   const previous = cohort(shift(start, -2 * windowMs), shift(end, -2 * windowMs))
   function retention(a, b) {
     return a.available && b.available && b.active.size
@@ -180,6 +272,29 @@ export async function readUsageReport(root, start, end) {
     activeUsers: receivedEvents ? users.size : null,
     activeInstalls: receivedEvents ? installs.size : null,
     installsWithUnidentifiedActivity: unidentified.size,
+    ...(profiles && {
+      people: [...people.values()]
+        .filter((profile) => profile.days.size)
+        .map((profile) => ({
+          ...profile,
+          first: [...userHistory.get(profile.user)].sort()[0]
+        })),
+      dailyFirst: [...userHistory.values()].reduce((byDay, history) => {
+        const day = [...history].sort()[0]
+        byDay.set(day, (byDay.get(day) ?? 0) + 1)
+        return byDay
+      }, new Map()),
+      priorFeatures: prior.available && current.available ? priorFeatures.size : null,
+      repeatUsers: [...people.values()].filter((profile) => profile.days.size > 1).length,
+      priorRepeatUsers:
+        prior.available && current.available
+          ? [...prior.active].filter(
+              (user) =>
+                [...userHistory.get(user)].filter((day) => day >= priorStart && day <= priorEnd)
+                  .length > 1
+            ).length
+          : null
+    }),
     daily: [...daily]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([day, c]) => ({ day, users: c.users.size, installs: c.installs.size })),
