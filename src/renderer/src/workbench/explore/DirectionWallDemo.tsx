@@ -74,7 +74,6 @@ export function DirectionWallDemo({ time }: { time: number }) {
               onStage={ignore}
               nativeMenu={null}
               repoMenu={() => null}
-              onRepoSettings={ignore}
             />
           ))}
         </div>
