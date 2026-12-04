@@ -15,6 +15,7 @@ import {
   encodeClaudeProjectPath
 } from '../ai-vault/scanners/claude/claude-project-dir-encoding'
 import { codeagentProjectsDir } from '../ai-vault/discovery/session-scanner-roots'
+import { parseClaudeSessionFile } from '../ai-vault/scanners/claude/session-scanner-primary-parsers'
 import { resolveSessionFilePath } from '../native-chat/session-file-resolver'
 import { createHookListenerState } from '../../shared/agent-hook-listener/listener-state'
 import { orderClaudeHook } from '../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order'
@@ -87,8 +88,26 @@ describe('CodeAgentCLI launch and history contracts', () => {
       expect(codeagentProjectsDir()).toBe(join(home, '.cac', 'projects'))
       const options = { cwd, claudeProjectsDir: join(home, '.claude', 'projects') }
       expect(await resolveSessionFilePath('codeagent', sessionId, options)).toBeNull()
-      await writeFile(sessionFile, '')
+      const prompt = 'Read the session from History'
+      await writeFile(
+        sessionFile,
+        JSON.stringify({ type: 'user', sessionId, cwd, message: { content: prompt } })
+      )
       expect(await resolveSessionFilePath('codeagent', ` ${sessionId} `, options)).toBe(sessionFile)
+      const subagentsDir = join(home, '.cac', 'projects', bucket, sessionId, 'subagents')
+      await mkdir(subagentsDir, { recursive: true })
+      await writeFile(join(subagentsDir, 'agent-a.jsonl'), '')
+      const transcript = { path: sessionFile, mtimeMs: 0, modifiedAt: new Date(0).toISOString() }
+      expect(
+        await parseClaudeSessionFile(transcript, 'win32', undefined, 'codeagent')
+      ).toMatchObject({
+        agent: 'codeagent',
+        sessionId,
+        title: prompt,
+        messageCount: 1,
+        resumeCommand: expect.stringContaining(`codeagent --resume ""${sessionId}""`),
+        subagentTranscriptCount: 0
+      })
     } finally {
       mockedHome.value = ''
       await rm(home, { recursive: true, force: true })

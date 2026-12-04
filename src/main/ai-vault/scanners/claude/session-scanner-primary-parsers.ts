@@ -214,7 +214,7 @@ export async function finalizeClaudeSessionParseState(
   // Count only on the transcript-owning host; runtime hosts stamp identity after parsing, while SSH walks supply counts.
   const ownsTranscriptDisk =
     !options.executionHostId || options.executionHostId === LOCAL_EXECUTION_HOST_ID
-  if (ownsTranscriptDisk) {
+  if (ownsTranscriptDisk && snapshot.accumulator.agent === 'claude') {
     snapshot.accumulator.subagentTranscriptCount = await countSubagentTranscripts(
       snapshot.accumulator.filePath,
       options.signal
