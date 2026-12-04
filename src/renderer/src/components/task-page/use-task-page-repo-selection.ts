@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/work-items/task-repo-selection'
 import { areStringSetsEqual } from '@/components/task-page/task-page-string-set-equality'
 import { buildSelectedReposKey } from '@/components/task-page/task-page-work-item-pagination'
+import { isSavedHostCatalogRow } from '@/store/repos/saved-host-catalog-rows'
 import {
   normalizeVisibleTaskProviders,
   restoreAvailableDefaultTaskProvider,
@@ -58,7 +59,8 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
   }, [eligibleRepos, pageData.preselectedRepoId, settings?.defaultRepoSelection])
   const [repoSelection, setRepoSelection] = useState<ReadonlySet<string>>(resolvedInitialSelection)
   const taskPickerGroups = useMemo(
-    () => getTaskProjectPickerGroups(eligibleRepos, repoSelection),
+    // Only a stopped-host catalog snapshot may fold into a same-name project; name+folder alone is not proof (#848).
+    () => getTaskProjectPickerGroups(eligibleRepos, repoSelection, isSavedHostCatalogRow),
     [eligibleRepos, repoSelection]
   )
   const taskPickerRepos = useMemo(

@@ -109,12 +109,12 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     id: 'bw-meeting',
     category: 'planning',
     name: 'WeLink meeting assistant',
-    line: 'Books a WeLink meeting after you confirm the details.',
+    line: 'Books a WeLink meeting after you confirm the details, including a saved recurring setup.',
     firstChat:
-      'Checks WeLink on this computer, then previews the subject, time and attendees before booking.',
+      'Checks WeLink on this computer, then previews attendees, time, topics and the group notice before booking.',
     mascot: 'Q1',
     watches: 'Your meeting request',
-    does: 'Books a WeLink meeting and reads back the meeting number and join link.',
+    does: 'Books a confirmed WeLink meeting, adds topics, notifies the group, and reads the meeting back.',
     reports: 'Here, when you ask',
     connectors: [],
     schedules: [],
@@ -122,8 +122,8 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     skills: ['welink-meeting'],
     needsSetup: 'welink-cli signed in on this machine; run welink-cli auth status to check.',
     example: [
-      'Project discussion: Friday 10:00–10:30, booked via WeLink.',
-      'The meeting number and join link are ready.'
+      'Friday 10:00–11:00: topics added and the group notified.',
+      'One person had no account, so the booking stayed on the preview.'
     ]
   },
   {
