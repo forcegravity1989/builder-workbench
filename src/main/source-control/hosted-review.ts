@@ -22,11 +22,16 @@ import {
 function reviewLinkForProvider(
   input: Parameters<typeof readHostedReviewForBranch>[0],
   provider: ForgeProviderId
-): { linkedReviewNumber?: number | null; fallbackReviewNumber?: number | null } {
+): {
+  linkedReviewNumber?: number | null
+  fallbackReviewNumber?: number | null
+  linkedPRUrl?: string
+} {
   switch (provider) {
     case 'github':
       return {
         linkedReviewNumber: input.linkedGitHubPR ?? null,
+        linkedPRUrl: input.linkedGitHubPRUrl,
         fallbackReviewNumber: input.linkedGitHubPR == null ? (input.fallbackGitHubPR ?? null) : null
       }
     case 'gitlab':
@@ -52,6 +57,7 @@ export async function readHostedReviewForBranch(
     executionHostId: ExecutionHostId
     branch: string
     linkedGitHubPR?: number | null
+    linkedGitHubPRUrl?: string
     fallbackGitHubPR?: number | null
     linkedGitLabMR?: number | null
     linkedBitbucketPR?: number | null

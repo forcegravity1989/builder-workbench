@@ -131,6 +131,7 @@ export function registerHostedReviewHandlers(store: Store, stats: StatsCollector
           executionHostId: getStoredRepoExecutionHostId(repo),
           branch: args.branch,
           linkedGitHubPR: args.linkedGitHubPR ?? null,
+          linkedGitHubPRUrl: args.linkedGitHubPRUrl,
           fallbackGitHubPR: args.linkedGitHubPR == null ? (args.fallbackGitHubPR ?? null) : null,
           linkedGitLabMR: args.linkedGitLabMR ?? null,
           linkedBitbucketPR: args.linkedBitbucketPR ?? null,

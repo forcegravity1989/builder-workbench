@@ -387,6 +387,7 @@ export function ProjectMilestones({
           )}
           {hasReviewAction && (
             <MilestoneReviewButton
+              scope={scope ?? undefined}
               writing={model.writing}
               busy={busy || state.saving || !!project?.workingError}
               conflict={!!state.fileChanged || !!state.data.review.queryFailed}
@@ -398,8 +399,8 @@ export function ProjectMilestones({
               secondary={!editing}
               changes={changes}
               blockedReason={reviewBlockedReason}
-              submit={() => {
-                void model.submit()
+              submit={(confirmation) => {
+                void model.submit(confirmation)
               }}
             />
           )}

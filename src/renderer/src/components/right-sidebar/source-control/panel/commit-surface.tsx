@@ -103,6 +103,7 @@ export function SourceControlCommitSurface({
         setBody={setPrBody}
         draft={prDraft}
         setDraft={setPrDraft}
+        crossRepository={model.hostedReviewCreation?.crossRepository}
         stackedCreationSupported={prStackedCreationSupported}
         stackParentReview={stackParentReview}
         baseQuery={prBaseQuery}

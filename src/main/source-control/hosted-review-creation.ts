@@ -1,3 +1,4 @@
+import { normalizeGitRemoteUrl } from '../../shared/git/remotes/git-remote-identity'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import type {
   CreateHostedReviewInput,
@@ -8,6 +9,19 @@ import type {
 } from '../../shared/source-control/hosted-review/hosted-review-contracts'
 import { supportsHostedReviewCreation } from '../../shared/source-control/hosted-review/hosted-review-creation-providers'
 import { normalizeHostedReviewBaseRef } from '../../shared/source-control/hosted-review/hosted-review-refs'
+import { createGitHubPullRequest } from '../github/client/create/create-github-pull-request'
+import { findOpenPRByHeadBase } from '../github/client/create/pull-request-template'
+import {
+  getGitHubApiRepositoryForRemote,
+  getGitHubApiRepositoryForRemoteUrl
+} from '../github/repositories/github-api-repository-remote-probe'
+import {
+  readProjectPublishedOid,
+  resolveProjectReviewHead,
+  resolveProjectReviewRemotes,
+  resolveProjectReviewTarget
+} from '../workbench/project-review-remotes'
+import { isWorkbenchProduct } from '../startup/workbench-product'
 import { getRepoSlug } from '../github/client/fetch/repo-slug-upstream'
 import { isDefaultGitHubHost } from '../../shared/github/repositories/repository-identity-key'
 import {
@@ -24,6 +38,7 @@ import {
   getHostedReviewUpstreamStatus,
   hasUncommittedChanges,
   hostedReviewExecutionContext,
+  runGitForHostedReview,
   stripRefPrefix
 } from './hosted-review-creation-git-state'
 import { isProviderAuthenticated, reviewCopy } from './hosted-review-creation-provider'
@@ -42,6 +57,12 @@ type HostedReviewCreationEligibilityInput = Omit<
   // Create enforces submitted base; renderer preview may correct a local-only parent.
   enforceBaseOnRemote?: boolean
 } & HostedReviewExecutionOptions
+
+function reviewBaseBranch(base: string, targetRemote: string | undefined): string {
+  const prefix = targetRemote ? `${targetRemote}/` : ''
+  const branch = prefix && base.startsWith(prefix) ? base.slice(prefix.length) : base
+  return normalizeHostedReviewBaseRef(branch)
+}
 
 async function validateCurrentBranchCanCreateReview(
   repoPath: string,
@@ -66,19 +87,13 @@ async function validateCurrentBranchCanCreateReview(
   }
 
   try {
-    const [dirty, upstreamStatus] = await Promise.all([
-      hasUncommittedChanges(repoPath, executionHostId, options),
-      getHostedReviewUpstreamStatus(repoPath, executionHostId, options)
-    ])
+    const dirty = await hasUncommittedChanges(repoPath, executionHostId, options)
     const submittedBase = normalizeHostedReviewBaseRef(input.base)
     const eligibility = await getHostedReviewCreationEligibility({
       repoPath,
       branch: requestedHead || currentBranch,
       base: submittedBase,
       hasUncommittedChanges: dirty,
-      hasUpstream: upstreamStatus.hasUpstream,
-      ahead: upstreamStatus.ahead,
-      behind: upstreamStatus.behind,
       currentHeadOid: headOid,
       executionHostId,
       // Providers use submitted base verbatim; recheck remote resolvability at creation.
@@ -116,39 +131,106 @@ export async function getHostedReviewCreationEligibility(
     executionHostId: args.executionHostId,
     ...hostedReviewExecutionContext(args)
   })
+  const fork =
+    isWorkbenchProduct() && provider === 'github'
+      ? await resolveProjectReviewRemotes((argv) =>
+          runGitForHostedReview(args.repoPath, argv, args.executionHostId, args)
+        )
+      : null
+  const upstreamStatus =
+    args.enforceBaseOnRemote && !fork
+      ? await getHostedReviewUpstreamStatus(args.repoPath, args.executionHostId, args)
+      : args
   // Preview may replace a local-only parent candidate with a remotely resolvable default.
-  const candidateBase = args.base?.trim() || null
-  const candidateBaseOnRemote =
-    candidateBase != null &&
-    (await baseRefExistsOnRemote(candidateBase, args.repoPath, args.executionHostId, args))
+  const proposedBase = args.base?.trim() || null
+  const candidateBase =
+    fork && proposedBase?.startsWith(`${fork.target}/`)
+      ? proposedBase.slice(fork.target.length + 1)
+      : proposedBase
+  const git = (argv: string[]) =>
+    runGitForHostedReview(args.repoPath, argv, args.executionHostId, args)
+  let candidateBaseOnRemote = false
+  if (candidateBase && fork) {
+    const base = normalizeHostedReviewBaseRef(candidateBase)
+    const locallyTracked =
+      !args.enforceBaseOnRemote &&
+      (await git(['show-ref', '--verify', '--quiet', `refs/remotes/${fork.target}/${base}`]).then(
+        () => true,
+        () => false
+      ))
+    candidateBaseOnRemote =
+      locallyTracked ||
+      (await readProjectPublishedOid(git, fork.target, base).then(Boolean, () => false))
+  } else if (candidateBase) {
+    candidateBaseOnRemote = await baseRefExistsOnRemote(
+      candidateBase,
+      args.repoPath,
+      args.executionHostId,
+      args
+    )
+  }
   let defaultBaseRef: string | null
   if (candidateBase && candidateBaseOnRemote) {
     defaultBaseRef = candidateBase
   } else {
-    const repoDefaultBaseRef = await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
-    defaultBaseRef = repoDefaultBaseRef ?? candidateBase
+    if (fork) {
+      const { sync } = await resolveProjectReviewTarget(git, null, fork)
+      defaultBaseRef = sync.branchName
+    } else {
+      const repoDefaultBaseRef = await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
+      defaultBaseRef = repoDefaultBaseRef ?? candidateBase
+    }
   }
   const baseBranch = defaultBaseRef ? normalizeHostedReviewBaseRef(defaultBaseRef) : null
-  let review: Awaited<ReturnType<typeof getHostedReviewForBranch>> = null
+  const forkPublishTarget =
+    fork && branch && branch !== 'HEAD'
+      ? {
+          remoteName: fork.publish,
+          branchName: await resolveProjectReviewHead(git, fork.publish, branch),
+          repository: normalizeGitRemoteUrl(fork.pushUrl) ?? ''
+        }
+      : undefined
+  let review: { number: number; url: string } | null = null
   // Preserve lookup uncertainty separately from authoritative absence.
   let lookupFailed = false
   try {
-    review = await getHostedReviewForBranch({
-      repoPath: args.repoPath,
-      branch,
-      linkedGitHubPR: args.linkedGitHubPR ?? null,
-      fallbackGitHubPR: args.linkedGitHubPR == null ? (args.fallbackGitHubPR ?? null) : null,
-      linkedGitLabMR: args.linkedGitLabMR ?? null,
-      linkedBitbucketPR: args.linkedBitbucketPR ?? null,
-      linkedAzureDevOpsPR: args.linkedAzureDevOpsPR ?? null,
-      linkedGiteaPR: args.linkedGiteaPR ?? null,
-      currentHeadOid: args.currentHeadOid ?? null,
-      executionHostId: args.executionHostId,
-      // The acted-on worktree earns active pacing so external review creation promptly blocks duplicates (#11532).
-      active: true,
-      requireFreshAbsence: true,
-      ...hostedReviewExecutionContext(args)
-    })
+    if (fork && baseBranch && forkPublishTarget) {
+      const connectionId = hostedReviewSshConnectionId(args.executionHostId)
+      const gitOptions = getHostedReviewLocalGitOptions(args)
+      const [repo, sourceRepo] = await Promise.all([
+        getGitHubApiRepositoryForRemote(args.repoPath, fork.target, connectionId, gitOptions),
+        getGitHubApiRepositoryForRemoteUrl(args.repoPath, fork.pushUrl, connectionId, gitOptions)
+      ])
+      if (!repo || !sourceRepo) {
+        throw new Error('无法核对 GitHub 评审的两个仓库。')
+      }
+      review = await findOpenPRByHeadBase({
+        repoPath: args.repoPath,
+        repo,
+        sourceRepo,
+        head: forkPublishTarget.branchName,
+        base: baseBranch,
+        connectionId,
+        options: args
+      })
+    } else {
+      review = await getHostedReviewForBranch({
+        repoPath: args.repoPath,
+        branch,
+        linkedGitHubPR: args.linkedGitHubPR ?? null,
+        fallbackGitHubPR: args.linkedGitHubPR == null ? (args.fallbackGitHubPR ?? null) : null,
+        linkedGitLabMR: args.linkedGitLabMR ?? null,
+        linkedBitbucketPR: args.linkedBitbucketPR ?? null,
+        linkedAzureDevOpsPR: args.linkedAzureDevOpsPR ?? null,
+        linkedGiteaPR: args.linkedGiteaPR ?? null,
+        currentHeadOid: args.currentHeadOid ?? null,
+        executionHostId: args.executionHostId,
+        // The acted-on worktree earns active pacing so external review creation promptly blocks duplicates (#11532).
+        active: true,
+        requireFreshAbsence: true,
+        ...hostedReviewExecutionContext(args)
+      })
+    }
   } catch (error) {
     // Record unavailable and continue eligibility; do not turn failed lookup into no review.
     lookupFailed = true
@@ -168,19 +250,62 @@ export async function getHostedReviewCreationEligibility(
           args
         ).catch(() => null)
       : null
-  const baseResult = {
+  const baseResult: Omit<
+    HostedReviewCreationEligibility,
+    'canCreate' | 'blockedReason' | 'nextAction'
+  > = {
     provider,
     review: review ? { number: review.number, url: review.url } : null,
     reviewLookupOutcome,
     defaultBaseRef,
     head: branch || null,
-    ...(githubRepository && isDefaultGitHubHost(githubRepository.host)
+    ...(fork ? { crossRepository: true, forkPublishTarget } : {}),
+    ...(!fork && githubRepository && isDefaultGitHubHost(githubRepository.host)
       ? { stackedCreationSupported: true }
       : {})
   }
 
   if (!branch || branch === 'HEAD') {
     return { ...baseResult, canCreate: false, blockedReason: 'detached_head', nextAction: null }
+  }
+  let publication = {
+    hasUpstream: upstreamStatus.hasUpstream,
+    behind: upstreamStatus.behind ?? 0,
+    ahead: upstreamStatus.ahead ?? 0
+  }
+  if (fork && forkPublishTarget) {
+    try {
+      const head = forkPublishTarget.branchName
+      const [publishedOid, current] = await Promise.all([
+        readProjectPublishedOid(git, fork.publish, head),
+        args.currentHeadOid
+          ? { branch, headOid: args.currentHeadOid }
+          : getCurrentBranchAndHead(args.repoPath, args.executionHostId, args)
+      ])
+      if (current.branch !== branch || !current.headOid) {
+        return { ...baseResult, canCreate: false, blockedReason: null, nextAction: null }
+      }
+      const isDifferent = publishedOid !== null && publishedOid !== current.headOid
+      const canPush =
+        isDifferent &&
+        (await git(['merge-base', '--is-ancestor', publishedOid, current.headOid]).then(
+          () => true,
+          () => false
+        ))
+      publication = {
+        hasUpstream: publishedOid !== null,
+        behind: isDifferent && !canPush ? 1 : 0,
+        ahead: canPush
+          ? Number(
+              (
+                await git(['rev-list', '--count', `${publishedOid}..${current.headOid}`])
+              ).stdout.trim()
+            )
+          : 0
+      }
+    } catch {
+      publication = { hasUpstream: undefined, ahead: 0, behind: 0 }
+    }
   }
   if (review) {
     return {
@@ -198,19 +323,19 @@ export async function getHostedReviewCreationEligibility(
       nextAction: null
     }
   }
-  if (baseBranch && branch.toLowerCase() === baseBranch.toLowerCase()) {
+  if (!fork && baseBranch && branch.toLowerCase() === baseBranch.toLowerCase()) {
     return { ...baseResult, canCreate: false, blockedReason: 'default_branch', nextAction: null }
   }
   if (args.hasUncommittedChanges) {
     return { ...baseResult, canCreate: false, blockedReason: 'dirty', nextAction: 'commit' }
   }
-  if (args.hasUpstream === false) {
+  if (publication.hasUpstream === false) {
     return { ...baseResult, canCreate: false, blockedReason: 'no_upstream', nextAction: 'publish' }
   }
-  if (args.hasUpstream !== true) {
+  if (publication.hasUpstream !== true) {
     return { ...baseResult, canCreate: false, blockedReason: null, nextAction: null }
   }
-  if ((args.behind ?? 0) > 0) {
+  if (publication.behind > 0) {
     return { ...baseResult, canCreate: false, blockedReason: 'needs_sync', nextAction: 'sync' }
   }
   const authenticated = await isProviderAuthenticated(
@@ -227,7 +352,7 @@ export async function getHostedReviewCreationEligibility(
       nextAction: 'authenticate'
     }
   }
-  if ((args.ahead ?? 0) > 0) {
+  if (publication.ahead > 0) {
     return { ...baseResult, canCreate: false, blockedReason: 'needs_push', nextAction: 'push' }
   }
   // Block local-only submitted bases because providers use them verbatim.
@@ -289,8 +414,42 @@ export async function createHostedReview(
     return blocked
   }
   const localGitOptions = getHostedReviewLocalGitOptions(options)
-  const result =
-    Object.keys(localGitOptions).length > 0
+  const fork =
+    isWorkbenchProduct() && input.provider === 'github'
+      ? await resolveProjectReviewRemotes((argv) =>
+          runGitForHostedReview(repoPath, argv, executionHostId, options)
+        )
+      : null
+  let hostedInput = input
+  if (fork) {
+    const { branch, headOid } = await getCurrentBranchAndHead(repoPath, executionHostId, options)
+    const git = (argv: string[]) => runGitForHostedReview(repoPath, argv, executionHostId, options)
+    const head = await resolveProjectReviewHead(git, fork.publish, branch)
+    const published = await readProjectPublishedOid(git, fork.publish, head).catch(() => null)
+    if (
+      (input.head && stripRefPrefix(input.head).trim() !== branch) ||
+      !headOid ||
+      published !== headOid
+    ) {
+      return {
+        ok: false,
+        code: 'validation',
+        error: '当前分支的实际推送仓与项目设置不一致，请确认并推送后再创建 PR。',
+        reason: 'branch_status_unverified'
+      }
+    }
+    hostedInput = {
+      ...input,
+      base: reviewBaseBranch(input.base, fork.target),
+      head
+    }
+  }
+  const result = fork
+    ? await createGitHubPullRequest(repoPath, hostedInput, executionHostId, {
+        ...options,
+        reviewRemotes: fork
+      })
+    : Object.keys(localGitOptions).length > 0
       ? await provider.createReview(repoPath, input, executionHostId, options)
       : await provider.createReview(repoPath, input, executionHostId)
   if (result.ok) {

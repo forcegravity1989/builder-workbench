@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { getWorktreeGitHubPRUrl } from '../../../../../../shared/worktree/github-linked-item-url'
 import type {
   HostedReviewCreationEligibility,
   HostedReviewInfo
@@ -33,6 +34,9 @@ export function useSourceControlLinkedReviews({
   remoteStatus: SourceControlWorktreeContext['remoteStatus']
 }) {
   const linkedGitHubPR = activeWorktree?.linkedPR ?? null
+  const hasExactGitHubReviewLink = Boolean(
+    activeWorktree && getWorktreeGitHubPRUrl(activeWorktree, linkedGitHubPR)
+  )
   const fallbackGitHubPRNumber = linkedGitHubPR == null ? (activePrFromQueue?.number ?? null) : null
   const linkedGitLabMR = activeWorktree?.linkedGitLabMR ?? null
   const linkedBitbucketPR = activeWorktree?.linkedBitbucketPR ?? null
@@ -98,6 +102,7 @@ export function useSourceControlLinkedReviews({
       resolveHostedReviewPushTargetForActions({
         hasHostedReviewLink,
         hasResolvableHostedReviewPushTargetLink: hasResolvableReviewPushTargetLink,
+        hasExactGitHubReviewLink,
         hostedReviewState: hostedReview?.state ?? null,
         isHostedReviewStateLoading,
         pushTarget: activeWorktree?.pushTarget,
@@ -107,6 +112,7 @@ export function useSourceControlLinkedReviews({
     [
       activeWorktree?.pushTarget,
       branchName,
+      hasExactGitHubReviewLink,
       hasHostedReviewLink,
       hasResolvableReviewPushTargetLink,
       hostedReview?.state,

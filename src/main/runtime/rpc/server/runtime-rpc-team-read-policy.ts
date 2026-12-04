@@ -238,7 +238,8 @@ export const AUDITED_TEAM_READ_METHODS = new Set([
   'workbench.materials.save',
   'workbench.milestones.save',
   'workbench.milestones.submit',
-  'workbench.charter.submit'
+  'workbench.charter.submit',
+  'workbench.projectReviewDirection'
 ])
 
 const TEAM_READ_DENIAL_MESSAGE =
@@ -367,6 +368,9 @@ export function teamReadParamsDenialReason(
     return null
   }
   const fields = params && typeof params === 'object' ? (params as Record<string, unknown>) : {}
+  if (method === 'workbench.projectReviewDirection' && Object.hasOwn(fields, 'selection')) {
+    return TEAM_READ_DENIAL_MESSAGE
+  }
   if (
     (method === 'terminal.create' || method === 'terminal.split') &&
     (hasPrompt(fields.command) ||

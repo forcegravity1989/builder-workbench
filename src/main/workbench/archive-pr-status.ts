@@ -1,6 +1,15 @@
-import { parseWslPath } from '../wsl/filesystem/unc-path-access'
 import { getOwnerRepo } from '../github/repositories/github-owner-repo-selection'
-import { ghRepoExecOptions, githubRepoContext } from '../github/repositories/github-repository-identity'
+import { getGitHubApiRepositoryForRemote } from '../github/repositories/github-api-repository-remote-probe'
+import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
+import { resolveProjectReviewRemotes } from './project-review-remotes'
+import {
+  resolveWorkbenchGitExecOptions,
+  type WorkbenchGitRoutingRuntime
+} from './project-git-routing'
+import {
+  ghRepoExecOptions,
+  githubRepoContext
+} from '../github/repositories/github-repository-identity'
 import { bwGhExecFileAsync } from './workbench-exec-observability'
 import { githubHostExecOptions } from '../github/repositories/github-repository-host'
 import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../github/api/rate-limit'
@@ -147,7 +156,7 @@ async function readCodeHubArchiveStatus(args: {
  * providers, identities or responses stay unknown instead of a guessed state.
  */
 export async function readArchivePrStatus(
-  runtime: Parameters<typeof nativeWorkbenchWorkspaceHost>[0],
+  runtime: Parameters<typeof nativeWorkbenchWorkspaceHost>[0] & WorkbenchGitRoutingRuntime,
   params: ArchivePrStatusRequest
 ): Promise<ArchivePrStatusResult> {
   const resolver = createWorkbenchWorkspaceResolver(nativeWorkbenchWorkspaceHost(runtime))
@@ -156,16 +165,28 @@ export async function readArchivePrStatus(
     worktreeId: params.worktreeId,
     hostId: params.hostId
   })
-  const codeHubRemote = isCodeHubGitRemote(repo.gitRemoteIdentity)
-    ? (parseCodeHubRemote(repo.gitRemoteIdentity?.remoteUrl) ??
-      parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey))
-    : null
+  const localGitOptions = repo.connectionId ? {} : resolveWorkbenchGitExecOptions(runtime, repo)
+  let route: Awaited<ReturnType<typeof resolveProjectReviewRemotes>> = null
+  if (!repo.connectionId) {
+    try {
+      route = await resolveProjectReviewRemotes((argv) =>
+        gitExecFileAsync(argv, { ...localGitOptions, cwd: repo.path, timeout: 30_000 })
+      )
+    } catch (error) {
+      return { state: 'unknown', reason: error instanceof Error ? error.message : String(error) }
+    }
+  }
+  const codeHubRemote = route
+    ? parseCodeHubRemote(route.targetUrl)
+    : isCodeHubGitRemote(repo.gitRemoteIdentity)
+      ? (parseCodeHubRemote(repo.gitRemoteIdentity?.remoteUrl) ??
+        parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey))
+      : null
   if (params.pr.provider === 'codehub' && codeHubRemote) {
     if (repo.connectionId) {
       return { state: 'unknown', reason: 'CodeHub 归档 MR 读取尚不支持 SSH 宿主' }
     }
-    const wslDistro = parseWslPath(repo.path)?.distro
-    const execOptions = { cwd: repo.path, ...(wslDistro ? { wslDistro } : {}) }
+    const execOptions = { ...localGitOptions, cwd: repo.path }
     let identity: CodeHubRemote
     try {
       identity = await resolveCodeHubRepositoryIdentity(
@@ -193,9 +214,14 @@ export async function readArchivePrStatus(
   if (params.pr.provider !== 'github' || codeHubRemote) {
     return { state: 'unknown', reason: '此来源的 PR 状态暂无法读回' }
   }
-  const wslDistro = repo.connectionId ? undefined : parseWslPath(repo.path)?.distro
-  const localGitOptions = wslDistro ? { wslDistro } : {}
-  const ownerRepo = await getOwnerRepo(repo.path, repo.connectionId, localGitOptions)
+  const ownerRepo = route
+    ? await getGitHubApiRepositoryForRemote(
+        repo.path,
+        route.target,
+        repo.connectionId,
+        localGitOptions
+      )
+    : await getOwnerRepo(repo.path, repo.connectionId, localGitOptions)
   if (!ownerRepo) {
     return { state: 'unknown', reason: '未解析项目的 GitHub 来源，无法读取 PR 状态' }
   }

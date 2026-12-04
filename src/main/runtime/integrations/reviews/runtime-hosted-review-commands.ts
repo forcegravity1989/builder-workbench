@@ -175,6 +175,7 @@ export class RuntimeHostedReviewCommands {
     userRefresh?: boolean
     reportReadOutcome?: boolean
     linkedGitHubPR?: number | null
+    linkedGitHubPRUrl?: string
     fallbackGitHubPR?: number | null
     linkedGitLabMR?: number | null
     linkedBitbucketPR?: number | null
@@ -192,6 +193,7 @@ export class RuntimeHostedReviewCommands {
       ...(args.force === true ? { force: true } : {}),
       ...(args.userRefresh === true ? { userRefresh: true } : {}),
       linkedGitHubPR: args.linkedGitHubPR ?? null,
+      linkedGitHubPRUrl: args.linkedGitHubPRUrl,
       fallbackGitHubPR: args.linkedGitHubPR == null ? (args.fallbackGitHubPR ?? null) : null,
       linkedGitLabMR: args.linkedGitLabMR ?? null,
       linkedBitbucketPR: args.linkedBitbucketPR ?? null,
