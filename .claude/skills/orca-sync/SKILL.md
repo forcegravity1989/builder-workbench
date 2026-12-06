@@ -35,3 +35,5 @@ description: 在 BW 中移植一个指定的 Orca 修复 PR，或把 BW 已采�
 ## 交付与下次起点
 
 验证按[开发规范](../../../docs/development.md)执行，沿用 BW 门禁和受影响的上游用例。在 PR 给出同步模式、源码锚点、沿用或适配的依据、实际验证 SHA 和仍需真机/双机确认的项目；新 head 单独核对 CI。与代码同一 PR 更新 [ref/upstream.md](../../../ref/upstream.md) 的对应行，区分已采用、主动排除和未经核实的范围。整版对齐后更新发布版锚点，保留有差异的例外。逐文件对照、过程和截图留在 PR。
+
+升级交付时核对两份不同的清单。先用本轮固定的旧 Orca、同步前 Monica main、新 Orca 与 PR head 生成调查清单，与同步前的 paths.tsv 核对，保留在 PR。再用新 Orca、候选源码提交、新 Orca 生成接续清单，将其中 modifiedOriginal 路径与现行 paths.tsv 逐行对齐。两次均用 `node .claude/skills/orca-sync/scripts/check-index.mjs <清单 JSON> [对应的 paths.tsv]` 核对；检查输出中的候选变化须追到实际用户入口。移除已经与社区对齐的旧路径，迁移仍生效的来源与场景，新差异记录可复核的依据，并更新索引的两端 SHA。下一轮从此版 Orca 与届时 Monica main 起算。

@@ -21,7 +21,7 @@
 | 本源码树的执行核与桌面基线 | [Orca v1.4.287](https://github.com/stablyai/orca/releases/tag/v1.4.287)。进入 Monica 主干及真实包验收的状态见 [#957](https://github.com/forcegravity1989/builder-workbench/pull/957)。 |
 | 该正式版发布时间 | 2026-12-02 11:08:56 UTC |
 | 源码锚点 | 2b532cbb78828706c43415fb5052adddca152c19 |
-| 本轮差异清单起点 | 上次采用的 v1.4.272（6272306c5a），对照 Monica main 976520470fc；[改动索引](orca-customizations/README.md)覆盖 987 个同路径差异文件。 |
+| 下轮差异清单起点 | 本源码树采用的 v1.4.287 与届时 Monica main；[现行原生路径索引](orca-customizations/README.md)登记候选源码锚点。 |
 | 本次核对日期 | 2026-12-03 |
 | BW fork baseline | `caa465d1da886b2697c85c18bf36f79f2d3b9e68`，2026-09-15                                                                                    |
 | 本次核对范围 | 整版同步 Monica 使用的 Orca 执行核和桌面组件，保留产品入口、发布渠道与内部服务边界。 |
@@ -56,13 +56,13 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 
 ### 0.4 智能体同步矩阵
 
-智能体接入以 §0.1 的 Orca v1.4.272 为基线。下表按 Git 文件内容核对 BW 与该标签的主进程专项目录。目录以 `src/main/` 为根。
+智能体接入以 §0.1 的 Orca v1.4.287 为基线。下表按 Git 文件内容核对 BW 与该标签的主进程专项目录。目录以 `src/main/` 为根。
 
 | 智能体         | 已核对的目录                                              | 相对该标签的差异                                                                                                                                                                                                   |
 | -------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Codex          | `codex/`、`codex-accounts/`、`codex-cli/`、`codex-usage/` | 实现一致。BW 增加两个测试文件，核对托管配置镜像与[套接字路径保护](../src/main/codex/codex-daemon-socket-path-guard.test.ts)。路径过长时关闭后台服务自启动的逻辑已由该基线提供。                                    |
+| Codex          | `codex/`、`codex-accounts/`、`codex-cli/`、`codex-usage/` | BW 适配托管配置镜像、托管目录路由与历史读取，并增加两个测试文件，核对托管配置镜像与[套接字路径保护](../src/main/codex/codex-daemon-socket-path-guard.test.ts)。路径过长时关闭后台服务自启动的逻辑已由该基线提供。                                    |
 | Cursor         | `cursor/`、`cursor-accounts/`                             | 目录内容一致。额度读取另有 BW 账号归属保护，见 §2.7。                                                                                                                                                              |
-| Claude Code    | `claude/`、`claude-accounts/`、`claude-usage/`            | 目录内容一致。                                                                                                                                                                                                     |
+| Claude Code    | `claude/`、`claude-accounts/`、`claude-usage/`            | BW 适配受管 hook 事件与设置。                                                                                                                                                                                                     |
 | DSH            | `dsh/`                                                    | 实现一致。BW 增加 hooks 包和接入协议的两个测试文件。目录外保留[终端标题识别](../src/shared/agent-status/title/providers/dsh-terminal-title.ts)，避免与 Gemini 状态混淆。启动、续接和 Windows 会话历史适配见 §2.7。 |
 | GitHub Copilot | `copilot/`                                                | 目录内容一致。                                                                                                                                                                                                     |
 | OpenCode       | `opencode/`、`opencode2/`、`opencode-usage/`              | 目录内容一致。                                                                                                                                                                                                     |
@@ -123,8 +123,8 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 ```bash
 git fetch origin main
 git remote get-url orca-upstream
-git fetch orca-upstream tag v1.4.272
-git rev-parse 'v1.4.272^{commit}'
+git fetch orca-upstream tag v1.4.287
+git rev-parse 'v1.4.287^{commit}'
 ```
 
 每轮先固定目标 tag/SHA。定向同步按 §0.4–0.5 选择模块及必要依赖。桌面基线升级同时检查执行核、原生桌面组件和 §2.3 的 BW 挂载，核对完成后更新已采用版本。日常 BW 任务不因本篇而检查上游。旧 Rust main 只做定向迁移和重新决策，不整支合并。
