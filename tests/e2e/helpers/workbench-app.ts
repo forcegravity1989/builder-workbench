@@ -24,6 +24,7 @@ import {
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { sanitizeCrashReportString } from '../../../src/shared/crash-reporting/crash-report-redaction'
 import { TEST_REPO_PATH_FILE } from '../global-setup'
 import { cleanupE2EDaemons, closeElectronAppForE2E } from './electron-process-shutdown'
 import { getWorkbenchElectronLaunchArgs } from './workbench-launch-args'
@@ -262,6 +263,28 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
       throw error
     }
     await provideFixture(app)
+    if (testInfo.status !== testInfo.expectedStatus) {
+      const report = await app
+        .windows()[0]
+        ?.evaluate(() => window.api.crashReports.getLatestReport())
+        .catch(() => null)
+      if (report?.reason === 'react-error-boundary') {
+        const fields = [
+          'boundary_id',
+          'error_name',
+          'error_message',
+          'error_stack',
+          'component_stack'
+        ]
+        for (const field of fields) {
+          const value = report.details[field]
+          if (typeof value === 'string') {
+            const summary = sanitizeCrashReportString(value).split('\n').slice(0, 8).join('\n')
+            console.error(`[workbench-e2e] ${field}: ${summary}`)
+          }
+        }
+      }
+    }
     // Why: the Playwright close promise can settle before all Electron and PTY
     // descendants are gone in CI; worker teardown then hangs on open handles.
     await closeElectronAppForE2E(app, ownedProcess)

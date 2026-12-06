@@ -2,25 +2,22 @@ import { TaskPageScopeHeader } from '@/workbench/TaskScopePanel'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { TaskPageComposerActionsModel } from './use-task-page-composer-actions'
 import { cn } from '@/lib/class-names'
-import { TaskPageSourceBar } from './SourceBar'
 import { AlertCircle } from 'lucide-react'
-import { TaskPageGitHubModeControls } from './github/listing/ModeControls'
+import { TaskPageGitHubListChrome } from './github/listing/Filters'
+import { WorkbenchGitHubFilters } from './github/listing/WorkbenchGitHubFilters'
 import { TaskPageProviderFilters } from './ProviderFilters'
 import { WorkbenchTaskFilterRow } from './WorkbenchTaskFilterRow'
 
-export function TaskPageListChrome({
+function WorkbenchTaskPageListChrome({
   model
 }: {
   model: TaskPageComposerActionsModel
 }): React.JSX.Element | null {
   const { taskSourceAvailabilityNotice, taskPageListChromeHidden, newIssueOpen } = model
-  const workbench = isWorkbenchShell()
   return (
     <div className={cn('flex-none flex flex-col gap-2', taskPageListChromeHidden && 'hidden')}>
       <section className="flex flex-col gap-2">
         <div className="flex flex-col gap-2">
-          {workbench ? null : <TaskPageSourceBar model={model} />}
-
           {taskSourceAvailabilityNotice ? (
             <div
               role="status"
@@ -32,18 +29,35 @@ export function TaskPageListChrome({
             </div>
           ) : null}
 
-          {workbench ? null : <TaskPageGitHubModeControls model={model} />}
-
-          {workbench ? (
-            <WorkbenchTaskFilterRow helpEnabled={!taskPageListChromeHidden && !newIssueOpen}>
+          <WorkbenchTaskFilterRow helpEnabled={!taskPageListChromeHidden && !newIssueOpen}>
+            {model.taskSource === 'github' ? (
+              model.githubMode === 'items' ? (
+                <WorkbenchGitHubFilters model={model} />
+              ) : null
+            ) : (
               <TaskPageProviderFilters model={model} />
-            </WorkbenchTaskFilterRow>
-          ) : (
-            <TaskPageProviderFilters model={model} />
-          )}
+            )}
+          </WorkbenchTaskFilterRow>
           <TaskPageScopeHeader model={model} />
         </div>
       </section>
+    </div>
+  )
+}
+
+type Props = { model: TaskPageComposerActionsModel }
+
+export function TaskPageListChrome({ model }: Props): React.JSX.Element | null {
+  if (isWorkbenchShell()) {
+    return <WorkbenchTaskPageListChrome model={model} />
+  }
+  return (
+    <div className={cn('flex shrink-0 flex-col', model.taskPageListChromeHidden && 'hidden')}>
+      {model.taskSource === 'github' ? (
+        <TaskPageGitHubListChrome model={model} />
+      ) : (
+        <TaskPageProviderFilters model={model} />
+      )}
     </div>
   )
 }

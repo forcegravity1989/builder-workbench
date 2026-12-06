@@ -3,6 +3,7 @@ import { getWorkItemsBatch } from '../../github/work-item-batch'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import { OptionalGhAccountExpectation } from '../../../shared/rpc-contract/github/github-repo-target-params'
 import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../shared/github/repositories/repository-identity'
 import type { GitHubPRFile } from '../../../shared/github/pull-requests/pull-request-types'
 import type { GitHubCreateIssueFields } from '../../../shared/work-items/issue-mutation-types'
@@ -28,8 +29,11 @@ import { broadcastGitHubWorkItemMutation } from './github-work-item-mutation-eve
 // A sidebar card's issue retry is a background read too, so the refusal can't promise one.
 const NO_WAKING_RETRY = { retryStartsIt: false }
 
-export function registerGitHubWorkItemHandlers(store: Store): void {
-  ipcMain.handle(
+export function registerGitHubWorkItemHandlers(
+  store: Store,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
+  ipc.handle(
     'gh:issue',
     (
       _event,
@@ -59,7 +63,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle('gh:listIssues', (_event, args: { repoPath: string; limit?: number }) => {
+  ipc.handle('gh:listIssues', (_event, args: { repoPath: string; limit?: number }) => {
     const repo = assertRegisteredGitHubRepo(args, store)
     return listIssues(
       repo.path,
@@ -70,7 +74,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     ).then((result) => result.items)
   })
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:createIssue',
     (
       _event,
@@ -93,7 +97,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:listWorkItems',
     (
       _event,
@@ -130,7 +134,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:countWorkItems',
     (_event, args: GitHubRepoScopedArgs & { query?: string; wakeWslDistro?: boolean }) => {
       const repo = assertRegisteredGitHubRepo(args, store)
@@ -150,7 +154,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:issueStates',
     (_event, args: { owner: string; repo: string; host?: string | null; numbers: number[] }) =>
       getIssueStatesBatch({
@@ -163,7 +167,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
 
   // 平台侧批量读取（同 gh:issueStates 口径）：任务屏范围装载按仓一次读回整行
   // 字段（#436 伴飞裁定 CF-6b），只认 owner/repo 与本机 gh 登录态。
-  ipcMain.handle(
+  ipc.handle(
     'gh:workItemsBatch',
     (_event, args: { owner: string; repo: string; host?: string | null; numbers: number[] }) =>
       getWorkItemsBatch({
@@ -174,12 +178,12 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
       })
   )
 
-  ipcMain.handle('gh:workItem', (_event, args: WorkItemArgs) => {
+  ipc.handle('gh:workItem', (_event, args: WorkItemArgs) => {
     const repo = assertRegisteredGitHubRepo(args, store)
     return dispatchWorkItem(args, repo, getWorkItem, getGitHubLocalGitOptionArgs(store, repo)[0])
   })
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:workItemByOwnerRepo',
     (
       _event,
@@ -208,7 +212,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:workItemDetails',
     (
       _event,
@@ -239,7 +243,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:notifyWorkItemMutated',
     (event, args: { repoPath: string; repoId?: string; type: 'issue' | 'pr'; number: number }) => {
       const repo = args.repoId
@@ -264,7 +268,7 @@ export function registerGitHubWorkItemHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gh:prFileContents',
     (
       _event,

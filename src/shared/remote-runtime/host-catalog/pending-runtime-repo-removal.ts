@@ -1,12 +1,15 @@
 import { z } from 'zod'
 import { RepoRegistrationSnapshotSchema } from '../../workbench/repo-removal'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
-const PendingRuntimeRepoRemovalSchema = z.object({
-  environmentId: z.string().min(1),
-  repoId: z.string().min(1),
-  requestedAt: z.number().finite(),
-  expectedRegistration: RepoRegistrationSnapshotSchema.optional()
-})
+const PendingRuntimeRepoRemovalSchema = lazyZodSchema(() =>
+  z.object({
+    environmentId: z.string().min(1),
+    repoId: z.string().min(1),
+    requestedAt: z.number().finite(),
+    expectedRegistration: RepoRegistrationSnapshotSchema.optional()
+  })
+)
 
 /** A project this desktop removed while its paired server was unreachable; `repo.rm` replays on reconnect. */
 export type PendingRuntimeRepoRemoval = z.infer<typeof PendingRuntimeRepoRemovalSchema>

@@ -23,6 +23,7 @@ import type { SourceControlCreatePrIntentProbes } from './use-create-pr-intent-p
 import type { SourceControlCreatePrIntentReview } from './use-create-pr-intent-review'
 import type { SourceControlCreatePrIntentTarget } from './use-create-pr-intent-target'
 import type { SourceControlHostedReviewProviderHint } from './use-hosted-review-provider-hint'
+import { runWithFinally } from '@/lib/run-with-finally'
 
 export function useSourceControlCreatePrIntentRun({
   activeRepo,
@@ -127,86 +128,91 @@ export function useSourceControlCreatePrIntentRun({
       )
     })
 
-    try {
-      if (isWorkbenchShell() && (!token.provider || token.provider === 'github')) {
-        const eligibility = await readHostedReviewCreationEligibilityForIntent({
-          token,
-          hasUncommittedChanges: entries.length > 0,
-          requireAuthoritativeDirection: true,
-          upstreamStatus: remoteStatus
-        })
-        if (snapshot.abortIfStale()) {
-          return
-        }
-        crossRepository = eligibility?.crossRepository === true
-        const existingTarget = operationTarget.pushTarget
-        const projectTarget = eligibility?.forkPublishTarget
-        if (
-          crossRepository &&
-          existingTarget &&
-          (!projectTarget ||
-            existingTarget.remoteName !== projectTarget.remoteName ||
-            existingTarget.branchName !== projectTarget.branchName ||
-            (existingTarget.remoteUrl &&
-              normalizeGitRemoteUrl(existingTarget.remoteUrl)?.toLowerCase() !==
-                projectTarget.repository.toLowerCase()))
-        ) {
-          setNotice({
-            tone: 'destructive',
-            message: translate(
-              'auto.components.right.sidebar.SourceControl.createPrIntentProjectTargetMismatch',
-              'This worktree points to a different review branch. Create the new PR from a project branch.'
-            )
+    await runWithFinally(
+      async () => {
+        try {
+          if (isWorkbenchShell() && (!token.provider || token.provider === 'github')) {
+            const eligibility = await readHostedReviewCreationEligibilityForIntent({
+              token,
+              hasUncommittedChanges: entries.length > 0,
+              requireAuthoritativeDirection: true,
+              upstreamStatus: remoteStatus
+            })
+            if (snapshot.abortIfStale()) {
+              return
+            }
+            crossRepository = eligibility?.crossRepository === true
+            const existingTarget = operationTarget.pushTarget
+            const projectTarget = eligibility?.forkPublishTarget
+            if (
+              crossRepository &&
+              existingTarget &&
+              (!projectTarget ||
+                existingTarget.remoteName !== projectTarget.remoteName ||
+                existingTarget.branchName !== projectTarget.branchName ||
+                (existingTarget.remoteUrl &&
+                  normalizeGitRemoteUrl(existingTarget.remoteUrl)?.toLowerCase() !==
+                    projectTarget.repository.toLowerCase()))
+            ) {
+              setNotice({
+                tone: 'destructive',
+                message: translate(
+                  'auto.components.right.sidebar.SourceControl.createPrIntentProjectTargetMismatch',
+                  'This worktree points to a different review branch. Create the new PR from a project branch.'
+                )
+              })
+              return
+            }
+            if (crossRepository && existingTarget) {
+              operationTarget = { ...operationTarget, pushTarget: undefined }
+            }
+          }
+          const prepared = await runCreatePrIntentBranchPrep({
+            generateCommitMessageForCreatePrIntent,
+            handleCommit,
+            operationStore,
+            operationTarget,
+            runRemoteAction,
+            setCreatePrIntentNotice: setNotice,
+            snapshot,
+            token,
+            updateCommitDraft
           })
-          return
+          if (!prepared) {
+            return
+          }
+          await runCreatePrIntentReviewStep({
+            createHostedReviewForCreatePrIntent,
+            operationTarget,
+            readHostedReviewCreationEligibilityForIntent,
+            refreshBranchCompareForCreatePrIntent,
+            runRemoteAction,
+            setCreatePrIntentNotice: setNotice,
+            snapshot,
+            token
+          })
+        } catch (error) {
+          console.warn('[SourceControl] Create PR intent failed', error)
+          if (!snapshot.abortIfStale()) {
+            setNotice({
+              tone: 'destructive',
+              message: translate(
+                'auto.components.right.sidebar.SourceControl.d7492cafce',
+                'Could not refresh Source Control. Retry Create PR.'
+              )
+            })
+          }
         }
-        if (crossRepository && existingTarget) {
-          operationTarget = { ...operationTarget, pushTarget: undefined }
+      },
+      () => {
+        if (operationStore.getState().createPrIntentRun === token) {
+          operationStore.setState({
+            createPrIntentRun: null,
+            ...(snapshot.wasAbortedByStaleTarget() ? { createPrIntentNotice: null } : {})
+          })
         }
       }
-      const prepared = await runCreatePrIntentBranchPrep({
-        generateCommitMessageForCreatePrIntent,
-        handleCommit,
-        operationStore,
-        operationTarget,
-        runRemoteAction,
-        setCreatePrIntentNotice: setNotice,
-        snapshot,
-        token,
-        updateCommitDraft
-      })
-      if (!prepared) {
-        return
-      }
-      await runCreatePrIntentReviewStep({
-        createHostedReviewForCreatePrIntent,
-        operationTarget,
-        readHostedReviewCreationEligibilityForIntent,
-        refreshBranchCompareForCreatePrIntent,
-        runRemoteAction,
-        setCreatePrIntentNotice: setNotice,
-        snapshot,
-        token
-      })
-    } catch (error) {
-      console.warn('[SourceControl] Create PR intent failed', error)
-      if (!snapshot.abortIfStale()) {
-        setNotice({
-          tone: 'destructive',
-          message: translate(
-            'auto.components.right.sidebar.SourceControl.d7492cafce',
-            'Could not refresh Source Control. Retry Create PR.'
-          )
-        })
-      }
-    } finally {
-      if (operationStore.getState().createPrIntentRun === token) {
-        operationStore.setState({
-          createPrIntentRun: null,
-          ...(snapshot.wasAbortedByStaleTarget() ? { createPrIntentNotice: null } : {})
-        })
-      }
-    }
+    )
   }, [
     activeRepo,
     activeWorktreeId,

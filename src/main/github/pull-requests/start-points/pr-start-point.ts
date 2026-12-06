@@ -1,3 +1,4 @@
+import { linkedPRUrlRepository } from '../../client/pull-request-lookup-candidates'
 import { withGitHubRepoExecution } from '../../repositories/github-repository-identity'
 import type { IssueSourcePreference } from '../../../../shared/repository/repo-types'
 import type { GhAccountBinding } from '../../../../shared/github/accounts/account-binding'
@@ -6,10 +7,7 @@ import { fetchCompareBaseRefWithLocalFallback } from '../../../git/remotes/compa
 import { isMissingRemoteRefGitError } from '../../../../shared/git/refs/git-missing-remote-ref'
 import { isTransientReviewHeadFetchError } from '../../../git/remotes/fetch-error-classification'
 import { getPullRequestPushTarget } from '../../client/lookup/pull-request-push-target'
-import { linkedPRUrlRepository } from '../../client/pull-request-lookup-candidates'
-import { getPRForBranchOutcome } from '../../client/lookup/pr-for-branch-outcome'
 import type { GitHubRepositoryIdentity } from '../../../../shared/github/repositories/repository-identity'
-import { getWorkItem } from '../../client/fetch/get-work-item'
 import {
   githubPullRequestHeadLocalRef,
   reviewHeadRemoteRefComponent
@@ -83,6 +81,7 @@ export async function resolveGitHubPrStartPoint(
       }
 
       if (exactRepository) {
+        const { getPRForBranchOutcome } = await import('../../client/lookup/pr-for-branch-outcome')
         const outcome = await getPRForBranchOutcome(
           args.repoPath,
           '',
@@ -102,6 +101,7 @@ export async function resolveGitHubPrStartPoint(
         const head = await resolvePushTarget()
         isCrossRepository ||= head?.isCrossRepository !== false
       } else if (!headRefName) {
+        const { getWorkItem } = await import('../../client/fetch/get-work-item')
         const item = await getWorkItem(
           args.repoPath,
           args.prNumber,

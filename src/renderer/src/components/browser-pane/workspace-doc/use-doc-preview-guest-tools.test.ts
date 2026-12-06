@@ -67,7 +67,9 @@ function Harness({ grantId }: { grantId: string | null }): null {
     grantId,
     webviewRef: webviewRef as never,
     containerRef: containerRef as never,
-    toolsReady: true
+    toolsReady: true,
+    isActive: true,
+    documentGeneration: 0
   })
   return null
 }
