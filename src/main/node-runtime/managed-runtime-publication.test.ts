@@ -12,6 +12,9 @@ import {
   writeRuntimeReleaseReceipt,
   type ManagedRuntimePin
 } from './managed-runtime-release'
+import { reclaimRuntimeReleases } from './managed-runtime-release-reclaim'
+
+vi.mock('./managed-runtime-release-reclaim', { spy: true })
 
 const lock = vi.hoisted(() => ({ failures: 0, attempts: 0, readBlocked: false }))
 vi.mock('node:fs', async (importOriginal) => {
@@ -70,6 +73,7 @@ let data: string
 let root: string
 
 beforeEach(async () => {
+  vi.mocked(reclaimRuntimeReleases).mockClear()
   lock.attempts = 0
   lock.readBlocked = false
   data = await mkdtemp(join(tmpdir(), 'runtime-publication-'))
@@ -77,6 +81,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  const reclamations = vi.mocked(reclaimRuntimeReleases).mock.results
+  await Promise.allSettled(reclamations.map((result) => result.value))
   await rm(data, { recursive: true, force: true })
 })
 

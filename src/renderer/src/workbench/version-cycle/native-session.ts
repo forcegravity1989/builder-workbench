@@ -1,5 +1,5 @@
 import type { AppState } from '@/store/types'
-import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { makePaneKey, isTerminalLeafId } from '../../../../shared/workspace-layout/stable-pane-id'
 import { resolveRootlessTerminalLayoutLeafId } from '../../../../shared/workspace-layout/terminal-topology/terminal-pane-tree'
 import type { CycleScope, CycleSession } from './ports'
@@ -35,7 +35,7 @@ export function getActiveCycleSession(
       worktreeId,
       tabId: tab.id,
       sessionId: tab.entityId,
-      paneKey: structuredAgentSessionPaneKey(tab.id, tab.entityId),
+      paneKey: chatPaneKey(tab.entityId),
       kind: 'structured',
       title: tab.customLabel || tab.label
     }

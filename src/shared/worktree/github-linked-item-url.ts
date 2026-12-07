@@ -1,6 +1,7 @@
 import { buildGitHubRepoUrl, parseGitHubIssueOrPRLink } from '../github/repositories/links'
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../github/repositories/repository-identity'
 import type { Worktree } from './types'
+import { foldComparableGitHubHost } from '../git/remotes/git-remote-host-alias'
 
 type GitHubLinkedItemType = 'issue' | 'pr'
 
@@ -40,4 +41,20 @@ export function getWorktreeGitHubPRUrl(
   const url = getWorktreeGitHubItemUrl(worktree, 'pr', prNumber)
   const repoUrl = buildGitHubRepoUrl(getGitHubItemUrlRepository(url, 'pr', prNumber))
   return repoUrl ? `${repoUrl}/pull/${prNumber}` : undefined
+}
+
+/** A saved PR identifies a host, repository, and number; repository names are case-insensitive. */
+export function gitHubPullRequestUrlIdentity(
+  url: string | undefined,
+  prNumber: number | null | undefined
+): string | undefined {
+  const repo = getGitHubItemUrlRepository(url, 'pr', prNumber)
+  return repo
+    ? JSON.stringify([
+        foldComparableGitHubHost(repo.host ?? 'github.com'),
+        repo.owner.toLowerCase(),
+        repo.repo.toLowerCase(),
+        prNumber
+      ])
+    : undefined
 }

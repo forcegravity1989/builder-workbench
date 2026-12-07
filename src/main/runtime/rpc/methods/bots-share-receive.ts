@@ -15,7 +15,7 @@ export const BOT_SHARE_RECEIVE_METHODS = [
       if (isWorkbenchProduct()) {
         throw new InvalidArgumentError('Orca Bot links are unavailable in Monica.')
       }
-      return { review: await context.runtime.botShares().review(shareId, versionId) }
+      return { review: await (await context.runtime.botShares()).review(shareId, versionId) }
     }
   })
 ]

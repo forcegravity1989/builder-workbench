@@ -29,6 +29,8 @@ import {
 import { RuntimeWorktreeSelectorDiagnostics } from './worktree-selector-diagnostics'
 import { isSelectorNotFound, isNonMissSelector } from '../worktree-selector-miss'
 import { folderIdOfSelector } from '../../../shared/workspace/identity/workspace-scope'
+import { storedNameMatcher } from '../../../shared/text/typed-name-normalization'
+import { worktreeMetaIdentityKey } from '../../../shared/worktree/identity'
 import {
   folderCandidate,
   folderCatalogOf,
@@ -136,7 +138,11 @@ export abstract class RuntimeWorkspaceSelectors extends RuntimeWorktreeSelectorD
 
     if (selector.startsWith('identity:')) {
       const identityKey = selector.slice('identity:'.length)
-      candidates = worktrees.filter((worktree) => worktree.identity?.key === identityKey)
+      // Folder rows, and rows whose metadata lacked a stamped host, carry no identity; derive it as the reference catalog does
+      candidates = worktrees.filter(
+        (worktree) =>
+          (worktree.identity?.key ?? worktreeMetaIdentityKey(worktree.id, worktree)) === identityKey
+      )
     } else if (selector.startsWith('id:')) {
       const worktreeId = explicitWorktreeId ?? selector.slice(3)
       candidates = worktrees.filter((worktree) => worktree.id === worktreeId)
@@ -191,8 +197,9 @@ export abstract class RuntimeWorkspaceSelectors extends RuntimeWorktreeSelectorD
         branchSelectorMatches(worktree.branch, branchSelector)
       )
     } else if (selector.startsWith('name:')) {
-      // Keep display-name matching exact so duplicate names hit the same ambiguity path as other selectors.
-      candidates = worktrees.filter((worktree) => worktree.displayName === selector.slice(5))
+      // Case-sensitive (Unicode form aside) so duplicate names hit the same ambiguity path as other selectors.
+      const matchesName = storedNameMatcher(selector.slice(5))
+      candidates = worktrees.filter((worktree) => matchesName(worktree.displayName))
     } else if (selector.startsWith('issue:')) {
       candidates = worktrees.filter(
         (worktree) =>
@@ -282,13 +289,15 @@ export abstract class RuntimeWorkspaceSelectors extends RuntimeWorktreeSelectorD
       return repos.filter((repo) => runtimePathsEqual(repo.path, selector.slice(5)))
     }
     if (selector.startsWith('name:')) {
-      return repos.filter((repo) => repo.displayName === selector.slice(5))
+      const matchesName = storedNameMatcher(selector.slice(5))
+      return repos.filter((repo) => matchesName(repo.displayName))
     }
+    const matchesName = storedNameMatcher(selector)
     return repos.filter(
       (repo) =>
         repo.id === selector ||
         runtimePathsEqual(repo.path, selector) ||
-        repo.displayName === selector
+        matchesName(repo.displayName)
     )
   }
 

@@ -13,7 +13,7 @@ import {
   type AgentProviderSessionMetadata,
   type SleepingAgentLaunchConfig
 } from '../../agent-session/lifecycle/agent-session-resume'
-import { normalizeAiVaultResumeFilePath } from './ai-vault-resume-path'
+import { kiroHomeFromSessionFilePath, normalizeAiVaultResumeFilePath } from './ai-vault-resume-path'
 import {
   resolveTuiAgentLaunchRawArgs,
   resolveTuiAgentLaunchEnv,
@@ -122,6 +122,7 @@ export function buildAiVaultLocalResumeStartup(
   const wrapInPowerShell = dshResumeNeedsPowerShellWrapper(session.agent, cwd, platform, liveShell)
   const resumeShell = wrapInPowerShell ? 'powershell' : liveShell
   const resumeFilePath = normalizeAiVaultResumeFilePath(session.filePath, platform)
+  const kiroHome = session.agent === 'kiro' ? kiroHomeFromSessionFilePath(resumeFilePath) : null
   // Why: Pi resumes by transcript path, spelled for the shell it runs in (#24408).
   const localProviderSession = getAiVaultAgentProviderSession({
     ...session,
@@ -159,7 +160,8 @@ export function buildAiVaultLocalResumeStartup(
         ),
       agentEnv: {
         ...resolveTuiAgentLaunchEnv(session.agent, settings, platform),
-        ...managedDataAccountResumeEnv(session)
+        ...managedDataAccountResumeEnv(session),
+        ...(kiroHome ? { KIRO_HOME: kiroHome } : {})
       },
       resumeInLaunchCwd: true,
       ...(session.agent === 'omp' && resumeFilePath ? { ompResumeFilePath: resumeFilePath } : {})
@@ -184,6 +186,7 @@ export function buildAiVaultLocalResumeStartup(
                 cwd,
                 platform,
                 codexHome,
+                kiroHome,
                 shell: resumeShell,
                 clearEnvNames,
                 requireCwd: session.agent === 'dsh',

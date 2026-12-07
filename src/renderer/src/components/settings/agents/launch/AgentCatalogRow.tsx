@@ -10,7 +10,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '../../../ui/dropdown-menu'
 import { SettingsBadge } from '../../form-controls/SettingsFormControls'
@@ -50,15 +49,9 @@ export type AgentCatalogRowProps = {
   defaultEnv: Record<string, string>
   isDetected: boolean
   isEnabled: boolean
-  /** 'chosen' when saved as the default; 'auto' when Auto resolves to this agent. */
-  defaultMark: 'chosen' | 'auto' | null
-  /** Saved as the default, even when not installed now, so it can still be cleared. */
-  isSavedDefault: boolean
   cmdOverride: string | undefined
   argsOverride: string
   envOverride: Record<string, string>
-  /** True saves this agent as the default; false goes back to Auto. */
-  onSetDefault: (isDefault: boolean) => void
   onSetEnabled: (enabled: boolean) => void
   onSaveOverride: (value: string) => void | Promise<void>
   onSaveArgs: (value: string) => void | Promise<void>
@@ -97,12 +90,9 @@ export function AgentCatalogRow({
   defaultEnv,
   isDetected,
   isEnabled,
-  defaultMark,
-  isSavedDefault,
   cmdOverride,
   argsOverride,
   envOverride,
-  onSetDefault,
   onSetEnabled,
   onSaveOverride,
   onSaveArgs,
@@ -126,12 +116,11 @@ export function AgentCatalogRow({
   const { rowRef, panelRef, permissionRef, openPermission, toggleOpen } =
     useAgentCatalogRowExpansion(cmdOpen, setCmdOpen)
   const panelId = useId()
-  const nameId = useId()
   return (
     <div
       ref={rowRef}
       data-agent-opens-as={opensAs ? '' : undefined}
-      className={cn('scroll-my-6 py-3', !isDetected && !opensAs?.cliMissing && 'opacity-70')}
+      className={cn('py-3', !isDetected && !opensAs?.cliMissing && 'opacity-70')}
     >
       {/* Clicking the row's empty space expands it; its controls and the name button handle their own clicks. */}
       <div
@@ -161,7 +150,6 @@ export function AgentCatalogRow({
           {/* Badges overhang the name line so rows with one stay the same height; they truncate, never wrap. */}
           <div className="flex min-w-0 items-center gap-2 [&>*+*]:-my-1 [&>*+*]:min-w-0">
             <button
-              id={nameId}
               type="button"
               onClick={toggleOpen}
               aria-expanded={cmdOpen}
@@ -173,15 +161,6 @@ export function AgentCatalogRow({
             >
               {label}
             </button>
-            {defaultMark && (
-              <SettingsBadge className="max-w-full border-foreground/30 text-foreground">
-                <span className="truncate">
-                  {defaultMark === 'auto'
-                    ? t('settings.agents.defaultAutoBadge', 'Default · Auto')
-                    : t('auto.components.settings.AgentsPane.24e032fa34', 'Default')}
-                </span>
-              </SettingsBadge>
-            )}
             {permissionChoice?.source === 'agent' && (
               <button
                 type="button"
@@ -247,53 +226,42 @@ export function AgentCatalogRow({
               }
             )}
           />
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('settings.agents.agentActions', '{{agent}} actions', {
-                  agent: label
-                })}
-                className="size-7 text-muted-foreground hover:text-foreground"
-              >
-                <MoreHorizontal className="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-44">
-              <DropdownMenuItem
-                disabled={!isSavedDefault && !(isDetected && isEnabled)}
-                onSelect={() => onSetDefault(!isSavedDefault)}
-              >
-                {isSavedDefault
-                  ? t('settings.agents.clearDefault', 'Clear default agent')
-                  : t('auto.components.settings.AgentsPane.5f986a9b92', 'Set as default')}
-              </DropdownMenuItem>
-              {homepageUrl ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <a
-                      href={homepageUrl}
-                      target="_blank"
-                      onClick={openAppHttpLinkFromAnchor}
-                      rel="noopener noreferrer"
-                    >
-                      {isDetected
-                        ? t('auto.components.settings.AgentsPane.fe4d630c94', 'Docs')
-                        : t('auto.components.settings.AgentsPane.f95b5c79b8', 'Install')}
-                      <ExternalLink className="ml-auto size-3" />
-                    </a>
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {homepageUrl ? (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('settings.agents.agentActions', '{{agent}} actions', {
+                    agent: label
+                  })}
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                >
+                  <MoreHorizontal className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuItem asChild>
+                  <a
+                    href={homepageUrl}
+                    target="_blank"
+                    onClick={openAppHttpLinkFromAnchor}
+                    rel="noopener noreferrer"
+                  >
+                    {isDetected
+                      ? t('auto.components.settings.AgentsPane.fe4d630c94', 'Docs')
+                      : t('auto.components.settings.AgentsPane.f95b5c79b8', 'Install')}
+                    <ExternalLink className="ml-auto size-3" />
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
           <AgentRowDetailsToggle
             open={cmdOpen}
             panelId={panelId}
-            nameId={nameId}
+            agentLabel={label}
             onToggle={toggleOpen}
           />
         </div>

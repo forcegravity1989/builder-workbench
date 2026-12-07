@@ -1,6 +1,9 @@
 import type { GitUpstreamStatus } from '../../../../shared/git/status/git-status-types'
 import type { GitPushTarget } from '../../../../shared/worktree/types'
-import { upstreamOnlyCommitsArePatchEquivalent } from '../../../../shared/git/remotes/git-upstream-status'
+import {
+  type DivergedUpstreamProbe,
+  parseDivergedUpstreamProbe
+} from '../../../../shared/git/remotes/git-upstream-status'
 import {
   isNoUpstreamError,
   normalizeGitErrorMessage
@@ -45,31 +48,33 @@ function gitExecOptions(
   }
 }
 
-export async function getBehindCommitsArePatchEquivalent(
+export async function probeDivergedUpstream(
   git: GitCommandRunner,
   upstreamName: string
-): Promise<boolean> {
+): Promise<DivergedUpstreamProbe> {
   try {
     const { stdout } = await git([
       'log',
       '--no-show-signature',
       '--no-color',
-      '--format=%m',
+      // Topo order lists the upstream tip first, giving its OID without another process.
+      '--format=%m %H',
+      '--topo-order',
       '--cherry-mark',
       '--right-only',
       `HEAD...${upstreamName}`,
       '--'
     ])
-    return upstreamOnlyCommitsArePatchEquivalent(stdout)
+    return parseDivergedUpstreamProbe(stdout)
   } catch {
     // Failed patch-equivalence probes retain the conservative pull-first behavior.
-    return false
+    return { behindCommitsArePatchEquivalent: false }
   }
 }
 
 export async function readEffectivePublicationStatus(
   git: GitCommandRunner,
-  getPatchEquivalence?: (upstreamName: string) => Promise<boolean>
+  getPatchEquivalence?: (upstreamName: string) => Promise<DivergedUpstreamProbe>
 ): Promise<GitUpstreamStatus> {
   const target = isWorkbenchProduct() ? await resolveWorkbenchForkPushTarget(git) : null
   if (!target) {
@@ -81,7 +86,7 @@ export async function readEffectivePublicationStatus(
 async function readForkPublicationStatus(
   git: GitCommandRunner,
   target: GitPushTarget,
-  getPatchEquivalence?: (upstreamName: string) => Promise<boolean>
+  getPatchEquivalence?: (upstreamName: string) => Promise<DivergedUpstreamProbe>
 ): Promise<GitUpstreamStatus> {
   const tracked = await getPublishTargetStatus(git, target, getPatchEquivalence)
   if (tracked.hasUpstream) {
@@ -110,11 +115,11 @@ async function readUpstreamStatus(
       const target = await validateGitPushTarget(worktreePath, pushTarget, options)
       const readStatus = isWorkbenchProduct() ? readForkPublicationStatus : getPublishTargetStatus
       return await readStatus(git, target, (upstreamName) =>
-        getBehindCommitsArePatchEquivalent(git, upstreamName)
+        probeDivergedUpstream(git, upstreamName)
       )
     }
     return await readEffectivePublicationStatus(git, (upstreamName) =>
-      getBehindCommitsArePatchEquivalent(git, upstreamName)
+      probeDivergedUpstream(git, upstreamName)
     )
   } catch (error) {
     // Suppress only proven no-upstream errors; auth, corruption and unavailable repos must surface.
