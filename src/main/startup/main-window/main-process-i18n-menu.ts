@@ -20,7 +20,6 @@ import {
   sendOpenSetupGuide,
   sendOpenWorktreePalette
 } from './main-window-actions'
-import { ensureAutoUpdaterConfigured } from '../../updater/lifecycle/main-window-updater'
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
 
@@ -37,7 +36,6 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
       : (state.devInstanceIdentity?.name ?? app.name),
     ...getAppMenuQuitHandlers(),
     onCheckForUpdates: (options) => {
-      ensureAutoUpdaterConfigured()
       runUserInitiatedUpdateCheck(options)
     },
     onBeforeReload: ({ ignoreCache, webContentsId }) => {
@@ -88,8 +86,11 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
         return
       }
       const current = store.getSettings()
-      // Missing default-on values must toggle from visible to hidden.
-      const next = getNextDefaultOnAppearanceSettingValue(current[key])
+      // Missing default-on values must toggle from visible to hidden; the Mobile item is default-off.
+      const next =
+        key === 'showMobileButton'
+          ? current.showMobileButton !== true
+          : getNextDefaultOnAppearanceSettingValue(current[key])
       store.updateSettings({ [key]: next }, { notifyListeners: true })
       rebuildAppMenu()
     },
@@ -99,7 +100,7 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
       return {
         showTasksButton: settings.showTasksButton !== false,
         showAutomationsButton: settings.showAutomationsButton !== false,
-        showMobileButton: settings.showMobileButton !== false,
+        showMobileButton: settings.showMobileButton === true,
         showTitlebarAppName: settings.showTitlebarAppName !== false,
         statusBarVisible: ui.statusBarVisible !== false
       }

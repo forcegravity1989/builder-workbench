@@ -14,7 +14,6 @@ import { cursorHookService } from '../../cursor/hook-service'
 import { devinHookService } from '../../devin/hook-service'
 import { dshHookService } from '../../dsh/hook-service'
 import { droidHookService } from '../../droid/hook-service'
-import { geminiHookService } from '../../gemini/hook-service'
 import { grokHookService } from '../../grok/hook-service'
 import { hermesHookService } from '../../hermes/hook-service'
 import { jcodeHookService } from '../../jcode/hook-service'
@@ -24,7 +23,12 @@ import { museHookService } from '../../muse/hook-service'
 import { openClaudeHookService } from '../../openclaude/hook-service'
 import { zcodeHookService } from '../../zcode/hook-service'
 
-export type ManagedAgentHookInstallOptions = { userInitiated?: boolean; cliVersion?: string }
+export type ManagedAgentHookInstallOptions = {
+  userInitiated?: boolean
+  cliVersion?: string
+  /** Re-checked by installers that await before writing, so a mid-install disable wins. */
+  shouldContinue?: () => boolean
+}
 export type ManagedAgentHookInstaller = readonly [
   HookInstallAgent,
   (
@@ -46,13 +50,12 @@ export const MANAGED_AGENT_HOOK_INSTALLERS: readonly ManagedAgentHookInstaller[]
   ['claude', (options) => claudeHookService.install({ claudeVersion: options?.cliVersion })],
   ['openclaude', () => openClaudeHookService.install()],
   ['codex', () => codexHookService.reconcileHooks()],
-  ['gemini', () => geminiHookService.install()],
   ['qoder', () => qoderHookService.install()],
   ['qoder-cn', () => qoderCnHookService.install()],
   ['qwen-code', () => qwenCodeHookService.install()],
   ['codebuddy', () => codebuddyHookService.install()],
   ['codeagent', () => codeagentHookService.install()],
-  ['antigravity', () => antigravityHookService.install()],
+  ['antigravity', (options) => antigravityHookService.install(options)],
   ['amp', () => ampHookService.install()],
   ['cursor', () => cursorHookService.install()],
   ['droid', () => droidHookService.install()],
@@ -74,7 +77,6 @@ export const MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS: readonly ManagedAgentHookScri
   ['claude', () => claudeHookService.refreshManagedScripts()],
   ['openclaude', () => openClaudeHookService.refreshManagedScripts()],
   ['codex', () => codexHookService.refreshManagedScripts()],
-  ['gemini', () => geminiHookService.refreshManagedScripts()],
   ['qoder', () => qoderHookService.refreshManagedScripts()],
   ['qoder-cn', () => qoderCnHookService.refreshManagedScripts()],
   ['qwen-code', () => qwenCodeHookService.refreshManagedScripts()],
@@ -99,7 +101,6 @@ export const MANAGED_AGENT_HOOK_REMOVERS: readonly ManagedAgentHookRemover[] = [
   ['claude', () => claudeHookService.remove()],
   ['openclaude', () => openClaudeHookService.remove()],
   ['codex', () => codexHookService.remove()],
-  ['gemini', () => geminiHookService.remove()],
   ['qoder', () => qoderHookService.remove()],
   ['qoder-cn', () => qoderCnHookService.remove()],
   ['qwen-code', () => qwenCodeHookService.remove()],
@@ -130,7 +131,6 @@ export const MANAGED_AGENT_HOOK_STATUS_READERS: readonly ManagedAgentHookStatusR
   ['claude', () => claudeHookService.getStatus()],
   ['openclaude', () => openClaudeHookService.getStatus()],
   ['codex', () => codexHookService.getStatus()],
-  ['gemini', () => geminiHookService.getStatus()],
   ['qoder', () => qoderHookService.getStatus()],
   ['qoder-cn', () => qoderCnHookService.getStatus()],
   ['qwen-code', () => qwenCodeHookService.getStatus()],

@@ -1,5 +1,4 @@
 import { app } from 'electron'
-import { setRecoverableReleaseFeed } from '../workbench-update-feed'
 import {
   getVersionChannel,
   hasDedicatedReleaseRepo,
@@ -16,6 +15,8 @@ import { ReleaseBuildListCache, type ReleaseBuildListOptions } from './updater-r
 import { UpdaterMenuChecks } from '../lifecycle/updater-menu-checks'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { updaterErrorMessage } from '../lifecycle/updater-coded-error'
+import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import { setRecoverableReleaseFeed } from '../workbench-update-feed'
 
 export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
   private readonly releaseBuildCache = new ReleaseBuildListCache((channel) =>
@@ -69,7 +70,7 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
       const updater = this.getAutoUpdater()
       updater.allowDowngrade = true
       updater.disableDifferentialDownload = true
-      updater.setFeedURL({ provider: 'generic', url: feed.url })
+      updater.setFeedURL(getGenericUpdateFeedOptions(feed.url))
       const attemptId = this.beginUpdateCheckAttempt()
       this.markUpdateCheckLaunched(attemptId)
       await updater.checkForUpdates()
@@ -89,14 +90,14 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
     return this.releaseBuildCache.list(channel, options)
   }
 
-  /** Pin any published channel/tag, including deliberate downgrades. */
+  /** Pin any published channel/tag, including deliberate downgrades that keep the daemon protocol. */
   protected async checkForPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
     if (!app.isPackaged) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }
     // Enforce platform artifact availability in main; renderer-disabled options do not protect IPC.
-    if (!isChannelSupportedOnPlatform(channel, process.platform)) {
+    if (!isChannelSupportedOnPlatform(channel, process.platform, process.arch)) {
       this.sendStatus({
         state: 'error',
         ...updaterCodedMessage('channelUnsupportedPlatform', {

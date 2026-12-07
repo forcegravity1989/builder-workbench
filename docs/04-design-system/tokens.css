@@ -143,21 +143,9 @@
   --color-danger-deep: var(--destructive);
   --orca-security-floating-surface: rgba(255, 255, 255, 0.82);
   --orca-security-dialog-surface: rgba(255, 255, 255, 0.96);
-  --chat-code-base: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-canvas-mix),
-    var(--chat-source-background)
-  );
-  --chat-inline-code-base: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-canvas-mix),
-    var(--chat-source-background)
-  );
-  --chat-composer-base: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-canvas-mix),
-    var(--chat-source-background)
-  );
+  --chat-code-base: color-mix(in srgb, var(--chat-source-foreground) var(--chat-canvas-mix), var(--chat-source-background));
+  --chat-inline-code-base: color-mix(in srgb, var(--chat-source-foreground) var(--chat-canvas-mix), var(--chat-source-background));
+  --chat-composer-base: color-mix(in srgb, var(--chat-source-foreground) var(--chat-canvas-mix), var(--chat-source-background));
   --brand-mark: #ffffff;
   --brand-mark-foreground: #0a0a0a;
   --floating-surface: rgba(255, 255, 255, 0.82);
@@ -196,68 +184,30 @@
   --chat-source-background: #ffffff;
   --chat-source-foreground: #0a0a0a;
   --chat-source-muted-foreground: #696969;
-  --chat-canvas: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-canvas-mix),
-    var(--chat-source-background)
-  );
-  --chat-pane: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-canvas-mix),
-    var(--chat-source-background)
-  );
-  --chat-foreground: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-foreground-mix),
-    var(--chat-canvas)
-  );
-  --chat-foreground-strong: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-strong-mix),
-    var(--chat-canvas)
-  );
-  --chat-user-border: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-user-border-mix),
-    transparent
-  );
+  --chat-canvas: color-mix(in srgb, var(--chat-source-foreground) var(--chat-canvas-mix), var(--chat-source-background));
+  --chat-pane: color-mix(in srgb, var(--chat-source-foreground) var(--chat-canvas-mix), var(--chat-source-background));
+  --chat-foreground: color-mix(in srgb, var(--chat-source-foreground) var(--chat-foreground-mix), var(--chat-canvas));
+  --chat-foreground-strong: color-mix(in srgb, var(--chat-source-foreground) var(--chat-strong-mix), var(--chat-canvas));
+  --chat-user-border: color-mix(in srgb, var(--chat-source-foreground) var(--chat-user-border-mix), transparent);
   --chat-code-foreground: color-mix(in srgb, var(--chat-source-foreground) 85%, var(--chat-canvas));
   --chat-code-border: rgba(10, 10, 10, 0.07);
-  --chat-inline-code-border: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-inline-code-border-mix),
-    transparent
-  );
-  --chat-composer-surface: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-composer-mix),
-    var(--chat-composer-base)
-  );
-  --chat-composer-border: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-composer-border-mix),
-    transparent
-  );
-  --question-card-border: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--question-card-border-mix),
-    transparent
-  );
-  --question-option-border: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--question-option-border-mix),
-    transparent
-  );
+  --chat-composer-surface: color-mix(in srgb, var(--chat-source-foreground) var(--chat-composer-mix), var(--chat-composer-base));
+  --chat-composer-border: color-mix(in srgb, var(--chat-source-foreground) var(--chat-composer-border-mix), transparent);
+  --question-card-border: color-mix(in srgb, var(--chat-source-foreground) var(--question-card-border-mix), transparent);
+  --question-option-border: color-mix(in srgb, var(--chat-source-foreground) var(--question-option-border-mix), transparent);
   --chat-focus-ring: color-mix(in srgb, var(--chat-source-foreground) 50%, var(--chat-canvas));
   --chat-warning: color-mix(in srgb, var(--status-warning) 70%, var(--chat-source-foreground));
   --chat-unread: color-mix(in srgb, var(--callout-note) 70%, var(--chat-source-foreground));
   --chat-diff-added: color-mix(in srgb, var(--diff-added) 70%, var(--chat-source-foreground));
   --chat-diff-removed: color-mix(in srgb, var(--diff-removed) 70%, var(--chat-source-foreground));
-  --chat-link: color-mix(
-    in srgb,
-    var(--text-link, var(--callout-note)) 70%,
-    var(--chat-source-foreground)
-  );
+  --chat-link: color-mix(in srgb, var(--text-link, var(--callout-note)) 70%, var(--chat-source-foreground));
+  --floating-border-default: rgb(0 0 0 / 0.14);
+  --menu-border-default: rgb(0 0 0 / 0.07);
+  --menu-separator-default: rgb(0 0 0 / 0.07);
+  --unread-bell: oklch(76.9% 0.188 70.08);
+  --activity-bell-dot: hsl(215 40% 55%);
+  --worktree-sidebar-section-divider: #d4d4d8;
+  --theme-accent-foreground: #fafafa;
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
   --shadow-floating: 0 10px 24px rgba(0, 0, 0, 0.18);
@@ -397,11 +347,7 @@
   --notice-edge: rgba(255, 255, 255, 0.07);
   --notice-input: rgba(255, 255, 255, 0.15);
   --notice-muted: color-mix(in srgb, var(--foreground) 10%, var(--notice-surface));
-  --notice-muted-foreground: color-mix(
-    in srgb,
-    var(--popover-foreground) 72%,
-    var(--notice-surface)
-  );
+  --notice-muted-foreground: color-mix(in srgb, var(--popover-foreground) 72%, var(--notice-surface));
   --notice-surface: color-mix(in srgb, var(--foreground) 15%, var(--popover));
   --notice-border: rgba(240, 240, 240, 0.22);
   --notice-secondary: color-mix(in srgb, var(--foreground) 10%, var(--notice-surface));
@@ -410,6 +356,12 @@
   --chat-source-foreground: #f0f0f0;
   --chat-source-muted-foreground: #acacac;
   --chat-code-border: rgba(240, 240, 240, 0.07);
+  --floating-border-default: rgb(255 255 255 / 0.14);
+  --menu-border-default: rgb(255 255 255 / 0.09);
+  --menu-separator-default: rgb(255 255 255 / 0.1);
+  --activity-bell-dot: hsl(215 40% 62%);
+  --worktree-sidebar-section-divider: rgb(255 255 255 / 0.14);
+  --theme-accent-foreground: #171717;
   --shadow-menu: 0 16px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --shadow-dialog: 0 24px 72px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -433,7 +385,5 @@
   --radius-3xl: 22px;
   --radius-4xl: 26px;
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono:
-    'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono',
-    monospace;
+  --font-mono: 'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace;
 }

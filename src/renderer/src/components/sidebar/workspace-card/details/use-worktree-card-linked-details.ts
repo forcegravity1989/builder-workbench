@@ -1,5 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
-import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type { IssueInfo } from '../../../../../../shared/github/pull-requests/pull-request-types'
 import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
 import { isNumberedGitIssue } from '../../../../../../shared/workspace/naming/workspace-name'
@@ -60,12 +60,26 @@ export function useWorktreeCardLinkedDetails({
     ? (linearIssueEntry?.data ?? linearIssueFallbackEntry?.data)
     : null
 
-  const linearReferences = getWorkspaceAttachments(worktree).filter(
-    (item) =>
-      item.provider === 'linear' &&
-      (item.identifier ?? item.linearIdentifier) === worktree.linkedLinearIssue
-  )
-  const linearIssueUrlFallback = linearReferences.length === 1 ? linearReferences[0].url : undefined
+  let linearIssueUrlFallback: string | undefined
+  if (worktree.linkedLinearIssue && !linearIssue) {
+    const attachments = getReadonlyWorkspaceAttachments(worktree)
+    let matchCount = 0
+    for (let i = 0; i < attachments.length; i += 1) {
+      const item = attachments[i]
+      if (
+        item.provider === 'linear' &&
+        (item.identifier ?? item.linearIdentifier) === worktree.linkedLinearIssue
+      ) {
+        matchCount += 1
+        if (matchCount === 1) {
+          linearIssueUrlFallback = item.url
+        } else {
+          linearIssueUrlFallback = undefined
+          break
+        }
+      }
+    }
+  }
 
   const linearIssueDisplay = worktree.linkedLinearIssue
     ? linearIssue
@@ -120,9 +134,11 @@ export function useWorktreeCardLinkedDetails({
   })
   const isDeleting = deleteState?.isDeleting ?? false
   const isQueuedForDeletion = deleteState?.phase === 'queued'
-  const deleteLabel = isQueuedForDeletion
-    ? t('auto.components.sidebar.WorktreeCard.ef18787206', 'Queued for deletion')
-    : t('auto.components.sidebar.WorktreeCard.691ccfd622', 'Deleting…')
+  const deleteLabel = isDeleting
+    ? isQueuedForDeletion
+      ? t('auto.components.sidebar.WorktreeCard.ef18787206', 'Queued for deletion')
+      : t('auto.components.sidebar.WorktreeCard.691ccfd622', 'Deleting…')
+    : ''
   const deleteModifierPressed = useWorkspaceDeleteModifierPressed()
 
   return {

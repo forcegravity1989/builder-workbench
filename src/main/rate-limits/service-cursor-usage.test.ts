@@ -23,9 +23,6 @@ vi.mock('./providers/claude/claude-active-usage-fetch', () => ({
 vi.mock('./providers/codex/codex-fetcher', () => ({
   fetchCodexRateLimits: unavailable('codex')
 }))
-vi.mock('./providers/gemini/gemini-usage-fetcher', () => ({
-  fetchGeminiRateLimits: unavailable('gemini')
-}))
 vi.mock('./providers/opencode-go/opencode-go-usage-source-selection', () => ({
   fetchOpenCodeGoUsage: unavailable('opencode-go')
 }))

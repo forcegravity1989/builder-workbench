@@ -1,9 +1,3 @@
-// The project bot's WeLink section: its assistant AK/SK, the gateway connection as the socket
-// really is, and the project it is bound to. The sealed AK is shown so it can be edited; the SK is
-// not — its field carries a mask and takes a whole new secret, so nothing sealed can be copied out
-// or edited in place. Picking a project binds it at once, carrying its name, path and repo identity
-// into the bot's memory. Rendered only for the project-bot template on its own computer; another
-// computer's bot shows nothing to edit here.
 import { useCallback, useEffect, useState } from 'react'
 import { FolderGit2, RadioTower, Save } from 'lucide-react'
 import { toast } from 'sonner'
@@ -17,6 +11,7 @@ import {
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { PROJECT_BOT_TEMPLATE_ID } from '../../../../../shared/bots/bot-templates'
 import type { Bot } from '../../../../../shared/bot-types'
 import type {
   WelinkCredentialsView,
@@ -62,6 +57,7 @@ export function welinkStatusLine(
 
 export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()
+  const isProjectBot = bot.templateId === PROJECT_BOT_TEMPLATE_ID
   const picks = useLocalProjectPicks()
   const [status, setStatus] = useState<WelinkGatewayStatus | null>(null)
   const [sealed, setSealed] = useState<WelinkCredentialsView | null>(null)
@@ -89,7 +85,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   }, [refreshStatus])
 
   useEffect(() => {
-    if (sealed && binding !== undefined) {
+    if (sealed && (!isProjectBot || binding !== undefined)) {
       return
     }
     let active = true
@@ -104,7 +100,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           })
           .catch(() => {})
       }
-      if (binding === undefined) {
+      if (isProjectBot && binding === undefined) {
         void window.api.welinkProjectBot
           .readBinding({ botId: bot.id })
           .then((project) => {
@@ -121,7 +117,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
       active = false
       clearInterval(timer)
     }
-  }, [bot.id, sealed, binding])
+  }, [bot.id, sealed, binding, isProjectBot])
 
   const sealedAk = sealed?.ak ?? ''
   const ak = akDraft ?? sealedAk
@@ -188,7 +184,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const saveLabel = t('bots.settingsView.welink.save', 'Save and reconnect')
 
   return (
-    <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink project assistant')}>
+    <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink')}>
       <SettingsInsetRow
         icon={<RadioTower />}
         title={t('bots.settingsView.welink.connection', 'Gateway connection')}
@@ -248,67 +244,69 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           </Tooltip>
         </div>
       </div>
-      <SettingsInsetRow
-        icon={<FolderGit2 />}
-        title={projectLabel}
-        className="[&>span:nth-child(2)]:flex-none [&>fieldset]:min-w-0 [&>fieldset]:flex-1"
-        end={
-          <Select
-            value={projectValue}
-            disabled={picks.length === 0 || binding === undefined || bindingBusy}
-            onValueChange={(repoId) => {
-              const pick = picks.find((entry) => entry.repoId === repoId)
-              if (pick) {
-                void bindProject(pick)
-              }
-            }}
-          >
-            <SelectTrigger
-              className="w-full min-w-0"
-              aria-label={projectLabel}
-              title={binding?.path}
-            >
-              <SelectValue
-                placeholder={
-                  picks.length === 0
-                    ? t(
-                        'bots.settingsView.welink.projectNoneAvailable',
-                        'No projects on this computer yet'
-                      )
-                    : t(
-                        'bots.settingsView.welink.projectPlaceholder',
-                        'Choose a project on this computer'
-                      )
+      {isProjectBot ? (
+        <SettingsInsetRow
+          icon={<FolderGit2 />}
+          title={projectLabel}
+          className="[&>span:nth-child(2)]:flex-none [&>fieldset]:min-w-0 [&>fieldset]:flex-1"
+          end={
+            <Select
+              value={projectValue}
+              disabled={picks.length === 0 || binding === undefined || bindingBusy}
+              onValueChange={(repoId) => {
+                const pick = picks.find((entry) => entry.repoId === repoId)
+                if (pick) {
+                  void bindProject(pick)
                 }
+              }}
+            >
+              <SelectTrigger
+                className="w-full min-w-0"
+                aria-label={projectLabel}
+                title={binding?.path}
               >
-                {binding ? (
-                  <>
-                    <span className="max-w-[55%] shrink-0 truncate">
-                      {boundPick?.label ?? binding.name}
-                    </span>
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">
-                      {binding.path}
-                    </span>
-                  </>
+                <SelectValue
+                  placeholder={
+                    picks.length === 0
+                      ? t(
+                          'bots.settingsView.welink.projectNoneAvailable',
+                          'No projects on this computer yet'
+                        )
+                      : t(
+                          'bots.settingsView.welink.projectPlaceholder',
+                          'Choose a project on this computer'
+                        )
+                  }
+                >
+                  {binding ? (
+                    <>
+                      <span className="max-w-[55%] shrink-0 truncate">
+                        {boundPick?.label ?? binding.name}
+                      </span>
+                      <span className="min-w-0 truncate text-xs text-muted-foreground">
+                        {binding.path}
+                      </span>
+                    </>
+                  ) : null}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent position="popper" align="end">
+                {binding && !boundPick ? (
+                  // Bound to a project this computer no longer lists: named, and not a choice to make.
+                  <SelectItem value={BOUND_ELSEWHERE} disabled>
+                    {binding.name}
+                  </SelectItem>
                 ) : null}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent position="popper" align="end">
-              {binding && !boundPick ? (
-                // Bound to a project this computer no longer lists: named, and not a choice to make.
-                <SelectItem value={BOUND_ELSEWHERE} disabled>
-                  {binding.name}
-                </SelectItem>
-              ) : null}
-              {picks.map((pick) => (
-                <SelectItem key={pick.repoId} value={pick.repoId}>
-                  {pick.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
+                {picks.map((pick) => (
+                  <SelectItem key={pick.repoId} value={pick.repoId}>
+                    {pick.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+      ) : null}
     </SettingsInsetGroup>
   )
 }

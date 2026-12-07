@@ -1,4 +1,4 @@
-import { basename, extname, resolve } from 'node:path'
+import { basename, extname } from 'node:path'
 import { ARTIFACT_CLI_MAX_RPC_BYTES } from '../../shared/artifacts/artifacts'
 import {
   parseRemoteArtifactInput,
@@ -12,6 +12,7 @@ import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-re
 import { RuntimeClientError } from '../runtime/connection/types'
 import { formatSharedLinkList, formatSharedLinkResult } from './artifact-format'
 import { printResult } from '../output/command-result-output'
+import { resolveCallerFilePath } from '../arguments/caller-file-path'
 
 const TOO_LARGE_MESSAGE =
   'Artifact is too large for the CLI transport (limit 800 KB). Open the file in Workbench and use Share as artifact instead.'
@@ -70,7 +71,8 @@ type PreparedShareRequest = { sourceKey: string; content: string; fileName: stri
  */
 async function readShareRequest(ctx: HandlerContext): Promise<PreparedShareRequest> {
   const remoteInput = parseRemoteArtifactInput(process.env[REMOTE_ARTIFACT_INPUT_ENV])
-  const sourceKey = remoteInput?.sourceKey ?? resolve(ctx.cwd, requireStringFlag(ctx, 'file'))
+  const sourceKey =
+    remoteInput?.sourceKey ?? resolveCallerFilePath(requireStringFlag(ctx, 'file'), ctx.cwd)
   const fileName = remoteInput?.fileName ?? basename(sourceKey)
   const contentType = remoteInput?.contentType ?? artifactContentType(sourceKey)
   if (!contentType) {
@@ -147,7 +149,8 @@ export const ARTIFACT_HANDLERS: Record<string, CommandHandler> = {
   'artifacts unshare': async (ctx) => {
     rejectArtifactRemoteSelectionFlags(ctx)
     const remoteInput = parseRemoteArtifactInput(process.env[REMOTE_ARTIFACT_INPUT_ENV])
-    const sourceKey = remoteInput?.sourceKey ?? resolve(ctx.cwd, requireStringFlag(ctx, 'file'))
+    const sourceKey =
+      remoteInput?.sourceKey ?? resolveCallerFilePath(requireStringFlag(ctx, 'file'), ctx.cwd)
     const response = await ctx.client.call<ShareResult<null>>('workbench.share.remove', {
       sourceKey
     })

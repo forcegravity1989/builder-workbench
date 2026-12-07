@@ -12,7 +12,7 @@ import {
   getGitUpstreamStatusForUpstreamName
 } from '../../../shared/git/remotes/git-effective-upstream'
 import { shouldForcePushWithLeaseForUpstream } from '../../../shared/git/remotes/git-upstream-status'
-import { getBehindCommitsArePatchEquivalent } from '../source-control/upstream/upstream'
+import { probeDivergedUpstream } from '../source-control/upstream/upstream'
 import { branchFullRef } from '../../../shared/workbench/branch-ref'
 import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
 import type { GitPushTarget } from '../../../shared/worktree/types'
@@ -83,7 +83,7 @@ export async function gitPush(
       const localOid = local.stdout.trim()
       const status = oid
         ? await getGitUpstreamStatusForUpstreamName(runGit, oid, (ref) =>
-            getBehindCommitsArePatchEquivalent(runGit, ref)
+            probeDivergedUpstream(runGit, ref)
           )
         : undefined
       if (
