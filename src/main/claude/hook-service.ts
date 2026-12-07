@@ -1,4 +1,6 @@
 import { rmSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import {
   listClaudeProfileHomes,
@@ -37,7 +39,12 @@ import { getManagedStatusLineScript } from './hooks/statusline-script'
 // oxfmt-ignore
 import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from './hooks/statusline-install'
 import { refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
-import { publishClaudeHookPlugin, removeClaudeHookPlugin } from './hooks/claude-hook-plugin'
+import {
+  getClaudeHookPluginDir,
+  publishClaudeHookPlugin,
+  removeClaudeHookPlugin
+} from './hooks/claude-hook-plugin'
+import { refreshWindowsClaudeHookConfig } from './hooks/windows-claude-hook-config-refresh'
 import {
   applyManagedHooks,
   CLAUDE_HOOK_SETTINGS,
@@ -166,8 +173,16 @@ export class ClaudeHookService {
   }
 
   async refreshManagedScripts(): Promise<void> {
+    const scriptPath = getManagedScriptPath(this.options.settings)
+    const payload = this.managedScript()
+    const windowsEntryReady =
+      this.usesWindowsEntry && (await refreshWindowsClaudeHookFiles(scriptPath, payload))
+    if (!this.usesWindowsEntry) {
+      await refreshManagedScriptIfPresent(scriptPath, payload)
+    }
     if (this.options.agent === 'claude') {
-      const profiles = await listClaudeProfileHomesAsync(getAppEnvironment().getPath('userData'))
+      const userData = getAppEnvironment().getPath('userData')
+      const profiles = await listClaudeProfileHomesAsync(userData)
       for (const configDir of [undefined, ...profiles]) {
         await refreshClaudeAgentView(getConfigPath(this.options.settings, configDir)).catch(
           (error: unknown) => {
@@ -175,12 +190,20 @@ export class ClaudeHookService {
           }
         )
       }
+      if (windowsEntryReady) {
+        const configPaths = new Set([
+          ...[undefined, join(homedir(), '.claude'), ...profiles].map((profile) =>
+            getConfigPath(this.options.settings, profile)
+          ),
+          join(getClaudeHookPluginDir(userData), 'hooks', 'hooks.json')
+        ])
+        for (const configPath of configPaths) {
+          await refreshWindowsClaudeHookConfig(configPath, scriptPath).catch((error: unknown) => {
+            console.warn('[agent-hooks] Windows Claude hook config refresh failed', error)
+          })
+        }
+      }
     }
-    const scriptPath = getManagedScriptPath(this.options.settings)
-    const payload = this.managedScript()
-    await (this.usesWindowsEntry
-      ? refreshWindowsClaudeHookFiles(scriptPath, payload)
-      : refreshManagedScriptIfPresent(scriptPath, payload))
     // Refresh existing statusline scripts without creating new installs.
     await refreshManagedScriptIfPresent(
       getStatusLineScriptPath(this.options.settings),
@@ -209,7 +232,8 @@ export class ClaudeHookService {
         getManagedEventHook(eventName, scriptPath, this.options.settings, exePath, { execForm }),
       getManagedScriptFileName(this.options.settings),
       plan,
-      process.platform !== 'win32'
+      process.platform !== 'win32',
+      this.usesWindowsEntry ? getWindowsClaudeHookExecutablePath(scriptPath) : undefined
     )
     const payload = this.managedScript()
     if (this.usesWindowsEntry) {
@@ -303,7 +327,10 @@ export class ClaudeHookService {
     }
     const { config: hooksRemoved, changed: hooksChanged } = removeManagedHooks(
       config,
-      getManagedScriptFileName(this.options.settings)
+      getManagedScriptFileName(this.options.settings),
+      this.usesWindowsEntry
+        ? getWindowsClaudeHookExecutablePath(getManagedScriptPath(this.options.settings))
+        : undefined
     )
     const { config: nextConfig, changed: statusLineChanged } = removeManagedStatusLine(
       hooksRemoved,
