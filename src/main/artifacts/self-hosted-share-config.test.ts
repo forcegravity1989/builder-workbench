@@ -18,7 +18,7 @@ vi.mock('../../shared/secure-storage/secure-path-windows-acl', () => ({
 
 describe('share deployment constants', () => {
   it('hardcodes the service address and enrollment key', () => {
-    expect(SHARE_SERVER_URL).toBe('http://7.192.170.220:8787')
+    expect(SHARE_SERVER_URL).toBe('https://ai.maas.gts.huawei.com/monica')
     expect(SHARE_ENROLL_KEY).toMatch(/^bwshare-enroll-/)
   })
 })

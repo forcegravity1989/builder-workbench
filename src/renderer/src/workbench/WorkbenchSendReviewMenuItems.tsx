@@ -9,6 +9,7 @@ import {
 import { normalizeGitHubPRForBranchOutcome } from '../../../shared/github/pull-requests/refresh/pull-request-for-branch-outcome'
 import type { PRRefreshOutcome } from '../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
 import type { PRInfo } from '../../../shared/github/pull-requests/pull-request-types'
+import type { HostedReviewInfo } from '../../../shared/source-control/hosted-review/hosted-review-contracts'
 import { useAppStore } from '@/store'
 import { parseGitHubIssueOrPRLink } from '../../../shared/github/repositories/links'
 import { lookupGitHubWorkItemByOwnerRepoForSource } from '@/lib/work-items/github/github-work-item-source-lookup'
@@ -29,6 +30,10 @@ import { openReviewSendDialog } from './pr-review-notifications/send-dialog-stor
 import { isCodeHubGitRemote } from '../../../shared/codehub'
 import { worktreeActivationHostOpts } from './worktree-activation-host-opts'
 import { resolveCodeHubReviewTarget } from './pr-review-notifications/codehub-review'
+import { getWorktreeReviewCacheKeys } from '@/components/sidebar/workspace-card/review/worktree-card-pr-derivation'
+import { isFreshHostedReview } from '@/store/slices/hosted-review/hosted-review-cache-state'
+import type { AppState } from '@/store/types'
+
 type ReviewTarget = {
   repo: ReviewRepoIdentity
   prNumber: number
@@ -42,8 +47,6 @@ type TargetState =
   | { status: 'ready'; target: ReviewTarget }
   | { status: 'blocked'; reason: string }
 
-type ReviewWorktreeRef = Pick<Worktree, 'branch' | 'head' | 'linkedPR' | 'linkedWorkItem'>
-
 function reviewIdentityFromPrUrl(url: string): ReviewRepoIdentity {
   const link = parseGitHubIssueOrPRLink(url)
   if (!link || link.type !== 'pr' || !link.slug.host) {
@@ -52,7 +55,87 @@ function reviewIdentityFromPrUrl(url: string): ReviewRepoIdentity {
   return { host: link.slug.host, path: `${link.slug.owner}/${link.slug.repo}` }
 }
 
-async function resolveReviewTarget(repo: Repo, worktree: ReviewWorktreeRef): Promise<TargetState> {
+function cachedGitHubReviewTarget(
+  worktree: Pick<Worktree, 'head' | 'linkedPR' | 'linkedWorkItem'>,
+  branch: string,
+  hosted: AppState['hostedReviewCache'][string] | undefined,
+  github: AppState['prCache'][string] | undefined
+): TargetState | undefined {
+  if (!branch || hosted?.stale) {
+    return
+  }
+  const newest = hosted && (!github || hosted.fetchedAt >= github.fetchedAt) ? hosted : github
+  if (!isFreshHostedReview<HostedReviewInfo | PRInfo>(newest)) {
+    return
+  }
+  const review =
+    hosted?.data &&
+    github?.data &&
+    hosted.fetchedAt === github.fetchedAt &&
+    hosted.data.url === github.data.url &&
+    hosted.data.state === github.data.state
+      ? github.data
+      : newest.data
+  if (!review || ('provider' in review && review.provider !== 'github')) {
+    return
+  }
+  const actual = parseGitHubIssueOrPRLink(review.url)
+  if (actual?.type !== 'pr' || !actual.slug.host || actual.number !== review.number) {
+    return
+  }
+  const linked = worktree.linkedWorkItem
+  if (linked?.provider === 'github' && linked.type === 'pr' && linked.url) {
+    const expected = parseGitHubIssueOrPRLink(linked.url)
+    if (
+      expected?.type !== 'pr' ||
+      expected.number !== linked.number ||
+      expected.number !== actual.number ||
+      githubRepoIdentityKey(expected.slug) !== githubRepoIdentityKey(actual.slug)
+    ) {
+      return
+    }
+  } else if (
+    hosted?.branchLookupGitHubPRNumber !== actual.number ||
+    hosted.data?.url !== review.url ||
+    (worktree.linkedPR != null && worktree.linkedPR !== actual.number) ||
+    !worktree.head ||
+    (review.headSha !== worktree.head &&
+      review.confirmedContainedHeadOid !== worktree.head &&
+      (review !== github?.data || github?.fetchedHeadOid !== worktree.head)) ||
+    (review.headRefName && review.headRefName !== branch)
+  ) {
+    return
+  }
+  if (review.state === 'merged' || review.state === 'closed') {
+    return { status: 'blocked', reason: review.state === 'merged' ? 'PR 已合入' : 'PR 已关闭' }
+  }
+  const sourceBranch =
+    review.headRefName ??
+    (linked?.provider === 'github' && linked.type === 'pr' && linked.url ? undefined : branch)
+  if (
+    (review.state !== 'open' && review.state !== 'draft') ||
+    !review.title ||
+    !review.baseRefName ||
+    !sourceBranch
+  ) {
+    return
+  }
+  return {
+    status: 'ready',
+    target: {
+      repo: { host: actual.slug.host, path: `${actual.slug.owner}/${actual.slug.repo}` },
+      prNumber: actual.number,
+      title: review.title,
+      sourceBranch,
+      targetBranch: review.baseRefName
+    }
+  }
+}
+
+async function resolveReviewTarget(
+  repo: Repo,
+  worktree: Pick<Worktree, 'branch' | 'head' | 'linkedPR' | 'linkedWorkItem'>
+): Promise<TargetState> {
   const identity = reviewRepoIdentity(repo)
   if (!identity) {
     return { status: 'blocked', reason: '该工作树没有可识别的远端' }
@@ -174,13 +257,32 @@ export function WorkbenchSendReviewMenuItems({
     return owner.kind === 'resolved' ? owner.owner : null
   }, [repos, worktree.repoId, executionHostId])
   const [targetState, setTargetState] = useState<TargetState>({ status: 'checking' })
+  const settings = useAppStore((state) => state.settings)
+  const { branch, hostedReviewCacheKey, prCacheKey } = getWorktreeReviewCacheKeys(
+    worktree,
+    repo ?? undefined,
+    settings
+  )
+  const hostedReview = useAppStore((state) => state.hostedReviewCache[hostedReviewCacheKey])
+  const githubReview = useAppStore((state) => state.prCache[prCacheKey])
+  const codeHub = isCodeHubGitRemote(repo?.gitRemoteIdentity)
   const worktreeBranch = worktree.branch
   const worktreeHead = worktree.head
   const linkedPR = worktree.linkedPR
   const linkedWorkItem = worktree.linkedWorkItem
+  const cachedTarget = useMemo(
+    () =>
+      repo && reviewRepoIdentity(repo) && !codeHub
+        ? cachedGitHubReviewTarget(worktree, branch, hostedReview, githubReview)
+        : undefined,
+    [repo, codeHub, worktree, branch, hostedReview, githubReview]
+  )
 
   useEffect(() => {
     let cancelled = false
+    if (cachedTarget) {
+      return
+    }
     if (!repo) {
       setTargetState({ status: 'blocked', reason: '本机没有接入该项目' })
       return
@@ -209,27 +311,28 @@ export function WorkbenchSendReviewMenuItems({
     return () => {
       cancelled = true
     }
-  }, [repo, worktreeBranch, worktreeHead, linkedPR, linkedWorkItem])
+  }, [cachedTarget, repo, worktreeBranch, worktreeHead, linkedPR, linkedWorkItem])
 
   if (!isWorkbenchShell() || worktree.isMainWorktree || worktree.isArchived) {
     return null
   }
 
+  const displayedTarget = cachedTarget ?? targetState
   function sendReview(): void {
-    if (targetState.status !== 'ready') {
+    if (displayedTarget.status !== 'ready') {
       return
     }
-    openReviewSendDialog(targetState.target)
+    openReviewSendDialog(displayedTarget.target)
   }
 
   return (
     <ReviewSendMenuItem
-      disabled={disabled || targetState.status !== 'ready'}
+      disabled={disabled || displayedTarget.status !== 'ready'}
       reason={
-        targetState.status === 'checking'
+        displayedTarget.status === 'checking'
           ? '正在确认关联 PR…'
-          : targetState.status === 'blocked'
-            ? targetState.reason
+          : displayedTarget.status === 'blocked'
+            ? displayedTarget.reason
             : undefined
       }
       onSend={sendReview}
