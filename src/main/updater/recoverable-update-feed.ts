@@ -49,11 +49,12 @@ function artifactUrl(feed: string, filename: string, version: string): string {
   return new URL(filename, `${base.replace(/\/+$/, '')}/`).href
 }
 
-async function cachedBytes(file: string): Promise<number> {
+async function cacheIsAbsent(file: string): Promise<boolean> {
   try {
-    return (await stat(file)).size
-  } catch {
-    return 0
+    await stat(file)
+    return false
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
   }
 }
 
@@ -140,7 +141,7 @@ export async function startRecoverableUpdateFeed(
       downloading.add(artifact.url)
       try {
         const cacheFile = resumableUpdateCachePath(options.cacheDir, artifact)
-        if (options.stageMirror && (await cachedBytes(cacheFile)) !== artifact.size) {
+        if (options.stageMirror && (await cacheIsAbsent(cacheFile))) {
           try {
             await options.stageMirror(artifact, cacheFile, controller.signal)
           } catch (error) {

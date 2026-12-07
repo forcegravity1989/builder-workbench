@@ -86,5 +86,11 @@ it('copies the group-space file only when its SHA-512 matches the GitHub manifes
       listFolders: async () => [{ id: '1', name: 'v1.2.2' }]
     })
   ).resolves.toEqual({ ok: false, reason: 'missing' })
-  expect(downloads).toBe(2)
+  const partial = Buffer.from('saved prefix')
+  await writeFile(other, partial)
+  await expect(
+    stageMatchedInstaller(artifact, other, new AbortController().signal, io(bytes))
+  ).rejects.toMatchObject({ code: 'EEXIST' })
+  expect(await readFile(other)).toEqual(partial)
+  expect(downloads).toBe(3)
 })

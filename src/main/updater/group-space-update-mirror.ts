@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
-import { copyFile, mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { createReadStream, linkSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
   groupSpaceVersionFolderName,
@@ -67,7 +66,8 @@ export async function stageMatchedInstaller(
   if (!file || signal.aborted) {
     return { ok: false, reason: signal.aborted ? 'aborted' : 'missing' }
   }
-  const tempDir = await mkdtemp(join(tmpdir(), 'monica-group-installer-'))
+  await mkdir(dirname(destination), { recursive: true })
+  const tempDir = await mkdtemp(join(dirname(destination), 'monica-group-installer-'))
   try {
     await io.download(file, tempDir)
     if (signal.aborted) {
@@ -81,8 +81,9 @@ export async function stageMatchedInstaller(
     ) {
       return { ok: false, reason: 'mismatch' }
     }
-    await mkdir(dirname(destination), { recursive: true })
-    await copyFile(downloaded, destination)
+    signal.throwIfAborted()
+    // Publish in one step without overwriting a concurrent GitHub transfer.
+    linkSync(downloaded, destination)
     return { ok: true }
   } finally {
     await rm(tempDir, { recursive: true, force: true })
