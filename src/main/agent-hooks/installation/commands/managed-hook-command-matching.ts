@@ -1,5 +1,8 @@
 import { getWindowsNativeHookAgent } from './windows-native-hook-executable'
-import { parseWindowsNativeHookGuard } from './windows-native-hook-guard-command'
+import {
+  isWindowsNativeHookGuardForExecutable,
+  parseWindowsNativeHookGuard
+} from './windows-native-hook-guard-command'
 import {
   isManagedScriptPathValue,
   isOwnedManagedHookCommand,
@@ -16,11 +19,15 @@ const POWERSHELL_EXECUTABLE = /(?:^|\/)(?:powershell(?:\.exe)?|pwsh(?:\.exe)?)$/
 /** `execForm` matches an exec-form native exe entry's argv, which must not be re-split. */
 export type ManagedCommandPredicate = ((command: string | undefined) => boolean) & {
   readonly execForm?: (nativeExecutableArgs: readonly string[]) => boolean
+  readonly guardExecutablePath?: string
 }
 
 // Match only commands whose ownership by Orca is established, so user-maintained or composite
 // commands that merely reference an Orca hook are never removed.
-export function createManagedCommandMatcher(scriptFileName: string): ManagedCommandPredicate {
+export function createManagedCommandMatcher(
+  scriptFileName: string,
+  guardExecutablePath?: string
+): ManagedCommandPredicate {
   const scriptStem = scriptFileName.replace(/\.(?:cmd|ps1|sh)$/, '')
   // Sweep every platform suffix after a platform switch.
   const scriptNames = new Set([
@@ -40,7 +47,7 @@ export function createManagedCommandMatcher(scriptFileName: string): ManagedComm
     agent === agentName &&
     extra.length === 0 &&
     (scriptPath === undefined || isManagedScriptPathValue(scriptPath, scriptNames))
-  return Object.assign(matches, { execForm })
+  return Object.assign(matches, { execForm, guardExecutablePath })
 }
 
 export function removeManagedCommands(
@@ -103,6 +110,17 @@ function hookHasManagedCommand(hook: HookCommandConfig, matches: ManagedCommandP
   }
   const guard = parseWindowsNativeHookGuard(hook.command, args)
   if (guard) {
+    if (
+      matches.guardExecutablePath &&
+      !isWindowsNativeHookGuardForExecutable(
+        hook.command,
+        args,
+        matches.guardExecutablePath,
+        guard.agent
+      )
+    ) {
+      return false
+    }
     return (
       NATIVE_EXE_SUFFIX.test(guard.exePath.replaceAll('\\', '/')) &&
       matches.execForm?.([guard.agent]) === true

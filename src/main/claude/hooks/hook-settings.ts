@@ -62,8 +62,12 @@ export const OPENCLAUDE_HOOK_SETTINGS: ClaudeCompatibleHookSettings = {
   usesWindowsCompatLauncher: false
 }
 
-/** Exec form (`args`) needs Claude support; `unguarded` names the exec form earlier builds wrote. */
-export type NativeHookFormOptions = { execForm?: boolean; unguarded?: boolean }
+/** Legacy invocation forms remain readable for installed status. */
+export type NativeHookFormOptions = {
+  execForm?: boolean
+  unguarded?: boolean
+  legacy?: boolean
+}
 
 export function getConfigPath(settings = CLAUDE_HOOK_SETTINGS, configDir?: string): string {
   return join(configDir ?? hookDefaultConfigDir(settings.configDirName), 'settings.json')
@@ -133,6 +137,9 @@ export function getManagedLifecycleHook(
 ): HookCommandConfig {
   if (process.platform !== 'win32' || !settings.usesWindowsCompatLauncher) {
     return buildManagedCommandHook(getManagedCommand(scriptPath, { neutralJsonWhenMissing: true }))
+  }
+  if (settings.configDirName === '.claude' && !options.legacy) {
+    return getWindowsManagedLifecycleHook(scriptPath)
   }
   if (nativeHookPath && options.execForm) {
     const agent = getWindowsNativeHookAgent(scriptPath)
@@ -232,10 +239,11 @@ export function applyManagedHooks(
   hookForEvent: (eventName: string) => HookCommandConfig,
   scriptFileName: string,
   plan: ClaudeManagedHookPlan,
-  posixCommands: boolean
+  posixCommands: boolean,
+  guardExecutablePath?: string
 ): HooksConfig {
   const nextHooks = { ...config.hooks }
-  const isManagedCommand = createManagedCommandMatcher(scriptFileName)
+  const isManagedCommand = createManagedCommandMatcher(scriptFileName, guardExecutablePath)
 
   for (const event of plan.install) {
     const current = nextHooks[event.eventName]
@@ -318,13 +326,14 @@ export function removeManagedStatusLine(
 
 export function removeManagedHooks(
   config: HooksConfig,
-  scriptFileName = getManagedScriptFileName()
+  scriptFileName = getManagedScriptFileName(),
+  guardExecutablePath?: string
 ): {
   config: HooksConfig
   changed: boolean
 } {
   const nextHooks = { ...config.hooks }
-  const isManagedCommand = createManagedCommandMatcher(scriptFileName)
+  const isManagedCommand = createManagedCommandMatcher(scriptFileName, guardExecutablePath)
   let changed = false
 
   for (const [eventName, definitions] of Object.entries(nextHooks)) {
