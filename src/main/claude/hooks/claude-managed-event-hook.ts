@@ -38,7 +38,7 @@ export function getInstalledManagedEventHookForms(
   exePath: string | null
 ): HookCommandConfig[] {
   const form = (path: string | null, options: NativeHookFormOptions = {}): HookCommandConfig =>
-    getManagedEventHook(eventName, scriptPath, settings, path, options)
+    getManagedEventHook(eventName, scriptPath, settings, path, { ...options, legacy: true })
   // An installed exec form proves its CLI accepted it, whatever the probe now reports.
   return exePath
     ? [

@@ -66,3 +66,19 @@ export function parseWindowsNativeHookGuard(
   const [pathArgument, agent] = args.slice(CMD_PREFIX.length, CMD_PREFIX.length + 2)
   return AGENT_NAME.test(agent) ? { exePath: fromCmdPathArgument(pathArgument), agent } : null
 }
+
+export function isWindowsNativeHookGuardForExecutable(
+  command: string,
+  args: readonly string[],
+  exePath: string,
+  agent: string
+): boolean {
+  if (win32.normalize(command).toLowerCase() !== getSystem32ExePath('cmd.exe').toLowerCase()) {
+    return false
+  }
+  const guard = parseWindowsNativeHookGuard(command, args)
+  return (
+    guard?.agent === agent &&
+    win32.normalize(guard.exePath).toLowerCase() === win32.normalize(exePath).toLowerCase()
+  )
+}
