@@ -186,9 +186,10 @@ export async function downloadOneboxFile(
   route: WelinkRoute,
   spaceId: string,
   fileId: string,
-  outputDirectory: string
+  outputDirectory: string,
+  run: typeof runWelinkCliWithRetry = runWelinkCliWithRetry
 ): Promise<string> {
-  await runWelinkCliWithRetry(
+  await run(
     route,
     [
       'onebox',

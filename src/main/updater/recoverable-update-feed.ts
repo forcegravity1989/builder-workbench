@@ -140,6 +140,11 @@ export async function startRecoverableUpdateFeed(
       }
       downloading.add(artifact.url)
       try {
+        response.writeHead(200, {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': artifact.size
+        })
+        response.flushHeaders()
         const cacheFile = resumableUpdateCachePath(options.cacheDir, artifact)
         if (options.stageMirror && (await cacheIsAbsent(cacheFile))) {
           try {
@@ -157,11 +162,6 @@ export async function startRecoverableUpdateFeed(
             return
           }
         }
-        response.writeHead(200, {
-          'Content-Type': 'application/octet-stream',
-          'Content-Length': artifact.size
-        })
-        response.flushHeaders()
         await downloadResumableUpdate(artifact, {
           cacheDir: options.cacheDir,
           fetch: options.fetch,
