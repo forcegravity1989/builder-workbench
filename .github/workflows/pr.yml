@@ -266,6 +266,7 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/shared/app-lifecycle/identity/app-version-info.test.ts
           src/shared/app-lifecycle/identity/build-versions.test.ts
+          src/main/updater/group-space-update-mirror.test.ts
           src/main/updater/recoverable-update-feed.test.ts
           src/main/updater/releases/updater-release-policy.test.ts
           src/main/updater/resumable-update-download.test.ts
