@@ -1,13 +1,20 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { win32 } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type {
   HookCommandConfig,
   HooksConfig
 } from '../../agent-hooks/installation/configuration/hook-config-schema'
-import { getManagedEventHook } from './claude-managed-event-hook'
+import { buildWindowsNativeHookGuard } from '../../agent-hooks/installation/commands/windows-native-hook-guard-command'
+import { getWindowsClaudeHookEntry } from './windows-hook-files'
+import { getManagedScript } from './hook-script'
+import { getInstalledManagedEventHookForms, getManagedEventHook } from './claude-managed-event-hook'
 import { getClaudeManagedHookPlan } from './claude-managed-hook-events'
 import {
   applyManagedHooks,
+  findManagedEventHookForms,
   CLAUDE_HOOK_SETTINGS,
   removeManagedHooks,
   type ClaudeCompatibleHookSettings
@@ -39,6 +46,52 @@ describe('Windows Claude-compatible hook ownership', () => {
   beforeEach(() => Object.defineProperty(process, 'platform', { value: 'win32' }))
   afterEach(() => hostPlatform && Object.defineProperty(process, 'platform', hostPlatform))
 
+  it.runIf(hostPlatform?.value === 'win32')(
+    'runs the shared PreToolUse command with no args',
+    () => {
+      const profile = mkdtempSync(win32.join(tmpdir(), 'Monica hook #973 '))
+      try {
+        const hooks = win32.join(profile, '.orca', 'agent-hooks')
+        mkdirSync(hooks, { recursive: true })
+        const script = win32.join(hooks, 'claude-hook.cmd')
+        writeFileSync(script, getWindowsClaudeHookEntry())
+        writeFileSync(
+          win32.join(hooks, 'claude-hook-impl.cmd'),
+          getManagedScript('local', {
+            skipWhenCursorImportsClaude: true
+          })
+        )
+        const registered = getManagedEventHook(
+          'PreToolUse',
+          script,
+          CLAUDE_HOOK_SETTINGS,
+          win32.join(hooks, 'orca-agent-hook.exe'),
+          { execForm: true }
+        )
+        const result = spawnSync(
+          process.env.ComSpec ?? 'cmd.exe',
+          ['/d', '/c', registered.command],
+          {
+            env: {
+              ...process.env,
+              USERPROFILE: profile,
+              CURSOR_VERSION: 'fixture',
+              CURSOR_PROJECT_DIR: profile
+            },
+            input: '{}',
+            encoding: 'utf8',
+            timeout: 15_000
+          }
+        )
+        expect(result.error).toBeUndefined()
+        expect(result.status).toBe(0)
+        expect(JSON.parse(result.stdout)).toEqual({})
+      } finally {
+        rmSync(profile, { recursive: true, force: true })
+      }
+    }
+  )
+
   it.each(FORMS.flatMap((form) => PROFILES.map((profile) => ({ ...form, profile }))))(
     'keeps one Orca entry per event across installs and removes it: $name, $profile',
     ({ settings, exe, execForm, profile }) => {
@@ -49,17 +102,43 @@ describe('Windows Claude-compatible hook ownership', () => {
       const hookFor = (eventName: string): HookCommandConfig =>
         getManagedEventHook(eventName, scriptPath, settings, exe ? exePath : null, { execForm })
       const install = (config: HooksConfig): HooksConfig =>
-        applyManagedHooks(config, hookFor, scriptFileName, plan, false)
+        applyManagedHooks(config, hookFor, scriptFileName, plan, false, exePath)
       // Orca never writes these invocations of its exe, so they stay with the user.
       const userHooks: HookCommandConfig[] = [
         { type: 'command', command: exePath, args: ['claude', scriptPath, '--log'] },
         { type: 'command', command: exePath, args: ['codex', scriptPath] },
         { type: 'command', command: exePath, args: ['claude', win32.join(profile, 'mine.cmd')] }
       ]
-      const userDefinitions = userHooks.map((hook) => ({ hooks: [hook] }))
-      // Earlier builds left one copy per install.
-      const piled = { hooks: [hookFor('PostToolUse')] }
 
+      // Earlier builds left one copy per install.
+      const legacy = buildWindowsNativeHookGuard(exePath, 'claude')
+      if (legacy && settings === CLAUDE_HOOK_SETTINGS) {
+        userHooks.push({ ...legacy, command: win32.join(profile, 'tools', 'cmd.exe') })
+      }
+      const userDefinitions = userHooks.map((hook) => ({ hooks: [hook] }))
+      const piled = {
+        hooks: [settings === CLAUDE_HOOK_SETTINGS && legacy ? legacy : hookFor('PostToolUse')]
+      }
+
+      if (settings === CLAUDE_HOOK_SETTINGS && exe && execForm) {
+        // Cursor executes only command when importing a Claude PreToolUse hook.
+        const entry = hookFor('PreToolUse')
+        // Status still recognizes a standalone helper from before the 287 guard.
+        const previous = {
+          type: 'command' as const,
+          command: exePath,
+          args: ['claude', scriptPath]
+        }
+        const status = findManagedEventHookForms(
+          { hooks: { PreToolUse: [{ hooks: [previous] }] } },
+          ['PreToolUse'],
+          (event) => getInstalledManagedEventHookForms(event, scriptPath, settings, exePath)
+        )
+        expect(status.missing).toEqual([])
+        expect(status.matchedForms[0]).toBeGreaterThan(0)
+        expect(entry.args).toBeUndefined()
+        expect(entry.command).not.toMatch(/cmd\.exe"?$/i)
+      }
       const installed = install(
         install(install({ hooks: { PostToolUse: [...userDefinitions, piled, piled] } }))
       )
@@ -69,7 +148,7 @@ describe('Windows Claude-compatible hook ownership', () => {
         const user = eventName === 'PostToolUse' ? userHooks : []
         expect(hooks).toEqual([...user, expect.objectContaining(hookFor(eventName))])
       }
-      expect(removeManagedHooks(installed, scriptFileName).config.hooks).toEqual({
+      expect(removeManagedHooks(installed, scriptFileName, exePath).config.hooks).toEqual({
         PostToolUse: userDefinitions
       })
     }
