@@ -74,7 +74,7 @@ async function main() {
     log(
       'setup',
       '--keep-install is ignored in isolated mode: the test install and its per-user ' +
-        'registry hijack are always cleaned up so the real install stays safe.'
+        'registry entries are always cleaned up.'
     )
   }
 
@@ -191,8 +191,17 @@ async function runProof(ctx, args) {
   const seededRepo = createSeededRepo(path.join(runDir, 'fixture-repo'))
   const seedProfile = buildFreshProfile({ repo: seededRepo })
 
-  // --- Base version: launch, create sessions, start marker, record daemon ---
-  let session = await launchInstalledApp({ exePath: base.exePath, userDataDir, seedProfile })
+  // A LOCALAPPDATA this deep puts the daemon-host copy past conpty's 250-character path budget, so
+  // the daemon starts from the install folder's Orca.exe (daemon-host-relocation.ts).
+  const appEnv = opts.daemonFallback
+    ? { LOCALAPPDATA: path.join(runDir, 'deep-local-app-data', 'x'.repeat(180)) }
+    : {}
+  let session = await launchInstalledApp({
+    exePath: base.exePath,
+    userDataDir,
+    seedProfile,
+    extraEnv: appEnv
+  })
   ctx.session = session
   // A fresh profile has no terminal yet, so create a workspace + terminal, then
   // clear the post-creation overlays that would intercept typing.
@@ -216,6 +225,15 @@ async function runProof(ctx, args) {
   preDaemon.pids.forEach((p) => created.daemonPids.add(p))
   log('daemon', `pre-update daemon pid=${preDaemon.pid} appVersion=${preDaemon.appVersion}`)
   log('daemon', `pre-update daemon exe: ${preDaemon.exePath ?? '(unknown)'}`)
+  if (opts.daemonFallback) {
+    const installFolder = path.dirname(base.exePath).toLowerCase()
+    if (!preDaemon.exePath?.toLowerCase().startsWith(`${installFolder}${path.sep}`)) {
+      throw new Error(
+        `--daemon-fallback: daemon runs from ${preDaemon.exePath}, not ${installFolder}`
+      )
+    }
+    log('daemon', 'fallback confirmed: the daemon runs from the install folder')
+  }
 
   const preScrollback = await readTerminalTextBestEffort(session.page)
 
@@ -236,14 +254,12 @@ async function runProof(ctx, args) {
     assetPattern: opts.assetPattern
   })
   log('update', `installing ${toInstaller}`)
-  const updated = silentInstall(toInstaller, { installDir })
-  // Record the exact dir the harness installed into so non-isolated teardown
-  // uninstalls THAT and never scan-discovers the developer's real install.
+  const updated = silentInstall(toInstaller, { installDir, updated: opts.updated })
+  // Record exact installed directory for teardown; never scan-discover a user install.
   ctx.installedExePath = updated.exePath
   log('update', `installed ${updated.exePath} (version ${updated.version})`)
 
-  // --- Relaunch and gather post-update evidence ---
-  session = await launchInstalledApp({ exePath: updated.exePath, userDataDir })
+  session = await launchInstalledApp({ exePath: updated.exePath, userDataDir, extraEnv: appEnv })
   ctx.session = session
   // No create on relaunch: the session must be RESTORED, not freshly made.
   await ensureTerminal(session.page, { allowCreate: false })

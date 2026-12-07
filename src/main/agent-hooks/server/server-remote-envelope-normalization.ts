@@ -8,6 +8,11 @@ import {
   normalizeClaudePromptId,
   normalizeGrokPromptId
 } from '../../../shared/agent-hook-listener/listener-limits'
+import { usesClaudePromptTurns } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order'
+import {
+  readAgentProcessPresence,
+  type AgentProcessPresence
+} from '../../../shared/agent-status/process/agent-process-presence'
 import {
   isAgentHookSource,
   type AgentHookSource
@@ -71,6 +76,7 @@ export type RemoteEnvelopeFields = {
   teammateName?: string
   toolAgentType?: string
   providerSession?: NonNullable<ReturnType<typeof normalizeAgentProviderSession>>
+  agentPresence?: AgentProcessPresence
 }
 
 export function normalizeRemoteEnvelopeFields(envelope: {
@@ -91,8 +97,10 @@ export function normalizeRemoteEnvelopeFields(envelope: {
   teammateName?: string
   toolAgentType?: string
   providerSession?: unknown
+  agentPresence?: unknown
 }): RemoteEnvelopeFields {
   const source = isAgentHookSource(envelope.source) ? envelope.source : undefined
+  const claudePromptTurns = source !== undefined && usesClaudePromptTurns(source)
   return {
     hookEventName:
       typeof envelope.hookEventName === 'string' && envelope.hookEventName.trim().length > 0
@@ -100,7 +108,7 @@ export function normalizeRemoteEnvelopeFields(envelope: {
         : undefined,
     source,
     providerPromptId:
-      source === 'claude'
+      claudePromptTurns
         ? normalizeClaudePromptId(envelope.providerPromptId)
         : source === 'grok'
           ? normalizeGrokPromptId(envelope.providerPromptId)
@@ -108,7 +116,7 @@ export function normalizeRemoteEnvelopeFields(envelope: {
     grokPromptBoundary:
       source === 'grok' && envelope.grokPromptBoundary === true ? true : undefined,
     opensTurn:
-      source === 'claude' && envelope.opensTurn === true && envelope.isReplay !== true
+      claudePromptTurns && envelope.opensTurn === true && envelope.isReplay !== true
         ? true
         : undefined,
     hostTurnEnd: {
@@ -156,6 +164,7 @@ export function normalizeRemoteEnvelopeFields(envelope: {
       typeof envelope.toolAgentType === 'string' && envelope.toolAgentType.trim().length > 0
         ? envelope.toolAgentType.trim()
         : undefined,
-    providerSession: normalizeAgentProviderSession(envelope.providerSession) ?? undefined
+    providerSession: normalizeAgentProviderSession(envelope.providerSession) ?? undefined,
+    agentPresence: readAgentProcessPresence(envelope.agentPresence)
   }
 }

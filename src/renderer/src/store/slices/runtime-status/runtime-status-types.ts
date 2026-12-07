@@ -1,3 +1,4 @@
+import type { PairedDeviceIds } from './paired-device-id-slot'
 import type {
   RuntimeEnvironmentStatus,
   RuntimeHostStatusSnapshot
@@ -13,6 +14,8 @@ export type RuntimeStatusSlice = {
   runtimeEnvironmentCatalogHydrated: boolean
   runtimeEnvironmentCatalogSettled: boolean
   runtimeStatusByEnvironmentId: Map<string, RuntimeEnvironmentStatus>
+  /** Effective paired device id per environment; health and transport writes keep its identity. */
+  pairedDeviceIdByEnvironmentId: PairedDeviceIds
   removedRuntimeEnvironmentIds: ReadonlySet<string>
   setRuntimeEnvironments: (environments: readonly PublicKnownRuntimeEnvironment[]) => void
   setRuntimeEnvironmentStatus: (
@@ -42,11 +45,13 @@ export type RuntimeStatusStoreState = RuntimeStatusSlice &
       | 'settings'
       | 'remoteBrowserPageHandlesByPageId'
       | 'retainRuntimeDetectedAgents'
+      | 'setRuntimeAgentOrchestrationByPaneKey'
       | 'retainRuntimeTerminalQuickCommands'
       | 'retainEnvironmentSshState'
       | 'clearRuntimeDetectedAgents'
       | 'markEnvironmentSshStateStale'
       | 'purgeStaleRuntimeHostState'
+      | 'forgetAgentCliUpdateHosts'
       | 'clearHostWorkspaceStatuses'
       | 'pairedTerminalTabCloseIntentsByEnvironment'
       | 'recordPairedTerminalTabCloseIntent'

@@ -1,7 +1,3 @@
-// The project bot's WeLink setup over IPC: its assistant AK/SK (sealed on save; read back as the AK
-// plus whether an SK is sealed, never as the SK), the project it is bound to (written into its
-// memory, per the bot home's one-line-plus-topic convention), and the gateway's connection status,
-// which is always the socket's own.
 import { ipcMain } from 'electron'
 import { join } from 'node:path'
 import { PROJECT_BOT_TEMPLATE_ID } from '../../shared/bots/bot-templates'
@@ -21,10 +17,7 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 const BINDING_FILE = 'memory/project-binding.md'
 const MEMORY_LINE_PREFIX = '- 绑定项目：'
 
-function requireProjectBot(
-  runtime: OrcaRuntimeService,
-  botId: unknown
-): { id: string; folder: string } {
+function requireBot(runtime: OrcaRuntimeService, botId: unknown) {
   if (typeof botId !== 'string' || !botId) {
     throw new Error('botId is required')
   }
@@ -32,6 +25,11 @@ function requireProjectBot(
   if (!bot) {
     throw new Error('bot not found')
   }
+  return bot
+}
+
+function requireProjectBot(runtime: OrcaRuntimeService, botId: unknown) {
+  const bot = requireBot(runtime, botId)
   if (bot.templateId !== PROJECT_BOT_TEMPLATE_ID) {
     throw new Error('not a project bot')
   }
@@ -133,7 +131,7 @@ export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): v
   ipcMain.handle(
     'welinkProjectBot:setCredentials',
     async (_event, args: { botId: string; ak: string; sk?: string }) => {
-      const bot = requireProjectBot(runtime, args?.botId)
+      const bot = requireBot(runtime, args?.botId)
       const ak = requireText(args?.ak, 'ak')
       // No SK in the call means "keep the sealed one": the field never shows the secret to edit in
       // place, so an empty one is an untouched field rather than a request to drop it. Editing the
@@ -172,7 +170,7 @@ export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): v
   ipcMain.handle('welinkProjectBot:status', async (_event, args?: { botId?: string }) => {
     const service = welinkGatewayService()
     if (args?.botId) {
-      requireProjectBot(runtime, args.botId)
+      requireBot(runtime, args.botId)
       return service?.statusFor(args.botId) ?? { state: 'unconfigured' }
     }
     return service?.statuses() ?? {}
@@ -181,7 +179,7 @@ export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): v
   ipcMain.handle(
     'welinkProjectBot:credentials',
     async (_event, args: { botId: string }): Promise<WelinkCredentialsView | null> => {
-      const bot = requireProjectBot(runtime, args?.botId)
+      const bot = requireBot(runtime, args?.botId)
       const sealed = readWelinkCredentials(bot.id)
       // The AK identifies the assistant and is shown so it can be edited; the SK is only reported
       // as sealed or not, and stays in the envelope.
