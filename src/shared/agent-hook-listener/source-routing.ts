@@ -8,7 +8,6 @@ export const HOOK_SOURCE_BY_PATHNAME: Readonly<Record<string, AgentHookSource>> 
   '/hook/qwen-code': 'qwen-code',
   '/hook/codebuddy': 'codebuddy',
   '/hook/codeagent': 'codeagent',
-  '/hook/gemini': 'gemini',
   '/hook/antigravity': 'antigravity',
   '/hook/amp': 'amp',
   '/hook/opencode': 'opencode',

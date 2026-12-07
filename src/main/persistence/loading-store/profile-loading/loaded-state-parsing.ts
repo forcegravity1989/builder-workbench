@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/telemetry-settings-types'
 import { homedir } from 'node:os'
 import { normalizeProxyUrl } from '../../../../shared/network/network-proxy'
 import { normalizeKagiSessionLink } from '../../../../shared/browser/navigation/browser-url'
@@ -53,6 +54,7 @@ type LoadedProfileState = PersistedState & {
 
 type LoadedStateParsingOperationsRuntime = Pick<
   StoreRuntimeState,
+  | 'automationRunsChanges'
   | 'dataFile'
   | 'githubCacheDirty'
   | 'githubCacheLegacyFileHash'
@@ -75,15 +77,25 @@ export class LoadedStateParsingOperations {
     return this.loadInternal(raw)
   }
 
-  loadFromAuthority(raw: string | undefined): PersistedState {
-    return this.loadInternal(raw)
+  loadFromAuthority(
+    raw: string | undefined,
+    assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
+  ): PersistedState {
+    return this.loadInternal(raw, undefined, assignOnboardingAgentSurfaceCohort)
   }
 
-  loadParsedFromAuthority(parsed: Record<string, unknown> | undefined): PersistedState {
-    return this.loadInternal(undefined, parsed)
+  loadParsedFromAuthority(
+    parsed: Record<string, unknown> | undefined,
+    assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
+  ): PersistedState {
+    return this.loadInternal(undefined, parsed, assignOnboardingAgentSurfaceCohort)
   }
 
-  private loadInternal(serialized?: string, parsedInput?: Record<string, unknown>): PersistedState {
+  private loadInternal(
+    serialized?: string,
+    parsedInput?: Record<string, unknown>,
+    assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
+  ): PersistedState {
     // Pre-telemetry profiles lack cohort fields, so source existence determines upgrade status.
     const fileExistedOnLoad = serialized !== undefined || parsedInput !== undefined
     logStartupMilestone('persistence-load-start', {
@@ -92,6 +104,7 @@ export class LoadedStateParsingOperations {
 
     let result: PersistedState | null = null
     let parsed: LoadedProfileState | undefined
+    let rawSavedProfile: unknown
     let chatUiLaunchTipAudience: ChatUiLaunchTipAudience | null = null
     try {
       if (fileExistedOnLoad) {
@@ -112,6 +125,7 @@ export class LoadedStateParsingOperations {
         if (parsed === undefined) {
           throw new Error('Profile state startup snapshot is missing')
         }
+        rawSavedProfile = parsed
         parsed = this.cohorts.migrateCohortSeeds(parsed, true)
         // Freeze audience before defaults or migrations alter the saved Chat UI state.
         chatUiLaunchTipAudience = this.cohorts.captureChatUiLaunchTipAudience(parsed)
@@ -277,12 +291,25 @@ export class LoadedStateParsingOperations {
       chatUiLaunchTipAudience ?? this.cohorts.captureChatUiLaunchTipAudience(undefined)
     const migrated = {
       ...this.cohorts.carryChatUiChoices(
-        this.cohorts.seedWorktreeCardStyle(
-          this.cohorts.keepResumeOnRestartOffForExistingProfiles(
-            this.cohorts.migrateTelemetry(current, fileExistedOnLoad),
-            parsed
+        this.cohorts.seedDeleteOrcaChatsWithWorkspace(
+          this.cohorts.keepMobileButtonForExistingProfiles(
+            this.cohorts.keepAppRailOffForExistingProfiles(
+              this.cohorts.seedWorktreeCardStyle(
+                this.cohorts.keepResumeOnRestartOffForExistingProfiles(
+                  this.cohorts.migrateTelemetry(
+                    current,
+                    fileExistedOnLoad,
+                    assignOnboardingAgentSurfaceCohort
+                  ),
+                  parsed
+                ),
+                rawSavedProfile
+              ),
+              rawSavedProfile
+            ),
+            rawSavedProfile
           ),
-          parsed
+          rawSavedProfile
         ),
         parsed,
         audience

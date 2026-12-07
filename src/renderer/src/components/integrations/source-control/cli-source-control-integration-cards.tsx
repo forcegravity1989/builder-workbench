@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { ExternalLink, Github, Gitlab, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
 import { useAppStore } from '@/store/index'
 import {
   IntegrationCardDetails,
@@ -10,7 +11,7 @@ import {
   useIntegrationCommandRowClass,
   useIntegrationSubordinateRowClass
 } from '../presentation/integration-card-presentation'
-import { getProviderAccountScope } from '../../provider-accounts/provider-account-scope'
+import { useProviderAccountScope } from '../../provider-accounts/use-provider-host-scope'
 import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
 import { usePreflightCardStatuses } from './source-control-preflight-card-status'
 import { DesktopIntegrationPreflightContext } from './desktop-integration-preflight'
@@ -57,7 +58,7 @@ export function ProviderAccountScopeDetails({
   const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
   const desktop = useContext(DesktopIntegrationPreflightContext) !== null
-  const accountScope = getProviderAccountScope(desktop ? null : settings, t)
+  const accountScope = useProviderAccountScope(defaultScopeHost(desktop ? null : settings))
   const subordinateRowClass = useIntegrationSubordinateRowClass('text-xs')
 
   return (

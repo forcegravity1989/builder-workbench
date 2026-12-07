@@ -40,7 +40,7 @@ const PROGRESS_INTERVAL_MS = 250
 // Unpacked files aren't listed up front; packages unpack to about three times their download.
 const UNPACKED_RATIO = 3
 const EXTRACT_TIMEOUT_MS = 10 * 60_000
-const PUBLISH_RETRY_DELAYS_MS = [100, 250, 500, 1_000, 2_000, 4_000, 5_000]
+const PUBLISH_RENAME_ATTEMPTS = 25
 
 export type RuntimeReleaseInstall = {
   agent: string
@@ -214,7 +214,7 @@ async function publishRuntimeRelease(
 ): Promise<void> {
   const { signal } = input
   const isCurrent = () => !signal.aborted
-  const options = { delays: PUBLISH_RETRY_DELAYS_MS, signal }
+  const options = { attempts: PUBLISH_RENAME_ATTEMPTS, signal }
   try {
     signal.throwIfAborted()
     if (await runtimePathExists(folder)) {
@@ -246,7 +246,7 @@ async function publishRuntimeRelease(
 async function restorePreviousIfNeeded(previous: string, folder: string): Promise<void> {
   if ((await runtimePathExists(previous)) && !(await runtimePathExists(folder))) {
     await renameFileWithWindowsRetryAsync(previous, folder, undefined, {
-      delays: PUBLISH_RETRY_DELAYS_MS
+      attempts: PUBLISH_RENAME_ATTEMPTS
     })
   }
 }

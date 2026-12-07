@@ -2,6 +2,7 @@ import { homedir } from 'node:os'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
 import { setMacInstallPreflightInProgress } from './updater-mac-install'
 import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { UPDATE_PRODUCT_NAME } from '../../../shared/updater/release-channel'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import {
   recoverMacBrowserSidecars,
@@ -26,7 +27,7 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     } catch {
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
-      const productName = this.updateProductName
+      const productName = UPDATE_PRODUCT_NAME
       this.sendInstallFailureStatus({
         state: 'error',
         version: pendingVersion,
@@ -55,7 +56,7 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
         state: 'error',
         version: pendingVersion,
         retryAction: 'install',
-        message: serveInstallRefusalMessage(park, this.updateProductName),
+        message: serveInstallRefusalMessage(park, UPDATE_PRODUCT_NAME),
         installBlock: {
           reason: park.reason === 'unregistered' ? 'running-instances' : park.reason,
           instances

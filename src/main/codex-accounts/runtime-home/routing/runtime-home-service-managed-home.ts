@@ -23,7 +23,7 @@ import {
   markCodexSessionBackfillMarkerNeedsFullScan
 } from '../../../codex/history/backfill/codex-session-backfill-marker'
 import { getDefaultWslDistro } from '../../../wsl/discovery/distro-catalog'
-import { WslCodexAccountHistoryLaunches } from '../../../codex/history/shared-store/wsl-codex-account-history'
+import { LazyWslCodexAccountHistoryLaunches } from '../../../codex/history/shared-store/lazy-wsl-codex-account-history'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
 import type { CodexManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import { CodexRuntimeHomeSync } from '../runtime-home-service-sync'
@@ -38,7 +38,7 @@ export abstract class CodexRuntimeHomeManagedHome extends CodexRuntimeHomeSync {
     wslHomeCount: () =>
       this.store.getSettings().codexManagedAccounts.filter(this.getWslManagedHomePath, this).length
   })
-  private readonly wslAccountHistory = new WslCodexAccountHistoryLaunches()
+  private readonly wslAccountHistory = new LazyWslCodexAccountHistoryLaunches()
 
   // Host accounts refresh auth in separate homes so concurrent accounts cannot race one auth.json.
   protected getSelfContainedManagedHostAccount(): CodexManagedAccount | null {
@@ -157,7 +157,18 @@ export abstract class CodexRuntimeHomeManagedHome extends CodexRuntimeHomeSync {
 
   /** Copies conversations from the import folder setting into ~/.codex; only while sharing is on. */
   importCodexHistoryInBackground(options: { settingChanged?: boolean } = {}): void {
-    void this.accountHistoryPasses.importHistory(() => this.store.getSettings(), options)
+    const settings = this.store.getSettings()
+    if (
+      !options.settingChanged &&
+      (!isCodexHistorySharedAcrossAccounts(settings) || !resolveHostCodexSessionSourceHome(settings))
+    ) {
+      return
+    }
+    void this.accountHistoryPasses
+      .importHistory(() => this.store.getSettings(), options)
+      .catch((error) => {
+        console.warn('[codex-history-import] Importing Codex conversations failed:', error)
+      })
   }
 
   /** Brings every trusted host account's history into the store without waiting for its launch. */

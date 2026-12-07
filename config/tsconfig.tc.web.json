@@ -13,6 +13,7 @@
     "../src/preload/api-types.ts",
     "../src/preload/api/**/*",
     "../src/preload/index.ts",
+    "../src/preload/backend/acquire-backend-port.ts",
     "../src/preload/codehub.ts",
     "../src/preload/milestone-recovery.ts",
     "../src/preload/usage/backend-port-client.ts",
