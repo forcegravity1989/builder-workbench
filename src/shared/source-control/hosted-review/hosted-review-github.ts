@@ -20,6 +20,8 @@ export function hostedReviewInfoFromGitHubPRInfo(pr: PRInfo): HostedReviewInfo {
     ...(pr.mergeStateStatus !== undefined ? { mergeStateStatus: pr.mergeStateStatus } : {}),
     ...(pr.headSha ? { headSha: pr.headSha } : {}),
     ...(pr.prRepo ? { githubRepository: pr.prRepo } : {}),
+    ...(pr.baseRefName ? { baseRefName: pr.baseRefName } : {}),
+    ...(pr.headRefName ? { headRefName: pr.headRefName } : {}),
     ...(pr.confirmedContainedHeadOid
       ? { confirmedContainedHeadOid: pr.confirmedContainedHeadOid }
       : {}),
