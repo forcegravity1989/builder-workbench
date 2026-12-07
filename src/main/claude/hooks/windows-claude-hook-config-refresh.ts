@@ -46,7 +46,18 @@ export async function refreshWindowsClaudeHookConfig(
         ) {
           return hook
         }
-        if (!isWindowsNativeHookGuardForExecutable(hook.command, hook.args, exePath, 'claude')) {
+        const isDirectManagedEntry =
+          win32.normalize(hook.command).toLowerCase() === exePath.toLowerCase() &&
+          hook.args.length === 2 &&
+          hook.args[0] === 'claude' &&
+          hook.args[1] === scriptPath
+        const isGuardedEntry = isWindowsNativeHookGuardForExecutable(
+          hook.command,
+          hook.args,
+          exePath,
+          'claude'
+        )
+        if (!isDirectManagedEntry && !isGuardedEntry) {
           return hook
         }
         changed = true

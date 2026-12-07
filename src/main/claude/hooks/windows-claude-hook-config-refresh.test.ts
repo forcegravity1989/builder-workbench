@@ -80,3 +80,39 @@ it('refreshes only existing guards for the installed Claude entry, preserving us
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+it('migrates an older direct executable entry in a spaced Windows profile', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'orca-claude-hook-refresh-'))
+  try {
+    const configPath = join(directory, 'settings.json')
+    const scriptPath = String.raw`C:\Users\Jane Doe\.orca\agent-hooks\claude-hook.cmd`
+    const direct = {
+      type: 'command',
+      command: String.raw`C:\Users\Jane Doe\.orca\agent-hooks\orca-agent-hook.exe`,
+      args: ['claude', scriptPath],
+      timeout: 17
+    }
+    const custom = { ...direct, args: [...direct.args, '--custom'] }
+    await writeFile(
+      configPath,
+      JSON.stringify({ hooks: { PreToolUse: [{ hooks: [direct, custom] }] } })
+    )
+
+    await refreshWindowsClaudeHookConfig(configPath, scriptPath)
+
+    expect(JSON.parse(await readFile(configPath, 'utf8')).hooks.PreToolUse).toEqual([
+      {
+        hooks: [
+          {
+            type: 'command',
+            command: getWindowsManagedLifecycleHook(scriptPath).command,
+            timeout: 17
+          },
+          custom
+        ]
+      }
+    ])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
