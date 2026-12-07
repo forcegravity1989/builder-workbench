@@ -1,15 +1,29 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
+import { stat } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
-import { downloadResumableUpdate, type UpdateArtifact } from './resumable-update-download'
+import {
+  downloadResumableUpdate,
+  resumableUpdateCachePath,
+  type UpdateArtifact
+} from './resumable-update-download'
 
 type FeedOptions = {
   upstream: string
   manifestName?: string
   cacheDir: string
   fetch: (url: string, init: RequestInit) => Promise<Response>
+  /**
+   * Optional same-bytes source. It may write `destination` only when those bytes match
+   * the manifest. A miss, throw, or unreachable source must leave the GitHub download running.
+   */
+  stageMirror?: (
+    artifact: UpdateArtifact,
+    destination: string,
+    signal: AbortSignal
+  ) => Promise<void>
 }
 const manifestSchema = z
   .object({
@@ -33,6 +47,14 @@ function artifactUrl(feed: string, filename: string, version: string): string {
     ? feed.replace('/releases/latest/download', `/releases/download/v${version}`)
     : feed
   return new URL(filename, `${base.replace(/\/+$/, '')}/`).href
+}
+
+async function cachedBytes(file: string): Promise<number> {
+  try {
+    return (await stat(file)).size
+  } catch {
+    return 0
+  }
 }
 
 async function sendChunk(
@@ -64,9 +86,12 @@ export async function startRecoverableUpdateFeed(
       }
       const filename = path.slice(prefix.length)
       if (filename === (options.manifestName ?? 'latest.yml')) {
-        const upstream = await options.fetch(`${options.upstream.replace(/\/+$/, '')}/${filename}`, {
-          signal: AbortSignal.timeout(5_000)
-        })
+        const upstream = await options.fetch(
+          `${options.upstream.replace(/\/+$/, '')}/${filename}`,
+          {
+            signal: AbortSignal.timeout(5_000)
+          }
+        )
         if (!upstream.ok) {
           response.writeHead(upstream.status).end()
           await upstream.body?.cancel()
@@ -81,7 +106,12 @@ export async function startRecoverableUpdateFeed(
             throw new Error('The update artifact has no filename.')
           }
           const route = `${key}/${name}`
-          artifacts.set(route, { url, sha512: entry.sha512, size: entry.size })
+          artifacts.set(route, {
+            url,
+            sha512: entry.sha512,
+            size: entry.size,
+            version: manifest.version
+          })
           return { ...entry, url: route }
         })
         const body = stringify({ ...manifest, files, path: files[0].url })
@@ -109,6 +139,23 @@ export async function startRecoverableUpdateFeed(
       }
       downloading.add(artifact.url)
       try {
+        const cacheFile = resumableUpdateCachePath(options.cacheDir, artifact)
+        if (options.stageMirror && (await cachedBytes(cacheFile)) !== artifact.size) {
+          try {
+            await options.stageMirror(artifact, cacheFile, controller.signal)
+          } catch (error) {
+            if (controller.signal.aborted) {
+              return
+            }
+            console.warn(
+              '[updater] Group space installer was not used:',
+              error instanceof Error ? error.message : String(error)
+            )
+          }
+          if (controller.signal.aborted) {
+            return
+          }
+        }
         response.writeHead(200, {
           'Content-Type': 'application/octet-stream',
           'Content-Length': artifact.size

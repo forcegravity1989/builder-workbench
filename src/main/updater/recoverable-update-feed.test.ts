@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { afterEach, expect, it } from 'vitest'
@@ -78,5 +78,87 @@ it('finishes the pinned GitHub package when its feed retires during transfer', a
   expect(paths).toEqual([
     'https://github.com/forcegravity1989/builder-workbench/releases/latest/download/latest.yml',
     'https://github.com/forcegravity1989/builder-workbench/releases/download/v0.8.0/workbench-windows-setup.exe'
+  ])
+})
+
+it('serves the group-space installer and does not fetch the GitHub asset', async () => {
+  const cacheDir = await mkdtemp(join(tmpdir(), 'workbench-feed-'))
+  cleanup.push(() => rm(cacheDir, { recursive: true, force: true }))
+  const bytes = Buffer.from('group space installer')
+  const paths: string[] = []
+  const feed = await startRecoverableUpdateFeed({
+    upstream: 'https://github.com/forcegravity1989/builder-workbench/releases/latest/download',
+    cacheDir,
+    fetch: async (url) => {
+      paths.push(url)
+      return new Response(
+        stringify({
+          version: '1.3.0',
+          files: [
+            {
+              url: 'monica-windows-setup.exe',
+              size: bytes.length,
+              sha512: createHash('sha512').update(bytes).digest('base64')
+            }
+          ]
+        })
+      )
+    },
+    stageMirror: async (_artifact, destination) => {
+      await mkdir(dirname(destination), { recursive: true })
+      await writeFile(destination, bytes)
+    }
+  })
+  cleanup.push(feed.close)
+  const manifest = z
+    .object({ files: z.array(z.object({ url: z.string() })) })
+    .parse(parse(await (await fetch(`${feed.url}latest.yml`)).text()))
+  const downloaded = await fetch(new URL(manifest.files[0]!.url, feed.url))
+  expect(Buffer.from(await downloaded.arrayBuffer())).toEqual(bytes)
+  expect(paths).toEqual([
+    'https://github.com/forcegravity1989/builder-workbench/releases/latest/download/latest.yml'
+  ])
+})
+
+it('keeps the GitHub asset when the group space cannot provide the installer', async () => {
+  const cacheDir = await mkdtemp(join(tmpdir(), 'workbench-feed-'))
+  cleanup.push(() => rm(cacheDir, { recursive: true, force: true }))
+  const bytes = Buffer.from('github installer')
+  const paths: string[] = []
+  const feed = await startRecoverableUpdateFeed({
+    upstream: 'https://github.com/forcegravity1989/builder-workbench/releases/download/v1.3.0',
+    cacheDir,
+    fetch: async (url) => {
+      paths.push(url)
+      if (url.endsWith('/latest.yml')) {
+        return new Response(
+          stringify({
+            version: '1.3.0',
+            files: [
+              {
+                url: 'monica-windows-setup.exe',
+                size: bytes.length,
+                sha512: createHash('sha512').update(bytes).digest('base64')
+              }
+            ]
+          })
+        )
+      }
+      return new Response(bytes)
+    },
+    stageMirror: async () => {
+      throw new Error('group space unreachable')
+    }
+  })
+  cleanup.push(feed.close)
+  const manifest = z
+    .object({ files: z.array(z.object({ url: z.string() })) })
+    .parse(parse(await (await fetch(`${feed.url}latest.yml`)).text()))
+  const downloaded = await fetch(new URL(manifest.files[0]!.url, feed.url))
+  expect(Buffer.from(await downloaded.arrayBuffer())).toEqual(bytes)
+  expect(downloaded.status).toBe(200)
+  expect(paths).toEqual([
+    'https://github.com/forcegravity1989/builder-workbench/releases/download/v1.3.0/latest.yml',
+    'https://github.com/forcegravity1989/builder-workbench/releases/download/v1.3.0/monica-windows-setup.exe'
   ])
 })
