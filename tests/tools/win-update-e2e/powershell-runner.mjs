@@ -37,37 +37,41 @@ export function runScriptFileSync(scriptPath, scriptArgs = [], opts = {}) {
   }
 }
 
-/**
- * Run a .ps1 file whose stdout is a single JSON document and return the parsed
- * value. Throws with the raw stderr/stdout attached when parsing fails, so a
- * malformed probe surfaces its actual PowerShell error instead of a bare
- * SyntaxError.
- */
-export function runScriptFileJson(scriptPath, scriptArgs = [], opts = {}) {
-  const { code, stdout, stderr, error } = runScriptFileSync(scriptPath, scriptArgs, opts)
+// Parse one JSON stdout document; attach raw stderr/stdout on failure so PowerShell errors are not hidden by SyntaxError.
+function parseJsonResult({ code, stdout, stderr, error }, label, { requireZeroExit = false } = {}) {
   if (error) {
-    throw new Error(`Failed to spawn PowerShell for ${scriptPath}: ${error.message}`)
+    throw new Error(`Failed to spawn PowerShell for ${label}: ${error.message}`)
   }
   const trimmed = stdout.trim()
-  if (!trimmed) {
+  if (!trimmed || (requireZeroExit && code !== 0)) {
     throw new Error(
-      `PowerShell script ${scriptPath} produced no stdout (exit ${code}). stderr:\n${stderr}`
+      `${label} failed (exit ${code}${trimmed ? '' : ', no stdout'}):\n` +
+        `--- stdout ---\n${trimmed}\n--- stderr ---\n${stderr}`
     )
   }
   try {
     return JSON.parse(trimmed)
   } catch (parseError) {
     throw new Error(
-      `PowerShell script ${scriptPath} did not emit valid JSON (exit ${code}): ` +
+      `${label} did not emit valid JSON (exit ${code}): ` +
         `${parseError.message}\n--- stdout ---\n${trimmed}\n--- stderr ---\n${stderr}`
     )
   }
 }
 
-/**
- * Spawn a .ps1 file as a long-running background child. Returns the ChildProcess
- * so the caller can track/stop it. Used for the window watch loop.
- */
+export function runScriptFileJson(scriptPath, scriptArgs = [], opts = {}) {
+  return parseJsonResult(
+    runScriptFileSync(scriptPath, scriptArgs, opts),
+    `PowerShell script ${scriptPath}`
+  )
+}
+
+// Inline-command variant that also throws on a nonzero exit, so callers can fail closed.
+export function runCommandJson(command, label, opts = {}) {
+  return parseJsonResult(runCommandSync(command, opts), label, { requireZeroExit: true })
+}
+
+// Return a background PowerShell child for caller-owned tracking/stop, used by window watch.
 export function spawnScriptFile(scriptPath, scriptArgs = [], opts = {}) {
   return spawn(POWERSHELL, [...BASE_ARGS, '-File', scriptPath, ...scriptArgs], {
     stdio: ['ignore', 'pipe', 'pipe'],

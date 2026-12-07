@@ -14,6 +14,7 @@ import { buildReplyFrames, buildSessionCreatedMessage } from './welink-protocol'
 const ASK_FALLBACK_POLL_MS = 2_000
 
 const COPY = {
+  unavailable: '机器人当前不可用，请在 Workbench 确认已启用 Bots。',
   queued: '已排队：当前任务完成后按顺序执行。',
   askStopped:
     '这一轮在等待交互式确认，群聊暂不支持。已停止本轮，请直接在群里发消息补充信息后继续。',
@@ -128,6 +129,10 @@ export class WelinkBotDriver {
       return
     }
     const { toolSessionId, welinkSessionId, groupId, sender, text } = input
+    if (!this.deps.getBot()) {
+      this.pushText(toolSessionId, COPY.unavailable)
+      return
+    }
     const entry = this.deps.conversations.get(toolSessionId)
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
@@ -176,29 +181,48 @@ export class WelinkBotDriver {
     void this.followTurn(toolSessionId, send)
   }
 
+  private activeBot(): Bot {
+    const bot = this.deps.getBot()
+    if (!bot || this.disposed) {
+      throw new Error(COPY.unavailable)
+    }
+    if (bot.paused) {
+      throw new Error('机器人已暂停，请在 Workbench 恢复后重试。')
+    }
+    return bot
+  }
+
   private async sendMessage(
     toolSessionId: string,
     text: string,
     groupId: string | null
   ): Promise<BotRunSend> {
-    const bot = this.deps.getBot()
-    if (!bot || this.disposed) {
-      throw new Error('WeLink project assistant is no longer available')
-    }
+    const bot = this.activeBot()
     const entry = this.deps.conversations.get(toolSessionId)
     if (entry?.orcaSessionId) {
       try {
-        return await this.deps.sessions.sendToSession(bot, entry.orcaSessionId, text)
-      } catch {
-        // The session is gone (cleared, or its chat deleted): fall through to a new conversation.
+        return await this.deps.sessions.sendToSession(
+          bot,
+          entry.orcaSessionId,
+          text,
+          undefined,
+          () => {
+            this.activeBot()
+          }
+        )
+      } catch (error) {
+        // Only a confirmed deletion warrants replacing a mapped conversation.
+        const host = this.deps.sessionHost()
+        if (!host || host.deps.store.getConversation(entry.orcaSessionId)) {
+          throw error
+        }
       }
     }
-    const currentBot = this.deps.getBot()
-    if (!currentBot || this.disposed) {
-      throw new Error('WeLink project assistant is no longer available')
-    }
-    return this.deps.sessions.startConversation(currentBot, {
-      beforeDelivery: () => !this.disposed,
+    return this.deps.sessions.startConversation(this.activeBot(), {
+      beforeDelivery: () => {
+        const latest = this.deps.getBot()
+        return !this.disposed && !!latest && !latest.paused
+      },
       text,
       title: groupId ? `WeLink 群 ${groupId.slice(-8)}` : 'WeLink 私聊',
       actsFor: {

@@ -1,5 +1,6 @@
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type {
   RuntimeAccessAuditEntry,
   RuntimeAccessAuditResult,
@@ -78,7 +79,8 @@ export type MobileHandlerDependencies = {
 
 export function registerMobileHandlers(
   rpcServer: OrcaRuntimeRpcServer,
-  dependencies: MobileHandlerDependencies = {}
+  dependencies: MobileHandlerDependencies = {},
+  ipc: IpcHandleRegistrar = ipcMain
 ): void {
   const firewallEnvironment = dependencies.firewallEnvironment ?? {
     platform: process.platform,
@@ -88,7 +90,7 @@ export function registerMobileHandlers(
   }
   const getDefaultRouteInterfaceNames =
     dependencies.getDefaultRouteInterfaceNames ?? getWindowsDefaultRouteInterfaceNames
-  ipcMain.handle(
+  ipc.handle(
     'mobile:listNetworkInterfaces',
     async (): Promise<{ interfaces: NetworkInterface[] }> => ({
       interfaces: await getPairingNetworkInterfaces(
@@ -98,7 +100,7 @@ export function registerMobileHandlers(
     })
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'mobile:getPairingQR',
     async (
       _event,
@@ -144,7 +146,7 @@ export function registerMobileHandlers(
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'mobile:getRuntimePairingUrl',
     async (
       _event,
@@ -213,16 +215,16 @@ export function registerMobileHandlers(
     }
   )
 
-  ipcMain.handle('mobile:getRuntimeAccessLinkUrl', (_event, args: { deviceId: string }) => ({
+  ipc.handle('mobile:getRuntimeAccessLinkUrl', (_event, args: { deviceId: string }) => ({
     pairingUrl:
       typeof args?.deviceId === 'string' ? rpcServer.getRuntimeAccessLinkUrl(args.deviceId) : null
   }))
 
-  ipcMain.handle('mobile:restoreRuntimePairingUrl', (_event, reference: unknown) =>
+  ipc.handle('mobile:restoreRuntimePairingUrl', (_event, reference: unknown) =>
     rpcServer.restoreRuntimePairingUrl(reference)
   )
 
-  ipcMain.handle('mobile:listDevices', () => {
+  ipc.handle('mobile:listDevices', () => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
       return { devices: [] }
@@ -240,7 +242,7 @@ export function registerMobileHandlers(
     }
   })
 
-  ipcMain.handle('mobile:listRuntimeAccessGrants', () => {
+  ipc.handle('mobile:listRuntimeAccessGrants', () => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
       return { grants: [] }
@@ -261,7 +263,7 @@ export function registerMobileHandlers(
 
   // Switches one member between read-only and full access. The change applies to their next request
   // and to terminals they already have open.
-  ipcMain.handle(
+  ipc.handle(
     'mobile:setRuntimeAccessMode',
     (_event, args: { deviceId: string; accessMode: RuntimeAccessMode }) => {
       const registry = rpcServer.getDeviceRegistry()
@@ -308,7 +310,7 @@ export function registerMobileHandlers(
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'mobile:listRuntimeAccessAudit',
     async (
       _event,
@@ -330,7 +332,7 @@ export function registerMobileHandlers(
     }
   )
 
-  ipcMain.handle('mobile:clearRuntimeAccessAudit', async () => {
+  ipc.handle('mobile:clearRuntimeAccessAudit', async () => {
     const audit = rpcServer.getRuntimeAccessAudit?.()
     if (!audit) {
       return { cleared: false }
@@ -361,7 +363,7 @@ export function registerMobileHandlers(
     }
   }
 
-  ipcMain.handle('mobile:revokeDevice', async (_event, args: { deviceId: string }) => {
+  ipc.handle('mobile:revokeDevice', async (_event, args: { deviceId: string }) => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
       return { revoked: false }
@@ -370,7 +372,7 @@ export function registerMobileHandlers(
     return { revoked: audit(await rpcServer.revokeMobileDevice(args.deviceId)) }
   })
 
-  ipcMain.handle('mobile:revokeRuntimeAccess', (_event, args: { deviceId: string }) => {
+  ipc.handle('mobile:revokeRuntimeAccess', (_event, args: { deviceId: string }) => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
       return { revoked: false }
@@ -379,12 +381,12 @@ export function registerMobileHandlers(
     return { revoked: audit(rpcServer.revokeRuntimeAccess(args.deviceId)) }
   })
 
-  ipcMain.handle('mobile:getWindowsFirewallStatus', (_event, args?: { address?: string }) => {
+  ipc.handle('mobile:getWindowsFirewallStatus', (_event, args?: { address?: string }) => {
     const port = getWebSocketPort(rpcServer.getWebSocketEndpoint())
     return inspectWindowsMobileFirewall(port, args?.address, firewallEnvironment)
   })
 
-  ipcMain.handle('mobile:repairWindowsFirewall', (event: IpcMainInvokeEvent) => {
+  ipc.handle('mobile:repairWindowsFirewall', (event: IpcMainInvokeEvent) => {
     if (!isWindowRenderer(event)) {
       return { ok: false as const, reason: 'unsupported' as const }
     }
@@ -393,7 +395,7 @@ export function registerMobileHandlers(
     return repairWindowsMobileFirewall(port, firewallEnvironment)
   })
 
-  ipcMain.handle('mobile:openWindowsNetworkSettings', async (event: IpcMainInvokeEvent) => {
+  ipc.handle('mobile:openWindowsNetworkSettings', async (event: IpcMainInvokeEvent) => {
     if (!isWindowRenderer(event) || firewallEnvironment.platform !== 'win32') {
       return false
     }
@@ -404,17 +406,19 @@ export function registerMobileHandlers(
     return true
   })
 
-  ipcMain.handle(
+  ipc.handle(
     'mobile:getRelayStatus',
     (): MobileRelayStatusDetail => dependencies.getRelayStatus?.() ?? { status: 'offline' }
   )
 
-  ipcMain.handle('mobile:consumePendingUnpairedDeviceAuthFailure', (event) => {
-    if (!isWindowRenderer(event)) {
-      return false
-    }
-    return dependencies.consumePendingUnpairedDeviceAuthFailure?.(event.sender.id) ?? false
-  })
+  if (ipc === ipcMain) {
+    ipc.handle('mobile:consumePendingUnpairedDeviceAuthFailure', (event) => {
+      if (!isWindowRenderer(event)) {
+        return false
+      }
+      return dependencies.consumePendingUnpairedDeviceAuthFailure?.(event.sender.id) ?? false
+    })
+  }
 }
 
 function isWindowRenderer(event: IpcMainInvokeEvent): boolean {

@@ -92,14 +92,21 @@ const DEV_CHANNEL_PLATFORMS: Readonly<Record<DedicatedRepoChannel, readonly Node
 export const DEV_CHANNEL_PLATFORM_LABEL = 'macOS and Windows'
 
 /** Share platform gating across picker and update checks. */
+export const WINDOWS_ARM64_UPDATE_CHANNEL = 'latest-arm64'
+
+function isWindowsArm64Build(platform: NodeJS.Platform, arch: string | undefined): boolean {
+  return platform === 'win32' && arch === 'arm64'
+}
+
 export function isChannelSupportedOnPlatform(
   channel: ReleaseChannel,
-  platform: NodeJS.Platform
+  platform: NodeJS.Platform,
+  arch?: string
 ): boolean {
   if (!hasDedicatedReleaseRepo(channel)) {
     return true
   }
-  return DEV_CHANNEL_PLATFORMS[channel].includes(platform)
+  return !isWindowsArm64Build(platform, arch) && DEV_CHANNEL_PLATFORMS[channel].includes(platform)
 }
 
 /** Windows signed apps reject unsigned dev installers using installed publisherName; future builds cannot fix that baked-in policy.
@@ -225,16 +232,23 @@ const PLATFORM_UPDATE_MANIFESTS: Partial<Record<NodeJS.Platform, readonly string
   linux: ['latest-linux.yml', 'latest-linux-arm64.yml']
 }
 
-export function getUpdateManifestNamesForPlatform(platform: NodeJS.Platform): readonly string[] {
+export function getUpdateManifestNamesForPlatform(
+  platform: NodeJS.Platform,
+  arch?: string
+): readonly string[] {
+  if (isWindowsArm64Build(platform, arch)) {
+    return [`${WINDOWS_ARM64_UPDATE_CHANNEL}.yml`]
+  }
   return PLATFORM_UPDATE_MANIFESTS[platform] ?? []
 }
 
 /** True when the release carries an artifact this platform's updater can install. */
 export function hasInstallableArtifactForPlatform(
   platform: NodeJS.Platform,
-  assetNames: readonly string[]
+  assetNames: readonly string[],
+  arch?: string
 ): boolean {
-  const manifests = getUpdateManifestNamesForPlatform(platform)
+  const manifests = getUpdateManifestNamesForPlatform(platform, arch)
   // Unknown platforms should fail with a download explanation rather than an empty picker.
   if (manifests.length === 0) {
     return true
@@ -251,9 +265,12 @@ const PLATFORM_INSTALLER_PATTERNS: Partial<Record<NodeJS.Platform, RegExp>> = {
 
 export function findInstallerAssetName(
   platform: NodeJS.Platform,
-  assetNames: readonly string[]
+  assetNames: readonly string[],
+  arch?: string
 ): string | null {
-  const pattern = PLATFORM_INSTALLER_PATTERNS[platform]
+  const pattern = isWindowsArm64Build(platform, arch)
+    ? /windows-setup-arm64\.exe$/i
+    : PLATFORM_INSTALLER_PATTERNS[platform]
   if (!pattern) {
     return null
   }

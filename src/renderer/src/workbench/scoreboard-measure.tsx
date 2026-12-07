@@ -94,7 +94,7 @@ export function metricNote(scene: string, name: string): AnnotationRef {
 }
 
 export function Measure({
-  role,
+  measureRole,
   def,
   target,
   view,
@@ -103,7 +103,7 @@ export function Measure({
   noteNumbers,
   onOpenNotes
 }: {
-  role: '结果' | '引领'
+  measureRole: '结果' | '引领'
   def: MetricDefinition | null
   target: string | undefined
   view: MeasureView | null
@@ -115,7 +115,7 @@ export function Measure({
   if (!def || !view) {
     return (
       <div className="wb-sb-measure wb-sb-measure-empty">
-        <div className="wb-sb-role">{role}</div>
+        <div className="wb-sb-role">{measureRole}</div>
       </div>
     )
   }
@@ -124,7 +124,7 @@ export function Measure({
   return (
     <div className="wb-sb-measure" {...(note ? annotationAttributes(note) : {})}>
       <div className="wb-sb-main">
-        <div className="wb-sb-role">{role}</div>
+        <div className="wb-sb-role">{measureRole}</div>
         <div className="wb-sb-name">
           {def.name}
           {note && (

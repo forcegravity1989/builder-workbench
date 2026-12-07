@@ -1,10 +1,8 @@
-import { hasInProcessTerminalSessions } from '../../ipc/pty/provider/kill-all'
+import { hasAutomaticInstallBlockingWork } from './automatic-install-blocking-work'
 import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
 import { app } from 'electron'
-import { MONICA_DISPLAY_NAME } from '../../../shared/i18n/monica-display-name'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
-import { isWorkbenchProduct } from '../../startup/workbench-product'
 import {
   isWindowsSignatureCheckUnavailableFailure,
   isWindowsSignatureMismatchFailure
@@ -26,13 +24,14 @@ import {
   type UpdateInstallTrigger
 } from './updater-state'
 import { UpdaterCheckState } from './updater-check-state'
-import { setRecoverableReleaseFeed } from '../workbench-update-feed'
 import { releaseServeSupervisorPark } from './serve-supervisor-install-park'
 import {
   managesUpdates,
   teamAllowsUpdate,
   type TeamUpdatePolicy
 } from '../releases/updater-release-policy'
+import { setRecoverableReleaseFeed } from '../workbench-update-feed'
+import { UPDATE_PRODUCT_NAME } from '../../../shared/updater/release-channel'
 
 export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   protected configureTeamReleaseChannel(
@@ -63,12 +62,9 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   protected allowsCurrentTeamUpdate(version: string): boolean {
-    return teamAllowsUpdate(
-      this.getTeamUpdatePolicy?.(),
-      this.teamUpdateApproval,
-      version,
-      this.activeUpdateSource === 'release' && !this.isPinnedBuildActive
-    )
+    const routine = this.activeUpdateSource === 'release' && !this.isPinnedBuildActive
+    const policy = this.getTeamUpdatePolicy?.()
+    return teamAllowsUpdate(policy, this.teamUpdateApproval, app.getVersion(), version, routine)
   }
 
   protected holdUpdateForTeamPolicy(version: string, scheduleRetry = true): boolean {
@@ -169,7 +165,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
       return false
     }
     const automatic = trigger === 'automatic'
-    if (automatic && this.getAutomaticUpdates?.() !== true) {
+    if (automatic && !this.isAutomaticDownloadAndInstallEnabled()) {
       this.cancelAutomaticInstall(version)
       return false
     }
@@ -177,7 +173,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     const wslHold = wslMoveInstallHold()
     const hold = wslHold
       ? { message: wslHold.message }
-      : automatic && hasInProcessTerminalSessions()
+      : automatic && hasAutomaticInstallBlockingWork()
         ? { ...updaterCodedMessage('automaticInstallTerminalBusy'), retryable: false }
         : null
     if (!hold) {
@@ -200,11 +196,11 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
 
   protected abstract isRequiredTeamUpdate(version: string): boolean
 
-  protected async prepareAutomaticInstall(version: string): Promise<boolean> {
+  protected async prepareRendererForInstall(version: string): Promise<boolean> {
     const window = this.getMainWindow()
     if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
-      this.cancelAutomaticInstallPreparation = await prepareRendererForUpdate(window.webContents)
-      if (!this.cancelAutomaticInstallPreparation) {
+      this.cancelRendererInstallPreparation = await prepareRendererForUpdate(window.webContents)
+      if (!this.cancelRendererInstallPreparation) {
         this.resetQuitForUpdateState()
         this.sendInstallFailureStatus({
           state: 'error',
@@ -225,8 +221,8 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   protected resetQuitForUpdateState(): void {
-    this.cancelAutomaticInstallPreparation?.()
-    this.cancelAutomaticInstallPreparation = null
+    this.cancelRendererInstallPreparation?.()
+    this.cancelRendererInstallPreparation = null
     this.quitAndInstallInProgress = false
     this.quittingForUpdate = false
     this.updateInstallCommitted = false
@@ -244,19 +240,15 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     }
   }
 
-  protected get updateProductName(): string {
-    return isWorkbenchProduct() ? MONICA_DISPLAY_NAME : 'Orca'
-  }
-
   /** macOS quitting re-stages a Squirrel-rejected update; elsewhere restart is not known to help. */
   protected getPreCommitInstallFailureMessage(): string {
     return process.platform === 'darwin'
       ? this.getRestartToInstallFailureMessage()
-      : `Could not start the update installer. ${this.updateProductName} remains open.`
+      : `Could not start the update installer. ${UPDATE_PRODUCT_NAME} remains open.`
   }
 
   protected getRestartToInstallFailureMessage(): string {
-    return `Could not restart to install the update. Quit and reopen ${this.updateProductName}, then try again.`
+    return `Could not restart to install the update. Quit and reopen ${UPDATE_PRODUCT_NAME}, then try again.`
   }
 
   /** Force repeated failures through the preload abort relay or identical retries leave the renderer stuck at its restart checkpoint. */

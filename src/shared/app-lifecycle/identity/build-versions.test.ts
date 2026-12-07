@@ -6,7 +6,7 @@ import {
   resolveBuildVersions
 } from '../../../../config/scripts/build-identity/build-versions.mjs'
 
-const inputs = { packageVersion: '1.4.272', baselineVersion: '1.2.1' }
+const inputs = { packageVersion: '1.4.287', baselineVersion: '1.2.1' }
 
 test('keeps Orca provenance and resolves Monica release, channel and local baseline sources', () => {
   const sourcePackage = JSON.parse(
@@ -18,7 +18,7 @@ test('keeps Orca provenance and resolves Monica release, channel and local basel
       'utf8'
     )
   )
-  assert.equal(sourcePackage.version, '1.4.272')
+  assert.equal(sourcePackage.version, '1.4.287')
   assert.equal(localBaseline.version, '1.2.1')
   assert.deepEqual(readBuildVersions({ WORKBENCH_SHELL: '1' }), {
     orcaUpstreamVersion: sourcePackage.version,
@@ -40,7 +40,7 @@ test('keeps Orca provenance and resolves Monica release, channel and local basel
         npm_package_version: '9.9.9'
       }
     }),
-    { orcaUpstreamVersion: '1.4.272', workbenchProductVersion: '1.2.2' }
+    { orcaUpstreamVersion: '1.4.287', workbenchProductVersion: '1.2.2' }
   )
   for (const flag of ['ORCA_WIN_ADHOC', 'ORCA_MAC_ADHOC']) {
     assert.equal(
@@ -69,7 +69,7 @@ test('keeps Orca provenance and resolves Monica release, channel and local basel
       baselineVersion: unreadableBaseline,
       environment: { WORKBENCH_RELEASE_VERSION: '1.2.2' }
     }),
-    { orcaUpstreamVersion: '1.4.272', workbenchProductVersion: null }
+    { orcaUpstreamVersion: '1.4.287', workbenchProductVersion: null }
   )
 })
 

@@ -55,7 +55,7 @@ describe('browser page annotation retention across navigation starts', () => {
     // Reload: the guest is leaving the URL it is about to re-enter.
     harness.startAt('https://example.com/report')
 
-    expect(harness.invalidateBrowserAnnotationDocument).not.toHaveBeenCalled()
+    expect(harness.invalidateBrowserAnnotationDocument).toHaveBeenCalledWith(true)
   })
 
   it('keeps annotations across a reload of a local file preview', () => {
@@ -64,7 +64,7 @@ describe('browser page annotation retention across navigation starts', () => {
 
     harness.startAt(fileUrl)
 
-    expect(harness.invalidateBrowserAnnotationDocument).not.toHaveBeenCalled()
+    expect(harness.invalidateBrowserAnnotationDocument).toHaveBeenCalledWith(true)
   })
 
   it('keeps annotations when only the fragment changes', () => {

@@ -7,6 +7,7 @@ import { downloadResumableUpdate, type UpdateArtifact } from './resumable-update
 
 type FeedOptions = {
   upstream: string
+  manifestName?: string
   cacheDir: string
   fetch: (url: string, init: RequestInit) => Promise<Response>
 }
@@ -62,8 +63,8 @@ export async function startRecoverableUpdateFeed(
         return
       }
       const filename = path.slice(prefix.length)
-      if (filename === 'latest.yml') {
-        const upstream = await options.fetch(`${options.upstream.replace(/\/+$/, '')}/latest.yml`, {
+      if (filename === (options.manifestName ?? 'latest.yml')) {
+        const upstream = await options.fetch(`${options.upstream.replace(/\/+$/, '')}/${filename}`, {
           signal: AbortSignal.timeout(5_000)
         })
         if (!upstream.ok) {

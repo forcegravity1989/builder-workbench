@@ -9,6 +9,7 @@ import {
   AutomationId,
   AutomationList,
   AutomationRunNow,
+  AutomationRunCancel,
   AutomationRuns,
   AutomationUpdate
 } from '../../../../../shared/rpc-contract/automations/automation-params'
@@ -113,7 +114,9 @@ export const AUTOMATION_METHODS = [
       refuseFromLookAround(callerSessionId, context)
       const caller = chatOfCaller(callerSessionId, context)
       const bot =
-        params.bot && (runsInDefault || (waitInCallerChat && params.once))
+        params.bot &&
+        (runsInDefault ||
+          (params.once && (waitInCallerChat || (params.bot.runsIn === 'chat' && !params.bot.chat))))
           ? await targetInCallerChat(context.runtime, caller, params.bot, Boolean(params.once))
           : params.bot
       const { plugin } = context
@@ -167,6 +170,18 @@ export const AUTOMATION_METHODS = [
         params.id,
         mutationOwner(params.id, params.expectedOwner, context),
         params.oneShotPrompt
+      )
+    })
+  }),
+  defineMethod({
+    name: 'automation.cancelRun',
+    permission: 'workspace',
+    params: AutomationRunCancel,
+    handler: async (params, context) => ({
+      run: await context.runtime.cancelAutomationRun(
+        params.automationId,
+        params.runId,
+        mutationOwner(params.automationId, params.expectedOwner, context)
       )
     })
   }),
