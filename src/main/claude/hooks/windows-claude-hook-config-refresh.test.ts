@@ -12,7 +12,7 @@ it('refreshes only existing guards for the installed Claude entry, preserving us
     const configPath = join(directory, 'settings.json')
     const scriptPath = String.raw`C:\Users\profile\.orca\agent-hooks\claude-hook.cmd`
     const guard = {
-      type: 'command',
+      type: 'command' as const,
       command: getSystem32ExePath('cmd.exe'),
       args: [
         '/d',
