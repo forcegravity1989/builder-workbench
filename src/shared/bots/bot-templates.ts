@@ -15,7 +15,6 @@ import { BOT_TEMPLATES_SUPPORT } from './bot-template-catalog/support'
 /** Ids from before templates carried packages; an older host knows only these. */
 const LEGACY_BOT_TEMPLATE_IDS = ['support', 'release', 'followup', 'feedback', 'briefing'] as const
 
-/** The WeLink project bot: its id doubles as the gateway's scan key and the settings gate. */
 export const PROJECT_BOT_TEMPLATE_ID = 'bw-project-bot'
 
 export const BOT_TEMPLATE_CATEGORIES = [

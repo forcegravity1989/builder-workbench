@@ -31,6 +31,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { showOnboardingFromRenderer } from '../../onboarding/show-onboarding-event'
 import { SetupGuideProgressRing } from '../../setup-guide/SetupGuideProgressRing'
 import { useTranslate } from '@/i18n/use-translate'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import {
   getUpdateCheckClickOptions,
   getUpdateCheckHint
@@ -78,7 +79,27 @@ function ExternalMenuItem({
   )
 }
 
+const LazyMilestonesMenuItem = lazyWithRetry(
+  () => import('./HelpMenuItems').then((module) => ({ default: module.MilestonesMenuItemContent })),
+  { reloadKey: 'milestones-menu-item' }
+)
+
 export type SetupMilestones = { done: number; total: number }
+
+/** Help's Milestones row (opens the setup guide). `badge` shows done/total as text (the rail's account menu). */
+export function MilestonesMenuItem({
+  milestones,
+  progress = 'ring'
+}: {
+  milestones: SetupMilestones
+  progress?: 'ring' | 'badge'
+}): React.JSX.Element {
+  return (
+    <React.Suspense fallback={null}>
+      <LazyMilestonesMenuItem milestones={milestones} progress={progress} />
+    </React.Suspense>
+  )
+}
 
 /** Shared Help actions for the standalone menu and the More submenu. */
 export type HelpMenuController = {
@@ -86,7 +107,12 @@ export type HelpMenuController = {
   handleMenuOpenChange: (open: boolean) => void
 }
 
-export function useHelpMenuController(milestones: SetupMilestones | null): HelpMenuController {
+export type HelpMenuDividers = 'default' | 'grouped'
+
+export function useHelpMenuController(
+  milestones: SetupMilestones | null,
+  dividers: HelpMenuDividers = 'default'
+): HelpMenuController {
   const t = useTranslate()
   const isBW = isWorkbenchShell()
   const showWorkbenchDesktopHelp = isBW && !isWebClientLocation()
@@ -226,7 +252,7 @@ export function useHelpMenuController(milestones: SetupMilestones | null): HelpM
           <Keyboard className="size-3.5" />
           {t('auto.components.sidebar.SidebarSettingsHelpMenu.e565171a7c', 'Keyboard Shortcuts')}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        {dividers === 'default' ? <DropdownMenuSeparator /> : null}
         {isBW && !showWorkbenchDesktopHelp ? (
           <DropdownMenuItem disabled>
             <MessageSquareText className="size-3.5" />
@@ -281,7 +307,7 @@ export function useHelpMenuController(milestones: SetupMilestones | null): HelpM
           url={isBW ? WORKBENCH_HELP_LINKS.changelog : CHANGELOG_URL}
           icon={<ScrollText className="size-3.5" />}
         />
-        <DropdownMenuSeparator />
+        {dividers === 'default' ? <DropdownMenuSeparator /> : null}
         {!isBW ? (
           <>
             <ExternalMenuItem

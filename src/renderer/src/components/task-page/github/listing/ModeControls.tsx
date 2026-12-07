@@ -1,159 +1,38 @@
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
-import { cn } from '@/lib/class-names'
-import TaskProjectSourceCombobox from '@/components/task-page/source-selection/task-project-source-combobox'
-import {
-  getAllTaskPickerRepoIds,
-  normalizeTaskRepoSelection
-} from '../../../../../../shared/work-items/task-repo-selection'
-import { toast } from 'sonner'
+import { RailPageViews } from '@/components/rail-page/RailPageToolbar'
 import { useTranslate } from '@/i18n/use-translate'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
-import { Button } from '@/components/ui/button'
-import { ExternalLink } from 'lucide-react'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-export function TaskPageGitHubModeControls({
-  model,
-  embedded = false
-}: {
-  model: TaskPageComposerActionsModel
-  embedded?: boolean
-}): React.JSX.Element | null {
+
+type Props = { model: TaskPageComposerActionsModel }
+
+export function TaskPageGitHubViews({ model }: Props): React.JSX.Element | null {
   const t = useTranslate()
   const {
-    setTaskResumeState,
-    updateSettings,
-    eligibleRepos,
-    repoSelection,
-    setRepoSelection,
-    taskPickerGroups,
     githubModeButtons,
-    taskSource,
-    getTaskPickerRepoHostLabel,
-    projectModeVisible,
     githubMode,
-    setGithubMode,
     activeGithubTaskKind,
-    selectedGitHubRepoExternalLink,
+    setGithubMode,
+    setTaskResumeState,
     handleSelectGithubTaskKind
   } = model
-  const modeButtons = embedded
-    ? githubModeButtons.filter((mode) => mode.id !== 'project')
-    : githubModeButtons
-  return taskSource === 'github' ? (
-    <div className={cn('flex min-w-0 flex-wrap items-center gap-2', embedded && 'shrink-0')}>
-      {projectModeVisible ? (
-        <div className="flex items-center gap-1 text-xs">
-          {modeButtons.map((mode) => {
-            const active =
-              mode.id === 'project'
-                ? githubMode === 'project'
-                : githubMode === 'items' && activeGithubTaskKind === mode.id
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => {
-                  if (mode.id === 'project') {
-                    setGithubMode('project')
-                    setTaskResumeState({
-                      githubMode: 'project'
-                    })
-                    return
-                  }
-                  setGithubMode('items')
-                  setTaskResumeState({
-                    githubMode: 'items'
-                  })
-                  handleSelectGithubTaskKind(mode.id)
-                }}
-                className={cn(
-                  'rounded-md border px-2.5 py-1 text-xs font-medium transition',
-                  active
-                    ? 'border-border/50 bg-foreground/90 text-background shadow-xs'
-                    : 'border-border/60 bg-muted/50 text-foreground shadow-xs hover:bg-muted/70'
-                )}
-              >
-                {mode.label}
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-      {/* Repository-backed Project rows follow this selection in both GitHub modes. */}
-      <div className="min-w-0 max-w-[220px] shrink-0">
-        <TaskProjectSourceCombobox
-          groups={taskPickerGroups}
-          selected={repoSelection}
-          getRepoHostLabel={getTaskPickerRepoHostLabel}
-          onChange={(next) => {
-            const normalized = normalizeTaskRepoSelection(eligibleRepos, next)
-            setRepoSelection(normalized)
-            // Why: a project pick inside a version/goal scope narrows within that scope; only persist
-            // for the unscoped view. Clearing the scope here made the two filters overwrite each other (#848).
-            if (model.workbenchScope) {
-              return
-            }
-            void updateSettings({
-              defaultRepoSelection: [...normalized]
-            }).catch(() => {
-              toast.error(
-                t('auto.components.TaskPage.dfd72673e7', 'Failed to save project selection.')
-              )
-            })
-          }}
-          onSelectAll={() => {
-            // Why: "All projects" must read every repo, including twins folded into one row (#848 review ①).
-            const allIds = new Set(getAllTaskPickerRepoIds(taskPickerGroups))
-            setRepoSelection(allIds)
-            if (model.workbenchScope) {
-              return
-            }
-            void updateSettings({
-              defaultRepoSelection: null
-            }).catch(() => {
-              toast.error(
-                t('auto.components.TaskPage.dfd72673e7', 'Failed to save project selection.')
-              )
-            })
-          }}
-          triggerClassName="h-8 w-auto max-w-[220px] rounded-md border border-border/50 bg-muted/50 px-2 text-xs font-medium shadow-sm transition hover:bg-muted/50 focus:ring-2 focus:ring-ring/20 focus:outline-none"
-        />
-      </div>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            onClick={(event) => {
-              if (!selectedGitHubRepoExternalLink?.url) {
-                return
-              }
-              openAppHttpLink(selectedGitHubRepoExternalLink.url, { event })
-            }}
-            aria-label={
-              selectedGitHubRepoExternalLink
-                ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
-                    value0: selectedGitHubRepoExternalLink.label
-                  })
-                : t(
-                    'auto.components.TaskPage.d1132848f8',
-                    'Select one GitHub project to open in GitHub'
-                  )
-            }
-            className="h-8 w-8 rounded-md border-border/50 bg-muted/50 text-foreground shadow-sm transition hover:bg-muted/50"
-          >
-            <ExternalLink className="size-3.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          {selectedGitHubRepoExternalLink
-            ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
-                value0: selectedGitHubRepoExternalLink.label
-              })
-            : t('auto.components.TaskPage.bc46d8204e', 'Select one project to open in GitHub')}
-        </TooltipContent>
-      </Tooltip>
-    </div>
-  ) : null
+  const selectMode = (mode: (typeof githubModeButtons)[number]['id']): void => {
+    if (mode === 'project') {
+      setGithubMode('project')
+      setTaskResumeState({ githubMode: 'project' })
+      return
+    }
+    setGithubMode('items')
+    setTaskResumeState({ githubMode: 'items' })
+    handleSelectGithubTaskKind(mode)
+  }
+  return (
+    <RailPageViews
+      label={t('auto.components.TaskPage.acef77f7ca', 'GitHub')}
+      value={githubMode === 'project' ? 'project' : activeGithubTaskKind}
+      onValueChange={selectMode}
+      onReselect={selectMode}
+      items={githubModeButtons
+        .filter((mode) => mode.id !== 'project' || model.projectModeVisible)
+        .map((mode) => ({ value: mode.id, label: mode.label }))}
+    />
+  )
 }

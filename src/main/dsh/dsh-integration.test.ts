@@ -12,7 +12,7 @@ import { applyManagedDshPatch, removeManagedDshPatch } from './dsh-home-patch'
 import {
   getAgentLabel,
   isClaudeAgent,
-  isGeminiTerminalTitle
+  resolveTerminalTitleAgentType
 } from '../../shared/agent-status/title/terminal-title-agent-type'
 import { collectAgentTitleEvidence } from '../../shared/agent-status/title/agent-title-evidence'
 
@@ -76,7 +76,7 @@ describe('DSH launch and provider contracts', () => {
     for (const title of ['✦ 🐋 task', '⠂ 🐋 task']) {
       expect(getAgentLabel(title)).toBe('DeepSeek Harness')
       expect(isClaudeAgent(title)).toBe(false)
-      expect(isGeminiTerminalTitle(title)).toBe(false)
+      expect(resolveTerminalTitleAgentType(title)).toBe('dsh')
       expect(collectAgentTitleEvidence(title).agent).toBe('dsh')
     }
     for (const title of ['✳ Review 🐋 mascot', '⠂ Draw 🐋']) {

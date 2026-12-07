@@ -66,24 +66,21 @@ function findSetupExe(dir) {
   return line && existsSync(line) ? line : null
 }
 
-/**
- * Run an NSIS installer in one-click silent mode and wait for the installed exe
- * to appear. Returns { exePath, version }. The installer process returns before
- * copying finishes, so completion is confirmed by polling for the exe.
- *
- * When `installDir` is set (isolated-install mode), `/D=<path>` overrides the
- * install location. `/D` is special in NSIS: it must be the LAST argument and
- * cannot be quoted, so the path must be spaces-free (validated upstream) and is
- * passed as a single unquoted argv entry.
- */
-export function silentInstall(setupExe, { timeoutMs = 180_000, installDir = null } = {}) {
+// Poll installed exe/version because installer exit can precede copy completion.
+// Optional isolated /D=<path> must be the final unquoted argv and spaces-free, validated upstream.
+// updated: run as electron-updater's NsisUpdater does (--updated /S), minus --force-run, which would
+// launch the app with the runner's real profile; the harness relaunches it itself.
+export function silentInstall(
+  setupExe,
+  { timeoutMs = 180_000, installDir = null, updated = false } = {}
+) {
   assertWin32('silentInstall')
   if (!existsSync(setupExe)) {
     throw new Error(`Installer not found: ${setupExe}`)
   }
   // /S is the NSIS silent switch; the electron-builder oneClick installer needs
   // no other flags for a per-user install. /D, when present, MUST be last.
-  const args = ['/S']
+  const args = updated ? ['--updated', '/S'] : ['/S']
   if (installDir) {
     args.push(`/D=${String(installDir)}`)
   }
@@ -91,6 +88,9 @@ export function silentInstall(setupExe, { timeoutMs = 180_000, installDir = null
   if (proc.error) {
     throw new Error(`Failed to launch installer ${setupExe}: ${proc.error.message}`)
   }
+  console.log(
+    `[win-update-e2e] installer ${path.basename(setupExe)} ${args.join(' ')} exit=${proc.status}`
+  )
 
   // On update runs the old Orca.exe already exists, so wait for the exe whose
   // version matches this installer — not just any exe the installer hasn't yet

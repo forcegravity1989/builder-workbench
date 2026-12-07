@@ -16,9 +16,14 @@ import {
   normalizeClaudePromptId,
   normalizeGrokPromptId
 } from '../../../shared/agent-hook-listener/listener-limits'
+import { usesClaudePromptTurns } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import type { AgentHookAuthorityEvidence, EnrichedAgentHookEventPayload } from './server-types'
 import { isValidPaneKey, isValidPiProviderSessionOnly } from './server-status-identity'
+import {
+  fromSavedAgentPresence,
+  withoutUncheckablePresenceProcess
+} from './windows-hook-agent-process'
 
 export function dropHydratedIdleClaudeSubagents(
   payload: ParsedAgentStatusPayload
@@ -139,7 +144,7 @@ export function sanitizeHydratedEntry(
   }
   const source = isAgentHookSource(record.source) ? record.source : undefined
   const providerPromptId =
-    source === 'claude'
+    source !== undefined && usesClaudePromptTurns(source)
       ? normalizeClaudePromptId(record.providerPromptId)
       : source === 'grok'
         ? normalizeGrokPromptId(record.providerPromptId)
@@ -157,7 +162,9 @@ export function sanitizeHydratedEntry(
     ...(payload.state === 'done' && !providerSessionOnly
       ? { paneSleep: readPaneSleep(record.paneSleep) }
       : {}),
-    agentPresence: readAgentProcessPresence(record.agentPresence),
+    agentPresence: withoutUncheckablePresenceProcess(
+      readAgentProcessPresence(fromSavedAgentPresence(record.agentPresence))
+    ),
     source,
     tabId: typeof tabId === 'string' ? tabId : undefined,
     worktreeId: typeof worktreeId === 'string' ? worktreeId : undefined,
