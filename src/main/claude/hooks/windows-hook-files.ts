@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { buildWindowsScrubSafeEnvRestoreLines } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { writeManagedScript } from '../../agent-hooks/installation/scripts/managed-hook-script-write'
 import { getLockedExecutableAsidePath } from '../../agent-hooks/installation/scripts/locked-executable-rename'
@@ -75,6 +76,13 @@ export function getWindowsClaudeHookEntry(): string {
     '@echo off',
     // Inherited delayed expansion would eat exclamation marks in the profile path.
     'setlocal DisableDelayedExpansion',
+    // Cursor imports Claude settings but reports through its own hook.
+    'if defined CURSOR_VERSION if defined CURSOR_PROJECT_DIR (echo {}& exit /b 0)',
+    ...buildWindowsScrubSafeEnvRestoreLines(),
+    `set "ORCA_CLAUDE_HOOK_EXE=%~dp0${WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME}"`,
+    'if not exist "%ORCA_CLAUDE_HOOK_EXE%" goto :fallback',
+    '"%ORCA_CLAUDE_HOOK_EXE%" claude 2>nul && exit /b 0',
+    ':fallback',
     `set "ORCA_CLAUDE_HOOK_IMPL=%~dp0${PAYLOAD_FILE_NAME}"`,
     'if not exist "%ORCA_CLAUDE_HOOK_IMPL%" goto :missing_impl',
     // Transfer control without CALL's second expansion of percent signs in the path.
@@ -93,15 +101,16 @@ export function getWindowsClaudeHookEntry(): string {
 export async function refreshWindowsClaudeHookFiles(
   entryPath: string,
   payload: string
-): Promise<void> {
+): Promise<boolean> {
   await publishBundledWindowsNativeHookExecutable(getWindowsClaudeHookExecutablePath(entryPath), {
     createMissing: false
   })
   // Refresh only surviving entries; creating a missing entry requires installation.
   if (!(await scriptStillExists(entryPath))) {
-    return
+    return false
   }
   // Publish payload first so a failed migration preserves the old single-file hook.
   await restoreManagedScript(getWindowsClaudeHookPayloadPath(entryPath), payload)
   await restoreManagedScript(entryPath, getWindowsClaudeHookEntry())
+  return true
 }
