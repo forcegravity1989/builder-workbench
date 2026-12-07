@@ -115,6 +115,8 @@ jobs:
       - name: Test Codex transport and session lifecycle
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
+          src/main/claude/hooks/hook-settings.test.ts
+          src/main/claude/hooks/windows-claude-hook-config-refresh.test.ts
           src/main/codex/codex-daemon-socket-path-guard.test.ts
           src/main/codex-accounts/codex-config-mirror.test.ts
           src/main/codehub/service.test.ts

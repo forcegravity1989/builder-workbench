@@ -6,7 +6,7 @@
 
 ## 怎样使用
 
-[路径索引](paths.tsv) 覆盖 Orca v1.4.287（2b532cbb788）与本次同步源码（17224797bf6）同路径且内容或模式不同的 969 个文件。新增、删除及迁移通过同步工具另查。下一轮以当时的 Monica main 重新计算，上轮的 v1.4.272 固定清单与逐项处置从 [PR #957](https://github.com/forcegravity1989/builder-workbench/pull/957) 和 Git 历史追溯。
+[路径索引](paths.tsv) 覆盖 Orca v1.4.287（2b532cbb788）与 Monica 源码（6de36d201ea）同路径且内容或模式不同的 975 个文件。新增、删除及迁移通过同步工具另查。下一轮以当时的 Monica main 重新计算，上轮的 v1.4.272 固定清单与逐项处置从 [PR #957](https://github.com/forcegravity1989/builder-workbench/pull/957) 和 Git 历史追溯。
 
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
 
@@ -68,6 +68,7 @@
 | 工作区列表的主机分组与行展示 | W02/W03 工作区列表 | 在两个宿主下核对分组和工作区归属，时间右对齐且悬浮操作可达。 | [主干改动 #921](https://github.com/forcegravity1989/builder-workbench/pull/921) |
 | 内置浏览器首次登录引导 | W01 首次准备、工作区浏览器 | 从首次提示进入能保留登录状态的内置浏览器配置，再次打开核对选择和会话。 | [主干改动 #929](https://github.com/forcegravity1989/builder-workbench/pull/929) |
 | 终端链接菜单与任务入口 | W03 终端与任务导航 | 打开终端链接菜单并验证 Alt+Click 打开任务。确认 Chat 或看板打开链接沿实际工作区路由。 | [主干改动 #936](https://github.com/forcegravity1989/builder-workbench/pull/936) |
+| Windows Cursor 读取 Claude 共享钩子 | W03 Windows 智能体执行 | 从含旧版托管项与用户项的配置升级，重复启动；核对同一 Cursor 会话可读文件、运行 Shell，用户自配命令与参数完整保留。 | [共享配置的取舍与源码](../upstream.md#27-同步差异与看护) · [问题与复现](https://github.com/forcegravity1989/builder-workbench/issues/973) |
 | Windows Cursor 系统证书配置 | W03 Windows 智能体执行准备 | 在 Windows 用干净配置启动 Cursor，检查系统证书环境变量。已有用户值和主动删除后的选择可读回。 | [主干改动 #959](https://github.com/forcegravity1989/builder-workbench/pull/959) |
 | Codex 托管配置与历史读取 | 智能体账户与会话 | 以尚无配置的账户注册后启动；关闭、开启历史共享并触发重试，核对来源账户与实际读到的会话。 | [托管配置](../../src/main/codex-accounts/managed-homes/codex-config-mirror.ts) · [历史路由](../../src/main/codex-accounts/runtime-home/routing/runtime-home-service-managed-home.ts) · [采用边界](../upstream.md#04-智能体同步矩阵) |
 | CodeAgent 终端启动与历史恢复 | W03 智能体执行与会话恢复 | 在终端选择并启动 CodeAgent CLI，核对运行状态和历史列表。使用原会话 ID 恢复，确认恢复前后仍归对应工作目录与会话来源。 | [主干改动 #964](https://github.com/forcegravity1989/builder-workbench/pull/964) |
