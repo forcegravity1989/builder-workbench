@@ -1,0 +1,373 @@
+{
+  "schema_version": 3,
+  "version": "v1.3",
+  "cycleId": "06046e6c-4841-43b9-82d5-779851a8e32c",
+  "planRef": {
+    "kind": "committed",
+    "version": "v1.3",
+    "cycleId": "b6cfbdea-66f7-4745-9eb8-d8b60f8219f1",
+    "revision": "sha256:fc76772404de83015705d10a002361d30584f295a01c18d16db7d9279bb2a76a",
+    "sourceCommit": "74665edc24a28be21919e3b7687de6ce16e62635"
+  },
+  "preparedArtifacts": [],
+  "taskSnapshot": [
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 865,
+        "goalId": "G1"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 865,
+      "title": "【v1.3|G1】【内部集成】WeLink 会议助手补齐固定例会全流程：周期排期、固定议题、群通知与会后纪要",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/865",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:27.190Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 914,
+        "goalId": "G1"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 914,
+      "title": "【v1.3|G1】【内部集成】借助 bridge 项目对接 WeLink 的项目助手",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/914",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:29.626Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 828,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 828,
+      "title": "【v1.3|G3】【团队多人协作】团队设置不能选择网段，刷新已连接主机也不会换成群空间里的新地址",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/828",
+      "labels": [
+        "bug",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:26.660Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 864,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 864,
+      "title": "【v1.3|G3】【产品基础】Windows 托盘提示和无项目会话页大标题仍显示 Orca",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/864",
+      "labels": [
+        "bug",
+        "bw:improve-workbench",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:26.491Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 870,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 870,
+      "title": "【v1.3|G3】【团队多人协作】团队目录失败在生产环境无日志、界面回显不含原因且给出与真因无关的指引，用户无法自助定位",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/870",
+      "labels": [
+        "bug",
+        "bw:improve-workbench",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:26.533Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 871,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 871,
+      "title": "【v1.3|G3】【项目纳入】项目墙不能再把代码仓加进当前项目组",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/871",
+      "labels": [
+        "Feature",
+        "bw:improve-workbench",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:27.709Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 915,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 915,
+      "title": "【v1.3|G3】【产品基础】W3 账户运行中会话过期后不自动重桥接，用户无感掉线需重启或手动恢复",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/915",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:27.890Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 937,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 937,
+      "title": "【v1.3|G3】【版本会话管理】DSH TUI 智能体没有会话历史，侧边栏无法恢复历史会话",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/937",
+      "labels": [
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:28.798Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 940,
+        "goalId": "G3"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 940,
+      "title": "【v1.3|G3】【产品基础】智能体运行时下载（Codex 等）不支持断点续传，代理弱网下中断即从 0 重下，45 分钟内装不完",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/940",
+      "labels": [
+        "Feature",
+        "bw:plan:v1.3"
+      ],
+      "readAt": "2026-12-07T02:49:30.561Z"
+    }
+  ],
+  "results": [
+    {
+      "goalId": "G1",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-07T02:49:36.864Z",
+        "materialRevision": "sha256:4292cfc6b5d2583a4ff61cbb58e6db55ce3e6e4f18fd8c3715abc74965cb4c02",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G2",
+      "readings": [],
+      "decision": {
+        "outcome": "not-met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-07T02:49:40.709Z",
+        "materialRevision": "sha256:51d47ccbadc3c7d4c665f8eaed7dfcacfaed95cc3e59e89fee5beb38a2628875",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G3",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-07T02:49:46.357Z",
+        "materialRevision": "sha256:b6b5866740861a6caf510015e3dd06ed801fd9edb1ad3b74c61dc7a1133c9915",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    }
+  ],
+  "minutes": {
+    "consensus": [
+      "G1 · 已达成，后续引导masisi、oumumu等存量在用助手切到monica上。"
+    ],
+    "followups": [],
+    "confirmed": true,
+    "confirmedAt": "2026-12-07T02:50:37.920Z",
+    "updatedAt": "2026-12-07T02:50:29.915Z"
+  },
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-12-07T02:55:40.957Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 974
+    }
+  }
+}
