@@ -7,7 +7,17 @@ import {
 } from '../network/resumable-artifact-download'
 import type { HttpStatusError } from '../network/transient-download-error'
 
-export type UpdateArtifact = { url: string; sha512: string; size: number }
+export type UpdateArtifact = {
+  url: string
+  sha512: string
+  size: number
+  /** Manifest version used to find a same-bytes group-space copy. It is not part of the cache identity. */
+  version?: string
+}
+
+export function resumableUpdateCachePath(cacheDir: string, artifact: UpdateArtifact): string {
+  return join(cacheDir, `${artifactCacheKey(artifact.url, artifact.sha512, artifact.size)}.part`)
+}
 type DownloadOptions = {
   cacheDir: string
   fetch: (url: string, init: RequestInit) => Promise<Response>
@@ -47,7 +57,7 @@ export async function downloadResumableUpdate(
     throw new DownloadProtocolError('The update manifest has an invalid file size or SHA-512.')
   }
   await mkdir(options.cacheDir, { recursive: true })
-  const file = join(options.cacheDir, `${artifactCacheKey(url, sha512, size)}.part`)
+  const file = resumableUpdateCachePath(options.cacheDir, artifact)
   await pruneOldDownloads(options.cacheDir, file)
   await downloadResumableArtifact(
     {

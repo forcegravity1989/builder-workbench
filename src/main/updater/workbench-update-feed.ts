@@ -40,7 +40,11 @@ export async function setRecoverableReleaseFeed(
       upstream,
       manifestName: `${getGenericUpdateFeedOptions(upstream).channel ?? 'latest'}.yml`,
       cacheDir: join(app.getPath('userData'), 'update-downloads'),
-      fetch: (url, init) => net.fetch(url, init)
+      fetch: (url, init) => net.fetch(url, init),
+      stageMirror: async (artifact, destination, signal) => {
+        const { stageGroupSpaceInstaller } = await import('./group-space-update-source')
+        await stageGroupSpaceInstaller(artifact, destination, signal)
+      }
     })
     activeFeed = { upstream, promise }
     void promise.catch(() => {

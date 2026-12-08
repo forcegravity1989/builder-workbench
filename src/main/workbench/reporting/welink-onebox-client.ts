@@ -186,9 +186,10 @@ export async function downloadOneboxFile(
   route: WelinkRoute,
   spaceId: string,
   fileId: string,
-  outputDirectory: string
+  outputDirectory: string,
+  run: typeof runWelinkCliWithRetry = runWelinkCliWithRetry
 ): Promise<string> {
-  await runWelinkCliWithRetry(
+  await run(
     route,
     [
       'onebox',
@@ -349,7 +350,7 @@ export function parseFirstJsonObject(stdout: string): Record<string, unknown> | 
   }
 }
 
-export type OneboxNode = { id: string; name: string }
+export type OneboxNode = { id: string; name: string; size?: number }
 
 // Validate server-supplied IDs before reusing them as CLI arguments.
 const SAFE_ONEBOX_ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -409,7 +410,10 @@ export function parseFileListing(json: Record<string, unknown> | null): OneboxNo
         'folder-list returned an invalid file identity'
       )
     }
-    return { id, name }
+    const size = record.size
+    return typeof size === 'number' && Number.isSafeInteger(size) && size > 0
+      ? { id, name, size }
+      : { id, name }
   })
 }
 
@@ -417,13 +421,14 @@ export async function listFolder(
   route: WelinkRoute,
   spaceId: string,
   parentId: string,
-  stopWhen?: (found: { folders: OneboxNode[]; files: OneboxNode[] }) => boolean
+  stopWhen?: (found: { folders: OneboxNode[]; files: OneboxNode[] }) => boolean,
+  run: typeof runWelinkCliWithRetry = runWelinkCliWithRetry
 ): Promise<{ folders: OneboxNode[]; files: OneboxNode[] }> {
   const folders: OneboxNode[] = []
   const files: OneboxNode[] = []
   let offset = 0
   for (;;) {
-    const { stdout } = await runWelinkCliWithRetry(
+    const { stdout } = await run(
       route,
       [
         'onebox',
