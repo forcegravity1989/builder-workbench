@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import test from 'node:test'
 import { DEFAULT_MAX_BYTES, DEFAULT_PORT, loadConfig } from '../src/config.mjs'
 
@@ -13,6 +14,7 @@ test('loadConfig applies documented defaults', () => {
   assert.equal(config.publicBaseUrl, '')
   assert.equal(config.trustProxy, false)
   assert.equal(config.sso.enabled, false)
+  assert.equal(config.workspaceWebRoot.endsWith(`${path.sep}workspace-web`), true)
 })
 
 test('loadConfig trims the public base url to an origin and optional prefix', () => {

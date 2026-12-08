@@ -26,6 +26,7 @@ export const DEFAULT_ENROLL_KEY = 'bwshare-enroll-7d41c9ab6e2f5083'
  * @property {number} rateLimitPerMinute  Write requests allowed per source IP; 0 disables.
  * @property {boolean} trustProxy  Read X-Forwarded-* for client IP, scheme and host.
  * @property {import('./sso.mjs').SsoSettings} sso  Disabled until the identity-source variables are complete.
+ * @property {string} workspaceWebRoot  Directory served at /workspace-web/.
  */
 
 /**
@@ -64,6 +65,7 @@ export function loadConfig(env = process.env) {
   )
   const trustProxy = readBoolean(env.BW_SHARE_TRUST_PROXY)
   const sso = loadSsoConfig(env, publicBaseUrl)
+  const workspaceWebRoot = path.resolve(env.BW_SHARE_WORKSPACE_WEB_ROOT?.trim() || 'workspace-web')
   return {
     host,
     port,
@@ -76,7 +78,8 @@ export function loadConfig(env = process.env) {
     retentionDays,
     rateLimitPerMinute,
     trustProxy,
-    sso
+    sso,
+    workspaceWebRoot
   }
 }
 

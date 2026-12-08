@@ -7,6 +7,7 @@ import { parseSharePayload, parseShareWorkspace } from './payload.mjs'
 import { createSsoRuntime, dispatchAuthRoute, viewerLoginLocation } from './sso.mjs'
 import { isValidShareId } from './store.mjs'
 import { tokenMatches, tokenMatchesHash } from './tokens.mjs'
+import { isWorkspaceWebPath, serveWorkspaceWeb } from './workspace-web.mjs'
 
 const RATE_WINDOW_MS = 60_000
 /**
@@ -424,6 +425,15 @@ export function createRequestHandler({
           'cache-control': 'no-store'
         })
         response.end(method === 'HEAD' ? undefined : body)
+        return
+      }
+
+      if (isWorkspaceWebPath(pathname)) {
+        route = '/workspace-web'
+        if (!config.workspaceWebRoot) {
+          throw new ShareError(404, 'not_found', 'Workspace web client is not configured.')
+        }
+        await serveWorkspaceWeb(config.workspaceWebRoot, pathname, method, response)
         return
       }
 

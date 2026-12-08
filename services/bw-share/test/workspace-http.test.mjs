@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import { startTestServer, writeRequest } from './helpers.mjs'
 
@@ -35,4 +38,26 @@ test('workspace sharing is editable independently and appears only in the viewer
   assert.equal((await update(null, created.editToken)).status, 200)
   assert.doesNotMatch(await (await fetch(viewer)).text(), /orca:\/\/pair/)
   assert.equal(await (await fetch(`${viewer}/raw`)).text(), content)
+})
+
+test('the service serves the workspace web client from its own directory', async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bw-share-web-'))
+  await fs.mkdir(path.join(root, 'assets'))
+  await fs.writeFile(path.join(root, 'web-index.html'), '<!doctype html><title>session</title>')
+  await fs.writeFile(path.join(root, 'assets', 'app.js'), 'console.log(1)\n')
+  const server = await startTestServer({ workspaceWebRoot: root })
+  t.after(async () => {
+    await server.close()
+    await fs.rm(root, { recursive: true, force: true })
+  })
+
+  const page = await fetch(`${server.base}/workspace-web/web-index.html`)
+  assert.equal(page.status, 200)
+  assert.match(page.headers.get('content-type') ?? '', /^text\/html/)
+  assert.match(await page.text(), /session/)
+  const script = await fetch(`${server.base}/workspace-web/assets/app.js`)
+  assert.equal(script.status, 200)
+  assert.equal(await script.text(), 'console.log(1)\n')
+  assert.equal((await fetch(`${server.base}/workspace-web/%2e%2e/package.json`)).status, 404)
+  assert.equal((await fetch(`${server.base}/workspace-web/missing.js`)).status, 404)
 })

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { accessSync, readFileSync } from 'node:fs'
 import http from 'node:http'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -34,6 +34,11 @@ export async function startServer(options = {}) {
   const removed = await store.sweep()
   if (removed > 0) {
     log(`removed ${removed} expired share(s) at startup`)
+  }
+  try {
+    accessSync(config.workspaceWebRoot)
+  } catch {
+    log(`workspace web client directory is missing: ${config.workspaceWebRoot}`)
   }
   if (config.sso?.enabled) {
     log(`sso enabled; register callback ${config.sso.publicBaseUrl}/api/auth/sso/callback`)
