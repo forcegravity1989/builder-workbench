@@ -195,7 +195,17 @@ class MonicaHandler(Handler):
         if self.path == "/monica-control" and self.command == "POST":
             return self.control()
         if self.headers.get(LOOP_HEADER):
-            return self._json(508, {"error": "relay_loop"})
+            self._json(508, {"error": "relay_loop"})
+            # Winsock may reset a socket closed with unread request data, hiding the 508.
+            length = self.headers.get("Content-Length", "")
+            if length.isascii() and length.isdigit() and len(length) <= 10 and not self.headers.get("Transfer-Encoding"):
+                remaining = min(int(length), MAX_BODY)
+                while remaining:
+                    chunk = self.rfile.read(min(remaining, 65536))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+            return
         prefix = urlsplit(self.server.endpoint).path
         path = urlsplit(self.path).path
         if not path.startswith(prefix + "/p/"):
