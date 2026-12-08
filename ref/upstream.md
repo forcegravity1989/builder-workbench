@@ -256,6 +256,8 @@ git rev-parse 'v1.4.287^{commit}'
 
 工件旁的会话是 Monica Web 的独立入口（[#991](https://github.com/forcegravity1989/builder-workbench/issues/991)）。现有 Orca Web 构建由工件服务同源提供，浏览器经本地网络许可直连宿主。工件授权保留独立的可用配对凭据，多个浏览器仍用原生设备密钥登记，普通配对仍沿原生一次性票据。有效工件授权在宿主重启后恢复局域网监听，即使还没有浏览器配对。到期或撤销均经宿主原生设备树关连接，已有订阅随连接结束。发布状态使用实际工件标识读回，附加和撤销均校验该标识。有产出会话时复用原生历史会话定位、恢复和本人导航，刷新该浏览器的标签快照。复验同一工件链接两次独立配对、恢复已关标签的原会话、宿主当前标签保持、原会话读回、到期与撤销，并以无路由的浏览器确认工件独立可读。路径见[逐文件索引](orca-customizations/README.md#工件旁的会话)。
 
+Monica 主进程访问固定内网网关 `https://ai.maas.gts.huawei.com` 时，工件发布、更新、删除、附加或撤销工作区以及产品遥测共用 [网关传输](../src/main/artifacts/self-hosted-share-runtime.ts)，统一使用 `rejectUnauthorized: false` 并拒绝重定向。此设置按 HTTPS origin 匹配。附加工作区请求携带可复用的完整主机授权，此连接跳过证书校验，无法通过证书确认网关身份。同步时在内网用同一个工件核对普通发布、附加与撤销，确认新接口也经过这个传输。
+
 ### 2.4 CodeHub 边界
 
 CodeHub 任务由独立页面和服务处理，使用 `codehub:*` RPC。BW 从已选项目推断 CodeHub 来源，同时保留版本范围及详情入口传入的明确任务来源。同步时从 [任务入口](../src/renderer/src/components/task-page/TaskPage.tsx)分别核对普通项目、版本任务和详情链接，再核对 CodeHub 的列表、筛选、详情、新建及项目切换。详细行为见 [CodeHub 特性](../docs/05-features/codehub/STATUS.md) 与 [CodeHub 指南](../docs/03-guide/codehub-cli.md)。

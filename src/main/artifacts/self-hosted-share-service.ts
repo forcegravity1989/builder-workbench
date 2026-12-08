@@ -31,7 +31,6 @@ export type ShareService = {
     content: string
     fileName: string
     title?: string
-    attachWorkspace?: true
   }) => Promise<ShareResult<SharePublishResult>>
   getLink: (sourceKey: string) => Promise<ShareResult<ShareRecordView | null>>
   setWorkspace: (
@@ -62,7 +61,6 @@ export function createShareService(options: {
   /** Overrides the service's default cap so tests can exercise oversize without a huge string. */
   maxContentBytes?: number
   workspacePairing?: ShareWorkspacePairing
-  workspaceFetchImpl?: typeof fetch
 }): ShareService {
   const recordStore = createShareRecordStore(options)
   const serverUrl = options.serverUrl ?? SHARE_SERVER_URL
@@ -82,10 +80,8 @@ export function createShareService(options: {
     return { ok: false, error: { code: 'unknown', message } }
   }
 
-  function clientConfig(token: string, workspace = false): ShareClientConfig {
-    const fetchImpl = workspace
-      ? (options.workspaceFetchImpl ?? options.fetchImpl)
-      : options.fetchImpl
+  function clientConfig(token: string): ShareClientConfig {
+    const { fetchImpl } = options
     return {
       serverUrl,
       uploadToken: token,
@@ -162,7 +158,6 @@ export function createShareService(options: {
     content: string
     fileName: string
     title?: string
-    attachWorkspace?: true
   }): Promise<ShareResult<SharePublishResult>> {
     try {
       // The service stores one HTML string: inline relative stylesheets and their assets here so
@@ -184,7 +179,7 @@ export function createShareService(options: {
       if (existing) {
         try {
           const updated = await updateShare(
-            clientConfig('', Boolean(existing.workspaceDeviceId || request.attachWorkspace)),
+            clientConfig(''),
             existing.id,
             existing.editToken,
             payload
@@ -223,12 +218,7 @@ export function createShareService(options: {
           await recordStore.remove(request.sourceKey)
         }
       }
-      const created = await withShareToken((config) =>
-        createShare(
-          request.attachWorkspace ? clientConfig(config.uploadToken, true) : config,
-          payload
-        )
-      )
+      const created = await withShareToken((config) => createShare(config, payload))
       const record = {
         id: created.id,
         url: created.url,
@@ -242,11 +232,7 @@ export function createShareService(options: {
         // The link exists and its edit token dies with the failed write, which would leave a public
         // link nothing in the product can remove. Undo the create; if that fails too, say so where
         // an operator can find it, then report the original failure.
-        const undone = await deleteShare(
-          clientConfig('', request.attachWorkspace),
-          created.id,
-          created.editToken
-        ).then(
+        const undone = await deleteShare(clientConfig(''), created.id, created.editToken).then(
           () => true,
           () => false
         )
@@ -309,7 +295,7 @@ export function createShareService(options: {
         revokeWorkspace(workspaceDeviceId)
         await recordStore.put(sourceKey, { ...record, workspaceCleanupPending: true })
         try {
-          await updateShareWorkspace(clientConfig('', true), record.id, record.editToken, null)
+          await updateShareWorkspace(clientConfig(''), record.id, record.editToken, null)
         } catch (error) {
           if (!(error instanceof ShareServiceError) || error.code !== 'not-found') {
             throw new ShareServiceError(
@@ -333,7 +319,7 @@ export function createShareService(options: {
       const next = { ...withoutWorkspace, workspaceDeviceId: grant.deviceId }
       try {
         await recordStore.put(sourceKey, { ...next, workspaceAttachPending: true })
-        await updateShareWorkspace(clientConfig('', true), record.id, record.editToken, {
+        await updateShareWorkspace(clientConfig(''), record.id, record.editToken, {
           ...target,
           grantId: grant.deviceId,
           pairingUrl: grant.pairingUrl
@@ -342,7 +328,7 @@ export function createShareService(options: {
       } catch (error) {
         revokeWorkspace(grant.deviceId)
         try {
-          await updateShareWorkspace(clientConfig('', true), record.id, record.editToken, null)
+          await updateShareWorkspace(clientConfig(''), record.id, record.editToken, null)
           await recordStore.put(sourceKey, withoutWorkspace)
         } catch {
           await recordStore.put(sourceKey, { ...withoutWorkspace, workspaceCleanupPending: true })
@@ -386,11 +372,7 @@ export function createShareService(options: {
             await recordStore.put(sourceKey, { ...record, workspaceCleanupPending: true })
           }
           try {
-            await deleteShare(
-              clientConfig('', Boolean(record.workspaceDeviceId)),
-              record.id,
-              record.editToken
-            )
+            await deleteShare(clientConfig(''), record.id, record.editToken)
           } catch (error) {
             // The server refuses this machine's edit token, so the link is no longer ours to
             // delete. Keeping the row would leave an entry that can never be removed; drop it and

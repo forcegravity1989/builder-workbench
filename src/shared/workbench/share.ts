@@ -44,7 +44,6 @@ export const SharePublishSchema = z
   .object({
     sourceKey: z.string().min(1).max(8192),
     content: z.string().min(1),
-    attachWorkspace: z.literal(true).optional(),
     fileName: z
       .string()
       .min(1)

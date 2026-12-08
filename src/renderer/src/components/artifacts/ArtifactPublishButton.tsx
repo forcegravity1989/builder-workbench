@@ -180,10 +180,7 @@ export function ArtifactPublishButton({
     }
     setPublishing(true)
     try {
-      const result = await publishArtifactFromSurface(
-        createRequest,
-        attachWorkspace && canAttachWorkspace
-      )
+      const result = await publishArtifactFromSurface(createRequest)
       if (result) {
         if (lookupKey) {
           setLinkLookup({

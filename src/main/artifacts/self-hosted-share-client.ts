@@ -247,6 +247,7 @@ export async function updateShareWorkspace(
     `/api/shares/${encodeURIComponent(id)}/workspace`,
     {
       method: 'PUT',
+      redirect: 'error',
       headers: { 'content-type': 'application/json', 'x-edit-token': editToken },
       body: JSON.stringify(workspace)
     }

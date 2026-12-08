@@ -31,7 +31,6 @@ export async function publishShare(request: {
   content: string
   fileName: string
   title?: string
-  attachWorkspace?: true
 }): Promise<ShareResult<SharePublishResult>> {
   const result = await callRuntimeRpc<ShareResult<SharePublishResult>>(
     LOCAL_RUNTIME,

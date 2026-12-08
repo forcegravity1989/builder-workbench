@@ -55,15 +55,11 @@ export function validateArtifactPublishRequest(request: ArtifactWriteRequest): P
 }
 
 export async function publishWorkbenchArtifact(
-  request: ArtifactWriteRequest,
-  attachWorkspace = false
+  request: ArtifactWriteRequest
 ): Promise<SharePublishResult | null> {
   try {
     const prepared = validateArtifactPublishRequest(request)
-    const result = await publishShare({
-      ...prepared,
-      ...(attachWorkspace ? { attachWorkspace: true } : {})
-    })
+    const result = await publishShare(prepared)
     if (result.ok) {
       toast.success(
         result.value.change === 'created'

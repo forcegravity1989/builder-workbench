@@ -47,7 +47,6 @@ export function installShareWorkspacePairing(server: OrcaRuntimeRpcServer): void
   }
 }
 
-// The internal gateway is replacing its certificate. Keep this exception scoped to its origin.
 const gatewayOrigin = 'https://ai.maas.gts.huawei.com'
 const gatewayAgent = new Agent({ connect: { rejectUnauthorized: false } })
 
@@ -68,7 +67,6 @@ const fetchShare: typeof fetch = (input, init) => {
 export function nativeShareService(): ShareService {
   service ??= createShareService({
     fetchImpl: fetchShare,
-    workspaceFetchImpl: (input, init) => fetch(input, { ...init, redirect: 'error' }),
     get workspacePairing() {
       return workspacePairing
     },

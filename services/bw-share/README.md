@@ -141,6 +141,8 @@ Windows 上不要用 `VAR=x cmd` 的 POSIX 前缀写法和 `pnpm exec`；前者�
 
 ## 工件会话界面的 Web 静态资源
 
+Monica 主进程访问固定内网网关时，普通工件和工作区会话请求共用 [网关传输设置](../../ref/upstream.md#bw-产品入口与服务去向)。查看者的浏览器按自身证书设置打开工件页。
+
 在发布环境使用同一提交的 `pnpm run build:web` 产物。将 `out/web/` 部署为工件服务同源的 `/workspace-web/`，Nginx 示例使用 `/opt/bw-share/workspace-web/`。有公共路径前缀时，静态入口用相同前缀，例如 `/team/workspace-web/web-index.html`。构建本身沿用 Orca Web 的相对资源路径。
 
 静态服务承载会话界面。会话请求由浏览器获得本地网络许可后，直接连接发起主机的局域网地址。
