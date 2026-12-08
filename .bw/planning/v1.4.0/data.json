@@ -39,6 +39,11 @@
   "tasks": [],
   "workflow": {
     "stage": "archive",
-    "updatedAt": "2026-12-08T02:09:07.000Z"
+    "updatedAt": "2026-12-08T02:09:56.000Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 984
+    }
   }
 }
