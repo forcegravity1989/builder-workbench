@@ -223,7 +223,18 @@ def main():
     parser.add_argument("--budget-bytes", type=int)
     args = parser.parse_args()
     if args.command == "serve":
-        service(args.data_dir.resolve())
+        try:
+            service(args.data_dir.resolve())
+        except Exception as exc:
+            import traceback
+            # Record only code locations/types; auth/config strings and request bodies
+            # never belong in startup diagnostics.
+            frames = traceback.extract_tb(exc.__traceback__)
+            note = {"type": type(exc).__name__, "frames": [f"{Path(f.filename).name}:{f.lineno}" for f in frames[-8:]]}
+            if isinstance(exc, ModuleNotFoundError):
+                note["module"] = exc.name
+            atomic_json(args.data_dir / "startup-failure.json", note)
+            raise
     elif args.config:
         print(json.dumps(controller(args), separators=(",", ":")))
     else:

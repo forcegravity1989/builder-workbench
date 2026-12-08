@@ -57,6 +57,11 @@ def main():
             "--noupx", "--name", "monica-codex-optimizer", "--paths", str(source),
             "--collect-submodules", "zstandard", "--hidden-import", "zstandard.backend_c",
             "--exclude-module", "webview", "--exclude-module", "tkinter",
+            # These three source assets are read eagerly by upstream remote_control
+            # when importing server.py, including on the Windows-only relay path.
+            "--add-data", f"{package / 'image_names.py'};packet_inspector",
+            "--add-data", f"{package / 'linux_image_control.py'};packet_inspector",
+            "--add-data", f"{package / 'provider_migration_worker.py'};packet_inspector",
             "--add-data", f"{package / 'update_channel.json'};packet_inspector",
             "--add-data", f"{ROOT / 'isolated_image_tool.ps1'};packet_inspector",
             "--add-data", f"{ROOT / 'compress_image.ps1'};packet_inspector",

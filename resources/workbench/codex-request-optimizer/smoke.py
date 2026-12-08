@@ -56,9 +56,14 @@ def exercise(root, origin):
     env = {**os.environ, "CODEX_HOME": str(config.parent), "CODEX_CLI_PATH": str(fixture)}
 
     def call(action, *arguments):
-        raw = subprocess.check_output([PROGRAM, action, "--config", config, "--data-dir", directory, *arguments],
-                                      env=env, timeout=120)
-        return json.loads(raw)
+        invocation = [PROGRAM, action, "--config", config, "--data-dir", directory, *arguments]
+        try:
+            return json.loads(subprocess.check_output(invocation, env=env, timeout=120))
+        except subprocess.CalledProcessError:
+            failure = directory / "startup-failure.json"
+            if failure.exists():
+                print(failure.read_text(encoding="utf8"), flush=True)
+            raise
 
     assert call("get") == {"enabled": False, "budgetBytes": 1_000_000, "isolatedVision": True}
     assert not (directory / "controller.json").exists()
