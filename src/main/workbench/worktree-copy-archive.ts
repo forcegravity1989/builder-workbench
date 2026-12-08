@@ -5,14 +5,11 @@ import {
   cp,
   lstat,
   mkdir,
-  mkdtemp,
   readFile,
   readdir,
   readlink,
   realpath,
   rm,
-  rmdir,
-  unlink,
   writeFile
 } from 'node:fs/promises'
 import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
@@ -145,7 +142,6 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
   await mkdir(files)
   const links = new Set<string>()
   const names = new Set<string>()
-  const caseSensitive = await worktreeCopyCaseSensitive(files)
   let entryError: Error | undefined
   await extract({
     cwd: files,
@@ -155,8 +151,7 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
       if (gitMetadata(name)) {
         return false
       }
-      entryError ??=
-        invalidWorktreeLink(name, entry) ?? invalidWorktreeName(name, names, caseSensitive)
+      entryError ??= invalidWorktreeLink(name, entry) ?? recordWorktreePath(name, names)
       if (entryError) {
         return false
       }
@@ -169,37 +164,14 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
   if (entryError) {
     throw entryError
   }
+  await verifyWorktreePaths(files, names)
   await verifyExtractedLinks(files, links)
   await access(join(parts, 'index.patch'), constants.R_OK)
   return manifest
 }
 
-async function worktreeCopyCaseSensitive(root: string): Promise<boolean> {
-  const probe = await mkdtemp(join(root, '.monica-case-'))
-  const lower = join(probe, 'case')
-  try {
-    await writeFile(lower, '', { flag: 'wx' })
-    try {
-      await lstat(join(probe, 'CASE'))
-      return false
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-        return true
-      }
-      throw error
-    }
-  } finally {
-    await unlink(lower).catch(() => {})
-    await rmdir(probe)
-  }
-}
-
-function invalidWorktreeName(
-  name: string,
-  names: Set<string>,
-  caseSensitive: boolean
-): Error | undefined {
-  const path = posix.normalize(name.replaceAll('\\', '/')).replace(/\/$/, '')
+function recordWorktreePath(name: string, names: Set<string>): Error | undefined {
+  const path = posix.normalize(name).replace(/\/$/, '')
   if (path === '.') {
     return undefined
   }
@@ -211,24 +183,35 @@ function invalidWorktreeName(
   ) {
     return new Error('接收主机的文件系统无法保留来源文件名，无法复制工作树。')
   }
-  const key = caseSensitive ? path : path.normalize('NFC').toLowerCase()
-  if (names.has(key)) {
+  if (names.has(path)) {
     return new Error('接收主机的文件系统无法区分来源工作树中的重名文件，无法复制。')
   }
-  names.add(key)
+  names.add(path)
   return undefined
 }
 
-async function verifyTargetNames(directory: string): Promise<void> {
+async function readWorktreePaths(root: string): Promise<Set<string>> {
   const names = new Set<string>()
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const error = invalidWorktreeName(entry.name, names, false)
-    if (error) {
-      throw error
+  const directories = ['']
+  for (const directory of directories) {
+    for (const entry of await readdir(join(root, directory), { withFileTypes: true })) {
+      if (gitMetadata(entry.name)) {
+        continue
+      }
+      const name = directory ? `${directory}/${entry.name}` : entry.name
+      names.add(name)
+      if (entry.isDirectory()) {
+        directories.push(name)
+      }
     }
-    if (entry.isDirectory()) {
-      await verifyTargetNames(join(directory, entry.name))
-    }
+  }
+  return names
+}
+
+async function verifyWorktreePaths(root: string, expected: Set<string>): Promise<void> {
+  const actual = await readWorktreePaths(root)
+  if (actual.size !== expected.size || [...expected].some((name) => !actual.has(name))) {
+    throw new Error('接收主机的文件系统无法保留全部来源文件名，无法复制工作树。')
   }
 }
 
@@ -314,9 +297,7 @@ export async function restoreWorktreeCopy(
     throw new Error('新建工作树的提交与来源不一致。')
   }
   const files = join(scratch, 'files')
-  if (!(await worktreeCopyCaseSensitive(target))) {
-    await verifyTargetNames(files)
-  }
+  const expected = await readWorktreePaths(files)
   const patch = join(scratch, 'parts', 'index.patch')
   if ((await lstat(patch)).size) {
     await gitExecFileAsync(['apply', '--cached', '--binary', '--', gitPath(target, patch)], {
@@ -336,4 +317,5 @@ export async function restoreWorktreeCopy(
       force: false
     })
   }
+  await verifyWorktreePaths(target, expected)
 }
