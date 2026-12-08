@@ -128,39 +128,46 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
   const files = join(scratch, 'files')
   await mkdir(files)
   const links = new Set<string>()
+  let linkError: Error | undefined
   await extract({
     cwd: files,
     file: join(parts, 'files.tar'),
     strict: true,
     filter: (name, entry) => {
-      const accepted = acceptsWorktreeEntry(name, entry)
-      if (accepted && 'type' in entry && entry.type === 'SymbolicLink') {
+      if (gitMetadata(name)) {
+        return false
+      }
+      linkError ??= invalidWorktreeLink(name, entry)
+      if (linkError) {
+        return false
+      }
+      if ('type' in entry && entry.type === 'SymbolicLink') {
         links.add(name)
       }
-      return accepted
+      return true
     }
   })
+  if (linkError) {
+    throw linkError
+  }
   await verifyExtractedLinks(files, links)
   await access(join(parts, 'index.patch'), constants.R_OK)
   return manifest
 }
 
-function acceptsWorktreeEntry(name: string, entry: Stats | ReadEntry): boolean {
-  if (gitMetadata(name)) {
-    return false
-  }
+function invalidWorktreeLink(name: string, entry: Stats | ReadEntry): Error | undefined {
   if ('type' in entry && (entry.type === 'SymbolicLink' || entry.type === 'Link')) {
     const link = 'linkpath' in entry ? entry.linkpath : null
     if (typeof link !== 'string' || win32.isAbsolute(link) || /^[a-z]:/i.test(link)) {
-      throw new Error('工作树含有指向外部的链接，无法复制。')
+      return new Error('工作树含有指向外部的链接，无法复制。')
     }
     const base = entry.type === 'SymbolicLink' ? posix.dirname(name) : '.'
     const resolved = posix.normalize(posix.join(base, link.replaceAll('\\', '/')))
     if (resolved === '..' || resolved.startsWith('../') || gitMetadata(resolved)) {
-      throw new Error('工作树含有指向外部或 Git 元数据的链接，无法复制。')
+      return new Error('工作树含有指向外部或 Git 元数据的链接，无法复制。')
     }
   }
-  return true
+  return undefined
 }
 
 async function verifyExtractedLinks(directory: string, links: Set<string>): Promise<void> {
