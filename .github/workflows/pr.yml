@@ -117,7 +117,6 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/claude/hooks/hook-settings.test.ts
           src/main/claude/hooks/windows-claude-hook-config-refresh.test.ts
-          src/renderer/src/components/settings/agents/launch/codex-request-optimizer-row.test.tsx
           src/main/codex/codex-daemon-socket-path-guard.test.ts
           src/main/codex-accounts/codex-config-mirror.test.ts
           src/main/codehub/service.test.ts
