@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="ds" data-theme="claude">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复制并继续 · Monica</title>
+<link rel="stylesheet" href="../../../docs/04-design-system/styles.css">
+<link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css">
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;padding:24px;background:var(--background);color:var(--foreground);font:13px "Segoe UI","Microsoft Yahei",sans-serif}
+header,main{max-width:1060px;margin:auto} header{margin-bottom:14px} h1{font-size:18px;margin:0 0 5px} h2{font-size:16px;margin:0} p{margin:6px 0 12px}
+small,.muted{color:var(--muted-foreground)} details{margin:7px 0} button,select,input,textarea{font:inherit;color:inherit}
+button,select,textarea{border:1px solid var(--border);border-radius:6px;background:var(--background);padding:6px 10px}
+button,select,summary{cursor:pointer} button:hover{background:var(--muted)} button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ring)}
+main{position:relative;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--background)}
+.titlebar,.tabs,footer{display:flex;align-items:center;background:var(--tab-bar,var(--muted));border-bottom:1px solid var(--border)}
+.titlebar{justify-content:space-between;padding:7px 13px} .window{display:flex;min-height:360px}
+aside{width:238px;flex:none;background:var(--sidebar,var(--muted));border-right:1px solid var(--border);padding:12px 8px}
+aside p{margin:2px 7px 10px}.branch,.tab{display:inline-flex;gap:7px;align-items:center;text-align:left;border:0;border-radius:5px;background:var(--muted)}
+.branch{width:100%}.tab{border-radius:0;border-right:1px solid var(--border);background:var(--background);min-height:34px}
+.agent{color:var(--color-accent-700)} .pane{flex:1;min-width:0;display:flex;flex-direction:column}.tabs{min-height:34px}
+article{width:min(100%,680px);padding:23px 24px;margin:0 auto;flex:1;line-height:1.65}.question{background:var(--muted);padding:9px 12px;border-radius:9px;margin-left:auto;width:fit-content}
+footer{height:24px;padding:0 8px;gap:6px;border-bottom:0;border-top:1px solid var(--border);font-size:12px}
+.badge{border:1px solid var(--border);border-radius:4px;padding:0 4px}.menu{position:absolute;z-index:2;width:216px;background:var(--popover);border:1px solid var(--border);box-shadow:0 5px 16px #0002;border-radius:6px;padding:4px;margin:0;color:var(--popover-foreground)}
+.menu button,.menu span{width:100%;display:block;padding:5px 8px;border:0;text-align:left}.menu button{background:var(--accent);color:var(--accent-foreground)} .menu hr{border:0;border-top:1px solid var(--border);margin:4px}
+dialog{color:var(--foreground);background:var(--background);border:1px solid var(--border);max-width:calc(100% - 22px);width:480px;border-radius:10px;padding:20px;box-shadow:0 12px 36px #0003} dialog::backdrop{background:#0005}
+.fieldrow{display:grid;gap:4px;margin:10px 0}.foot{display:flex;justify-content:flex-end;gap:7px;margin-top:14px}
+.primary{background:var(--primary);color:var(--primary-foreground)} .primary:hover{background:var(--primary);opacity:.9}
+#compose{display:flex;gap:6px;align-items:end} textarea{width:100%;resize:vertical} #error{color:var(--color-danger-deep)}
+.history{width:258px;border-right:0;border-left:1px solid var(--border);background:var(--background)}
+.history-head{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:1px 4px 10px}.history-head span{font-size:11px;white-space:nowrap}
+.history-row{display:flex;align-items:center;gap:7px;padding:3px 4px 3px 8px;border-radius:6px;background:var(--muted)}
+.history-title,.more,.agent-line{border:0;background:transparent}.history-title{flex:1;min-width:0;text-align:left;padding:4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.history-title small{display:block;margin-top:2px}.more{padding:3px 6px;font-weight:700}
+.agent-line{display:block;text-align:left;margin-left:15px;color:var(--muted-foreground);font-size:12px}
+.tree-choice{display:flex;align-items:center;gap:4px;margin-top:12px}#fileHint{margin:4px 0 0 22px;font-size:12px}
+@media(max-width:730px){body{padding:12px}aside{width:152px}.history{width:195px}article{padding:14px}}
+@media(max-width:560px){.window{flex-wrap:wrap}aside{width:100%;border-right:0}.pane{min-width:100%}.history{width:100%;border-left:0;border-top:1px solid var(--border)}}
+.menu{width:224px;border-radius:7px}.menu .menu-row,.menu #continue{display:flex;gap:8px;align-items:center;padding:4px 8px;min-height:26px;font-size:13px;line-height:18px;white-space:nowrap;border-radius:4px}
+.menu-row svg,#continue svg,.more svg{flex:none}.menu-row i{margin-left:auto;display:flex}.menu-row.danger{color:var(--destructive)}
+.menu #continue{background:transparent;color:inherit}.menu #continue:hover,.menu #continue:focus-visible{background:var(--accent);color:var(--accent-foreground)}
+.menu hr{margin:4px -4px}.window{min-height:476px}.more{display:inline-flex;align-items:center}
+.destination{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fieldrow input{background:var(--muted);border:1px solid var(--border);border-radius:6px;padding:6px 10px;min-width:0}
+@media(max-width:560px){.destination{grid-template-columns:1fr;gap:0}}
+#targetHint{margin:0 0 8px;font-size:12px}
+.session-fields{border:0;border-top:1px solid var(--border);padding:0;margin:10px 0 0;min-width:0}
+.session-fields legend{padding:0 7px 0 0;font-weight:600}
+.session-fields .fieldrow:first-of-type{margin-top:5px}
+.primary:disabled{opacity:.48;cursor:default}
+
+dialog{padding:0;max-height:calc(100dvh - 24px);overflow:hidden}
+#handoff{display:flex;flex-direction:column;max-height:calc(100dvh - 26px)}
+.dialog-head{padding:18px 20px 0;flex:none}.dialog-head p{margin-bottom:4px}
+.dialog-body{overflow:auto;min-height:0;padding:2px 20px 10px}
+#handoff .foot{margin:0;padding:12px 20px;border-top:1px solid var(--border);flex:none}
+#agentTrigger,.bot-toggle,#agentChoices button{display:flex;align-items:center;gap:8px;text-align:left}
+#agentName,.bot-toggle span{flex:1}#agentTrigger{height:34px}
+.agent-field{position:relative}#agentChoices{position:absolute;z-index:1;top:100%;width:100%;margin-top:3px;padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--popover);box-shadow:0 4px 12px #0002}
+#agentChoices button{border:0;width:100%}
+.bot-section{border-top:1px solid var(--border);padding-top:7px}.bot-toggle{border:0;width:100%;padding:6px 0;font-weight:600}.bot-toggle small{font-weight:400}
+.bot-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.bot-note{margin:4px 0 8px;font-size:12px}
+#botRows{margin:0 -6px;display:grid;gap:2px}
+.bot-row{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;align-items:center;gap:10px;text-align:left;cursor:pointer;border:1px solid transparent;border-radius:8px;padding:6px 8px;position:relative}
+.bot-row input{position:absolute;opacity:0}.bot-row:hover,.bot-row:has(input:checked){background:var(--accent)}.bot-row:focus-within{outline:2px solid var(--ring)}
+.bot-face{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--muted);font-weight:600}
+.bot-info small{display:block}.bot-check{visibility:hidden;font-weight:600}.bot-row:has(input:checked) .bot-check{visibility:visible}
+</style>
+<header>
+<h1>复制并继续</h1>
+<p class="muted">团队多人协作 · 交接入口示意 · 演示数据 <button id="reset">重置</button></p>
+<details><summary>复用与新增</summary>
+<ul><li>单选 Git 工作树，启用 Bot，有活动会话和关联评审，无父子工作树，未绑定版本。菜单完整呈现此场景的一级条目，已有条目用于校对布局。</li><li>新增「复制并继续…」放在「交给 bot…」前。「复制并继续」使用一个弹窗。目标主机、同仓项目和来源会话为新增控件；中段参照 AgentLaunchPicker 与交接的上下文选择；底部展开后参照 BotPickRows、BotPickRow 与接管目标输入。当前走查覆盖已有 Bot。</li></ul><p>原型注释：外壳定位草图，非高保真样板。按 checkout a42281c8653 静态表达工作树、右侧代理会话历史与只读状态行，省略全局导航。弹窗参照现有「交给其他代理」。加载现有主题，交接使用模拟数据，待真机和双机权限验证。</p>
+<a href="spec.md">团队协作规格</a> ·
+<a href="../../../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx">工作树菜单</a> ·
+<a href="../../../src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultSessionActionMenuItems.tsx">历史会话菜单</a> · <a href="../../../src/renderer/src/components/agent-session-continuation/AgentSessionContinuationDialog.tsx">交接弹窗</a> ·
+<a href="../../../src/renderer/src/workbench/ReadOnlyHostMode.tsx">只读状态行</a>
+<p><label><input type="checkbox" id="fail"> 模拟确认前 B 主机撤回读取权限</label>　<label><input type="checkbox" id="botFail"> 模拟 Bot 首次接管失败</label></p></details>
+</header>
+<main id="app">
+<div class="titlebar"><strong>Monica</strong><span class="muted" id="projectTitle">推理引擎</span></div>
+<div class="window">
+<aside><p class="muted">工作区</p><button class="branch" id="tree" aria-haspopup="menu" aria-expanded="false">⌘ <span id="treeName">超时问题排查</span></button><button id="agentLine" class="agent-line" aria-haspopup="menu" aria-expanded="false">✳ 请求超时排查</button></aside>
+<section class="pane">
+<div class="tabs"><span class="tab"><span class="agent">✳</span><span id="tabName">Claude · 请求超时排查</span></span></div>
+<article>
+<div id="remote"><p class="question">先排查是请求重试，还是连接池等待。</p><p>日志里没出现重试。连接池等待时间与超时对得上，我修改了 <code>tests/replay_timeout.py</code>，下一步用新的采样日志再跑一次。</p></div>
+<div id="local" hidden><p><strong id="result"></strong></p><p id="originLabel"></p><details><summary id="transcriptLabel">查看带入的会话记录</summary><p id="transcriptText"></p></details><p id="files"></p><p id="botStatus" role="status" hidden></p><button id="retryBot" type="button" hidden>重试 Bot 接管</button>
+<form id="compose"><textarea id="material" aria-label="补充材料" placeholder="补充材料或告诉智能体下一步做什么"></textarea><button type="submit">发送</button></form><div id="messages" aria-live="polite"></div>
+<button id="back" type="button">返回 B 的会话</button></div>
+</article>
+</section>
+<aside id="history" class="history">
+  <div class="history-head"><strong>代理会话历史</strong><span class="muted">当前工作区</span></div>
+  <div id="sessionRow" class="history-row">
+    <span class="agent" aria-hidden="true">✳</span>
+    <span class="history-title">请求超时排查<small>Claude · 12 分钟前</small></span>
+    <button class="more" id="preview" aria-label="会话详情" title="会话详情" aria-expanded="false" aria-controls="historyDetails"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+    <span class="more" aria-label="会话操作"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></span>
+  </div>
+  <p id="historyDetails" hidden>连接池等待时间与超时对得上，修改了复现脚本。</p>
+</aside>
+</div>
+<footer><span id="hostName">B 的主机</span><span id="readBadge" class="badge">只读</span></footer>
+<div class="menu" id="menu" role="menu" hidden><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>休眠</span><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>标记为未读</span><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell-off" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742"></path><path d="m2 2 20 20"></path><path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"></path></svg>静音通知</span><div id="deleteGroup"><span class="menu-row danger" role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>删除</span><hr></div><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>编辑详情…</span><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pin" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>固定</span><span class="menu-row sub" role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list" aria-hidden="true"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg>移至状态<i><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></i></span><hr><button id="continue" role="menuitem"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy-plus" aria-hidden="true"><line x1="15" x2="15" y1="12" y2="18"></line><line x1="12" x2="18" y1="15" y2="15"></line><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>复制并继续…</button><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bot" aria-hidden="true"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg>交给 bot…</span><hr><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link2 lucide-link-2" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line></svg>绑定版本…</span><span class="menu-row " role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg>发送评审…</span><hr><span class="menu-row sub" role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>打开方式<i><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></i></span><span class="menu-row sub" role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>复制<i><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></i></span><span class="menu-row sub" role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-branch" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle></svg>父级与子级<i><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></i></span><span class="menu-row sub" role="menuitem" aria-disabled="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folders" aria-hidden="true"><path d="M20 5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2.5a1.5 1.5 0 0 1 1.2.6l.6.8a1.5 1.5 0 0 0 1.2.6z"></path><path d="M3 8.268a2 2 0 0 0-1 1.738V19a2 2 0 0 0 2 2h11a2 2 0 0 0 1.732-1"></path></svg>项目组<i><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></i></span></div>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+<form id="handoff">
+<div class="dialog-head"><h2 id="dialogTitle">复制并继续</h2>
+<p class="muted" id="source"></p></div><div class="dialog-body">
+<div class="destination"><label class="fieldrow">目标主机<select id="destination"><option value="dev">A 的开发机</option><option value="test">A 的测试机</option><option value="spare">A 的备用机</option></select></label><label class="fieldrow">目标项目<select id="target" aria-describedby="targetHint"></select></label></div><p id="targetHint" class="muted" aria-live="polite" hidden></p><fieldset class="session-fields"><legend>交给其他代理</legend><label class="fieldrow">来源会话<select id="sourceSession"><option value="">开新会话</option><option>Claude · 请求超时排查</option><option>Claude · 回归测试整理</option></select></label>
+<div class="fieldrow agent-field">
+  <span id="agentLabel">智能体</span>
+  <input type="hidden" id="agent" value="Codex">
+  <button id="agentTrigger" type="button" aria-labelledby="agentLabel agentName" aria-expanded="false" aria-controls="agentChoices"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-terminal" aria-hidden="true"><path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path></svg><span id="agentName">Codex</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+  <div id="agentChoices" hidden>
+    <button type="button" data-agent="Codex"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-terminal" aria-hidden="true"><path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path></svg>Codex</button>
+    <button type="button" data-agent="Claude"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-asterisk" aria-hidden="true"><path d="M12 6v12"></path><path d="M17.196 9 6.804 15"></path><path d="m6.804 9 10.392 6"></path></svg>Claude</button>
+  </div>
+</div>
+<label class="fieldrow">上下文<select id="context"><option value="focused">最新状态（推荐）</option><option value="full">完整记录</option></select></label>
+</fieldset>
+<section class="bot-section">
+  <button type="button" class="bot-toggle" id="botToggle" aria-controls="botPanel" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bot" aria-hidden="true"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span>交给 Bot <small>（可选）</small></span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+  <div id="botPanel" hidden>
+    <p class="muted bot-note">新会话会继续运行，并由选中的 Bot 接管。</p>
+    <div id="botRows" role="radiogroup" aria-label="选择 Bot"></div>
+    <label class="fieldrow"><span>希望它如何处理这个工作区？ <small>（可选）</small></span><input id="botGoal" maxlength="4000" placeholder="例如：在周五前合并" autocomplete="off"></label>
+  </div>
+  <input type="hidden" id="bot">
+</section>
+<p id="error" role="alert" hidden>B 的主机已撤回读取权限。恢复可读后可以重试。</p>
+</div><div class="foot"><button type="button" id="cancel">取消</button><button type="submit" class="primary" id="submitCopy">复制并启动</button></div>
+</form>
+</dialog>
+<script>
+const el = id => document.getElementById(id)
+let trigger
+let copyOpen = false
+const sourceRepo = 'engine'
+const hosts = {
+  dev: {
+    name: 'A 的开发机', bots: ['排查助手', '代码评审助手'],
+    projects: [{id: 'local-engine', repo: 'engine', name: 'Inference Engine'}]
+  },
+  test: {
+    name: 'A 的测试机', bots: ['验证助手'],
+    projects: [
+      {id: 'test-engine', repo: 'engine', name: '推理验证'},
+      {id: 'perf-engine', repo: 'engine', name: '性能验证'}
+    ]
+  },
+  spare: {
+    name: 'A 的备用机', bots: [],
+    projects: [{id: 'unrelated', repo: 'other', name: '推理引擎'}]
+  }
+}
+const transcripts = [
+  '日志里没出现重试。连接池等待时间与超时对得上，下一步用新的采样日志复核。',
+  '回归里有两组超时用例尚未覆盖，下一步补齐不同连接池上限的测试。'
+]
+function closeMenu() {
+  el('menu').hidden = true
+  trigger?.setAttribute('aria-expanded', 'false')
+}
+function openMenu(id, event) {
+  if (copyOpen) return
+  event?.preventDefault()
+  closeMenu()
+  trigger = el(id)
+  trigger.setAttribute('aria-expanded', 'true')
+  el('deleteGroup').hidden = id === 'agentLine'
+  const menu = el('menu')
+  const layout = el('app').getBoundingClientRect()
+  const anchor = trigger.getBoundingClientRect()
+  const pointer = event?.type === 'contextmenu'
+  menu.hidden = false
+  menu.style.left = Math.max(4, Math.min((pointer ? event.clientX : anchor.left) - layout.left, layout.width - 228)) + 'px'
+  menu.style.top = Math.max(4, Math.min((pointer ? event.clientY : anchor.bottom) - layout.top, layout.height - menu.offsetHeight - 4)) + 'px'
+  if (event) el('continue').focus()
+}
+for (const id of ['tree', 'agentLine']) {
+  el(id).onclick = event => openMenu(id, event)
+  el(id).oncontextmenu = event => openMenu(id, event)
+}
+document.addEventListener('pointerdown', event => {
+  if (!el('menu').contains(event.target) && !trigger?.contains(event.target)) closeMenu()
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !el('menu').hidden) {
+    closeMenu()
+    trigger.focus()
+  }
+})
+el('preview').onclick = () => {
+  el('historyDetails').hidden = !el('historyDetails').hidden
+  el('preview').setAttribute('aria-expanded', String(!el('historyDetails').hidden))
+}
+let botExpanded = false
+const purposes = {
+  '排查助手': '跟踪问题定位与修复',
+  '代码评审助手': '跟进改动与评审',
+  '验证助手': '跟踪验证结果'
+}
+function syncSubmit() {
+  el('submitCopy').disabled = !el('target').value || (botExpanded && !el('bot').value)
+  el('submitCopy').textContent = botExpanded ? '复制并交给 Bot' : '复制并启动'
+}
+function setBotExpanded(expanded) {
+  botExpanded = expanded
+  el('botPanel').hidden = !expanded
+  el('botToggle').setAttribute('aria-expanded', String(expanded))
+  syncSubmit()
+}
+function populateBots() {
+  const bots = hosts[el('destination').value].bots
+  el('botToggle').disabled = bots.length === 0
+  el('bot').value = ''
+  el('botGoal').value = ''
+  el('botRows').replaceChildren(...bots.map(name => {
+    const row = document.createElement('label')
+    row.className = 'bot-row'
+    const choice = document.createElement('input')
+    choice.type = 'radio'
+    choice.name = 'pickBot'
+    choice.value = name
+    choice.onchange = () => { el('bot').value = name; syncSubmit() }
+    const face = document.createElement('span')
+    face.className = 'bot-face'
+    face.textContent = name[0]
+    const info = document.createElement('span')
+    info.className = 'bot-info'
+    info.textContent = name
+    const purpose = document.createElement('small')
+    purpose.textContent = purposes[name]
+    info.append(purpose)
+    const check = document.createElement('span')
+    check.className = 'bot-check'
+    check.setAttribute('aria-hidden', 'true')
+    check.textContent = '✓'
+    row.append(choice, face, info, check)
+    return row
+  }))
+  setBotExpanded(false)
+}
+el('botToggle').onclick = () => setBotExpanded(!botExpanded)
+function setAgentOpen(open) {
+  el('agentChoices').hidden = !open
+  el('agentTrigger').setAttribute('aria-expanded', String(open))
+}
+el('agentTrigger').onclick = () => setAgentOpen(el('agentChoices').hidden)
+for (const choice of el('agentChoices').querySelectorAll('[data-agent]')) {
+  choice.onclick = () => {
+    el('agent').value = choice.dataset.agent
+    el('agentName').textContent = choice.dataset.agent
+    setAgentOpen(false)
+    el('agentTrigger').focus()
+  }
+}
+function targetProjects() {
+  return hosts[el('destination').value].projects.filter(project => project.repo === sourceRepo)
+}
+function updateTarget() {
+  syncSubmit()
+  const count = targetProjects().length
+  el('targetHint').hidden = count === 1
+  el('targetHint').textContent = count > 1
+    ? '找到多个同仓项目，请选择副本放在哪里。'
+    : '目标主机尚未接入这个仓库。请切换主机，或先在目标主机接入该仓库。'
+}
+function populateDestination() {
+  const matches = targetProjects()
+  const projects = matches.length === 1 ? matches : [
+    {id: '', name: matches.length ? '选择目标项目' : '无同仓项目'}, ...matches
+  ]
+  el('target').replaceChildren(...projects.map(project => {
+    const option = document.createElement('option')
+    option.value = project.id
+    option.textContent = project.name
+    return option
+  }))
+  el('target').value = projects[0].id
+  el('target').disabled = !matches.length
+  el('error').hidden = true
+  updateTarget()
+  populateBots()
+}
+el('destination').onchange = populateDestination
+el('target').onchange = updateTarget
+el('continue').onclick = () => {
+  closeMenu()
+  el('source').textContent = 'B 的主机 · 超时问题排查 · 只读'
+  el('destination').value = 'dev'
+  el('sourceSession').selectedIndex = 1
+  el('agent').value = 'Codex'
+  el('agentName').textContent = 'Codex'
+  setAgentOpen(false)
+  el('context').value = 'focused'
+  el('error').hidden = true
+  populateDestination()
+  el('dialog').showModal()
+}
+el('cancel').onclick = () => el('dialog').close()
+el('dialog').onclose = () => { if (!copyOpen) trigger?.focus() }
+function showCopy(visible, host) {
+  copyOpen = visible
+  el('remote').hidden = visible
+  el('local').hidden = !visible
+  el('hostName').textContent = visible ? host : 'B 的主机'
+  el('readBadge').hidden = visible
+  el('tree').disabled = visible
+  el('agentLine').hidden = visible
+  el('history').hidden = visible
+  if (!visible) {
+    el('projectTitle').textContent = '推理引擎'
+    el('treeName').textContent = '超时问题排查'
+    el('tabName').textContent = 'Claude · 请求超时排查'
+  }
+}
+function showBot(failed) {
+  const name = botExpanded ? el('bot').value : ''
+  el('botStatus').hidden = !name
+  el('retryBot').hidden = !name || !failed
+  el('botStatus').textContent = failed ? name + '接管失败。会话已启动。' : '已交给 ' + name + (el('botGoal').value.trim() ? ' · ' + el('botGoal').value.trim() : '')
+}
+el('retryBot').onclick = () => {
+  el('botFail').checked = false
+  showBot(false)
+}
+el('handoff').onsubmit = event => {
+  event.preventDefault()
+  const project = targetProjects().find(item => item.id === el('target').value)
+  if (!project || (botExpanded && !el('bot').value)) return
+  if (el('fail').checked) {
+    el('error').hidden = false
+    return
+  }
+  const agent = el('agent').value
+  const source = el('sourceSession')
+  showCopy(true, hosts[el('destination').value].name)
+  el('dialog').close()
+  el('projectTitle').textContent = project.name
+  el('treeName').textContent = '超时问题排查（副本）'
+  el('tabName').textContent = source.value ? agent + ' · ' + source.value.split(' · ')[1] : agent
+  el('result').textContent = '已启动 ' + agent + ' 会话'
+  el('originLabel').textContent = source.value ? '来源 · B 的主机 / ' + source.value : '已在目标主机打开新会话。'
+  el('transcriptLabel').textContent = el('context').value === 'full' ? '查看完整记录' : '查看最新状态'
+  el('transcriptText').textContent = transcripts[source.selectedIndex - 1] ?? ''
+  el('transcriptLabel').parentElement.hidden = !source.value
+  el('files').textContent = '工作树副本已包含 tests/replay_timeout.py 的未提交修改。'
+  showBot(el('botFail').checked)
+  el('messages').replaceChildren()
+  el('material').value = ''
+  el('material').focus()
+}
+el('compose').onsubmit = event => {
+  event.preventDefault()
+  const text = el('material').value.trim()
+  if (!text) return
+  const row = document.createElement('p')
+  row.className = 'question'
+  row.textContent = text
+  el('messages').append(row)
+  el('material').value = ''
+}
+el('back').onclick = () => { showCopy(false); el('tree').focus() }
+el('reset').onclick = () => {
+  el('fail').checked = false
+  el('botFail').checked = false
+  showCopy(false)
+  openMenu('tree')
+}
+openMenu('tree')
+</script>
+</html>

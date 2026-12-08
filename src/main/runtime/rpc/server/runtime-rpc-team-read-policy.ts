@@ -155,6 +155,9 @@ export const TEAM_READ_DENIED_METHODS = new Set([
   'workbench.repo.removeRegistration',
   'workbench.versionWorkspace.prepare',
   'worktree.create',
+  'workbench.worktreeCopy.beginImport',
+  'workbench.worktreeCopy.write',
+  'workbench.worktreeCopy.finish',
   'worktree.forceDeleteBranch',
   'worktree.rm'
 ])
@@ -174,6 +177,7 @@ const TEAM_READ_DENIED_PREFIXES = [
 // failures, connections, grants and these actions.
 export const AUDITED_TEAM_READ_METHODS = new Set([
   'workbench.review.receive',
+  'workbench.worktreeCopy.export',
   'workbench.prototypeReview.receive',
   'workbench.prototypeReview.annotations.add',
   'workbench.prototypeReview.annotations.delete',
