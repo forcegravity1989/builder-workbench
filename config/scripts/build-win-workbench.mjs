@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { resolvePnpmCliInvocation } from './tool-invocation/pnpm-cli-invocation.mjs'
 import { createLocalBuildVersion } from './desktop-distribution/macos/build-mac-local.mjs'
@@ -62,8 +62,15 @@ const environment = {
 }
 execFileSync('python', ['resources/workbench/codex-request-optimizer/build.py'], {
   cwd: resolve('.'),
+  env: environment,
   stdio: 'inherit'
 })
+const optimizerExecutable = resolve(
+  'resources/workbench/codex-request-optimizer/bin/monica-codex-optimizer.exe'
+)
+if (!existsSync(optimizerExecutable)) {
+  throw new Error(`请求优化组件没有生成：${optimizerExecutable}`)
+}
 console.log(`注入 Monica 版本 ${releaseVersion}（未签名构建通道，省略 publisherName）`)
 const { command, prefixArgs, shell } = resolvePnpmCliInvocation()
 
