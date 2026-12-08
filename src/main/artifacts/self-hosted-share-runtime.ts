@@ -1,19 +1,21 @@
 import { join } from 'node:path'
 import { Agent } from 'undici'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { SHARE_SERVER_URL } from './self-hosted-share-config'
 import { createShareService, type ShareService } from './self-hosted-share-service'
 
 let service: ShareService | null = null
 
-// The internal gateway is replacing its certificate. Keep this exception scoped to its origin.
-const gatewayOrigin = 'https://ai.maas.gts.huawei.com'
+// #986: Remove this exception once the shipped client validates the gateway in both regions.
+const gatewayOrigin = new URL(SHARE_SERVER_URL).origin
 const gatewayAgent = new Agent({ connect: { rejectUnauthorized: false } })
 
-const fetchShare: typeof fetch = (input, init) => {
+export const fetchShare: typeof fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input.toString())
-  if (url.origin !== gatewayOrigin) {
+  if (url.protocol !== 'https:' || url.origin !== gatewayOrigin) {
     return fetch(input, init)
   }
+  // Redirects could reuse this dispatcher and forward share credentials to another origin.
   const options = { ...init, dispatcher: gatewayAgent, redirect: 'error' as const }
   return fetch(input, options)
 }
