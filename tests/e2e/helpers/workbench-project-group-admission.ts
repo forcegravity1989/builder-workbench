@@ -223,9 +223,9 @@ export async function verifyWallProjectGroupAdmission(
   }
   await page.getByRole('button', { name: '新建版本', exact: true }).click()
   const newVersion = page.getByRole('dialog', { name: '新建版本', exact: true })
-  await expect(newVersion.getByLabel('项目', { exact: true }).locator('option:checked')).toHaveText(
-    'direct-repo'
-  )
+  await expect(
+    newVersion.getByRole('combobox', { name: '项目', exact: true }).locator('option:checked')
+  ).toHaveText('direct-repo')
   await page.keyboard.press('Escape')
   await expect(newVersion).toBeHidden()
 
