@@ -25263,6 +25263,18 @@
         "sentNotesStillListed": "Notes sent, but they're still in the list.",
         "removeSentNotes": "Remove"
       }
+    },
+    "artifacts": {
+      "workspace": {
+        "attachFailed": "The artifact was shared, but the workspace could not be attached. Try again.",
+        "revokeFailed": "Could not revoke workspace access. Try again.",
+        "attach": "Attach workspace access",
+        "access": "Anyone who can open the artifact link will have full access to this host.",
+        "cleanupPending": "Host access was revoked. Try again to remove the workspace entry from the artifact.",
+        "attachPending": "Workspace sharing could not be confirmed. Try again or revoke workspace access.",
+        "revokeDescription": "This disconnects access granted through this artifact. The artifact will stay available.",
+        "revoke": "Revoke workspace access"
+      }
     }
   },
   "dashboardPopout": {

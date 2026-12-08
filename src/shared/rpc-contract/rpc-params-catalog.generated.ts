@@ -1223,7 +1223,12 @@ import {
 } from '../workbench/prototype-review-request'
 import { ReleaseStatusRequestSchema } from '../workbench/release-status'
 import { WorkbenchGuardedRepoRemoval } from '../workbench/repo-removal'
-import { ShareListSchema, SharePublishSchema, ShareSourceSchema } from '../workbench/share'
+import {
+  ShareListSchema,
+  SharePublishSchema,
+  ShareSourceSchema,
+  ShareWorkspaceSchema
+} from '../workbench/share'
 import { WorkbenchSkillPrepareRequest } from '../workbench/skill-assets'
 import { TrunkUpdateSchema } from '../workbench/trunk-update'
 import { VersionBindingScopeSchema, VersionBindingSetSchema } from '../workbench/version-binding'
@@ -2513,6 +2518,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'workbench.share.list': ShareListSchema,
   'workbench.share.publish': SharePublishSchema,
   'workbench.share.remove': ShareSourceSchema,
+  'workbench.share.setWorkspace': ShareWorkspaceSchema,
   'workbench.skills.prepare': WorkbenchSkillPrepareRequest,
   'workbench.support.open': MonicaSupportRequest,
   'workbench.trunk.update': TrunkUpdateSchema,

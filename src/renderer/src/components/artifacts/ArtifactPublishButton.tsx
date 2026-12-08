@@ -228,7 +228,15 @@ export function ArtifactPublishButton({
         setLookupRevision((current) => current + 1)
       } else {
         setWorkspaceError(
-          target ? '工件已分享，但无法附上工作区入口。请重试。' : '无法撤销会话分享。请重试。'
+          target
+            ? t(
+                'components.artifacts.workspace.attachFailed',
+                'The artifact was shared, but the workspace could not be attached. Try again.'
+              )
+            : t(
+                'components.artifacts.workspace.revokeFailed',
+                'Could not revoke workspace access. Try again.'
+              )
         )
       }
     } finally {
@@ -331,9 +339,14 @@ export function ArtifactPublishButton({
                   onCheckedChange={(checked) => setAttachWorkspace(checked === true)}
                 />
                 <label htmlFor={attachId} className="space-y-0.5 text-xs">
-                  <span className="block font-medium">附上工作区入口</span>
+                  <span className="block font-medium">
+                    {t('components.artifacts.workspace.attach', 'Attach workspace access')}
+                  </span>
                   <span className="block leading-4 text-muted-foreground">
-                    能打开工件链接的人将获得此主机的完全访问权限。
+                    {t(
+                      'components.artifacts.workspace.access',
+                      'Anyone who can open the artifact link will have full access to this host.'
+                    )}
                   </span>
                 </label>
               </div>
@@ -344,8 +357,14 @@ export function ArtifactPublishButton({
               <p role="alert" className="text-xs text-destructive">
                 {workspaceError ||
                   (currentLookup?.workspaceCleanupPending
-                    ? '主机授权已撤销，工件页入口还未移除。请重试。'
-                    : '工作区入口发布未确认。请重试或撤销会话分享。')}
+                    ? t(
+                        'components.artifacts.workspace.cleanupPending',
+                        'Host access was revoked. Try again to remove the workspace entry from the artifact.'
+                      )
+                    : t(
+                        'components.artifacts.workspace.attachPending',
+                        'Workspace sharing could not be confirmed. Try again or revoke workspace access.'
+                      ))}
               </p>
             ) : null}
             {workspaceShared || currentLookup?.workspaceAttachPending ? (
@@ -353,7 +372,10 @@ export function ArtifactPublishButton({
                 {confirmRevoke ? (
                   <div className="space-y-2">
                     <p className="text-xs text-muted-foreground">
-                      这会断开通过此工件获得的会话访问。工件仍可打开。
+                      {t(
+                        'components.artifacts.workspace.revokeDescription',
+                        'This disconnects access granted through this artifact. The artifact will stay available.'
+                      )}
                     </p>
                     <div className="flex justify-end gap-2">
                       <Button
@@ -363,7 +385,7 @@ export function ArtifactPublishButton({
                         disabled={busy}
                         onClick={() => setConfirmRevoke(false)}
                       >
-                        取消
+                        {t('common.cancel', 'Cancel')}
                       </Button>
                       <Button
                         type="button"
@@ -372,7 +394,7 @@ export function ArtifactPublishButton({
                         disabled={busy}
                         onClick={() => void shareWorkspace(null)}
                       >
-                        撤销
+                        {t('auto.components.settings.RuntimeAccessGrantList.revoke', 'Revoke')}
                       </Button>
                     </div>
                   </div>
@@ -385,7 +407,7 @@ export function ArtifactPublishButton({
                     disabled={busy}
                     onClick={() => setConfirmRevoke(true)}
                   >
-                    撤销会话分享
+                    {t('components.artifacts.workspace.revoke', 'Revoke workspace access')}
                   </Button>
                 )}
               </div>
