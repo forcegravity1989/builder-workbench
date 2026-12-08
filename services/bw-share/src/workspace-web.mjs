@@ -12,6 +12,7 @@ const CONTENT_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
@@ -65,8 +66,9 @@ export async function serveWorkspaceWeb(root, pathname, method, response) {
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'SAMEORIGIN',
     'referrer-policy': 'no-referrer',
-    'cache-control':
-      path.basename(file) === 'web-index.html' ? 'no-cache' : 'public, max-age=31536000, immutable'
+    'cache-control': /^assets\/[^/]+-[\w-]{8}\.[^/]+$/.test(relative)
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache'
   })
   if (method === 'HEAD') {
     response.end()
