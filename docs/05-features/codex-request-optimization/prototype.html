@@ -13,7 +13,7 @@
 <div class="row"><div><div class="label" id="visionLabel">独立读图</div><p class="desc">用临时 Codex 会话读取图片，只将文字结果带回当前对话。</p></div><button class="switch" id="vision" role="switch" aria-labelledby="visionLabel" aria-checked="true"></button></div></div></section></main>
 <script>
 const get=id=>document.getElementById(id);
-function adjust(direction){const field=get('size');const bytes=field.value?Math.round(Number(field.value)*1000000):1000000;field.value=String(Math.min(134217728,Math.max(50001,bytes+direction*100000))/1000000)}
+function adjust(direction){const field=get('size');const bytes=field.value?Math.round(Number(field.value)*1000000):1000000;field.value=String(Math.min(134217728,Math.max(50001,bytes+direction*100000))/1000000);field.focus()}
 get('increase').onclick=()=>adjust(1);get('decrease').onclick=()=>adjust(-1);
 get('size').closest('.amount').onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();adjust(e.key==='ArrowUp'?1:-1)}};
 function display(on){get('master').setAttribute('aria-checked',String(on));get('children').hidden=!on;get('scene').value=on?'on':'off'}

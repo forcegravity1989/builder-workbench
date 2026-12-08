@@ -198,6 +198,7 @@ function BudgetSetting({
 }): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(String(bytes / BYTES_PER_MB))
   const budgetBytes = Math.round(Number(draft) * BYTES_PER_MB)
   const changed = bytes !== budgetBytes
@@ -209,6 +210,7 @@ function BudgetSetting({
       Math.max(CODEX_OPTIMIZER_MIN_BYTES, start + direction * (BYTES_PER_MB / 10))
     )
     setDraft(String(next / BYTES_PER_MB))
+    inputRef.current?.focus()
   }
 
   function onAdjustmentKey(event: React.KeyboardEvent<HTMLElement>): void {
@@ -234,6 +236,7 @@ function BudgetSetting({
         >
           <div className="relative">
             <Input
+              ref={inputRef}
               type="number"
               density="compact"
               id={id}
