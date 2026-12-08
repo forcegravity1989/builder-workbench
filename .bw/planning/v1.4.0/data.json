@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "version": "v1.4.0",
+  "cycleId": "8beed59b-d55d-4a87-84b3-c224a5d4e24c",
+  "timeWindow": {
+    "start": "2026-12-07",
+    "end": "2026-12-11"
+  },
+  "summary": {
+    "progress": "上版 v1.3 的验收已经归档，GitHub PR #974 已合入。固定来源提交 58345105，验收修订和当时的计划修订都已对上。\n\n1. G1 团队里有会议助手、每个项目一个项目助手，以及一个能找项目助手的团队助手：达成。已确认纪要的共识是，后续引导 masisi、oumumu 等存量在用助手切到 Monica。\n2. G2 版本会话管理，版本工作区更好用：未达成。验收当时没有写下原因，也没有把相关 Issue 标成延期。\n3. G3 清理 Monica 的 bug，并让其他组一部分人迁到 Monica 上工作：达成。\n\n延期遗留没有 carry 标记。会议遗留的已确认清单是空的。纪要里的迁移共识没有写成遗留，不自动带进本版。",
+    "risks": "",
+    "progressSource": {
+      "version": "v1.3",
+      "cycleId": "06046e6c-4841-43b9-82d5-779851a8e32c",
+      "sourceCommit": "58345105aea76f113587eeb2442f9de2584fa3d7",
+      "revision": "sha256:5e94442010e065cae927a37d3549eedcfc15f43d691b7f8e9f3da2d675f736dc"
+    }
+  },
+  "goals": [
+    {
+      "goalId": "G1",
+      "title": "高翔组在一个工作区里同时用多个组，切组不用回项目墙",
+      "acceptance": "像 Orca 原生那样，一个工作区里有多个组。\n1. vllm 和 vllm-ascend 在这个工作区里联合开发。\n2. 同一工作区里还有别的组时，直接切过去，不用回项目墙。",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G2",
+      "title": "Monica 接上建木的 agent 配置管理、建木厂商和自动路由",
+      "acceptance": "在 Monica 里能管建木的 agent 配置，厂商里可选建木，自动路由能用建木。",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G3",
+      "title": "提高工件分享和 Bot 的真实使用落地",
+      "acceptance": "本周修的 Bug 都为这件事。大家真实用上工件分享和 Bot，Orca 的 PR 评审 Bot 在内网落地。",
+      "metricTargets": []
+    }
+  ],
+  "tasks": [],
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-12-08T02:09:07.000Z"
+  }
+}
