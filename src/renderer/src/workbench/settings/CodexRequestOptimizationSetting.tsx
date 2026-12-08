@@ -14,6 +14,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 
+const BYTES_PER_MB = 1_000_000
+
 export function CodexRequestOptimizationSetting(): React.JSX.Element {
   const t = useTranslate()
   const [value, setValue] = useState<CodexRequestOptimizerState | null>(null)
@@ -196,8 +198,8 @@ function BudgetSetting({
 }): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
-  const [draft, setDraft] = useState(String(bytes))
-  const budgetBytes = Number(draft)
+  const [draft, setDraft] = useState(String(bytes / BYTES_PER_MB))
+  const budgetBytes = Math.round(Number(draft) * BYTES_PER_MB)
   const changed = bytes !== budgetBytes
   return (
     <SettingsRow
@@ -218,9 +220,9 @@ function BudgetSetting({
             density="compact"
             id={id}
             required
-            min={CODEX_OPTIMIZER_MIN_BYTES}
-            max={CODEX_OPTIMIZER_MAX_BYTES}
-            step="1"
+            min={CODEX_OPTIMIZER_MIN_BYTES / BYTES_PER_MB}
+            max={CODEX_OPTIMIZER_MAX_BYTES / BYTES_PER_MB}
+            step="0.000001"
             value={draft}
             disabled={disabled}
             aria-describedby={`${id}-unit`}
@@ -228,7 +230,7 @@ function BudgetSetting({
             onChange={(event) => setDraft(event.target.value)}
           />
           <span id={`${id}-unit`} className="text-xs text-muted-foreground">
-            {t('codexOptimizer.bytes', 'bytes')}
+            MB
           </span>
           {changed && (
             <Button variant="ghost" size="xs" type="submit" disabled={disabled}>

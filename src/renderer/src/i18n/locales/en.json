@@ -3,7 +3,6 @@
     "title": "Request optimization",
     "scopeLabel": "Which Codex sessions are affected?",
     "scope": "Compresses requests for Monica, Codex App and terminal sessions that share your default Windows Codex configuration. Restart an open Codex client to apply changes.",
-    "bytes": "bytes",
     "enabling": "Enabling…",
     "disabling": "Disabling…",
     "budget": "Maximum request size",
