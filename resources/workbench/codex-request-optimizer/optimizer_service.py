@@ -55,7 +55,8 @@ class MonicaServer(InspectorServer):
         self.RequestHandlerClass = MonicaHandler
 
     def service_actions(self):
-        super().service_actions()
+        # Upstream service_actions marks ConnectionResume ready and would run a
+        # second provider writer (including WSL). Monica alone owns this journal.
         now = time.monotonic()
         if now - self.last_uninstall_check < 15 or self.upgrade_draining:
             return

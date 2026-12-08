@@ -1,8 +1,13 @@
 """Windows packaged-helper integration check, with disposable config and HTTP origin."""
+import base64
+import hashlib
+import hmac
 import http.client
 import json
 import os
 from pathlib import Path
+import secrets
+import socket
 import subprocess
 import tempfile
 import threading
@@ -21,7 +26,7 @@ class Origin(BaseHTTPRequestHandler):
         self.send_error(403)
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.last_body = self.rfile.read(int(self.headers["Content-Length"]))
         self.server.attempts.append((self.headers.get("Content-Encoding"), int(self.headers["Content-Length"])))
         code, obj = self.server.replies.pop(0)
         body = json.dumps(obj).encode()
@@ -45,6 +50,40 @@ def request(url, body, headers=None):
         return reply.status, json.loads(reply.read())
     finally:
         client.close()
+
+
+def occupy_retired_entry(directory):
+    # Retire only the temporary test server, leaving its TOML route in place.
+    state = json.loads((directory / "controller.json").read_text(encoding="utf8"))
+    nonce = secrets.token_hex(16)
+    body = json.dumps({"op": "retire", "timestamp": time.time()}).encode()
+    signature = hmac.new(state["key"].encode(), nonce.encode() + b":" + body, hashlib.sha256).hexdigest()
+    client = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=5)
+    try:
+        client.request("POST", "/monica-control", body, {"X-Monica-Nonce": nonce, "X-Monica-Mac": signature})
+        assert client.getresponse().read()
+    finally:
+        client.close()
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        import msvcrt
+        try:
+            with (directory / "running.lock").open("r+b") as lock:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        except OSError:
+            time.sleep(.2)
+            continue
+        sock = socket.socket()
+        try:
+            sock.bind(("127.0.0.1", state["port"]))
+            sock.listen()
+            return sock
+        except OSError:
+            sock.close()
+            time.sleep(.2)
+    raise AssertionError("Owned fixture listener did not release its port")
 
 
 def exercise(root, origin):
@@ -80,6 +119,16 @@ def exercise(root, origin):
         assert live["model_provider"] == "existing" and "isolated_vision" in live["mcp_servers"]
         route = live["model_providers"]["existing"]["base_url"]
         assert route != original["model_providers"]["existing"]["base_url"]
+        png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXxQAAAAASUVORK5CYII="
+        image_request = {"model": "fixture", "input": [{"role": "user", "content": [
+            {"type": "input_image", "image_url": "data:image/png;base64," + png}]}]}
+        origin.replies = [(200, {"status": "completed", "output": []})]
+        assert request(route, json.dumps(image_request).encode())[0] == 200
+        assert png.encode() not in origin.last_body and b'"input_image"' not in origin.last_body
+        attachment = json.loads(origin.last_body)["input"][0]["content"][0]
+        assert attachment["type"] == "input_text"
+        assert Path(attachment["text"]).read_bytes() == base64.b64decode(png)
+        origin.attempts.clear()
         assert call("apply", "--isolated-vision", "false")["isolatedVision"] is False
         assert "isolated_vision" not in tomllib.loads(config.read_text(encoding="utf8")).get("mcp_servers", {})
         wire = json.dumps({"model": "fixture", "input": [{"role": "user", "content": "word " * 320_000}]}).encode()
@@ -110,7 +159,16 @@ def exercise(root, origin):
             (config.parent / "auth.json").write_text(json.dumps({"auth_mode": mode}), encoding="utf8")
             request(implicit["openai_base_url"], b'{"model":"fixture","input":"hello"}')
             assert origin.connections[-1] == expected, origin.connections
-        assert not call("apply", "--enabled", "false")["enabled"]
+        with occupy_retired_entry(directory) as unrelated:
+            assert not call("apply", "--enabled", "false")["enabled"]
+            unrelated.settimeout(.1)
+            try:
+                stranger, _ = unrelated.accept()
+            except TimeoutError:
+                pass
+            else:
+                stranger.close()
+                raise AssertionError("Offline restoration contacted the unrelated listener")
         assert tomllib.loads(config.read_text(encoding="utf8")) == {"model": "fixture"}
         print("Passed: default-off, existing route, image MCP and native restore, wire budget, "
               "bounded 400s, original usage, loop rejection, independent config edits.")
