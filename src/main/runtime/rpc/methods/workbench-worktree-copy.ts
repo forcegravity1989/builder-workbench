@@ -107,7 +107,10 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
         }
       } catch {
         await discardCopyLease(id, lease)
-        throw new Error('无法读取来源工作树，或复制期间来源发生变化。请重试。')
+        return {
+          failure: '无法读取来源工作树，或复制期间来源发生变化。请重试。',
+          sourceWorkspace: worktree.displayName
+        }
       }
     }
   }),

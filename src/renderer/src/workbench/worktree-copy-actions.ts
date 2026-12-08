@@ -97,12 +97,15 @@ export async function copyWorktreeToProject(args: {
     return finish(receipt.importId)
   }
   const worktree = toRuntimeWorktreeSelector(source.id)
-  const snapshot = await callRuntimeRpc<{ id: string; length: number }>(
+  const snapshot = await callRuntimeRpc<{ id: string; length: number } | { failure: string }>(
     src,
     'workbench.worktreeCopy.export',
     { worktree, session: session || undefined, full },
     { timeoutMs: 10 * 60_000, signal }
   )
+  if ('failure' in snapshot) {
+    throw new Error(snapshot.failure)
+  }
   let uploadId: string | undefined
   try {
     const upload = await callRuntimeRpc<{ id: string }>(

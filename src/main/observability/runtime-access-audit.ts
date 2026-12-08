@@ -157,7 +157,7 @@ function matchesAuditFilter(
     return false
   }
   if (filter.search) {
-    const haystack = `${entry.deviceId} ${entry.deviceName ?? ''} ${entry.method} ${runtimeAccessAuditActionLabel(runtimeAccessAuditActionKey(entry.method))} ${entry.memberId ?? ''}`
+    const haystack = `${entry.deviceId} ${entry.deviceName ?? ''} ${entry.method} ${runtimeAccessAuditActionLabel(runtimeAccessAuditActionKey(entry.method))} ${entry.memberId ?? ''} ${entry.sourceWorkspace ?? ''}`
     if (!haystack.toLowerCase().includes(filter.search.toLowerCase())) {
       return false
     }

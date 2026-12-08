@@ -284,9 +284,16 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcMobileDevices {
           if (parsed.ok === true) {
             result = 'allowed'
             if (request.method === 'workbench.worktreeCopy.export') {
-              const details = parsed.result as { sourceWorkspace?: unknown } | null
+              const details = parsed.result as {
+                sourceWorkspace?: unknown
+                failure?: unknown
+              } | null
               if (typeof details?.sourceWorkspace === 'string') {
                 sourceWorkspace = details.sourceWorkspace.slice(0, 160)
+              }
+              if (typeof details?.failure === 'string') {
+                result = 'error'
+                errorMessage = details.failure.slice(0, 200)
               }
             }
           } else {
