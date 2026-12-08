@@ -211,6 +211,13 @@ function BudgetSetting({
     setDraft(String(next / BYTES_PER_MB))
   }
 
+  function onAdjustmentKey(event: React.KeyboardEvent<HTMLElement>): void {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      adjust(event.key === 'ArrowUp' ? 1 : -1)
+    }
+  }
+
   return (
     <SettingsRow
       htmlFor={id}
@@ -238,12 +245,7 @@ function BudgetSetting({
               disabled={disabled}
               aria-describedby={`${id}-unit`}
               className="w-32 pr-7 text-right [&::-webkit-inner-spin-button]:appearance-none"
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                  event.preventDefault()
-                  adjust(event.key === 'ArrowUp' ? 1 : -1)
-                }
-              }}
+              onKeyDown={onAdjustmentKey}
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className="absolute inset-y-px right-1 flex w-5 flex-col">
@@ -252,6 +254,7 @@ function BudgetSetting({
                 aria-label={t('codexOptimizer.increase', 'Increase by 0.1 MB')}
                 disabled={disabled || budgetBytes >= CODEX_OPTIMIZER_MAX_BYTES}
                 className="grid flex-1 place-items-center rounded-sm hover:bg-muted disabled:opacity-40"
+                onKeyDown={onAdjustmentKey}
                 onClick={() => adjust(1)}
               >
                 <ChevronUp className="size-3" />
@@ -261,6 +264,7 @@ function BudgetSetting({
                 aria-label={t('codexOptimizer.decrease', 'Decrease by 0.1 MB')}
                 disabled={disabled || (draft !== '' && budgetBytes <= CODEX_OPTIMIZER_MIN_BYTES)}
                 className="grid flex-1 place-items-center rounded-sm hover:bg-muted disabled:opacity-40"
+                onKeyDown={onAdjustmentKey}
                 onClick={() => adjust(-1)}
               >
                 <ChevronDown className="size-3" />
