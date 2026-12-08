@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { ChevronDown, ChevronUp, Info } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   CODEX_OPTIMIZER_MAX_BYTES,
@@ -201,6 +201,16 @@ function BudgetSetting({
   const [draft, setDraft] = useState(String(bytes / BYTES_PER_MB))
   const budgetBytes = Math.round(Number(draft) * BYTES_PER_MB)
   const changed = bytes !== budgetBytes
+
+  function adjust(direction: number): void {
+    const start = draft && Number.isFinite(budgetBytes) ? budgetBytes : bytes
+    const next = Math.min(
+      CODEX_OPTIMIZER_MAX_BYTES,
+      Math.max(CODEX_OPTIMIZER_MIN_BYTES, start + direction * (BYTES_PER_MB / 10))
+    )
+    setDraft(String(next / BYTES_PER_MB))
+  }
+
   return (
     <SettingsRow
       htmlFor={id}
@@ -215,20 +225,48 @@ function BudgetSetting({
             }
           }}
         >
-          <Input
-            type="number"
-            density="compact"
-            id={id}
-            required
-            min={CODEX_OPTIMIZER_MIN_BYTES / BYTES_PER_MB}
-            max={CODEX_OPTIMIZER_MAX_BYTES / BYTES_PER_MB}
-            step="0.000001"
-            value={draft}
-            disabled={disabled}
-            aria-describedby={`${id}-unit`}
-            className="w-32 text-right"
-            onChange={(event) => setDraft(event.target.value)}
-          />
+          <div className="relative">
+            <Input
+              type="number"
+              density="compact"
+              id={id}
+              required
+              min={CODEX_OPTIMIZER_MIN_BYTES / BYTES_PER_MB}
+              max={CODEX_OPTIMIZER_MAX_BYTES / BYTES_PER_MB}
+              step="0.000001"
+              value={draft}
+              disabled={disabled}
+              aria-describedby={`${id}-unit`}
+              className="w-32 pr-7 text-right [&::-webkit-inner-spin-button]:appearance-none"
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                  event.preventDefault()
+                  adjust(event.key === 'ArrowUp' ? 1 : -1)
+                }
+              }}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <div className="absolute inset-y-px right-1 flex w-5 flex-col">
+              <button
+                type="button"
+                aria-label={t('codexOptimizer.increase', 'Increase by 0.1 MB')}
+                disabled={disabled || budgetBytes >= CODEX_OPTIMIZER_MAX_BYTES}
+                className="grid flex-1 place-items-center rounded-sm hover:bg-muted disabled:opacity-40"
+                onClick={() => adjust(1)}
+              >
+                <ChevronUp className="size-3" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('codexOptimizer.decrease', 'Decrease by 0.1 MB')}
+                disabled={disabled || (draft !== '' && budgetBytes <= CODEX_OPTIMIZER_MIN_BYTES)}
+                className="grid flex-1 place-items-center rounded-sm hover:bg-muted disabled:opacity-40"
+                onClick={() => adjust(-1)}
+              >
+                <ChevronDown className="size-3" />
+              </button>
+            </div>
+          </div>
           <span id={`${id}-unit`} className="text-xs text-muted-foreground">
             MB
           </span>
