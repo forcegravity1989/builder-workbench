@@ -5,11 +5,14 @@ import {
   cp,
   lstat,
   mkdir,
+  mkdtemp,
   readFile,
   readdir,
   readlink,
   realpath,
   rm,
+  rmdir,
+  unlink,
   writeFile
 } from 'node:fs/promises'
 import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
@@ -32,6 +35,12 @@ type CopyManifest = {
   name: string
   repository: string
   conversation?: AgentSessionContinuationSource
+}
+
+export class UnmergedWorktreeCopyError extends Error {
+  constructor() {
+    super('来源工作树有未解决的 Git 冲突。请解决冲突后再复制。')
+  }
 }
 
 async function readHead(cwd: string, signal?: AbortSignal): Promise<string> {
@@ -91,6 +100,13 @@ export async function exportWorktreeCopy({
 }
 
 async function writeIndexPatch(cwd: string, file: string, signal?: AbortSignal): Promise<string> {
+  const { stdout: unmerged } = await gitExecFileAsync(['ls-files', '--unmerged', '-z'], {
+    cwd,
+    signal
+  })
+  if (unmerged.length > 0) {
+    throw new UnmergedWorktreeCopyError()
+  }
   await gitExecFileAsync(
     [
       'diff',
@@ -128,7 +144,9 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
   const files = join(scratch, 'files')
   await mkdir(files)
   const links = new Set<string>()
-  let linkError: Error | undefined
+  const names = new Set<string>()
+  const caseSensitive = await worktreeCopyCaseSensitive(files)
+  let entryError: Error | undefined
   await extract({
     cwd: files,
     file: join(parts, 'files.tar'),
@@ -137,8 +155,9 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
       if (gitMetadata(name)) {
         return false
       }
-      linkError ??= invalidWorktreeLink(name, entry)
-      if (linkError) {
+      entryError ??=
+        invalidWorktreeLink(name, entry) ?? invalidWorktreeName(name, names, caseSensitive)
+      if (entryError) {
         return false
       }
       if ('type' in entry && entry.type === 'SymbolicLink') {
@@ -147,12 +166,70 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
       return true
     }
   })
-  if (linkError) {
-    throw linkError
+  if (entryError) {
+    throw entryError
   }
   await verifyExtractedLinks(files, links)
   await access(join(parts, 'index.patch'), constants.R_OK)
   return manifest
+}
+
+async function worktreeCopyCaseSensitive(root: string): Promise<boolean> {
+  const probe = await mkdtemp(join(root, '.monica-case-'))
+  const lower = join(probe, 'case')
+  try {
+    await writeFile(lower, '', { flag: 'wx' })
+    try {
+      await lstat(join(probe, 'CASE'))
+      return false
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        return true
+      }
+      throw error
+    }
+  } finally {
+    await unlink(lower).catch(() => {})
+    await rmdir(probe)
+  }
+}
+
+function invalidWorktreeName(
+  name: string,
+  names: Set<string>,
+  caseSensitive: boolean
+): Error | undefined {
+  const path = posix.normalize(name.replaceAll('\\', '/')).replace(/\/$/, '')
+  if (path === '.') {
+    return undefined
+  }
+  if (
+    process.platform === 'win32' &&
+    path
+      .split('/')
+      .some((part) => /[. ]$|[<>:"|?*]|^(?:con|prn|aux|nul|(?:com|lpt)[1-9])(?:\.|$)/i.test(part))
+  ) {
+    return new Error('接收主机的文件系统无法保留来源文件名，无法复制工作树。')
+  }
+  const key = caseSensitive ? path : path.normalize('NFC').toLowerCase()
+  if (names.has(key)) {
+    return new Error('接收主机的文件系统无法区分来源工作树中的重名文件，无法复制。')
+  }
+  names.add(key)
+  return undefined
+}
+
+async function verifyTargetNames(directory: string): Promise<void> {
+  const names = new Set<string>()
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const error = invalidWorktreeName(entry.name, names, false)
+    if (error) {
+      throw error
+    }
+    if (entry.isDirectory()) {
+      await verifyTargetNames(join(directory, entry.name))
+    }
+  }
 }
 
 function invalidWorktreeLink(name: string, entry: Stats | ReadEntry): Error | undefined {
@@ -236,13 +313,16 @@ export async function restoreWorktreeCopy(
   if ((await readHead(target)) !== head) {
     throw new Error('新建工作树的提交与来源不一致。')
   }
+  const files = join(scratch, 'files')
+  if (!(await worktreeCopyCaseSensitive(target))) {
+    await verifyTargetNames(files)
+  }
   const patch = join(scratch, 'parts', 'index.patch')
   if ((await lstat(patch)).size) {
     await gitExecFileAsync(['apply', '--cached', '--binary', '--', gitPath(target, patch)], {
       cwd: target
     })
   }
-  const files = join(scratch, 'files')
   for (const entry of await readdir(target)) {
     if (!gitMetadata(entry)) {
       await rm(join(target, entry), { recursive: true, force: true })

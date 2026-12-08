@@ -24,7 +24,8 @@ import {
   exportWorktreeCopy,
   importWorktreeCopyCommit,
   restoreWorktreeCopy,
-  stageWorktreeCopy
+  stageWorktreeCopy,
+  UnmergedWorktreeCopyError
 } from '../../../workbench/worktree-copy-archive'
 import {
   createCopyLease,
@@ -107,12 +108,15 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           length: await finishCopyExport(id, lease),
           sourceWorkspace: worktree.displayName
         }
-      } catch {
+      } catch (error) {
         if (allocation) {
           await discardCopyLease(allocation.id, allocation.lease)
         }
         return {
-          failure: '无法读取来源工作树，或复制期间来源发生变化。请重试。',
+          failure:
+            error instanceof UnmergedWorktreeCopyError
+              ? error.message
+              : '无法读取来源工作树，或复制期间来源发生变化。请重试。',
           sourceWorkspace: worktree.displayName
         }
       }
