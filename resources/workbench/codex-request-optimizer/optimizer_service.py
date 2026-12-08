@@ -197,14 +197,21 @@ class MonicaHandler(Handler):
         if self.headers.get(LOOP_HEADER):
             self._json(508, {"error": "relay_loop"})
             # Winsock may reset a socket closed with unread request data, hiding the 508.
-            length = self.headers.get("Content-Length", "")
-            if length.isascii() and length.isdigit() and len(length) <= 10 and not self.headers.get("Transfer-Encoding"):
-                remaining = min(int(length), MAX_BODY)
-                while remaining:
-                    chunk = self.rfile.read(min(remaining, 65536))
-                    if not chunk:
-                        break
-                    remaining -= len(chunk)
+            lengths = self.headers.get_all("Content-Length", [])
+            if len(lengths) == 1 and not self.headers.get("Transfer-Encoding"):
+                length = lengths[0]
+                if length.isascii() and length.isdigit() and len(length) <= 10:
+                    remaining = min(int(length), MAX_BODY)
+                    deadline = time.monotonic() + 2
+                    try:
+                        while remaining and (timeout := deadline - time.monotonic()) > 0:
+                            self.connection.settimeout(timeout)
+                            chunk = self.rfile.read1(min(remaining, 65536))
+                            if not chunk:
+                                break
+                            remaining -= len(chunk)
+                    except OSError:
+                        pass  # The 508 was already sent; the peer can stop uploading.
             return
         prefix = urlsplit(self.server.endpoint).path
         path = urlsplit(self.path).path
