@@ -15,6 +15,11 @@ PROGRAM = Path(__file__).resolve().parent / "bin/monica-codex-optimizer.exe"
 
 
 class Origin(BaseHTTPRequestHandler):
+    def do_CONNECT(self):
+        # Deny before TLS; no model endpoint receives the fixture body or fake credentials.
+        self.server.connections.append(self.path)
+        self.send_error(403)
+
     def do_POST(self):
         self.rfile.read(int(self.headers["Content-Length"]))
         self.server.attempts.append((self.headers.get("Content-Encoding"), int(self.headers["Content-Length"])))
@@ -53,7 +58,9 @@ def exercise(root, origin):
     original = tomllib.loads(config.read_text(encoding="utf8"))
     fixture = root / "fixture-codex.cmd"
     fixture.write_text("@echo off\r\necho view_image stable false\r\nexit /b 0\r\n", encoding="ascii")
-    env = {**os.environ, "CODEX_HOME": str(config.parent), "CODEX_CLI_PATH": str(fixture)}
+    proxy = f"http://127.0.0.1:{origin.server_port}"
+    env = {**os.environ, "CODEX_HOME": str(config.parent), "CODEX_CLI_PATH": str(fixture),
+           "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "ALL_PROXY": proxy, "NO_PROXY": "127.0.0.1,localhost"}
 
     def call(action, *arguments):
         invocation = [PROGRAM, action, "--config", config, "--data-dir", directory, *arguments]
@@ -99,6 +106,10 @@ def exercise(root, origin):
         implicit = tomllib.loads(config.read_text(encoding="utf8"))
         assert "model_provider" not in implicit and "model_providers" not in implicit
         assert urlsplit(implicit["openai_base_url"]).hostname == "127.0.0.1"
+        for mode, expected in [("chatgpt", "chatgpt.com:443"), ("apikey", "api.openai.com:443")]:
+            (config.parent / "auth.json").write_text(json.dumps({"auth_mode": mode}), encoding="utf8")
+            request(implicit["openai_base_url"], b'{"model":"fixture","input":"hello"}')
+            assert origin.connections[-1] == expected, origin.connections
         assert not call("apply", "--enabled", "false")["enabled"]
         assert tomllib.loads(config.read_text(encoding="utf8")) == {"model": "fixture"}
         print("Passed: default-off, existing route, image MCP and native restore, wire budget, "
@@ -126,6 +137,7 @@ def removable(directory):
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), Origin) as origin:
         origin.attempts = []
+        origin.connections = []
         threading.Thread(target=origin.serve_forever, daemon=True).start()
         try:
             with tempfile.TemporaryDirectory(prefix="monica-989-") as folder:

@@ -88,13 +88,22 @@ it('edits request optimization inside Codex details and recovers the actual shar
   ).toBe('false')
   expect(read).toHaveBeenCalledTimes(2)
 
-  fireEvent.click(screen.getByRole('switch', { name: 'Request optimization' }))
-  await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull())
   fireEvent.click(screen.getByRole('button', { name: 'Hide Codex details' }))
+  read.mockRejectedValueOnce(new Error('Service unavailable.'))
   fireEvent.click(screen.getByRole('button', { name: 'Show Codex details' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Service unavailable.')
+  apply.mockRejectedValueOnce(new Error('Could not restore configuration.'))
+  fireEvent.click(screen.getByRole('button', { name: 'Restore original configuration' }))
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Could not restore configuration.'
+  )
+  expect(apply).toHaveBeenLastCalledWith({ enabled: false })
+  fireEvent.click(screen.getByRole('button', { name: 'Restore original configuration' }))
   expect(
     (await screen.findByRole('switch', { name: 'Request optimization' })).getAttribute(
       'aria-checked'
     )
   ).toBe('false')
+  expect(screen.queryByRole('button', { name: 'Restore original configuration' })).toBeNull()
+  expect(screen.queryByRole('spinbutton')).toBeNull()
 })

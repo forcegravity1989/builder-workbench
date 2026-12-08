@@ -6,6 +6,8 @@
     "budget": "单次请求大小上限",
     "vision": "独立读图",
     "save": "保存",
+    "restore": "恢复原配置",
+    "restoring": "恢复中…",
     "retry": "重新读取",
     "reading": "读取中…",
     "unavailable": "无法读取 Codex 设置。"

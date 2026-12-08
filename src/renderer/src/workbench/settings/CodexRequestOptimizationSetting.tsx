@@ -35,11 +35,13 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
     void window.api.codexRequestOptimizer.read().then(
       (state) => {
         if (id === request.current) {
+          setError(null)
           setValue(state)
         }
       },
       (cause: unknown) => {
         if (id === request.current) {
+          setValue(null)
           setError(readIpcErrorMessage(cause) ?? unknownError)
         }
       }
@@ -108,19 +110,32 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
               onCheckedChange={(enabled) => void apply({ enabled })}
             />
           ) : error ? (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                setError(null)
-                setRevision((previous) => previous + 1)
-              }}
-            >
-              {t('codexOptimizer.retry', 'Read again')}
-            </Button>
+            <div className="flex flex-wrap gap-1">
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={busy}
+                onClick={() => {
+                  setError(null)
+                  setRevision((previous) => previous + 1)
+                }}
+              >
+                {t('codexOptimizer.retry', 'Read again')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={busy}
+                onClick={() => void apply({ enabled: false })}
+              >
+                {t('codexOptimizer.restore', 'Restore original configuration')}
+              </Button>
+            </div>
           ) : (
             <span role="status" className="text-xs text-muted-foreground">
-              {t('codexOptimizer.reading', 'Reading…')}
+              {busy
+                ? t('codexOptimizer.restoring', 'Restoring…')
+                : t('codexOptimizer.reading', 'Reading…')}
             </span>
           )
         }

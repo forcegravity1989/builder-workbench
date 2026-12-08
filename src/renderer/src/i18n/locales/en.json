@@ -6,6 +6,8 @@
     "budget": "Maximum request size",
     "vision": "Isolated image analysis",
     "save": "Save",
+    "restore": "Restore original configuration",
+    "restoring": "Restoring…",
     "retry": "Read again",
     "reading": "Reading…",
     "unavailable": "Could not read Codex settings."

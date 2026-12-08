@@ -30,7 +30,11 @@ def main():
         trigger = "trigger_size = usage_trigger_size(body, dict(self.headers.items()), self.command, suffix, len(outbound_body), budget)"
         if text.count(trigger) != 1:
             raise RuntimeError("Review the upstream usage trigger before updating the pin")
-        relay.write_text(text.replace(trigger, "trigger_size = None"), encoding="utf8")
+        route = 'upstream = route["upstream"]'
+        if text.count(route) != 1:
+            raise RuntimeError("Review upstream per-request route selection before updating the pin")
+        relay.write_text(text.replace(trigger, "trigger_size = None").replace(
+            route, "upstream = self.server.source_upstream(route)"), encoding="utf8")
         providers = package / "providers.py"
         text = providers.read_text(encoding="utf8")
         get_applied = 'present, value = _get(data, record["keys"])'

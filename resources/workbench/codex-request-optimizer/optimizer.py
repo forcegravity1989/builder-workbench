@@ -137,6 +137,26 @@ def preferences(directory):
             "isolatedVision": saved.get("monica_vision_preference", True)}
 
 
+def restore_offline(directory, config):
+    from contextlib import nullcontext
+    from packet_inspector.config_link import ConfigLink
+    from packet_inspector.image_config import ImageToolConfig
+
+    link = ConfigLink(config, directory / "codex-link.json")
+    image = ImageToolConfig(link, directory, lambda: "")
+    change = image.change("native") if image.mode() != "native" else nullcontext()
+    with change:
+        if link._state():
+            link.restore()
+    settings = directory / "settings.json"
+    if settings.exists():
+        value = json.loads(settings.read_text(encoding="utf8"))
+        value.update(auto_detect_providers=False, image_analysis_mode="native", image_isolation_enabled=False)
+        atomic_json(settings, value)
+    run_at_login(directory, None, False)
+    return preferences(directory)
+
+
 def controller(args):
     directory = args.data_dir.resolve()
     config = args.config.resolve()
@@ -160,6 +180,12 @@ def controller(args):
                 port = test.getsockname()[1]
             state = {"config": str(config), "port": port, "key": secrets.token_hex(32)}
             atomic_json(manifest, state)
+        if patch == {"enabled": False}:
+            try:
+                with file_lock(directory / "running.lock", blocking=False):
+                    return restore_offline(directory, config)
+            except BlockingIOError:
+                pass  # Our live service still owns the files; let its control lock serialize the edit.
         if patch.get("enabled") is True:
             clear_uninstall()
         deadline = time.monotonic() + 10

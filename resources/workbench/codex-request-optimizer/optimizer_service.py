@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from optimizer_windows import run_at_login, uninstall_requested
 from packet_inspector.analyzer import MAX_BODY
+from packet_inspector.provider_defaults import native_upstream, provider_auth
 from packet_inspector.providers import ProviderManager
 from packet_inspector.server import Handler, InspectorServer
 from packet_inspector.usage_trigger import MIN_BUDGET_BYTES
@@ -97,11 +98,32 @@ class MonicaServer(InspectorServer):
             "isolatedVision": self.settings.get("monica_vision_preference", True),
         }
 
+    def source_upstream(self, route):
+        if route.get("monica_native_upstream"):
+            return native_upstream(self.link.config)
+        return route["upstream"]
+
     def connect_local_config(self):
         manager = ProviderManager(self.link, self.endpoint, self.settings["upstream"])
         plan = manager.plan(self.settings["provider_routes"])
         plan.check()
         records = {}
+        for source in plan.batch.sources:
+            original = tomllib.loads(source.text)
+            for route in plan.routes.values():
+                provider = route["provider"]
+                if route["identity"] != str(source.path.resolve()) + "\n" + provider:
+                    continue
+                # An explicitly configured base URL (including another loopback relay)
+                # always stays explicit. Only Codex-account defaults follow later logins.
+                if provider == "openai":
+                    implicit = not original.get("openai_base_url")
+                else:
+                    base = tomllib.loads(plan.batch.sources[0].text)
+                    selected = {**base.get("model_providers", {}).get(provider, {}),
+                                **original.get("model_providers", {}).get(provider, {})}
+                    implicit = not selected.get("base_url") and provider_auth(selected) == "codex"
+                route["monica_native_upstream"] = implicit
         for edit in plan.batch.edits:
             records[str(edit.source.path.resolve())] = changed_fields(
                 tomllib.loads(edit.source.text), tomllib.loads(edit.updated))
@@ -174,7 +196,7 @@ class MonicaHandler(Handler):
         route = self.server.settings["provider_routes"].get(route_id)
         if not route:
             return self._json(404, {"error": "unknown_provider_route"})
-        destination = urlsplit(route["upstream"])
+        destination = urlsplit(self.server.source_upstream(route))
         if destination.hostname in {"127.0.0.1", "localhost", "::1"}:
             if destination.port == self.server.port:
                 return self._json(508, {"error": "relay_loop"})
