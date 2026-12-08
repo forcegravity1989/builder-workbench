@@ -1,4 +1,21 @@
 {
+  "codexOptimizer": {
+    "title": "Request optimization",
+    "scopeLabel": "Which Codex sessions are affected?",
+    "scope": "Compresses requests for Monica, Codex App and terminal sessions that share your default Windows Codex configuration. Restart an open Codex client to apply changes.",
+    "enabling": "Enabling…",
+    "disabling": "Disabling…",
+    "increase": "Increase by 0.1 MB",
+    "decrease": "Decrease by 0.1 MB",
+    "budget": "Maximum request size",
+    "vision": "Isolated image analysis",
+    "save": "Save",
+    "restore": "Restore original configuration",
+    "restoring": "Restoring…",
+    "retry": "Read again",
+    "reading": "Reading…",
+    "unavailable": "Could not read Codex settings."
+  },
   "agentLaunch": {
     "connectSsh": "Connect to this workspace’s SSH host, then try again.",
     "sshUnavailable": "Terminal launch is unavailable on this SSH host. Open a terminal in the workspace and start the agent there.",
