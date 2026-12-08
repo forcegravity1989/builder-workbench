@@ -33,6 +33,12 @@ import { resolveCodeHubReviewTarget } from './pr-review-notifications/codehub-re
 import { getWorktreeReviewCacheKeys } from '@/components/sidebar/workspace-card/review/worktree-card-pr-derivation'
 import { isFreshHostedReview } from '@/store/slices/hosted-review/hosted-review-cache-state'
 import type { AppState } from '@/store/types'
+import { getReadonlyWorkspaceAttachments } from '../../../shared/workspace-attachments/workspace-attachments'
+import {
+  getWorkspaceReferenceRequest,
+  matchesWorkspaceReferenceUrl
+} from '@/components/sidebar/workspace-card/review/workspace-reference-details'
+import { canReadWorkspaceReferenceReview } from '@/components/sidebar/workspace-card/review/workspace-reference-review-source'
 
 type ReviewTarget = {
   repo: ReviewRepoIdentity
@@ -59,8 +65,9 @@ function cachedGitHubReviewTarget(
   worktree: Pick<Worktree, 'head' | 'linkedPR' | 'linkedWorkItem'>,
   branch: string,
   hosted: AppState['hostedReviewCache'][string] | undefined,
-  github: AppState['prCache'][string] | undefined
-): TargetState | undefined {
+  github: AppState['prCache'][string] | undefined,
+  exact?: AppState['hostedReviewCache'][string]
+): TargetState | 'conflict' | undefined {
   if (!branch || hosted?.stale) {
     return
   }
@@ -106,7 +113,27 @@ function cachedGitHubReviewTarget(
   ) {
     return
   }
-  if (review.state === 'merged' || review.state === 'closed') {
+  const terminal = review.state === 'merged' || review.state === 'closed'
+  for (const entry of [hosted, github, exact]) {
+    const other = entry?.data
+    if (
+      !other ||
+      ('provider' in other && other.provider !== 'github') ||
+      other.number !== actual.number
+    ) {
+      continue
+    }
+    const otherLink = parseGitHubIssueOrPRLink(other.url)
+    if (
+      otherLink?.type === 'pr' &&
+      otherLink.number === actual.number &&
+      githubRepoIdentityKey(otherLink.slug) === githubRepoIdentityKey(actual.slug) &&
+      terminal !== (other.state === 'merged' || other.state === 'closed')
+    ) {
+      return 'conflict'
+    }
+  }
+  if (terminal) {
     return { status: 'blocked', reason: review.state === 'merged' ? 'PR 已合入' : 'PR 已关闭' }
   }
   const sourceBranch =
@@ -134,7 +161,8 @@ function cachedGitHubReviewTarget(
 
 async function resolveReviewTarget(
   repo: Repo,
-  worktree: Pick<Worktree, 'branch' | 'head' | 'linkedPR' | 'linkedWorkItem'>
+  worktree: Pick<Worktree, 'branch' | 'head' | 'linkedPR' | 'linkedWorkItem'>,
+  refreshConflict: boolean
 ): Promise<TargetState> {
   const identity = reviewRepoIdentity(repo)
   if (!identity) {
@@ -199,6 +227,7 @@ async function resolveReviewTarget(
           repo: getGitHubRuntimeRepoId(sourceContext, repo.id),
           branch,
           fallbackPRNumber: null,
+          ...(refreshConflict ? { userRefresh: true } : {}),
           acceptMergedFallbackPR: false,
           currentHeadOid: worktree.head
         },
@@ -256,7 +285,6 @@ export function WorkbenchSendReviewMenuItems({
     })
     return owner.kind === 'resolved' ? owner.owner : null
   }, [repos, worktree.repoId, executionHostId])
-  const [targetState, setTargetState] = useState<TargetState>({ status: 'checking' })
   const settings = useAppStore((state) => state.settings)
   const { branch, hostedReviewCacheKey, prCacheKey } = getWorktreeReviewCacheKeys(
     worktree,
@@ -270,54 +298,109 @@ export function WorkbenchSendReviewMenuItems({
   const worktreeHead = worktree.head
   const linkedPR = worktree.linkedPR
   const linkedWorkItem = worktree.linkedWorkItem
-  const cachedTarget = useMemo(
-    () =>
-      repo && reviewRepoIdentity(repo) && !codeHub
-        ? cachedGitHubReviewTarget(worktree, branch, hostedReview, githubReview)
-        : undefined,
-    [repo, codeHub, worktree, branch, hostedReview, githubReview]
+  const cardReview =
+    hostedReview && (!githubReview || hostedReview.fetchedAt >= githubReview.fetchedAt)
+      ? hostedReview.data
+      : githubReview?.data
+  const exactKey = useMemo(() => {
+    if (!repo || codeHub || !cardReview) {
+      return
+    }
+    const item = getReadonlyWorkspaceAttachments(worktree).find(
+      (candidate) =>
+        candidate.provider === 'github' &&
+        candidate.type === 'pr' &&
+        candidate.number === cardReview.number &&
+        matchesWorkspaceReferenceUrl(candidate, cardReview.url)
+    )
+    if (!item) {
+      return
+    }
+    const request = getWorkspaceReferenceRequest(item, worktree, repo)
+    if (canReadWorkspaceReferenceReview(request, 'github')) {
+      return request.key
+    }
+  }, [repo, codeHub, cardReview, worktree])
+  const exactReview = useAppStore((state) =>
+    exactKey ? state.hostedReviewCache[exactKey] : undefined
   )
-
+  const cachedTarget = useMemo(() => {
+    if (!repo || !reviewRepoIdentity(repo) || codeHub) {
+      return
+    }
+    const target = cachedGitHubReviewTarget(
+      { head: worktreeHead, linkedPR, linkedWorkItem },
+      branch,
+      hostedReview,
+      githubReview,
+      exactReview
+    )
+    // A new observation during a conflict supersedes the previous confirmation.
+    return target === 'conflict' ? { status: 'conflict' as const } : target
+  }, [
+    repo,
+    codeHub,
+    worktreeHead,
+    linkedPR,
+    linkedWorkItem,
+    branch,
+    hostedReview,
+    githubReview,
+    exactReview
+  ])
+  const lookup = useMemo(
+    () =>
+      repo && (!cachedTarget || cachedTarget.status === 'conflict')
+        ? {
+            repo,
+            tree: { branch: worktreeBranch, head: worktreeHead, linkedPR, linkedWorkItem },
+            conflict: cachedTarget?.status === 'conflict'
+          }
+        : null,
+    [repo, cachedTarget, worktreeBranch, worktreeHead, linkedPR, linkedWorkItem]
+  )
+  const [settled, setSettled] = useState<{ lookup: typeof lookup; result: TargetState } | null>(
+    null
+  )
   useEffect(() => {
     let cancelled = false
-    if (cachedTarget) {
+    if (!lookup) {
       return
     }
-    if (!repo) {
-      setTargetState({ status: 'blocked', reason: '本机没有接入该项目' })
-      return
-    }
-    setTargetState({ status: 'checking' })
-    resolveReviewTarget(repo, {
-      branch: worktreeBranch,
-      head: worktreeHead,
-      linkedPR,
-      linkedWorkItem
-    })
+    resolveReviewTarget(lookup.repo, lookup.tree, lookup.conflict)
       .then((result) => {
         if (!cancelled) {
-          setTargetState(result)
+          setSettled({ lookup, result })
         }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
           logWorkbenchError('无法读取关联评审', error)
-          setTargetState({
-            status: 'blocked',
-            reason: '无法读取关联评审，请检查代码托管连接'
+          setSettled({
+            lookup,
+            result: {
+              status: 'blocked',
+              reason: '无法读取关联评审，请检查代码托管连接'
+            }
           })
         }
       })
     return () => {
       cancelled = true
     }
-  }, [cachedTarget, repo, worktreeBranch, worktreeHead, linkedPR, linkedWorkItem])
+  }, [lookup])
 
   if (!isWorkbenchShell() || worktree.isMainWorktree || worktree.isArchived) {
     return null
   }
 
-  const displayedTarget = cachedTarget ?? targetState
+  const displayedTarget: TargetState = !repo
+    ? { status: 'blocked', reason: '本机没有接入该项目' }
+    : cachedTarget && cachedTarget.status !== 'conflict'
+      ? cachedTarget
+      : settled && settled.lookup === lookup
+        ? settled.result
+        : { status: 'checking' }
   function sendReview(): void {
     if (displayedTarget.status !== 'ready') {
       return
