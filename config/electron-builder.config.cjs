@@ -379,6 +379,7 @@ module.exports = {
     '!out/electron-dev{,/**/*}',
     '!out/native{,/**/*}',
     '!out/packages{,/**/*}',
+    '!resources/workbench/codex-request-optimizer/**',
     // extraResources already ships relay; duplicating it in asar added 14MB and let script-heuristic quarantine gut the whole archive (#20966/#20972).
     '!out/relay{,/**/*}',
     '!electron.vite.config.{js,ts,mjs,cjs}',
@@ -778,6 +779,20 @@ module.exports = {
     extraResources: [
       ...commonExtraResources,
       ...windowsRuntimeResources,
+      ...(windowsWorkbench
+        ? [
+            {
+              from: 'resources/workbench/codex-request-optimizer',
+              to: 'workbench/codex-request-optimizer',
+              filter: [
+                'bin/monica-codex-optimizer.exe',
+                'bin/THIRD_PARTY_NOTICES.txt',
+                'LICENSE',
+                'README.md'
+              ]
+            }
+          ]
+        : []),
       {
         from: 'resources/win32/bin/orca.cmd',
         to: 'bin/orca.cmd'

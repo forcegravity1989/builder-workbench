@@ -26,6 +26,7 @@ import { registerTeamCollaborationHandlers } from '../team-collaboration'
 import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
 import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { hydrateRuntimeEnvironmentManualDisconnects } from '../runtime-environments/connectivity/runtime-environment-manual-disconnect'
+import { registerCodexRequestOptimizerHandlers } from '../codex-request-optimizer-ipc'
 import { registerW3AccountHandlers } from '../w3-account-ipc'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
 import { registerLazyEphemeralVmHandlers } from '../ephemeral-vm/lazy-ephemeral-vm-handlers'
@@ -173,6 +174,9 @@ export async function registerCoreHandlers(
     })
     if (isWorkbenchProduct()) {
       registerW3AccountHandlers()
+      if (process.platform === 'win32') {
+        registerCodexRequestOptimizerHandlers()
+      }
     }
     registerBrowserHandlers(store)
     registerSessionHandlers(store, runtime)
