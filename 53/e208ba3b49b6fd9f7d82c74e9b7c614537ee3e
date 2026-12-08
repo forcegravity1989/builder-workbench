@@ -1,0 +1,19 @@
+src/renderer/src/components/task-page/codehub/ItemList.tsx
+  s_119cf0a4a4bec2::t_6ada05f9dc5db3 38-39,55-71,73,89-90,202-209,214-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "53e208ba3b49b6fd9f7d82c74e9b7c614537ee3e",
+  "prompts": {},
+  "sessions": {
+    "s_119cf0a4a4bec2": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2940f7db-3fcc-4027-98e4-b38df9e697b9",
+        "model": "grok-4.7"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
