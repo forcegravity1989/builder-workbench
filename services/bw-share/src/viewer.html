@@ -810,6 +810,7 @@
         let loaded = false
         let revoked = false
         let pointerId = null
+        let attempt = 0
         function showNetworkFailure() {
           if (revoked) return
           status.hidden = false
@@ -824,6 +825,7 @@
           retry.hidden = true
           message.textContent = '正在连接主机…'
           const url = new URL('../workspace-web/web-index.html', location.href)
+          url.searchParams.set('attempt', String(++attempt))
           url.searchParams.set('artifactWorktree', workspace.worktreeId)
           url.searchParams.set('artifactGrant', workspace.grantId)
           if (workspace.sessionId) url.searchParams.set('artifactSession', workspace.sessionId)
