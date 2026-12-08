@@ -20,6 +20,7 @@ import {
 } from '../../../shared/agent-session/conversation-context/agent-session-continuation'
 import {
   LOCAL_EXECUTION_HOST_ID,
+  getLocalExecutionHostLabel,
   getRepoExecutionHostId,
   toRuntimeExecutionHostId,
   type ExecutionHostId
@@ -87,7 +88,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const allBots = useBots(botsEnabled)
   const purposes = useBotPurposes(botsEnabled && botExpanded)
   const hosts = [
-    { id: LOCAL_EXECUTION_HOST_ID as ExecutionHostId, name: '此电脑' },
+    { id: LOCAL_EXECUTION_HOST_ID as ExecutionHostId, name: getLocalExecutionHostLabel() },
     ...environments
       .filter((entry) => entry.accessMode !== 'team-read')
       .map((entry) => ({
@@ -173,8 +174,8 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
       workspaceCopy={{
         title: '复制并继续',
         description: source.worktree.displayName,
-        hasSource: Boolean(selected),
-        blocked: !repo || !target || (botExpanded && !bot),
+        hasSource: true,
+        blocked: !repo || !target || (botExpanded && bots.length > 0 && !bot),
         actionLabel: bot ? '复制并交给 Bot' : '复制并启动',
         beforePicker: (
           <fieldset disabled={lockTarget} className="grid min-w-0 gap-2">
@@ -250,20 +251,20 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
             )}
           </fieldset>
         ),
-        afterPicker:
-          botsEnabled && bots.length > 0 ? (
-            <fieldset disabled={busy || copied} className="min-w-0 border-t pt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full justify-between"
-                aria-expanded={botExpanded}
-                onClick={() => setBotExpanded(!botExpanded)}
-              >
-                交给 Bot（可选） <ChevronDown className="size-3.5" />
-              </Button>
-              {botExpanded && (
+        afterPicker: botsEnabled ? (
+          <fieldset disabled={busy || copied} className="min-w-0 border-t pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-between"
+              aria-expanded={botExpanded}
+              onClick={() => setBotExpanded(!botExpanded)}
+            >
+              交给 Bot（可选） <ChevronDown className="size-3.5" />
+            </Button>
+            {botExpanded &&
+              (bots.length > 0 ? (
                 <div className="space-y-3 pt-2">
                   <BotPickRows>
                     <RadioGroup
@@ -299,9 +300,11 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                     />
                   </label>
                 </div>
-              )}
-            </fieldset>
-          ) : null,
+              ) : (
+                <p className="px-2 pt-2 text-xs text-muted-foreground">此主机还没有 Bot。</p>
+              ))}
+          </fieldset>
+        ) : null,
         prepare: async (mode, signal) => {
           if (!repo) {
             throw new Error('请选择目标项目。')
