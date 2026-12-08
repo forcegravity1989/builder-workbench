@@ -1,5 +1,6 @@
 """Per-user controller for the headless Windows Codex relay."""
 import argparse
+import errno
 import hashlib
 import hmac
 import http.client
@@ -44,7 +45,10 @@ class Retiring(RuntimeError):
 
 def control(state, op, patch=None, *, relaunch=False, with_build=False):
     nonce = secrets.token_hex(16)
-    body = json.dumps({"op": op, "patch": patch, "relaunch": relaunch, "timestamp": time.time()}).encode()
+    item = {"op": op, "patch": patch, "relaunch": relaunch, "timestamp": time.time()}
+    if op == "apply" and os.environ.get("CODEX_CLI_PATH"):
+        item["cli"] = os.environ["CODEX_CLI_PATH"]
+    body = json.dumps(item).encode()
     connection = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=90)
     try:
         connection.request("POST", "/monica-control", body=body, headers={
@@ -107,12 +111,21 @@ def ensure_running(state, directory, executable):
     raise RuntimeError("本机优化服务未能启动，请检查端口和组件。")
 
 
+def occupied_port(exc):
+    return exc.errno in {errno.EADDRINUSE, errno.EACCES} or getattr(exc, "winerror", 0) in {10048, 10013}
+
+
 def service(directory):
     from optimizer_service import MonicaServer
     state = json.loads((directory / "controller.json").read_text(encoding="utf8"))
     restart = False
     with file_lock(directory / "running.lock", blocking=False):
-        server = MonicaServer(("127.0.0.1", state["port"]), directory, Path(state["config"]), state["key"])
+        try:
+            server = MonicaServer(("127.0.0.1", state["port"]), directory, Path(state["config"]), state["key"])
+        except OSError as exc:
+            if occupied_port(exc):
+                restore_offline(directory, Path(state["config"]))
+            raise
         try:
             server.serve_forever(poll_interval=.3)
         finally:
@@ -180,6 +193,19 @@ def controller(args):
                 port = test.getsockname()[1]
             state = {"config": str(config), "port": port, "key": secrets.token_hex(32)}
             atomic_json(manifest, state)
+        if args.command == "get":
+            try:
+                with file_lock(directory / "running.lock", blocking=False):
+                    with socket.socket() as probe:
+                        probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                        try:
+                            probe.bind(("127.0.0.1", state["port"]))
+                        except OSError as exc:
+                            if not occupied_port(exc):
+                                raise
+                            return restore_offline(directory, config)
+            except BlockingIOError:
+                pass
         if patch == {"enabled": False}:
             try:
                 with file_lock(directory / "running.lock", blocking=False):
@@ -206,10 +232,10 @@ def controller(args):
             if not settings_path.exists() or not json.loads(settings_path.read_text(encoding="utf8")).get("auto_detect_providers"):
                 return prefs
         executable = installed_command(directory)
-        # Token-bearing traffic only flows after the authenticated daemon has bound the port.
         previous, build = live if live else ensure_running(state, directory, executable)
-        if build != executable.parent.name and previous["enabled"]:
-            run_at_login(directory, executable, True)
+        if build != executable.parent.name:
+            if previous["enabled"]:
+                run_at_login(directory, executable, True)
             staged = directory / "next-program.new"
             staged.write_text(str(executable), encoding="utf8")
             staged.replace(directory / "next-program")
@@ -226,6 +252,8 @@ def controller(args):
         except Exception:
             if not previous["enabled"]:
                 run_at_login(directory, executable, False)
+                if not control(state, "get")["enabled"]:
+                    control(state, "retire")
             raise
         if not result["enabled"]:
             run_at_login(directory, executable, False)

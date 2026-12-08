@@ -1,13 +1,14 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
 import {
   CodexRequestOptimizerPatchSchema,
   CodexRequestOptimizerStateSchema,
   type CodexRequestOptimizerState
 } from '../../shared/workbench/codex-request-optimizer'
+import { resolveCodexCommandAsync } from '../codex-cli/command'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
@@ -25,7 +26,8 @@ function optimizerDataDirectory(): string {
 
 async function optimizerCommand(
   operation: 'get' | 'apply',
-  flags: string[] = []
+  flags: string[] = [],
+  cli?: string
 ): Promise<CodexRequestOptimizerState> {
   const root = app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources')
   const executable = join(
@@ -45,7 +47,12 @@ async function optimizerCommand(
     ...flags
   ]
   try {
-    const { stdout } = await execute(executable, args, { windowsHide: true, maxBuffer: 64 * 1024 })
+    const env = cli && isAbsolute(cli) ? { ...process.env, CODEX_CLI_PATH: cli } : process.env
+    const { stdout } = await execute(executable, args, {
+      env,
+      windowsHide: true,
+      maxBuffer: 64 * 1024
+    })
     return CodexRequestOptimizerStateSchema.parse(JSON.parse(stdout))
   } catch (error) {
     // execFile errors contain the command and captured output; return only the helper's public reason.
@@ -89,6 +96,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
     if (patch.isolatedVision !== undefined) {
       flags.push('--isolated-vision', String(patch.isolatedVision))
     }
-    return optimizerCommand('apply', flags)
+    const cli = patch.enabled || patch.isolatedVision ? await resolveCodexCommandAsync() : undefined
+    return optimizerCommand('apply', flags, cli)
   })
 }

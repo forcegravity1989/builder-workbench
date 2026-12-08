@@ -40,11 +40,11 @@ class Origin(BaseHTTPRequestHandler):
         pass
 
 
-def request(url, body, headers=None):
+def request(url, body, headers=None, *, suffix="/responses"):
     target = urlsplit(url)
     client = http.client.HTTPConnection(target.hostname, target.port, timeout=40)
     try:
-        client.request("POST", target.path + "/responses", body,
+        client.request("POST", target.path + suffix, body,
                        {"Content-Type": "application/json", **(headers or {})})
         reply = client.getresponse()
         return reply.status, json.loads(reply.read())
@@ -93,7 +93,7 @@ def exercise(root, origin):
     # This fixture is an existing independently selected local provider.
     config.write_text(f'model_provider = "existing"\n[model_providers.existing]\nname="existing"\n'
                       f'base_url="http://127.0.0.1:{origin.server_port}/v1"\nwire_api="responses"\n'
-                      'supports_websockets=true\n', encoding="utf8")
+                      'supports_websockets=true\n[features]\nview_image=false\n', encoding="utf8")
     original = tomllib.loads(config.read_text(encoding="utf8"))
     fixture = root / "fixture-codex.cmd"
     fixture.write_text("@echo off\r\necho view_image stable false\r\nexit /b 0\r\n", encoding="ascii")
@@ -129,6 +129,13 @@ def exercise(root, origin):
         assert attachment["type"] == "input_text"
         assert Path(attachment["text"]).read_bytes() == base64.b64decode(png)
         origin.attempts.clear()
+        assert call("apply", "--budget-bytes", "100000")["budgetBytes"] == 100_000
+        noisy = base64.b64encode(os.urandom(180_000)).decode()
+        assert request(route, json.dumps({"input": noisy}).encode(), suffix="/responses/compact")[0] == 413
+        worker = {"metadata": {"codex_inspector_request_kind": "image_analysis"}, "input": noisy}
+        assert request(route, json.dumps(worker).encode())[0] == 413
+        assert not origin.attempts
+        assert call("apply", "--budget-bytes", "1000000")["budgetBytes"] == 1_000_000
         assert call("apply", "--isolated-vision", "false")["isolatedVision"] is False
         assert "isolated_vision" not in tomllib.loads(config.read_text(encoding="utf8")).get("mcp_servers", {})
         wire = json.dumps({"model": "fixture", "input": [{"role": "user", "content": "word " * 320_000}]}).encode()
@@ -148,6 +155,14 @@ def exercise(root, origin):
         assert not call("apply", "--enabled", "false")["enabled"]
         restored = tomllib.loads(config.read_text(encoding="utf8"))
         assert restored == {**original, "projects": {"fixture": {"trust_level": "trusted"}}}, restored
+        assert call("apply", "--enabled", "true", "--isolated-vision", "true")["enabled"]
+        with config.open("a", encoding="utf8") as stream:
+            stream.write('\n[mcp_servers.isolated_vision.user_override]\nsource="fixture"\n')
+        assert not call("apply", "--enabled", "false")["enabled"]
+        edited = tomllib.loads(config.read_text(encoding="utf8"))
+        assert edited["mcp_servers"]["isolated_vision"]["user_override"]["source"] == "fixture"
+        assert edited["features"]["view_image"] is False
+        assert edited["model_providers"] == original["model_providers"]
         # Login with the built-in ChatGPT account uses the implicit provider. Keeping
         # that identity lets existing Codex App chats and CLI /resume find their history.
         config.write_text('model = "fixture"\n', encoding="utf8")
@@ -160,7 +175,7 @@ def exercise(root, origin):
             request(implicit["openai_base_url"], b'{"model":"fixture","input":"hello"}')
             assert origin.connections[-1] == expected, origin.connections
         with occupy_retired_entry(directory) as unrelated:
-            assert not call("apply", "--enabled", "false")["enabled"]
+            assert not call("get")["enabled"]
             unrelated.settimeout(.1)
             try:
                 stranger, _ = unrelated.accept()

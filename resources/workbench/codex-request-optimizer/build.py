@@ -24,6 +24,7 @@ def main():
         run("git", "init", "-q", str(source))
         run("git", "-C", str(source), "fetch", "--depth=1", UPSTREAM, REVISION)
         run("git", "-C", str(source), "checkout", "-q", "--detach", REVISION)
+        run("git", "-C", str(source), "apply", str(ROOT / "upstream.patch"))
         package = source / "packet_inspector"
         relay = package / "server.py"
         text = relay.read_text(encoding="utf8")
@@ -45,12 +46,6 @@ def main():
             raise RuntimeError("Review upstream provider identity handling before updating the pin")
         text = text.replace(original_id, "        # Monica changes routes without changing Codex account/provider identities.")
         providers.write_text(text.replace(get_applied, get_applied.replace("_get(data,", "_get(document,")), encoding="utf8")
-        image_config = package / "image_config.py"
-        text = image_config.read_text(encoding="utf8")
-        uninstall = 'if mode != "optimized":\n                    self.installation.uninstall()'
-        if text.count(uninstall) != 1:
-            raise RuntimeError("Review upstream image tool ownership before updating the pin")
-        image_config.write_text(text.replace(uninstall, uninstall.replace('mode != "optimized"', 'mode != "optimized" and previous.get("managed_mcp")')), encoding="utf8")
         for name in ("isolated_image_tool.ps1", "compress_image.ps1"):
             if (package / name).read_bytes().replace(b"\r\n", b"\n") != (ROOT / name).read_bytes().replace(b"\r\n", b"\n"):
                 raise RuntimeError(f"Pinned upstream differs from reviewed resource: {name}")

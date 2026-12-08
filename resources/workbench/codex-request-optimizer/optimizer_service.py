@@ -8,6 +8,7 @@ import json
 
 import os
 import sys
+import socket
 import threading
 from pathlib import Path
 import time
@@ -45,6 +46,12 @@ def changed_fields(before, after, path=()):
 
 
 class MonicaServer(InspectorServer):
+    allow_reuse_address = False
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
     def __init__(self, address, directory, config, key):
         self.relaunch = False
         self.last_uninstall_check = 0
@@ -229,6 +236,9 @@ class MonicaHandler(Handler):
                 elif item["op"] == "apply":
                     if self.server.upgrade_draining:
                         raise RuntimeError("retiring")
+                    cli = item.get("cli")
+                    if cli and Path(cli).is_absolute() and Path(cli).is_file():
+                        os.environ["CODEX_CLI_PATH"] = cli
                     result = self.server.apply(item["patch"])
                 elif item["op"] == "get":
                     result = self.server.snapshot()
