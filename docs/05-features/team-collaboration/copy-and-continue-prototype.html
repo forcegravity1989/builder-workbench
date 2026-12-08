@@ -107,7 +107,7 @@ dialog{padding:0;max-height:calc(100dvh - 24px);overflow:hidden}
 <form id="handoff">
 <div class="dialog-head"><h2 id="dialogTitle">复制并继续</h2>
 <p class="muted" id="source"></p></div><div class="dialog-body">
-<div class="destination"><label class="fieldrow">目标主机<select id="destination"><option value="dev">A 的开发机</option><option value="test">A 的测试机</option><option value="spare">A 的备用机</option></select></label><label class="fieldrow">目标项目<select id="target" aria-describedby="targetHint"></select></label></div><p id="targetHint" class="muted" aria-live="polite" hidden></p><fieldset class="session-fields"><legend>交给其他代理</legend><label class="fieldrow">来源会话<select id="sourceSession"><option>Claude · 请求超时排查</option><option>Claude · 回归测试整理</option></select></label>
+<div class="destination"><label class="fieldrow">目标主机<select id="destination"><option value="dev">A 的开发机</option><option value="test">A 的测试机</option><option value="spare">A 的备用机</option></select></label><label class="fieldrow">目标项目<select id="target" aria-describedby="targetHint"></select></label></div><p id="targetHint" class="muted" aria-live="polite" hidden></p><fieldset class="session-fields"><legend>交给其他代理</legend><label class="fieldrow">来源会话<select id="sourceSession"><option value="">开新会话</option><option>Claude · 请求超时排查</option><option>Claude · 回归测试整理</option></select></label>
 <div class="fieldrow agent-field">
   <span id="agentLabel">智能体</span>
   <input type="hidden" id="agent" value="Codex">
@@ -290,7 +290,7 @@ el('continue').onclick = () => {
   closeMenu()
   el('source').textContent = 'B 的主机 · 超时问题排查 · 只读'
   el('destination').value = 'dev'
-  el('sourceSession').selectedIndex = 0
+  el('sourceSession').selectedIndex = 1
   el('agent').value = 'Codex'
   el('agentName').textContent = 'Codex'
   setAgentOpen(false)
@@ -340,11 +340,12 @@ el('handoff').onsubmit = event => {
   el('dialog').close()
   el('projectTitle').textContent = project.name
   el('treeName').textContent = '超时问题排查（副本）'
-  el('tabName').textContent = agent + ' · ' + source.value.split(' · ')[1]
+  el('tabName').textContent = source.value ? agent + ' · ' + source.value.split(' · ')[1] : agent
   el('result').textContent = '已启动 ' + agent + ' 会话'
-  el('originLabel').textContent = '来源 · B 的主机 / ' + source.value
+  el('originLabel').textContent = source.value ? '来源 · B 的主机 / ' + source.value : '已在目标主机打开新会话。'
   el('transcriptLabel').textContent = el('context').value === 'full' ? '查看完整记录' : '查看最新状态'
-  el('transcriptText').textContent = transcripts[source.selectedIndex]
+  el('transcriptText').textContent = transcripts[source.selectedIndex - 1] ?? ''
+  el('transcriptLabel').parentElement.hidden = !source.value
   el('files').textContent = '工作树副本已包含 tests/replay_timeout.py 的未提交修改。'
   showBot(el('botFail').checked)
   el('messages').replaceChildren()

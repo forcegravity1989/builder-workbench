@@ -29,6 +29,7 @@ export type CopiedWorktree = CreateWorktreeResult & {
   conversation?: AgentSessionContinuationSource
 }
 export type CopySession = { id: string; title: string; agent: TuiAgent; hasTranscript: boolean }
+const pendingImports = new Map<string, string>()
 
 export async function loadWorktreeCopySessions(
   source: Worktree,
@@ -36,7 +37,9 @@ export async function loadWorktreeCopySessions(
   signal: AbortSignal
 ): Promise<CopySession[]> {
   const target = ipcOrRuntimeTargetForHostId(sourceHost)
-  if (!target) throw new Error('来源主机暂不可用。')
+  if (!target) {
+    throw new Error('来源主机暂不可用。')
+  }
   return callRuntimeRpc(
     target,
     'workbench.worktreeCopy.sessions',
@@ -59,7 +62,16 @@ export async function copyWorktreeToProject(args: {
   const { source, sourceHost, repo, session, full, receipt, signal } = args
   const src = ipcOrRuntimeTargetForHostId(sourceHost)
   const dst = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(repo))
-  if (!src || !dst) throw new Error('工作树所在主机暂不可用。')
+  if (!src || !dst) {
+    throw new Error('工作树所在主机暂不可用。')
+  }
+  const pendingKey = JSON.stringify([
+    sourceHost,
+    source.id,
+    getRepoExecutionHostId(repo),
+    repo.id,
+    session
+  ])
   const finish = async (id: string): Promise<CopiedWorktree> => {
     const result = await callRuntimeRpc<{ copy: CopiedWorktree } | { failure: string }>(
       dst,
@@ -71,13 +83,19 @@ export async function copyWorktreeToProject(args: {
       { timeoutMs: 10 * 60_000 }
     )
     receipt.importId = undefined
-    if ('failure' in result) throw new Error(result.failure)
+    pendingImports.delete(pendingKey)
+    if ('failure' in result) {
+      throw new Error(result.failure)
+    }
     void callRuntimeRpc(dst, 'workbench.worktreeCopy.release', { id, kind: 'import' }).catch(
       () => {}
     )
     return result.copy
   }
-  if (receipt.importId) return finish(receipt.importId)
+  receipt.importId ??= pendingImports.get(pendingKey)
+  if (receipt.importId) {
+    return finish(receipt.importId)
+  }
   const worktree = toRuntimeWorktreeSelector(source.id)
   const snapshot = await callRuntimeRpc<{ id: string; length: number }>(
     src,
@@ -109,7 +127,9 @@ export async function copyWorktreeToProject(args: {
         { signal }
       )
       const length = (data.length * 3) / 4 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
-      if (!length || offset + length > snapshot.length) throw new Error('来源文件传输不完整。')
+      if (!length || offset + length > snapshot.length) {
+        throw new Error('来源文件传输不完整。')
+      }
       await callRuntimeRpc(
         dst,
         'workbench.worktreeCopy.write',
@@ -120,6 +140,7 @@ export async function copyWorktreeToProject(args: {
     }
     signal?.throwIfAborted()
     receipt.importId = upload.id
+    pendingImports.set(pendingKey, upload.id)
     uploadId = undefined
     return await finish(upload.id)
   } finally {
@@ -145,7 +166,9 @@ export async function handCopiedWorktreeToBot(
   goal: string
 ): Promise<void> {
   const home = botHomeParentFor(worktree, bot)
-  if (!home) throw new Error('无法将工作树移到该 Bot 下。')
+  if (!home) {
+    throw new Error('无法将工作树移到该 Bot 下。')
+  }
   const before = placementOf(worktree)
   const host = parseExecutionHostId(getRepoExecutionHostId(repo))
   const environment = host?.kind === 'runtime' ? host.environmentId : undefined
@@ -170,6 +193,8 @@ export async function handCopiedWorktreeToBot(
       }),
     restore: () => restorePlacement(worktree, before, folderWorkspaceKey(bot.folderWorkspaceId))
   })
-  if (!result.ok) throw result.error
+  if (!result.ok) {
+    throw result.error
+  }
   openBotSession(bot, result.sessionId)
 }

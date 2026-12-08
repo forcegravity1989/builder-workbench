@@ -24,6 +24,7 @@ import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
+import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
 import { BOT_TAKE_OVER_GOAL_MAX } from '../../../shared/bots/bot-take-over'
@@ -48,7 +49,9 @@ function subscribe(listener: () => void) {
 
 function publish(next: Source | null) {
   current = next
-  for (const listener of subscribers) listener()
+  for (const listener of subscribers) {
+    listener()
+  }
 }
 
 export function openWorkbenchWorktreeCopy(worktree: Worktree, repo: Repo): void {
@@ -84,7 +87,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const allBots = useBots(botsEnabled)
   const purposes = useBotPurposes(botsEnabled && botExpanded)
   const hosts = [
-    { id: LOCAL_EXECUTION_HOST_ID, name: '此电脑' },
+    { id: LOCAL_EXECUTION_HOST_ID as ExecutionHostId, name: '此电脑' },
     ...environments
       .filter((entry) => entry.accessMode !== 'team-read')
       .map((entry) => ({
@@ -97,7 +100,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
     (repo) =>
       targetHost &&
       getRepoExecutionHostId(repo) === targetHost.id &&
-      repo.gitRemoteIdentity?.canonicalKey === source.repo.gitRemoteIdentity?.canonicalKey
+      versionRepoIdentity(repo) === versionRepoIdentity(source.repo)
   )
   const repo = matches.length === 1 ? matches[0] : matches.find((item) => item.id === project)
   const target =
@@ -108,7 +111,6 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const bots = allBots.filter((bot) => bot.hostId === targetHost?.id)
   const bot = botExpanded ? bots.find((item) => botRefKey(item) === botKey) : undefined
   const selected = sessions.find((item) => item.id === session)
-  const sourceLabel = selected?.title ?? source.worktree.displayName
   const lockTarget = busy || copied || Boolean(receipt.current.importId)
 
   useEffect(() => {
@@ -121,7 +123,9 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
         }
       },
       () => {
-        if (!abort.signal.aborted) setHistoryStatus('failed')
+        if (!abort.signal.aborted) {
+          setHistoryStatus('failed')
+        }
       }
     )
     return () => abort.abort()
@@ -162,7 +166,9 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
       open
       request={request}
       onOpenChange={(open) => {
-        if (!open && !busy) publish(null)
+        if (!open && !busy) {
+          publish(null)
+        }
       }}
       workspaceCopy={{
         title: '复制并继续',
@@ -180,7 +186,9 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                   value={targetHost?.id ?? ''}
                   onChange={(event) => {
                     const next = hosts.find((entry) => entry.id === event.target.value)
-                    if (!next) return
+                    if (!next) {
+                      return
+                    }
                     setHost(next.id)
                     setProject('')
                     setBotKey('')
@@ -295,7 +303,9 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
             </fieldset>
           ) : null,
         prepare: async (mode, signal) => {
-          if (!repo) throw new Error('请选择目标项目。')
+          if (!repo) {
+            throw new Error('请选择目标项目。')
+          }
           setBusy(true)
           try {
             result.current ??= await copyWorktreeToProject({
@@ -320,7 +330,9 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
             const prompt = conversation
               ? buildAgentSessionContinuationPrompt(conversation, mode)
               : ''
-            if (prompt === null) throw new Error('无法准备选中的会话上下文。')
+            if (prompt === null) {
+              throw new Error('无法准备选中的会话上下文。')
+            }
             return {
               request: {
                 worktreeId: worktree.id,
@@ -336,7 +348,9 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
         },
         finish: (agent) => {
           const tree = result.current?.worktree
-          if (!tree || !repo || !bot) return
+          if (!tree || !repo || !bot) {
+            return
+          }
           const actual =
             useAppStore.getState().getKnownWorktreeById(tree.id, getRepoExecutionHostId(repo)) ??
             tree

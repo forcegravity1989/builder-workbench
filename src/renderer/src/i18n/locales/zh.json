@@ -31918,6 +31918,9 @@
     "improvement": {
       "startRepair": "开始修复"
     },
+    "worktreeCopy": {
+      "menu": "复制并继续…"
+    },
     "readOnlyHost": {
       "actionRefused": "操作未完成。这台主机为只读。",
       "explanation": "可以查看共享工作区、文件和会话。只读访问无法编辑文件、创建工作区或向主机发送输入。",

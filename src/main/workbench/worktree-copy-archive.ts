@@ -1,16 +1,30 @@
 import { createHash } from 'node:crypto'
-import { constants, createReadStream } from 'node:fs'
-import { access, cp, lstat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { join, posix, win32 } from 'node:path'
-import { create, extract } from 'tar'
+import { constants, createReadStream, type Stats } from 'node:fs'
+import {
+  access,
+  cp,
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  rm,
+  writeFile
+} from 'node:fs/promises'
+import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path'
+import { create, extract, type ReadEntry } from 'tar'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 
+import { isWslUncPath, toLinuxPath } from '../../shared/file-access/wsl-paths'
 import type { AgentSessionContinuationSource } from '../../shared/agent-session/conversation-context/agent-session-continuation'
 
 const archiveFiles = ['manifest.json', 'commits.bundle', 'index.patch', 'files.tar']
 const archiveFileNames = new Set([...archiveFiles, 'conversation.txt'])
+const gitPath = (cwd: string, path: string): string =>
+  isWslUncPath(cwd) ? toLinuxPath(path) : path
 const gitMetadata = (name: string): boolean =>
-  name.split(/[\\/]/).some((component) => component.toLowerCase() === '.git')
+  name.split(/[\\/]/).some((component) => component.toLowerCase().replace(/[ .]+$/, '') === '.git')
 
 type CopyManifest = {
   version: 1
@@ -43,10 +57,13 @@ export async function exportWorktreeCopy({
   const head = await readHead(root, signal)
   const patch = join(scratch, 'index.patch')
   const indexBefore = await writeIndexPatch(root, patch, signal)
-  await gitExecFileAsync(['bundle', 'create', join(scratch, 'commits.bundle'), 'HEAD'], {
-    cwd: root,
-    signal
-  })
+  await gitExecFileAsync(
+    ['bundle', 'create', gitPath(root, join(scratch, 'commits.bundle')), 'HEAD'],
+    {
+      cwd: root,
+      signal
+    }
+  )
   await create(
     {
       cwd: root,
@@ -82,7 +99,7 @@ async function writeIndexPatch(cwd: string, file: string, signal?: AbortSignal):
       '--full-index',
       '--no-ext-diff',
       '--no-textconv',
-      `--output=${file}`,
+      `--output=${gitPath(cwd, file)}`,
       'HEAD',
       '--'
     ],
@@ -102,7 +119,7 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
     cwd: parts,
     file: archive,
     strict: true,
-    filter: (name, entry) => archiveFileNames.has(name) && entry.type === 'File'
+    filter: (name, entry) => archiveFileNames.has(name) && 'type' in entry && entry.type === 'File'
   })
   const manifest: unknown = JSON.parse(await readFile(join(parts, 'manifest.json'), 'utf8'))
   if (!validManifest(manifest)) {
@@ -110,21 +127,28 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
   }
   const files = join(scratch, 'files')
   await mkdir(files)
+  const links = new Set<string>()
   await extract({
     cwd: files,
     file: join(parts, 'files.tar'),
     strict: true,
-    filter: (name, entry) => acceptsWorktreeEntry(name, entry)
+    filter: (name, entry) => {
+      const accepted = acceptsWorktreeEntry(name, entry)
+      if (accepted && 'type' in entry && entry.type === 'SymbolicLink') {
+        links.add(name)
+      }
+      return accepted
+    }
   })
+  await verifyExtractedLinks(files, links)
   await access(join(parts, 'index.patch'), constants.R_OK)
   return manifest
 }
 
-function acceptsWorktreeEntry(
-  name: string,
-  entry: { type?: string; linkpath?: string } | object
-): boolean {
-  if (gitMetadata(name)) return false
+function acceptsWorktreeEntry(name: string, entry: Stats | ReadEntry): boolean {
+  if (gitMetadata(name)) {
+    return false
+  }
   if ('type' in entry && (entry.type === 'SymbolicLink' || entry.type === 'Link')) {
     const link = 'linkpath' in entry ? entry.linkpath : null
     if (typeof link !== 'string' || win32.isAbsolute(link) || /^[a-z]:/i.test(link)) {
@@ -137,6 +161,30 @@ function acceptsWorktreeEntry(
     }
   }
   return true
+}
+
+async function verifyExtractedLinks(directory: string, links: Set<string>): Promise<void> {
+  const root = await realpath(directory)
+  for (const name of links) {
+    const path = join(directory, name)
+    let actual: string
+    try {
+      actual = await realpath(path)
+    } catch (error) {
+      if (!error || typeof error !== 'object' || !('code' in error) || error.code !== 'ENOENT') {
+        throw error
+      }
+      const link = await readlink(path)
+      if (link.split(/[\\/]/).includes('..')) {
+        throw new Error('无法确认工作树中失效链接的目标范围。')
+      }
+      actual = resolve(await realpath(dirname(path)), link)
+    }
+    const rel = relative(root, actual)
+    if (isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`) || gitMetadata(rel)) {
+      throw new Error('工作树含有指向外部或 Git 元数据的链接，无法复制。')
+    }
+  }
 }
 
 function validManifest(value: unknown): value is CopyManifest {
@@ -165,7 +213,7 @@ export async function importWorktreeCopyCommit(
       'fetch',
       '--no-tags',
       '--no-write-fetch-head',
-      join(scratch, 'parts', 'commits.bundle'),
+      gitPath(repo, join(scratch, 'parts', 'commits.bundle')),
       'HEAD'
     ],
     { cwd: repo }
@@ -183,7 +231,9 @@ export async function restoreWorktreeCopy(
   }
   const patch = join(scratch, 'parts', 'index.patch')
   if ((await lstat(patch)).size) {
-    await gitExecFileAsync(['apply', '--cached', '--binary', '--', patch], { cwd: target })
+    await gitExecFileAsync(['apply', '--cached', '--binary', '--', gitPath(target, patch)], {
+      cwd: target
+    })
   }
   const files = join(scratch, 'files')
   for (const entry of await readdir(target)) {

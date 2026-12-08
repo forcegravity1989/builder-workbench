@@ -258,7 +258,9 @@ export function AgentSessionContinuationDialog({
         signal
       })
     } catch (error) {
-      if (!workspaceCopy) throw error
+      if (!workspaceCopy) {
+        throw error
+      }
       setCopyError(error instanceof Error ? error.message : '无法复制工作树。')
     } finally {
       setStartingFor((current) => (current === start ? null : current))
@@ -308,7 +310,9 @@ export function AgentSessionContinuationDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!workspaceCopy || !starting || next) onOpenChange(next)
+        if (!workspaceCopy || !starting || next) {
+          onOpenChange(next)
+        }
       }}
     >
       <DialogContent
@@ -420,7 +424,9 @@ export function AgentSessionContinuationDialog({
         {workspaceCopy?.afterPicker}
         {copyError ? <DialogError>{copyError}</DialogError> : null}
         <DialogFooter>
-          <DialogCancel>{t('components.native-chat.question.cancel', 'Cancel')}</DialogCancel>
+          <DialogCancel disabled={Boolean(workspaceCopy && starting)}>
+            {t('components.native-chat.question.cancel', 'Cancel')}
+          </DialogCancel>
           <Button
             type="button"
             size="sm"

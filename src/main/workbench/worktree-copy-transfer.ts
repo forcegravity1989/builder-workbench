@@ -1,12 +1,14 @@
-import { randomUUID } from 'node:crypto'
-import { mkdtemp, open, rm, stat } from 'node:fs/promises'
+import { WORKTREE_COPY_CHUNK_BYTES } from '../../shared/rpc-contract/workspaces/worktree-copy-params'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdtemp, open, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AgentSessionContinuationSource } from '../../shared/agent-session/conversation-context/agent-session-continuation'
 import type { CreateWorktreeResult } from '../../shared/worktree/create-types'
 import type { RpcContext } from '../runtime/rpc/core'
+import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 
-export const WORKTREE_COPY_CHUNK_BYTES = 192 * 1024
 const leaseMs = 20 * 60 * 1000
 const leases = new Map<string, CopyLease>()
 
@@ -25,6 +27,66 @@ type CopyLease = {
 
 function callerKey(context: RpcContext): string {
   return context.authenticatedCallerFingerprint ?? context.pairedDeviceId ?? 'local'
+}
+
+type CopyReceipt = {
+  worktreeId: string
+  conversation?: AgentSessionContinuationSource
+}
+
+let lastReceiptSweep = 0
+const receiptLifetimeMs = 7 * 24 * 60 * 60 * 1000
+
+function copyReceiptDirectory(): string {
+  return join(getProfileUserDataPath(), 'worktree-copy-receipts')
+}
+
+function receiptPath(context: RpcContext, id: string): string {
+  return join(
+    copyReceiptDirectory(),
+    `${createHash('sha256').update(callerKey(context)).update('\0').update(id).digest('hex')}.json`
+  )
+}
+
+export async function readCopyReceipt(
+  context: RpcContext,
+  id: string
+): Promise<CopyReceipt | null> {
+  try {
+    return JSON.parse(await readFile(receiptPath(context, id), 'utf8')) as CopyReceipt
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
+      return null
+    }
+    throw error
+  }
+}
+
+export function writeCopyReceipt(context: RpcContext, id: string, receipt: CopyReceipt): void {
+  const directory = copyReceiptDirectory()
+  mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const file = receiptPath(context, id)
+  const staging = `${file}.pending`
+  writeFileSync(staging, JSON.stringify(receipt), { mode: 0o600 })
+  renameSync(staging, file)
+  if (Date.now() - lastReceiptSweep > 60 * 60 * 1000) {
+    lastReceiptSweep = Date.now()
+    void sweepReceipts(directory).catch(() => {})
+  }
+}
+
+async function sweepReceipts(directory: string): Promise<void> {
+  const files = await readdir(directory)
+  for (const name of files) {
+    if (!/^[0-9a-f]{64}\.json(\.pending)?$/.test(name)) {
+      continue
+    }
+    const file = join(directory, name)
+    const details = await stat(file).catch(() => null)
+    if (details && Date.now() - details.mtimeMs > receiptLifetimeMs) {
+      await rm(file, { force: true })
+    }
+  }
 }
 
 export async function createCopyLease(

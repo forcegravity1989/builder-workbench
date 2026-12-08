@@ -1,8 +1,18 @@
-import { z } from 'zod'
+import {
+  WorktreeCopySource,
+  WorktreeCopyExport,
+  WorktreeCopyRead,
+  WorktreeCopyRelease,
+  WorktreeCopyBeginImport,
+  WorktreeCopyWrite,
+  WorktreeCopyFinish
+} from '../../../../shared/rpc-contract/workspaces/worktree-copy-params'
 import {
   LOCAL_EXECUTION_HOST_ID,
   getRepoExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
+import { isWslUncPath, toLinuxPath } from '../../../../shared/file-access/wsl-paths'
+import { versionRepoIdentity } from '../../../../shared/workbench/version-repo-identity'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import {
   copySessionHasTranscript,
@@ -22,22 +32,17 @@ import {
   finishCopyExport,
   getCopyLease,
   readCopyChunk,
+  readCopyReceipt,
   touchCopyLease,
-  WORKTREE_COPY_CHUNK_BYTES,
-  writeCopyChunk
+  writeCopyChunk,
+  writeCopyReceipt
 } from '../../../workbench/worktree-copy-transfer'
 import { defineMethod, type RpcContext } from '../core'
-
-const id = z.string().uuid()
-const offset = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
-const repoSelector = z.string().startsWith('id:')
-const token = z.object({ id })
-const chunk = token.extend({ offset })
 
 async function sourceForCopy(worktreeId: string, context: RpcContext) {
   const target = await context.runtime.resolveRuntimeFileTarget(worktreeId)
   const repo = await context.runtime.showRepo(`id:${target.worktree.repoId}`)
-  const repository = repo.gitRemoteIdentity?.canonicalKey
+  const repository = versionRepoIdentity(repo)
   if (
     !repository ||
     isFolderRepo(repo) ||
@@ -53,7 +58,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.sessions',
     permission: 'workspace',
-    params: z.object({ worktree: repoSelector, session: z.string().optional() }),
+    params: WorktreeCopySource,
     handler: async ({ worktree: selector }, context) => {
       const { worktree } = await sourceForCopy(selector, context)
       const sessions = await listCopySessions(context.runtime, worktree.path, context.signal)
@@ -68,11 +73,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.export',
     permission: 'workspace',
-    params: z.object({
-      worktree: repoSelector,
-      session: z.string().optional(),
-      full: z.boolean().optional()
-    }),
+    params: WorktreeCopyExport,
     handler: async ({ worktree: selector, session, full }, context) => {
       const { worktree, repository } = await sourceForCopy(selector, context)
       const { id, lease } = await createCopyLease(context, 'export', 0, selector)
@@ -113,7 +114,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.read',
     permission: 'workspace',
-    params: chunk.extend({ worktree: repoSelector }),
+    params: WorktreeCopyRead,
     handler: async ({ id, offset, worktree }, context) => {
       await sourceForCopy(worktree, context)
       const lease = getCopyLease(context, id, 'export', worktree)
@@ -127,7 +128,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.release',
     permission: 'workspace',
-    params: token.extend({ kind: z.enum(['export', 'import']) }),
+    params: WorktreeCopyRelease,
     handler: async ({ id, kind }, context) => {
       const lease = getCopyLease(context, id, kind)
       await discardCopyLease(id, lease)
@@ -137,7 +138,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.beginImport',
     permission: 'workspace',
-    params: z.object({ length: offset.positive() }),
+    params: WorktreeCopyBeginImport,
     handler: async ({ length }, context) => {
       const { id, lease } = await createCopyLease(context, 'import', length)
       lease.busy = false
@@ -148,7 +149,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.write',
     permission: 'workspace',
-    params: chunk.extend({ data: z.string().max(Math.ceil(WORKTREE_COPY_CHUNK_BYTES / 3) * 4) }),
+    params: WorktreeCopyWrite,
     handler: async ({ id, offset, data }, context) => {
       const lease = getCopyLease(context, id, 'import')
       await writeCopyChunk(lease, offset, data)
@@ -159,9 +160,22 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.finish',
     permission: 'workspace',
-    params: token.extend({ repo: repoSelector }),
+    params: WorktreeCopyFinish,
     handler: async ({ id, repo: selector }, context) => {
-      const lease = getCopyLease(context, id, 'import')
+      const previous = await readCopyReceipt(context, id)
+      if (previous) {
+        const worktree = await context.runtime.showManagedWorktree(`id:${previous.worktreeId}`)
+        return { copy: { worktree, conversation: previous.conversation } }
+      }
+      let lease: ReturnType<typeof getCopyLease>
+      try {
+        lease = getCopyLease(context, id, 'import')
+      } catch (error) {
+        if (error instanceof Error && error.message === '工作树副本传输已过期，请重试。') {
+          return { failure: error.message }
+        }
+        throw error
+      }
       if (lease.completed) {
         return { copy: lease.completed }
       }
@@ -169,20 +183,20 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
         throw new Error('工作树副本传输不完整。')
       }
       lease.busy = true
-      let created: Awaited<ReturnType<RpcContext['runtime']['createManagedWorktree']>> | undefined
+      let receiptWritten = false
       try {
         const repo = await context.runtime.showRepo(selector)
         const manifest = await stageWorktreeCopy(lease.file, lease.directory)
         if (
           isFolderRepo(repo) ||
           getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
-          repo.gitRemoteIdentity?.canonicalKey !== manifest.repository
+          versionRepoIdentity(repo) !== manifest.repository
         ) {
           throw new Error('目标主机上的项目与来源工作树不匹配。')
         }
         const conversation = await importCopySession(manifest.conversation, lease.directory, id)
         await importWorktreeCopyCommit(repo.path, lease.directory, manifest.head)
-        created = await context.runtime.createManagedWorktree({
+        const created = await context.runtime.createManagedWorktree({
           repoSelector: selector,
           name: `${manifest.name} copy`,
           nameWasGenerated: true,
@@ -190,13 +204,20 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           setupDecision: 'skip',
           creationId: id,
           navigation: 'caller',
-          materializeCheckout: (path) => restoreWorktreeCopy(lease.directory, path, manifest.head)
+          materializeCheckout: async (path) => {
+            await restoreWorktreeCopy(lease.directory, path, manifest.head)
+            if (isWslUncPath(path) && conversation?.transcriptPath) {
+              conversation.transcriptPath = toLinuxPath(conversation.transcriptPath)
+            }
+            writeCopyReceipt(context, id, { worktreeId: `${repo.id}::${path}`, conversation })
+            receiptWritten = true
+          }
         })
         lease.completed = { ...created, conversation }
         return { copy: lease.completed }
       } catch (error) {
-        if (created) {
-          await context.runtime.removeManagedWorktree(`id:${created.worktree.id}`, { force: true })
+        if (receiptWritten) {
+          throw error
         }
         await discardCopyLease(id, lease)
         return { failure: error instanceof Error ? error.message : '无法创建工作树副本。' }
