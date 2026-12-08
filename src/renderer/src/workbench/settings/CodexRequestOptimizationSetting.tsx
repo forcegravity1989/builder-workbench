@@ -208,7 +208,7 @@ function BudgetSetting({
             required
             min={CODEX_OPTIMIZER_MIN_BYTES / MB}
             max={CODEX_OPTIMIZER_MAX_BYTES / MB}
-            step={1 / MB}
+            step="any"
             value={draft}
             disabled={disabled}
             aria-describedby={`${id}-unit`}
