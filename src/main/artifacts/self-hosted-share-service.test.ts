@@ -164,6 +164,18 @@ describe('createShareService', () => {
     expect(calls[2]?.headers.get('x-edit-token')).toBe('edit-a')
   })
 
+  it('refuses to change workspace access from a stale share link', async () => {
+    const share = service()
+    const sourceKey = '/repo/a.html'
+    await share.publish({ sourceKey, content: '<h1>A</h1>', fileName: 'a.html' })
+
+    await expect(share.setWorkspace(sourceKey, 'superseded-share', null)).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'not-found' }
+    })
+    expect(calls).toHaveLength(2)
+  })
+
   it('creates a fresh share when the remote link is gone', async () => {
     const share = service()
     await share.publish({ sourceKey: '/repo/a.html', content: '<h1>A</h1>', fileName: 'a.html' })

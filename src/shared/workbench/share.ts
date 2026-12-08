@@ -11,6 +11,7 @@ export const ShareSourceSchema = z.object({ sourceKey: z.string().min(1).max(819
 export const ShareListSchema = z.object({}).strict()
 
 export const ShareWorkspaceSchema = ShareSourceSchema.extend({
+  shareId: z.string().min(1).max(256),
   workspace: z
     .object({
       worktreeId: z.string().min(1).max(8192),

@@ -130,9 +130,12 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     offerExpiresAt: isTimestamp(device.offerExpiresAt) ? device.offerExpiresAt : undefined,
     ticket: device.ticket === true ? true : undefined,
     artifactShare: device.artifactShare === true ? true : undefined,
-    artifactShareExpiresAt: isTimestamp(device.artifactShareExpiresAt)
-      ? device.artifactShareExpiresAt
-      : undefined,
+    artifactShareExpiresAt:
+      device.artifactShare === true && 'artifactShareExpiresAt' in device
+        ? isTimestamp(device.artifactShareExpiresAt)
+          ? device.artifactShareExpiresAt
+          : 0
+        : undefined,
     exchangeToken: isExchangeDeviceToken(device.exchangeToken) ? device.exchangeToken : undefined,
     ticketFirstSeenAt: isTimestamp(device.ticketFirstSeenAt) ? device.ticketFirstSeenAt : undefined,
     servesSessionBrowsers: device.servesSessionBrowsers === true ? true : undefined,

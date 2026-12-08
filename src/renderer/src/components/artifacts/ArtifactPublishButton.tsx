@@ -13,20 +13,21 @@ import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { ArtifactPublishedLinkPanel } from './ArtifactPublishedLinkPanel'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { getPublishedArtifactLink } from './artifact-published-link-client'
+import {
+  getPublishedArtifactLink,
+  toPublishedArtifactLinkView,
+  type PublishedArtifactLinkView
+} from './artifact-published-link-client'
 import { publishArtifactFromSurface } from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 import { setSharedArtifactWorkspace, ShareLinkError } from './share-server-client'
 import type { ShareWorkspaceTarget } from '../../../../shared/workbench/share'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 
-type PublishedLinkLookup = {
+type PublishedLinkLookup = Omit<PublishedArtifactLinkView, 'shareUrl'> & {
   key: string
   status: 'loading' | 'loaded' | 'error'
   shareUrl: string | null
-  workspaceShared?: true
-  workspaceCleanupPending?: true
-  workspaceAttachPending?: true
 }
 
 export function ArtifactPublishButton({
@@ -121,10 +122,8 @@ export function ArtifactPublishButton({
           setLinkLookup({
             key: lookupKey,
             status: 'loaded',
-            shareUrl: link?.shareUrl ?? null,
-            workspaceShared: link?.workspaceShared,
-            workspaceCleanupPending: link?.workspaceCleanupPending,
-            workspaceAttachPending: link?.workspaceAttachPending
+            ...link,
+            shareUrl: link?.shareUrl ?? null
           })
         }
       })
@@ -190,14 +189,11 @@ export function ArtifactPublishButton({
           setLinkLookup({
             key: lookupKey,
             status: 'loaded',
-            shareUrl: result.shareUrl,
-            workspaceShared: currentLookup?.workspaceShared,
-            workspaceCleanupPending: currentLookup?.workspaceCleanupPending,
-            workspaceAttachPending: currentLookup?.workspaceAttachPending
+            ...result
           })
         }
-        if (attachWorkspace && canAttachWorkspace && workspaceTarget) {
-          await shareWorkspace(workspaceTarget)
+        if (attachWorkspace && canAttachWorkspace && workspaceTarget && result.shareId) {
+          await shareWorkspace(workspaceTarget, result.shareId)
         }
       }
     } finally {
@@ -205,28 +201,27 @@ export function ArtifactPublishButton({
     }
   }
 
-  const shareWorkspace = async (target: ShareWorkspaceTarget | null): Promise<void> => {
-    if (!lookupKey) {
+  const shareWorkspace = async (
+    target: ShareWorkspaceTarget | null,
+    shareId: string | undefined
+  ): Promise<void> => {
+    if (!lookupKey || !shareId) {
       return
     }
     setWorkspaceError('')
     setPublishing(true)
     try {
-      const result = await setSharedArtifactWorkspace(sourceKey, target)
+      const result = await setSharedArtifactWorkspace(sourceKey, shareId, target)
       setLinkLookup({
         key: lookupKey,
         status: 'loaded',
-        shareUrl: result.url,
-        workspaceShared: result.workspaceShared,
-        workspaceCleanupPending: result.workspaceCleanupPending,
-        workspaceAttachPending: result.workspaceAttachPending
+        ...toPublishedArtifactLinkView(result)
       })
       setAttachWorkspace(false)
       setConfirmRevoke(false)
     } catch (error) {
-      if (error instanceof ShareLinkError && error.code === 'workspace-cleanup-pending') {
-        setLookupRevision((current) => current + 1)
-      } else {
+      setLookupRevision((current) => current + 1)
+      if (!(error instanceof ShareLinkError && error.code === 'workspace-cleanup-pending')) {
         setWorkspaceError(
           target
             ? t(
@@ -392,7 +387,7 @@ export function ArtifactPublishButton({
                         variant="destructive"
                         size="xs"
                         disabled={busy}
-                        onClick={() => void shareWorkspace(null)}
+                        onClick={() => void shareWorkspace(null, currentLookup?.shareId)}
                       >
                         {t('auto.components.settings.RuntimeAccessGrantList.revoke', 'Revoke')}
                       </Button>

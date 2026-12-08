@@ -29,7 +29,7 @@ export const WORKBENCH_SHARE_METHODS = [
     name: 'workbench.share.setWorkspace',
     permission: 'workspace',
     params: ShareWorkspaceSchema,
-    handler: async ({ sourceKey, workspace }, context) => {
+    handler: async ({ sourceKey, shareId, workspace }, context) => {
       if (context.caller?.kind !== 'desktop') {
         throw new Error(
           'Workspace sharing can only be changed on the desktop app on the host device.'
@@ -38,7 +38,7 @@ export const WORKBENCH_SHARE_METHODS = [
       if (workspace) {
         await context.runtime.showManagedWorktree(`id:${workspace.worktreeId}`)
       }
-      return nativeShareService().setWorkspace(sourceKey, workspace)
+      return nativeShareService().setWorkspace(sourceKey, shareId, workspace)
     }
   }),
   defineWorkbenchMethod({

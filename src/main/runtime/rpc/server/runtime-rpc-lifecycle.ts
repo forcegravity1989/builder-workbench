@@ -18,7 +18,7 @@ import {
   writeWsFallbackPort
 } from '../transports/websocket/ws-fallback-port-store'
 import type { DeviceRegistry } from './pairing/device-registry'
-import { effectiveRuntimeAccessMode } from './pairing/device-entry'
+import { effectiveRuntimeAccessMode, withPairedParent } from './pairing/device-entry'
 import { RuntimeAccessSocketTracker } from './runtime-access-socket-tracker'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { E2EEKeypair } from './pairing/e2ee-keypair'
@@ -233,11 +233,14 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     if (this.exposeNetworkByDefault) {
       return WS_BIND_HOST_ALL_INTERFACES
     }
-    const hasConnectedNetworkDevice =
-      this.deviceRegistry
-        ?.listDevices()
-        .some((device) => device.lastSeenAt > 0 && device.pairingReach !== 'this-computer') ?? false
-    return hasConnectedNetworkDevice ? WS_BIND_HOST_ALL_INTERFACES : WS_BIND_HOST_LOOPBACK
+    const devices = this.deviceRegistry?.listDevices() ?? []
+    const hasNetworkGrant = devices.some(
+      (device) =>
+        device.pairingReach !== 'this-computer' &&
+        (device.artifactShare || device.lastSeenAt > 0) &&
+        withPairedParent(device, devices) !== null
+    )
+    return hasNetworkGrant ? WS_BIND_HOST_ALL_INTERFACES : WS_BIND_HOST_LOOPBACK
   }
 
   // Share WS construction/wiring between startup and pairing-time rebind.

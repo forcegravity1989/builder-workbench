@@ -1,11 +1,14 @@
 import { toast } from 'sonner'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { publishWorkbenchArtifact } from './workbench-artifact-publish'
+import {
+  toPublishedArtifactLinkView,
+  type PublishedArtifactLinkView
+} from './artifact-published-link-client'
 import type {
   ArtifactCloudOperation,
   ArtifactPublishResult,
-  ArtifactWriteRequest,
-  ArtifactPublishedLink
+  ArtifactWriteRequest
 } from '../../../../shared/artifacts/artifacts'
 import {
   ARTIFACT_MAX_CONTENT_BYTES,
@@ -53,13 +56,13 @@ export function validateArtifactPublishRequest(
 export async function publishArtifactFromSurface(
   createRequest: () => Promise<ArtifactWriteRequest>,
   attachWorkspace = false
-): Promise<ArtifactPublishedLink | null> {
+): Promise<PublishedArtifactLinkView | null> {
   try {
     // Why first and once: the click captures what is shared; a sign-in or retry must not re-read it.
     const input = await createRequest()
     if (isWorkbenchShell()) {
       const result = await publishWorkbenchArtifact(input, attachWorkspace)
-      return result ? { shareUrl: result.url } : null
+      return result ? toPublishedArtifactLinkView(result) : null
     }
     const request = validateArtifactPublishRequest(input)
     if (!(await ensureArtifactAccountConnected())) {

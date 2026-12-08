@@ -21,6 +21,7 @@ import { encodePairingOffer } from '../../../../shared/remote-runtime/pairing/pa
 import { PAIRING_OFFER_VERSION } from '../../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import type { RuntimePairingReach } from '../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import { resolveAdvertisedPairingEndpoint } from './pairing/network/pairing-endpoint'
+import { MAX_TIMER_DELAY_MS } from '../../../../shared/concurrency/timer-delay'
 import { RuntimeRpcNetworkExposure } from './runtime-rpc-network-exposure'
 import { MobileDesktopRelay } from '../../mobile-desktop-relay/mobile-desktop-relay'
 import { RelayedPhoneServers } from '../../mobile-desktop-relay/relayed-phone-servers'
@@ -45,6 +46,49 @@ import {
 } from '../../../ephemeral-vm/pending-vm-checkouts'
 
 export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
+  private artifactShareExpiryTimer: ReturnType<typeof setTimeout> | undefined
+
+  override async start(): Promise<void> {
+    await super.start()
+    this.scheduleArtifactShareExpiry()
+  }
+
+  protected clearArtifactShareExpiryTimer(): void {
+    clearTimeout(this.artifactShareExpiryTimer)
+    this.artifactShareExpiryTimer = undefined
+  }
+
+  private scheduleArtifactShareExpiry(): void {
+    this.clearArtifactShareExpiryTimer()
+    if (this.stopping) {
+      return
+    }
+    const expiring =
+      this.deviceRegistry?.listDevices().filter((device) => device.artifactShare) ?? []
+    const expiresAt = Math.min(
+      ...expiring.map((device) => device.artifactShareExpiresAt ?? Infinity)
+    )
+    if (!Number.isFinite(expiresAt)) {
+      return
+    }
+    this.artifactShareExpiryTimer = setTimeout(
+      () => {
+        const now = Date.now()
+        for (const device of this.deviceRegistry?.listDevices({ fresh: true }) ?? []) {
+          if (device.artifactShare && (device.artifactShareExpiresAt ?? Infinity) <= now) {
+            try {
+              this.revokeRuntimeAccess(device.deviceId)
+            } catch (error) {
+              console.warn('[runtime] Could not remove expired artifact access:', error)
+            }
+          }
+        }
+        this.scheduleArtifactShareExpiry()
+      },
+      Math.max(1_000, Math.min(expiresAt - Date.now(), MAX_TIMER_DELAY_MS))
+    ).unref()
+  }
+
   getDeviceRegistry(): DeviceRegistry | null {
     return this.deviceRegistry
   }
@@ -282,6 +326,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
 
   renewArtifactWorkspaceAccess(deviceId: string, expiresAt: number | undefined): void {
     this.deviceRegistry?.setArtifactShareExpiry(deviceId, expiresAt)
+    this.scheduleArtifactShareExpiry()
   }
 
   createPairingOffer(args: {
@@ -363,6 +408,9 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
     }
     if (scope === 'runtime') {
       this.deviceRegistry.setPairingEndpoint(device.deviceId, endpoint)
+    }
+    if (args.artifactShare) {
+      this.scheduleArtifactShareExpiry()
     }
     const hostDescriptor = this.hostDescriptor
     const pairingUrl = encodePairingOffer({

@@ -36,6 +36,7 @@ export type ShareService = {
   getLink: (sourceKey: string) => Promise<ShareResult<ShareRecordView | null>>
   setWorkspace: (
     sourceKey: string,
+    shareId: string,
     target: ShareWorkspaceTarget | null
   ) => Promise<ShareResult<ShareRecordView>>
   remove: (sourceKey: string) => Promise<ShareResult<null>>
@@ -286,11 +287,12 @@ export function createShareService(options: {
 
   async function setWorkspaceOnce(
     sourceKey: string,
+    shareId: string,
     target: ShareWorkspaceTarget | null
   ): Promise<ShareResult<ShareRecordView>> {
     try {
       const record = await recordStore.get(sourceKey)
-      if (!record) {
+      if (!record || record.id !== shareId) {
         throw new ShareServiceError('not-found', 'Share not found')
       }
       const pairing = options.workspacePairing
@@ -359,8 +361,8 @@ export function createShareService(options: {
       return serialized(request.sourceKey, () => publishOnce(request))
     },
 
-    setWorkspace(sourceKey, target) {
-      return serialized(sourceKey, () => setWorkspaceOnce(sourceKey, target))
+    setWorkspace(sourceKey, shareId, target) {
+      return serialized(sourceKey, () => setWorkspaceOnce(sourceKey, shareId, target))
     },
 
     async getLink(sourceKey) {

@@ -58,12 +58,13 @@ export async function getShareLink(sourceKey: string): Promise<ShareRecordView |
 
 export async function setSharedArtifactWorkspace(
   sourceKey: string,
+  shareId: string,
   workspace: ShareWorkspaceTarget | null
 ): Promise<ShareRecordView> {
   const result = await callRuntimeRpc<ShareResult<ShareRecordView>>(
     LOCAL_RUNTIME,
     'workbench.share.setWorkspace',
-    { sourceKey, workspace }
+    { sourceKey, shareId, workspace }
   )
   if (!result.ok) {
     throw new ShareLinkError(result.error.code, result.error.message)

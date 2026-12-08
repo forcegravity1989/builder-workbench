@@ -860,10 +860,20 @@
             frame.hidden = true
             retry.hidden = true
             message.textContent = '分享者已撤销会话访问。你仍可查看工件。'
-          } else if (!revoked && event.data === 'monica-workspace-ready') {
+          } else if (!revoked && [
+            'monica-workspace-ready',
+            'monica-workspace-session-gone',
+            'monica-workspace-session-unavailable'
+          ].includes(event.data)) {
             clearTimeout(timer)
-            status.hidden = true
+            status.hidden = event.data === 'monica-workspace-ready'
             frame.hidden = false
+            retry.hidden = event.data !== 'monica-workspace-session-unavailable'
+            if (!status.hidden) {
+              message.textContent = retry.hidden
+                ? '原会话已不存在。你可以切换或新建会话。'
+                : '暂时无法打开原会话。你可以重试、切换或新建会话。'
+            }
           } else if (event.data === 'monica-workspace-unreachable') {
             clearTimeout(timer)
             showNetworkFailure()
