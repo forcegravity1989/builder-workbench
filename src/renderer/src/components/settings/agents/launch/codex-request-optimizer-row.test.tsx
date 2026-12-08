@@ -64,10 +64,24 @@ it('edits request optimization inside Codex details and recovers the actual shar
   expect(master.getAttribute('aria-checked')).toBe('false')
   expect(screen.queryByRole('spinbutton')).toBeNull()
 
+  let finishEnable!: () => void
+  apply.mockImplementationOnce(
+    (patch) =>
+      new Promise((resolve) => {
+        finishEnable = () => {
+          saved = { ...saved, ...patch }
+          resolve({ ...saved })
+        }
+      })
+  )
   fireEvent.click(master)
   const budget = await screen.findByRole('spinbutton', { name: 'Maximum request size' })
-  expect((budget as HTMLInputElement).value).toBe('1')
-  fireEvent.change(budget, { target: { value: '1.5' } })
+  expect((budget as HTMLInputElement).value).toBe('1000000')
+  expect(screen.getByRole('status').textContent).toBe('Enabling…')
+  expect((budget as HTMLInputElement).disabled).toBe(true)
+  finishEnable()
+  await waitFor(() => expect((budget as HTMLInputElement).disabled).toBe(false))
+  fireEvent.change(budget, { target: { value: '1500000' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => {
     expect(apply).toHaveBeenLastCalledWith({ budgetBytes: 1_500_000 })
