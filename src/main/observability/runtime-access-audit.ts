@@ -41,6 +41,7 @@ export class RuntimeAccessAudit {
       const key = [
         entry.deviceId,
         entry.method,
+        entry.sourceWorkspace ?? '',
         entry.result,
         entry.errorCode ?? '',
         entry.errorMessage ?? ''

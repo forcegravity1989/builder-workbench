@@ -76,8 +76,10 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     params: WorktreeCopyExport,
     handler: async ({ worktree: selector, session, full }, context) => {
       const { worktree, repository } = await sourceForCopy(selector, context)
-      const { id, lease } = await createCopyLease(context, 'export', 0, selector)
+      let allocation: Awaited<ReturnType<typeof createCopyLease>> | undefined
       try {
+        allocation = await createCopyLease(context, 'export', 0, selector)
+        const { id, lease } = allocation
         const selected = session
           ? (await listCopySessions(context.runtime, worktree.path, context.signal)).find(
               (row) => row.id === session
@@ -106,7 +108,9 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           sourceWorkspace: worktree.displayName
         }
       } catch {
-        await discardCopyLease(id, lease)
+        if (allocation) {
+          await discardCopyLease(allocation.id, allocation.lease)
+        }
         return {
           failure: '无法读取来源工作树，或复制期间来源发生变化。请重试。',
           sourceWorkspace: worktree.displayName
