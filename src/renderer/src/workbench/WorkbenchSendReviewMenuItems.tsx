@@ -317,9 +317,7 @@ export function WorkbenchSendReviewMenuItems({
       return
     }
     const request = getWorkspaceReferenceRequest(item, worktree, repo)
-    if (canReadWorkspaceReferenceReview(request, 'github')) {
-      return request.key
-    }
+    return canReadWorkspaceReferenceReview(request, 'github') ? request.key : undefined
   }, [repo, codeHub, cardReview, worktree])
   const exactReview = useAppStore((state) =>
     exactKey ? state.hostedReviewCache[exactKey] : undefined
