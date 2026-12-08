@@ -87,6 +87,15 @@ def exercise(root, origin):
         assert not call("apply", "--enabled", "false")["enabled"]
         restored = tomllib.loads(config.read_text(encoding="utf8"))
         assert restored == {**original, "projects": {"fixture": {"trust_level": "trusted"}}}, restored
+        # Login with the built-in ChatGPT account uses the implicit provider. Keeping
+        # that identity lets existing Codex App chats and CLI /resume find their history.
+        config.write_text('model = "fixture"\n', encoding="utf8")
+        assert call("apply", "--enabled", "true", "--isolated-vision", "false")["enabled"]
+        implicit = tomllib.loads(config.read_text(encoding="utf8"))
+        assert "model_provider" not in implicit and "model_providers" not in implicit
+        assert urlsplit(implicit["openai_base_url"]).hostname == "127.0.0.1"
+        assert not call("apply", "--enabled", "false")["enabled"]
+        assert tomllib.loads(config.read_text(encoding="utf8")) == {"model": "fixture"}
         print("Passed: default-off, existing route, image MCP and native restore, wire budget, "
               "bounded 400s, original usage, loop rejection, independent config edits.")
     finally:

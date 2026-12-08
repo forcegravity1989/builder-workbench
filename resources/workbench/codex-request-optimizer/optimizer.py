@@ -38,6 +38,10 @@ def signature(key, nonce, body):
     return hmac.new(key.encode(), nonce.encode() + b":" + body, hashlib.sha256).hexdigest()
 
 
+class Retiring(RuntimeError):
+    pass
+
+
 def control(state, op, patch=None, *, relaunch=False, with_build=False):
     nonce = secrets.token_hex(16)
     body = json.dumps({"op": op, "patch": patch, "relaunch": relaunch, "timestamp": time.time()}).encode()
@@ -53,6 +57,8 @@ def control(state, op, patch=None, *, relaunch=False, with_build=False):
         value = json.loads(payload)
         if "error" in value:
             raise RuntimeError(value["error"])
+        if with_build and value.get("retiring"):
+            raise Retiring("优化器正在完成已有请求并切换，请稍后重试。")
         return (value["result"], value["build"]) if with_build else value["result"]
     finally:
         connection.close()
@@ -156,10 +162,18 @@ def controller(args):
             atomic_json(manifest, state)
         if patch.get("enabled") is True:
             clear_uninstall()
-        try:
-            live = control(state, "get", with_build=True)
-        except ConnectionRefusedError:
-            live = None
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                live = control(state, "get", with_build=True)
+                break
+            except (ConnectionRefusedError, ConnectionResetError, http.client.RemoteDisconnected):
+                live = None
+                break
+            except Retiring:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(.15)
         if not live and patch.get("enabled") is not True:
             prefs = preferences(directory)
             settings_path = directory / "settings.json"

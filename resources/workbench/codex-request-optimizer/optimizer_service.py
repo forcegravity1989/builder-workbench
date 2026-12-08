@@ -204,12 +204,14 @@ class MonicaHandler(Handler):
                     self.server.retire(item.get("relaunch") is True)
                     result = {"retiring": True}
                 elif item["op"] == "apply":
+                    if self.server.upgrade_draining:
+                        raise RuntimeError("retiring")
                     result = self.server.apply(item["patch"])
                 elif item["op"] == "get":
                     result = self.server.snapshot()
                 else:
                     raise ValueError("invalid operation")
-                data = {"result": result, "build": Path(sys.executable).parent.name}
+                data = {"result": result, "build": Path(sys.executable).parent.name, "retiring": self.server.upgrade_draining}
             except Exception as exc:
                 # Never print config fragments, relay URLs, command arguments or credentials.
                 data = {"error": "Codex 配置操作失败，请检查 CLI 版本、文件权限及配置是否已被更改。", "type": type(exc).__name__}
