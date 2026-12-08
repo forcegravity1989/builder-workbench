@@ -209,6 +209,7 @@ export function RuntimeAccessAuditLog({
               <div className="min-w-0">
                 <div className="truncate font-medium">
                   {runtimeAccessAuditActionLabel(runtimeAccessAuditActionKey(entry.method))}
+                  {entry.sourceWorkspace ? ` · ${entry.sourceWorkspace}` : ''}
                 </div>
                 <div className="text-muted-foreground truncate">
                   {entry.deviceName ?? entry.deviceId} · {new Date(entry.at).toLocaleString()}

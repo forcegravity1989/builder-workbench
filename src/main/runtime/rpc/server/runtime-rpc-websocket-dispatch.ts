@@ -278,10 +278,17 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcMobileDevices {
         let result: 'allowed' | 'denied' | 'error' = 'error'
         let errorCode: string | undefined
         let errorMessage: string | undefined
+        let sourceWorkspace: string | undefined
         try {
           const parsed = JSON.parse(scopedResponse) as RpcResponse
           if (parsed.ok === true) {
             result = 'allowed'
+            if (request.method === 'workbench.worktreeCopy.export') {
+              const details = parsed.result as { sourceWorkspace?: unknown } | null
+              if (typeof details?.sourceWorkspace === 'string') {
+                sourceWorkspace = details.sourceWorkspace.slice(0, 160)
+              }
+            }
           } else {
             errorCode = typeof parsed.error.code === 'string' ? parsed.error.code : undefined
             if (parsed.error.code === 'forbidden' || parsed.error.code === 'unauthorized') {
@@ -316,6 +323,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcMobileDevices {
             result,
             requestId: request.id,
             durationMs: Date.now() - auditStartedAt,
+            ...(sourceWorkspace ? { sourceWorkspace } : {}),
             ...(errorCode ? { errorCode } : {}),
             ...(errorMessage ? { errorMessage } : {})
           })

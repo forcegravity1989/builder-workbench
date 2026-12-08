@@ -29,6 +29,9 @@ import {
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
 import { WorkbenchSendReviewMenuItems } from '@/workbench/WorkbenchSendReviewMenuItems'
 import { WorkbenchVersionBindingMenuItems } from '@/workbench/WorkbenchVersionBindingMenuItems'
+import { CopyPlus } from 'lucide-react'
+import { openWorkbenchWorktreeCopy } from '@/workbench/WorkbenchWorktreeCopyDialog'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
 import {
   shouldShowWorktreeContextMenuDeleteShortcut,
@@ -195,6 +198,21 @@ export function WorktreeContextMenuPopup({
           />
           {!isMultiContext && (
             <>
+              {isWorkbenchShell() &&
+              repo?.gitRemoteIdentity?.canonicalKey &&
+              !folderWorkspaceId &&
+              !worktree.isArchived ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => openWorkbenchWorktreeCopy(worktree, repo)}
+                    disabled={isDeleting}
+                  >
+                    <CopyPlus className="size-3.5" />
+                    复制并继续…
+                  </DropdownMenuItem>
+                </>
+              ) : null}
               <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
               <WorkbenchVersionBindingMenuItems worktree={worktree} disabled={isDeleting} />
               <WorkbenchSendReviewMenuItems worktree={worktree} disabled={isDeleting} />

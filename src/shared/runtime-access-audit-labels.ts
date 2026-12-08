@@ -5,6 +5,7 @@ const EXACT_LABELS: Record<string, string> = {
   'access.grant.full': '授予完全访问',
   'access.restore.readonly': '恢复只读',
   'access.revoke': '撤销访问',
+  'workbench.worktreeCopy.export': '复制共享工作树',
   'workbench.review.receive': '接收评审通知',
   'workbench.review.comments': '读取评审评论',
   'workbench.history.readPlan': '读取计划草稿',

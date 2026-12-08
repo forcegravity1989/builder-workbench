@@ -81,3 +81,7 @@
 整版同步的双基线验证及命令见 [orca-sync](../../.claude/skills/orca-sync/SKILL.md#交付与下次起点)。日常改动按[开发与检视规范](../../docs/development.md#orca-稳定差异随-pr-维护)同步更新受影响的路径和场景。
 
 “与共同祖先相同”只说明树内容的净结果。来源列记录版本与补丁，旅程列记录可核实的现行行为。仅在社区实现与 Monica 已上线行为无法兼得时，向产品负责人说明具体用户操作和影响。
+
+### 跨主机复制并继续
+
+[团队协作规格](../../docs/05-features/team-collaboration/spec.md#复制并继续)依赖[工作树菜单](../../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx)、[工作区壳](../../src/renderer/src/app-shell/AppWorkspaceShell.tsx)、[原生交接弹窗](../../src/renderer/src/components/agent-session-continuation/AgentSessionContinuationDialog.tsx)和[续接启动](../../src/renderer/src/lib/agent-session/launch/continuation/launch-agent-session-continuation.ts)。在[原生创建流程](../../src/main/runtime/workspaces/creation/runtime-local-worktree-create.ts)中，Monica 在通知目录之前落入副本，失败沿 Git 工作树创建回滚。共享访问策略保留源端只读导出、目标端写入与[审计记录](../../src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts)的区别。
