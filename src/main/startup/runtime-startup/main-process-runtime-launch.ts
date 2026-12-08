@@ -29,6 +29,7 @@ import { mainProcessState as state } from '../main-process-state'
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { scheduleAgentLaunchRecordWarmup } from '../agent-accounts/agent-launch-record-warmup'
 import { beginChatJournalStartup, chatJournalHostServing } from './chat-journal-startup'
+import { installShareWorkspacePairing } from '../../artifacts/self-hosted-share-runtime'
 
 type RuntimeService = NonNullable<typeof state.core.runtime>
 
@@ -87,6 +88,7 @@ function installRuntimeRpc(
     webClientRoot: findBundledWebClientRoot(app.getAppPath())
   })
   state.core.runtimeRpc = runtimeRpc
+  installShareWorkspacePairing(runtimeRpc)
   runtime.setAgentSenderPeerKey(() => runtimeRpc.getE2EEPublicKey())
   runtimeRpc.setMobileDesktopRelayHosts(createRuntimeEnvironmentMobileRelayHosts())
   registerLazyMobileHandlers(runtimeRpc, {

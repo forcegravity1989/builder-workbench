@@ -1,7 +1,9 @@
+import { renderViewerHtml } from './viewer-template.mjs'
+import { firstHeader, headerValue, lastHeader, sendJson, writeHeaders } from './http-headers.mjs'
 import { serveUsageDashboard } from './usage-dashboard.mjs'
 import { storeUsageBatch } from './usage-batches.mjs'
 import { isShareError, ShareError } from './errors.mjs'
-import { parseSharePayload } from './payload.mjs'
+import { parseSharePayload, parseShareWorkspace } from './payload.mjs'
 import { createSsoRuntime, dispatchAuthRoute, viewerLoginLocation } from './sso.mjs'
 import { isValidShareId } from './store.mjs'
 import { tokenMatches, tokenMatchesHash } from './tokens.mjs'
@@ -223,6 +225,32 @@ export function createRequestHandler({
         return
       }
 
+      const apiWorkspace = pathname.match(/^\/api\/shares\/([^/]+)\/workspace$/)
+      if (apiWorkspace) {
+        const id = apiWorkspace[1]
+        route = '/api/shares/:id/workspace'
+        if (method !== 'PUT') {
+          throw methodNotAllowed('PUT')
+        }
+        if (!isValidShareId(id)) {
+          throw new ShareError(404, 'not_found', 'Share not found.')
+        }
+        if (!allowWrite(clientIp(request, config))) {
+          throw new ShareError(429, 'rate_limited', 'Too many writes; retry in a minute.')
+        }
+        const editToken = headerValue(request.headers['x-edit-token'])
+        if (!editToken) {
+          throw new ShareError(403, 'forbidden', 'Missing x-edit-token header.')
+        }
+        await store.setWorkspace(
+          id,
+          editToken,
+          parseShareWorkspace(await readAnnotationBody(request, bodyBudget))
+        )
+        sendJson(response, 200, { updated: true })
+        return
+      }
+
       const apiAnnotations = pathname.match(/^\/api\/shares\/([^/]+)\/annotations$/)
       if (apiAnnotations) {
         const id = apiAnnotations[1]
@@ -385,13 +413,8 @@ export function createRequestHandler({
           response.end()
           return
         }
-        const body = Buffer.from(
-          viewerHtml
-            // Function replacements keep `$&`-style patterns in the escaped file name literal.
-            .replaceAll('__BW_FILE_NAME__', () => escapeHtml(meta.fileName))
-            .replaceAll('__BW_CREATED_AT__', () => escapeHtml(meta.createdAt)),
-          'utf8'
-        )
+        const workspace = !config.sso?.enabled || sso.readSession(request) ? meta.workspace : null
+        const body = renderViewerHtml(viewerHtml, meta, workspace)
         writeHeaders(response, 200, {
           'content-type': 'text/html; charset=utf-8',
           'content-length': String(body.length),
@@ -604,59 +627,6 @@ function clientIp(req, config) {
 }
 
 /**
- * @param {string | string[] | undefined} value
- */
-function headerValue(value) {
-  if (Array.isArray(value)) {
-    return value[0] ?? ''
-  }
-  return value ?? ''
-}
-
-/** @param {string | string[] | undefined} value */
-function firstHeader(value) {
-  return headerValue(value).split(',')[0].trim()
-}
-
-/** @param {string | string[] | undefined} value */
-function lastHeader(value) {
-  return headerValue(value).split(',').at(-1)?.trim() ?? ''
-}
-
-/**
- * Headers go through setHeader so the access log can read back content-length after the response
- * finishes; headers passed straight to writeHead are not retained.
- *
- * @param {import('node:http').ServerResponse} res
- * @param {number} status
- * @param {Record<string, string>} headers
- */
-function writeHeaders(res, status, headers) {
-  for (const [name, value] of Object.entries(headers)) {
-    res.setHeader(name, value)
-  }
-  res.writeHead(status)
-}
-
-/**
- * @param {import('node:http').ServerResponse} res
- * @param {number} status
- * @param {unknown} body
- * @param {string} [method]
- * @param {Record<string, string>} [headers]
- */
-function sendJson(res, status, body, method, headers = {}) {
-  const payload = Buffer.from(JSON.stringify(body), 'utf8')
-  writeHeaders(res, status, {
-    ...headers,
-    'content-type': 'application/json; charset=utf-8',
-    'content-length': String(payload.length),
-    'cache-control': 'no-store'
-  })
-  res.end(method === 'HEAD' ? undefined : payload)
-}
-
-/**
  * Streams share content with the sandbox CSP. `tail` (the bridge wrapper) is written after the
  * original bytes so the advertised length covers both; HEAD never opens the stream.
  *
@@ -701,21 +671,6 @@ function sendShareContent(res, method, share, tail, log) {
   } else {
     share.stream.pipe(res)
   }
-}
-
-/**
- * The viewer template interpolates share metadata (user-chosen file names) into a trusted
- * same-origin page, so it must never carry markup through.
- *
- * @param {string} value
- */
-function escapeHtml(value) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
 }
 
 /**

@@ -206,6 +206,7 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/artifacts/share-html-inline.test.ts
           src/main/artifacts/self-hosted-share-service.test.ts
+          src/main/runtime/rpc/server/runtime-rpc-offer-creator-revocation.test.ts
 
       - name: Test Workbench contracts and count ratchet
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

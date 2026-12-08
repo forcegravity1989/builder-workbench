@@ -15,7 +15,15 @@ export function mintTokenDevice(
   scope: DeviceScope,
   pairingReach: RuntimePairingReach,
   grants: readonly RuntimeDeviceGrant[],
-  { offerTtlMs, createdByDeviceId, accessMode, teamBinding, avatar }: PendingOfferOptions = {}
+  {
+    offerTtlMs,
+    createdByDeviceId,
+    accessMode,
+    teamBinding,
+    avatar,
+    artifactShare,
+    artifactShareExpiresAt
+  }: PendingOfferOptions = {}
 ): TokenDeviceEntry {
   const validatedGrants = validGrants(grants, scope)
   const pairedAt = Date.now()
@@ -26,7 +34,12 @@ export function mintTokenDevice(
     pairedAt,
     lastSeenAt: 0,
     // Every new offer can be exchanged for a client-held credential; legacy clients ignore this.
-    ...(accessMode === 'team-read' ? {} : { ticket: true }),
+    ...(artifactShare
+      ? { artifactShare: true }
+      : accessMode === 'team-read'
+        ? {}
+        : { ticket: true }),
+    ...(artifactShareExpiresAt !== undefined ? { artifactShareExpiresAt } : {}),
     ...(accessMode ? { accessMode } : {}),
     ...(teamBinding ? { teamBinding } : {}),
     ...(avatar ? { avatar } : {}),

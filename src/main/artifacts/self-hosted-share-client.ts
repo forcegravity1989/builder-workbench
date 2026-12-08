@@ -1,4 +1,4 @@
-import type { ShareErrorCode } from '../../shared/workbench/share'
+import type { ShareErrorCode, ShareWorkspaceLink } from '../../shared/workbench/share'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 
 export class ShareServiceError extends Error {
@@ -234,6 +234,26 @@ export function updateShare(
     headers: { 'content-type': 'application/json', 'x-edit-token': editToken },
     body: JSON.stringify(payload)
   })
+}
+
+export async function updateShareWorkspace(
+  config: ShareClientConfig,
+  id: string,
+  editToken: string,
+  workspace: ShareWorkspaceLink | null
+): Promise<void> {
+  const result = await requestJson<{ updated: boolean }>(
+    config,
+    `/api/shares/${encodeURIComponent(id)}/workspace`,
+    {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-edit-token': editToken },
+      body: JSON.stringify(workspace)
+    }
+  )
+  if (result.updated !== true) {
+    throw new ShareServiceError('server', 'Workspace update was not recorded')
+  }
 }
 
 export async function deleteShare(

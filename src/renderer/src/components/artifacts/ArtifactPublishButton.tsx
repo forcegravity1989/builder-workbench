@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Loader2, Share2 } from 'lucide-react'
 import type { ArtifactWriteRequest } from '../../../../shared/artifacts/artifacts'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -15,16 +16,23 @@ import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { getPublishedArtifactLink } from './artifact-published-link-client'
 import { publishArtifactFromSurface } from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
+import { setSharedArtifactWorkspace, ShareLinkError } from './share-server-client'
+import type { ShareWorkspaceTarget } from '../../../../shared/workbench/share'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 
 type PublishedLinkLookup = {
   key: string
   status: 'loading' | 'loaded' | 'error'
   shareUrl: string | null
+  workspaceShared?: true
+  workspaceCleanupPending?: true
+  workspaceAttachPending?: true
 }
 
 export function ArtifactPublishButton({
   sourceKey,
   createRequest,
+  workspaceTarget,
   className,
   variant = 'ghost',
   size = 'icon-sm',
@@ -35,6 +43,7 @@ export function ArtifactPublishButton({
 }: {
   sourceKey: string
   createRequest: () => Promise<ArtifactWriteRequest>
+  workspaceTarget?: ShareWorkspaceTarget
   className?: string
   /** For a toolbar whose other buttons use a different style. */
   variant?: React.ComponentProps<typeof Button>['variant']
@@ -53,6 +62,10 @@ export function ArtifactPublishButton({
   const open = controlledOpen ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
   const [publishing, setPublishing] = useState(false)
+  const [attachWorkspace, setAttachWorkspace] = useState(false)
+  const [workspaceError, setWorkspaceError] = useState('')
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const attachId = useId()
   const [lookupRevision, setLookupRevision] = useState(0)
   const [linkLookup, setLinkLookup] = useState<PublishedLinkLookup | null>(null)
   const lookupSequence = useRef(0)
@@ -83,6 +96,15 @@ export function ArtifactPublishButton({
   const checkingLink =
     signedIn && currentLookup?.status !== 'loaded' && currentLookup?.status !== 'error'
   const publishedLink = currentLookup?.status === 'loaded' ? currentLookup.shareUrl : null
+  const workspaceShared = currentLookup?.workspaceShared === true
+  const canAttachWorkspace =
+    useAppStore((state) =>
+      Boolean(
+        workspaceTarget && !runtimeEnvironmentIdOrLocalUnlessTwin(state, workspaceTarget.worktreeId)
+      )
+    ) &&
+    workbench &&
+    !webOnly
   const busy = publishing
   const blocked = disabled || busy
 
@@ -94,9 +116,16 @@ export function ArtifactPublishButton({
     }
     setLinkLookup({ key: lookupKey, status: 'loading', shareUrl: null })
     void getPublishedArtifactLink(sourceKey)
-      .then((shareUrl) => {
+      .then((link) => {
         if (lookupSequence.current === sequence) {
-          setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl })
+          setLinkLookup({
+            key: lookupKey,
+            status: 'loaded',
+            shareUrl: link?.shareUrl ?? null,
+            workspaceShared: link?.workspaceShared,
+            workspaceCleanupPending: link?.workspaceCleanupPending,
+            workspaceAttachPending: link?.workspaceAttachPending
+          })
         }
       })
       .catch((error: unknown) => {
@@ -109,6 +138,12 @@ export function ArtifactPublishButton({
       lookupSequence.current += 1
     }
   }, [lookupKey, lookupRevision, open, sourceKey, webOnly])
+
+  useEffect(() => {
+    setAttachWorkspace(false)
+    setConfirmRevoke(false)
+    setWorkspaceError('')
+  }, [sourceKey, open])
 
   // Why: out-of-process <webview> and <iframe> clicks bypass Radix's document pointerdown outside-dismiss.
   useEffect(() => {
@@ -146,11 +181,55 @@ export function ArtifactPublishButton({
     }
     setPublishing(true)
     try {
-      const result = await publishArtifactFromSurface(createRequest)
+      const result = await publishArtifactFromSurface(
+        createRequest,
+        attachWorkspace && canAttachWorkspace
+      )
       if (result) {
         if (lookupKey) {
-          setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
+          setLinkLookup({
+            key: lookupKey,
+            status: 'loaded',
+            shareUrl: result.shareUrl,
+            workspaceShared: currentLookup?.workspaceShared,
+            workspaceCleanupPending: currentLookup?.workspaceCleanupPending,
+            workspaceAttachPending: currentLookup?.workspaceAttachPending
+          })
         }
+        if (attachWorkspace && canAttachWorkspace && workspaceTarget) {
+          await shareWorkspace(workspaceTarget)
+        }
+      }
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  const shareWorkspace = async (target: ShareWorkspaceTarget | null): Promise<void> => {
+    if (!lookupKey) {
+      return
+    }
+    setWorkspaceError('')
+    setPublishing(true)
+    try {
+      const result = await setSharedArtifactWorkspace(sourceKey, target)
+      setLinkLookup({
+        key: lookupKey,
+        status: 'loaded',
+        shareUrl: result.url,
+        workspaceShared: result.workspaceShared,
+        workspaceCleanupPending: result.workspaceCleanupPending,
+        workspaceAttachPending: result.workspaceAttachPending
+      })
+      setAttachWorkspace(false)
+      setConfirmRevoke(false)
+    } catch (error) {
+      if (error instanceof ShareLinkError && error.code === 'workspace-cleanup-pending') {
+        setLookupRevision((current) => current + 1)
+      } else {
+        setWorkspaceError(
+          target ? '工件已分享，但无法附上工作区入口。请重试。' : '无法撤销会话分享。请重试。'
+        )
       }
     } finally {
       setPublishing(false)
@@ -240,6 +319,77 @@ export function ArtifactPublishButton({
 
         {webOnly ? null : (
           <div className="space-y-3 p-4">
+            {canAttachWorkspace &&
+            !checkingLink &&
+            !workspaceShared &&
+            currentLookup?.status !== 'error' ? (
+              <div className="flex items-start gap-2">
+                <Checkbox
+                  id={attachId}
+                  checked={attachWorkspace}
+                  disabled={busy}
+                  onCheckedChange={(checked) => setAttachWorkspace(checked === true)}
+                />
+                <label htmlFor={attachId} className="space-y-0.5 text-xs">
+                  <span className="block font-medium">附上工作区入口</span>
+                  <span className="block leading-4 text-muted-foreground">
+                    能打开工件链接的人将获得此主机的完全访问权限。
+                  </span>
+                </label>
+              </div>
+            ) : null}
+            {workspaceError ||
+            currentLookup?.workspaceCleanupPending ||
+            currentLookup?.workspaceAttachPending ? (
+              <p role="alert" className="text-xs text-destructive">
+                {workspaceError ||
+                  (currentLookup?.workspaceCleanupPending
+                    ? '主机授权已撤销，工件页入口还未移除。请重试。'
+                    : '工作区入口发布未确认。请重试或撤销会话分享。')}
+              </p>
+            ) : null}
+            {workspaceShared || currentLookup?.workspaceAttachPending ? (
+              <div className="space-y-2">
+                {confirmRevoke ? (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      这会断开通过此工件获得的会话访问。工件仍可打开。
+                    </p>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={busy}
+                        onClick={() => setConfirmRevoke(false)}
+                      >
+                        取消
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="xs"
+                        disabled={busy}
+                        onClick={() => void shareWorkspace(null)}
+                      >
+                        撤销
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={busy}
+                    onClick={() => setConfirmRevoke(true)}
+                  >
+                    撤销会话分享
+                  </Button>
+                )}
+              </div>
+            ) : null}
             {!signedIn ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 space-y-0.5">

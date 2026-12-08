@@ -4,7 +4,8 @@ import { nativeShareService } from '../../../artifacts/self-hosted-share-runtime
 import {
   ShareListSchema,
   SharePublishSchema,
-  ShareSourceSchema
+  ShareSourceSchema,
+  ShareWorkspaceSchema
 } from '../../../../shared/workbench/share'
 
 /** The per-device upload token is minted and kept by the host device only. */
@@ -22,6 +23,22 @@ export const WORKBENCH_SHARE_METHODS = [
     handler: (params, context) => {
       requireHostDevice(context)
       return nativeShareService().publish(params)
+    }
+  }),
+  defineWorkbenchMethod({
+    name: 'workbench.share.setWorkspace',
+    permission: 'workspace',
+    params: ShareWorkspaceSchema,
+    handler: async ({ sourceKey, workspace }, context) => {
+      if (context.caller?.kind !== 'desktop') {
+        throw new Error(
+          'Workspace sharing can only be changed on the desktop app on the host device.'
+        )
+      }
+      if (workspace) {
+        await context.runtime.showManagedWorktree(`id:${workspace.worktreeId}`)
+      }
+      return nativeShareService().setWorkspace(sourceKey, workspace)
     }
   }),
   defineWorkbenchMethod({

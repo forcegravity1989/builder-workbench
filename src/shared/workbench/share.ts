@@ -10,6 +10,19 @@ export const ShareSourceSchema = z.object({ sourceKey: z.string().min(1).max(819
 
 export const ShareListSchema = z.object({}).strict()
 
+export const ShareWorkspaceSchema = ShareSourceSchema.extend({
+  workspace: z
+    .object({
+      worktreeId: z.string().min(1).max(8192),
+      sessionId: z.string().min(1).max(256).optional()
+    })
+    .strict()
+    .nullable()
+})
+
+export type ShareWorkspaceTarget = NonNullable<z.infer<typeof ShareWorkspaceSchema>['workspace']>
+export type ShareWorkspaceLink = ShareWorkspaceTarget & { pairingUrl: string; grantId: string }
+
 /**
  * The service answers 400 when a name carries a control character (`services/bw-share/src/payload.mjs`),
  * and it refuses the whole upload for it — so reject that here, where the message can name the file.
@@ -30,6 +43,7 @@ export const SharePublishSchema = z
   .object({
     sourceKey: z.string().min(1).max(8192),
     content: z.string().min(1),
+    attachWorkspace: z.literal(true).optional(),
     fileName: z
       .string()
       .min(1)
@@ -49,6 +63,9 @@ export type ShareRecordView = {
   /** Empty when the service keeps links forever (`BW_SHARE_RETENTION_DAYS=0`). */
   expiresAt: string
   updatedAt: string
+  workspaceShared?: true
+  workspaceCleanupPending?: true
+  workspaceAttachPending?: true
 }
 
 export type SharePublishResult = ShareRecordView & {
@@ -83,6 +100,8 @@ export type ShareErrorCode =
   | 'not-found'
   | 'unsupported'
   | 'network'
+  | 'workspace-unavailable'
+  | 'workspace-cleanup-pending'
   | 'server'
   | 'unknown'
 

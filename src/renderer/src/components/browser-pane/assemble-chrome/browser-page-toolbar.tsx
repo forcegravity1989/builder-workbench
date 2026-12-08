@@ -213,6 +213,7 @@ export function BrowserPageToolbar({
               {shareableArtifactFile ? (
                 <ArtifactPublishButton
                   sourceKey={shareableArtifactFile.filePath}
+                  workspaceTarget={{ worktreeId }}
                   size="icon-xs"
                   variant="muted-field-icon"
                   createRequest={() => readBrowserHtmlArtifactRequest(currentBrowserUrl)}

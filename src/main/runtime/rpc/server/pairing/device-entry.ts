@@ -65,6 +65,8 @@ export type DeviceEntry = {
   legacyE2EEAuthAt?: number
   // Minted as a pairing offer by a host that can exchange it; clients that never exchange keep using it.
   ticket?: true
+  artifactShare?: true
+  artifactShareExpiresAt?: number
   // Client-chosen replacement; first sign-in with it retires the pairing token (see pairing-ticket-exchange.ts).
   exchangeToken?: string
   // First sign-in with a ticket; exchange is offered only shortly after it.
@@ -79,6 +81,8 @@ export type DeviceEntry = {
 }
 
 export type PendingOfferOptions = {
+  artifactShare?: true
+  artifactShareExpiresAt?: number
   accessMode?: RuntimeAccessMode
   teamBinding?: RuntimeTeamBinding
   avatar?: string
@@ -164,17 +168,22 @@ function withPairedParent(
   devices: readonly DeviceEntry[],
   ancestors = new Set<string>()
 ): DeviceEntry | null {
-  if (ancestors.has(device.deviceId)) {
+  if (
+    ancestors.has(device.deviceId) ||
+    (device.artifactShareExpiresAt !== undefined && device.artifactShareExpiresAt <= Date.now())
+  ) {
     return null
   }
   ancestors.add(device.deviceId)
-  const paired = [device.parentDeviceId, device.forkedFrom].every((parentId) => {
-    if (parentId === undefined) {
-      return true
+  const paired = [device.parentDeviceId, device.forkedFrom, device.createdByDeviceId].every(
+    (parentId) => {
+      if (parentId === undefined) {
+        return true
+      }
+      const parent = devices.find((candidate) => candidate.deviceId === parentId)
+      return parent !== undefined && withPairedParent(parent, devices, ancestors) !== null
     }
-    const parent = devices.find((candidate) => candidate.deviceId === parentId)
-    return parent !== undefined && withPairedParent(parent, devices, ancestors) !== null
-  })
+  )
   ancestors.delete(device.deviceId)
   return paired ? device : null
 }

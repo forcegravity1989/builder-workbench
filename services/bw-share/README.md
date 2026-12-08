@@ -139,6 +139,12 @@ Windows 上不要用 `VAR=x cmd` 的 POSIX 前缀写法和 `pnpm exec`；前者�
 
 会话 Cookie 名 `bw_share_session_v2`，仅发送到分享服务路径，HttpOnly、SameSite=Lax，公网地址是 https 时带 Secure，12 小时过期。被分享的 HTML 在不透明沙箱里，读不到这枚 Cookie。未配置 SSO 时打开链接不要求登录。配置之后，打开查看页会跳到身份源；`/s/:id/content` 和 `/s/:id/raw` 仍直接返回内容。登录失败时回到原查看页并提示重试。回调丢失原登录状态时，请重新打开原分享链接。
 
+## 工件会话界面的 Web 静态资源
+
+在发布环境使用同一提交的 `pnpm run build:web` 产物。将 `out/web/` 部署为工件服务同源的 `/workspace-web/`，Nginx 示例使用 `/opt/bw-share/workspace-web/`。有公共路径前缀时，静态入口用相同前缀，例如 `/team/workspace-web/web-index.html`。构建本身沿用 Orca Web 的相对资源路径。
+
+静态服务承载会话界面。会话请求由浏览器获得本地网络许可后，直接连接发起主机的局域网地址。
+
 ## 部署
 
 Node 22.9+ 自带 `fetch`、`node:test` 和 `--env-file-if-exists`，服务无依赖，部署就是把 `services/bw-share` 拷过去。

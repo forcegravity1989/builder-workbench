@@ -3,6 +3,45 @@ import { ShareError } from './errors.mjs'
 const MAX_FILE_NAME_LENGTH = 255
 const MAX_TITLE_LENGTH = 200
 
+/** @typedef {{ pairingUrl: string, grantId: string, worktreeId: string, sessionId?: string }} ShareWorkspaceLink */
+
+/** @param {unknown} body @returns {ShareWorkspaceLink | null} */
+export function parseShareWorkspace(body) {
+  if (body === null) {
+    return null
+  }
+  if (typeof body !== 'object' || Array.isArray(body)) {
+    throw new ShareError(400, 'bad_request', 'Invalid shared workspace.')
+  }
+  const { pairingUrl, grantId, worktreeId, sessionId } = /** @type {Record<string, unknown>} */ (
+    body
+  )
+  if (
+    typeof pairingUrl !== 'string' ||
+    !/^orca:\/\/pair\?code=[A-Za-z0-9_-]+$/.test(pairingUrl) ||
+    pairingUrl.length > 10_000 ||
+    typeof grantId !== 'string' ||
+    !/^[a-f0-9-]{36}$/i.test(grantId) ||
+    typeof worktreeId !== 'string' ||
+    !worktreeId.trim() ||
+    worktreeId.length > 8192 ||
+    hasControlCharacters(worktreeId) ||
+    (sessionId !== undefined &&
+      (typeof sessionId !== 'string' ||
+        !sessionId.trim() ||
+        sessionId.length > 256 ||
+        hasControlCharacters(sessionId)))
+  ) {
+    throw new ShareError(400, 'bad_request', 'Invalid shared workspace.')
+  }
+  return {
+    pairingUrl,
+    grantId,
+    worktreeId,
+    ...(typeof sessionId === 'string' ? { sessionId } : {})
+  }
+}
+
 /**
  * @typedef {object} SharePayload
  * @property {string} content  HTML source, UTF-8.

@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="ds" data-theme="claude">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>附上工作区入口 · 两屏原型</title>
+<link rel="stylesheet" href="../../../04-design-system/styles.css">
+<link rel="stylesheet" href="../../../../src/renderer/src/workbench/workbench-tokens.css">
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--foreground); background: var(--background); font: 13px/1.5 system-ui, "Microsoft YaHei", sans-serif; }
+button, input { font: inherit; }
+button, a.button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+button, .button { color: inherit; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0 9px; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; }
+button:hover, .button:hover, .selected { background: var(--color-neutral-100); }
+.primary { background: var(--primary); color: var(--primary-foreground); }
+.primary:hover { background: var(--color-accent-700); }
+.outline { border-color: var(--border); }
+.icon { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button { width: 24px; height: 24px; padding: 0; color: var(--muted-foreground); flex: none; }
+.muted { color: var(--muted-foreground); }
+.review { background: var(--card); padding: 9px 16px; border-bottom: 1px solid var(--border); }
+.review-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.review a { color: inherit; }
+.review .button { padding-inline: 7px; height: 27px; }
+main { min-height: calc(100dvh - 66px); display: flex; flex-direction: column; }
+.publisher { display: flex; flex-direction: column; flex: 1; }
+.browser-bar { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--border); background: var(--sidebar); }
+.browser-address { display: flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 2px 4px 2px 9px; width: 100%; min-width: 0; }
+.browser-address > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--font-mono); }
+.share-anchor { position: relative; height: 24px; }
+.popover { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; width: min(320px, calc(100vw - 36px)); border: 1px solid var(--border); border-radius: 8px; background: var(--popover); box-shadow: 0 5px 12px #221a151a; }
+.popover header { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.popover h2 { font-size: 14px; font-weight: 600; margin: 0; }
+.popover p { margin: 4px 0 0; font-size: 12px; line-height: 20px; }
+.popover-body { display: grid; gap: 12px; padding: 16px; }
+.option { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.option input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--primary); flex: none; }
+.option strong { font-size: 12px; font-weight: 600; }
+.option small { display: block; font-size: 11px; line-height: 16px; margin-top: 2px; }
+.published { display: grid; gap: 8px; }
+.link-row { min-width: 0; display: flex; align-items: center; gap: 2px; }
+.link-row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px var(--font-mono); }
+#copy-field { width: 100%; font-size: 11px; }
+.viewer-source { display: flex; flex: 1; font-size: 13px; }
+      .viewer {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .viewer-head {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--sidebar);
+      }
+      .viewer-head .file-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--foreground);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .viewer-head .shared-at {
+        font-size: 12px;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+      }
+      .viewer-body {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+      .viewer-content {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        background: var(--background);
+      }
+      .viewer-content iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+
+      .anno-mini {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        z-index: 30;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 14px;
+        border: 1px solid color-mix(in oklab, var(--primary) 70%, transparent);
+        border-radius: 9999px;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+        cursor: pointer;
+      }
+
+.anno-mini { cursor: default; }
+.workspace-entry { margin-left: auto; border-color: var(--border); background: var(--card); font-size: 12px; }
+.document { width: min(760px, 100%); margin: 0 auto; padding: clamp(30px,7vw,74px) clamp(16px,6vw,48px) 70px; }
+.document h1 { margin: 0 0 8px; font-size: clamp(24px,4vw,34px); line-height: 1.2; letter-spacing: -.03em; }
+.document h2 { font-size: 16px; margin: 24px 0 8px; }
+.document p, .document ul { margin: 0 0 12px; }
+.web-workspace { flex: 0 0 var(--chat-width, min(44%, 580px)); min-width: 0; background: var(--card); display: flex; }
+.splitter { flex: 0 0 7px; cursor: col-resize; touch-action: none; background: linear-gradient(to right, transparent 3px, var(--border) 3px, var(--border) 4px, transparent 4px); }
+.splitter:hover, .splitter:focus-visible { background: var(--accent); }
+.viewer-content { overflow-wrap: anywhere; }
+.native-chat { width: 100%; min-width: 0; display: grid; grid-template-rows: auto auto minmax(180px,1fr) auto auto; max-height: calc(100dvh - 110px); }
+.chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px 6px 13px; border-bottom: 1px solid var(--border); background: var(--sidebar); }
+.workspace-tabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 41px; padding: 4px 10px; border-bottom: 1px solid var(--border); }
+.workspace-tabs button[aria-current=true] { background: var(--secondary); }
+.chat-column { width: min(100%, 740px); margin-inline: auto; padding: 18px 16px; overflow: auto; }
+.chat-column p { margin: 5px 0 16px; }
+.user-message { margin-left: auto; width: fit-content; max-width: 85%; background: var(--color-neutral-100); border-radius: 10px; padding: 9px 12px; }
+.chat-composer { width: min(calc(100% - 24px), 708px); margin: 0 auto 14px; padding: 9px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.composer-placeholder { min-height: 44px; width: 100%; border: 0; background: transparent; color: var(--foreground); font: inherit; resize: vertical; padding: 2px 0; }
+.composer-tools { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.composer-action { margin-left: auto; border-radius: 50%; width: 28px; height: 28px; padding: 0; }
+.composer-action:disabled { opacity: .55; cursor: default; }
+.web-status { border-top: 1px solid var(--border); padding: 4px 10px; background: var(--sidebar); font-size: 11px; }
+@media (max-width: 480px) {
+  .viewer-head { padding-inline: 12px; gap: 6px; flex-wrap: wrap; }
+  .viewer-head .file-name { max-width: 100%; }
+  .native-chat { grid-template-rows: auto auto minmax(100px,1fr) auto auto; }
+  .workspace-tabs button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .document { padding-inline: 12px; }
+}
+</style>
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+  <symbol id="share-icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></symbol>
+  <symbol id="external-icon" viewBox="0 0 24 24"><path d="M15 3h6v6m0-6-9 9m8 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h6"/></symbol>
+  <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></symbol>
+  <symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11-2l3 6M4 12l3 6a7 7 0 0 0 11-2"/></symbol>
+  <symbol id="plus-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="chat-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
+</svg>
+<header class="review" aria-label="原型评审工具">
+  <div class="review-row">
+    <strong>产物分享</strong>
+    <span class="muted">待评审 · 示例工件</span>
+    <a id="review-share" class="button" href="#share">分享弹窗</a>
+    <a id="review-artifact" class="button" href="#artifact" hidden>查看已分享工件</a>
+    <label id="offline-control" hidden><input id="simulate-offline" type="checkbox"> 模拟主机不可达</label>
+    <button id="reset" type="button" class="button">重置</button>
+    <details class="muted">
+      <summary>源码与边界</summary>
+      <a href="https://github.com/forcegravity1989/builder-workbench/blob/3ddf0a8b854/src/renderer/src/components/artifacts/ArtifactPublishButton.tsx">分享弹窗</a> ·
+      <a href="https://github.com/forcegravity1989/builder-workbench/blob/3ddf0a8b854/src/renderer/src/components/artifacts/ArtifactPublishedLinkPanel.tsx">链接结果</a> ·
+      <a href="https://github.com/forcegravity1989/builder-workbench/blob/3ddf0a8b854/services/bw-share/src/viewer.html">查看页</a> ·
+      <a href="../spec.md">现行规格</a>
+      <p>原型注释：按主干 3ddf0a8b854 的 320px 弹窗和查看页结构呈现。静态表达直接加载仓内主题样式。查看页沿用真实页头和批注按钮的 CSS，批注控件仅用于定位。右侧按<a href="https://github.com/forcegravity1989/builder-workbench/blob/3ddf0a8b854/src/renderer/src/components/native-chat/composer/NativeChatComposer.tsx">原生会话输入区</a>示意；配对、权限和发送使用演示数据。</p>
+    </details>
+  </div>
+</header>
+<main>
+  <section id="publisher" class="publisher" aria-label="分享弹窗">
+    <div class="browser-bar">
+      <div class="browser-address">
+        <span>交付看板改版方案.html</span>
+        <div class="share-anchor">
+          <button id="share-toggle" class="icon-button" type="button" aria-label="分享为产物" title="分享为产物" aria-controls="share-panel" aria-expanded="true"><svg class="icon"><use href="#share-icon"/></svg></button>
+          <section class="popover" id="share-panel" aria-label="分享为产物">
+            <header>
+              <h2>分享为产物</h2>
+              <p class="muted" id="share-description">这会将当前文件发布到任何持有 URL 的人都可以查看的链接</p>
+            </header>
+            <div class="popover-body">
+              <label class="option">
+                <input id="attach" type="checkbox">
+                <span><strong>附上工作区入口</strong><small class="muted">能够打开工件链接的人将获得陈远主机的完全访问权限。</small></span>
+              </label>
+              <button id="publish" class="primary" type="button"><svg class="icon"><use href="#share-icon"/></svg>生成链接</button>
+              <div id="published" class="published" hidden>
+                <div class="link-row">
+                  <code class="muted" title="演示地址">https://share.monica.example/s/delivery-board</code>
+                  <button id="copy" class="icon-button" type="button" aria-label="复制链接" title="复制链接"><svg class="icon"><use href="#copy-icon"/></svg></button>
+                  <a id="open-artifact" class="button icon-button" href="#artifact" aria-label="打开链接" title="打开链接"><svg class="icon"><use href="#external-icon"/></svg></a>
+                </div>
+                <button id="update" class="outline" type="button"><svg class="icon"><use href="#refresh-icon"/></svg>更新已分享内容</button>
+                <button id="revoke" class="outline" type="button" hidden>撤销会话分享</button>
+                <p id="share-message" class="muted" role="status" hidden></p>
+                <input id="copy-field" type="text" readonly aria-label="原型工件链接" hidden>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <article id="publisher-document" class="document"></article>
+  </section>
+  <section id="artifact" class="viewer-source" aria-label="打开工件链接" hidden>
+    <div class="viewer">
+      <header class="viewer-head">
+        <span class="file-name">交付看板改版方案.html</span>
+        <span class="shared-at">分享于 12 月 8 日</span>
+        <button id="open-workspace" class="workspace-entry" type="button" aria-controls="workspace" aria-expanded="false" hidden><svg class="icon"><use href="#chat-icon"/></svg>打开会话</button>
+      </header>
+      <div class="viewer-body" id="viewer-body">
+        <div class="viewer-content">
+          <article id="shared-document" class="document"></article>
+
+          <span class="anno-mini" aria-hidden="true"><svg class="icon"><use href="#plus-icon"/></svg>批注</span>
+        </div>
+        <div id="workspace-divider" class="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="调整会话区宽度" aria-controls="workspace" aria-valuemin="0" aria-valuemax="100" aria-valuenow="44" hidden></div>
+        <aside id="workspace" class="web-workspace" aria-label="共享主机会话" hidden>
+    <section class="native-chat" aria-label="会话内容">
+      <header class="chat-heading">
+        <strong>交付看板改版</strong>
+        <button id="close-workspace" class="icon-button" type="button" aria-label="收起会话" title="收起会话">×</button>
+      </header>
+      <header id="workspace-tabs" class="workspace-tabs" aria-label="会话页签">
+        <button id="original-tab" type="button" aria-current="true">交付看板改版方案</button>
+        <button id="risk-tab" type="button" aria-current="false">梳理风险字段</button>
+        <button id="new-tab" type="button" aria-current="false" hidden>新建会话</button>
+        <button id="new-chat" class="icon-button" type="button" aria-label="新建会话" title="新建会话"><svg class="icon"><use href="#plus-icon"/></svg></button>
+      </header>
+      <div class="chat-column">
+        <div id="offline-notice" role="status" hidden><strong>网络不通，无法连接主机</strong><p class="muted">确认浏览器能访问陈远的主机后重试。你仍可以查看工件。</p><button id="retry-chat" class="outline" type="button">重试</button></div>
+        <div id="chat-history">
+        <div id="original-chat">
+          <p class="user-message">整理改版方案。第一期先把项目负责人的风险判断讲清楚。</p>
+          <p>已生成「交付看板改版方案.html」。跨团队趋势放在二期，先补充一期的验收示例。</p>
+          <p class="muted">正在处理…</p>
+        </div>
+        <div id="risk-chat" hidden>
+          <p class="user-message">一期的风险字段能从现有任务读到吗？</p>
+          <p>可以读取负责人、计划日期和依赖。风险判断可以先用这三项。</p>
+        </div>
+        <div id="new-chat-content" class="muted" hidden>新建会话</div>
+        </div>
+      </div>
+      <form id="chat-composer" class="chat-composer">
+        <textarea id="chat-input" class="composer-placeholder" rows="2" aria-label="输入消息" placeholder="输入消息，@ 引用文件，/ 使用命令"></textarea>
+        <div class="composer-tools muted"><span aria-hidden="true">＋</span><span>Claude Code</span><button id="send-message" class="composer-action primary" type="submit" aria-label="发送消息" disabled>↑</button></div>
+      </form>
+      <footer class="web-status muted" id="work-status">陈远的主机 · 完全访问</footer>
+    </section>
+        </aside>
+      </div>
+    </div>
+  </section>
+</main>
+<template id="document-template">
+  <h1>交付看板改版方案</h1>
+  <p class="muted">让项目负责人在同一屏看清本周交付、当前阻塞和待确认事项。</p>
+  <h2>上线范围</h2>
+  <ul><li>一期：本周交付项、阻塞风险和责任人。</li><li>二期：跨团队趋势和历史对比。</li></ul>
+</template>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const storageKey = 'monica-artifact-workspace-prototype'
+  let saved = null
+  let panelOpen = location.hash === '#workspace'
+  let activeChat = 'original-tab'
+  const drafts = new Map()
+  try { saved = localStorage.getItem(storageKey) } catch {}
+  for (const id of ['publisher-document', 'shared-document']) {
+    $(id).append($('document-template').content.cloneNode(true))
+  }
+
+  function setPanel(open) {
+    $('share-panel').hidden = !open
+    $('share-toggle').setAttribute('aria-expanded', String(open))
+  }
+
+  function render() {
+    const artifact = location.hash === '#artifact' || location.hash === '#workspace'
+    $('publisher').hidden = artifact
+    $('artifact').hidden = !artifact
+    const showPanel = artifact && panelOpen && saved === 'attached'
+    $('workspace').hidden = !showPanel
+    $('workspace-divider').hidden = !showPanel
+    $('offline-control').hidden = !showPanel
+    $('open-workspace').hidden = saved !== 'attached' || showPanel
+    $('open-workspace').setAttribute('aria-expanded', String(showPanel))
+    $('review-artifact').hidden = saved === null && !artifact
+    $('review-share').classList.toggle('selected', !artifact)
+    $('review-artifact').classList.toggle('selected', artifact)
+    $('review-share').setAttribute('aria-current', artifact ? 'false' : 'page')
+    $('review-artifact').setAttribute('aria-current', artifact ? 'page' : 'false')
+    if (artifact) document.title = '交付看板改版方案.html'
+    else document.title = '附上工作区入口 · 两屏原型'
+    renderConnection()
+  }
+
+  function renderConnection() {
+    const offline = $('simulate-offline').checked
+    $('offline-notice').hidden = !offline
+    $('chat-history').hidden = offline
+    $('workspace-tabs').hidden = offline
+    $('chat-composer').hidden = offline
+    $('work-status').textContent = offline ? '陈远的主机 · 未连接' : '陈远的主机 · 完全访问'
+  }
+
+  function renderPublished() {
+    $('publish').hidden = saved !== null
+    $('published').hidden = saved === null
+    $('revoke').hidden = saved !== 'attached'
+    $('share-description').textContent = saved === null
+      ? '这会将当前文件发布到任何持有 URL 的人都可以查看的链接'
+      : '任何持有此链接的人都可以查看已分享的文件'
+  }
+
+  function share(updated) {
+    saved = $('attach').checked ? 'attached' : 'artifact'
+    try { localStorage.setItem(storageKey, saved) } catch {}
+    renderPublished()
+    render()
+    if (updated) feedback('已更新，链接地址不变。')
+    else $('open-artifact').focus()
+  }
+
+  function feedback(text) {
+    $('share-message').hidden = false
+    $('share-message').textContent = text
+  }
+
+  $('attach').checked = saved === 'attached'
+  $('share-toggle').addEventListener('click', () => setPanel($('share-panel').hidden))
+  $('review-share').addEventListener('click', () => setPanel(true))
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('workspace').hidden) {
+      $('close-workspace').click()
+      return
+    }
+    if (event.key === 'Escape' && !$('publisher').hidden && !$('share-panel').hidden) {
+      setPanel(false)
+      $('share-toggle').focus()
+    }
+  })
+  document.addEventListener('click', (event) => {
+    if (!$('publisher').hidden && !$('share-panel').hidden &&
+        !event.target.closest('.share-anchor, #review-share, #reset')) setPanel(false)
+  })
+  $('publish').addEventListener('click', () => share(false))
+  $('simulate-offline').addEventListener('change', renderConnection)
+  $('retry-chat').addEventListener('click', renderConnection)
+  const chatTabs = [
+    ['original-tab', 'original-chat'],
+    ['risk-tab', 'risk-chat'],
+    ['new-tab', 'new-chat-content']
+  ]
+  function showChat(activeTab) {
+    activeChat = activeTab
+    for (const [tab, content] of chatTabs) {
+      $(tab).setAttribute('aria-current', String(tab === activeTab))
+      $(content).hidden = tab !== activeTab
+    }
+    $('chat-input').value = drafts.get(activeTab) ?? ''
+    $('send-message').disabled = !$('chat-input').value.trim()
+  }
+  for (const [tab] of chatTabs) $(tab).addEventListener('click', () => showChat(tab))
+  $('new-chat').addEventListener('click', () => {
+    $('new-tab').hidden = false
+    showChat('new-tab')
+    $('chat-input').focus()
+  })
+  $('open-workspace').addEventListener('click', () => {
+    panelOpen = true
+    render()
+    $('close-workspace').focus()
+  })
+  $('close-workspace').addEventListener('click', () => {
+    panelOpen = false
+    render()
+    $('open-workspace').focus()
+  })
+  const divider = $('workspace-divider')
+  const viewerBody = $('viewer-body')
+  let resizingPointer = null
+  function resizeChat(width) {
+    const total = viewerBody.clientWidth
+    if (!total) return
+    const minChat = Math.min(320, total * .42)
+    const minArtifact = Math.min(360, total * .42)
+    const next = Math.round(Math.max(minChat, Math.min(width, total - minArtifact)))
+    const percent = next * 100 / total
+    viewerBody.style.setProperty('--chat-width', percent + '%')
+    divider.setAttribute('aria-valuenow', String(Math.round(percent)))
+  }
+  divider.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    resizingPointer = event.pointerId
+    divider.focus({ preventScroll: true })
+  })
+  window.addEventListener('pointermove', (event) => {
+    if (resizingPointer !== event.pointerId) return
+    resizeChat(viewerBody.getBoundingClientRect().right - event.clientX)
+  })
+  window.addEventListener('pointerup', () => { resizingPointer = null })
+  window.addEventListener('pointercancel', () => { resizingPointer = null })
+  divider.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    resizeChat($('workspace').getBoundingClientRect().width + (event.key === 'ArrowLeft' ? 32 : -32))
+  })
+  window.addEventListener('resize', () => {
+    if (panelOpen && viewerBody.style.getPropertyValue('--chat-width')) {
+      resizeChat($('workspace').getBoundingClientRect().width)
+    }
+  })
+  $('chat-input').addEventListener('input', () => {
+    drafts.set(activeChat, $('chat-input').value)
+    $('send-message').disabled = !$('chat-input').value.trim()
+  })
+  $('chat-composer').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const text = $('chat-input').value.trim()
+    if (!text) return
+    const content = chatTabs.find(([tab]) => tab === activeChat)[1]
+    const message = document.createElement('p')
+    message.className = 'user-message demo-message'
+    message.textContent = text
+    $(content).append(message)
+    drafts.delete(activeChat)
+    showChat(activeChat)
+    message.scrollIntoView({ block: 'nearest' })
+    $('chat-input').focus({ preventScroll: true })
+  })
+  $('update').addEventListener('click', () => share(true))
+  $('revoke').addEventListener('click', () => {
+    $('attach').checked = false
+    panelOpen = false
+    share(true)
+    feedback('会话分享已撤销，工件链接仍可查看。')
+  })
+  $('copy').addEventListener('click', async () => {
+    const url = new URL('#artifact', location.href).href
+    try {
+      await navigator.clipboard.writeText(url)
+      feedback('已复制原型工件链接。')
+    } catch {
+      $('copy-field').hidden = false
+      $('copy-field').value = url
+      $('copy-field').select()
+      feedback('请手动复制链接。')
+    }
+  })
+  $('reset').addEventListener('click', () => {
+    saved = null
+    panelOpen = false
+    viewerBody.style.removeProperty('--chat-width')
+    divider.setAttribute('aria-valuenow', '44')
+    drafts.clear()
+    for (const message of document.querySelectorAll('.demo-message')) message.remove()
+    try { localStorage.removeItem(storageKey) } catch {}
+    $('attach').checked = false
+    $('simulate-offline').checked = false
+    $('share-message').hidden = true
+    $('copy-field').hidden = true
+    $('new-tab').hidden = true
+    showChat('original-tab')
+    history.replaceState(null, '', '#share')
+    setPanel(true)
+    renderPublished()
+    render()
+  })
+  window.addEventListener('hashchange', render)
+  renderPublished()
+  render()
+</script>
+</body>
+</html>

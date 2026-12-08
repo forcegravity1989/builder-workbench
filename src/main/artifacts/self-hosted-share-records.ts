@@ -9,6 +9,9 @@ export type ShareRecord = {
   editToken: string
   expiresAt: string
   updatedAt: string
+  workspaceDeviceId?: string
+  workspaceCleanupPending?: true
+  workspaceAttachPending?: true
 }
 
 type StoredRecords = {
@@ -171,6 +174,7 @@ function isShareRecord(value: unknown): value is ShareRecord {
     typeof record.url === 'string' &&
     typeof record.editToken === 'string' &&
     typeof record.expiresAt === 'string' &&
-    typeof record.updatedAt === 'string'
+    typeof record.updatedAt === 'string' &&
+    (record.workspaceDeviceId === undefined || typeof record.workspaceDeviceId === 'string')
   )
 }

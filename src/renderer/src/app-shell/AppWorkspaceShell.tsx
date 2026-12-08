@@ -232,6 +232,16 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
     [setOpenWithFocus]
   )
 
+  if (document.documentElement.hasAttribute('data-artifact-workspace')) {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <Suspense fallback={null}>
+          <Terminal reserveClosedExplorerToggleSpace={false} />
+        </Suspense>
+      </div>
+    )
+  }
+
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
     <RecoverableRenderErrorBoundary

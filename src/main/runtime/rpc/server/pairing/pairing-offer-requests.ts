@@ -141,6 +141,8 @@ export async function requestRuntimePairingOffer(
     name?: string
     avatar?: string
     accessMode?: RuntimeAccessMode
+    artifactShare?: true
+    artifactShareExpiresAt?: number
     teamBinding?: RuntimeTeamBinding
     offerTtlMs?: number
     createdByDeviceId?: string
@@ -151,7 +153,7 @@ export async function requestRuntimePairingOffer(
     server,
     args.address,
     lookup,
-    args.teamBinding ? selectTeamOfficeAddress : undefined
+    args.teamBinding || args.artifactShare ? selectTeamOfficeAddress : undefined
   )
   if (!ip) {
     return noPairingAddress(server, 'runtime')
@@ -176,6 +178,8 @@ export async function requestRuntimePairingOffer(
     name: args.name ?? `Runtime ${new Date().toLocaleDateString()}`,
     avatar: args.avatar,
     accessMode: args.accessMode,
+    artifactShare: args.artifactShare,
+    artifactShareExpiresAt: args.artifactShareExpiresAt,
     teamBinding: args.teamBinding,
     scope: 'runtime',
     // Persist local reach so local authentication cannot expose the next launch to the LAN.

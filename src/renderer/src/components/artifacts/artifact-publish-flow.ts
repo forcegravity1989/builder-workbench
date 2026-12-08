@@ -51,13 +51,14 @@ export function validateArtifactPublishRequest(
 }
 
 export async function publishArtifactFromSurface(
-  createRequest: () => Promise<ArtifactWriteRequest>
+  createRequest: () => Promise<ArtifactWriteRequest>,
+  attachWorkspace = false
 ): Promise<ArtifactPublishedLink | null> {
   try {
     // Why first and once: the click captures what is shared; a sign-in or retry must not re-read it.
     const input = await createRequest()
     if (isWorkbenchShell()) {
-      const result = await publishWorkbenchArtifact(input)
+      const result = await publishWorkbenchArtifact(input, attachWorkspace)
       return result ? { shareUrl: result.url } : null
     }
     const request = validateArtifactPublishRequest(input)
