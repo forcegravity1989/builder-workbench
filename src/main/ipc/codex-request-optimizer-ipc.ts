@@ -83,7 +83,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
     assertMainWindow(event)
     return optimizerCommand('get')
   })
-  ipcMain.handle('workbench:codex-optimizer:apply', (event, input: unknown) => {
+  ipcMain.handle('workbench:codex-optimizer:apply', async (event, input: unknown) => {
     assertMainWindow(event)
     const patch = CodexRequestOptimizerPatchSchema.parse(input)
     const flags: string[] = []

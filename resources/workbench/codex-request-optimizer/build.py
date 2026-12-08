@@ -23,7 +23,7 @@ def main():
         source = work / "upstream"
         run("git", "init", "-q", str(source))
         run("git", "-C", str(source), "fetch", "--depth=1", UPSTREAM, REVISION)
-        run("git", "-C", str(source), "checkout", "-q", "--detach", REVISION)
+        run("git", "-C", str(source), "-c", "core.autocrlf=false", "checkout", "-q", "--detach", REVISION)
         run("git", "-C", str(source), "apply", str(ROOT / "upstream.patch"))
         package = source / "packet_inspector"
         relay = package / "server.py"

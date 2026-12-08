@@ -1,23 +1,6 @@
 --- a/packet_inspector/image_config.py
 +++ b/packet_inspector/image_config.py
-@@ -28,16 +28,6 @@
-     if isinstance(mode, str) and mode in IMAGE_MODES:
-         return mode
-     return "optimized" if settings.get("image_isolation_enabled") is True else "native"
--
--
--def remove_legacy_image_setting(document):
--    """Remove the ignored tools alias without touching other tool settings."""
--    tools = document.get("tools")
--    if tools is None or "view_image" not in tools:
--        return
--    tools.pop("view_image")
--    if not tools:
--        document.pop("tools")
-
- 
- def read_configuration(path):
-@@ -102,7 +92,6 @@
+@@ -102,7 +102,6 @@
                      "tools_created": "tools" not in data, "mcp_present": mcp is not None,
                      "mcp_enabled_present": mcp is not None and "enabled" in mcp,
                      "mcp_enabled": mcp.get("enabled") if mcp is not None else None}
@@ -25,15 +8,15 @@
          if "features" not in document:
              document["features"] = tomlkit.table()
          document["features"]["view_image"] = False
-@@ -129,7 +118,6 @@
+@@ -129,7 +128,6 @@
              target.pop("enabled", None)
              if original["mcp_enabled_present"]:
                  target["enabled"] = original["mcp_enabled"]
 -        remove_legacy_image_setting(document)
-
+ 
      def _save(self, state):
          staging = self.path.with_suffix(".new")
-@@ -169,7 +157,6 @@
+@@ -169,7 +167,6 @@
              originals.append({"table": table, "name": name, "present": name in values, "value": values.get(name)})
              if table not in document:
                  document[table] = tomlkit.table()
@@ -41,7 +24,7 @@
          document["features"]["view_image"] = False
          if old_tool is None:
              document["mcp_servers"][TOOL_SERVER] = registration
-@@ -192,14 +179,13 @@
+@@ -192,14 +189,13 @@
          before, data, config_raw = read_configuration(self.link.config)
          current = data.get("mcp_servers", {}).get(TOOL_SERVER)
          managed = self.state.get("managed_mcp")
@@ -57,7 +40,7 @@
              return False, False
          if managed and current != managed:
              raise ValueError("独立图片工具注册已被修改，未覆盖用户配置。")
-@@ -213,10 +199,9 @@
+@@ -213,10 +209,9 @@
                  raise ValueError("未找到 Codex CLI，无法更新独立图片工具。请先安装或打开 Codex 桌面版后重试。")
              registration, files_changed = self.installation.install(cli)
          if (managed == registration and self.state.get("schema_version") == 5
@@ -69,9 +52,9 @@
          if manage_registration:
              document["mcp_servers"][TOOL_SERVER] = registration
          previous = deepcopy(self.state)
-@@ -257,15 +242,16 @@
+@@ -257,15 +252,16 @@
              raise
-
+ 
      def _disable(self, document, data, profile_document, profile_data, previous):
 -        if previous.get("managed_mcp") and data.get("mcp_servers", {}).get(TOOL_SERVER) != previous["managed_mcp"]:
 -            raise ValueError("独立图片工具注册已被修改，未覆盖用户配置。")
@@ -94,7 +77,7 @@
              if table not in document:
                  document[table] = tomlkit.table()
              target = document[table]
-@@ -275,7 +261,6 @@
+@@ -275,7 +271,6 @@
          for table in previous.get("created_tables", []):
              if table in {"tools", "features", "mcp_servers"} and not document.get(table):
                  document.pop(table, None)
@@ -102,7 +85,7 @@
          profile_updated = tomlkit.dumps(profile_document) if self.profile_path.exists() else None
          if (previous.get("schema_version", 0) >= 5 and previous.get("profile_created")
                  and profile_data == previous.get("managed_profile")):
-@@ -352,11 +337,6 @@
+@@ -352,11 +347,6 @@
              else:
                  candidate = {**previous, "schema_version": 5, "profile_created": False, "config": str(self.link.config.resolve()),
                               "enabled": False, "mode": "native"}
@@ -114,7 +97,7 @@
              updated = tomlkit.dumps(document)
              tomllib.loads(updated)
              state_before = self.path.read_bytes() if self.path.exists() else None
-@@ -376,7 +356,8 @@
+@@ -376,7 +366,8 @@
                      candidate["native_capability"] = capability
                  self._save(candidate)
                  self.installation_error = ""
