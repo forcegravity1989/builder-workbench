@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { createEvidenceTree, checkImages, commentImageUrls } from './publish-pr-evidence.mjs'
+import { checkImages, commentImageUrls } from './check-pr-evidence.mjs'
 import {
   sourceFingerprint,
   outputFingerprint,
@@ -91,33 +91,11 @@ test('preparation locates the common repository, checks existing registration an
   assert.deepEqual(readFileSync(recordPath), saved)
 })
 
-test('binary evidence trees preserve exact names and image bytes without touching branch, index or worktree', (t) => {
-  const root = repository(t)
-  const status = git(root, 'status', '--porcelain=v1', '-z')
-  const index = readFileSync(path.join(root, '.git/index'))
-  const head = git(root, 'rev-parse', 'HEAD')
-  const files = [{ file: path.join(root, 'source.png'), name: 'before-plan.png' }]
-  const result = createEvidenceTree(root, 'o/r', 'shots/test', files)
-  const names = git(root, 'ls-tree', '-z', '--name-only', result.sha)
-  assert.equal(names.toString(), 'before-plan.png\0')
-  assert.deepEqual(git(root, 'show', `${result.sha}:before-plan.png`), png)
-  assert.deepEqual(git(root, 'status', '--porcelain=v1', '-z'), status)
-  assert.deepEqual(readFileSync(path.join(root, '.git/index')), index)
-  assert.deepEqual(git(root, 'rev-parse', 'HEAD'), head)
-  assert.equal(createEvidenceTree(root, 'o/r', 'shots/test', files).sha, result.sha)
-  assert.throws(() => createEvidenceTree(root, 'o/r', 'main', files), /shots/)
-  assert.throws(
-    () => createEvidenceTree(root, 'o/r', 'shots/test', [{ ...files[0], name: 'before.png\r' }]),
-    /名称/
-  )
-  assert.throws(() => createEvidenceTree(root, 'another/repo', 'shots/test', files), /origin/)
-})
-
 test('published and rendered images require HTTP success, real image response and matching content', async () => {
   const images = commentImageUrls(
-    '<img alt="before" src="https://github.com/o/r/raw/sha/before.png?a=1&amp;b=2">'
+    '<img alt="before" src="https://github.com/user-attachments/assets/abc?a=1&amp;b=2">'
   )
-  assert.equal(images[0].url, 'https://github.com/o/r/raw/sha/before.png?a=1&b=2')
+  assert.equal(images[0].url, 'https://github.com/user-attachments/assets/abc?a=1&b=2')
   const response =
     (body, type, status = 200) =>
     async () =>
