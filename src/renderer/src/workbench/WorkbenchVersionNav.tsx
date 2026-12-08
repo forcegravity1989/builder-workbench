@@ -1,4 +1,9 @@
-import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
+import { NewVersionDialog, type CreateVersionSelection } from './NewVersionDialog'
+import {
+  findRepoForHost,
+  getRepoRowIdentity,
+  isSameRepoRow
+} from '@/store/repos/repo-host-identity'
 import { worktreeActivationHostOpts } from './worktree-activation-host-opts'
 import { versionTreeKey } from './version-material-selection'
 import {
@@ -8,11 +13,10 @@ import {
 import type { Worktree } from '../../../shared/worktree/types'
 import { notifyWorkbenchError } from './error-feedback'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CircleHelp, Layers, Plus } from 'lucide-react'
+import { GitBranch } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { isVersionFlowWorkflow } from '../../../shared/workbench/version-workspace-prepare'
-import { Button } from '@/components/ui/button'
 import { WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP } from '@/components/sidebar/worktree-list/viewport/virtual-rows'
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
@@ -30,18 +34,13 @@ import {
 import { VersionCleanupDialog } from './version-cleanup-dialog'
 import { VersionNavGroup } from './version-nav-group'
 import { VersionSidebarPreview } from './VersionSidebarPreview'
-import { NewVersionDialog } from './NewVersionDialog'
 import { openGoalWorkspace } from './scoped-task-workspace'
 import { currentProjectRepo, resolveProjectSource } from './project-source-resolution'
 import { useProjectPage } from './project-page-state'
 import { toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
-import {
-  cancelWorkbenchGuide,
-  replayWorkbenchGuide,
-  useWorkbenchScreenGuide
-} from './WorkbenchScreenGuide'
+import { cancelWorkbenchGuide, useWorkbenchScreenGuide } from './WorkbenchScreenGuide'
 import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { useCycleView } from './cycle-view-state'
@@ -57,7 +56,7 @@ import {
 } from './version-sidebar-state'
 import { useVersionTreeWorktreeReveal } from './use-version-tree-worktree-reveal'
 
-type DialogState = { mode: 'create' } | { mode: 'cleanup'; version: string } | null
+type DialogState = { mode: 'cleanup'; version: string } | null
 
 function readExpandedStore(key: string | null): Set<string> | null {
   if (!key) {
@@ -79,8 +78,14 @@ function readExpandedStore(key: string | null): Set<string> | null {
 
 export function WorkbenchVersionNav({
   nativeDisplay,
+  activeProject,
+  expandParent,
+  createDialog,
   repo
 }: {
+  expandParent: () => void
+  createDialog: CreateVersionSelection | null
+  activeProject: boolean
   nativeDisplay: VersionTreeDisplayInput
   repo: Repo
 }): React.JSX.Element {
@@ -94,30 +99,15 @@ export function WorkbenchVersionNav({
   )
   const taskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)
   const taskRepoId = useAppStore((s) => s.taskPageData.preselectedRepoId)
-  const taskRepoMatches = useAppStore((s) => {
-    const identity = versionRepoIdentity(repo)
-    return s.repos.some(
-      (row) =>
-        row.id === s.taskPageData.preselectedRepoId &&
-        (row.id === repo.id || (identity !== null && versionRepoIdentity(row) === identity))
-    )
-  })
   const cycleView = useCycleView()
   const projectPage = useProjectPage()
   const [dialog, setDialog] = useState<DialogState>(null)
-  // Why: 已固定/版本/工作区 share one accordion; 版本 collapses its own row list.
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(!activeProject)
   const preference = useMemo(() => {
     if (activeView === 'activity' && projectPage?.kind === 'version-overview') {
       return projectPage.options
     }
-    if (
-      activeView === 'tasks' &&
-      taskScope &&
-      taskRepoId &&
-      taskScope.homeHostId &&
-      taskRepoMatches
-    ) {
+    if (activeView === 'tasks' && taskScope && taskRepoId && taskScope.homeHostId) {
       return {
         version: taskScope.version,
         repoId: taskRepoId,
@@ -134,16 +124,32 @@ export function WorkbenchVersionNav({
       }
     }
     return undefined
-  }, [activeView, activeWorktree, projectPage, taskScope, taskRepoId, taskRepoMatches])
+  }, [activeView, activeWorktree, projectPage, taskScope, taskRepoId])
+  const preferenceBelongsToProject = useAppStore((s) => {
+    if (!preference) {
+      return false
+    }
+    const source = findRepoForHost(s.repos, preference.repoId, preference)
+    const identity = versionRepoIdentity(repo)
+    return (
+      !!source &&
+      (isSameRepoRow(repo, source) || (!!identity && versionRepoIdentity(source) === identity))
+    )
+  })
   const navigationReveal = useNavigationVersion(getRepoRowIdentity(repo))
-  const project = useProjectVersionCatalog(repo, undefined, preference, Boolean(navigationReveal))
+  const project = useProjectVersionCatalog(
+    repo,
+    undefined,
+    preferenceBelongsToProject ? preference : undefined,
+    Boolean(navigationReveal)
+  )
   const catalog = project.primary
   const materialReady = catalog?.materialReady ?? false
   const hasSourceProblems = project.sourceProblems.length > 0
   const overviewVersion =
     activeView === 'activity' &&
     projectPage?.kind === 'version-overview' &&
-    project.repoIds.includes(projectPage.options.repoId)
+    preferenceBelongsToProject
       ? projectPage.options.version
       : null
   const browsedVersion = useBrowsedVersion(repoId)
@@ -174,21 +180,6 @@ export function WorkbenchVersionNav({
     [expandedKey]
   )
 
-  useWorkbenchScreenGuide(
-    'workbench-versions',
-    !dialog &&
-      materialReady &&
-      !project.loading &&
-      activeView === 'terminal' &&
-      !activeWorktree?.workbenchVersionBinding
-  )
-  // Why: the version sidebar is the primary surface exactly when no version is
-  // bound; guide-only flags (dialog/material) gate tours, not usage counting.
-  useWorkbenchScreenUsage(
-    'workbench-versions',
-    activeView === 'terminal' && !activeWorktree?.workbenchVersionBinding
-  )
-
   const ordered = project.versions
   const entries = useMemo(() => ordered.map(({ entry }) => entry), [ordered])
   const versionByName = useMemo(
@@ -209,11 +200,12 @@ export function WorkbenchVersionNav({
     return seeded
   }, [expandedOverride, entries, browsedVersion])
 
+  const rowKey = getRepoRowIdentity(repo)
   useEffect(() => {
     const versions = new Set(entries.map((entry) => entry.version))
-    publishVersionSidebarProjection({
-      repoId,
-      worktreeIdentities: new Set(
+    publishVersionSidebarProjection(
+      rowKey,
+      new Set(
         project.worktrees
           .filter((tree) => {
             const binding = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
@@ -221,13 +213,14 @@ export function WorkbenchVersionNav({
           })
           .map(getWorktreeHostIdentity)
       )
-    })
-  }, [repoId, project.worktrees, entries])
+    )
+  }, [rowKey, project.worktrees, entries])
+  useEffect(() => () => publishVersionSidebarProjection(rowKey, null), [rowKey])
 
   useEffect(() => {
     if (
       !focusRequest ||
-      focusRequest.repoId !== repoId ||
+      focusRequest.rowKey !== rowKey ||
       project.planOrderPending ||
       (!materialReady && !hasSourceProblems)
     ) {
@@ -238,6 +231,8 @@ export function WorkbenchVersionNav({
     if (!selected) {
       return
     }
+    expandParent()
+    setCollapsed(false)
     setExpandedOverrideAndStore(new Set([...expandedVersions, selected.version]))
     requestAnimationFrame(() => {
       const state = useAppStore.getState()
@@ -251,6 +246,8 @@ export function WorkbenchVersionNav({
     })
   }, [
     focusRequest,
+    rowKey,
+    expandParent,
     repoId,
     materialReady,
     hasSourceProblems,
@@ -307,13 +304,16 @@ export function WorkbenchVersionNav({
   )
 
   const versions = useMemo(() => entries.map((entry) => entry.version), [entries])
-  const expandSection = useCallback(() => setCollapsed(false), [])
+  const expandSection = useCallback(() => {
+    expandParent()
+    setCollapsed(false)
+  }, [expandParent])
   const expandVersion = useCallback(
     (version: string) => setExpandedOverrideAndStore(new Set([...expandedVersions, version])),
     [expandedVersions, setExpandedOverrideAndStore]
   )
   const treeReveal = useVersionTreeWorktreeReveal({
-    repoId,
+    rowKey,
     worktrees: project.worktrees,
     versions,
     materialReady,
@@ -331,7 +331,7 @@ export function WorkbenchVersionNav({
       ? normalizeStoredWorkbenchVersionBinding(activeWorktree.workbenchVersionBinding)
       : null
   const activeTaskVersion =
-    activeView === 'tasks' && (!taskRepoId || taskRepoMatches) ? taskScope?.version : null
+    activeView === 'tasks' && preferenceBelongsToProject ? taskScope?.version : null
   const activeTreeVersion = activeView === 'terminal' ? activeBinding?.version : null
   const activeVersion =
     overviewVersion ??
@@ -514,42 +514,14 @@ export function WorkbenchVersionNav({
       data-workbench-versions
     >
       <WorkbenchSidebarSectionHeader
-        icon={Layers}
+        icon={GitBranch}
         collapsed={sectionCollapsed}
         onToggle={() => {
           stopNavigationReveal()
           setCollapsed(!sectionCollapsed)
         }}
-        action={
-          <>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="版本工作区帮助"
-              title="版本工作区帮助"
-              onClick={() => replayWorkbenchGuide('workbench-versions')}
-            >
-              <CircleHelp className="size-3.5" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              data-contextual-tour-target={
-                navigationReveal?.guide && navigationReveal.version
-                  ? undefined
-                  : 'workbench-versions-start'
-              }
-              aria-label="新建版本"
-              title="新建版本"
-              onClick={() => setDialog({ mode: 'create' })}
-            >
-              <Plus className="size-3.5" />
-            </Button>
-          </>
-        }
       >
-        版本
+        {projectName}
       </WorkbenchSidebarSectionHeader>
 
       {!sectionCollapsed ? (
@@ -595,17 +567,6 @@ export function WorkbenchVersionNav({
           onClose={() => setDialog(null)}
         />
       ) : null}
-      {dialog?.mode === 'create' && catalog ? (
-        <NewVersionDialog
-          catalog={catalog}
-          projectKey={repoId}
-          projectName={projectName}
-          onCreated={(version) =>
-            setExpandedOverrideAndStore(new Set([...expandedVersions, version]))
-          }
-          onClose={() => setDialog(null)}
-        />
-      ) : null}
     </div>
   )
   return (
@@ -614,7 +575,32 @@ export function WorkbenchVersionNav({
       highlightedRevealRowKey={treeReveal.highlightedRevealRowKey}
     >
       {project.catalogReaders}
-      {content}
+      {activeProject && (
+        <VersionSidebarGuide
+          visible={activeView === 'terminal' && !activeWorktree?.workbenchVersionBinding}
+          ready={!dialog && !createDialog && materialReady && !project.loading}
+        />
+      )}
+      {createDialog && (
+        <NewVersionDialog
+          selection={createDialog}
+          selectedProject={rowKey}
+          projectKey={repoId}
+          projectName={projectName}
+          catalog={catalog}
+          onCreated={(version) => {
+            expandSection()
+            expandVersion(version)
+          }}
+        />
+      )}
+      {(hasSourceProblems || project.loading || entries.length > 0) && content}
     </VersionTreeDisplayProvider>
   )
+}
+
+function VersionSidebarGuide({ visible, ready }: { visible: boolean; ready: boolean }): null {
+  useWorkbenchScreenGuide('workbench-versions', visible && ready)
+  useWorkbenchScreenUsage('workbench-versions', visible)
+  return null
 }

@@ -198,6 +198,46 @@ export async function verifyWallProjectGroupAdmission(
   })
 
   await page.keyboard.press('Escape')
+  const registeredMembers = await page.evaluate(
+    async (groupId) =>
+      (await window.api.repos.list())
+        .filter((repo) => repo.projectGroupId === groupId)
+        .map((repo) => repo.id)
+        .sort(),
+    fixture.targetId
+  )
+  const selectedProjects = () =>
+    page.evaluate(() => [...window.__store!.getState().filterRepoIds].sort())
+
+  await card.getByRole('button', { name: '目标项目组', exact: true }).click()
+  await expect(wall).toBeHidden()
+  await expect.poll(selectedProjects).toEqual(registeredMembers)
+  await page.getByRole('button', { name: '项目墙', exact: true }).click()
+  await card.getByRole('button', { name: '成员', exact: true }).click()
+  await members.getByRole('button', { name: 'direct-repo', exact: true }).click()
+  await expect(wall).toBeHidden()
+  await expect.poll(selectedProjects).toEqual([fixture.directId])
+  const versionGuide = page.locator('[data-contextual-tour-panel="workbench-versions"]')
+  if (await versionGuide.isVisible()) {
+    await versionGuide.locator('[data-contextual-tour-skip]').click()
+  }
+  await page.getByRole('button', { name: '新建版本', exact: true }).click()
+  const newVersion = page.getByRole('dialog', { name: '新建版本', exact: true })
+  await expect(newVersion.getByLabel('项目', { exact: true }).locator('option:checked')).toHaveText(
+    'direct-repo'
+  )
+  await page.keyboard.press('Escape')
+  await expect(newVersion).toBeHidden()
+
+  await page.getByRole('button', { name: /^(Workspace options|工作区选项)/i }).click()
+  await page.getByRole('menuitem', { name: /^(Projects|项目)\s*direct-repo$/i }).press('ArrowRight')
+  await page.getByRole('button', { name: /^(Clear|清除)$/i }).click()
+  await expect.poll(selectedProjects).toEqual([])
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '项目墙', exact: true }).click()
+  await expect(wall).toBeVisible()
+
   const host = await launchHeadlessPairedRuntimeHost()
   let cloneOrigin: Awaited<ReturnType<typeof serveCloneFixture>> | undefined
   try {

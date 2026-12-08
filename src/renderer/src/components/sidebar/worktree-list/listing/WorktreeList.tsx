@@ -275,7 +275,7 @@ const WorktreeList = React.memo(function WorktreeList({
 
   const filtersHideAllRows = shouldFiltersHideAllRows({
     hasFilters,
-    visibleWorktreeCount: visibleWorktrees.length,
+    visibleWorktreeCount: (versionWorktrees ?? visibleWorktrees).length,
     visibleFolderWorkspaceCount: visibleScope.visibleFolderWorkspacesForRows.length,
     placeholderRepoCount: rowModel.placeholderRepoIds.size,
     importedWorktreeCardCount: externalWorktreeCards.importedWorktreesByRepo.size
@@ -298,10 +298,13 @@ const WorktreeList = React.memo(function WorktreeList({
     [announceProjectCollapse, toggleGroup]
   )
   const workbenchVersions = isWorkbenchShell() ? (
-    <WorkbenchSidebarVersions visibleWorktrees={versionWorktrees ?? visibleWorktrees} />
+    <WorkbenchSidebarVersions
+      visibleRepos={visibleScope.visibleReposForRows}
+      visibleWorktrees={versionWorktrees ?? visibleWorktrees}
+    />
   ) : null
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
-  if (rowModel.rows.length === 0 || filtersHideAllRows) {
+  if ((rowModel.rows.length === 0 && !versionWorktrees?.length) || filtersHideAllRows) {
     return (
       <SidebarWorktreeListEmptyState hasFilters={hasFilters} onClearFilters={clearFilters}>
         {workbenchVersions}
