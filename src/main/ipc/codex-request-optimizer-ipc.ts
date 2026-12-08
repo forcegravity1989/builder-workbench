@@ -1,5 +1,6 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import {
@@ -18,6 +19,10 @@ function assertMainWindow(event: IpcMainInvokeEvent): void {
   }
 }
 
+function optimizerDataDirectory(): string {
+  return join(app.getPath('appData'), 'Monica', 'codex-request-optimizer')
+}
+
 async function optimizerCommand(
   operation: 'get' | 'apply',
   flags: string[] = []
@@ -34,7 +39,7 @@ async function optimizerCommand(
   const args = [
     operation,
     '--data-dir',
-    join(app.getPath('appData'), 'Monica', 'codex-request-optimizer'),
+    optimizerDataDirectory(),
     '--config',
     join(getSystemCodexHomePath(), 'config.toml'),
     ...flags
@@ -60,6 +65,13 @@ async function optimizerCommand(
 }
 
 export function registerCodexRequestOptimizerHandlers(): void {
+  // An enabled relay outlives the app. Hand it the installed build on upgrade even
+  // when the next client to use it never visits Settings.
+  if (app.isPackaged && existsSync(join(optimizerDataDirectory(), 'controller.json'))) {
+    void optimizerCommand('get').catch((error: unknown) => {
+      console.warn('[codex-request-optimizer] startup reconciliation failed', error)
+    })
+  }
   ipcMain.handle('workbench:codex-optimizer:read', (event) => {
     assertMainWindow(event)
     return optimizerCommand('get')

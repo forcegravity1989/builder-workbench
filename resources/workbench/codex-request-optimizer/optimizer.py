@@ -1,0 +1,227 @@
+"""Per-user controller for the headless Windows Codex relay."""
+import argparse
+import hashlib
+import hmac
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+from packet_inspector.locking import file_lock
+from optimizer_windows import clear_uninstall, run_at_login, uninstall_requested
+
+DEFAULTS = {"enabled": False, "budgetBytes": 1_000_000, "isolatedVision": True}
+
+
+def atomic_json(path, value):
+    stage = path.with_suffix(".new")
+    stage.write_text(json.dumps(value), encoding="utf8")
+    os.replace(stage, path)
+
+
+def read_manifest(path, config):
+    if not path.exists():
+        return None
+    state = json.loads(path.read_text(encoding="utf8"))
+    if Path(state["config"]).resolve() != config:
+        raise RuntimeError("优化器数据目录已用于其他 Codex 配置。")
+    return state
+
+
+def signature(key, nonce, body):
+    return hmac.new(key.encode(), nonce.encode() + b":" + body, hashlib.sha256).hexdigest()
+
+
+def control(state, op, patch=None, *, relaunch=False, with_build=False):
+    nonce = secrets.token_hex(16)
+    body = json.dumps({"op": op, "patch": patch, "relaunch": relaunch, "timestamp": time.time()}).encode()
+    connection = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=90)
+    try:
+        connection.request("POST", "/monica-control", body=body, headers={
+            "X-Monica-Nonce": nonce, "X-Monica-Mac": signature(state["key"], nonce, body)})
+        response = connection.getresponse()
+        payload = response.read(8192)
+        if response.status != 200 or not hmac.compare_digest(
+                signature(state["key"], nonce + "-reply", payload), response.getheader("X-Monica-Mac", "")):
+            raise RuntimeError("优化器入口被其他服务占用。")
+        value = json.loads(payload)
+        if "error" in value:
+            raise RuntimeError(value["error"])
+        return (value["result"], value["build"]) if with_build else value["result"]
+    finally:
+        connection.close()
+
+
+def installed_command(directory):
+    source = Path(sys.executable)
+    with source.open("rb") as stream:
+        tag = hashlib.file_digest(stream, "sha256").hexdigest()
+    target = directory / "bin" / tag / source.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        staging = target.with_suffix(".new")
+        shutil.copyfile(source, staging)
+        os.replace(staging, target)
+    with target.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != tag:
+            raise RuntimeError("优化器程序校验失败。")
+    return target
+
+
+def command_line(executable, directory):
+    # Keep config paths and the control token out of the Run value.
+    return [str(executable), "serve", "--data-dir", str(directory)]
+
+
+def ensure_running(state, directory, executable):
+    try:
+        return control(state, "get", with_build=True)
+    except ConnectionRefusedError:
+        pass
+    # Detached PyInstaller children must unpack independently of the short-lived controller.
+    child = subprocess.Popen(command_line(executable, directory),
+                             env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"},
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP,
+                             close_fds=True, cwd=directory)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        try:
+            return control(state, "get", with_build=True)
+        except ConnectionRefusedError:
+            if child.poll() is not None:
+                break
+            time.sleep(0.15)
+    raise RuntimeError("本机优化服务未能启动，请检查端口和组件。")
+
+
+def service(directory):
+    from optimizer_service import MonicaServer
+    state = json.loads((directory / "controller.json").read_text(encoding="utf8"))
+    restart = False
+    with file_lock(directory / "running.lock", blocking=False):
+        server = MonicaServer(("127.0.0.1", state["port"]), directory, Path(state["config"]), state["key"])
+        try:
+            server.serve_forever(poll_interval=.3)
+        finally:
+            server.server_close()
+            restart = server.relaunch
+    if restart:
+        executable = Path((directory / "next-program").read_text(encoding="utf8"))
+        if executable.parent.parent != directory / "bin" or executable.name != Path(sys.executable).name:
+            raise RuntimeError("无效的优化器升级路径。")
+        subprocess.Popen(command_line(executable, directory), cwd=directory,
+                         env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"},
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+
+
+def preferences(directory):
+    settings = directory / "settings.json"
+    if not settings.exists():
+        return dict(DEFAULTS)
+    saved = json.loads(settings.read_text(encoding="utf8"))
+    return {**DEFAULTS, "budgetBytes": saved.get("budget_bytes", DEFAULTS["budgetBytes"]),
+            "isolatedVision": saved.get("monica_vision_preference", True)}
+
+
+def controller(args):
+    directory = args.data_dir.resolve()
+    config = args.config.resolve()
+    patch = {key: value for key, value in (
+        ("enabled", args.enabled), ("budgetBytes", args.budget_bytes),
+        ("isolatedVision", args.isolated_vision)) if value is not None}
+    if "budgetBytes" in patch and not 50_001 <= patch["budgetBytes"] <= 134_217_728:
+        raise RuntimeError("请求上限超出有效范围。")
+    if args.command == "get" and patch:
+        raise RuntimeError("读取状态不接受写入参数。")
+    with file_lock(directory / "control.lock"):
+        manifest = directory / "controller.json"
+        state = read_manifest(manifest, config)
+        if not state and args.command == "get":
+            return dict(DEFAULTS)
+        if not state and patch.get("enabled") is not True:
+            return preferences(directory)
+        if not state:
+            with socket.socket() as test:
+                test.bind(("127.0.0.1", 0))
+                port = test.getsockname()[1]
+            state = {"config": str(config), "port": port, "key": secrets.token_hex(32)}
+            atomic_json(manifest, state)
+        if patch.get("enabled") is True:
+            clear_uninstall()
+        try:
+            live = control(state, "get", with_build=True)
+        except ConnectionRefusedError:
+            live = None
+        if not live and patch.get("enabled") is not True:
+            prefs = preferences(directory)
+            settings_path = directory / "settings.json"
+            if not settings_path.exists() or not json.loads(settings_path.read_text(encoding="utf8")).get("auto_detect_providers"):
+                return prefs
+        executable = installed_command(directory)
+        # Token-bearing traffic only flows after the authenticated daemon has bound the port.
+        previous, build = live if live else ensure_running(state, directory, executable)
+        if build != executable.parent.name and previous["enabled"]:
+            run_at_login(directory, executable, True)
+            staged = directory / "next-program.new"
+            staged.write_text(str(executable), encoding="utf8")
+            staged.replace(directory / "next-program")
+            control(state, "retire", relaunch=True)
+            if args.command != "get":
+                raise RuntimeError("优化器正在完成已有请求并升级，请稍后重试。")
+        if args.command == "get":
+            return previous
+        desired = {**previous, **patch}
+        if desired["enabled"]:
+            run_at_login(directory, executable, True)
+        try:
+            result = control(state, "apply", patch)
+        except Exception:
+            if not previous["enabled"]:
+                run_at_login(directory, executable, False)
+            raise
+        if not result["enabled"]:
+            run_at_login(directory, executable, False)
+            control(state, "retire")
+        return result
+
+
+def boolean(value):
+    if value not in {"true", "false"}:
+        raise argparse.ArgumentTypeError("expected true or false")
+    return value == "true"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=("get", "apply", "serve"))
+    parser.add_argument("--data-dir", required=True, type=Path)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--enabled", type=boolean)
+    parser.add_argument("--isolated-vision", type=boolean)
+    parser.add_argument("--budget-bytes", type=int)
+    args = parser.parse_args()
+    if args.command == "serve":
+        service(args.data_dir.resolve())
+    elif args.config:
+        print(json.dumps(controller(args), separators=(",", ":")))
+    else:
+        parser.error("--config is required")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, OSError, ValueError) as exc:
+        # The control plane only emits curated messages; filesystem and parser
+        # exceptions can include paths or configuration content.
+        message = str(exc) if type(exc) is RuntimeError else "无法读取或应用 Codex 请求优化设置。"
+        sys.stderr.buffer.write((message + "\n").encode("utf8"))
+        raise SystemExit(1)

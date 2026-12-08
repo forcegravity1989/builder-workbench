@@ -1,0 +1,81 @@
+"""Build the Windows x64 headless optimizer using the reviewed upstream commit."""
+
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+UPSTREAM = "https://github.com/qzz1008-glitch/codex-request-optimizer.git"
+REVISION = "d9fa3ad908a28727676c43525bcb9d6c9470440b"
+
+
+def run(*args, **kwargs):
+    subprocess.run(args, check=True, **kwargs)
+
+
+def main():
+    if sys.platform != "win32" or sys.version_info[:2] != (3, 12):
+        raise SystemExit("The optimizer build needs 64-bit Windows Python 3.12")
+    with tempfile.TemporaryDirectory(prefix="monica-codex-build-") as temp:
+        work = Path(temp)
+        source = work / "upstream"
+        run("git", "init", "-q", str(source))
+        run("git", "-C", str(source), "fetch", "--depth=1", UPSTREAM, REVISION)
+        run("git", "-C", str(source), "checkout", "-q", "--detach", REVISION)
+        package = source / "packet_inspector"
+        relay = package / "server.py"
+        text = relay.read_text(encoding="utf8")
+        trigger = "trigger_size = usage_trigger_size(body, dict(self.headers.items()), self.command, suffix, len(outbound_body), budget)"
+        if text.count(trigger) != 1:
+            raise RuntimeError("Review the upstream usage trigger before updating the pin")
+        relay.write_text(text.replace(trigger, "trigger_size = None"), encoding="utf8")
+        providers = package / "providers.py"
+        text = providers.read_text(encoding="utf8")
+        get_applied = 'present, value = _get(data, record["keys"])'
+        if text.count(get_applied) != 1:
+            raise RuntimeError("Review provider restoration before updating the pin")
+        original_id = "        standardize(document, data, parent, original_upstream, native, primary=path == primary, excluded=excluded)"
+        if text.count(original_id) != 1:
+            raise RuntimeError("Review upstream provider identity handling before updating the pin")
+        text = text.replace(original_id, "        # Monica changes routes without changing Codex account/provider identities.")
+        providers.write_text(text.replace(get_applied, get_applied.replace("_get(data,", "_get(document,")), encoding="utf8")
+        image_config = package / "image_config.py"
+        text = image_config.read_text(encoding="utf8")
+        uninstall = 'if mode != "optimized":\n                    self.installation.uninstall()'
+        if text.count(uninstall) != 1:
+            raise RuntimeError("Review upstream image tool ownership before updating the pin")
+        image_config.write_text(text.replace(uninstall, uninstall.replace('mode != "optimized"', 'mode != "optimized" and previous.get("managed_mcp")')), encoding="utf8")
+        for name in ("isolated_image_tool.ps1", "compress_image.ps1"):
+            if (package / name).read_bytes().replace(b"\r\n", b"\n") != (ROOT / name).read_bytes().replace(b"\r\n", b"\n"):
+                raise RuntimeError(f"Pinned upstream differs from reviewed resource: {name}")
+        run(sys.executable, "-m", "venv", str(work / "venv"))
+        python = work / "venv/Scripts/python.exe"
+        run(python, "-m", "pip", "install", "-r", str(source / "requirements-dev.txt"))
+        run(python, "-m", "PyInstaller", "--clean", "--noconfirm", "--onefile", "--console",
+            "--noupx", "--name", "monica-codex-optimizer", "--paths", str(source),
+            "--collect-submodules", "zstandard", "--hidden-import", "zstandard.backend_c",
+            "--exclude-module", "webview", "--exclude-module", "tkinter",
+            "--add-data", f"{package / 'update_channel.json'};packet_inspector",
+            "--add-data", f"{ROOT / 'isolated_image_tool.ps1'};packet_inspector",
+            "--add-data", f"{ROOT / 'compress_image.ps1'};packet_inspector",
+            "--add-data", f"{ROOT / 'LICENSE'};licenses/upstream",
+            str(ROOT / "optimizer.py"), cwd=work)
+        output = ROOT / "bin"
+        output.mkdir(exist_ok=True)
+        shutil.copy2(work / "dist/monica-codex-optimizer.exe", output)
+        manifest_code = (
+            "import importlib.metadata as m,pathlib,sys;"
+            "print((pathlib.Path(sys.base_prefix)/'LICENSE.txt').read_text(encoding='utf8'));"
+            "[(print(d.metadata['Name'], d.version),print(d.locate_file(f).read_text(encoding='utf8',"
+            "errors='replace'))) for d in m.distributions() for f in (d.files or []) if "
+            "('.dist-info/' in f.as_posix() and ('license' in f.name.lower() or 'copying' in f.name.lower()))]"
+        )
+        with (output / "THIRD_PARTY_NOTICES.txt").open("w", encoding="utf8") as stream:
+            run(python, "-X", "utf8", "-c", manifest_code, stdout=stream)
+        print(output)
+
+
+if __name__ == "__main__":
+    main()
