@@ -24,7 +24,11 @@ import { WorkspaceScopeError } from './workspace-scope-error'
 export type VersionBindingRuntime = {
   listRepos: WorkbenchWorkspaceHost['listRepos']
   showManagedWorktree(selector: string, requiredHostId?: ExecutionHostId): Promise<Worktree>
-  updateManagedWorktreeMeta(selector: string, updates: Partial<WorktreeMeta>): Promise<Worktree>
+  updateManagedWorktreeMeta(
+    selector: string,
+    updates: Partial<WorktreeMeta>,
+    writer: undefined
+  ): Promise<Worktree>
 }
 
 /**
@@ -70,12 +74,19 @@ export function createVersionBindingService(
         throw new WorkspaceScopeError('workspace-unavailable', '工作树身份不可用，请刷新后重试')
       }
       await reauthorize()
-      const updated = await runtime.updateManagedWorktreeMeta(`identity:${worktree.identity.key}`, {
-        workbenchVersionBinding: binding,
-        ...(request.linkedWorkItem
-          ? { linkedWorkItem: request.linkedWorkItem, linkedTaskSourceContext: binding?.taskSource }
-          : {})
-      })
+      const updated = await runtime.updateManagedWorktreeMeta(
+        `identity:${worktree.identity.key}`,
+        {
+          workbenchVersionBinding: binding,
+          ...(request.linkedWorkItem
+            ? {
+                linkedWorkItem: request.linkedWorkItem,
+                linkedTaskSourceContext: binding?.taskSource
+              }
+            : {})
+        },
+        undefined
+      )
       // 读回确认再返回：登记投影与请求不一致（旧宿主丢字段、并发覆盖）⇒ 不算已保存。
       const readBack = normalizeStoredWorkbenchVersionBinding(updated.workbenchVersionBinding)
       if (

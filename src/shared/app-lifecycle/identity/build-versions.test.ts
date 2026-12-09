@@ -18,7 +18,7 @@ test('keeps Orca provenance and resolves Monica release, channel and local basel
       'utf8'
     )
   )
-  assert.equal(sourcePackage.version, '1.4.287')
+  assert.equal(sourcePackage.version, '1.4.300')
   assert.equal(localBaseline.version, '1.2.1')
   assert.deepEqual(readBuildVersions({ WORKBENCH_SHELL: '1' }), {
     orcaUpstreamVersion: sourcePackage.version,
