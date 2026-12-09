@@ -1,0 +1,14 @@
+src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-header-items.tsx
+  h_d0d195a8c70989 18,333,335-336,341-342,347,374,376-377,381,385
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.6",
+  "base_commit_sha": "97253f617aaa8fc317c8e5a912aaa3ea76205d00",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
