@@ -86,8 +86,11 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
     const thread = sessions.get(key)?.[0]?.threadId
     return 'Codex · ' + (thread ? thread.slice(-8) + ' / ' + key.slice(0, 4) : key)
   }
-  const selected = sessions.has(filter) ? filter : ''
-  const visible = [...sessions].filter(([key]) => !selected || selected === key)
+  const sessionKeys = [...sessions.keys()].sort()
+  const visible = sessionKeys.filter((key) => !filter || filter === key)
+  const visibleCount = filter
+    ? (sessions.get(filter)?.length ?? 0)
+    : (snapshot?.records.length ?? 0)
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -119,11 +122,14 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
             {t('codexDiagnostics.session', 'Session')}
             <select
               className="rounded-md border bg-background px-2 py-1 text-foreground"
-              value={selected}
+              value={filter}
               onChange={(event) => setFilter(event.target.value)}
             >
               <option value="">{t('codexDiagnostics.all', 'All sessions')}</option>
-              {[...sessions.keys()].map((key) => (
+              {filter && !sessions.has(filter) && (
+                <option value={filter}>{sessionLabel(filter)}</option>
+              )}
+              {sessionKeys.map((key) => (
                 <option value={key} key={key}>
                   {sessionLabel(key)}
                 </option>
@@ -132,9 +138,13 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
           </label>
           <div className="flex items-center gap-2">
             <span role="status" className="text-xs text-muted-foreground">
-              {snapshot?.enabled
-                ? t('codexDiagnostics.active', 'Collecting')
-                : t('codexDiagnostics.inactive', 'Collection off')}
+              {error
+                ? t('codexDiagnostics.statusUnknown', 'Status unknown')
+                : !snapshot
+                  ? t('codexDiagnostics.reading', 'Reading…')
+                  : snapshot.enabled
+                    ? t('codexDiagnostics.active', 'Collecting')
+                    : t('codexDiagnostics.inactive', 'Collection off')}
             </span>
             <Button
               variant="outline"
@@ -154,19 +164,28 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
               {t('codexDiagnostics.unavailable', 'Request diagnostics unavailable. Reconnecting…')}
             </p>
           )}
-          {visible.map(([key, records]) => (
-            <DiagnosticSession key={key} label={sessionLabel(key)} records={records} />
+          {visible.map((key) => (
+            <DiagnosticSession
+              key={key}
+              label={sessionLabel(key)}
+              records={sessions.get(key) ?? []}
+            />
           ))}
-          {!error && !visible.length && (
+          {!error && snapshot && !visible.length && (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              {snapshot?.enabled
-                ? t('codexDiagnostics.waiting', 'Waiting for requests')
-                : t('codexDiagnostics.empty', 'Start collection to see requests.')}
+              {filter
+                ? t('codexDiagnostics.sessionEmpty', 'No requests for this session')
+                : snapshot?.enabled
+                  ? t('codexDiagnostics.waiting', 'Waiting for requests')
+                  : t('codexDiagnostics.empty', 'Start collection to see requests.')}
             </p>
           )}
         </div>
-        <footer className="border-t px-6 py-2 text-right text-xs text-muted-foreground">
-          {t('codexDiagnostics.units', 'Sizes in bytes (B)')}
+        <footer className="flex justify-between gap-3 border-t px-6 py-2 text-xs text-muted-foreground">
+          <span>
+            {t('codexDiagnostics.requestCount', 'Request count')} {visibleCount}
+          </span>
+          <span>{t('codexDiagnostics.units', 'Sizes in bytes (B)')}</span>
         </footer>
       </DialogContent>
     </Dialog>
@@ -194,9 +213,25 @@ function DiagnosticSession({
   ]
   return (
     <section className="pt-4">
-      <h4 className="mb-2 text-sm font-semibold">{label}</h4>
+      <h4 className="mb-2 flex items-center gap-3 text-sm font-semibold">
+        {label}
+        <span className="border-l pl-3 text-xs font-normal text-muted-foreground">
+          {t('codexDiagnostics.requestCount', 'Request count')} {records.length}
+        </span>
+      </h4>
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full min-w-[590px] text-right text-sm tabular-nums" aria-label={label}>
+        <table
+          className="w-full min-w-[640px] table-fixed text-right text-sm tabular-nums"
+          aria-label={label}
+        >
+          <colgroup>
+            <col className="w-[23%]" />
+            <col className="w-[18%]" />
+            <col className="w-[15%]" />
+            <col className="w-[15%]" />
+            <col className="w-[15%]" />
+            <col className="w-[14%]" />
+          </colgroup>
           <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               {columns.map((column, index) => (

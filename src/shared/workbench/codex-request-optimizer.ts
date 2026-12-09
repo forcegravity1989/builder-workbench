@@ -35,10 +35,15 @@ export const CodexOptimizerDiagnosticsSchema = z.object({
           .string()
           .regex(/^[a-f0-9-]{36}$/)
           .nullable(),
+        threadId: z
+          .string()
+          .regex(/^[a-f0-9-]{36}$/)
+          .nullable(),
+        summaryFailed: z.boolean(),
         localNextHop: z.boolean(),
         kind: z.enum(['generation', 'compact', 'image']),
         time: diagnosticCount,
-        rawBytes: diagnosticCount,
+        rawBytes: diagnosticCount.nullable(),
         inputItems: diagnosticCount.nullable(),
         zstdBytes: diagnosticCount.nullable(),
         outboundBytes: diagnosticCount.nullable(),

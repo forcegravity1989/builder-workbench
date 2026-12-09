@@ -33,9 +33,12 @@ class RequestDiagnostics:
             self.sequence += 1
             sequence = self.sequence
         value = {}
+        raw_bytes = None
         try:
             encoding = next((v for k, v in headers.items() if k.lower() == "content-encoding"), "identity")
-            value = json.loads(decode_body(body, encoding))
+            decoded = decode_body(body, encoding)
+            raw_bytes = len(decoded)
+            value = json.loads(decoded)
         except Exception:
             pass
         explicit = next((v for k, v in headers.items() if k.lower() == "x-codex-thread-id"), "")
@@ -57,7 +60,7 @@ class RequestDiagnostics:
         items = value.get("input") if isinstance(value, dict) else None
         return generation, {
             "id": sequence, "session": session, "kind": kind, "turn": turn, "threadId": thread_id,
-            "time": int(time.time() * 1000), "rawBytes": len(body),
+            "time": int(time.time() * 1000), "rawBytes": raw_bytes,
             "inputItems": len(items) if isinstance(items, list) else None,
         }
 
