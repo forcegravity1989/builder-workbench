@@ -1,0 +1,147 @@
+src/main/codeagent/hook-service.ts
+  s_167b08d8b3b201::t_ca270989df3e58 1-34
+docs/06-module/会话与执行.md
+  s_323cf1eed44bb4::t_5dab2e0eab5400 31-32
+src/main/agent-hooks/installation/managed-agent-hook-registry.ts
+  s_323cf1eed44bb4::t_d20bf93def393e 1,54,82,107,138
+src/main/agent-hooks/installation/remote-managed-hook-installers.ts
+  s_323cf1eed44bb4::t_3a81a25b71e574 1,76
+src/main/ai-vault-search/indexing/session-search-index-consumer.ts
+  s_323cf1eed44bb4::t_b0dda3160b1910 26
+src/main/ai-vault/discovery/session-scanner-agent-sources.ts
+  s_323cf1eed44bb4::t_9e2237f5a62905 26,28,50,133-141
+src/main/ai-vault/discovery/session-scanner-roots.ts
+  s_323cf1eed44bb4::t_7dcfeb95fe92cc 19-20,34-37
+src/main/ai-vault/parse-cache/session-scanner-parse-cache.ts
+  s_323cf1eed44bb4::t_a8cca9ad0ce806 59-60
+src/main/ai-vault/parsing/session-scanner-agent-parser.ts
+  s_323cf1eed44bb4::t_46e0a6d19c91d9 101-102
+src/main/ai-vault/scanners/claude/session-scanner-primary-parsers.ts
+  s_323cf1eed44bb4::t_a477c74313b999 54-55,59,230-231,233,253-254,260,284,286
+src/main/ai-vault/scope/session-cwd-bucket-layouts.ts
+  s_323cf1eed44bb4::t_ea902868f75c16 9,68-74
+src/main/ai-vault/scope/session-scope-cwd.ts
+  s_323cf1eed44bb4::t_c5e37e965567e6 14,119
+src/main/ai-vault/session-scanner-types.ts
+  s_323cf1eed44bb4::t_77b4d836a12ebf 22
+src/main/claude/hooks/hook-settings.ts
+  s_323cf1eed44bb4::t_aee01f2d184dda 32-39,47
+src/main/codeagent/codeagent-integration.test.ts
+  s_323cf1eed44bb4::t_cb90f35add8ef3 1-96
+src/main/native-chat/session-file-resolver.ts
+  s_323cf1eed44bb4::t_add05ba112f279 13,16-17,133-148,216,235-237
+src/renderer/src/components/onboarding/AgentStep.tsx
+  s_323cf1eed44bb4::t_5593b454e76a59 192-203
+src/renderer/src/components/settings/agents/launch/AgentCatalogRow.tsx
+  s_323cf1eed44bb4::t_44a008b1abadac 273-290
+src/renderer/src/i18n/locales/de.json
+  s_323cf1eed44bb4::t_53aefaeefa7e04 1575
+src/renderer/src/i18n/locales/en.json
+  s_323cf1eed44bb4::t_3dc05fde247b36 2449
+src/renderer/src/i18n/locales/es.json
+  s_323cf1eed44bb4::t_ddc0fed53431b3 1046
+src/renderer/src/i18n/locales/fr.json
+  s_323cf1eed44bb4::t_e9437962ed09c0 1309
+src/renderer/src/i18n/locales/ja.json
+  s_323cf1eed44bb4::t_6034e478d759a7 1360
+src/renderer/src/i18n/locales/ko.json
+  s_323cf1eed44bb4::t_9e478fd5b15cf1 1520
+src/renderer/src/i18n/locales/pt.json
+  s_323cf1eed44bb4::t_c5b6e991f4d8de 2759
+src/renderer/src/i18n/locales/ru.json
+  s_323cf1eed44bb4::t_4fe12645d8212c 1625
+src/renderer/src/i18n/locales/tr.json
+  s_323cf1eed44bb4::t_087e1f7672e642 1656
+src/renderer/src/i18n/locales/zh-Hant.json
+  s_323cf1eed44bb4::t_8fe76bd828e5da 1527
+src/renderer/src/i18n/locales/zh.json
+  s_323cf1eed44bb4::t_92bf2d5f85c1bf 1785
+src/renderer/src/lib/agent-catalog/agent-catalog-entries-secondary.ts
+  s_323cf1eed44bb4::t_0a54075a57d16d 151-156
+src/renderer/src/runtime/hosted-terminals/creation/agent-launch/agent-resume-host-authority-capability.ts
+  s_323cf1eed44bb4::t_989c160bd9f252 10,26
+src/shared/agent-hook-listener/configuration/agent-hook-types.ts
+  s_323cf1eed44bb4::t_669e8a073ab2b7 11
+src/shared/agent-hook-listener/normalization/normalize-hook-payload.ts
+  s_323cf1eed44bb4::t_0bb802b97661c8 124
+src/shared/agent-hook-listener/provider-dispatch.ts
+  s_323cf1eed44bb4::t_e5936914a34e6d 94-107
+src/shared/agent-hook-listener/provider-event-routing.ts
+  s_323cf1eed44bb4::t_9dc7a139d7a2fa 39-40,108,223
+src/shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order.ts
+  s_323cf1eed44bb4::t_729230dbae2638 40-44,64,170
+src/shared/agent-hook-listener/source-routing.ts
+  s_323cf1eed44bb4::t_f52d8464eac841 10
+src/shared/agent-hook-listener/transport/agent-hook-relay.ts
+  s_323cf1eed44bb4::t_7febae8cf4eaeb 22
+src/shared/agent-launch/catalog/tui-agent-config.ts
+  s_323cf1eed44bb4::t_0acae9f7bf0c72 57-64
+src/shared/agent-launch/catalog/tui-agent-display-names.ts
+  s_323cf1eed44bb4::t_0df1962992308f 8
+src/shared/agent-launch/catalog/tui-agent-selection.ts
+  s_323cf1eed44bb4::t_4030189b6d6a88 51
+src/shared/agent-launch/catalog/tui-agent.ts
+  s_323cf1eed44bb4::t_905cc8cfac7efd 5
+src/shared/agent-launch/permissions/tui-agent-permissions.ts
+  s_323cf1eed44bb4::t_95f138e3143c9c 17
+src/shared/agent-launch/startup/agent-resume-argv.ts
+  s_323cf1eed44bb4::t_6fad46ea706ea3 18-19
+src/shared/agent-session/lifecycle/agent-session-resume.ts
+  s_323cf1eed44bb4::t_2cc80ae3500ecd 15,212
+src/shared/agent-session/lifecycle/resume/agent-session-resume-runtime-capabilities.ts
+  s_323cf1eed44bb4::t_0f1a829586a227 14-15,37
+src/shared/agent-status/identity/agent-kind.ts
+  s_323cf1eed44bb4::t_a2ca88588dd160 12
+src/shared/agent-status/presentation/agent-type-icon-agent.ts
+  s_323cf1eed44bb4::t_f78c2729bce1ae 9
+src/shared/agent-status/presentation/agent-type-label.ts
+  s_323cf1eed44bb4::t_77bef9ffae1482 7
+src/shared/agent-status/process/agent-headless-command.ts
+  s_323cf1eed44bb4::t_bd16ee0a139636 20
+src/shared/ai-vault/contracts/ai-vault-session-deletion.ts
+  s_323cf1eed44bb4::t_fc9ef553f40eef 34
+src/shared/ai-vault/contracts/ai-vault-types.ts
+  s_323cf1eed44bb4::t_2ee0b1ccafbe30 9,74
+src/shared/ai-vault/resume/ai-vault-resume-command.ts
+  s_323cf1eed44bb4::t_8e97041f3c0a97 248
+src/shared/ai-vault/session-display/ai-vault-session-log-resource.ts
+  s_323cf1eed44bb4::t_b004abb9a62686 34
+src/shared/native-chat/native-chat-agent-support.ts
+  s_323cf1eed44bb4::t_9ee86e40ea05ff 14-15,55
+src/shared/skills/installation/skills-cli-agent-keys.ts
+  s_323cf1eed44bb4::t_487de83933e852 9-10
+src/shared/telemetry/schemas/telemetry-property-schemas.ts
+  s_323cf1eed44bb4::t_88816efe06c33b 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "25f28d5674edc3d33e603221e1f3987dc65c67f0",
+  "prompts": {},
+  "sessions": {
+    "s_08a3f8c5f1181f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a56d7f60eb9794f79",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_167b08d8b3b201": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "864a581f-039d-4c88-8f64-b541424bfde4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_323cf1eed44bb4": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d62af98a-e9f4-48d3-a436-ce884db8d966",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
