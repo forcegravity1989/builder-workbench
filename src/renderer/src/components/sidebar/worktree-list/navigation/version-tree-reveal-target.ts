@@ -3,7 +3,13 @@ import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { isPinnedSectionWorktree } from '../../../../../../shared/sidebar-list/lineage/pinned-section-worktrees'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../../../../shared/workbench/version-binding'
-import { getVersionSidebarProjection } from '@/workbench/version-sidebar-state'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  getVersionSidebarProjection,
+  getVersionTreeOwner,
+  subscribeVersionSidebar,
+  requestVersionTreeWorktreeReveal
+} from '@/workbench/version-sidebar-state'
 import { resolveSidebarRevealRoute } from './version-tree-reveal-route'
 
 export function getVersionTreeRevealTarget(
@@ -12,9 +18,10 @@ export function getVersionTreeRevealTarget(
   lineage: Readonly<Record<string, WorktreeLineage>>,
   worktreeMap: ReadonlyMap<string, Worktree>
 ) {
-  const { repoId, worktreeIdentities } = getVersionSidebarProjection()
+  const { worktreeIdentities } = getVersionSidebarProjection()
   const worktreeIdentity = getWorktreeHostIdentity(worktree)
-  if (!repoId || !worktreeIdentities.has(worktreeIdentity)) {
+  const rowKey = getVersionTreeOwner(worktreeIdentity)
+  if (!rowKey) {
     return null
   }
   const binding = normalizeStoredWorkbenchVersionBinding(worktree.workbenchVersionBinding)
@@ -28,5 +35,49 @@ export function getVersionTreeRevealTarget(
   ) {
     return null
   }
-  return { repoId, version: binding.version, worktreeIdentity }
+  return { rowKey, version: binding.version, worktreeIdentity }
+}
+
+// Adjusting Orca's filters can mount a project before its catalog assigns a version row.
+// Preserve native fallback while waiting, and give subsequent input priority over scrolling.
+export function watchAdjustedVersionReveal(
+  worktree: Worktree,
+  highlight: boolean,
+  latest: {
+    readonly current: {
+      worktrees: readonly Worktree[]
+      worktreeLineageById: Readonly<Record<string, WorktreeLineage>>
+      worktreeMap: ReadonlyMap<string, Worktree>
+    }
+  }
+): (() => void) | undefined {
+  if (
+    !isWorkbenchShell() ||
+    !normalizeStoredWorkbenchVersionBinding(worktree.workbenchVersionBinding)
+  ) {
+    return
+  }
+  const identity = getWorktreeHostIdentity(worktree)
+  const events = new AbortController()
+  const stop = () => {
+    unsubscribe()
+    events.abort()
+  }
+  const unsubscribe = subscribeVersionSidebar(() => {
+    if (!getVersionTreeOwner(identity)) {
+      return
+    }
+    const { worktrees, worktreeLineageById, worktreeMap } = latest.current
+    const tree = worktrees.find((item) => getWorktreeHostIdentity(item) === identity)
+    const target =
+      tree && getVersionTreeRevealTarget(tree, worktrees, worktreeLineageById, worktreeMap)
+    stop()
+    if (target) {
+      requestVersionTreeWorktreeReveal({ ...target, highlight })
+    }
+  })
+  for (const event of ['pointerdown', 'keydown', 'wheel']) {
+    window.addEventListener(event, stop, { capture: true, signal: events.signal })
+  }
+  return stop
 }
