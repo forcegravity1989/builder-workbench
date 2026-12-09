@@ -41,6 +41,7 @@ export class RuntimeAccessAudit {
       const key = [
         entry.deviceId,
         entry.method,
+        entry.sourceWorkspace ?? '',
         entry.result,
         entry.errorCode ?? '',
         entry.errorMessage ?? ''
@@ -157,7 +158,7 @@ function matchesAuditFilter(
     return false
   }
   if (filter.search) {
-    const haystack = `${entry.deviceId} ${entry.deviceName ?? ''} ${entry.method} ${runtimeAccessAuditActionLabel(runtimeAccessAuditActionKey(entry.method))} ${entry.memberId ?? ''}`
+    const haystack = `${entry.deviceId} ${entry.deviceName ?? ''} ${entry.method} ${runtimeAccessAuditActionLabel(runtimeAccessAuditActionKey(entry.method))} ${entry.memberId ?? ''} ${entry.sourceWorkspace ?? ''}`
     if (!haystack.toLowerCase().includes(filter.search.toLowerCase())) {
       return false
     }

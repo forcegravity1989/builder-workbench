@@ -32,14 +32,12 @@ Windows 正常启动沿目标树的 package.json。遇到 pnpm 验签、冷树�
 
 ## 截图发布与读回
 
-内部平台上传因尺寸超限失败时，裁取关键区域或等比缩放，使宽不超过 500、高不超过 200 像素，再上传并在 PR 评论中内嵌。按最终显示大小复核文字和上下文。
+1. 从真壳原图裁取能同时看清对象和结果的区域。检查导出文件的实际像素尺寸和文字可读性，按[开发规范](../../../../docs/development.md#截图发布)控制每张图的宽和高。前后对照选取能辨认同一对象的区域，分别标明版本和结果。
+2. 新建或编辑同一条 PR 主验证评论，在结果旁通过评论编辑器的附件入口选择、拖入或粘贴裁好的图片。等附件上传完成后保存评论。
+3. 重新打开主评论，逐张核对图片加载和画面内容。上传或显示失败时，记录实际失败的步骤、提示和待补图片，恢复后原位补图并读回。
 
-GitHub 发布时准备 manifest，例如 `{"files":[{"file":"before-plan.jpg","name":"before.jpg"},{"file":"after-plan.jpg","name":"after.jpg"}]}`。`file` 相对 manifest 所在目录或为绝对路径；`name` 为证据树中的唯一图片名。
+GitHub 主评论也可用以下命令检查已渲染图片的 HTTP 响应和文件类型。画面内容与文字可读性由截图者打开评论核对。
 
 ```text
-node .claude/skills/workbench-start/scripts/publish-pr-evidence.mjs publish --root <当前工作树> --repo OWNER/REPO --branch shots/本任务分支 --manifest .bw/runtime/verification/图片清单.json --out .bw/runtime/verification/图片结果.json --push
-# 在已获授权的 PR 写入验证评论后，检查 GitHub 实际渲染的图片地址。
-node .claude/skills/workbench-start/scripts/publish-pr-evidence.mjs check --comment 'https://github.com/OWNER/REPO/pull/编号#issuecomment-评论ID' --out .bw/runtime/verification/评论图片检查.json
+node .claude/skills/workbench-start/scripts/check-pr-evidence.mjs check --comment 'https://github.com/OWNER/REPO/pull/编号#issuecomment-评论ID' --out .bw/runtime/verification/评论图片检查.json
 ```
-
-省略 `--push` 只准备本地证据提交。脚本不切分支、不改工作区或索引；仅收录清单图片，二进制 NUL 构树，生成钉 SHA 的 GitHub raw 地址。推送后读回图片格式和内容指纹，评论后再查渲染图片，失败时修原报告再交付。

@@ -1,0 +1,26 @@
+name: Codex optimizer for Windows
+on:
+  pull_request:
+    paths:
+      - 'resources/workbench/codex-request-optimizer/**'
+      - 'src/main/ipc/codex-request-optimizer-ipc.ts'
+      - 'src/shared/workbench/codex-request-optimizer.ts'
+      - 'config/scripts/build-win-workbench.mjs'
+      - '.github/workflows/codex-request-optimizer.yml'
+permissions:
+  contents: read
+jobs:
+  helper:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the Windows helper
+        run: python resources/workbench/codex-request-optimizer/build.py
+      - name: Exercise the packaged helper with an isolated Codex home
+        run: python resources/workbench/codex-request-optimizer/smoke.py

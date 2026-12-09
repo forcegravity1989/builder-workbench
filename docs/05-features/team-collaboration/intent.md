@@ -34,3 +34,7 @@ G1 让团队只配置一次 WeLink 群空间目录：成员、主机、项目身
 ## 依据与关联
 
 本方向来自 G1 主特性 Issue [#342](https://github.com/forcegravity1989/builder-workbench/issues/342) 及其讨论，参考同事 [PR #504](https://github.com/forcegravity1989/builder-workbench/pull/504) 的来源识别和项目选择经验，但不复刻其入口。版本上下文见 [v1.1 归档计划](https://github.com/forcegravity1989/builder-workbench/pull/675)。
+
+## 从共享工作树继续
+
+Builder 在同事共享的工作树里找到需要接着做的工作时，可以把现场带到自己有权操作的目标主机，用自己的智能体继续。即使只有源主机的团队只读访问，也可以复制其可读工作树和可选会话上下文。副本独立用于补充材料、复现或继续开发。需要 Bot 监管时，在新会话启动后沿原生接管流程完成移交。交互和验收见[复制并继续](spec.md#复制并继续)。

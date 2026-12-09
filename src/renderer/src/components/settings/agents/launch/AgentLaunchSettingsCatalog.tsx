@@ -9,6 +9,9 @@ import {
 } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { useChatProgramFacts } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
 import { useMemo } from 'react'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { CodexRequestOptimizationSetting } from '@/workbench/settings/CodexRequestOptimizationSetting'
 import { recomputeOn } from '@/lib/recompute-on'
 import type {
   AgentLaunchSettings,
@@ -314,6 +317,14 @@ export function AgentLaunchSettingsCatalog({
           })
         : undefined,
       reserveOpensAsSlot: Boolean(local),
+      requestOptimization:
+        local &&
+        agent.id === 'codex' &&
+        isWorkbenchShell() &&
+        !isPairedWebClientWindow() &&
+        window.api.platform.get().platform === 'win32' ? (
+          <CodexRequestOptimizationSetting />
+        ) : undefined,
       chatRuntime:
         chatAgents.includes(agent.id) &&
         (managedChatAgents.has(agent.id) || chatUnavailableOnThisDesktop(agent.id)) &&
