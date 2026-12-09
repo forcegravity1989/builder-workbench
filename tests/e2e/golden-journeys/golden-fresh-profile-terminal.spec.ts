@@ -1,24 +1,24 @@
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../desktop/electron-fixtures/orca-app'
+import { test } from '../helpers/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import { chooseOnboardingAgentSurface } from '../desktop/renderer-probes/onboarding-navigation'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
   waitForSessionReady
-} from '../desktop/renderer-probes/store'
-import { focusActiveTerminalInput, waitForActivePanePtyId } from '../terminal/input/terminal'
+} from '../helpers/store'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from '../helpers/terminal'
 import {
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from '../terminal/layout/terminal-pane-operations'
-import { getTerminalContent } from '../terminal/layout/terminal-pane-identity'
+} from '../helpers/terminal-pane-operations'
+import { getTerminalContent } from '../helpers/terminal-pane-identity'
 import {
   configureGoldenStubAgent,
   getGoldenStubAgentLaunchEnv,
   GOLDEN_STUB_EXIT_MARKER,
   GOLDEN_STUB_READY_MARKER
-} from './golden-stub-agent'
+} from '../helpers/golden-stub-agent'
 
 test.use({
   dismissOnboarding: false,

@@ -1,6 +1,6 @@
 import { realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { test } from '../desktop/electron-fixtures/orca-app'
+import { test } from '../helpers/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import {
   cleanupGoldenWorktree,
@@ -10,8 +10,8 @@ import {
   GOLDEN_REMOVED_LINE,
   openGoldenSourceControl,
   seedGoldenSourceEdit
-} from './golden-source-control'
-import { waitForSessionReady } from '../desktop/renderer-probes/store'
+} from '../helpers/golden-source-control'
+import { waitForSessionReady } from '../helpers/store'
 
 test('@golden opens an unstaged file diff from Source Control', async ({
   orcaPage,

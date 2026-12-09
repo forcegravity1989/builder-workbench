@@ -1,6 +1,6 @@
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../desktop/electron-fixtures/orca-app'
-import { waitForSessionReady } from '../desktop/renderer-probes/store'
+import { test } from '../helpers/orca-app'
+import { waitForSessionReady } from '../helpers/store'
 
 test('@golden clears the GitHub Tasks search on the first pointer click', async ({ orcaPage }) => {
   await orcaPage.setViewportSize({ width: 1280, height: 800 })

@@ -5,13 +5,13 @@ import { expect, test } from '@stablyai/playwright-test'
 import {
   attachRepoAndOpenTerminal,
   createRestartSession
-} from '../desktop/electron-fixtures/orca-restart'
+} from '../helpers/orca-restart'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
   waitForSessionReady
-} from '../desktop/renderer-probes/store'
-import { createSeededTestRepo } from '../workspaces/repository-fixtures/seeded-test-repo'
+} from '../helpers/store'
+import { createSeededTestRepo } from '../helpers/seeded-test-repo'
 import { cleanupTestRepository } from '../global-teardown'
 
 const STUB = path.join(process.cwd(), 'tests', 'e2e', 'fixtures', 'structured-pi-stub.cjs')

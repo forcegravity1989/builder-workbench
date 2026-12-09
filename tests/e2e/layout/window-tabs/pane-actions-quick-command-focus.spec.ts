@@ -1,11 +1,11 @@
 import type { Page } from '@stablyai/playwright-test'
-import { test } from '../../desktop/electron-fixtures/orca-app'
+import { test } from '../../helpers/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
   waitForSessionReady
-} from '../../desktop/renderer-probes/store'
+} from '../../helpers/store'
 
 /** Six terminals in the left (owner) pane with the sidebar collapsed, beside a right split pane. */
 async function seedOwnerPane(page: Page): Promise<string> {

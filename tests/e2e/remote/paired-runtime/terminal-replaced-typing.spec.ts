@@ -8,19 +8,19 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { _electron as electron, expect, type Page } from '@stablyai/playwright-test'
-import { test } from '../../desktop/electron-fixtures/orca-app'
+import { test } from '../../helpers/orca-app'
 import {
   cleanupE2EDaemons,
   stopServeElectronAppForE2E
-} from '../../desktop/electron-fixtures/electron-process-shutdown'
-import { getOrcaElectronLaunchArgs } from '../../desktop/electron-fixtures/electron-launch-args'
+} from '../../helpers/electron-process-shutdown'
+import { getOrcaElectronLaunchArgs } from '../../helpers/electron-launch-args'
 import { RuntimeClient } from '../../../../src/cli/runtime/client'
 import { parseRemoteRuntimePtyId } from '../../../../src/shared/remote-runtime/remote-runtime-pty-id'
-import { focusActiveTerminalInput } from '../../terminal/input/terminal'
+import { focusActiveTerminalInput } from '../../helpers/terminal'
 import {
   getTerminalContent,
   resolveActiveTabId
-} from '../../terminal/layout/terminal-pane-identity'
+} from '../../helpers/terminal-pane-identity'
 import { isolatedServeProfile } from './client-hosts/orca-serve-cli-host'
 import { launchPairedElectronClient } from './client-hosts/paired-electron-client'
 

@@ -3,9 +3,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type ElectronApplication, type Page } from '@stablyai/playwright-test'
 import type { ArtifactListItem } from '../../../src/shared/artifacts/artifacts'
-import { test as electronTest } from '../desktop/electron-fixtures/orca-app'
+import { test as electronTest } from '../helpers/orca-app'
 import type { JiraIssue } from '../../../src/shared/jira/jira-types'
-import { waitForSessionReady } from '../desktop/renderer-probes/store'
+import { waitForSessionReady } from '../helpers/store'
 
 type Destination = 'artifacts' | 'automations' | 'skills' | 'tasks'
 
