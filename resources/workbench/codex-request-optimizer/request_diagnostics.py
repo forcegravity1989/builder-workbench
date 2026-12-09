@@ -1,0 +1,83 @@
+"""Opt-in metadata for the local diagnostics panel. All records live in memory."""
+
+from collections import deque
+import hashlib
+import json
+import re
+import threading
+import time
+
+from packet_inspector.analyzer import decode_body, thread_identity
+
+
+class RequestDiagnostics:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.enabled = False
+        self.generation = 0
+        self.records = deque(maxlen=100)
+        self.sequence = 0
+
+    def snapshot(self, enabled=None):
+        with self.lock:
+            if enabled is not None and enabled != self.enabled:
+                self.enabled = enabled
+                self.generation += 1
+            return {"enabled": self.enabled, "records": sorted(self.records, key=lambda row: row["id"], reverse=True)}
+
+    def begin(self, body, headers, route, kind):
+        with self.lock:
+            if not self.enabled:
+                return None
+            generation = self.generation
+            self.sequence += 1
+            sequence = self.sequence
+        value = {}
+        try:
+            encoding = next((v for k, v in headers.items() if k.lower() == "content-encoding"), "identity")
+            value = json.loads(decode_body(body, encoding))
+        except Exception:
+            pass
+        thread = thread_identity(headers, value)
+        session = hashlib.sha256(f"{route}\0{thread}".encode()).hexdigest()[:16] if thread else None
+        turn = None
+        for name, header in headers.items():
+            if name.lower() == "x-codex-turn-metadata":
+                try:
+                    metadata = json.loads(header)
+                    if isinstance(metadata, dict):
+                        candidate = metadata.get("turn_id", metadata.get("turn.id"))
+                        if isinstance(candidate, str) and re.fullmatch(r"[0-9a-fA-F-]{36}", candidate):
+                            turn = candidate.lower()
+                except ValueError:
+                    pass
+                break
+        thread_id = thread.lower() if re.fullmatch(r"[a-fA-F0-9-]{36}", thread) else None
+        items = value.get("input") if isinstance(value, dict) else None
+        return generation, {
+            "id": sequence, "session": session, "kind": kind, "turn": turn, "threadId": thread_id,
+            "time": int(time.time() * 1000), "rawBytes": len(body),
+            "inputItems": len(items) if isinstance(items, list) else None,
+        }
+
+    def finish(self, entry, fields):
+        if entry is None:
+            return
+        generation, record = entry
+        usage = fields.get("upstream_usage")
+        record.update(
+            zstdBytes=(fields.get("transport_wire_bytes") if fields.get("transport_content_encoding") == "zstd" else None),
+            outboundBytes=fields.get("monica_next_hop_bytes"),
+            localNextHop=("monica_next_hop_bytes" in fields and "outbound_wire_bytes" not in fields),
+            summaryCalls=fields.get("overflow_compaction_calls", 0),
+            reused=fields.get("overflow_cache_hit", False),
+            coveredItems=fields.get("overflow_covered_items"),
+            status=fields.get("client_error_status", fields.get("status")),
+            state=fields.get("state", "relay_error"),
+            summaryFailed=str(fields.get("relay_error", "")).startswith("overflow_compaction_"),
+            inputTokens=usage.get("input_tokens") if isinstance(usage, dict) else None,
+        )
+        with self.lock:
+            if self.enabled and generation == self.generation:
+                self.records.append(record)
+

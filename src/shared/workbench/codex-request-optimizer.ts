@@ -15,6 +15,42 @@ export const CodexRequestOptimizerPatchSchema = CodexRequestOptimizerStateSchema
 export type CodexRequestOptimizerState = z.infer<typeof CodexRequestOptimizerStateSchema>
 export type CodexRequestOptimizerPatch = Partial<CodexRequestOptimizerState>
 export type CodexRequestOptimizerApi = {
+  diagnostics(enabled?: boolean): Promise<CodexOptimizerDiagnostics>
   read(): Promise<CodexRequestOptimizerState>
   apply(patch: CodexRequestOptimizerPatch): Promise<CodexRequestOptimizerState>
 }
+
+const diagnosticCount = z.number().int().nonnegative()
+export const CodexOptimizerDiagnosticsSchema = z.object({
+  enabled: z.boolean(),
+  records: z
+    .array(
+      z.object({
+        id: diagnosticCount,
+        session: z
+          .string()
+          .regex(/^[a-f0-9]{16}$/)
+          .nullable(),
+        turn: z
+          .string()
+          .regex(/^[a-f0-9-]{36}$/)
+          .nullable(),
+        localNextHop: z.boolean(),
+        kind: z.enum(['generation', 'compact', 'image']),
+        time: diagnosticCount,
+        rawBytes: diagnosticCount,
+        inputItems: diagnosticCount.nullable(),
+        zstdBytes: diagnosticCount.nullable(),
+        outboundBytes: diagnosticCount.nullable(),
+        summaryCalls: diagnosticCount,
+        reused: z.boolean(),
+        coveredItems: diagnosticCount.nullable(),
+        status: diagnosticCount.nullable(),
+        state: z.string().max(40),
+        inputTokens: diagnosticCount.nullable()
+      })
+    )
+    .max(100)
+})
+export type CodexOptimizerDiagnostics = z.infer<typeof CodexOptimizerDiagnosticsSchema>
+export type CodexOptimizerDiagnostic = CodexOptimizerDiagnostics['records'][number]

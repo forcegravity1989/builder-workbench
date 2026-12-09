@@ -5,6 +5,7 @@ import hmac
 import http.client
 import json
 import os
+import random
 from pathlib import Path
 import secrets
 import socket
@@ -29,9 +30,12 @@ class Origin(BaseHTTPRequestHandler):
         self.server.last_body = self.rfile.read(int(self.headers["Content-Length"]))
         self.server.attempts.append((self.headers.get("Content-Encoding"), int(self.headers["Content-Length"])))
         code, obj = self.server.replies.pop(0)
+        stream = self.headers.get("Accept") == "text/event-stream"
         body = json.dumps(obj).encode()
+        if stream:
+            body = b"data: " + json.dumps({"type": "response.completed", "response": obj}).encode() + b"\n\n"
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "text/event-stream" if stream else "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -50,6 +54,67 @@ def request(url, body, headers=None, *, suffix="/responses"):
         return reply.status, json.loads(reply.read())
     finally:
         client.close()
+
+
+def diagnostics(directory, **options):
+    state = json.loads((directory / "controller.json").read_text(encoding="utf8"))
+    nonce = secrets.token_hex(16)
+    body = json.dumps({"op": "diagnostics", "timestamp": time.time(), **options}).encode()
+    signature = hmac.new(state["key"].encode(), nonce.encode() + b":" + body, hashlib.sha256).hexdigest()
+    connection = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=5)
+    try:
+        connection.request("POST", "/monica-control", body, {"X-Monica-Nonce": nonce, "X-Monica-Mac": signature})
+        result = connection.getresponse()
+        payload = result.read()
+        expected = hmac.new(state["key"].encode(), (nonce + "-reply:").encode() + payload, hashlib.sha256).hexdigest()
+        assert result.status == 200 and result.getheader("X-Monica-Mac") == expected
+        return json.loads(payload)["result"]
+    finally:
+        connection.close()
+
+
+def exercise_diagnostics(directory, origin, route, call):
+    assert diagnostics(directory) == {"enabled": False, "records": []}
+    assert diagnostics(directory, enabled=True)["enabled"]
+    call("apply", "--budget-bytes", "100000")
+    assert diagnostics(directory)["enabled"]
+    generator = random.Random(1001)
+    history = [
+        {"type": "message", "role": "assistant", "content": [
+            {"type": "output_text", "text": base64.b64encode(generator.randbytes(72_000)).decode()}]}
+        for _ in range(2)
+    ]
+    history.append({"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Continue"}]})
+    body = json.dumps({"model": "fixture", "input": history}).encode()
+    checkpoint = {"status": "completed", "output": [{"type": "message", "role": "assistant", "content": [
+        {"type": "output_text", "text": "The fixture is ready for the next step."}]}]}
+    result = {"status": "completed", "output": [],
+              "usage": {"input_tokens": 37, "output_tokens": 3, "total_tokens": 40}}
+    for thread, replies in [("session-a", [checkpoint, result]), ("session-b", [checkpoint, result]),
+                            ("session-a", [result])]:
+        origin.replies = [(200, entry) for entry in replies]
+        assert request(route, body, {"session_id": thread}) == (200, result)
+        assert not origin.replies
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        rows = diagnostics(directory)["records"]
+        if len(rows) == 3:
+            break
+        time.sleep(.05)
+    reuse, second, first = rows
+    assert reuse["session"] == first["session"] != second["session"]
+    assert first["summaryCalls"] == second["summaryCalls"] == 1
+    assert reuse["summaryCalls"] == 0 and reuse["reused"]
+    for row in rows:
+        assert row["rawBytes"] == len(body) and row["zstdBytes"] > 100_000 >= row["outboundBytes"]
+        assert row["inputItems"] == 3 and row["coveredItems"] == 1
+        assert row["inputTokens"] == 37 and row["status"] == 200
+    assert diagnostics(directory, enabled=False) == {"enabled": False, "records": rows}
+    origin.replies = [(200, result)]
+    assert request(route, body, {"session_id": "session-a"}) == (200, result)
+    assert diagnostics(directory)["records"] == rows
+    call("apply", "--budget-bytes", "1000000")
+    origin.attempts.clear()
 
 
 def occupy_retired_entry(directory):
@@ -119,6 +184,7 @@ def exercise(root, origin):
         assert live["model_provider"] == "existing" and "isolated_vision" in live["mcp_servers"]
         route = live["model_providers"]["existing"]["base_url"]
         assert route != original["model_providers"]["existing"]["base_url"]
+        exercise_diagnostics(directory, origin, route, call)
         png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXxQAAAAASUVORK5CYII="
         image_request = {"model": "fixture", "input": [{"role": "user", "content": [
             {"type": "input_image", "image_url": "data:image/png;base64," + png}]}]}
