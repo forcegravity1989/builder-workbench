@@ -1,3 +1,4 @@
+import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { VersionMaterialSelection } from './version-material-selection'
 import { useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
@@ -73,7 +74,7 @@ export function openProjectOverviewSource(source: Repo | null): void {
   useAppStore.getState().openActivityPage()
   setProjectPage({ kind: 'project-overview', options: projectSource(source) })
   if (source) {
-    requestVersionSidebarFocus(source.id)
+    requestVersionSidebarFocus(getRepoRowIdentity(source))
   }
 }
 

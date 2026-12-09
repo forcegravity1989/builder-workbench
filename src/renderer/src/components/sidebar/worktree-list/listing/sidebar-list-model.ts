@@ -51,7 +51,6 @@ export type SidebarListModel = {
 }
 
 export type SectionRowsArgs = {
-  workbenchRepoIds?: readonly string[]
   pinnedOnlyIdentities?: ReadonlySet<string>
   agentSendTargetWorktreeId?: string | null
   groupBy: WorktreeGroupBy

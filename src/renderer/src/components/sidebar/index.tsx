@@ -86,16 +86,11 @@ export const WORKTREE_SIDEBAR_RESIZE_HANDLE_LINE_CLASS_NAME =
   'pointer-events-none absolute -right-px top-0 z-20 h-full w-px bg-transparent transition-colors peer-hover:bg-ring/50 peer-active:bg-ring'
 
 type SidebarProps = {
-  workbenchTitle?: React.ReactElement
-  /** Workbench-only header shown above the global entries, e.g. the 全局 group label. */
-  workbenchTopContent?: React.ReactElement
   worktreeScrollOffsetRef: React.MutableRefObject<number>
   worktreeScrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
 }
 
 function Sidebar({
-  workbenchTitle,
-  workbenchTopContent,
   worktreeScrollOffsetRef,
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
@@ -116,7 +111,6 @@ function Sidebar({
   const showAgentDashboard = settings?.experimentalAgentDashboardPopout === true
   // With the experimental Activity Center and app rail on, Activity is an inbox opened from the rail; it mounts only while open.
   const activityInbox = useAppStore(selectActivityInboxEnabled)
-  const showingActivityInbox = activityInbox && sidebarBody === 'agents'
   const agentDashboardDrawerOpen = useAppStore((s) => s.agentDashboardDrawerOpen)
   const setAgentDashboardDrawerOpen = useAppStore((s) => s.setAgentDashboardDrawerOpen)
   const agentReadFilter = useAppStore((s) => s.agentsReadFilter)
@@ -208,7 +202,7 @@ function Sidebar({
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
   useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
-  const projectsFirst = useAppStore((s) => !workbenchTitle && s.sidebarProjectsFirst)
+  const projectsFirst = useAppStore((s) => s.sidebarProjectsFirst)
   const setProjectsFirst = useAppStore((s) => s.setSidebarProjectsFirst)
   const sidebarSectionDragSensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -216,9 +210,8 @@ function Sidebar({
   )
   const botsShown = sidebarBody !== 'agents' && botsEnabled
   // Projects folds only when Bots is shown, so turning bots off always brings the list back.
-  const projectsCanFold = botsShown && !workbenchTitle
   const projectsCollapsed = useAppStore(
-    (s) => projectsCanFold && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
+    (s) => botsShown && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -236,26 +229,19 @@ function Sidebar({
       projectsFirst={projectsFirst}
     >
       <React.Suspense fallback={null}>
-        <SidebarBotsSection onOpenBot={closeWorkspaceBoard} reorderable={!workbenchTitle} />
+        <SidebarBotsSection onOpenBot={closeWorkspaceBoard} reorderable />
       </React.Suspense>
     </SidebarBotsSplit>
   ) : null
   const projectsSection = (
     <React.Fragment key="projects">
-      {/* Why: the Workbench sidebar stacks global entries (search, dashboard, Bots) above the
-          current project. A divider keeps the project zone visibly separate when Bots is off;
-          with Bots on, the Bots/Projects split already draws this seam. */}
-      {workbenchTitle && !showingActivityInbox && !botsShown ? (
-        <div className="mx-2 mt-1 shrink-0 border-t border-worktree-sidebar-border" aria-hidden />
-      ) : null}
       <SidebarHeader
-        titleContent={showingActivityInbox ? undefined : workbenchTitle}
         activityInbox={activityInbox}
         activityBadgeTarget={setAgentBadgeTarget}
         activityTooltipTarget={setAgentBadgeTooltipTarget}
         onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
         activityOptionsTarget={setAgentOptionsTarget}
-        collapsible={projectsCanFold}
+        collapsible={botsShown}
         projectsCollapseTarget={setProjectsCollapseTarget}
       />
       <SeveredTerminalDaemonBanner />
@@ -331,15 +317,14 @@ function Sidebar({
                 modifiers={sidebarSectionDragModifiers}
                 collisionDetection={pointerWithin}
                 onDragEnd={({ active, over }) => {
-                  if (projectsCanFold && over && active.id !== over.id) {
+                  if (botsShown && over && active.id !== over.id) {
                     setProjectsFirst(!projectsFirst)
                   }
                 }}
               >
                 <SidebarContentViewport>
-                  {workbenchTitle && !showingActivityInbox ? (workbenchTopContent ?? null) : null}
                   {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
-                  {showingActivityInbox ? null : <SidebarNav />}
+                  {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
                   {projectsFirst ? [projectsSection, botsSection] : [botsSection, projectsSection]}
                 </SidebarContentViewport>
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
