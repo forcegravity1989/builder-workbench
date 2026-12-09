@@ -226,6 +226,9 @@ export async function createCodeHubComment(args: {
   line?: number | null
   startLine?: number | null
 }): Promise<void> {
+  // Bodies stream through stdin (`--body-file -`): as argv they would hit the
+  // Windows cmd argument guard on .cmd shim installs (#1005) and the OS argv
+  // length limit on long bodies (#721).
   const command =
     args.kind === 'issue'
       ? [
@@ -233,8 +236,8 @@ export async function createCodeHubComment(args: {
           'comment',
           'create',
           String(args.iid),
-          '--body',
-          args.body,
+          '--body-file',
+          '-',
           ...projectArgs(args.remote)
         ]
       : args.discussionId
@@ -246,8 +249,8 @@ export async function createCodeHubComment(args: {
             'reply',
             String(args.iid),
             args.discussionId,
-            '--body',
-            args.body,
+            '--body-file',
+            '-',
             ...projectArgs(args.remote)
           ]
         : args.path && args.line
@@ -256,8 +259,8 @@ export async function createCodeHubComment(args: {
               'review',
               'create',
               String(args.iid),
-              '--body',
-              args.body,
+              '--body-file',
+              '-',
               // --path + --line make the note a line-anchored DiffNote;
               // --start-line covers a multi-line range. The CLI fetches the
               // MR's diff_refs by itself, so no commit anchors are passed.
@@ -281,11 +284,11 @@ export async function createCodeHubComment(args: {
               'review',
               'create',
               String(args.iid),
-              '--body',
-              args.body,
+              '--body-file',
+              '-',
               ...projectArgs(args.remote)
             ]
-  await runCodeHubCli(command, args.execOptions)
+  await runCodeHubCli(command, { ...args.execOptions, stdin: args.body })
 }
 
 export async function deleteCodeHubComment(args: {

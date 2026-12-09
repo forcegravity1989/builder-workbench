@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
 import { recordSubprocessSpawn } from '../../../diagnostics/main-thread-churn-probe'
 import { getSpawnArgsForWindows } from '../../../../shared/shell/launch/windows-batch-spawn'
+import { endSubprocessStdin } from '../../../../shared/process-streams/subprocess-stdin-write'
 import { createAbortError } from './abort-error'
 import { killSpawnedCommandTree } from './spawned-command-tree-kill'
 
@@ -13,6 +14,7 @@ export type CommandExecOptions = {
   env?: NodeJS.ProcessEnv
   signal?: AbortSignal
   wslDistro?: string
+  stdin?: string
 }
 
 export async function spawnCommandCapture(
@@ -38,7 +40,7 @@ export async function spawnCommandCapture(
     const child = spawn(spawnCmd, spawnArgs, {
       cwd: options.cwd,
       env: options.env,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [options.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
       windowsHide: true
     })
     recordSubprocessSpawn(spawnCmd, spawnArgs, performance.now() - spawnStartedAt)
@@ -111,5 +113,10 @@ export async function spawnCommandCapture(
     child.stderr?.on('data', onStderrData)
     child.on('error', onError)
     child.on('close', onClose)
+    // Batch shims reparse argv through cmd.exe, so large or unsafe text must
+    // ride stdin instead; children reading stdin must also see EOF to exit.
+    if (options.stdin !== undefined) {
+      endSubprocessStdin(child.stdin, options.stdin)
+    }
   })
 }

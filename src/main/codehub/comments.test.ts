@@ -413,6 +413,27 @@ describe('codehub comments', () => {
     ).toEqual([])
   })
 
+  it('creates an issue comment through stdin so cmd-unsafe bodies never reach argv', async () => {
+    runCodeHubCliMock.mockResolvedValue('')
+    const body = '多行正文\n含 "引号" & 与 %百分号%'
+    await createCodeHubComment({ remote, kind: 'issue', iid: 70, body })
+    expect(runCodeHubCliMock).toHaveBeenCalledWith(
+      [
+        'issue',
+        'comment',
+        'create',
+        '70',
+        '--body-file',
+        '-',
+        '-p',
+        'Org/Group/repo',
+        '-H',
+        'codehub-g.huawei.com'
+      ],
+      { stdin: body }
+    )
+  })
+
   it('replies within an mr discussion via mr review reply', async () => {
     runCodeHubCliMock.mockResolvedValue('')
     await createCodeHubComment({
@@ -429,14 +450,14 @@ describe('codehub comments', () => {
         'reply',
         '4092',
         'e54b6674d010ca64839e1be0ae7720ed05d1414a',
-        '--body',
-        '收到，下个版本处理',
+        '--body-file',
+        '-',
         '-p',
         'Org/Group/repo',
         '-H',
         'codehub-g.huawei.com'
       ],
-      undefined
+      { stdin: '收到，下个版本处理' }
     )
   })
 
@@ -449,14 +470,14 @@ describe('codehub comments', () => {
         'review',
         'create',
         '4092',
-        '--body',
-        '整体看没问题',
+        '--body-file',
+        '-',
         '-p',
         'Org/Group/repo',
         '-H',
         'codehub-g.huawei.com'
       ],
-      undefined
+      { stdin: '整体看没问题' }
     )
     await createCodeHubComment({
       remote,
@@ -473,8 +494,8 @@ describe('codehub comments', () => {
         'review',
         'create',
         '4092',
-        '--body',
-        '这里的边界条件漏了',
+        '--body-file',
+        '-',
         // --path + --line make the note a DiffNote; --start-line only goes
         // out for a real multi-line range, and the CLI derives diff_refs
         // itself, so no commit anchors ride along. --severity is required
@@ -493,7 +514,7 @@ describe('codehub comments', () => {
         '-H',
         'codehub-g.huawei.com'
       ],
-      undefined
+      { stdin: '这里的边界条件漏了' }
     )
     // A single-line click (startLine === line) must not send --start-line.
     await createCodeHubComment({
@@ -511,8 +532,8 @@ describe('codehub comments', () => {
         'review',
         'create',
         '4092',
-        '--body',
-        '拼写错误',
+        '--body-file',
+        '-',
         '--path',
         'README.md',
         '--line',
@@ -524,7 +545,7 @@ describe('codehub comments', () => {
         '-H',
         'codehub-g.huawei.com'
       ],
-      undefined
+      { stdin: '拼写错误' }
     )
   })
 
