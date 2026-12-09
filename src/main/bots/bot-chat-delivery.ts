@@ -39,7 +39,8 @@ export const deliver = async (
   sessionId: string,
   text: string,
   from?: BotChatSender,
-  run?: BotRunFields
+  run?: BotRunFields,
+  beforeRun?: () => void
 ): Promise<Delivered> => {
   const sender =
     from === 'bot-created' || from === 'card-answer'
@@ -64,7 +65,14 @@ export const deliver = async (
       expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
       delivery: 'queue',
       // Asked again once a mutation queued ahead of it lets the send run.
-      ...(run?.beforeDelivery ? { beforeRun: () => assertBotRunWanted(run) } : {}),
+      ...(run?.beforeDelivery || beforeRun
+        ? {
+            beforeRun: () => {
+              assertBotRunWanted(run)
+              beforeRun?.()
+            }
+          }
+        : {}),
       ...botRunAdmission(run, () => assertBotRunWanted(run), sessionId, operationId, body)
     }
   })

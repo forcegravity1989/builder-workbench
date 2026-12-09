@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { Store } from '../../persistence/loading-store/store'
@@ -9,6 +8,22 @@ import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { installOrcadRelayAndAccount } from '../orcad-orca-account'
 import { isWorkbenchProduct } from '../../startup/workbench-product'
+import { installHostDaemonProviderRelayRoute } from '../../provider-relay/host-daemon-provider-relay-route'
+import { admitOrcadProviderRelaySpawn } from '../host-lifecycle/managed-stop/orcad-stop-terminal-admission'
+
+/** Before the chat journal opens, so chats kept by the daemon across an orcad restart reattach. */
+export function installOrcadDaemonProviderRelayRoute(
+  daemonStartup: Promise<unknown>,
+  store: Pick<Store, 'getSettings' | 'getBots'>
+): boolean {
+  return installHostDaemonProviderRelayRoute({
+    daemonReady: () => daemonStartup,
+    appVersion: getAppEnvironment().getVersion(),
+    settings: () => store.getSettings(),
+    bots: () => store.getBots(),
+    admitSpawn: admitOrcadProviderRelaySpawn
+  })
+}
 
 /** Wires store-backed runtime services that orcad owns once the runtime is constructed. */
 export async function attachOrcadRuntimeServices(args: {
@@ -43,16 +58,12 @@ export async function attachOrcadRuntimeServices(args: {
   const { installOrcadEmulatorBridge } = await import('./orcad-emulator-bridge')
   installOrcadEmulatorBridge(runtime, registerCleanup)
   const relay = await installOrcadRelayAndAccount(runtime, registerCleanup)
-  const { BotShareClient } = await import('../../bots/sharing/bot-share-client')
-  const { skillPackageDownloadOrigins } =
-    await import('../../skills/runtime-transfer/skill-client-mediated-transfer')
+  const { configureSharedBotShareClient } =
+    await import('../../backend/shared-runtime-construction')
   const appEnv = getAppEnvironment()
-  const userDataPath = appEnv.getPath('userData')
-  const isPackaged = appEnv.isPackaged()
-  runtime.setBotShareClient(BotShareClient.forProfile(userDataPath), {
-    temporaryRoot: join(userDataPath, 'bot-share-downloads'),
-    allowedOrigins: skillPackageDownloadOrigins(!isPackaged),
-    requireHttps: isPackaged
+  configureSharedBotShareClient(runtime, {
+    userDataPath: appEnv.getPath('userData'),
+    isPackaged: appEnv.isPackaged()
   })
   if (!isWorkbenchProduct()) {
     // Agents here set Google up through a paired desktop's browser; their key and secret stay here.

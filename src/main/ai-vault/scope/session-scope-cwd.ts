@@ -25,7 +25,6 @@ import type {
 import { asRecord } from '../parsing/session-record-fields'
 import { extractString } from '../../../shared/text/trimmed-string'
 import { parseJsonObject } from '../parsing/session-json-object'
-import { readDshSessionScopeCwd } from '../scanners/dsh/session-scanner-dsh-parser'
 import { clineManifestCwd } from '../scanners/cline/session-scanner-cline-parser'
 import {
   cursorChatMetaUnavailable,
@@ -200,14 +199,7 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
   devin: PARSE,
   kimi: PARSE,
   muse: PARSE,
-  jcode: PARSE,
-  dsh: {
-    kind: 'read',
-    readCwd: async ({ file }, signal) => {
-      const cwd = await settledRead(() => readDshSessionScopeCwd(file, signal), signal)
-      return cwd === null ? null : { cwd }
-    }
-  }
+  jcode: PARSE
 }
 /** Answer from scope sources alone, without the global recency pass (Workspace and Project). */
 export function scopeOnlyScan(

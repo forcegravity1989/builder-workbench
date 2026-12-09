@@ -81,15 +81,15 @@ export function hasDedicatedReleaseRepo(channel: ReleaseChannel): channel is Ded
   return (DEDICATED_REPO_CHANNELS as readonly ReleaseChannel[]).includes(channel)
 }
 
-/** Repository separation does not imply platform availability; dev workflows publish macOS/Windows, while Linux retains stable/RC. */
+/** Repository separation does not imply platform availability; dev workflows publish macOS, Windows x64, and Linux. */
 const DEV_CHANNEL_PLATFORMS: Readonly<Record<DedicatedRepoChannel, readonly NodeJS.Platform[]>> = {
-  hourly: ['darwin', 'win32'],
+  hourly: ['darwin', 'win32', 'linux'],
   daily: ['darwin', 'win32'],
-  adhoc: ['darwin', 'win32']
+  adhoc: ['darwin', 'win32', 'linux']
 }
 
 /** Shared availability copy must stay aligned with the platform table. */
-export const DEV_CHANNEL_PLATFORM_LABEL = 'macOS and Windows'
+export const DEV_CHANNEL_PLATFORM_LABEL = 'macOS, Windows, and Linux'
 
 /** Share platform gating across picker and update checks. */
 export const WINDOWS_ARM64_UPDATE_CHANNEL = 'latest-arm64'
@@ -239,6 +239,9 @@ export function getUpdateManifestNamesForPlatform(
   if (isWindowsArm64Build(platform, arch)) {
     return [`${WINDOWS_ARM64_UPDATE_CHANNEL}.yml`]
   }
+  if (platform === 'linux' && arch) {
+    return [arch === 'x64' ? 'latest-linux.yml' : `latest-linux-${arch}.yml`]
+  }
   return PLATFORM_UPDATE_MANIFESTS[platform] ?? []
 }
 
@@ -263,14 +266,23 @@ const PLATFORM_INSTALLER_PATTERNS: Partial<Record<NodeJS.Platform, RegExp>> = {
   linux: /\.AppImage$/i
 }
 
+/** Kept off the x64 `windows-setup.exe` suffix so shipped x64 pickers never match it. */
+const WINDOWS_ARM64_INSTALLER_PATTERN = /windows-setup-arm64\.exe$/i
+const LINUX_ARM64_INSTALLER_PATTERN = /linux-arm64\.AppImage$/i
+const LINUX_X64_INSTALLER_PATTERN = /linux\.AppImage$/i
+
 export function findInstallerAssetName(
   platform: NodeJS.Platform,
   assetNames: readonly string[],
   arch?: string
 ): string | null {
   const pattern = isWindowsArm64Build(platform, arch)
-    ? /windows-setup-arm64\.exe$/i
-    : PLATFORM_INSTALLER_PATTERNS[platform]
+    ? WINDOWS_ARM64_INSTALLER_PATTERN
+    : platform === 'linux' && arch === 'arm64'
+      ? LINUX_ARM64_INSTALLER_PATTERN
+      : platform === 'linux' && arch === 'x64'
+        ? LINUX_X64_INSTALLER_PATTERN
+        : PLATFORM_INSTALLER_PATTERNS[platform]
   if (!pattern) {
     return null
   }
