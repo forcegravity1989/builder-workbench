@@ -32,14 +32,15 @@ import { invalidateHostedReviewBranchCache } from './hosted-review-branch-cache'
 import { getHostedReviewForBranch } from './hosted-review'
 import { blockedEligibilityToCreateResult } from './hosted-review-creation-blocking'
 import {
-  baseRefExistsOnRemote,
   getCurrentBranchAndHead,
   getDefaultBaseRef,
   getHostedReviewUpstreamStatus,
   hasUncommittedChanges,
   hostedReviewExecutionContext,
+  probeHostedReviewBaseRef,
   runGitForHostedReview,
-  stripRefPrefix
+  stripRefPrefix,
+  type HostedReviewBaseProbe
 } from './hosted-review-creation-git-state'
 import { isProviderAuthenticated, reviewCopy } from './hosted-review-creation-provider'
 import { hostedReviewSshConnectionId } from './hosted-review-execution-host'
@@ -64,12 +65,12 @@ function reviewBaseBranch(base: string, targetRemote: string | undefined): strin
   return normalizeHostedReviewBaseRef(branch)
 }
 
-async function validateCurrentBranchCanCreateReview(
+async function prepareHostedReviewBase(
   repoPath: string,
   executionHostId: ExecutionHostId,
   input: CreateHostedReviewInput,
   options: HostedReviewExecutionOptions = {}
-): Promise<CreateHostedReviewResult | null> {
+): Promise<CreateHostedReviewResult | string> {
   const requestedHead = input.head ? stripRefPrefix(input.head).trim() : ''
   const { branch: currentBranch, headOid } = await getCurrentBranchAndHead(
     repoPath,
@@ -87,19 +88,35 @@ async function validateCurrentBranchCanCreateReview(
   }
 
   try {
-    const dirty = await hasUncommittedChanges(repoPath, executionHostId, options)
-    const submittedBase = normalizeHostedReviewBaseRef(input.base)
-    const eligibility = await getHostedReviewCreationEligibility({
-      repoPath,
-      branch: requestedHead || currentBranch,
-      base: submittedBase,
-      hasUncommittedChanges: dirty,
-      currentHeadOid: headOid,
-      executionHostId,
-      // Providers use submitted base verbatim; recheck remote resolvability at creation.
-      enforceBaseOnRemote: true,
-      ...options
-    })
+    const [dirty, upstreamStatus, baseProbe] = await Promise.all([
+      hasUncommittedChanges(repoPath, executionHostId, options),
+      getHostedReviewUpstreamStatus(repoPath, executionHostId, options),
+      probeHostedReviewBaseRef(input.base.trim(), repoPath, executionHostId, options)
+    ])
+    const submittedBase = normalizeHostedReviewBaseRef(baseProbe.ref)
+    const eligibility = await getHostedReviewCreationEligibility(
+      {
+        repoPath,
+        branch: requestedHead || currentBranch,
+        base: input.base,
+        hasUncommittedChanges: dirty,
+        hasUpstream: upstreamStatus.hasUpstream,
+        ahead: upstreamStatus.ahead,
+        behind: upstreamStatus.behind,
+        currentHeadOid: headOid,
+        executionHostId,
+        // Providers use submitted base verbatim; recheck remote resolvability at creation.
+        enforceBaseOnRemote: true,
+        ...options
+      },
+      baseProbe
+    )
+    // Recheck stale renderer eligibility in main before submission.
+    const blocked = blockedEligibilityToCreateResult(eligibility, submittedBase)
+    // Missing auth is the actionable root cause; retrying an unauthenticated lookup never succeeds.
+    if (blocked && !blocked.ok && blocked.code === 'auth_required') {
+      return blocked
+    }
     // Unavailable lookup can hide a real review; refuse duplicate creation (invariant 8).
     if (eligibility.reviewLookupOutcome === 'unavailable') {
       return {
@@ -109,8 +126,7 @@ async function validateCurrentBranchCanCreateReview(
         reason: 'review_lookup_unavailable'
       }
     }
-    // Recheck stale renderer eligibility in main before submission.
-    return blockedEligibilityToCreateResult(eligibility, submittedBase)
+    return blocked ?? eligibility.defaultBaseRef ?? baseProbe.ref
   } catch (error) {
     console.warn('Hosted review creation preflight failed:', error)
     return {
@@ -123,7 +139,8 @@ async function validateCurrentBranchCanCreateReview(
 }
 
 export async function getHostedReviewCreationEligibility(
-  args: HostedReviewCreationEligibilityInput
+  args: HostedReviewCreationEligibilityInput,
+  preparedBase?: HostedReviewBaseProbe
 ): Promise<HostedReviewCreationEligibility> {
   const branch = stripRefPrefix(args.branch).trim()
   const provider = await detectHostedReviewProvider({
@@ -137,13 +154,9 @@ export async function getHostedReviewCreationEligibility(
           runGitForHostedReview(args.repoPath, argv, args.executionHostId, args)
         )
       : null
-  const upstreamStatus =
-    args.enforceBaseOnRemote && !fork
-      ? await getHostedReviewUpstreamStatus(args.repoPath, args.executionHostId, args)
-      : args
   // Preview may replace a local-only parent candidate with a remotely resolvable default.
   const proposedBase = args.base?.trim() || null
-  const candidateBase =
+  let candidateBase =
     fork && proposedBase?.startsWith(`${fork.target}/`)
       ? proposedBase.slice(fork.target.length + 1)
       : proposedBase
@@ -162,12 +175,10 @@ export async function getHostedReviewCreationEligibility(
       locallyTracked ||
       (await readProjectPublishedOid(git, fork.target, base).then(Boolean, () => false))
   } else if (candidateBase) {
-    candidateBaseOnRemote = await baseRefExistsOnRemote(
-      candidateBase,
-      args.repoPath,
-      args.executionHostId,
-      args
-    )
+    const probe = preparedBase ??
+      (await probeHostedReviewBaseRef(candidateBase, args.repoPath, args.executionHostId, args))
+    candidateBase = probe.ref
+    candidateBaseOnRemote = probe.onRemote
   }
   let defaultBaseRef: string | null
   if (candidateBase && candidateBaseOnRemote) {
@@ -217,6 +228,7 @@ export async function getHostedReviewCreationEligibility(
       review = await getHostedReviewForBranch({
         repoPath: args.repoPath,
         branch,
+        ...(provider === 'gitea' && baseBranch ? { creationBaseBranch: baseBranch } : {}),
         linkedGitHubPR: args.linkedGitHubPR ?? null,
         fallbackGitHubPR: args.linkedGitHubPR == null ? (args.fallbackGitHubPR ?? null) : null,
         linkedGitLabMR: args.linkedGitLabMR ?? null,
@@ -269,9 +281,9 @@ export async function getHostedReviewCreationEligibility(
     return { ...baseResult, canCreate: false, blockedReason: 'detached_head', nextAction: null }
   }
   let publication = {
-    hasUpstream: upstreamStatus.hasUpstream,
-    behind: upstreamStatus.behind ?? 0,
-    ahead: upstreamStatus.ahead ?? 0
+    hasUpstream: args.hasUpstream,
+    behind: args.behind ?? 0,
+    ahead: args.ahead ?? 0
   }
   if (fork && forkPublishTarget) {
     try {
@@ -404,15 +416,11 @@ export async function createHostedReview(
       reason: 'unsupported_provider'
     }
   }
-  const blocked = await validateCurrentBranchCanCreateReview(
-    repoPath,
-    executionHostId,
-    input,
-    options
-  )
-  if (blocked) {
-    return blocked
+  const base = await prepareHostedReviewBase(repoPath, executionHostId, input, options)
+  if (typeof base !== 'string') {
+    return base
   }
+  const resolvedInput = { ...input, base }
   const localGitOptions = getHostedReviewLocalGitOptions(options)
   const fork =
     isWorkbenchProduct() && input.provider === 'github'
@@ -420,7 +428,7 @@ export async function createHostedReview(
           runGitForHostedReview(repoPath, argv, executionHostId, options)
         )
       : null
-  let hostedInput = input
+  let hostedInput = resolvedInput
   if (fork) {
     const { branch, headOid } = await getCurrentBranchAndHead(repoPath, executionHostId, options)
     const git = (argv: string[]) => runGitForHostedReview(repoPath, argv, executionHostId, options)
@@ -439,8 +447,8 @@ export async function createHostedReview(
       }
     }
     hostedInput = {
-      ...input,
-      base: reviewBaseBranch(input.base, fork.target),
+      ...resolvedInput,
+      base: reviewBaseBranch(resolvedInput.base, fork.target),
       head
     }
   }
@@ -450,8 +458,8 @@ export async function createHostedReview(
         reviewRemotes: fork
       })
     : Object.keys(localGitOptions).length > 0
-      ? await provider.createReview(repoPath, input, executionHostId, options)
-      : await provider.createReview(repoPath, input, executionHostId)
+      ? await provider.createReview(repoPath, resolvedInput, executionHostId, options)
+      : await provider.createReview(repoPath, resolvedInput, executionHostId)
   if (result.ok) {
     // Retire long-lived negative answers immediately after Orca creates a review (#11532).
     invalidateHostedReviewBranchCache(repoPath, executionHostId)
