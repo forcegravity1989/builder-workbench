@@ -18,7 +18,10 @@ import { hasRenderedSidebarRowKey } from '../listing/rendered-row-keys'
 import { getKnownSidebarWorktreeById } from './folder-reveal'
 import { readSidebarRevealTarget } from '../../sidebar-reveal-target-state'
 import { requestVersionTreeWorktreeReveal } from '@/workbench/version-sidebar-state'
-import { getVersionTreeRevealTarget } from './version-tree-reveal-target'
+import {
+  getVersionTreeRevealTarget,
+  watchAdjustedVersionReveal
+} from './version-tree-reveal-target'
 import { runWithFinally } from '@/lib/run-with-finally'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -71,6 +74,11 @@ export function useSidebarRevealRequests(args: {
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
   const confirm = useConfirmationDialog()
   const confirmationPending = useRef(false)
+  const stopAdjustedReveal = useRef<(() => void) | undefined>(undefined)
+  useEffect(
+    () => () => stopAdjustedReveal.current?.(),
+    [currentSidebarWorktreeId, currentSidebarExecutionHostId]
+  )
   const latestArgs = useRef(args)
   useLayoutEffect(() => {
     latestArgs.current = args
@@ -119,6 +127,7 @@ export function useSidebarRevealRequests(args: {
 
   const handleRevealCurrentWorkspaceRequest = useCallback(
     async (event: Event) => {
+      stopAdjustedReveal.current?.()
       const detail =
         event instanceof CustomEvent
           ? (event.detail as ScrollToCurrentWorkspaceRevealRequestDetail | undefined)
@@ -200,6 +209,13 @@ export function useSidebarRevealRequests(args: {
             latest.visibleFolderWorkspaces
           )
         ) {
+          if (!versionTarget && !beginRename) {
+            stopAdjustedReveal.current = watchAdjustedVersionReveal(
+              activeWorktree,
+              detail?.highlight !== false,
+              latestArgs
+            )
+          }
           revealWorkspaceFilters(activeWorktree)
         }
       }
