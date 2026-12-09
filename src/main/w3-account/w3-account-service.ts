@@ -74,6 +74,7 @@ export class W3AccountService {
         this.signedIn = session
       },
       onLost: () => {
+        this.generation += 1
         this.signedIn = null
       },
       fetchTimeoutMs: this.fetchTimeoutMs,
@@ -86,7 +87,7 @@ export class W3AccountService {
     if (this.signingOut || this.poller || this.sync) {
       return undefined
     }
-    return this.signedIn?.identity?.displayName || undefined
+    return this.autoSession.attributionName(this.signedIn)
   }
 
   /** Logical status from in-memory state only — never resurrects a stale identity. */
@@ -115,12 +116,13 @@ export class W3AccountService {
    * other answer = signed-out. Never infers identity from a page or cookie.
    */
   async getStatus(forRenderer = false): Promise<W3AccountStatus> {
-    if (this.signingOut) {
+    if (this.signingOut || this.preparingGeneration === this.generation) {
       return { state: 'signed-out' }
     }
     const config = this.deps.getConfig()
     if (!config.configured) {
       this.signedIn = null
+      this.autoSession.clearRecovery()
       return { state: 'unconfigured' }
     }
     const orcaProfileId = this.deps.getActiveProfileId()
@@ -128,6 +130,7 @@ export class W3AccountService {
       this.signedIn = null
     }
     if (this.deps.isAutoBridgeSuppressed(orcaProfileId)) {
+      this.autoSession.clearRecovery()
       this.signedIn = null
       return { state: 'signed-out' }
     }
@@ -141,14 +144,9 @@ export class W3AccountService {
       this.cancelSync()
       this.generation += 1
     }
-    if (this.poller?.running && this.poller.orcaProfileId === orcaProfileId) {
-      // In-flight login is not a confirmed sign-in; drop any stale cache.
+    if (this.poller?.running || this.sync) {
       this.signedIn = null
-      return { state: 'login-pending', sessionProfileId: this.poller.sessionProfileId }
-    }
-    if (this.sync && this.sync.orcaProfileId === orcaProfileId) {
-      this.signedIn = null
-      return { state: 'sync-pending', sessionProfileId: this.sync.sessionProfileId }
+      return this.statusNow(orcaProfileId)
     }
     const generation = this.generation
     let handle: { profileId: string; partition: string }
@@ -156,6 +154,7 @@ export class W3AccountService {
       handle = await this.deps.ensureSessionProfile(orcaProfileId)
     } catch {
       if (this.isCurrent(generation, orcaProfileId)) {
+        this.autoSession.clearRecovery()
         this.signedIn = null
       }
       return this.statusNow(this.deps.getActiveProfileId())
@@ -169,7 +168,7 @@ export class W3AccountService {
       handle.partition,
       this.fetchTimeoutMs
     )
-    if (!this.isCurrent(generation, orcaProfileId)) {
+    if (!this.isCurrent(generation, orcaProfileId) || this.poller || this.sync) {
       return this.statusNow(this.deps.getActiveProfileId())
     }
     if (result.state === 'authenticated') {
@@ -182,11 +181,8 @@ export class W3AccountService {
       this.autoSession.confirm(this.signedIn)
       return signedInStatus(this.signedIn)
     }
-    // 421 / other answers / network: no trusted identity right now.
+    this.autoSession.failedStatus(result.state, this.signedIn, orcaProfileId, handle, forRenderer)
     this.signedIn = null
-    if (forRenderer) {
-      this.autoSession.noteRendererSignedOut(orcaProfileId)
-    }
     return { state: 'signed-out' }
   }
 
@@ -516,6 +512,14 @@ export class W3AccountService {
     this.poller = null
   }
 
+  private isCurrentPoller(poller: Poller): boolean {
+    return (
+      this.poller === poller &&
+      poller.running &&
+      this.isCurrent(poller.generation, poller.orcaProfileId)
+    )
+  }
+
   private scheduleTick(config: W3AccountConfig, poller: Poller): void {
     if (this.poller !== poller || !poller.running) {
       return
@@ -528,11 +532,7 @@ export class W3AccountService {
   private async tick(config: W3AccountConfig, poller: Poller): Promise<void> {
     // Why: bind to the exact poller instance — a superseded poller must not
     // act even if its timer fired late.
-    if (
-      this.poller !== poller ||
-      !poller.running ||
-      !this.isCurrent(poller.generation, poller.orcaProfileId)
-    ) {
+    if (!this.isCurrentPoller(poller)) {
       return
     }
     // The user closed the login window themselves — stop waiting.
@@ -556,11 +556,7 @@ export class W3AccountService {
     )
     // Re-check after the await: the poller may have been cancelled/replaced
     // while the request was in flight.
-    if (
-      this.poller !== poller ||
-      !poller.running ||
-      !this.isCurrent(poller.generation, poller.orcaProfileId)
-    ) {
+    if (!this.isCurrentPoller(poller)) {
       return
     }
     if (result.state === 'authenticated') {

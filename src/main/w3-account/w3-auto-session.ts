@@ -1,7 +1,7 @@
 import type { W3AccountStatus, W3Identity } from '../../shared/w3-account'
 import type { W3AccountConfig } from './w3-account-config'
 import type { W3AccountServiceDeps, W3Scheduler } from './w3-account-deps'
-import { checkW3AccountIdentity } from './w3-account-identity'
+import { checkW3AccountIdentity, type W3AccountPollResult } from './w3-account-identity'
 
 // Hardcoded for #915. The actual server-side expiry is unverified.
 export const W3_REFRESH_INTERVAL_MS = 25 * 60_000
@@ -31,6 +31,7 @@ export class W3AutoSessionKeeper {
   private readonly deps: W3AccountServiceDeps
   private readonly host: W3AutoSessionHost
   private readonly intervalMs: number
+  private recovery: { session: W3SignedInSession; until: number; timer?: unknown } | null = null
   private timer: unknown = null
   private timerProfileId: string | null = null
   private inflight: { abort: AbortController; done: Promise<void> } | null = null
@@ -74,7 +75,95 @@ export class W3AutoSessionKeeper {
     return this.host.startBridge()
   }
 
+  private now(): number {
+    return this.deps.now?.() ?? Date.now()
+  }
+
+  attributionName(confirmed: W3SignedInSession | null): string | undefined {
+    const session = confirmed ?? this.recoveringSession()
+    if (!session || session.orcaProfileId !== this.deps.getAttributionProfileId()) {
+      return undefined
+    }
+    return session.identity?.displayName || undefined
+  }
+
+  private recoveringSession(): W3SignedInSession | undefined {
+    if (this.recovery && this.now() < this.recovery.until) {
+      return this.recovery.session
+    }
+    return undefined
+  }
+
+  clearRecovery(): void {
+    if (this.recovery?.timer !== undefined) {
+      this.host.scheduler.clearTimer(this.recovery.timer)
+    }
+    this.recovery = null
+  }
+
+  private recoverAfterOutage(session: W3SignedInSession): void {
+    this.clearRecovery()
+    const recovery: NonNullable<W3AutoSessionKeeper['recovery']> = {
+      session,
+      until: this.now() + 60_000
+    }
+    this.recovery = recovery
+    const current = () =>
+      this.recovery === recovery &&
+      this.now() < recovery.until &&
+      this.deps.getActiveProfileId() === session.orcaProfileId
+    const retry = async (): Promise<void> => {
+      if (!current()) {
+        if (this.recovery === recovery) {
+          this.clearRecovery()
+        }
+        return
+      }
+      const config = this.deps.getConfig()
+      if (!config.configured || this.deps.isAutoBridgeSuppressed(session.orcaProfileId)) {
+        this.clearRecovery()
+        return
+      }
+      const result = await checkW3AccountIdentity(
+        this.deps.fetch,
+        config,
+        session.partition,
+        this.host.fetchTimeoutMs
+      )
+      if (!current()) {
+        if (this.recovery === recovery) {
+          this.clearRecovery()
+        }
+        return
+      }
+      if (result.state === 'unavailable') {
+        schedule()
+        return
+      }
+      this.clearRecovery()
+      if (result.state === 'authenticated') {
+        const renewed = { ...session, identity: result.identity }
+        this.host.onRenewed(renewed)
+        this.announce(session.orcaProfileId, signedInStatus(renewed))
+      } else if (result.state === 'unauthenticated') {
+        this.host.onLost()
+        this.announce(session.orcaProfileId, { state: 'signed-out' })
+      }
+    }
+    const schedule = () => {
+      recovery.timer = this.host.scheduler.setTimer(() => {
+        void retry().catch(() => {
+          if (this.recovery === recovery) {
+            this.clearRecovery()
+          }
+        })
+      }, 5000)
+    }
+    schedule()
+  }
+
   confirm(session: W3SignedInSession, published = false): void {
+    this.clearRecovery()
     const profileId = session.orcaProfileId
     if (published) {
       this.rendererSawSignedOut = null
@@ -85,8 +174,33 @@ export class W3AutoSessionKeeper {
     this.arm(profileId)
   }
 
-  noteRendererSignedOut(profileId: string): void {
-    this.rendererSawSignedOut = profileId
+  failedStatus(
+    state: Exclude<W3AccountPollResult['state'], 'authenticated'>,
+    confirmed: W3SignedInSession | null,
+    profileId: string,
+    handle: { profileId: string; partition: string },
+    forRenderer: boolean
+  ): void {
+    const previous = confirmed ?? this.recoveringSession()
+    if (
+      state === 'unavailable' &&
+      previous?.identity?.displayName &&
+      previous.orcaProfileId === profileId &&
+      previous.partition === handle.partition &&
+      previous.sessionProfileId === handle.profileId
+    ) {
+      if (confirmed) {
+        this.recoverAfterOutage(confirmed)
+      }
+    } else {
+      this.clearRecovery()
+      if (state === 'unauthenticated') {
+        this.host.onLost()
+      }
+    }
+    if (forRenderer) {
+      this.rendererSawSignedOut = profileId
+    }
   }
 
   private arm(profileId: string): void {
@@ -109,6 +223,7 @@ export class W3AutoSessionKeeper {
   }
 
   interrupt(): Promise<void> | undefined {
+    this.clearRecovery()
     this.inflight?.abort.abort()
     return this.inflight?.done
   }
@@ -192,9 +307,11 @@ export class W3AutoSessionKeeper {
         partition: handle.partition,
         identity: identity.identity
       }
+      this.clearRecovery()
       this.host.onRenewed(session)
       this.announce(profileId, signedInStatus(session))
     } else if (identity.state === 'unauthenticated') {
+      this.clearRecovery()
       this.host.onLost()
       this.announce(profileId, { state: 'signed-out' })
     }
