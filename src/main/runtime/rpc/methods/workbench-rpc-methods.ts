@@ -17,6 +17,7 @@ import { WORKBENCH_REVIEW_NOTIFICATION_METHODS } from './workbench-review-notifi
 import { WORKBENCH_SHARE_METHODS } from './workbench-share'
 import { WORKBENCH_REPO_REMOVAL_METHODS } from './workbench-repo-removal'
 import { WORKBENCH_PROTOTYPE_REVIEW_ANNOTATION_METHODS } from './workbench-prototype-review-annotations'
+import { WORKBENCH_WORKTREE_COPY_METHODS } from './workbench-worktree-copy'
 import { CODEHUB_METHODS } from './codehub'
 
 export const WORKBENCH_RPC_METHODS = [
@@ -39,5 +40,6 @@ export const WORKBENCH_RPC_METHODS = [
   ...WORKBENCH_SHARE_METHODS,
   ...WORKBENCH_REPO_REMOVAL_METHODS,
   ...WORKBENCH_PROTOTYPE_REVIEW_ANNOTATION_METHODS,
-  ...CODEHUB_METHODS,
+  ...WORKBENCH_WORKTREE_COPY_METHODS,
+  ...CODEHUB_METHODS
 ] as const

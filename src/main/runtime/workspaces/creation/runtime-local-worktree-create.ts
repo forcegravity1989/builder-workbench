@@ -1,3 +1,4 @@
+import { removeWorktree } from '../../../git/worktrees/removal/worktree-removal'
 import { worktreeCreateGit } from '../../../git/worktrees/creation/worktree-create-git-executor'
 import { shouldRunSetupForCreate } from '../../../workspace-hooks/effective-hook-config'
 import { getEffectiveHooks } from '../../../workspace-hooks/hooks'
@@ -203,6 +204,18 @@ async function performRuntimeLocalWorktreeCreate<T>(
       rearm: args.rearm,
       timing: args.timing
     })
+    if (request.materializeCheckout) {
+      try {
+        await request.materializeCheckout(git.created.path)
+      } catch (error) {
+        await removeWorktree(repo.path, git.created.path, true, {
+          ...worktreeGitOptions,
+          deleteBranch: !candidate.checkoutExistingBranch,
+          forceBranchDelete: !candidate.checkoutExistingBranch
+        })
+        throw error
+      }
+    }
     const materialized = await materializeRuntimeLocalWorktree({
       request,
       repo,

@@ -128,6 +128,9 @@ export async function launchAgentSessionContinuation({
       deliveryUnconfirmed = true
     },
     onPromptDelivered: () => {
+      if (!prompt) {
+        return
+      }
       if (deliveryUnconfirmed) {
         notifyDeliveryUnconfirmed(label, prompt)
         return
