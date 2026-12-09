@@ -60,6 +60,10 @@ const environment = {
   ORCA_WIN_ADHOC: '1',
   ORCA_ADHOC_BUILD_VERSION: releaseVersion
 }
+execFileSync('python', ['resources/workbench/codex-request-optimizer/build.py'], {
+  cwd: resolve('.'),
+  stdio: 'inherit'
+})
 console.log(`注入 Monica 版本 ${releaseVersion}（未签名构建通道，省略 publisherName）`)
 const { command, prefixArgs, shell } = resolvePnpmCliInvocation()
 

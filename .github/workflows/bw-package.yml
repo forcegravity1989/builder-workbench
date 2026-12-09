@@ -91,6 +91,10 @@ jobs:
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
           echo "Building $version from ${GITHUB_REF_NAME} ($GITHUB_SHA)"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build Workbench Windows installer
         shell: bash
         run: pnpm run build:win:workbench
