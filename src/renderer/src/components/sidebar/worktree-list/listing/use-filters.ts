@@ -132,9 +132,7 @@ export function useSidebarWorktreeFilters() {
       repo,
       targetHostId: getRevealTargetHostId(state, worktree, repo)
     }
-    for (const key of activeWorkspaceRowFilterKeys(
-      sidebarWorkspaceRowFilters(selectSidebarFilterState(state))
-    )) {
+    for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state))) {
       REVEAL_WORKSPACE[key](context)
     }
   }, [])
