@@ -1,5 +1,7 @@
-import { buildManagedCommandHook } from '../../agent-hooks/installation/configuration/hook-config-schema'
-import type { HookCommandConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
+import {
+  buildManagedCommandHook,
+  type HookCommandConfig
+} from '../../agent-hooks/installation/configuration/hook-config-schema'
 import {
   usesPosixExecHookDrain,
   wrapRuntimeHomeHookCommand

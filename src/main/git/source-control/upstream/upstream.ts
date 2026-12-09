@@ -12,7 +12,8 @@ import {
 } from '../../../../shared/git/remotes/git-remote-error'
 import {
   getEffectiveGitUpstreamStatus,
-  getGitUpstreamStatusForUpstreamName
+  getGitUpstreamStatusForUpstreamName,
+  type GitCommandRunner
 } from '../../../../shared/git/remotes/git-effective-upstream'
 import { hasCommitObjectViaGitExec } from '../../refs/resolution/commit-object-ref'
 import { isWorkbenchProduct } from '../../../startup/workbench-product'
@@ -20,7 +21,6 @@ import {
   readProjectPublishedOid,
   resolveWorkbenchForkPushTarget
 } from '../../../workbench/project-review-remotes'
-import type { GitCommandRunner } from '../../../../shared/git/remotes/git-effective-upstream'
 import {
   getPublishTargetDisplayName,
   getPublishTargetStatus

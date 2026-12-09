@@ -313,7 +313,7 @@ export function track<N extends events.EventName>(name: N, props: events.EventPr
   return true
 }
 
-function enqueueCapture(name: events.EventName, props: Readonly<Record<string, unknown>>): void {
+function enqueueCapture(name: events.EventName, props: CaptureProperties): void {
   if (!commonProps) {
     throw new Error('telemetry common props missing')
   }

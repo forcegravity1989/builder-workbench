@@ -1,6 +1,5 @@
-import { MAIN_RELEASE_REPO } from '../../../shared/updater/release-channel'
 import { net } from 'electron'
-import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import { compareVersions, isValidVersion } from './updater-fallback'
 import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
 import { FETCH_TIMEOUT_MS } from './updater-release-readiness'

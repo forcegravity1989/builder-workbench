@@ -69,7 +69,6 @@ export type AiVaultScanOptions = {
   dshSessionsDir?: string
   excludeLocalDsh?: boolean
   kiroV3SessionsDir?: string
-  dshSessionsDir?: string
   /** Orca's chat journal database (`agent-session-domain.db`) for embedded sessions lacking native files. */
   orcaJournalDbPath?: string
   /** Folder workspace id -> directory path for journal records without a pinned launchDirectory. */

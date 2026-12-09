@@ -294,8 +294,6 @@ function buildAgentResumeInvocation(
       return `${baseCommand} --conversation ${sessionArg}`
     case 'kiro':
       return `${baseCommand} --resume-id ${sessionArg}`
-    case 'dsh':
-      return `${baseCommand} --backend=dsh --resume ${sessionArg}`
   }
 }
 

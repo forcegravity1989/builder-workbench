@@ -205,8 +205,7 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     console.info(
       `[updater] remote pinned target feed: current=${currentVersion} tag=${result.tag} → ${url}`
     )
-    this.pinTeamApprovedReleaseFeed(url, team, [result.tag])
-    return 'ready'
+    return this.pinTeamApprovedReleaseFeed(url, team, [result.tag], attemptId)
   }
 
   protected abstract checkForLocalBuildFromMenu(): Promise<void>
