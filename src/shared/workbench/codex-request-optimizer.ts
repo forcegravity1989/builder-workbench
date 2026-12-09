@@ -15,6 +15,52 @@ export const CodexRequestOptimizerPatchSchema = CodexRequestOptimizerStateSchema
 export type CodexRequestOptimizerState = z.infer<typeof CodexRequestOptimizerStateSchema>
 export type CodexRequestOptimizerPatch = Partial<CodexRequestOptimizerState>
 export type CodexRequestOptimizerApi = {
+  diagnostics(enabled?: boolean): Promise<CodexOptimizerDiagnostics>
   read(): Promise<CodexRequestOptimizerState>
   apply(patch: CodexRequestOptimizerPatch): Promise<CodexRequestOptimizerState>
+}
+
+const diagnosticCount = z.number().int().nonnegative()
+export const CodexOptimizerDiagnosticsSchema = z.object({
+  enabled: z.boolean(),
+  records: z
+    .array(
+      z.object({
+        id: diagnosticCount,
+        session: z
+          .string()
+          .regex(/^[a-f0-9]{16}$/)
+          .nullable(),
+        turn: z
+          .string()
+          .regex(/^[a-f0-9-]{36}$/)
+          .nullable(),
+        threadId: z
+          .string()
+          .regex(/^[a-f0-9-]{36}$/)
+          .nullable()
+          .default(null),
+        localNextHop: z.boolean(),
+        kind: z.enum(['generation', 'compact', 'image']),
+        time: diagnosticCount,
+        rawBytes: diagnosticCount.nullable(),
+        inputItems: diagnosticCount.nullable(),
+        zstdBytes: diagnosticCount.nullable(),
+        outboundBytes: diagnosticCount.nullable(),
+        summaryCalls: diagnosticCount,
+        summaryFailed: z.boolean().default(false),
+        reused: z.boolean(),
+        coveredItems: diagnosticCount.nullable(),
+        status: diagnosticCount.nullable(),
+        state: z.string().max(40),
+        inputTokens: diagnosticCount.nullable()
+      })
+    )
+    .max(1_000)
+})
+type CodexOptimizerRelayDiagnostics = z.infer<typeof CodexOptimizerDiagnosticsSchema>
+export type CodexOptimizerDiagnostic = CodexOptimizerRelayDiagnostics['records'][number]
+export type CodexOptimizerThread = { title: string | null; workspace: string | null }
+export type CodexOptimizerDiagnostics = CodexOptimizerRelayDiagnostics & {
+  threads: Partial<Record<string, CodexOptimizerThread>>
 }
