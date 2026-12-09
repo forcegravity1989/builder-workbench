@@ -89,6 +89,56 @@ function fullExpectedVisible(
 }
 
 describe('advanceIncrementalVisibleWorktrees', () => {
+  it('keeps the task containing a selected member and preserves migrated folder rows', () => {
+    const repoMap = new Map([
+      ['anchor', makeRepo('anchor', 'Platform')],
+      ['a', makeRepo('a', 'API')],
+      ['b', makeRepo('b', 'Web')]
+    ])
+    const checkout = makeWorktree({ id: 'api-checkout', repoId: 'a', path: '/tasks/task/api' })
+    const withMember = makeWorktree({
+      id: 'with-member',
+      repoId: 'anchor',
+      path: '/tasks/task',
+      taskFolderMembers: [
+        {
+          memberId: 'a',
+          displayName: 'API',
+          kind: 'git',
+          sourcePath: '/repos/a',
+          checkoutPath: checkout.path,
+          relativePath: 'api',
+          repoId: 'a'
+        },
+        {
+          memberId: 'b',
+          displayName: 'Web',
+          kind: 'git',
+          sourcePath: '/repos/b',
+          checkoutPath: '/tasks/task/web',
+          relativePath: 'web',
+          repoId: 'b'
+        }
+      ]
+    })
+    const withoutMember = makeWorktree({ id: 'without-member', repoId: 'anchor' })
+    const migratedFolder = makeWorktree({
+      id: 'migrated',
+      repoId: 'anchor',
+      priorWorktreeIds: ['folder:legacy-id']
+    })
+    const rowsByRepo = { anchor: [withMember, withoutMember, migratedFolder], a: [checkout] }
+    const options = makeVisibleOptions(repoMap, { filterRepoIds: ['a'] })
+    const result = advanceIncrementalVisibleWorktrees(
+      null,
+      rowsByRepo,
+      [],
+      options,
+      EMPTY_HIDDEN_VM
+    )
+    expect(result.visibleWorktrees).toEqual([withMember, migratedFolder])
+  })
+
   it('swaps updated visible rows in place, reuses array for hidden updates, and reorders without lineage', () => {
     const repoMap = new Map([['r1', makeRepo('r1', 'Repo One')]])
     const options = makeVisibleOptions(repoMap)

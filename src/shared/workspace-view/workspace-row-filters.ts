@@ -59,6 +59,7 @@ export type WorkspaceRowFactReader<Row> = {
   /** A folder workspace follows only the host and other-client filters (useSidebarHostVisibleScope). */
   isFolderWorkspace: (row: Row) => boolean
   repoId: (row: Row) => string
+  matchesRepoFilter?: (row: Row, repoIds: ReadonlySet<string>) => boolean
   /** Null when the row's host cannot be resolved; a host filter then hides it. */
   hostId: (row: Row) => ExecutionHostId | null
   isOtherClient: (row: Row) => boolean
@@ -129,7 +130,7 @@ function buildWorkspaceRowPredicate<Row>(
         }
       }
     }
-    if (repoIds && !repoIds.has(read.repoId(row))) {
+    if (repoIds && !(read.matchesRepoFilter?.(row, repoIds) ?? repoIds.has(read.repoId(row)))) {
       return false
     }
     // Explicit hides still win; the exemption covers only the sleeping sweep.

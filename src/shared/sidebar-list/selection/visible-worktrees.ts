@@ -1,4 +1,8 @@
 import type { WorktreeLineage } from '../../worktree/lineage-types'
+import {
+  isFolderWorkspaceFilterRow,
+  matchesWorkspaceRepoFilter
+} from '../../worktree/visibility/workspace-repo-filter'
 import type { Worktree } from '../../worktree/types'
 import type { FolderWorkspace } from '../../folder-workspaces/folder-workspace-types'
 import { getFolderWorkspaceHostIdentity } from '../../folder-workspaces/folder-workspace-worktree'
@@ -240,7 +244,12 @@ function addVisibleLineageAncestors(
     }
     const parent = parentByIdentity.get(identity)
     // Repository filters are hard boundaries; ordinary filters may retain ancestors.
-    if (parent && (!selectedRepoIds || selectedRepoIds.has(parent.repoId))) {
+    if (
+      parent &&
+      (!selectedRepoIds ||
+        isFolderWorkspaceFilterRow(parent) ||
+        matchesWorkspaceRepoFilter(parent, (id) => selectedRepoIds.has(id)))
+    ) {
       if (visiting.has(identity)) {
         return
       }

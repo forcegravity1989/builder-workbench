@@ -17,6 +17,10 @@ import {
   type WorkspaceRowFilters
 } from '../../../../../../shared/workspace-view/workspace-row-filters'
 import { resolveVisibleWorkspaceHostIds } from '../../../../../../shared/workspace-view/workspace-host-visibility'
+import {
+  isFolderWorkspaceFilterRow,
+  matchesWorkspaceRepoFilter
+} from '../../../../../../shared/worktree/visibility/workspace-repo-filter'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import {
@@ -51,7 +55,10 @@ type RevealContext = {
 /** Require every shared filter key to provide a reveal action so new filters cannot omit recovery. */
 const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContext) => void> = {
   filterRepoIds: ({ state, worktree }) => {
-    if (!worktree.id.startsWith('folder:') && !state.filterRepoIds.includes(worktree.repoId)) {
+    if (
+      !isFolderWorkspaceFilterRow(worktree) &&
+      !matchesWorkspaceRepoFilter(worktree, (id) => state.filterRepoIds.includes(id))
+    ) {
       state.setFilterRepoIds([...state.filterRepoIds, worktree.repoId])
     }
   },
