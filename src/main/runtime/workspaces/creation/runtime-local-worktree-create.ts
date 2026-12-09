@@ -34,7 +34,10 @@ import {
   startRuntimeLocalBaseRefRefresh
 } from './runtime-local-git-worktree-create'
 import { resolveRuntimeLocalWorktreeCreateBase } from './runtime-local-worktree-create-base'
-import { materializeRuntimeLocalWorktree } from './runtime-local-worktree-materialization'
+import {
+  materializeRuntimeLocalWorktree,
+  materializeWorktreeContentPaths
+} from './runtime-local-worktree-materialization'
 import {
   holdInFlightWorktreeCreate,
   openWorktreeCreatePathClaim,
@@ -204,9 +207,18 @@ async function performRuntimeLocalWorktreeCreate<T>(
       rearm: args.rearm,
       timing: args.timing
     })
+    let projectContentWarning: string | undefined
     if (request.materializeCheckout) {
       try {
-        await request.materializeCheckout(git.created.path)
+        await request.materializeCheckout(git.created.path, async () => {
+          const content = await materializeWorktreeContentPaths(
+            repo,
+            git.created.path,
+            worktreeGitOptions,
+            args.timing
+          )
+          projectContentWarning = content.includeCopyWarning
+        })
       } catch (error) {
         await removeWorktree(repo.path, git.created.path, true, {
           ...worktreeGitOptions,
@@ -242,6 +254,7 @@ async function performRuntimeLocalWorktreeCreate<T>(
     })
     return {
       ...materialized,
+      ...(projectContentWarning ? { includeCopyWarning: projectContentWarning } : {}),
       worktreePath: candidate.worktreePath,
       created: git.created,
       addResult: git.addResult,
