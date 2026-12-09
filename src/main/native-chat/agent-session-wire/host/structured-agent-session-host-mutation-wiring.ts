@@ -34,6 +34,7 @@ import type { StructuredAgentSessionConversations } from './structured-agent-ses
 import type * as conversation from '../delivery/structured-agent-session-host-delivery'
 import type { StructuredAgentSessionHostRuntimeState } from './structured-agent-session-host-runtime-state'
 import type { wireStructuredAgentSessionQueuedMessages } from '../delivery/structured-agent-session-queued-wiring'
+import type { StructuredAgentSessionRewindCheckpoints } from '../../checkpoints/rewind-checkpoint-host'
 
 type Inputs = {
   deps: StructuredAgentSessionHostDeps
@@ -49,6 +50,7 @@ type Inputs = {
     StructuredAgentSessionMutationContext['trackProviderOperation']
   >
   now: () => number
+  rewindCheckpoints?: StructuredAgentSessionRewindCheckpoints
 }
 
 /** What mutation operations read, plus the host-only status removal the delegates expose. */
@@ -98,10 +100,14 @@ export function createStructuredAgentSessionHostMutationContext(
       joinClosingStructuredAgentSessionChild(input.attachContext(), sessionId),
     readStopping: input.clientDelivery.readStopping,
     wakeDelivery: (sessionId) => input.conversationDelivery.loop.wake(sessionId),
+    awaitDelivery: (sessionId) => input.conversationDelivery.loop.wake(sessionId),
     stopAgent: (sessionId, ending) => input.lifetime.stopAgent(sessionId, ending),
     wakeQueuedDrain: (sessionId) => input.queued.drain.schedule(sessionId),
     acquireAborts: input.runtimeState.acquireAborts,
-    now: input.now
+    now: input.now,
+    ...((input.rewindCheckpoints ?? input.deps.rewindCheckpoints)
+      ? { rewindCheckpoints: input.rewindCheckpoints ?? input.deps.rewindCheckpoints }
+      : {})
   }
 }
 
