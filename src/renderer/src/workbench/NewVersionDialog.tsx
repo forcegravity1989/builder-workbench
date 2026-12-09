@@ -204,6 +204,25 @@ export function NewVersionDialog({
               />
             </label>
           </div>
+          {!catalog?.scope &&
+            (catalog?.error ? (
+              <div role="status" className="flex items-center justify-between gap-2">
+                <ErrorDetails summary="无法读取项目工作区" detail={catalog.error} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={catalog.loading}
+                  onClick={catalog.reload}
+                >
+                  重试
+                </Button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-muted-foreground">
+                正在读取项目工作区…
+              </p>
+            ))}
           {formError ? (
             <ErrorDetails
               className="text-sm text-destructive"

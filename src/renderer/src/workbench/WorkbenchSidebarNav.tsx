@@ -17,8 +17,18 @@ import {
   workbenchSidebarProjectRepo
 } from './project-source-resolution'
 import { findRepoForHost, getRepoRowIdentity } from '@/store/repos/repo-host-identity'
+import { useCycleView } from './cycle-view-state'
+import { useFixedAcceptanceBrowseTarget } from './version-cycle/use-fixed-acceptance-browse-target'
 import { useProjectPage } from './project-page-state'
-import { toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  indexHiddenProjects,
+  isRepoHidden,
+  withoutHiddenFilterRepoIds
+} from '../../../shared/project/catalog/hidden-projects'
+import {
+  getSettingsFocusedExecutionHostId,
+  toRuntimeExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 
 /**
@@ -29,6 +39,24 @@ export function WorkbenchSidebarVersions({
   visibleRepos
 }: VersionTreeDisplayInput & { visibleRepos: readonly Repo[] }): React.JSX.Element | null {
   const page = useProjectPage()
+  const cycleView = useCycleView()
+  const fixedAcceptance = useFixedAcceptanceBrowseTarget(cycleView)
+  const cyclePreference = useMemo(() => {
+    const scope =
+      fixedAcceptance?.scope ?? (page?.kind === 'cycle' ? page.options.scope : undefined)
+    const version =
+      fixedAcceptance?.source.version ?? (page?.kind === 'cycle' ? page.options.version : undefined)
+    if (!scope || !version) {
+      return undefined
+    }
+    return {
+      repoId: scope.repoId,
+      hostId: scope.runtimeOwnerEnvironmentId
+        ? toRuntimeExecutionHostId(scope.runtimeOwnerEnvironmentId)
+        : scope.hostId,
+      version
+    }
+  }, [fixedAcceptance, page])
   const navigationReveal = useNavigationVersion()
   const versionRepo = useAppStore((s) => {
     if (s.activeView === 'terminal' && navigationReveal) {
@@ -37,12 +65,8 @@ export function WorkbenchSidebarVersions({
     if (page?.kind === 'version-overview' || page?.kind === 'project-overview') {
       return page.options ? findRepoForHost(s.repos, page.options.repoId, page.options) : null
     }
-    if (page?.kind === 'cycle') {
-      const { scope } = page.options
-      const hostId = scope.runtimeOwnerEnvironmentId
-        ? toRuntimeExecutionHostId(scope.runtimeOwnerEnvironmentId)
-        : scope.hostId
-      return findRepoForHost(s.repos, scope.repoId, { hostId })
+    if (s.activeView === 'artifacts' && cyclePreference) {
+      return findRepoForHost(s.repos, cyclePreference.repoId, cyclePreference)
     }
     if (s.activeView === 'tasks' && s.taskPageData.preselectedRepoId) {
       const scope = s.taskPageData.workbenchTaskScope
@@ -64,14 +88,20 @@ export function WorkbenchSidebarVersions({
     const repo = workbenchSidebarProjectRepo(s)
     return repo && repo.kind !== 'folder' ? resolveProjectSource(s, repo) : null
   })
-  const filterIds = useAppStore((s) => s.filterRepoIds)
+  const repos = useAppStore((s) => s.repos)
+  const defaultHostId = useAppStore((s) => getSettingsFocusedExecutionHostId(s.settings))
+  const selectedIds = useAppStore((s) => s.filterRepoIds)
+  const filterIds = useMemo(
+    () => withoutHiddenFilterRepoIds(selectedIds, indexHiddenProjects(repos, defaultHostId)),
+    [selectedIds, repos, defaultHostId]
+  )
   const projects = useMemo(() => {
     const byIdentity = new Map<string, Repo>()
     const currentRowKey = versionRepo && getRepoRowIdentity(versionRepo)
     for (const repo of visibleRepos) {
       if (
         repo.kind === 'folder' ||
-        repo.hiddenAt ||
+        isRepoHidden(repo) ||
         !isWallRowVisible(repo) ||
         (filterIds.length && !filterIds.includes(repo.id))
       ) {
@@ -155,6 +185,7 @@ export function WorkbenchSidebarVersions({
               key={key}
               repo={repo}
               activeProject={repo === current}
+              cyclePreference={cyclePreference}
               nativeDisplay={display}
               expandParent={expandSection}
               createDialog={

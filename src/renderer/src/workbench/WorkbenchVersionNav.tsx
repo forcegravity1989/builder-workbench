@@ -21,6 +21,7 @@ import { WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP } from '@/components/sidebar/worktree-
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
 import type { VersionCatalogEntry } from '../../../shared/workbench/version-catalog'
+import type { ProjectVersionPreference } from './project-version-catalog-merge'
 import { useProjectVersionCatalog } from './project-version-catalog'
 import { useBrowsedVersion } from './version-context-state'
 import {
@@ -79,6 +80,7 @@ function readExpandedStore(key: string | null): Set<string> | null {
 export function WorkbenchVersionNav({
   nativeDisplay,
   activeProject,
+  cyclePreference,
   expandParent,
   createDialog,
   repo
@@ -86,6 +88,7 @@ export function WorkbenchVersionNav({
   expandParent: () => void
   createDialog: CreateVersionSelection | null
   activeProject: boolean
+  cyclePreference?: ProjectVersionPreference
   nativeDisplay: VersionTreeDisplayInput
   repo: Repo
 }): React.JSX.Element {
@@ -107,6 +110,9 @@ export function WorkbenchVersionNav({
     if (activeView === 'activity' && projectPage?.kind === 'version-overview') {
       return projectPage.options
     }
+    if (activeView === 'artifacts') {
+      return cyclePreference
+    }
     if (activeView === 'tasks' && taskScope && taskRepoId && taskScope.homeHostId) {
       return {
         version: taskScope.version,
@@ -124,7 +130,7 @@ export function WorkbenchVersionNav({
       }
     }
     return undefined
-  }, [activeView, activeWorktree, projectPage, taskScope, taskRepoId])
+  }, [activeView, activeWorktree, projectPage, taskScope, taskRepoId, cyclePreference])
   const preferenceBelongsToProject = useAppStore((s) => {
     if (!preference) {
       return false
@@ -333,11 +339,10 @@ export function WorkbenchVersionNav({
   const activeTaskVersion =
     activeView === 'tasks' && preferenceBelongsToProject ? taskScope?.version : null
   const activeTreeVersion = activeView === 'terminal' ? activeBinding?.version : null
+  const activeCycleVersion =
+    activeView === 'artifacts' && preferenceBelongsToProject ? (preference?.version ?? null) : null
   const activeVersion =
-    overviewVersion ??
-    activeTaskVersion ??
-    activeTreeVersion ??
-    (activeView === 'artifacts' ? browsedVersion : null)
+    overviewVersion ?? activeTaskVersion ?? activeTreeVersion ?? activeCycleVersion
   const activeObjectKey =
     activeTreeVersion && activeWorktree
       ? getWorktreeHostIdentity(activeWorktree)
@@ -394,11 +399,11 @@ export function WorkbenchVersionNav({
       openOverviewFromCatalog(source.repo, source.state.worktrees, entry)
     }
     const activeWorkflow: VersionWorkflow | null =
-      activeBinding && activeBinding.version === entry.version
+      activeView === 'terminal' && activeBinding?.version === entry.version
         ? isVersionFlowWorkflow(activeBinding.workflow)
           ? activeBinding.workflow
           : null
-        : activeView === 'artifacts' && browsedVersion === entry.version
+        : activeCycleVersion === entry.version
           ? cycleView
           : null
     return (
@@ -417,7 +422,15 @@ export function WorkbenchVersionNav({
           expanded={
             expandedVersions.has(entry.version) || navigationReveal?.version === entry.version
           }
-          guidedVersion={navigationReveal?.guide ? navigationReveal.version : undefined}
+          guideStartTarget={
+            navigationReveal?.guide === true && navigationReveal.version === entry.version
+          }
+          guidePlanTarget={
+            activeProject &&
+            (!navigationReveal?.guide ||
+              !navigationReveal.version ||
+              navigationReveal.version === entry.version)
+          }
           browsed={browsedVersion === entry.version}
           busy={busyKey !== null}
           initializing={busyKey === `${entry.version}:init`}
@@ -425,9 +438,7 @@ export function WorkbenchVersionNav({
           goalWorktrees={row?.goalWorktrees ?? []}
           initializationTrees={versionCatalog?.worktrees ?? []}
           canInitialize={sourceReady && !!versionCatalog?.materialReady}
-          activeWorkflow={
-            activeView === 'terminal' || activeView === 'artifacts' ? activeWorkflow : null
-          }
+          activeWorkflow={activeWorkflow}
           activeTasks={activeTaskVersion === entry.version && !taskScope?.goalId}
           activeOverview={overviewVersion === entry.version}
           onOverview={openOverview}
