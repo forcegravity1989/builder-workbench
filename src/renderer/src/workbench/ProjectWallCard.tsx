@@ -210,7 +210,7 @@ export function ProjectWallCard({
               onOpen(project.rows.find((row) => getRepoExecutionHostId(row) === tag.hostId))
           }))}
         />
-        {project.group && (
+        {(project.group || project.multiRepoProject) && (
           <Popover
             open={membersOpen || Boolean(revealMembers)}
             onOpenChange={(open) => {

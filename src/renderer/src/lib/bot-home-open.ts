@@ -1,3 +1,4 @@
+import { trackUsageAction } from '@/workbench/track-usage-action'
 import type { Bot } from '../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
@@ -171,5 +172,9 @@ export async function openBotHomeTabById(ref: BotRef): Promise<boolean> {
     await refreshBotHost(ref.hostId)
   }
   const bot = find()
-  return bot ? openBotHomeTab(bot) : false
+  if (!bot || !(await openBotHomeTab(bot))) {
+    return false
+  }
+  trackUsageAction('bot.chat_open')
+  return true
 }

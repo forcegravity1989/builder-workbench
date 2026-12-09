@@ -1,3 +1,4 @@
+import { normalizeVisibleExecutionHostIds } from '../../../../shared/execution-host/execution-host'
 import { applyDefaultOnStatusBarItems } from '../../../../shared/status-bar/status-bar-defaults'
 import { withoutTeammateViewActivityMarkSeeds } from '../../../../shared/agent-status/activity-marks/activity-mark-seeds'
 import { normalizeGitGraphFilters } from '../../../../shared/git/history/git-graph-filters'
@@ -215,12 +216,21 @@ export function normalizeLoadedUiState(
   if (cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds) {
     markNeedsSave()
   }
+  const legacyBotHostIds = parsed.ui?.botSidebarView?.visibleHostIds
+  const migratedBotHostIds =
+    parsed.ui?.botsVisibleHostIds === undefined && legacyBotHostIds != null
+      ? normalizeVisibleExecutionHostIds(legacyBotHostIds)
+      : undefined
+  if (migratedBotHostIds !== undefined) {
+    markNeedsSave()
+  }
   return {
     ...defaults.ui,
     worktreeCardProperties: getWorktreeCardModeProperties(
       loadedCompactWorktreeCards ? 'Compact' : 'Default'
     ),
     ...stripMainOwnedTelemetryMarkerFromUI(parsed.ui),
+    ...(migratedBotHostIds !== undefined ? { botsVisibleHostIds: migratedBotHostIds } : {}),
     ...(cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds && cleanedActivityMarkSeeds
       ? { activityMarkSeeds: [...cleanedActivityMarkSeeds] }
       : {}),

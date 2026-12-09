@@ -38,6 +38,9 @@ import {
   type SecretProviderDialogKind
 } from './ProjectSecretConnectorsSection'
 import { ProjectSecretsSection } from './ProjectSecretsSection'
+import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { ProjectReviewRemoteSettings } from '@/workbench/ProjectReviewRemoteSettings'
 import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
 
 type ProjectSettingsSubpageViewProps = {
@@ -238,6 +241,15 @@ export function ProjectSettingsSubpageView(
       content = !isFolder ? (
         <>
           <SettingsGroup title={t('settings.project.hub.sourceControl', 'Source Control & GitHub')}>
+            {isWorkbenchShell() &&
+            (selectedHostId === 'local' ||
+              parseExecutionHostId(selectedHostId)?.kind === 'runtime') ? (
+              <ProjectReviewRemoteSettings
+                key={repo.id}
+                scope={{ repoId: repo.id, hostId: selectedHostId }}
+                readOnly={selectedHostId !== 'local'}
+              />
+            ) : null}
             <RepositoryForkSyncSection repo={repo} updateRepo={updateSelectedRepo} forceVisible />
             <RepositoryGitHubAccountSection
               repo={repo}

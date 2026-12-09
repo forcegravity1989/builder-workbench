@@ -3,6 +3,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { useAppStore } from '../../store/index'
 import type { AppState } from '../../store/types'
 import { TabGroupHeaderStrip } from './panel/TabGroupHeaderStrip'
+import { tabGroupPaneFrameAttributes } from './panel/tab-group-frame'
 import { getTabPaneBodyDroppableId } from './drag/useTabDragSplit'
 import type { HoveredTabInsertion } from './drag/tab-insertion'
 import { tabGroupBodyAnchorName } from './retained-pane/tab-group-body-anchor'
@@ -16,7 +17,6 @@ import {
 } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { isStructuredTab } from '../../../../shared/agent-session/view/structured-agent-session-tab'
 import { useEditorGroupFileDropOwner } from '../editor/file-drop/use-editor-group-file-drop-owner'
-import { UNFOCUSED_SPLIT_GROUP_OPACITY } from './panel/split-group-dim'
 import { useBotForWorkspace } from '../bots/bot-workspace'
 import { BotPausedBanner } from '../bots/BotPausedBanner'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
@@ -25,14 +25,14 @@ import { isSplitLandingGroup } from '@/store/slices/tabs/split-landing-groups'
 import { TabGroupEditorSlot } from './TabGroupEditorSlot'
 import { useIsQuickCommandEditorOpen } from '../tab-bar/quick-commands/quick-command-editor-presence'
 import { captureWorkspaceEmptiedReaction } from '../../lib/workspace/tabs/close/workspace-emptied-reaction'
+import { isFocusKeepingPress } from '@/lib/overlay-interaction/focus-keeping-press'
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 
+const UNFOCUSED_SPLIT_GROUP_OPACITY = 0.95
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_UNIFIED_TABS: readonly Tab[] = []
-/** The panel draws attached strips; external hosts provide their single strip in shell chrome. */
-export type TabGroupPanelTabStrip = 'attached' | 'external'
 
-type TabGroupBodyState = {
+export type TabGroupBodyState = {
   activeTabId: string | null
   activeTabEntityId: string | null
   activeTabContentType: TabContentType | null
@@ -105,12 +105,15 @@ export function createTabGroupBodyStateSelector(): (
   }
 }
 
+export type TabGroupPanelTabStrip = 'attached' | 'external'
+
 export default function TabGroupPanel({
   groupId,
   worktreeId,
   isVisible,
   isFocused,
   hasSplitGroups,
+  isTopEdge = true,
   tabStrip = 'attached',
   markdownAnnotationsEnabled = true,
   touchesRightEdge,
@@ -120,6 +123,7 @@ export default function TabGroupPanel({
   suppressRightBorder = false,
   suppressBottomBorder = false,
   hostsBotChrome,
+  reservedRightWidth,
   reserveClosedExplorerToggleSpace,
   reserveCollapsedSidebarHeaderSpace,
   isTabDragActive = false,
@@ -130,6 +134,7 @@ export default function TabGroupPanel({
   isVisible: boolean
   isFocused: boolean
   hasSplitGroups: boolean
+  isTopEdge?: boolean
   tabStrip?: TabGroupPanelTabStrip
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
@@ -140,6 +145,7 @@ export default function TabGroupPanel({
   suppressRightBorder?: boolean
   suppressBottomBorder?: boolean
   hostsBotChrome: boolean
+  reservedRightWidth?: number
   reserveClosedExplorerToggleSpace: boolean
   reserveCollapsedSidebarHeaderSpace: boolean
   isTabDragActive?: boolean
@@ -155,7 +161,6 @@ export default function TabGroupPanel({
   } = useAppStore((state) => selectBodyState(state, worktreeId, groupId))
   // Keep the strip mounted only while visible or while its quick-command dialog is open.
   const quickCommandEditorOpen = useIsQuickCommandEditorOpen(worktreeId)
-  const mountAttachedStrip = tabStrip === 'attached' && (isVisible || quickCommandEditorOpen)
   // A bot's page chrome sits in the top-right strip, the one that spacing flag marks, so splits show it once.
   const bot = useBotForWorkspace(hostsBotChrome ? worktreeId : null)
 
@@ -214,6 +219,7 @@ export default function TabGroupPanel({
     () => ({ anchorName: bodyAnchorName }) as React.CSSProperties,
     [bodyAnchorName]
   )
+
   const splitFocusStyle =
     hasSplitGroups && !isFocused && !backdropActive
       ? { opacity: UNFOCUSED_SPLIT_GROUP_OPACITY }
@@ -224,30 +230,41 @@ export default function TabGroupPanel({
       // Why: store focus, not DOM focus, so clicking the sidebar or a dialog keeps the active tab's underline.
       data-unfocused-split-group={hasSplitGroups && !isFocused ? '' : undefined}
       data-split-group={hasSplitGroups ? '' : undefined}
+      // Why: the strip paints the active pane's surface (main.css); chat and terminal panes don't use --background.
+      data-active-chat-surface={activeTabIsStructured ? '' : undefined}
+      data-active-terminal-surface={activeTabContentType === 'terminal' ? '' : undefined}
+      {...tabGroupPaneFrameAttributes(hasSplitGroups)}
       className={`group/tab-group relative flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden${
         hasSplitGroups
           ? ` ${touchesLeftEdge || suppressLeftBorder ? '' : 'border-l'} ${touchesRightEdge || suppressRightBorder ? '' : 'border-r'} ${touchesBottomEdge || suppressBottomBorder ? '' : 'border-b'} border-border ${isFocused && !touchesBottomEdge && !suppressBottomBorder ? 'border-b-accent' : ''}`
           : ''
       }`}
       style={splitFocusStyle}
-      onPointerDown={focusGroup}
+      onPointerDown={(event) => {
+        // Why: a focus-keeping press (the empty pane's Close pane button) must not make this pane active before it closes.
+        if (!isFocusKeepingPress(event.target)) {
+          focusGroup()
+        }
+      }}
       // Why: keyboard/AT focus can enter a split group without a pointer event.
       onFocusCapture={focusGroup}
     >
       {/* Each visible split needs its own strip; hidden workspaces keep only a height-preserving spacer so body overlay anchors stay exact with zero strip subscriptions. */}
-      {tabStrip !== 'attached' ? null : mountAttachedStrip ? (
+      {tabStrip !== 'attached' ? null : isVisible || quickCommandEditorOpen ? (
         <TabGroupHeaderStrip
           groupId={groupId}
           worktreeId={worktreeId}
           isFocused={isFocused}
           hasSplitGroups={hasSplitGroups}
+          isTopEdge={isTopEdge}
+          reservedRightWidth={reservedRightWidth}
           reserveClosedExplorerToggleSpace={reserveClosedExplorerToggleSpace}
           reserveCollapsedSidebarHeaderSpace={reserveCollapsedSidebarHeaderSpace}
           hoveredTabInsertion={hoveredTabInsertion}
         />
       ) : (
         <div
-          className="h-(--workspace-tab-row-height) shrink-0 border-b border-border bg-tab-bar"
+          className={`shrink-0 ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height)'}`}
           aria-hidden="true"
         />
       )}

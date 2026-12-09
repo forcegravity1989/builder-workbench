@@ -40,7 +40,7 @@ function appIdentity(): Repo['gitRemoteIdentity'] {
 }
 
 describe('buildWallProjects', () => {
-  it('aggregates group members into one wall project', () => {
+  it('aggregates legacy and migrated group members into one wall project with Git version scopes', () => {
     const g = group({ id: 'g1', name: 'Platform', tabOrder: 1 })
     const projects = buildWallProjects(
       [
@@ -79,6 +79,69 @@ describe('buildWallProjects', () => {
     expect(solo?.repoIds).toEqual(['c'])
     expect(solo?.hostIds).toEqual(['local'])
     expect(solo?.slots[0].localRepoId).toBe('c')
+
+    const anchor = repo({
+      id: 'folder',
+      path: '/platform',
+      displayName: 'Platform',
+      kind: 'folder'
+    })
+    const api = repo({
+      id: 'api',
+      path: '/platform/api',
+      displayName: 'API',
+      gitRemoteIdentity: appIdentity()
+    })
+    const web = repo({
+      id: 'web',
+      path: '/platform/web',
+      displayName: 'Web',
+      upstream: { owner: 'acme', repo: 'web' }
+    })
+    const cards = buildWallProjects([anchor, api, web], [], null, {
+      projects: [
+        {
+          id: 'platform',
+          displayName: 'Platform',
+          kind: 'folder',
+          badgeColor: '#000',
+          sourceRepoIds: [anchor.id],
+          createdAt: 0,
+          updatedAt: 0,
+          members: [
+            { id: 'member-folder', displayName: 'Platform', kind: 'folder', repoId: anchor.id },
+            { id: 'member-api', displayName: 'API', kind: 'git', repoId: api.id },
+            { id: 'member-web', displayName: 'Web', kind: 'git', repoId: web.id }
+          ]
+        }
+      ],
+      setups: [
+        {
+          id: anchor.id,
+          projectId: 'platform',
+          hostId: 'local',
+          repoId: anchor.id,
+          path: anchor.path,
+          displayName: anchor.displayName,
+          kind: 'folder',
+          setupState: 'ready',
+          setupMethod: 'imported-existing-folder',
+          createdAt: 0,
+          updatedAt: 0
+        }
+      ]
+    })
+
+    expect(cards).toHaveLength(1)
+    const [card] = cards
+    expect(card).toMatchObject({
+      key: 'multi-repo:platform',
+      name: 'Platform',
+      primaryRepoId: 'api',
+      repoIds: ['api', 'web', 'folder'],
+      slots: [{ repoId: 'api' }, { repoId: 'web' }]
+    })
+    expect(wallProjectVersionRows(card)).toEqual([api])
   })
 
   it('merges the same remote identity across paired hosts into one card', () => {

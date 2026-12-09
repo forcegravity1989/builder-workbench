@@ -88,7 +88,11 @@ export function ProjectWallPage() {
       primaryRepo: project.rows[0],
       charter,
       ownerAvatar: owner ? avatarByName.get(owner) : undefined,
-      displayName: project.group?.name || charter?.name?.trim() || project.name,
+      displayName:
+        project.group?.name ||
+        project.multiRepoProject?.displayName ||
+        charter?.name?.trim() ||
+        project.name,
       readings: { kind: 'loading' },
       hostTags: project.hostIds.map((hostId) => {
         const fact = buildWallHostFact(hostId, environments, statuses, sshLabels)

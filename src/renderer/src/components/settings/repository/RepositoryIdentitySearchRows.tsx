@@ -15,6 +15,9 @@ import { RepositoryJiraProjectSection } from './RepositoryJiraProjectSection'
 import { RepositoryAgentTrustSection } from './RepositoryAgentTrustSection'
 import { RepositoryBrowserProfileSection } from './RepositoryBrowserProfileSection'
 import { RepositoryWindowsRuntimeSection } from './runtime/RepositoryWindowsRuntimeSection'
+import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { ProjectReviewRemoteSettings } from '@/workbench/ProjectReviewRemoteSettings'
 import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSection'
 import { RepositoryGitHubAccountSection } from './source-control/RepositoryGitHubAccountSection'
 import { RepositoryWorktreeDefaultsSection } from './worktrees/RepositoryWorktreeDefaultsSection'
@@ -129,6 +132,15 @@ export function RepositoryIdentitySearchRows(
             searchQuery={props.searchQuery}
             searchEntries={props.projectRuntimeEntries}
           />
+          {isWorkbenchShell() &&
+          (selectedHostId === 'local' ||
+            parseExecutionHostId(selectedHostId)?.kind === 'runtime') ? (
+            <ProjectReviewRemoteSettings
+              key={repo.id}
+              scope={{ repoId: repo.id, hostId: selectedHostId }}
+              readOnly={selectedHostId !== 'local'}
+            />
+          ) : null}
           <RepositoryForkSyncSection
             repo={repo}
             updateRepo={updateSelectedRepo}

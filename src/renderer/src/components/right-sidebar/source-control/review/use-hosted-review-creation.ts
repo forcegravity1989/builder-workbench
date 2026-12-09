@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import {
+  hostedReviewBaseMatchesHead,
   normalizeHostedReviewHeadRef,
   normalizeHostedReviewBaseRef as stripBaseRef
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
@@ -109,7 +110,8 @@ export function useSourceControlHostedReviewCreation({
         repo: activeRepo
       })
       const fields = generated ?? { base: prBase, title: prTitle, body: prBody, draft: prDraft }
-      const base = stripBaseRef(fields.base).trim()
+      const base = fields.base.trim()
+      const baseBranch = stripBaseRef(base)
       const title = fields.title.trim()
 
       if (!title) {
@@ -125,9 +127,8 @@ export function useSourceControlHostedReviewCreation({
       }
 
       if (
-        !base ||
-        (!hostedReviewCreation.crossRepository &&
-          stripBaseRef(base).toLowerCase() === stripBaseRef(branchName).toLowerCase())
+        !baseBranch ||
+        (!hostedReviewCreation.crossRepository && hostedReviewBaseMatchesHead(base, branchName))
       ) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',

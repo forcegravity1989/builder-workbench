@@ -54,6 +54,7 @@ function SetupGuideModalContent({
   const workbenchShell = isWorkbenchShell()
   const modalData = useAppStore((s) => s.modalData)
   const closeModal = useAppStore((s) => s.closeModal)
+  const setupGuideSidebarDismissed = useAppStore((s) => s.setupGuideSidebarDismissed)
   const setSetupGuideSidebarDismissed = useAppStore((s) => s.setSetupGuideSidebarDismissed)
   const setupSteps = useMemo(() => getFeatureWallSetupSteps(workbenchShell), [workbenchShell])
   const [openingInitialSetup, setOpeningInitialSetup] = useState(false)
@@ -137,7 +138,8 @@ function SetupGuideModalContent({
 
   const handleHideFromSidebar = useCallback((): void => {
     setSetupGuideSidebarDismissed(true)
-  }, [setSetupGuideSidebarDismissed])
+    closeModal()
+  }, [closeModal, setSetupGuideSidebarDismissed])
 
   function closeWorkbenchGuide(): void {
     closeModal()
@@ -181,7 +183,7 @@ function SetupGuideModalContent({
           >
             <X className="size-4" />
           </Button>
-        ) : (
+        ) : setupGuideSidebarDismissed ? null : (
           <Button
             type="button"
             variant="ghost"

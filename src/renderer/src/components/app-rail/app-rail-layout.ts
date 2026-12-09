@@ -9,16 +9,24 @@ export const WORKBENCH_RAIL_WIDTH = 64
 /** The workspace list column; rail items that fill it point here with aria-controls. */
 export const WORKSPACE_LIST_REGION_ID = 'workspace-list-region'
 
-type AppRailSettingsState = { settings: Pick<GlobalSettings, 'experimentalAppRail'> | null }
+type AppRailSettingsState = {
+  settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
+}
 
 export function selectAppRailVisible(state: AppRailSettingsState): boolean {
   return state.settings?.experimentalAppRail === true
 }
 
+/** The rail is on but hidden off the left edge; it floats back over the content on hover or keyboard focus. */
+export function selectAppRailAutoHide(state: AppRailSettingsState): boolean {
+  return selectAppRailVisible(state) && state.settings?.appRailAutoHide === true
+}
+
+/** Width the rail takes from the layout: an auto-hidden rail floats over the content and takes none. */
 export function selectAppRailWidth(state: AppRailSettingsState): number {
   return isWorkbenchShell()
     ? WORKBENCH_RAIL_WIDTH
-    : selectAppRailVisible(state)
+    : selectAppRailVisible(state) && !selectAppRailAutoHide(state)
       ? APP_RAIL_WIDTH
       : 0
 }

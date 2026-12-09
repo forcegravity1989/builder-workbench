@@ -1,4 +1,5 @@
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { Project, ProjectHostSetup } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { stripCredentialsFromMessage } from '../../../shared/git/remotes/git-remote-error'
 import {
@@ -35,6 +36,7 @@ export type WallProject = {
   key: string
   groupId: string | null
   group?: ProjectGroup | null
+  multiRepoProject?: Project
   name: string
   /** 激活默认落点:本机主注册优先,其次组件内首行。 */
   primaryRepoId: string
@@ -179,10 +181,12 @@ export function isWallRowVisible(repo: Repo): boolean {
 }
 
 export function wallProjectVisibility(project: WallProject): 'personal' | 'team' {
-  const ownRows = project.rows.filter(
-    (row) => parseExecutionHostId(rowHostId(row))?.kind !== 'runtime'
-  )
-  return (ownRows.length ? ownRows : project.rows).every((row) => row.projectVisibility === 'team')
+  const members = project.multiRepoProject
+    ? project.rows.filter((row) => row.kind !== 'folder')
+    : project.rows
+  const rows = members.length ? members : project.rows
+  const ownRows = rows.filter((row) => parseExecutionHostId(rowHostId(row))?.kind !== 'runtime')
+  return (ownRows.length ? ownRows : rows).every((row) => row.projectVisibility === 'team')
     ? 'team'
     : 'personal'
 }
@@ -231,8 +235,37 @@ function createUnionFind(): UnionFind {
 export function buildWallProjects(
   repos: readonly Repo[],
   groups: readonly ProjectGroup[],
-  hosts: WallHostCatalog | null = null
+  hosts: WallHostCatalog | null = null,
+  native?: { projects: readonly Project[]; setups: readonly ProjectHostSetup[] }
 ): WallProject[] {
+  const multiRepoByMemberKey = new Map<string, Project>()
+  const multiRepoById = new Map(
+    (native?.projects ?? [])
+      .filter((project) => (project.members?.length ?? 0) > 1)
+      .map((project) => [project.id, project])
+  )
+  const owningHostsByProject = new Map<string, Set<string>>()
+  for (const setup of native?.setups ?? []) {
+    const project = multiRepoById.get(setup.projectId)
+    if (!project) {
+      continue
+    }
+    const hostId = setup.executionHostId ?? setup.hostId
+    multiRepoByMemberKey.set(hostId + '::' + setup.repoId, project)
+    const hosts = owningHostsByProject.get(project.id) ?? new Set<string>()
+    hosts.add(hostId)
+    owningHostsByProject.set(project.id, hosts)
+  }
+  for (const project of multiRepoById.values()) {
+    const hosts = owningHostsByProject.get(project.id)
+    for (const member of project.members ?? []) {
+      const hostId = member.sourceHostId ?? LOCAL_EXECUTION_HOST_ID
+      const memberKey = hostId + '::' + member.repoId
+      if (member.repoId && hosts?.has(hostId) && !multiRepoByMemberKey.has(memberKey)) {
+        multiRepoByMemberKey.set(memberKey, project)
+      }
+    }
+  }
   const rows = dedupeWallRows(repos, hosts)
   const indexById = new Map<string, number>()
   rows.forEach((repo, index) => indexById.set(rowKey(repo), index))
@@ -270,6 +303,20 @@ export function buildWallProjects(
     }
   }
 
+  const firstRowByMultiRepoProject = new Map<string, Repo>()
+  for (const repo of rows) {
+    const project = multiRepoByMemberKey.get(rowKey(repo))
+    if (!project) {
+      continue
+    }
+    const prior = firstRowByMultiRepoProject.get(project.id)
+    if (prior) {
+      uf.union(rowKey(prior), rowKey(repo))
+    } else {
+      firstRowByMultiRepoProject.set(project.id, repo)
+    }
+  }
+
   // 收集连通分量。
   const components = new Map<string, Repo[]>()
   for (const repo of rows) {
@@ -300,10 +347,18 @@ export function buildWallProjects(
           a.name.localeCompare(b.name)
       )
     const group = componentGroups[0] ?? null
+    const multiRepoProject = sorted
+      .map((repo) => multiRepoByMemberKey.get(rowKey(repo)))
+      .find(Boolean)
+
+    if (multiRepoProject) {
+      sorted.sort((a, b) => Number(a.kind === 'folder') - Number(b.kind === 'folder'))
+    }
 
     // 槽:按代码仓身份去重(同一仓多主机 → 一槽)。
     const slotRowsByIdentity = new Map<string, Repo[]>()
-    for (const repo of sorted) {
+    const memberRows = multiRepoProject ? sorted.filter((row) => row.kind !== 'folder') : sorted
+    for (const repo of memberRows.length ? memberRows : sorted) {
       const identity = wallIdentityKey(repo)
       const bucket = slotRowsByIdentity.get(identity)
       if (bucket) {
@@ -314,13 +369,22 @@ export function buildWallProjects(
     }
     const slots = [...slotRowsByIdentity.values()].map(toSlotFromRows)
 
-    const primaryRepoId = sorted.find(isLocalRow)?.id ?? sorted[0].id
+    const primaryRepoId = sorted[0].id
     const soloIdentity = wallIdentityKey(sorted.find(isLocalRow) ?? sorted[0])
     projects.push({
-      key: group ? `group:${groupKey(group)}` : `solo:${soloIdentity}`,
+      key: group
+        ? `group:${groupKey(group)}`
+        : multiRepoProject
+          ? 'multi-repo:' + multiRepoProject.id
+          : `solo:${soloIdentity}`,
       groupId: group ? group.id : null,
       group,
-      name: group ? group.name : (sorted.find(isLocalRow) ?? sorted[0]).displayName || '未命名项目',
+      multiRepoProject,
+      name:
+        (group?.name ??
+          multiRepoProject?.displayName ??
+          (sorted.find(isLocalRow) ?? sorted[0]).displayName) ||
+        '未命名项目',
       primaryRepoId,
       repoIds: [...new Set(sorted.map((r) => r.id))],
       rows: sorted,

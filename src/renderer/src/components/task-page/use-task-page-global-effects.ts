@@ -4,6 +4,8 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 
+import { useTaskPagePreflightRetry } from './use-task-page-preflight-retry'
+
 const GITHUB_AUTH_RETRY_INTERVAL_MS = 30_000
 
 function isTextEntryTarget(target: HTMLElement): boolean {
@@ -32,16 +34,14 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     taskSourceHostAvailability,
     activeModal,
     linearStatusContextKey,
-    preflightStatusChecked,
-    preflightStatusContextKey,
     checkLinearConnection,
     refreshPreflightStatus,
+    preflightStatusLoading,
     expectedPreflightContextKey,
     nativeWindowsPreflight,
     jiraStatusContextKey,
     checkJiraConnection,
     providerRuntimeContextKey,
-    preflightStatusCurrent,
     linearStatusReady,
     jiraStatusReady,
     githubListPending,
@@ -117,9 +117,17 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     selectedJiraIssue
   ])
   useEffect(() => {
-    if (!preflightStatusCurrent || !preflightStatusChecked) {
-      void refreshPreflightStatus()
-    }
+    // The host owns freshness. Reopening Tasks can pick up an external install or sign-in.
+    void refreshPreflightStatus()
+  }, [expectedPreflightContextKey, refreshPreflightStatus])
+  useTaskPagePreflightRetry(
+    model.taskSourceHostAvailability,
+    model.runtimeTaskSourceHostIds,
+    preflightStatusLoading,
+    refreshPreflightStatus,
+    model.retryRuntimePreflight
+  )
+  useEffect(() => {
     if (!linearStatusReady) {
       void checkLinearConnection()
     }
@@ -129,16 +137,11 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
   }, [
     checkJiraConnection,
     checkLinearConnection,
-    expectedPreflightContextKey,
     jiraStatusContextKey,
     jiraStatusReady,
     linearStatusContextKey,
     linearStatusReady,
-    providerRuntimeContextKey,
-    preflightStatusContextKey,
-    preflightStatusChecked,
-    preflightStatusCurrent,
-    refreshPreflightStatus
+    providerRuntimeContextKey
   ])
 
   const retryWindowsGitHubAuth =

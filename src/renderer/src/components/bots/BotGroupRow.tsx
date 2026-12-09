@@ -7,7 +7,7 @@ import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agen
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotGroup } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
@@ -53,6 +53,7 @@ export function BotGroupRow({
   dragHandle?: boolean
   visibleHostLabel?: string
 }): React.JSX.Element {
+  const intlLocale = useIntlLocale()
   const t = useTranslate()
   const workspaceId = folderWorkspaceKey(home.id)
   const offline = useBotHostOffline(group.hostId)
@@ -99,7 +100,7 @@ export function BotGroupRow({
           throw new Error(botErrorMessage(error))
         }
       }}
-      age={offline ? null : botRowLineAge(line, now)}
+      age={offline ? null : botRowLineAge(line, now, intlLocale)}
       line={
         <BotRowLineView
           line={line}

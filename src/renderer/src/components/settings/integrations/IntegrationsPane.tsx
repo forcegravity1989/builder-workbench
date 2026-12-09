@@ -18,6 +18,7 @@ import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { WorkbenchIntegrationsPane } from './WorkbenchIntegrationsPane'
 import { DesktopIntegrationPreflightProvider } from '../../integrations/source-control/desktop-integration-preflight'
+import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 
 // Flat presentation turns each provider into one row: -mx-4 cancels its inset, and inner rules are dropped so only rows divide.
 function ProviderRow({
@@ -35,7 +36,11 @@ function ProviderRow({
   )
 }
 
-export function IntegrationsPane(): React.JSX.Element {
+export function IntegrationsPane({
+  hostScope
+}: {
+  hostScope: SettingsHostScope
+}): React.JSX.Element {
   if (isWorkbenchShell()) {
     return isWebClientLocation() ? (
       <HostedWorkbenchIntegrationsPane />
@@ -45,7 +50,7 @@ export function IntegrationsPane(): React.JSX.Element {
       </DesktopIntegrationPreflightProvider>
     )
   }
-  return <OrcaIntegrationsPane />
+  return <OrcaIntegrationsPane hostScope={hostScope} />
 }
 
 function HostedWorkbenchIntegrationsPane(): React.JSX.Element {
@@ -53,9 +58,9 @@ function HostedWorkbenchIntegrationsPane(): React.JSX.Element {
   return <WorkbenchIntegrationsPane />
 }
 
-function OrcaIntegrationsPane(): React.JSX.Element {
+function OrcaIntegrationsPane({ hostScope }: { hostScope: SettingsHostScope }): React.JSX.Element {
   const t = useTranslate()
-  useIntegrationProviderStatusRefresh()
+  useIntegrationProviderStatusRefresh(hostScope)
 
   return (
     <IntegrationCardPresentationProvider value="setup-guide">
@@ -92,10 +97,10 @@ function OrcaIntegrationsPane(): React.JSX.Element {
           )}
         >
           <ProviderRow>
-            <LinearIntegrationCard />
+            <LinearIntegrationCard hostScope={hostScope} />
           </ProviderRow>
           <ProviderRow>
-            <JiraIntegrationCard />
+            <JiraIntegrationCard hostScope={hostScope} />
           </ProviderRow>
         </SettingsGroup>
       </div>

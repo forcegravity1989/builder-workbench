@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
 import { useShallow } from 'zustand/react/shallow'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
@@ -9,9 +10,8 @@ import { useAppStore } from '../../store/index'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import {
-  APP_RAIL_WIDTH,
   selectAppRailVisible,
-  WORKBENCH_RAIL_WIDTH,
+  selectAppRailWidth,
   selectRailPageHidesWorkspaceList
 } from '../../components/app-rail/app-rail-layout'
 import { isWorkbenchShell } from '../../workbench/is-workbench-shell'
@@ -33,13 +33,15 @@ export function useAppChromeLayout() {
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
   const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
-  const rightSidebarExplorerView = useAppStore((s) => s.rightSidebarExplorerView)
+  const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const isFullScreen = useAppStore((s) => s.isFullScreen)
+  const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const settings = useAppStore((s) => s.settings)
   const nativeRailVisible = useAppStore(selectAppRailVisible)
   const workbenchShell = isWorkbenchShell()
   const appRailVisible = workbenchShell || nativeRailVisible
   const showWorkbenchObjectPanel = useWorkbenchObjectContext()
+  const appRailWidth = useAppStore(selectAppRailWidth)
   const activePendingCreationId = useAppStore((s) => s.activePendingCreationId)
   // Booleans only: App owns this hook, and raw active ids would re-render the whole app on every workspace switch.
   const { hasActiveWorktree, hasTabBar, activeTabCanExpand, effectiveActiveTabExpanded } =
@@ -97,7 +99,7 @@ export function useAppChromeLayout() {
   // Fit terminals before paint in the width-change frame to avoid transient wrong sizes.
   useLayoutEffect(() => {
     window.dispatchEvent(new CustomEvent(SYNC_FIT_PANES_EVENT))
-  }, [sidebarOpen, rightSidebarOpen])
+  }, [sidebarOpen, rightSidebarOpen, appRailWidth])
 
   const titlebarLeftControlsRef = useRef<HTMLDivElement | null>(null)
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
@@ -122,7 +124,8 @@ export function useAppChromeLayout() {
     settings?.showTitlebarAppName,
     showSidebar,
     leftTitlebarChromeLayout.isFloating,
-    sidebarOpen
+    sidebarOpen,
+    appRailWidth
   ])
 
   return {
@@ -130,13 +133,9 @@ export function useAppChromeLayout() {
     activePendingCreationId,
     activeTabCanExpand,
     appRailVisible,
+    appRailWidth,
     // Tab strips start right of the rail, so they only reserve the header's overhang past it.
-    collapsedSidebarHeaderWidth: appRailVisible
-      ? Math.max(
-          0,
-          collapsedSidebarHeaderWidth - (workbenchShell ? WORKBENCH_RAIL_WIDTH : APP_RAIL_WIDTH)
-        )
-      : collapsedSidebarHeaderWidth,
+    collapsedSidebarHeaderWidth: Math.max(0, collapsedSidebarHeaderWidth - appRailWidth),
     creationLayoutActive,
     hasActiveWorktree,
     isFullScreen,
@@ -158,6 +157,7 @@ export function useAppChromeLayout() {
     sidebarWidth,
     listHiddenByRailPage,
     stackedSidebarOpen,
+    statusBarShown: statusBarVisible,
     // Retained workbench panes need a separate visibility condition.
     terminalWorkbenchVisible: workspaceChromeActive,
     titlebarLeftControlsRef,
