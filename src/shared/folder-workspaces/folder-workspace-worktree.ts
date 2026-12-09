@@ -142,6 +142,9 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     workspaceStatus: folderWorkspace.workspaceStatus,
     diffComments: folderWorkspace.diffComments,
     path: folderWorkspace.folderPath,
+    ...(folderWorkspace.taskFolderMembers?.length
+      ? { taskFolderRoot: folderWorkspace.folderPath, taskFolderMembers: folderWorkspace.taskFolderMembers }
+      : {}),
     head: '',
     branch: '',
     isBare: false,

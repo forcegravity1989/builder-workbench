@@ -3,7 +3,7 @@
 import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import { randomUUID } from 'node:crypto'
 import type { WebSocket } from 'ws'
-import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type { RuntimeAccessMode, DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import type { PersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 import { homeAnswerToView } from '../../../bots/team-share/teammate-view-caller'
@@ -11,7 +11,12 @@ import type { RpcRequest, RpcResponse } from '../core'
 import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-options'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
-import type { DeviceEntry } from './pairing/device-entry'
+import { effectiveRuntimeAccessMode, type DeviceEntry } from './pairing/device-entry'
+import {
+  isExpectedTeamReadError,
+  isRoutineReadRuntimeRequest,
+  teamReadTerminalStreamHandler
+} from './runtime-rpc-team-read-policy'
 import {
   botShareCallerScopeOf,
   botSharePrincipalOf,
@@ -76,6 +81,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
     ws: WebSocket | undefined
   ): PairedDeviceContext {
+    const accessMode =
+      this.deviceRegistry?.getAccessMode(device.deviceId) ?? effectiveRuntimeAccessMode(device)
     return {
       updateClientCapabilities:
         authenticatedSocket && device.scope === 'mobile'
@@ -87,12 +94,20 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       deviceSelf:
         authenticatedSocket && this.deviceRegistry
           ? {
-              registerDeviceKey: (params) =>
-                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
+              registerDeviceKey: (params) => {
+                if (device.teamBinding || accessMode === 'team-read') {
+                  throw new Error('device_key_registration_unavailable')
+                }
+                return registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
                   this.announcePairedDevicesChanged()
-                ),
-              exchangePairingTicket: (params) =>
-                exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
+                )
+              },
+              exchangePairingTicket: (params) => {
+                if (device.teamBinding || accessMode === 'team-read') {
+                  throw new Error('pairing_ticket_exchange_unavailable')
+                }
+                return exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params)
+              },
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
             }
           : undefined,
@@ -140,6 +155,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       deviceId: string
       parentDeviceId: string | undefined
       scope: DeviceScope
+      pairedDevice?: DeviceEntry
+      accessMode?: RuntimeAccessMode
       principal: DevicePrincipal
       callerScope: RpcCallerScope
       /** A teammate's view of another's workspace: its answers name the view where the Home is. */
@@ -149,14 +166,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       /** Stamped on this connection's status.get, beside the runtime's own capabilities. */
       connectionCapabilities?: readonly string[]
     },
-    paired: Pick<
-      RpcDispatchStreamingOptions,
-      | 'updateClientCapabilities'
-      | 'deviceSelf'
-      | 'mobileRelayHosts'
-      | 'peerDesktops'
-      | 'delegatedMobileDevices'
-    > = {}
+    paired: PairedDeviceContext = {}
   ): Promise<void> {
     const { principal, callerScope } = device
 
@@ -203,7 +213,56 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     // A stream on a channel lives until a reply ends it (an answer, an error or `end`; the client
     // ends it there too), the client closes the channel, or the socket closes. A subscribe handler
     // returns once it registers, so its return is not the stream's end.
+    const auditStartedAt = Date.now()
+    let auditRecorded = false
     const sendReply = (answer: RpcResponse): void => {
+      const pairedDevice = device.pairedDevice
+      const accessMode = device.accessMode
+      if (!auditRecorded && pairedDevice?.scope === 'runtime' && accessMode) {
+        auditRecorded = true
+        let result: 'allowed' | 'denied' | 'error' = 'allowed'
+        let sourceWorkspace: string | undefined
+        let errorCode: string | undefined
+        let errorMessage: string | undefined
+        if (!answer.ok) {
+          errorCode = answer.error.code
+          result = errorCode === 'forbidden' || errorCode === 'unauthorized' ? 'denied' : 'error'
+          if (result === 'error') {
+            errorMessage = answer.error.message.slice(0, 200)
+          }
+        } else if (request.method === 'workbench.worktreeCopy.export') {
+          const details = answer.result as { sourceWorkspace?: unknown; failure?: unknown } | null
+          if (typeof details?.sourceWorkspace === 'string') {
+            sourceWorkspace = details.sourceWorkspace.slice(0, 160)
+          }
+          if (typeof details?.failure === 'string') {
+            result = 'error'
+            errorMessage = details.failure.slice(0, 200)
+          }
+        }
+        if (
+          !(isRoutineReadRuntimeRequest(request.method, request.params) && result === 'allowed') &&
+          !isExpectedTeamReadError(request.method, errorMessage)
+        ) {
+          this.getRuntimeAccessAudit().record({
+            at: Date.now(),
+            deviceId: pairedDevice.deviceId,
+            deviceName: pairedDevice.name,
+            accessMode,
+            ...(pairedDevice.teamBinding && {
+              teamGroupId: pairedDevice.teamBinding.teamGroupId,
+              memberId: pairedDevice.teamBinding.memberId
+            }),
+            method: request.method,
+            result,
+            requestId: request.id,
+            durationMs: Date.now() - auditStartedAt,
+            ...(sourceWorkspace && { sourceWorkspace }),
+            ...(errorCode && { errorCode }),
+            ...(errorMessage && { errorMessage })
+          })
+        }
+      }
       const response =
         device.view && answer.ok
           ? { ...answer, result: homeAnswerToView(answer.result, device.view) }
@@ -226,6 +285,9 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         connectionId,
         clientId: principal.clientId,
         pairedDeviceId: device.deviceId,
+        pairedDeviceName: device.pairedDevice?.name,
+        accessMode: device.accessMode,
+        teamBinding: device.pairedDevice?.teamBinding,
         pairedDeviceParentId: device.parentDeviceId,
         // Diet only mobile payloads; retain full web/desktop replies.
         clientKind: device.scope,
@@ -238,7 +300,20 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         signal,
         sendBinary: channel?.sendBinary ?? sendBinary,
         registerBinaryStreamHandler: (streamId, handler) =>
-          this.registerBinaryStreamHandler(connectionId, streamId, handler),
+          this.registerBinaryStreamHandler(
+            connectionId,
+            streamId,
+            device.pairedDevice
+              ? teamReadTerminalStreamHandler(() => {
+                  const latest = authenticatedSocket
+                    ? this.deviceRegistry?.resolveAuthenticatedPrincipal(authenticatedSocket.device)
+                    : this.deviceRegistry?.getDevice(device.deviceId)
+                  return latest
+                    ? (this.deviceRegistry?.getAccessMode(latest.deviceId) ?? 'team-read')
+                    : 'team-read'
+                }, handler)
+              : handler
+          ),
         registerBinaryMessageHandler: (handler) =>
           this.registerBinaryMessageHandler(connectionId, handler)
       })

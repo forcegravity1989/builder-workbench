@@ -1,3 +1,8 @@
+import { lstat, realpath } from 'node:fs/promises'
+import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
+import { hostQualifiedRepoSelector } from '../../workspaces/catalog/runtime-repo-selector'
+import { isCanonicalPathContained } from '../../workspaces/task-folder/task-folder-symlink'
+import { readCurrentGitRemoteIdentity } from '../../../workspaces/catalog/repo-git-remote-identity'
 import {
   WorktreeCopySource,
   WorktreeCopyExport,
@@ -40,19 +45,81 @@ import {
 } from '../../../workbench/worktree-copy-transfer'
 import { defineMethod, type RpcContext } from '../core'
 
-async function sourceForCopy(worktreeId: string, context: RpcContext) {
-  const target = await context.runtime.resolveRuntimeFileTarget(worktreeId)
-  const repo = await context.runtime.showRepo(`id:${target.worktree.repoId}`)
-  const repository = versionRepoIdentity(repo)
-  if (
-    !repository ||
-    isFolderRepo(repo) ||
-    target.executionHostId !== LOCAL_EXECUTION_HOST_ID ||
-    (context.accessMode === 'team-read' && repo.projectVisibility !== 'team')
-  ) {
+function sourceLeaseKey(worktreeId: string, memberId: string | undefined): string {
+  return JSON.stringify([worktreeId, memberId ?? null])
+}
+
+async function sourceForCopy(worktreeId: string, memberId: string | undefined, context: RpcContext) {
+  const { runtime } = context
+  const target = await runtime.resolveRuntimeFileTarget(worktreeId)
+  const worktree = target.worktree
+  const members = worktree.taskFolderMembers?.filter((member) => member.kind === 'git') ?? []
+  if (target.executionHostId !== LOCAL_EXECUTION_HOST_ID || worktree.isArchived) {
     throw new Error('该工作树无法从当前共享主机复制。')
   }
-  return { worktree: target.worktree, repository }
+  if (memberId === undefined) {
+    if (members.length > 0) {
+      throw new Error('请选择要复制的仓库。')
+    }
+    const repo = await runtime.showRepo(
+      hostQualifiedRepoSelector('id:' + worktree.repoId, LOCAL_EXECUTION_HOST_ID)
+    )
+    if (
+      isFolderRepo(repo) ||
+      (context.accessMode === 'team-read' && repo.projectVisibility !== 'team')
+    ) {
+      throw new Error('该工作树无法从当前共享主机复制。')
+    }
+    return {
+      worktree,
+      path: worktree.path,
+      sessionRoot: worktree.path,
+      name: worktree.displayName,
+      repo
+    }
+  }
+  const member = members.find((entry) => entry.memberId === memberId)
+  if (!member || !worktree.taskFolderRoot) {
+    throw new Error('找不到所选的来源仓库。')
+  }
+  const sourcePath = normalizeRuntimePathForComparison(member.sourcePath)
+  const repo = runtime.listRepos().find(
+    (entry) =>
+      !isFolderRepo(entry) &&
+      getRepoExecutionHostId(entry) === LOCAL_EXECUTION_HOST_ID &&
+      normalizeRuntimePathForComparison(entry.path) === sourcePath &&
+      (!member.repoId || entry.id === member.repoId)
+  )
+  if (context.accessMode === 'team-read' && repo?.projectVisibility !== 'team') {
+    throw new Error('该工作树无法从当前共享主机复制。')
+  }
+  const [checkout, folderRoot, stat] = await Promise.all([
+    realpath(member.checkoutPath),
+    realpath(worktree.taskFolderRoot),
+    lstat(member.checkoutPath)
+  ])
+  if (!stat.isDirectory() || !isCanonicalPathContained(checkout, folderRoot)) {
+    throw new Error('所选仓库不在来源工作区内。')
+  }
+  return {
+    worktree,
+    path: member.checkoutPath,
+    sessionRoot: context.accessMode === 'team-read' ? member.checkoutPath : worktree.path,
+    name: [worktree.displayName, member.displayName].join(' · '),
+    repo
+  }
+}
+
+async function sourceRepository(source: Awaited<ReturnType<typeof sourceForCopy>>): Promise<string> {
+  const repository = versionRepoIdentity(await readCurrentGitRemoteIdentity({
+    path: source.path,
+    kind: 'git',
+    gitRemoteIdentity: source.repo?.gitRemoteIdentity
+  }))
+  if (!repository) {
+    throw new Error('无法识别所选工作树的 Git 远端。')
+  }
+  return repository
 }
 
 export const WORKBENCH_WORKTREE_COPY_METHODS = [
@@ -60,29 +127,38 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     name: 'workbench.worktreeCopy.sessions',
     permission: 'workspace',
     params: WorktreeCopySource,
-    handler: async ({ worktree: selector }, context) => {
-      const { worktree } = await sourceForCopy(selector, context)
-      const sessions = await listCopySessions(context.runtime, worktree.path, context.signal)
-      return sessions.map((row) => ({
+    handler: async ({ worktree: selector, memberId }, context) => {
+      const source = await sourceForCopy(selector, memberId, context)
+      const repository = memberId === undefined ? null : await sourceRepository(source)
+      const sessions = await listCopySessions(context.runtime, source.sessionRoot, context.signal)
+        .catch((error) => {
+          if (!repository || context.signal?.aborted) {
+            throw error
+          }
+          return null
+        })
+      const rows = sessions?.map((row) => ({
         id: row.id,
         title: row.title,
         agent: row.agent,
         hasTranscript: copySessionHasTranscript(row)
-      }))
+      })) ?? null
+      return repository ? { repository, sessions: rows } : rows
     }
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.export',
     permission: 'workspace',
     params: WorktreeCopyExport,
-    handler: async ({ worktree: selector, session, full }, context) => {
-      const { worktree, repository } = await sourceForCopy(selector, context)
+    handler: async ({ worktree: selector, memberId, session, full }, context) => {
+      const source = await sourceForCopy(selector, memberId, context)
+      const repository = await sourceRepository(source)
       let allocation: Awaited<ReturnType<typeof createCopyLease>> | undefined
       try {
-        allocation = await createCopyLease(context, 'export', 0, selector)
+        allocation = await createCopyLease(context, 'export', 0, sourceLeaseKey(selector, memberId))
         const { id, lease } = allocation
         const selected = session
-          ? (await listCopySessions(context.runtime, worktree.path, context.signal)).find(
+          ? (await listCopySessions(context.runtime, source.sessionRoot, context.signal)).find(
               (row) => row.id === session
             )
           : undefined
@@ -96,9 +172,9 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           throw new Error('来源主机未能读取完整会话记录。')
         }
         await exportWorktreeCopy({
-          root: worktree.path,
+          root: source.path,
           scratch: lease.directory,
-          name: worktree.displayName,
+          name: source.name,
           repository,
           conversation,
           signal: context.signal
@@ -106,7 +182,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
         return {
           id,
           length: await finishCopyExport(id, lease),
-          sourceWorkspace: worktree.displayName
+          sourceWorkspace: source.name
         }
       } catch (error) {
         if (allocation) {
@@ -117,7 +193,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
             error instanceof UnmergedWorktreeCopyError
               ? error.message
               : '无法读取来源工作树，或复制期间来源发生变化。请重试。',
-          sourceWorkspace: worktree.displayName
+          sourceWorkspace: source.name
         }
       }
     }
@@ -126,9 +202,9 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     name: 'workbench.worktreeCopy.read',
     permission: 'workspace',
     params: WorktreeCopyRead,
-    handler: async ({ id, offset, worktree }, context) => {
-      await sourceForCopy(worktree, context)
-      const lease = getCopyLease(context, id, 'export', worktree)
+    handler: async ({ id, offset, worktree, memberId }, context) => {
+      await sourceForCopy(worktree, memberId, context)
+      const lease = getCopyLease(context, id, 'export', sourceLeaseKey(worktree, memberId))
       if (offset >= lease.length) {
         throw new Error('请求的副本位置无效。')
       }
@@ -141,6 +217,9 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     permission: 'workspace',
     params: WorktreeCopyRelease,
     handler: async ({ id, kind }, context) => {
+      if (kind === 'import' && context.accessMode === 'team-read') {
+        throw new Error('该共享连接只有读取权限。')
+      }
       const lease = getCopyLease(context, id, kind)
       await discardCopyLease(id, lease)
       return null
@@ -173,9 +252,16 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     permission: 'workspace',
     params: WorktreeCopyFinish,
     handler: async ({ id, repo: selector }, context) => {
+      const repoSelector = hostQualifiedRepoSelector(selector, LOCAL_EXECUTION_HOST_ID)
       const previous = await readCopyReceipt(context, id)
       if (previous) {
-        const worktree = await context.runtime.showManagedWorktree(`id:${previous.worktreeId}`)
+        const worktree = await context.runtime.showManagedWorktree(
+          'id:' + previous.worktreeId,
+          LOCAL_EXECUTION_HOST_ID
+        )
+        if (selector !== 'id:' + worktree.repoId) {
+          throw new Error('目标项目与已完成的副本不匹配。')
+        }
         return { copy: { worktree, conversation: previous.conversation } }
       }
       let lease: ReturnType<typeof getCopyLease>
@@ -196,19 +282,19 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
       lease.busy = true
       let receiptWritten = false
       try {
-        const repo = await context.runtime.showRepo(selector)
+        const repo = await context.runtime.showRepo(repoSelector)
         const manifest = await stageWorktreeCopy(lease.file, lease.directory)
         if (
           isFolderRepo(repo) ||
           getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
-          versionRepoIdentity(repo) !== manifest.repository
+          versionRepoIdentity(await readCurrentGitRemoteIdentity(repo)) !== manifest.repository
         ) {
           throw new Error('目标主机上的项目与来源工作树不匹配。')
         }
         const conversation = await importCopySession(manifest.conversation, lease.directory, id)
         await importWorktreeCopyCommit(repo.path, lease.directory, manifest.head)
         const created = await context.runtime.createManagedWorktree({
-          repoSelector: selector,
+          repoSelector,
           name: `${manifest.name} copy`,
           nameWasGenerated: true,
           baseBranch: manifest.head,
