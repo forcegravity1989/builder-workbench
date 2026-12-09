@@ -2,11 +2,11 @@
 
 供整版同步、移植修复和独立检视时按路径查找现行取舍。产品边界和验收依据由 [upstream](../upstream.md) 维护。同步步骤和清单生成命令见 [orca-sync](../../.claude/skills/orca-sync/SKILL.md)。修改入口、确认差异原因或退役定制时更新对应路径与场景；历史版本由 Git 保存。
 
-来源列记录已定位的产品、工程或旧社区补丁，sync_delta 记录本次同步两树的对象差异。对象身份与实际用户旅程分别核对。
+来源列记录已定位的产品、工程或旧社区补丁。共同祖先比较列描述两棵源码树的对象关系，复验入口给出对应的用户操作。
 
 ## 怎样使用
 
-[路径索引](paths.tsv) 覆盖 Orca v1.4.287（2b532cbb788）与 Monica 源码（020fb6979c9）同路径且内容或模式不同的 978 个文件为基线，随功能交付移除已恢复上游的路径。新增、删除及迁移通过同步工具另查。下一轮以当时的 Monica main 重新计算，上轮的 v1.4.272 固定清单与逐项处置从 [PR #957](https://github.com/forcegravity1989/builder-workbench/pull/957) 和 Git 历史追溯。
+[路径索引](paths.tsv) 以 Orca v1.4.300（4599350580d）和 Monica 同步源码（f7d14223751）为基线，覆盖同路径且内容或模式不同的 978 个文件。新增、删除和更名由同步工具另查。下一轮以当时的 Monica main 重新计算。v1.4.287 的路径和来源可从本轮同步前的 Git 树追溯。
 
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
 
@@ -84,4 +84,4 @@
 
 ### 跨主机复制并继续
 
-[团队协作规格](../../docs/05-features/team-collaboration/spec.md#复制并继续)依赖[工作树菜单](../../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx)、[工作区壳](../../src/renderer/src/app-shell/AppWorkspaceShell.tsx)、[原生交接弹窗](../../src/renderer/src/components/agent-session-continuation/AgentSessionContinuationDialog.tsx)和[续接启动](../../src/renderer/src/lib/agent-session/launch/continuation/launch-agent-session-continuation.ts)。在[原生创建流程](../../src/main/runtime/workspaces/creation/runtime-local-worktree-create.ts)中，Monica 在通知目录之前落入副本，失败沿 Git 工作树创建回滚。共享访问策略保留源端只读导出、目标端写入与[审计记录](../../src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts)的区别。
+[团队协作规格](../../docs/05-features/team-collaboration/spec.md#复制并继续)依赖[工作树菜单](../../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx)、[工作区壳](../../src/renderer/src/app-shell/AppWorkspaceShell.tsx)、[原生交接弹窗](../../src/renderer/src/components/agent-session-continuation/AgentSessionContinuationDialog.tsx)和[续接启动](../../src/renderer/src/lib/agent-session/launch/continuation/launch-agent-session-continuation.ts)。在[原生创建流程](../../src/main/runtime/workspaces/creation/runtime-local-worktree-create.ts)中，Monica 在通知目录之前落入副本，失败沿 Git 工作树创建回滚。多仓工作区从菜单直接选成员仓，或打开选择器后选一个成员仓。共享主机允许只读连接导出有团队读取权限的仓库，导入仅在可写的目标主机进行。目标仓由实际 Git 远端身份匹配，导出写入[访问审计](../../src/main/runtime/rpc/server/runtime-rpc-device-dispatch.ts)。
