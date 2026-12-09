@@ -10,7 +10,11 @@ import {
 import type { DeviceRegistry } from './pairing/device-registry'
 import type { BotShareDeviceStore } from './pairing/bot-share-device-store'
 import type { DesktopPairingNotification } from '../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
-import type { DeviceScope, RuntimeAccessMode, RuntimeTeamBinding } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type {
+  DeviceScope,
+  RuntimeAccessMode,
+  RuntimeTeamBinding
+} from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { effectiveRuntimeAccessMode, type TokenDeviceEntry } from './pairing/device-entry'
 import type { E2EEKeypair } from './pairing/e2ee-keypair'
 import type { MobileSocketWiring } from '../mobile/mobile-socket-wiring'
@@ -26,6 +30,7 @@ import {
   validatePairingOfferPrerequisites,
   type PairingOfferPrerequisites
 } from './pairing/pairing-offer-prerequisites'
+import { resolveAdvertisedPairingEndpoint } from './pairing/network/pairing-endpoint'
 import { RuntimeRpcNetworkExposure } from './runtime-rpc-network-exposure'
 import { MobileDesktopRelay } from '../../mobile-desktop-relay/mobile-desktop-relay'
 import { RelayedPhoneServers } from '../../mobile-desktop-relay/relayed-phone-servers'
@@ -254,9 +259,10 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
       throw new Error('Runtime pairing identity is not ready.')
     }
     const saved = parsed.data
-    const device = this.deviceRegistry?.getDevice(saved.deviceId)
+    const device = this.deviceRegistry.getDevice(saved.deviceId)
+    const token = this.deviceRegistry.getSessionToken(saved.deviceId)
     const publicKeyB64 = this.getE2EEPublicKey()
-    if (device?.scope !== 'runtime' || !device.token || publicKeyB64 !== saved.publicKeyB64) {
+    if (device?.scope !== 'runtime' || !token || publicKeyB64 !== saved.publicKeyB64) {
       return null
     }
     const resolved = resolveAdvertisedPairingEndpoint('ws://127.0.0.1', saved.endpoint)
@@ -264,13 +270,10 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
       return null
     }
     // Restore the issued endpoint verbatim; recall must not mint a grant or claim connectivity.
-    if (scope === 'runtime') {
-      deviceRegistry.setPairingEndpoint(device.deviceId, endpoint)
-    }
     const pairingUrl = encodePairingOffer({
       v: PAIRING_OFFER_VERSION,
       endpoint: saved.endpoint,
-      deviceToken: device.token,
+      deviceToken: token,
       publicKeyB64,
       pairedDeviceId: device.deviceId,
       scope: 'runtime',
@@ -295,11 +298,12 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
   /** The pairing link of a shared link record, for copying it again; null when it was not recorded. */
   getRuntimeAccessLinkUrl(deviceId: string): string | null {
     const device = this.deviceRegistry?.getDevice(deviceId)
+    const token = this.deviceRegistry?.getSessionToken(deviceId)
     const publicKeyB64 = this.getE2EEPublicKey()
     if (
       device?.scope !== 'runtime' ||
       device.parentDeviceId !== undefined ||
-      !device.token ||
+      !token ||
       !device.pairingEndpoint ||
       !publicKeyB64
     ) {
@@ -308,7 +312,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
     return encodePairingOffer({
       v: PAIRING_OFFER_VERSION,
       endpoint: device.pairingEndpoint,
-      deviceToken: device.token,
+      deviceToken: token,
       publicKeyB64,
       pairedDeviceId: device.deviceId,
       scope: 'runtime',
