@@ -52,7 +52,10 @@ export function BrowserImportHintButton({
           type="button"
           variant="outline"
           size="sm"
-          title={t('auto.components.browser.pane.BrowserImportHintButton.e52a955e6f', 'Your sign-in is kept in this browser profile and stays after restarts and updates.')}
+          title={t(
+            'auto.components.browser.pane.BrowserImportHintButton.e52a955e6f',
+            'Your sign-in is kept in this browser profile and stays after restarts and updates; import to bring in logins you already have elsewhere. You can always find this in Settings > Browser.'
+          )}
           data-contextual-tour-target="browser-import-hint"
           onClick={() => setOpen(true)}
         >
