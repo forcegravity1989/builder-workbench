@@ -34,6 +34,7 @@ export type RuntimeAccessAuditEntry = {
   result: RuntimeAccessAuditResult
   requestId?: string
   durationMs?: number
+  sourceWorkspace?: string
   /** The RPC error code for a refused or failed request, to tell causes apart. */
   errorCode?: string
   /** The host's error text for a failed request, cut short; request parameters are never logged. */

@@ -58,3 +58,4 @@
 /src/shared/workbench/skill-package.json linguist-generated=true text eol=lf
 /docs/05-features/pr-review-notify/prototype/preview.js linguist-generated=true
 /docs/05-features/pr-review-notify/prototype/preview.css linguist-generated=true
+resources/workbench/codex-request-optimizer/upstream.patch text eol=lf whitespace=-blank-at-eol

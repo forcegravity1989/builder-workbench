@@ -34,6 +34,7 @@ import { useMetricsWorkspaceOpen } from '../workbench/metrics-workspace-open'
 import { useMetricsBandResize } from '../workbench/use-metrics-band-resize'
 import { WorkbenchRail } from '../workbench/WorkbenchRail'
 import { MonicaNavigationDialog } from '../workbench/navigation/MonicaNavigationDialog'
+import { WorkbenchWorktreeCopyMount } from '../workbench/WorkbenchWorktreeCopyDialog'
 import { WorkbenchWorkspaceChoiceDialog } from '../workbench/WorkbenchWorkspaceChoiceDialog'
 import { WorkbenchVersionBindingDialog } from '../workbench/version-tree-bind-dialog'
 
@@ -200,6 +201,7 @@ export function AppWorkspaceShell(props: AppWorkspaceShellProps): React.JSX.Elem
     <CycleWorkspaceProvider>
       <AppWorkspaceContent {...props} />
       <WorkbenchWorkspaceChoiceDialog />
+      <WorkbenchWorktreeCopyMount />
       <MonicaNavigationDialog />
       <WorkbenchVersionBindingDialog />
       <PrReviewNotifications />

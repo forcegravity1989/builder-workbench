@@ -23,6 +23,9 @@ const {
   verifyPackagedMacTerminalHostBoots
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-daemon-entry.cjs')
 const {
+  assertPackagedCodexOptimizerExists
+} = require('./scripts/desktop-distribution/runtime-verification/assert-packaged-codex-optimizer.cjs')
+const {
   verifyPackagedMainChunks
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-main-chunks.cjs')
 const {
@@ -379,6 +382,7 @@ module.exports = {
     '!out/electron-dev{,/**/*}',
     '!out/native{,/**/*}',
     '!out/packages{,/**/*}',
+    '!resources/workbench/codex-request-optimizer/**',
     // extraResources already ships relay; duplicating it in asar added 14MB and let script-heuristic quarantine gut the whole archive (#20966/#20972).
     '!out/relay{,/**/*}',
     '!electron.vite.config.{js,ts,mjs,cjs}',
@@ -552,6 +556,9 @@ module.exports = {
         : join(context.appOutDir, 'resources')
     if (!existsSync(resourcesDir)) {
       throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
+    }
+    if (context.electronPlatformName === 'win32' && workbench) {
+      assertPackagedCodexOptimizerExists(resourcesDir)
     }
     // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
     if (context.electronPlatformName === 'linux') {
@@ -778,6 +785,22 @@ module.exports = {
     extraResources: [
       ...commonExtraResources,
       ...windowsRuntimeResources,
+      // Any Windows Workbench package, including a local installer whose display
+      // name stayed Workbench because WORKBENCH_WINDOWS_INSTALLER was unset.
+      ...(workbench
+        ? [
+            {
+              from: 'resources/workbench/codex-request-optimizer',
+              to: 'workbench/codex-request-optimizer',
+              filter: [
+                'bin/monica-codex-optimizer.exe',
+                'bin/THIRD_PARTY_NOTICES.txt',
+                'LICENSE',
+                'README.md'
+              ]
+            }
+          ]
+        : []),
       {
         from: 'resources/win32/bin/orca.cmd',
         to: 'bin/orca.cmd'

@@ -117,6 +117,10 @@ jobs:
           echo "version=$VERSION" >>"$GITHUB_OUTPUT"
           echo "Building Workbench $VERSION from ${GITHUB_REF_NAME} ($commit)"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build Workbench Windows installer
         shell: bash
         run: pnpm run build:win:workbench
