@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -6,6 +6,8 @@ import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { AgentSessionContinuationDialog } from '@/components/agent-session-continuation/AgentSessionContinuationDialog'
+import { botErrorMessage } from '@/components/bots/bot-presentation'
+import { openBotSession } from '@/components/bots/bot-session-open'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotPickRow, BotPickRows } from '@/components/bots/BotPickList'
 import { useBotPurposes } from '@/components/bots/use-bot-purposes'
@@ -39,6 +41,7 @@ import {
 
 type Source = { worktree: Worktree; repo: Repo }
 let current: Source | null = null
+let running = false
 const subscribers = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -56,18 +59,23 @@ function publish(next: Source | null) {
 }
 
 export function openWorkbenchWorktreeCopy(worktree: Worktree, repo: Repo): void {
+  if (running) {
+    toast.info('已有工作树正在准备，请稍后再试。')
+    return
+  }
   publish({ worktree, repo })
 }
 
 export function WorkbenchWorktreeCopyMount(): React.JSX.Element | null {
   const source = useSyncExternalStore(subscribe, () => current)
-  return source ? <WorkbenchWorktreeCopyDialog source={source} /> : null
+  return source ? <WorkbenchWorktreeCopyDialog key={source.worktree.id} source={source} /> : null
 }
 
 const selectClass = 'h-8 w-full min-w-0 rounded-md border bg-background px-2 text-[13px]'
 const emptySource = { sourceAgent: null, capturedText: '' }
 
 function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.Element {
+  const progressId = useId()
   const sourceHost = getRepoExecutionHostId(source.repo)
   const environments = useAppStore((state) => state.runtimeEnvironments)
   const repos = useAppStore((state) => state.repos)
@@ -79,6 +87,14 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [sessionOnly, setSessionOnly] = useState(false)
+  const [branch, setBranch] = useState('')
+  const progress = (message: string) =>
+    toast.loading(message, {
+      id: progressId,
+      description: source.worktree.displayName,
+      dismissible: false
+    })
   const [botExpanded, setBotExpanded] = useState(false)
   const [botKey, setBotKey] = useState('')
   const [goal, setGoal] = useState('')
@@ -167,16 +183,26 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
       open
       request={request}
       onOpenChange={(open) => {
-        if (!open && !busy) {
+        if (!open && !running) {
           publish(null)
         }
       }}
       workspaceCopy={{
         title: '复制并继续',
         description: source.worktree.displayName,
-        hasSource: true,
-        blocked: !repo || !target || (botExpanded && bots.length > 0 && !bot),
-        actionLabel: bot ? '复制并交给 Bot' : '复制并启动',
+        background: busy,
+        onFailure: (reason) => {
+          running = false
+          setBusy(false)
+          toast.error(reason, { id: progressId, dismissible: true })
+        },
+        hasSource: Boolean(selected),
+        blocked:
+          (sessionOnly && !selected?.supportsSessionOnly) ||
+          !repo ||
+          !target ||
+          (botExpanded && bots.length > 0 && !bot),
+        actionLabel: sessionOnly ? '交接并启动' : bot ? '复制并交给 Bot' : '复制并启动',
         beforePicker: (
           <fieldset disabled={lockTarget} className="grid min-w-0 gap-2">
             <div className="grid grid-cols-2 gap-2">
@@ -192,6 +218,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                     }
                     setHost(next.id)
                     setProject('')
+                    setBranch('')
                     setBotKey('')
                     setBotExpanded(false)
                   }}
@@ -208,7 +235,10 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                 <select
                   className={selectClass}
                   value={repo?.id ?? ''}
-                  onChange={(event) => setProject(event.target.value)}
+                  onChange={(event) => {
+                    setProject(event.target.value)
+                    setBranch('')
+                  }}
                 >
                   {!repo && (
                     <option value="">{matches.length ? '选择目标项目' : '无同仓项目'}</option>
@@ -221,6 +251,32 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                 </select>
               </label>
             </div>
+            <label className="grid gap-1.5 text-[13px]">
+              继续方式
+              <select
+                className={selectClass}
+                value={sessionOnly ? 'session' : 'tree'}
+                onChange={(event) => setSessionOnly(event.target.value === 'session')}
+              >
+                <option value="tree">复制工作树（含未提交文件）</option>
+                <option value="session" disabled={!sessions.some((row) => row.supportsSessionOnly)}>
+                  仅交接会话
+                </option>
+              </select>
+            </label>
+            {sessionOnly && (
+              <label className="grid gap-1.5 text-[13px]">
+                目标起始分支
+                <Input
+                  value={branch}
+                  placeholder="使用目标项目默认分支"
+                  onChange={(event) => setBranch(event.target.value)}
+                />
+                <span className="text-xs text-muted-foreground">
+                  从目标分支建树，仅带入会话上下文。
+                </span>
+              </label>
+            )}
             {!matches.length && (
               <p className="text-xs text-muted-foreground">
                 请在目标主机接入同一仓库，或切换主机。
@@ -233,7 +289,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                 value={session}
                 onChange={(event) => setSession(event.target.value)}
               >
-                <option value="">开新会话</option>
+                <option value="">{sessionOnly ? '选择来源会话' : '开新会话'}</option>
                 {sessions.map((item) => (
                   <option key={item.id} value={item.id}>
                     {getAgentLabel(item.agent)} · {item.title}
@@ -309,48 +365,69 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
           if (!repo) {
             throw new Error('请选择目标项目。')
           }
+          running = true
           setBusy(true)
-          try {
-            result.current ??= await copyWorktreeToProject({
-              source: source.worktree,
-              sourceHost,
-              repo,
-              session,
-              full: mode === 'full',
-              receipt: receipt.current,
-              signal
-            })
-            setCopied(true)
-            const { worktree, conversation } = result.current
-            const executionHostId = getRepoExecutionHostId(repo)
-            const refreshed = await useAppStore.getState().fetchWorktrees(repo.id, {
-              executionHostId,
-              requireAuthoritative: true
-            })
-            if (!refreshed || !activateAndRevealWorktree(worktree.id, { executionHostId })) {
-              throw new Error('工作树已复制，暂时无法打开，请重试。')
-            }
-            const prompt = conversation
-              ? buildAgentSessionContinuationPrompt(conversation, mode)
-              : ''
-            if (prompt === null) {
-              throw new Error('无法准备选中的会话上下文。')
-            }
-            return {
-              request: {
-                worktreeId: worktree.id,
-                workspacePath: worktree.path,
-                launchSource: 'sidebar',
-                source: conversation ?? emptySource
-              },
-              prompt
-            }
-          } finally {
-            setBusy(false)
+          progress(sessionOnly ? '正在准备会话上下文…' : '正在打包来源工作树…')
+          result.current ??= await copyWorktreeToProject({
+            source: source.worktree,
+            sourceHost,
+            repo,
+            session,
+            full: mode === 'full',
+            sessionOnly,
+            baseBranch: sessionOnly ? branch.trim() || undefined : undefined,
+            progress,
+            receipt: receipt.current,
+            signal
+          })
+          setCopied(true)
+          const { worktree, conversation } = result.current
+          const executionHostId = getRepoExecutionHostId(repo)
+          const refreshed = await useAppStore.getState().fetchWorktrees(repo.id, {
+            executionHostId,
+            requireAuthoritative: true
+          })
+          if (
+            !refreshed ||
+            !useAppStore.getState().getKnownWorktreeById(worktree.id, executionHostId)
+          ) {
+            throw new Error('工作树已复制，暂时无法打开，请重试。')
+          }
+          const prompt = conversation ? buildAgentSessionContinuationPrompt(conversation, mode) : ''
+          if (prompt === null) {
+            throw new Error('无法准备选中的会话上下文。')
+          }
+          progress('正在启动工作会话…')
+          return {
+            request: {
+              worktreeId: worktree.id,
+              workspacePath: worktree.path,
+              launchSource: 'sidebar',
+              source: conversation ?? emptySource
+            },
+            prompt
           }
         },
         finish: (agent) => {
+          running = false
+          publish(null)
           const tree = result.current?.worktree
+          toast.success('工作会话已启动', {
+            id: progressId,
+            dismissible: true,
+            duration: 6000,
+            action:
+              tree && repo
+                ? {
+                    label: '打开工作树',
+                    onClick: () => {
+                      activateAndRevealWorktree(tree.id, {
+                        executionHostId: getRepoExecutionHostId(repo)
+                      })
+                    }
+                  }
+                : undefined
+          })
           if (!tree || !repo || !bot) {
             return
           }
@@ -358,12 +435,21 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
             useAppStore.getState().getKnownWorktreeById(tree.id, getRepoExecutionHostId(repo)) ??
             tree
           const handOver = () => {
-            void handCopiedWorktreeToBot(actual, repo, bot, agent, goal).catch(() => {
-              toast.error('工作会话已启动，Bot 接管失败。', {
-                duration: Infinity,
-                action: { label: '重试接管', onClick: handOver }
+            void handCopiedWorktreeToBot(actual, repo, bot, agent, goal)
+              .then((sessionId) => {
+                toast.success('Bot 已接管工作树', {
+                  id: progressId,
+                  action: { label: '打开 Bot 会话', onClick: () => openBotSession(bot, sessionId) }
+                })
               })
-            })
+              .catch((error: unknown) => {
+                toast.error('工作会话已启动，Bot 接管失败。', {
+                  id: progressId,
+                  description: botErrorMessage(error),
+                  duration: Infinity,
+                  action: { label: '重试接管', onClick: handOver }
+                })
+              })
           }
           handOver()
         }
