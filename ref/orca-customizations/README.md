@@ -6,7 +6,7 @@
 
 ## 怎样使用
 
-[路径索引](paths.tsv) 覆盖 Orca v1.4.287（2b532cbb788）与 Monica 源码（6de36d201ea）同路径且内容或模式不同的 975 个文件为基线，随功能交付移除已恢复上游的路径。新增、删除及迁移通过同步工具另查。下一轮以当时的 Monica main 重新计算，上轮的 v1.4.272 固定清单与逐项处置从 [PR #957](https://github.com/forcegravity1989/builder-workbench/pull/957) 和 Git 历史追溯。
+[路径索引](paths.tsv) 覆盖 Orca v1.4.287（2b532cbb788）与 Monica 源码（020fb6979c9）同路径且内容或模式不同的 978 个文件为基线，随功能交付移除已恢复上游的路径。新增、删除及迁移通过同步工具另查。下一轮以当时的 Monica main 重新计算，上轮的 v1.4.272 固定清单与逐项处置从 [PR #957](https://github.com/forcegravity1989/builder-workbench/pull/957) 和 Git 历史追溯。
 
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
 
