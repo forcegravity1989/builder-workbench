@@ -147,12 +147,9 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
     hostId: meta.hostId ?? getRepoExecutionHostId(repo)
   }
   const metadataResult = args.onMetadataPersisted(worktree)
-  const { includeCopyWarning } = await materializeWorktreeContentPaths(
-    repo,
-    created.path,
-    localWorktreeGitOptions,
-    timing
-  )
+  const { includeCopyWarning } = request.materializeCheckout
+    ? {}
+    : await materializeWorktreeContentPaths(repo, created.path, localWorktreeGitOptions, timing)
   return { worktree, metadataResult, ...(includeCopyWarning ? { includeCopyWarning } : {}) }
 }
 

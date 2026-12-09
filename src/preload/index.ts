@@ -35,6 +35,7 @@ import { glApi } from './api/gitlab/gitlab'
 import { codehubApi } from './codehub'
 import { teamCollaborationApi } from './api/team-collaboration-bridge'
 import { welinkProjectBotApi } from './api/welink-project-bot-bridge'
+import { codexRequestOptimizerApi } from './codex-request-optimizer'
 import { milestoneRecoveryApi } from './milestone-recovery'
 import { bitbucketApi } from './api/hosted-review/bitbucket-bridge'
 import { linearApi } from './api/work-items/linear-bridge'
@@ -151,6 +152,7 @@ const api = {
   codehub: codehubApi,
   teamCollaboration: teamCollaborationApi,
   welinkProjectBot: welinkProjectBotApi,
+  codexRequestOptimizer: codexRequestOptimizerApi,
   milestoneRecovery: milestoneRecoveryApi,
   bitbucket: bitbucketApi,
   linear: linearApi,
