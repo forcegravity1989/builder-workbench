@@ -41,9 +41,15 @@ const emptyPlan = { goals: [], tasks: [], summary: {} }
 plans['v1.0'] = { goals: [{ goalId: 'G1', title: 'API 接口交付' }], tasks: [], summary: {} }
 const demoProjects = [
   { id: 'bw', name: 'Builder Workbench', initials: 'B', onWall: true },
+  { id: 'portal', name: 'Web Portal', initials: 'W', onWall: true },
   { id: 'api', name: 'Demo API', initials: 'D', onWall: true },
   { id: 'personal', name: 'personal-notes', initials: 'P', onWall: false }
 ]
+const projectFamilies = [
+  { name: 'AB', ids: ['bw', 'portal'] },
+  { name: 'CD', ids: ['api', 'personal'] }
+]
+const versionLabel = (key) => key?.split('::').at(-1)
 const treeProject = (tree) => tree.projectId || 'bw'
 const labels = {
   overview: '版本总览',
@@ -121,8 +127,8 @@ function versionTrees(version, seed = blankVersion()) {
     ...tree,
     id: `${version}/${tree.id}`,
     version,
-    name: `bw/${version}/${tree.id}`,
-    branch: `bw/${version}/${tree.id}`,
+    name: `bw/${versionLabel(version)}/${tree.id}`,
+    branch: `bw/${versionLabel(version)}/${tree.id}`,
     parent: tree.parent ? `${version}/${tree.parent}` : undefined,
     sessions: seed.sessions.filter((session) => session.tree === tree.id)
   }))
@@ -365,11 +371,42 @@ function App() {
   )
   const [otherProjectVersions, setOtherProjectVersions] = useState({ api: ['v1.0'], personal: [] })
   const [activeProjectId, setActiveProjectId] = useState('bw')
+  const [filterIds, setFilterIds] = useState([])
+  const [foldedProjects, setFoldedProjects] = useState(['api'])
+  const [versionsFolded, setVersionsFolded] = useState(false)
+  const [popup, setPopup] = useState(null)
+  const [moreProjects, setMoreProjects] = useState([])
+  const [closedGroups, setClosedGroups] = useState([])
+  const visibleProjects = demoProjects.filter((p) => !filterIds.length || filterIds.includes(p.id))
+  function menu(e, type, id) {
+    const r = e.currentTarget.getBoundingClientRect()
+    setPopup({
+      type,
+      id,
+      x: Math.max(6, Math.min(innerWidth - 216, r.right - 210)),
+      y: Math.min(innerHeight - 220, r.bottom + 2)
+    })
+  }
+  useEffect(() => {
+    if (!popup) {
+      return
+    }
+    const close = (e) => {
+      if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest('[data-sidebar-popup]')) {
+        setPopup(null)
+      }
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [popup])
   const activeProject = demoProjects.find((project) => project.id === activeProjectId)
   const versionsForTree = (tree) =>
     treeProject(tree) === 'bw' ? versionOrder : otherProjectVersions[treeProject(tree)] || []
   const activeVersions = versionsForTree({ projectId: activeProjectId })
-  const [showMoreVersions, setShowMoreVersions] = useState(false)
   const [showPinnedInGroups, setShowPinnedInGroups] = useState(false)
   const [closedNativeProjects, setClosedNativeProjects] = useState(['bw'])
   const [selectedTreeId, setSelectedTreeId] = useState(null)
@@ -380,7 +417,7 @@ function App() {
   const [closedTrees, setClosedTrees] = useState([]),
     [goalFilters, setGoalFilters] = useState({})
   // 已固定栏目沿用原生分组的收起记忆（生产用 collapsedGroups 的 pinned 分组）。
-  const [pinnedCollapsed475, setPinnedCollapsed475] = useState(false)
+  const [pinnedCollapsed475, setPinnedCollapsed475] = useState(true)
   const [modal, setModal] = useState(null),
     [versionName, setVersionName] = useState(''),
     [versionError, setVersionError] = useState('')
@@ -402,6 +439,7 @@ function App() {
     disconnected: remoteDisconnected,
     initialTrees,
     versionsForTree,
+    versionLabel,
     onOpen: (tree) => activateTree(tree.version, tree),
     onBound: (v, role, goal, tree) => {
       setActiveProjectId(treeProject(tree))
@@ -436,7 +474,7 @@ function App() {
       trees.filter((tree) => !is475 || showPinnedInGroups || !pinnedIds475.has(tree.id))
     )
   const nativeProjectTrees = bindingDemo.trees.filter(
-    (tree) => treeProject(tree) !== activeProjectId || !activeVersions.includes(tree.version)
+    (tree) => !versionsForTree(tree).includes(tree.version)
   )
   const isVersionScreen = Object.hasOwn(labels, screen) && (screen !== 'tasks' || !!taskVersion)
   useEffect(() => {
@@ -459,7 +497,7 @@ function App() {
     setScreen(next)
     setOpenVersions((prev) => (prev.includes(v) ? prev : [...prev, v]))
     if (is475 && activeVersions.indexOf(v) >= 3) {
-      setShowMoreVersions(true)
+      setMoreProjects((prev) => [...new Set([...prev, activeProjectId])])
       requestAnimationFrame(() => versionRefs.current[v]?.scrollIntoView({ block: 'nearest' }))
     }
     if (next === 'tasks') {
@@ -468,13 +506,11 @@ function App() {
       setGoalFilters((prev) => ({ ...prev, [v]: goal || 'all' }))
     }
   }
-  function enterProject(projectId = 'bw') {
+  function enterProject(projectId = 'bw', ids = [projectId]) {
+    setFilterIds(ids)
     setActiveProjectId(projectId)
-    if (projectId !== activeProjectId) {
-      setShowMoreVersions(false)
-    }
     const latest = versionsForTree({ projectId })[0]
-    setScreen('project')
+    setScreen(is475 ? 'project-workspaces' : 'project')
     setSelectedTreeId(null)
     setSelectedSessionId(null)
     if (latest) {
@@ -496,11 +532,20 @@ function App() {
   function openVersionDialog() {
     setVersionName('')
     setVersionError('')
-    setModal({ type: 'version' })
+    const projectId = visibleProjects.some((p) => p.id === activeProjectId)
+      ? activeProjectId
+      : filterIds[0]
+    setModal({ type: 'version', projectId })
   }
   function createVersion(event) {
     event.preventDefault()
-    const name = versionName.trim()
+    const typedName = versionName.trim()
+    const owner = modal.projectId
+    if (!owner) {
+      setVersionError('请选择项目')
+      return
+    }
+    const name = typedName
     if (
       !name ||
       name.startsWith('.') ||
@@ -513,26 +558,30 @@ function App() {
       setVersionError('请填写有效版本名，例如 v0.9；不能包含路径或特殊文件名。')
       return
     }
-    const existing = [...versionOrder, ...Object.values(otherProjectVersions).flat()].find(
-      (v) => v.toLowerCase() === name.toLowerCase()
-    )
+    const existing = versionsForTree({ projectId: owner })
+      .map(versionLabel)
+      .find((v) => v.toLowerCase() === name.toLowerCase())
     if (existing) {
       setVersionError(`该版本已存在：${existing}`)
       return
     }
+    const key = `${owner}::${name}`
+    setActiveProjectId(owner)
+    setVersionsFolded(false)
+    setFoldedProjects((prev) => prev.filter((id) => id !== owner))
     bindingDemo.setTrees((trees) => [
       ...trees,
-      ...versionTrees(name).map((tree) => ({ ...tree, projectId: activeProjectId }))
+      ...versionTrees(key).map((tree) => ({ ...tree, projectId: owner }))
     ])
-    if (activeProjectId === 'bw') {
-      setVersionOrder((prev) => [name, ...prev])
+    if (owner === 'bw') {
+      setVersionOrder((prev) => [key, ...prev])
     } else {
       setOtherProjectVersions((prev) => ({
         ...prev,
-        [activeProjectId]: [name, ...(prev[activeProjectId] || [])]
+        [owner]: [key, ...(prev[owner] || [])]
       }))
     }
-    go(name, 'plan')
+    go(key, 'plan')
     setModal(null)
     setToast('已创建版本')
   }
@@ -795,7 +844,7 @@ function App() {
         <div className="goal-directory-row">
           <button
             className="tree-chevron"
-            aria-label={`${v} ${goal.goalId} 目标目录展开或收起`}
+            aria-label={`${versionLabel(v)} ${goal.goalId} 目标目录展开或收起`}
             aria-expanded={expanded}
             onClick={() => toggle(openGoals, key, setOpenGoals)}
           >
@@ -814,8 +863,8 @@ function App() {
           </button>
           <button
             className="icon-button goal-menu"
-            title={`${v} ${goal.goalId} 目标目录操作`}
-            aria-label={`${v} ${goal.goalId} 目标目录操作`}
+            title={`${versionLabel(v)} ${goal.goalId} 目标目录操作`}
+            aria-label={`${versionLabel(v)} ${goal.goalId} 目标目录操作`}
             onClick={() => setModal({ type: 'goal', version: v, goal: goal.goalId })}
           >
             ···
@@ -846,7 +895,7 @@ function App() {
         >
           <button
             className="tree-chevron"
-            aria-label={`${v} ${labels[role]}会话展开或收起`}
+            aria-label={`${versionLabel(v)} ${labels[role]}会话展开或收起`}
             aria-expanded={expanded}
             onClick={() => toggle(closedTrees, key, setClosedTrees)}
           >
@@ -886,12 +935,13 @@ function App() {
       </div>
     )
   }
-  function versionNav(v) {
+  function versionNav(v, owner = activeProjectId) {
     const expanded = openVersions.includes(v),
       goals = (plans[v] || emptyPlan).goals
     return (
       <div
         className="version-group"
+        onClickCapture={() => setActiveProjectId(owner)}
         key={v}
         ref={(element) => {
           versionRefs.current[v] = element
@@ -900,13 +950,13 @@ function App() {
         <div className="version-row">
           <button
             className="nav-row version-toggle"
-            aria-label={`${v} 展开或收起`}
+            aria-label={`${versionLabel(v)} 展开或收起`}
             aria-expanded={expanded}
             onClick={() => toggle(openVersions, v, setOpenVersions)}
           >
             {!is475 && <Icon icon={expanded ? ChevronDown : ChevronRight} />}
             <Icon icon={PackageCheck} />
-            <strong>{v}</strong>
+            <strong>{versionLabel(v)}</strong>
             {is475 && (
               <span className="group-chevron-475">
                 <Icon icon={expanded ? ChevronDown : ChevronRight} size={14} />
@@ -916,13 +966,13 @@ function App() {
           {is475 && (
             <Button
               icon={(props) => <NativeToolIcon kind="add" {...props} />}
-              label={`初始化 ${v} 工作区`}
+              label={`初始化 ${versionLabel(v)} 工作区`}
               onClick={() => setModal({ type: 'native-tool', title: '初始化工作区' })}
             />
           )}
           <Button
             icon={X}
-            label={`清理 ${v} 工作树`}
+            label={`清理 ${versionLabel(v)} 工作树`}
             onClick={() => setModal({ type: 'cleanup', version: v })}
           />
         </div>
@@ -1008,11 +1058,20 @@ function App() {
     )
   }
   function body() {
+    if (screen.startsWith('folder-')) {
+      return (
+        <ReuseSurface
+          title={`${screen.slice(7)} 联调会话`}
+          scope="文件夹工作区"
+          description="父目录会话"
+        />
+      )
+    }
     if (screen === 'overview') {
       return (
         <ReuseSurface
           title="沿用版本总览"
-          scope={`${activeProject.name} / ${version}`}
+          scope={`${activeProject.name} / ${versionLabel(version)}`}
           description="此处直接沿用版本总览特性的现有界面。本轮只调整侧栏布局，版本总览的内容、交互与样式保持原样。"
         />
       )
@@ -1023,7 +1082,7 @@ function App() {
       return (
         <ReuseSurface
           title={`沿用现有${labels[screen]}屏（含会话区）`}
-          scope={`Builder Workbench / ${version}`}
+          scope={`${activeProject.name} / ${versionLabel(version)}`}
           description={`侧栏这一行就是本版${labels[screen]}工作树入口，打开原有整屏：Orca 会话区与右侧${labels[screen]}板一起沿用。版本由侧栏带入，屏内不再选版；新会话仍从原板的“新建${labels[screen]}”发起。`}
         >
           <Button icon={MessageSquare} onClick={() => startWorkflow(screen)}>
@@ -1048,7 +1107,7 @@ function App() {
       return (
         <TaskPreview
           key={taskEntry}
-          version={taskVersion}
+          version={versionLabel(taskVersion)}
           goal={taskVersion && filter !== 'all' ? filter : null}
           goals={plan.goals}
           references={plan.tasks}
@@ -1086,7 +1145,7 @@ function App() {
         <ReuseSurface
           title="沿用 Orca 完整工作区"
           scope={`${activeProject.name}${currentTree ? ` / ${treeTitle(currentTree)}` : ''}`}
-          description={`原生会话、标签、分屏、工具和历史保持原交互。${currentTree?.version ? `版本归属：${currentTree.version}。` : '未绑定版本。'}${currentSession ? `当前演示会话：${currentSession.label}。` : '暂无会话。'}${currentTree?.parent ? `原生父树：${bindingDemo.trees.find((tree) => tree.id === currentTree.parent)?.name || currentTree.parent}。` : ''}`}
+          description={`原生会话、标签、分屏、工具和历史保持原交互。${currentTree?.version ? `版本归属：${versionLabel(currentTree.version)}。` : '未绑定版本。'}${currentSession ? `当前演示会话：${currentSession.label}。` : '暂无会话。'}${currentTree?.parent ? `原生父树：${bindingDemo.trees.find((tree) => tree.id === currentTree.parent)?.name || currentTree.parent}。` : ''}`}
         >
           {nativeHistory()}
         </ReuseSurface>
@@ -1131,7 +1190,7 @@ function App() {
         <ReuseSurface
           title="沿用原生项目工作区"
           scope="personal-notes · 私人项目示例"
-          description="下方原生项目区保留当前项目和私人项目的 Orca 工作区入口；上方只聚焦项目墙选定项目的版本交付。"
+          description="项目和版本目录跟随项目筛选，可从工作区选项清除。"
         />
       )
     }
@@ -1139,6 +1198,16 @@ function App() {
       <div className="page-content">
         <h1>项目墙</h1>
         <p className="muted">选择项目，进入它的版本与工作。</p>
+        {projectFamilies.map((g) => (
+          <button
+            key={g.name}
+            className="project-card"
+            onClick={() => enterProject(g.ids[0], g.ids)}
+          >
+            <h2>{g.name}</h2>
+            <span>{g.ids.map((id) => demoProjects.find((p) => p.id === id).name).join(' · ')}</span>
+          </button>
+        ))}
         {demoProjects
           .filter((project) => project.onWall)
           .map((project) => (
@@ -1182,12 +1251,17 @@ function App() {
       <Button
         icon={(props) => <NativeToolIcon kind="options" {...props} />}
         label="工作区选项"
-        onClick={() => setModal({ type: 'native-tool', title: '工作区选项' })}
+        onClick={(e) => menu(e, 'options')}
       />
       <Button
         icon={(props) => <NativeToolIcon kind="add" {...props} />}
         label="添加项目"
         onClick={() => setModal({ type: 'native-tool', title: '添加项目' })}
+      />
+      <Button
+        icon={Plus}
+        label="新建工作区"
+        onClick={() => setModal({ type: 'composer', kind: 'native' })}
       />
     </div>
   )
@@ -1216,33 +1290,62 @@ function App() {
     </>
   )
   const versionsBlock475 = (
-    <>
+    <section aria-label="版本目录">
       <div className="versions-heading-475 sidebar-section-heading-475">
-        <Icon icon={PackageCheck} size={12} />
-        <span>版本</span>
+        <button
+          className="version-section-toggle"
+          aria-expanded={!versionsFolded}
+          onClick={() => setVersionsFolded(!versionsFolded)}
+        >
+          <Icon icon={PackageCheck} size={12} />
+          版本
+          <Icon icon={versionsFolded ? ChevronRight : ChevronDown} size={12} />
+        </button>
         <Button icon={Plus} label="新建版本" onClick={openVersionDialog} />
       </div>
-      {(is475 ? activeVersions.slice(0, 3) : activeVersions).map(versionNav)}
-      {is475 && activeVersions.length > 3 && (
-        <button
-          className="more-versions-475"
-          aria-expanded={showMoreVersions}
-          aria-controls="more-versions-475"
-          onClick={() => setShowMoreVersions(!showMoreVersions)}
-        >
-          {showMoreVersions ? '收起更多版本' : `显示另外 ${activeVersions.length - 3} 个版本`}
-        </button>
-      )}
-      {is475 && activeVersions.length > 3 && (
-        <div id="more-versions-475" hidden={!showMoreVersions}>
-          {showMoreVersions && activeVersions.slice(3).map(versionNav)}
-        </div>
-      )}
-      {!activeVersions.length && <div className="tree-empty">暂无版本</div>}
-    </>
+      {!versionsFolded &&
+        visibleProjects.map((p) => {
+          const vs = versionsForTree({ projectId: p.id })
+          if (!vs.length) {
+            return null
+          }
+          const closed = foldedProjects.includes(p.id),
+            more = moreProjects.includes(p.id)
+          return (
+            <section className="version-owner" key={p.id} aria-label={`${p.name} 的版本`}>
+              <button
+                className="nav-row"
+                aria-expanded={!closed}
+                onClick={() => toggle(foldedProjects, p.id, setFoldedProjects)}
+              >
+                <Icon icon={closed ? ChevronRight : ChevronDown} size={13} />
+                <Icon icon={GitBranch} />
+                {p.name}
+              </button>
+              {!closed && (
+                <div className="version-children">
+                  {(more ? vs : vs.slice(0, 3)).map((v) => versionNav(v, p.id))}
+                  {vs.length > 3 && (
+                    <button
+                      className="more-versions-475"
+                      onClick={() => toggle(moreProjects, p.id, setMoreProjects)}
+                    >
+                      {more ? '收起更多版本' : `显示另外 ${vs.length - 3} 个版本`}
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          )
+        })}
+    </section>
   )
   // 原生固定栏跨项目展示；只调整栏目位置，不另设项目过滤。
-  const pinnedRows475 = sortDemoTrees(bindingDemo.trees.filter((tree) => pinnedIds475.has(tree.id)))
+  const pinnedRows475 = sortDemoTrees(
+    bindingDemo.trees.filter(
+      (tree) => pinnedIds475.has(tree.id) && visibleProjects.some((p) => p.id === treeProject(tree))
+    )
+  )
   // 生产里没有固定树时整个栏目不渲染；行内也没有取消固定按钮，固定/取消固定走原生右键菜单。
   const pinnedSection475 =
     pinnedRows475.length === 0 ? null : (
@@ -1266,7 +1369,10 @@ function App() {
     )
   // 只有对象上下文（版本工作区）带第二列；模块入口是整页，第二列收起、内容区占满。
   const objectContext475 =
-    isVersionScreen || screen === 'project-workspaces' || screen === 'private'
+    screen.startsWith('folder-') ||
+    isVersionScreen ||
+    screen === 'project-workspaces' ||
+    screen === 'private'
   const showPanel475 = is475 && objectContext475 && !panelCollapsed475
   function railButton475(label, icon, active, onClick, title = label) {
     return (
@@ -1384,9 +1490,11 @@ function App() {
       <div className="review-bar">
         <strong>{is475 ? '版本会话管理 · 双列侧栏' : '#439 既有能力修正 · 版本工作区'}</strong>
         <span>
-          {is475 ? '分区布局与更多版本 · 交互原型' : '既有能力纠偏 · 数据与操作仅在本页演示'}
+          {is475 ? '待评审 · 项目筛选与版本分组' : '既有能力纠偏 · 数据与操作仅在本页演示'}
         </span>
-        <span title={shellMeta.source}>壳：{shellMeta.productName} · 内容：示例快照</span>
+        <span title={shellMeta.source}>
+          示例快照 · <a href="spec.md">规格</a>
+        </span>
         <div className="review-actions" aria-label="原型评审工具">
           {is475 && (
             <button onClick={() => setModal({ type: 'review-523' })}>操作旅程与已知差异</button>
@@ -1456,18 +1564,18 @@ function App() {
               </Nav>
             </>
           )}
-          {is475 && (
-            <div className="panel-heading-475">
-              {projectHeading475}
-              {nativeWorkspaceTools}
-            </div>
-          )}
           <div
             ref={sidebarScrollRef}
             className="sidebar-scroll scrollbar-sleek worktree-sidebar-scrollbar"
           >
             <div className="bw-section">
               {!is475 && projectHeading475}
+              {is475 && (
+                <div className="sidebar-section-heading-475">
+                  <Icon icon={MessageSquare} size={12} />
+                  <span>Bots</span>
+                </div>
+              )}
               {is475 && pinnedSection475}
               {!is475 && moduleNavs475}
               {versionsBlock475}
@@ -1475,80 +1583,164 @@ function App() {
             <div className={`native-projects${is475 ? ' merged-scroll-475' : ''}`}>
               <div className="section-label native-workspaces-heading sidebar-section-heading-475">
                 <Icon icon={GitBranch} size={12} />
-                <span>全部项目工作区</span>
-                {!is475 && nativeWorkspaceTools}
+                <span>项目</span>
+                <button
+                  className="icon-button all-project-fold"
+                  aria-label="展开或收起所有项目"
+                  onClick={() => {
+                    const close = !closedGroups.length
+                    setClosedGroups(close ? projectFamilies.map((g) => g.name) : [])
+                    setClosedNativeProjects(close ? demoProjects.map((p) => p.id) : [])
+                  }}
+                >
+                  <Icon icon={closedGroups.length ? ChevronRight : ChevronDown} size={13} />
+                </button>
+                {nativeWorkspaceTools}
               </div>
-              {[...demoProjects]
-                .sort((a, b) => Number(b.id === activeProjectId) - Number(a.id === activeProjectId))
-                .map((project) => {
-                  const expanded = !closedNativeProjects.includes(project.id)
-                  const projectTrees = naturalTrees(
-                    nativeProjectTrees.filter((tree) => treeProject(tree) === project.id)
-                  )
-                  return (
-                    <React.Fragment key={project.id}>
-                      <div className="native-project-row" data-project-id={project.id}>
-                        {!is475 && (
-                          <button
-                            className="tree-chevron"
-                            aria-label={`${project.name} 原生项目展开或收起`}
-                            aria-expanded={expanded}
-                            onClick={() =>
-                              toggle(closedNativeProjects, project.id, setClosedNativeProjects)
-                            }
-                          >
-                            <Icon icon={expanded ? ChevronDown : ChevronRight} />
-                          </button>
-                        )}
-                        <button
-                          className="native-project-title"
-                          title={`${project.name} · ${project.onWall ? '已上项目墙' : '个人项目，未上墙'}`}
-                          aria-expanded={expanded}
-                          onClick={() =>
-                            toggle(closedNativeProjects, project.id, setClosedNativeProjects)
-                          }
-                        >
-                          <Icon icon={GitBranch} />
-                          <span>{project.name}</span>
-                          {is475 && (
-                            <span className="group-chevron-475">
-                              <Icon icon={expanded ? ChevronDown : ChevronRight} size={14} />
-                            </span>
-                          )}
-                        </button>
-                        <div className="native-project-actions">
-                          <button
-                            className="icon-button"
-                            aria-label={`${project.name} 项目菜单`}
-                            onClick={() => setModal({ type: 'native-tool', title: '项目菜单' })}
-                          >
-                            ···
-                          </button>
-                          <Button
-                            icon={Plus}
-                            label={`在 ${project.name} 新建工作区`}
-                            onClick={() => {
-                              setActiveProjectId(project.id)
-                              setModal({ type: 'composer', kind: 'native' })
-                            }}
-                          />
-                        </div>
-                      </div>
-                      {expanded && (
-                        <div className="native-project-tree-list">
-                          {projectTrees
-                            .filter(
-                              (tree) => !projectTrees.some((parent) => parent.id === tree.parent)
-                            )
-                            .map((tree) => nativeTree(tree.version, tree, projectTrees))}
-                          {!projectTrees.length && (
-                            <div className="tree-empty">工作树显示在已固定或当前版本中</div>
-                          )}
-                        </div>
-                      )}
-                    </React.Fragment>
-                  )
-                })}
+              {projectFamilies.map((group) => (
+                <section key={group.name} className="native-family">
+                  <div className="native-project-row">
+                    <button
+                      className="native-project-title"
+                      aria-expanded={!closedGroups.includes(group.name)}
+                      onClick={() => toggle(closedGroups, group.name, setClosedGroups)}
+                    >
+                      {group.name}
+                    </button>
+                    <div className="native-project-actions">
+                      <button
+                        className="icon-button"
+                        aria-label={`${group.name} 展开或收起`}
+                        onClick={() => toggle(closedGroups, group.name, setClosedGroups)}
+                      >
+                        <Icon
+                          icon={closedGroups.includes(group.name) ? ChevronRight : ChevronDown}
+                        />
+                      </button>
+                      <button
+                        className="icon-button"
+                        aria-label={`${group.name} 组菜单`}
+                        onClick={(e) => menu(e, 'group', group.name)}
+                      >
+                        ···
+                      </button>
+                      <Button
+                        icon={Plus}
+                        label={`为 ${group.name} 创建工作区`}
+                        onClick={() => setModal({ type: 'native-tool', title: '创建文件夹工作区' })}
+                      />
+                    </div>
+                  </div>
+                  {!closedGroups.includes(group.name) && (
+                    <div className="native-family-members">
+                      <button
+                        className="nav-row"
+                        onClick={() => {
+                          setSelectedTreeId(null)
+                          setScreen(`folder-${group.name}`)
+                        }}
+                      >
+                        <Icon icon={MessageSquare} />
+                        {group.name} 联调会话
+                      </button>
+                      {visibleProjects
+                        .filter((p) => group.ids.includes(p.id))
+                        .map((project) => {
+                          const expanded = !closedNativeProjects.includes(project.id)
+                          const projectTrees = naturalTrees(
+                            nativeProjectTrees.filter((tree) => treeProject(tree) === project.id)
+                          )
+                          return (
+                            <React.Fragment key={project.id}>
+                              <div className="native-project-row" data-project-id={project.id}>
+                                {!is475 && (
+                                  <button
+                                    className="tree-chevron"
+                                    aria-label={`${project.name} 原生项目展开或收起`}
+                                    aria-expanded={expanded}
+                                    onClick={() =>
+                                      toggle(
+                                        closedNativeProjects,
+                                        project.id,
+                                        setClosedNativeProjects
+                                      )
+                                    }
+                                  >
+                                    <Icon icon={expanded ? ChevronDown : ChevronRight} />
+                                  </button>
+                                )}
+                                <button
+                                  className="native-project-title"
+                                  title={`${project.name} · ${project.onWall ? '已上项目墙' : '个人项目，未上墙'}`}
+                                  aria-expanded={expanded}
+                                  onClick={() =>
+                                    toggle(
+                                      closedNativeProjects,
+                                      project.id,
+                                      setClosedNativeProjects
+                                    )
+                                  }
+                                >
+                                  <Icon icon={GitBranch} />
+                                  <span>{project.name}</span>
+                                </button>
+                                <div className="native-project-actions">
+                                  {projectTrees.length > 0 && (
+                                    <button
+                                      aria-label={`${project.name} 展开或收起`}
+                                      className="icon-button"
+                                      onClick={() =>
+                                        toggle(
+                                          closedNativeProjects,
+                                          project.id,
+                                          setClosedNativeProjects
+                                        )
+                                      }
+                                    >
+                                      <Icon
+                                        icon={expanded ? ChevronDown : ChevronRight}
+                                        size={14}
+                                      />
+                                    </button>
+                                  )}
+                                  <button
+                                    className="icon-button"
+                                    aria-label={`${project.name} 项目菜单`}
+                                    aria-haspopup="menu"
+                                    onClick={(e) => menu(e, 'repo', project.id)}
+                                  >
+                                    ···
+                                  </button>
+                                  <Button
+                                    icon={Plus}
+                                    label={`在 ${project.name} 新建工作区`}
+                                    onClick={() => {
+                                      setActiveProjectId(project.id)
+                                      setModal({ type: 'composer', kind: 'native' })
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                              {expanded && (
+                                <div className="native-project-tree-list">
+                                  {projectTrees
+                                    .filter(
+                                      (tree) =>
+                                        !projectTrees.some((parent) => parent.id === tree.parent)
+                                    )
+                                    .map((tree) => nativeTree(tree.version, tree, projectTrees))}
+                                  {!projectTrees.length && (
+                                    <div className="tree-empty">工作树显示在已固定或当前版本中</div>
+                                  )}
+                                </div>
+                              )}
+                            </React.Fragment>
+                          )
+                        })}
+                    </div>
+                  )}
+                </section>
+              ))}
             </div>
           </div>
           {is475 && panelFooter475}
@@ -1590,7 +1782,7 @@ function App() {
                 (screen !== 'work' || currentTree?.version) && (
                   <>
                     <ChevronRight size={12} />
-                    <button onClick={() => go(version, 'overview')}>{version}</button>
+                    <button onClick={() => go(version, 'overview')}>{versionLabel(version)}</button>
                     <ChevronRight size={12} />
                     <strong>{labels[screen]}</strong>
                     {screen === 'tasks' && filter !== 'all' && (
@@ -1620,24 +1812,15 @@ function App() {
       {modal?.type === 'review-523' && (
         <Modal title="侧栏评审旅程" close={() => setModal(null)}>
           <p className="muted">
-            基于 PR #523 / fa08630bf0
-            修订，已同步实现、规格与原型，真机待人决定。本页数据仅为内存演示，刷新复原。
+            多项目侧栏待评审。沿用既有版本原型，工具位置按 Orca v1.4.287
+            源码静态表达。项目菜单展示位置与条目；项目设置、仓库管理和主机操作在本页不执行。
           </p>
           <ol className="review-journey-523">
-            <li>从项目墙进入项目总览，依次点任务、自动化、知识库，观察第二列收起与主区空间。</li>
-            <li>点 Rail「版本工作区」返回现有工作区内容，不自动进入计划／验收，也不创建工作树。</li>
+            <li>从墙上选 AB，或在「项目」标题行打开工作区选项，调整项目筛选。</li>
+            <li>展开「版本 → 项目 → 版本」，沿现有目标、任务和工作树继续工作。</li>
+            <li>在版本区标题点 ＋。选择单仓时预填项目，多仓时选择版本归属。</li>
             <li>
-              展开版本与目标目录，右击一棵树「固定」。默认只在顶部显示；取消固定后回到所属目录。下方开关可对比原生的重复显示选项。
-            </li>
-            <li>固定目标父树，观察子树随行显示；更改或解除绑定后，固定态与会话仍保留。</li>
-            <li>
-              点击已固定中的 personal-notes / main 或 Demo API /
-              feature/auth，确认当前项目随工作树切换，其他项目仍可达。未上墙的 personal-notes
-              只在原生项目与已固定中出现。
-            </li>
-            <li>
-              拖宽侧栏并滚动到底；原生的活动、工作区选项、添加项目始终留在顶部，树列表共用单一滚动区。新建工作区在各项目区块头的
-              ＋，不在顶栏。
+              查看项目标题右侧的活动、工作区选项、添加项目和新建工作区。悬停或聚焦仓行查看折叠、菜单和新建工作区。
             </li>
           </ol>
           <label>
@@ -1658,6 +1841,46 @@ function App() {
           </p>
         </Modal>
       )}
+      {popup && (
+        <div
+          data-sidebar-popup
+          className="scope-popup"
+          role="menu"
+          style={{ left: popup.x, top: popup.y }}
+        >
+          {popup.type === 'options' && (
+            <button onClick={() => setPopup({ ...popup, type: 'filter' })}>项目筛选 ›</button>
+          )}
+          {popup.type === 'filter' && (
+            <>
+              {demoProjects.map((p) => (
+                <label key={p.id}>
+                  <input
+                    type="checkbox"
+                    checked={filterIds.includes(p.id)}
+                    onChange={() => toggle(filterIds, p.id, setFilterIds)}
+                  />
+                  {p.name}
+                </label>
+              ))}
+              <button
+                onClick={() => {
+                  setFilterIds([])
+                  setPopup(null)
+                }}
+              >
+                清除项目筛选
+              </button>
+            </>
+          )}
+          {popup.type === 'group' &&
+            ['刷新项目', '重命名组', '删除群组'].map((t) => <span key={t}>{t}</span>)}
+          {popup.type === 'repo' &&
+            ['项目设置', '项目图标', '工作树可见性', '新建项目组', '移入项目组', '移除项目'].map(
+              (t) => <span key={t}>{t}</span>
+            )}
+        </div>
+      )}
       {modal?.type === 'native-tool' && (
         <Modal title={modal.title} close={() => setModal(null)}>
           <p className="muted">此处打开 Orca 现有的{modal.title}，本轮沿用原生交互与已有设置。</p>
@@ -1665,35 +1888,65 @@ function App() {
       )}
       {modal?.type === 'version' && (
         <Modal title="新建版本" close={() => setModal(null)}>
-          <p className="muted">{activeProject.name}</p>
-          <form onSubmit={createVersion}>
-            <label htmlFor="version-name">版本名</label>
-            <input
-              id="version-name"
-              autoComplete="off"
-              placeholder="例如 v0.9"
-              value={versionName}
-              onChange={(e) => {
-                setVersionName(e.target.value)
-                setVersionError('')
-              }}
-            />
+          <form onSubmit={createVersion} className="new-version-form">
+            <div className="new-version-fields">
+              <div>
+                <label htmlFor="version-owner">项目</label>
+                <select
+                  id="version-owner"
+                  value={modal.projectId}
+                  onChange={(e) => {
+                    setModal({ ...modal, projectId: e.target.value })
+                    setVersionError('')
+                  }}
+                >
+                  <option value="" disabled>
+                    选择项目
+                  </option>
+                  {visibleProjects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="version-name">版本名</label>
+                <input
+                  id="version-name"
+                  autoComplete="off"
+                  placeholder="例如 v0.9"
+                  value={versionName}
+                  onChange={(e) => {
+                    setVersionName(e.target.value)
+                    setVersionError('')
+                  }}
+                />
+              </div>
+            </div>
             {versionError && (
               <p className="form-error" role="alert">
                 {versionError}
               </p>
             )}
             <div className="dialog-actions">
-              <Button icon={Plus} primary type="submit">
+              <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>
+                取消
+              </button>
+              <button className="btn btn-primary" type="submit">
+                <Plus size={14} aria-hidden="true" />
                 创建版本
-              </Button>
+              </button>
             </div>
           </form>
         </Modal>
       )}
       {bindingDemo.overlays}
       {modal?.type === 'goal' && (
-        <Modal title={`${modal.version} / ${modal.goal} · 目标目录`} close={() => setModal(null)}>
+        <Modal
+          title={`${versionLabel(modal.version)} / ${modal.goal} · 目标目录`}
+          close={() => setModal(null)}
+        >
           <p>
             目标来自版本计划。可在一个目标工作区协作处理若干简单
             Issue；需独立开发时，再从原生任务屏对某个 Issue 开工。
@@ -1752,7 +2005,7 @@ function App() {
                 (modal.reference
                   ? treeTitle({ issue: modal.reference.number, linkedTitle: modal.linkedTitle })
                   : modal.kind === 'goal'
-                    ? `bw/${modal.version}/goal-${modal.goal}`
+                    ? `bw/${versionLabel(modal.version)}/goal-${modal.goal}`
                     : '')
               }
               placeholder="工作区名称"
@@ -1867,7 +2120,7 @@ function App() {
         </Modal>
       )}
       {modal?.type === 'cleanup' && (
-        <Modal title={`清理 ${modal.version} 工作树`} close={() => setModal(null)}>
+        <Modal title={`清理 ${versionLabel(modal.version)} 工作树`} close={() => setModal(null)}>
           <p className="muted">
             与右击单树删除、Orca 工作区清理同一条删除链：未提交修改、子树与归档 hook
             预检不豁免；删除的是磁盘检出与原生登记（含 BW 绑定），Git
@@ -1882,7 +2135,7 @@ function App() {
                   disabled={remoteDisconnected && tree.owner === 'remote'}
                   data-tree={tree.id}
                 />
-                {tree.name || `bw/${modal.version}/${tree.id}`}
+                {tree.name || `bw/${versionLabel(modal.version)}/${tree.id}`}
                 <small>
                   {tree.owner === 'remote'
                     ? remoteDisconnected
