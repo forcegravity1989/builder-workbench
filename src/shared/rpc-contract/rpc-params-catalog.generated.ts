@@ -1142,6 +1142,15 @@ import {
   WorkspacePortScanParams
 } from './workspaces/workspace-ports-params'
 import { SetCollapsedParams } from './workspaces/workspace-view-collapse-params'
+import {
+  WorktreeCopyBeginImport,
+  WorktreeCopyExport,
+  WorktreeCopyFinish,
+  WorktreeCopyRead,
+  WorktreeCopyRelease,
+  WorktreeCopySource,
+  WorktreeCopyWrite
+} from './workspaces/worktree-copy-params'
 import { WorktreeCreate, WorktreePrefetchCreateBase } from './workspaces/worktree-create-params'
 import {
   WorktreeActivate,
@@ -2520,6 +2529,13 @@ export const RPC_PARAMS_BY_METHOD = {
   'workbench.versionBinding.set': VersionBindingSetSchema,
   'workbench.versionWorkspace.prepare': VersionWorkspacePrepareSchema,
   'workbench.workflow.comments': WorkflowCommentsRequestSchema,
+  'workbench.worktreeCopy.beginImport': WorktreeCopyBeginImport,
+  'workbench.worktreeCopy.export': WorktreeCopyExport,
+  'workbench.worktreeCopy.finish': WorktreeCopyFinish,
+  'workbench.worktreeCopy.read': WorktreeCopyRead,
+  'workbench.worktreeCopy.release': WorktreeCopyRelease,
+  'workbench.worktreeCopy.sessions': WorktreeCopySource,
+  'workbench.worktreeCopy.write': WorktreeCopyWrite,
   'workspaceCleanup.codexHistoryDiskUsage': WorkspaceCleanupCodexHistoryDiskUsageParams,
   'workspaceCleanup.getCachedScan': null,
   'workspaceCleanup.preview': WorkspaceCleanupPreviewParams,

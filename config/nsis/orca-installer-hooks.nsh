@@ -184,6 +184,11 @@
     ; Sync the flag with AGENT_HOOKS_UNINSTALL_FLAG in src/main/startup/uninstall/agent-hooks-uninstall-preflight.ts.
     !insertmacro ORCA_OTHER_INSTALL_STATE $1
     ${if} $1 == "none"
+      ; The per-user relay owns its reversible config edits. Signal it from the
+      ; final uninstall without running a user-writable executable with elevated rights.
+      ${if} ${FileExists} "$INSTDIR\resources\workbench\codex-request-optimizer\bin\monica-codex-optimizer.exe"
+        WriteRegDWORD HKCU "Software\Monica\CodexRequestOptimizer" "UninstallRequested" 1
+      ${endIf}
       nsExec::Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'
       Pop $0
     ${endIf}

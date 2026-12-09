@@ -31,12 +31,12 @@ import {
 import {
   formatRelativeTime,
   GITHUB_PR_TASK_GRID_CLASS,
-  GITHUB_TASK_GRID_CLASS,
   GITHUB_TASK_HEADER_SURFACE_CLASS,
   GITHUB_TASK_STICKY_ID_CELL_CLASS,
   GITHUB_TASK_STICKY_ID_HEADER_CLASS,
   GITHUB_TASK_STICKY_TITLE_CELL_CLASS,
-  GITHUB_TASK_STICKY_TITLE_HEADER_CLASS
+  GITHUB_TASK_STICKY_TITLE_HEADER_CLASS,
+  WORKBENCH_GITHUB_ISSUE_GRID_CLASS
 } from '../task-page-source-context'
 import { CodeHubListResultNotice, TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
 import { resolveTaskRowWorkspace } from '@/workbench/scoped-task-workspace'
@@ -52,21 +52,25 @@ function githubStateOf(item: CodeHubTaskItem): GitHubWorkItemStatusItem {
 
 export type CodeHubListModel = Pick<
   CodeHubFiltersModel,
-  'selectedRepos' | 'codehubLoading' | 'codehubView' | 'codehubQuery' | 'codehubAuthor' | 'codehubAssignee' | 'codehubLabels' | 'setCodehubRefreshNonce'
-> & Parameters<typeof TaskPageScopeFooter>[0]['model'] & {
-  codehubItems: CodeHubTaskRow[]
-  codehubError: string | null
-  codehubHasMore: boolean
-  allWorktrees: readonly Worktree[]
-  setCodehubDetailItem: (item: CodeHubTaskRow) => void
-  handleUseCodeHubItem: (item: CodeHubTaskRow) => void
-}
+  | 'selectedRepos'
+  | 'codehubLoading'
+  | 'codehubView'
+  | 'codehubQuery'
+  | 'codehubAuthor'
+  | 'codehubAssignee'
+  | 'codehubLabels'
+  | 'setCodehubRefreshNonce'
+> &
+  Parameters<typeof TaskPageScopeFooter>[0]['model'] & {
+    codehubItems: CodeHubTaskRow[]
+    codehubError: string | null
+    codehubHasMore: boolean
+    allWorktrees: readonly Worktree[]
+    setCodehubDetailItem: (item: CodeHubTaskRow) => void
+    handleUseCodeHubItem: (item: CodeHubTaskRow) => void
+  }
 
-export function TaskPageCodeHubItemList({
-  model
-}: {
-  model: CodeHubListModel
-}): React.JSX.Element {
+export function TaskPageCodeHubItemList({ model }: { model: CodeHubListModel }): React.JSX.Element {
   const {
     codehubItems,
     codehubLoading,
@@ -82,7 +86,8 @@ export function TaskPageCodeHubItemList({
     allWorktrees
   } = model
   const mrView = codehubView === 'mrs'
-  const gridClass = mrView ? GITHUB_PR_TASK_GRID_CLASS : GITHUB_TASK_GRID_CLASS
+  // Why: issue rows include a labels column, so the 6-track grid wraps Start.
+  const gridClass = mrView ? GITHUB_PR_TASK_GRID_CLASS : WORKBENCH_GITHUB_ISSUE_GRID_CLASS
   const query = codehubQuery.trim().toLowerCase()
   const authorFilter =
     codehubView === 'issues' && !model.workbenchScopeActive
@@ -194,12 +199,20 @@ export function TaskPageCodeHubItemList({
           </div>
         ) : null}
         {visibleItems.map((item) => {
-          const key = [item.sourceContext?.hostId, item.host, item.project, item.repoId, item.type, item.iid].join(':')
+          const key = [
+            item.sourceContext?.hostId,
+            item.host,
+            item.project,
+            item.repoId,
+            item.type,
+            item.iid
+          ].join(':')
           const repo = selectedRepos.find(
             (candidate) =>
               candidate.id === item.repoId &&
               candidate.path === item.repoPath &&
-              (!item.sourceContext || getCodeHubRepoSourceContext(candidate)?.hostId === item.sourceContext.hostId)
+              (!item.sourceContext ||
+                getCodeHubRepoSourceContext(candidate)?.hostId === item.sourceContext.hostId)
           )
           // G2 (BW)：范围视图的 Issue 按明确绑定解析 Open/Start；无范围保持原 Start。
           const rowWorkspace = resolveTaskRowWorkspace({

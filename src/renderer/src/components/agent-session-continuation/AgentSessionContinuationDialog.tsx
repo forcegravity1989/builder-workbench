@@ -1,7 +1,7 @@
 import { useAgentPickerDraftScope } from '../agent/AgentLaunchSetupButton'
 import { agentsOfferedForLaunch } from '@/lib/agent-session/launch/inventory/host-chat-program'
 import { worktreeLaunchWorkspace } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import {
@@ -46,7 +46,23 @@ import {
   isContinuationAgentAllowed
 } from './agent-session-continuation-selection'
 
+type WorkspaceCopyContinuation = {
+  title: string
+  description: string
+  beforePicker: ReactNode
+  afterPicker: ReactNode
+  actionLabel: string
+  blocked: boolean
+  hasSource: boolean
+  prepare: (
+    mode: AgentSessionContinuationContextMode,
+    signal?: AbortSignal
+  ) => Promise<{ request: AgentSessionContinuationRequest; prompt: string }>
+  finish: (agent: TuiAgent) => void
+}
+
 type AgentSessionContinuationDialogProps = {
+  workspaceCopy?: WorkspaceCopyContinuation
   open: boolean
   request: AgentSessionContinuationRequest | null
   onOpenChange: (open: boolean) => void
@@ -58,6 +74,7 @@ const EMPTY_DISABLED_AGENTS: TuiAgent[] = []
 
 export function AgentSessionContinuationDialog({
   open,
+  workspaceCopy,
   request,
   onOpenChange,
   onStarted
@@ -67,6 +84,7 @@ export function AgentSessionContinuationDialog({
   const abortRef = useRef<AbortController | null>(null)
   const agentFieldRef = useRef<HTMLDivElement>(null)
   const contextLabelId = useId()
+  const [copyError, setCopyError] = useState<string | null>(null)
   const settings = useAppStore((state) => state.settings)
   const [pick, setPick] = useState<{
     request: AgentSessionContinuationRequest | null
@@ -195,43 +213,62 @@ export function AgentSessionContinuationDialog({
       detecting ||
       !selectedAgent ||
       starting ||
+      workspaceCopy?.blocked ||
       !selection.ready ||
       !selection.choice
     ) {
       return
     }
-    const prompt = buildAgentSessionContinuationPrompt(request.source, contextMode)
-    if (!prompt) {
+    const initialPrompt = buildAgentSessionContinuationPrompt(request.source, contextMode)
+    if (!workspaceCopy && !initialPrompt) {
       return
     }
     const start = { request }
     // Aborts when the dialog closes or moves to another request; a sent launch still settles.
     const signal = abortRef.current?.signal
     setStartingFor(start)
-    const launched = await launchAgentSessionContinuation({
-      agent: selectedAgent,
-      prompt,
-      worktreeId: request.worktreeId,
-      groupId: request.groupId,
-      initialCwd: request.initialCwd,
-      launchChoice: selection.choice,
-      ...(currentPick?.draft
-        ? agentPickerFreshLaunchInputs(
-            currentPick.draft,
-            {
-              surface: selection.choice.route === 'terminal-tui' ? 'terminal' : 'chat',
-              executionHostId: selection.choice.executionHostId
-            },
-            currentPick.entry
-          )
-        : {}),
-      launchSource: request.launchSource,
-      signal
-    })
-    setStartingFor((current) => (current === start ? null : current))
+    let launchRequest = request
+    let prompt = initialPrompt ?? ''
+    let launched = false
+    try {
+      if (workspaceCopy) {
+        setCopyError(null)
+        const prepared = await workspaceCopy.prepare(contextMode, signal)
+        launchRequest = prepared.request
+        prompt = prepared.prompt
+      }
+      launched = await launchAgentSessionContinuation({
+        agent: selectedAgent,
+        prompt,
+        worktreeId: launchRequest.worktreeId,
+        groupId: launchRequest.groupId,
+        initialCwd: launchRequest.initialCwd,
+        launchChoice: selection.choice,
+        ...(currentPick?.draft
+          ? agentPickerFreshLaunchInputs(
+              currentPick.draft,
+              {
+                surface: selection.choice.route === 'terminal-tui' ? 'terminal' : 'chat',
+                executionHostId: selection.choice.executionHostId
+              },
+              currentPick.entry
+            )
+          : {}),
+        launchSource: launchRequest.launchSource,
+        signal
+      })
+    } catch (error) {
+      if (!workspaceCopy) {
+        throw error
+      }
+      setCopyError(error instanceof Error ? error.message : '无法复制工作树。')
+    } finally {
+      setStartingFor((current) => (current === start ? null : current))
+    }
     // A late finish is reported by the launch's own owners, never by a dialog it no longer holds.
     if (launched && !signal?.aborted) {
       onOpenChange(false)
+      workspaceCopy?.finish(selectedAgent)
       onStarted?.()
     }
   }
@@ -241,7 +278,11 @@ export function AgentSessionContinuationDialog({
     ? getAgentLabel(request.source.sourceAgent)
     : null
   const startDisabled =
-    controlsDisabled || agents.length === 0 || !selectedAgent || !selection.ready
+    controlsDisabled ||
+    workspaceCopy?.blocked ||
+    agents.length === 0 ||
+    !selectedAgent ||
+    !selection.ready
   const sourceLabel =
     sourceName || t('components.agentSessionContinuation.untitledSession', 'Current session')
 
@@ -266,9 +307,17 @@ export function AgentSessionContinuationDialog({
         : null
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!workspaceCopy || !starting || next) {
+          onOpenChange(next)
+        }
+      }}
+    >
       <DialogContent
         size="form"
+        scrollable={Boolean(workspaceCopy)}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const field = agentFieldRef.current
@@ -277,26 +326,28 @@ export function AgentSessionContinuationDialog({
       >
         <DialogHeader>
           <DialogTitle>
-            {t(
-              'components.agentSessionContinuation.dialogTitleSentence',
-              'Hand off to another agent'
-            )}
+            {workspaceCopy?.title ??
+              t(
+                'components.agentSessionContinuation.dialogTitleSentence',
+                'Hand off to another agent'
+              )}
           </DialogTitle>
           <DialogDescription size="compact">
-            {sourceAgentLabel
-              ? t(
-                  'components.agentSessionContinuation.metaWithAgent',
-                  'From {{agent}} · {{session}} · original stays unchanged',
-                  { agent: sourceAgentLabel, session: sourceLabel }
-                )
-              : t(
-                  'components.agentSessionContinuation.meta',
-                  '{{session}} · original stays unchanged',
-                  { session: sourceLabel }
-                )}
+            {workspaceCopy?.description ??
+              (sourceAgentLabel
+                ? t(
+                    'components.agentSessionContinuation.metaWithAgent',
+                    'From {{agent}} · {{session}} · original stays unchanged',
+                    { agent: sourceAgentLabel, session: sourceLabel }
+                  )
+                : t(
+                    'components.agentSessionContinuation.meta',
+                    '{{session}} · original stays unchanged',
+                    { session: sourceLabel }
+                  ))}
           </DialogDescription>
         </DialogHeader>
-
+        {workspaceCopy?.beforePicker}
         <div
           className="grid min-w-0 gap-1.5 outline-none"
           ref={agentFieldRef}
@@ -330,47 +381,52 @@ export function AgentSessionContinuationDialog({
           ) : null}
         </div>
 
-        <div className="grid min-w-0 gap-1.5">
-          <label id={contextLabelId} className="text-[13px] font-medium">
-            {t('components.agentSessionContinuation.context', 'Context')}
-          </label>
-          <Select
-            disabled={controlsDisabled}
-            value={contextMode}
-            onValueChange={(value) => {
-              if (value === 'focused' || value === 'full') {
-                setContextPick({ request, mode: value })
-              }
-            }}
-          >
-            <SelectTrigger aria-labelledby={contextLabelId} className="min-w-0 w-full" size="sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="focused">
+        {(!workspaceCopy || workspaceCopy.hasSource) && (
+          <div className="grid min-w-0 gap-1.5">
+            <label id={contextLabelId} className="text-[13px] font-medium">
+              {t('components.agentSessionContinuation.context', 'Context')}
+            </label>
+            <Select
+              disabled={controlsDisabled}
+              value={contextMode}
+              onValueChange={(value) => {
+                if (value === 'focused' || value === 'full') {
+                  setContextPick({ request, mode: value })
+                }
+              }}
+            >
+              <SelectTrigger aria-labelledby={contextLabelId} className="min-w-0 w-full" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="focused">
+                  {t(
+                    'components.agentSessionContinuation.modeLatestStatus',
+                    'Latest status (recommended)'
+                  )}
+                </SelectItem>
+                <SelectItem value="full" disabled={!hasFullContext}>
+                  {t('components.agentSessionContinuation.modeFullTranscript', 'Full transcript')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            {contextMode === 'full' ? (
+              // Why only here: the cost warning is the one thing this choice needs to say.
+              <p className="text-xs text-muted-foreground">
                 {t(
-                  'components.agentSessionContinuation.modeLatestStatus',
-                  'Latest status (recommended)'
+                  'components.agentSessionContinuation.modeFullCost',
+                  'Slower, and uses more of your plan or API credits.'
                 )}
-              </SelectItem>
-              <SelectItem value="full" disabled={!hasFullContext}>
-                {t('components.agentSessionContinuation.modeFullTranscript', 'Full transcript')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          {contextMode === 'full' ? (
-            // Why only here: the cost warning is the one thing this choice needs to say.
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'components.agentSessionContinuation.modeFullCost',
-                'Slower, and uses more of your plan or API credits.'
-              )}
-            </p>
-          ) : null}
-        </div>
-
+              </p>
+            ) : null}
+          </div>
+        )}
+        {workspaceCopy?.afterPicker}
+        {copyError ? <DialogError>{copyError}</DialogError> : null}
         <DialogFooter>
-          <DialogCancel>{t('components.native-chat.question.cancel', 'Cancel')}</DialogCancel>
+          <DialogCancel disabled={Boolean(workspaceCopy && starting)}>
+            {t('components.native-chat.question.cancel', 'Cancel')}
+          </DialogCancel>
           <Button
             type="button"
             size="sm"
@@ -380,7 +436,8 @@ export function AgentSessionContinuationDialog({
             {showStarting ? <Loader2 className="size-3.5 animate-spin" /> : null}
             {starting
               ? t('components.agentSessionContinuation.starting', 'Starting…')
-              : t('components.agentSessionContinuation.startSessionSentence', 'Start session')}
+              : (workspaceCopy?.actionLabel ??
+                t('components.agentSessionContinuation.startSessionSentence', 'Start session'))}
           </Button>
         </DialogFooter>
       </DialogContent>
