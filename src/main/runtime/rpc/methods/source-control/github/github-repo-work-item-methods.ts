@@ -19,6 +19,7 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   defineMethod({
     name: 'github.repoViewer',
     permission: 'workspace',
+    share: 'not-shared',
     params: RepoSelector,
     handler: (params, { runtime }) => runtime.getRepoViewer(params.repo)
   }),

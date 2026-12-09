@@ -34396,6 +34396,7 @@
       "registrationChanged": "The project registration changed. Close this dialog and confirm removal again."
     },
     "worktreeCopy": {
+      "selectRepository": "Select a Repository…",
       "menu": "Copy and Continue…"
     },
     "readOnlyHost": {
