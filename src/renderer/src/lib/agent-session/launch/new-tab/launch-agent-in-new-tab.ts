@@ -1,3 +1,10 @@
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
+import {
+  awaitAgentLaunchPaneStart,
+  settleAgentLaunchPaneStart
+} from '../pane/agent-launch-pane-start'
+import { requestBackgroundTerminalWorktreeMount } from '@/components/terminal/workspace-mounting/background-terminal-worktree-mount'
+import type { AgentTerminalLaunchCompletion } from '../structured-agent-session-launch-admission'
 import { refuseAgentTabLaunch, refuseUnavailableAgentTabLaunch } from './launch-agent-tab-refusal'
 import {
   launchNewTabPromptThroughHost,
@@ -246,10 +253,21 @@ function openAgentInNewTab(
       surface: { kind: 'local-terminal', tabId: launched.tabId },
       startupPlan,
       pasteDraftAfterLaunch: true,
+      ...(args.backgroundContinuation
+        ? {
+            terminalCompletion: mountAndWaitForTerminal(
+              worktreeId,
+              launched.tabId,
+              launched.started
+            )
+          }
+        : {}),
       promptDeliveryResult: launched.promptDeliveryResult
     }
   }
+  const backgroundLeaf = args.backgroundContinuation ? createNonSecureContextUuid() : undefined
   const tab = store.createTab(worktreeId, groupId, undefined, {
+    ...(backgroundLeaf ? { initialLeafId: backgroundLeaf } : {}),
     launchAgent: agent,
     quickCommandLabel,
     ...(initialCwd?.trim() ? { startupCwd: initialCwd } : {}),
@@ -311,6 +329,46 @@ function openAgentInNewTab(
     surface: { kind: 'local-terminal', tabId: tab.id },
     startupPlan,
     pasteDraftAfterLaunch: pasteDraftAfterLaunch !== null,
+    ...(backgroundLeaf
+      ? {
+          terminalCompletion: mountAndWaitForTerminal(
+            worktreeId,
+            tab.id,
+            awaitAgentLaunchPaneStart(tab.id, backgroundLeaf),
+            backgroundLeaf
+          )
+        }
+      : {}),
     ...(promptDeliveryResult ? { promptDeliveryResult } : {})
+  }
+}
+
+async function mountAndWaitForTerminal(
+  worktreeId: string,
+  tabId: string,
+  started: Promise<string | null>,
+  leafId?: string
+): Promise<AgentTerminalLaunchCompletion> {
+  // Plain command tabs have no agentLaunchPane record for the close handler to settle.
+  const observeClose = () => {
+    if (
+      leafId &&
+      !useAppStore.getState().tabsByWorktree[worktreeId]?.some((tab) => tab.id === tabId)
+    ) {
+      settleAgentLaunchPaneStart(tabId, leafId, null)
+    }
+  }
+  const unsubscribe = leafId ? useAppStore.subscribe(observeClose) : undefined
+  try {
+    observeClose()
+    requestBackgroundTerminalWorktreeMount({ worktreeId, tabIds: [tabId] })
+    return {
+      tabId,
+      outcome: (await started)
+        ? { status: 'created' }
+        : { status: 'failed', message: '工作终端未启动。' }
+    }
+  } finally {
+    unsubscribe?.()
   }
 }

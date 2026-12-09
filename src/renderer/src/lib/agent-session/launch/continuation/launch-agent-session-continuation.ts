@@ -118,6 +118,7 @@ export async function launchAgentSessionContinuation({
   let deliveryUnconfirmed = false
   const delivery = {
     activate,
+    ...(activate === false ? { backgroundContinuation: true as const } : {}),
     agent,
     worktreeId,
     ...(sessionOptions ? { sessionOptions: { ...sessionOptions } } : {}),

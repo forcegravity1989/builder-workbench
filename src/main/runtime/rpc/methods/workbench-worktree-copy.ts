@@ -222,10 +222,8 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           setupDecision: 'skip',
           creationId: id,
           navigation: 'caller',
-          materializeCheckout: async (path) => {
-            if (head) {
-              await restoreWorktreeCopy(lease.directory, path, head)
-            }
+          materializeCheckout: async (path, applyProjectContent) => {
+            await (head ? restoreWorktreeCopy(lease.directory, path, head) : applyProjectContent())
             if (isWslUncPath(path) && conversation?.transcriptPath) {
               conversation.transcriptPath = toLinuxPath(conversation.transcriptPath)
             }
