@@ -366,7 +366,7 @@ async function mountAndWaitForTerminal(
       tabId,
       outcome: (await started)
         ? { status: 'created' }
-        : { status: 'failed', message: '工作终端未启动。' }
+        : { status: 'failed', message: agentLaunchCheckSettingsMessage() }
     }
   } finally {
     unsubscribe?.()
