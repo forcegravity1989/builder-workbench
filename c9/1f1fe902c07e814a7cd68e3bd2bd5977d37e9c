@@ -1,0 +1,45 @@
+src/main/codehub/service.test.ts
+  s_8c046b25a6ac68::t_61b88a083c16a6 44
+src/main/codehub/comments.test.ts
+  s_8c046b25a6ac68::t_d6b047465ad6a4 416-417,425-425,438-441,458-459,465,478-479,485
+  h_1dcaf127381c33 418-424,426-437
+  h_1dcaf127381c33 502-503,522,540-541,553
+src/main/git/command-runner/process-capture/spawn-command-capture.test.ts
+  s_8c046b25a6ac68::t_d6b047465ad6a4 3,17-20,25-28
+  h_1dcaf127381c33 21-24
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 174-175
+ref/upstream.md
+  h_1dcaf127381c33 291
+src/main/codehub/comments.ts
+  h_1dcaf127381c33 236-237,249-250,259-260,284-285,288
+src/main/codehub/issue-state.test.ts
+  h_1dcaf127381c33 39-40,42
+src/main/codehub/issue-state.ts
+  h_1dcaf127381c33 37-38
+src/main/git/command-runner/process-capture/command-exec-file.ts
+  h_1dcaf127381c33 45
+src/main/git/command-runner/process-capture/spawn-command-capture.ts
+  h_1dcaf127381c33 2,16,43,116-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "c91f1fe902c07e814a7cd68e3bd2bd5977d37e9c",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_8c046b25a6ac68": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259c9-e0b4-7b62-8be9-4319cc7faaab",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
