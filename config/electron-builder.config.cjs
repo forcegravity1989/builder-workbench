@@ -23,6 +23,9 @@ const {
   verifyPackagedMacTerminalHostBoots
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-daemon-entry.cjs')
 const {
+  assertPackagedCodexOptimizerExists
+} = require('./scripts/desktop-distribution/runtime-verification/assert-packaged-codex-optimizer.cjs')
+const {
   verifyPackagedMainChunks
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-main-chunks.cjs')
 const {
@@ -554,6 +557,9 @@ module.exports = {
     if (!existsSync(resourcesDir)) {
       throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
     }
+    if (context.electronPlatformName === 'win32' && workbench) {
+      assertPackagedCodexOptimizerExists(resourcesDir)
+    }
     // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
     if (context.electronPlatformName === 'linux') {
       writeFileSync(join(resourcesDir, 'package-type'), 'AppImage')
@@ -779,7 +785,9 @@ module.exports = {
     extraResources: [
       ...commonExtraResources,
       ...windowsRuntimeResources,
-      ...(windowsWorkbench
+      // Any Windows Workbench package, including a local installer whose display
+      // name stayed Workbench because WORKBENCH_WINDOWS_INSTALLER was unset.
+      ...(workbench
         ? [
             {
               from: 'resources/workbench/codex-request-optimizer',
