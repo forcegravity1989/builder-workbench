@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Loader2, Share2 } from 'lucide-react'
 import type { ArtifactWriteRequest } from '../../../../shared/artifacts/artifacts'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,11 +13,18 @@ import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { ArtifactPublishedLinkPanel } from './ArtifactPublishedLinkPanel'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { getPublishedArtifactLink } from './artifact-published-link-client'
+import {
+  getPublishedArtifactLink,
+  toPublishedArtifactLinkView,
+  type PublishedArtifactLinkView
+} from './artifact-published-link-client'
 import { publishArtifactFromSurface } from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
+import { setSharedArtifactWorkspace, ShareLinkError } from './share-server-client'
+import type { ShareWorkspaceTarget } from '../../../../shared/workbench/share'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 
-type PublishedLinkLookup = {
+type PublishedLinkLookup = Omit<PublishedArtifactLinkView, 'shareUrl'> & {
   key: string
   status: 'loading' | 'loaded' | 'error'
   shareUrl: string | null
@@ -25,6 +33,7 @@ type PublishedLinkLookup = {
 export function ArtifactPublishButton({
   sourceKey,
   createRequest,
+  workspaceTarget,
   className,
   variant = 'ghost',
   size = 'icon-sm',
@@ -35,6 +44,7 @@ export function ArtifactPublishButton({
 }: {
   sourceKey: string
   createRequest: () => Promise<ArtifactWriteRequest>
+  workspaceTarget?: ShareWorkspaceTarget
   className?: string
   /** For a toolbar whose other buttons use a different style. */
   variant?: React.ComponentProps<typeof Button>['variant']
@@ -53,6 +63,10 @@ export function ArtifactPublishButton({
   const open = controlledOpen ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
   const [publishing, setPublishing] = useState(false)
+  const [attachWorkspace, setAttachWorkspace] = useState(false)
+  const [workspaceError, setWorkspaceError] = useState('')
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const attachId = useId()
   const [lookupRevision, setLookupRevision] = useState(0)
   const [linkLookup, setLinkLookup] = useState<PublishedLinkLookup | null>(null)
   const lookupSequence = useRef(0)
@@ -83,6 +97,15 @@ export function ArtifactPublishButton({
   const checkingLink =
     signedIn && currentLookup?.status !== 'loaded' && currentLookup?.status !== 'error'
   const publishedLink = currentLookup?.status === 'loaded' ? currentLookup.shareUrl : null
+  const workspaceShared = currentLookup?.workspaceShared === true
+  const canAttachWorkspace =
+    useAppStore((state) =>
+      Boolean(
+        workspaceTarget && !runtimeEnvironmentIdOrLocalUnlessTwin(state, workspaceTarget.worktreeId)
+      )
+    ) &&
+    workbench &&
+    !webOnly
   const busy = publishing
   const blocked = disabled || busy
 
@@ -94,9 +117,14 @@ export function ArtifactPublishButton({
     }
     setLinkLookup({ key: lookupKey, status: 'loading', shareUrl: null })
     void getPublishedArtifactLink(sourceKey)
-      .then((shareUrl) => {
+      .then((link) => {
         if (lookupSequence.current === sequence) {
-          setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl })
+          setLinkLookup({
+            key: lookupKey,
+            status: 'loaded',
+            ...link,
+            shareUrl: link?.shareUrl ?? null
+          })
         }
       })
       .catch((error: unknown) => {
@@ -109,6 +137,12 @@ export function ArtifactPublishButton({
       lookupSequence.current += 1
     }
   }, [lookupKey, lookupRevision, open, sourceKey, webOnly])
+
+  useEffect(() => {
+    setAttachWorkspace(false)
+    setConfirmRevoke(false)
+    setWorkspaceError('')
+  }, [sourceKey, open])
 
   // Why: out-of-process <webview> and <iframe> clicks bypass Radix's document pointerdown outside-dismiss.
   useEffect(() => {
@@ -149,8 +183,53 @@ export function ArtifactPublishButton({
       const result = await publishArtifactFromSurface(createRequest)
       if (result) {
         if (lookupKey) {
-          setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
+          setLinkLookup({
+            key: lookupKey,
+            status: 'loaded',
+            ...result
+          })
         }
+        if (attachWorkspace && canAttachWorkspace && workspaceTarget && result.shareId) {
+          await shareWorkspace(workspaceTarget, result.shareId)
+        }
+      }
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  const shareWorkspace = async (
+    target: ShareWorkspaceTarget | null,
+    shareId: string | undefined
+  ): Promise<void> => {
+    if (!lookupKey || !shareId) {
+      return
+    }
+    setWorkspaceError('')
+    setPublishing(true)
+    try {
+      const result = await setSharedArtifactWorkspace(sourceKey, shareId, target)
+      setLinkLookup({
+        key: lookupKey,
+        status: 'loaded',
+        ...toPublishedArtifactLinkView(result)
+      })
+      setAttachWorkspace(false)
+      setConfirmRevoke(false)
+    } catch (error) {
+      setLookupRevision((current) => current + 1)
+      if (!(error instanceof ShareLinkError && error.code === 'workspace-cleanup-pending')) {
+        setWorkspaceError(
+          target
+            ? t(
+                'components.artifacts.workspace.attachFailed',
+                'The artifact was shared, but the workspace could not be attached. Try again.'
+              )
+            : t(
+                'components.artifacts.workspace.revokeFailed',
+                'Could not revoke workspace access. Try again.'
+              )
+        )
       }
     } finally {
       setPublishing(false)
@@ -240,6 +319,91 @@ export function ArtifactPublishButton({
 
         {webOnly ? null : (
           <div className="space-y-3 p-4">
+            {canAttachWorkspace &&
+            !checkingLink &&
+            !workspaceShared &&
+            currentLookup?.status !== 'error' ? (
+              <div className="flex items-start gap-2">
+                <Checkbox
+                  id={attachId}
+                  checked={attachWorkspace}
+                  disabled={busy}
+                  onCheckedChange={(checked) => setAttachWorkspace(checked === true)}
+                />
+                <label htmlFor={attachId} className="space-y-0.5 text-xs">
+                  <span className="block font-medium">
+                    {t('components.artifacts.workspace.attach', 'Attach workspace access')}
+                  </span>
+                  <span className="block leading-4 text-muted-foreground">
+                    {t(
+                      'components.artifacts.workspace.access',
+                      'Anyone who can open the artifact link will have full access to this host.'
+                    )}
+                  </span>
+                </label>
+              </div>
+            ) : null}
+            {workspaceError ||
+            currentLookup?.workspaceCleanupPending ||
+            currentLookup?.workspaceAttachPending ? (
+              <p role="alert" className="text-xs text-destructive">
+                {workspaceError ||
+                  (currentLookup?.workspaceCleanupPending
+                    ? t(
+                        'components.artifacts.workspace.cleanupPending',
+                        'Host access was revoked. Try again to remove the workspace entry from the artifact.'
+                      )
+                    : t(
+                        'components.artifacts.workspace.attachPending',
+                        'Workspace sharing could not be confirmed. Try again or revoke workspace access.'
+                      ))}
+              </p>
+            ) : null}
+            {workspaceShared || currentLookup?.workspaceAttachPending ? (
+              <div className="space-y-2">
+                {confirmRevoke ? (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        'components.artifacts.workspace.revokeDescription',
+                        'This disconnects access granted through this artifact. The artifact will stay available.'
+                      )}
+                    </p>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={busy}
+                        onClick={() => setConfirmRevoke(false)}
+                      >
+                        {t('common.cancel', 'Cancel')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="xs"
+                        disabled={busy}
+                        onClick={() => void shareWorkspace(null, currentLookup?.shareId)}
+                      >
+                        {t('auto.components.settings.RuntimeAccessGrantList.revoke', 'Revoke')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={busy}
+                    onClick={() => setConfirmRevoke(true)}
+                  >
+                    {t('components.artifacts.workspace.revoke', 'Revoke workspace access')}
+                  </Button>
+                )}
+              </div>
+            ) : null}
             {!signedIn ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 space-y-0.5">

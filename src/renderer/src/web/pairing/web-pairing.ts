@@ -129,14 +129,23 @@ function isSameSavedServer(environment: SavedServerIdentity, offer: WebPairingOf
   )
 }
 
-export function clearPairingInputFromAddressBar(): void {
+export function clearPairingInputFromAddressBar(keepArtifactTarget = false): void {
   if (!window.location.hash && !window.location.search) {
     return
   }
-  const cleanUrl = `${window.location.origin}${window.location.pathname}`
+  const cleanUrl = new URL(window.location.pathname, window.location.origin)
+  if (keepArtifactTarget) {
+    const current = new URLSearchParams(window.location.search)
+    for (const key of ['artifactGrant', 'artifactWorktree', 'artifactSession']) {
+      const value = current.get(key)
+      if (value) {
+        cleanUrl.searchParams.set(key, value)
+      }
+    }
+  }
   // Why: pairing payloads include the runtime auth token. Clear them after
   // import so refresh/share/browser history no longer expose the secret.
-  window.history.replaceState(null, document.title, cleanUrl)
+  window.history.replaceState(null, document.title, cleanUrl.href)
 }
 
 function decodePairingPayload(base64url: string): WebPairingOffer | null {

@@ -29,6 +29,7 @@ import {
   withStructuredSessionRestoreTimeout
 } from './structured-session-restore'
 import { pairedBotThreadRecovery } from './paired-bot-thread-recovery'
+import { refreshWebRuntimeSessionTabsSnapshot } from '@/runtime/web-session-tabs-sync/inventory/web-runtime-session-snapshot'
 
 export type StructuredSessionOpenAdapterDeps = {
   activate: typeof activateStructuredAgentSessionById
@@ -210,12 +211,35 @@ export async function openDesktopStructuredSessionInteraction(
 export async function openExistingStructuredSession(
   structured: { workspaceId: string; sessionId: string },
   options: Omit<DesktopInteractionOptions, 'present'> & {
-    present: (outcome: StructuredSessionOpenOutcome, result: StructuredSessionOpenResult) => void
+    pairedViewerSignal?: AbortSignal
+    present?: (outcome: StructuredSessionOpenOutcome, result: StructuredSessionOpenResult) => void
   }
 ): Promise<StructuredSessionOpenOutcome> {
+  const { pairedViewerSignal, ...interaction } = options
+  const deps = pairedViewerSignal
+    ? {
+        ...defaultDeps,
+        signal: pairedViewerSignal,
+        current: () => !pairedViewerSignal.aborted,
+        reveal: (target: Parameters<typeof revealStructuredSession>[0]) =>
+          revealStructuredSession({ ...target, signal: pairedViewerSignal, callerOnly: true }),
+        refresh: async (target: StructuredSessionOpenTarget, owner: RuntimeClientTarget) => {
+          if (owner.kind === 'environment') {
+            await refreshWebRuntimeSessionTabsSnapshot(owner.environmentId, target.worktreeId, {
+              acceptCurrentSnapshot: true,
+              isCurrent: () => !pairedViewerSignal.aborted
+            })
+          }
+        }
+      }
+    : options.deps
   const result = await openDesktopStructuredSessionInteraction(
     { kind: 'history', structuredSession: structured },
-    { ...options, present: (value) => options.present(structuredSessionOpenOutcome(value), value) }
+    {
+      ...interaction,
+      deps,
+      present: (value) => options.present?.(structuredSessionOpenOutcome(value), value)
+    }
   )
   return structuredSessionOpenOutcome(result)
 }

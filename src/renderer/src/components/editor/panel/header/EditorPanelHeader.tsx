@@ -351,6 +351,7 @@ export function EditorPanelHeader({
       {!isDiffSurface && createArtifactRequest ? (
         <ArtifactPublishButton
           sourceKey={editorArtifactSourceKey(activeFile)}
+          workspaceTarget={{ worktreeId: activeFile.worktreeId }}
           className="size-6 [&_svg]:size-3.5!"
           createRequest={createArtifactRequest}
         />

@@ -153,6 +153,7 @@ export function NativeChatInlineVisual({
               variant="outline"
               size="icon-xs"
               sourceKey={nativeChatVisualShareKey(owner, state.document.path)}
+              workspaceTarget={{ worktreeId: owner.worktreeId, sessionId: owner.sessionId }}
               createRequest={() => readNativeChatVisualShareRequest(owner, file)}
               open={shareOpen}
               onOpenChange={setShareOpen}

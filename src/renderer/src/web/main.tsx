@@ -24,6 +24,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { installOsFileDropCancellationGuard } from '../lib/files/drop/os-file-drop-cancellation-guard'
 import { installBodyOverlayAttributes } from '../lib/overlay-interaction/body-overlay-attributes'
 import { installAppKeyboardRouter } from '../lib/keyboard/app-keyboard-router'
+import { ArtifactWorkspaceTarget } from '../workbench/artifact-workspace/ArtifactWorkspaceTarget'
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
@@ -33,23 +34,30 @@ installAppKeyboardRouter()
 const App = lazy(() => import('../App'))
 
 function WebRoot(): React.JSX.Element {
+  const artifactParams = new URLSearchParams(window.location.search)
+  const embeddedWorkspace =
+    window.parent !== window &&
+    /^[a-f0-9-]{36}$/i.test(artifactParams.get('artifactGrant') ?? '') &&
+    artifactParams.has('artifactWorktree')
   const initialPairingInput = useMemo(() => readPairingInputFromLocation(window.location), [])
   // Why: current runtime links carry scope metadata. Runtime-scope offers keep
   // the instant save path; mobile/legacy-unknown offers must be shown/probed.
   const startupDecision = useMemo(() => {
+    const storedEnvironment = readStoredWebRuntimeEnvironment()
     const decision = decideWebPairingStartup({
-      initialPairingInput,
-      storedEnvironment: readStoredWebRuntimeEnvironment()
+      initialPairingInput: embeddedWorkspace && storedEnvironment ? null : initialPairingInput,
+      storedEnvironment
     })
     if (
       decision.kind === 'auto-save-runtime-offer' ||
       decision.kind === 'confirm-replace-saved-server' ||
-      (decision.kind === 'show-connect' && decision.initialPairingInput !== null)
+      (decision.kind === 'show-connect' && decision.initialPairingInput !== null) ||
+      (embeddedWorkspace && initialPairingInput !== null)
     ) {
-      clearPairingInputFromAddressBar()
+      clearPairingInputFromAddressBar(embeddedWorkspace)
     }
     return decision
-  }, [initialPairingInput])
+  }, [embeddedWorkspace, initialPairingInput])
   const [hasEnvironment, setHasEnvironment] = useState(() => {
     if (startupDecision.kind === 'auto-save-runtime-offer') {
       saveStoredWebRuntimeEnvironment(
@@ -80,10 +88,14 @@ function WebRoot(): React.JSX.Element {
   }
 
   installWebPreloadApi()
+  if (embeddedWorkspace) {
+    document.documentElement.setAttribute('data-artifact-workspace', '')
+  }
   return (
     <>
       <Suspense fallback={<div className="min-h-dvh bg-background" />}>
         <App />
+        {embeddedWorkspace ? <ArtifactWorkspaceTarget /> : null}
       </Suspense>
       <WebPairingSecurityNotice />
     </>

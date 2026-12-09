@@ -215,6 +215,37 @@
         border: 0;
         display: block;
       }
+      .workspace-open {
+        margin-left: auto;
+        flex: none;
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+      .workspace-divider {
+        flex: 0 0 7px;
+        border-right: 1px solid var(--border);
+        cursor: col-resize;
+        touch-action: none;
+      }
+      .workspace-divider:focus-visible,
+      .workspace-divider:hover { background: var(--accent); }
+      .workspace-panel {
+        flex: 0 0 var(--workspace-width, 44%);
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--background);
+      }
+      .workspace-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--sidebar);
+      }
+      .workspace-panel iframe { border: 0; flex: 1; min-height: 0; width: 100%; }
+      .workspace-status { padding: 16px; }
       .selecting .viewer-content {
         cursor: crosshair;
       }
@@ -626,8 +657,10 @@
       <header class="viewer-head">
         <span class="file-name" id="file-name">__BW_FILE_NAME__</span>
         <span class="shared-at" id="shared-at">分享于 __BW_CREATED_AT__</span>
+        <button id="workspace-open" class="vw-btn workspace-open" type="button"
+          aria-controls="workspace-panel" aria-expanded="false" hidden>打开会话</button>
       </header>
-      <div class="viewer-body">
+      <div class="viewer-body" id="viewer-body">
         <div class="viewer-content" id="viewer-content">
           <iframe id="content-frame" title="分享内容"></iframe>
           <div class="select-hint" id="select-hint" hidden>
@@ -745,8 +778,131 @@
             </div>
           </aside>
         </div>
+        <div id="workspace-divider" class="workspace-divider" role="separator" aria-label="调整会话区宽度"
+          aria-orientation="vertical" aria-controls="workspace-panel" aria-valuemin="0"
+          aria-valuemax="100" aria-valuenow="44" tabindex="0" hidden></div>
+        <aside id="workspace-panel" class="workspace-panel" data-workspace="__BW_WORKSPACE__" aria-label="共享主机会话" hidden>
+          <header class="workspace-head">
+            <strong>工作区会话</strong>
+            <button id="workspace-close" class="vw-btn" type="button" aria-label="收起会话">收起</button>
+          </header>
+          <div id="workspace-status" class="workspace-status" role="status">
+            <span id="workspace-message">正在连接主机…</span>
+            <button id="workspace-retry" class="vw-btn" type="button" hidden>重试</button>
+          </div>
+          <iframe id="workspace-frame" title="工作区会话" allow="local-network" hidden></iframe>
+        </aside>
       </div>
     </div>
+    <script type="module">
+      const panel = document.getElementById('workspace-panel')
+      const workspace = JSON.parse(panel.dataset.workspace || 'null')
+      if (workspace) {
+        const open = document.getElementById('workspace-open')
+        const close = document.getElementById('workspace-close')
+        const divider = document.getElementById('workspace-divider')
+        const body = document.getElementById('viewer-body')
+        const frame = document.getElementById('workspace-frame')
+        const status = document.getElementById('workspace-status')
+        const message = document.getElementById('workspace-message')
+        const retry = document.getElementById('workspace-retry')
+        let timer
+        let loaded = false
+        let revoked = false
+        let pointerId = null
+        let attempt = 0
+        function showNetworkFailure() {
+          if (revoked) return
+          status.hidden = false
+          frame.hidden = true
+          message.textContent = '网络不通，无法连接主机。请确认浏览器可访问主机的局域网地址后重试。'
+          retry.hidden = false
+        }
+        function connect() {
+          clearTimeout(timer)
+          status.hidden = false
+          frame.hidden = true
+          retry.hidden = true
+          message.textContent = '正在连接主机…'
+          const url = new URL('../workspace-web/web-index.html', location.href)
+          url.searchParams.set('attempt', String(++attempt))
+          url.searchParams.set('artifactWorktree', workspace.worktreeId)
+          url.searchParams.set('artifactGrant', workspace.grantId)
+          if (workspace.sessionId) url.searchParams.set('artifactSession', workspace.sessionId)
+          url.hash = new URLSearchParams({ pairing: workspace.pairingUrl }).toString()
+          frame.src = url.href
+          loaded = true
+          timer = setTimeout(showNetworkFailure, 20000)
+        }
+        open.hidden = false
+        open.addEventListener('click', () => {
+          panel.hidden = false
+          divider.hidden = false
+          open.hidden = true
+          open.setAttribute('aria-expanded', 'true')
+          if (!loaded) connect()
+          close.focus()
+        })
+        close.addEventListener('click', () => {
+          panel.hidden = true
+          divider.hidden = true
+          open.hidden = revoked
+          open.setAttribute('aria-expanded', 'false')
+          open.focus()
+        })
+        retry.addEventListener('click', connect)
+        window.addEventListener('message', (event) => {
+          if (event.origin !== location.origin || event.source !== frame.contentWindow) return
+          if (event.data === 'monica-workspace-revoked') {
+            revoked = true
+            clearTimeout(timer)
+            status.hidden = false
+            frame.hidden = true
+            retry.hidden = true
+            message.textContent = '分享者已撤销会话访问。你仍可查看工件。'
+          } else if (!revoked && [
+            'monica-workspace-ready',
+            'monica-workspace-session-gone',
+            'monica-workspace-session-unavailable'
+          ].includes(event.data)) {
+            clearTimeout(timer)
+            status.hidden = event.data === 'monica-workspace-ready'
+            frame.hidden = false
+            retry.hidden = event.data !== 'monica-workspace-session-unavailable'
+            if (!status.hidden) {
+              message.textContent = retry.hidden
+                ? '原会话已不存在。你可以切换或新建会话。'
+                : '暂时无法打开原会话。你可以重试、切换或新建会话。'
+            }
+          } else if (event.data === 'monica-workspace-unreachable') {
+            clearTimeout(timer)
+            showNetworkFailure()
+          }
+        })
+        function resize(width) {
+          const total = body.clientWidth
+          const next = Math.max(Math.min(320, total * .42), Math.min(width, total - Math.min(320, total * .42)))
+          const percent = Math.round(next * 100 / total)
+          body.style.setProperty('--workspace-width', percent + '%')
+          divider.setAttribute('aria-valuenow', String(percent))
+        }
+        divider.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0) return
+          event.preventDefault()
+          pointerId = event.pointerId
+          divider.setPointerCapture(event.pointerId)
+        })
+        divider.addEventListener('pointermove', (event) => {
+          if (event.pointerId === pointerId) resize(body.getBoundingClientRect().right - event.clientX)
+        })
+        divider.addEventListener('lostpointercapture', () => { pointerId = null })
+        divider.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          resize(panel.clientWidth + (event.key === 'ArrowLeft' ? 32 : -32))
+        })
+      }
+    </script>
     <template id="annotation-edit-form">
       <form data-slot="annotation-edit">
         <textarea maxlength="2000" aria-label="批注正文"></textarea>

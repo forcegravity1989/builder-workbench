@@ -124,7 +124,9 @@ export class DeviceRegistry extends DeviceRegistrySightings {
   ): TokenDeviceEntry {
     // Authentication marks seen before child sync, so pending runtime offers cannot have children.
     const pending = new Set<DeviceEntry>(
-      this.listPendingDevices(scope, options.createdByDeviceId).filter((row) => sameTeamOffer(row, options))
+      this.listPendingDevices(scope, options.createdByDeviceId).filter((row) =>
+        sameTeamOffer(row, options)
+      )
     )
     const retained = this.devices.filter((d) => !pending.has(d))
     return this.createAndPersistDevice(retained, name, scope, pairingReach, grants, options)
@@ -193,6 +195,12 @@ export class DeviceRegistry extends DeviceRegistrySightings {
   setPairingEndpoint(deviceId: string, pairingEndpoint: string): boolean {
     return this.replaceRow(deviceId, (row) =>
       row.pairingEndpoint === pairingEndpoint ? row : { ...row, pairingEndpoint }
+    )
+  }
+
+  setArtifactShareExpiry(deviceId: string, artifactShareExpiresAt: number | undefined): void {
+    this.replaceRow(deviceId, (row) =>
+      row.artifactShare ? { ...row, artifactShareExpiresAt } : row
     )
   }
 
@@ -430,6 +438,7 @@ export class DeviceRegistry extends DeviceRegistrySightings {
 function sameTeamOffer(row: DeviceEntry, options: PendingOfferOptions): boolean {
   return (
     effectiveRuntimeAccessMode(row) === (options.accessMode ?? 'full') &&
+    row.artifactShare === options.artifactShare &&
     row.teamBinding?.teamGroupId === options.teamBinding?.teamGroupId &&
     row.teamBinding?.memberId === options.teamBinding?.memberId
   )

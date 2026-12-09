@@ -4,7 +4,8 @@ import {
   type ShareListEntry,
   type SharePublishResult,
   type ShareRecordView,
-  type ShareResult
+  type ShareResult,
+  type ShareWorkspaceTarget
 } from '../../shared/workbench/share'
 import {
   sendUsageBatch,
@@ -12,7 +13,8 @@ import {
   deleteShare,
   enrollClient,
   ShareServiceError,
-  updateShare
+  updateShare,
+  updateShareWorkspace
 } from './self-hosted-share-client'
 import {
   createShareTokenStore,
@@ -31,8 +33,22 @@ export type ShareService = {
     title?: string
   }) => Promise<ShareResult<SharePublishResult>>
   getLink: (sourceKey: string) => Promise<ShareResult<ShareRecordView | null>>
+  setWorkspace: (
+    sourceKey: string,
+    shareId: string,
+    target: ShareWorkspaceTarget | null
+  ) => Promise<ShareResult<ShareRecordView>>
   remove: (sourceKey: string) => Promise<ShareResult<null>>
   list: () => Promise<ShareResult<ShareListEntry[]>>
+}
+
+export type ShareWorkspacePairing = {
+  create: (
+    name: string,
+    expiresAt: number | undefined
+  ) => Promise<{ pairingUrl: string; deviceId: string }>
+  revoke: (deviceId: string) => void
+  renew: (deviceId: string, expiresAt: number | undefined) => void
 }
 
 type ShareClientConfig = { serverUrl: string; uploadToken: string; fetchImpl?: typeof fetch }
@@ -44,6 +60,7 @@ export function createShareService(options: {
   fetchImpl?: typeof fetch
   /** Overrides the service's default cap so tests can exercise oversize without a huge string. */
   maxContentBytes?: number
+  workspacePairing?: ShareWorkspacePairing
 }): ShareService {
   const recordStore = createShareRecordStore(options)
   const serverUrl = options.serverUrl ?? SHARE_SERVER_URL
@@ -64,10 +81,11 @@ export function createShareService(options: {
   }
 
   function clientConfig(token: string): ShareClientConfig {
+    const { fetchImpl } = options
     return {
       serverUrl,
       uploadToken: token,
-      ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
+      ...(fetchImpl ? { fetchImpl } : {})
     }
   }
 
@@ -167,6 +185,7 @@ export function createShareService(options: {
             payload
           )
           const record = {
+            ...existing,
             id: updated.id,
             url: updated.url,
             editToken: existing.editToken,
@@ -174,6 +193,12 @@ export function createShareService(options: {
             // the stored shape stays a plain string and a reload cannot mistake it for garbage.
             expiresAt: updated.expiresAt ?? '',
             updatedAt: updated.updatedAt
+          }
+          if (record.workspaceDeviceId) {
+            options.workspacePairing?.renew(
+              record.workspaceDeviceId,
+              workspaceExpiry(record.expiresAt)
+            )
           }
           await recordStore.put(request.sourceKey, record)
           // Why: only the host may keep the edit token; it must never reach the renderer.
@@ -189,6 +214,7 @@ export function createShareService(options: {
           ) {
             throw error
           }
+          revokeWorkspace(existing.workspaceDeviceId)
           await recordStore.remove(request.sourceKey)
         }
       }
@@ -224,10 +250,105 @@ export function createShareService(options: {
     }
   }
 
+  function revokeWorkspace(deviceId: string | undefined): void {
+    if (!deviceId) {
+      return
+    }
+    if (!options.workspacePairing) {
+      throw new ShareServiceError('workspace-unavailable', 'Shared workspace host is unavailable')
+    }
+    options.workspacePairing.revoke(deviceId)
+  }
+
+  function workspaceExpiry(expiresAt: string): number | undefined {
+    if (!expiresAt) {
+      return undefined
+    }
+    const expiry = Date.parse(expiresAt)
+    if (!Number.isFinite(expiry)) {
+      throw new ShareServiceError('server', 'Invalid share expiry')
+    }
+    return expiry
+  }
+
+  async function setWorkspaceOnce(
+    sourceKey: string,
+    shareId: string,
+    target: ShareWorkspaceTarget | null
+  ): Promise<ShareResult<ShareRecordView>> {
+    try {
+      const record = await recordStore.get(sourceKey)
+      if (!record || record.id !== shareId) {
+        throw new ShareServiceError('not-found', 'Share not found')
+      }
+      const pairing = options.workspacePairing
+      if (!pairing) {
+        throw new ShareServiceError('workspace-unavailable', 'Shared workspace host is unavailable')
+      }
+      const {
+        workspaceDeviceId,
+        workspaceCleanupPending,
+        workspaceAttachPending,
+        ...withoutWorkspace
+      } = record
+      if (!target) {
+        revokeWorkspace(workspaceDeviceId)
+        await recordStore.put(sourceKey, { ...record, workspaceCleanupPending: true })
+        try {
+          await updateShareWorkspace(clientConfig(''), record.id, record.editToken, null)
+        } catch (error) {
+          if (!(error instanceof ShareServiceError) || error.code !== 'not-found') {
+            throw new ShareServiceError(
+              'workspace-cleanup-pending',
+              'Workspace access revoked; entry cleanup pending'
+            )
+          }
+        }
+        await recordStore.put(sourceKey, withoutWorkspace)
+        return { ok: true, value: toView(withoutWorkspace) }
+      }
+      if (workspaceDeviceId && !workspaceCleanupPending && !workspaceAttachPending) {
+        return { ok: true, value: toView(record) }
+      }
+      revokeWorkspace(workspaceDeviceId)
+      const expiry = workspaceExpiry(record.expiresAt)
+      if (expiry !== undefined && expiry <= Date.now()) {
+        throw new ShareServiceError('not-found', 'Share expired')
+      }
+      const grant = await pairing.create(`工件会话 · ${record.id}`, expiry)
+      const next = { ...withoutWorkspace, workspaceDeviceId: grant.deviceId }
+      try {
+        await recordStore.put(sourceKey, { ...next, workspaceAttachPending: true })
+        await updateShareWorkspace(clientConfig(''), record.id, record.editToken, {
+          ...target,
+          grantId: grant.deviceId,
+          pairingUrl: grant.pairingUrl
+        })
+        await recordStore.put(sourceKey, next)
+      } catch (error) {
+        revokeWorkspace(grant.deviceId)
+        try {
+          await updateShareWorkspace(clientConfig(''), record.id, record.editToken, null)
+          await recordStore.put(sourceKey, withoutWorkspace)
+        } catch {
+          await recordStore.put(sourceKey, { ...withoutWorkspace, workspaceCleanupPending: true })
+        }
+        throw error
+      }
+      return { ok: true, value: toView(next) }
+    } catch (error) {
+      return failure(error)
+    }
+  }
+
   return {
     uploadUsageBatch: (body) => withUsageToken((config) => sendUsageBatch(config, body)),
     publish(request) {
       return serialized(request.sourceKey, () => publishOnce(request))
+    },
+
+    setWorkspace(sourceKey, shareId, target) {
+      return serialized(sourceKey, () => setWorkspaceOnce(sourceKey, shareId, target))
     },
 
     async getLink(sourceKey) {
@@ -245,6 +366,10 @@ export function createShareService(options: {
           const record = await recordStore.get(sourceKey)
           if (!record) {
             return { ok: true, value: null }
+          }
+          revokeWorkspace(record.workspaceDeviceId)
+          if (record.workspaceDeviceId) {
+            await recordStore.put(sourceKey, { ...record, workspaceCleanupPending: true })
           }
           try {
             await deleteShare(clientConfig(''), record.id, record.editToken)
@@ -307,11 +432,20 @@ function toView(record: {
   id: string
   expiresAt: string
   updatedAt: string
+  workspaceDeviceId?: string
+  workspaceCleanupPending?: true
+  workspaceAttachPending?: true
 }): ShareRecordView {
   return {
     id: record.id,
     url: record.url,
     expiresAt: record.expiresAt,
-    updatedAt: record.updatedAt
+    updatedAt: record.updatedAt,
+    ...((record.workspaceDeviceId && !record.workspaceAttachPending) ||
+    record.workspaceCleanupPending
+      ? { workspaceShared: true }
+      : {}),
+    ...(record.workspaceCleanupPending ? { workspaceCleanupPending: true } : {}),
+    ...(record.workspaceAttachPending ? { workspaceAttachPending: true } : {})
   }
 }

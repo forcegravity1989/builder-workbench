@@ -23871,6 +23871,18 @@
         "sentNotesStillListed": "备注已发送，但仍在列表中。",
         "removeSentNotes": "移除"
       }
+    },
+    "artifacts": {
+      "workspace": {
+        "access": "能打开工件链接的人将获得此主机的完全访问权限。",
+        "attach": "附上工作区入口",
+        "attachFailed": "工件已分享，但无法附上工作区入口。请重试。",
+        "attachPending": "工作区入口发布未确认。请重试或撤销会话分享。",
+        "cleanupPending": "主机授权已撤销，工件页入口还未移除。请重试。",
+        "revoke": "撤销会话分享",
+        "revokeDescription": "这会断开通过此工件获得的会话访问。工件仍可打开。",
+        "revokeFailed": "无法撤销会话分享。请重试。"
+      }
     }
   },
   "dashboardPopout": {

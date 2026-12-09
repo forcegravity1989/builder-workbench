@@ -53,6 +53,7 @@ export async function revealStructuredSession(target: {
   signal?: AbortSignal
   admissionSignal?: AbortSignal
   beforeSend?: () => void
+  callerOnly?: boolean
 }): Promise<StructuredSessionRevealOutcome> {
   const host =
     target.target ??
@@ -87,7 +88,7 @@ export async function revealStructuredSession(target: {
     const request = callRuntimeRpc<AgentSessionRevealReply>(
       host,
       'agentSession.reveal',
-      { sessionId: target.sessionId },
+      { sessionId: target.sessionId, ...(target.callerOnly ? { navigation: 'caller' } : {}) },
       {
         timeoutMs: STRUCTURED_SESSION_RESTORE_TIMEOUT_MS,
         admissionSignal: target.admissionSignal,

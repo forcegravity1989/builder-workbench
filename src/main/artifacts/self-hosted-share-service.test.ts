@@ -4,7 +4,13 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createShareService } from './self-hosted-share-service'
 
-type Call = { method: string; url: string; headers: Headers; body: unknown }
+type Call = {
+  method: string
+  url: string
+  headers: Headers
+  body: unknown
+  redirect?: RequestRedirect
+}
 
 const SERVER_URL = 'http://share.example.com'
 
@@ -27,23 +33,34 @@ describe('createShareService', () => {
   let calls: Call[]
   let fetchImpl: ReturnType<typeof vi.fn>
   let issuedTokens: number
+  let expiresAt: string | null
 
-  const service = (overrides: { enrollKey?: string } = {}) =>
+  const service = (
+    overrides: Pick<Parameters<typeof createShareService>[0], 'enrollKey' | 'workspacePairing'> = {}
+  ) =>
     createShareService({
       dataDir: () => dataDir,
       serverUrl: SERVER_URL,
       enrollKey: overrides.enrollKey ?? 'enroll-key',
-      fetchImpl: fetchImpl as unknown as typeof fetch
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      workspacePairing: overrides.workspacePairing
     })
 
   beforeEach(async () => {
     dataDir = await mkdtemp(join(tmpdir(), 'bw-share-service-'))
     calls = []
     issuedTokens = 0
+    expiresAt = created.expiresAt
     fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input as string, init)
       const body = init?.body ? JSON.parse(init.body as string) : null
-      calls.push({ method: request.method, url: request.url, headers: request.headers, body })
+      calls.push({
+        method: request.method,
+        url: request.url,
+        headers: request.headers,
+        body,
+        redirect: request.redirect
+      })
       if (
         request.url.endsWith('/api/client-tokens') ||
         request.url.endsWith('/api/usage-client-tokens')
@@ -58,7 +75,10 @@ describe('createShareService', () => {
         return jsonResponse(200, { stored: true })
       }
       if (request.method === 'POST') {
-        return jsonResponse(201, created)
+        return jsonResponse(201, { ...created, expiresAt })
+      }
+      if (request.url.endsWith('/workspace')) {
+        return jsonResponse(200, { updated: true })
       }
       if (request.method === 'PUT') {
         return jsonResponse(200, {
@@ -162,6 +182,54 @@ describe('createShareService', () => {
       url: `${SERVER_URL}/api/shares/share-a`
     })
     expect(calls[2]?.headers.get('x-edit-token')).toBe('edit-a')
+  })
+
+  it('refuses to change workspace access from a stale share link', async () => {
+    const share = service()
+    const sourceKey = '/repo/a.html'
+    await share.publish({ sourceKey, content: '<h1>A</h1>', fileName: 'a.html' })
+
+    await expect(share.setWorkspace(sourceKey, 'superseded-share', null)).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'not-found' }
+    })
+    expect(calls).toHaveLength(2)
+  })
+
+  it('attaches and revokes workspace access over the same transport used to publish', async () => {
+    expiresAt = null
+    const grant = {
+      deviceId: '1ddba604-b578-4c08-82b4-d632ef17fa47',
+      pairingUrl: 'orca://pair?code=fixture'
+    }
+    const pairing = {
+      create: vi.fn(async () => grant),
+      revoke: vi.fn(),
+      renew: vi.fn()
+    }
+    const share = service({ workspacePairing: pairing })
+    const sourceKey = '/repo/a.html'
+    const target = { worktreeId: 'worktree-a' }
+    await share.publish({ sourceKey, content: '<h1>A</h1>', fileName: 'a.html' })
+    await expect(share.setWorkspace(sourceKey, created.id, target)).resolves.toMatchObject({
+      ok: true,
+      value: { workspaceShared: true }
+    })
+    await expect(share.setWorkspace(sourceKey, created.id, null)).resolves.toMatchObject({
+      ok: true,
+      value: { id: created.id }
+    })
+
+    const workspaceRequests = calls.filter((call) => call.url.endsWith('/workspace'))
+    expect(workspaceRequests.map((call) => call.body)).toEqual([
+      { ...target, grantId: grant.deviceId, pairingUrl: grant.pairingUrl },
+      null
+    ])
+    expect(workspaceRequests.every((call) => call.headers.get('x-edit-token') === 'edit-a')).toBe(
+      true
+    )
+    expect(workspaceRequests.map((call) => call.redirect)).toEqual(['error', 'error'])
+    expect(pairing.revoke).toHaveBeenCalledWith(grant.deviceId)
   })
 
   it('creates a fresh share when the remote link is gone', async () => {

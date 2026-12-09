@@ -20,6 +20,7 @@ const RENAME_RETRY_DELAY_MS = 40
  * @property {string} updatedAt
  * @property {string | null} expiresAt
  * @property {string} editTokenHash
+ * @property {import('./payload.mjs').ShareWorkspaceLink} [workspace]
  */
 
 /**
@@ -120,6 +121,24 @@ export function createShareStore({ dataDir, retentionDays, log = () => {} }) {
       await writeFileAtomic(contentPath(id), payload.content, log)
       await writeFileAtomic(metaPath(id), JSON.stringify(meta, null, 2), log)
       return meta
+    })
+  }
+
+  function setWorkspace(id, editToken, workspace) {
+    return withLock(id, async () => {
+      const meta = await readMeta(id)
+      if (!meta || isExpired(meta)) {
+        throw new ShareError(404, 'not_found', 'Share not found.')
+      }
+      if (!tokenMatchesHash(editToken, meta.editTokenHash)) {
+        throw new ShareError(403, 'forbidden', 'Edit token does not match this share.')
+      }
+      if (workspace) {
+        meta.workspace = workspace
+      } else {
+        delete meta.workspace
+      }
+      await writeFileAtomic(metaPath(id), JSON.stringify(meta, null, 2), log)
     })
   }
 
@@ -364,7 +383,7 @@ export function createShareStore({ dataDir, retentionDays, log = () => {} }) {
     return found
   }
 
-  return { init, create, update, remove, read, open, sweep, meta }
+  return { init, create, update, setWorkspace, remove, read, open, sweep, meta }
 }
 
 /**

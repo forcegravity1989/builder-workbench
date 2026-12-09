@@ -35,6 +35,13 @@ export type StoredWebRuntimeEnvironment = Omit<PublicKnownRuntimeEnvironment, 'e
 
 const ENVIRONMENT_STORAGE_KEY = 'orca.web.runtimeEnvironment.v1'
 
+function environmentStorageKey(): string {
+  const artifact = new URLSearchParams(window.location.search).get('artifactGrant')
+  return window.parent !== window && artifact && /^[a-f0-9-]{36}$/i.test(artifact)
+    ? `${ENVIRONMENT_STORAGE_KEY}.artifact.${artifact}`
+    : ENVIRONMENT_STORAGE_KEY
+}
+
 // Why memory: a session-only pairing's code must not outlive the page (#17399).
 let sessionEnvironment: StoredWebRuntimeEnvironment | null = null
 
@@ -42,7 +49,7 @@ export function readStoredWebRuntimeEnvironment(): StoredWebRuntimeEnvironment |
   if (sessionEnvironment) {
     return sessionEnvironment
   }
-  const raw = window.localStorage.getItem(ENVIRONMENT_STORAGE_KEY)
+  const raw = window.localStorage.getItem(environmentStorageKey())
   if (!raw) {
     return null
   }
@@ -87,7 +94,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
   if (environment.sessionOnly) {
     sessionEnvironment = environment
     // Why: a new session pairing replaces whatever older pairing (and its code) was stored.
-    window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+    window.localStorage.removeItem(environmentStorageKey())
     return
   }
   sessionEnvironment = null
@@ -97,7 +104,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
     return
   }
   window.localStorage.setItem(
-    ENVIRONMENT_STORAGE_KEY,
+    environmentStorageKey(),
     JSON.stringify(keepMigratedPlaceholders(environment, stored))
   )
 }
@@ -127,7 +134,7 @@ function pairingRevision(environment: StoredWebRuntimeEnvironment): number {
 
 export function clearStoredWebRuntimeEnvironment(): void {
   sessionEnvironment = null
-  window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+  window.localStorage.removeItem(environmentStorageKey())
 }
 
 export function createStoredWebRuntimeEnvironment(args: {

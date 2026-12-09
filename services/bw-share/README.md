@@ -139,6 +139,14 @@ Windows 上不要用 `VAR=x cmd` 的 POSIX 前缀写法和 `pnpm exec`；前者�
 
 会话 Cookie 名 `bw_share_session_v2`，仅发送到分享服务路径，HttpOnly、SameSite=Lax，公网地址是 https 时带 Secure，12 小时过期。被分享的 HTML 在不透明沙箱里，读不到这枚 Cookie。未配置 SSO 时打开链接不要求登录。配置之后，打开查看页会跳到身份源；`/s/:id/content` 和 `/s/:id/raw` 仍直接返回内容。登录失败时回到原查看页并提示重试。回调丢失原登录状态时，请重新打开原分享链接。
 
+## 工件会话界面的 Web 静态资源
+
+Monica 主进程访问固定内网网关时，普通工件和工作区会话请求共用 [网关传输设置](../../ref/upstream.md#bw-产品入口与服务去向)。查看者的浏览器按自身证书设置打开工件页。
+
+在发布环境使用同一提交的 `pnpm run build:web` 产物。把 `out/web/` 里的文件放到工件服务本机的 `workspace-web` 目录（systemd 的工作目录是 `/opt/bw-share` 时就是 `/opt/bw-share/workspace-web/`，可用 `BW_SHARE_WORKSPACE_WEB_ROOT` 改位置）。bw-share 在 `8787` 上直接提供 `/workspace-web/`。前面的 Nginx 如果已经把 `/monica/` 转到这台机器的 `8787`，就不用再为这个目录单独配 location。有公共路径前缀时，浏览器地址是 `/monica/workspace-web/web-index.html`。构建本身沿用 Orca Web 的相对资源路径。
+
+静态服务承载会话界面。会话请求由浏览器获得本地网络许可后，直接连接发起主机的局域网地址。
+
 ## 部署
 
 Node 22.9+ 自带 `fetch`、`node:test` 和 `--env-file-if-exists`，服务无依赖，部署就是把 `services/bw-share` 拷过去。
