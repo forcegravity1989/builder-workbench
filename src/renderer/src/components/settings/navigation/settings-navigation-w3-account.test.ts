@@ -16,6 +16,7 @@ const desktop: SettingsNavigationBuildOptions = {
   managedBrowserCreationEnabled: true,
   mobileEmulatorCreationEnabled: false,
   showWorkspaceCardLayout: false,
+  worktreeCardStyleInSettings: false,
   floatingWorkspaceInSettings: false,
   floatingWorkspaceShortcutsActive: false,
   optInOnlyExperiments: { agentDashboard: true },
