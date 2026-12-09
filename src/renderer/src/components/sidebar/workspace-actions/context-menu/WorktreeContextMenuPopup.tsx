@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Bell, BellOff, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
+import { Bell, BellOff, CopyPlus, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
@@ -29,6 +29,8 @@ import {
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
 import { WorkbenchSendReviewMenuItems } from '@/workbench/WorkbenchSendReviewMenuItems'
 import { WorkbenchVersionBindingMenuItems } from '@/workbench/WorkbenchVersionBindingMenuItems'
+import { openWorkbenchWorktreeCopy } from '@/workbench/WorkbenchWorktreeCopyDialog'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
 import {
   shouldShowWorktreeContextMenuDeleteShortcut,
@@ -195,6 +197,21 @@ export function WorktreeContextMenuPopup({
           />
           {!isMultiContext && (
             <>
+              {isWorkbenchShell() &&
+              repo?.gitRemoteIdentity?.canonicalKey &&
+              !folderWorkspaceId &&
+              !worktree.isArchived ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => openWorkbenchWorktreeCopy(worktree, repo)}
+                    disabled={isDeleting}
+                  >
+                    <CopyPlus className="size-3.5" />
+                    {t('workbench.worktreeCopy.menu', 'Copy and Continue…')}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
               <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
               <WorkbenchVersionBindingMenuItems worktree={worktree} disabled={isDeleting} />
               <WorkbenchSendReviewMenuItems worktree={worktree} disabled={isDeleting} />
