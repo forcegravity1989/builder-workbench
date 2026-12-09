@@ -67,6 +67,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
         id: row.id,
         title: row.title,
         agent: row.agent,
+        supportsSessionOnly: true,
         hasTranscript: copySessionHasTranscript(row)
       }))
     }
@@ -75,7 +76,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     name: 'workbench.worktreeCopy.export',
     permission: 'workspace',
     params: WorktreeCopyExport,
-    handler: async ({ worktree: selector, session, full }, context) => {
+    handler: async ({ worktree: selector, session, full, sessionOnly }, context) => {
       const { worktree, repository } = await sourceForCopy(selector, context)
       let allocation: Awaited<ReturnType<typeof createCopyLease>> | undefined
       try {
@@ -86,7 +87,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
               (row) => row.id === session
             )
           : undefined
-        if (session && !selected) {
+        if ((sessionOnly || session) && !selected) {
           throw new Error('找不到所选的来源会话。')
         }
         const conversation = selected
@@ -101,6 +102,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           name: worktree.displayName,
           repository,
           conversation,
+          sessionOnly,
           signal: context.signal
         })
         return {
@@ -154,7 +156,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
       const { id, lease } = await createCopyLease(context, 'import', length)
       lease.busy = false
       touchCopyLease(id, lease)
-      return { id }
+      return { id, supportsSessionOnly: true }
     }
   }),
   defineMethod({
@@ -172,7 +174,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
     name: 'workbench.worktreeCopy.finish',
     permission: 'workspace',
     params: WorktreeCopyFinish,
-    handler: async ({ id, repo: selector }, context) => {
+    handler: async ({ id, repo: selector, baseBranch }, context) => {
       const previous = await readCopyReceipt(context, id)
       if (previous) {
         const worktree = await context.runtime.showManagedWorktree(`id:${previous.worktreeId}`)
@@ -206,17 +208,24 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
           throw new Error('目标主机上的项目与来源工作树不匹配。')
         }
         const conversation = await importCopySession(manifest.conversation, lease.directory, id)
-        await importWorktreeCopyCommit(repo.path, lease.directory, manifest.head)
+        const head = manifest.head
+        if (head) {
+          await importWorktreeCopyCommit(repo.path, lease.directory, head)
+        } else if (!conversation) {
+          throw new Error('无法准备选中的会话上下文。')
+        }
         const created = await context.runtime.createManagedWorktree({
           repoSelector: selector,
           name: `${manifest.name} copy`,
           nameWasGenerated: true,
-          baseBranch: manifest.head,
+          baseBranch: head ?? baseBranch,
           setupDecision: 'skip',
           creationId: id,
           navigation: 'caller',
           materializeCheckout: async (path) => {
-            await restoreWorktreeCopy(lease.directory, path, manifest.head)
+            if (head) {
+              await restoreWorktreeCopy(lease.directory, path, head)
+            }
             if (isWslUncPath(path) && conversation?.transcriptPath) {
               conversation.transcriptPath = toLinuxPath(conversation.transcriptPath)
             }

@@ -2,7 +2,6 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useAppStore } from '@/store'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
-import { openBotSession } from '@/components/bots/bot-session-open'
 import {
   botHomeParentFor,
   moveUnderParent,
@@ -28,7 +27,13 @@ import type { AgentSessionContinuationSource } from '../../../shared/agent-sessi
 export type CopiedWorktree = CreateWorktreeResult & {
   conversation?: AgentSessionContinuationSource
 }
-export type CopySession = { id: string; title: string; agent: TuiAgent; hasTranscript: boolean }
+export type CopySession = {
+  id: string
+  title: string
+  agent: TuiAgent
+  hasTranscript: boolean
+  supportsSessionOnly?: boolean
+}
 const pendingImports = new Map<string, string>()
 
 export async function loadWorktreeCopySessions(
@@ -56,6 +61,9 @@ export async function copyWorktreeToProject(args: {
   repo: Repo
   session: string
   full: boolean
+  sessionOnly: boolean
+  baseBranch?: string
+  progress: (message: string) => void
   receipt: { importId?: string }
   signal?: AbortSignal
 }): Promise<CopiedWorktree> {
@@ -70,15 +78,20 @@ export async function copyWorktreeToProject(args: {
     source.id,
     getRepoExecutionHostId(repo),
     repo.id,
-    session
+    session,
+    full,
+    args.sessionOnly,
+    args.baseBranch
   ])
   const finish = async (id: string): Promise<CopiedWorktree> => {
+    args.progress('正在创建目标工作树…')
     const result = await callRuntimeRpc<{ copy: CopiedWorktree } | { failure: string }>(
       dst,
       'workbench.worktreeCopy.finish',
       {
         id,
-        repo: `id:${repo.id}`
+        repo: `id:${repo.id}`,
+        baseBranch: args.baseBranch
       },
       { timeoutMs: 10 * 60_000 }
     )
@@ -100,7 +113,7 @@ export async function copyWorktreeToProject(args: {
   const snapshot = await callRuntimeRpc<{ id: string; length: number } | { failure: string }>(
     src,
     'workbench.worktreeCopy.export',
-    { worktree, session: session || undefined, full },
+    { worktree, session: session || undefined, full, sessionOnly: args.sessionOnly },
     { timeoutMs: 10 * 60_000, signal }
   )
   if ('failure' in snapshot) {
@@ -108,7 +121,7 @@ export async function copyWorktreeToProject(args: {
   }
   let uploadId: string | undefined
   try {
-    const upload = await callRuntimeRpc<{ id: string }>(
+    const upload = await callRuntimeRpc<{ id: string; supportsSessionOnly?: boolean }>(
       dst,
       'workbench.worktreeCopy.beginImport',
       {
@@ -117,7 +130,18 @@ export async function copyWorktreeToProject(args: {
       { signal }
     )
     uploadId = upload.id
+    if (args.sessionOnly && !upload.supportsSessionOnly) {
+      throw new Error('请更新目标主机的 Monica 后再仅交接会话。')
+    }
+    let lastPercent = -1
     for (let offset = 0; offset < snapshot.length;) {
+      const percent = Math.floor((offset / snapshot.length) * 100)
+      if (percent !== lastPercent) {
+        args.progress(
+          `正在传输 · ${percent}%（共 ${(snapshot.length / 1024 / 1024).toFixed(1)} MB）`
+        )
+        lastPercent = percent
+      }
       signal?.throwIfAborted()
       const { data } = await callRuntimeRpc<{ data: string }>(
         src,
@@ -167,7 +191,7 @@ export async function handCopiedWorktreeToBot(
   bot: Bot,
   agent: TuiAgent,
   goal: string
-): Promise<void> {
+): Promise<string> {
   const home = botHomeParentFor(worktree, bot)
   if (!home) {
     throw new Error('无法将工作树移到该 Bot 下。')
@@ -199,5 +223,5 @@ export async function handCopiedWorktreeToBot(
   if (!result.ok) {
     throw result.error
   }
-  openBotSession(bot, result.sessionId)
+  return result.sessionId
 }
