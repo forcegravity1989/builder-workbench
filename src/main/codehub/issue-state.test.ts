@@ -36,10 +36,10 @@ describe('applyCodeHubIssueState', () => {
         'Org/Group/repo',
         '-H',
         'codehub-g.huawei.com',
-        '--body',
-        '关闭原因: not planned'
+        '--body-file',
+        '-'
       ],
-      undefined
+      { stdin: '关闭原因: not planned' }
     )
     expect(runCodeHubCliMock).toHaveBeenNthCalledWith(
       2,
