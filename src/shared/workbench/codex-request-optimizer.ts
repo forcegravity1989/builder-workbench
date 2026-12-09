@@ -38,8 +38,8 @@ export const CodexOptimizerDiagnosticsSchema = z.object({
         threadId: z
           .string()
           .regex(/^[a-f0-9-]{36}$/)
-          .nullable(),
-        summaryFailed: z.boolean(),
+          .nullable()
+          .default(null),
         localNextHop: z.boolean(),
         kind: z.enum(['generation', 'compact', 'image']),
         time: diagnosticCount,
@@ -48,6 +48,7 @@ export const CodexOptimizerDiagnosticsSchema = z.object({
         zstdBytes: diagnosticCount.nullable(),
         outboundBytes: diagnosticCount.nullable(),
         summaryCalls: diagnosticCount,
+        summaryFailed: z.boolean().default(false),
         reused: z.boolean(),
         coveredItems: diagnosticCount.nullable(),
         status: diagnosticCount.nullable(),
@@ -55,7 +56,11 @@ export const CodexOptimizerDiagnosticsSchema = z.object({
         inputTokens: diagnosticCount.nullable()
       })
     )
-    .max(100)
+    .max(1_000)
 })
-export type CodexOptimizerDiagnostics = z.infer<typeof CodexOptimizerDiagnosticsSchema>
-export type CodexOptimizerDiagnostic = CodexOptimizerDiagnostics['records'][number]
+type CodexOptimizerRelayDiagnostics = z.infer<typeof CodexOptimizerDiagnosticsSchema>
+export type CodexOptimizerDiagnostic = CodexOptimizerRelayDiagnostics['records'][number]
+export type CodexOptimizerThread = { title: string | null; workspace: string | null }
+export type CodexOptimizerDiagnostics = CodexOptimizerRelayDiagnostics & {
+  threads: Partial<Record<string, CodexOptimizerThread>>
+}

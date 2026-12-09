@@ -6,6 +6,7 @@ import {
   CodexOptimizerDiagnosticsSchema,
   type CodexOptimizerDiagnostics
 } from '../../shared/workbench/codex-request-optimizer'
+import { readCodexDiagnosticThreads } from './codex-optimizer-diagnostic-threads'
 
 export async function readCodexOptimizerDiagnostics(
   directory: string,
@@ -16,7 +17,7 @@ export async function readCodexOptimizerDiagnostics(
     manifest = JSON.parse(await readFile(join(directory, 'controller.json'), 'utf8'))
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT' && enabled !== true) {
-      return { enabled: false, records: [] }
+      return { enabled: false, records: [], threads: {} }
     }
     throw error
   }
@@ -66,7 +67,7 @@ export async function readCodexOptimizerDiagnostics(
     !/^[a-f0-9]{64}$/.test(signature) ||
     !Number.isInteger(length) ||
     length < 1 ||
-    length > 65536
+    length > 1024 * 1024
   ) {
     response.destroy()
     throw new Error('Invalid Codex optimizer response.')
@@ -84,5 +85,8 @@ export async function readCodexOptimizerDiagnostics(
   if (!timingSafeEqual(sign(`${nonce}-reply`, payload), Buffer.from(signature, 'hex'))) {
     throw new Error('Invalid Codex optimizer signature.')
   }
-  return CodexOptimizerDiagnosticsSchema.parse(JSON.parse(payload.toString('utf8')).result)
+  const diagnostics = CodexOptimizerDiagnosticsSchema.parse(
+    JSON.parse(payload.toString('utf8')).result
+  )
+  return { ...diagnostics, threads: readCodexDiagnosticThreads(diagnostics.records) }
 }

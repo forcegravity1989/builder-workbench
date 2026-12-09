@@ -1,10 +1,14 @@
+import { ChevronRight, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { groupedBy } from '../../../../shared/collections/grouped-by'
+import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
 import type {
   CodexOptimizerDiagnostic,
   CodexOptimizerDiagnostics
 } from '../../../../shared/workbench/codex-request-optimizer'
+import { SessionTime } from '@/components/right-sidebar/ai-vault/session-list/ai-vault-session-time'
 import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,6 +19,7 @@ import {
   DialogTrigger
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { Input } from '@/components/ui/input'
 
 export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): React.JSX.Element {
   const t = useTranslate()
@@ -78,20 +83,35 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
     }
   }
 
-  const sessions = groupedBy(snapshot?.records ?? [], (request) => request.session ?? 'unknown')
-  const sessionLabel = (key: string): string => {
-    if (key === 'unknown') {
-      return t('codexDiagnostics.unknown', 'Unknown session')
+  const searchLabel = t('codexDiagnostics.search', 'Search by name or workspace')
+  const query = filter.trim().toLocaleLowerCase()
+  const sessions = groupedBy(
+    snapshot?.records ?? [],
+    (request) => request.threadId ?? request.session ?? 'unknown'
+  )
+  const named: React.JSX.Element[] = []
+  const other: React.JSX.Element[] = []
+  let visibleCount = 0
+  for (const [id, records] of sessions) {
+    const thread = snapshot?.threads[id]
+    const label =
+      thread?.title ??
+      (id === 'unknown'
+        ? t('codexDiagnostics.unknown', 'Unknown thread')
+        : t('codexDiagnostics.thread', 'Thread {{id}}', { id: id.slice(-8) }))
+    const workspace = thread?.workspace
+    if (!query || [label, workspace].some((value) => value?.toLocaleLowerCase().includes(query))) {
+      visibleCount += records.length
+      const session = (
+        <DiagnosticSession key={id} label={label} workspace={workspace} records={records} />
+      )
+      if (thread?.title) {
+        named.push(session)
+      } else {
+        other.push(session)
+      }
     }
-    const thread = sessions.get(key)?.[0]?.threadId
-    const shortId = thread ? `${thread.slice(-8)} / ${key.slice(0, 4)}` : key
-    return `Codex · ${shortId}`
   }
-  const sessionKeys = [...sessions.keys()].sort()
-  const visible = sessionKeys.filter((key) => !filter || filter === key)
-  const visibleCount = filter
-    ? (sessions.get(filter)?.length ?? 0)
-    : (snapshot?.records.length ?? 0)
 
   return (
     <Dialog
@@ -121,7 +141,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
         surface="panel"
         className="max-h-[85vh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-[min(924px,calc(100vw-2rem))]"
       >
-        <DialogHeader className="px-6 pb-3 pt-5">
+        <DialogHeader className="px-4 pb-3 pt-5 sm:px-6">
           <DialogTitle>{t('codexDiagnostics.title', 'Request diagnostics')}</DialogTitle>
           <DialogDescription className="sr-only">
             {t(
@@ -130,25 +150,22 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y px-6 py-2">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t('codexDiagnostics.session', 'Session')}
-            <select
-              className="rounded-md border bg-background px-2 py-1 text-foreground"
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y px-4 py-2 sm:px-6">
+          <div className="relative min-w-0 basis-64">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              aria-label={searchLabel}
+              placeholder={searchLabel}
+              density="compact"
+              inset="leadingIcon"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-            >
-              <option value="">{t('codexDiagnostics.all', 'All sessions')}</option>
-              {filter && !sessions.has(filter) && (
-                <option value={filter}>{sessionLabel(filter)}</option>
-              )}
-              {sessionKeys.map((key) => (
-                <option value={key} key={key}>
-                  {sessionLabel(key)}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <div className="flex items-center gap-2">
             <span role="status" className="text-xs text-muted-foreground">
               {error
@@ -171,30 +188,33 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
             </Button>
           </div>
         </div>
-        <div className="scrollbar-sleek min-h-32 overflow-auto px-6 pb-4">
+        <div className="scrollbar-sleek min-h-32 overflow-auto px-4 pb-4 sm:px-6">
           {error && (
             <p role="alert" className="pt-3 text-sm text-destructive">
               {t('codexDiagnostics.unavailable', 'Request diagnostics unavailable. Reconnecting…')}
             </p>
           )}
-          {visible.map((key) => (
-            <DiagnosticSession
-              key={key}
-              label={sessionLabel(key)}
-              records={sessions.get(key) ?? []}
-            />
-          ))}
-          {!error && snapshot && !visible.length && (
+          {named}
+          {other.length > 0 && (
+            <details className="group mt-4 border-t pt-2">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded px-1 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                <ChevronRight aria-hidden="true" className="size-4 group-open:rotate-90" />
+                {t('codexDiagnostics.other', 'Other threads ({{count}})', { count: other.length })}
+              </summary>
+              {other}
+            </details>
+          )}
+          {!error && snapshot && named.length === 0 && other.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              {filter
-                ? t('codexDiagnostics.sessionEmpty', 'No requests for this session')
-                : snapshot?.enabled
+              {query && sessions.size > 0
+                ? t('codexDiagnostics.noMatches', 'No threads match your search.')
+                : snapshot.enabled
                   ? t('codexDiagnostics.waiting', 'Waiting for requests')
                   : t('codexDiagnostics.empty', 'Start collection to see requests.')}
             </p>
           )}
         </div>
-        <footer className="flex justify-between gap-3 border-t px-6 py-2 text-xs text-muted-foreground">
+        <footer className="flex justify-between gap-3 border-t px-4 py-2 sm:px-6 text-xs text-muted-foreground">
           <span>
             {t('codexDiagnostics.requestCount', 'Request count')} {visibleCount}
           </span>
@@ -210,9 +230,11 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 
 function DiagnosticSession({
   label,
+  workspace,
   records
 }: {
   label: string
+  workspace?: string | null
   records: CodexOptimizerDiagnostic[]
 }): React.JSX.Element {
   const t = useTranslate()
@@ -225,14 +247,42 @@ function DiagnosticSession({
     'HTTP'
   ]
   return (
-    <section className="pt-4">
-      <h4 className="mb-2 flex items-center gap-3 text-sm font-semibold">
-        {label}
-        <span className="border-l pl-3 text-xs font-normal text-muted-foreground">
+    <details className="group/session border-b last:border-b-0">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded px-2 py-2.5 hover:bg-muted focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground group-open/session:rotate-90"
+        />
+        <span className="min-w-0 flex-1">
+          <span
+            className="block max-w-[22rem] truncate text-[13px] font-medium leading-5"
+            title={label}
+          >
+            {label}
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            <SessionTime value={new Date(records[0].time).toISOString()} />
+            {workspace && (
+              <Badge
+                variant="outline"
+                className="h-5 min-w-0 max-w-56 shrink rounded-sm px-1.5 py-0 text-[11px] text-muted-foreground"
+                title={workspace}
+              >
+                <span className="truncate">{getRuntimePathBasename(workspace) || workspace}</span>
+              </Badge>
+            )}
+          </span>
+        </span>
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {t('codexDiagnostics.requestCount', 'Request count')} {records.length}
         </span>
-      </h4>
-      <div className="overflow-x-auto rounded-md border">
+      </summary>
+      <div
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        className="scrollbar-sleek mb-3 overflow-x-auto rounded-md border focus-visible:outline-ring"
+      >
         <table
           className="w-full min-w-[640px] table-fixed text-right text-sm tabular-nums"
           aria-label={label}
@@ -265,7 +315,7 @@ function DiagnosticSession({
           </tbody>
         </table>
       </div>
-    </section>
+    </details>
   )
 }
 

@@ -15,7 +15,7 @@ class RequestDiagnostics:
         self.lock = threading.Lock()
         self.enabled = False
         self.generation = 0
-        self.records = deque(maxlen=100)
+        self.records = deque(maxlen=1000)
         self.sequence = 0
 
     def snapshot(self, enabled=None):

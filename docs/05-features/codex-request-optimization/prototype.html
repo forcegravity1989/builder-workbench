@@ -15,7 +15,7 @@
 <div class="row"><span class="label">请求诊断</span><button id="openDiagnostics" class="diag-action" type="button">查看诊断 <span aria-hidden="true">›</span></button></div></div></section></main>
 <dialog id="diagnostics" aria-labelledby="diagTitle">
   <div class="diag-heading"><div><small>Codex · 请求优化</small><h2 id="diagTitle">请求诊断</h2></div><button id="closeDiagnostics" class="diag-close" aria-label="关闭诊断面板">×</button></div>
-  <div class="diag-controls"><label>会话 <select id="sessionFilter"><option value="all">全部会话</option><option value="a">设置页修复</option><option value="b">日志导出</option></select></label>
+  <div class="diag-controls"><input id="sessionSearch" class="input" type="search" aria-label="按名称或工作区搜索" placeholder="按名称或工作区搜索">
     <div class="diag-capture"><span id="captureStatus" role="status"></span><button type="button" id="capture" class="diag-action"></button></div></div>
   <div id="diagFeed"></div>
   <footer class="diag-foot"><span id="diagCount"></span><span>大小单位：字节（B）</span></footer>
