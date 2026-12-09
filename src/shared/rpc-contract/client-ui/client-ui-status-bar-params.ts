@@ -52,6 +52,7 @@ const OptionalBoolean = lazyZodSchema(() => z.boolean().optional())
 export const ClientUiStatusBarFields = {
   statusBarItems: lazyZodSchema(() => z.array(StatusBarItem).optional()),
   _portsStatusBarDefaultAdded: OptionalBoolean,
+  _quickLinksStatusBarDefaultAdded: OptionalBoolean,
   _kimiStatusBarDefaultAdded: OptionalBoolean,
   _minimaxStatusBarDefaultAdded: OptionalBoolean,
   // Legacy flag from before PR #50137; older clients still send it.

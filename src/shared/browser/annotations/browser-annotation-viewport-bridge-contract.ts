@@ -1,3 +1,4 @@
+import { GRAB_BUDGET } from '../element-grab/browser-grab-types'
 import type { BrowserGrabRect } from '../element-grab/browser-grab-types'
 import { isValidBrowserGrabRect } from './browser-annotation-viewport-report'
 
@@ -8,6 +9,7 @@ export type BrowserAnnotationViewportBridgeMarker = {
   kind?: 'annotation' | 'selection'
   rectPage: BrowserGrabRect
   rectViewport: BrowserGrabRect
+  selector?: string
   isFixed: boolean
 }
 
@@ -65,6 +67,7 @@ export function isValidBrowserAnnotationViewportBridgeMarkers(
         (candidate.kind === undefined ||
           candidate.kind === 'annotation' ||
           candidate.kind === 'selection') &&
+        (candidate.selector === undefined || (typeof candidate.selector === 'string' && candidate.selector.length <= GRAB_BUDGET.selectorMaxLength)) &&
         typeof candidate.isFixed === 'boolean' &&
         isValidBrowserGrabRect(candidate.rectPage) &&
         isValidBrowserGrabRect(candidate.rectViewport)
