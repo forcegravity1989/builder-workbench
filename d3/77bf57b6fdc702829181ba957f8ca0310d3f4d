@@ -1,0 +1,39 @@
+ref/upstream.md
+  s_873241a3b3b734::t_6cc4165757164a 299
+src/main/codehub/comments.test.ts
+  s_1d1895055c80c7::t_674caf0105b8a1 416-436,453-454,460,473-474,480,497-498,517,535-536,548
+src/main/codehub/comments.ts
+  s_1d1895055c80c7::t_39fbe033472b49 229-231,239-240,252-253,262-263,287-288,291
+src/main/git/command-runner/process-capture/command-exec-file.test.ts
+  s_1d1895055c80c7::t_a9ee967dc41585 1-17
+src/main/git/command-runner/process-capture/command-exec-file.ts
+  s_1d1895055c80c7::t_4c7fc13f01b945 45-46
+src/main/git/command-runner/process-capture/spawn-command-capture.test.ts
+  s_1d1895055c80c7::t_2150c5e36c94f8 1-3,18-22,29-64
+src/main/git/command-runner/process-capture/spawn-command-capture.ts
+  s_1d1895055c80c7::t_f08816bda2f57d 5,17,43,116-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d377bf57b6fdc702829181ba957f8ca0310d3f4d",
+  "prompts": {},
+  "sessions": {
+    "s_1d1895055c80c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "022191ff-078b-49e1-ba1c-51366102a8b9",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_873241a3b3b734": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2494b359-366c-4a4b-a360-75f2575941d1",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
