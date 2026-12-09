@@ -107,7 +107,7 @@ dialog{padding:0;max-height:calc(100dvh - 24px);overflow:hidden}
 <form id="handoff">
 <div class="dialog-head"><h2 id="dialogTitle">复制并继续</h2>
 <p class="muted" id="source"></p></div><div class="dialog-body">
-<div class="destination"><label class="fieldrow">目标主机<select id="destination"><option value="dev">A 的开发机</option><option value="test">A 的测试机</option><option value="spare">A 的备用机</option></select></label><label class="fieldrow">目标项目<select id="target" aria-describedby="targetHint"></select></label></div><p id="targetHint" class="muted" aria-live="polite" hidden></p><fieldset class="session-fields"><legend>交给其他代理</legend><label class="fieldrow">来源会话<select id="sourceSession"><option value="">开新会话</option><option>Claude · 请求超时排查</option><option>Claude · 回归测试整理</option></select></label>
+<div class="destination"><label class="fieldrow">目标主机<select id="destination"><option value="dev">A 的开发机</option><option value="test">A 的测试机</option><option value="spare">A 的备用机</option></select></label><label class="fieldrow">目标项目<select id="target" aria-describedby="targetHint"></select></label></div><p id="targetHint" class="muted" aria-live="polite" hidden></p><label class="fieldrow">继续方式<select id="copyMode"><option value="tree">复制工作树（含未提交文件）</option><option value="session">仅交接会话</option></select></label><label id="branchRow" hidden>目标起始分支<input placeholder="使用目标项目默认分支"></label><fieldset class="session-fields"><legend>交给其他代理</legend><label class="fieldrow">来源会话<select id="sourceSession"><option value="">开新会话</option><option>Claude · 请求超时排查</option><option>Claude · 回归测试整理</option></select></label>
 <div class="fieldrow agent-field">
   <span id="agentLabel">智能体</span>
   <input type="hidden" id="agent" value="Codex">
@@ -202,8 +202,10 @@ const purposes = {
   '验证助手': '跟踪验证结果'
 }
 function syncSubmit() {
-  el('submitCopy').disabled = !el('target').value || (botExpanded && !el('bot').value)
-  el('submitCopy').textContent = botExpanded ? '复制并交给 Bot' : '复制并启动'
+  const sessionOnly = el('copyMode').value === 'session'
+  el('branchRow').hidden = !sessionOnly
+  el('submitCopy').disabled = (sessionOnly && !el('sourceSession').value) || !el('target').value || (botExpanded && !el('bot').value)
+  el('submitCopy').textContent = sessionOnly ? '交接并启动' : botExpanded ? '复制并交给 Bot' : '复制并启动'
 }
 function setBotExpanded(expanded) {
   botExpanded = expanded
@@ -326,6 +328,8 @@ el('retryBot').onclick = () => {
   el('botFail').checked = false
   showBot(false)
 }
+el('copyMode').onchange = syncSubmit
+el('sourceSession').onchange = syncSubmit
 el('handoff').onsubmit = event => {
   event.preventDefault()
   const project = targetProjects().find(item => item.id === el('target').value)
@@ -346,7 +350,7 @@ el('handoff').onsubmit = event => {
   el('transcriptLabel').textContent = el('context').value === 'full' ? '查看完整记录' : '查看最新状态'
   el('transcriptText').textContent = transcripts[source.selectedIndex - 1] ?? ''
   el('transcriptLabel').parentElement.hidden = !source.value
-  el('files').textContent = '工作树副本已包含 tests/replay_timeout.py 的未提交修改。'
+  el('files').textContent = el('copyMode').value === 'session' ? '工作树已从目标项目分支创建。' : '工作树副本已包含 tests/replay_timeout.py 的未提交修改。'
   showBot(el('botFail').checked)
   el('messages').replaceChildren()
   el('material').value = ''

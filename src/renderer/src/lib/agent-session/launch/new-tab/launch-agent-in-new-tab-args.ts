@@ -52,8 +52,9 @@ export type LaunchAgentInNewTabArgs = LaunchAgentInNewTabRequest & {
    * terminal route, whose readiness signal the client watches itself.
    */
   onPromptDeliveryUnconfirmed?: () => void
-  /** Keep terminal launches in a floating workspace from taking global selection. */
+  /** Keep the new session from taking global selection. */
   activate?: boolean
+  backgroundContinuation?: true
   /** The launch seeds a workspace being opened, so its PTY spawn must not reshuffle Recent. */
   pendingActivationSpawn?: boolean
   /** Lets a workspace reveal itself before the selected surface opens. */
