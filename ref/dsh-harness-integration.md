@@ -2,9 +2,13 @@
 
 > **维护约定**：给维护 DSH 接入和在内部机器验收的人读取；只写 CLI 身份、原生接入契约、宿主前提与验收路径，不介绍其他 DeepSeek 产品，不承载上游完整发布记录。CLI 或接入契约变化时更新。BW 执行层边界见[会话与执行](../docs/06-module/会话与执行.md)，本篇的实现说明不代表实机已通过。
 
+## 桌面 Chat 与旧终端续接验收
+
+在安装 DSH 的执行主机选一个工作树，新建 Chat，选择 DSH，发送第一条消息并等回复完成，再追问上文。切换到其他工作树再返回，重新打开会话，检查消息和执行目录。另选一个升级前的 Windows DSH 终端会话，从历史入口恢复，核对原会话、原目录与 backend。分别记录每条路径的执行主机和 CLI 版本。
+
 ## CLI 与执行宿主前提
 
-这里接入独立 DeepSeek Harness（DSH），官方引擎为 `@deepseek-ai/dsh`，交互入口为社区 `@deepseek-harness-tui/dsh-tui` 的 `dsh-tui`（别名 `dst`）。BW 移植 Orca 的 CLI 适配代码，CLI 本体由**工作区的执行宿主**安装并提供 PATH；本仓不包含或改写 DSH 引擎、社区 TUI 的源码。仅配置其他智能体使用 DeepSeek 模型不满足此条件。DSH Console、DeepSeek Build 不在接入范围。
+这里接入独立 DeepSeek Harness（DSH），官方引擎为 `@deepseek-ai/dsh`，终端交互入口为社区 `@deepseek-harness-tui/dsh-tui` 的 `dsh-tui`（别名 `dst`）。BW 移植 Orca 的 CLI 适配代码，CLI 本体由**工作区的执行宿主**安装并提供 PATH；本仓不包含或改写 DSH 引擎、社区 TUI 的源码。仅配置其他智能体使用 DeepSeek 模型不满足此条件。DSH Console、DeepSeek Build 不在接入范围。
 
 本地、WSL、SSH 和同事共享宿主分别拥有自己的 CLI、目录、DSH 配置与账号。先在目标工作树所在主机确认 `dsh --version`、`dsh-tui --version`，并按对应 CLI 的说明完成账号、模型访问及网络配置。自定义 `DSH_HOME` 时，DSH 与 hooks 安装进程须使用同一值；SSH 的 SFTP 安装沿原生入口使用远端默认 `~/.dsh`，自定义远端 home 不在自动发现范围。
 

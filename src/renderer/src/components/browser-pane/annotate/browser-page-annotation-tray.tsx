@@ -311,10 +311,41 @@ export function BrowserPageAnnotationTray({
 
               return annotationTrayRow<ReactNode, React.JSX.Element>(createElement, {
                 ...row,
-                title:
-                  annotation.payload.target.accessibility.accessibleName ||
-                  annotation.payload.target.textSnippet ||
-                  annotation.payload.target.tagName,
+                title: (() => {
+                  const targets = getBrowserAnnotationPayloads(annotation)
+                  if (targets.length === 1) {
+                    return (
+                      <div className="truncate font-medium text-foreground">
+                        {annotation.payload.target.accessibility.accessibleName ||
+                          annotation.payload.target.textSnippet ||
+                          annotation.payload.target.tagName}
+                      </div>
+                    )
+                  }
+                  return (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="font-medium text-foreground">
+                        {t('browser.annotateTray.elementCount', '{{count}} elements', {
+                          count: targets.length
+                        })}
+                      </span>
+                      {targets.slice(0, 3).map((item, targetIndex) => (
+                        <span
+                          key={`${annotation.id}-${targetIndex}`}
+                          title={item.target.selector}
+                          className="inline-flex max-w-28 items-center gap-1 truncate rounded bg-muted px-1 py-0.5 font-mono text-3xs text-muted-foreground"
+                        >
+                          {item.target.tagName}
+                        </span>
+                      ))}
+                      {targets.length > 3 ? (
+                        <span className="text-3xs text-muted-foreground">
+                          +{targets.length - 3}
+                        </span>
+                      ) : null}
+                    </div>
+                  )
+                })(),
                 comment: annotation.comment,
                 meta: (
                   <>

@@ -12,7 +12,11 @@ import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/o
 import { ArtifactPublishedLinkPanel } from './ArtifactPublishedLinkPanel'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { getPublishedArtifactLink } from './artifact-published-link-client'
-import { publishArtifactFromSurface, type ArtifactRequestSource, type PreparedArtifactRequest } from './artifact-publish-flow'
+import {
+  publishArtifactFromSurface,
+  type ArtifactRequestSource,
+  type PreparedArtifactRequest
+} from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 
 type PublishedLinkLookup = {
@@ -153,7 +157,11 @@ export function ArtifactPublishButton({
     }
     setPublishing(true)
     try {
-      const result = held ? await publishArtifactFromSurface(async () => held.request) : await publishArtifactFromSurface(createRequest, setHeld)
+      const confirmed = held
+      setHeld(null)
+      const result = confirmed
+        ? await publishArtifactFromSurface(async () => confirmed.request)
+        : await publishArtifactFromSurface(createRequest, setHeld)
       if (result) {
         if (lookupKey) {
           setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
@@ -345,20 +353,20 @@ export function ArtifactPublishButton({
                 </Button>
               </div>
             ) : held ? (
-            <div className="space-y-2">
-              <p className="text-xs leading-5 text-muted-foreground">{held.notice}</p>
-              <Button
-                type="button"
-                size="sm"
-                className="w-full"
-                disabled={!signedIn || !sharingEnabled || busy}
-                onClick={() => void publish()}
-              >
-                {publishing ? <Loader2 className="animate-spin" /> : <Share2 />}
-                {t('auto.components.artifacts.ArtifactPublishButton.shareAnyway', 'Share anyway')}
-              </Button>
-            </div>
-          ) : publishedLink ? (
+              <div className="space-y-2">
+                <p className="text-xs leading-5 text-muted-foreground">{held.notice}</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="w-full"
+                  disabled={!signedIn || !sharingEnabled || busy}
+                  onClick={() => void publish()}
+                >
+                  {publishing ? <Loader2 className="animate-spin" /> : <Share2 />}
+                  {t('auto.components.artifacts.ArtifactPublishButton.shareAnyway', 'Share anyway')}
+                </Button>
+              </div>
+            ) : publishedLink ? (
               <ArtifactPublishedLinkPanel
                 key={publishedLink}
                 shareUrl={publishedLink}
