@@ -33,17 +33,9 @@ export async function applyCodeHubIssueState(input: {
     await runStateCommand(['issue', 'reopen', iid, ...scope], input.execOptions)
     return
   }
-  await runCodeHubCli(
-    [
-      'issue',
-      'comment',
-      'create',
-      iid,
-      ...scope,
-      '--body',
-      codeHubIssueCloseComment(input.stateReason, input.duplicateOf)
-    ],
-    input.execOptions
-  )
+  await runCodeHubCli(['issue', 'comment', 'create', iid, ...scope, '--body-file', '-'], {
+    ...input.execOptions,
+    stdin: codeHubIssueCloseComment(input.stateReason, input.duplicateOf)
+  })
   await runStateCommand(['issue', 'close', iid, ...scope], input.execOptions)
 }

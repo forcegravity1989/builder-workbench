@@ -42,6 +42,7 @@ export async function commandExecFileAsync(
       maxBuffer: execOptions.maxBuffer,
       timeout: execOptions.timeout,
       env: execOptions.env,
+      stdin: execOptions.stdin,
       signal: execOptions.signal
     })
     return { stdout: stdout as string, stderr: stderr as string }
