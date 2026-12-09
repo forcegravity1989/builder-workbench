@@ -1,0 +1,39 @@
+src/main/w3-account/w3-account-identity.ts
+  s_8967f20c1bc3b7::t_ed169219b0cdf6 89-92
+src/main/w3-account/w3-account-service.ts
+  s_8967f20c1bc3b7::t_ed169219b0cdf6 77,90,119,125,133,157,171,184,515-522,535,559
+  s_8967f20c1bc3b7::t_9fbceae6116c0f 147,149
+src/main/ipc/w3-account-ipc.ts
+  s_8967f20c1bc3b7::t_ed169219b0cdf6 1,299,323
+docs/06-module/产品使用遥测.md
+  h_1dcaf127381c33 9
+src/main/orca-profiles/cloud-auth/active-team-capabilities.ts
+  h_1dcaf127381c33 27-30
+src/main/w3-account/w3-account-deps.ts
+  h_1dcaf127381c33 19
+src/main/w3-account/w3-account-service.test.ts
+  h_1dcaf127381c33 40-42,80-81,86,96,99,101-103,107-108,114-115,152-160,207-208,210-211,225-288
+src/main/w3-account/w3-auto-session.ts
+  h_1dcaf127381c33 4,34,78-164,166,177-203,226,310,314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "62b3f58f087627a2492f3b23a4876297c180d025",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_8967f20c1bc3b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259c8-f3a0-7fc3-83e0-6730e2242174",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
