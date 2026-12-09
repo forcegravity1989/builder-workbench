@@ -28,7 +28,7 @@ const gitMetadata = (name: string): boolean =>
 
 type CopyManifest = {
   version: 1
-  head: string
+  head: string | null
   name: string
   repository: string
   conversation?: AgentSessionContinuationSource
@@ -51,7 +51,8 @@ export async function exportWorktreeCopy({
   name,
   repository,
   conversation,
-  signal
+  signal,
+  sessionOnly
 }: {
   root: string
   scratch: string
@@ -59,7 +60,26 @@ export async function exportWorktreeCopy({
   repository: string
   conversation?: AgentSessionContinuationSource
   signal?: AbortSignal
+  sessionOnly?: boolean
 }): Promise<string> {
+  const head = sessionOnly ? null : await exportGitWorktree(root, scratch, signal)
+  const manifest: CopyManifest = { version: 1, head, name, repository, conversation }
+  await writeFile(join(scratch, 'manifest.json'), JSON.stringify(manifest))
+  const archive = join(scratch, 'worktree.tar')
+  const files = sessionOnly ? ['manifest.json'] : archiveFiles
+  await create(
+    { cwd: scratch, file: archive, strict: true },
+    conversation?.transcriptPath ? [...files, 'conversation.txt'] : files
+  )
+  signal?.throwIfAborted()
+  return archive
+}
+
+async function exportGitWorktree(
+  root: string,
+  scratch: string,
+  signal?: AbortSignal
+): Promise<string> {
   const head = await readHead(root, signal)
   const patch = join(scratch, 'index.patch')
   const indexBefore = await writeIndexPatch(root, patch, signal)
@@ -85,15 +105,7 @@ export async function exportWorktreeCopy({
   if ((await readHead(root, signal)) !== head || indexBefore !== indexAfter) {
     throw new Error('复制期间来源提交或暂存区发生变化，请重试。')
   }
-  const manifest: CopyManifest = { version: 1, head, name, repository, conversation }
-  await writeFile(join(scratch, 'manifest.json'), JSON.stringify(manifest))
-  const archive = join(scratch, 'worktree.tar')
-  await create(
-    { cwd: scratch, file: archive, strict: true },
-    conversation?.transcriptPath ? [...archiveFiles, 'conversation.txt'] : archiveFiles
-  )
-  signal?.throwIfAborted()
-  return archive
+  return head
 }
 
 async function writeIndexPatch(cwd: string, file: string, signal?: AbortSignal): Promise<string> {
@@ -137,6 +149,9 @@ export async function stageWorktreeCopy(archive: string, scratch: string): Promi
   const manifest: unknown = JSON.parse(await readFile(join(parts, 'manifest.json'), 'utf8'))
   if (!validManifest(manifest)) {
     throw new Error('无法读取工作树副本。')
+  }
+  if (manifest.head === null) {
+    return manifest
   }
   const files = join(scratch, 'files')
   await mkdir(files)
@@ -261,8 +276,8 @@ function validManifest(value: unknown): value is CopyManifest {
     'version' in value &&
     value.version === 1 &&
     'head' in value &&
-    typeof value.head === 'string' &&
-    /^([0-9a-f]{40}|[0-9a-f]{64})$/.test(value.head) &&
+    (value.head === null ||
+      (typeof value.head === 'string' && /^([0-9a-f]{40}|[0-9a-f]{64})$/.test(value.head))) &&
     'name' in value &&
     typeof value.name === 'string' &&
     'repository' in value &&

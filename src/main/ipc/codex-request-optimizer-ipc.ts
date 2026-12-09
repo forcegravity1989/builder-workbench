@@ -10,6 +10,7 @@ import {
 } from '../../shared/workbench/codex-request-optimizer'
 import { resolveCodexCommandAsync } from '../codex-cli/command'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
+import { readCodexOptimizerDiagnostics } from './codex-optimizer-diagnostics'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
 const execute = promisify(execFile)
@@ -79,6 +80,17 @@ export function registerCodexRequestOptimizerHandlers(): void {
       console.warn('[codex-request-optimizer] startup reconciliation failed', error)
     })
   }
+  ipcMain.handle('workbench:codex-optimizer:diagnostics', async (event, enabled: unknown) => {
+    assertMainWindow(event)
+    if (enabled !== undefined && typeof enabled !== 'boolean') {
+      throw new Error('无效的请求诊断设置。')
+    }
+    try {
+      return await readCodexOptimizerDiagnostics(optimizerDataDirectory(), enabled)
+    } catch {
+      throw new Error('无法连接请求优化服务，请稍后重试。')
+    }
+  })
   ipcMain.handle('workbench:codex-optimizer:read', (event) => {
     assertMainWindow(event)
     return optimizerCommand('get')
