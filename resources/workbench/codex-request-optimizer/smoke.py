@@ -1,6 +1,7 @@
 """Windows packaged-helper integration check, with disposable config and HTTP origin."""
 import base64
 import hashlib
+import gzip
 import hmac
 import http.client
 import json
@@ -127,6 +128,16 @@ def exercise_diagnostics(directory, origin, route, call):
         assert row["rawBytes"] == len(body) and row["zstdBytes"] > 100_000 >= row["outboundBytes"]
         assert row["inputItems"] == 3 and row["coveredItems"] == 1
         assert row["inputTokens"] == 37 and row["status"] == 200
+    plain = json.dumps({"model": "fixture", "input": [{"role": "user", "content": "hello " * 100}]}).encode()
+    origin.replies = [(200, result)]
+    assert request(route, gzip.compress(plain), {"session_id": "session-c", "Content-Encoding": "gzip"}) == (200, result)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        rows = diagnostics(directory)["records"]
+        if len(rows) == 4:
+            break
+        time.sleep(.05)
+    assert len(rows) == 4 and rows[0]["rawBytes"] == len(plain) and rows[0]["zstdBytes"] is None
     assert diagnostics(directory, enabled=False) == {"enabled": False, "records": rows}
     assert request(route, body, {"session_id": "session-a"}) == (200, result)
     assert diagnostics(directory)["records"] == rows

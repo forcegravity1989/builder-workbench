@@ -93,7 +93,19 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
     : (snapshot?.records.length ?? 0)
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (saving) {
+          return
+        }
+        if (next) {
+          setSnapshot(undefined)
+          setError(false)
+        }
+        setOpen(next)
+      }}
+    >
       <SettingsRow
         label={t('codexDiagnostics.title', 'Request diagnostics')}
         control={
@@ -273,7 +285,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
   return (
     <>
       <tr>
-        <td className="whitespace-nowrap px-3 py-2 text-left">
+        <td className="px-3 py-2 text-left">
           <button
             type="button"
             aria-expanded={expanded}
@@ -283,8 +295,10 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
             <span aria-hidden="true">{expanded ? '▾ ' : '▸ '}</span>
             {record.turn
               ? t('codexDiagnostics.turn', 'Turn') + ' ' + record.turn.slice(-8)
-              : '#' + record.id}{' '}
-            <span className="text-xs text-muted-foreground">{timeFormat.format(record.time)}</span>
+              : '#' + record.id}
+            <span className="block text-xs text-muted-foreground">
+              {timeFormat.format(record.time)}
+            </span>
           </button>
         </td>
         <td className="whitespace-nowrap px-3 py-2 text-left">
