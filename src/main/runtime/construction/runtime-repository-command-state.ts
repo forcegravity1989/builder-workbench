@@ -1,12 +1,17 @@
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
-import { getRepoRoutingConnectionId, LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoRoutingConnectionId,
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import { splitWorktreeId } from '../../../shared/worktree/id'
 import { runtimeVisibleRepos } from '../workspaces/catalog/runtime-visible-catalog'
 import { createScopedWorktreeReads } from '../workspaces/catalog/scoped-worktree-row-resolution'
 import type { RuntimeWorkspaceCatalog } from '../workspaces/catalog/workspace-catalog'
 import type { RuntimeTerminalAgentStatus } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { HostPRCache } from '../../github/pull-requests/refresh/host-pr-cache-backfill'
+import { repoIdsWithCachedOpenPR } from '../../github/pull-requests/refresh/host-pr-cache-read'
 import { RuntimeGitCommands } from '../integrations/git/orca-runtime-git'
 import {
   LazyRuntimeGitHubRepositoryQueryCommands,
@@ -53,7 +58,9 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   async getRepoViewer(selector: string) {
     const repo = await this.resolveRepoSelector(selector)
     return getRepoAuthenticatedViewer(
-      repo.path, repo.issueSourcePreference, getRepoRoutingConnectionId(repo),
+      repo.path,
+      repo.issueSourcePreference,
+      getRepoRoutingConnectionId(repo),
       ...this.getLocalGitExecutionOptionArgs(repo)
     )
   }
@@ -111,6 +118,7 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   protected abstract getExistingTerminalHandlesForPtyId(ptyId: string): string[]
 
   abstract notifyBranchRenamed(repoId: string): void
+  abstract assertNoLiveChildWorker(ids: string | readonly string[], hostId?: ExecutionHostId): void
 
   /** Remote views consume raw bytes even with a hidden desktop; resync daemon marks so those streams are never thinned. */
   onRemoteTerminalViewPresenceChanged: ((ptyId: string) => void) | null = null
@@ -166,6 +174,8 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
     if (this.hasFreshResolvedWorktreeCache()) {
       return { worktrees: await this.listResolvedWorktrees(), repos }
     }
+    const prCache = this.store?.getGitHubCache?.().pr
+    const openPrRepoIds = prCache ? repoIdsWithCachedOpenPR(repos, prCache) : null
     const targetRepoIds = new Set<string>()
     const uniqueIds: string[] = []
     const seen = new Set<string>()
@@ -182,8 +192,12 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
         ? (readWorktreeMetaForHost(this.store, id, LOCAL_EXECUTION_HOST_ID) ??
           this.store.getWorktreeMeta(id))
         : undefined
-      // Known metadata without a linked PR needs no Git listing; missing metadata still resolves in case of path aliases.
-      if (meta && (typeof meta.linkedPR !== 'number' || meta.linkedPR <= 0)) {
+      // Known metadata without a linked PR needs no Git listing unless its repo has a cached open/draft PR to refresh.
+      if (
+        meta &&
+        (typeof meta.linkedPR !== 'number' || meta.linkedPR <= 0) &&
+        (!repoId || !openPrRepoIds?.has(repoId))
+      ) {
         continue
       }
       uniqueIds.push(id)
@@ -278,17 +292,23 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   })
 
   protected readonly clientHostedBrowserRows = new ClientHostedBrowserRowPublisher({
-    listClientPages: (worktreeId) => getRuntimeBrowserPageRegistry(this).listPages(worktreeId),
+    listClientPages: (worktreeId) => getRuntimeBrowserPageRegistry(this).pagesOf(worktreeId),
     getClientPage: (browserPageId) => getRuntimeBrowserPageRegistry(this).getPage(browserPageId),
     hasLivePlacement: (browserPageId) =>
       getBrowserHostLeaseRegistry(this).getPlacement(browserPageId) !== undefined,
     resolveDeviceName: (pairedDeviceId) => this.getPairedDeviceNameFn(pairedDeviceId),
+    isOwnerDevice: (pairedDeviceId) => this.botShareDevices?.isOwnerDevice(pairedDeviceId) ?? false,
     getEmitter: () => {
       const notifier = this.notifier
       const send = notifier?.clientHostedBrowserRowsChanged
       return send ? (event) => send.call(notifier, event) : null
     }
   })
+
+  /** Host rows follow which computers are the owner's: re-read once pairing loads or devices change. */
+  republishClientHostedBrowserRows(): void {
+    this.clientHostedBrowserRows.publishAll()
+  }
 
   protected readonly persistedClientHostedBrowserWorktreeIds = new Set<string>()
 }

@@ -10,6 +10,7 @@ import type { WorktreeIdentity } from './identity'
 import type { WorktreeScanFailureKind } from './catalog/worktree-scan-failure'
 import type { SmartTier } from '../sidebar-list/sorting/sort-stamps'
 import type { WorkbenchVersionBinding } from '../workbench/version-binding'
+import type { TaskFolderMemberCheckout } from '../project/task-folder/task-folder-types'
 
 export type WorkspaceAttachmentOrigin = {
   kind: 'observed'
@@ -22,7 +23,15 @@ export type WorkspaceAttachmentOrigin = {
 }
 
 export type WorkspaceAttachment = {
-  provider: 'github' | 'gitlab' | 'codehub' | 'linear' | 'jira' | 'bitbucket' | 'azure-devops' | 'gitea'
+  provider:
+    | 'github'
+    | 'gitlab'
+    | 'codehub'
+    | 'linear'
+    | 'jira'
+    | 'bitbucket'
+    | 'azure-devops'
+    | 'gitea'
   type: 'issue' | 'pr' | 'mr'
   number: number
   identifier?: string
@@ -169,6 +178,12 @@ export type Worktree = {
   mobileDiffReview?: MobileDiffReviewState
   automationProvenance?: AutomationWorkspaceProvenance
   cliProvenance?: CliWorkspaceProvenance
+  /** Owning bot stamped by the host at create or Hand to bot; missing means legacy/non-bot. */
+  botOwner?: WorkspaceBotOwner
+  /** Multi-repo TaskFolder root directory when created from a multi-member Project. */
+  taskFolderId?: string
+  taskFolderRoot?: string
+  taskFolderMembers?: TaskFolderMemberCheckout[]
 } & GitWorktreeInfo
 
 /** Only CLI-created workspaces carry this; missing means not CLI-created, including older rows. */
@@ -184,6 +199,13 @@ export type CliWorkspaceProvenance = {
 export type WorkspaceCreatorProvenance =
   | { kind: 'host' }
   | { kind: 'paired-device'; deviceId: string }
+
+/** Durable bot ownership stamped on the workspace record by its owning host. */
+export type WorkspaceBotOwner = {
+  installationId: string
+  botId: string
+  how: 'created' | 'handed-over'
+}
 
 export type AutomationWorkspaceProvenance = {
   kind: 'created-by-automation'
@@ -251,6 +273,8 @@ export type DetectedWorktree = Worktree & {
 
 export type DetectedWorktreeListResult = {
   repoId: string
+  /** Kind served by the host. Folder catalogs cover only sessions rooted in that folder. */
+  repoKind?: 'git' | 'folder'
   authoritative: boolean
   source: DetectedWorktreeListSource
   worktrees: DetectedWorktree[]
