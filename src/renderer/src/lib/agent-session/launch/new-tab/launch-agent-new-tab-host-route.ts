@@ -24,6 +24,7 @@ export function launchNewTabPromptThroughHost(
   }
 ): {
   tabId: string
+  started: Promise<string | null>
   promptDeliveryResult: Promise<{ delivered: boolean; failureNotified: boolean }>
 } {
   const { pasteContent, submit, onPromptDelivered, onPromptDeliveryUnconfirmed, ...launch } = args
@@ -46,5 +47,5 @@ export function launchNewTabPromptThroughHost(
   const promptDeliveryResult = started.then((launched) =>
     launched ? pasted : { delivered: false, failureNotified: true }
   )
-  return { tabId, promptDeliveryResult }
+  return { tabId, started, promptDeliveryResult }
 }
