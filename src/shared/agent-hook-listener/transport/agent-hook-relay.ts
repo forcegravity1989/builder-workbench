@@ -20,6 +20,7 @@ const AGENT_HOOK_SOURCES = [
   'qwen-code',
   'codebuddy',
   'codeagent',
+  'gemini',
   'antigravity',
   'amp',
   'opencode',
@@ -95,6 +96,8 @@ export type AgentHookRelayEnvelope = {
   providerSession?: AgentProviderSessionMetadata
   /** True when this envelope updates resume identity without changing turn status. */
   providerSessionOnly?: boolean
+  /** The relay had no row for this Pi change, so the payload's turn fields are placeholders. */
+  restatesClientRow?: true
   /** True when the relay is replaying its cache after Orca reconnects. */
   isReplay?: boolean
   /** The relay's turn-end stamp (see AgentHookEventPayload.turnEndedAt); older relays omit it. */

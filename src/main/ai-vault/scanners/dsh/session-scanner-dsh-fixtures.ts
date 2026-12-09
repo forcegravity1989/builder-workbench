@@ -136,11 +136,11 @@ export async function writeDshGenerationFixture(sessionsDir: string): Promise<st
           ]
         : [])
     ])
-  const older = dshSessionFile(sessionsDir, '--C-Projects-DeepSeek~0020Harness--', 'dsh-gen')
+  const newer = dshSessionFile(sessionsDir, '--C-Projects-DeepSeek~0020Harness--', 'dsh-gen')
+  const older = newer.replace('session.v4', 'session.v3')
   await mkdir(dirname(older), { recursive: true })
-  await writeFile(older, generation(4, 'Dsh generation 4'))
-  const newer = older.replace('session.v4', 'session.v5')
-  await writeFile(newer, generation(5, 'Dsh generation 5'))
+  await writeFile(older, generation(3, 'Dsh generation 3'))
+  await writeFile(newer, generation(4, 'Dsh generation 4'))
   return newer
 }
 

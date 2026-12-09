@@ -5,7 +5,10 @@ const transferId = z.string().uuid()
 const offset = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
 const selector = z.string().startsWith('id:')
 
-export const WorktreeCopySource = z.object({ worktree: selector })
+export const WorktreeCopySource = z.object({
+  worktree: selector,
+  memberId: z.string().min(1).optional()
+})
 export const WorktreeCopyExport = WorktreeCopySource.extend({
   session: z.string().optional(),
   full: z.boolean().optional()

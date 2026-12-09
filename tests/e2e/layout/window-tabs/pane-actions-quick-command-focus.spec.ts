@@ -1,11 +1,11 @@
 import type { Page } from '@stablyai/playwright-test'
-import { test } from '../../desktop/electron-fixtures/orca-app'
+import { test } from '../../helpers/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
   waitForSessionReady
-} from '../../desktop/renderer-probes/store'
+} from '../../helpers/store'
 
 /** Six terminals in the left (owner) pane with the sidebar collapsed, beside a right split pane. */
 async function seedOwnerPane(page: Page): Promise<string> {
@@ -73,7 +73,7 @@ async function setOwnerPaneWidth(page: Page, groupId: string, px: number) {
     ({ gid, px }) => {
       const state = window.__store!.getState()
       const strip = document.querySelector(`[data-tab-group-strip-id="${gid}"]`)
-      const row = strip?.closest('.workspace-sidebar-seam')?.getBoundingClientRect().width ?? 0
+      const row = strip?.closest('[data-workspace-surface-id]')?.getBoundingClientRect().width ?? 0
       state.setTabGroupSplitRatio(state.activeWorktreeId!, '', px / row)
     },
     { gid: groupId, px }

@@ -19,8 +19,7 @@ import {
 import { isBrowserPagePanePaintable } from '../host-guest/retention/browser-page-paintability'
 import { getShareableBrowserArtifactFile } from '../describe-page/browser-artifact-upload'
 import {
-  getOpenableExternalUrl,
-  getSshRoutedOpenableExternalUrl,
+  createBrowserPageExternalOpeners,
   toDisplayUrl
 } from '../describe-page/browser-page-url-display'
 import { useSshRoutedPagePortForwards } from './profile-routing/use-ssh-workspace-browser-route'
@@ -163,12 +162,9 @@ export function BrowserPagePane({
   // An SSH-routed page's localhost is the SSH host's; the system browser reaches it only through a forward.
   const sshRouted = Boolean(sessionPartition?.startsWith('persist:orca-browser-v1-'))
   const sshPortForwards = useSshRoutedPagePortForwards(worktreeId, sshRouted)
-  const sshRoutedExternalUrl = sshRouted
-    ? (url: string) => getSshRoutedOpenableExternalUrl(url, sshPortForwards)
-    : undefined
   const openExternalUrl = (url: string): void =>
     sshRouted ? openSshRoutedUrlInSystemBrowser(url, sshPortForwards) : void openSystemHttpLink(url)
-  const externalUrl = (sshRoutedExternalUrl ?? getOpenableExternalUrl)(liveBrowserUrl)
+  const { sshRoutedExternalUrl, resolveOpenExternal } = createBrowserPageExternalOpeners(sshRouted, sshPortForwards, openExternalUrl)
   const currentBrowserUrl = toDisplayUrl(liveBrowserUrl)
   // A file: page in this webview is always this machine's file, even in an SSH workspace.
   const shareableArtifactFile = getShareableBrowserArtifactFile(currentBrowserUrl)
@@ -277,7 +273,7 @@ export function BrowserPagePane({
     retryGuestRecoveryRef,
     onUpdatePageStateRef
   })
-  useBrowserPageFindShortcuts({
+  const openFind = useBrowserPageFindShortcuts({
     browserTabId: browserTab.id,
     workspaceId,
     isActive,
@@ -306,9 +302,8 @@ export function BrowserPagePane({
     reloadWebviewOrRecoverGuest: reload.reloadWebviewOrRecoverGuest
   })
 
-  const failedNavigationUrl = browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   const failureExternalUrl = (sshRoutedExternalUrl ?? normalizeExternalBrowserUrl)(
-    failedNavigationUrl
+    browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   )
   const showFailureOverlay = Boolean(browserTab.loadError) && !isBlankTab
 
@@ -366,13 +361,14 @@ export function BrowserPagePane({
         annotationSend={annotationSend}
         elementTools={{ ...elementTools, onStartIntent: toolSwitch.toggleTool }}
         notes={notes}
-        onOpenFind={() => setFindOpen(true)}
+        onOpenFind={openFind}
         markupIsActive={markup.isActive}
         markupStart={async () => toolSwitch.selectTool('draw')}
         markupCancel={toolSwitch.exit}
         shareableArtifactFile={shareableArtifactFile}
         currentBrowserUrl={currentBrowserUrl}
-        onOpenExternal={externalUrl ? () => openExternalUrl(externalUrl) : null}
+        liveBrowserUrl={liveBrowserUrl}
+        resolveOpenExternal={resolveOpenExternal}
         isBlankTab={isBlankTab}
         resourceNotice={resourceNotice}
         setResourceNotice={setResourceNotice}

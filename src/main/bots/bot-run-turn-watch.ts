@@ -5,10 +5,14 @@ import type {
   AgentJournalSubmission,
   AgentJournalTurnLifecycle
 } from '../../shared/agent-session/journal/agent-session-journal-types'
-import { structuredAgentSessionTurnAssistantMessage } from '../../shared/agent-session/requests/structured-agent-session-latest-request'
+import { structuredAgentSessionTurnReply } from '../../shared/agent-session/requests/structured-agent-session-turn-reply'
 import { structuredAgentSessionTurnFailureLine } from '../../shared/agent-session/requests/structured-agent-session-turn-failure'
 import { structuredAgentSessionSendTurn } from '../../shared/structured-agent-session-send-turn'
-import { readAgentJournalTurnOutcome } from '../../shared/agent-session/lifecycle/records/agent-session-turn-record'
+import {
+  readAgentJournalTurn,
+  readAgentJournalTurnOutcome
+} from '../../shared/agent-session/lifecycle/records/agent-session-turn-record'
+import type { AgentSessionSubscribeEvent } from '../../shared/agent-session/agent-session-wire'
 import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { createKeyedTrailingEdgeCoalescer } from '../runtime/client/events/keyed-trailing-edge-coalescer'
 import { observeStructuredSend } from '../native-chat/agent-session-wire/delivery/structured-agent-session-send-observation'
@@ -38,7 +42,11 @@ export type BotTurnEnd =
 
 /** The message a run sent, which names the turn it started, and its body's fingerprint, which a
  *  queued card keeps until it is edited. */
-export type BotRunSend = { sessionId: string; clientMessageId: string; fingerprint: string }
+export type BotRunSend = {
+  sessionId: string
+  clientMessageId: string
+  fingerprint: string
+}
 
 export type BotTurnWatch = {
   /** The end of the turn this send started; the watch ends with it. */
@@ -54,7 +62,9 @@ type BotTurnHost = Pick<
 /** Streaming changes the journal many times a second; the run re-reads it once it settles. */
 const JOURNAL_WAKE = { flushMs: 300, maxWaitMs: 2_000 }
 
-const unavailable = (reason: BotRunUnavailable): BotTurnEnd => ({ unavailable: reason })
+const unavailable = (reason: BotRunUnavailable): BotTurnEnd => ({
+  unavailable: reason
+})
 
 export async function peekRunTurn(host: BotTurnHost, send: BotRunSend): Promise<RunTurnState> {
   return readRunTurnState(host, send, true)
@@ -67,11 +77,12 @@ const turnState = (end: BotTurnEnd | null, asking = false): RunTurnState => ({ e
 async function readRunTurnState(
   host: BotTurnHost,
   send: BotRunSend,
-  ownTurnOnly: boolean
+  ownTurnOnly: boolean,
+  signal?: AbortSignal
 ): Promise<RunTurnState> {
   // The rows that place this send's turn, not the whole chat: the run re-reads at each change.
   // It reads turns, prompts and prose, never tool output.
-  const observed = await observeStructuredSend(host, send, { withoutToolOutput: true })
+  const observed = await observeStructuredSend(host, send, { withoutToolOutput: true }, { signal })
   const queued = observed.card?.state === 'waiting'
   const { items } = observed.journal
   const placed = structuredAgentSessionSendTurn(observed.journal, send)
@@ -112,16 +123,58 @@ async function readRunTurnState(
   if (shared && outcome === 'success') {
     return turnState(unavailable('shared'))
   }
-  return turnState(
-    outcome
-      ? {
-          outcome,
-          message: shared ? '' : structuredAgentSessionTurnAssistantMessage(items, sent.itemId),
-          ...(outcome === 'failure'
-            ? { error: structuredAgentSessionTurnFailureLine(items, sent.itemId) }
-            : {})
-        }
-      : unavailable('unread')
+  if (!outcome) {
+    return turnState(unavailable('unread'))
+  }
+  const reply = shared ? undefined : structuredAgentSessionTurnReply(items, sent.itemId)
+  return turnState({
+    outcome,
+    message: (outcome === 'success' ? reply?.botProse : undefined) || reply?.prose || '',
+    ...(outcome === 'failure'
+      ? { error: structuredAgentSessionTurnFailureLine(items, sent.itemId) }
+      : {})
+  })
+}
+
+function batchWorkSignature(
+  fields: Pick<
+    Extract<AgentSessionSubscribeEvent, { type: 'batch' }>,
+    'latestTurn' | 'actionablePromptIds' | 'working'
+  >
+): string | undefined {
+  if (
+    fields.latestTurn === undefined &&
+    fields.actionablePromptIds === undefined &&
+    fields.working === undefined
+  ) {
+    return undefined
+  }
+  return JSON.stringify([
+    fields.latestTurn ?? null,
+    fields.actionablePromptIds ?? null,
+    fields.working ?? null
+  ])
+}
+
+/** Output-only batches with unchanged turn/prompt state cannot change a send's placement or end. */
+function batchChangesTurnEvidence(
+  event: Extract<AgentSessionSubscribeEvent, { type: 'batch' }>,
+  workChanged: boolean
+): boolean {
+  if (!event.batch || event.queuedMessages !== undefined || workChanged) {
+    return true
+  }
+  const { items, submissions, removedItemIds } = event.batch
+  return (
+    Boolean(submissions?.length) ||
+    Boolean(removedItemIds?.length) ||
+    items.some(({ body }) =>
+      body.kind === 'message'
+        ? body.role === 'user'
+        : body.kind === 'approval' ||
+          body.kind === 'question' ||
+          readAgentJournalTurn(body) !== null
+    )
   )
 }
 
@@ -133,14 +186,17 @@ export function watchBotTurnEnds(
   { ownTurnOnly = false }: { ownTurnOnly?: boolean } = {}
 ): BotTurnWatch {
   const turnEnds = new Map<string, number>()
+  const abort = new AbortController()
   let ended = false
   let wake = (): void => {}
   let disposeJournal = (): void => {}
+  const stopped = () => new Error('Orca stopped watching this run before it reported completion.')
   const unsubscribeCompletions = host.subscribeTurnCompletions({
     id: `bot-run:${randomUUID()}`,
     emit: (event) => {
       if (event.type === 'end') {
         ended = true
+        abort.abort(stopped())
         disposeJournal()
       } else if (event.type === 'completion') {
         const { sessionId } = event.completion
@@ -153,12 +209,12 @@ export function watchBotTurnEnds(
   })
   const dispose = (): void => {
     ended = true
+    abort.abort(stopped())
     turnEnds.clear()
     disposeJournal()
     wake()
     unsubscribeCompletions()
   }
-  const stopped = () => new Error('Orca stopped watching this run before it reported completion.')
   return {
     dispose,
     next: async (send) => {
@@ -166,6 +222,7 @@ export function watchBotTurnEnds(
         throw stopped()
       }
       let changes = 0
+      let lastWorkSignature: string | undefined
       const journalChanged = createKeyedTrailingEdgeCoalescer(() => {
         changes += 1
         wake()
@@ -177,8 +234,23 @@ export function watchBotTurnEnds(
           id: `bot-run:${randomUUID()}`,
           sessionId: send.sessionId,
           emit: (event) => {
-            if (!ended && (event.type === 'batch' || event.type === 'reset')) {
+            if (ended) {
+              return
+            }
+            if (event.type === 'snapshot' || event.type === 'reset') {
+              lastWorkSignature = event.page ? batchWorkSignature(event.page) : undefined
               journalChanged.schedule(send.sessionId)
+              return
+            }
+            if (event.type === 'batch') {
+              const signature = batchWorkSignature(event)
+              const workChanged = signature !== undefined && signature !== lastWorkSignature
+              if (signature !== undefined) {
+                lastWorkSignature = signature
+              }
+              if (batchChangesTurnEvidence(event, workChanged)) {
+                journalChanged.schedule(send.sessionId)
+              }
             }
           }
         })
@@ -193,7 +265,7 @@ export function watchBotTurnEnds(
         while (!ended) {
           const before = seen()
           // A journal that can't be read can't tell which turn was the run's.
-          const { end } = await readRunTurnState(host, send, ownTurnOnly).catch(() =>
+          const { end } = await readRunTurnState(host, send, ownTurnOnly, abort.signal).catch(() =>
             turnState(unavailable('unread'))
           )
           if (end && !ended) {

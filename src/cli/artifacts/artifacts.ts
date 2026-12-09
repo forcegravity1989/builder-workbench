@@ -13,6 +13,7 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import { formatSharedLinkList, formatSharedLinkResult } from './artifact-format'
 import { printResult } from '../output/command-result-output'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
+import { decodeInputText } from '../arguments/flag-or-stdin-payload'
 
 const TOO_LARGE_MESSAGE =
   'Artifact is too large for the CLI transport (limit 800 KB). Open the file in Workbench and use Share as artifact instead.'
@@ -57,7 +58,7 @@ async function readStdinWithinLimit(maxBytes: number): Promise<string> {
     }
     chunks.push(buffer)
   }
-  return Buffer.concat(chunks).toString('utf8')
+  return decodeInputText(Buffer.concat(chunks), 'stdin')
 }
 
 type PreparedShareRequest = { sourceKey: string; content: string; fileName: string }
@@ -93,7 +94,7 @@ async function readShareRequest(ctx: HandlerContext): Promise<PreparedShareReque
   const raw = remoteInput
     ? await readStdinWithinLimit(ARTIFACT_CLI_MAX_RPC_BYTES)
     : localRead?.status === 'ok'
-      ? localRead.content
+      ? decodeInputText(localRead.bytes, sourceKey)
       : ''
   if (!raw) {
     throw new RuntimeClientError('invalid_argument', 'Artifact file is empty.')

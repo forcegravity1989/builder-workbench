@@ -22,10 +22,10 @@ export function defineWorkbenchMethod<
   TSchema extends ZodType | null,
   TResult
 >(
-  spec: RpcTypedMethod<TName, TSchema, TResult>,
+  spec: Omit<RpcTypedMethod<TName, TSchema, TResult>, 'share'>,
   failureCode?: (result: Awaited<TResult>) => string | undefined
 ): RpcTypedMethod<TName, TSchema, Promise<Awaited<TResult>>> {
-  const method = defineMethod(spec)
+  const method = defineMethod({ ...spec, share: 'not-shared' })
   return {
     ...method,
     handler: (params, ctx) =>

@@ -10,24 +10,24 @@ import {
 } from '@stablyai/playwright-test'
 
 import type { ContextualTourId } from '../../../../../src/shared/feature-education/contextual-tours/contextual-tours'
-import { getE2ECompletedOnboardingProfile } from '../../../desktop/electron-fixtures/e2e-completed-onboarding-profile'
-import { getOrcaElectronLaunchArgs } from '../../../desktop/electron-fixtures/electron-launch-args'
+import { getE2ECompletedOnboardingProfile } from '../../../helpers/e2e-completed-onboarding-profile'
+import { getOrcaElectronLaunchArgs } from '../../../helpers/electron-launch-args'
 import {
   cleanupE2EDaemons,
   closeElectronAppForE2E
-} from '../../../desktop/electron-fixtures/electron-process-shutdown'
+} from '../../../helpers/electron-process-shutdown'
 import {
   assertElectronResolvedIsolatedHome,
   createElectronHomeIsolation
-} from '../../../desktop/electron-fixtures/electron-home-isolation'
-import { retryTransientMainEvaluate } from '../../../desktop/electron-fixtures/electron-main-evaluate-retry'
-import { forwardElectronProcessLogs } from '../../../desktop/electron-fixtures/orca-app'
+} from '../../../helpers/electron-home-isolation'
+import { retryTransientMainEvaluate } from '../../../helpers/electron-main-evaluate-retry'
+import { forwardElectronProcessLogs } from '../../../helpers/orca-app'
 import {
   replaceRuntimePairingInPlace,
   type SameIdPairingReplacement
-} from './nested-runtime-same-id-pairing'
-import { createPairedWebClientUrl, type PairedWebClientOptions } from './paired-web-client-url'
-import { selectPairedRuntimeEnvironment } from './paired-client-runtime-environment'
+} from '../../../helpers/nested-runtime-same-id-pairing'
+import { createPairedWebClientUrl, type PairedWebClientOptions } from '../../../helpers/paired-web-client-url'
+import { selectPairedRuntimeEnvironment } from '../../../helpers/paired-client-runtime-environment'
 
 export type PairedElectronClient = {
   app: ElectronApplication

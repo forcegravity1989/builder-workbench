@@ -132,7 +132,7 @@ export function ProjectWallCard({
           data-contextual-tour-target="workbench-wall-project"
           title={card.displayName}
           disabled={switching}
-          onClick={() => onOpen(undefined, project.repoIds)}
+          onClick={() => onOpen(project.multiRepoAnchor, project.repoIds)}
         >
           {card.displayName}
         </button>
@@ -210,7 +210,7 @@ export function ProjectWallCard({
               onOpen(project.rows.find((row) => getRepoExecutionHostId(row) === tag.hostId))
           }))}
         />
-        {project.group && (
+        {(project.group || project.multiRepoProject) && (
           <Popover
             open={membersOpen || Boolean(revealMembers)}
             onOpenChange={(open) => {

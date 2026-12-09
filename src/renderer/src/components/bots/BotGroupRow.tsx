@@ -7,12 +7,12 @@ import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agen
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotGroup } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import { useBotHostOffline } from '@/lib/bot-host-views'
+import { useBotHostDown } from '@/lib/bot-host-views'
 import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { BotAvatar } from './BotAvatar'
@@ -53,9 +53,11 @@ export function BotGroupRow({
   dragHandle?: boolean
   visibleHostLabel?: string
 }): React.JSX.Element {
+  const intlLocale = useIntlLocale()
   const t = useTranslate()
   const workspaceId = folderWorkspaceKey(home.id)
-  const offline = useBotHostOffline(group.hostId)
+  const down = useBotHostDown(group.hostId)
+  const offline = down !== null
   const now = useNow(60_000)
   // Recompute only when agentStatusEpoch or group changes (turn/state updates and freshness ticks).
   const [selectGroupStatus] = useState(createBotGroupStatusSelector)
@@ -99,13 +101,13 @@ export function BotGroupRow({
           throw new Error(botErrorMessage(error))
         }
       }}
-      age={offline ? null : botRowLineAge(line, now)}
+      age={offline ? null : botRowLineAge(line, now, intlLocale)}
       line={
         <BotRowLineView
           line={line}
           unread={home.isUnread && !offline}
           now={now}
-          disconnected={offline}
+          down={down ?? undefined}
           leading={
             visibleHostLabel ? (
               <WorktreeHostContextBadge label={visibleHostLabel} title={visibleHostLabel} />

@@ -29,13 +29,15 @@ export type CopiedWorktree = CreateWorktreeResult & {
   conversation?: AgentSessionContinuationSource
 }
 export type CopySession = { id: string; title: string; agent: TuiAgent; hasTranscript: boolean }
+export type CopyMemberSessions = { repository: string; sessions: CopySession[] | null }
 const pendingImports = new Map<string, string>()
 
 export async function loadWorktreeCopySessions(
   source: Worktree,
   sourceHost: ExecutionHostId,
-  signal: AbortSignal
-): Promise<CopySession[]> {
+  signal: AbortSignal,
+  memberId?: string
+): Promise<CopySession[] | CopyMemberSessions> {
   const target = ipcOrRuntimeTargetForHostId(sourceHost)
   if (!target) {
     throw new Error('来源主机暂不可用。')
@@ -44,7 +46,8 @@ export async function loadWorktreeCopySessions(
     target,
     'workbench.worktreeCopy.sessions',
     {
-      worktree: toRuntimeWorktreeSelector(source.id)
+      worktree: toRuntimeWorktreeSelector(source.id),
+      ...(memberId !== undefined && { memberId })
     },
     { signal, timeoutMs: 150_000 }
   )
@@ -53,13 +56,14 @@ export async function loadWorktreeCopySessions(
 export async function copyWorktreeToProject(args: {
   source: Worktree
   sourceHost: ExecutionHostId
+  memberId?: string
   repo: Repo
   session: string
   full: boolean
   receipt: { importId?: string }
   signal?: AbortSignal
 }): Promise<CopiedWorktree> {
-  const { source, sourceHost, repo, session, full, receipt, signal } = args
+  const { source, sourceHost, memberId, repo, session, full, receipt, signal } = args
   const src = ipcOrRuntimeTargetForHostId(sourceHost)
   const dst = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(repo))
   if (!src || !dst) {
@@ -68,6 +72,7 @@ export async function copyWorktreeToProject(args: {
   const pendingKey = JSON.stringify([
     sourceHost,
     source.id,
+    memberId,
     getRepoExecutionHostId(repo),
     repo.id,
     session
@@ -96,11 +101,14 @@ export async function copyWorktreeToProject(args: {
   if (receipt.importId) {
     return finish(receipt.importId)
   }
-  const worktree = toRuntimeWorktreeSelector(source.id)
+  const sourceSelector = {
+    worktree: toRuntimeWorktreeSelector(source.id),
+    ...(memberId !== undefined && { memberId })
+  }
   const snapshot = await callRuntimeRpc<{ id: string; length: number } | { failure: string }>(
     src,
     'workbench.worktreeCopy.export',
-    { worktree, session: session || undefined, full },
+    { ...sourceSelector, session: session || undefined, full },
     { timeoutMs: 10 * 60_000, signal }
   )
   if ('failure' in snapshot) {
@@ -125,7 +133,7 @@ export async function copyWorktreeToProject(args: {
         {
           id: snapshot.id,
           offset,
-          worktree
+          ...sourceSelector
         },
         { signal }
       )

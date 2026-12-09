@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -22,9 +23,11 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   getLocalExecutionHostLabel,
   getRepoExecutionHostId,
+  getWorktreeExecutionHostId,
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
+import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
@@ -37,7 +40,11 @@ import {
   type CopySession
 } from './worktree-copy-actions'
 
-type Source = { worktree: Worktree; repo: Repo }
+const AddRepoDialog = lazy(
+  () => import('@/components/sidebar/project-admission/dialog/AddRepoDialog')
+)
+
+type Source = { worktree: Worktree; repo?: Repo; memberId?: string }
 let current: Source | null = null
 const subscribers = new Set<() => void>()
 
@@ -55,8 +62,12 @@ function publish(next: Source | null) {
   }
 }
 
-export function openWorkbenchWorktreeCopy(worktree: Worktree, repo: Repo): void {
-  publish({ worktree, repo })
+export function openWorkbenchWorktreeCopy(
+  worktree: Worktree,
+  repo?: Repo,
+  memberId?: string
+): void {
+  publish({ worktree, repo, memberId })
 }
 
 export function WorkbenchWorktreeCopyMount(): React.JSX.Element | null {
@@ -68,15 +79,34 @@ const selectClass = 'h-8 w-full min-w-0 rounded-md border bg-background px-2 tex
 const emptySource = { sourceAgent: null, capturedText: '' }
 
 function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.Element {
-  const sourceHost = getRepoExecutionHostId(source.repo)
+  const sourceHost = getWorktreeExecutionHostId(source.worktree, source.repo)
+  const members = source.worktree.taskFolderMembers?.filter((member) => member.kind === 'git') ?? []
+  const [memberId, setMemberId] = useState(source.memberId ?? '')
+  const [memberRepository, setMemberRepository] = useState<{
+    id: string
+    repository: string
+  } | null>(null)
+  const sourceRepository = members.length
+    ? memberRepository?.id === memberId
+      ? memberRepository.repository
+      : null
+    : source.repo
+      ? versionRepoIdentity(source.repo)
+      : null
   const environments = useAppStore((state) => state.runtimeEnvironments)
+  const sourceShared = environments.some(
+    (entry) => entry.accessMode === 'team-read' && toRuntimeExecutionHostId(entry.id) === sourceHost
+  )
   const repos = useAppStore((state) => state.repos)
   const worktrees = useAppStore((state) => state.worktreesByRepo)
   const [host, setHost] = useState<ExecutionHostId>(LOCAL_EXECUTION_HOST_ID)
   const [project, setProject] = useState('')
+  const [registrationHost, setRegistrationHost] = useState<ExecutionHostId | null>(null)
   const [session, setSession] = useState('')
   const [sessions, setSessions] = useState<CopySession[]>([])
-  const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'failed'>(
+    members.length && !memberId ? 'ready' : 'loading'
+  )
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
   const [botExpanded, setBotExpanded] = useState(false)
@@ -100,8 +130,10 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const matches = repos.filter(
     (repo) =>
       targetHost &&
+      sourceRepository &&
+      !isFolderRepo(repo) &&
       getRepoExecutionHostId(repo) === targetHost.id &&
-      versionRepoIdentity(repo) === versionRepoIdentity(source.repo)
+      versionRepoIdentity(repo) === sourceRepository
   )
   const repo = matches.length === 1 ? matches[0] : matches.find((item) => item.id === project)
   const target =
@@ -115,12 +147,26 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const lockTarget = busy || copied || Boolean(receipt.current.importId)
 
   useEffect(() => {
+    if (source.worktree.taskFolderMembers?.some((member) => member.kind === 'git') && !memberId) {
+      return
+    }
     const abort = new AbortController()
-    void loadWorktreeCopySessions(source.worktree, sourceHost, abort.signal).then(
-      (rows) => {
+    void loadWorktreeCopySessions(
+      source.worktree,
+      sourceHost,
+      abort.signal,
+      memberId || undefined
+    ).then(
+      (data) => {
         if (!abort.signal.aborted) {
-          setSessions(rows)
-          setHistoryStatus('ready')
+          if (Array.isArray(data)) {
+            setSessions(data)
+            setHistoryStatus(memberId ? 'failed' : 'ready')
+          } else {
+            setMemberRepository({ id: memberId, repository: data.repository })
+            setSessions(data.sessions ?? [])
+            setHistoryStatus(data.sessions ? 'ready' : 'failed')
+          }
         }
       },
       () => {
@@ -130,7 +176,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
       }
     )
     return () => abort.abort()
-  }, [source, sourceHost])
+  }, [memberId, source, sourceHost])
 
   useEffect(() => {
     if (repo && !target) {
@@ -179,6 +225,31 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
         actionLabel: bot ? '复制并交给 Bot' : '复制并启动',
         beforePicker: (
           <fieldset disabled={lockTarget} className="grid min-w-0 gap-2">
+            {members.length > 0 && (
+              <label className="grid min-w-0 gap-1.5 text-[13px]">
+                来源仓库
+                <select
+                  className={selectClass}
+                  value={memberId}
+                  onChange={(event) => {
+                    const next = event.target.value
+                    setMemberId(next)
+                    setMemberRepository(null)
+                    setSession('')
+                    setSessions([])
+                    setProject('')
+                    setHistoryStatus(next ? 'loading' : 'ready')
+                  }}
+                >
+                  <option value="">选择要复制的仓库</option>
+                  {members.map((member) => (
+                    <option key={member.memberId} value={member.memberId}>
+                      {member.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <label className="grid min-w-0 gap-1.5 text-[13px]">
                 目标主机
@@ -221,10 +292,36 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
                 </select>
               </label>
             </div>
-            {!matches.length && (
-              <p className="text-xs text-muted-foreground">
-                请在目标主机接入同一仓库，或切换主机。
-              </p>
+            {sourceRepository && targetHost && !matches.length && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {targetHost.name}尚未登记 {sourceRepository}。
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRegistrationHost(targetHost.id)}
+                >
+                  登记目标仓库
+                </Button>
+              </div>
+            )}
+            {registrationHost && (
+              <Suspense fallback={null}>
+                <AddRepoDialog
+                  hosted={{
+                    open: true,
+                    defaultHostId: registrationHost,
+                    onOpenChange: (open) => {
+                      if (!open) {
+                        setRegistrationHost(null)
+                      }
+                    },
+                    onProjectAdded: setProject
+                  }}
+                />
+              </Suspense>
             )}
             <label className="grid min-w-0 gap-1.5 text-[13px]">
               来源会话
@@ -244,7 +341,14 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
             {historyStatus === 'loading' && (
               <p className="text-xs text-muted-foreground">正在读取来源会话…</p>
             )}
-            {historyStatus === 'failed' && (
+            {memberId && !sourceRepository && historyStatus === 'failed' && (
+              <p className="text-xs text-muted-foreground">
+                {sourceShared
+                  ? '无法从共享主机读取所选仓库。请让主机所有者登记该成员仓库并设为团队可见。'
+                  : '无法读取所选仓库。请确认检出可访问且已设置 Git 远端。'}
+              </p>
+            )}
+            {(!memberId || sourceRepository) && historyStatus === 'failed' && (
               <p className="text-xs text-muted-foreground">
                 无法读取来源会话，仍可复制并开新会话。
               </p>
@@ -314,6 +418,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
             result.current ??= await copyWorktreeToProject({
               source: source.worktree,
               sourceHost,
+              memberId: memberId || undefined,
               repo,
               session,
               full: mode === 'full',

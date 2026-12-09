@@ -4,6 +4,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Bell, BellOff, CopyPlus, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
@@ -81,6 +84,7 @@ export function WorktreeContextMenuPopup({
     workspaceStatuses
   } = model
   const t = useTranslate()
+  const copyMembers = worktree.taskFolderMembers?.filter((member) => member.kind === 'git') ?? []
   useWorktreeContextMenuDeleteShortcut({
     enabled:
       menuOpen &&
@@ -197,10 +201,30 @@ export function WorktreeContextMenuPopup({
           />
           {!isMultiContext && (
             <>
-              {isWorkbenchShell() &&
-              repo?.gitRemoteIdentity?.canonicalKey &&
-              !folderWorkspaceId &&
-              !worktree.isArchived ? (
+              {isWorkbenchShell() && !worktree.isArchived && copyMembers.length > 0 ? (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger disabled={isDeleting}>
+                    <CopyPlus className="size-3.5" />
+                    {t('workbench.worktreeCopy.menu', 'Copy and Continue…')}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem onSelect={() => openWorkbenchWorktreeCopy(worktree, repo ?? undefined)}>
+                      {t('workbench.worktreeCopy.selectRepository', 'Select a Repository…')}
+                    </DropdownMenuItem>
+                    {copyMembers.map((member) => (
+                      <DropdownMenuItem
+                        key={member.memberId}
+                        onSelect={() => openWorkbenchWorktreeCopy(worktree, repo ?? undefined, member.memberId)}
+                      >
+                        {member.displayName}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              ) : isWorkbenchShell() &&
+                repo?.gitRemoteIdentity?.canonicalKey &&
+                !folderWorkspaceId &&
+                !worktree.isArchived ? (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

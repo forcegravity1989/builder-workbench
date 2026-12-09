@@ -177,7 +177,9 @@ export async function resolveProjectReviewRemotes(
 
 export async function resolveProjectReviewPushTarget(git: TrunkGitExec, publish: string) {
   const configured = await resolveConfiguredGitPushTarget(git)
-  return configured?.remote === publish ? configured : { remote: publish, refspec: 'HEAD' }
+  return configured.kind === 'target' && configured.remote === publish
+    ? { remote: configured.remote, refspec: configured.refspec }
+    : { remote: publish, refspec: 'HEAD' }
 }
 
 export async function resolveProjectReviewHead(git: TrunkGitExec, publish: string, branch: string) {

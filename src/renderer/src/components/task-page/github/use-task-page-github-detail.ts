@@ -29,7 +29,6 @@ type TaskPageGitHubDetailInput = Pick<
   | 'primaryRepo'
   | 'setGithubMode'
   | 'gitlabDialogItem'
-  | 'setGitlabDialogItem'
   | 'appliedTaskSearch'
   | 'githubPerRepoPageLimit'
   | 'githubResumeContextKey'
@@ -52,7 +51,6 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     primaryRepo,
     setGithubMode,
     gitlabDialogItem,
-    setGitlabDialogItem,
     appliedTaskSearch,
     githubPerRepoPageLimit,
     githubResumeContextKey,
@@ -161,21 +159,11 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     if (!gitlabDialogItem) {
       return null
     }
-    if (
-      pageData.openGitLabSourceContext?.provider === 'gitlab' &&
-      pageData.openGitLabWorkItem?.id === gitlabDialogItem.id &&
-      pageData.openGitLabWorkItem.repoId === gitlabDialogItem.repoId &&
-      pageData.openGitLabWorkItem.repoHostId === gitlabDialogItem.repoHostId
-    ) {
+    if (pageData.openGitLabSourceContext?.provider === 'gitlab') {
       return pageData.openGitLabSourceContext
     }
     return getTaskPageRepoSourceContext(gitlabDialogRepo, 'gitlab', gitlabDialogItem.projectRef)
-  }, [
-    gitlabDialogItem,
-    gitlabDialogRepo,
-    pageData.openGitLabSourceContext,
-    pageData.openGitLabWorkItem
-  ])
+  }, [gitlabDialogItem, gitlabDialogRepo, pageData.openGitLabSourceContext])
   const setDialogWorkItem = useCallback(
     (item: GitHubWorkItem | null, initialTab: ItemDialogTab = 'conversation') => {
       setDialogInitialTab(item ? initialTab : 'conversation')
@@ -191,9 +179,6 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     setGithubMode('items')
     setDialogWorkItem(pageData.openGitHubWorkItem, pageData.openGitHubInitialTab)
   }, [pageData.openGitHubInitialTab, pageData.openGitHubWorkItem, setDialogWorkItem, setGithubMode])
-  useEffect(() => {
-    setGitlabDialogItem(pageData.openGitLabWorkItem ?? null)
-  }, [pageData.openGitLabWorkItem, setGitlabDialogItem])
   const openGitHubDetailPage = useCallback(
     (item: GitHubWorkItem, initialTab: ItemDialogTab = 'conversation') => {
       const scrollTop = getTaskPageScrollTop(githubListScrollRef, githubListScrollTopRef.current)
@@ -252,6 +237,15 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     },
     [openTaskPage, repos]
   )
+  const closeGitLabDialog = useCallback(() => {
+    useAppStore.setState((s) => ({
+      taskPageData: {
+        ...s.taskPageData,
+        openGitLabWorkItem: undefined,
+        openGitLabSourceContext: undefined
+      }
+    }))
+  }, [])
   return Object.assign(model, {
     githubTaskDrawerWorkItem,
     setGithubTaskDrawerWorkItem,
@@ -269,7 +263,8 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     gitlabDialogSourceContext,
     setDialogWorkItem,
     openGitHubDetailPage,
-    openGitLabDetailPage
+    openGitLabDetailPage,
+    closeGitLabDialog
   })
 }
 export type TaskPageGitHubDetailModel = ReturnType<

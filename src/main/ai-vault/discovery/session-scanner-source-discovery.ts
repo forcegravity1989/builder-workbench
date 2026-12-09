@@ -86,6 +86,7 @@ async function agentDiscoveries(
       issues,
       extensions: [...source.extensions],
       filePredicate: source.filePredicate,
+      selectFiles: source.selectFiles,
       selectDirectoryFile: source.selectDirectoryFile,
       contentDependencyPath: source.contentDependencyPath,
       directoryPredicate: source.directoryPredicate,

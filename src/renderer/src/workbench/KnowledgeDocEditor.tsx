@@ -5,7 +5,7 @@ import { getCachedMarkdownRichModeEligibility } from '@/components/editor/markdo
 import { getMarkdownRenderMode } from '@/components/editor/markdown/render-mode/markdown-render-mode'
 import {
   extractFrontMatter,
-  prependFrontMatter
+  frontMatterRichEditing
 } from '@/components/editor/markdown/source-scanning/markdown-frontmatter'
 import { RICH_MARKDOWN_MAX_SIZE_BYTES } from '../../../shared/editor/markdown/rich-markdown-size-limit'
 import { formatBytes } from '../../../shared/text/format-bytes'
@@ -116,12 +116,13 @@ export function KnowledgeDocEditor(props: Props): React.JSX.Element | null {
   const fallbackBanner = richUnsupportedMessage ?? sizeFallbackMessage
 
   const frontMatter = extractFrontMatter(body)
-  const richBody = frontMatter ? frontMatter.body : body
-  const onRichContentChange = frontMatter
-    ? (next: string): void => onBodyChange(prependFrontMatter(frontMatter.raw, next))
+  const richSection = frontMatter ? frontMatterRichEditing(frontMatter) : null
+  const richBody = richSection?.body ?? body
+  const onRichContentChange = richSection
+    ? (next: string): void => onBodyChange(richSection.join(next))
     : onBodyChange
-  const onRichSave = frontMatter
-    ? (next: string): void => onSave(prependFrontMatter(frontMatter.raw, next))
+  const onRichSave = richSection
+    ? (next: string): void => onSave(richSection.join(next))
     : (next: string): void => onSave(next)
 
   let paneBody: React.JSX.Element

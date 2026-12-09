@@ -1,8 +1,8 @@
 import { useAppStore } from '@/store'
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
 import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Bot } from '../../../../shared/bot-types'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -33,7 +33,7 @@ export function readListedBot(
   bot: Pick<Bot, 'hostId' | 'id'>
 ): { kind: 'bot'; paused: boolean; hostId: ExecutionHostId } | null {
   const live = readHostBots(bot.hostId).find((candidate) => candidate.id === bot.id)
-  return live ? { kind: 'bot', paused: live.paused, hostId: live.hostId } : null
+  return live ? { kind: 'bot', paused: live.paused, hostId: bot.hostId } : null
 }
 
 /** The group as its host lists it now; null once it's gone. */

@@ -2,7 +2,7 @@ import { getLocalProjectWorktreeGitOptions } from '../workspaces/execution-host/
 import { resolveGitRouteForHost } from '../providers/execution-host-provider-dispatch'
 import { getRepoExecutionHostId } from '../../shared/execution-host/execution-host'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
-import { listLocalRepoWorktreesStrict } from '../workspaces/catalog/repo-worktrees'
+import { listLocalRepoWorktreeGraphStrict } from '../workspaces/catalog/repo-worktrees'
 import { persistWorktreeCreationBase, configurePushAutoSetupRemote } from '../git/worktrees/creation/worktree-add'
 import { normalizeGitErrorMessage } from '../../shared/git/remotes/git-remote-error'
 import { ensureFixedBranchTracking } from './fixed-workspace-tracking'
@@ -111,7 +111,7 @@ export function nativeFixedWorkspaceService(
     },
     trees(repo) {
       const { options } = context(repo)
-      return listLocalRepoWorktreesStrict(repo, options)
+      return listLocalRepoWorktreeGraphStrict(repo, options)
     }
   })
 }

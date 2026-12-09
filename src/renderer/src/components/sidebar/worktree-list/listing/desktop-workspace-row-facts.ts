@@ -13,7 +13,10 @@ import {
   isDetachedHeadWorkspace
 } from '../../../../../../shared/worktree/visibility/workspace-kinds'
 import { isWorkspaceOwnedBySomeoneElse } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
-import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import {
+  isFolderWorkspaceFilterRow,
+  matchesWorkspaceRepoFilter
+} from '../../../../../../shared/worktree/visibility/workspace-repo-filter'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
   hiddenProjectRowFacts,
@@ -46,7 +49,9 @@ export function buildDesktopWorkspaceRowFactReader(
   return {
     isArchived: (worktree) => worktree.isArchived || isWorktreeRetiredByRemoval(worktree),
     ...hiddenProjectRowFacts(inputs.hiddenProjects),
-    isFolderWorkspace: (worktree) => parseWorkspaceKey(worktree.id)?.type === 'folder',
+    isFolderWorkspace: isFolderWorkspaceFilterRow,
+    matchesRepoFilter: (worktree, repoIds) =>
+      matchesWorkspaceRepoFilter(worktree, (id) => repoIds.has(id)),
     repoId: (worktree) => worktree.repoId,
     hostId,
     isOtherClient: (worktree) =>

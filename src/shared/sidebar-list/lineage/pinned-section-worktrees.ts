@@ -1,4 +1,8 @@
 import type { WorktreeLineage } from '../../worktree/lineage-types'
+import {
+  isFolderWorkspaceFilterRow,
+  matchesWorkspaceRepoFilter
+} from '../../worktree/visibility/workspace-repo-filter'
 import type { Worktree } from '../../worktree/types'
 import type { WorktreeWithInlineLineage } from '../../worktree/lineage/workspace-lineage-graph'
 import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
@@ -134,8 +138,9 @@ export function getSidebarLineageChildren(
     if (
       !parent ||
       (allowedRepoIds &&
-        (!allowedRepoIds.has(child.repoId) ||
-          (!allowedRepoIds.has(parent.repoId) &&
+        (!matchesWorkspaceRepoFilter(child, (id) => allowedRepoIds.has(id)) ||
+          (!matchesWorkspaceRepoFilter(parent, (id) => allowedRepoIds.has(id)) &&
+            !isFolderWorkspaceFilterRow(parent) &&
             !folderIdentities?.has(getWorktreeHostIdentity(parent)))))
     ) {
       continue

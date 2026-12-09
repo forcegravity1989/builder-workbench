@@ -18,11 +18,11 @@
 | 项                         | 本次核对结果                                                                                                                                                                           |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Orca 仓库                  | [stablyai/orca](https://github.com/stablyai/orca)                                                                                                                                      |
-| 本源码树的执行核与桌面基线 | [Orca v1.4.287](https://github.com/stablyai/orca/releases/tag/v1.4.287)。进入 Monica 主干及真实包验收的状态见 [#957](https://github.com/forcegravity1989/builder-workbench/pull/957)。 |
-| 该正式版发布时间           | 2026-12-02 11:08:56 UTC                                                                                                                                                                |
-| 源码锚点                   | 2b532cbb78828706c43415fb5052adddca152c19                                                                                                                                               |
-| 下轮差异清单起点           | 本源码树采用的 v1.4.287 与届时 Monica main；[现行原生路径索引](orca-customizations/README.md)登记候选源码锚点。                                                                        |
-| 本次核对日期               | 2026-12-03                                                                                                                                                                             |
+| 本源码树的执行核与桌面基线 | [Orca v1.4.300](https://github.com/stablyai/orca/releases/tag/v1.4.300)。进入 Monica 主干及真实包验收的状态见 [#1004](https://github.com/forcegravity1989/builder-workbench/pull/1004)。 |
+| 该正式版发布时间           | 2026-12-09 03:59:50 UTC                                                                                                                                                                |
+| 源码锚点                   | 4599350580d7208ee13806f40d7f7c573b025147                                                                                                                                               |
+| 下轮差异清单起点           | 本源码树采用的 v1.4.300 与届时 Monica main；[现行原生路径索引](orca-customizations/README.md)登记候选源码锚点。                                                                        |
+| 本次核对日期               | 2026-12-09                                                                                                                                                                             |
 | BW fork baseline           | `caa465d1da886b2697c85c18bf36f79f2d3b9e68`，2026-09-15                                                                                                                                 |
 | 本次核对范围               | 整版同步 Monica 使用的 Orca 执行核和桌面组件，保留产品入口、发布渠道与内部服务边界。                                                                                                   |
 
@@ -56,17 +56,17 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 
 ### 0.4 智能体同步矩阵
 
-智能体接入以 §0.1 的 Orca v1.4.287 为基线。下表按 Git 文件内容核对 BW 与该标签的主进程专项目录。目录以 `src/main/` 为根。
+智能体接入以 §0.1 的 Orca v1.4.300 为基线。下表按 Git 文件内容核对 BW 与该标签的主进程专项目录。目录以 `src/main/` 为根。
 
 | 智能体         | 已核对的目录                                              | 相对该标签的差异                                                                                                                                                                                                       |
 | -------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Codex          | `codex/`、`codex-accounts/`、`codex-cli/`、`codex-usage/` | BW 适配托管配置镜像、托管目录路由与历史读取，并增加两个测试文件，核对托管配置镜像与[套接字路径保护](../src/main/codex/codex-daemon-socket-path-guard.test.ts)。路径过长时关闭后台服务自启动的逻辑已由该基线提供。      |
 | Cursor         | `cursor/`、`cursor-accounts/`                             | 目录内容一致。额度读取另有 BW 账号归属保护，见 §2.7。                                                                                                                                                                  |
 | Claude Code    | `claude/`、`claude-accounts/`、`claude-usage/`            | BW 适配受管 hook 事件与设置。                                                                                                                                                                                          |
-| DSH            | `dsh/`                                                    | 实现一致。BW 增加 hooks 包和接入协议的两个测试文件。目录外保留[终端标题识别](../src/shared/agent-status/title/providers/dsh-terminal-title.ts)，避免与 Gemini 状态混淆。启动、续接和 Windows 会话历史适配见 §2.7。     |
+| DSH            | `dsh/`                                                    | 采用原生 DSH Chat；Windows 旧终端会话沿原目录恢复，保留 hooks 包和接入协议用例。目录外保留[终端标题识别](../src/shared/agent-status/title/providers/dsh-terminal-title.ts)，避免与 Gemini 状态混淆。启动、续接和 Windows 会话历史适配见 §2.7。     |
 | GitHub Copilot | `copilot/`                                                | 目录内容一致。                                                                                                                                                                                                         |
 | OpenCode       | `opencode/`、`opencode2/`、`opencode-usage/`              | 目录内容一致。                                                                                                                                                                                                         |
-| CodeAgent      | `codeagent/`                                              | Monica 自有接入（[#964](https://github.com/forcegravity1989/builder-workbench/pull/964)），v1.4.287 未提供该目录。按 Claude 兼容 CLI 接入：启动 `codeagent`，进程映像 `codeagentcli`，hooks 与 jsonl 历史在 `~/.cac`。 |
+| CodeAgent      | `codeagent/`                                              | Monica 自有接入（[#964](https://github.com/forcegravity1989/builder-workbench/pull/964)），v1.4.300 未提供该目录。按 Claude 兼容 CLI 接入：启动 `codeagent`，进程映像 `codeagentcli`，hooks 与 jsonl 历史在 `~/.cac`。 |
 
 升级时用目标标签重新比较这些目录，并沿实际调用链核对共享的启动、账号与额度、会话恢复和宿主路由。共享的托管运行时安装恢复见 §2.3。按新基线替换本表，保留仍生效的 BW 差异。CLI 版本和登录状态取决于执行宿主，各智能体的实机验证范围见交付 PR。
 
@@ -123,8 +123,8 @@ Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右�
 ```bash
 git fetch origin main
 git remote get-url orca-upstream
-git fetch orca-upstream tag v1.4.287
-git rev-parse 'v1.4.287^{commit}'
+git fetch orca-upstream tag v1.4.300
+git rev-parse 'v1.4.300^{commit}'
 ```
 
 每轮先固定目标 tag/SHA。定向同步按 §0.4–0.5 选择模块及必要依赖。桌面基线升级同时检查执行核、原生桌面组件和 §2.3 的 BW 挂载，核对完成后更新已采用版本。日常 BW 任务不因本篇而检查上游。旧 Rust main 只做定向迁移和重新决策，不整支合并。
@@ -299,6 +299,7 @@ BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListC
 | 批注收起后再展开，草稿和贴图仍在                                 | **已由原生替代**：BW 独立折叠状态已删，只保留原生 tray；同文档刷新/fragment 保留批注，跨文档清除                                                                                                                                                                                     | [批注 tray](../src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx)                                                                                                                       | [导航留存](../src/renderer/src/components/browser-pane/host-guest/browser-page-annotation-retention.test.ts)；旧 tray 编辑测试已移除，收起展开、中文草稿及贴图保留仍按 #579 人工判据验证                                                                                                                          |
 | 关联 Issue 的侧栏工作树显示 `#编号`＋已保存标题                  | BW 保留的标题显示适配：编号 Git Issue 的自动名走标题链，并回退已保存的 `linkedWorkItem.title`；fixed 自定义名不变                                                                                                                                                                    | [标题解析](../src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-title-display.ts)、[卡片接线](../src/renderer/src/components/sidebar/workspace-card/details/use-worktree-card-linked-details.ts) | [标题显示用例](../src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-title-display.test.ts)                                                                                                                                                                                                |
 | composer「设置项目位置」→「从 URL 克隆」本地主机预填默认项目位置 | BW 保留修正（#692 / #694，曾被 v1.4.272 整版同步 #785 抹掉后重新落回）；默认值复用原生 `getDefaultCreateProjectParent()`，与「新建项目」同源；远程 SSH / Runtime 保持为空                                                                                                            | [克隆表单预填](../src/renderer/src/components/new-workspace/project-location/SetProjectLocationDialog.tsx)                                                                                                               | 无自动化看护：UI 单测属负面清单不恢复，BW E2E allowlist 无克隆断言；整版同步时人工保留，真壳前后对照证据在交付 PR                                                                                                                                                                                                 |
+| 旧项目组升级为多仓项目 | 项目墙保留一张组卡及成员筛选，版本绑定在具体成员仓。复制并继续按选定成员仓执行。 | [项目墙](../src/renderer/src/workbench/workbench-wall-projects.ts)、[工作树续接](../src/renderer/src/workbench/WorkbenchWorktreeCopyDialog.tsx) | 升级含两个成员的旧项目组，按成员筛选并核对版本。从组入口选择一个成员复制到已配对主机，在目标打开并确认仓库、工作目录与会话。 |
 | 项目墙远端项目「克隆到本机」                                     | 项目有远端 URL 且尚未在本机登记时，沿原生添加仓库流程固定使用本机并预填 URL（[#954](https://github.com/forcegravity1989/builder-workbench/pull/954)）                                                                                                                                | [卡片操作](../src/renderer/src/workbench/ProjectWallCard.tsx)、[本机克隆入口](../src/renderer/src/workbench/ProjectWallPage.tsx)                                                                                         | 从配对宿主项目卡打开，核对目标主机与地址；检查无 URL、已有本机登记和取消操作。                                                                                                                                                                                                                                    |
 
 ## 3. 同步取舍

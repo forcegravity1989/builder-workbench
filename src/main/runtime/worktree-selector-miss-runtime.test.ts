@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActiveSink, type TracerSink } from '../observability/tracer'
-import { listWorktreesSharedStrictAllowingTrueEmpty } from '../git/worktrees/catalog/worktree-scan-cache'
+import { listRegisteredWorktreeCatalog } from '../workspaces/catalog/worktree-catalog-scan-availability'
 import { OrcaRuntimeService } from './orca-runtime'
 import { makeStore } from './worktree-selector-miss.test-fixture'
 
-vi.mock(import('../git/worktrees/catalog/worktree-scan-cache'), async (importOriginal) => ({
+vi.mock(import('../workspaces/catalog/worktree-catalog-scan-availability'), async (importOriginal) => ({
   ...(await importOriginal()),
-  listWorktreesSharedStrictAllowingTrueEmpty: vi.fn().mockResolvedValue([])
+  listRegisteredWorktreeCatalog: vi.fn().mockResolvedValue([])
 }))
 
 type CapturedSink = TracerSink & { records: Record<string, unknown>[] }
@@ -35,7 +35,7 @@ function worktree(path: string, branch: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(listWorktreesSharedStrictAllowingTrueEmpty).mockResolvedValue([])
+  vi.mocked(listRegisteredWorktreeCatalog).mockResolvedValue([])
   sink = {
     records: [],
     push(record) {
@@ -153,7 +153,7 @@ describe('showManagedWorktree selector misses', () => {
   })
 
   it('does not record a miss when the selector resolves, is ambiguous, or is rejected by contract', async () => {
-    vi.mocked(listWorktreesSharedStrictAllowingTrueEmpty).mockResolvedValue([
+    vi.mocked(listRegisteredWorktreeCatalog).mockResolvedValue([
       worktree('/tmp/worktree-a', 'dup'),
       worktree('/tmp/worktree-b', 'dup')
     ])

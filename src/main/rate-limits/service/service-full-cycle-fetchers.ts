@@ -133,6 +133,8 @@ export type StartFullCycleProviderFetchesArgs = {
   miniMaxConfigResult: MiniMaxResolvedConfig
   grokDisabled: boolean
   grokAuthReadResult: GrokAuthReadResult | null
+  geminiDisabled: boolean
+  geminiCliOAuthEnabled: boolean
   cursorDisabled: boolean
   onCursorAuthRead: (auth: CursorAuthReadResult) => ProviderRateLimits | null
   zcodeSkipped: boolean
@@ -151,6 +153,7 @@ export type StartedFullCycleProviderFetches = {
     ]
   >
   grokResultPromise: Promise<SettledProviderResult>
+  geminiResultPromise: Promise<SettledProviderResult>
   cursorResultPromise: Promise<SettledProviderResult>
   zcodeResultPromise: Promise<SettledProviderResult>
 }
@@ -166,6 +169,7 @@ export function startFullCycleProviderFetches(
   const cursorSignal = boundSignal('cursor')
   const zcodeSignal = boundSignal('zcode')
   const grokSignal = boundSignal('grok')
+  const geminiSignal = boundSignal('gemini')
   const codexSignal = boundSignal('codex')
   const opencodeSignal = boundSignal('opencode-go')
   const miniMaxSignal = boundSignal('minimax')
@@ -219,6 +223,16 @@ export function startFullCycleProviderFetches(
                 signal: grokSignal,
                 authReadResult: args.grokAuthReadResult ?? undefined
               })
+        )
+  )
+
+  const geminiResultPromise = settleSiblingProviderFetch(
+    args.geminiDisabled
+      ? Promise.resolve(providerDisabledUsageSnapshot('gemini'))
+      : import('../providers/gemini/gemini-usage-fetcher').then(({ fetchGeminiRateLimits }) =>
+          geminiSignal.aborted
+            ? providerDisabledUsageSnapshot('gemini')
+            : fetchGeminiRateLimits(args.geminiCliOAuthEnabled, geminiSignal)
         )
   )
 
@@ -298,6 +312,7 @@ export function startFullCycleProviderFetches(
   return {
     resultsPromise,
     grokResultPromise,
+    geminiResultPromise,
     cursorResultPromise,
     zcodeResultPromise
   }

@@ -13,6 +13,8 @@ export function useWallProjects(
 ) {
   const repos = useAppStore((state) => state.repos)
   const groups = useAppStore((state) => state.projectGroups)
+  const projects = useAppStore((state) => state.projects)
+  const setups = useAppStore((state) => state.projectHostSetups)
   const environments = useAppStore((state) => state.runtimeEnvironments)
   return useMemo(
     () =>
@@ -25,8 +27,9 @@ export function useWallProjects(
               (getRepoExecutionHostId(repo) === 'local') === (location === 'local'))
         ),
         groups,
-        { environmentIds: new Set(environments.map((environment) => environment.id)) }
+        { environmentIds: new Set(environments.map((environment) => environment.id)) },
+        { projects, setups }
       ),
-    [repos, groups, environments, location, type]
+    [repos, groups, environments, projects, setups, location, type]
   )
 }

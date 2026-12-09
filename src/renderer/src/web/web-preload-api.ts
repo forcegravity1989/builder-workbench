@@ -4,7 +4,9 @@ import { createWebE2EApi } from './preload-api/app/web-e2e-api'
 import {
   createClaudeAccountsApi,
   createCodexAccountsApi,
+  createCopilotAccountsApi,
   createCursorAccountsApi,
+  createDeepSeekCredentialsApi,
   createGrokAccountsApi,
   createZcodePlanCredentialsApi,
   createOpenCodeGoCredentialsApi,
@@ -31,7 +33,6 @@ import {
 } from './preload-api/host-capabilities/web-host-capability-api'
 import { createWebKeybindingsApi } from './preload-api/keybindings/web-keybindings-api'
 import { createMacosTccPromptsApi } from './preload-api/host-capabilities/web-macos-tcc-api'
-import { createEmptyMemorySnapshot } from './preload-api/diagnostics/web-memory-api'
 import { createWebMobileApi } from './preload-api/host-capabilities/web-mobile-api'
 import { createWebNativeChatApi } from './preload-api/agents/web-native-chat-api'
 import { createNotificationsApi } from './preload-api/app/web-notifications-api'
@@ -124,7 +125,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
         }))
     },
     memory: {
-      getSnapshot: () => Promise.resolve(createEmptyMemorySnapshot()),
+      getSnapshot: () => Promise.resolve(null),
       // The web client reads no local host, so it has nothing to warn about.
       readPerfNoticeSignals: () => Promise.resolve(null),
       countHiddenBrowserPages: () => Promise.resolve(0),
@@ -143,8 +144,10 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     opencodeGoCredentials: createOpenCodeGoCredentialsApi(),
     minimaxCredentials: createMiniMaxCredentialsApi(),
     zcodePlanCredentials: createZcodePlanCredentialsApi(),
+    deepseekCredentials: createDeepSeekCredentialsApi(),
     grokAccounts: createGrokAccountsApi(),
     cursorAccounts: createCursorAccountsApi(),
+    copilotAccounts: createCopilotAccountsApi(),
     codexAccounts: createCodexAccountsApi(),
     claudeAccounts: createClaudeAccountsApi(),
     cli: createCliApi(),
@@ -176,6 +179,8 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
       listUnfinished: () => Promise.resolve([]),
       isRunning: () => Promise.resolve(false),
       useProjectHereAgain: () => Promise.resolve({ released: false, reason: 'gated-off' }),
+      repairWindowsGitWorktrees: () =>
+        Promise.resolve({ outcome: 'failed', detail: 'unavailable' }),
       onProgress: () => () => {},
       listOrchestrator: () => Promise.resolve([]),
       orchestratorUserAction: () => Promise.resolve(null),

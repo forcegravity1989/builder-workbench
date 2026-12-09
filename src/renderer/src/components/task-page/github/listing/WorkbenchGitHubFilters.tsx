@@ -26,7 +26,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
 import { hasUpstreamCandidateDivergence, hasDivergentSources } from '../../task-page-draft-storage'
 import IssueSourceIndicator from '@/components/github/IssueSourceIndicator'
-import IssueSourceSelector, { issueSourceChipClass } from '@/components/github/IssueSourceSelector'
+import IssueSourceSelector, {
+  effectiveIssueSource,
+  issueSourceChipClass
+} from '@/components/github/IssueSourceSelector'
 import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import { repoMatchesHostIdentity } from '@/store/repos/repo-host-identity'
 import { seedWorkbenchTaskQuery } from '../../../../../../shared/workbench/task-scope'
@@ -275,7 +278,11 @@ export function WorkbenchGitHubFilters({
                     // Why: restore a non-empty draft (accidental dismissal recoverable); empty default guards a stale draft after a repo change.
                     const seed = resolveNewIssueOpenSeed({
                       draft: useAppStore.getState().newIssueDraft,
-                      selectedRepoIds: selectedRepos.map((r) => r.id)
+                      selectedRepoIds: selectedRepos.map((r) => r.id),
+                      issueSourceForRepo: (repoId) =>
+                        effectiveIssueSource(
+                          selectedRepos.find((repo) => repo.id === repoId)?.issueSourcePreference
+                        )
                     })
                     setNewIssueTitle(seed.title)
                     setNewIssueBody(seed.body)

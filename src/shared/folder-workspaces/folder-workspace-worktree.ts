@@ -94,6 +94,7 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     id: folderWorkspaceKey(folderWorkspace.id),
     repoId: folderWorkspaceRepoId(folderWorkspace.projectGroupId),
     ...(creatorProvenance ? { creatorProvenance } : {}),
+    ...(folderWorkspace.botOwner ? { botOwner: folderWorkspace.botOwner } : {}),
     displayName: folderWorkspace.name,
     comment: folderWorkspace.comment,
     linkedIssue:
@@ -141,6 +142,9 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     workspaceStatus: folderWorkspace.workspaceStatus,
     diffComments: folderWorkspace.diffComments,
     path: folderWorkspace.folderPath,
+    ...(folderWorkspace.taskFolderMembers?.length
+      ? { taskFolderRoot: folderWorkspace.folderPath, taskFolderMembers: folderWorkspace.taskFolderMembers }
+      : {}),
     head: '',
     branch: '',
     isBare: false,

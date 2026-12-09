@@ -88,7 +88,7 @@ export function useWallNativeProjectActions(
           onDelete={(...args) => guard(() => dialogs.handleDeleteProjectGroup(...args))}
         />
       ) : (
-        repoMenu(project.rows[0])
+        repoMenu(project.multiRepoAnchor ?? project.rows[0])
       )
     },
     dialogs: (
