@@ -84,7 +84,8 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
       return t('codexDiagnostics.unknown', 'Unknown session')
     }
     const thread = sessions.get(key)?.[0]?.threadId
-    return 'Codex · ' + (thread ? thread.slice(-8) + ' / ' + key.slice(0, 4) : key)
+    const shortId = thread ? `${thread.slice(-8)} / ${key.slice(0, 4)}` : key
+    return `Codex · ${shortId}`
   }
   const sessionKeys = [...sessions.keys()].sort()
   const visible = sessionKeys.filter((key) => !filter || filter === key)
@@ -170,7 +171,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
             </Button>
           </div>
         </div>
-        <div className="min-h-32 overflow-auto px-6 pb-4">
+        <div className="scrollbar-sleek min-h-32 overflow-auto px-6 pb-4">
           {error && (
             <p role="alert" className="pt-3 text-sm text-destructive">
               {t('codexDiagnostics.unavailable', 'Request diagnostics unavailable. Reconnecting…')}
@@ -294,8 +295,8 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
           >
             <span aria-hidden="true">{expanded ? '▾ ' : '▸ '}</span>
             {record.turn
-              ? t('codexDiagnostics.turn', 'Turn') + ' ' + record.turn.slice(-8)
-              : '#' + record.id}
+              ? `${t('codexDiagnostics.turn', 'Turn')} ${record.turn.slice(-8)}`
+              : `#${record.id}`}
             <span className="block text-xs text-muted-foreground">
               {timeFormat.format(record.time)}
             </span>

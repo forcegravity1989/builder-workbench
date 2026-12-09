@@ -34,10 +34,7 @@ export async function readCodexOptimizerDiagnostics(
 
   const nonce = randomBytes(16).toString('hex')
   const sign = (tag: string, data: Uint8Array): Buffer =>
-    createHmac('sha256', key)
-      .update(tag + ':')
-      .update(data)
-      .digest()
+    createHmac('sha256', key).update(`${tag}:`).update(data).digest()
   const body = Buffer.from(
     JSON.stringify({ op: 'diagnostics', timestamp: Date.now() / 1000, enabled })
   )
@@ -84,7 +81,7 @@ export async function readCodexOptimizerDiagnostics(
     chunks.push(chunk)
   }
   const payload = Buffer.concat(chunks)
-  if (!timingSafeEqual(sign(nonce + '-reply', payload), Buffer.from(signature, 'hex'))) {
+  if (!timingSafeEqual(sign(`${nonce}-reply`, payload), Buffer.from(signature, 'hex'))) {
     throw new Error('Invalid Codex optimizer signature.')
   }
   return CodexOptimizerDiagnosticsSchema.parse(JSON.parse(payload.toString('utf8')).result)
