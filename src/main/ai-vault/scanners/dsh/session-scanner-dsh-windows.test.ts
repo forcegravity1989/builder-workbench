@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { buildAiVaultLocalResumeStartup } from '../../../../shared/ai-vault/resume/ai-vault-resume-startup'
 import { registerTranscriptConsumer } from '../../transcripts/session-transcript-consumers'
 import { readWholeTranscript } from '../../transcripts/session-transcript-reader'
+import { MAX_SESSION_TRANSCRIPT_RECORD_BYTES } from '../../transcripts/session-transcript-record-budget'
 import { parseDshSessionFile } from './session-scanner-dsh-parser'
 import { scanAiVaultSessions } from '../../session-scanner'
 import { AI_VAULT_SCOPE_CWD_SOURCES } from '../../scope/session-scope-cwd'
@@ -161,7 +162,7 @@ describe('scanAiVaultSessions dsh', () => {
     }
   })
 
-  it('keeps a resumable row when on-disk or decoded history exceeds the limit', async () => {
+  it('keeps a resumable row when an on-disk or decoded record exceeds the limit', async () => {
     const root = await mkdtemp(join(tmpdir(), 'orca-ai-vault-dsh-'))
     tempRoots.push(root)
     const roots = isolatedScanRoots(root)
@@ -181,7 +182,7 @@ describe('scanAiVaultSessions dsh', () => {
       previewMessagesTruncated: true
     })
 
-    await appendFile(zstdPath, zstdCompressSync(Buffer.alloc(9 * 1024 * 1024)))
+    await appendFile(zstdPath, zstdCompressSync(Buffer.alloc(MAX_SESSION_TRANSCRIPT_RECORD_BYTES + 1)))
     const oversizedFrame = await parseDshSessionFile(
       { path: zstdPath, mtimeMs: 0, modifiedAt: '' },
       'win32'
