@@ -137,6 +137,7 @@ describe('buildWallProjects', () => {
     expect(card).toMatchObject({
       key: 'multi-repo:platform',
       name: 'Platform',
+      multiRepoAnchor: { id: anchor.id },
       primaryRepoId: 'api',
       repoIds: ['api', 'web', 'folder'],
       slots: [{ repoId: 'api' }, { repoId: 'web' }]

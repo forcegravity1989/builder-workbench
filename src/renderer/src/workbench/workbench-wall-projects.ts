@@ -37,6 +37,7 @@ export type WallProject = {
   groupId: string | null
   group?: ProjectGroup | null
   multiRepoProject?: Project
+  multiRepoAnchor?: Repo
   name: string
   /** 激活默认落点:本机主注册优先,其次组件内首行。 */
   primaryRepoId: string
@@ -239,6 +240,7 @@ export function buildWallProjects(
   native?: { projects: readonly Project[]; setups: readonly ProjectHostSetup[] }
 ): WallProject[] {
   const multiRepoByMemberKey = new Map<string, Project>()
+  const multiRepoAnchorKeys = new Set<string>()
   const multiRepoById = new Map(
     (native?.projects ?? [])
       .filter((project) => (project.members?.length ?? 0) > 1)
@@ -252,6 +254,9 @@ export function buildWallProjects(
     }
     const hostId = setup.executionHostId ?? setup.hostId
     multiRepoByMemberKey.set(`${hostId}::${setup.repoId}`, project)
+    if (project.sourceRepoIds.includes(setup.repoId)) {
+      multiRepoAnchorKeys.add(`${hostId}::${setup.repoId}`)
+    }
     const hosts = owningHostsByProject.get(project.id) ?? new Set<string>()
     hosts.add(hostId)
     owningHostsByProject.set(project.id, hosts)
@@ -369,6 +374,13 @@ export function buildWallProjects(
     }
     const slots = [...slotRowsByIdentity.values()].map(toSlotFromRows)
 
+    const multiRepoAnchor = multiRepoProject
+      ? sorted.find(
+          (row) =>
+            multiRepoAnchorKeys.has(rowKey(row)) &&
+            multiRepoByMemberKey.get(rowKey(row)) === multiRepoProject
+        )
+      : undefined
     const primaryRepoId = sorted[0].id
     const soloIdentity = wallIdentityKey(sorted.find(isLocalRow) ?? sorted[0])
     projects.push({
@@ -380,6 +392,7 @@ export function buildWallProjects(
       groupId: group ? group.id : null,
       group,
       multiRepoProject,
+      multiRepoAnchor,
       name:
         (group?.name ??
           multiRepoProject?.displayName ??

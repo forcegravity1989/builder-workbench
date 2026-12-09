@@ -132,7 +132,7 @@ export function ProjectWallCard({
           data-contextual-tour-target="workbench-wall-project"
           title={card.displayName}
           disabled={switching}
-          onClick={() => onOpen(undefined, project.repoIds)}
+          onClick={() => onOpen(project.multiRepoAnchor, project.repoIds)}
         >
           {card.displayName}
         </button>
