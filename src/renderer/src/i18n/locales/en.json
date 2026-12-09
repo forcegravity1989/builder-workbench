@@ -2,7 +2,6 @@
   "codexDiagnostics": {
     "reading": "Reading…",
     "statusUnknown": "Status unknown",
-    "sessionEmpty": "No requests for this session",
     "requestCount": "Request count",
     "summaryFailed": "Summary failed",
     "turn": "Turn",

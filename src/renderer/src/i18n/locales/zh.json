@@ -2,7 +2,6 @@
   "codexDiagnostics": {
     "reading": "读取中…",
     "statusUnknown": "状态未知",
-    "sessionEmpty": "此会话暂无请求",
     "requestCount": "请求数",
     "summaryFailed": "摘要失败",
     "turn": "轮次",
