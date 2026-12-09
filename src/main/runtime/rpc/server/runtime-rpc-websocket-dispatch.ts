@@ -14,7 +14,6 @@ import {
 } from './pairing/device-principal'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { RpcRequest } from '../core'
-import type { DeviceEntry } from './pairing/device-entry'
 import type { WebSocketTransport } from '../transports/websocket/ws-transport'
 import { RuntimeRpcDeviceDispatch } from './runtime-rpc-device-dispatch'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'

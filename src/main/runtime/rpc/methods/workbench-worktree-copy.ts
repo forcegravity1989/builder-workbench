@@ -62,7 +62,7 @@ async function sourceForCopy(worktreeId: string, memberId: string | undefined, c
       throw new Error('请选择要复制的仓库。')
     }
     const repo = await runtime.showRepo(
-      hostQualifiedRepoSelector('id:' + worktree.repoId, LOCAL_EXECUTION_HOST_ID)
+      hostQualifiedRepoSelector(`id:${worktree.repoId}`, LOCAL_EXECUTION_HOST_ID)
     )
     if (
       isFolderRepo(repo) ||
@@ -256,10 +256,10 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
       const previous = await readCopyReceipt(context, id)
       if (previous) {
         const worktree = await context.runtime.showManagedWorktree(
-          'id:' + previous.worktreeId,
+          `id:${previous.worktreeId}`,
           LOCAL_EXECUTION_HOST_ID
         )
-        if (selector !== 'id:' + worktree.repoId) {
+        if (selector !== `id:${worktree.repoId}`) {
           throw new Error('目标项目与已完成的副本不匹配。')
         }
         return { copy: { worktree, conversation: previous.conversation } }
