@@ -1,77 +1,62 @@
-import React, { useEffect, useMemo } from 'react'
+import { Layers, Plus, CircleHelp } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { isWallRowVisible } from './workbench-wall-projects'
+import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
+import { replayWorkbenchGuide } from './WorkbenchScreenGuide'
+import React, { useCallback, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
 import type { VersionTreeDisplayInput } from './VersionNativeTrees'
 import { WorkbenchVersionNav } from './WorkbenchVersionNav'
 import { WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP } from '@/components/sidebar/worktree-list/viewport/virtual-rows'
-import { publishVersionSidebarProjection, useNavigationVersion } from './version-sidebar-state'
+import { clearNavigationVersion, useNavigationVersion } from './version-sidebar-state'
 import {
   isWorkbenchBotWorkspace,
   resolveProjectSource,
   workbenchSidebarProjectRepo
 } from './project-source-resolution'
 import { findRepoForHost, getRepoRowIdentity } from '@/store/repos/repo-host-identity'
+import { useCycleView } from './cycle-view-state'
+import { useFixedAcceptanceBrowseTarget } from './version-cycle/use-fixed-acceptance-browse-target'
 import { useProjectPage } from './project-page-state'
-import { toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  indexHiddenProjects,
+  isRepoHidden,
+  withoutHiddenFilterRepoIds
+} from '../../../shared/project/catalog/hidden-projects'
+import {
+  getSettingsFocusedExecutionHostId,
+  toRuntimeExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-
-/**
- * Project identity stays beside the native toolbar, outside the tree scroller.
- */
-export function WorkbenchSidebarNav(): React.JSX.Element {
-  const projectName = useAppStore(
-    (s) => workbenchSidebarProjectRepo(s)?.displayName?.trim() || null
-  )
-
-  return (
-    <div
-      className="flex min-w-0 flex-1 items-center gap-2"
-      data-workbench-nav
-      data-workbench-project
-    >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[var(--color-accent)] text-xs font-semibold text-white">
-        {(projectName ?? '项目墙').slice(0, 1).toUpperCase()}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span
-          className="block truncate text-[13px] font-semibold tracking-tight text-worktree-sidebar-foreground"
-          title={projectName ?? undefined}
-        >
-          {projectName ?? '项目墙'}
-        </span>
-        <span className="block truncate text-[10px] tracking-tight text-worktree-sidebar-foreground/55">
-          当前项目
-        </span>
-      </span>
-    </div>
-  )
-}
-
-/**
- * Names the global-capabilities zone that sits above the current project.
- *
- * Why: the search entry, Agent Dashboard (仪表盘) and Bots are app-wide, while the
- * rows below only describe the current project. Without a label the two read as one
- * flat list. This header only states the boundary; it owns no state and is safe to
- * remove when the product decides a different grouping.
- */
-export function WorkbenchSidebarGlobalHeader(): React.JSX.Element {
-  return (
-    <div
-      className="flex shrink-0 items-center px-3 pb-0.5 pt-1 text-[10px] font-semibold tracking-[0.08em] text-worktree-sidebar-foreground/45"
-      data-workbench-global-group
-    >
-      全局
-    </div>
-  )
-}
 
 /**
  * Only the business directory is inserted between native Pinned and native project groups.
  */
 export function WorkbenchSidebarVersions({
-  visibleWorktrees
-}: VersionTreeDisplayInput): React.JSX.Element {
+  visibleWorktrees,
+  visibleRepos
+}: VersionTreeDisplayInput & { visibleRepos: readonly Repo[] }): React.JSX.Element | null {
   const page = useProjectPage()
+  const cycleView = useCycleView()
+  const fixedAcceptance = useFixedAcceptanceBrowseTarget(cycleView)
+  const cyclePreference = useMemo(() => {
+    const scope =
+      fixedAcceptance?.scope ?? (page?.kind === 'cycle' ? page.options.scope : undefined)
+    const version =
+      fixedAcceptance?.source.version ?? (page?.kind === 'cycle' ? page.options.version : undefined)
+    if (!scope || !version) {
+      return undefined
+    }
+    return {
+      repoId: scope.repoId,
+      hostId: scope.runtimeOwnerEnvironmentId
+        ? toRuntimeExecutionHostId(scope.runtimeOwnerEnvironmentId)
+        : scope.hostId,
+      version
+    }
+  }, [fixedAcceptance, page])
   const navigationReveal = useNavigationVersion()
   const versionRepo = useAppStore((s) => {
     if (s.activeView === 'terminal' && navigationReveal) {
@@ -80,12 +65,8 @@ export function WorkbenchSidebarVersions({
     if (page?.kind === 'version-overview' || page?.kind === 'project-overview') {
       return page.options ? findRepoForHost(s.repos, page.options.repoId, page.options) : null
     }
-    if (page?.kind === 'cycle') {
-      const { scope } = page.options
-      const hostId = scope.runtimeOwnerEnvironmentId
-        ? toRuntimeExecutionHostId(scope.runtimeOwnerEnvironmentId)
-        : scope.hostId
-      return findRepoForHost(s.repos, scope.repoId, { hostId })
+    if (s.activeView === 'artifacts' && cyclePreference) {
+      return findRepoForHost(s.repos, cyclePreference.repoId, cyclePreference)
     }
     if (s.activeView === 'tasks' && s.taskPageData.preselectedRepoId) {
       const scope = s.taskPageData.workbenchTaskScope
@@ -107,23 +88,121 @@ export function WorkbenchSidebarVersions({
     const repo = workbenchSidebarProjectRepo(s)
     return repo && repo.kind !== 'folder' ? resolveProjectSource(s, repo) : null
   })
-  const versionRepoId = versionRepo?.id ?? null
-  useEffect(() => {
-    if (!versionRepoId) {
-      publishVersionSidebarProjection({ repoId: null, worktreeIdentities: new Set() })
+  const repos = useAppStore((s) => s.repos)
+  const defaultHostId = useAppStore((s) => getSettingsFocusedExecutionHostId(s.settings))
+  const selectedIds = useAppStore((s) => s.filterRepoIds)
+  const filterIds = useMemo(
+    () => withoutHiddenFilterRepoIds(selectedIds, indexHiddenProjects(repos, defaultHostId)),
+    [selectedIds, repos, defaultHostId]
+  )
+  const projects = useMemo(() => {
+    const byIdentity = new Map<string, Repo>()
+    const currentRowKey = versionRepo && getRepoRowIdentity(versionRepo)
+    for (const repo of visibleRepos) {
+      if (
+        repo.kind === 'folder' ||
+        isRepoHidden(repo) ||
+        !isWallRowVisible(repo) ||
+        (filterIds.length && !filterIds.includes(repo.id))
+      ) {
+        continue
+      }
+      const rowKey = getRepoRowIdentity(repo)
+      const identity = versionRepoIdentity(repo) ?? rowKey
+      if (!byIdentity.has(identity) || rowKey === currentRowKey) {
+        byIdentity.set(identity, repo)
+      }
     }
-  }, [versionRepoId])
+    return byIdentity
+  }, [visibleRepos, filterIds, versionRepo])
+  const options = useMemo(() => [...projects.values()], [projects])
+  const current =
+    (versionRepo &&
+      projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))) ??
+    filterIds.map((id) => options.find((repo) => repo.id === id)).find(Boolean) ??
+    options[0]
+  const [closed, setClosed] = useState(false)
+  const [creating, setCreating] = useState<string | null>(null)
+  const [versionName, setVersionName] = useState('')
+  const expandSection = useCallback(() => setClosed(false), [])
   const display = useMemo(() => ({ visibleWorktrees }), [visibleWorktrees])
+  if (!current) {
+    return null
+  }
+  const collapsed = closed && !navigationReveal
   return (
     <div
+      data-workbench-version-section
       className="flex min-w-0 flex-col pt-2"
       style={{ rowGap: WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP }}
-      data-workbench-version-section
     >
-      {versionRepo && <WorkbenchVersionNav nativeDisplay={display} repo={versionRepo} />}
-      {/* Why: the native flat "All" group now renders as the 工作区 section header;
-          this spacer keeps the Codex-style blank line between 版本 rows and it. */}
-      <div className="h-3 shrink-0" aria-hidden />
+      <WorkbenchSidebarSectionHeader
+        icon={Layers}
+        collapsed={collapsed}
+        onToggle={() => {
+          if (navigationReveal) {
+            clearNavigationVersion()
+          }
+          setClosed(!collapsed)
+        }}
+        action={
+          <>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="版本工作区帮助"
+              onClick={() => replayWorkbenchGuide('workbench-versions')}
+            >
+              <CircleHelp />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              data-contextual-tour-target={
+                navigationReveal?.guide && navigationReveal.version
+                  ? undefined
+                  : 'workbench-versions-start'
+              }
+              aria-label="新建版本"
+              title="新建版本"
+              onClick={() => {
+                setVersionName('')
+                setCreating(getRepoRowIdentity(current))
+              }}
+            >
+              <Plus />
+            </Button>
+          </>
+        }
+      >
+        版本
+      </WorkbenchSidebarSectionHeader>
+      <div hidden={collapsed} className="pl-2">
+        {options.map((repo) => {
+          const key = getRepoRowIdentity(repo)
+          return (
+            <WorkbenchVersionNav
+              key={key}
+              repo={repo}
+              activeProject={repo === current}
+              cyclePreference={cyclePreference}
+              nativeDisplay={display}
+              expandParent={expandSection}
+              createDialog={
+                creating === key
+                  ? {
+                      projects: options,
+                      name: versionName,
+                      setName: setVersionName,
+                      onSelect: setCreating,
+                      onClose: () => setCreating(null)
+                    }
+                  : null
+              }
+            />
+          )
+        })}
+      </div>
     </div>
   )
 }
