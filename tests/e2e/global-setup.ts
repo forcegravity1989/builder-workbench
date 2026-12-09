@@ -43,7 +43,7 @@ export default function globalSetup(): void {
     // isWorkbenchShell() reads import.meta.env.VITE_WORKBENCH_SHELL, which
     // electron.vite.config.ts derives from these vars in the build process
     // env. Without them the build yields a plain Orca renderer and the Workbench tests
-    // never sees [data-workbench-nav]. Setting them here (not per-shell in
+    // never sees [data-workbench-version-section]. Setting them here (not per-shell in
     // package.json) keeps Windows cmd, POSIX shells and CI on one source.
     console.error('[e2e] Building Electron app with electron-vite build --mode e2e...')
     execSync('npx electron-vite build --mode e2e', {

@@ -22,7 +22,6 @@ const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
 )
 
 type SidebarHeaderProps = {
-  titleContent?: React.ReactNode
   /** Rail on: Activity opens from the rail, so the header has no bell and is titled Activity while it shows. */
   activityInbox?: boolean
   activityBadgeTarget?: React.Ref<HTMLSpanElement>
@@ -36,7 +35,6 @@ type SidebarHeaderProps = {
 }
 
 const SidebarHeader = React.memo(function SidebarHeader({
-  titleContent,
   activityInbox = false,
   activityBadgeTarget,
   activityTooltipTarget,
@@ -96,7 +94,6 @@ const SidebarHeader = React.memo(function SidebarHeader({
   return (
     <SidebarSectionHeader
       title={sidebarTitle}
-      titleContent={titleContent}
       sectionId={inboxShowing ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
       reorderable={collapsible}
       fold={fold}
