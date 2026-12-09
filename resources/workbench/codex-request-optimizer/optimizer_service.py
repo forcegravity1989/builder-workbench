@@ -206,7 +206,7 @@ class MonicaHandler(Handler):
         kind = "image" if image_worker else "compact" if response_path.endswith("/compact") else "generation"
         try:
             self.diagnostic_entry = self.server.request_diagnostics.begin(
-                body, dict(self.headers.items()), prefix, kind)
+                body, dict(self.headers.items()), self.path[len(prefix + "/p/"):].split("/", 1)[0], kind)
         except Exception:
             self.diagnostic_entry = None
 

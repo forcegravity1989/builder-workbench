@@ -103,7 +103,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
       />
       <DialogContent
         surface="panel"
-        className="max-h-[85vh] sm:max-w-[min(924px,calc(100vw-2rem))]"
+        className="max-h-[85vh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-[min(924px,calc(100vw-2rem))]"
       >
         <DialogHeader className="px-6 pb-3 pt-5">
           <DialogTitle>{t('codexDiagnostics.title', 'Request diagnostics')}</DialogTitle>

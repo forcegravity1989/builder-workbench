@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -29,7 +30,17 @@ class Origin(BaseHTTPRequestHandler):
     def do_POST(self):
         self.server.last_body = self.rfile.read(int(self.headers["Content-Length"]))
         self.server.attempts.append((self.headers.get("Content-Encoding"), int(self.headers["Content-Length"])))
-        code, obj = self.server.replies.pop(0)
+        diagnostic = self.headers.get("session_id") in getattr(self.server, "diagnostic_sessions", ())
+        if diagnostic:
+            if self.headers.get("Accept") == "text/event-stream":
+                gate = self.server.checkpoint_gate
+                if gate is not None:
+                    gate.wait(timeout=15)
+                code, obj = 200, self.server.checkpoint
+            else:
+                code, obj = 200, self.server.diagnostic_result
+        else:
+            code, obj = self.server.replies.pop(0)
         stream = self.headers.get("Accept") == "text/event-stream"
         body = json.dumps(obj).encode()
         if stream:
@@ -90,29 +101,36 @@ def exercise_diagnostics(directory, origin, route, call):
         {"type": "output_text", "text": "The fixture is ready for the next step."}]}]}
     result = {"status": "completed", "output": [],
               "usage": {"input_tokens": 37, "output_tokens": 3, "total_tokens": 40}}
-    for thread, replies in [("session-a", [checkpoint, result]), ("session-b", [checkpoint, result]),
-                            ("session-a", [result])]:
-        origin.replies = [(200, entry) for entry in replies]
-        assert request(route, body, {"session_id": thread}) == (200, result)
-        assert not origin.replies
+    origin.diagnostic_sessions = {"session-a", "session-b"}
+    origin.checkpoint = checkpoint
+    origin.diagnostic_result = result
+    origin.checkpoint_gate = threading.Barrier(2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first_a, first_b = [pool.submit(request, route, body, {"session_id": thread})
+                            for thread in ("session-a", "session-b")]
+        assert first_a.result() == first_b.result() == (200, result)
+    origin.checkpoint_gate = None
+    assert request(route, body, {"session_id": "session-a"}) == (200, result)
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         rows = diagnostics(directory)["records"]
         if len(rows) == 3:
             break
         time.sleep(.05)
-    reuse, second, first = rows
-    assert reuse["session"] == first["session"] != second["session"]
-    assert first["summaryCalls"] == second["summaryCalls"] == 1
+    reuse = rows[0]
+    earlier = rows[1:]
+    assert len({r["session"] for r in earlier}) == 2
+    assert sum(r["session"] == reuse["session"] for r in earlier) == 1
+    assert all(r["summaryCalls"] == 1 for r in earlier)
     assert reuse["summaryCalls"] == 0 and reuse["reused"]
     for row in rows:
         assert row["rawBytes"] == len(body) and row["zstdBytes"] > 100_000 >= row["outboundBytes"]
         assert row["inputItems"] == 3 and row["coveredItems"] == 1
         assert row["inputTokens"] == 37 and row["status"] == 200
     assert diagnostics(directory, enabled=False) == {"enabled": False, "records": rows}
-    origin.replies = [(200, result)]
     assert request(route, body, {"session_id": "session-a"}) == (200, result)
     assert diagnostics(directory)["records"] == rows
+    origin.diagnostic_sessions = set()
     call("apply", "--budget-bytes", "1000000")
     origin.attempts.clear()
 

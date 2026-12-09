@@ -38,7 +38,8 @@ class RequestDiagnostics:
             value = json.loads(decode_body(body, encoding))
         except Exception:
             pass
-        thread = thread_identity(headers, value)
+        explicit = next((v for k, v in headers.items() if k.lower() == "x-codex-thread-id"), "")
+        thread = explicit if explicit else thread_identity(headers, value)
         session = hashlib.sha256(f"{route}\0{thread}".encode()).hexdigest()[:16] if thread else None
         turn = None
         for name, header in headers.items():
@@ -80,4 +81,3 @@ class RequestDiagnostics:
         with self.lock:
             if self.enabled and generation == self.generation:
                 self.records.append(record)
-
