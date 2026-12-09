@@ -58,10 +58,8 @@ function BotHostsOptionItem({
       hostVisibilityLabel={getSidebarHostVisibilityLabel(visibleHostIds, botHostOptions, t)}
       hostOptions={botHostOptions}
       preserveWorkspaceBoardOpen={false}
-      // Why: the section only calls this to reset to "all hosts".
-      setWorkspaceHostScope={() => setVisibleHostIds(null)}
-      visibleWorkspaceHostIds={visibleHostIds}
-      setVisibleWorkspaceHostIds={setVisibleHostIds}
+      visibleHostIds={visibleHostIds}
+      setVisibleHostIds={setVisibleHostIds}
     />
   )
 }

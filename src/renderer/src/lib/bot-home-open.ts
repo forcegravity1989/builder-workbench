@@ -81,7 +81,11 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   // so a slow or offline paired host never stalls the click or flashes a stale thread tab.
   let homeOpened = false
   let activatedSessionId: string | null = null
-  if (callerCurrent() && useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)) {
+  if (
+    !options?.requireChat &&
+    callerCurrent() &&
+    useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)
+  ) {
     homeOpened = openHomeNow()
     const knownSessionId = bot.chatSessionId
     if (
@@ -109,7 +113,7 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
       return null
     })
     pickFence.setSessionId(chatSessionId)
-    if (!stillWanted(chatSessionId)) {
+    if (!stillWanted(chatSessionId) || (options?.requireChat && !chatSessionId)) {
       return false
     }
     if (!homeOpened) {

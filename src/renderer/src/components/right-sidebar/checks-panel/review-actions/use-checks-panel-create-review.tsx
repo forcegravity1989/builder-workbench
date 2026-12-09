@@ -290,6 +290,7 @@ export function useChecksPanelCreateReview(model: ChecksPanelCreateReviewInput) 
       hostedReviewCreateCopy.titleLabel,
       hostedReviewCreateProvider,
       hostedReviewCreation?.blockedReason,
+      hostedReviewCreation?.crossRepository,
       model.mountedRef,
       panelContextKey,
       prBase,

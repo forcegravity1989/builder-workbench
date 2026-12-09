@@ -26,6 +26,7 @@ import {
   nativeChatDictationFieldProps
 } from './editor/use-native-chat-dictation'
 import { useNativeChatPtyComposerSend } from './submit/use-native-chat-pty-composer-send'
+import { useNativeChatMonicaSendTracking } from '../native-chat-room-send'
 import { useNativeChatStructuredComposerSend } from './submit/use-native-chat-structured-composer-send'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useNativeChatComposerAppMenuSelection } from './focus/use-native-chat-composer-app-menu-selection'
@@ -231,7 +232,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
 
     // What every send does to the box once it takes the draft.
     const draftEdits = { setDraft, setCaret, clearSkillOrigin }
-    const sendStructured = useNativeChatStructuredComposerSend({
+    const structuredSend = useNativeChatStructuredComposerSend({
       agent,
       draftScopeKey,
       imageAttachments,
@@ -250,6 +251,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       clearImageAttachments,
       setNotice
     }
+    const sendStructured = useNativeChatMonicaSendTracking(structuredSend)
     const sendPty = useNativeChatPtyComposerSend({
       draftScopeKey,
       ...ptyCommandRouting,

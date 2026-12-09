@@ -251,7 +251,7 @@ export function buildWallProjects(
       continue
     }
     const hostId = setup.executionHostId ?? setup.hostId
-    multiRepoByMemberKey.set(hostId + '::' + setup.repoId, project)
+    multiRepoByMemberKey.set(`${hostId}::${setup.repoId}`, project)
     const hosts = owningHostsByProject.get(project.id) ?? new Set<string>()
     hosts.add(hostId)
     owningHostsByProject.set(project.id, hosts)
@@ -260,7 +260,7 @@ export function buildWallProjects(
     const hosts = owningHostsByProject.get(project.id)
     for (const member of project.members ?? []) {
       const hostId = member.sourceHostId ?? LOCAL_EXECUTION_HOST_ID
-      const memberKey = hostId + '::' + member.repoId
+      const memberKey = `${hostId}::${member.repoId}`
       if (member.repoId && hosts?.has(hostId) && !multiRepoByMemberKey.has(memberKey)) {
         multiRepoByMemberKey.set(memberKey, project)
       }
@@ -375,7 +375,7 @@ export function buildWallProjects(
       key: group
         ? `group:${groupKey(group)}`
         : multiRepoProject
-          ? 'multi-repo:' + multiRepoProject.id
+          ? `multi-repo:${multiRepoProject.id}`
           : `solo:${soloIdentity}`,
       groupId: group ? group.id : null,
       group,

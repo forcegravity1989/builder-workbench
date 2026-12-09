@@ -18,7 +18,7 @@ const desktop: SettingsNavigationBuildOptions = {
   showWorkspaceCardLayout: false,
   floatingWorkspaceInSettings: false,
   floatingWorkspaceShortcutsActive: false,
-  optInOnlyExperiments: { agentDashboard: true, terminalAttention: false },
+  optInOnlyExperiments: { agentDashboard: true },
   isDev: false,
   isLinearConnected: false,
   repos: [],

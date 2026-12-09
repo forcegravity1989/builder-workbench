@@ -94,7 +94,7 @@ function BotConnectorEntryCard({
 /** No connectors yet: their logos, what they're for, and Add a connector. */
 export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
   if (isWorkbenchShell()) {
-    return <MonicaIntegrations bot={bot} />
+    return <MonicaIntegrations bot={bot} readOnly={false} />
   }
   return (
     <AddConnectorButton bot={bot} trigger={(open) => <NoConnectors bot={bot} onAdd={open} />} />
