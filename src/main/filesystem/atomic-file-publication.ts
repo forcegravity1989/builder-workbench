@@ -96,7 +96,7 @@ export function writeFileAtomicallyIfUnchanged(
 export function removeFileAtomicallyIfUnchanged(
   targetPath: string,
   expectedContents: string,
-  options?: GuardedFileOptions
+  options?: GuardedFileOptions & { retainForRecovery?: boolean }
 ): boolean {
   invalidateFileObservation(targetPath)
   const heldPath = getGuardedOperationHeldPath(targetPath)
@@ -126,6 +126,11 @@ export function removeFileAtomicallyIfUnchanged(
   try {
     matched = nodeFileContentsEqualSync(heldPath, expectedContents)
     if (matched) {
+      if (options?.retainForRecovery) {
+        // The caller records the removal before it lets recovery discard the old file.
+        removed = !existsSync(targetPath)
+        return removed
+      }
       rmSync(heldPath, { force: true })
       removed = true
     }
@@ -141,10 +146,27 @@ export function removeFileAtomicallyIfUnchanged(
 
 export function recoverInterruptedGuardedFileOperation(
   targetPath: string,
-  options?: GuardedFileOptions
+  options?: GuardedFileOptions & { finalizeRemoval?: boolean }
 ): void {
   const heldPath = getGuardedOperationHeldPath(targetPath)
-  restoreMovedFileWithoutOverwrite(heldPath, targetPath, true, !options?.credential)
+  if (options?.finalizeRemoval) {
+    try {
+      lstatSync(targetPath)
+    } catch (error) {
+      if (!isDefinitiveAbsence(error)) {
+        throw error
+      }
+      rmSync(heldPath, { force: true })
+      return
+    }
+  }
+  // A subsequent edit can be removed while we keep the old bytes; don't reopen a confirmed removal.
+  restoreMovedFileWithoutOverwrite(
+    heldPath,
+    targetPath,
+    !options?.finalizeRemoval,
+    !options?.credential
+  )
 }
 
 /**

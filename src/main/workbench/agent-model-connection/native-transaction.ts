@@ -1,5 +1,5 @@
-import { mkdir } from 'node:fs/promises'
-import { basename, dirname } from 'node:path'
+import { lstat, mkdir, readdir } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { bestEffortFsyncDirectory } from '../../../shared/secure-storage/secure-file-async-write'
 import {
   recoverInterruptedGuardedFileOperation,
@@ -21,6 +21,7 @@ import type {
 import {
   changedFields,
   credentialDigest,
+  isAbsent,
   parseNativeConfig,
   readPrivateRegularFile,
   type NativeConfig
@@ -72,10 +73,35 @@ function mentionsCredential(node: NativeConfig['root'], name: string): boolean {
   )
 }
 
+async function keptConfigMentionsCredential(configPath: string, name: string): Promise<boolean> {
+  const directory = dirname(configPath)
+  const prefix = fileIdentityKey(`${configPath}.orca-kept-`)
+  const entries = await readdir(directory).catch((error: unknown) => {
+    if (isAbsent(error)) {
+      return []
+    }
+    throw error
+  })
+  for (const entry of entries) {
+    const path = join(directory, entry)
+    const candidate = fileIdentityKey(path)
+    if (
+      candidate.startsWith(prefix) &&
+      /^[0-9a-f]{16}(?:-\d+)?$/u.test(candidate.slice(prefix.length))
+    ) {
+      const { root } = await readNativeConfig(path)
+      if (mentionsCredential(root, name)) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
 async function retireCredential(
   { configPath, path, digest }: RetiredCredential,
   connections: AppliedConnection[]
-): Promise<void> {
+): Promise<boolean> {
   if (
     connections.some(
       (entry) =>
@@ -83,7 +109,7 @@ async function retireCredential(
         fileIdentityKey(entry.credential.path) === fileIdentityKey(path)
     )
   ) {
-    return
+    return true
   }
   if (!(await hasCanonicalPath(path))) {
     throw new ModelConnectionFailure('conflict', { path })
@@ -91,16 +117,22 @@ async function retireCredential(
   recoverInterruptedGuardedFileOperation(path, CREDENTIAL_PUBLICATION)
   const raw = await readManagedCredential(path)
   if (raw === null || credentialDigest(raw) !== digest) {
-    return
+    return true
+  }
+  const name = basename(path).toLowerCase()
+  // Check backups first so a config moved back into place is still seen by live readback.
+  if (await keptConfigMentionsCredential(configPath, name)) {
+    return false
   }
   // An unrelated config field can reuse this key file. Treat any mention as external ownership.
   const config = await readNativeConfig(configPath)
-  if (
-    !mentionsCredential(config.root, basename(path).toLowerCase()) &&
-    !removeFileAtomicallyIfUnchanged(path, raw, CREDENTIAL_PUBLICATION)
-  ) {
+  if (mentionsCredential(config.root, name)) {
+    return true
+  }
+  if (!removeFileAtomicallyIfUnchanged(path, raw, CREDENTIAL_PUBLICATION)) {
     throw new ModelConnectionFailure('conflict', { path })
   }
+  return true
 }
 
 async function cleanRetired(journal: JournalStore, state: ConnectionJournal): Promise<void> {
@@ -110,7 +142,9 @@ async function cleanRetired(journal: JournalStore, state: ConnectionJournal): Pr
   const remaining: RetiredCredential[] = []
   for (const credential of state.retired) {
     try {
-      await retireCredential(credential, state.connections)
+      if (!(await retireCredential(credential, state.connections))) {
+        remaining.push(credential)
+      }
     } catch {
       remaining.push(credential)
     }
@@ -137,18 +171,53 @@ async function settleConnection(
   return settled
 }
 
+function findFile(path: string) {
+  return lstat(path, { bigint: true }).catch((error: unknown) => {
+    if (isAbsent(error)) {
+      return null
+    }
+    throw error
+  })
+}
+
+async function configStageWasPublished(path: string, stage: string): Promise<boolean> {
+  const [target, staged] = await Promise.all([findFile(path), findFile(stage)])
+  return (
+    target?.isFile() === true &&
+    staged?.isFile() === true &&
+    target.ino !== 0n &&
+    target.ino === staged.ino &&
+    target.dev === staged.dev
+  )
+}
+
 export async function recoverConnection(
   journal: JournalStore,
-  state: ConnectionJournal
+  state: ConnectionJournal,
+  publicationCompleted = false
 ): Promise<ConnectionJournal> {
   const pending = state.pending
   if (!pending) {
     await cleanRetired(journal, state).catch(() => undefined)
     return state
   }
-  const { path, configStage, before, after, agent, next } = pending
+  const { path, configStage, removesConfig, before, after, agent, next } = pending
   if (!(await hasCanonicalPath(path))) {
     throw new ModelConnectionFailure('conflict', { path })
+  }
+  const confirmed =
+    pending.publicationConfirmed ||
+    (publicationCompleted && (!removesConfig || (await findFile(path)) === null)) ||
+    (configStage !== undefined && (await configStageWasPublished(path, configStage)))
+  if (confirmed && !pending.publicationConfirmed) {
+    // Keep proof before deleting the stage or the original held for a removal. For removal, the
+    // absent target has already been read back; a recreated file after this point is a newer edit.
+    await journal.save({ ...state, pending: { ...pending, publicationConfirmed: true } })
+  }
+  const finalizeRemoval = removesConfig && confirmed
+  recoverInterruptedGuardedFileOperation(path, { ...CONFIG_PUBLICATION, finalizeRemoval })
+  if (finalizeRemoval) {
+    await bestEffortFsyncDirectory(dirname(path))
   }
   if (configStage) {
     await removePrivateStage(configStage)
@@ -156,13 +225,23 @@ export async function recoverConnection(
   if (next?.credential.kind === 'managed') {
     await removeCredentialStage(next.credential.path)
   }
-  recoverInterruptedGuardedFileOperation(path, CONFIG_PUBLICATION)
+  const previous = state.connections.find((entry) => entry.summary.agent === agent)
+  if (finalizeRemoval) {
+    return settleConnection(
+      journal,
+      state,
+      path,
+      state.connections.filter((entry) => entry.summary.agent !== agent),
+      previous?.credential
+    )
+  }
   const config = await readNativeConfig(path)
   const beforeChanges = changedFields(config, before)
   const afterChanges = changedFields(config, after)
   const afterMatches =
-    afterChanges.length === 0 && (!next || (await managedCredentialMatches(next.credential)))
-  const previous = state.connections.find((entry) => entry.summary.agent === agent)
+    confirmed &&
+    afterChanges.length === 0 &&
+    (!next || (await managedCredentialMatches(next.credential)))
   let connections = state.connections
   let displaced: Credential | undefined
   if (afterMatches) {
@@ -225,7 +304,10 @@ export async function publishNativeConnection(
             stagedPath: configStage
           })
         : config.text !== null &&
-          removeFileAtomicallyIfUnchanged(path, config.text, CONFIG_PUBLICATION)
+          removeFileAtomicallyIfUnchanged(path, config.text, {
+            ...CONFIG_PUBLICATION,
+            retainForRecovery: true
+          })
     if (!written) {
       // The guarded operation did not publish. The external value need not match either plan.
       if (configStage) {
@@ -236,7 +318,7 @@ export async function publishNativeConnection(
     }
     await bestEffortFsyncDirectory(directory)
   }
-  const recovered = await recoverConnection(journal, inFlight)
+  const recovered = await recoverConnection(journal, inFlight, true)
   const applied = recovered.connections.find((entry) => entry.summary.agent === pending.agent)
   if (next ? applied?.credential !== next.credential : applied !== undefined) {
     throw new ModelConnectionFailure('unknown', { path })

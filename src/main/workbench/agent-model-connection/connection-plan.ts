@@ -197,7 +197,9 @@ export async function planConnection(
   if (contents !== null && Buffer.byteLength(contents) > MAX_NATIVE_CONFIG_BYTES) {
     throw new ModelConnectionFailure('unknown', { path })
   }
-  if (contents !== null && contents !== config.text) {
+  if (contents === null && config.text !== null) {
+    pending.removesConfig = true
+  } else if (contents !== null && contents !== config.text) {
     pending.configStage = `${path}.monica-${credentialId}.staged`
   }
   return { config, contents, credentialId, pending, entry: next ?? previous!, key: current?.key }

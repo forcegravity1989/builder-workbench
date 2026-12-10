@@ -31,6 +31,8 @@ const PendingSchema = z.object({
   agent: ModelConnectionAgentSchema,
   path: z.string(),
   configStage: z.string().optional(),
+  removesConfig: z.literal(true).optional(),
+  publicationConfirmed: z.literal(true).optional(),
   before: z.array(FieldReadingSchema),
   after: z.array(FieldReadingSchema),
   next: AppliedConnectionSchema.nullable()
