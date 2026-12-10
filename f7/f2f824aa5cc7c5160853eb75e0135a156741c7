@@ -1,0 +1,49 @@
+.github/workflows/pr.yml
+  s_c1382630305dda::t_dbace8565bea46 210-216
+docs/04-design-system/guidance.md
+  s_c1382630305dda::t_a144a126c20b21 80,90
+ref/orca-customizations/README.md
+  s_c1382630305dda::t_93eb806f27ee93 19-79
+ref/orca-customizations/paths.tsv
+  s_c1382630305dda::t_2ee124768ff6dc 486,728,972-973
+ref/upstream.md
+  s_c1382630305dda::t_3c4c93f9e3cc8a 289-304
+src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts
+  s_c1382630305dda::t_f54773f7ce7adf 22,53
+src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts
+  s_c1382630305dda::t_919390b50cd6df 130
+src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+  s_c1382630305dda::t_71cc142162ac39 1-140
+src/renderer/src/components/terminal-pane/links/files/terminal-file-link-actions.ts
+  s_c1382630305dda::t_120be83fbc0ae4 44-45
+src/renderer/src/components/terminal-pane/links/files/terminal-file-open-deps.ts
+  s_c1382630305dda::t_2c6bc53974c056 23-24
+src/renderer/src/components/terminal-pane/links/files/terminal-file-open-routing.ts
+  s_c1382630305dda::t_6e31ad0e6c4f7b 62,64,68,168-177,297-306
+src/renderer/src/i18n/locales/en.json
+  s_c1382630305dda::t_bff4c95b717313 1112
+src/renderer/src/i18n/locales/zh.json
+  s_c1382630305dda::t_d30f1f9acb591f 368
+src/renderer/src/workbench/browser/open-entry-placement.ts
+  s_c1382630305dda::t_5b2b3271b35851 13-14,17,28-34
+src/shared/settings/default-global-settings.ts
+  s_c1382630305dda::t_c274336c68f98f 157
+src/shared/settings/global-settings-types.ts
+  s_c1382630305dda::t_dfc7b95a4b4d68 199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f7f2f824aa5cc7c5160853eb75e0135a156741c7",
+  "prompts": {},
+  "sessions": {
+    "s_c1382630305dda": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e694927-6170-4b46-ac8b-453669b3a5f5",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
