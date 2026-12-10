@@ -39,5 +39,5 @@ if (!isUsageDay(start) || start > end) {
 }
 
 const report = await readUsageReport(root, start, end, { profiles: true })
-const scan = await scanUsageIdentities(root, end)
+const scan = await scanUsageIdentities(root, start, end)
 console.log(renderUsageAuditMarkdown(buildUsageAudit(report, scan, { end })))

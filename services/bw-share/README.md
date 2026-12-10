@@ -38,6 +38,8 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 在有权读取数据的环境中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](usage-action-catalog.json)为准。
 
+在有权读取数据的环境中运行 `node services/bw-share/usage-audit.mjs <dataDir> [YYYY-MM-DD YYYY-MM-DD]`，输出面向运营动作的 Markdown 名单：版本采纳分层、装了没用（从未活跃/零功能/流失）、功能覆盖面分层、无人使用的功能、访谈优先级与人工推荐候选。日期缺省为最早数据日至今天。输出含 W3 用户名，属逐人粒度材料，只在有权环境流转，不得提交进仓库或并入可分享汇总。脚本独立运行，不接入服务路由。
+
 ## HTTP 接口
 
 | 方法与路径                                | 用途         | 请求头                                         | 成功响应                              |

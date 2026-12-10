@@ -9,6 +9,9 @@ const ERROR_THRESHOLD = 2
 const TOP_FEATURES = 3
 const TOP_CANDIDATES = 5
 
+// Numeric segments dominate, so 1.4.287 > 1.2.1-local.5. Equal base plus a suffix sorts after the
+// bare version (1.2.1-local.5 > 1.2.1): local builds count as newer than their base, deliberately
+// not semver prerelease order.
 export function compareVersions(a, b) {
   const pa = String(a ?? '')
     .split(/(\d+)/)
@@ -42,11 +45,12 @@ async function readDirSafe(dir) {
 }
 
 /**
- * Identity-level pass over raw batches: per-user last reported version and activity days, plus
- * installs that never carried a username. Feature counting stays with readUsageReport so the
- * action-matching口径 is not duplicated here.
+ * Identity-level pass over raw batches inside [start, end]: per-user last reported version and
+ * activity days, plus installs that never carried a username. Rows outside the window are skipped
+ * so windowed runs never classify pre-window users as never active. Feature counting stays with
+ * readUsageReport so action matching is not duplicated here.
  */
-export async function scanUsageIdentities(root, end) {
+export async function scanUsageIdentities(root, start, end) {
   const users = new Map()
   const installs = new Map()
   const observed = new Set()
@@ -73,9 +77,10 @@ export async function scanUsageIdentities(root, end) {
           continue
         }
         const row = JSON.parse(line)
-        const day = shanghaiDay.format(new Date(row.at))
+        const time = Date.parse(row.at)
+        const day = shanghaiDay.format(new Date(time))
         const identity = JSON.stringify([row.install, row.id])
-        if (day > end || observed.has(identity)) {
+        if (day < start || day > end || observed.has(identity)) {
           continue
         }
         observed.add(identity)
@@ -83,15 +88,15 @@ export async function scanUsageIdentities(root, end) {
           install: row.install,
           firstDay: day,
           lastDay: day,
-          lastAt: row.at,
+          lastTime: time,
           lastVersion: row.version,
           users: new Set()
         }
         if (day < install.firstDay) {
           install.firstDay = day
         }
-        if (row.at > install.lastAt) {
-          install.lastAt = row.at
+        if (time > install.lastTime) {
+          install.lastTime = time
           install.lastDay = day
           install.lastVersion = row.version
         }
@@ -99,9 +104,9 @@ export async function scanUsageIdentities(root, end) {
           install.users.add(row.user)
           const user = users.get(row.user) ?? {
             user: row.user,
-            lastAt: '',
-            lastVersion: null,
-            lastDay: null,
+            lastTime: time,
+            lastVersion: row.version,
+            lastDay: day,
             firstDay: day,
             days: new Set(),
             installs: new Set()
@@ -111,8 +116,8 @@ export async function scanUsageIdentities(root, end) {
           if (day < user.firstDay) {
             user.firstDay = day
           }
-          if (row.at > user.lastAt) {
-            user.lastAt = row.at
+          if (time > user.lastTime) {
+            user.lastTime = time
             user.lastDay = day
             user.lastVersion = row.version
           }
@@ -430,7 +435,7 @@ export function renderUsageAuditMarkdown(audit) {
     ``,
     `- 窗口：${w.start} ~ ${w.end}（${w.timezone}），数据最早来自 ${day(w.dataAvailableFrom)}`,
     `- 活跃口径：近 ${w.activeWithinDays} 天（自 ${w.cutoffDay}）有活跃日`,
-    `- 总览：识别用户 ${cell(totals.users)}，安装 ${cell(totals.installs)}，未识别安装 ${cell(totals.unidentifiedInstalls)}，窗口内事件 ${cell(totals.events)}`,
+    `- 总览：识别用户 ${cell(totals.users)}，安装 ${cell(totals.installs)}，窗口内有活跃动作的匿名安装 ${cell(totals.unidentifiedInstalls)}，窗口内事件 ${cell(totals.events)}`,
     `- 最新版本：${cell(adoption.latestVersion)}`,
     ``
   )
@@ -452,7 +457,7 @@ export function renderUsageAuditMarkdown(audit) {
   adoptionTable(adoption.onLatest)
   lines.push(`### 停在旧版本（${adoption.onOlder.length} 人）`, ``)
   adoptionTable(adoption.onOlder)
-  lines.push(`### 未识别安装（${adoption.unidentifiedInstalls.length} 个，无登录用户名）`, ``)
+  lines.push(`### 窗口内从未关联用户名的安装（${adoption.unidentifiedInstalls.length} 个）`, ``)
   if (adoption.unidentifiedInstalls.length) {
     lines.push(`| 安装 ID | 最近版本 | 首次出现 | 最后出现 |`, `| --- | --- | --- | --- |`)
     for (const i of adoption.unidentifiedInstalls) {
