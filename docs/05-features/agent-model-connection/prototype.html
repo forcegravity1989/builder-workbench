@@ -30,7 +30,7 @@
         <details>
           <summary>证据与限制</summary>
           <p>原型注释：静态表达，待真壳视觉校准。源码基线 <code>ce385eee69</code>。实际加载设计系统和 Workbench 主题 CSS；按 <a href="../../../src/renderer/src/components/settings/page/settings-page-renderer.tsx">设置页面</a>、<a href="../../../src/renderer/src/components/settings/accounts/AccountsPane.tsx">账户区</a>和 <a href="../../../src/renderer/src/components/settings/agents/launch/AgentCatalogRow.tsx">智能体行</a>静态表达，未加载产品 React 控件。只呈现相关设置区域，左侧其他入口、账户与启动控件仅定位；不模拟外层窗口。</p>
-          <p>原型可走通添加、预览、应用更新、解除、OpenCode 退出确认、同文件争用和示例失败恢复。不会检测客户端是否退出，也不验证真实 Electron、文件写入或模型请求；实测范围见状态页。</p>
+          <p>原型可走通添加、预览、应用更新、解除、OpenCode 和 DeepSeek Harness 的退出确认、同文件争用和示例失败恢复。不会检测客户端是否退出，也不验证真实 Electron、文件写入或模型请求。DeepSeek Harness 写入尚未开放；实测范围见状态页。</p>
         </details>
         <label>模拟失败 <select id="fault">
           <option value="">无</option>
@@ -42,6 +42,7 @@
           <option value="write">配置写入失败</option>
           <option value="unreadable">无法读取原生配置</option>
           <option value="scope">两端配置不同</option>
+          <option value="dsh-saved-model">DeepSeek Harness 已保存原生模型选择</option>
         </select></label>
       </div>
     </header>
@@ -108,8 +109,8 @@
         <p id="confirm-copy"></p>
         <dl id="preview"></dl>
         <div id="confirm-exit" hidden>
-          <p id="confirm-exit-help">先退出会读取这份配置的本机 OpenCode 1.x 和 2.x，包括 Monica 内、外部客户端及后台服务。只用 /new 新建会话不算退出。写入完成后再启动 OpenCode。</p>
-          <label class="confirm-check"><input id="opencode-exited" type="checkbox" aria-describedby="confirm-exit-help" /> 已退出所有会读取这份配置的 OpenCode 客户端和后台服务</label>
+          <p id="confirm-exit-help"></p>
+          <label class="confirm-check"><input id="client-exited" type="checkbox" aria-describedby="confirm-exit-help" /> <span id="client-exited-label"></span></label>
         </div>
         <p id="confirm-error" class="error" role="alert" hidden></p>
         <button id="refresh-preview" class="btn btn-secondary" type="button" hidden>重新读取配置</button>

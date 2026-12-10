@@ -7,6 +7,10 @@ const protocols = {
   anthropic: 'Anthropic Messages',
   gemini: 'Gemini API'
 }
+const openCodeExit = {
+  client: 'OpenCode',
+  help: '先退出会读取这份配置的本机 OpenCode 1.x 和 2.x，包括 Monica 内、外部客户端及后台服务。只用 /new 新建会话不算退出。写入完成后再启动 OpenCode。'
+}
 const agents = [
   {
     id: 'claude',
@@ -24,6 +28,7 @@ const agents = [
     protocols: ['chat'],
     path: '~/.config/opencode/opencode.jsonc',
     source: '用户已有环境变量：DEMO_OPENCODE_KEY',
+    exit: openCodeExit,
     field: '默认模型'
   },
   {
@@ -33,6 +38,7 @@ const agents = [
     protocols: ['chat', 'responses'],
     path: '~/.config/opencode/opencode.jsonc',
     source: '用户已有环境变量：DEMO_OPENCODE_KEY',
+    exit: openCodeExit,
     field: '默认模型'
   },
   {
@@ -40,8 +46,12 @@ const agents = [
     name: 'DeepSeek Harness',
     cmd: 'dsh-tui . --backend=dsh',
     protocols: ['chat', 'responses', 'anthropic', 'gemini'],
-    path: '~/.dsh/profiles/default/cordis.patch.yml',
+    path: '~/.dsh/profiles/dsh-tui/cordis.patch.yml',
     source: '智能体凭据文件：~/.dsh/.credentials.yaml',
+    exit: {
+      client: 'DeepSeek Harness',
+      help: '先退出所有读取这份配置的本机 DeepSeek Harness 客户端及后台服务，包括 Monica 内和外部。只在已打开的客户端里新建会话不算退出。写入完成后再启动 DeepSeek Harness。'
+    },
     field: '默认模型'
   }
 ]
@@ -445,7 +455,8 @@ function renderAgents() {
 
 function agentStatus(id) {
   const active = connections[id]
-  const nextSession = isOpenCode(id) ? '重新启动 OpenCode，再新建会话。' : '对新会话生效。'
+  const exit = agents.find((agent) => agent.id === id)?.exit
+  const nextSession = exit ? restartHint(exit) : '对新会话生效。'
   if (unreadableConfigs.has(id)) {
     return active
       ? `生效状态未知。上次读到：${active.providerName} / ${active.model}。`
@@ -561,13 +572,13 @@ function addAgentPicker(panel, actions, compatible, agent, active) {
   panel.append(update, fields)
 }
 
-function isOpenCode(id) {
-  return id === 'oc1' || id === 'oc2'
+function restartHint({ client }) {
+  return `重新启动 ${client}，再新建会话。`
 }
 
 function syncConfirmAction() {
   $('apply-confirm').disabled =
-    !$('refresh-preview').hidden || (!$('confirm-exit').hidden && !$('opencode-exited').checked)
+    !$('refresh-preview').hidden || (!$('confirm-exit').hidden && !$('client-exited').checked)
 }
 
 function openConfirm(context) {
@@ -575,7 +586,7 @@ function openConfirm(context) {
   const { type, agent, provider, choice } = context
   const remove = type === 'remove'
   const deleting = type === 'delete'
-  const requiresExit = isOpenCode(agent?.id)
+  const exit = agent?.exit
   const title = deleting
     ? '删除供应商'
     : remove
@@ -588,12 +599,16 @@ function openConfirm(context) {
     ? '删除保存的地址、模型和密钥。不会改动订阅账户。'
     : remove
       ? '恢复接入前的相关字段，保留原有登录和无关设置。'
-      : '读取同一份配置的 Monica 和外部 CLI 新会话会使用所选模型。'
-  if (!deleting && !requiresExit) {
+      : '核对 Monica 和外部 CLI 共用的配置和新会话默认模型，确认前不会写入。'
+  if (!deleting && !exit) {
     $('confirm-copy').textContent += '已打开的会话不变。'
   }
-  $('confirm-exit').hidden = !requiresExit
-  $('opencode-exited').checked = false
+  $('confirm-exit').hidden = !exit
+  $('confirm-exit-help').textContent = exit?.help ?? ''
+  $('client-exited-label').textContent = exit
+    ? `已退出所有会读取这份配置的 ${exit.client} 客户端和后台服务`
+    : ''
+  $('client-exited').checked = false
   const details = deleting
     ? [['供应商', provider.name]]
     : [
@@ -634,19 +649,23 @@ function checkPreviewRead() {
   const scope = $('fault').value === 'scope'
   const blocked = scope || $('fault').value === 'unreadable'
   const agentId = confirmation.agent.id
+  const savedChoice =
+    agentId === 'dsh' && confirmation.type === 'connect' && $('fault').value === 'dsh-saved-model'
   markReadState(
     agentId,
     blocked || (unreadableConfigs.has(agentId) && $('fault').value === 'conflict')
   )
   showMessage(
     $('confirm-error'),
-    scope
-      ? 'Monica 和外部客户端读取不同配置。请核对启动方式和配置位置。'
-      : blocked
-        ? '无法读回原生配置，生效状态未知。恢复访问权限后重新读取。'
-        : ''
+    savedChoice
+      ? 'DeepSeek Harness 会优先使用 /model 保存的选择，未应用接入。请核对原生选择后重新读取。'
+      : scope
+        ? 'Monica 和外部客户端读取不同配置。请核对启动方式和配置位置。'
+        : blocked
+          ? '无法读回原生配置，生效状态未知。恢复访问权限后重新读取。'
+          : ''
   )
-  $('refresh-preview').hidden = !blocked
+  $('refresh-preview').hidden = !(blocked || savedChoice)
   syncConfirmAction()
 }
 
@@ -753,9 +772,9 @@ $('provider-form').onsubmit = (event) => {
 }
 
 $('cancel-confirm').onclick = () => $('confirm').close()
-$('opencode-exited').onchange = syncConfirmAction
+$('client-exited').onchange = syncConfirmAction
 $('refresh-preview').onclick = () => {
-  $('opencode-exited').checked = false
+  $('client-exited').checked = false
   if ($('fault').value === 'conflict') {
     showMessage($('confirm-error'), '外部修改仍存在。保留现有文件；处理冲突后再回来重试。')
     return
@@ -812,11 +831,11 @@ $('apply-confirm').onclick = () => {
   }
   notify(
     type === 'connect'
-      ? isOpenCode(agent.id)
-        ? '已应用到原生配置。重新启动 OpenCode 后新建会话。'
+      ? agent.exit
+        ? `已应用到原生配置。${restartHint(agent.exit)}`
         : '已应用到原生配置。新建会话后使用所选模型。'
       : type === 'remove'
-        ? '已解除接入。保留原有登录和无关设置。'
+        ? `已解除接入。保留原有登录和无关设置。${agent.exit ? restartHint(agent.exit) : ''}`
         : '供应商已删除。'
   )
 }
