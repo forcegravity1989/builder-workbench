@@ -3,7 +3,7 @@
   "menu.gettingStarted": "Getting Started with Orca",
   "menu.hide": "Hide Orca",
   "auto.components.sidebar.AddRepoStartSteps.acf895cb42": "Add a project to get started with Orca.",
-  "auto.components.sidebar.SidebarFeedbackDialog.workbenchDescription": "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the BW user group's WeLink space using your current WeLink account.",
+  "auto.components.sidebar.SidebarFeedbackDialog.workbenchDescription": "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account.",
   "auto.components.onboarding.AgentStep.0e00a37e49": "isn't on your PATH yet. Workbench will set it as your default and you can install it any time.",
   "auto.components.onboarding.IntegrationsStep.6d4596cdf7": "Browse CodeHub issues and merge requests in the Tasks view without leaving Workbench",
   "auto.components.onboarding.IntegrationsStep.09df324e47": "Read, comment on, and merge pull requests or merge requests without leaving Workbench",
@@ -71,5 +71,8 @@
   "settings.updateDelay.clearedTitle": "Orca {{version}} is ready",
   "settings.updateDelay.heldTitle": "Orca {{version}} is on hold",
   "settings.updateDelay.progress": "Time until Orca {{version}} is available",
-  "startupFailure.title": "Orca could not start"
+  "startupFailure.title": "Orca could not start",
+  "bots.settingsView.welink.credentialsMissing": "Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.",
+  "guidance.direction.recording.video": "Operations dashboard: real Workbench recording",
+  "guidance.direction.recording.footer": "Sample project · Real Workbench recording · Waits shortened · Review is confirmed by a person"
 }

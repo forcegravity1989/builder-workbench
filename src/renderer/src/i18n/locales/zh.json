@@ -7031,7 +7031,7 @@
           "imagesRejected": "反馈已发送，你的截图过大，无法上传，未包含在内",
           "withoutGitHubIdentity": "反馈中不会附带 GitHub 账号信息。",
           "omitGitHubIdentity": "不附带 GitHub 账号信息",
-          "workbenchDescription": "分享使用体验、遇到的问题或对 Workbench 的建议。反馈会使用你当前的 WeLink 账号上传到 BW 用户群的群空间。"
+          "workbenchDescription": "分享使用体验、遇到的问题或对 Workbench 的建议。反馈会使用你当前的 WeLink 账号上传到 WeLink 反馈群空间。"
         },
         "SidebarFilter": {
           "e3b3898218": "添加项目",
@@ -9048,7 +9048,7 @@
           "codeHostGroupTitle": "代码托管",
           "codeHostGroupDescription": "用于任务、拉取请求、合并请求与评审状态的命令行工具。",
           "imGroupTitle": "报告与诊断",
-          "imGroupDescription": "用于向 BW 用户群空间发送报告和诊断文件。",
+          "imGroupDescription": "用于向 WeLink 反馈群空间发送报告和诊断文件。",
           "buildGroupTitle": "构建",
           "buildGroupDescription": "用于流水线执行与出包的命令行工具。"
         },
@@ -11369,7 +11369,7 @@
             "cloudbuildDescription": "安装并登录 cb，运行流水线和构建软件包。",
             "cloudbuildKeyword": "cloudbuild",
             "cloudbuildCbKeyword": "cb",
-            "welinkDescription": "安装并登录 welink-cli，用于向 BW 用户群空间发送报告和诊断文件。"
+            "welinkDescription": "安装并登录 welink-cli，用于向 WeLink 反馈群空间发送报告和诊断文件。"
           }
         },
         "jira": {
@@ -12367,7 +12367,7 @@
                   "installingButton": "正在安装…",
                   "codehubMissing": "未检测到 codehub-cli。安装需要 npm，并能访问内网软件源；暂时不可用时可稍后配置。",
                   "welinkDescription": "发送报告和诊断文件，使用",
-                  "welinkMissing": "安装 welink-cli 可向 BW 用户群空间发送报告和诊断文件。安装需要 npm，并能访问内网软件源；暂时不可用时可稍后配置。"
+                  "welinkMissing": "安装 welink-cli 可向 WeLink 反馈群空间发送报告和诊断文件。安装需要 npm，并能访问内网软件源；暂时不可用时可稍后配置。"
                 }
               }
             }
@@ -16347,7 +16347,7 @@
           "bw_setup_later_description": "可在「设置 → 集成」中连接 GitHub、CodeHub 或 WeLink，也可在那里重试。",
           "welink_name": "WeLink",
           "welink_optional": "（可选）",
-          "welink_description": "向 BW 用户群空间发送报告和诊断文件。",
+          "welink_description": "向 WeLink 反馈群空间发送报告和诊断文件。",
           "welink_unavailable": "当前运行时暂不支持读取 welink-cli 状态。",
           "welink_install_button": "安装 WeLink CLI",
           "welink_login_title": "WeLink 登录",
@@ -17161,7 +17161,7 @@
             "codeHostTasksSummary": "<provider>{{provider}}</provider> 的议题可用作任务 · 如果团队在 Linear 或 Jira 中规划工作，请添加相应服务",
             "bw_code_host_description": "连接其中一项，即可使用任务并查看代码评审状态。",
             "reports_title": "报告与诊断（可选）",
-            "reports_description": "用于向 BW 用户群空间发送报告和诊断文件。无法访问内网时可跳过，之后仍可在设置 → 集成中配置。"
+            "reports_description": "用于向 WeLink 反馈群空间发送报告和诊断文件。无法访问内网时可跳过，之后仍可在设置 → 集成中配置。"
           },
           "connect": {
             "integration": {
@@ -31879,7 +31879,7 @@
         },
         "internal-integrations": {
           "title": "CodeHub / WeLink",
-          "summary": "配置沿 BW 入门，具体使用结合任务和协作场景。"
+          "summary": "在 Monica 入门中配置，再用于任务与协作。"
         }
       },
       "labels": {
