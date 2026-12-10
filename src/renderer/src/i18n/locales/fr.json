@@ -2137,7 +2137,7 @@
       "03a14f6b5b": "Réessayez la page ou naviguez vers une autre vue Orca.",
       "b7a714db1e": "Cette page a rencontré une erreur.",
       "98d4ea2823": "Le rendu du terminal, du navigateur ou de l'éditeur a échoué dans cet espace de travail. Réessayez pour le remonter.",
-      "5a9519aef0": "Une erreur est survenue dans l’espace de travail.",
+      "5a9519aef0": "Le workbench de l'espace de travail a rencontré une erreur.",
       "cba0fafda5": "La page active reste ouverte. Réessayez la liste ou changez de vue.",
       "1468601e7b": "La liste des espaces de travail a rencontré une erreur.",
       "bdc71dddc9": "L'espace de travail actif reste ouvert. Réessayez la liste ou changez de vue.",
@@ -28109,7 +28109,7 @@
         "lede": "Exécutez plusieurs agents à la fois, suivez leur progression et laissez l’automatisation piloter Orca quand cela vous aide."
       },
       "workbench": {
-        "title": "Terminal",
+        "title": "Atelier",
         "lede": "Retrouvez votre configuration de terminal dans Orca, puis divisez les volets pour faire tourner serveurs, tests, journaux et agents côte à côte."
       },
       "review": {

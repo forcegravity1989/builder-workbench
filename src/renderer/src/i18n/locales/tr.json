@@ -2477,7 +2477,7 @@
       "03a14f6b5b": "Sayfayı yeniden deneyin veya başka bir Orca yüzeyine geçin.",
       "b7a714db1e": "Bu sayfa bir hatayla karşılaştı.",
       "98d4ea2823": "Bu çalışma alanında terminal, tarayıcı veya düzenleyici görüntülenemedi. Yeniden yüklemek için tekrar deneyin.",
-      "5a9519aef0": "Çalışma alanında bir hata oluştu.",
+      "5a9519aef0": "Çalışma alanı iş tezgahı bir hatayla karşılaştı.",
       "cba0fafda5": "Etkin sayfa açık kalır. Listeyi yeniden deneyin veya görünüm değiştirin.",
       "1468601e7b": "Çalışma alanı listesi bir hatayla karşılaştı.",
       "bdc71dddc9": "Etkin çalışma alanı açık kalır. Listeyi yeniden deneyin veya görünüm değiştirin.",
@@ -27539,7 +27539,7 @@
         "lede": "Birden fazla ajanı aynı anda çalıştırın, ilerlemelerini izleyin ve yararlı olduğunda otomasyonun Orca'yı yönetmesini sağlayın."
       },
       "workbench": {
-        "title": "Terminal",
+        "title": "İş Tezgâhı",
         "lede": "Terminal düzeninizi Orca'ya taşıyın, ardından bölmeleri ayırarak sunucuları, testleri, günlükleri ve ajanları yan yana çalıştırın."
       },
       "review": {

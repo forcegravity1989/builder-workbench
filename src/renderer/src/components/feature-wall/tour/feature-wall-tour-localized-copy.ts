@@ -36,7 +36,7 @@ const getWorkflowCopyById = createLocalizedCatalog(
       )
     },
     workbench: {
-      title: translate('featureWall.workflows.workbench.title', 'Terminal'),
+      title: translate('featureWall.workflows.workbench.title', 'Workbench'),
       lede: translate(
         'featureWall.workflows.workbench.lede',
         'Bring your terminal setup into Orca, then split panes to keep servers, tests, logs, and agents running side by side.'

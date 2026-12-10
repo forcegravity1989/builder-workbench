@@ -2477,7 +2477,7 @@
       "03a14f6b5b": "Die Seite erneut laden oder einen anderen Bereich von Orca öffnen.",
       "b7a714db1e": "Auf dieser Seite ist ein Fehler aufgetreten.",
       "98d4ea2823": "Terminal, Browser oder Editor konnten in diesem Arbeitsbereich nicht dargestellt werden. Erneut versuchen, um den Arbeitsbereich neu einzubinden.",
-      "5a9519aef0": "Im Arbeitsbereich ist ein Fehler aufgetreten.",
+      "5a9519aef0": "In der Arbeitsoberfläche des Arbeitsbereichs ist ein Fehler aufgetreten.",
       "cba0fafda5": "Die aktive Seite bleibt geöffnet. Die Liste erneut laden oder die Ansicht wechseln.",
       "1468601e7b": "In der Arbeitsbereichsliste ist ein Fehler aufgetreten.",
       "bdc71dddc9": "Der aktive Arbeitsbereich bleibt geöffnet. Die Liste erneut laden oder die Ansicht wechseln.",
@@ -27582,7 +27582,7 @@
         "lede": "Mehrere Agenten gleichzeitig ausführen, ihren Fortschritt verfolgen und Orca bei Bedarf durch Automatisierung steuern lassen."
       },
       "workbench": {
-        "title": "Terminal",
+        "title": "Arbeitsoberfläche",
         "lede": "Die gewohnte Terminal-Konfiguration in Orca nutzen und Bereiche teilen, um Server, Tests, Logs und Agenten nebeneinander auszuführen."
       },
       "review": {
