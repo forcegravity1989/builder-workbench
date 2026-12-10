@@ -1,14 +1,16 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { nativeChatFileOpenDeps } from '@/components/native-chat/links/actions/native-chat-link-target-actions'
-import { resolveEditorLinkOpenPlacement } from '@/store/slices/editor/tabs/editor-open-target-group'
+import {
+  captureEditorOpenLinkIntent,
+  resolveEditorLinkOpenPlacement
+} from '@/store/slices/editor/tabs/editor-open-target-group'
 import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-group.test-fixture'
 import { openDetectedFilePath } from './terminal-file-open-routing'
 import { openLinkedFile } from './terminal-file-link-editor-open'
 import type * as EditorOpenModule from './terminal-file-link-editor-open'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
 import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
-import { captureEditorOpenLinkIntent } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
