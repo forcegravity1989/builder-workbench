@@ -19,6 +19,7 @@ import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/wor
 import { openNativeChatWebLink } from './native-chat-web-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
 import type { Translate } from '@/i18n/use-translate'
+import { nativeChatFileEntryPlacement } from '@/workbench/browser/open-entry-placement'
 
 export function resolveNativeChatHttpLinkRouting(
   state: AppState,
@@ -49,6 +50,7 @@ export function nativeChatFileOpenDeps(
     runtimeEnvironmentId: context.runtimeEnvironmentId,
     hostFileOnly: true,
     sourceTabId: context.sourceTabId,
+    ...nativeChatFileEntryPlacement(useAppStore.getState().settings),
     onOpenFailure: (failure) => showFileLinkOpenFailureToast(target.absolutePath, failure)
   }
 }

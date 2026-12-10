@@ -41,7 +41,8 @@ export type TerminalFileLinkActionDeps = {
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */
   sourceTabId?: string | null
-  /** Chat menus leave out "Open in new tab"; Open file already places the file beside the chat. */
+  preferOpenInSourceGroup?: boolean
+  /** Chat menus leave out the redundant source-group action. */
   omitOpenInNewTab?: boolean
 }
 

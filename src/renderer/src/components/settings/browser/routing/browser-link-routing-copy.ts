@@ -127,7 +127,7 @@ export function getLinksInSideTabTitle(t: Translate = translate): string {
 export function getLinksInSideTabDescription(t: Translate = translate): string {
   return t(
     'settings.browser.openLinksInSideTab.description',
-    'Open files from the file tree, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Off keeps the default single-pane behavior.'
+    'Open file-tree files, chat file links, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Off keeps the default single-pane behavior.'
   )
 }
 

@@ -1,0 +1,140 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { useAppStore } from '@/store'
+import { nativeChatFileOpenDeps } from '@/components/native-chat/links/actions/native-chat-link-target-actions'
+import { resolveEditorLinkOpenPlacement } from '@/store/slices/editor/tabs/editor-open-target-group'
+import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-group.test-fixture'
+import { openDetectedFilePath } from './terminal-file-open-routing'
+import { openLinkedFile } from './terminal-file-link-editor-open'
+import type * as EditorOpenModule from './terminal-file-link-editor-open'
+import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
+import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
+
+vi.mock('@/lib/files/access/user-opened-local-path', () => ({
+  statUserOpenedPath: vi.fn(async () => ({ isDirectory: false, escapesWorktree: false }))
+}))
+vi.mock('../../host-files/terminal-host-workspace-file', () => ({
+  resolveHostWorkspaceFile: async () => null,
+  hostGrantedEditorFields: vi.fn(),
+  CLIENT_LOCAL_FILE_TARGET: { kind: 'local' }
+}))
+vi.mock('../../host-files/terminal-file-path-mapping', () => ({
+  getTerminalFileContext: () => ({
+    target: { kind: 'local' },
+    sourceHostResolved: true,
+    worktreeId: 'wt-chat-links',
+    worktreePath: '/repo'
+  }),
+  mapTerminalFilePath: (path: string) => path,
+  shouldOpenTerminalFileWithSystemDefault: () => true,
+  terminalLinkWslDistro: () => null
+}))
+vi.mock('./terminal-worktree-path-link', () => ({
+  resolveKnownWorktreeRootPathLink: () => null,
+  terminalFileSourceHost: () => 'local'
+}))
+vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
+  activateAndRevealWorkspace: vi.fn(),
+  activateAndRevealWorktree: vi.fn()
+}))
+vi.mock('./terminal-file-link-editor-open', async (original) => ({
+  ...(await original<typeof EditorOpenModule>()),
+  openLinkedFile: vi.fn(() => true)
+}))
+vi.mock('./terminal-file-link-browser-open', () => ({
+  openTerminalHtmlFileInBrowser: vi.fn(() => true)
+}))
+
+const WT = 'wt-chat-links'
+const context = {
+  worktreeId: WT,
+  worktreePath: '/repo',
+  runtimeEnvironmentId: null,
+  sourceTabId: 'chat'
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  useAppStore.setState(useAppStore.getInitialState(), true)
+  useAppStore.setState({
+    unifiedTabsByWorktree: {
+      [WT]: [
+        makeStructuredChatTab({
+          id: 'chat',
+          entityId: 'chat',
+          worktreeId: WT,
+          groupId: 'source',
+          executionHostId: 'local'
+        })
+      ]
+    },
+    groupsByWorktree: {
+      [WT]: [
+        makeTabGroup({ id: 'source', worktreeId: WT, activeTabId: 'chat', tabOrder: ['chat'] })
+      ]
+    },
+    layoutByWorktree: { [WT]: { type: 'leaf', groupId: 'source' } }
+  })
+})
+
+it.each([
+  { side: false, html: false },
+  { side: true, html: false },
+  { side: false, html: true },
+  { side: true, html: true }
+])(
+  'chat file routing preserves browser selection and applies side=$side for html=$html',
+  async ({ side, html }) => {
+    const state = useAppStore.getState()
+    useAppStore.setState({ settings: { ...state.settings!, openLinksAndPreviewsInSideTab: side } })
+    const filePath = `/repo/notes.${html ? 'html' : 'md'}`
+    const deps = nativeChatFileOpenDeps(
+      { absolutePath: filePath, line: null, column: null },
+      context
+    )
+    openDetectedFilePath(filePath, null, null, {
+      ...deps,
+      ...(html ? { browserDestination: 'orca' as const } : {})
+    })
+    await vi.waitFor(() =>
+      expect(html ? openTerminalHtmlFileInBrowser : openLinkedFile).toHaveBeenCalledOnce()
+    )
+    const intent = html
+      ? vi.mocked(openTerminalHtmlFileInBrowser).mock.calls[0]![0].linkContext!.linkIntent!
+      : vi.mocked(openLinkedFile).mock.calls[0]![1]!
+    expect(intent.sourceTabId).toBe('chat')
+    expect(intent.targetGroupId).toBe(side ? undefined : 'source')
+    expect(
+      resolveEditorLinkOpenPlacement(useAppStore.getState(), WT, intent, 'notes', 'edit')
+    ).toEqual(
+      side
+        ? {
+            kind: 'split',
+            split: { sourceGroupId: 'source', splitDirection: 'right', activate: false }
+          }
+        : { kind: 'group', groupId: 'source' }
+    )
+    expect(html ? openLinkedFile : openTerminalHtmlFileInBrowser).not.toHaveBeenCalled()
+  }
+)
+
+it('a superseded default-current-group chat click never opens an old target', async () => {
+  let resolveOld!: (value: { isDirectory: boolean; escapesWorktree: boolean }) => void
+  vi.mocked(statUserOpenedPath).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveOld = resolve
+      })
+  )
+  const deps = nativeChatFileOpenDeps(
+    { absolutePath: '/repo/old.md', line: null, column: null },
+    context
+  )
+  openDetectedFilePath('/repo/old.md', null, null, deps)
+  await vi.waitFor(() => expect(resolveOld).toBeTypeOf('function'))
+  openDetectedFilePath('/repo/new.md', null, null, deps)
+  await vi.waitFor(() => expect(openLinkedFile).toHaveBeenCalledOnce())
+  resolveOld({ isDirectory: false, escapesWorktree: false })
+  await Promise.resolve()
+  expect(openLinkedFile).toHaveBeenCalledOnce()
+  expect(vi.mocked(openLinkedFile).mock.calls[0]![0].filePath).toBe('/repo/new.md')
+})
