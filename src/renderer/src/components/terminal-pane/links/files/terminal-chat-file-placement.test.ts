@@ -7,6 +7,8 @@ import { openDetectedFilePath } from './terminal-file-open-routing'
 import { openLinkedFile } from './terminal-file-link-editor-open'
 import type * as EditorOpenModule from './terminal-file-link-editor-open'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
+import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
+import { captureEditorOpenLinkIntent } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
@@ -116,6 +118,32 @@ it.each([
     expect(html ? openLinkedFile : openTerminalHtmlFileInBrowser).not.toHaveBeenCalled()
   }
 )
+
+it('real browser placement pins the chat source group when the setting is off', () => {
+  const destination = {
+    worktreeId: WT,
+    executionHostId: 'local' as const,
+    browserRuntimeEnvironmentId: null,
+    profileHostId: 'local' as const,
+    sessionProfileId: null,
+    sessionPartition: null,
+    resource: { kind: 'local-file' as const, url: 'file:///repo/notes.html' }
+  }
+  const pinned = captureEditorOpenLinkIntent(useAppStore.getState(), WT, 'chat', {
+    explicitSourceGroup: true
+  })
+  expect(selectBrowserLinkDestination(useAppStore.getState(), destination, pinned)).toEqual({
+    status: 'ready',
+    groupId: 'source',
+    match: null
+  })
+  const automatic = captureEditorOpenLinkIntent(useAppStore.getState(), WT, 'chat')
+  expect(selectBrowserLinkDestination(useAppStore.getState(), destination, automatic)).toEqual({
+    status: 'ready',
+    split: { sourceGroupId: 'source', splitDirection: 'right', activate: false },
+    match: null
+  })
+})
 
 it('a superseded default-current-group chat click never opens an old target', async () => {
   let resolveOld!: (value: { isDirectory: boolean; escapesWorktree: boolean }) => void
