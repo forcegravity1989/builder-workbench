@@ -402,7 +402,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
               <span>
                 {t('codexDiagnostics.calls', 'Summary calls')}{' '}
                 {display(
-                  record.stopReason === undefined &&
+                  record.lastWireBytes == null &&
                     record.state !== 'complete' &&
                     record.summaryCalls === 0
                     ? null
@@ -413,9 +413,9 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
                 {t('codexDiagnostics.lastWire', 'Last local request size (bytes)')}{' '}
                 {display(record.lastWireBytes ?? null)}
               </span>
-              {record.reused && record.stopReason && (
+              {record.reused && (record.summaryCalls || record.stopReason) ? (
                 <span>{t('codexDiagnostics.reused', 'Reused summary')}</span>
-              )}
+              ) : null}
               {record.stopReason && (
                 <span>
                   {t('codexDiagnostics.reason', 'Stopped because')} ·{' '}

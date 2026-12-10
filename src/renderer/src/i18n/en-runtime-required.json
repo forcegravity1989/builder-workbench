@@ -2592,6 +2592,27 @@
       "repoNotFound": "Repo not found"
     }
   },
+  "codexDiagnostics": {
+    "overflow_body_limit": "Rewritten request exceeds the local parsing limit",
+    "overflow_compaction_call_limit": "Summary call limit reached",
+    "overflow_compaction_empty": "The summary was empty",
+    "overflow_compaction_failed": "Upstream summary failed",
+    "overflow_compaction_incomplete": "Incomplete upstream summary response",
+    "overflow_compaction_invalid_response": "Invalid upstream summary response",
+    "overflow_compaction_no_progress": "The summary did not reduce the request size",
+    "overflow_compaction_nontext": "Invalid or non-text summary content",
+    "overflow_compaction_response_limit": "Summary response exceeds the local size limit",
+    "overflow_compaction_time_limit": "Summary time limit reached",
+    "overflow_compaction_too_large": "Even the smallest summary request exceeds the limit",
+    "overflow_compaction_upstream_error": "Upstream rejected the summary request",
+    "overflow_invalid_json": "Request body could not be parsed",
+    "overflow_no_safe_prefix": "No older history can be summarized safely",
+    "overflow_stateful_input": "Request references server-side conversation state",
+    "overflow_tool_pairing": "Tool calls and results cannot be paired safely",
+    "overflow_unknown_thread": "Missing session identifier",
+    "overflow_unsupported_input": "A full input list is required",
+    "overflow_wire_budget": "The request still exceeds the upload limit"
+  },
   "components": {
     "RepositoryBrowserProfileSection": {
       "keywordCookies": "cookies",

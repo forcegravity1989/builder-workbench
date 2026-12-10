@@ -75,7 +75,7 @@ class RequestDiagnostics:
             zstdBytes=(fields.get("transport_wire_bytes") if fields.get("transport_content_encoding") == "zstd" else None),
             outboundBytes=fields.get("monica_next_hop_bytes"),
             localNextHop=("monica_next_hop_bytes" in fields and "outbound_wire_bytes" not in fields),
-            summaryCalls=fields.get("overflow_compaction_calls"),
+            summaryCalls=fields.get("overflow_compaction_calls", 0),
             reused=fields.get("overflow_cache_hit", False),
             stopReason=stop,
             lastWireBytes=fields.get("overflow_final_wire_bytes"),
