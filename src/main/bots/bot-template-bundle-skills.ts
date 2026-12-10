@@ -37,7 +37,7 @@ export async function installBundleSkills(
     for (const topic of topics) {
       const skill = extracted.manifest.skills.find((entry) => entry.name === topic)
       if (!skill) {
-        throw new Error(`The BW skill package has no skill "${topic}".`)
+        throw new Error(`The Monica skill package has no skill "${topic}".`)
       }
       for (const file of skill.files) {
         const bytes = await readFile(

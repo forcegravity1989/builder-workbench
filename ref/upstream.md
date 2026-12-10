@@ -155,7 +155,7 @@ git rev-parse 'v1.4.287^{commit}'
 
 ### 2.3 需要在同步时保留的稳定扩点
 
-- **Monica 产品显示名**。[文案键表](../src/shared/i18n/monica-product-copy.json)只登记确认用于产品自称的文案，通过 [renderer](../src/renderer/src/i18n/i18n.ts) 和[主进程](../src/main/i18n/main-i18n.ts)的产品分支加载。窗口、系统菜单、关于和更新提示沿用[共享显示名](../src/shared/i18n/monica-display-name.ts)。升级 Orca 时检查键是否迁移、是否出现新的品牌入口。CLI 与配对地址保留 orca / orca://；保留 .bw、现有 Electron 应用 ID、用户目录、启动文件名，以及 workbench.* 宿主接口。Windows 安装器、开始菜单与卸载入口显示 Monica。更新仍使用现有 GitHub 发布仓库，新清单指向 `monica-windows-setup.exe`，旧名发布资产兼容既有下载链接。
+- **Monica 产品显示名**。[文案键表](../src/shared/i18n/monica-product-copy.json)只登记确认用于产品自称的文案。产品界面的 Workbench、Builders’ Workbench、BW、WB 等旧称统一显示 Monica。上游产品和对接对象沿用 Orca 名称。[渲染进程](../src/renderer/src/i18n/i18n.ts)和[主进程](../src/main/i18n/main-i18n.ts)通过现有产品分支加载 Monica 文案。窗口、系统菜单、关于和更新提示沿用[共享显示名](../src/shared/i18n/monica-display-name.ts)。升级 Orca 时检查键是否迁移、是否出现新的品牌入口。CLI 与配对地址保留 orca / orca://；保留 .bw、现有 Electron 应用 ID、用户目录、启动文件名，以及 workbench.* 宿主接口。Windows 安装器、开始菜单与卸载入口显示 Monica。更新仍使用现有 GitHub 发布仓库，新清单指向 `monica-windows-setup.exe`，旧名发布资产兼容既有下载链接。
 
 - **产品版本与上游版本**。根 `package.json.version` 保留已采用的 Orca 基线，构建时固化为独立上游版本；正式 Monica 产品版本取安装包实际 `app.getVersion()`，继续用于发布与更新比较。开发壳使用显式产品构建输入或独立本地发布基线，并标注开发运行，不从远端最新发布或上游数字推断产品版本。设置页分别显示 Monica 产品版与 Orca 上游版；插件 `engines.orca` 检查使用上游版及既有 schema 门槛。缺失版本显示未知，不借另一版本域填补；上游版本未知时暂停插件初始化，不阻断桌面启动；原生 Orca 保留单产品展示。同步时保留 [构建版本来源](../config/scripts/build-identity/build-versions.mjs)与 [版本信息协议](../src/shared/app-lifecycle/identity/app-version-info.ts)，不全局改写 CLI、远端 runtime 或配置迁移的版本语义。
 
@@ -213,7 +213,7 @@ git rev-parse 'v1.4.287^{commit}'
 - 原生 provider 标签和身份抽取保持单一实现；不要把已经去重的实现合回来。
 - 原生内置浏览器对普通 HTTPS 域名的 `ERR_CERT_AUTHORITY_INVALID` 也提供现有“仍然继续”入口（`browser-certificate-trust-controller.ts`），不恢复 localhost／回环地址限制。默认仍拒绝；沿用原生 renderer 按钮与 agent RPC `browser.certificate.proceed` 两条显式继续入口（RPC 不另设人工确认）。授权是会话级例外（Chrome SSL exception 语义）：同一应用会话内按端点＋叶子证书指纹放行全部标签页，跨域提交（如 SSO 往返）不吊销；不落盘，重启应用或端点换叶子证书都要重新确认，且换证书时拒绝并不再提供“继续”入口（fail closed）。其他证书错误、子帧与非 HTTPS 首次请求不扩大授权。上游同步时保留这项入口范围与会话级信任语义。
 - BW Skill 分发登记保持一致：`resources/skills/current-manifest.json` 与 `snapshot-registry.json` 必须继续登记 `bw-knowledge-docs`、`metrics-refresh`、`version-acceptance`、`week-planning`。manifest/registry 由 `config/scripts/generate-skill-bundle-manifest.mjs` 从根级 `skills/` 生成；三个产品流程的正文正源仍是 `standard/skills/`，运行时指南由 `config/scripts/generate-bundled-skill-guides.mjs` 生成，不手改生成物。
-- **共享工作树复制并继续（[#994](https://github.com/forcegravity1989/builder-workbench/issues/994)）**。保留 Monica 的只读导出与审计，以及在 Orca 原生创建流程注册前落入副本的扩点。复验完整复制及仅交接会话两条后台路径，包含目标端开新会话和 Bot 接管，沿用原生交接与 Bot 工作区归属。见[团队协作规格](../docs/05-features/team-collaboration/spec.md#复制并继续)与[逐路径入口](orca-customizations/README.md#跨主机复制并继续)。
+- **共享工作树复制并继续（[#994](https://github.com/forcegravity1989/builder-workbench/issues/994)）**。保留 Monica 的只读导出与审计，以及在 Orca 原生创建流程注册前落入副本的扩点。复验完整复制及仅交接会话两条后台路径，包含目标端开新会话和 Bot 接管，沿用原生交接与 Bot 工作区归属。Monica 在[原生交接提示词生成器](../src/shared/agent-session/conversation-context/agent-session-continuation.ts)中默认使用中文，方便接手方阅读交接指令。同步后复验复制、原生交接、AI Vault 及聊天会话替换生成的说明，并核对原始记录与快照引用。见[团队协作规格](../docs/05-features/team-collaboration/spec.md#复制并继续)与[逐路径入口](orca-customizations/README.md#跨主机复制并继续)。
 
 - 跨主机项目墙（G3）依赖原生 runtime 配对链：BW「导入 Builder 主机」批量壳只调用 `runtimeEnvironments.verifyAndAddFromPairingCode`（与原生 AddRemoteHostDialog 同一 IPC）与环境列表/状态快照，不建平行配对存储。同主机公钥经验证后原位更新凭据并保留 id、名称与历史；名称按原生去空白、外层引号及大小写归一后检测冲突，不按名称跳过重新配对。上游合并需保留该链的 renderer API。
 - 共享链接回显沿原生 `DeviceRegistry` 和 E2EE 身份：renderer 仅持久化公开引用，`mobile:restoreRuntimePairingUrl` 只读恢复同一链接，不创建/轮换授权，不改变监听范围；撤销或身份不匹配不恢复。同步时保留这条回显链，不能用生成接口替代读取。

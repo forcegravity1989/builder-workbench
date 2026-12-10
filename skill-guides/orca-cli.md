@@ -25,7 +25,7 @@ Use `orca` when Orca's running editor/runtime is the source of truth. Use plain 
 
 Prefer `--json` for agent-driven calls, but run `skills get` without it so the guide stays Markdown. If the CLI is missing, say so explicitly instead of inspecting source files first.
 
-In BW, run `ORCA skills get bw` for guidance about the BW project wall, version planning or acceptance, and BW feedback or crash reporting.
+In Monica, run `ORCA skills get bw` for guidance about the Monica project wall, version planning or acceptance, and Monica feedback or crash reporting.
 
 ## Full Handoffs
 
