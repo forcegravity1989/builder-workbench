@@ -51,6 +51,7 @@ export function nativeChatFileOpenDeps(
     hostFileOnly: true,
     sourceTabId: context.sourceTabId,
     ...nativeChatFileEntryPlacement(useAppStore.getState().settings),
+    preferInAppBrowser: true,
     onOpenFailure: (failure) => showFileLinkOpenFailureToast(target.absolutePath, failure)
   }
 }
