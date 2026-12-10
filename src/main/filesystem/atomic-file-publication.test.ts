@@ -18,7 +18,12 @@ import {
   writeFileAtomicallyIfUnchanged
 } from './atomic-file-publication'
 
-const fsMock = vi.hoisted(() => ({ linkSync: vi.fn(), renameSync: vi.fn(), rmSync: vi.fn() }))
+const fsMock = vi.hoisted(() => ({
+  linkSync: vi.fn(),
+  lstatSync: vi.fn(),
+  renameSync: vi.fn(),
+  rmSync: vi.fn()
+}))
 
 type PathMock = typeof fsMock.linkSync
 
@@ -46,11 +51,13 @@ const isHeld = (destination: string): boolean => destination.endsWith('.orca-gua
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof NodeFs>()
   fsMock.linkSync.mockImplementation(actual.linkSync)
+  fsMock.lstatSync.mockImplementation(actual.lstatSync)
   fsMock.renameSync.mockImplementation(actual.renameSync)
   fsMock.rmSync.mockImplementation(actual.rmSync)
   return {
     ...actual,
     linkSync: fsMock.linkSync,
+    lstatSync: fsMock.lstatSync,
     renameSync: fsMock.renameSync,
     rmSync: fsMock.rmSync
   }
@@ -149,6 +156,64 @@ describe('writeFileAtomically', () => {
       expect(writeFileAtomicallyIfUnchanged(target, 'baseline', 'next')).toBe(true)
       expect(readFileSync(target, 'utf-8')).toBe('next')
       expect(existsSync(held)).toBe(false)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('can roll back or finalize a guarded removal after the caller records the decision', () => {
+    setup()
+    try {
+      const target = join(dir, 'config.jsonc')
+      const held = `${target}.orca-guarded`
+      const remove = () =>
+        removeFileAtomicallyIfUnchanged(target, 'baseline', { retainForRecovery: true })
+      writeFileSync(target, 'baseline')
+
+      expect(remove()).toBe(true)
+      expect(existsSync(target)).toBe(false)
+      expect(readFileSync(held, 'utf8')).toBe('baseline')
+      recoverInterruptedGuardedFileOperation(target)
+      expect(readFileSync(target, 'utf8')).toBe('baseline')
+
+      expect(remove()).toBe(true)
+      recoverInterruptedGuardedFileOperation(target, { finalizeRemoval: true })
+      expect(readdirSync(dir)).toEqual([])
+
+      writeFileSync(target, 'baseline')
+      expect(remove()).toBe(true)
+      writeFileSync(target, 'concurrent')
+      recoverInterruptedGuardedFileOperation(target, { finalizeRemoval: true })
+      expect(readFileSync(target, 'utf8')).toBe('concurrent')
+      const kept = readdirSync(dir).find(isKept)!
+      expect(readFileSync(join(dir, kept), 'utf8')).toBe('baseline')
+      expect(existsSync(held)).toBe(false)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('does not undo a confirmed removal if a replacement disappears during recovery', () => {
+    setup()
+    const target = join(dir, 'config.jsonc')
+    const held = `${target}.orca-guarded`
+    const lstat = fsMock.lstatSync.getMockImplementation()!
+    try {
+      writeFileSync(held, 'baseline')
+      writeFileSync(target, 'concurrent')
+      fsMock.lstatSync.mockImplementationOnce((path: string) => {
+        const info = lstat(path)
+        expect(path).toBe(target)
+        rmSync(target)
+        return info
+      })
+
+      recoverInterruptedGuardedFileOperation(target, { finalizeRemoval: true })
+
+      expect(existsSync(target)).toBe(false)
+      expect(existsSync(held)).toBe(false)
+      const kept = readdirSync(dir).find(isKept)!
+      expect(readFileSync(join(dir, kept), 'utf8')).toBe('baseline')
     } finally {
       cleanup()
     }
