@@ -15,6 +15,7 @@
     "../src/preload/index.ts",
     "../src/preload/backend/acquire-backend-port.ts",
     "../src/preload/codehub.ts",
+    "../src/preload/codex-request-optimizer.ts",
     "../src/preload/milestone-recovery.ts",
     "../src/preload/usage/backend-port-client.ts",
     "../src/preload/renderer/browser-pages/browser-client-page-renderer-requests.ts",
