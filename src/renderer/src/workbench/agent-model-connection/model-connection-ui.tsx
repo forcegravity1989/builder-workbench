@@ -35,8 +35,12 @@ export const NATIVE_UNAVAILABLE: Record<NativeUnavailableReason, string> = {
   'not-installed': '未找到本机 CLI。确认默认命令可在本机运行后重新检测。',
   'unknown-version': '无法识别 CLI 版本。核对启动命令或更新客户端后重新检测。',
   'launch-override': '当前启动命令、参数或环境改变了默认配置。核对本行的启动设置后重新读取。',
+  'shell-override':
+    '检测到 Windows 终端的自定义启动配置，暂不能确认两边读取同一份配置。核对 PowerShell 启动脚本或 CMD 自动运行设置后重新读取。',
   'config-override':
     'Monica 与外部 CLI 未确认读取同一份配置。核对账户目录、环境或项目配置后重新读取。',
+  'session-environment':
+    '终端服务沿用上一次启动的环境，暂不能确认新会话会读取相同配置。请先保存终端中的工作，再到「设置 → 终端 → 管理会话」重启终端服务。',
   unverified: '尚未确认当前 CLI 版本与外部客户端共用配置，暂不能接入。',
   'unsupported-platform': '此平台不支持本机模型接入。',
   chat: '当前使用 Chat 启动，不能和外部 CLI 共用配置。可在本行切换到 CLI 后重新读取。',
@@ -47,7 +51,6 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   'invalid-input': '输入不完整或格式不正确。核对后重试。',
   conflict: '接入相关的配置存在冲突，未覆盖现有内容。核对相关字段后重新读取。',
   'missing-key': '缺少 API 密钥。若要在新地址测试，请输入 API 密钥。',
-  unsealed: '当前无法加密 API 密钥。恢复本机安全存储后重试。',
   unknown: '无法确认操作结果。重新读取后再试。',
   'in-use': '此供应商仍被智能体使用。先解除接入或更换供应商。',
   incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览。',
@@ -56,6 +59,7 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试。',
   'disconnect-before-key-change':
     '此接入使用共享环境变量。请先解除接入，再更换环境变量中的密钥并重新接入。',
+  'opencode-exit-required': '未修改原生配置。退出 OpenCode 后，重新读取配置并确认。',
   'not-found': '找不到原有设置。重新读取最新设置后重试。'
 }
 
@@ -108,7 +112,17 @@ export function ModelSettingSelect({
   disabled?: boolean
 }): React.JSX.Element {
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
+    <Select
+      value={value}
+      disabled={disabled}
+      onValueChange={(next) => {
+        // The form's hidden select can emit an empty value while new options are mounting.
+        // None of these menus offers a clear action.
+        if (next !== '') {
+          onChange(next)
+        }
+      }}
+    >
       <SelectTrigger id={id} size="sm" data-amc-select="">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
@@ -130,7 +144,7 @@ export function ModelSettingSelect({
 
 export function FailureDetails({
   failure,
-  message = CONNECTION_ERROR[failure.code]
+  message = failure.reason ? NATIVE_UNAVAILABLE[failure.reason] : CONNECTION_ERROR[failure.code]
 }: {
   failure: OperationFailure
   message?: string

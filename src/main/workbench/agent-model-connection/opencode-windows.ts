@@ -115,7 +115,14 @@ export async function resolveWindowsOpenCodeLaunch(
   }
 ): Promise<
   | { kind: 'ready'; executable: string }
-  | { kind: 'not-installed' | 'launch-override' | 'config-override' | 'unverified' }
+  | {
+      kind:
+        | 'not-installed'
+        | 'launch-override'
+        | 'shell-override'
+        | 'config-override'
+        | 'unverified'
+    }
 > {
   const commandPath = await resolveCommandOnLocalPath(command, options)
   if (!commandPath) {
@@ -141,7 +148,7 @@ export async function resolveWindowsOpenCodeLaunch(
     maxOutputBytes: 32_768
   })
   if (result.code === 3) {
-    return { kind: 'launch-override' }
+    return { kind: 'shell-override' }
   }
   if (result.code !== 0 || result.timedOut || result.outputTruncated) {
     return { kind: 'unverified' }

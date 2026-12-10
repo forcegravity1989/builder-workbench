@@ -125,3 +125,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.amc-exit-confirmation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  font-size: 0.875rem;
+}

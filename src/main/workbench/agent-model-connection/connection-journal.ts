@@ -3,9 +3,7 @@ import {
   ModelConnectionAgentSchema,
   ModelConnectionSummarySchema
 } from '../../../shared/workbench/agent-model-connection'
-import { getSecretStore } from '../../../shared/secure-storage/secret-store'
-import { stageCredentialFile } from '../../credentials/credential-file-io'
-import { readPrivateRegularFile } from './native-config'
+import { readModelConnectionFile, writeModelConnectionFile } from './model-connection-files'
 
 const CredentialSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('managed'), path: z.string(), digest: z.string() }),
@@ -48,37 +46,20 @@ export type AppliedConnection = z.infer<typeof AppliedConnectionSchema>
 export type ConnectionJournal = z.infer<typeof JournalSchema>
 export type RetiredCredential = z.infer<typeof RetiredCredentialSchema>
 
-export function journalSealingAvailable(): boolean {
-  const store = getSecretStore()
-  return (
-    store.describeSealing?.().kind === 'os-keychain' &&
-    store.mockKeychain?.() !== true &&
-    store.isEncryptionAvailable()
-  )
-}
-
 export function createConnectionJournal(file: string): {
   read(): Promise<ConnectionJournal>
   save(data: ConnectionJournal): Promise<void>
 } {
   return {
     async read() {
-      const sealed = await readPrivateRegularFile(file)
-      if (sealed === null) {
+      const raw = await readModelConnectionFile(file)
+      if (raw === null) {
         return { version: 1, connections: [] }
       }
-      const raw = getSecretStore().decryptString(Buffer.from(sealed, 'base64'))
-      return JournalSchema.parse(JSON.parse(raw))
+      return JournalSchema.parse(JSON.parse(raw.toString('utf8')))
     },
     async save(data) {
-      if (!journalSealingAvailable()) {
-        throw new Error('Model connection state must be sealed')
-      }
-      const sealed = getSecretStore().encryptString(JSON.stringify(data))
-      await stageCredentialFile(file, sealed.toString('base64'), {
-        createDirectory: true,
-        durable: true
-      })
+      await writeModelConnectionFile(file, data)
     }
   }
 }

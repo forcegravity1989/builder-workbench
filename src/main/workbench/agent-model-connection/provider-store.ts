@@ -1,27 +1,27 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, readFile } from 'node:fs/promises'
 import { z } from 'zod'
-import { getSecretStore, type SecretStore } from '../../../shared/secure-storage/secret-store'
 import {
   ProviderSaveSchema,
   ProviderSummarySchema,
   type ProviderSave,
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
-import { inCredentialFileOrder, stageCredentialFile } from '../../credentials/credential-file-io'
-
-const ENVELOPE_PREFIX = 'monica-model-providers:v1:'
+import { inCredentialFileOrder } from '../../credentials/credential-file-io'
+import { readModelConnectionFile, writeModelConnectionFile } from './model-connection-files'
 
 const StoredProviderSchema = ProviderSummarySchema.omit({ keyHint: true })
   .extend({ key: ProviderSaveSchema.shape.key.unwrap() })
   .strict()
   .refine(({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length)
-const StoreSchema = z
-  .array(StoredProviderSchema)
-  .refine((providers) => new Set(providers.map(({ id }) => id)).size === providers.length)
+const StoreSchema = z.object({
+  version: z.literal(1),
+  providers: z
+    .array(StoredProviderSchema)
+    .refine((providers) => new Set(providers.map(({ id }) => id)).size === providers.length)
+})
 
 type StoredProvider = z.infer<typeof StoredProviderSchema>
-type ProviderStoreErrorCode = 'conflict' | 'missing-key' | 'unsealed' | 'unknown'
+type ProviderStoreErrorCode = 'conflict' | 'missing-key' | 'unknown'
 
 export class ProviderStoreError extends Error {
   constructor(readonly code: ProviderStoreErrorCode) {
@@ -30,66 +30,8 @@ export class ProviderStoreError extends Error {
   }
 }
 
-function osKeychain(): SecretStore {
-  try {
-    const store = getSecretStore()
-    if (
-      store.describeSealing?.().kind === 'os-keychain' &&
-      !store.mockKeychain?.() &&
-      store.isEncryptionAvailable()
-    ) {
-      return store
-    }
-  } catch {
-    // The host can withhold access to the keychain.
-  }
-  throw new ProviderStoreError('unsealed')
-}
-
 function summarize({ key, ...provider }: StoredProvider): ProviderSummary {
   return { ...provider, keyHint: key.length > 4 ? key.slice(-4) : '' }
-}
-
-async function readEnvelope(path: string): Promise<Buffer | null> {
-  const stat = await lstat(path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') {
-      return null
-    }
-    throw error
-  })
-  if (!stat) {
-    return null
-  }
-  if (!stat.isFile()) {
-    throw new ProviderStoreError('unknown')
-  }
-  return readFile(path)
-}
-
-function unseal(envelope: Buffer): StoredProvider[] {
-  const text = envelope.toString('utf8')
-  if (!text.startsWith(ENVELOPE_PREFIX)) {
-    throw new ProviderStoreError('unknown')
-  }
-  const payload = text.slice(ENVELOPE_PREFIX.length)
-  const ciphertext = Buffer.from(payload, 'base64')
-  if (ciphertext.length === 0 || ciphertext.toString('base64') !== payload) {
-    throw new ProviderStoreError('unknown')
-  }
-  return StoreSchema.parse(JSON.parse(osKeychain().decryptString(ciphertext)))
-}
-
-function seal(providers: StoredProvider[]): string {
-  try {
-    const store = osKeychain()
-    const ciphertext = store.encryptString(JSON.stringify(providers))
-    if (ciphertext.length > 0) {
-      return ENVELOPE_PREFIX + ciphertext.toString('base64')
-    }
-  } catch {
-    // Keychain errors may contain sensitive details.
-  }
-  throw new ProviderStoreError('unsealed')
 }
 
 export function createModelProviderStore(filePath: string) {
@@ -104,22 +46,21 @@ export function createModelProviderStore(filePath: string) {
   }
 
   async function load() {
-    const envelope = await readEnvelope(filePath)
-    return { envelope, providers: envelope ? unseal(envelope) : [] }
+    const raw = await readModelConnectionFile(filePath)
+    const providers = raw ? StoreSchema.parse(JSON.parse(raw.toString('utf8'))).providers : []
+    return { raw, providers }
   }
 
   async function publish(providers: StoredProvider[], expected: Buffer | null): Promise<void> {
-    let unchanged = false
-    await stageCredentialFile(filePath, seal(providers), {
-      createDirectory: true,
-      durable: true,
-      shouldPublish: async () => {
-        const current = await readEnvelope(filePath)
-        unchanged = expected === null ? current === null : current?.equals(expected) === true
-        return unchanged
+    const written = await writeModelConnectionFile(
+      filePath,
+      { version: 1, providers },
+      async () => {
+        const current = await readModelConnectionFile(filePath)
+        return expected === null ? current === null : current?.equals(expected) === true
       }
-    })
-    if (!unchanged) {
+    )
+    if (!written) {
       throw new ProviderStoreError('conflict')
     }
   }
@@ -134,7 +75,7 @@ export function createModelProviderStore(filePath: string) {
     save: (input: ProviderSave) =>
       run(async () => {
         const { id, expectedRevision, name, endpoints, key } = ProviderSaveSchema.parse(input)
-        const { envelope, providers } = await load()
+        const { raw, providers } = await load()
         const index = id === undefined ? -1 : providers.findIndex((entry) => entry.id === id)
         const previous = providers[index]
         if (
@@ -159,18 +100,18 @@ export function createModelProviderStore(filePath: string) {
         } else {
           providers.push(next)
         }
-        await publish(providers, envelope)
+        await publish(providers, raw)
         return summarize(next)
       }),
     remove: (id: string, expectedRevision: number) =>
       run(async () => {
-        const { envelope, providers } = await load()
+        const { raw, providers } = await load()
         const index = providers.findIndex((entry) => entry.id === id)
         if (index === -1 || providers[index].revision !== expectedRevision) {
           throw new ProviderStoreError('conflict')
         }
         providers.splice(index, 1)
-        await publish(providers, envelope)
+        await publish(providers, raw)
       })
   }
 }

@@ -12,6 +12,7 @@ import {
   captureChanges,
   changedFields,
   credentialDigest,
+  MAX_NATIVE_CONFIG_BYTES,
   readField,
   renderConfig
 } from './native-config'
@@ -65,7 +66,7 @@ async function buildNextConnection(
   const { agent, selection } = input
   const availability = await resolveTarget()
   if (availability.kind !== 'ready') {
-    throw new ModelConnectionFailure('unavailable')
+    throw new ModelConnectionFailure('unavailable', { reason: availability.reason })
   }
   const { target } = availability
   const path = await canonicalNativePath(target.path)
@@ -193,6 +194,9 @@ export async function planConnection(
     captured.missingParents,
     !current && previous?.createdConfig === true
   )
+  if (contents !== null && Buffer.byteLength(contents) > MAX_NATIVE_CONFIG_BYTES) {
+    throw new ModelConnectionFailure('unknown', { path })
+  }
   if (contents !== null && contents !== config.text) {
     pending.configStage = `${path}.monica-${credentialId}.staged`
   }

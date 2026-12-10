@@ -11,12 +11,25 @@ export type ProviderProtocol = z.infer<typeof ProviderProtocolSchema>
 export const ModelConnectionAgentSchema = z.enum(['claude', 'opencode', 'opencode2', 'dsh'])
 export type ModelConnectionAgent = z.infer<typeof ModelConnectionAgentSchema>
 
+export function isOpenCodeModelConnectionAgent(agent: ModelConnectionAgent): boolean {
+  return agent === 'opencode' || agent === 'opencode2'
+}
+
 export const ModelIdSchema = z
   .string()
   .trim()
   .min(1)
   .max(256)
   .refine((id) => !/\p{Cc}/u.test(id), 'Model IDs cannot contain control characters.')
+
+export function isOpenCodeModelConnectionId(id: string): boolean {
+  // OpenCode uses # for variants and expands brace expressions in JSON config.
+  return (
+    Boolean(id) &&
+    !/[#{}\p{Cc}]/u.test(id) &&
+    !['__proto__', 'constructor', 'prototype'].includes(id)
+  )
+}
 
 const BaseUrlSchema = z
   .string()
@@ -126,7 +139,11 @@ export const ModelConnectionPreviewInputSchema = z.discriminatedUnion('action', 
   z.object({ agent: ModelConnectionAgentSchema, action: z.literal('disconnect') })
 ])
 export type ModelConnectionPreviewInput = z.infer<typeof ModelConnectionPreviewInputSchema>
-export const ModelConnectionCommitSchema = z.object({ token: z.string().uuid() })
+export const ModelConnectionCommitSchema = z.object({
+  token: z.string().uuid(),
+  openCodeExited: z.boolean().optional()
+})
+export type ModelConnectionCommitInput = z.infer<typeof ModelConnectionCommitSchema>
 
 export const ModelConnectionSummarySchema = ModelConnectionSelectionSchema.extend({
   agent: ModelConnectionAgentSchema,
@@ -142,7 +159,9 @@ export type NativeUnavailableReason =
   | 'not-installed'
   | 'unknown-version'
   | 'launch-override'
+  | 'shell-override'
   | 'config-override'
+  | 'session-environment'
   | 'unverified'
   | 'unsupported-platform'
   | 'chat'
@@ -179,7 +198,6 @@ export type ModelConnectionError =
   | 'invalid-input'
   | 'conflict'
   | 'missing-key'
-  | 'unsealed'
   | 'unknown'
   | 'in-use'
   | 'incompatible'
@@ -187,6 +205,7 @@ export type ModelConnectionError =
   | 'stale-preview'
   | 'credential-unverified'
   | 'disconnect-before-key-change'
+  | 'opencode-exit-required'
   | 'not-found'
 
 export type ModelConnectionResult<T> =
@@ -194,6 +213,7 @@ export type ModelConnectionResult<T> =
   | {
       ok: false
       code: ModelConnectionError
+      reason?: NativeUnavailableReason
       path?: string
       fields?: string[]
       agents?: ModelConnectionAgent[]
@@ -214,5 +234,5 @@ export type ModelConnectionApi = {
   preview(
     input: ModelConnectionPreviewInput
   ): Promise<ModelConnectionResult<ModelConnectionPreview>>
-  commit(input: z.infer<typeof ModelConnectionCommitSchema>): Promise<ModelConnectionResult<null>>
+  commit(input: ModelConnectionCommitInput): Promise<ModelConnectionResult<null>>
 }

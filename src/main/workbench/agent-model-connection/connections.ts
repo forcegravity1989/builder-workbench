@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import type {
-  ModelConnectionAgent,
-  ModelConnectionInspection,
-  ModelConnectionOverview,
-  ModelConnectionPreview,
-  ModelConnectionPreviewInput,
-  ProviderSummary
+import {
+  isOpenCodeModelConnectionAgent,
+  type ModelConnectionAgent,
+  type ModelConnectionCommitInput,
+  type ModelConnectionInspection,
+  type ModelConnectionOverview,
+  type ModelConnectionPreview,
+  type ModelConnectionPreviewInput,
+  type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
-import { createConnectionJournal, journalSealingAvailable } from './connection-journal'
+import { createConnectionJournal } from './connection-journal'
 import { planConnection } from './connection-plan'
 import { canonicalNativePath, changedFields } from './native-config'
 import { managedCredentialMatches } from './native-credential'
@@ -72,8 +74,12 @@ export function createModelConnections({
   }
 
   async function list(): Promise<Omit<ModelConnectionOverview, 'providers'>> {
-    await recover().catch(() => undefined)
-    const state = await journal.read()
+    let state = await journal.read()
+    if (state.pending || state.retired?.length) {
+      state = await transaction(async () => recoverConnection(journal, await journal.read())).catch(
+        () => journal.read()
+      )
+    }
     const connectionIssues: ModelConnectionOverview['connectionIssues'] = {}
     await Promise.all(
       state.connections.map(async (entry) => {
@@ -100,7 +106,8 @@ export function createModelConnections({
                 connectionIssues[agent] = 'credential'
               }
             }
-          } else if (!(await managedCredentialMatches(credential))) {
+          } else if (!(await managedCredentialMatches(credential).catch(() => false))) {
+            // Native fields are known: a missing or unreadable key must not hide Disconnect.
             connectionIssues[agent] = 'conflict'
           }
         } catch {
@@ -158,9 +165,6 @@ export function createModelConnections({
       }
     },
     async preview(input: ModelConnectionPreviewInput): Promise<ModelConnectionPreview> {
-      if (!journalSealingAvailable()) {
-        throw new ModelConnectionFailure('unsealed')
-      }
       const { credentialId, pending, entry } = await resolvePlan(input)
       const token = randomUUID()
       const now = Date.now()
@@ -191,14 +195,14 @@ export function createModelConnections({
         selection: entry.summary
       }
     },
-    async commit({ token }: { token: string }): Promise<null> {
+    async commit({ token, openCodeExited }: ModelConnectionCommitInput): Promise<null> {
       const preview = previews.get(token)
       previews.delete(token)
       if (!preview || preview.expires <= Date.now()) {
         throw new ModelConnectionFailure('stale-preview')
       }
-      if (!journalSealingAvailable()) {
-        throw new ModelConnectionFailure('unsealed')
+      if (isOpenCodeModelConnectionAgent(preview.input.agent) && openCodeExited !== true) {
+        throw new ModelConnectionFailure('opencode-exit-required')
       }
       return transaction(async () => {
         const state = await journal.read()

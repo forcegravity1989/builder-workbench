@@ -95,7 +95,7 @@ export async function resolveClaudeTarget(
       return { kind: 'unavailable', reason: 'launch-override' }
     }
     if (state.ShellOverride || (await hasClaudeShellProfile(state))) {
-      return { kind: 'unavailable', reason: 'launch-override' }
+      return { kind: 'unavailable', reason: 'shell-override' }
     }
     const config = join(input.home, '.claude')
     if (

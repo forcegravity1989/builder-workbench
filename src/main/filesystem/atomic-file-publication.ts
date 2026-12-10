@@ -103,7 +103,10 @@ export function removeFileAtomicallyIfUnchanged(
   const keep = !options?.credential
   restoreMovedFileWithoutOverwrite(heldPath, targetPath, true, keep)
   try {
-    assertHardLinkPublicationSupported(targetPath, targetPath)
+    lstatSync(targetPath)
+    // Linking the original for this probe could leave real config or key bytes
+    // under an untracked name after a crash, breaking single-link readback.
+    assertHardLinkPublicationSupported(null, targetPath)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return false
@@ -300,14 +303,28 @@ function attemptGuardedAtomicWrite(
   }
 }
 
-function assertHardLinkPublicationSupported(sourcePath: string, targetPath: string): void {
+function assertHardLinkPublicationSupported(sourcePath: string | null, targetPath: string): void {
   const probePath = `${targetPath}.${process.pid}.${randomUUID()}.link-probe`
+  const source = sourcePath ?? `${probePath}.scratch`
+  if (sourcePath === null) {
+    writeFileSync(source, '', { flag: 'wx', mode: 0o600 })
+  }
+  let linked = false
   try {
-    if (!publishFileWithoutOverwrite(sourcePath, probePath)) {
+    linked = publishFileWithoutOverwrite(source, probePath)
+    if (!linked) {
       throw new Error(`Guarded file publication probe already exists: ${probePath}`)
     }
   } finally {
-    rmSync(probePath, { force: true })
+    try {
+      if (linked) {
+        rmSync(probePath, { force: true })
+      }
+    } finally {
+      if (sourcePath === null) {
+        rmSync(source, { force: true })
+      }
+    }
   }
 }
 

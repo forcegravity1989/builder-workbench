@@ -9,7 +9,8 @@ import {
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import type {
   ModelConnectionCredential,
-  ModelConnectionError
+  ModelConnectionError,
+  ModelConnectionResult
 } from '../../../shared/workbench/agent-model-connection'
 import type {
   AppliedConnection,
@@ -38,16 +39,14 @@ import {
 export type JournalStore = ReturnType<typeof createConnectionJournal>
 type Pending = NonNullable<ConnectionJournal['pending']>
 type Credential = AppliedConnection['credential']
-const PRIVATE_PUBLICATION = { credential: true, mode: 0o600 } as const
+// A recreated config does not replace the only copy of unrelated settings in the held file.
+const CONFIG_PUBLICATION = { mode: 0o600 } as const
+const CREDENTIAL_PUBLICATION = { ...CONFIG_PUBLICATION, credential: true } as const
 
 export class ModelConnectionFailure extends Error {
   constructor(
     readonly code: ModelConnectionError,
-    readonly detail?: {
-      path?: string
-      fields?: string[]
-      agents?: AppliedConnection['summary']['agent'][]
-    }
+    readonly detail?: Omit<Extract<ModelConnectionResult<unknown>, { ok: false }>, 'ok' | 'code'>
   ) {
     super(code)
   }
@@ -89,17 +88,16 @@ async function retireCredential(
   if (!(await hasCanonicalPath(path))) {
     throw new ModelConnectionFailure('conflict', { path })
   }
-  recoverInterruptedGuardedFileOperation(path, PRIVATE_PUBLICATION)
-  // An unrelated config field can reuse this key file. Treat any mention as external ownership.
-  const config = await readNativeConfig(configPath)
-  if (mentionsCredential(config.root, basename(path).toLowerCase())) {
+  recoverInterruptedGuardedFileOperation(path, CREDENTIAL_PUBLICATION)
+  const raw = await readManagedCredential(path)
+  if (raw === null || credentialDigest(raw) !== digest) {
     return
   }
-  const raw = await readManagedCredential(path)
+  // An unrelated config field can reuse this key file. Treat any mention as external ownership.
+  const config = await readNativeConfig(configPath)
   if (
-    raw !== null &&
-    credentialDigest(raw) === digest &&
-    !removeFileAtomicallyIfUnchanged(path, raw, PRIVATE_PUBLICATION)
+    !mentionsCredential(config.root, basename(path).toLowerCase()) &&
+    !removeFileAtomicallyIfUnchanged(path, raw, CREDENTIAL_PUBLICATION)
   ) {
     throw new ModelConnectionFailure('conflict', { path })
   }
@@ -122,6 +120,23 @@ async function cleanRetired(journal: JournalStore, state: ConnectionJournal): Pr
   }
 }
 
+async function settleConnection(
+  journal: JournalStore,
+  state: ConnectionJournal,
+  configPath: string,
+  connections: AppliedConnection[],
+  displaced?: Credential
+): Promise<ConnectionJournal> {
+  const retired = [...(state.retired ?? [])]
+  if (displaced?.kind === 'managed') {
+    retired.push({ configPath, path: displaced.path, digest: displaced.digest })
+  }
+  const settled: ConnectionJournal = { version: 1, connections, retired }
+  await journal.save(settled)
+  await cleanRetired(journal, settled).catch(() => undefined)
+  return settled
+}
+
 export async function recoverConnection(
   journal: JournalStore,
   state: ConnectionJournal
@@ -141,7 +156,7 @@ export async function recoverConnection(
   if (next?.credential.kind === 'managed') {
     await removeCredentialStage(next.credential.path)
   }
-  recoverInterruptedGuardedFileOperation(path, PRIVATE_PUBLICATION)
+  recoverInterruptedGuardedFileOperation(path, CONFIG_PUBLICATION)
   const config = await readNativeConfig(path)
   const beforeChanges = changedFields(config, before)
   const afterChanges = changedFields(config, after)
@@ -156,22 +171,13 @@ export async function recoverConnection(
       connections.push(next)
     }
     displaced = previous?.credential
-  } else if (
-    beforeChanges.length === 0 &&
-    (!previous || (await managedCredentialMatches(previous.credential)))
-  ) {
+  } else if (beforeChanges.length === 0) {
+    // Nothing was applied. Keep the existing record even if its key needs repair.
     displaced = next?.credential
   } else {
     throw new ModelConnectionFailure('unknown', { path, fields: afterChanges })
   }
-  const retired = [...(state.retired ?? [])]
-  if (displaced?.kind === 'managed') {
-    retired.push({ configPath: path, path: displaced.path, digest: displaced.digest })
-  }
-  const recovered: ConnectionJournal = { version: 1, connections, retired }
-  await journal.save(recovered)
-  await cleanRetired(journal, recovered).catch(() => undefined)
-  return recovered
+  return settleConnection(journal, state, path, connections, displaced)
 }
 
 export async function publishNativeConnection(
@@ -215,12 +221,17 @@ export async function publishNativeConnection(
     const written =
       contents !== null
         ? writeFileAtomicallyIfUnchanged(path, config.text, contents, {
-            ...PRIVATE_PUBLICATION,
+            ...CONFIG_PUBLICATION,
             stagedPath: configStage
           })
         : config.text !== null &&
-          removeFileAtomicallyIfUnchanged(path, config.text, PRIVATE_PUBLICATION)
+          removeFileAtomicallyIfUnchanged(path, config.text, CONFIG_PUBLICATION)
     if (!written) {
+      // The guarded operation did not publish. The external value need not match either plan.
+      if (configStage) {
+        await removePrivateStage(configStage)
+      }
+      await settleConnection(journal, state, path, state.connections, credential)
       throw new ModelConnectionFailure('conflict', { path })
     }
     await bestEffortFsyncDirectory(directory)

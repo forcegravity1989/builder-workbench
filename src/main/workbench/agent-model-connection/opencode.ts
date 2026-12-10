@@ -1,7 +1,10 @@
 import { basename, isAbsolute, normalize } from 'node:path'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import type { AgentStartupShell } from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
-import type { ProviderProtocol } from '../../../shared/workbench/agent-model-connection'
+import {
+  isOpenCodeModelConnectionId,
+  type ProviderProtocol
+} from '../../../shared/workbench/agent-model-connection'
 import { probeOpenCodeLaunchCapabilities } from '../../opencode/model-launch/opencode-launch-capabilities'
 import type {
   NativeAvailability,
@@ -84,9 +87,7 @@ export function openCodeModelFields(
     !id ||
     !credential ||
     selection.protocol !== 'openai-chat' ||
-    !selection.model ||
-    /[#{}\p{Cc}]/u.test(selection.model) ||
-    ['__proto__', 'constructor', 'prototype'].includes(selection.model) ||
+    !isOpenCodeModelConnectionId(selection.model) ||
     /\{(?:env|file):/u.test(selection.baseUrl) ||
     !canUseProvider(id)
   ) {

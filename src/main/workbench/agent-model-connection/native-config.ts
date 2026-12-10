@@ -18,6 +18,7 @@ export type FieldReading = { path: string[]; value?: JsonValue }
 export type ManagedField = { path: string[]; before?: JsonValue; after: JsonValue }
 export type NativeConfig = { text: string | null; root: Node }
 
+export const MAX_NATIVE_CONFIG_BYTES = 2 * 1024 * 1024
 const RESTRICTED_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 function assertUniqueKeys(node: Node): void {
@@ -171,7 +172,7 @@ export async function canonicalNativePath(path: string): Promise<string> {
 export async function readPrivateRegularFile(path: string): Promise<string | null> {
   try {
     const stat = await lstat(path)
-    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 2 * 1024 * 1024) {
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_NATIVE_CONFIG_BYTES) {
       throw new Error('Unsupported file at native configuration path')
     }
     const bytes = await readFile(path)

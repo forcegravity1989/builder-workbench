@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -9,14 +10,17 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
-import type {
-  ModelConnectionPreview,
-  ModelConnectionPreviewInput
+import {
+  isOpenCodeModelConnectionAgent,
+  type ModelConnectionPreview,
+  type ModelConnectionPreviewInput,
+  type NativeUnavailableReason
 } from '../../../../shared/workbench/agent-model-connection'
 import { modelConnectionCall } from './model-connection-data'
 import {
   AGENT_NAME,
   FailureDetails,
+  NATIVE_UNAVAILABLE,
   PROTOCOL_NAME,
   type OperationFailure
 } from './model-connection-ui'
@@ -32,6 +36,7 @@ export function ModelConnectionPreviewDialog({
   target,
   command,
   allowApply,
+  unavailableReason,
   onClose,
   onCommitted,
   onNativeFailure,
@@ -40,6 +45,7 @@ export function ModelConnectionPreviewDialog({
   target: PreviewTarget
   command: string
   allowApply: boolean
+  unavailableReason?: NativeUnavailableReason
   onClose: () => void
   onCommitted: (preview: ModelConnectionPreview) => Promise<boolean>
   onNativeFailure: (failure: OperationFailure) => void
@@ -49,16 +55,25 @@ export function ModelConnectionPreviewDialog({
   const [failure, setFailure] = useState<OperationFailure | null>(null)
   const [working, setWorking] = useState<'reading' | 'writing' | null>('reading')
   const [outcomeUnknown, setOutcomeUnknown] = useState(false)
+  const [openCodeExited, setOpenCodeExited] = useState(false)
   const latest = useRef({ generation: 0 })
   const writing = useRef(false)
   const navigating = useRef(false)
   const disconnect = target.input.action === 'disconnect'
   const agent = AGENT_NAME[target.input.agent]
+  const requiresExit = isOpenCodeModelConnectionAgent(target.input.agent)
+  const canCommit =
+    !!preview &&
+    !working &&
+    !failure &&
+    (disconnect || allowApply) &&
+    (!requiresExit || openCodeExited)
   const read = useCallback(async () => {
     const request = ++latest.current.generation
     setWorking('reading')
     setFailure(null)
     setPreview(null)
+    setOpenCodeExited(false)
     const result = await modelConnectionCall((api) => api.preview(target.input))
     if (request !== latest.current.generation) {
       return
@@ -82,12 +97,14 @@ export function ModelConnectionPreviewDialog({
   }, [read])
 
   async function commit(): Promise<void> {
-    if (!preview || working || failure || writing.current || (!disconnect && !allowApply)) {
+    if (!preview || !canCommit || writing.current) {
       return
     }
     writing.current = true
     setWorking('writing')
-    const result = await modelConnectionCall((api) => api.commit({ token: preview.token }))
+    const result = await modelConnectionCall((api) =>
+      api.commit({ token: preview.token, ...(requiresExit ? { openCodeExited } : {}) })
+    )
     if (result.ok) {
       const readbackConfirmed = await onCommitted(preview)
       if (readbackConfirmed) {
@@ -152,11 +169,29 @@ export function ModelConnectionPreviewDialog({
           </DialogTitle>
           <DialogDescription>
             {disconnect
-              ? '恢复接入前的相关字段，保留原有登录和无关设置。已打开的会话不变。'
-              : '读取同一份配置的 Monica 和外部 CLI 新会话会使用所选模型。已打开的会话不变。'}
+              ? '恢复接入前的相关字段，保留原有登录和无关设置。'
+              : '读取同一份配置的 Monica 和外部 CLI 新会话会使用所选模型。'}
+            {!requiresExit && '已打开的会话不变。'}
           </DialogDescription>
         </DialogHeader>
         {preview && <PreviewDetails preview={preview} command={command} />}
+        {preview && requiresExit && (
+          <div className="amc-stack">
+            <p className="amc-note" id="amc-opencode-exit-help">
+              先退出会读取这份配置的本机 OpenCode 1.x 和 2.x，包括 Monica 内、外部客户端及后台服务。
+              只用 /new 新建会话不算退出。写入完成后再启动 OpenCode。
+            </p>
+            <label className="amc-exit-confirmation">
+              <Checkbox
+                checked={openCodeExited}
+                onCheckedChange={(checked) => setOpenCodeExited(checked === true)}
+                disabled={working === 'writing'}
+                aria-describedby="amc-opencode-exit-help"
+              />
+              已退出所有会读取这份配置的 OpenCode 客户端和后台服务
+            </label>
+          </div>
+        )}
         {working && (
           <p role="status" className="amc-note">
             {working === 'reading' ? '正在读取原生配置，尚未修改文件…' : '正在写入并核对原生配置…'}
@@ -198,7 +233,9 @@ export function ModelConnectionPreviewDialog({
         )}
         {!disconnect && !allowApply && !working && !failure && !outcomeUnknown && (
           <p role="alert" className="amc-error">
-            当前启动设置无法应用此预览。请关闭并核对智能体的本机 CLI 设置。
+            {unavailableReason
+              ? `关闭预览可返回智能体行。${NATIVE_UNAVAILABLE[unavailableReason]}`
+              : '当前启动设置无法应用此预览。请关闭并核对智能体的本机 CLI 设置。'}
           </p>
         )}
         <DialogFooter
@@ -216,9 +253,7 @@ export function ModelConnectionPreviewDialog({
               type="button"
               size="sm"
               variant={disconnect ? 'destructive' : 'default'}
-              disabled={
-                !preview || working !== null || failure !== null || (!disconnect && !allowApply)
-              }
+              disabled={!canCommit}
               onClick={() => void commit()}
             >
               {disconnect ? '解除接入' : '应用到原生配置'}

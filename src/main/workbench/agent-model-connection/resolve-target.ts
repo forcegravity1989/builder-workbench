@@ -23,6 +23,10 @@ import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { canonicalizeWindowsShellOverride } from '../../../shared/shell/launch/windows-terminal-shell'
 import type { ModelConnectionAgent } from '../../../shared/workbench/agent-model-connection'
 import { getSelectedClaudeAccountIdForTarget } from '../../claude-accounts/selection/runtime-selection'
+import {
+  daemonOwnsFreshPersistentPtys,
+  getDaemonSpawner
+} from '../../daemon/providers/lifecycle/daemon-provider-state'
 import { readWorktreeList } from '../../git/worktrees/catalog/worktree-list-reader'
 import { getDefaultFloatingWorkspacePath } from '../../ipc/worktrees/floating-workspace-directory'
 import { getManagedDataAccountService } from '../../managed-data-accounts/service'
@@ -159,6 +163,11 @@ export async function resolveModelConnectionTarget(
     normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault).kind === 'wsl'
   ) {
     return { kind: 'unavailable', reason: 'unsupported-platform' }
+  }
+  // An adopted PTY daemon keeps its old environment, including tokens and config overrides.
+  const daemon = getDaemonSpawner()?.getHandle()
+  if (daemonOwnsFreshPersistentPtys() && (!daemon || daemon.adopted)) {
+    return { kind: 'unavailable', reason: 'session-environment' }
   }
   const terminal = canonicalizeWindowsShellOverride(
     settings.terminalWindowsShell?.trim() || 'powershell.exe'

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
-import type {
-  ModelConnectionAgent,
-  ModelConnectionInspection,
-  ModelConnectionPreview,
-  ModelConnectionSummary,
-  ProviderSummary
+import {
+  isOpenCodeModelConnectionAgent,
+  isOpenCodeModelConnectionId,
+  type ModelConnectionAgent,
+  type ModelConnectionInspection,
+  type ModelConnectionPreview,
+  type ModelConnectionSummary,
+  type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import {
@@ -30,12 +32,21 @@ import { openModelProviderSettings } from './settings-integration'
 type ReadyInspection = Extract<ModelConnectionInspection, { kind: 'ready' }>
 type Draft = { providerId: string; option: string }
 
-function choices(provider: ProviderSummary, inspection: ReadyInspection) {
+function choices(
+  provider: ProviderSummary,
+  inspection: ReadyInspection,
+  agent: ModelConnectionAgent
+) {
   const allowedModels = inspection.models ? new Set(inspection.models) : null
+  const isOpenCode = isOpenCodeModelConnectionAgent(agent)
   return provider.endpoints.flatMap((endpoint) =>
     inspection.protocols.includes(endpoint.protocol)
       ? endpoint.models
-          .filter((model) => !allowedModels || allowedModels.has(model))
+          .filter(
+            (model) =>
+              (!allowedModels || allowedModels.has(model)) &&
+              (!isOpenCode || isOpenCodeModelConnectionId(model))
+          )
           .map((model) => ({
             endpoint,
             model,
@@ -131,7 +142,7 @@ export function AgentModelConnection({
   const selectedOption = draft?.option ?? (active ? choiceKey(active.endpointId, active.model) : '')
   const compatible = ready
     ? (data?.providers ?? []).flatMap((provider) => {
-        const available = choices(provider, inspection)
+        const available = choices(provider, inspection, agent)
         return available.length ? [{ provider, available }] : []
       })
     : []
@@ -180,7 +191,9 @@ export function AgentModelConnection({
     toast.success(
       preview.action === 'disconnect'
         ? '已解除接入。保留原有登录和无关设置。'
-        : '已应用到原生配置。新建会话后使用所选模型。'
+        : isOpenCodeModelConnectionAgent(agent)
+          ? '已应用到原生配置。重新启动 OpenCode 后新建会话。'
+          : '已应用到原生配置。新建会话后使用所选模型。'
     )
     return true
   }
@@ -402,6 +415,7 @@ export function AgentModelConnection({
           target={previewTarget}
           command={command}
           allowApply={enabled && ready && !pathChanged}
+          unavailableReason={inspection?.kind === 'unavailable' ? inspection.reason : undefined}
           onClose={() => setPreviewTarget(null)}
           onCommitted={onCommitted}
           onNativeFailure={recordNativeFailure}
@@ -469,9 +483,11 @@ function ConnectionStatus({
           </p>
           {applied && (
             <p className="amc-note">
-              {enabled
-                ? '对读取此配置的本机 CLI 新会话生效，已打开的会话不变。'
-                : '停用不会恢复原生配置。读取此配置的外部 CLI 新会话仍会使用已应用的模型。'}
+              {!enabled
+                ? '停用不会恢复原生配置。读取此配置的外部 CLI 新会话仍会使用已应用的模型。'
+                : isOpenCodeModelConnectionAgent(active.agent)
+                  ? '重新启动读取此配置的 OpenCode，再新建会话。'
+                  : '对读取此配置的本机 CLI 新会话生效，已打开的会话不变。'}
             </p>
           )}
         </>
