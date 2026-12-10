@@ -42,7 +42,9 @@
           <option value="write">配置写入失败</option>
           <option value="unreadable">无法读取原生配置</option>
           <option value="scope">两端配置不同</option>
-          <option value="dsh-saved-model">DeepSeek Harness 已保存原生模型选择</option>
+          <option value="dsh-saved-model">DeepSeek Harness 的原生选择会覆盖接入</option>
+          <option value="dsh-choice-unknown">无法确认 DeepSeek Harness 的原生选择</option>
+          <option value="dsh-saved-dependency">改动会使 DeepSeek Harness 的原生选择失效</option>
         </select></label>
       </div>
     </header>
@@ -106,6 +108,7 @@
     <dialog id="confirm" aria-labelledby="confirm-title">
       <div class="dialog-frame">
         <h2 id="confirm-title"></h2>
+        <p id="confirm-demo-limit" class="feedback" hidden>仅演示目标流程。Monica 目前不能写入 DeepSeek Harness 的原生配置。</p>
         <p id="confirm-copy"></p>
         <dl id="preview"></dl>
         <div id="confirm-exit" hidden>

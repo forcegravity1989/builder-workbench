@@ -593,6 +593,7 @@ function openConfirm(context) {
       ? `解除 ${agent.name} 的模型接入`
       : `接入 ${agent.name}`
   $('confirm-title').textContent = title
+  $('confirm-demo-limit').hidden = agent?.id !== 'dsh'
   $('apply-confirm').textContent = deleting ? '删除供应商' : remove ? '解除接入' : '应用到原生配置'
   $('apply-confirm').className = `btn ${deleting ? 'btn-danger' : 'btn-primary'}`
   $('confirm-copy').textContent = deleting
@@ -645,28 +646,37 @@ function openConfirm(context) {
   }
 }
 
+function dshChoiceConflict({ agent, type }, fault) {
+  if (agent.id !== 'dsh') {
+    return ''
+  }
+  if (fault === 'dsh-choice-unknown') {
+    return '无法确认本次改动会怎样影响 /model 保存的选择，未写入。请核对原生选择后重新读取。'
+  }
+  if (fault === 'dsh-saved-dependency') {
+    return '本次改动会使 /model 保存的选择失效，未写入。请先在 DeepSeek Harness 改选不依赖本次接入的可用模型，然后退出客户端并重新读取。'
+  }
+  if (type === 'connect' && fault === 'dsh-saved-model') {
+    return 'DeepSeek Harness 会优先使用 /model 保存的选择，未应用接入。请核对原生选择后重新读取。'
+  }
+  return ''
+}
+
 function checkPreviewRead() {
-  const scope = $('fault').value === 'scope'
-  const blocked = scope || $('fault').value === 'unreadable'
+  const fault = $('fault').value
+  const scope = fault === 'scope'
+  const blocked = scope || fault === 'unreadable'
   const agentId = confirmation.agent.id
-  const savedChoice =
-    agentId === 'dsh' && confirmation.type === 'connect' && $('fault').value === 'dsh-saved-model'
-  markReadState(
-    agentId,
-    blocked || (unreadableConfigs.has(agentId) && $('fault').value === 'conflict')
-  )
-  showMessage(
-    $('confirm-error'),
-    savedChoice
-      ? 'DeepSeek Harness 会优先使用 /model 保存的选择，未应用接入。请核对原生选择后重新读取。'
-      : scope
-        ? 'Monica 和外部客户端读取不同配置。请核对启动方式和配置位置。'
-        : blocked
-          ? '无法读回原生配置，生效状态未知。恢复访问权限后重新读取。'
-          : ''
-  )
-  $('refresh-preview').hidden = !(blocked || savedChoice)
+  const message = scope
+    ? 'Monica 和外部客户端读取不同配置。请核对启动方式和配置位置。'
+    : blocked
+      ? '无法读回原生配置，生效状态未知。恢复访问权限后重新读取。'
+      : dshChoiceConflict(confirmation, fault)
+  markReadState(agentId, blocked || (unreadableConfigs.has(agentId) && fault === 'conflict'))
+  showMessage($('confirm-error'), message)
+  $('refresh-preview').hidden = !message
   syncConfirmAction()
+  return Boolean(message)
 }
 
 function reset() {
@@ -794,6 +804,11 @@ $('apply-confirm').onclick = () => {
     return
   }
   const { type, provider, agent, choice } = confirmation
+  if (agent?.id === 'dsh' && checkPreviewRead()) {
+    $('client-exited').checked = false
+    $('refresh-preview').focus()
+    return
+  }
   if (type !== 'delete' && ['conflict', 'transient-conflict'].includes($('fault').value)) {
     markReadState(agent.id, true)
     showMessage($('confirm-error'), `${agent.path} 的「${agent.field}」被外部修改，未写入。`)
