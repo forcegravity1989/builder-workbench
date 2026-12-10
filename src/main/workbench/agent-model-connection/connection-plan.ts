@@ -1,0 +1,200 @@
+import { randomUUID } from 'node:crypto'
+import { dirname, join } from 'node:path'
+import type {
+  ModelConnectionPreviewInput,
+  ModelConnectionSummary,
+  ProviderSummary
+} from '../../../shared/workbench/agent-model-connection'
+import { fileIdentityKey } from '../../filesystem/file-identity-key'
+import type { AppliedConnection, ConnectionJournal } from './connection-journal'
+import {
+  canonicalNativePath,
+  captureChanges,
+  changedFields,
+  credentialDigest,
+  readField,
+  renderConfig
+} from './native-config'
+import { managedCredentialMatches } from './native-credential'
+import type { NativeAvailability, NativeField } from './native-target'
+import { ModelConnectionFailure, readNativeConfig } from './native-transaction'
+
+type ProviderWithKey = ProviderSummary & { key: string }
+type Pending = NonNullable<ConnectionJournal['pending']>
+
+function touches(left: string[], right: string[]): boolean {
+  return left
+    .slice(0, Math.min(left.length, right.length))
+    .every((key, index) => key === right[index])
+}
+
+function assertUnowned(
+  state: ConnectionJournal,
+  summary: ModelConnectionSummary,
+  patches: NativeField[]
+): void {
+  const { agent, path } = summary
+  for (const other of state.connections) {
+    if (
+      other.summary.agent === agent ||
+      fileIdentityKey(other.summary.path) !== fileIdentityKey(path)
+    ) {
+      continue
+    }
+    const shared = patches.filter((patch) =>
+      other.fields.some((field) => touches(field.path, patch.path))
+    )
+    if (shared.length) {
+      throw new ModelConnectionFailure('in-use', {
+        path,
+        agents: [other.summary.agent],
+        fields: shared.map((patch) => patch.path.join('.'))
+      })
+    }
+  }
+}
+
+async function buildNextConnection(
+  state: ConnectionJournal,
+  input: Extract<ModelConnectionPreviewInput, { action: 'apply' }>,
+  credentialId: string,
+  previous: AppliedConnection | undefined,
+  resolveTarget: () => Promise<NativeAvailability>,
+  getProvider: (id: string) => Promise<ProviderWithKey | null>
+) {
+  const { agent, selection } = input
+  const availability = await resolveTarget()
+  if (availability.kind !== 'ready') {
+    throw new ModelConnectionFailure('unavailable')
+  }
+  const { target } = availability
+  const path = await canonicalNativePath(target.path)
+  if (previous && fileIdentityKey(previous.summary.path) !== fileIdentityKey(path)) {
+    throw new ModelConnectionFailure('conflict', { path: previous.summary.path })
+  }
+  const provider = await getProvider(selection.providerId)
+  const endpoint = provider?.endpoints.find(({ id }) => id === selection.endpointId)
+  if (
+    !provider ||
+    !endpoint?.models.includes(selection.model) ||
+    !target.protocols.includes(endpoint.protocol) ||
+    (target.models && !target.models.includes(selection.model))
+  ) {
+    throw new ModelConnectionFailure('incompatible')
+  }
+  const summary: ModelConnectionSummary = {
+    ...selection,
+    agent,
+    path,
+    providerName: provider.name,
+    appliedRevision: provider.revision,
+    protocol: endpoint.protocol,
+    baseUrl: endpoint.baseUrl
+  }
+  let credential: AppliedConnection['credential']
+  if (target.credential.kind === 'managed') {
+    const nativePath = join(dirname(path), 'monica-model-credentials', `${credentialId}.key`)
+    if (fileIdentityKey(await canonicalNativePath(nativePath)) !== fileIdentityKey(nativePath)) {
+      throw new ModelConnectionFailure('credential-unverified', { path: nativePath })
+    }
+    credential = { kind: 'managed', path: nativePath, digest: credentialDigest(provider.key) }
+  } else {
+    const digest = credentialDigest(provider.key)
+    if (
+      previous?.credential.kind === 'environment' &&
+      (previous.credential.digest !== digest || previous.credential.name !== target.credential.name)
+    ) {
+      // Changing a shared variable before Apply would expose the new key to the old route.
+      throw new ModelConnectionFailure('disconnect-before-key-change', { path })
+    }
+    if (digest !== target.credential.activeDigest) {
+      throw new ModelConnectionFailure('credential-unverified', { path })
+    }
+    credential = { kind: 'environment', name: target.credential.name, digest }
+  }
+  const patches = target.patches(summary, credential.kind === 'managed' ? credential.path : null)
+  if (!patches?.length) {
+    throw new ModelConnectionFailure('incompatible')
+  }
+  assertUnowned(state, summary, patches)
+  return { summary, target, credential, patches, key: provider.key }
+}
+
+export async function planConnection(
+  state: ConnectionJournal,
+  input: ModelConnectionPreviewInput,
+  resolveTarget: () => Promise<NativeAvailability>,
+  getProvider: (id: string) => Promise<ProviderWithKey | null>,
+  credentialId = randomUUID()
+) {
+  if (state.pending) {
+    throw new ModelConnectionFailure('unknown', { path: state.pending.path })
+  }
+  const previous = state.connections.find(({ summary }) => summary.agent === input.agent)
+  if (input.action === 'disconnect' && !previous) {
+    throw new ModelConnectionFailure('not-found')
+  }
+  const previousConfig = previous ? await readNativeConfig(previous.summary.path) : null
+  const owned = previous?.fields ?? []
+  if (previousConfig && previous) {
+    const conflicts = changedFields(
+      previousConfig,
+      owned.map(({ path, after }) => ({ path, value: after }))
+    )
+    if (conflicts.length) {
+      throw new ModelConnectionFailure('conflict', {
+        path: previous.summary.path,
+        fields: conflicts
+      })
+    }
+  }
+  const current =
+    input.action === 'apply'
+      ? await buildNextConnection(state, input, credentialId, previous, resolveTarget, getProvider)
+      : null
+  const path = (current?.summary ?? previous!.summary).path
+  const config = previousConfig ?? (await readNativeConfig(path))
+  if (current && previous && !(await managedCredentialMatches(previous.credential))) {
+    throw new ModelConnectionFailure('credential-unverified', { path })
+  }
+  const captured = captureChanges(
+    config,
+    current?.patches ?? [],
+    owned,
+    previous?.missingParents ?? []
+  )
+  const dropped = owned.filter(
+    (field) => !captured.fields.some((entry) => touches(field.path, entry.path))
+  )
+  const after = [
+    ...dropped.map(({ path, before }) => ({ path, value: before })),
+    ...captured.fields.map(({ path, after }) => ({ path, value: after }))
+  ]
+  const next: AppliedConnection | null = current
+    ? {
+        summary: current.summary,
+        version: current.target.version,
+        readers: current.target.readers,
+        credential: current.credential,
+        ...captured,
+        createdConfig: previous?.createdConfig ?? config.text === null
+      }
+    : null
+  const pending: Pending = {
+    agent: input.agent,
+    path,
+    before: after.map(({ path }) => ({ path, value: readField(config, path) })),
+    after,
+    next
+  }
+  const contents = renderConfig(
+    config,
+    after,
+    captured.missingParents,
+    !current && previous?.createdConfig === true
+  )
+  if (contents !== null && contents !== config.text) {
+    pending.configStage = `${path}.monica-${credentialId}.staged`
+  }
+  return { config, contents, credentialId, pending, entry: next ?? previous!, key: current?.key }
+}

@@ -37,6 +37,7 @@ import { teamCollaborationApi } from './api/team-collaboration-bridge'
 import { welinkProjectBotApi } from './api/welink-project-bot-bridge'
 import { codexRequestOptimizerApi } from './codex-request-optimizer'
 import { milestoneRecoveryApi } from './milestone-recovery'
+import { agentModelConnectionApi } from './api/agent-model-connection-bridge'
 import { bitbucketApi } from './api/hosted-review/bitbucket-bridge'
 import { linearApi } from './api/work-items/linear-bridge'
 import { jiraApi } from './api/work-items/jira-bridge'
@@ -154,6 +155,7 @@ const api = {
   welinkProjectBot: welinkProjectBotApi,
   codexRequestOptimizer: codexRequestOptimizerApi,
   milestoneRecovery: milestoneRecoveryApi,
+  agentModelConnection: agentModelConnectionApi,
   bitbucket: bitbucketApi,
   linear: linearApi,
   jira: jiraApi,
