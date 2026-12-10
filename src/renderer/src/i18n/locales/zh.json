@@ -31958,7 +31958,7 @@
       "startRepair": "开始修复"
     },
     "worktreeCopy": {
-      "menu": "复制并继续…"
+      "menu": "复制到其他机器…"
     },
     "readOnlyHost": {
       "actionRefused": "操作未完成。这台主机为只读。",
