@@ -37,6 +37,8 @@ import type { AgentOpensAs } from '../../../../lib/agent-session/launch/native-c
 import { useAgentCatalogRowExpansion } from './agent-catalog-row-expansion'
 import { AgentOpensAsControl } from '../../../agent/launch-settings/AgentChatChoiceControls'
 import { AgentRowDetailsToggle } from './AgentRowDetailsToggle'
+import { getAgentModelConnectionSettingsId } from '../agent-settings-navigation'
+import { useSettingsTargetReveal } from '../../section-layout/settings-target-highlight'
 
 const OPENS_AS_PLACEHOLDER: AgentOpensAs = { value: 'chat', cliMissing: false, onChange: () => {} }
 
@@ -72,6 +74,7 @@ export type AgentCatalogRowProps = {
   /** The downloaded chat program's install and sign-in, shown in the row's details. */
   chatRuntime?: React.ReactNode
   requestOptimization?: React.ReactNode
+  modelConnection?: React.ReactNode
   /** Update for the user's own CLI, shown while a newer release is out. */
   cliUpdate?: React.ReactNode
   launchChoiceEditor?: (permissionControlRef: React.Ref<HTMLDivElement>) => React.ReactNode
@@ -109,6 +112,7 @@ export function AgentCatalogRow({
   reserveOpensAsSlot = false,
   chatRuntime,
   requestOptimization,
+  modelConnection,
   cliUpdate,
   expanded: cmdOpen,
   onExpandedChange: setCmdOpen
@@ -117,6 +121,7 @@ export function AgentCatalogRow({
   const envSummary = environmentNames?.join(' ') ?? stringifyAgentDefaultEnvDraft(envOverride)
   const { rowRef, panelRef, permissionRef, openPermission, toggleOpen } =
     useAgentCatalogRowExpansion(cmdOpen, setCmdOpen)
+  const revealModelConnection = useSettingsTargetReveal<HTMLDivElement>(() => setCmdOpen(true))
   const panelId = useId()
   return (
     <div
@@ -268,10 +273,16 @@ export function AgentCatalogRow({
           />
         </div>
       </div>
+      {!cmdOpen && modelConnection && (
+        <div id={getAgentModelConnectionSettingsId(agentId)} ref={revealModelConnection} hidden />
+      )}
       {cmdOpen && (
         <div id={panelId} ref={panelRef} className="mt-3 space-y-3 pl-10">
           {chatRuntime}
           {requestOptimization}
+          {modelConnection && (
+            <div id={getAgentModelConnectionSettingsId(agentId)}>{modelConnection}</div>
+          )}
           {!launchChoiceEditor && permissionChoice && (
             <div ref={permissionRef}>
               <AgentPermissionMenu agentId={agentId} label={label} permission={permissionChoice} />

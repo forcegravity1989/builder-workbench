@@ -8,6 +8,11 @@ import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
+import {
+  ModelProvidersSettings,
+  ModelSubscriptionsHeading
+} from '@/workbench/agent-model-connection/ModelProvidersSettings'
+import { showLocalModelConnections } from '@/workbench/agent-model-connection/settings-integration'
 import { McpServersSettings } from '../mcp-servers/McpServersSettings'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
@@ -97,6 +102,8 @@ export function renderAccountsSettingsSection(
     model.settingsHostScope.target,
     model.runtimeEnvironments
   )
+  const withModelProviders =
+    model.settingsHostScope.target.kind === 'local' && showLocalModelConnections()
   return (
     <SettingsSection
       id="accounts"
@@ -126,20 +133,24 @@ export function renderAccountsSettingsSection(
           wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
         />
       ) : (
-        <AccountsPane
-          key={wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)}
-          nativeAccounts={model.nativeAccounts}
-          onAccountLocationChange={model.releaseNativeAccounts}
-          settings={model.settings}
-          updateSettings={model.updateSettings}
-          updateSettingsOrThrow={model.updateSettingsOrThrow}
-          hostScope={model.settingsHostScope}
-          wslSupportedPlatform={terminal.runtimeWslSupportedPlatform}
-          wslAvailable={terminal.windowsTerminalCapabilities.wslAvailable}
-          wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
-          wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
-          accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
-        />
+        <>
+          {withModelProviders && <ModelProvidersSettings />}
+          {withModelProviders && <ModelSubscriptionsHeading />}
+          <AccountsPane
+            key={wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)}
+            nativeAccounts={model.nativeAccounts}
+            onAccountLocationChange={model.releaseNativeAccounts}
+            settings={model.settings}
+            updateSettings={model.updateSettings}
+            updateSettingsOrThrow={model.updateSettingsOrThrow}
+            hostScope={model.settingsHostScope}
+            wslSupportedPlatform={terminal.runtimeWslSupportedPlatform}
+            wslAvailable={terminal.windowsTerminalCapabilities.wslAvailable}
+            wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
+            wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
+            accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
+          />
+        </>
       )}
     </SettingsSection>
   )

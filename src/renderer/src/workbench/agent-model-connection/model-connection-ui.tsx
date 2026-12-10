@@ -1,0 +1,152 @@
+import { useId, type ReactNode } from 'react'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import type {
+  ModelConnectionAgent,
+  ModelConnectionError,
+  ModelConnectionResult,
+  NativeUnavailableReason,
+  ProviderProbeResult,
+  ProviderProtocol
+} from '../../../../shared/workbench/agent-model-connection'
+import './agent-model-connection.css'
+
+export const AGENT_NAME: Record<ModelConnectionAgent, string> = {
+  claude: 'Claude Code',
+  opencode: 'OpenCode 1.x',
+  opencode2: 'OpenCode 2.x',
+  dsh: 'DeepSeek Harness'
+}
+
+export const PROTOCOL_NAME: Record<ProviderProtocol, string> = {
+  'openai-chat': 'OpenAI Chat Completions',
+  'openai-responses': 'OpenAI Responses',
+  anthropic: 'Anthropic Messages',
+  gemini: 'Gemini API'
+}
+
+export const NATIVE_UNAVAILABLE: Record<NativeUnavailableReason, string> = {
+  'not-installed': '未找到本机 CLI。确认默认命令可在本机运行后重新检测。',
+  'unknown-version': '无法识别 CLI 版本。核对启动命令或更新客户端后重新检测。',
+  'launch-override': '当前启动命令、参数或环境改变了默认配置。核对本行的启动设置后重新读取。',
+  'config-override':
+    'Monica 与外部 CLI 未确认读取同一份配置。核对账户目录、环境或项目配置后重新读取。',
+  unverified: '尚未确认当前 CLI 版本与外部客户端共用配置，暂不能接入。',
+  'unsupported-platform': '此平台不支持本机模型接入。',
+  chat: '当前使用 Chat 启动，不能和外部 CLI 共用配置。可在本行切换到 CLI 后重新读取。',
+  unknown: '无法确认原生配置。检查文件访问权限后重新读取。'
+}
+
+export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
+  'invalid-input': '输入不完整或格式不正确。核对后重试。',
+  conflict: '接入相关的配置存在冲突，未覆盖现有内容。核对相关字段后重新读取。',
+  'missing-key': '缺少 API 密钥。若要在新地址测试，请输入 API 密钥。',
+  unsealed: '当前无法加密 API 密钥。恢复本机安全存储后重试。',
+  unknown: '无法确认操作结果。重新读取后再试。',
+  'in-use': '此供应商仍被智能体使用。先解除接入或更换供应商。',
+  incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览。',
+  unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取。',
+  'stale-preview': '预览已失效。重新读取配置并核对新的预览。',
+  'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试。',
+  'disconnect-before-key-change':
+    '此接入使用共享环境变量。请先解除接入，再更换环境变量中的密钥并重新接入。',
+  'not-found': '找不到原有设置。重新读取最新设置后重试。'
+}
+
+export const PROBE_ERROR: Record<
+  Exclude<ProviderProbeResult['kind'], 'model-list' | 'model-response'>,
+  string
+> = {
+  'missing-key': CONNECTION_ERROR['missing-key'],
+  'provider-changed': '供应商已在其他窗口更改。重新打开编辑后再测试。',
+  auth: '密钥未通过认证。核对 API 密钥后重试。',
+  'no-list': '此端点未提供可用的模型列表。可手填模型 ID。',
+  'rate-limit': '端点暂时限制请求。稍后重试。',
+  unavailable: '无法访问端点。核对地址和网络后重试。',
+  'invalid-response': '端点返回的内容无法识别。核对协议和地址后重试。'
+}
+
+export type OperationFailure = Extract<ModelConnectionResult<unknown>, { ok: false }>
+
+export function SettingField({
+  label,
+  children
+}: {
+  label: string
+  children: (id: string) => ReactNode
+}): React.JSX.Element {
+  const id = useId()
+  return (
+    <div className="amc-field">
+      <Label htmlFor={id}>{label}</Label>
+      {children(id)}
+    </div>
+  )
+}
+
+export type ModelSettingOption = { value: string; label: string; description?: string }
+
+export function ModelSettingSelect({
+  id,
+  options,
+  value,
+  onChange,
+  placeholder,
+  disabled
+}: {
+  id: string
+  options: ModelSettingOption[]
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  disabled?: boolean
+}): React.JSX.Element {
+  return (
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger id={id} size="sm" data-amc-select="">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent position="popper" align="start" data-amc-select="" lang="zh">
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            textValue={option.label}
+            description={option.description}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+export function FailureDetails({
+  failure,
+  message = CONNECTION_ERROR[failure.code]
+}: {
+  failure: OperationFailure
+  message?: string
+}): React.JSX.Element {
+  return (
+    <div role="alert" className="amc-stack amc-error">
+      <p>{message}</p>
+      {failure.path || failure.fields?.length ? (
+        <details className="amc-details">
+          <summary>查看配置详情</summary>
+          {failure.path && <p className="amc-literal">{failure.path}</p>}
+          {failure.fields?.length ? (
+            <p className="amc-literal">{failure.fields.join('、')}</p>
+          ) : null}
+        </details>
+      ) : null}
+    </div>
+  )
+}
