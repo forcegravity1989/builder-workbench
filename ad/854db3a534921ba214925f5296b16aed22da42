@@ -1,0 +1,29 @@
+skill-guides/bw.md
+  s_8e12d2f508d90d::t_f18c5e1b399252 41
+  s_8e12d2f508d90d::t_a8f41ef2569732 5,39-40,42-44,46
+  s_8e12d2f508d90d::t_e3e2eec398e77a 45
+  s_8e12d2f508d90d::t_5fb0465dc24eeb 47
+src/cli/skills/bundled-skill-guides.ts
+  h_1dcaf127381c33 22,56-64,5629
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "ad854db3a534921ba214925f5296b16aed22da42",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_8e12d2f508d90d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25fbd-51ba-7341-9003-05313e1a9d7c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
