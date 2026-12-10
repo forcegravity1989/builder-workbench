@@ -55,7 +55,7 @@ const getWorkbenchIntegrationsSearchEntries = createLocalizedCatalog(() => [
     ),
     description: translate(
       'auto.components.settings.integrations.search.welinkDescription',
-      'welink-cli installation and login for reports and diagnostics in the BW user-group space.'
+      'welink-cli installation and login for reports and diagnostics in the WeLink feedback space.'
     ),
     keywords: [
       ...translateSearchKeyword(
