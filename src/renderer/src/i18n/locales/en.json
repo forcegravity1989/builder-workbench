@@ -32804,7 +32804,7 @@
       "registrationChanged": "The project registration changed. Close this dialog and confirm removal again."
     },
     "worktreeCopy": {
-      "menu": "Copy and Continue…"
+      "menu": "Copy to Another Machine…"
     },
     "readOnlyHost": {
       "actionRefused": "Action failed. This host is read-only.",
