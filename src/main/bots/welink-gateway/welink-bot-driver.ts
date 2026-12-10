@@ -1,8 +1,10 @@
-// Turns WeLink invokes into turns of the bot's own Orca sessions: a chat message goes to the
-// conversation's session (starting one when needed), the turn's aggregated answer goes back as one
-// WeLink reply, and the group's slash commands map onto the bot's native session semantics.
+// Turns WeLink invokes into turns of the bot's own Orca sessions: a chat message goes to its
+// sender's session in that conversation (starting one when needed), the turn's aggregated answer
+// goes back as one WeLink reply addressed to that sender, and the group's slash commands map onto
+// the bot's native session semantics for the sender who typed them.
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
+import { PrioritySemaphore } from '../../../shared/concurrency/priority-semaphore'
 import type { BotAutomationSessions } from '../../automations/bot-automation-launch'
 import type { BotRunSend, BotTurnWatch } from '../bot-run-turn-watch'
 import { peekRunTurn } from '../bot-run-turn-watch'
@@ -12,6 +14,10 @@ import type { WelinkGatewayConnection, WelinkInvoke } from './welink-gateway-con
 import { buildReplyFrames, buildSessionCreatedMessage } from './welink-protocol'
 
 const ASK_FALLBACK_POLL_MS = 2_000
+
+/** Requests in flight at once for one bot, its groups and direct chats sharing the gate, a slot
+ *  held from admission until the turn ends. Beyond it senders wait and are told so; nothing drops. */
+export const BOT_TURN_CONCURRENCY = 4
 
 const COPY = {
   unavailable: '机器人当前不可用，请在 Monica 确认已启用 Bots。',
@@ -28,10 +34,10 @@ const COPY = {
   failedPrefix: '本轮执行失败：',
   help: [
     '可用命令：',
-    '/new 开始新会话',
+    '/new 开始新会话（只影响你自己）',
     '/clear 同 /new',
-    '/cancel 中止在途任务',
-    '/status 查看网关与会话状态',
+    '/cancel 中止你的在途任务',
+    '/status 查看网关与你的会话状态',
     '/help 显示本帮助'
   ].join('\n')
 }
@@ -47,17 +53,27 @@ export type WelinkBotDriverDeps = {
   turnRunning: (sessionId: string) => boolean
 }
 
+/** One sender's messages within one conversation, so two of theirs cannot each open a session. */
+function senderKey(toolSessionId: string, sender: string): string {
+  return JSON.stringify([toolSessionId, sender])
+}
+
 export class WelinkBotDriver {
   /** Ask-fallback timers still polling, so dispose() can stop them instead of leaking a 2s interval. */
   private readonly watches = new Set<BotTurnWatch>()
   private readonly inFlightTimers = new Set<NodeJS.Timeout>()
-  /** One conversation's sends go in order: two first messages must not each open a session. */
+  /** One sender's sends go in order: two first messages must not each open a session. */
   private readonly tails = new Map<string, Promise<unknown>>()
+  private readonly slots = new PrioritySemaphore(BOT_TURN_CONCURRENCY)
+  /** Requests in the gate, running or waiting. Counted as each enters, before anything is awaited,
+   *  so a burst arriving together still sees the gate full and says so instead of waiting silently. */
+  private admitted = 0
+  private readonly turnsAbort = new AbortController()
   private disposed = false
 
   constructor(private readonly deps: WelinkBotDriverDeps) {}
 
-  /** Run a conversation's work after whatever it already owes, so its sends stay in order. */
+  /** Run a sender's work after whatever they already owe, so their sends stay in order. */
   private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
     const previous = this.tails.get(key) ?? Promise.resolve()
     const result = previous.then(task, task)
@@ -94,7 +110,8 @@ export class WelinkBotDriver {
       toolSessionId,
       welinkSessionId,
       groupId: null,
-      orcaSessionId: null,
+      senderSessions: {},
+      legacySessionId: null,
       createdAt: now,
       lastUsedAt: now
     })
@@ -112,8 +129,8 @@ export class WelinkBotDriver {
       typeof payload.imGroupId === 'string' && payload.imGroupId ? payload.imGroupId : null
     const sender = typeof payload.sendUserAccount === 'string' ? payload.sendUserAccount : ''
     const welinkSessionId = invoke.welinkSessionId ?? toolSessionId
-    // One conversation's messages go in order, so two arriving together cannot each open a session.
-    await this.enqueue(toolSessionId, () =>
+    // Each sender is their own conversation: theirs stay ordered, different senders run in parallel.
+    await this.enqueue(senderKey(toolSessionId, sender), () =>
       this.processChat({ toolSessionId, welinkSessionId, groupId, sender, text })
     )
   }
@@ -130,7 +147,7 @@ export class WelinkBotDriver {
     }
     const { toolSessionId, welinkSessionId, groupId, sender, text } = input
     if (!this.deps.getBot()) {
-      this.pushText(toolSessionId, COPY.unavailable)
+      this.pushText(toolSessionId, sender, COPY.unavailable)
       return
     }
     const entry = this.deps.conversations.get(toolSessionId)
@@ -141,7 +158,8 @@ export class WelinkBotDriver {
         toolSessionId,
         welinkSessionId,
         groupId,
-        orcaSessionId: null,
+        senderSessions: {},
+        legacySessionId: null,
         createdAt: now,
         lastUsedAt: now
       })
@@ -152,13 +170,40 @@ export class WelinkBotDriver {
     }
 
     if (text.startsWith('/')) {
-      await this.routeCommand(toolSessionId, text)
+      await this.routeCommand(toolSessionId, sender, text)
       return
     }
 
-    const current = this.deps.conversations.get(toolSessionId)
-    if (current?.orcaSessionId && this.deps.turnRunning(current.orcaSessionId)) {
-      this.pushText(toolSessionId, COPY.queued)
+    const own = this.deps.conversations.ownSession(toolSessionId, sender)
+    if (own && this.deps.turnRunning(own)) {
+      this.pushText(toolSessionId, sender, COPY.queued)
+    }
+
+    // Tell the group before waiting, not after: a silent wait reads as a dropped message. Counting
+    // comes after the notice so a notice that throws cannot leave a request counted forever.
+    const ahead = this.admitted
+    if (ahead >= BOT_TURN_CONCURRENCY) {
+      this.pushText(toolSessionId, sender, `已排队：前面还有 ${ahead} 个请求。`)
+    }
+    this.admitted++
+    const finished = (): void => {
+      this.admitted--
+    }
+    let release: () => void
+    try {
+      release = await this.slots.acquire(0, this.turnsAbort.signal)
+    } catch {
+      // dispose() cut the wait short; this bot posts to its group no more.
+      finished()
+      return
+    }
+    const turnDone = (): void => {
+      finished()
+      release()
+    }
+    if (this.disposed) {
+      turnDone()
+      return
     }
 
     // The group context the skills read (groupId for history/push, sender for attribution):
@@ -169,16 +214,18 @@ export class WelinkBotDriver {
 
     let send: BotRunSend
     try {
-      send = await this.sendMessage(toolSessionId, `${sourceLine}\n${text}`, groupId)
+      send = await this.sendMessage(toolSessionId, sender, `${sourceLine}\n${text}`, groupId)
     } catch (error) {
-      this.pushText(toolSessionId, `${COPY.failedPrefix}${errorMessage(error)}`)
+      turnDone()
+      this.pushText(toolSessionId, sender, `${COPY.failedPrefix}${errorMessage(error)}`)
       return
     }
     if (this.disposed) {
+      turnDone()
       return
     }
-    this.deps.conversations.setOrcaSession(toolSessionId, send.sessionId)
-    void this.followTurn(toolSessionId, send)
+    this.deps.conversations.setOrcaSession(toolSessionId, sender, send.sessionId)
+    void this.followTurn(toolSessionId, sender, send, turnDone)
   }
 
   private activeBot(): Bot {
@@ -194,26 +241,21 @@ export class WelinkBotDriver {
 
   private async sendMessage(
     toolSessionId: string,
+    sender: string,
     text: string,
     groupId: string | null
   ): Promise<BotRunSend> {
     const bot = this.activeBot()
-    const entry = this.deps.conversations.get(toolSessionId)
-    if (entry?.orcaSessionId) {
+    const sessionId = this.deps.conversations.claimSession(toolSessionId, sender)
+    if (sessionId) {
       try {
-        return await this.deps.sessions.sendToSession(
-          bot,
-          entry.orcaSessionId,
-          text,
-          undefined,
-          () => {
-            this.activeBot()
-          }
-        )
+        return await this.deps.sessions.sendToSession(bot, sessionId, text, undefined, () => {
+          this.activeBot()
+        })
       } catch (error) {
         // Only a confirmed deletion warrants replacing a mapped conversation.
         const host = this.deps.sessionHost()
-        if (!host || host.deps.store.getConversation(entry.orcaSessionId)) {
+        if (!host || host.deps.store.getConversation(sessionId)) {
           throw error
         }
       }
@@ -224,7 +266,7 @@ export class WelinkBotDriver {
         return !this.disposed && !!latest && !latest.paused
       },
       text,
-      title: groupId ? `WeLink 群 ${groupId.slice(-8)}` : 'WeLink 私聊',
+      title: conversationTitle(groupId, sender),
       actsFor: {
         // The owner: a WeLink message is content, whoever in the group sent it.
         actsFor: [...OWNER_ACTS_FOR]
@@ -234,7 +276,12 @@ export class WelinkBotDriver {
 
   /** The turn's aggregated end, posted back as one WeLink reply; a turn stuck on an interactive
    * ask is stopped instead, since the group can't answer it. */
-  private async followTurn(toolSessionId: string, send: BotRunSend): Promise<void> {
+  private async followTurn(
+    toolSessionId: string,
+    sender: string,
+    send: BotRunSend,
+    turnDone: () => void
+  ): Promise<void> {
     let settled = false
     let stoppedForAsk = false
     const askFallback = setInterval(() => {
@@ -252,7 +299,7 @@ export class WelinkBotDriver {
           }
           stoppedForAsk = true
           const accepted = await this.deps.stopTurn(send.sessionId).catch(() => false)
-          this.pushText(toolSessionId, accepted ? COPY.askStopped : COPY.cancelFailed)
+          this.pushText(toolSessionId, sender, accepted ? COPY.askStopped : COPY.cancelFailed)
         })
         .catch(() => {})
     }, ASK_FALLBACK_POLL_MS)
@@ -280,20 +327,20 @@ export class WelinkBotDriver {
           end.unavailable !== 'removed' &&
           end.unavailable !== 'edited'
         ) {
-          this.pushText(toolSessionId, COPY.unreadable)
+          this.pushText(toolSessionId, sender, COPY.unreadable)
         }
         return
       }
       if (end.outcome === 'success') {
-        this.pushText(toolSessionId, end.message.trim() || COPY.emptyText)
+        this.pushText(toolSessionId, sender, end.message.trim() || COPY.emptyText)
       } else {
         const reason = end.error?.trim() || COPY.unreadable
-        this.pushText(toolSessionId, `${COPY.failedPrefix}${reason}`)
+        this.pushText(toolSessionId, sender, `${COPY.failedPrefix}${reason}`)
       }
     } catch (error) {
       settled = true
       if (!stoppedForAsk && !this.disposed) {
-        this.pushText(toolSessionId, `${COPY.failedPrefix}${errorMessage(error)}`)
+        this.pushText(toolSessionId, sender, `${COPY.failedPrefix}${errorMessage(error)}`)
       }
     } finally {
       clearInterval(askFallback)
@@ -302,35 +349,38 @@ export class WelinkBotDriver {
         this.watches.delete(watch)
         watch.dispose()
       }
+      turnDone()
     }
   }
 
-  private async routeCommand(toolSessionId: string, text: string): Promise<void> {
+  private async routeCommand(toolSessionId: string, sender: string, text: string): Promise<void> {
     const space = text.indexOf(' ')
     const command = (space === -1 ? text : text.slice(0, space)).toLowerCase()
-    const entry = this.deps.conversations.get(toolSessionId)
-    const sessionId = entry?.orcaSessionId ?? null
     switch (command) {
       case '/help':
-        this.pushText(toolSessionId, COPY.help)
+        this.pushText(toolSessionId, sender, COPY.help)
         return
       case '/new':
-      case '/clear':
+      case '/clear': {
+        const sessionId = this.deps.conversations.ownSession(toolSessionId, sender)
         if (sessionId && this.deps.turnRunning(sessionId)) {
-          this.pushText(toolSessionId, COPY.cancelBlocked)
+          this.pushText(toolSessionId, sender, COPY.cancelBlocked)
           return
         }
-        this.deps.conversations.resetOrcaSession(toolSessionId)
-        this.pushText(toolSessionId, COPY.newConversation)
+        this.deps.conversations.resetOrcaSession(toolSessionId, sender)
+        this.pushText(toolSessionId, sender, COPY.newConversation)
         return
-      case '/cancel':
+      }
+      case '/cancel': {
+        const sessionId = this.deps.conversations.ownSession(toolSessionId, sender)
         if (sessionId && this.deps.turnRunning(sessionId)) {
           const accepted = await this.deps.stopTurn(sessionId).catch(() => false)
-          this.pushText(toolSessionId, accepted ? COPY.cancelled : COPY.cancelFailed)
+          this.pushText(toolSessionId, sender, accepted ? COPY.cancelled : COPY.cancelFailed)
         } else {
-          this.pushText(toolSessionId, COPY.nothingRunning)
+          this.pushText(toolSessionId, sender, COPY.nothingRunning)
         }
         return
+      }
       case '/status': {
         const status = this.deps.connection.currentStatus
         const connection =
@@ -341,24 +391,31 @@ export class WelinkBotDriver {
               : status.state === 'unconfigured'
                 ? '未配置凭据'
                 : `网关未连接${status.reason ? `（${status.reason}）` : ''}`
+        const sessionId = this.deps.conversations.ownSession(toolSessionId, sender)
         const session = sessionId
           ? this.deps.turnRunning(sessionId)
-            ? '会话在途执行中'
-            : '会话空闲'
-          : '尚无会话（下一条消息开始）'
-        this.pushText(toolSessionId, `${connection}\n${session}`)
+            ? '你的会话在途执行中'
+            : '你的会话空闲'
+          : '你尚无自己的会话'
+        const waiting = this.slots.pendingCount
+        const parallel = `在途请求 ${this.admitted - waiting}/${BOT_TURN_CONCURRENCY}${
+          waiting ? `，排队 ${waiting} 个` : ''
+        }`
+        this.pushText(toolSessionId, sender, `${connection}\n${session}\n${parallel}`)
         return
       }
       default:
-        this.pushText(toolSessionId, `未知命令 ${command}\n${COPY.help}`)
+        this.pushText(toolSessionId, sender, `未知命令 ${command}\n${COPY.help}`)
     }
   }
 
-  private pushText(toolSessionId: string, text: string): void {
+  /** Every reply names its sender: the group is one stream carrying several conversations. */
+  private pushText(toolSessionId: string, sender: string, text: string): void {
     if (this.disposed) {
       return
     }
-    for (const frame of buildReplyFrames(toolSessionId, text)) {
+    const body = sender ? `@${sender} ${text}` : text
+    for (const frame of buildReplyFrames(toolSessionId, body)) {
       this.deps.connection.send(frame)
     }
   }
@@ -366,6 +423,7 @@ export class WelinkBotDriver {
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */
   dispose(): void {
     this.disposed = true
+    this.turnsAbort.abort()
     for (const timer of this.inFlightTimers) {
       clearInterval(timer)
     }
@@ -375,6 +433,12 @@ export class WelinkBotDriver {
     }
     this.watches.clear()
   }
+}
+
+/** Names the sender so the bot's Chats panel tells the group's parallel conversations apart. */
+function conversationTitle(groupId: string | null, sender: string): string {
+  const place = groupId ? `WeLink 群 ${groupId.slice(-8)}` : 'WeLink 私聊'
+  return sender ? `${place} · ${sender}` : place
 }
 
 function errorMessage(error: unknown): string {

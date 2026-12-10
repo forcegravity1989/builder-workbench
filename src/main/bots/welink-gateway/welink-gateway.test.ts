@@ -1,17 +1,21 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Bot } from '../../../shared/bot-types'
 import { removeTreeSync } from '../../../shared/file-write/windows-transient-lock-removal'
 import { _resetSecretStoreForTests } from '../../../shared/secure-storage/secret-store'
 import { welinkBindingFromProject } from '../../../shared/workbench/welink-project-bot'
+import type { BotRunSend, BotTurnEnd } from '../bot-run-turn-watch'
 import { installFakeSealingStore } from '../tool-relay/bot-tool-relay.test-fixtures'
+import { BOT_TURN_CONCURRENCY, WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
 import {
   deleteWelinkCredentials,
   readWelinkCredentials,
   saveWelinkCredentials
 } from './welink-credentials'
+import type { WelinkToolEvent } from './welink-protocol'
 import { buildAuthSubprotocol, buildReplyFrames } from './welink-protocol'
 
 const dirs: string[] = []
@@ -28,6 +32,26 @@ afterEach(() => {
   }
 })
 
+/** A v1 file: one session for the whole group, written before senders had their own. */
+function writeV1Map(folder: string): void {
+  writeFileSync(
+    join(folder, 'bot-1.conversations.json'),
+    JSON.stringify({
+      version: 1,
+      conversations: {
+        ses_old: {
+          toolSessionId: 'ses_old',
+          welinkSessionId: 'wl_old',
+          groupId: '9001',
+          orcaSessionId: 'orca-shared',
+          createdAt: 1,
+          lastUsedAt: 1
+        }
+      }
+    })
+  )
+}
+
 describe('WelinkConversationStore', () => {
   it('reads the same conversation back from disk after a restart', () => {
     const folder = tempDir('welink-conv-')
@@ -36,35 +60,39 @@ describe('WelinkConversationStore', () => {
       toolSessionId: 'ses_a',
       welinkSessionId: 'wl_a',
       groupId: '9001',
-      orcaSessionId: null,
+      senderSessions: {},
+      legacySessionId: null,
       createdAt: 1,
       lastUsedAt: 1
     })
-    store.setOrcaSession('ses_a', 'orca-session-9')
+    store.setOrcaSession('ses_a', 'zhang', 'orca-session-9')
 
     // A restart is a fresh instance over the same folder; the mapping and its session must survive.
     const reloaded = new WelinkConversationStore('bot-1', folder)
-    expect(reloaded.get('ses_a')).toMatchObject({
-      welinkSessionId: 'wl_a',
-      groupId: '9001',
-      orcaSessionId: 'orca-session-9'
-    })
+    expect(reloaded.get('ses_a')).toMatchObject({ welinkSessionId: 'wl_a', groupId: '9001' })
+    expect(reloaded.ownSession('ses_a', 'zhang')).toBe('orca-session-9')
     expect(reloaded.get('ses_missing')).toBeNull()
   })
 
-  it('drops the Orca session on /new so the next message starts fresh', () => {
+  it('drops only the Orca session of the sender who typed /new', () => {
     const folder = tempDir('welink-conv-')
     const store = new WelinkConversationStore('bot-1', folder)
     store.put({
       toolSessionId: 'ses_b',
       welinkSessionId: 'wl_b',
-      groupId: null,
-      orcaSessionId: 'orca-1',
+      groupId: '9001',
+      senderSessions: {},
+      legacySessionId: null,
       createdAt: 1,
       lastUsedAt: 1
     })
-    store.resetOrcaSession('ses_b')
-    expect(new WelinkConversationStore('bot-1', folder).get('ses_b')?.orcaSessionId).toBeNull()
+    store.setOrcaSession('ses_b', 'zhang', 'orca-1')
+    store.setOrcaSession('ses_b', 'li', 'orca-2')
+    store.resetOrcaSession('ses_b', 'zhang')
+
+    const reloaded = new WelinkConversationStore('bot-1', folder)
+    expect(reloaded.ownSession('ses_b', 'zhang')).toBeNull()
+    expect(reloaded.ownSession('ses_b', 'li')).toBe('orca-2')
   })
 
   it('keeps one bot’s conversations out of another bot’s file', () => {
@@ -73,11 +101,194 @@ describe('WelinkConversationStore', () => {
       toolSessionId: 'ses_x',
       welinkSessionId: 'wl_x',
       groupId: null,
-      orcaSessionId: null,
+      senderSessions: {},
+      legacySessionId: null,
       createdAt: 1,
       lastUsedAt: 1
     })
     expect(new WelinkConversationStore('bot-2', folder).get('ses_x')).toBeNull()
+  })
+
+  it('gives the pre-split session to the first sender, the next one their own', () => {
+    const folder = tempDir('welink-conv-')
+    writeV1Map(folder)
+    const store = new WelinkConversationStore('bot-1', folder)
+    expect(store.claimSession('ses_old', 'zhang')).toBe('orca-shared')
+    // Claimed once: a second sender must not land in the same context.
+    expect(store.claimSession('ses_old', 'li')).toBeNull()
+    store.setOrcaSession('ses_old', 'li', 'orca-li')
+
+    const reloaded = new WelinkConversationStore('bot-1', folder)
+    expect(reloaded.ownSession('ses_old', 'zhang')).toBe('orca-shared')
+    expect(reloaded.ownSession('ses_old', 'li')).toBe('orca-li')
+    expect(reloaded.get('ses_old')?.legacySessionId).toBeNull()
+  })
+
+  it('keeps /new from handing back the pre-split session it just refused', () => {
+    const folder = tempDir('welink-conv-')
+    writeV1Map(folder)
+    const store = new WelinkConversationStore('bot-1', folder)
+    // /new before they ever ran: promising a fresh session must not be undone by the migration.
+    store.resetOrcaSession('ses_old', 'zhang')
+    expect(store.ownSession('ses_old', 'zhang')).toBeNull()
+    expect(store.claimSession('ses_old', 'zhang')).toBeNull()
+    // Refusing is theirs alone; the old session still goes to the next sender who wants it.
+    expect(store.claimSession('ses_old', 'li')).toBe('orca-shared')
+
+    const reloaded = new WelinkConversationStore('bot-1', folder)
+    expect(reloaded.claimSession('ses_old', 'zhang')).toBeNull()
+    expect(reloaded.ownSession('ses_old', 'li')).toBe('orca-shared')
+  })
+})
+
+/** The driver over fakes: what it sent, what the group saw, and each turn's end on demand. */
+function driverHarness(folder: string) {
+  const store = new WelinkConversationStore('bot-1', folder)
+  const replies: string[] = []
+  const sends: { sessionId: string; text: string; title?: string }[] = []
+  const ends: ((end: BotTurnEnd) => void)[] = []
+  const running = new Set<string>()
+  const bot = { id: 'bot-1', paused: false } as unknown as Bot
+
+  const sent = (sessionId: string, text: string, title?: string): BotRunSend => {
+    const index = sends.length
+    sends.push({ sessionId, text, title })
+    running.add(sessionId)
+    return { sessionId, clientMessageId: `m${index}`, fingerprint: `f${index}` }
+  }
+
+  const driver = new WelinkBotDriver({
+    getBot: () => bot,
+    connection: {
+      send: (message) => {
+        const part = (message as WelinkToolEvent).event.properties.part as
+          | { type?: string; text?: string }
+          | undefined
+        if (part?.type === 'text' && part.text) {
+          replies.push(part.text)
+        }
+        return true
+      },
+      currentStatus: { state: 'open' }
+    },
+    conversations: store,
+    sessions: {
+      startConversation: async (_bot, input) =>
+        sent(`orca-${sends.length + 1}`, input.text, input.title),
+      sendToSession: async (_bot, sessionId, text) => sent(sessionId, text)
+    },
+    watchTurns: async () => ({
+      next: (send) =>
+        new Promise<BotTurnEnd>((resolve) => {
+          ends[Number(send.clientMessageId.slice(1))] = resolve
+        }),
+      dispose: () => {}
+    }),
+    sessionHost: () => null,
+    stopTurn: async () => true,
+    turnRunning: (sessionId) => running.has(sessionId)
+  })
+
+  const chat = (sender: string, text: string): Promise<void> =>
+    driver.handleInvoke({
+      action: 'chat',
+      payload: { toolSessionId: 'ses_g', imGroupId: '9001', sendUserAccount: sender, text }
+    })
+
+  /** Lets the fire-and-forget turn watches start before the test reads what they did. */
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+  const finish = (index: number, message: string): void => {
+    running.delete(sends[index].sessionId)
+    ends[index]?.({ outcome: 'success', message })
+  }
+
+  return { store, replies, sends, chat, settle, finish }
+}
+
+describe('WelinkBotDriver group parallel', () => {
+  it('runs two senders at once, each in their own session, and names each reply', async () => {
+    const h = driverHarness(tempDir('welink-driver-'))
+    const both = [h.chat('zhang', '甲的问题'), h.chat('li', '乙的问题')]
+    await h.settle()
+
+    // Two sessions, not one shared: neither question rides in the other sender's context.
+    expect(h.sends.map((send) => send.sessionId)).toEqual(['orca-1', 'orca-2'])
+    expect(h.sends[0].text).toContain('甲的问题')
+    expect(h.sends[0].text).not.toContain('乙的问题')
+    expect(h.sends[1].text).toContain('乙的问题')
+    expect(h.sends[1].text).not.toContain('甲的问题')
+    expect(h.sends.map((send) => send.title)).toEqual([
+      'WeLink 群 9001 · zhang',
+      'WeLink 群 9001 · li'
+    ])
+
+    // The second sender's turn ends first: its reply goes out without waiting for the first.
+    h.finish(1, '答乙')
+    await h.settle()
+    expect(h.replies).toEqual(['@li 答乙'])
+
+    h.finish(0, '答甲')
+    await h.settle()
+    expect(h.replies).toEqual(['@li 答乙', '@zhang 答甲'])
+    await Promise.all(both)
+
+    // The next message continues in that sender's own session, still without the other's words.
+    await h.chat('zhang', '甲的第二问')
+    await h.settle()
+    expect(h.sends[2]).toMatchObject({ sessionId: 'orca-1' })
+    expect(h.sends[2].text).not.toContain('乙的问题')
+    h.finish(2, '答甲二')
+    await h.settle()
+  })
+
+  it('tells the sender beyond the cap they are queued, and still runs their request', async () => {
+    const h = driverHarness(tempDir('welink-driver-'))
+    const senders = ['a', 'b', 'c', 'd', 'e']
+    const all = senders.map((sender) => h.chat(sender, `问题 ${sender}`))
+    await h.settle()
+
+    expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY)
+    expect(h.replies).toEqual([`@e 已排队：前面还有 ${BOT_TURN_CONCURRENCY} 个请求。`])
+
+    // A slot frees: the waiting request goes, it was not dropped.
+    h.finish(0, '答 a')
+    await h.settle()
+    expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY + 1)
+    expect(h.sends[BOT_TURN_CONCURRENCY].text).toContain('问题 e')
+
+    for (const index of [1, 2, 3, BOT_TURN_CONCURRENCY]) {
+      h.finish(index, `答 ${senders[index]}`)
+    }
+    await h.settle()
+    expect(h.replies).toContain('@e 答 e')
+    await Promise.all(all)
+  })
+
+  it('answers the turn and frees its slot even when the mapping cannot be written', async () => {
+    const folder = tempDir('welink-driver-')
+    const h = driverHarness(folder)
+    // Every write of the map fails, not just one method: the turn already ran, so letting the write
+    // throw would drop the message or wedge the gate shut for every other sender until a restart.
+    removeTreeSync(folder)
+    writeFileSync(folder, 'a file where the map folder should be')
+    const first = ['a', 'b', 'c', 'd'].map((sender) => h.chat(sender, `问 ${sender}`))
+    await h.settle()
+    expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY)
+    for (const index of [0, 1, 2, 3]) {
+      h.finish(index, `答 ${index}`)
+    }
+    await h.settle()
+    await Promise.all(first)
+    expect(h.replies).toContain('@a 答 0')
+
+    const later = h.chat('e', '问 e')
+    await h.settle()
+    expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY + 1)
+    h.finish(BOT_TURN_CONCURRENCY, '答 e')
+    await h.settle()
+    await later
+    expect(h.replies).toContain('@e 答 e')
   })
 })
 
