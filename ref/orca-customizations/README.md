@@ -85,3 +85,5 @@
 ### 跨主机复制并继续
 
 [团队协作规格](../../docs/05-features/team-collaboration/spec.md#复制并继续)依赖[工作树菜单](../../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx)、[工作区壳](../../src/renderer/src/app-shell/AppWorkspaceShell.tsx)、[原生交接弹窗](../../src/renderer/src/components/agent-session-continuation/AgentSessionContinuationDialog.tsx)和[续接启动](../../src/renderer/src/lib/agent-session/launch/continuation/launch-agent-session-continuation.ts)。后台启动沿[新标签页](../../src/renderer/src/lib/agent-session/launch/new-tab/launch-agent-in-new-tab.ts)传递已有的激活选项到[结构化会话](../../src/renderer/src/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-structured-route.ts)，本机后台终端沿已有的面板挂载与 PTY 创建回执确认启动，用户从通知打开结果。在[原生创建流程](../../src/main/runtime/workspaces/creation/runtime-local-worktree-create.ts)中，Monica 在通知目录之前落入副本，失败沿 Git 工作树创建回滚。共享访问策略保留源端只读导出、目标端写入与[审计记录](../../src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts)的区别。
+
+Monica 在[原生交接提示词生成器](../../src/shared/agent-session/conversation-context/agent-session-continuation.ts)中按产品身份选择中文模板。复制工作树、原生会话交接、AI Vault 交接和替换聊天会话时补齐历史均复用该生成器。复验时核对交接说明和只读约束为中文、来源正文及路径原样传递、普通 Orca 构建仍使用英文。

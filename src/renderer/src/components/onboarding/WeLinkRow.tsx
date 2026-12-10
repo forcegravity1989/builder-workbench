@@ -103,7 +103,7 @@ export function WeLinkRow(): React.JSX.Element {
             <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
               {translate(
                 'auto.components.onboarding.IntegrationsStep.welink_description',
-                'Send reports and diagnostics to the BW user-group space.'
+                'Send reports and diagnostics to the WeLink feedback space.'
               )}
             </p>
           </div>

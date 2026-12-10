@@ -34,7 +34,7 @@ ORCA artifacts delete <id> --json
   the inlined document; the 800 KB CLI transport limit below applies to the source file
   before inlining.
 - The CLI transport limit is 800 KB per command. For larger files (the service accepts up
-  to 200 MiB), open the file in Workbench and use Share as artifact.
+  to 200 MiB), open the file in the desktop app and use Share as artifact.
 
 ## Skill sharing
 
