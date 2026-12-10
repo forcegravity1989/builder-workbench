@@ -88,7 +88,7 @@ function BwConnectIntegrationsList(): React.JSX.Element {
             <p className="text-xs text-muted-foreground">
               {t(
                 'auto.components.feature.wall.ConnectIntegrationsList.reports_description',
-                'Send reports and diagnostic files to the BW user-group space. You can skip this if the internal network is unavailable and set it up later in Settings → Integrations.'
+                'Send reports and diagnostic files to the WeLink feedback space. You can skip this if the internal network is unavailable and set it up later in Settings → Integrations.'
               )}
             </p>
           </div>

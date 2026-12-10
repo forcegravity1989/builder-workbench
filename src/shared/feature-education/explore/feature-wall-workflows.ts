@@ -52,7 +52,7 @@ export const FEATURE_WALL_WORKFLOWS: readonly FeatureWallWorkflow[] = [
   },
   {
     id: 'workbench',
-    title: 'Workbench',
+    title: 'Terminal',
     meta: 'Terminal · Editor · Browser · Files',
     lede: 'Bring your terminal setup into Orca, then split panes to keep servers, tests, logs, and agents running side by side.',
     primaryTileId: 'tile-02',

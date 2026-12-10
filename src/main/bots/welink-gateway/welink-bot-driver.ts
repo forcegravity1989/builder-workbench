@@ -14,17 +14,17 @@ import { buildReplyFrames, buildSessionCreatedMessage } from './welink-protocol'
 const ASK_FALLBACK_POLL_MS = 2_000
 
 const COPY = {
-  unavailable: '机器人当前不可用，请在 Workbench 确认已启用 Bots。',
+  unavailable: '机器人当前不可用，请在 Monica 确认已启用 Bots。',
   queued: '已排队：当前任务完成后按顺序执行。',
   askStopped:
     '这一轮在等待交互式确认，群聊暂不支持。已停止本轮，请直接在群里发消息补充信息后继续。',
   newConversation: '好的，下一条消息将开始一个新会话。',
   cancelBlocked: '当前有任务正在执行，请先 /cancel 再开新会话。',
   cancelled: '已请求中止在途任务。',
-  cancelFailed: '无法中止在途任务，请在 Workbench 查看会话。',
+  cancelFailed: '无法中止在途任务，请在 Monica 查看会话。',
   nothingRunning: '当前没有在途任务。',
-  emptyText: '（本轮没有文本输出，执行过程可在 Workbench 的 bot 会话中查看。）',
-  unreadable: '本轮结果未能读回，请到 Workbench 的 bot 会话查看。',
+  emptyText: '（本轮没有文本输出，执行过程可在 Monica 的 bot 会话中查看。）',
+  unreadable: '本轮结果未能读回，请到 Monica 的 bot 会话查看。',
   failedPrefix: '本轮执行失败：',
   help: [
     '可用命令：',
@@ -187,7 +187,7 @@ export class WelinkBotDriver {
       throw new Error(COPY.unavailable)
     }
     if (bot.paused) {
-      throw new Error('机器人已暂停，请在 Workbench 恢复后重试。')
+      throw new Error('机器人已暂停，请在 Monica 恢复后重试。')
     }
     return bot
   }

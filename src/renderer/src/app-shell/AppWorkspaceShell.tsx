@@ -343,10 +343,7 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
                             boundaryId="terminal.workbench"
                             surface="terminal-workbench"
                             resetKey="terminal"
-                            title={t(
-                              'auto.App.5a9519aef0',
-                              'The workspace workbench hit an error.'
-                            )}
+                            title={t('auto.App.5a9519aef0', 'The workspace hit an error.')}
                             description={t(
                               'auto.App.98d4ea2823',
                               'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'

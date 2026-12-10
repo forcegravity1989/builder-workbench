@@ -155,7 +155,7 @@ git rev-parse 'v1.4.287^{commit}'
 
 ### 2.3 需要在同步时保留的稳定扩点
 
-- **Monica 产品显示名**。[文案键表](../src/shared/i18n/monica-product-copy.json)只登记确认用于产品自称的文案，通过 [renderer](../src/renderer/src/i18n/i18n.ts) 和[主进程](../src/main/i18n/main-i18n.ts)的产品分支加载。窗口、系统菜单、关于和更新提示沿用[共享显示名](../src/shared/i18n/monica-display-name.ts)。升级 Orca 时检查键是否迁移、是否出现新的品牌入口。CLI 与配对地址保留 orca / orca://；保留 .bw、现有 Electron 应用 ID、用户目录、启动文件名，以及 workbench.* 宿主接口。Windows 安装器、开始菜单与卸载入口显示 Monica。更新仍使用现有 GitHub 发布仓库，新清单指向 `monica-windows-setup.exe`，旧名发布资产兼容既有下载链接。
+- **Monica 产品显示名**。[文案键表](../src/shared/i18n/monica-product-copy.json)只登记确认用于产品自称的文案。产品界面的 Workbench、Builders’ Workbench、BW、WB 等旧称统一显示 Monica。上游能力和对接对象可继续使用 Orca，通过 [renderer](../src/renderer/src/i18n/i18n.ts) 和[主进程](../src/main/i18n/main-i18n.ts)的产品分支加载。窗口、系统菜单、关于和更新提示沿用[共享显示名](../src/shared/i18n/monica-display-name.ts)。升级 Orca 时检查键是否迁移、是否出现新的品牌入口。CLI 与配对地址保留 orca / orca://；保留 .bw、现有 Electron 应用 ID、用户目录、启动文件名，以及 workbench.* 宿主接口。Windows 安装器、开始菜单与卸载入口显示 Monica。更新仍使用现有 GitHub 发布仓库，新清单指向 `monica-windows-setup.exe`，旧名发布资产兼容既有下载链接。
 
 - **产品版本与上游版本**。根 `package.json.version` 保留已采用的 Orca 基线，构建时固化为独立上游版本；正式 Monica 产品版本取安装包实际 `app.getVersion()`，继续用于发布与更新比较。开发壳使用显式产品构建输入或独立本地发布基线，并标注开发运行，不从远端最新发布或上游数字推断产品版本。设置页分别显示 Monica 产品版与 Orca 上游版；插件 `engines.orca` 检查使用上游版及既有 schema 门槛。缺失版本显示未知，不借另一版本域填补；上游版本未知时暂停插件初始化，不阻断桌面启动；原生 Orca 保留单产品展示。同步时保留 [构建版本来源](../config/scripts/build-identity/build-versions.mjs)与 [版本信息协议](../src/shared/app-lifecycle/identity/app-version-info.ts)，不全局改写 CLI、远端 runtime 或配置迁移的版本语义。
 

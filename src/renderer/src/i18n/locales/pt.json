@@ -3289,7 +3289,7 @@
       "03a14f6b5b": "Tente novamente a página ou navegue para outra área do Orca.",
       "b7a714db1e": "Esta página encontrou um erro.",
       "98d4ea2823": "Não foi possível exibir o terminal, o navegador ou o editor neste espaço de trabalho. Tente novamente para recarregá-lo.",
-      "5a9519aef0": "O painel principal do espaço de trabalho encontrou um erro.",
+      "5a9519aef0": "Ocorreu um erro no espaço de trabalho.",
       "cba0fafda5": "A página ativa permanece aberta. Tente novamente na lista ou alterne de visualização.",
       "1468601e7b": "A lista de espaços de trabalho encontrou um erro.",
       "bdc71dddc9": "O espaço de trabalho ativo permanece aberto. Tente novamente na lista ou alterne de visualização.",
@@ -28042,7 +28042,7 @@
         "lede": "Execute vários agentes ao mesmo tempo, acompanhe o progresso e deixe a automação controlar o Orca quando for útil."
       },
       "workbench": {
-        "title": "Painel principal",
+        "title": "Terminal",
         "lede": "Traga sua configuração de terminal para o Orca e divida os painéis para manter servidores, testes, logs e agentes rodando lado a lado."
       },
       "review": {
