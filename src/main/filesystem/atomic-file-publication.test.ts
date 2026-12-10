@@ -96,6 +96,30 @@ describe('writeFileAtomically', () => {
     }
   })
 
+  it('probes guarded removal without leaving a hard link to the original bytes on interruption', () => {
+    setup()
+    const target = join(dir, 'config.jsonc')
+    const actualLink = fsMock.linkSync.getMockImplementation()!
+    const undo = onFirstCallTo(
+      fsMock.linkSync,
+      (destination) => destination.endsWith('.link-probe'),
+      (source, destination) => {
+        actualLink(source, destination)
+        // A killed process cannot run finally; the target must remain readable even now.
+        expect(lstatSync(target).nlink).toBe(1)
+        expect(readFileSync(destination, 'utf8')).toBe('')
+      }
+    )
+    try {
+      writeFileSync(target, 'baseline', { mode: 0o600 })
+      expect(removeFileAtomicallyIfUnchanged(target, 'baseline', { credential: true })).toBe(true)
+      expect(readdirSync(dir)).toEqual([])
+    } finally {
+      undo()
+      cleanup()
+    }
+  })
+
   it('preserves a replacement created before guarded publication', () => {
     setup()
     try {
@@ -125,6 +149,28 @@ describe('writeFileAtomically', () => {
       expect(writeFileAtomicallyIfUnchanged(target, 'baseline', 'next')).toBe(true)
       expect(readFileSync(target, 'utf-8')).toBe('next')
       expect(existsSync(held)).toBe(false)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('only publishes matching staged bytes and leaves cleanup to the caller', () => {
+    setup()
+    try {
+      const target = join(dir, 'config.jsonc')
+      const stagedPath = `${target}.staged`
+      const options = { stagedPath, credential: true }
+      writeFileSync(target, 'baseline')
+      writeFileSync(stagedPath, 'new')
+
+      expect(writeFileAtomicallyIfUnchanged(target, 'baseline', 'other', options)).toBe(false)
+      expect(readFileSync(target, 'utf-8')).toBe('baseline')
+      expect(writeFileAtomicallyIfUnchanged(target, 'baseline', 'new', options)).toBe(true)
+      expect(lstatSync(target).ino).toBe(lstatSync(stagedPath).ino)
+
+      rmSync(stagedPath)
+      expect(readdirSync(dir)).toEqual(['config.jsonc'])
+      expect(readFileSync(target, 'utf-8')).toBe('new')
     } finally {
       cleanup()
     }
