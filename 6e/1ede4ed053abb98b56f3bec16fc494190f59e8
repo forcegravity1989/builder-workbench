@@ -1,0 +1,67 @@
+docs/05-features/reviewer-agent/spec.md
+  s_33d09f13424432::t_1cc5390347f3cb 30
+  s_33d09f13424432::t_e587787b8a644d 1,5,12,15,17-18,20,22,26
+  s_33d09f13424432::t_1aa33dc6e08142 3,14,16,23-24,28
+  s_33d09f13424432::t_6983608ab802e9 9
+  h_1dcaf127381c33 7-8,10
+src/shared/bots/bot-template-catalog/coding.ts
+  s_33d09f13424432::t_fde7a7a2f61f30 4-6,8-11,14-24
+  s_33d09f13424432::t_3dca4af7e05186 7
+  h_1dcaf127381c33 12-13
+src/main/bots/bot-template-skill-text.ts
+  s_33d09f13424432::t_fde7a7a2f61f30 12,31
+src/renderer/src/i18n/locales/en.json
+  s_33d09f13424432::t_3dca4af7e05186 30353
+  s_33d09f13424432::t_0aa93b4e843e8c 30352,30354-30361,31876,31891
+src/shared/bots/bot-template-view.ts
+  s_33d09f13424432::t_fde7a7a2f61f30 15-16
+docs/05-features/reviewer-agent/intent.md
+  s_33d09f13424432::t_1cc5390347f3cb 1,3,5,7
+src/renderer/src/components/bots/templates/BotTemplateDetail.tsx
+  s_33d09f13424432::t_6bbe4eb5c3fd3f 9-12,38-39
+src/renderer/src/i18n/locales/zh.json
+  s_33d09f13424432::t_0aa93b4e843e8c 28025,28027-28034,29251,29266
+  s_33d09f13424432::t_3dca4af7e05186 28026
+src/shared/bots/bot-templates.ts
+  s_33d09f13424432::t_fde7a7a2f61f30 19,34,143-147
+src/main/bots/bot-template-skills/pr-review-checklist.ts
+  s_33d09f13424432::t_fde7a7a2f61f30 1,19,21-27
+src/main/bots/bot-template-skills/workbench-pr-review.ts
+  s_33d09f13424432::t_e9af89c2527a12 20-21,28
+  s_33d09f13424432::t_fde7a7a2f61f30 1-9,11-13,16-19,22-27,29-31
+  s_33d09f13424432::t_6983608ab802e9 10,14
+  s_33d09f13424432::t_aab54443a3f246 15
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_33d09f13424432::t_db2ffd303540b5 43,87-104
+ref/upstream.md
+  s_33d09f13424432::t_e7e24201f7b8c4 188
+docs/05-features/reviewer-agent/STATUS.md
+  s_33d09f13424432::t_d339e0bee55316 1,3,5
+src/shared/bots/bot-template-text.ts
+  s_33d09f13424432::t_0aa93b4e843e8c 131-132
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 29
+docs/05-features/README.md
+  h_1dcaf127381c33 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "6e1ede4ed053abb98b56f3bec16fc494190f59e8",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_33d09f13424432": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25dff-a482-7291-9f00-43d2b86a6668",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
