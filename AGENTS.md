@@ -85,13 +85,13 @@ pnpm run typecheck
 
 ### 提交前门禁
 
-每个 commit 前过 husky `lint-staged`（oxlint / oxfmt）。改叠层或注入逻辑时再跑受影响的 Vitest，例如：
+提交前 husky 执行 `lint-staged`。PR 检查以 [`.github/workflows/pr.yml`](.github/workflows/pr.yml) 为准。测试入库、数量控制、失败分诊、真实验收与检视只维护在[开发规范](docs/development.md)。改叠层或注入逻辑时，再跑受影响的 Vitest：
 
 ```bash
 pnpm exec vitest run --config config/vitest.config.ts src/main/workbench/skill-install.test.ts
 ```
 
-PR 检查以 [`.github/workflows/pr.yml`](.github/workflows/pr.yml) 为准。测试入库、数量控制、失败分诊、真实验收与检视要求统一在[开发规范](docs/development.md)。相关检查入口包括 `pnpm run check:vitest-count-ratchet` 和 `pnpm run check:max-lines-ratchet`；文件行数配置以 [`.oxlintrc.json`](.oxlintrc.json) 为准。按职责边界组织代码，不以机械抽取或增加豁免来掩盖结构问题。
+行数和测试数量由 PR 检查强制，阈值以检查脚本及其读取的配置为准，不在这里复述。碰到棘轮时按职责边界组织代码，不以机械抽取或增加豁免来掩盖结构问题。
 
 ## 修改与交付
 

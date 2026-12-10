@@ -3,7 +3,7 @@
 Tests and agent-driven app launches share the developer's machine. They may use it; they must never
 take the foreground — no window raised over the editor, no focus stolen, no Dock tile churn.
 
-`src/main/window/foreground-activation-policy.ts` enforces this in the main process. It is on
+[`src/main/window/activation/foreground-activation-policy.ts`](../src/main/window/activation/foreground-activation-policy.ts) enforces this in the main process. It is on
 whenever `ORCA_E2E_HEADLESS=1`, `ORCA_E2E_HEADFUL=1`, or `ORCA_BACKGROUND_LAUNCH=1`:
 
 - headless / explicit background → the window never reaches the screen (Playwright drives it via CDP)
