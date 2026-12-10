@@ -14,7 +14,7 @@ export const WORKBENCH_SKILL_METHODS = [
           clientId !== 'desktop-renderer' ||
           pairedDeviceId !== undefined)
       ) {
-        throw new Error('请在本机 Workbench 准备改进 Skill')
+        throw new Error('请在本机 Monica 准备改进 Skill')
       }
       return prepareWorkbenchSkill(runtime, params, signal)
     }
