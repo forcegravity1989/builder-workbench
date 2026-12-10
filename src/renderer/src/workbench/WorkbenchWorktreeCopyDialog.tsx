@@ -40,8 +40,9 @@ import {
 } from './worktree-copy-actions'
 
 type Source = { worktree: Worktree; repo: Repo }
-let current: Source | null = null
-let running = false
+type CopyTask = { key: string; source: Source; status: 'draft' | 'running' | 'failed' }
+type CopyState = { tasks: CopyTask[]; visible: string | null }
+let current: CopyState = { tasks: [], visible: null }
 const subscribers = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -51,7 +52,7 @@ function subscribe(listener: () => void) {
   }
 }
 
-function publish(next: Source | null) {
+function publish(next: CopyState) {
   current = next
   for (const listener of subscribers) {
     listener()
@@ -59,22 +60,62 @@ function publish(next: Source | null) {
 }
 
 export function openWorkbenchWorktreeCopy(worktree: Worktree, repo: Repo): void {
-  if (running) {
-    toast.info('已有工作树正在准备，请稍后再试。')
+  const key = JSON.stringify([getRepoExecutionHostId(repo), worktree.id])
+  const task = current.tasks.find((entry) => entry.key === key)
+  if (task?.status === 'running') {
+    toast.info('这份工作树正在复制。', { description: worktree.displayName })
     return
   }
-  publish({ worktree, repo })
+  showCopy(task ?? { key, source: { worktree, repo }, status: 'draft' })
 }
 
-export function WorkbenchWorktreeCopyMount(): React.JSX.Element | null {
-  const source = useSyncExternalStore(subscribe, () => current)
-  return source ? <WorkbenchWorktreeCopyDialog key={source.worktree.id} source={source} /> : null
+function showCopy(task: CopyTask) {
+  if (current.visible !== null && current.visible !== task.key) {
+    return
+  }
+  publish({
+    tasks: current.tasks.some((entry) => entry.key === task.key)
+      ? current.tasks
+      : [...current.tasks, task],
+    visible: task.key
+  })
+}
+
+function updateCopy(task: CopyTask, status: 'running' | 'failed' | 'closed') {
+  const tasks = current.tasks.filter((entry) => entry.key !== task.key)
+  if (status !== 'closed') {
+    tasks.push({ ...task, status })
+  }
+  let visible = current.visible === task.key ? null : current.visible
+  if (status === 'failed' && visible === null) {
+    visible = task.key
+  }
+  publish({ tasks, visible })
+}
+
+export function WorkbenchWorktreeCopyMount(): React.JSX.Element {
+  const { tasks, visible } = useSyncExternalStore(subscribe, () => current)
+  return (
+    <>
+      {tasks.map((task) => (
+        <WorkbenchWorktreeCopyDialog key={task.key} task={task} visible={visible === task.key} />
+      ))}
+    </>
+  )
 }
 
 const selectClass = 'h-8 w-full min-w-0 rounded-md border bg-background px-2 text-[13px]'
 const emptySource = { sourceAgent: null, capturedText: '' }
 
-function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.Element {
+function WorkbenchWorktreeCopyDialog({
+  task,
+  visible
+}: {
+  task: CopyTask
+  visible: boolean
+}): React.JSX.Element {
+  const { source } = task
+  const busy = task.status === 'running'
   const progressId = useId()
   const sourceHost = getRepoExecutionHostId(source.repo)
   const environments = useAppStore((state) => state.runtimeEnvironments)
@@ -86,7 +127,6 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
   const [sessions, setSessions] = useState<CopySession[]>([])
   const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [copied, setCopied] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [sessionOnly, setSessionOnly] = useState(false)
   const [branch, setBranch] = useState('')
   const progress = (message: string) =>
@@ -183,18 +223,33 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
       open
       request={request}
       onOpenChange={(open) => {
-        if (!open && !running) {
-          publish(null)
+        if (!open && visible && !busy) {
+          updateCopy(task, 'closed')
+          toast.dismiss(progressId)
         }
       }}
       workspaceCopy={{
         title: '复制并继续',
         description: source.worktree.displayName,
-        background: busy,
+        background: !visible,
         onFailure: (reason) => {
-          running = false
-          setBusy(false)
-          toast.error(reason, { id: progressId, dismissible: true })
+          updateCopy(task, 'failed')
+          toast.error(reason, {
+            id: progressId,
+            description: source.worktree.displayName,
+            dismissible: true,
+            duration: Infinity,
+            action: {
+              label: '重试',
+              onClick: (event) => {
+                if (current.visible !== null && current.visible !== task.key) {
+                  event.preventDefault()
+                  return
+                }
+                openWorkbenchWorktreeCopy(source.worktree, source.repo)
+              }
+            }
+          })
         },
         hasSource: Boolean(selected),
         blocked:
@@ -365,8 +420,7 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
           if (!repo) {
             throw new Error('请选择目标项目。')
           }
-          running = true
-          setBusy(true)
+          updateCopy(task, 'running')
           progress(sessionOnly ? '正在准备会话上下文…' : '正在打包来源工作树…')
           result.current ??= await copyWorktreeToProject({
             source: source.worktree,
@@ -385,7 +439,8 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
           const executionHostId = getRepoExecutionHostId(repo)
           const refreshed = await useAppStore.getState().fetchWorktrees(repo.id, {
             executionHostId,
-            requireAuthoritative: true
+            requireAuthoritative: true,
+            forceFresh: true
           })
           if (
             !refreshed ||
@@ -409,11 +464,11 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
           }
         },
         finish: (agent) => {
-          running = false
-          publish(null)
+          updateCopy(task, 'closed')
           const tree = result.current?.worktree
           toast.success('工作会话已启动', {
             id: progressId,
+            description: source.worktree.displayName,
             dismissible: true,
             duration: 6000,
             action:
@@ -439,13 +494,14 @@ function WorkbenchWorktreeCopyDialog({ source }: { source: Source }): React.JSX.
               .then((sessionId) => {
                 toast.success('Bot 已接管工作树', {
                   id: progressId,
+                  description: source.worktree.displayName,
                   action: { label: '打开 Bot 会话', onClick: () => openBotSession(bot, sessionId) }
                 })
               })
               .catch((error: unknown) => {
                 toast.error('工作会话已启动，Bot 接管失败。', {
                   id: progressId,
-                  description: botErrorMessage(error),
+                  description: `${source.worktree.displayName} · ${botErrorMessage(error)}`,
                   duration: Infinity,
                   action: { label: '重试接管', onClick: handOver }
                 })
