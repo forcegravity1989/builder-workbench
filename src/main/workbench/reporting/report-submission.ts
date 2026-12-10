@@ -94,7 +94,7 @@ export function buildReportMarkdown(
     ? `${body.githubLogin} <${body.githubEmail ?? ''}>`
     : '未附带 GitHub 账号信息'
   const lines = [
-    `# Workbench ${channel}`,
+    `# Monica ${channel}`,
     '',
     `- submittedAt: ${submittedAt}`,
     `- appVersion: ${body.appVersion}`,
