@@ -315,6 +315,14 @@ select.input {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.confirm-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
 .dialog-frame .actions {
   margin-top: 14px;
 }

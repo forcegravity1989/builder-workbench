@@ -445,13 +445,14 @@ function renderAgents() {
 
 function agentStatus(id) {
   const active = connections[id]
+  const nextSession = isOpenCode(id) ? '重新启动 OpenCode，再新建会话。' : '对新会话生效。'
   if (unreadableConfigs.has(id)) {
     return active
       ? `生效状态未知。上次读到：${active.providerName} / ${active.model}。`
       : '生效状态未知。尚未读到可用配置。'
   }
   return active
-    ? `已应用到原生配置：${active.providerName} / ${active.model}。对新会话生效。`
+    ? `已应用到原生配置：${active.providerName} / ${active.model}。${nextSession}`
     : '尚未接入。当前使用智能体的原生配置。'
 }
 
@@ -560,11 +561,21 @@ function addAgentPicker(panel, actions, compatible, agent, active) {
   panel.append(update, fields)
 }
 
+function isOpenCode(id) {
+  return id === 'oc1' || id === 'oc2'
+}
+
+function syncConfirmAction() {
+  $('apply-confirm').disabled =
+    !$('refresh-preview').hidden || (!$('confirm-exit').hidden && !$('opencode-exited').checked)
+}
+
 function openConfirm(context) {
   confirmation = context
   const { type, agent, provider, choice } = context
   const remove = type === 'remove'
   const deleting = type === 'delete'
+  const requiresExit = isOpenCode(agent?.id)
   const title = deleting
     ? '删除供应商'
     : remove
@@ -573,12 +584,16 @@ function openConfirm(context) {
   $('confirm-title').textContent = title
   $('apply-confirm').textContent = deleting ? '删除供应商' : remove ? '解除接入' : '应用到原生配置'
   $('apply-confirm').className = `btn ${deleting ? 'btn-danger' : 'btn-primary'}`
-  $('apply-confirm').disabled = false
   $('confirm-copy').textContent = deleting
     ? '删除保存的地址、模型和密钥。不会改动订阅账户。'
     : remove
-      ? '恢复接入前的相关字段。现有登录、无关设置和已打开的会话保持不变。'
-      : '新会话使用所选模型。读取同一份配置的外部客户端也会生效，已打开的会话不变。'
+      ? '恢复接入前的相关字段，保留原有登录和无关设置。'
+      : '读取同一份配置的 Monica 和外部 CLI 新会话会使用所选模型。'
+  if (!deleting && !requiresExit) {
+    $('confirm-copy').textContent += '已打开的会话不变。'
+  }
+  $('confirm-exit').hidden = !requiresExit
+  $('opencode-exited').checked = false
   const details = deleting
     ? [['供应商', provider.name]]
     : [
@@ -610,6 +625,8 @@ function openConfirm(context) {
   $('confirm').showModal()
   if (!deleting) {
     checkPreviewRead()
+  } else {
+    syncConfirmAction()
   }
 }
 
@@ -629,8 +646,8 @@ function checkPreviewRead() {
         ? '无法读回原生配置，生效状态未知。恢复访问权限后重新读取。'
         : ''
   )
-  $('apply-confirm').disabled = blocked
   $('refresh-preview').hidden = !blocked
+  syncConfirmAction()
 }
 
 function reset() {
@@ -708,8 +725,8 @@ $('provider-form').onsubmit = (event) => {
     showMessage($('provider-error'), '每个端点需要有效地址和至少一个模型。')
     return
   }
-  if ($('fault').value === 'storage' && key) {
-    showMessage($('provider-error'), '无法加密密钥。未保存，请恢复本机安全存储后重试。')
+  if ($('fault').value === 'storage') {
+    showMessage($('provider-error'), '无法写入本机供应商记录。未保存，请检查文件访问权限后重试。')
     return
   }
   const previous = draft.existing
@@ -736,7 +753,9 @@ $('provider-form').onsubmit = (event) => {
 }
 
 $('cancel-confirm').onclick = () => $('confirm').close()
+$('opencode-exited').onchange = syncConfirmAction
 $('refresh-preview').onclick = () => {
+  $('opencode-exited').checked = false
   if ($('fault').value === 'conflict') {
     showMessage($('confirm-error'), '外部修改仍存在。保留现有文件；处理冲突后再回来重试。')
     return
@@ -752,12 +771,15 @@ $('refresh-preview').onclick = () => {
   checkPreviewRead()
 }
 $('apply-confirm').onclick = () => {
+  if ($('apply-confirm').disabled) {
+    return
+  }
   const { type, provider, agent, choice } = confirmation
   if (type !== 'delete' && ['conflict', 'transient-conflict'].includes($('fault').value)) {
     markReadState(agent.id, true)
     showMessage($('confirm-error'), `${agent.path} 的「${agent.field}」被外部修改，未写入。`)
     $('refresh-preview').hidden = false
-    $('apply-confirm').disabled = true
+    syncConfirmAction()
     $('refresh-preview').focus()
     return
   }
@@ -790,7 +812,9 @@ $('apply-confirm').onclick = () => {
   }
   notify(
     type === 'connect'
-      ? '已应用到原生配置。新建会话后使用所选模型。'
+      ? isOpenCode(agent.id)
+        ? '已应用到原生配置。重新启动 OpenCode 后新建会话。'
+        : '已应用到原生配置。新建会话后使用所选模型。'
       : type === 'remove'
         ? '已解除接入。保留原有登录和无关设置。'
         : '供应商已删除。'

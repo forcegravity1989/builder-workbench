@@ -8,6 +8,8 @@
 
 [路径索引](paths.tsv) 覆盖 Orca v1.4.287（2b532cbb788）与 Monica 源码（6de36d201ea）同路径且内容或模式不同的 975 个文件。新增、删除及迁移通过同步工具另查。下一轮以当时的 Monica main 重新计算，上轮的 v1.4.272 固定清单与逐项处置从 [PR #957](https://github.com/forcegravity1989/builder-workbench/pull/957) 和 Git 历史追溯。
 
+智能体模型接入复用[凭据文件读写](../../src/main/credentials/credential-file-io.ts)与[条件原子发布](../../src/main/filesystem/atomic-file-publication.ts)。同步这两处时，分别核对跨桌面配置读回与外部编辑冲突恢复。
+
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
 
 - **已定位／已有场景**：补丁和现行调用或已确认的规格能定位到复验入口。场景可能为某条旅程提供支撑，验证整条旅程仍需真实执行。
