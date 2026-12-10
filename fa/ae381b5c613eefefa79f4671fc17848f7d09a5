@@ -1,0 +1,14 @@
+src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+  h_d0d195a8c70989 10-11,122-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "faae381b5c613eefefa79f4671fc17848f7d09a5",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
