@@ -12,6 +12,7 @@ import type * as EditorOpenModule from './terminal-file-link-editor-open'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
 import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
+import { buildFileLinkActions } from './terminal-file-link-actions'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
   statUserOpenedPath: vi.fn(async () => ({ isDirectory: false, escapesWorktree: false }))
@@ -167,4 +168,36 @@ it('a superseded default-current-group chat click never opens an old target', as
   await Promise.resolve()
   expect(openLinkedFile).toHaveBeenCalledOnce()
   expect(vi.mocked(openLinkedFile).mock.calls[0]![0].filePath).toBe('/repo/new.md')
+})
+
+it('chat HTML offers the built-in Orca browser first, terminal keeps the system browser first', () => {
+  const base = { worktreeId: WT, worktreePath: '/repo', runtimeEnvironmentId: null }
+  const chat = buildFileLinkActions(
+    '/repo/notes.html',
+    null,
+    null,
+    {
+      ...base,
+      preferInAppBrowser: true
+    },
+    { kind: 'local' }
+  )
+  expect(chat.primary.external).toBe(false)
+  expect(chat.alternate?.external).toBe(true)
+
+  const terminal = buildFileLinkActions('/repo/notes.html', null, null, base, { kind: 'local' })
+  expect(terminal.primary.external).toBe(true)
+  expect(terminal.alternate?.external).toBe(false)
+})
+
+it('chat Markdown links stay editor opens and chat deps set the in-app preference', () => {
+  const deps = nativeChatFileOpenDeps(
+    { absolutePath: '/repo/notes.md', line: null, column: null },
+    context
+  )
+  expect(deps.preferInAppBrowser).toBe(true)
+  const md = buildFileLinkActions('/repo/notes.md', null, null, deps, { kind: 'local' })
+  expect(md.kind).toBe('file')
+  expect(md.primary.external).not.toBe(true)
+  expect(md.alternate?.external).not.toBe(true)
 })
