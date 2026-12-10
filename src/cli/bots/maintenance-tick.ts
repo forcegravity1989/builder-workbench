@@ -154,7 +154,7 @@ const tick: CommandHandler = async (ctx) => {
         const outcome = show.projection?.outcome
         if (outcome !== 'succeeded' && outcome !== 'failed') {
           return {
-            status: '原 worker 尚未确认结束，若已中断请从 BW 恢复',
+            status: '原 worker 尚未确认结束，若已中断请从 Monica 恢复',
             issue: active.url,
             worker,
             outcome,

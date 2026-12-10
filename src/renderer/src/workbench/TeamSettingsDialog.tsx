@@ -600,7 +600,7 @@ export function TeamSettingsDialog({
             <Dialog open={filePreviewOpen} onOpenChange={setFilePreviewOpen}>
               <DialogContent className="sm:max-w-[560px]">
                 <DialogHeader>
-                  <DialogTitle>BW/team.json</DialogTitle>
+                  <DialogTitle>团队目录文件</DialogTitle>
                   <DialogDescription className="sr-only">
                     当前团队目录将写入群空间的内容。
                   </DialogDescription>

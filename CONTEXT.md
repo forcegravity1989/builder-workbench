@@ -9,7 +9,7 @@
 
 ## 命名
 
-产品展示名为 **Monica**，前身为 Builders’ Workbench（简称 BW）。工程兼容标识使用 `bw`（`.bw/`、`bw:*`、`BW_*`）。不再用 buddy、loop-buddy。普通术语按通常含义，不另造隐喻；UI 与代码注释的写作规则在 [AGENTS](AGENTS.md)。
+产品展示名为 **Monica**，历史产品名为 Builders’ Workbench，也曾简称 Workbench、BW 或 WB。工程兼容标识使用 `bw`（`.bw/`、`bw:*`、`BW_*`）。不再用 buddy、loop-buddy。普通术语按通常含义，不另造隐喻；UI 与代码注释的写作规则在 [AGENTS](AGENTS.md)。
 
 ## 用户与执行工具
 
