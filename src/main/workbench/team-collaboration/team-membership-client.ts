@@ -77,15 +77,22 @@ function parseContactUsers(stdout: string): Record<string, unknown>[] {
     : []
 }
 
-function parseContactProfiles(stdout: string): Map<string, MemberProfile> {
+function parseContactProfiles(stdout: string, accounts: string[]): Map<string, MemberProfile> {
   const profiles = new Map<string, MemberProfile>()
-  for (const value of parseContactUsers(stdout)) {
-    const account = value.personAccount ?? value.w3Account
-    if (typeof account !== 'string' || !account) {
+  const users = parseContactUsers(stdout)
+  for (const account of accounts) {
+    const key = account.toLowerCase()
+    const matches = users.filter((user) =>
+      [user.personAccount, user.w3Account].some(
+        (alias) => typeof alias === 'string' && alias.toLowerCase() === key
+      )
+    )
+    if (matches.length !== 1) {
       continue
     }
+    const [value] = matches
     const avatar = (value.avatar as { custom?: unknown } | undefined)?.custom
-    profiles.set(account.toLowerCase(), {
+    profiles.set(key, {
       ...(typeof value.chineseName === 'string' && value.chineseName
         ? { name: value.chineseName }
         : {}),
@@ -159,17 +166,17 @@ export async function withMemberProfiles(
         ['contact', 'detail', ...accounts],
         30_000
       )
-      for (const [account, profile] of parseContactProfiles(stdout)) {
+      for (const [account, profile] of parseContactProfiles(stdout, accounts)) {
         profileCache.set(account, { profile, expiresAt: now + PROFILE_CACHE_TTL_MS })
       }
     } catch {
       // Names and avatars are display-only; membership must still load without them.
     }
   }
-  return members.map((member) => ({
-    ...member,
-    ...profileCache.get(member.member_id.toLowerCase())?.profile
-  }))
+  return members.map((member) => {
+    const cached = profileCache.get(member.member_id.toLowerCase())
+    return cached && cached.expiresAt > now ? { ...member, ...cached.profile } : member
+  })
 }
 
 /** The signed-in WeLink user's account, display name and avatar; null when welink-cli is unusable. */
