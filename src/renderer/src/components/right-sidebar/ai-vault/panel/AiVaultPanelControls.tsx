@@ -23,11 +23,10 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
-import {
-  AI_VAULT_AGENTS,
-  type AiVaultAgent,
-  type AiVaultGroup,
-  type AiVaultScope
+import type {
+  AiVaultAgent,
+  AiVaultGroup,
+  AiVaultScope
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 import '../session-list/ai-vault-session-filters'
@@ -222,6 +221,7 @@ export function VaultHostScopeMenu({
 export function VaultViewMenu({
   searching = false,
   agents,
+  availableAgents,
   group,
   hideEmptySessions,
   sessionLimit,
@@ -235,20 +235,21 @@ export function VaultViewMenu({
 }: {
   searching?: boolean
   agents: readonly AiVaultAgent[]
+  availableAgents: readonly AiVaultAgent[]
   group: AiVaultGroup
   hideEmptySessions: boolean
   sessionLimit: AiVaultSessionLimit
   adjustmentCount: number
   onAgentEnabledChange: (agent: AiVaultAgent, enabled: boolean) => void
-  onAllAgentsEnabledChange: (enabled: boolean) => void
+  onAllAgentsEnabledChange: (agents: readonly AiVaultAgent[], enabled: boolean) => void
   onGroupChange: (group: AiVaultGroup) => void
   onHideEmptySessionsChange: (hideEmptySessions: boolean) => void
   onSessionLimitChange: (limit: AiVaultSessionLimit) => void
   onReset: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const allAgentsSelected = agents.length === AI_VAULT_AGENTS.length
-  const noAgentsSelected = agents.length === 0
+  const allAgentsSelected = availableAgents.every((agent) => agents.includes(agent))
+  const noAgentsSelected = availableAgents.every((agent) => !agents.includes(agent))
 
   return (
     <DropdownMenu>
@@ -292,7 +293,7 @@ export function VaultViewMenu({
               // Why: preventDefault keeps the menu open for further multi-select.
               onSelect={(event) => {
                 event.preventDefault()
-                onAllAgentsEnabledChange(true)
+                onAllAgentsEnabledChange(availableAgents, true)
               }}
               className={AGENT_BULK_ACTION_CLASS}
             >
@@ -305,7 +306,7 @@ export function VaultViewMenu({
               disabled={noAgentsSelected}
               onSelect={(event) => {
                 event.preventDefault()
-                onAllAgentsEnabledChange(false)
+                onAllAgentsEnabledChange(availableAgents, false)
               }}
               className={AGENT_BULK_ACTION_CLASS}
             >
@@ -313,7 +314,7 @@ export function VaultViewMenu({
             </DropdownMenuItem>
           </div>
         </div>
-        {AI_VAULT_AGENTS.map((agent) => (
+        {availableAgents.map((agent) => (
           <DropdownMenuCheckboxItem
             key={agent}
             checked={agents.includes(agent)}

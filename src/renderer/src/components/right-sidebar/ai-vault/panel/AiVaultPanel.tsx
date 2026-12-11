@@ -20,6 +20,7 @@ import { useAiVaultOriginalPaneActions } from '../session-actions/ai-vault-origi
 import { useAiVaultSessionRowHandlers } from '../session-actions/use-ai-vault-session-row-handlers'
 import { useTranslate } from '@/i18n/use-translate'
 import { AiVaultPanelHeader } from './AiVaultPanelHeader'
+import { useAiVaultAgentOptions } from '../scope/use-ai-vault-agent-options'
 import {
   aiVaultResultCountLabel,
   AiVaultSessionListBar,
@@ -106,7 +107,7 @@ export default function AiVaultPanel({
     setHideEmptySessions,
     setSessionLimit,
     setAgentEnabled,
-    setAllAgentsEnabled,
+    setAgentsEnabled,
     resetViewOptions
   } = usePersistedAiVaultViewOptions(initialAgents)
   const { executionHostScope, onExecutionHostScopeChange, hostScopeOptions } =
@@ -181,6 +182,7 @@ export default function AiVaultPanel({
     search,
     history
   )
+  const availableAgents = useAiVaultAgentOptions(executionHostScope, history, search.sessions)
   const requestedScanKey = aiVaultLocalScanKey({
     scopePaths,
     scopeOnly: scope !== 'all',
@@ -284,6 +286,7 @@ export default function AiVaultPanel({
         executionHostScope={executionHostScope}
         hostScopeOptions={hostScopeOptions}
         agents={agents}
+        availableAgents={availableAgents}
         group={group}
         hideEmptySessions={hideEmptySessions}
         sessionLimit={sessionLimit}
@@ -297,7 +300,7 @@ export default function AiVaultPanel({
         onScopeChange={handleScopeChange}
         onExecutionHostScopeChange={onExecutionHostScopeChange}
         onAgentEnabledChange={setAgentEnabled}
-        onAllAgentsEnabledChange={setAllAgentsEnabled}
+        onAllAgentsEnabledChange={setAgentsEnabled}
         onGroupChange={setGroup}
         onHideEmptySessionsChange={setHideEmptySessions}
         onSessionLimitChange={setSessionLimit}

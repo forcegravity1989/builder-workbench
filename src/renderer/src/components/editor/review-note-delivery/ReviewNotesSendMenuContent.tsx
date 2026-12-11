@@ -276,6 +276,7 @@ export function ReviewNotesSendMenuContent({
         {t('auto.components.editor.ReviewNotesSendMenuContent.a49800405b', 'New agent')}
       </DropdownMenuLabel>
       <QuickLaunchAgentMenuItems
+        readyOnly
         worktreeId={worktreeId}
         groupId={groupId}
         onFocusTerminal={focusTerminalTabSurface}
