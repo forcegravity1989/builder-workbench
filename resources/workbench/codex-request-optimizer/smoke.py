@@ -138,6 +138,39 @@ def exercise_diagnostics(directory, origin, route, call):
             break
         time.sleep(.05)
     assert len(rows) == 4 and rows[0]["rawBytes"] == len(plain) and rows[0]["zstdBytes"] is None
+    # Each checkpoint fits one noisy item. Eight accepted checkpoints cannot finish
+    # the first request, but their prefix can finish a subsequent matching request.
+    long_history = [{"role": "assistant", "content": base64.b64encode(generator.randbytes(72_000)).decode()}
+                    for _ in range(12)]
+    long_history.append(history[-1])
+    origin.diagnostic_sessions.add("retry")
+    headers = {"session_id": "retry"}
+    def send_history():
+        return request(route, json.dumps({"model": "fixture", "input": long_history}).encode(), headers)
+
+    def latest(count):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            records = diagnostics(directory)["records"]
+            if len(records) == count:
+                return records[0]
+            time.sleep(.05)
+        raise AssertionError(f"Missing diagnostic record {count}")
+
+    assert send_history()[0] == 413
+    first = latest(5)
+    assert first["stopReason"] == "overflow_compaction_call_limit"
+    assert first["summaryCalls"] == 8 and first["coveredItems"] == 8
+    assert first["outboundBytes"] is None and first["lastWireBytes"] > 100_000
+    long_history[0]["content"] = base64.b64encode(generator.randbytes(72_000)).decode()
+    assert send_history()[0] == 413
+    changed = latest(6)
+    assert not changed["reused"] and changed["summaryCalls"] == 8
+    assert send_history() == (200, result)
+    resumed = latest(7)
+    assert resumed["reused"] and 0 < resumed["summaryCalls"] < 8
+    assert resumed["coveredItems"] > 8 and resumed["outboundBytes"] <= 100_000
+    rows = diagnostics(directory)["records"]
     assert diagnostics(directory, enabled=False) == {"enabled": False, "records": rows}
     assert request(route, body, {"session_id": "session-a"}) == (200, result)
     assert diagnostics(directory)["records"] == rows

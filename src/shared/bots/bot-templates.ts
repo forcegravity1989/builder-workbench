@@ -16,6 +16,7 @@ import { BOT_TEMPLATES_SUPPORT } from './bot-template-catalog/support'
 const LEGACY_BOT_TEMPLATE_IDS = ['support', 'release', 'followup', 'feedback', 'briefing'] as const
 
 export const PROJECT_BOT_TEMPLATE_ID = 'bw-project-bot'
+export const WORKBENCH_PR_REVIEW_TEMPLATE_ID = 'bw-pr-review'
 
 export const BOT_TEMPLATE_CATEGORIES = [
   'coding',
@@ -30,6 +31,7 @@ export type BotTemplateCategory = (typeof BOT_TEMPLATE_CATEGORIES)[number]
 /** Our own small skills, shared across templates; the host writes each into the new bot's home. */
 export const BOT_TEMPLATE_SKILLS = [
   'pr-review-checklist',
+  'workbench-pr-review',
   'bug-reproduction',
   'ci-failure-triage',
   'release-readiness',
@@ -138,7 +140,11 @@ export function botTemplateKickoff(template: Pick<BotTemplate, 'name'>): string 
 
 export function botTemplateAvailable(template: BotTemplate, workbench: boolean): boolean {
   if (!workbench) {
-    return template.id !== 'bw-meeting' && template.id !== PROJECT_BOT_TEMPLATE_ID
+    return (
+      template.id !== 'bw-meeting' &&
+      template.id !== PROJECT_BOT_TEMPLATE_ID &&
+      template.id !== WORKBENCH_PR_REVIEW_TEMPLATE_ID
+    )
   }
   return template.connectors.length === 0 && template.events.length === 0
 }

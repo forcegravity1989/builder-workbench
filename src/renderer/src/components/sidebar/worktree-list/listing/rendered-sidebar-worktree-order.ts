@@ -44,12 +44,16 @@ import { getLogicalRepoOrderRankById } from '../../../../../../shared/sidebar-li
 import { getRenderedWorktreesInSidebarOrder } from '../navigation/worktree-sidebar-row-preference'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import {
-  filterFolderWorkspacesForVisibleHosts,
   filterProjectGroupsForVisibleHosts,
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet,
   usesSidebarHostSectionCollapse
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+import { filterFolderWorkspacesForSidebar } from '../../../../../../shared/sidebar-list/folders/folder-workspace-project-visibility'
+import {
+  EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
+  getPairedDeviceIdsByEnvironment
+} from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
@@ -149,11 +153,16 @@ export function computeRenderedSidebarRows(
       selectPendingWorktreeCreationKeys(state.pendingWorktreeCreations)
     ),
     projectGrouping: { projects: projection.projects, projectHostSetups: projection.setups },
-    folderWorkspaces: filterFolderWorkspacesForVisibleHosts(
+    folderWorkspaces: filterFolderWorkspacesForSidebar(
       selectFolderWorkspaces(state),
       projectGroups,
       visibleHostIdSet,
-      defaultHostId
+      defaultHostId,
+      state.hideWorkspacesFromOtherDevices
+        ? getPairedDeviceIdsByEnvironment(state.runtimeEnvironments, statuses)
+        : EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
+      state.repos,
+      state
     ),
     // Why no hostLabelById: it only feeds display-only host context labels, never row order.
     defaultHostId,

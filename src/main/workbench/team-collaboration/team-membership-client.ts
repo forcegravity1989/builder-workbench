@@ -67,24 +67,32 @@ const CONTACT_DETAIL_BATCH = 30
 
 type MemberProfile = { name?: string; avatar?: string }
 
-function parseContactProfiles(stdout: string): Map<string, MemberProfile> {
-  const profiles = new Map<string, MemberProfile>()
+function parseContactUsers(stdout: string): Record<string, unknown>[] {
   const parsed = parseJsonPayload(stdout)
   const users = parsed && typeof parsed === 'object' ? (parsed as { users?: unknown }).users : null
-  if (!Array.isArray(users)) {
-    return profiles
-  }
-  for (const user of users) {
-    if (!user || typeof user !== 'object') {
+  return Array.isArray(users)
+    ? users.filter((user): user is Record<string, unknown> =>
+        Boolean(user && typeof user === 'object')
+      )
+    : []
+}
+
+function parseContactProfiles(stdout: string, accounts: string[]): Map<string, MemberProfile> {
+  const profiles = new Map<string, MemberProfile>()
+  const users = parseContactUsers(stdout)
+  for (const account of accounts) {
+    const key = account.toLowerCase()
+    const matches = users.filter((user) =>
+      [user.personAccount, user.w3Account].some(
+        (alias) => typeof alias === 'string' && alias.toLowerCase() === key
+      )
+    )
+    if (matches.length !== 1) {
       continue
     }
-    const value = user as Record<string, unknown>
-    const account = value.personAccount ?? value.w3Account
-    if (typeof account !== 'string' || !account) {
-      continue
-    }
+    const [value] = matches
     const avatar = (value.avatar as { custom?: unknown } | undefined)?.custom
-    profiles.set(account.toLowerCase(), {
+    profiles.set(key, {
       ...(typeof value.chineseName === 'string' && value.chineseName
         ? { name: value.chineseName }
         : {}),
@@ -92,6 +100,42 @@ function parseContactProfiles(stdout: string): Map<string, MemberProfile> {
     })
   }
   return profiles
+}
+
+export async function resolveCurrentTeamMemberId(
+  route: WelinkRoute,
+  members: readonly TeamDirectoryMember[],
+  memberId: string | null
+): Promise<string | null> {
+  if (!memberId) {
+    return null
+  }
+  const account = memberId.toLowerCase()
+  const direct = members.find((member) => member.member_id.toLowerCase() === account)
+  if (direct) {
+    return direct.member_id
+  }
+
+  try {
+    // The roster can expose the W3 account while auth status reports the WeLink account.
+    // Confirm that the contact record belongs to this signed-in account before using its alias.
+    const { stdout } = await runWelinkCliWithRetry(route, ['contact', 'detail', memberId], 30_000)
+    const contacts = parseContactUsers(stdout).filter(
+      (user) =>
+        typeof user.personAccount === 'string' && user.personAccount.toLowerCase() === account
+    )
+    const alias = contacts.length === 1 ? contacts[0].w3Account : null
+    if (typeof alias === 'string' && alias) {
+      const groupAccount = alias.toLowerCase()
+      const matches = members.filter((member) => member.member_id.toLowerCase() === groupAccount)
+      if (matches.length === 1) {
+        return matches[0].member_id
+      }
+    }
+  } catch {
+    // A failed contact lookup must still allow the caller to read the directory.
+  }
+  return memberId
 }
 
 // The wecontact avatar URL only redirects to the w3 face service, and the renderer's image loader
@@ -122,17 +166,17 @@ export async function withMemberProfiles(
         ['contact', 'detail', ...accounts],
         30_000
       )
-      for (const [account, profile] of parseContactProfiles(stdout)) {
+      for (const [account, profile] of parseContactProfiles(stdout, accounts)) {
         profileCache.set(account, { profile, expiresAt: now + PROFILE_CACHE_TTL_MS })
       }
     } catch {
       // Names and avatars are display-only; membership must still load without them.
     }
   }
-  return members.map((member) => ({
-    ...member,
-    ...profileCache.get(member.member_id.toLowerCase())?.profile
-  }))
+  return members.map((member) => {
+    const cached = profileCache.get(member.member_id.toLowerCase())
+    return cached && cached.expiresAt > now ? { ...member, ...cached.profile } : member
+  })
 }
 
 /** The signed-in WeLink user's account, display name and avatar; null when welink-cli is unusable. */
