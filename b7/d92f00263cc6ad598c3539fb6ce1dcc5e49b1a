@@ -1,0 +1,44 @@
+src/renderer/src/components/sidebar/worktree-list/listing/use-filters.ts
+  s_6806df50e06edb::t_6da5d642ce6cda 21-30,63-87,138-139,141
+src/renderer/src/components/sidebar/worktree-list/navigation/use-reveal-requests.ts
+  s_6806df50e06edb::t_6218dc1b58364e 10,37
+src/shared/workspace-view/workspace-row-filters.ts
+  s_6806df50e06edb::t_0ac026ed49b8fc 59
+src/shared/sidebar-list/folders/folder-workspace-project-visibility.ts
+  s_6806df50e06edb::t_6da5d642ce6cda 1-55
+src/shared/sidebar-list/feed/sidebar-feed-rows.ts
+  s_6806df50e06edb::t_6218dc1b58364e 13,30,181,185-188
+src/shared/sidebar-list/folders/folder-workspace-project-visibility.test.ts
+  s_6806df50e06edb::t_92465cebcdf717 1-66
+docs/05-features/version-workspace/spec.md
+  s_6806df50e06edb::t_29fddbabcd94be 47
+ref/upstream.md
+  s_6806df50e06edb::t_29fddbabcd94be 289-290
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19-79
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 672-673,680,929
+src/renderer/src/components/sidebar/worktree-list/listing/use-host-visible-scope.ts
+  h_1dcaf127381c33 10,16,30,49-65,67-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "b7d92f00263cc6ad598c3539fb6ce1dcc5e49b1a",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_6806df50e06edb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262a0-4023-7181-9261-c6f6418c4f55",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
