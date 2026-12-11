@@ -93,7 +93,7 @@
       "id": "session.create_unattributed",
       "category": "会话与 Agent",
       "name": "未归因入口新建会话",
-      "trigger": "入口归因缺失（launch_source=unknown）的新建会话就绪；主体为用户经原生聊天发起，混有定时任务启动的会话（#1042），客户端归因修复（#1039）后本动作量应收敛；解读时与「新建会话」合并看待",
+      "trigger": "入口归因缺失（launch_source=unknown）的新建会话就绪；主体为用户经原生聊天发起，混有定时任务启动的会话（#1042），客户端归因修复（#1039）后本动作量应收敛；解读时与「新建会话」合并看待；同一安装、用户和时间戳的共享主机新建会话逐条抵扣",
       "sourceEvent": "agent_started",
       "match": {
         "request_kind": "new",
