@@ -32795,7 +32795,7 @@
       "mergeWorkspaceHosts": "Merge workspaces across hosts",
       "versionDirectory": {
         "title": "Show version directory",
-        "guideHint": "To replay this guide, turn on Show version directory in Workspace options."
+        "guideHint": "To replay this guide, turn on Show version directory under Filters in Workspace options."
       }
     },
     "groupAdmission": {

@@ -1,7 +1,7 @@
 import { Fragment, type ComponentType, type JSX } from 'react'
+import { ListTree, Merge } from 'lucide-react'
 import { useAppStore } from '@/store'
 import {
-  DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -14,6 +14,7 @@ import {
 import { OptionChoiceSubmenu } from './OptionChoiceSubmenu'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
 import { WorkspaceFilterOptionRow } from './workspace-filter-option-row'
+import { FilterToggleRow } from './FilterToggleRow'
 import {
   getSidebarHostVisibilityLabel,
   shouldShowHostScopeControls,
@@ -138,14 +139,15 @@ function MergeWorkspaceHostsOption(): JSX.Element | null {
     return null
   }
   return (
-    <DropdownMenuCheckboxItem
+    <FilterToggleRow
+      menuItem
+      icon={<Merge className="size-3.5" />}
+      label={t('workbench.sidebar.mergeWorkspaceHosts', 'Merge workspaces across hosts')}
       checked={grouping === 'merge'}
-      onCheckedChange={(checked) =>
+      onChange={(checked) =>
         void getAppStoreState().updateSettings({ workbenchMergeWorkspaceHosts: checked })
       }
-    >
-      {t('workbench.sidebar.mergeWorkspaceHosts', 'Merge workspaces across hosts')}
-    </DropdownMenuCheckboxItem>
+    />
   )
 }
 
@@ -158,14 +160,15 @@ function VersionDirectoryOption(): JSX.Element | null {
     return null
   }
   return (
-    <DropdownMenuCheckboxItem
+    <FilterToggleRow
+      menuItem
+      icon={<ListTree className="size-3.5" />}
+      label={t('workbench.sidebar.versionDirectory.title', 'Show version directory')}
       checked={showVersionDirectory}
-      onCheckedChange={(checked) =>
+      onChange={(checked) =>
         void getAppStoreState().updateSettings({ workbenchShowVersionDirectory: checked })
       }
-    >
-      {t('workbench.sidebar.versionDirectory.title', 'Show version directory')}
-    </DropdownMenuCheckboxItem>
+    />
   )
 }
 
@@ -299,6 +302,12 @@ export function WorkspaceOptionsMenuItems({
         <Fragment key={section}>
           {index > 0 && <DropdownMenuSeparator />}
           <SectionHeading section={section} />
+          {section === 'filters' && (
+            <>
+              <MergeWorkspaceHostsOption />
+              <VersionDirectoryOption />
+            </>
+          )}
           {options.map((option) => {
             const OptionItem = OPTION_ITEMS[option.key]
             return (
@@ -316,12 +325,6 @@ export function WorkspaceOptionsMenuItems({
               </Fragment>
             )
           })}
-          {section === 'group' && (
-            <>
-              <MergeWorkspaceHostsOption />
-              <VersionDirectoryOption />
-            </>
-          )}
           {/* Desktop-only: bots live on this computer, so it stays out of the shared option list. */}
           {section === 'filters' && <HideBotCreatedFilterRow />}
         </Fragment>
