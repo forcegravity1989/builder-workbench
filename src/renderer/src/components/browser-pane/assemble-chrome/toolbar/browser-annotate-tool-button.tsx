@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { Check, Copy, Crosshair, PenTool, SquareMousePointer, Trash2 } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  Crosshair,
+  MessageSquarePlus,
+  PenTool,
+  SquareMousePointer,
+  Trash2
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -159,6 +167,7 @@ export function BrowserAnnotateToolButton({
     markup.onToggle()
   }
   const hasNotes = Boolean(notes) && tools.annotationCount > 0
+  const PrimaryIcon = primaryIntent === 'annotate' ? MessageSquarePlus : SquareMousePointer
   const modeLabel =
     primaryIntent === 'annotate'
       ? annotateLabel
@@ -213,7 +222,7 @@ export function BrowserAnnotateToolButton({
                     setMenuOpen(true)
                   }}
                 >
-                  <SquareMousePointer className="size-3.5" />
+                  <PrimaryIcon className="size-3.5" />
                   {tools.annotationCount > 0 ? (
                     <span className="pointer-events-none absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs leading-none font-semibold text-primary-foreground ring-2 ring-background">
                       {tools.annotationCount}
