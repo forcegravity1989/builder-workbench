@@ -136,7 +136,7 @@ git rev-parse 'v1.4.287^{commit}'
 - **Orca Mobile 产品已删除**：`mobile/` Expo 客户端、桌面 Mobile 产品页、Mobile 导航和对应 CI 不应在同步时恢复。
 - **配对协议能力仍保留**：`src/shared/mobile-relay-*`、`mobile-e2ee-*`、`DeviceScope`、session 镜像、emulator、relay/pairing 等活体协议不等同于 Mobile 产品，不因删除产品页一起删除。
 - **产品文档正本已替换**：仓根 `AGENTS.md`、`README.md`、`CONTEXT.md`、`CLAUDE.md` 与 `docs/` 是 BW 正本；上游工程参考进入 `ref/`，不覆盖 BW 产品文档。
-- **BW 产物分享沿用自管服务**。浏览器、编辑器、设置与 [CLI](../src/cli/artifacts/artifacts.ts) 通过 `workbench.share.*` 访问 `services/bw-share`。同步时核对 BW 壳的 `artifacts` 槽只承载 BW 项目画布，BW 运行时停用 Orca 云端产物分享 RPC。原生技能分享、终端本地产物及 Bot 文件附件各自沿现行入口。见 [产物分享规格](../docs/05-features/artifact-sharing/spec.md)。
+- **BW 产物分享沿用自管服务**。浏览器、编辑器、设置与 [CLI](../src/cli/artifacts/artifacts.ts) 通过 `workbench.share.*` 访问 `services/bw-share`。同步时核对 BW 壳的 `artifacts` 槽只承载 BW 项目画布，BW 运行时停用 Orca 云端产物分享 RPC。Monica 的分享弹层更新成功后自动复制本次返回的链接。原生技能分享、终端本地产物及 Bot 文件附件各自沿现行入口。见 [产物分享规格](../docs/05-features/artifact-sharing/spec.md)。
 - **上游对外文档站不作为 BW 产品站**：`docs/site/`、README 多语言/营销素材和专项工程笔记不自动恢复；需要时从 Git 历史追溯来源。
 - **上报出口**：反馈、崩溃报告与诊断包沿 WeLink 群空间。产品遥测复用原生 consent、校验、采样和 SDK，将批次送至 Monica 工件服务的私有路径。默认开启与历史迁移、运营身份和计数边界见[产品使用遥测](../docs/06-module/产品使用遥测.md)。
 
