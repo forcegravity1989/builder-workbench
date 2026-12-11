@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { Check, Copy, Crosshair, PenTool, SquareMousePointer, Trash2 } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  Crosshair,
+  MessageSquarePlus,
+  PenTool,
+  SquareMousePointer,
+  Trash2
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -116,14 +124,16 @@ export function BrowserAnnotateToolMenuItems({
   )
 }
 
-/** Grab, Annotate and Draw are one mode with three flavours: click grabs, right-click offers the rest. */
+/** Left click starts the surface's primary tool. Right click offers all three tools. */
 export function BrowserAnnotateToolButton({
   tools,
+  primaryIntent,
   markup,
   notes,
   showTourAnchors
 }: {
   tools: BrowserChromeElementTools
+  primaryIntent: GrabIntent
   markup: BrowserChromeMarkupTool
   notes?: BrowserChromeNoteActions | null
   showTourAnchors: boolean
@@ -140,9 +150,7 @@ export function BrowserAnnotateToolButton({
   )
 
   // The entry icon stays put (pressed while on); the palette over the page shows which tool is active.
-  const mode = { icon: SquareMousePointer, label: t('browser.toolbar.annotate', 'Annotate') }
   const active = markup.active || tools.activeIntent !== null
-  const ModeIcon = mode.icon
 
   // Clicking while armed stops that tool, so the button is always the way back out.
   const onPrimary = (): void => {
@@ -151,8 +159,7 @@ export function BrowserAnnotateToolButton({
     } else if (tools.activeIntent) {
       tools.onStartIntent(tools.activeIntent)
     } else {
-      // Grab is the palette's first and default tool.
-      tools.onStartIntent('copy')
+      tools.onStartIntent(primaryIntent)
     }
   }
   const startDraw = (): void => {
@@ -160,13 +167,14 @@ export function BrowserAnnotateToolButton({
     markup.onToggle()
   }
   const hasNotes = Boolean(notes) && tools.annotationCount > 0
-  // A click opens Grab, so the button is named for the whole mode, not for Annotate.
-  const modeLabel = t('browser.toolbar.annotateMode', 'Annotate, grab or draw')
-  // The palette over the page now carries the per-tool detail, so the button names the whole mode.
-  // The chord shown is Grab's: it does what a click does. No annotate chord means none are wired (doc preview).
+  const PrimaryIcon = primaryIntent === 'annotate' ? MessageSquarePlus : SquareMousePointer
+  const modeLabel =
+    primaryIntent === 'annotate'
+      ? annotateLabel
+      : t('browser.toolbar.annotateMode', 'Annotate, grab or draw')
   const primaryTooltip = active
     ? t('browser.annotatePalette.doneTitle', 'Done (Esc)')
-    : tools.annotateShortcutLabel && tools.grabShortcutLabel
+    : primaryIntent === 'copy' && tools.annotateShortcutLabel && tools.grabShortcutLabel
       ? t('browser.toolbar.annotateModeWithShortcut', 'Annotate, grab or draw ({{value0}})', {
           value0: tools.grabShortcutLabel
         })
@@ -214,7 +222,7 @@ export function BrowserAnnotateToolButton({
                     setMenuOpen(true)
                   }}
                 >
-                  <ModeIcon className="size-3.5" />
+                  <PrimaryIcon className="size-3.5" />
                   {tools.annotationCount > 0 ? (
                     <span className="pointer-events-none absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs leading-none font-semibold text-primary-foreground ring-2 ring-background">
                       {tools.annotationCount}
