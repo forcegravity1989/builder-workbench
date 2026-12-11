@@ -5,3 +5,5 @@
 用户在限制单次请求大小的 Windows 环境中使用 Monica 执行长任务，希望一次开启即可持续使用 Codex，粘贴截图也能得到回答。请求优化随 Monica 提供，用户在 Monica 的代理设置中开启一次，之后继续从 Monica、Codex App 或 PowerShell 使用共用本机配置的 Codex。
 
 [规格与原型](spec.md) · [需求 #989](https://github.com/forcegravity1989/builder-workbench/issues/989)
+
+同一用户在多台 Windows 设备上使用 Codex 时，可以借用另一台设备的额度、网络出口或两者。额度和出口各自可查看、切换和撤销；全借时，借用端无需登录 Codex。[需求 #1046](https://github.com/forcegravity1989/builder-workbench/issues/1046)

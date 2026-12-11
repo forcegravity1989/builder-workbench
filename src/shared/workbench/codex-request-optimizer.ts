@@ -16,9 +16,51 @@ export type CodexRequestOptimizerState = z.infer<typeof CodexRequestOptimizerSta
 export type CodexRequestOptimizerPatch = Partial<CodexRequestOptimizerState>
 export type CodexRequestOptimizerApi = {
   diagnostics(enabled?: boolean): Promise<CodexOptimizerDiagnostics>
+  sharing(request: CodexOptimizerSharingRequest): Promise<CodexOptimizerSharingState>
   read(): Promise<CodexRequestOptimizerState>
   apply(patch: CodexRequestOptimizerPatch): Promise<CodexRequestOptimizerState>
 }
+
+const sharingKind = z.enum(['quota', 'exit'])
+const sharingId = z.string().regex(/^[a-f0-9]{24}$/)
+const sharingLabel = z.string().trim().min(1).max(80)
+export const CodexOptimizerSharingRequestSchema = z.union([
+  z.strictObject({ action: z.literal('read') }),
+  z.strictObject({ action: z.enum(['copy', 'forget']), id: sharingId }),
+  z.strictObject({ action: z.literal('local'), kind: sharingKind }),
+  z.strictObject({
+    action: z.literal('issue'),
+    kind: z.literal('quota'),
+    label: sharingLabel,
+    budget: z.number().min(1).max(1_000_000)
+  }),
+  z.strictObject({ action: z.literal('issue'), kind: z.literal('exit'), label: sharingLabel }),
+  z.strictObject({ action: z.literal('use'), kind: sharingKind, id: sharingId }),
+  z.strictObject({
+    action: z.literal('use'),
+    kind: sharingKind,
+    label: sharingLabel,
+    link: z.string().trim().min(1).max(2048)
+  })
+])
+export type CodexOptimizerSharingRequest = z.infer<typeof CodexOptimizerSharingRequestSchema>
+export const CodexOptimizerSharingStateSchema = z.object({
+  active: z.object({ quota: sharingId.nullable(), exit: sharingId.nullable() }),
+  credentials: z.array(
+    z.object({
+      id: sharingId,
+      kind: sharingKind,
+      direction: z.enum(['in', 'out']),
+      label: z.string(),
+      available: z.boolean().nullable(),
+      budget: z.number().nonnegative().nullable(),
+      used: z.number().nonnegative().nullable(),
+      requests: z.number().int().nonnegative().nullable()
+    })
+  ),
+  link: z.string().nullable()
+})
+export type CodexOptimizerSharingState = z.infer<typeof CodexOptimizerSharingStateSchema>
 
 const diagnosticCount = z.number().int().nonnegative()
 export const CodexOptimizerDiagnosticsSchema = z.object({
