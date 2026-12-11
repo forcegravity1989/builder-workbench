@@ -1,6 +1,7 @@
 import { Fragment, type ComponentType, type JSX } from 'react'
 import { useAppStore } from '@/store'
 import {
+  DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -36,6 +37,7 @@ import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 import { trackWorktreeCardStyleChanged } from '../../workspace-card/template/worktree-card-style-telemetry'
+import { getWorkbenchWorkspaceHostGrouping } from '@/workbench/sidebar-preferences'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const clearProjectFilter = (): void => getAppStoreState().setFilterRepoIds([])
@@ -122,6 +124,24 @@ function GroupByOptionItem(): JSX.Element {
     <div className="px-2 pt-0.5 pb-1">
       <SidebarGroupByToggle groupBy={groupBy} setGroupBy={setGroupBy} />
     </div>
+  )
+}
+
+function MergeWorkspaceHostsOption(): JSX.Element | null {
+  const t = useTranslate()
+  const grouping = useAppStore((state) => getWorkbenchWorkspaceHostGrouping(state.settings))
+  if (!grouping) {
+    return null
+  }
+  return (
+    <DropdownMenuCheckboxItem
+      checked={grouping === 'merge'}
+      onCheckedChange={(checked) =>
+        void getAppStoreState().updateSettings({ workbenchMergeWorkspaceHosts: checked })
+      }
+    >
+      {t('workbench.sidebar.mergeWorkspaceHosts', 'Merge workspaces across hosts')}
+    </DropdownMenuCheckboxItem>
   )
 }
 
@@ -272,6 +292,7 @@ export function WorkspaceOptionsMenuItems({
               </Fragment>
             )
           })}
+          {section === 'group' && <MergeWorkspaceHostsOption />}
           {/* Desktop-only: bots live on this computer, so it stays out of the shared option list. */}
           {section === 'filters' && <HideBotCreatedFilterRow />}
         </Fragment>

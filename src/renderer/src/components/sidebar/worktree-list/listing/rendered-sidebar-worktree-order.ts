@@ -1,4 +1,7 @@
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  getWorkbenchWorkspaceHostGrouping,
+  showsWorkbenchVersionDirectory
+} from '@/workbench/sidebar-preferences'
 import { getVersionSidebarProjection } from '@/workbench/version-sidebar-state'
 import {
   scopeWorktreesForVersionSidebar,
@@ -24,7 +27,6 @@ import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
 import {
-  ALL_EXECUTION_HOSTS_SCOPE,
   getLocalExecutionHostLabel,
   getSettingsFocusedExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
@@ -45,12 +47,16 @@ import {
   filterFolderWorkspacesForVisibleHosts,
   filterProjectGroupsForVisibleHosts,
   filterReposForVisibleHosts,
-  getVisibleSidebarHostIdSet
+  getVisibleSidebarHostIdSet,
+  usesSidebarHostSectionCollapse
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
+import { selectWslHostsServing } from '@/runtime/hosts/wsl/use-wsl-hosts-enabled'
+import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
 
 /** Replay grouping, pins and collapse for unmounted-list shortcut order without reversing the visible-worktrees dependency. */
 export function computeRenderedSidebarWorktrees(
@@ -88,7 +94,9 @@ export function computeRenderedSidebarRows(
   const hiddenProjects = indexHiddenProjects(state.repos, defaultHostId)
   const visibleRepos = filterReposForVisibleHosts(state.repos, visibleHostIdSet, defaultHostId)
   const worktreeMap = getIndexedWorktreeMap(worktreesByRepo)
-  const versions = isWorkbenchShell() ? getVersionSidebarProjection() : undefined
+  const versions = showsWorkbenchVersionDirectory(state.settings)
+    ? getVersionSidebarProjection()
+    : undefined
   const scoped = scopeWorktreesForVersionSidebar({
     versions,
     filteredWorktrees: visibleWorktrees,
@@ -111,6 +119,7 @@ export function computeRenderedSidebarRows(
     sortBy: state.sortBy,
     worktrees: scoped.visibleWorktrees,
     repoMap,
+    repoOfWorktree: createHostScopedRepoOf(state.repos, repoMap),
     prGroupOf: createSidebarPRGroupReader(repoMap, prCache),
     repoOrder: getLogicalRepoOrderRankById(state.repos.map((repo) => repo.id)),
     workspaceStatuses: selectWorkspaceBoardStatuses(state),
@@ -154,11 +163,11 @@ export function computeRenderedSidebarRows(
     hiddenProjects
   })
 
-  // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
-  const hostScoped =
-    state.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE || state.visibleWorkspaceHostIds != null
+  // Host sections and explicit single-host views need the same host registry as the mounted list.
+  const hostGrouping = getWorkbenchWorkspaceHostGrouping(state.settings)
+  const hostScoped = usesSidebarHostSectionCollapse({ ...state, hostGrouping })
   // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
-  return hostScoped
+  return hostScoped || hostGrouping
     ? renderSidebarFeedRows(
         {
           plan,
@@ -171,12 +180,17 @@ export function computeRenderedSidebarRows(
               settings: state.settings,
               runtimeEnvironments: state.runtimeEnvironments,
               runtimeStatusByEnvironmentId: statuses,
-              hostLabelOverrides: getHostDisplayLabelOverrides(state.settings)
+              hostLabelOverrides: getHostDisplayLabelOverrides(state.settings),
+              wslHostStatuses: state.wslHostStatuses,
+              wslHostsEnabled: selectWslHostsServing(state),
+              wslHostServerFilesMissing: state.wslHostServerFiles === 'missing',
+              ephemeralVmHosts: selectEphemeralVmHostLifecycles(state)
             }),
             state.workspaceHostOrder
           )
         },
         {
+          hostGrouping,
           workspaceHostScope: state.workspaceHostScope,
           visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
           defaultHostId,

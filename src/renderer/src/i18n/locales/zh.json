@@ -31948,6 +31948,14 @@
     }
   },
   "workbench": {
+    "sidebar": {
+      "mergeWorkspaceHosts": "合并显示多个主机",
+      "versionDirectory": {
+        "title": "显示版本目录",
+        "guideHint": "要回看引导，请在「设置 → 实验性 → 全局设置」中开启「显示版本目录」。",
+        "description": "关闭后，版本工作区会在普通工作区列表中显示。"
+      }
+    },
     "groupAdmission": {
       "chooseWslFolder": "请选择 WSL 文件系统中的目录",
       "hostUnavailable": "项目组所在主机暂不可用，请恢复连接后重试。",

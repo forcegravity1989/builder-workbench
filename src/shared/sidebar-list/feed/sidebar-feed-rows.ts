@@ -41,6 +41,7 @@ import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/hos
 import { orderHostSectionOptions } from '../hosts/host-section-order'
 import {
   addHostSectionRows,
+  type HostGrouping,
   type HostSectionOption,
   type HostSectionRow
 } from '../hosts/host-section-rows'
@@ -265,7 +266,7 @@ export function renderSidebarFeedRows(
   view: Pick<
     SidebarFeedView,
     'workspaceHostScope' | 'visibleWorkspaceHostIds' | 'defaultHostId' | 'localHostLabel'
-  >,
+  > & { hostGrouping?: HostGrouping },
   collapsedGroups: ReadonlySet<string>,
   forceCollapseHosts = false
 ): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
@@ -283,6 +284,7 @@ export function renderSidebarFeedRows(
     localHostLabel: view.localHostLabel,
     collapsedHostKeys: collapsed,
     forceCollapseHosts,
+    hostGrouping: view.hostGrouping,
     preferProjectGrouping: true
   })
   const sectionRows = planned.hostScoped
