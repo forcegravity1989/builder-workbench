@@ -161,8 +161,9 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.terminalSplitRight', 'Split terminal right'),
   'terminal.splitDown': () =>
     translate('keybindings.title.terminalSplitDown', 'Split terminal down'),
-  'workbench.annotate': () => 'Annotate app',
-  'workbench.toggleAnnotationMode': () => 'Toggle Board Annotation Mode',
+  'workbench.annotate': () => translate('keybindings.title.annotateApp', 'Annotate app'),
+  'workbench.toggleAnnotationMode': () =>
+    translate('keybindings.title.toggleBoardAnnotationMode', 'Toggle Board Annotation Mode'),
   'terminal.switchInputSource': () =>
     translate(
       'keybindings.title.terminalSwitchInputSource',

@@ -27572,6 +27572,8 @@
       "workspaceCreate": "Create worktree",
       "workspaceRename": "Rename worktree",
       "voiceDictation": "Dictation",
+      "annotateApp": "Annotate app",
+      "toggleBoardAnnotationMode": "Toggle Board Annotation Mode",
       "sidebarExplorerToggle": "Show Explorer",
       "sidebarFocusWorktreeList": "Focus worktree list",
       "tabNewTerminal": "New terminal tab",
