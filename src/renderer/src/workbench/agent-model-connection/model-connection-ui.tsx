@@ -48,11 +48,11 @@ export const NATIVE_UNAVAILABLE: Record<NativeUnavailableReason, string> = {
   'unknown-version': '无法识别 CLI 版本。核对启动命令或更新客户端后重新检测。',
   'launch-override': '当前启动命令、参数或环境改变了默认配置。核对本行的启动设置后重新读取。',
   'shell-override':
-    '检测到 Windows 终端的自定义启动配置，暂不能确认两边读取同一份配置。核对 PowerShell 启动脚本或 CMD 自动运行设置后重新读取。',
+    '终端 Shell 或启动配置存在覆盖，暂不能确认两边读取同一份配置。核对「设置 → 终端」选择的 Shell、启动脚本或命令覆盖后重新读取。',
   'config-override':
     'Monica 与外部 CLI 未确认读取同一份配置。核对账户目录、环境或项目配置后重新读取。',
   'session-environment':
-    '终端服务沿用上一次启动的环境，暂不能确认新会话会读取相同配置。请先保存终端中的工作，再到「设置 → 终端 → 管理会话」重启终端服务。',
+    '无法确认 Monica 终端与外部 CLI 使用相同环境。核对所选 Shell 的初始化和环境设置后重新读取；若终端服务仍沿用旧环境，先保存工作，再重启该服务。',
   'unsupported-platform': '当前执行位置不能与本机 CLI 共用配置。',
   chat: '当前使用 Chat 启动，不能和外部 CLI 共用配置。可在本行切换到 CLI 后重新读取。',
   unknown: '无法确认原生配置。检查文件访问权限后重新读取。'

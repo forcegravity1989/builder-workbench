@@ -117,6 +117,7 @@ export async function resolveClaudeTarget(
         env: input.env,
         cwd: input.cwd,
         home: input.home,
+        shellPath: input.shellPath,
         isConfigOverride: isClaudeRouteEnv
       })
       if (launch.kind !== 'ready') {

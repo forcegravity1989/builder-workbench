@@ -123,7 +123,13 @@ export async function resolveDshTarget(
     }
   }
   try {
-    const options = { env, cwd: input.cwd, home: input.home, isConfigOverride }
+    const options = {
+      env,
+      cwd: input.cwd,
+      home: input.home,
+      shellPath: input.shellPath,
+      isConfigOverride
+    }
     const tui =
       process.platform === 'win32'
         ? await resolveWindowsDshCommand(launch.command, launch.kind, options)

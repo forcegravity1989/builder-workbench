@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
-import type {
-  ModelConnectionPreviewInput,
-  ModelConnectionSummary,
-  ProviderSummary
+import {
+  isOpenCodeModelConnectionAgent,
+  type ModelConnectionPreviewInput,
+  type ModelConnectionSummary,
+  type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import type { AppliedConnection, ConnectionJournal } from './connection-journal'
@@ -95,6 +96,9 @@ async function buildNextConnection(
     protocol: endpoint.protocol,
     baseUrl: endpoint.baseUrl
   }
+  if (isOpenCodeModelConnectionAgent(agent)) {
+    assertUnowned(state, summary, [{ path: ['model'], value: selection.model }])
+  }
   let credential: AppliedConnection['credential']
   if (target.credential.kind === 'managed') {
     const nativePath = join(dirname(path), 'monica-model-credentials', `${credentialId}.key`)
@@ -144,7 +148,8 @@ async function buildNextConnection(
       ? credential.ref
       : credential.kind === 'managed'
         ? credential.path
-        : null
+        : null,
+    previous?.summary
   )
   if (!patches?.length) {
     throw new ModelConnectionFailure('incompatible')

@@ -39,6 +39,7 @@ import { getManagedDataAccountService } from '../../managed-data-accounts/servic
 import type { Store } from '../../persistence/loading-store/store'
 import { resolveFloatingWorkspacePath } from '../../persistence/restoring-sessions/floating-workspace-normalization'
 import { resolveLocalWorkspaceRuntime } from '../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalPtyOptions } from '../../workspaces/execution-host/local-project-runtime-pty-options'
 import { resolveClaudeTarget } from './claude'
 import { resolveDshTarget } from './dsh'
 import type { NativeAvailability } from './native-target'
@@ -248,6 +249,12 @@ export async function resolveModelConnectionTarget(
       env,
       cwd: home,
       home,
+      shellPath:
+        process.platform === 'win32'
+          ? undefined
+          : resolveLocalPtyOptions(settings, undefined, undefined).shellOverride ||
+            agentEnv.SHELL ||
+            env.SHELL,
       agentEnv,
       managedClaude
     }

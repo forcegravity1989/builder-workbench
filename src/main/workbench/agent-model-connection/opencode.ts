@@ -146,7 +146,13 @@ export async function resolveOpenCodeTarget(
     return { kind: 'unavailable', reason: 'config-override' }
   }
   try {
-    const options = { env, cwd, home, isConfigOverride: isOpenCodeOverride }
+    const options = {
+      env,
+      cwd,
+      home,
+      shellPath: input.shellPath,
+      isConfigOverride: isOpenCodeOverride
+    }
     const command =
       process.platform === 'win32'
         ? await resolveWindowsOpenCodeLaunch(launch.executable, options)
@@ -192,8 +198,10 @@ export async function resolveOpenCodeTarget(
         protocols,
         readers: ['opencode', 'opencode2'],
         credential: { kind: 'managed' },
-        patches: (selection, credentialPath) =>
-          openCodeModelFields(selection, credentialPath, config.canUseProvider)
+        patches: (selection, credentialPath, previous) =>
+          openCodeModelFields(selection, credentialPath, (id) =>
+            config.canUseProvider(id, previous?.providerId === selection.providerId)
+          )
       }
     }
   } catch {

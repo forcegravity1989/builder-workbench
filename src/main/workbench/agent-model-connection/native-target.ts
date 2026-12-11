@@ -26,6 +26,7 @@ export type NativeTargetInput = {
   env: NodeJS.ProcessEnv
   cwd: string
   home: string
+  shellPath?: string
   agentEnv: Record<string, string>
   managedClaude: boolean
 }
@@ -41,7 +42,11 @@ export type NativeTarget = {
     | { kind: 'managed' }
     | { kind: 'dsh-ref'; path: string }
     | { kind: 'environment'; name: string; activeDigest: string | null }
-  patches(selection: NativeSelection, credentialSource: string | null): NativeField[] | null
+  patches(
+    selection: NativeSelection,
+    credentialSource: string | null,
+    previous?: NativeSelection
+  ): NativeField[] | null
 }
 
 export type NativeAvailability =

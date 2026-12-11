@@ -193,7 +193,7 @@ function onlyKeys(value: unknown, keys: string[]): boolean {
   return object !== null && Object.keys(object).every((key) => keys.includes(key))
 }
 
-function canUseProvider(config: Config, id: string): boolean {
+function canUseProvider(config: Config, id: string, owned: boolean): boolean {
   const nativeProviders = record(config.providers)
   const legacyProviders = record(config.provider)
   if (
@@ -208,12 +208,28 @@ function canUseProvider(config: Config, id: string): boolean {
   }
   const managed = record(existing)
   return (
+    owned &&
     managed !== null &&
     managed.name === 'Monica' &&
     managed.npm === '@ai-sdk/openai-compatible' &&
     onlyKeys(managed, ['name', 'npm', 'options', 'models']) &&
     onlyKeys(managed.options, ['baseURL', 'apiKey']) &&
-    Object.values(record(managed.models) ?? {}).every((model) => onlyKeys(model, ['name']))
+    Object.values(record(managed.models) ?? {}).every((model) =>
+      onlyKeys(model, [
+        'name',
+        'cost',
+        'limit',
+        'modalities',
+        'attachment',
+        'reasoning',
+        'temperature',
+        'knowledge',
+        'release_date',
+        'last_updated',
+        'experimental',
+        'status'
+      ])
+    )
   )
 }
 
@@ -222,7 +238,7 @@ export async function inspectOpenCodeConfig(input: {
   home: string
   directory: string
   env: NodeJS.ProcessEnv
-}): Promise<{ path: string; canUseProvider(id: string): boolean } | null> {
+}): Promise<{ path: string; canUseProvider(id: string, owned?: boolean): boolean } | null> {
   const { workdirs, home, directory, env } = input
   const path = join(directory, 'opencode.jsonc')
   try {
@@ -288,7 +304,7 @@ export async function inspectOpenCodeConfig(input: {
     const canonical = (await readConfig(path))?.value ?? {}
     return mayOverrideRoute(canonical)
       ? null
-      : { path, canUseProvider: (id) => canUseProvider(canonical, id) }
+      : { path, canUseProvider: (id, owned = false) => canUseProvider(canonical, id, owned) }
   } catch {
     return null
   }
