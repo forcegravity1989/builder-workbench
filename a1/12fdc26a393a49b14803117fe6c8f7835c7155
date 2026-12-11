@@ -1,0 +1,19 @@
+ref/orca-customizations/README.md
+  s_001d0a21a3f48a::t_64b4002ab5888f 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "a112fdc26a393a49b14803117fe6c8f7835c7155",
+  "prompts": {},
+  "sessions": {
+    "s_001d0a21a3f48a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263d6-7f54-7531-8902-c8bc9dd43813",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
