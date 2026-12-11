@@ -29,7 +29,10 @@ import {
 } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
 import { collectRenderedSidebarRowKeys } from './rendered-row-keys'
 import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import { mayDrawHostSections } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+import {
+  mayDrawHostSections,
+  usesSidebarHostSectionCollapse
+} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import {
   mergeDraggedHostSectionOrder,
   orderHostSectionOptions
@@ -45,6 +48,7 @@ import {
   selectPendingWorktreeCreationKeys,
   toPendingCreationRefs
 } from './pending-worktree-creation-keys'
+import { getWorkbenchWorkspaceHostGrouping } from '@/workbench/sidebar-preferences'
 import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -138,8 +142,12 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   )
   const hostLabelById = selectHostLabels(hostOptions)
 
-  const hostScopedGroups =
-    args.workspaceHostScope !== 'all' || args.visibleWorkspaceHostIds !== null
+  const hostGrouping = getWorkbenchWorkspaceHostGrouping(args.settings)
+  const hostScopedGroups = usesSidebarHostSectionCollapse({
+    hostGrouping,
+    workspaceHostScope: args.workspaceHostScope,
+    visibleWorkspaceHostIds: args.visibleWorkspaceHostIds
+  })
   // Same-id registrations on two hosts: each row and project header needs its own host's.
   const repoOfWorktree = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
   // PR cache and workspace statuses only affect grouping in their respective modes.
@@ -267,7 +275,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       localHostLabel: getLocalExecutionHostLabel(),
       collapsedHostKeys: effectiveCollapsedGroups,
       forceCollapseHosts: hostDragActive,
-      // Why: projects/workspaces are the primary sidebar object; host sections are only an explicit host-filter view.
+      hostGrouping,
+      // Use host-specific collapse keys when the active grouping scopes rows by host.
       preferProjectGrouping: true
     })
     return hostScopedGroups
@@ -283,6 +292,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     defaultHostId,
     effectiveCollapsedGroups,
     hostDragActive,
+    hostGrouping,
     hostScopedGroups,
     orderedHostOptions,
     rows

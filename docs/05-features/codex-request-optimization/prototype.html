@@ -10,7 +10,7 @@
 <nav><label>场景 <select id="scene"><option value="off">默认关闭</option><option value="on">开启后展开</option><option value="diagnostics">双会话诊断样例</option></select></label><button id="theme">切换明暗</button><button id="reset">重置当前场景</button><details><summary>证据与限制</summary><p>原型注释：设置页局部静态表达，省略外层导航。复用产品主题，对照代理设置行；诊断面板使用样例数据。第 18、19 轮的已知大小取自 #1001，其余未提供的数值为演示数据。</p></details></nav></header>
 <main><small>设置　/　代理</small><h1>Codex</h1><section aria-label="Codex 请求优化">
 <div class="row"><div><div class="label" id="masterLabel">请求优化</div><button type="button" title="影响共用本机默认配置的 Codex App、Monica 和命令行。已打开的客户端可能需要重启。" aria-label="请求优化的适用范围" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">ⓘ</button><small hidden>共用本机默认配置的 Codex App、Monica 和命令行均会生效。</small></div><button class="switch" id="master" role="switch" aria-labelledby="masterLabel" aria-controls="children" aria-checked="false"></button></div>
-<div id="children" hidden><div class="row"><div><label class="label" for="size">单次请求大小上限</label><p class="desc">默认 1 MB（1,000,000 字节）。</p></div><div class="amount"><input type="number" id="size" value="1" min="0.050001" max="134.217728" step="0.000001" required><div class="steps"><button type="button" id="increase" aria-label="增加 0.1 MB">▴</button><button type="button" id="decrease" aria-label="减少 0.1 MB">▾</button></div><span>MB</span></div></div>
+<div id="children" hidden><div class="row"><div class="label" id="budgetLabel">单次请求大小上限</div><div><div role="group" aria-labelledby="budgetLabel" id="presets"><button type="button" data-budget="0.1" aria-pressed="false">0.1 MB</button><button type="button" data-budget="1" aria-pressed="true">1 MB</button><button type="button" data-budget="custom" aria-pressed="false">自定义</button></div><form id="customBudget" class="amount" hidden><input type="number" id="size" aria-labelledby="budgetLabel" value="1" min="0.050001" max="134.217728" step="0.000001" required><div class="steps"><button type="button" id="increase" aria-label="增加 0.1 MB">▴</button><button type="button" id="decrease" aria-label="减少 0.1 MB">▾</button></div><span>MB</span><button type="submit" id="saveBudget" disabled>保存</button></form></div></div>
 <div class="row"><div><div class="label" id="visionLabel">独立读图</div><p class="desc">用临时 Codex 会话读取图片，只将文字结果带回当前对话。</p></div><button class="switch" id="vision" role="switch" aria-labelledby="visionLabel" aria-checked="true"></button></div>
 <div class="row"><span class="label">请求诊断</span><button id="openDiagnostics" class="diag-action" type="button">查看诊断 <span aria-hidden="true">›</span></button></div></div></section></main>
 <dialog id="diagnostics" aria-labelledby="diagTitle">
@@ -22,13 +22,19 @@
 </dialog>
 <script>
 const get=id=>document.getElementById(id);
-function adjust(direction){const field=get('size');const bytes=field.value?Math.round(Number(field.value)*1000000):1000000;field.value=String(Math.min(134217728,Math.max(50001,bytes+direction*100000))/1000000);field.focus()}
+let savedBudget='1';
+function selectBudget(value){get('presets').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.budget===value)));get('customBudget').hidden=value!=='custom';get('size').value=savedBudget;syncSave()}
+function syncSave(){get('saveBudget').disabled=!get('size').validity.valid||Number(get('size').value)===Number(savedBudget)}
+get('presets').onclick=e=>{const value=e.target.dataset.budget;if(!value)return;if(value!=='custom')savedBudget=value;selectBudget(value)};
+get('size').oninput=syncSave;
+get('customBudget').onsubmit=e=>{e.preventDefault();savedBudget=String(Number(get('size').value));selectBudget(savedBudget==='0.1'||savedBudget==='1'?savedBudget:'custom')};
+function adjust(direction){const field=get('size');const bytes=field.value?Math.round(Number(field.value)*1000000):1000000;field.value=String(Math.min(134217728,Math.max(50001,bytes+direction*100000))/1000000);syncSave();field.focus()}
 get('increase').onclick=()=>adjust(1);get('decrease').onclick=()=>adjust(-1);
 get('size').closest('.amount').onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();adjust(e.key==='ArrowUp'?1:-1)}};
 function display(on){get('master').setAttribute('aria-checked',String(on));get('children').hidden=!on;get('scene').value=on?'on':'off'}
 get('master').onclick=()=>display(get('children').hidden);
 get('vision').onclick=()=>get('vision').setAttribute('aria-checked',String(get('vision').getAttribute('aria-checked')!=='true'));
-function reset(){get('size').value='1';get('vision').setAttribute('aria-checked','true');display(get('scene').value==='on')}
+function reset(){savedBudget='1';selectBudget(savedBudget);get('vision').setAttribute('aria-checked','true');display(get('scene').value==='on')}
 get('scene').onchange=reviewScene;get('reset').onclick=reviewScene;get('theme').onclick=()=>document.documentElement.classList.toggle('dark');
 function reviewScene(){const scene=get('scene').value;resetDiagnostics();if(scene==='diagnostics'){display(true);get('scene').value=scene;openDiagnostics(true)}else{reset()}}
 display(location.hash==='#on'||location.hash==='#diagnostics'||location.hash==='#diagnostics-entry');
