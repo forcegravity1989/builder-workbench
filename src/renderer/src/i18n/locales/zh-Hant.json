@@ -26311,8 +26311,6 @@
       "workspaceCreate": "建立工作樹",
       "workspaceRename": "重新命名工作樹",
       "voiceDictation": "聽寫",
-      "annotateApp": "批註應用程式",
-      "toggleBoardAnnotationMode": "切換板面批註模式",
       "sidebarExplorerToggle": "顯示檔案總管",
       "sidebarFocusWorktreeList": "將焦點移至工作樹清單",
       "tabNewTerminal": "新增終端機分頁",

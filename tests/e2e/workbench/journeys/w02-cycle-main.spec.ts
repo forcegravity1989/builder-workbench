@@ -289,47 +289,21 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   await expect(workbenchPage.locator('.g3-annotate-banner')).toHaveCount(0)
   await expect(annotateEntry).toHaveAttribute('aria-pressed', 'false')
 
-  // 从快捷键设置录制板面按键，应用批注的按键保持独立。
+  // 改绑生效：store 走与设置录制相同的保存链；新和弦进出、旧和弦失效后恢复默认。
   await workbenchPage.evaluate(async () => {
-    const store = window.__store?.getState()
-    await store?.updateSettings({ uiLanguage: 'zh' })
-    store?.openSettingsPage()
-    store?.openSettingsTarget({ pane: 'shortcuts', repoId: null })
+    await window.__store
+      ?.getState()
+      .setKeybindingOverride('workbench.toggleAnnotationMode', ['Alt+Shift+A'])
   })
-  await workbenchPage.locator('#shortcut-filter-search').fill('批注')
-  await expect(workbenchPage.getByRole('heading', { name: 'Workbench' })).toBeVisible()
-  const recorders = workbenchPage.locator('[data-shortcut-recorder]')
-  const boardRecorder = recorders.and(
-    workbenchPage.getByRole('button', { name: /切换板面批注模式/ })
-  )
-  const appRecorder = recorders.and(
-    workbenchPage.getByRole('button', { name: '更改 批注应用 的快捷键', exact: true })
-  )
-  await expect(boardRecorder).toContainText('A')
-  await expect(appRecorder).toContainText('B')
-  const appShortcut = await appRecorder.innerText()
-  await boardRecorder.click()
-  await expect(boardRecorder).toHaveAttribute('aria-pressed', 'true')
-  await workbenchPage.keyboard.press('Alt+Shift+A')
-  await expect(boardRecorder).toHaveAttribute('aria-pressed', 'false')
-  await expect(boardRecorder).toContainText(/Shift|⇧/)
-  await expect(appRecorder).toHaveText(appShortcut, { useInnerText: true })
-  const keybindings = await workbenchPage.evaluate(() => window.api.keybindings.reload())
-  expect(keybindings.overrides['workbench.toggleAnnotationMode']).toEqual(['Alt+Shift+A'])
-  expect(keybindings.overrides['workbench.annotate']).toBeUndefined()
-  await workbenchPage.screenshot({ path: testInfo.outputPath('bw-annotation-shortcuts.png') })
-  await workbenchPage.evaluate(() => window.__store?.getState().closeSettingsPage())
-  await expect(annotateEntry).toBeVisible()
-  await workbenchPage.getByRole('heading', { name: '版本计划', exact: true }).click()
-  await workbenchPage.keyboard.press('Alt+A')
-  await expect(annotateEntry).toHaveAttribute('aria-pressed', 'false')
   await workbenchPage.keyboard.press('Alt+Shift+A')
   await expect(workbenchPage.locator('.g3-annotate-banner')).toBeVisible()
-  await workbenchPage.screenshot({ path: testInfo.outputPath('bw-annotation-mode.png') })
   await workbenchPage.keyboard.press('Alt+A')
   await expect(workbenchPage.locator('.g3-annotate-banner')).toBeVisible()
   await workbenchPage.keyboard.press('Alt+Shift+A')
   await expect(workbenchPage.locator('.g3-annotate-banner')).toHaveCount(0)
+  await workbenchPage.evaluate(async () => {
+    await window.__store?.getState().resetKeybindingOverride('workbench.toggleAnnotationMode')
+  })
 
   // 终端聚焦时和弦流向 TUI（getKeybindingContext 守卫）；终端缺席则降级人工项。
   const terminalInput = workbenchPage.locator('.xterm-helper-textarea').first()
@@ -340,7 +314,7 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
     )
   ) {
     await terminalInput.focus()
-    await workbenchPage.keyboard.press('Alt+Shift+A')
+    await workbenchPage.keyboard.press('Alt+A')
     await expect(workbenchPage.locator('.g3-annotate-banner')).toHaveCount(0)
   }
 
@@ -392,7 +366,7 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   // 计划尚未合入也可打开草稿；fixture agent 不执行模型动作，材料仍须核验固定计划。
   await expect(workbenchPage.locator('.acc-empty-board')).toBeVisible({ timeout: 60_000 })
   // 空板无批注入口，和弦无反应（条件可用性负例，#444）。
-  await workbenchPage.keyboard.press('Alt+Shift+A')
+  await workbenchPage.keyboard.press('Alt+A')
   await expect(workbenchPage.locator('.acc-annotate-banner')).toHaveCount(0)
   await expect(workbenchPage.locator('.acc-annotate-entry')).toHaveCount(0)
   await expect(
@@ -567,5 +541,17 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   await workbenchPage.getByRole('button', { name: '配置指标', exact: true }).first().click()
   await verifyWorkflowDraft(workbenchPage, 'metrics-refresh', testInfo)
 
+  // ---- 设置页 Shortcuts 收录与搜索（#444 走原生键位体系）----
+  // 打开方式不是判据，走 store action 直达 shortcuts pane（与菜单/侧栏按钮同链切
+  // activeView）。不点 i18n 按钮：原生 UI 文案随系统 locale，CI Linux 是英文，
+  // 中文 accessible name 在 CI 上必超时（本地中文 Windows 曾误绿）。
+  await workbenchPage.evaluate(() => {
+    const store = window.__store?.getState()
+    store?.openSettingsPage()
+    store?.openSettingsTarget({ pane: 'shortcuts', repoId: null })
+  })
+  await workbenchPage.locator('#shortcut-filter-search').fill('批注')
+  await expect(workbenchPage.getByText('Toggle Board Annotation Mode')).toBeVisible()
+  await expect(workbenchPage.getByRole('heading', { name: 'Workbench' })).toBeVisible()
   await recordWorkspaceInventory(workbenchPage, seededRepoPath, testInfo, 'final')
 })

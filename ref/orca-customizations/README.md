@@ -80,8 +80,6 @@
 | 固定例会准备与纪要                  | 会议助手                                     | 按已有例会配置准备议题与与会人，经用户确认后订会并核对结果。会后读取纪要与写回结果。                                                                                                                                                       | [主干改动 #968](https://github.com/forcegravity1989/builder-workbench/pull/968)                                                                                                                                                                                                              |
 | HTTPS 站点证书确认                  | 内置浏览器                                   | 用受控的非本地 HTTPS 站点触发可确认的证书告警，检查提示、取消和确认。使用正常证书访问时核对无需确认。                                                                                                                                      | [主干改动 #969](https://github.com/forcegravity1989/builder-workbench/pull/969)                                                                                                                                                                                                              |
 
-**板面批注快捷键与应用批注快捷键** W02 版本计划、W04 版本验收。在快捷键设置改绑板面批注模式，核对应用批注的键位，回到有材料的计划板和验收板用同一键进入、退出。空验收板无入口，按键无反应。 [快捷键标题](../../src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts) · [版本计划](../../docs/05-features/version-planning/spec.md) · [版本验收](../../docs/05-features/version-acceptance/spec.md)
-
 整版同步的双基线验证及命令见 [orca-sync](../../.claude/skills/orca-sync/SKILL.md#交付与下次起点)。日常改动按[开发与检视规范](../../docs/development.md#orca-稳定差异随-pr-维护)同步更新受影响的路径和场景。
 
 “与共同祖先相同”只说明树内容的净结果。来源列记录版本与补丁，旅程列记录可核实的现行行为。仅在社区实现与 Monica 已上线行为无法兼得时，向产品负责人说明具体用户操作和影响。
