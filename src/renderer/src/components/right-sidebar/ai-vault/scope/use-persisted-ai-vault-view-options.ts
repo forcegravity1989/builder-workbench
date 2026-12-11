@@ -62,6 +62,13 @@ function withAgentEnabled(
   return enabled ? disabledAgents.filter((entry) => entry !== agent) : [...disabledAgents, agent]
 }
 
+function withAllAgentsEnabled(disabledAgents: AiVaultAgent[], enabled: boolean): AiVaultAgent[] {
+  const next = enabled ? [] : [...AI_VAULT_AGENTS]
+  const unchanged =
+    next.length === disabledAgents.length && next.every((agent) => disabledAgents.includes(agent))
+  return unchanged ? disabledAgents : next
+}
+
 function updateDisabledAgents(update: (disabledAgents: AiVaultAgent[]) => AiVaultAgent[]): void {
   updateOptions((current) => {
     const disabledAgents = update(current.disabledAgents)
@@ -83,7 +90,7 @@ export function usePersistedAiVaultViewOptions(localAgents?: readonly AiVaultAge
   setHideEmptySessions: (hide: boolean) => void
   setSessionLimit: (limit: AiVaultSessionLimit) => void
   setAgentEnabled: (agent: AiVaultAgent, enabled: boolean) => void
-  setAgentsEnabled: (agents: readonly AiVaultAgent[], enabled: boolean) => void
+  setAllAgentsEnabled: (enabled: boolean) => void
   resetViewOptions: () => void
 } {
   // Build batched menu writes on the updated module copy rather than stale rendered options.
@@ -138,11 +145,8 @@ export function usePersistedAiVaultViewOptions(localAgents?: readonly AiVaultAge
       updateAgents((disabled) => withAgentEnabled(disabled, agent, enabled)),
     [updateAgents]
   )
-  const setAgentsEnabled = useCallback(
-    (agents: readonly AiVaultAgent[], enabled: boolean) =>
-      updateAgents((disabled) =>
-        agents.reduce((current, agent) => withAgentEnabled(current, agent, enabled), disabled)
-      ),
+  const setAllAgentsEnabled = useCallback(
+    (enabled: boolean) => updateAgents((disabled) => withAllAgentsEnabled(disabled, enabled)),
     [updateAgents]
   )
   const resetViewOptions = useCallback(() => {
@@ -170,7 +174,7 @@ export function usePersistedAiVaultViewOptions(localAgents?: readonly AiVaultAge
     setHideEmptySessions,
     setSessionLimit,
     setAgentEnabled,
-    setAgentsEnabled,
+    setAllAgentsEnabled,
     resetViewOptions
   }
 }

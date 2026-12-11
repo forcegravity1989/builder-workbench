@@ -107,7 +107,7 @@ export default function AiVaultPanel({
     setHideEmptySessions,
     setSessionLimit,
     setAgentEnabled,
-    setAgentsEnabled,
+    setAllAgentsEnabled,
     resetViewOptions
   } = usePersistedAiVaultViewOptions(initialAgents)
   const { executionHostScope, onExecutionHostScopeChange, hostScopeOptions } =
@@ -300,7 +300,7 @@ export default function AiVaultPanel({
         onScopeChange={handleScopeChange}
         onExecutionHostScopeChange={onExecutionHostScopeChange}
         onAgentEnabledChange={setAgentEnabled}
-        onAllAgentsEnabledChange={setAgentsEnabled}
+        onAllAgentsEnabledChange={setAllAgentsEnabled}
         onGroupChange={setGroup}
         onHideEmptySessionsChange={setHideEmptySessions}
         onSessionLimitChange={setSessionLimit}

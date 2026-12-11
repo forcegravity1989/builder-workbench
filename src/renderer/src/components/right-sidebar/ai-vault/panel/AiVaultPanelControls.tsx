@@ -23,10 +23,11 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
-import type {
-  AiVaultAgent,
-  AiVaultGroup,
-  AiVaultScope
+import {
+  AI_VAULT_AGENTS,
+  type AiVaultAgent,
+  type AiVaultGroup,
+  type AiVaultScope
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 import '../session-list/ai-vault-session-filters'
@@ -241,15 +242,15 @@ export function VaultViewMenu({
   sessionLimit: AiVaultSessionLimit
   adjustmentCount: number
   onAgentEnabledChange: (agent: AiVaultAgent, enabled: boolean) => void
-  onAllAgentsEnabledChange: (agents: readonly AiVaultAgent[], enabled: boolean) => void
+  onAllAgentsEnabledChange: (enabled: boolean) => void
   onGroupChange: (group: AiVaultGroup) => void
   onHideEmptySessionsChange: (hideEmptySessions: boolean) => void
   onSessionLimitChange: (limit: AiVaultSessionLimit) => void
   onReset: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const allAgentsSelected = availableAgents.every((agent) => agents.includes(agent))
-  const noAgentsSelected = availableAgents.every((agent) => !agents.includes(agent))
+  const allAgentsSelected = agents.length === AI_VAULT_AGENTS.length
+  const noAgentsSelected = agents.length === 0
 
   return (
     <DropdownMenu>
@@ -293,7 +294,7 @@ export function VaultViewMenu({
               // Why: preventDefault keeps the menu open for further multi-select.
               onSelect={(event) => {
                 event.preventDefault()
-                onAllAgentsEnabledChange(availableAgents, true)
+                onAllAgentsEnabledChange(true)
               }}
               className={AGENT_BULK_ACTION_CLASS}
             >
@@ -306,7 +307,7 @@ export function VaultViewMenu({
               disabled={noAgentsSelected}
               onSelect={(event) => {
                 event.preventDefault()
-                onAllAgentsEnabledChange(availableAgents, false)
+                onAllAgentsEnabledChange(false)
               }}
               className={AGENT_BULK_ACTION_CLASS}
             >

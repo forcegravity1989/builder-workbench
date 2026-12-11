@@ -287,7 +287,7 @@ BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListC
 
 下表记录当前同步模块中的差异及既有看护。协议用例不覆盖完整真人体验；实际验证结果和未验项只记入交付 PR。
 
-**代理列表**（[BW #1045](https://github.com/forcegravity1989/builder-workbench/issues/1045)）。[会话历史](../src/renderer/src/components/right-sidebar/ai-vault/scope/use-ai-vault-agent-options.ts)用原生代理探测和当前范围的会话数据缩短筛选列表，保留已卸载代理的历史。[批注共享发送菜单](../src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx)复用原生启动就绪判断，只在「新代理」中提供可启动的候选。同步目标版已有同等行为时，核对历史筛选（含卸载后历史、全选与清除）、浏览器及编辑器批注、计划和验收共用发送菜单，以及普通新建入口仍可发现安装项，再移除被替代的 BW 接线。
+**代理列表**（[BW #1045](https://github.com/forcegravity1989/builder-workbench/issues/1045)）。[会话历史](../src/renderer/src/components/right-sidebar/ai-vault/scope/use-ai-vault-agent-options.ts)用原生代理探测和当前范围的会话数据缩短筛选列表，保留已卸载代理的历史。[批注共享发送菜单](../src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx)复用原生启动就绪判断，只在「新代理」中提供可启动的候选。同步目标版已有同等行为时，核对历史筛选（含卸载后历史、清除后的空状态、重启后用全选恢复全文搜索中的历史）、浏览器及编辑器批注、计划和验收共用发送菜单，以及普通新建入口仍可发现安装项，再移除被替代的 BW 接线。
 
 **工作区项目筛选**（[BW #1038](https://github.com/forcegravity1989/builder-workbench/issues/1038)）。提前移植 [Orca PR #33600](https://github.com/stablyai/orca/pull/33600) 的 [固定补丁](https://github.com/stablyai/orca/commit/c97416715b2f884ae0a9384d1a4a127ae1d099db)。侧栏本地列表、快捷键顺序重建与 feed 共用[文件夹可见性规则](../src/shared/sidebar-list/folders/folder-workspace-project-visibility.ts)，使用有效的仓库筛选推导文件夹所属项目组，同时保留主机、设备和隐藏项目规则。主动定位范围外的文件夹时，沿用 Monica 的[筛选调整确认](../src/renderer/src/components/sidebar/worktree-list/navigation/use-reveal-requests.ts)。同步目标版已有等效行为时，复验无关文件夹隐藏、同组文件夹保留、清除筛选后恢复，以及主动定位确认，再移除被替代的移植代码。同步时同时保留 Monica 的版本定位和目标版已有的多仓任务成员筛选。
 
