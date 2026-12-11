@@ -26,6 +26,7 @@ import { getRepoExecutionHostId } from '../../../shared/execution-host/execution
 import { currentProjectRepo } from './project-source-resolution'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
 import { activateVersionWorktree } from './version-worktree-host'
+import { showsWorkbenchVersionDirectory } from './sidebar-preferences'
 
 const guideSources = {
   'workbench-wall': 'project_wall_visible',
@@ -93,6 +94,15 @@ export function cancelWorkbenchGuide(id: WorkbenchGuideId): void {
 
 export function replayWorkbenchGuide(id: WorkbenchGuideId): void {
   const state = useAppStore.getState()
+  if (id === 'workbench-versions' && !showsWorkbenchVersionDirectory(state.settings)) {
+    toast(
+      translate(
+        'workbench.sidebar.versionDirectory.guideHint',
+        'To replay this guide, turn on Show version directory under Filters in Workspace options.'
+      )
+    )
+    return
+  }
   cancelPendingGuide?.()
   pendingGuide = id
   if (state.activeContextualTourId) {
@@ -151,6 +161,10 @@ export function replayWorkbenchGuide(id: WorkbenchGuideId): void {
 
 export function openWorkbenchGuide(id: WorkbenchGuideId): void {
   const state = useAppStore.getState()
+  if (id === 'workbench-versions' && !showsWorkbenchVersionDirectory(state.settings)) {
+    replayWorkbenchGuide(id)
+    return
+  }
   const page = getProjectPage()
   const explicit =
     page?.kind === 'project-overview' || page?.kind === 'version-overview' ? page.options : null

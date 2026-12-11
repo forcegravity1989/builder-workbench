@@ -1,4 +1,5 @@
 import { Fragment, type ComponentType, type JSX } from 'react'
+import { ListTree, Merge } from 'lucide-react'
 import { useAppStore } from '@/store'
 import {
   DropdownMenuItem,
@@ -13,6 +14,7 @@ import {
 import { OptionChoiceSubmenu } from './OptionChoiceSubmenu'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
 import { WorkspaceFilterOptionRow } from './workspace-filter-option-row'
+import { FilterToggleRow } from './FilterToggleRow'
 import {
   getSidebarHostVisibilityLabel,
   shouldShowHostScopeControls,
@@ -36,6 +38,11 @@ import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 import { trackWorktreeCardStyleChanged } from '../../workspace-card/template/worktree-card-style-telemetry'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  getWorkbenchWorkspaceHostGrouping,
+  showsWorkbenchVersionDirectory
+} from '@/workbench/sidebar-preferences'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const clearProjectFilter = (): void => getAppStoreState().setFilterRepoIds([])
@@ -122,6 +129,46 @@ function GroupByOptionItem(): JSX.Element {
     <div className="px-2 pt-0.5 pb-1">
       <SidebarGroupByToggle groupBy={groupBy} setGroupBy={setGroupBy} />
     </div>
+  )
+}
+
+function MergeWorkspaceHostsOption(): JSX.Element | null {
+  const t = useTranslate()
+  const grouping = useAppStore((state) => getWorkbenchWorkspaceHostGrouping(state.settings))
+  if (!grouping) {
+    return null
+  }
+  return (
+    <FilterToggleRow
+      menuItem
+      icon={<Merge className="size-3.5" />}
+      label={t('workbench.sidebar.mergeWorkspaceHosts', 'Merge workspaces across hosts')}
+      checked={grouping === 'merge'}
+      onChange={(checked) =>
+        void getAppStoreState().updateSettings({ workbenchMergeWorkspaceHosts: checked })
+      }
+    />
+  )
+}
+
+function VersionDirectoryOption(): JSX.Element | null {
+  const t = useTranslate()
+  const showVersionDirectory = useAppStore((state) =>
+    showsWorkbenchVersionDirectory(state.settings)
+  )
+  if (!isWorkbenchShell()) {
+    return null
+  }
+  return (
+    <FilterToggleRow
+      menuItem
+      icon={<ListTree className="size-3.5" />}
+      label={t('workbench.sidebar.versionDirectory.title', 'Show version directory')}
+      checked={showVersionDirectory}
+      onChange={(checked) =>
+        void getAppStoreState().updateSettings({ workbenchShowVersionDirectory: checked })
+      }
+    />
   )
 }
 
@@ -255,6 +302,12 @@ export function WorkspaceOptionsMenuItems({
         <Fragment key={section}>
           {index > 0 && <DropdownMenuSeparator />}
           <SectionHeading section={section} />
+          {section === 'filters' && (
+            <>
+              <MergeWorkspaceHostsOption />
+              <VersionDirectoryOption />
+            </>
+          )}
           {options.map((option) => {
             const OptionItem = OPTION_ITEMS[option.key]
             return (
