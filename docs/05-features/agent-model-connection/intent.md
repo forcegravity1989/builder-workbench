@@ -20,10 +20,10 @@
 
 ## 首版范围
 
-- 仅支持本机 Windows 和 macOS 的 Claude Code、OpenCode 1.x、OpenCode 2.x 和 DeepSeek Harness。Codex 的登录、配置和 Windows 请求优化保持不变；WSL、SSH 和配对主机不在首版范围内。
+- 支持各本机系统上的 Claude Code、OpenCode 1.x、OpenCode 2.x 和 DeepSeek Harness；不因操作系统或该版本是否已实测而关闭整个接入入口。Codex 的登录、配置和 Windows 请求优化保持不变；WSL、SSH 和配对主机不在首版范围内。
 - 沿用现有两个设置页和智能体的原生配置。智能体直接向兼容的供应商发请求，已有的公司网关也可以作为供应商。
 - 支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini API 四种协议。智能体只使用原生兼容的端点，Monica 不转换协议。
-- Windows 和 macOS 的 Monica 把自管密钥保存在本机私有文件中，不额外加密。智能体可从自己的凭据文件或外部客户端也能读取的环境变量获取凭据，不依赖 Monica 保持运行。
+- 各平台的 Monica 把自管密钥保存在本机私有文件中，不额外加密。智能体可从自己的凭据文件或外部客户端也能读取的环境变量获取凭据，不依赖 Monica 保持运行。
 - 参考 [Magpie 管理供应商和接入智能体的流程](https://github.com/yetone/magpie/blob/e51d58630ac19620f415a8c851a6a2c2ce76ca06/docs/reference.md#L3669-L3708)。首版不引入 Magpie 的本地请求网关、订阅账号池或自动故障切换。
 
 ## 怎样算成了
