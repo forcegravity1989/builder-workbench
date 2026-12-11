@@ -75,7 +75,7 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
         return 'done'
       }
       try {
-        await navigator.clipboard.writeText(link)
+        await window.api.ui.writeSecretClipboardText(link)
         return 'copied'
       } catch {
         setError(t('codexSharing.copyFailed', 'Could not copy the link. Try Copy link again.'))
