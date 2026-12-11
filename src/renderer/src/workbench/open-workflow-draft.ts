@@ -18,7 +18,8 @@ export async function openWorkflowDraft(
     workspaceExecutionHostId,
     prompt,
     promptDelivery: 'draft',
-    activate: true
+    activate: true,
+    launchSource: 'workbench_screen'
   })
   if (!result || 'refused' in result) {
     throw new Error('会话未能打开，请核对默认智能体配置后重试。')

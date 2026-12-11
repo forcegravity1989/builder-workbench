@@ -93,6 +93,7 @@ async function prepareDraft(content: string): Promise<void> {
       prompt,
       promptDelivery: 'draft',
       activate: false,
+      launchSource: 'notes_send',
       quickCommandLabel: '改进 Monica',
       onPromptDeliveryUnconfirmed: () => {
         deliveryUnconfirmed = true

@@ -146,6 +146,8 @@ export const launchSourceSchema = lazyZodSchema(() =>
     'terminal_context_menu',
     'native_chat',
     'explain_commit',
+    // Launches the Workbench overlay starts from its own screens (version cycle, metrics, project settings).
+    'workbench_screen',
     // Launches the host performs for a caller outside the desktop app.
     'cli',
     'mobile',
