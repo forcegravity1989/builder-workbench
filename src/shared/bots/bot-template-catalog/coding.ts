@@ -2,6 +2,27 @@ import type { BotTemplate } from '../bot-templates'
 
 export const BOT_TEMPLATES_CODING: readonly BotTemplate[] = [
   {
+    id: 'bw-pr-review',
+    category: 'coding',
+    name: 'PR and MR review',
+    line: 'Reviews GitHub pull requests and CodeHub merge requests you hand it.',
+    firstChat:
+      'Tell the owner to @mention this bot in workspace chat or use Hand to bot from the workspace menu. Ask for any project-specific review criteria they want to add. When they request a review, use the workbench-pr-review skill.',
+    mascot: 'B1',
+    watches:
+      'A GitHub pull request or CodeHub merge request identified by the owner or their workspace',
+    does: 'Reviews the current diff and posts the findings as a comment using the signed-in CLI.',
+    reports: 'In chat and on the pull request or merge request',
+    connectors: [],
+    schedules: [],
+    events: [],
+    skills: ['workbench-pr-review'],
+    example: [
+      'Reviewed commit abc1234: failed requests skip cleanup. See src/request.ts:42.',
+      'Posted the findings on the merge request.'
+    ]
+  },
+  {
     id: 'bw-maintenance',
     category: 'coding',
     name: 'Monica Fix',

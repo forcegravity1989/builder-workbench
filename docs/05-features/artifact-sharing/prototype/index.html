@@ -747,7 +747,6 @@
         removeConfirm: 'Remove this link? Anyone holding it will lose access.',
         cancel: 'Cancel',
         toastShared: 'Artifact shared',
-        toastUpdated: 'Artifact updated',
         toastTooLargeTitle: 'File is too large to share',
         toastTooLargeDesc: 'This file is 231.4 MiB; the share limit is 200 MiB.',
         toastFailedTitle: 'Could not share artifact',
@@ -851,7 +850,7 @@
           'registry-unavailable':
             '原型注释：服务端读不到自己的设备列表并拒绝新分享，属不可重试错误——需管理员在服务端恢复。',
           'stale-record':
-            '原型注释：编辑令牌被服务端拒绝的出口——更新 / 重新分享自动丢弃本机记录并新建链接（正常分享成功）；Remove 移除本机记录、弹层当场回到未分享，并如实报错：原链接可能仍存在、需运维在服务端删除。',
+            '原型注释：编辑令牌被服务端拒绝后，更新会重建链接，弹层显示新链接并模拟已复制反馈；Remove 移除本机记录、弹层回到未分享，并提示原链接可能仍存在、需运维在服务端删除。',
           'check-failed':
             '原型注释：弹层每次打开都按文件来源键查询本机记录；查询失败提供「Try again」，恢复后才显示 Generate link 或链接面板。',
           web:
@@ -1221,6 +1220,16 @@
         render()
       }
 
+      function showCopied() {
+        state.copied = true
+        if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+        copiedTimer = later(1500, function () {
+          copiedTimer = null
+          state.copied = false
+          render()
+        })
+      }
+
       document.addEventListener('click', function (event) {
         var target = event.target.closest('[data-action]')
         if (!target) return
@@ -1265,15 +1274,14 @@
             busyTimer = null
             state.busy = null
             if (staleUpdate) {
-              // 服务端拒绝本机编辑令牌：主机丢弃旧记录并新建链接，用户看到正常分享成功（created）
+              // 服务端拒绝本机编辑令牌后，面板回显本次新建的链接。
               state.url = LINK_URL_NEW
               state.pop = 'link'
               state.st = 'link'
               syncStageSelect()
-              showToast({ kind: 'success', title: T.toastShared }, true)
-              return
             }
-            showToast({ kind: 'success', title: T.toastUpdated }, true)
+            showCopied()
+            showToast({ kind: 'success', title: T.copySuccess }, true)
           })
           return
         }
@@ -1311,14 +1319,8 @@
           return
         }
         if (action === 'copy') {
-          state.copied = true
+          showCopied()
           render()
-          if (copiedTimer !== null) window.clearTimeout(copiedTimer)
-          copiedTimer = later(1500, function () {
-            copiedTimer = null
-            state.copied = false
-            render()
-          })
           return
         }
         if (action === 'try-again') {

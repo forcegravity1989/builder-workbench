@@ -322,15 +322,16 @@ function DiagnosticSession({
 function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.JSX.Element {
   const t = useTranslate()
   const [expanded, setExpanded] = useState(false)
-  const label = record.summaryFailed
-    ? t('codexDiagnostics.summaryFailed', 'Summary failed')
-    : record.summaryCalls
-      ? t('codexDiagnostics.created', 'New summary')
-      : record.reused
-        ? t('codexDiagnostics.reused', 'Reused summary')
-        : record.outboundBytes !== null
-          ? t('codexDiagnostics.direct', 'Forwarded')
-          : '—'
+  const label =
+    record.summaryFailed || record.stopReason
+      ? t('codexDiagnostics.summaryFailed', 'Summary failed')
+      : record.summaryCalls
+        ? t('codexDiagnostics.created', 'New summary')
+        : record.reused
+          ? t('codexDiagnostics.reused', 'Reused summary')
+          : record.outboundBytes !== null
+            ? t('codexDiagnostics.direct', 'Forwarded')
+            : '—'
   const display = (value: number | null): string =>
     value === null ? '—' : numberFormat.format(value)
   return (
@@ -398,6 +399,29 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
                 {t('codexDiagnostics.covered', 'Items covered by summary')}{' '}
                 {display(record.coveredItems)}
               </span>
+              <span>
+                {t('codexDiagnostics.calls', 'Summary calls')}{' '}
+                {display(
+                  record.lastWireBytes == null &&
+                    record.state !== 'complete' &&
+                    record.summaryCalls === 0
+                    ? null
+                    : record.summaryCalls
+                )}
+              </span>
+              <span>
+                {t('codexDiagnostics.lastWire', 'Last local request size (bytes)')}{' '}
+                {display(record.lastWireBytes ?? null)}
+              </span>
+              {record.reused && (record.summaryCalls || record.stopReason) ? (
+                <span>{t('codexDiagnostics.reused', 'Reused summary')}</span>
+              ) : null}
+              {record.stopReason && (
+                <span>
+                  {t('codexDiagnostics.reason', 'Stopped because')} ·{' '}
+                  {t(`codexDiagnostics.${record.stopReason}`, record.stopReason)}
+                </span>
+              )}
               <span>
                 {t('codexDiagnostics.tokens', 'Input tokens · upstream response usage')}{' '}
                 {display(record.inputTokens)}

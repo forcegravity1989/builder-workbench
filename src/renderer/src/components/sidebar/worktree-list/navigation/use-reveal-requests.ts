@@ -7,11 +7,11 @@ import {
   type ScrollToCurrentWorkspaceRevealRequestDetail
 } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
+import { getFolderWorkspaceHostIdentity } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import { hasRenderedSidebarRowKey } from '../listing/rendered-row-keys'
@@ -34,7 +34,7 @@ function workspacePassesFilters(
   const identity = getWorktreeHostIdentity(worktree)
   return (
     worktrees.some((candidate) => getWorktreeHostIdentity(candidate) === identity) ||
-    folderWorkspaces.some((workspace) => folderWorkspaceKey(workspace.id) === worktree.id)
+    folderWorkspaces.some((workspace) => getFolderWorkspaceHostIdentity(workspace) === identity)
   )
 }
 

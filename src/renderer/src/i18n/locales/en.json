@@ -1,5 +1,27 @@
 {
   "codexDiagnostics": {
+    "calls": "Summary calls",
+    "lastWire": "Last local request size (bytes)",
+    "reason": "Stopped because",
+    "overflow_compaction_call_limit": "Summary call limit reached",
+    "overflow_compaction_time_limit": "Summary time limit reached",
+    "overflow_no_safe_prefix": "No older history can be summarized safely",
+    "overflow_compaction_too_large": "Even the smallest summary request exceeds the limit",
+    "overflow_compaction_no_progress": "The summary did not reduce the request size",
+    "overflow_compaction_empty": "The summary was empty",
+    "overflow_compaction_upstream_error": "Upstream rejected the summary request",
+    "overflow_tool_pairing": "Tool calls and results cannot be paired safely",
+    "overflow_compaction_response_limit": "Summary response exceeds the local size limit",
+    "overflow_compaction_invalid_response": "Invalid upstream summary response",
+    "overflow_compaction_failed": "Upstream summary failed",
+    "overflow_compaction_incomplete": "Incomplete upstream summary response",
+    "overflow_compaction_nontext": "Invalid or non-text summary content",
+    "overflow_invalid_json": "Request body could not be parsed",
+    "overflow_unknown_thread": "Missing session identifier",
+    "overflow_unsupported_input": "A full input list is required",
+    "overflow_stateful_input": "Request references server-side conversation state",
+    "overflow_body_limit": "Rewritten request exceeds the local parsing limit",
+    "overflow_wire_budget": "The request still exceeds the upload limit",
     "reading": "Reading…",
     "statusUnknown": "Status unknown",
     "requestCount": "Request count",
@@ -30349,6 +30371,16 @@
         "personal": "Personal assistant"
       },
       "paletteLine": "Bot template",
+      "bw-pr-review": {
+        "name": "PR and MR review",
+        "line": "Reviews GitHub pull requests and CodeHub merge requests you hand it.",
+        "firstChat": "Tell the owner to @mention this bot in workspace chat or use Hand to bot from the workspace menu. Ask for any project-specific review criteria they want to add. When they request a review, use the workbench-pr-review skill.",
+        "watches": "A GitHub pull request or CodeHub merge request identified by the owner or their workspace",
+        "does": "Reviews the current diff and posts the findings as a comment using the signed-in CLI.",
+        "reports": "In chat and on the pull request or merge request",
+        "example1": "Reviewed commit abc1234: failed requests skip cleanup. See src/request.ts:42.",
+        "example2": "Posted the findings on the merge request."
+      },
       "pr-review": {
         "name": "Pull request review",
         "line": "Reviews pull requests you’re asked to review and lists risky changes.",
@@ -31868,6 +31900,7 @@
     "templateSkills": {
       "nameWithFolder": "{{name}} ({{folder}})",
       "prReviewChecklist": "pr-review-checklist",
+      "workbenchPrReview": "workbench-pr-review",
       "bugReproduction": "bug-reproduction",
       "ciFailureTriage": "ci-failure-triage",
       "releaseReadiness": "release-readiness",
@@ -31882,6 +31915,7 @@
       "workspaceHygiene": "workspace-hygiene",
       "lines": {
         "pr-review-checklist": "Read a diff for behaviour changes, missing tests and risky edits; cite each finding.",
+        "workbench-pr-review": "Review the requested GitHub pull request or CodeHub merge request and post a comment.",
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
         "ci-failure-triage": "Tell a flaky check from a real failure or broken infrastructure, and find the commit that started it.",
         "release-readiness": "What blocks a release and how to list it: checks, reviews, open blockers.",

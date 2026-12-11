@@ -1,5 +1,27 @@
 {
   "codexDiagnostics": {
+    "calls": "摘要调用次数",
+    "lastWire": "最后实测本地请求（字节）",
+    "reason": "停止原因",
+    "overflow_compaction_call_limit": "摘要调用次数已达上限",
+    "overflow_compaction_time_limit": "摘要处理时间已达上限",
+    "overflow_no_safe_prefix": "没有可安全摘要的旧内容",
+    "overflow_compaction_too_large": "最小可用摘要请求也超过上限",
+    "overflow_compaction_no_progress": "摘要后请求没有变小",
+    "overflow_compaction_empty": "摘要内容为空",
+    "overflow_compaction_upstream_error": "上游未接受摘要请求",
+    "overflow_tool_pairing": "工具调用与结果无法安全配对",
+    "overflow_compaction_response_limit": "摘要响应超过本地大小限制",
+    "overflow_compaction_invalid_response": "上游摘要响应格式无效",
+    "overflow_compaction_failed": "上游摘要处理失败",
+    "overflow_compaction_incomplete": "上游摘要响应不完整",
+    "overflow_compaction_nontext": "摘要包含无效或非文本内容",
+    "overflow_invalid_json": "请求正文无法解析",
+    "overflow_unknown_thread": "请求缺少可识别的会话标识",
+    "overflow_unsupported_input": "缺少完整的输入列表",
+    "overflow_stateful_input": "请求引用了服务端会话",
+    "overflow_body_limit": "替换后的请求超过本地解析限制",
+    "overflow_wire_budget": "请求仍超过上传上限",
     "reading": "读取中…",
     "statusUnknown": "状态未知",
     "requestCount": "请求数",
@@ -28022,6 +28044,16 @@
         "personal": "个人助理"
       },
       "paletteLine": "Bot 模板",
+      "bw-pr-review": {
+        "name": "PR / MR 评审",
+        "line": "按你的请求评审 GitHub PR 和 CodeHub MR。",
+        "firstChat": "告诉用户可以在工作区聊天里 @ 此 Bot，或在工作区右键选择「交给 bot」。询问用户希望补充的项目评审标准。收到评审请求时，使用 workbench-pr-review 技能。",
+        "watches": "用户指定或工作区关联的 GitHub PR 或 CodeHub MR",
+        "does": "评审当前改动，用 CLI 的当前登录身份发表评论。",
+        "reports": "在会话和对应的 PR 或 MR 中",
+        "example1": "已评审提交 abc1234。请求失败时会跳过清理，见 src/request.ts:42。",
+        "example2": "已将评审意见发布到 MR。"
+      },
       "pr-review": {
         "name": "PR 评审",
         "line": "评审请你评审的 PR，并列出有风险的更改",
@@ -29238,6 +29270,7 @@
     "templateSkills": {
       "nameWithFolder": "{{name}}（{{folder}}）",
       "prReviewChecklist": "PR 评审清单",
+      "workbenchPrReview": "GitHub 与 CodeHub 评审",
       "bugReproduction": "Bug 复现",
       "ciFailureTriage": "CI 失败分诊",
       "releaseReadiness": "发布就绪检查",
@@ -29252,6 +29285,7 @@
       "workspaceHygiene": "工作区整理规范",
       "lines": {
         "pr-review-checklist": "阅读差异，查找行为变化、缺失的测试和有风险的修改；每项发现都要注明出处",
+        "workbench-pr-review": "评审用户指定的 GitHub PR 或 CodeHub MR 并发表评论。",
         "bug-reproduction": "在寻找原因之前，先写下能重现 Bug 的确切步骤",
         "ci-failure-triage": "区分偶发的检查失败、真实失败和基础设施故障，并找出引入问题的提交",
         "release-readiness": "哪些事项会阻碍发布以及如何列出：检查、评审、未解决的阻碍项",
