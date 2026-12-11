@@ -18,6 +18,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { CodexRequestDiagnostics } from './CodexRequestDiagnostics'
 
+import { CodexRequestSharing } from './CodexRequestSharing'
+
 const BYTES_PER_MB = 1_000_000
 
 export function CodexRequestOptimizationSetting(): React.JSX.Element {
@@ -184,6 +186,7 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
               }
             />
             <CodexRequestDiagnostics disabled={busy} />
+            <CodexRequestSharing disabled={busy} />
           </>
         )}
       </div>
