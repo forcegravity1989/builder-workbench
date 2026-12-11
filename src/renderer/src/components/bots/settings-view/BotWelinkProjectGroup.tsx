@@ -131,9 +131,17 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
     }
   }, [bot.id])
 
+  // A mode that could not be read is retried on the status cadence, so one failed read is not a dead
+  // end until the panel is reopened. A mode already read back changes only by its owner's switch:
+  // a late poll must not undo what they just chose.
   useEffect(() => {
+    if (parallel !== null) {
+      return
+    }
     void readMode()
-  }, [readMode])
+    const timer = setInterval(() => void readMode(), STATUS_POLL_MS)
+    return () => clearInterval(timer)
+  }, [readMode, parallel])
 
   const sealedAk = sealed?.ak ?? ''
   const ak = akDraft ?? sealedAk

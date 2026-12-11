@@ -9,7 +9,13 @@ import { welinkGatewayFolder } from './welink-gateway-paths'
 
 const FILE_VERSION = 1
 
-type StoredMode = { version: number; parallel: boolean }
+/** The mode and how many times it has been switched to. The count is what makes two flips with no
+ *  message in between still start everyone over: the mode is back where it began, the count is not. */
+export type WelinkGroupMode = { parallel: boolean; epoch: number }
+
+type StoredMode = WelinkGroupMode & { version: number }
+
+const SERIAL: WelinkGroupMode = { parallel: false, epoch: 0 }
 
 function modeFile(botId: string, folder: string): string {
   return join(folder, `${botId}.group-mode.json`)
@@ -17,17 +23,30 @@ function modeFile(botId: string, folder: string): string {
 
 /** Read per message, not cached: the settings page writes it in this same process, and a stale cache
  *  would keep routing on the mode its owner just switched away from. */
+export function readWelinkGroupMode(
+  botId: string,
+  folder: string = welinkGatewayFolder()
+): WelinkGroupMode {
+  try {
+    const stored = JSON.parse(readFileSync(modeFile(botId, folder), 'utf8')) as StoredMode
+    if (stored.version !== FILE_VERSION) {
+      return SERIAL
+    }
+    return {
+      parallel: stored.parallel === true,
+      epoch: typeof stored.epoch === 'number' ? stored.epoch : 0
+    }
+  } catch {
+    // Missing or unreadable: serial, the behavior a bot had before the switch existed.
+    return SERIAL
+  }
+}
+
 export function readWelinkGroupParallel(
   botId: string,
   folder: string = welinkGatewayFolder()
 ): boolean {
-  try {
-    const stored = JSON.parse(readFileSync(modeFile(botId, folder), 'utf8')) as StoredMode
-    return stored.version === FILE_VERSION && stored.parallel === true
-  } catch {
-    // Missing or unreadable: serial, the behavior a bot had before the switch existed.
-    return false
-  }
+  return readWelinkGroupMode(botId, folder).parallel
 }
 
 /** Throws when it cannot be written: a switch the owner made must not read back as the old mode. */
@@ -38,6 +57,10 @@ export function writeWelinkGroupParallel(
 ): void {
   const file = modeFile(botId, folder)
   mkdirSync(join(file, '..'), { recursive: true })
-  const body: StoredMode = { version: FILE_VERSION, parallel }
+  const body: StoredMode = {
+    version: FILE_VERSION,
+    parallel,
+    epoch: readWelinkGroupMode(botId, folder).epoch + 1
+  }
   writeFileDurableSync(`${file}.tmp`, file, JSON.stringify(body, null, 2))
 }

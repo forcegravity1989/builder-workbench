@@ -15,6 +15,7 @@ import {
   readWelinkCredentials,
   saveWelinkCredentials
 } from './welink-credentials'
+import { writeWelinkGroupParallel } from './welink-group-mode'
 import type { WelinkToolEvent } from './welink-protocol'
 import { buildAuthSubprotocol, buildReplyFrames } from './welink-protocol'
 
@@ -61,6 +62,7 @@ describe('WelinkConversationStore', () => {
       welinkSessionId: 'wl_a',
       groupId: '9001',
       parallel: true,
+      modeEpoch: 0,
       serialSessionId: null,
       senderSessions: {},
       createdAt: 1,
@@ -83,6 +85,7 @@ describe('WelinkConversationStore', () => {
       welinkSessionId: 'wl_b',
       groupId: '9001',
       parallel: true,
+      modeEpoch: 0,
       serialSessionId: null,
       senderSessions: {},
       createdAt: 1,
@@ -104,6 +107,7 @@ describe('WelinkConversationStore', () => {
       welinkSessionId: 'wl_x',
       groupId: null,
       parallel: false,
+      modeEpoch: 0,
       serialSessionId: null,
       senderSessions: {},
       createdAt: 1,
@@ -121,6 +125,14 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const ends: ((end: BotTurnEnd) => void)[] = []
   const running = new Set<string>()
   const bot = { id: 'bot-1', paused: false } as unknown as Bot
+  /** Holds new-session sends until the test opens the gate, to put a switch inside a wait. */
+  let sendGate: Promise<void> = Promise.resolve()
+  let openSendGate: () => void = () => {}
+  const holdSends = (): void => {
+    sendGate = new Promise((resolve) => {
+      openSendGate = resolve
+    })
+  }
 
   const sent = (sessionId: string, text: string, title?: string): BotRunSend => {
     const index = sends.length
@@ -145,8 +157,10 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     },
     conversations: store,
     sessions: {
-      startConversation: async (_bot, input) =>
-        sent(`orca-${sends.length + 1}`, input.text, input.title),
+      startConversation: async (_bot, input) => {
+        await sendGate
+        return sent(`orca-${sends.length + 1}`, input.text, input.title)
+      },
       sendToSession: async (_bot, sessionId, text) => sent(sessionId, text)
     },
     watchTurns: async () => ({
@@ -161,11 +175,19 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     turnRunning: (sessionId) => running.has(sessionId)
   })
 
-  const chat = (sender: string, text: string): Promise<void> =>
+  const chat = (sender: string, text: string, groupId: string | null = '9001'): Promise<void> =>
     driver.handleInvoke({
       action: 'chat',
-      payload: { toolSessionId, imGroupId: '9001', sendUserAccount: sender, text }
+      payload: {
+        toolSessionId,
+        ...(groupId ? { imGroupId: groupId } : {}),
+        sendUserAccount: sender,
+        text
+      }
     })
+
+  /** What the settings page writes: the same function the IPC handler calls, on this bot's folder. */
+  const setMode = (parallel: boolean): void => writeWelinkGroupParallel('bot-1', parallel, folder)
 
   /** Lets the fire-and-forget turn watches start before the test reads what they did. */
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
@@ -175,7 +197,17 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     ends[index]?.({ outcome: 'success', message })
   }
 
-  return { store, replies, sends, chat, settle, finish }
+  return {
+    store,
+    replies,
+    sends,
+    chat,
+    settle,
+    finish,
+    setMode,
+    holdSends,
+    openSendGate: () => openSendGate()
+  }
 }
 
 describe('WelinkBotDriver group mode', () => {
@@ -201,6 +233,22 @@ describe('WelinkBotDriver group mode', () => {
     h.finish(1, '答乙')
     await h.settle()
     expect(h.replies).toEqual(['答甲', '答乙'])
+
+    // Serial commands keep the conversation-wide scope and wording they always had.
+    await h.chat('li', '/status')
+    expect(h.replies[2]).toBe('网关已连接\n会话空闲')
+    await h.chat('zhang', '/help')
+    expect(h.replies[3]).toContain('/new 开始新会话')
+    expect(h.replies[3]).not.toContain('只影响你自己')
+    await h.chat('li', '/new')
+    expect(h.replies[4]).toBe('好的，下一条消息将开始一个新会话。')
+    // /new in serial mode resets the one session everyone shares, not just the sender who typed it.
+    await h.chat('zhang', '丙的问题')
+    await h.settle()
+    expect(h.sends[2]).toMatchObject({ sessionId: 'orca-3', title: 'WeLink 群 9001' })
+    h.finish(2, '答丙')
+    await h.settle()
+    expect(h.replies[5]).toBe('答丙')
   })
 
   it('starts everyone over when the mode is switched, in either direction', async () => {
@@ -211,18 +259,21 @@ describe('WelinkBotDriver group mode', () => {
     h.finish(0, '答一')
     await h.settle()
 
-    h.store.setParallel(true)
+    h.setMode(true)
     await h.chat('zhang', '并行第一问')
     await h.settle()
     // Not the serial session: after a switch nobody carries any context over.
     expect(h.sends[1]).toMatchObject({ sessionId: 'orca-2', title: 'WeLink 群 9001 · zhang' })
+    // The serial session is gone from the mapping, not merely unread while parallel.
+    expect(h.store.get('ses_g')?.serialSessionId).toBeNull()
     h.finish(1, '答二')
     await h.settle()
 
-    h.store.setParallel(false)
+    h.setMode(false)
     await h.chat('li', '切回串行')
     await h.settle()
     expect(h.sends[2]).toMatchObject({ sessionId: 'orca-3', title: 'WeLink 群 9001' })
+    expect(h.store.get('ses_g')?.senderSessions).toEqual({})
     h.finish(2, '答三')
     await h.settle()
     expect(h.replies).toEqual(['答一', '@zhang 答二', '答三'])
@@ -232,11 +283,43 @@ describe('WelinkBotDriver group mode', () => {
     expect(reloaded.isParallel()).toBe(false)
     expect(reloaded.sessionFor('ses_g', 'li', false)).toBe('orca-3')
     expect(reloaded.sessionFor('ses_g', 'zhang', true)).toBeNull()
+
+    // Flipped there and back with no message in between: still everyone starts over, because the
+    // switch count moved even though the mode ended where it began.
+    h.setMode(true)
+    h.setMode(false)
+    await h.chat('li', '来回切之后')
+    await h.settle()
+    expect(h.sends[3]).toMatchObject({ sessionId: 'orca-4', title: 'WeLink 群 9001' })
+    h.finish(3, '答四')
+    await h.settle()
+
+    // A switch made while a message waits is applied once, by the message that waits: the turn
+    // already running in the old mode must not clear the sessions the new one just opened.
+    const late = driverHarness(tempDir('welink-driver-'))
+    late.holdSends()
+    const first = late.chat('zhang', '切换前的问题')
+    await late.settle()
+    const waiting = late.chat('li', '等待中的问题')
+    await late.settle()
+    expect(late.sends).toHaveLength(0)
+    late.setMode(true)
+    late.openSendGate()
+    await Promise.all([first, waiting])
+    await late.settle()
+    // zhang's message was processed before the switch, li's after it: each ran in the mode it met.
+    expect(late.sends.map((send) => send.title)).toEqual(['WeLink 群 9001', 'WeLink 群 9001 · li'])
+    late.finish(0, '答切换前')
+    await late.settle()
+    expect(late.store.sessionFor('ses_g', 'li', true)).toBe('orca-2')
+    late.finish(1, '答等待中')
+    await late.settle()
+    expect(late.replies).toEqual(['答切换前', '@li 答等待中'])
   })
 
   it('runs two senders at once, each in their own session, and names each reply', async () => {
     const h = driverHarness(tempDir('welink-driver-'))
-    h.store.setParallel(true)
+    h.setMode(true)
     const both = [h.chat('zhang', '甲的问题'), h.chat('li', '乙的问题')]
     await h.settle()
 
@@ -268,11 +351,21 @@ describe('WelinkBotDriver group mode', () => {
     expect(h.sends[2].text).not.toContain('乙的问题')
     h.finish(2, '答甲二')
     await h.settle()
+
+    // A direct chat has one human even in parallel mode, so its reply carries no @.
+    const direct = driverHarness(tempDir('welink-driver-'), 'ses_d')
+    direct.setMode(true)
+    await direct.chat('zhang', '私聊问题', null)
+    await direct.settle()
+    expect(direct.sends[0].title).toBe('WeLink 私聊 · zhang')
+    direct.finish(0, '答私聊')
+    await direct.settle()
+    expect(direct.replies).toEqual(['答私聊'])
   })
 
   it('queues the sender beyond the cap, and still reaches their commands meanwhile', async () => {
     const h = driverHarness(tempDir('welink-driver-'))
-    h.store.setParallel(true)
+    h.setMode(true)
     const senders = ['a', 'b', 'c', 'd', 'e']
     const all = senders.map((sender) => h.chat(sender, `问题 ${sender}`))
     await h.settle()
@@ -290,24 +383,33 @@ describe('WelinkBotDriver group mode', () => {
     await h.chat('a', '/cancel')
     expect(h.replies).toContain('@a 已请求中止在途任务。')
 
+    // a's own turn is running and the gate is full: one message, one waiting notice, not two.
+    const heard = h.replies.length
+    const again = h.chat('a', '再问 a')
+    await h.settle()
+    expect(h.replies.slice(heard)).toEqual([
+      `@a 已排队：前面还有 ${BOT_TURN_CONCURRENCY + 1} 个请求。`
+    ])
+
     // A slot frees: the waiting request goes, it was not dropped.
     h.finish(0, '答 a')
     await h.settle()
     expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY + 1)
     expect(h.sends[BOT_TURN_CONCURRENCY].text).toContain('问题 e')
 
-    for (const index of [1, 2, 3, BOT_TURN_CONCURRENCY]) {
-      h.finish(index, `答 ${senders[index]}`)
+    // Every turn left ends, including the ones admitted only once a slot freed.
+    for (let index = 1; index < h.sends.length; index++) {
+      h.finish(index, `答 ${senders[index] ?? 'a'}`)
+      await h.settle()
     }
-    await h.settle()
     expect(h.replies).toContain('@e 答 e')
-    await Promise.all(all)
+    await Promise.all([...all, again])
   })
 
   it('answers the turn and frees its slot even when the mapping cannot be written', async () => {
     const folder = tempDir('welink-driver-')
     const h = driverHarness(folder)
-    h.store.setParallel(true)
+    h.setMode(true)
     // Every write of the map fails, not just one method: the turn already ran, so letting the write
     // throw would drop the message or wedge the gate shut for every other sender until a restart.
     mkdirSync(join(folder, 'bot-1.conversations.json.tmp'))

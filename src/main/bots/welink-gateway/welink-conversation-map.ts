@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeFileDurableSync } from '../../filesystem/durable-file-write'
-import { readWelinkGroupParallel, writeWelinkGroupParallel } from './welink-group-mode'
+import { readWelinkGroupMode, type WelinkGroupMode } from './welink-group-mode'
 import { welinkGatewayFolder } from './welink-gateway-paths'
 
 export type WelinkConversationEntry = {
@@ -17,6 +17,8 @@ export type WelinkConversationEntry = {
   /** The mode these sessions were made in. A switch clears them, so nobody continues a conversation
    *  across modes and nobody inherits another sender's context. */
   parallel: boolean
+  /** Which switch of that mode they were made after, so flipping back and forth still clears them. */
+  modeEpoch: number
   /** Serial mode's one session for the whole conversation. */
   serialSessionId: string | null
   /** Parallel mode's session per sender, keyed by the account WeLink reports. */
@@ -51,6 +53,7 @@ function isEntry(value: unknown): value is WelinkConversationEntry {
     typeof entry.welinkSessionId === 'string' &&
     (entry.groupId === null || typeof entry.groupId === 'string') &&
     typeof entry.parallel === 'boolean' &&
+    typeof entry.modeEpoch === 'number' &&
     (entry.serialSessionId === null || typeof entry.serialSessionId === 'string') &&
     isSenderSessions(entry.senderSessions)
   )
@@ -65,6 +68,7 @@ function fromV1(value: unknown): unknown {
   return {
     ...rest,
     parallel: false,
+    modeEpoch: 0,
     serialSessionId: orcaSessionId ?? null,
     senderSessions: {}
   }
@@ -82,12 +86,12 @@ export class WelinkConversationStore {
   }
 
   /** The bot's current mode, read from its own file so a settings write is seen at once. */
-  isParallel(): boolean {
-    return readWelinkGroupParallel(this.botId, this.folder)
+  mode(): WelinkGroupMode {
+    return readWelinkGroupMode(this.botId, this.folder)
   }
 
-  setParallel(parallel: boolean): void {
-    writeWelinkGroupParallel(this.botId, parallel, this.folder)
+  isParallel(): boolean {
+    return this.mode().parallel
   }
 
   private load(): Map<string, WelinkConversationEntry> {
@@ -127,17 +131,19 @@ export class WelinkConversationStore {
   }
 
   /** Switching mode starts everyone over: neither mode reads the other's sessions, and the old ones
-   *  stay in Monica as history. Compared per message, so a restart or a failed write cannot leave a
+   *  stay in Monica as history. Compared per message against the mode read as that message is
+   *  processed, so a restart, a failed write, or a switch made while it waited cannot leave a
    *  conversation continuing in the mode it was switched away from. */
-  useMode(toolSessionId: string, parallel: boolean): void {
+  useMode(toolSessionId: string, mode: WelinkGroupMode): void {
     const entries = this.load()
     const entry = entries.get(toolSessionId)
-    if (!entry || entry.parallel === parallel) {
+    if (!entry || (entry.parallel === mode.parallel && entry.modeEpoch === mode.epoch)) {
       return
     }
     entries.set(toolSessionId, {
       ...entry,
-      parallel,
+      parallel: mode.parallel,
+      modeEpoch: mode.epoch,
       serialSessionId: null,
       senderSessions: {}
     })
