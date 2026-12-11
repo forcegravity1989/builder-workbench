@@ -31454,7 +31454,12 @@
         "save": "Save and reconnect",
         "project": "Bound project",
         "projectPlaceholder": "Choose a project on this computer",
-        "projectNoneAvailable": "No projects on this computer yet"
+        "projectNoneAvailable": "No projects on this computer yet",
+        "groupParallel": "Parallel group chats",
+        "groupParallelDetail": "Each sender talks in their own conversation. Switching either way starts everyone over on their next message.",
+        "parallelOn": "Parallel: each sender gets their own conversation, starting fresh",
+        "parallelOff": "Serial: the group shares one conversation, starting fresh",
+        "modeFailed": "Save failed, please try again"
       }
     },
     "items": {

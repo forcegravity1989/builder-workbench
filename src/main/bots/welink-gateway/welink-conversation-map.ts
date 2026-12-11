@@ -1,10 +1,11 @@
-// The bot's WeLink conversations and the Orca session each sender talks in: persisted per bot so a
-// restart finds the same conversation on the same sessions. A group is one WeLink conversation but
-// one Orca session per sender, so its members' questions run in parallel and stay out of each
-// other's context.
+// The bot's WeLink conversations and the Orca session a message continues: persisted per bot so a
+// restart finds the same conversation on the same sessions. Serial mode gives the whole conversation
+// one session, as it always did; parallel mode gives each sender their own, so their questions run at
+// once and stay out of each other's context. A mode switch starts everyone over.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeFileDurableSync } from '../../filesystem/durable-file-write'
+import { readWelinkGroupParallel, writeWelinkGroupParallel } from './welink-group-mode'
 import { welinkGatewayFolder } from './welink-gateway-paths'
 
 export type WelinkConversationEntry = {
@@ -13,11 +14,13 @@ export type WelinkConversationEntry = {
   welinkSessionId: string
   /** The WeLink group; null in the assistant's direct chat. */
   groupId: string | null
-  /** Each sender's own Orca session, keyed by the account WeLink reports; absent until one ran,
-   *  empty once they asked for a fresh one and thereby declined the v1 session as well. */
+  /** The mode these sessions were made in. A switch clears them, so nobody continues a conversation
+   *  across modes and nobody inherits another sender's context. */
+  parallel: boolean
+  /** Serial mode's one session for the whole conversation. */
+  serialSessionId: string | null
+  /** Parallel mode's session per sender, keyed by the account WeLink reports. */
   senderSessions: Record<string, string>
-  /** The whole-conversation session of the v1 map, kept until the first sender claims it. */
-  legacySessionId: string | null
   createdAt: number
   lastUsedAt: number
 }
@@ -47,30 +50,44 @@ function isEntry(value: unknown): value is WelinkConversationEntry {
     typeof entry.toolSessionId === 'string' &&
     typeof entry.welinkSessionId === 'string' &&
     (entry.groupId === null || typeof entry.groupId === 'string') &&
-    (entry.legacySessionId === null || typeof entry.legacySessionId === 'string') &&
+    typeof entry.parallel === 'boolean' &&
+    (entry.serialSessionId === null || typeof entry.serialSessionId === 'string') &&
     isSenderSessions(entry.senderSessions)
   )
 }
 
-/** v1 gave the whole conversation one session; it becomes the first sender's to claim. */
+/** v1 gave the whole conversation one session and had no mode: it is serial, and keeps its session. */
 function fromV1(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) {
     return value
   }
   const { orcaSessionId, ...rest } = value as Record<string, unknown>
-  return { ...rest, senderSessions: {}, legacySessionId: orcaSessionId ?? null }
-}
-
-function ownOf(entry: WelinkConversationEntry, sender: string): string | null {
-  return entry.senderSessions[sender] || null
+  return {
+    ...rest,
+    parallel: false,
+    serialSessionId: orcaSessionId ?? null,
+    senderSessions: {}
+  }
 }
 
 export class WelinkConversationStore {
   private readonly file: string
   private entries: Map<string, WelinkConversationEntry> | null = null
 
-  constructor(botId: string, folder: string = welinkGatewayFolder()) {
+  constructor(
+    private readonly botId: string,
+    private readonly folder: string = welinkGatewayFolder()
+  ) {
     this.file = join(folder, `${botId}.conversations.json`)
+  }
+
+  /** The bot's current mode, read from its own file so a settings write is seen at once. */
+  isParallel(): boolean {
+    return readWelinkGroupParallel(this.botId, this.folder)
+  }
+
+  setParallel(parallel: boolean): void {
+    writeWelinkGroupParallel(this.botId, parallel, this.folder)
   }
 
   private load(): Map<string, WelinkConversationEntry> {
@@ -94,6 +111,7 @@ export class WelinkConversationStore {
       }
     } catch {
       // Missing or unreadable: the conversations start over instead of failing the gateway.
+      entries.clear()
     }
     this.entries = entries
     return entries
@@ -108,63 +126,65 @@ export class WelinkConversationStore {
     this.flush()
   }
 
-  /** Only a session this sender already owns. The unclaimed v1 one is nobody's yet, so commands
-   *  and in-flight notices must not read it as theirs; claiming it is claimSession's job. */
-  ownSession(toolSessionId: string, sender: string): string | null {
-    const entry = this.load().get(toolSessionId)
-    return entry ? ownOf(entry, sender) : null
-  }
-
-  /** Claims the v1 session for this sender as it reads, so two senders' first messages cannot both
-   *  take it and end up sharing one context. Synchronous throughout: that is what makes it atomic. */
-  claimSession(toolSessionId: string, sender: string): string | null {
+  /** Switching mode starts everyone over: neither mode reads the other's sessions, and the old ones
+   *  stay in Monica as history. Compared per message, so a restart or a failed write cannot leave a
+   *  conversation continuing in the mode it was switched away from. */
+  useMode(toolSessionId: string, parallel: boolean): void {
     const entries = this.load()
     const entry = entries.get(toolSessionId)
+    if (!entry || entry.parallel === parallel) {
+      return
+    }
+    entries.set(toolSessionId, {
+      ...entry,
+      parallel,
+      serialSessionId: null,
+      senderSessions: {}
+    })
+    this.flush()
+  }
+
+  /** The session this message continues, or null to start one. In parallel mode only the sender's
+   *  own: another sender's session is never theirs to continue or to cancel. */
+  sessionFor(toolSessionId: string, sender: string, parallel: boolean): string | null {
+    const entry = this.load().get(toolSessionId)
     if (!entry) {
       return null
     }
-    if (sender in entry.senderSessions) {
-      return ownOf(entry, sender)
-    }
-    const legacy = entry.legacySessionId
-    if (!legacy) {
-      return null
-    }
-    entries.set(toolSessionId, {
-      ...entry,
-      senderSessions: { ...entry.senderSessions, [sender]: legacy },
-      legacySessionId: null
-    })
-    this.flush()
-    return legacy
+    return parallel ? (entry.senderSessions[sender] ?? null) : entry.serialSessionId
   }
 
-  /** The Orca session that took this sender's message; a send that named it records it here. */
-  setOrcaSession(toolSessionId: string, sender: string, orcaSessionId: string): void {
+  /** The Orca session that took this message; a send that named it records it here. */
+  setOrcaSession(
+    toolSessionId: string,
+    sender: string,
+    parallel: boolean,
+    orcaSessionId: string
+  ): void {
     const entries = this.load()
     const entry = entries.get(toolSessionId)
-    if (!entry || entry.senderSessions[sender] === orcaSessionId) {
+    if (!entry || this.sessionFor(toolSessionId, sender, parallel) === orcaSessionId) {
       return
     }
-    entries.set(toolSessionId, {
-      ...entry,
-      senderSessions: { ...entry.senderSessions, [sender]: orcaSessionId }
-    })
+    const next: WelinkConversationEntry = parallel
+      ? { ...entry, senderSessions: { ...entry.senderSessions, [sender]: orcaSessionId } }
+      : { ...entry, serialSessionId: orcaSessionId }
+    entries.set(toolSessionId, next)
     this.flush()
   }
 
-  /** `/new` and `/clear`: this sender's next message starts fresh; the other senders keep theirs.
-   *  The empty id stays behind so the v1 session cannot come back to someone who refused it. */
-  resetOrcaSession(toolSessionId: string, sender: string): void {
+  /** `/new` and `/clear`: the next message starts fresh. In parallel mode that is this sender alone;
+   *  in serial mode the conversation has only the one session to reset. */
+  resetOrcaSession(toolSessionId: string, sender: string, parallel: boolean): void {
     const entries = this.load()
     const entry = entries.get(toolSessionId)
-    if (!entry || (!(sender in entry.senderSessions) && !entry.legacySessionId)) {
+    if (!entry) {
       return
     }
-    entries.set(toolSessionId, {
-      ...entry,
-      senderSessions: { ...entry.senderSessions, [sender]: '' }
-    })
+    const next: WelinkConversationEntry = parallel
+      ? { ...entry, senderSessions: omitSender(entry.senderSessions, sender) }
+      : { ...entry, serialSessionId: null }
+    entries.set(toolSessionId, next)
     this.flush()
   }
 
@@ -178,8 +198,8 @@ export class WelinkConversationStore {
   }
 
   /** The in-memory map already routes this process, so a write that still fails after the native
-   *  Windows retries only costs the restart read-back. Letting it throw would instead drop the
-   *  sender's message with no reply at all, on every message the bot takes. */
+   *  Windows retries only costs the restart read-back: a sender whose session is not persisted starts
+   *  a new one, which is their own. Letting it throw would instead drop the message with no reply. */
   private flush(): void {
     const conversations: Record<string, WelinkConversationEntry> = {}
     for (const [key, entry] of this.load()) {
@@ -193,4 +213,10 @@ export class WelinkConversationStore {
       // Unwritable folder or a lock that outlived the retries: keep serving from memory.
     }
   }
+}
+
+function omitSender(sessions: Record<string, string>, sender: string): Record<string, string> {
+  const rest = { ...sessions }
+  delete rest[sender]
+  return rest
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FolderGit2, RadioTower, Save } from 'lucide-react'
+import { FolderGit2, RadioTower, Save, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { PROJECT_BOT_TEMPLATE_ID } from '../../../../../shared/bots/bot-templates'
@@ -69,6 +70,9 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const [binding, setBinding] = useState<WelinkProjectBinding | null>()
   const [saving, setSaving] = useState(false)
   const [bindingBusy, setBindingBusy] = useState(false)
+  // Null until main answers: an unread mode is unknown, not "off", so the switch stays out of reach.
+  const [parallel, setParallel] = useState<boolean | null>(null)
+  const [modeBusy, setModeBusy] = useState(false)
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -118,6 +122,18 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
       clearInterval(timer)
     }
   }, [bot.id, sealed, binding, isProjectBot])
+
+  const readMode = useCallback(async (): Promise<void> => {
+    try {
+      setParallel(await window.api.welinkProjectBot.groupParallel({ botId: bot.id }))
+    } catch {
+      setParallel(null)
+    }
+  }, [bot.id])
+
+  useEffect(() => {
+    void readMode()
+  }, [readMode])
 
   const sealedAk = sealed?.ak ?? ''
   const ak = akDraft ?? sealedAk
@@ -173,6 +189,37 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
       )
     } finally {
       setBindingBusy(false)
+    }
+  }
+
+  // Either direction starts every sender over, so the toast says what the group gets next.
+  const switchMode = async (next: boolean): Promise<void> => {
+    setModeBusy(true)
+    try {
+      setParallel(
+        await window.api.welinkProjectBot.setGroupParallel({ botId: bot.id, parallel: next })
+      )
+      toast.success(
+        next
+          ? t(
+              'bots.settingsView.welink.parallelOn',
+              'Parallel: each sender gets their own conversation, starting fresh'
+            )
+          : t(
+              'bots.settingsView.welink.parallelOff',
+              'Serial: the group shares one conversation, starting fresh'
+            )
+      )
+    } catch (error) {
+      // Read back what main really holds, so a failed switch is visible as no switch.
+      void readMode()
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('bots.settingsView.welink.modeFailed', 'Save failed, please try again')
+      )
+    } finally {
+      setModeBusy(false)
     }
   }
 
@@ -307,6 +354,25 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           }
         />
       ) : null}
+      <SettingsInsetRow
+        icon={<Users />}
+        title={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
+        detail={t(
+          'bots.settingsView.welink.groupParallelDetail',
+          'Each sender talks in their own conversation. Switching either way starts everyone over on their next message.'
+        )}
+        wrapDetail
+        end={
+          <Switch
+            size="compact"
+            className="after:absolute after:-inset-2"
+            checked={parallel === true}
+            disabled={parallel === null || modeBusy}
+            aria-label={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
+            onCheckedChange={(next) => void switchMode(next)}
+          />
+        }
+      />
     </SettingsInsetGroup>
   )
 }

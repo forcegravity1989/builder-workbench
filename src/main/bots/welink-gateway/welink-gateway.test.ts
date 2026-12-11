@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -60,17 +60,18 @@ describe('WelinkConversationStore', () => {
       toolSessionId: 'ses_a',
       welinkSessionId: 'wl_a',
       groupId: '9001',
+      parallel: true,
+      serialSessionId: null,
       senderSessions: {},
-      legacySessionId: null,
       createdAt: 1,
       lastUsedAt: 1
     })
-    store.setOrcaSession('ses_a', 'zhang', 'orca-session-9')
+    store.setOrcaSession('ses_a', 'zhang', true, 'orca-session-9')
 
     // A restart is a fresh instance over the same folder; the mapping and its session must survive.
     const reloaded = new WelinkConversationStore('bot-1', folder)
     expect(reloaded.get('ses_a')).toMatchObject({ welinkSessionId: 'wl_a', groupId: '9001' })
-    expect(reloaded.ownSession('ses_a', 'zhang')).toBe('orca-session-9')
+    expect(reloaded.sessionFor('ses_a', 'zhang', true)).toBe('orca-session-9')
     expect(reloaded.get('ses_missing')).toBeNull()
   })
 
@@ -81,18 +82,19 @@ describe('WelinkConversationStore', () => {
       toolSessionId: 'ses_b',
       welinkSessionId: 'wl_b',
       groupId: '9001',
+      parallel: true,
+      serialSessionId: null,
       senderSessions: {},
-      legacySessionId: null,
       createdAt: 1,
       lastUsedAt: 1
     })
-    store.setOrcaSession('ses_b', 'zhang', 'orca-1')
-    store.setOrcaSession('ses_b', 'li', 'orca-2')
-    store.resetOrcaSession('ses_b', 'zhang')
+    store.setOrcaSession('ses_b', 'zhang', true, 'orca-1')
+    store.setOrcaSession('ses_b', 'li', true, 'orca-2')
+    store.resetOrcaSession('ses_b', 'zhang', true)
 
     const reloaded = new WelinkConversationStore('bot-1', folder)
-    expect(reloaded.ownSession('ses_b', 'zhang')).toBeNull()
-    expect(reloaded.ownSession('ses_b', 'li')).toBe('orca-2')
+    expect(reloaded.sessionFor('ses_b', 'zhang', true)).toBeNull()
+    expect(reloaded.sessionFor('ses_b', 'li', true)).toBe('orca-2')
   })
 
   it('keeps one bot’s conversations out of another bot’s file', () => {
@@ -101,48 +103,18 @@ describe('WelinkConversationStore', () => {
       toolSessionId: 'ses_x',
       welinkSessionId: 'wl_x',
       groupId: null,
+      parallel: false,
+      serialSessionId: null,
       senderSessions: {},
-      legacySessionId: null,
       createdAt: 1,
       lastUsedAt: 1
     })
     expect(new WelinkConversationStore('bot-2', folder).get('ses_x')).toBeNull()
   })
-
-  it('gives the pre-split session to the first sender, the next one their own', () => {
-    const folder = tempDir('welink-conv-')
-    writeV1Map(folder)
-    const store = new WelinkConversationStore('bot-1', folder)
-    expect(store.claimSession('ses_old', 'zhang')).toBe('orca-shared')
-    // Claimed once: a second sender must not land in the same context.
-    expect(store.claimSession('ses_old', 'li')).toBeNull()
-    store.setOrcaSession('ses_old', 'li', 'orca-li')
-
-    const reloaded = new WelinkConversationStore('bot-1', folder)
-    expect(reloaded.ownSession('ses_old', 'zhang')).toBe('orca-shared')
-    expect(reloaded.ownSession('ses_old', 'li')).toBe('orca-li')
-    expect(reloaded.get('ses_old')?.legacySessionId).toBeNull()
-  })
-
-  it('keeps /new from handing back the pre-split session it just refused', () => {
-    const folder = tempDir('welink-conv-')
-    writeV1Map(folder)
-    const store = new WelinkConversationStore('bot-1', folder)
-    // /new before they ever ran: promising a fresh session must not be undone by the migration.
-    store.resetOrcaSession('ses_old', 'zhang')
-    expect(store.ownSession('ses_old', 'zhang')).toBeNull()
-    expect(store.claimSession('ses_old', 'zhang')).toBeNull()
-    // Refusing is theirs alone; the old session still goes to the next sender who wants it.
-    expect(store.claimSession('ses_old', 'li')).toBe('orca-shared')
-
-    const reloaded = new WelinkConversationStore('bot-1', folder)
-    expect(reloaded.claimSession('ses_old', 'zhang')).toBeNull()
-    expect(reloaded.ownSession('ses_old', 'li')).toBe('orca-shared')
-  })
 })
 
 /** The driver over fakes: what it sent, what the group saw, and each turn's end on demand. */
-function driverHarness(folder: string) {
+function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const store = new WelinkConversationStore('bot-1', folder)
   const replies: string[] = []
   const sends: { sessionId: string; text: string; title?: string }[] = []
@@ -192,7 +164,7 @@ function driverHarness(folder: string) {
   const chat = (sender: string, text: string): Promise<void> =>
     driver.handleInvoke({
       action: 'chat',
-      payload: { toolSessionId: 'ses_g', imGroupId: '9001', sendUserAccount: sender, text }
+      payload: { toolSessionId, imGroupId: '9001', sendUserAccount: sender, text }
     })
 
   /** Lets the fire-and-forget turn watches start before the test reads what they did. */
@@ -206,9 +178,65 @@ function driverHarness(folder: string) {
   return { store, replies, sends, chat, settle, finish }
 }
 
-describe('WelinkBotDriver group parallel', () => {
+describe('WelinkBotDriver group mode', () => {
+  it('leaves a bot that never touched the switch on one shared session, replies unnamed', async () => {
+    const folder = tempDir('welink-driver-')
+    writeV1Map(folder)
+    const h = driverHarness(folder, 'ses_old')
+    expect(h.store.isParallel()).toBe(false)
+
+    await h.chat('zhang', '甲的问题')
+    await h.settle()
+    // The session the group already had keeps taking its messages: upgrading alone changes nothing.
+    expect(h.sends[0]).toMatchObject({ sessionId: 'orca-shared' })
+    expect(h.sends[0].title).toBeUndefined()
+    h.finish(0, '答甲')
+    await h.settle()
+    expect(h.replies).toEqual(['答甲'])
+
+    // Another sender joins that same conversation, as the group always did.
+    await h.chat('li', '乙的问题')
+    await h.settle()
+    expect(h.sends[1]).toMatchObject({ sessionId: 'orca-shared' })
+    h.finish(1, '答乙')
+    await h.settle()
+    expect(h.replies).toEqual(['答甲', '答乙'])
+  })
+
+  it('starts everyone over when the mode is switched, in either direction', async () => {
+    const folder = tempDir('welink-driver-')
+    const h = driverHarness(folder)
+    await h.chat('zhang', '串行第一问')
+    await h.settle()
+    h.finish(0, '答一')
+    await h.settle()
+
+    h.store.setParallel(true)
+    await h.chat('zhang', '并行第一问')
+    await h.settle()
+    // Not the serial session: after a switch nobody carries any context over.
+    expect(h.sends[1]).toMatchObject({ sessionId: 'orca-2', title: 'WeLink 群 9001 · zhang' })
+    h.finish(1, '答二')
+    await h.settle()
+
+    h.store.setParallel(false)
+    await h.chat('li', '切回串行')
+    await h.settle()
+    expect(h.sends[2]).toMatchObject({ sessionId: 'orca-3', title: 'WeLink 群 9001' })
+    h.finish(2, '答三')
+    await h.settle()
+    expect(h.replies).toEqual(['答一', '@zhang 答二', '答三'])
+
+    // A restart reads the same mode back, and neither mode hands over the other's sessions.
+    const reloaded = new WelinkConversationStore('bot-1', folder)
+    expect(reloaded.isParallel()).toBe(false)
+    expect(reloaded.sessionFor('ses_g', 'li', false)).toBe('orca-3')
+    expect(reloaded.sessionFor('ses_g', 'zhang', true)).toBeNull()
+  })
+
   it('runs two senders at once, each in their own session, and names each reply', async () => {
     const h = driverHarness(tempDir('welink-driver-'))
+    h.store.setParallel(true)
     const both = [h.chat('zhang', '甲的问题'), h.chat('li', '乙的问题')]
     await h.settle()
 
@@ -242,14 +270,25 @@ describe('WelinkBotDriver group parallel', () => {
     await h.settle()
   })
 
-  it('tells the sender beyond the cap they are queued, and still runs their request', async () => {
+  it('queues the sender beyond the cap, and still reaches their commands meanwhile', async () => {
     const h = driverHarness(tempDir('welink-driver-'))
+    h.store.setParallel(true)
     const senders = ['a', 'b', 'c', 'd', 'e']
     const all = senders.map((sender) => h.chat(sender, `问题 ${sender}`))
     await h.settle()
 
     expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY)
     expect(h.replies).toEqual([`@e 已排队：前面还有 ${BOT_TURN_CONCURRENCY} 个请求。`])
+
+    // e's question is waiting for a slot; their own command must not wait behind it.
+    await h.chat('e', '/status')
+    expect(h.replies[1]).toContain('群聊并行')
+    expect(h.replies[1]).toContain('排队 1 个')
+    expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY)
+
+    // The cancel that frees a slot is reachable too, from the sender whose turn holds one.
+    await h.chat('a', '/cancel')
+    expect(h.replies).toContain('@a 已请求中止在途任务。')
 
     // A slot frees: the waiting request goes, it was not dropped.
     h.finish(0, '答 a')
@@ -268,10 +307,10 @@ describe('WelinkBotDriver group parallel', () => {
   it('answers the turn and frees its slot even when the mapping cannot be written', async () => {
     const folder = tempDir('welink-driver-')
     const h = driverHarness(folder)
+    h.store.setParallel(true)
     // Every write of the map fails, not just one method: the turn already ran, so letting the write
     // throw would drop the message or wedge the gate shut for every other sender until a restart.
-    removeTreeSync(folder)
-    writeFileSync(folder, 'a file where the map folder should be')
+    mkdirSync(join(folder, 'bot-1.conversations.json.tmp'))
     const first = ['a', 'b', 'c', 'd'].map((sender) => h.chat(sender, `问 ${sender}`))
     await h.settle()
     expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY)
