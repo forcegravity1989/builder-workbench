@@ -214,7 +214,7 @@ function SharingSource({
             )
           : t(
               'codexSharing.exitTip',
-              'Codex requests using this exit go out through the selected device. “This device” uses your current device’s network.'
+              'Codex requests use the selected device’s network. “This device” means your current computer. When borrowing only the exit, requests to loopback addresses such as localhost still go to the custom Codex service on this computer.'
             )}
       </p>
       {mode && (

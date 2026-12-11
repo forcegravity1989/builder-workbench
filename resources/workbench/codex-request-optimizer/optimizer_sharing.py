@@ -57,9 +57,13 @@ def sharing_control(server, action):
                 continue
             incoming = row["direction"] == "in"
             usage = row.get("snapshot", {}) if incoming else row
-            available = row.get("online") if incoming else bool(row["enabled"] and hosting[row["kind"]])
-            if usage.get("expired") or usage.get("exhausted"):
-                available = False
+            # The community implementation only refreshes the selected links.
+            if incoming and row["id"] != active[row["kind"]]:
+                available = None
+            else:
+                available = row.get("online") if incoming else bool(row["enabled"] and hosting[row["kind"]])
+                if usage.get("expired") or usage.get("exhausted"):
+                    available = False
             rows.append({
                 "id": row["id"], "kind": row["kind"], "direction": row["direction"], "label": row["label"],
                 "available": available, "budget": dollars(usage, "budget_nanos") if row["kind"] == "quota" else None,

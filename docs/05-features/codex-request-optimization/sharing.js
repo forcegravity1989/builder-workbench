@@ -6,7 +6,7 @@
       const tip =
         title === '额度'
           ? '借用额度时，仍按你在「出口」一行的选择发送请求。如果使用代理，建议两台设备使用同一个代理，便于保持出口一致。'
-          : '使用此出口的 Codex 请求会从所选设备发出。选择「本机」时，请求从当前电脑的网络发出。'
+          : 'Codex 请求使用所选设备的网络，「本机」指当前电脑。仅借用出口时，发往 localhost 等回环地址的请求仍交给当前电脑上的自定义 Codex 服务。'
       section.innerHTML = `
       <div><strong>${title} · <span>本机</span></strong>
         <button type="button" class="diag-action" data-local hidden>切回本机</button>
@@ -26,7 +26,13 @@
       const status = section.querySelector('[role=status]')
       let active
       function select(record) {
+        if (active) {
+          active.availability.textContent = '未确认'
+        }
         active = record
+        if (active) {
+          active.availability.textContent = '可用'
+        }
         source.textContent = record?.label ?? '本机'
         local.hidden = !record
       }
@@ -48,7 +54,8 @@
         if (!label) {
           return
         }
-        const record = { label }
+        const availability = document.createElement('span')
+        const record = { label, availability }
         const row = document.createElement('div')
         row.className = 'sharing-record'
         const name = document.createElement('span')
@@ -57,7 +64,8 @@
           !incoming && title === '额度'
             ? ` · 估算用量 $0 / $${form.elements.namedItem('budget').value} USD`
             : ''
-        name.textContent = `${label} · ${incoming ? '借入' : '借出'} · 可用${usage}`
+        availability.textContent = '可用'
+        name.append(`${label} · ${incoming ? '借入' : '借出'} · `, availability, usage)
         const action = document.createElement('button')
         action.className = 'diag-action'
         action.textContent = incoming ? '启用' : '复制链接'
