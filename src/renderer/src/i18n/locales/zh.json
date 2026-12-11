@@ -28022,6 +28022,16 @@
         "personal": "个人助理"
       },
       "paletteLine": "Bot 模板",
+      "bw-pr-review": {
+        "name": "PR / MR 评审",
+        "line": "按你的请求评审 GitHub PR 和 CodeHub MR。",
+        "firstChat": "告诉用户可以在工作区聊天里 @ 此 Bot，或在工作区右键选择「交给 bot」。询问用户希望补充的项目评审标准。收到评审请求时，使用 workbench-pr-review 技能。",
+        "watches": "用户指定或工作区关联的 GitHub PR 或 CodeHub MR",
+        "does": "评审当前改动，用 CLI 的当前登录身份发表评论。",
+        "reports": "在会话和对应的 PR 或 MR 中",
+        "example1": "已评审提交 abc1234。请求失败时会跳过清理，见 src/request.ts:42。",
+        "example2": "已将评审意见发布到 MR。"
+      },
       "pr-review": {
         "name": "PR 评审",
         "line": "评审请你评审的 PR，并列出有风险的更改",
@@ -29238,6 +29248,7 @@
     "templateSkills": {
       "nameWithFolder": "{{name}}（{{folder}}）",
       "prReviewChecklist": "PR 评审清单",
+      "workbenchPrReview": "GitHub 与 CodeHub 评审",
       "bugReproduction": "Bug 复现",
       "ciFailureTriage": "CI 失败分诊",
       "releaseReadiness": "发布就绪检查",
@@ -29252,6 +29263,7 @@
       "workspaceHygiene": "工作区整理规范",
       "lines": {
         "pr-review-checklist": "阅读差异，查找行为变化、缺失的测试和有风险的修改；每项发现都要注明出处",
+        "workbench-pr-review": "评审用户指定的 GitHub PR 或 CodeHub MR 并发表评论。",
         "bug-reproduction": "在寻找原因之前，先写下能重现 Bug 的确切步骤",
         "ci-failure-triage": "区分偶发的检查失败、真实失败和基础设施故障，并找出引入问题的提交",
         "release-readiness": "哪些事项会阻碍发布以及如何列出：检查、评审、未解决的阻碍项",
