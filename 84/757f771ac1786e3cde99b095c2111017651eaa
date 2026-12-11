@@ -1,0 +1,19 @@
+services/bw-share/usage-action-catalog.json
+  s_b5615bd2eed33f::t_17d024d0a9b62a 31-39,92-103,140-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "84757f771ac1786e3cde99b095c2111017651eaa",
+  "prompts": {},
+  "sessions": {
+    "s_b5615bd2eed33f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b749ec6c-3abe-45b0-ab48-0079d7667623",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
