@@ -183,7 +183,8 @@ function QuickCommandsEmptyState({
       </div>
     )
   }
-  // The toolbar already provides Add Command.
+  // The toolbar already provides Add Command; here we explain what the empty list means so a
+  // first-time user understands the model before adding anything.
   return (
     <div className="flex flex-col items-center gap-3 px-2 py-10 text-center">
       <TerminalSquare className="size-7 text-muted-foreground/50" />
@@ -195,6 +196,26 @@ function QuickCommandsEmptyState({
           {t(
             'auto.components.settings.QuickCommandsPane.c36912efd5',
             'Run them from the Quick Commands button in the tab bar, or right-click inside any terminal.'
+          )}
+        </p>
+      </div>
+      <div className="mx-auto max-w-md space-y-1.5 text-left text-xs text-muted-foreground/80">
+        <p>
+          {t(
+            'settings.quickCommands.emptyWhat',
+            'A quick command is a terminal command you save once and then run in one click.'
+          )}
+        </p>
+        <p>
+          {t(
+            'settings.quickCommands.emptyWhere',
+            'Use “Add command” to create one; it is saved on the host selected above.'
+          )}
+        </p>
+        <p>
+          {t(
+            'settings.quickCommands.emptyScope',
+            'Scope each command to Global — every project, and also available in a remote workspace — or to a single project.'
           )}
         </p>
       </div>
