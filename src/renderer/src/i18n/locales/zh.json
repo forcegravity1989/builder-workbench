@@ -30145,7 +30145,12 @@
         "save": "保存并重连",
         "project": "绑定项目",
         "projectPlaceholder": "选择本机的项目",
-        "projectNoneAvailable": "本机还没有项目"
+        "projectNoneAvailable": "本机还没有项目",
+        "groupParallel": "群聊并行",
+        "groupParallelDetail": "开启后群里每个人各用一个独立会话，互不串上下文。任一方向切换后，所有人下一条消息都从头开始。",
+        "parallelOn": "已切到并行：每个人各开一个独立会话，都从头开始",
+        "parallelOff": "已切到串行：整个群共用一个会话，从头开始",
+        "modeFailed": "保存失败，请重试"
       }
     },
     "cloudSignIn": {

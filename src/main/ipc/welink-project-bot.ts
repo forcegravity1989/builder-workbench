@@ -12,6 +12,10 @@ import {
   saveWelinkCredentials
 } from '../bots/welink-gateway/welink-credentials'
 import { welinkGatewayService } from '../bots/welink-gateway/welink-gateway-service'
+import {
+  readWelinkGroupParallel,
+  writeWelinkGroupParallel
+} from '../bots/welink-gateway/welink-group-mode'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
 const BINDING_FILE = 'memory/project-binding.md'
@@ -184,6 +188,25 @@ export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): v
       // The AK identifies the assistant and is shown so it can be edited; the SK is only reported
       // as sealed or not, and stays in the envelope.
       return sealed ? { ak: sealed.ak, hasSk: Boolean(sealed.sk) } : null
+    }
+  )
+
+  ipcMain.handle('welinkProjectBot:groupParallel', async (_event, args: { botId: string }) => {
+    const bot = requireBot(runtime, args?.botId)
+    return readWelinkGroupParallel(bot.id)
+  })
+
+  ipcMain.handle(
+    'welinkProjectBot:setGroupParallel',
+    async (_event, args: { botId: string; parallel: boolean }) => {
+      const bot = requireBot(runtime, args?.botId)
+      if (typeof args?.parallel !== 'boolean') {
+        throw new Error('parallel is required')
+      }
+      writeWelinkGroupParallel(bot.id, args.parallel)
+      // The driver reads the mode on each message, so the switch takes effect on the next one
+      // without tearing down a connection that is working.
+      return args.parallel
     }
   )
 }
