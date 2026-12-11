@@ -69,6 +69,7 @@
     "increase": "Increase by 0.1 MB",
     "decrease": "Decrease by 0.1 MB",
     "budget": "Maximum request size",
+    "custom": "Custom",
     "vision": "Isolated image analysis",
     "save": "Save",
     "restore": "Restore original configuration",
