@@ -39,16 +39,6 @@ export async function readManagedCredential(path: string): Promise<string | null
   return readPrivateRegularFile(path)
 }
 
-export async function managedCredentialMatches(
-  credential: AppliedConnection['credential']
-): Promise<boolean> {
-  if (credential.kind === 'environment') {
-    return true
-  }
-  const raw = await readManagedCredential(credential.path)
-  return raw !== null && credentialDigest(raw) === credential.digest
-}
-
 function stagedPath(path: string): string {
   return `${path}.staged`
 }
@@ -117,5 +107,6 @@ export async function publishManagedCredential(
   // CREATE_NEW staging plus a no-replace publish: neither step can replace a user's file.
   await link(stage, path)
   await removeCredentialStage(path)
-  return managedCredentialMatches(credential)
+  const raw = await readManagedCredential(path)
+  return raw !== null && credentialDigest(raw) === credential.digest
 }

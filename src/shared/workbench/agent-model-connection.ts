@@ -15,6 +15,10 @@ export function isOpenCodeModelConnectionAgent(agent: ModelConnectionAgent): boo
   return agent === 'opencode' || agent === 'opencode2'
 }
 
+export function requiresModelConnectionExit(agent: ModelConnectionAgent): boolean {
+  return agent === 'dsh' || isOpenCodeModelConnectionAgent(agent)
+}
+
 export const ModelIdSchema = z
   .string()
   .trim()
@@ -141,7 +145,8 @@ export const ModelConnectionPreviewInputSchema = z.discriminatedUnion('action', 
 export type ModelConnectionPreviewInput = z.infer<typeof ModelConnectionPreviewInputSchema>
 export const ModelConnectionCommitSchema = z.object({
   token: z.string().uuid(),
-  openCodeExited: z.boolean().optional()
+  openCodeExited: z.boolean().optional(),
+  dshExited: z.boolean().optional()
 })
 export type ModelConnectionCommitInput = z.infer<typeof ModelConnectionCommitSchema>
 
@@ -162,7 +167,6 @@ export type NativeUnavailableReason =
   | 'shell-override'
   | 'config-override'
   | 'session-environment'
-  | 'unverified'
   | 'unsupported-platform'
   | 'chat'
   | 'unknown'
@@ -180,7 +184,7 @@ export type ModelConnectionInspection =
   | { kind: 'unavailable'; reason: NativeUnavailableReason }
 
 export type ModelConnectionCredential =
-  | { kind: 'managed'; path: string }
+  | { kind: 'managed'; path: string; ref?: string }
   | { kind: 'environment'; name: string }
 
 export type ModelConnectionPreview = {
@@ -206,6 +210,10 @@ export type ModelConnectionError =
   | 'credential-unverified'
   | 'disconnect-before-key-change'
   | 'opencode-exit-required'
+  | 'dsh-exit-required'
+  | 'dsh-selection-unknown'
+  | 'dsh-selection-overrides'
+  | 'dsh-selection-dependent'
   | 'not-found'
 
 export type ModelConnectionResult<T> =

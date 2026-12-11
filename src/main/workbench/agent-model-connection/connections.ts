@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
-  isOpenCodeModelConnectionAgent,
+  requiresModelConnectionExit,
   type ModelConnectionAgent,
   type ModelConnectionCommitInput,
   type ModelConnectionInspection,
@@ -14,8 +14,9 @@ import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import { createConnectionJournal } from './connection-journal'
 import { planConnection } from './connection-plan'
+import { dshInputsStillCurrent } from './dsh-model-route'
 import { canonicalNativePath, changedFields } from './native-config'
-import { managedCredentialMatches } from './native-credential'
+import { managedCredentialMatches } from './native-credential-state'
 import type { NativeAvailability } from './native-target'
 import {
   ModelConnectionFailure,
@@ -28,7 +29,7 @@ import {
 type Plan = Awaited<ReturnType<typeof planConnection>>
 type PreviewEntry = {
   input: ModelConnectionPreviewInput
-  reviewed: Pick<Plan, 'credentialId' | 'pending' | 'entry'>
+  reviewed: Pick<Plan, 'credentialId' | 'pending' | 'entry' | 'routeSnapshots'>
   expires: number
 }
 
@@ -85,7 +86,7 @@ export function createModelConnections({
       state.connections.map(async (entry) => {
         const { agent, path } = entry.summary
         try {
-          const config = await readNativeConfig(path)
+          const config = await readNativeConfig(path, agent)
           const changed = changedFields(
             config,
             entry.fields.map(({ path, after }) => ({ path, value: after }))
@@ -165,7 +166,7 @@ export function createModelConnections({
       }
     },
     async preview(input: ModelConnectionPreviewInput): Promise<ModelConnectionPreview> {
-      const { credentialId, pending, entry } = await resolvePlan(input)
+      const { credentialId, pending, entry, routeSnapshots } = await resolvePlan(input)
       const token = randomUUID()
       const now = Date.now()
       for (const [id, preview] of previews) {
@@ -181,7 +182,7 @@ export function createModelConnections({
       }
       previews.set(token, {
         input,
-        reviewed: { credentialId, pending, entry },
+        reviewed: { credentialId, pending, entry, routeSnapshots },
         expires: now + 300_000
       })
       return {
@@ -195,19 +196,25 @@ export function createModelConnections({
         selection: entry.summary
       }
     },
-    async commit({ token, openCodeExited }: ModelConnectionCommitInput): Promise<null> {
+    async commit({ token, openCodeExited, dshExited }: ModelConnectionCommitInput): Promise<null> {
       const preview = previews.get(token)
       previews.delete(token)
       if (!preview || preview.expires <= Date.now()) {
         throw new ModelConnectionFailure('stale-preview')
       }
-      if (isOpenCodeModelConnectionAgent(preview.input.agent) && openCodeExited !== true) {
-        throw new ModelConnectionFailure('opencode-exit-required')
+      const { agent } = preview.input
+      if (requiresModelConnectionExit(agent)) {
+        const exited = agent === 'dsh' ? dshExited : openCodeExited
+        if (exited !== true) {
+          throw new ModelConnectionFailure(
+            agent === 'dsh' ? 'dsh-exit-required' : 'opencode-exit-required'
+          )
+        }
       }
       return transaction(async () => {
         const state = await journal.read()
         const { pending, entry } = preview.reviewed
-        const changes = changedFields(await readNativeConfig(pending.path), pending.before)
+        const changes = changedFields(await readNativeConfig(pending.path, agent), pending.before)
         if (changes.length) {
           throw new ModelConnectionFailure('conflict', { path: pending.path, fields: changes })
         }
@@ -220,7 +227,8 @@ export function createModelConnections({
         )
         if (
           !isDeepStrictEqual(reviewedEntry(entry), reviewedEntry(plan.entry)) ||
-          !isDeepStrictEqual(pending.after, plan.pending.after)
+          !isDeepStrictEqual(pending.after, plan.pending.after) ||
+          !isDeepStrictEqual(preview.reviewed.routeSnapshots, plan.routeSnapshots)
         ) {
           throw new ModelConnectionFailure('stale-preview', { path: pending.path })
         }
@@ -238,7 +246,13 @@ export function createModelConnections({
             plan.pending,
             plan.config,
             plan.contents,
-            plan.key
+            plan.key,
+            plan.routeSnapshots &&
+              (async () => {
+                if (!(await dshInputsStillCurrent(plan.routeSnapshots!))) {
+                  throw new ModelConnectionFailure('stale-preview', { path: pending.path })
+                }
+              })
           )
         } catch (error) {
           const current = await journal.read().catch(() => null)

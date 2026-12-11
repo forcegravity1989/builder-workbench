@@ -248,7 +248,9 @@ export async function inspectOpenCodeConfig(input: {
     const managedDir =
       process.platform === 'win32'
         ? join(env.PROGRAMDATA || 'C:\\ProgramData', 'opencode')
-        : '/Library/Application Support/opencode'
+        : process.platform === 'darwin'
+          ? '/Library/Application Support/opencode'
+          : '/etc/opencode'
     for (const candidate of [
       join(directory, 'config'),
       join(directory, 'service.json'),

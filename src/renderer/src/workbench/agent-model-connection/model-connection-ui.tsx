@@ -7,13 +7,15 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import type {
-  ModelConnectionAgent,
-  ModelConnectionError,
-  ModelConnectionResult,
-  NativeUnavailableReason,
-  ProviderProbeResult,
-  ProviderProtocol
+import {
+  isOpenCodeModelConnectionAgent,
+  requiresModelConnectionExit,
+  type ModelConnectionAgent,
+  type ModelConnectionError,
+  type ModelConnectionResult,
+  type NativeUnavailableReason,
+  type ProviderProbeResult,
+  type ProviderProtocol
 } from '../../../../shared/workbench/agent-model-connection'
 import './agent-model-connection.css'
 
@@ -22,6 +24,16 @@ export const AGENT_NAME: Record<ModelConnectionAgent, string> = {
   opencode: 'OpenCode 1.x',
   opencode2: 'OpenCode 2.x',
   dsh: 'DeepSeek Harness'
+}
+
+export function modelConnectionClientName(agent: ModelConnectionAgent): string {
+  return isOpenCodeModelConnectionAgent(agent) ? 'OpenCode' : AGENT_NAME[agent]
+}
+
+export function modelConnectionRestartHint(agent: ModelConnectionAgent): string | undefined {
+  return requiresModelConnectionExit(agent)
+    ? `重新启动读取此配置的 ${modelConnectionClientName(agent)}，再新建会话。`
+    : undefined
 }
 
 export const PROTOCOL_NAME: Record<ProviderProtocol, string> = {
@@ -41,8 +53,7 @@ export const NATIVE_UNAVAILABLE: Record<NativeUnavailableReason, string> = {
     'Monica 与外部 CLI 未确认读取同一份配置。核对账户目录、环境或项目配置后重新读取。',
   'session-environment':
     '终端服务沿用上一次启动的环境，暂不能确认新会话会读取相同配置。请先保存终端中的工作，再到「设置 → 终端 → 管理会话」重启终端服务。',
-  unverified: '尚未确认当前 CLI 版本与外部客户端共用配置，暂不能接入。',
-  'unsupported-platform': '此平台不支持本机模型接入。',
+  'unsupported-platform': '当前执行位置不能与本机 CLI 共用配置。',
   chat: '当前使用 Chat 启动，不能和外部 CLI 共用配置。可在本行切换到 CLI 后重新读取。',
   unknown: '无法确认原生配置。检查文件访问权限后重新读取。'
 }
@@ -60,6 +71,14 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   'disconnect-before-key-change':
     '此接入使用共享环境变量。请先解除接入，再更换环境变量中的密钥并重新接入。',
   'opencode-exit-required': '未修改原生配置。退出 OpenCode 后，重新读取配置并确认。',
+  'dsh-exit-required':
+    '未修改原生配置。退出 DeepSeek Harness 客户端及后台服务后，重新读取配置并确认。',
+  'dsh-selection-unknown':
+    '无法确认本次改动会怎样影响 /model 保存的选择，未写入。核对 DeepSeek Harness 的原生选择后重新读取配置。',
+  'dsh-selection-overrides':
+    'DeepSeek Harness 会优先使用 /model 保存的选择，未应用接入。核对原生选择后重新读取配置。',
+  'dsh-selection-dependent':
+    '本次改动会使 /model 保存的选择失效，未写入。先在 DeepSeek Harness 改选不依赖本次接入的可用模型，然后退出客户端及后台服务并重新读取配置。',
   'not-found': '找不到原有设置。重新读取最新设置后重试。'
 }
 

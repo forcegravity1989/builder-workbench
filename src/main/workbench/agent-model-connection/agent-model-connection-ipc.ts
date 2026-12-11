@@ -49,9 +49,6 @@ function register<T, R>(action: string, schema: ZodType<T>, run: (input: T) => P
 }
 
 export function registerAgentModelConnectionHandlers(store: Store): void {
-  if (process.platform !== 'win32' && process.platform !== 'darwin') {
-    return
-  }
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))

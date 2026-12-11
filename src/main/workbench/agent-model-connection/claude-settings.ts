@@ -60,7 +60,13 @@ export function hasClaudeEnvConflict(
     }
     const key = name.toUpperCase()
     if (key === 'HOME' || key === 'USERPROFILE') {
-      return !isAbsolute(value) || relative(home.toLowerCase(), value.toLowerCase()) !== ''
+      return (
+        !isAbsolute(value) ||
+        relative(
+          process.platform === 'win32' ? home.toLowerCase() : home,
+          process.platform === 'win32' ? value.toLowerCase() : value
+        ) !== ''
+      )
     }
     return (key !== CLAUDE_GATEWAY_TOKEN && isClaudeRouteEnv(key)) || key === 'XDG_CONFIG_HOME'
   })
@@ -177,7 +183,12 @@ export async function claudeHasSettingsOverride(
   if ((configStat && !configStat.isDirectory()) || workdirs.some((cwd) => !isAbsolute(cwd))) {
     return true
   }
-  const system = join(programFiles, 'ClaudeCode')
+  const system =
+    process.platform === 'win32'
+      ? join(programFiles, 'ClaudeCode')
+      : process.platform === 'darwin'
+        ? '/Library/Application Support/ClaudeCode'
+        : '/etc/claude-code'
   if (
     (await statIfPresent(join(system, 'managed-settings.json'))) ||
     (await statIfPresent(join(system, 'managed-settings.d'))) ||

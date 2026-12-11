@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
 import {
-  isOpenCodeModelConnectionAgent,
+  requiresModelConnectionExit,
   type ModelConnectionPreview,
   type ModelConnectionPreviewInput,
   type NativeUnavailableReason
@@ -20,6 +20,7 @@ import { modelConnectionCall } from './model-connection-data'
 import {
   AGENT_NAME,
   FailureDetails,
+  modelConnectionClientName,
   NATIVE_UNAVAILABLE,
   PROTOCOL_NAME,
   type OperationFailure
@@ -55,25 +56,23 @@ export function ModelConnectionPreviewDialog({
   const [failure, setFailure] = useState<OperationFailure | null>(null)
   const [working, setWorking] = useState<'reading' | 'writing' | null>('reading')
   const [outcomeUnknown, setOutcomeUnknown] = useState(false)
-  const [openCodeExited, setOpenCodeExited] = useState(false)
+  const [exited, setExited] = useState(false)
+  const exitHelpId = useId()
   const latest = useRef({ generation: 0 })
   const writing = useRef(false)
   const navigating = useRef(false)
   const disconnect = target.input.action === 'disconnect'
   const agent = AGENT_NAME[target.input.agent]
-  const requiresExit = isOpenCodeModelConnectionAgent(target.input.agent)
+  const requiresExit = requiresModelConnectionExit(target.input.agent)
+  const isDsh = target.input.agent === 'dsh'
   const canCommit =
-    !!preview &&
-    !working &&
-    !failure &&
-    (disconnect || allowApply) &&
-    (!requiresExit || openCodeExited)
+    !!preview && !working && !failure && (disconnect || allowApply) && (!requiresExit || exited)
   const read = useCallback(async () => {
     const request = ++latest.current.generation
     setWorking('reading')
     setFailure(null)
     setPreview(null)
-    setOpenCodeExited(false)
+    setExited(false)
     const result = await modelConnectionCall((api) => api.preview(target.input))
     if (request !== latest.current.generation) {
       return
@@ -102,8 +101,13 @@ export function ModelConnectionPreviewDialog({
     }
     writing.current = true
     setWorking('writing')
+    const confirmation = !requiresExit
+      ? {}
+      : isDsh
+        ? { dshExited: exited }
+        : { openCodeExited: exited }
     const result = await modelConnectionCall((api) =>
-      api.commit({ token: preview.token, ...(requiresExit ? { openCodeExited } : {}) })
+      api.commit({ token: preview.token, ...confirmation })
     )
     if (result.ok) {
       const readbackConfirmed = await onCommitted(preview)
@@ -177,18 +181,19 @@ export function ModelConnectionPreviewDialog({
         {preview && <PreviewDetails preview={preview} command={command} />}
         {preview && requiresExit && (
           <div className="amc-stack">
-            <p className="amc-note" id="amc-opencode-exit-help">
-              先退出会读取这份配置的本机 OpenCode 1.x 和 2.x，包括 Monica 内、外部客户端及后台服务。
-              只用 /new 新建会话不算退出。写入完成后再启动 OpenCode。
+            <p className="amc-note" id={exitHelpId}>
+              {isDsh
+                ? '先退出所有读取这份配置的本机 DeepSeek Harness 客户端及后台服务，包括 Monica 内和外部。只在已打开的客户端里新建会话不算退出。写入完成后再启动 DeepSeek Harness。'
+                : '先退出会读取这份配置的本机 OpenCode 1.x 和 2.x，包括 Monica 内、外部客户端及后台服务。只用 /new 新建会话不算退出。写入完成后再启动 OpenCode。'}
             </p>
             <label className="amc-exit-confirmation">
               <Checkbox
-                checked={openCodeExited}
-                onCheckedChange={(checked) => setOpenCodeExited(checked === true)}
+                checked={exited}
+                onCheckedChange={(checked) => setExited(checked === true)}
                 disabled={working === 'writing'}
-                aria-describedby="amc-opencode-exit-help"
+                aria-describedby={exitHelpId}
               />
-              已退出所有会读取这份配置的 OpenCode 客户端和后台服务
+              {`已退出所有会读取这份配置的 ${modelConnectionClientName(target.input.agent)} 客户端和后台服务`}
             </label>
           </div>
         )}
@@ -296,11 +301,16 @@ function PreviewDetails({
       <dt>凭据来源</dt>
       <dd>
         {credential.kind === 'managed'
-          ? 'Monica 管理的凭据文件：'
+          ? credential.ref
+            ? '原生凭据文件中由 Monica 管理的条目：'
+            : 'Monica 管理的凭据文件：'
           : '用户已有的环境变量（不会改写）：'}
         <code className="amc-literal">
           {credential.kind === 'managed' ? credential.path : credential.name}
         </code>
+        {credential.kind === 'managed' && credential.ref && (
+          <code className="amc-literal"> · {credential.ref}</code>
+        )}
       </dd>
       <dt>供应商</dt>
       <dd>{selection.providerName}</dd>

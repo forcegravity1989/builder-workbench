@@ -20,6 +20,7 @@ import {
 } from './model-connection-data'
 import {
   FailureDetails,
+  modelConnectionRestartHint,
   ModelSettingSelect,
   NATIVE_UNAVAILABLE,
   PROTOCOL_NAME,
@@ -188,13 +189,11 @@ export function AgentModelConnection({
     }
     setReadbackFailure(null)
     setDraft(null)
-    toast.success(
-      preview.action === 'disconnect'
-        ? '已解除接入。保留原有登录和无关设置。'
-        : isOpenCodeModelConnectionAgent(agent)
-          ? '已应用到原生配置。重新启动 OpenCode 后新建会话。'
-          : '已应用到原生配置。新建会话后使用所选模型。'
-    )
+    const disconnected = preview.action === 'disconnect'
+    const message = disconnected ? '已解除接入。保留原有登录和无关设置。' : '已应用到原生配置。'
+    const nextStep =
+      modelConnectionRestartHint(agent) ?? (disconnected ? '' : '新建会话后使用所选模型。')
+    toast.success(message + nextStep)
     return true
   }
 
@@ -485,9 +484,8 @@ function ConnectionStatus({
             <p className="amc-note">
               {!enabled
                 ? '停用不会恢复原生配置。读取此配置的外部 CLI 新会话仍会使用已应用的模型。'
-                : isOpenCodeModelConnectionAgent(active.agent)
-                  ? '重新启动读取此配置的 OpenCode，再新建会话。'
-                  : '对读取此配置的本机 CLI 新会话生效，已打开的会话不变。'}
+                : (modelConnectionRestartHint(active.agent) ??
+                  '对读取此配置的本机 CLI 新会话生效，已打开的会话不变。')}
             </p>
           )}
         </>

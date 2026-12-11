@@ -7,6 +7,9 @@ import type {
 } from '../../../shared/workbench/agent-model-connection'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import type { AppliedConnection, ConnectionJournal } from './connection-journal'
+import { readDshCredentialRef } from './dsh-credential-file'
+import { dshProfileLocations, inspectDshModelRoute } from './dsh-model-route'
+import { parseDshProfileConfig } from './dsh-profile-config'
 import {
   canonicalNativePath,
   captureChanges,
@@ -16,7 +19,7 @@ import {
   readField,
   renderConfig
 } from './native-config'
-import { managedCredentialMatches } from './native-credential'
+import { managedCredentialMatches } from './native-credential-state'
 import type { NativeAvailability, NativeField } from './native-target'
 import { ModelConnectionFailure, readNativeConfig } from './native-transaction'
 
@@ -99,6 +102,28 @@ async function buildNextConnection(
       throw new ModelConnectionFailure('credential-unverified', { path: nativePath })
     }
     credential = { kind: 'managed', path: nativePath, digest: credentialDigest(provider.key) }
+  } else if (target.credential.kind === 'dsh-ref') {
+    if (
+      agent !== 'dsh' ||
+      fileIdentityKey(target.credential.path) !==
+        fileIdentityKey(dshProfileLocations(path).credentials)
+    ) {
+      throw new ModelConnectionFailure('credential-unverified', { path })
+    }
+    const ref = `MONICA_MODEL_${credentialId.replaceAll('-', '').toUpperCase()}`
+    const refAvailable = await readDshCredentialRef(target.credential.path, ref).then(
+      (value) => value === null,
+      () => false
+    )
+    if (!refAvailable) {
+      throw new ModelConnectionFailure('credential-unverified', { path: target.credential.path })
+    }
+    credential = {
+      kind: 'dsh-ref',
+      path: target.credential.path,
+      ref,
+      digest: credentialDigest(provider.key)
+    }
   } else {
     const digest = credentialDigest(provider.key)
     if (
@@ -113,7 +138,14 @@ async function buildNextConnection(
     }
     credential = { kind: 'environment', name: target.credential.name, digest }
   }
-  const patches = target.patches(summary, credential.kind === 'managed' ? credential.path : null)
+  const patches = target.patches(
+    summary,
+    credential.kind === 'dsh-ref'
+      ? credential.ref
+      : credential.kind === 'managed'
+        ? credential.path
+        : null
+  )
   if (!patches?.length) {
     throw new ModelConnectionFailure('incompatible')
   }
@@ -135,7 +167,9 @@ export async function planConnection(
   if (input.action === 'disconnect' && !previous) {
     throw new ModelConnectionFailure('not-found')
   }
-  const previousConfig = previous ? await readNativeConfig(previous.summary.path) : null
+  const previousConfig = previous
+    ? await readNativeConfig(previous.summary.path, input.agent)
+    : null
   const owned = previous?.fields ?? []
   if (previousConfig && previous) {
     const conflicts = changedFields(
@@ -154,9 +188,46 @@ export async function planConnection(
       ? await buildNextConnection(state, input, credentialId, previous, resolveTarget, getProvider)
       : null
   const path = (current?.summary ?? previous!.summary).path
-  const config = previousConfig ?? (await readNativeConfig(path))
+  let nativeInputs = current?.target.inputs
+  if (!current && input.agent === 'dsh') {
+    const availability = await resolveTarget()
+    if (availability.kind !== 'ready') {
+      throw new ModelConnectionFailure('unavailable', { reason: availability.reason })
+    }
+    if (
+      fileIdentityKey(await canonicalNativePath(availability.target.path)) !== fileIdentityKey(path)
+    ) {
+      throw new ModelConnectionFailure('conflict', { path })
+    }
+    nativeInputs = availability.target.inputs
+  }
+  const config = previousConfig ?? (await readNativeConfig(path, input.agent))
   if (current && previous && !(await managedCredentialMatches(previous.credential))) {
     throw new ModelConnectionFailure('credential-unverified', { path })
+  }
+  if (config.kind === 'dsh-profile' && current) {
+    const managedRouteChanged =
+      previous &&
+      current.patches.some(
+        (patch) =>
+          patch.path[0] !== 'llm-pi-ai' &&
+          !owned.some((existing) => touches(existing.path, patch.path))
+      )
+    if (managedRouteChanged) {
+      throw new ModelConnectionFailure('conflict', { path })
+    }
+    const conflicts = current.patches.filter(
+      (field) =>
+        field.path[0] === 'llm-pi-ai' &&
+        readField(config, field.path) !== undefined &&
+        !owned.some((existing) => touches(existing.path, field.path))
+    )
+    if (conflicts.length) {
+      throw new ModelConnectionFailure('conflict', {
+        path,
+        fields: conflicts.map((field) => field.path.join('.'))
+      })
+    }
   }
   const captured = captureChanges(
     config,
@@ -202,5 +273,29 @@ export async function planConnection(
   } else if (contents !== null && contents !== config.text) {
     pending.configStage = `${path}.monica-${credentialId}.staged`
   }
-  return { config, contents, credentialId, pending, entry: next ?? previous!, key: current?.key }
+  const routeInspection =
+    config.kind === 'dsh-profile'
+      ? await inspectDshModelRoute({
+          path,
+          before: config,
+          after: parseDshProfileConfig(contents),
+          applied: current?.summary ?? null
+        })
+      : null
+  if (routeInspection && routeInspection.kind !== 'ready') {
+    throw new ModelConnectionFailure(`dsh-selection-${routeInspection.kind}`, {
+      path: routeInspection.path
+    })
+  }
+  return {
+    config,
+    contents,
+    credentialId,
+    pending,
+    entry: next ?? previous!,
+    key: current?.key,
+    routeSnapshots: routeInspection
+      ? [...routeInspection.snapshots, ...(nativeInputs ?? [])]
+      : undefined
+  }
 }

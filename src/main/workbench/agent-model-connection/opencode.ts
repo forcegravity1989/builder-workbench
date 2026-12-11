@@ -14,9 +14,7 @@ import type {
 } from './native-target'
 import { inspectOpenCodeConfig } from './opencode-config'
 import { resolveWindowsOpenCodeLaunch } from './opencode-windows'
-
-// Both releases consume the V1 provider shape; the reverse compatibility does not hold.
-const verifiedVersions = new Set(['1.18.35', '2.0.24'])
+import { resolvePosixNativeLaunch } from './posix-native-launch'
 const protocols = ['openai-chat'] as const satisfies readonly ProviderProtocol[]
 const alternateXdgRoots = ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME']
 const safeOpenCodeEnv = new Set([
@@ -48,7 +46,9 @@ function splitLaunch(command: string, args: string, shell: AgentStartupShell) {
     /[\r\n"'`$%!&|<>();^]/.test(executable) ||
     !/^opencode2?(?:\.(?:exe|cmd))?$/i.test(basename(executable)) ||
     (!isAbsolute(executable) && executable !== basename(executable)) ||
-    (isAbsolute(executable) && !/^[a-z]:[\\/]/iu.test(executable)) ||
+    (isAbsolute(executable) &&
+      process.platform === 'win32' &&
+      !/^[a-z]:[\\/]/iu.test(executable)) ||
     (shell === 'cmd' && (parsed?.[1] || parsed?.[3])) ||
     (shell === 'powershell' && (parsed?.[2] || parsed?.[3]) && !parsed?.[1])
   ) {
@@ -107,14 +107,8 @@ export function openCodeModelFields(
 export async function resolveOpenCodeTarget(
   input: NativeTargetInput,
   workdirs: readonly string[] = [input.cwd],
-  shell: AgentStartupShell = 'powershell'
+  shell: AgentStartupShell = process.platform === 'win32' ? 'powershell' : 'posix'
 ): Promise<NativeAvailability> {
-  if (process.platform !== 'win32') {
-    return {
-      kind: 'unavailable',
-      reason: process.platform === 'darwin' ? 'unverified' : 'unsupported-platform'
-    }
-  }
   const launch = splitLaunch(input.command, input.args, shell)
   if (!launch) {
     return { kind: 'unavailable', reason: 'launch-override' }
@@ -122,14 +116,14 @@ export async function resolveOpenCodeTarget(
   const { cwd, home } = input
   const env: NodeJS.ProcessEnv = {}
   for (const [key, value] of Object.entries(input.env)) {
-    const name = key.toUpperCase()
+    const name = process.platform === 'win32' ? key.toUpperCase() : key
     if (name in env && env[name] !== value) {
       return { kind: 'unavailable', reason: 'config-override' }
     }
     env[name] = value
   }
   for (const [key, value] of Object.entries(input.agentEnv)) {
-    const name = key.toUpperCase()
+    const name = process.platform === 'win32' ? key.toUpperCase() : key
     if (name === 'PATH' || name === 'PATHEXT') {
       return { kind: 'unavailable', reason: 'launch-override' }
     }
@@ -141,20 +135,22 @@ export async function resolveOpenCodeTarget(
     !isAbsolute(home) ||
     !isAbsolute(cwd) ||
     Object.entries(env).some(([key, value]) => value !== undefined && isOpenCodeOverride(key)) ||
-    [env.HOME, env.USERPROFILE].some(
+    (process.platform === 'win32' ? [env.HOME, env.USERPROFILE] : [env.HOME]).some(
       (value) =>
-        value !== undefined && normalize(value).toLowerCase() !== normalize(home).toLowerCase()
+        value !== undefined &&
+        (process.platform === 'win32'
+          ? normalize(value).toLowerCase() !== normalize(home).toLowerCase()
+          : normalize(value) !== normalize(home))
     )
   ) {
     return { kind: 'unavailable', reason: 'config-override' }
   }
   try {
-    const command = await resolveWindowsOpenCodeLaunch(launch.executable, {
-      env,
-      cwd,
-      home,
-      isConfigOverride: isOpenCodeOverride
-    })
+    const options = { env, cwd, home, isConfigOverride: isOpenCodeOverride }
+    const command =
+      process.platform === 'win32'
+        ? await resolveWindowsOpenCodeLaunch(launch.executable, options)
+        : await resolvePosixNativeLaunch(launch.executable, options)
     if (command.kind !== 'ready') {
       return { kind: 'unavailable', reason: command.kind }
     }
@@ -173,9 +169,6 @@ export async function resolveOpenCodeTarget(
     })
     if (!found?.version || found.pluginApi === 'unknown') {
       return { kind: 'unavailable', reason: 'unknown-version' }
-    }
-    if (!verifiedVersions.has(found.version)) {
-      return { kind: 'unavailable', reason: 'unverified' }
     }
     const standalone = launch.flags.includes('--standalone')
     const versionMatchesRow = (input.agent === 'opencode2') === (found.pluginApi === 'v2')

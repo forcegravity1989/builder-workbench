@@ -10,7 +10,10 @@ import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agen
 import { projectAgentLaunchProfile } from '../../../shared/agent-launch/choices/agent-launch-profile'
 import { nativeChatPreferenceFor } from '../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
-import { tokenizeStartupCommand } from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
+import {
+  tokenizeStartupCommand,
+  type AgentStartupShell
+} from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { forEachWithConcurrency } from '../../../shared/concurrency/map-with-concurrency'
 import {
   getConnectionExecutionHostId,
@@ -21,7 +24,10 @@ import { normalizeGlobalWindowsRuntimeDefault } from '../../../shared/execution-
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { canonicalizeWindowsShellOverride } from '../../../shared/shell/launch/windows-terminal-shell'
-import type { ModelConnectionAgent } from '../../../shared/workbench/agent-model-connection'
+import {
+  isOpenCodeModelConnectionAgent,
+  type ModelConnectionAgent
+} from '../../../shared/workbench/agent-model-connection'
 import { getSelectedClaudeAccountIdForTarget } from '../../claude-accounts/selection/runtime-selection'
 import {
   daemonOwnsFreshPersistentPtys,
@@ -34,6 +40,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import { resolveFloatingWorkspacePath } from '../../persistence/restoring-sessions/floating-workspace-normalization'
 import { resolveLocalWorkspaceRuntime } from '../../workspaces/execution-host/local-project-runtime-resolution'
 import { resolveClaudeTarget } from './claude'
+import { resolveDshTarget } from './dsh'
 import type { NativeAvailability } from './native-target'
 import { resolveOpenCodeTarget } from './opencode'
 
@@ -42,7 +49,9 @@ type LaunchStore = Pick<Store, 'getSettings' | 'getRepos' | 'getProjects' | 'get
 function isNativeDirectory(path: string): boolean {
   // Only fully qualified drive paths: drive-relative/root-relative and network paths do not
   // identify the same location in both launch contexts.
-  return /^[a-z]:[\\/]/iu.test(path) && !parseWslUncPath(path)
+  return process.platform === 'win32'
+    ? /^[a-z]:[\\/]/iu.test(path) && !parseWslUncPath(path)
+    : isAbsolute(path)
 }
 
 function isMissing(error: unknown): boolean {
@@ -59,7 +68,7 @@ async function localLaunchDirectories(
     if (!isNativeDirectory(path)) {
       throw new Error('Unresolved local launch directory')
     }
-    dirs.set(path.toLowerCase(), path)
+    dirs.set(process.platform === 'win32' ? path.toLowerCase() : path, path)
   }
   include(home)
   include(getDefaultFloatingWorkspacePath())
@@ -107,14 +116,21 @@ async function hasCurrentDirectoryCommand(
   command: string,
   dirs: readonly string[],
   env: NodeJS.ProcessEnv,
-  shell: 'cmd' | 'powershell'
+  shell: AgentStartupShell
 ): Promise<boolean> {
+  if (process.platform !== 'win32') {
+    return false
+  }
   const parsed = tokenizeStartupCommand(command, shell)
   if (!parsed.ok) {
     return true
   }
   const name = parsed.tokens[parsed.tokens[0] === '&' ? 1 : 0]
-  if (!name || isAbsolute(name) || !/^(?:claude|opencode2?)(?:\.(?:exe|cmd))?$/iu.test(name)) {
+  if (
+    !name ||
+    isAbsolute(name) ||
+    !/^(?:claude|opencode2?|dsh(?:-tui)?|dst|node)(?:\.(?:exe|cmd))?$/iu.test(name)
+  ) {
     // Adapter validates explicit paths and unsupported commands.
     return false
   }
@@ -144,23 +160,15 @@ export async function resolveModelConnectionTarget(
   store: LaunchStore,
   agent: ModelConnectionAgent
 ): Promise<NativeAvailability> {
-  if (process.platform !== 'win32' && process.platform !== 'darwin') {
-    return { kind: 'unavailable', reason: 'unsupported-platform' }
-  }
-  if (agent === 'dsh') {
-    return { kind: 'unavailable', reason: 'unverified' }
-  }
   const settings = store.getSettings()
   // These three agents offer Chat separately (Claude builtin, OpenCode 1/2 via ACP).
   if (nativeChatPreferenceFor(settings, agent)) {
     return { kind: 'unavailable', reason: 'chat' }
   }
-  if (process.platform !== 'win32') {
-    return { kind: 'unavailable', reason: 'unverified' }
-  }
   if (
-    settings.localAgentRuntime === 'wsl' ||
-    normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault).kind === 'wsl'
+    process.platform === 'win32' &&
+    (settings.localAgentRuntime === 'wsl' ||
+      normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault).kind === 'wsl')
   ) {
     return { kind: 'unavailable', reason: 'unsupported-platform' }
   }
@@ -174,11 +182,15 @@ export async function resolveModelConnectionTarget(
   )
   if (
     !isTuiAgentEnabled(agent, settings.disabledTuiAgents) ||
-    (terminal !== 'powershell.exe' && terminal !== 'pwsh.exe' && terminal !== 'cmd.exe')
+    (process.platform === 'win32' &&
+      terminal !== 'powershell.exe' &&
+      terminal !== 'pwsh.exe' &&
+      terminal !== 'cmd.exe')
   ) {
     return { kind: 'unavailable', reason: 'launch-override' }
   }
-  const shell = terminal === 'cmd.exe' ? 'cmd' : 'powershell'
+  const shell: AgentStartupShell =
+    process.platform === 'win32' ? (terminal === 'cmd.exe' ? 'cmd' : 'powershell') : 'posix'
   const command =
     settings.agentCmdOverrides?.[agent] ||
     getTuiAgentLaunchCommand(TUI_AGENT_CONFIG[agent], process.platform)
@@ -199,18 +211,34 @@ export async function resolveModelConnectionTarget(
   }
   const home = homedir()
   const appHome = app.getPath('home')
-  if (!isNativeDirectory(home) || relative(home.toLowerCase(), appHome.toLowerCase()) !== '') {
+  if (
+    !isNativeDirectory(home) ||
+    relative(
+      process.platform === 'win32' ? home.toLowerCase() : home,
+      process.platform === 'win32' ? appHome.toLowerCase() : appHome
+    ) !== ''
+  ) {
     return { kind: 'unavailable', reason: 'config-override' }
   }
   try {
     const managedClaude =
       agent === 'claude' &&
       getSelectedClaudeAccountIdForTarget(settings, { runtime: 'host' }) !== null
-    if (agent !== 'claude' && getManagedDataAccountService().list('opencode').activeAccountId) {
+    if (
+      isOpenCodeModelConnectionAgent(agent) &&
+      getManagedDataAccountService().list('opencode').activeAccountId
+    ) {
       return { kind: 'unavailable', reason: 'config-override' }
     }
     const workdirs = await localLaunchDirectories(store, home, settings.floatingTerminalCwd ?? '')
     if (await hasCurrentDirectoryCommand(command, workdirs, env, shell)) {
+      return { kind: 'unavailable', reason: 'launch-override' }
+    }
+    if (
+      agent === 'dsh' &&
+      ((await hasCurrentDirectoryCommand('dsh', workdirs, env, shell)) ||
+        (await hasCurrentDirectoryCommand('node', workdirs, env, shell)))
+    ) {
       return { kind: 'unavailable', reason: 'launch-override' }
     }
     const input = {
@@ -222,6 +250,9 @@ export async function resolveModelConnectionTarget(
       home,
       agentEnv,
       managedClaude
+    }
+    if (agent === 'dsh') {
+      return await resolveDshTarget(input, workdirs, shell)
     }
     return agent === 'claude'
       ? await resolveClaudeTarget(input, workdirs, shell)

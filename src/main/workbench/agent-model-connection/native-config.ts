@@ -12,11 +12,17 @@ import {
   type Node,
   type ParseError
 } from 'jsonc-parser'
+import {
+  readDshProfileField,
+  renderDshProfileConfig,
+  type DshProfileConfig
+} from './dsh-profile-config'
 import type { JsonValue, NativeField } from './native-target'
 
 export type FieldReading = { path: string[]; value?: JsonValue }
 export type ManagedField = { path: string[]; before?: JsonValue; after: JsonValue }
-export type NativeConfig = { text: string | null; root: Node }
+type JsoncConfig = { kind: 'jsonc'; text: string | null; root: Node }
+export type NativeConfig = JsoncConfig | DshProfileConfig
 
 export const MAX_NATIVE_CONFIG_BYTES = 2 * 1024 * 1024
 const RESTRICTED_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -35,7 +41,7 @@ function assertUniqueKeys(node: Node): void {
   node.children?.forEach(assertUniqueKeys)
 }
 
-export function parseNativeConfig(text: string | null): NativeConfig {
+export function parseNativeConfig(text: string | null): JsoncConfig {
   const errors: ParseError[] = []
   const root = parseTree((text ?? '{}').replace(/^\uFEFF/u, ' '), errors, {
     allowTrailingComma: true
@@ -44,11 +50,14 @@ export function parseNativeConfig(text: string | null): NativeConfig {
     throw new Error('Unreadable native configuration')
   }
   assertUniqueKeys(root)
-  return { text, root }
+  return { kind: 'jsonc', text, root }
 }
 
-export function readField({ root }: NativeConfig, path: string[]): JsonValue | undefined {
-  const node = findNodeAtLocation(root, path)
+export function readField(config: NativeConfig, path: string[]): JsonValue | undefined {
+  if (config.kind === 'dsh-profile') {
+    return readDshProfileField(config, path)
+  }
+  const node = findNodeAtLocation(config.root, path)
   // The parser builds null-prototype objects; normalize them to the journal's JSON representation.
   return node ? (structuredClone(getNodeValue(node)) as JsonValue) : undefined
 }
@@ -73,11 +82,14 @@ export function captureChanges(
   const fields = patches.map(({ path, value }) => {
     for (let length = 1; length < path.length; length++) {
       const parent = path.slice(0, length)
-      const node = findNodeAtLocation(config.root, parent)
-      if (node && node.type !== 'object') {
+      const current = readField(config, parent)
+      if (
+        current !== undefined &&
+        (current === null || typeof current !== 'object' || Array.isArray(current))
+      ) {
         throw new Error('Native configuration field is not an object')
       }
-      if (!node) {
+      if (current === undefined) {
         parents.set(JSON.stringify(parent), parent)
       }
     }
@@ -118,6 +130,9 @@ export function renderConfig(
   missingParents: string[][],
   mayRemoveFile: boolean
 ): string | null {
+  if (config.kind === 'dsh-profile') {
+    return renderDshProfileConfig(config, edits, missingParents, mayRemoveFile)
+  }
   let text = config.text ?? '{}\n'
   const formattingOptions = {
     insertSpaces: true,

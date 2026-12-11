@@ -8,6 +8,7 @@ import {
 } from '../../filesystem/atomic-file-publication'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import type {
+  ModelConnectionAgent,
   ModelConnectionCredential,
   ModelConnectionError,
   ModelConnectionResult
@@ -18,6 +19,9 @@ import type {
   createConnectionJournal,
   RetiredCredential
 } from './connection-journal'
+import { publishDshCredentialRef, recoverDshCredentialRef } from './dsh-credential-file'
+import { parseDshProfileConfig } from './dsh-profile-config'
+import { retireDshCredential } from './dsh-retired-credential'
 import {
   changedFields,
   credentialDigest,
@@ -29,13 +33,13 @@ import {
 import {
   assertUnusedCredentialPath,
   hasCanonicalPath,
-  managedCredentialMatches,
   publishManagedCredential,
   readManagedCredential,
   removeCredentialStage,
   removePrivateStage,
   writePrivateStage
 } from './native-credential'
+import { managedCredentialMatches } from './native-credential-state'
 
 export type JournalStore = ReturnType<typeof createConnectionJournal>
 type Pending = NonNullable<ConnectionJournal['pending']>
@@ -54,19 +58,30 @@ export class ModelConnectionFailure extends Error {
 }
 
 export function publicCredential(credential: Credential): ModelConnectionCredential {
-  return credential.kind === 'managed'
-    ? { kind: 'managed', path: credential.path }
-    : { kind: 'environment', name: credential.name }
+  return credential.kind === 'environment'
+    ? { kind: 'environment', name: credential.name }
+    : {
+        kind: 'managed',
+        path: credential.path,
+        ...(credential.kind === 'dsh-ref' ? { ref: credential.ref } : {})
+      }
 }
 
-export async function readNativeConfig(path: string): Promise<NativeConfig> {
+export async function readNativeConfig(
+  path: string,
+  agent?: ModelConnectionAgent
+): Promise<NativeConfig> {
   if (!(await hasCanonicalPath(path))) {
     throw new ModelConnectionFailure('conflict', { path })
   }
-  return parseNativeConfig(await readPrivateRegularFile(path))
+  const contents = await readPrivateRegularFile(path)
+  return agent === 'dsh' ? parseDshProfileConfig(contents) : parseNativeConfig(contents)
 }
 
-function mentionsCredential(node: NativeConfig['root'], name: string): boolean {
+function mentionsCredential(
+  node: ReturnType<typeof parseNativeConfig>['root'],
+  name: string
+): boolean {
   return (
     (node.type === 'string' && String(node.value).toLowerCase().includes(name)) ||
     (node.children?.some((child) => mentionsCredential(child, name)) ?? false)
@@ -89,8 +104,8 @@ async function keptConfigMentionsCredential(configPath: string, name: string): P
       candidate.startsWith(prefix) &&
       /^[0-9a-f]{16}(?:-\d+)?$/u.test(candidate.slice(prefix.length))
     ) {
-      const { root } = await readNativeConfig(path)
-      if (mentionsCredential(root, name)) {
+      const config = await readNativeConfig(path)
+      if (config.kind === 'jsonc' && mentionsCredential(config.root, name)) {
         return true
       }
     }
@@ -126,7 +141,7 @@ async function retireCredential(
   }
   // An unrelated config field can reuse this key file. Treat any mention as external ownership.
   const config = await readNativeConfig(configPath)
-  if (mentionsCredential(config.root, name)) {
+  if (config.kind === 'jsonc' && mentionsCredential(config.root, name)) {
     return true
   }
   if (!removeFileAtomicallyIfUnchanged(path, raw, CREDENTIAL_PUBLICATION)) {
@@ -142,7 +157,10 @@ async function cleanRetired(journal: JournalStore, state: ConnectionJournal): Pr
   const remaining: RetiredCredential[] = []
   for (const credential of state.retired) {
     try {
-      if (!(await retireCredential(credential, state.connections))) {
+      const retired = credential.ref
+        ? await retireDshCredential(credential, credential.ref, state.connections)
+        : await retireCredential(credential, state.connections)
+      if (!retired) {
         remaining.push(credential)
       }
     } catch {
@@ -162,8 +180,13 @@ async function settleConnection(
   displaced?: Credential
 ): Promise<ConnectionJournal> {
   const retired = [...(state.retired ?? [])]
-  if (displaced?.kind === 'managed') {
-    retired.push({ configPath, path: displaced.path, digest: displaced.digest })
+  if (displaced && displaced.kind !== 'environment') {
+    retired.push({
+      configPath,
+      path: displaced.path,
+      digest: displaced.digest,
+      ...(displaced.kind === 'dsh-ref' ? { ref: displaced.ref } : {})
+    })
   }
   const settled: ConnectionJournal = { version: 1, connections, retired }
   await journal.save(settled)
@@ -224,6 +247,8 @@ export async function recoverConnection(
   }
   if (next?.credential.kind === 'managed') {
     await removeCredentialStage(next.credential.path)
+  } else if (next?.credential.kind === 'dsh-ref') {
+    await recoverDshCredentialRef(next.credential.path, next.credential.ref)
   }
   const previous = state.connections.find((entry) => entry.summary.agent === agent)
   if (finalizeRemoval) {
@@ -235,7 +260,7 @@ export async function recoverConnection(
       previous?.credential
     )
   }
-  const config = await readNativeConfig(path)
+  const config = await readNativeConfig(path, agent)
   const beforeChanges = changedFields(config, before)
   const afterChanges = changedFields(config, after)
   const afterMatches =
@@ -265,7 +290,8 @@ export async function publishNativeConnection(
   pending: Pending,
   config: NativeConfig,
   contents: string | null,
-  key: string | undefined
+  key: string | undefined,
+  recheckInputs?: () => Promise<void>
 ): Promise<void> {
   const { path, next, configStage } = pending
   const credential = next?.credential
@@ -279,9 +305,18 @@ export async function publishNativeConnection(
     throw new ModelConnectionFailure('conflict', { path })
   }
   const inFlight = { ...state, pending }
+  await recheckInputs?.()
   await journal.save(inFlight)
   if (credential?.kind === 'managed') {
     if (!key || !(await publishManagedCredential(credential, key))) {
+      throw new ModelConnectionFailure('credential-unverified', { path: credential.path })
+    }
+  } else if (credential?.kind === 'dsh-ref') {
+    if (
+      !key ||
+      !(await publishDshCredentialRef(credential.path, credential.ref, null, key)) ||
+      !(await managedCredentialMatches(credential))
+    ) {
       throw new ModelConnectionFailure('credential-unverified', { path: credential.path })
     }
   }
@@ -297,6 +332,7 @@ export async function publishNativeConnection(
     if (!(await hasCanonicalPath(path))) {
       throw new ModelConnectionFailure('conflict', { path })
     }
+    await recheckInputs?.()
     const written =
       contents !== null
         ? writeFileAtomicallyIfUnchanged(path, config.text, contents, {

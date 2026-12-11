@@ -28,8 +28,7 @@ export function showLocalModelConnections(): boolean {
   ) {
     return false
   }
-  const platform = getRendererAppPlatform()
-  return platform === 'win32' || platform === 'darwin'
+  return true
 }
 
 export function modelConnectionAgentForSettings(

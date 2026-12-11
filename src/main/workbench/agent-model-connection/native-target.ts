@@ -34,12 +34,14 @@ export type NativeTarget = {
   path: string
   version: string
   protocols: readonly ProviderProtocol[]
+  inputs?: { path: string; digest: string | null }[]
   readers: ModelConnectionAgent[]
   models?: readonly string[]
   credential:
     | { kind: 'managed' }
+    | { kind: 'dsh-ref'; path: string }
     | { kind: 'environment'; name: string; activeDigest: string | null }
-  patches(selection: NativeSelection, credentialPath: string | null): NativeField[] | null
+  patches(selection: NativeSelection, credentialSource: string | null): NativeField[] | null
 }
 
 export type NativeAvailability =

@@ -5,13 +5,16 @@ import {
 } from '../../../shared/workbench/agent-model-connection'
 import { readModelConnectionFile, writeModelConnectionFile } from './model-connection-files'
 
+const DshRefSchema = z.string().regex(/^MONICA_MODEL_[A-F0-9]{32}$/u)
 const CredentialSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('managed'), path: z.string(), digest: z.string() }),
+  z.object({ kind: z.literal('dsh-ref'), path: z.string(), ref: DshRefSchema, digest: z.string() }),
   z.object({ kind: z.literal('environment'), name: z.string(), digest: z.string() })
 ])
 const RetiredCredentialSchema = z.object({
   configPath: z.string(),
   path: z.string(),
+  ref: DshRefSchema.optional(),
   digest: z.string()
 })
 const FieldPathSchema = z.array(z.string()).min(1)
