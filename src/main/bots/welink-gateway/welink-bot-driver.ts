@@ -92,6 +92,9 @@ export class WelinkBotDriver {
   /** Requests in the gate, running or waiting. Counted as each enters, before anything is awaited,
    *  so a burst arriving together still sees the gate full and says so instead of waiting silently. */
   private admitted = 0
+  /** A sender's first session still being created, and whether /new asked to discard it. Commands
+   *  ride their own lane, so a reset can arrive before there is a session to reset. */
+  private readonly starting = new Map<string, boolean>()
   private readonly turnsAbort = new AbortController()
   private disposed = false
 
@@ -258,6 +261,12 @@ export class WelinkBotDriver {
       : `[WeLink 私聊${sender ? ` sender=${sender}` : ''}]`
 
     let send: BotRunSend
+    // Creating a first session takes time, and /new rides its own lane: remember this one is on its
+    // way, so a reset typed meanwhile is not undone by the session that was already being made.
+    const lane = senderKey(toolSessionId, sender, false)
+    if (parallel) {
+      this.starting.set(lane, false)
+    }
     try {
       send = await this.sendMessage(
         toolSessionId,
@@ -267,15 +276,20 @@ export class WelinkBotDriver {
         parallel
       )
     } catch (error) {
+      this.starting.delete(lane)
       turnDone()
       this.pushText(turn, `${COPY.failedPrefix}${errorMessage(error)}`)
       return
     }
+    const discard = this.starting.get(lane) === true
+    this.starting.delete(lane)
     if (this.disposed) {
       turnDone()
       return
     }
-    this.deps.conversations.setOrcaSession(toolSessionId, sender, parallel, send.sessionId)
+    if (!discard) {
+      this.deps.conversations.setOrcaSession(toolSessionId, sender, parallel, send.sessionId)
+    }
     void this.followTurn(turn, send, turnDone)
   }
 
@@ -417,6 +431,12 @@ export class WelinkBotDriver {
           return
         }
         this.deps.conversations.resetOrcaSession(toolSessionId, sender, parallel)
+        // Their first session may still be being created: hold the reset until it lands, so the next
+        // message really does start over instead of continuing the one already on its way.
+        const lane = senderKey(toolSessionId, sender, false)
+        if (this.starting.has(lane)) {
+          this.starting.set(lane, true)
+        }
         this.pushText(turn, COPY.newConversation)
         return
       }
@@ -491,6 +511,7 @@ export class WelinkBotDriver {
       watch.dispose()
     }
     this.watches.clear()
+    this.starting.clear()
   }
 }
 

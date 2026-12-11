@@ -55,12 +55,18 @@ export function writeWelinkGroupParallel(
   parallel: boolean,
   folder: string = welinkGatewayFolder()
 ): void {
+  const current = readWelinkGroupMode(botId, folder)
+  // Writing the mode it already holds is not a switch. A second settings panel still showing the old
+  // value must not start everyone over again when its owner flips what is already set.
+  if (current.parallel === parallel) {
+    return
+  }
   const file = modeFile(botId, folder)
   mkdirSync(join(file, '..'), { recursive: true })
   const body: StoredMode = {
     version: FILE_VERSION,
     parallel,
-    epoch: readWelinkGroupMode(botId, folder).epoch + 1
+    epoch: current.epoch + 1
   }
   writeFileDurableSync(`${file}.tmp`, file, JSON.stringify(body, null, 2))
 }

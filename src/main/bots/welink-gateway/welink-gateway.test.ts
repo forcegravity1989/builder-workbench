@@ -294,6 +294,15 @@ describe('WelinkBotDriver group mode', () => {
     h.finish(3, '答四')
     await h.settle()
 
+    // Writing the mode it already holds is not a switch: a second panel still showing the old value
+    // must not start everyone over again.
+    h.setMode(false)
+    await h.chat('li', '同值写入之后')
+    await h.settle()
+    expect(h.sends[4]).toMatchObject({ sessionId: 'orca-4' })
+    h.finish(4, '答五')
+    await h.settle()
+
     // A switch made while a message waits is applied once, by the message that waits: the turn
     // already running in the old mode must not clear the sessions the new one just opened.
     const late = driverHarness(tempDir('welink-driver-'))
@@ -361,6 +370,26 @@ describe('WelinkBotDriver group mode', () => {
     direct.finish(0, '答私聊')
     await direct.settle()
     expect(direct.replies).toEqual(['答私聊'])
+
+    // /new typed while that sender's first session is still being created still starts the next
+    // message over: the reset is not undone by the session that was already on its way.
+    const reset = driverHarness(tempDir('welink-driver-'), 'ses_n')
+    reset.setMode(true)
+    reset.holdSends()
+    const starting = reset.chat('wang', '第一问')
+    await reset.settle()
+    await reset.chat('wang', '/new')
+    expect(reset.replies).toEqual(['@wang 好的，下一条消息将开始一个新会话。'])
+    reset.openSendGate()
+    await starting
+    await reset.settle()
+    reset.finish(0, '答第一问')
+    await reset.settle()
+    await reset.chat('wang', '第二问')
+    await reset.settle()
+    expect(reset.sends[1]).toMatchObject({ sessionId: 'orca-2', title: 'WeLink 群 9001 · wang' })
+    reset.finish(1, '答第二问')
+    await reset.settle()
   })
 
   it('queues the sender beyond the cap, and still reaches their commands meanwhile', async () => {
