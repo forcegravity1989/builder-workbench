@@ -19,33 +19,72 @@
         <a href="intent.md">意图</a><a href="spec.md">规格</a><a href="STATUS.md">状态</a>
       </div>
       <div class="review-line">
-        <details><summary>旅程说明</summary><p>添加供应商 → 登记并测试模型 → 在智能体行预览、接入 → 应用更新或解除。真实会话不在原型内，回现有开工入口验证。</p></details>
-        <label>场景 <select id="scenario">
-          <option value="empty">从空态开始</option>
-          <option value="existing">已有接入和供应商更新</option>
-        </select></label>
-        <details><summary>参考来源</summary><p><a href="https://github.com/yetone/magpie/blob/e51d58630ac19620f415a8c851a6a2c2ce76ca06/docs/reference.md#L3669-L3708">Magpie 管理流程</a>；Monica 布局见证据与限制。</p></details>
-        <button id="theme" class="btn btn-ghost" type="button" aria-pressed="false">切换深色</button>
+        <details>
+          <summary>旅程说明</summary>
+          <p>
+            添加供应商 → 登记并测试模型 → 在智能体行预览、接入 →
+            应用更新或解除。真实会话不在原型内，回现有开工入口验证。
+          </p>
+        </details>
+        <label
+          >场景
+          <select id="scenario">
+            <option value="empty">从空态开始</option>
+            <option value="existing">已有接入和供应商更新</option>
+          </select></label
+        >
+        <details>
+          <summary>参考来源</summary>
+          <p>
+            <a
+              href="https://github.com/yetone/magpie/blob/e51d58630ac19620f415a8c851a6a2c2ce76ca06/docs/reference.md#L3669-L3708"
+              >Magpie 管理流程</a
+            >；Monica 布局见证据与限制。
+          </p>
+        </details>
+        <button id="theme" class="btn btn-ghost" type="button" aria-pressed="false">
+          切换深色
+        </button>
         <button id="reset" class="btn btn-ghost" type="button">重置场景</button>
         <details>
           <summary>证据与限制</summary>
-          <p>原型注释：静态表达，待真壳视觉校准。源码基线 <code>ce385eee69</code>。实际加载设计系统和 Workbench 主题 CSS；按 <a href="../../../src/renderer/src/components/settings/page/settings-page-renderer.tsx">设置页面</a>、<a href="../../../src/renderer/src/components/settings/accounts/AccountsPane.tsx">账户区</a>和 <a href="../../../src/renderer/src/components/settings/agents/launch/AgentCatalogRow.tsx">智能体行</a>静态表达，未加载产品 React 控件。只呈现相关设置区域，左侧其他入口、账户与启动控件仅定位；不模拟外层窗口。</p>
-          <p>原型可走通添加、预览、应用更新、解除、OpenCode 和 DeepSeek Harness 的退出确认、同文件争用和示例失败恢复。不会检测客户端是否退出，也不验证真实 Electron、文件写入或模型请求。DeepSeek Harness 写入尚未开放；实测范围见状态页。</p>
+          <p>
+            原型注释：静态表达，待真壳视觉校准。源码基线 <code>ce385eee69</code>。实际加载设计系统和
+            Workbench 主题 CSS；按
+            <a href="../../../src/renderer/src/components/settings/page/settings-page-renderer.tsx"
+              >设置页面</a
+            >、<a href="../../../src/renderer/src/components/settings/accounts/AccountsPane.tsx"
+              >账户区</a
+            >和
+            <a
+              href="../../../src/renderer/src/components/settings/agents/launch/AgentCatalogRow.tsx"
+              >智能体行</a
+            >静态表达，未加载产品 React
+            控件。只呈现相关设置区域，左侧其他入口、账户与启动控件仅定位；不模拟外层窗口。
+          </p>
+          <p>
+            原型可走通添加、预览、应用更新、解除、OpenCode 和 DeepSeek Harness
+            的退出确认、同文件争用和示例失败恢复。不会检测客户端是否退出，也不验证真实
+            Electron、文件写入或模型请求。各系统的四个目标已开放接入入口；实际兼容组合与实测范围见状态页。
+          </p>
         </details>
-        <label>模拟失败 <select id="fault">
-          <option value="">无</option>
-          <option value="models">没有模型列表</option>
-          <option value="auth">模型认证失败</option>
-          <option value="storage">无法写入本机记录</option>
-          <option value="conflict">外部配置冲突</option>
-          <option value="transient-conflict">外部配置冲突，重读时已解决</option>
-          <option value="write">配置写入失败</option>
-          <option value="unreadable">无法读取原生配置</option>
-          <option value="scope">两端配置不同</option>
-          <option value="dsh-saved-model">DeepSeek Harness 的原生选择会覆盖接入</option>
-          <option value="dsh-choice-unknown">无法确认 DeepSeek Harness 的原生选择</option>
-          <option value="dsh-saved-dependency">改动会使 DeepSeek Harness 的原生选择失效</option>
-        </select></label>
+        <label
+          >模拟失败
+          <select id="fault">
+            <option value="">无</option>
+            <option value="models">没有模型列表</option>
+            <option value="auth">模型认证失败</option>
+            <option value="storage">无法写入本机记录</option>
+            <option value="conflict">外部配置冲突</option>
+            <option value="transient-conflict">外部配置冲突，重读时已解决</option>
+            <option value="write">配置写入失败</option>
+            <option value="unreadable">无法读取原生配置</option>
+            <option value="scope">两端配置不同</option>
+            <option value="dsh-saved-model">DeepSeek Harness 的原生选择会覆盖接入</option>
+            <option value="dsh-choice-unknown">无法确认 DeepSeek Harness 的原生选择</option>
+            <option value="dsh-saved-dependency">改动会使 DeepSeek Harness 的原生选择失效</option>
+          </select></label
+        >
       </div>
     </header>
 
@@ -53,23 +92,57 @@
       <aside class="settings-nav" aria-label="设置导航">
         <strong>设置</strong>
         <p>AI 能力</p>
-        <button id="nav-agents" type="button" class="btn btn-ghost" aria-controls="agents">智能体</button>
+        <button id="nav-agents" type="button" class="btn btn-ghost" aria-controls="agents">
+          智能体
+        </button>
         <span class="inactive">MCP 服务器</span>
-        <button id="nav-accounts" type="button" class="btn btn-ghost" aria-controls="accounts" aria-current="page">AI 供应商账户</button>
+        <button
+          id="nav-accounts"
+          type="button"
+          class="btn btn-ghost"
+          aria-controls="accounts"
+          aria-current="page"
+        >
+          AI 供应商账户
+        </button>
         <span class="inactive">编排</span>
       </aside>
       <main>
         <div class="settings-header">
-          <span>设置 <span aria-hidden="true">›</span> <strong id="crumb">AI 供应商账户</strong></span>
+          <span
+            >设置 <span aria-hidden="true">›</span> <strong id="crumb">AI 供应商账户</strong></span
+          >
           <span class="tag">本机</span>
         </div>
         <section id="accounts" class="pane" aria-labelledby="accounts-title">
-          <header class="pane-title"><h1 id="accounts-title">AI 供应商账户</h1><p>管理本机模型供应商及原有订阅账户。</p></header>
+          <header class="pane-title">
+            <h1 id="accounts-title">AI 供应商账户</h1>
+            <p>管理本机模型供应商及原有订阅账户。</p>
+          </header>
           <section aria-labelledby="providers-title">
             <header class="group-title">
-              <div><h2 id="providers-title">模型供应商</h2><p>同一把 API 密钥可以用于这个供应商的多个端点。</p></div>
-              <button id="add-provider" class="btn btn-secondary btn-icon" type="button" aria-label="添加模型供应商">
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              <div>
+                <h2 id="providers-title">模型供应商</h2>
+                <p>同一把 API 密钥可以用于这个供应商的多个端点。</p>
+              </div>
+              <button
+                id="add-provider"
+                class="btn btn-secondary btn-icon"
+                type="button"
+                aria-label="添加模型供应商"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
                 <span class="tip" aria-hidden="true">添加模型供应商</span>
               </button>
             </header>
@@ -77,8 +150,13 @@
             <form id="provider-form" class="group editor" hidden>
               <h3 id="provider-form-title">添加模型供应商</h3>
               <div class="fields">
-                <label class="field">供应商名称 <input class="input" id="provider-name" required /></label>
-                <label class="field">API 密钥 <input class="input" id="provider-key" type="password" autocomplete="off" /></label>
+                <label class="field"
+                  >供应商名称 <input class="input" id="provider-name" required
+                /></label>
+                <label class="field"
+                  >API 密钥
+                  <input class="input" id="provider-key" type="password" autocomplete="off"
+                /></label>
               </div>
               <div id="endpoints"></div>
               <button id="add-endpoint" class="btn btn-ghost" type="button">添加端点</button>
@@ -90,14 +168,31 @@
             </form>
           </section>
           <section aria-labelledby="accounts-context">
-            <header class="group-title"><div><h2 id="accounts-context">订阅账户</h2><p>保留已有登录、切换和用量设置。</p></div></header>
-            <ul class="group context-list"><li>Claude Code · 系统默认账户</li><li>Codex · 系统默认账户</li><li>OpenCode Go · 账户与用量</li></ul>
+            <header class="group-title">
+              <div>
+                <h2 id="accounts-context">订阅账户</h2>
+                <p>保留已有登录、切换和用量设置。</p>
+              </div>
+            </header>
+            <ul class="group context-list">
+              <li>Claude Code · 系统默认账户</li>
+              <li>Codex · 系统默认账户</li>
+              <li>OpenCode Go · 账户与用量</li>
+            </ul>
           </section>
         </section>
         <section id="agents" class="pane" aria-labelledby="agents-title" hidden>
-          <header class="pane-title"><h1 id="agents-title">智能体</h1><p>管理本机智能体、默认启动方式和命令。</p></header>
+          <header class="pane-title">
+            <h1 id="agents-title">智能体</h1>
+            <p>管理本机智能体、默认启动方式和命令。</p>
+          </header>
           <section aria-labelledby="launch-title">
-            <header class="group-title"><div><h2 id="launch-title">启动设置</h2><p>展开已安装的智能体查看模型接入。</p></div></header>
+            <header class="group-title">
+              <div>
+                <h2 id="launch-title">启动设置</h2>
+                <p>展开已安装的智能体查看模型接入。</p>
+              </div>
+            </header>
             <div id="agent-list" class="group"></div>
           </section>
         </section>
@@ -108,15 +203,19 @@
     <dialog id="confirm" aria-labelledby="confirm-title">
       <div class="dialog-frame">
         <h2 id="confirm-title"></h2>
-        <p id="confirm-demo-limit" class="feedback" hidden>仅演示目标流程。Monica 目前不能写入 DeepSeek Harness 的原生配置。</p>
         <p id="confirm-copy"></p>
         <dl id="preview"></dl>
         <div id="confirm-exit" hidden>
           <p id="confirm-exit-help"></p>
-          <label class="confirm-check"><input id="client-exited" type="checkbox" aria-describedby="confirm-exit-help" /> <span id="client-exited-label"></span></label>
+          <label class="confirm-check"
+            ><input id="client-exited" type="checkbox" aria-describedby="confirm-exit-help" />
+            <span id="client-exited-label"></span
+          ></label>
         </div>
         <p id="confirm-error" class="error" role="alert" hidden></p>
-        <button id="refresh-preview" class="btn btn-secondary" type="button" hidden>重新读取配置</button>
+        <button id="refresh-preview" class="btn btn-secondary" type="button" hidden>
+          重新读取配置
+        </button>
         <div class="actions">
           <button id="cancel-confirm" class="btn btn-ghost" type="button" autofocus>取消</button>
           <button id="apply-confirm" class="btn btn-primary" type="button"></button>

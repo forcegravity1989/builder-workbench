@@ -35,7 +35,7 @@ const agents = [
     id: 'oc2',
     name: 'OpenCode 2.x',
     cmd: 'opencode2 --standalone',
-    protocols: ['chat', 'responses'],
+    protocols: ['chat'],
     path: '~/.config/opencode/opencode.jsonc',
     source: '用户已有环境变量：DEMO_OPENCODE_KEY',
     exit: openCodeExit,
@@ -45,7 +45,7 @@ const agents = [
     id: 'dsh',
     name: 'DeepSeek Harness',
     cmd: 'dsh-tui . --backend=dsh',
-    protocols: ['chat', 'responses', 'anthropic', 'gemini'],
+    protocols: ['chat'],
     path: '~/.dsh/profiles/dsh-tui/cordis.patch.yml',
     source: '智能体凭据文件：~/.dsh/.credentials.yaml',
     exit: {
@@ -593,7 +593,6 @@ function openConfirm(context) {
       ? `解除 ${agent.name} 的模型接入`
       : `接入 ${agent.name}`
   $('confirm-title').textContent = title
-  $('confirm-demo-limit').hidden = agent?.id !== 'dsh'
   $('apply-confirm').textContent = deleting ? '删除供应商' : remove ? '解除接入' : '应用到原生配置'
   $('apply-confirm').className = `btn ${deleting ? 'btn-danger' : 'btn-primary'}`
   $('confirm-copy').textContent = deleting
