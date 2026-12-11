@@ -29,6 +29,15 @@
       "granularity": "unavailable"
     },
     {
+      "id": "workspace.create",
+      "category": "项目与工作树",
+      "name": "创建工作区",
+      "trigger": "工作区创建成功；source=unknown 的部分含定时任务创建，当前无法与用户发起区分（#1042），解读时不全部视为人工动作",
+      "sourceEvent": "workspace_created",
+      "match": {},
+      "granularity": "event"
+    },
+    {
       "id": "workspace.open_from_search",
       "category": "项目与工作树",
       "name": "搜索并打开工作区",
@@ -81,6 +90,18 @@
       }
     },
     {
+      "id": "session.create_unattributed",
+      "category": "会话与 Agent",
+      "name": "未归因入口新建会话",
+      "trigger": "入口归因缺失（launch_source=unknown）的新建会话就绪；主体为用户经原生聊天发起，混有定时任务启动的会话（#1042），客户端归因修复（#1039）后本动作量应收敛；解读时与「新建会话」合并看待；同一安装、用户和时间戳的共享主机新建会话逐条抵扣",
+      "sourceEvent": "agent_started",
+      "match": {
+        "request_kind": "new",
+        "launch_source": "unknown"
+      },
+      "granularity": "event"
+    },
+    {
       "id": "session.continue",
       "category": "会话与 Agent",
       "name": "继续已有会话",
@@ -115,6 +136,27 @@
       "exclude": {
         "launch_source": ["orchestration", "cli", "unknown"]
       }
+    },
+    {
+      "id": "session.resume_unattributed",
+      "category": "会话与 Agent",
+      "name": "未归因入口恢复会话",
+      "trigger": "入口归因缺失（launch_source=unknown）的恢复会话就绪；来自会话获取路径（原生聊天、移动端中继、Bot），客户端归因修复（#1039）后本动作量应收敛；解读时与「恢复休眠会话」合并看待",
+      "sourceEvent": "agent_started",
+      "match": {
+        "request_kind": "resume",
+        "launch_source": "unknown"
+      },
+      "granularity": "event"
+    },
+    {
+      "id": "chat.message_sent",
+      "category": "会话与 Agent",
+      "name": "原生聊天发送消息",
+      "trigger": "用户在原生聊天向 agent 发出的消息被接受；采样上报（每 UTC 日每客户端首条全量、后续约 10%），事件数只是下限，消息量须按采样率估算；采用人数准确，活跃日在 UTC/北京时区边界（仅在北京时间 0–8 点活跃的日子）可能缺失。与「继续已有会话」部分重叠：聊天室内发送同时触发两者，本动作另含开启新会话的发送；Bot 主页发送触发「向 Bot 派活」+本动作；统计消息量时不与其他动作相加",
+      "sourceEvent": "native_chat_message_sent",
+      "match": {},
+      "granularity": "event"
     },
     {
       "id": "session.dictate",

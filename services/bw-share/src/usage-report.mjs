@@ -95,112 +95,148 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
       throw error
     }
   }
-  const directories =
-    (await readWhileRetained(() => readdir(rootDir, { withFileTypes: true }))) ?? []
-  for (const dayDir of directories) {
-    if (!dayDir.isDirectory() || !/^\d{4}-\d{2}-\d{2}$/.test(dayDir.name)) {
-      continue
-    }
-    const directory = join(rootDir, dayDir.name)
-    for (const file of (await readWhileRetained(() => readdir(directory))) ?? []) {
-      if (!file.endsWith('.ndjson')) {
+  async function* usageRows() {
+    const sharedStarts = new Map()
+    const unattributedStarts = []
+    const startKey = (row) => JSON.stringify([row.install, row.user, row.at])
+    const directories =
+      (await readWhileRetained(() => readdir(rootDir, { withFileTypes: true }))) ?? []
+    for (const dayDir of directories) {
+      if (!dayDir.isDirectory() || !/^\d{4}-\d{2}-\d{2}$/.test(dayDir.name)) {
         continue
       }
-      const batch = await readWhileRetained(() => readFile(join(directory, file), 'utf8'))
-      for (const line of batch?.trim().split('\n') ?? []) {
-        const row = JSON.parse(line)
-        const day = shanghaiDay.format(new Date(row.at))
-        const identity = JSON.stringify([row.install, row.id])
-        if (day > end || observed.has(identity)) {
+      const directory = join(rootDir, dayDir.name)
+      for (const file of (await readWhileRetained(() => readdir(directory))) ?? []) {
+        if (!file.endsWith('.ndjson')) {
           continue
         }
-        observed.add(identity)
-        const actions = (actionsByEvent.get(row.event) ?? []).filter(
-          (a) => matches(row, a) || (a.alternateSource && matches(row, a.alternateSource))
-        )
-        const active =
-          row.event === 'meaningful_activity_day' || actions.some((a) => a.actor !== 'system')
-        receivedDays.add(day)
-        if (active && row.user) {
-          const history = userHistory.get(row.user) ?? new Set()
-          history.add(day)
-          userHistory.set(row.user, history)
-        }
-        if (day < start) {
-          if (profiles && day >= priorStart && day <= priorEnd) {
-            for (const base of actions) {
-              if (systemActions.has(base.id)) {
-                continue
-              }
-              priorFeatures.add(base.id)
-              for (const derived of derivedByAction.get(base.id) ?? []) {
-                if (row.attributes.host_type === derived.filter.hostType) {
-                  priorFeatures.add(derived.id)
-                }
-              }
-            }
+        const batch = await readWhileRetained(() => readFile(join(directory, file), 'utf8'))
+        for (const line of batch?.trim().split('\n') ?? []) {
+          const row = JSON.parse(line)
+          const day = shanghaiDay.format(new Date(row.at))
+          const identity = JSON.stringify([row.install, row.id])
+          if (day > end || observed.has(identity)) {
+            continue
           }
-          continue
-        }
-        receivedEvents++
-        const profile =
-          profiles && row.user && (active || row.event === 'agent_error')
-            ? getProfile(row.user)
-            : undefined
-        if (profile && active) {
-          profile.days.add(day)
-          profile.installs.add(row.install)
-          profile.versions.add(row.version)
-          profile.last = Math.max(profile.last, Date.parse(row.at))
-        }
-        if (profile && row.event === 'agent_error') {
-          profile.errors++
-          if (profile.key === person) {
-            profile.timeline.push({
-              at: row.at,
-              version: row.version,
-              error: true,
-              agent: row.attributes.agent_kind
-            })
+          observed.add(identity)
+          const actions = (actionsByEvent.get(row.event) ?? []).filter(
+            (a) => matches(row, a) || (a.alternateSource && matches(row, a.alternateSource))
+          )
+          if (actions.some(({ id }) => id === 'session.create_unattributed')) {
+            unattributedStarts.push({ row, day, actions })
+            continue
           }
-        }
-        let actionLogged = false
-        for (const base of actions) {
-          if (base.id === 'terminal.active_day') {
-            const installDay = JSON.stringify([row.install, day])
-            if (terminalDays.has(installDay)) {
-              continue
-            }
-            terminalDays.add(installDay)
+          if (
+            row.event === 'bw_usage_action' &&
+            actions.some(({ id }) => id === 'session.create') &&
+            row.attributes.host_type === 'shared'
+          ) {
+            const key = startKey(row)
+            sharedStarts.set(key, (sharedStarts.get(key) ?? 0) + 1)
           }
-          count(totals, base.id, base.actor === 'system' ? { ...row, user: undefined } : row, day)
-          if (profile && base.actor !== 'system') {
-            countProfileAction(profile, base, row)
-            if (!actionLogged) {
-              profile.actions++
-              actionLogged = true
-            }
-          }
-          for (const derived of derivedByAction.get(base.id) ?? []) {
-            if (row.attributes.host_type === derived.filter.hostType) {
-              count(totals, derived.id, row, day)
-              if (profile && base.actor !== 'system') {
-                countProfileAction(profile, derived, row)
-              }
-            }
-          }
-        }
-        if (!active) {
-          continue
-        }
-        count(daily, day, row, day)
-        installs.add(row.install)
-        if (row.user) {
-          users.add(row.user)
-        } else {
-          unidentified.add(row.install)
+          yield { row, day, actions }
         }
       }
+    }
+    // Historical rows lack a shared operation ID. Pair only identical timestamps,
+    // one for one, even when the counterpart arrives later or in another batch.
+    for (const { row, day, actions } of unattributedStarts) {
+      const key = startKey(row)
+      const remaining = sharedStarts.get(key) ?? 0
+      if (remaining > 0) {
+        sharedStarts.set(key, remaining - 1)
+        yield {
+          row,
+          day,
+          actions: actions.filter(({ id }) => id !== 'session.create_unattributed')
+        }
+      } else {
+        yield { row, day, actions }
+      }
+    }
+  }
+  for await (const { row, day, actions } of usageRows()) {
+    const active =
+      row.event === 'meaningful_activity_day' || actions.some((a) => a.actor !== 'system')
+    receivedDays.add(day)
+    if (active && row.user) {
+      const history = userHistory.get(row.user) ?? new Set()
+      history.add(day)
+      userHistory.set(row.user, history)
+    }
+    if (day < start) {
+      if (profiles && day >= priorStart && day <= priorEnd) {
+        for (const base of actions) {
+          if (systemActions.has(base.id)) {
+            continue
+          }
+          priorFeatures.add(base.id)
+          for (const derived of derivedByAction.get(base.id) ?? []) {
+            if (row.attributes.host_type === derived.filter.hostType) {
+              priorFeatures.add(derived.id)
+            }
+          }
+        }
+      }
+      continue
+    }
+    receivedEvents++
+    const profile =
+      profiles && row.user && (active || row.event === 'agent_error')
+        ? getProfile(row.user)
+        : undefined
+    if (profile && active) {
+      profile.days.add(day)
+      profile.installs.add(row.install)
+      profile.versions.add(row.version)
+      profile.last = Math.max(profile.last, Date.parse(row.at))
+    }
+    if (profile && row.event === 'agent_error') {
+      profile.errors++
+      if (profile.key === person) {
+        profile.timeline.push({
+          at: row.at,
+          version: row.version,
+          error: true,
+          agent: row.attributes.agent_kind
+        })
+      }
+    }
+    let actionLogged = false
+    for (const base of actions) {
+      if (base.id === 'terminal.active_day') {
+        const installDay = JSON.stringify([row.install, day])
+        if (terminalDays.has(installDay)) {
+          continue
+        }
+        terminalDays.add(installDay)
+      }
+      count(totals, base.id, base.actor === 'system' ? { ...row, user: undefined } : row, day)
+      if (profile && base.actor !== 'system') {
+        countProfileAction(profile, base, row)
+        if (!actionLogged) {
+          profile.actions++
+          actionLogged = true
+        }
+      }
+      for (const derived of derivedByAction.get(base.id) ?? []) {
+        if (row.attributes.host_type === derived.filter.hostType) {
+          count(totals, derived.id, row, day)
+          if (profile && base.actor !== 'system') {
+            countProfileAction(profile, derived, row)
+          }
+        }
+      }
+    }
+    if (!active) {
+      continue
+    }
+    count(daily, day, row, day)
+    installs.add(row.install)
+    if (row.user) {
+      users.add(row.user)
+    } else {
+      unidentified.add(row.install)
     }
   }
   function getProfile(user) {
