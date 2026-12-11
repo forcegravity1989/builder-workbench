@@ -1,4 +1,8 @@
-import { buildHttpLinkActions } from '@/lib/browser/navigation/http-link-destinations'
+import {
+  buildHttpLinkActions,
+  canSourceOwnerOpenInOrca,
+  type HttpLinkActionDestinations
+} from '@/lib/browser/navigation/http-link-destinations'
 import { openDetectedFilePath } from './terminal-file-open-routing'
 import {
   getTerminalFileContext,
@@ -7,6 +11,7 @@ import {
   terminalLinkWslDistro
 } from '../../host-files/terminal-file-path-mapping'
 import { isHtmlFilePath, localHtmlFileDestinations } from './local-html-file-destinations'
+import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/workspace-browser-route-eligibility'
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { requestTerminalLinkAction } from '../terminal-link-action-request'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
@@ -41,7 +46,10 @@ export type TerminalFileLinkActionDeps = {
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */
   sourceTabId?: string | null
-  /** Chat menus leave out "Open in new tab"; Open file already places the file beside the chat. */
+  preferOpenInSourceGroup?: boolean
+  /** Chat default: offer the built-in Orca browser first for local HTML when this source can open it. */
+  preferInAppBrowser?: boolean
+  /** Chat menus leave out the redundant source-group action. */
   omitOpenInNewTab?: boolean
 }
 
@@ -196,10 +204,21 @@ export function buildFileLinkActions(
         }
       : null
   const secondaryActions = [downloadRow, openInGroupRow, revealRow].filter((row) => row !== null)
+  const htmlDestinations =
+    deps.preferInAppBrowser === true &&
+    sourceOwner &&
+    canSourceOwnerOpenInOrca(
+      sourceOwner,
+      sourceOwner.kind === 'local'
+        ? false
+        : canOpenRemoteLinkInWorkspaceBrowser(useAppStore.getState(), deps.worktreeId, sourceOwner)
+    )
+      ? ({ primary: 'orca', alternate: 'system' } satisfies HttpLinkActionDestinations)
+      : localHtmlFileDestinations()
   const rows =
     !worktreeRoot && canOpenWithSystemDefault && isHtmlFilePath(mappedPath)
       ? buildHttpLinkActions(
-          localHtmlFileDestinations(),
+          htmlDestinations,
           (browserDestination) =>
             openDetectedFilePath(filePath, line, column, { ...deps, browserDestination }),
           undefined,

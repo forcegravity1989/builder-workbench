@@ -154,7 +154,7 @@ export function buildDefaultSettings(args: {
     openLinksInAppPreferencePrompted: false,
     openLinksInAppModifierInverts: false,
     openLinksInAppInBackground: false,
-    // Workbench opt-in; off keeps upstream full-pane behavior so the setting is a non-disruptive add-on.
+    // Workbench opt-in; off keeps files and previews in the current pane.
     openLinksAndPreviewsInSideTab: false,
     terminalLinkActionPopoverEnabled: true,
     terminalLinkClickBehavior: 'actions',
