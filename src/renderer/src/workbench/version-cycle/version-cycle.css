@@ -44,11 +44,18 @@
   -webkit-app-region: drag;
   user-select: none;
 }
+.vc-board-titlebar-left-controls-space,
 .vc-board-titlebar-controls-space {
   flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+}
+.vc-board-titlebar-left-controls-space {
+  /* The floating left controls extend past the rail into this title bar. */
+  width: var(--collapsed-sidebar-header-width);
+}
+.vc-board-titlebar-controls-space {
   width: calc(40px + var(--window-controls-width, 0px));
   margin-left: auto;
-  -webkit-app-region: no-drag;
 }
 .vc-board-content {
   display: flex;
