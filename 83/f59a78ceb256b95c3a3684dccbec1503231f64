@@ -1,0 +1,25 @@
+ref/orca-customizations/paths.tsv
+  s_b5615bd2eed33f::t_e49b18967d99cd 934
+src/renderer/src/workbench/improvement/open-assistant.ts
+  s_b5615bd2eed33f::t_7a4f114038bd82 96
+src/renderer/src/workbench/open-workflow-draft.ts
+  s_b5615bd2eed33f::t_c4b70be3d7320b 21-22
+src/shared/telemetry/schemas/telemetry-property-schemas.ts
+  s_b5615bd2eed33f::t_a460634b788c88 149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "83f59a78ceb256b95c3a3684dccbec1503231f64",
+  "prompts": {},
+  "sessions": {
+    "s_b5615bd2eed33f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b749ec6c-3abe-45b0-ab48-0079d7667623",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
