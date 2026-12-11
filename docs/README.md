@@ -30,18 +30,18 @@
 
 ## 其他资产
 
-| 路径                                                                                                        | 定位                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [workbench-start](../.claude/skills/workbench-start/SKILL.md)                                               | BW 自己的开发与交付方法；按任务分流，知识定义与治理 Skill 共用                                               |
-| [journey-review](../.claude/skills/journey-review/SKILL.md)                                                 | 按用户指定的单条 BW 旅程走查、修复和瘦身，补引导/指南/按需传播素材并更新矩阵                                 |
-| [project-knowledge](../.claude/skills/project-knowledge/SKILL.md)                                           | 项目知识整改、只读全景与反哺方法；当地已认可规范优先，逐块清理存量                                           |
-| [tests/e2e/AGENTS.md](../tests/e2e/AGENTS.md) · [Workbench E2E 白名单](../tests/e2e/workbench-allowlist.ts) | Workbench 三类用例的位置、登记规则和当前 CI 入口；实际 E2E 规范与证据仍回到 [development.md](development.md) |
-| [orca-sync](../.claude/skills/orca-sync/SKILL.md)                                                           | 移植 Orca 修复 PR、整体对齐发布版的执行步骤与验证交付                                                        |
-| [workbench-release](../.claude/skills/workbench-release/SKILL.md)                                           | Windows Workbench 出包与 GitHub Release 发布；正式发布须用户明确授权                                         |
-| [ref/](../ref/upstream.md)                                                                                  | 按需读取的 Orca 工程参考；修改对应执行核、协议或同步上游时读，不覆盖 BW 产品正本                             |
-| [standard/](../standard/README.md)                                                                          | Workbench 给被管项目提供的规范资产，不等于本仓研发知识库                                                     |
-| `src/renderer/src/workbench/`                                                                               | Workbench Electron 叠层（导航、计划/验收业务板、总览、项目墙）；工程验证读 AGENTS                            |
-| `config/scripts/`、`scripts/`                                                                               | Orca 构建检查与 BW 开发辅助脚本；实际入口以 AGENTS / package.json 为准                                       |
-| `.bw/`                                                                                                      | 本项目的约定和计划等仓内材料；具体以在用文件为准，不把旧 main 的 release 工具链视为已迁入                    |
+| 路径                                                              | 定位                                                                                                                                                                             |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [workbench-start](../.claude/skills/workbench-start/SKILL.md)     | BW 自己的开发与交付方法；按任务分流，知识定义与治理 Skill 共用                                                                                                                   |
+| [journey-review](../.claude/skills/journey-review/SKILL.md)       | 按用户指定的单条 BW 旅程走查、修复和瘦身，补引导/指南/按需传播素材并更新矩阵                                                                                                     |
+| [project-knowledge](../.claude/skills/project-knowledge/SKILL.md) | 项目知识整改、只读全景与反哺方法；当地已认可规范优先，逐块清理存量                                                                                                               |
+| [tests/e2e/AGENTS.md](../tests/e2e/AGENTS.md)                     | 写 Workbench E2E 时要避开的构建、纯逻辑和断言陷阱。种类、数量、触发见 [development.md](development.md)；文件名单见 [workbench-allowlist.ts](../tests/e2e/workbench-allowlist.ts) |
+| [orca-sync](../.claude/skills/orca-sync/SKILL.md)                 | 移植 Orca 修复 PR、整体对齐发布版的执行步骤与验证交付                                                                                                                            |
+| [workbench-release](../.claude/skills/workbench-release/SKILL.md) | Windows Workbench 出包与 GitHub Release 发布；正式发布须用户明确授权                                                                                                             |
+| [ref/](../ref/upstream.md)                                        | 按需读取的 Orca 工程参考；修改对应执行核、协议或同步上游时读，不覆盖 BW 产品正本                                                                                                 |
+| [standard/](../standard/README.md)                                | Workbench 给被管项目提供的规范资产，不等于本仓研发知识库                                                                                                                         |
+| `src/renderer/src/workbench/`                                     | Workbench Electron 叠层（导航、计划/验收业务板、总览、项目墙）；工程验证读 AGENTS                                                                                                |
+| `config/scripts/`、`scripts/`                                     | Orca 构建检查与 BW 开发辅助脚本；实际入口以 AGENTS / package.json 为准                                                                                                           |
+| `.bw/`                                                            | 本项目的约定和计划等仓内材料；具体以在用文件为准，不把旧 main 的 release 工具链视为已迁入                                                                                        |
 
 变更原因与验证证据查 commit/PR，历史查 Git；设计直接读 architecture，不另设仓根设计指针或变更流水。

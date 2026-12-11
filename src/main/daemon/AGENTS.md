@@ -17,7 +17,7 @@ user as terminals that accept keystrokes and never run them. Seven review rounds
 "launcher reclaims a dead process's name" shape produced twenty-three defects, all the same
 interleaving: a third party observing liveness at T and acting on the directory entry at T+1.
 
-**The protocol** (`daemon-endpoint-ownership.ts`): bind a private `.p<hex>` name → try an exclusive
+**The protocol** ([daemon-endpoint-ownership.ts](endpoint/publication/daemon-endpoint-ownership.ts)): bind a private `.p<hex>` name → try an exclusive
 `link` → on `EEXIST` prove the incumbent dead by connecting → re-check the entry hasn't changed
 hands → probe once more → `rename` in one syscall → verify we kept it.
 
@@ -47,4 +47,4 @@ hands → probe once more → `rename` in one syscall → verify we kept it.
 
 **Residual risk.** The final probe and the `rename` are two syscalls, and POSIX has no
 rename-if-target-is-inode-X. The harm is separately unreachable: a daemon never creates a session
-on an endpoint it no longer holds (`daemon-server.ts`), and it drains rather than serving on.
+on an endpoint it no longer holds ([daemon-server.ts](server/daemon-server.ts)), and it drains rather than serving on.
