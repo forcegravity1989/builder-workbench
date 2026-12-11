@@ -297,10 +297,10 @@ const WorktreeList = React.memo(function WorktreeList({
     },
     [announceProjectCollapse, toggleGroup]
   )
-  const workbenchVersions = isWorkbenchShell() ? (
+  const workbenchVersions = versionWorktrees ? (
     <WorkbenchSidebarVersions
       visibleRepos={visibleScope.visibleReposForRows}
-      visibleWorktrees={versionWorktrees ?? visibleWorktrees}
+      visibleWorktrees={versionWorktrees}
     />
   ) : null
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
