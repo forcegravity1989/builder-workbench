@@ -48,7 +48,6 @@ export function ExperimentalPane({
   const t = useTranslate()
   const workbench = isWorkbenchShell()
   const searchQuery = useAppStore((s) => s.settingsSearchQuery)
-  const versionDirectory = getExperimentalSearchEntry().workbenchVersionDirectory
   const showPet = matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().pet])
   const showAgentDashboard =
     optInOnlyExperimentRows.agentDashboard &&
@@ -96,23 +95,6 @@ export function ExperimentalPane({
       >
         {showAgentDashboard ? (
           <AgentDashboardExperimentalSetting settings={settings} updateSettings={updateSettings} />
-        ) : null}
-        {workbench && matchesSettingsSearch(searchQuery, [versionDirectory]) ? (
-          <SearchableSetting {...versionDirectory} id={versionDirectory.targetSectionId}>
-            <div className="flex items-start justify-between gap-4 py-3">
-              <div className="min-w-0 space-y-0.5">
-                <Label htmlFor="show-version-directory">{versionDirectory.title}</Label>
-                <p className="text-xs text-muted-foreground">{versionDirectory.description}</p>
-              </div>
-              <Switch
-                id="show-version-directory"
-                checked={settings.workbenchShowVersionDirectory !== false}
-                onCheckedChange={(checked) =>
-                  updateSettings({ workbenchShowVersionDirectory: checked })
-                }
-              />
-            </div>
-          </SearchableSetting>
         ) : null}
 
         {showPet ? (

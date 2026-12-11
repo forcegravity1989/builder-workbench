@@ -98,7 +98,7 @@ export function replayWorkbenchGuide(id: WorkbenchGuideId): void {
     toast(
       translate(
         'workbench.sidebar.versionDirectory.guideHint',
-        'To replay this guide, turn on Show version directory in Settings → Experimental → Global Settings.'
+        'To replay this guide, turn on Show version directory in Workspace options.'
       )
     )
     return

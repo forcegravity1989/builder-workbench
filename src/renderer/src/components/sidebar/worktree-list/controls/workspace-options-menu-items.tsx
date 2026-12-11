@@ -37,7 +37,11 @@ import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 import { trackWorktreeCardStyleChanged } from '../../workspace-card/template/worktree-card-style-telemetry'
-import { getWorkbenchWorkspaceHostGrouping } from '@/workbench/sidebar-preferences'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  getWorkbenchWorkspaceHostGrouping,
+  showsWorkbenchVersionDirectory
+} from '@/workbench/sidebar-preferences'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const clearProjectFilter = (): void => getAppStoreState().setFilterRepoIds([])
@@ -141,6 +145,26 @@ function MergeWorkspaceHostsOption(): JSX.Element | null {
       }
     >
       {t('workbench.sidebar.mergeWorkspaceHosts', 'Merge workspaces across hosts')}
+    </DropdownMenuCheckboxItem>
+  )
+}
+
+function VersionDirectoryOption(): JSX.Element | null {
+  const t = useTranslate()
+  const showVersionDirectory = useAppStore((state) =>
+    showsWorkbenchVersionDirectory(state.settings)
+  )
+  if (!isWorkbenchShell()) {
+    return null
+  }
+  return (
+    <DropdownMenuCheckboxItem
+      checked={showVersionDirectory}
+      onCheckedChange={(checked) =>
+        void getAppStoreState().updateSettings({ workbenchShowVersionDirectory: checked })
+      }
+    >
+      {t('workbench.sidebar.versionDirectory.title', 'Show version directory')}
     </DropdownMenuCheckboxItem>
   )
 }
@@ -292,7 +316,12 @@ export function WorkspaceOptionsMenuItems({
               </Fragment>
             )
           })}
-          {section === 'group' && <MergeWorkspaceHostsOption />}
+          {section === 'group' && (
+            <>
+              <MergeWorkspaceHostsOption />
+              <VersionDirectoryOption />
+            </>
+          )}
           {/* Desktop-only: bots live on this computer, so it stays out of the shared option list. */}
           {section === 'filters' && <HideBotCreatedFilterRow />}
         </Fragment>

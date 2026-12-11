@@ -222,14 +222,6 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
         ]
       },
       newWorktreeCardStyle: getNewWorktreeCardStyleSearchEntry(),
-      workbenchVersionDirectory: {
-        title: translate('workbench.sidebar.versionDirectory.title', 'Show version directory'),
-        description: translate(
-          'workbench.sidebar.versionDirectory.description',
-          'Turn off to show version workspaces in the regular workspace list.'
-        ),
-        targetSectionId: 'experimental-workbench-version-directory'
-      },
       appRail: getAppRailSearchEntry(),
       activityCenter: getActivityCenterSearchEntry(),
       ephemeralVms: getEphemeralVmsSearchEntry()
@@ -279,12 +271,9 @@ export function getExperimentalPaneSearchEntries(
           targetSectionId: WORKBENCH_OVERVIEW_EXPERIMENTS_SETTINGS_ID
         }))
       : []),
-    ...getAvailableExperimentalSearchEntries().flatMap(([key, entry]) => {
-      if (key === 'workbenchVersionDirectory' && !isWorkbenchShell()) {
-        return []
-      }
-      return isOptInOnlyExperimentKey(key) && !optInOnlyVisibility[key] ? [] : [entry]
-    }),
+    ...getAvailableExperimentalSearchEntries().flatMap(([key, entry]) =>
+      isOptInOnlyExperimentKey(key) && !optInOnlyVisibility[key] ? [] : [entry]
+    ),
     // Index WSL toggles only on Windows desktops that expose them.
     ...(typeof window !== 'undefined' && window.api?.runtimeEnvironments?.wslHosts
       ? [getWslHostsExperimentalSearchEntry()]
