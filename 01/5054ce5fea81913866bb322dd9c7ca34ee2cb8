@@ -1,0 +1,26 @@
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 106,109
+docs/05-features/version-acceptance/spec.md
+  h_1dcaf127381c33 59-75
+docs/05-features/version-planning/spec.md
+  h_1dcaf127381c33 67-80
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 607,765,773-774
+ref/upstream.md
+  h_1dcaf127381c33 225
+src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts
+  h_1dcaf127381c33 164-165
+tests/e2e/workbench/journeys/w02-cycle-main.spec.ts
+  h_1dcaf127381c33 292,294-296,304-306,317,369,544-555
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "015054ce5fea81913866bb322dd9c7ca34ee2cb8",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
