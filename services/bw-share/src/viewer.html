@@ -114,7 +114,7 @@
         white-space: nowrap;
         outline: none;
         cursor: pointer;
-        transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+        transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
       }
       .vw-btn:disabled {
         pointer-events: none;
@@ -142,7 +142,7 @@
         color: var(--accent-foreground);
       }
 
-      /* ── Badges: target tags use warning (they echo the sandbox amber highlight) ── */
+      /* ── Badges: warning labels ── */
       .vw-tag {
         display: inline-flex;
         align-items: center;
@@ -239,75 +239,53 @@
         pointer-events: none;
         white-space: nowrap;
       }
-      .select-hint .esc {
-        padding: 0 6px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        background: var(--secondary);
-        color: var(--muted-foreground);
-        font-size: 11px;
-        line-height: 18px;
+      .select-hint button {
+        pointer-events: auto;
+        height: 24px;
+        padding-inline: 6px;
       }
-
-      /* ── Annotation popover: the Orca element-annotation dialog (g3-annot-pop).
-            Element text title + monospace selector + large terracotta-bordered textarea +
-            取消 / 添加 (Ctrl+Enter). Anchored beside the picked element by the bridge rect. ── */
+      .select-hint.below { top: auto; bottom: 12px; }
       .anno-popover {
         position: absolute;
         z-index: 40;
-        width: min(340px, calc(100% - 32px));
+        width: min(352px, calc(100% - 24px));
+        max-height: calc(100% - 24px);
+        overflow: auto;
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        padding: 14px;
+        gap: 8px;
+        padding: 12px;
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        background: var(--card);
+        background: var(--popover);
         color: var(--foreground);
-        box-shadow:
-          0 16px 40px rgb(0 0 0 / 0.18),
-          0 1px 2px rgb(0 0 0 / 0.06);
-      }
-      @media (prefers-color-scheme: dark) {
-        .anno-popover {
-          box-shadow:
-            0 24px 64px rgb(0 0 0 / 0.55),
-            inset 0 1px 0 rgb(255 255 255 / 0.06);
-        }
+        box-shadow: 0 10px 24px rgb(0 0 0 / 0.18);
       }
       .anno-popover header {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         gap: 8px;
-      }
-      .anno-popover header .pop-icon {
-        flex: none;
-        margin-top: 2px;
-        color: var(--muted-foreground);
-      }
-      .anno-popover header .pop-titles {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .anno-popover header strong {
-        font-size: 14px;
-        line-height: 20px;
-        font-weight: 600;
-        color: var(--foreground);
-        overflow-wrap: anywhere;
-      }
-      .anno-popover header code {
-        font-family: var(--font-mono);
         font-size: 12px;
-        line-height: 16px;
-        color: var(--muted-foreground);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
+      .anno-popover header strong, .anno-popover header code {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-weight: 500;
+      }
+      .anno-popover header strong { flex: 1; }
+      .anno-popover header code {
+        max-width: 35%;
+        background: var(--secondary);
+        color: var(--muted-foreground);
+        padding: 2px 6px;
+        border-radius: var(--radius-md);
+        font: 11px var(--font-mono);
+      }
+      [data-annotation-intents] > button { height: 32px; font-family: inherit; font-size: 12px; }
+      [data-slot='annotation-edit'] [data-annotation-intents] { margin-top: 6px; }
+      [data-slot='annotation-edit'] [data-annotation-intents] > button { height: 28px; font-size: 11px; }
+      .intent-label { flex: none; color: var(--foreground); }
       .anno-popover header .pop-close {
         flex: none;
         height: 24px;
@@ -332,28 +310,22 @@
         border-color: var(--ring);
         box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
       }
-      /* Always-on terracotta border, like the Orca annotation box; focused on open. */
       .anno-popover textarea {
         width: 100%;
-        min-height: 104px;
-        padding: 10px 12px;
-        border: 2px solid color-mix(in oklab, var(--ring) 65%, transparent);
-        border-radius: var(--radius-lg);
+        height: 96px;
+        min-height: 48px;
+        padding: 8px 12px;
+        border: 1px solid var(--input);
+        border-radius: var(--radius-md);
         background: var(--background);
         color: var(--foreground);
-        font-family: inherit;
+        font: inherit;
         font-size: 14px;
-        line-height: 1.6;
-        resize: vertical;
-        outline: none;
-        transition: border-color 150ms;
+        resize: none;
       }
-      .anno-popover textarea:hover,
       .anno-popover textarea:focus-visible {
-        border-color: var(--ring);
-      }
-      .anno-popover textarea::placeholder {
-        color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
       }
       .anno-popover .form-error {
         font-size: 12px;
@@ -386,7 +358,7 @@
         bottom: 12px;
         z-index: 30;
         width: min(320px, calc(100% - 24px));
-        max-height: 45%;
+        max-height: min(45%, calc(50% - 36px));
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -639,36 +611,19 @@
         <div class="viewer-content" id="viewer-content">
           <iframe id="content-frame" title="分享内容"></iframe>
           <div class="select-hint" id="select-hint" hidden>
-            点击要批注的元素 <span class="esc">Esc</span> 取消；点击空白处写页面级批注
+            <span id="pick-status" role="status">点选元素，空白处批注整页</span>
+            <button class="vw-btn vw-btn-ghost" type="button" id="exit-btn" title="退出批注模式">退出 · Esc</button>
           </div>
           <form class="anno-popover" id="anno-form" hidden role="dialog" aria-label="添加批注">
             <header>
-              <svg
-                class="pop-icon"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                <path d="M12 7v6" />
-                <path d="M9 10h6" />
-              </svg>
-              <div class="pop-titles">
-                <strong id="pop-title">整页批注</strong>
-                <code id="target-line" hidden></code>
-              </div>
-              <button class="pop-close" id="pop-close-btn" type="button" aria-label="关闭批注小窗">
+              <code id="target-line" hidden></code>
+              <strong id="pop-title">整页批注</strong>
+              <button class="pop-close" id="pop-close-btn" type="button" aria-label="取消本次批注" title="取消本次批注（Esc）">
                 ×
               </button>
             </header>
             <textarea
-              id="text-input"
+              id="text-input" aria-label="批注正文"
               placeholder="描述你想在这里提出的批注……"
               maxlength="2000"
             ></textarea>
@@ -729,7 +684,7 @@
                 </svg>
                 <span class="anno-count-label">批注 <span id="anno-count"></span></span>
               </button>
-              <button class="vw-btn vw-btn-primary" id="add-btn" type="button" disabled>
+              <button class="vw-btn vw-btn-primary" id="add-btn" title="点选元素添加批注" type="button" disabled>
                 添加批注
               </button>
               <button class="vw-btn vw-btn-ghost anno-copy" id="copy-btn" type="button" aria-label="复制批注" title="复制全部批注" disabled>
@@ -779,6 +734,7 @@
       </button>
     </template>
     <script type="module">
+      /*__ANNOTATION_CONTROLS__*/
       /*__ANNOTATION_TRAY_JS__*/
 
       ;(function () {
@@ -815,8 +771,44 @@
         var TOKENS_PREFIX = 'bw-anno-tokens:' + shareId + ':'
         var TRAY_KEY = 'bw-anno-tray:' + shareId
         var POLL_MS = 30_000
-        var POP_GAP = 8
-        var POP_MARGIN = 16
+        const exitBtn = document.getElementById('exit-btn')
+        const pickStatus = document.getElementById('pick-status')
+        const drafts = new Map()
+        const intentNames = { fix: '修复', change: '修改', question: '提问', approve: '认可' }
+        const icons = {
+          fix: 'M14 6l4 4 3.5-3.5A6 6 0 0 1 14 14L6 22a3 3 0 0 1-4-4l8-8a6 6 0 0 1 7.5-7.5Z',
+          change: 'M17 3a2.8 2.8 0 0 1 4 4L7 21l-5 1 1-5Z M15 5l4 4 M13 21h9',
+          question: 'M22 12a10 10 0 1 1-19 4L2 22l6-1A10 10 0 1 1 22 12 M9 9a3 3 0 1 1 4 3q-1 .4-1 2 M12 17h.01',
+          approve: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M8 12l3 3 5-6'
+        }
+        function intentPicker(input, initial) {
+          const group = document.createElement('div')
+          group.dataset.annotationIntents = ''
+          group.setAttribute('role', 'group')
+          group.setAttribute('aria-label', '批注意图')
+          function select(value) {
+            group.value = value
+            for (const button of group.children) {
+              button.dataset.state = button.value === value ? 'on' : 'off'
+              button.setAttribute('aria-pressed', String(button.value === value))
+            }
+          }
+          for (const value of annotationIntents) {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.value = value
+            button.title = intentNames[value]
+            // Both strings come exclusively from this viewer's fixed options.
+            button.innerHTML = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + icons[value] + '"/></svg><span>' + intentNames[value] + '</span>'
+            button.onclick = () => select(value)
+            group.append(button)
+          }
+          input.after(group)
+          select(initial)
+          return { group, select }
+        }
+        const picker = intentPicker(textInput, 'change')
+        exitBtn.addEventListener('click', stopPicking)
 
         var annotations = []
         var ssoEnabled = false
@@ -826,12 +818,10 @@
         var listRevision = 0
         var myTokens = readTokens()
         var picking = false
-        var submitting = false
         var pickedTarget = null
-        // Bumped whenever the dialog opens or closes. A submit remembers its value so a response
-        // that arrives after the user cancelled (and maybe opened a new draft) cannot close the
-        // new dialog or wipe its text.
-        var popSeq = 0
+        // Each element (including the page) can have one request in flight across draft switches.
+        const pending = new Set()
+        const failures = new Map()
         var bridgeReady = false
         var locatingId = null
         var staleIds = new Set()
@@ -860,7 +850,7 @@
               bridgeReady = true
               setAddEnabled(true)
               bridgeHint.textContent = ''
-              miniBtn.title = ''
+              miniBtn.title = '添加批注'
               probeTargets()
               break
             case 'bw-anno-select':
@@ -869,12 +859,17 @@
               if (!picking) {
                 break
               }
-              picking = false
-              renderPicking()
+              rememberDraft()
               openSelected(data)
               break
+            case 'bw-anno-bounds':
+              if (picking && pickedTarget && validRect(data.rect)) {
+                pickedTarget.rect = data.rect
+                positionPopover()
+              }
+              break
             case 'bw-anno-cancel':
-              stopPicking()
+              if (picking) cancelOrExit()
               break
             case 'bw-anno-highlight-result':
               if (data.id !== locatingId || locatingId === null) {
@@ -945,10 +940,9 @@
           }
           const content = frame.getBoundingClientRect()
           const tray = trayEl.getBoundingClientRect()
-          const x = content.left + rect.x + rect.width / 2
-          const y = content.top + rect.y + rect.height / 2
-          // The two views occupy the same space. Move the tray when it covers the target center.
-          if (x >= tray.left && x <= tray.right && y >= tray.top && y <= tray.bottom) {
+          const x = content.left + rect.x
+          const y = content.top + rect.y
+          if (x + rect.width >= tray.left && x <= tray.right && y + rect.height >= tray.top && y <= tray.bottom && y + rect.height / 2 > content.top + content.height / 2) {
             trayEl.classList.add('above-target')
           }
         }
@@ -976,7 +970,7 @@
         // blank content arrives as the body selector and becomes a page-level annotation.
         function startPicking() {
           if (!bridgeReady) {
-            openPopover(null, null, null)
+            openPopover(null)
             return
           }
           picking = true
@@ -989,99 +983,109 @@
           picking = false
           renderPicking()
           postToFrame({ type: 'bw-anno-stop-select' })
+          closePopover()
         }
 
-        // Esc must cancel picking when focus sits in this document (e.g. right after clicking
-        // 「添加批注」); the bridge only sees keys while the iframe itself holds focus.
+        function cancelOrExit() {
+          if (!formEl.hidden) closePopover()
+          else if (picking) stopPicking()
+        }
+
         document.addEventListener('keydown', function (event) {
-          if (event.key !== 'Escape') {
-            return
-          }
-          if (picking) {
-            stopPicking()
-          } else if (!formEl.hidden) {
-            closePopover()
-          }
+          if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) cancelOrExit()
         })
 
         function renderPicking() {
           viewerEl.classList.toggle('selecting', picking)
           selectHint.hidden = !picking
+          selectHint.classList.remove('below')
+          pickStatus.textContent = '点选元素，空白处批注整页'
+          if (picking) exitBtn.focus()
+        }
+
+        function validRect(rect) {
+          return rect && [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite)
         }
 
         function openSelected(data) {
-          var rect = data && data.rect && typeof data.rect === 'object' ? data.rect : null
-          var isPageLevel =
-            !data || !data.selector || data.selector === 'body' || data.selector === 'html'
+          const rect = validRect(data.rect) ? data.rect : null
+          const isPageLevel = typeof data.selector !== 'string' || !data.selector || data.selector === 'body' || data.selector === 'html'
           if (isPageLevel) {
             pickedTarget = null
             // A blank-area click still makes the bridge highlight <body>; drop that outline since
             // a page-level annotation has no target to point at.
             postToFrame({ type: 'bw-anno-clear' })
-            openPopover(null, null, null)
+            openPopover(null)
             return
           }
           pickedTarget = {
             selector: data.selector,
+            tagName: typeof data.tagName === 'string' ? data.tagName : undefined,
             text: typeof data.text === 'string' ? data.text : '',
             rect: rect
               ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
               : { x: 0, y: 0, width: 0, height: 0 }
           }
-          var anchorX = rect && typeof rect.x === 'number' ? rect.x : null
-          var anchorY =
-            rect && typeof rect.y === 'number' && typeof rect.height === 'number'
-              ? rect.y + rect.height
-              : null
-          openPopover(pickedTarget, anchorX, anchorY)
+          openPopover(pickedTarget)
         }
 
-        // ---- popover ------------------------------------------------------------------------
-
-        // Positions the dialog beside the picked element (below it, flipped above when there is
-        // no room) inside the content column — the same rule as the Orca AnnotationPopover.
-        // Anchors are content-local: the iframe fills this column at 0,0, so the bridge rect
-        // (iframe viewport coordinates) maps straight onto the popover's absolute offsets.
-        function positionPopover(anchorX, anchorY) {
-          var contentRect = contentEl.getBoundingClientRect()
-          var popWidth = formEl.offsetWidth || 340
-          var popHeight = formEl.offsetHeight || 220
-          var left = anchorX === null ? (contentRect.width - popWidth) / 2 : anchorX
-          left = Math.min(
-            Math.max(left, POP_MARGIN),
-            Math.max(contentRect.width - popWidth - POP_MARGIN, POP_MARGIN)
-          )
-          var top
-          if (anchorY === null) {
-            top = POP_MARGIN + 56
-          } else {
-            top = anchorY + POP_GAP
-            if (top + popHeight > contentRect.height - POP_MARGIN) {
-              top = Math.max(anchorY - popHeight - POP_MARGIN, POP_MARGIN)
-            }
+        function positionPopover() {
+          if (formEl.hidden) return
+          const { clientWidth: width, clientHeight: height } = contentEl
+          const w = formEl.offsetWidth
+          const h = formEl.offsetHeight
+          const rect = pickedTarget?.rect
+          let left = (width - w) / 2
+          let top = (height - h) / 2
+          if (rect) {
+            const right = rect.x + rect.width
+            const bottom = rect.y + rect.height
+            const side = pickBrowserOverlaySide({
+              top: rect.y, bottom: height - bottom, left: rect.x, right: width - right
+            }, h, w)
+            left = side === 'left' ? rect.x - w - 10 : side === 'right' ? right + 10 : rect.x + (rect.width - w) / 2
+            top = side === 'top' ? rect.y - h - 10 : side === 'bottom' ? bottom + 10 : rect.y + (rect.height - h) / 2
           }
+          left = Math.max(12, Math.min(left, width - w - 12))
+          top = Math.max(12, Math.min(top, height - h - 12))
           formEl.style.left = left + 'px'
           formEl.style.top = top + 'px'
+          const band = selectHint.offsetHeight + 16
+          selectHint.classList.toggle('below', top < band || (rect && rect.y < band && top + h < height - band))
+        }
+        const observer = new ResizeObserver(positionPopover)
+        observer.observe(contentEl)
+        observer.observe(formEl)
+
+        function rememberDraft() {
+          if (formEl.hidden) return
+          const key = pickedTarget?.selector
+          const draft = { text: textInput.value, intent: picker.group.value }
+          if (draft.text || draft.intent !== 'change') drafts.set(key, draft)
+          else drafts.delete(key)
         }
 
-        function openPopover(target, anchorX, anchorY) {
-          popSeq += 1
-          // A request still in flight belongs to the previous draft; the new draft is separable.
-          submitting = false
+        function openPopover(target) {
           formEl.hidden = false
-          showFormError('')
-          textInput.value = ''
+          exitBtn.textContent = '退出模式'
+          showFormError(failures.get(target?.selector) || '')
+          const draft = drafts.get(target?.selector)
+          textInput.value = draft?.text ?? ''
+          picker.select(draft?.intent ?? 'change')
+          pickStatus.textContent = '可切换元素，草稿暂存'
           updateSubmitState()
           if (target) {
             popTitle.textContent = elementTitle(target.text, target.selector)
-            popSelector.textContent = target.selector
+            popSelector.textContent = target.tagName || target.selector
+            popTitle.title = target.selector
             popSelector.hidden = false
           } else {
             popTitle.textContent = '整页批注'
+            popTitle.title = ''
             popSelector.textContent = ''
             popSelector.hidden = true
           }
-          positionPopover(anchorX, anchorY)
+          positionPopover()
           textInput.focus()
         }
 
@@ -1095,8 +1099,13 @@
           return selector || '元素'
         }
 
-        function closePopover() {
-          popSeq += 1
+        function closePopover(saved = false) {
+          if (saved !== true) rememberDraft()
+          pickStatus.textContent = saved === true ? '已添加，点选下一处' : '点选元素，空白处批注整页'
+          selectHint.classList.remove('below')
+          const focusTarget = picking ? exitBtn : miniBtn.hidden ? addBtn : miniBtn
+          focusTarget.focus({ preventScroll: true })
+          exitBtn.textContent = '退出 · Esc'
           formEl.hidden = true
           pickedTarget = null
           textInput.value = ''
@@ -1108,7 +1117,7 @@
 
         function updateSubmitState() {
           // Typing during an in-flight submit must not light up a button whose click is ignored.
-          submitBtn.disabled = submitting || !textInput.value.trim()
+          submitBtn.disabled = pending.has(pickedTarget?.selector) || !textInput.value.trim()
         }
 
         // ---- form ---------------------------------------------------------------------------
@@ -1161,7 +1170,11 @@
             stopPicking()
             return
           }
-          if (bridgeReady && !formEl.hidden) {
+          if (!formEl.hidden) {
+            if (!bridgeReady) {
+              textInput.focus()
+              return
+            }
             closePopover()
           }
           startPicking()
@@ -1175,22 +1188,15 @@
           submitAnnotation()
         })
 
-        document.getElementById('cancel-btn').addEventListener('click', function () {
-          // Mid-selection → leave selection; popover open → close it (same as Esc).
-          if (picking) {
-            stopPicking()
-          } else {
-            closePopover()
-          }
-        })
-
-        document.getElementById('pop-close-btn').addEventListener('click', closePopover)
+        document.getElementById('cancel-btn').addEventListener('click', () => closePopover())
+        document.getElementById('pop-close-btn').addEventListener('click', () => closePopover())
 
         textInput.addEventListener('input', updateSubmitState)
 
         // Orca's annotation box submits on Ctrl/Cmd+Enter.
-        textInput.addEventListener('keydown', function (event) {
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        formEl.addEventListener('keydown', function (event) {
+          if (event.isComposing || event.keyCode === 229) return
+          if (event.key === 'Enter' && !event.altKey && !event.shiftKey && event.ctrlKey !== event.metaKey) {
             event.preventDefault()
             submitAnnotation()
           }
@@ -1199,7 +1205,7 @@
         function submitAnnotation() {
           // Ctrl+Enter bypasses the disabled submit button, so guard the request itself against
           // a second press while the first is in flight.
-          if (submitting) {
+          if (pending.has(pickedTarget?.selector)) {
             return
           }
           if (needsLogin()) {
@@ -1215,12 +1221,15 @@
             showFormError('批注文字过长（上限 2000 字）')
             return
           }
-          submitting = true
           submitBtn.disabled = true
-          var seq = popSeq
           // The server stamps the W3 employee id from the session cookie when SSO is on.
           // The request never carries an author the viewer typed.
-          var body = { text: text }
+          const key = pickedTarget?.selector
+          pending.add(key)
+          failures.delete(key)
+          showFormError('')
+          const submitted = textInput.value
+          const body = { text, intent: picker.group.value }
           if (pickedTarget) {
             body.target = pickedTarget
           }
@@ -1236,13 +1245,13 @@
                     myTokens[data.annotation.id] = data.deleteToken
                     saveToken(data.annotation.id, data.deleteToken)
                   }
-                  if (seq !== popSeq) {
-                    // The user already cancelled and may be writing a new draft; leave that alone.
-                    refresh()
-                    return
+                  const draft = drafts.get(key)
+                  if (draft?.text === submitted && draft.intent === body.intent) drafts.delete(key)
+                  pending.delete(key)
+                  if (!formEl.hidden && pickedTarget?.selector === key) {
+                    if (textInput.value === submitted && picker.group.value === body.intent) closePopover(true)
+                    else updateSubmitState()
                   }
-                  submitting = false
-                  closePopover()
                   refresh().then(function () {
                     // Newest annotations sit at the bottom; keep the just-submitted one in view.
                     scrollToNewest()
@@ -1254,12 +1263,16 @@
               })
             })
             .catch(function (error) {
-              if (seq !== popSeq) {
-                return // Belongs to a draft the user already cancelled; nothing to show.
+              pending.delete(key)
+              failures.set(key, errorText(error))
+              if (!formEl.hidden && pickedTarget?.selector === key) {
+                updateSubmitState()
+                showFormError(errorText(error))
+              } else if (picking) {
+                pickStatus.textContent = '提交失败，请回到原处重试'
+              } else {
+                showListStatus(errorText(error))
               }
-              submitting = false
-              updateSubmitState()
-              showFormError(errorText(error))
             })
         }
 
@@ -1393,6 +1406,7 @@
           const cancel = form.querySelector('button[type="button"]')
           const save = form.querySelector('button[type="submit"]')
           const status = form.querySelector('[role="status"]')
+          const intent = intentPicker(input, annotation.intent).group
           input.value = annotation.text
           input.addEventListener('input', () => {
             save.disabled = !input.value.trim()
@@ -1409,7 +1423,7 @@
               event.preventDefault()
               event.stopPropagation()
               if (!cancel.disabled) finish()
-            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            } else if (event.key === 'Enter' && !event.altKey && !event.shiftKey && event.ctrlKey !== event.metaKey) {
               event.preventDefault()
               if (!save.disabled) form.requestSubmit()
             }
@@ -1418,7 +1432,7 @@
             event.preventDefault()
             const text = input.value.trim()
             if (!text || save.disabled) return
-            input.readOnly = cancel.disabled = save.disabled = true
+            intent.inert = input.readOnly = cancel.disabled = save.disabled = true
             status.textContent = ''
             try {
               const response = await fetch(API + '/' + annotation.id, {
@@ -1427,7 +1441,7 @@
                   'content-type': 'application/json',
                   'x-delete-token': annotation.signed ? '' : myTokens[annotation.id] || ''
                 },
-                body: JSON.stringify({ text })
+                body: JSON.stringify({ text, intent: intent.value })
               })
               if (!response.ok) {
                 const messages = {
@@ -1446,7 +1460,7 @@
             } catch {
               status.textContent = '网络异常，请重试保存'
             } finally {
-              input.readOnly = cancel.disabled = save.disabled = false
+              intent.inert = input.readOnly = cancel.disabled = save.disabled = false
               if (editing?.id === annotation.id) input.focus()
             }
           })
@@ -1506,6 +1520,12 @@
               author.textContent = annotation.author
               author.title = annotation.author
               meta.append(author)
+            }
+            if (annotationIntents.includes(annotation.intent)) {
+              const label = document.createElement('span')
+              label.className = 'intent-label'
+              label.textContent = intentNames[annotation.intent]
+              meta.append(label)
             }
             const time = document.createElement('time')
             time.dateTime = annotation.createdAt
@@ -1609,7 +1629,8 @@
               ssoEnabled && annotation.signed
                 ? '\n批注人：' + annotation.author
                 : ''
-            return (index + 1) + '. ' + title + selector + author + stale + '\n' + annotation.text
+            const intent = annotationIntents.includes(annotation.intent) ? '【' + intentNames[annotation.intent] + '】' : ''
+            return (index + 1) + '. ' + intent + title + selector + author + stale + '\n' + annotation.text
           })
           const text = ['## 批注', location.origin + location.pathname, ...sections].join('\n\n')
           try {
