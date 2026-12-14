@@ -169,6 +169,15 @@ export function PendingBrowserAnnotationCard({
         />
         <BrowserAnnotationImageStrip images={images} onRemove={removeImage} />
         <ToggleGroup
+          onKeyDown={(event) => {
+            if (isScreenSubmitShortcut(event)) {
+              event.preventDefault()
+              event.stopPropagation()
+              if (canAdd) {
+                onAdd(trimmed, intent, imagePaths)
+              }
+            }
+          }}
           type="single"
           size="sm"
           variant="outline"
@@ -178,6 +187,7 @@ export function PendingBrowserAnnotationCard({
               setIntent(value as BrowserAnnotationIntent)
             }
           }}
+          data-annotation-intents=""
           className="mt-2 h-8 w-full [&_[data-slot=toggle-group-item]]:h-8 [&_[data-slot=toggle-group-item]]:flex-1"
           aria-label={t('auto.components.browser.pane.BrowserPane.0cb3bd6221', 'Annotation intent')}
         >
@@ -187,6 +197,7 @@ export function PendingBrowserAnnotationCard({
               <ToggleGroupItem
                 key={option.value}
                 value={option.value}
+                title={option.label}
                 aria-label={option.label}
                 className="gap-1.5 text-xs data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground"
               >

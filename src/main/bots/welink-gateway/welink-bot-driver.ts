@@ -151,7 +151,8 @@ export class WelinkBotDriver {
       this.deps.conversations.touch(toolSessionId)
     }
 
-    if (text.startsWith('/')) {
+    // WeLink 图片标记 /:um_begin{...}/:um_end 属于聊天内容。
+    if (text.startsWith('/') && !text.startsWith('/:um_begin{')) {
       await this.routeCommand(toolSessionId, text)
       return
     }

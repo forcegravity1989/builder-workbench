@@ -20,6 +20,8 @@ export type TerminalFileOpenDeps = {
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */
   sourceTabId?: string | null
+  /** Prefer the captured source group for internal files, without restricting browser or host routing. */
+  preferOpenInSourceGroup?: boolean
   /** "Open in new tab": pins the source tab's group at activation, or refuses. */
   openInSourceGroup?: boolean
   /** Opt-in menu request; the legacy flag remains editor-only. */

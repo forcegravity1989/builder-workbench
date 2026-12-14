@@ -153,6 +153,7 @@ export function BrowserPageToolbar({
 
   return (
     <BrowserChromeToolbar
+      preferPageAnnotation
       closeTabOwner={{ worktreeId, browserPageId }}
       showTourAnchors={!workbenchShell || extensionDiscoveryTarget}
       helpControl={
