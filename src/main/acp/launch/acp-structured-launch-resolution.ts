@@ -189,6 +189,8 @@ export function acpStructuredLaunchPart(
 ): StructuredAgentLaunchPartResolver<AcpStructuredLaunch> {
   return withAcpToolFreeFolder(deps, async (basis, identity) => {
     const { record } = basis
+    const inheritedEnv = deps.inheritedEnv ?? process.env
+    const inherited = basis.filterInheritedEnvironment?.(inheritedEnv) ?? inheritedEnv
     const movedHome = await homeBeforeFirstTurn(agentSpec, record, basis, deps.dataDirectory)
     const accountHome = movedHome ?? record.accountHome
     const { env, envToDelete, command, prefixArgs, spec, antigravityChatAuth, version } =
@@ -200,7 +202,7 @@ export function acpStructuredLaunchPart(
         resolveWorkingDirectory: basis.launchDirectory,
         ...(deps.resolveCommand ? { resolveCommand: deps.resolveCommand } : {}),
         ...(deps.homePath ? { homePath: deps.homePath } : {}),
-        ...(deps.inheritedEnv ? { inheritedEnv: deps.inheritedEnv } : {}),
+        inheritedEnv: inherited,
         dataDirectory: deps.dataDirectory
       })
     noteManagedServerUse(spec.agent, spec.managedRuntime, version)
@@ -220,7 +222,6 @@ export function acpStructuredLaunchPart(
     if (launchVersion.status === 'tooOld') {
       throw AgentCliInstallationError.tooOld(spec.agent, launchVersion)
     }
-    const inherited = deps.inheritedEnv ?? process.env
     const skill = await loadAcpSkillRoots(spec, deps, {
       sessionId: identity.sessionId,
       roots,
