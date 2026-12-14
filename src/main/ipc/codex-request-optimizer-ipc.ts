@@ -4,10 +4,13 @@ import { existsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
 import {
+  CodexOptimizerSharingRequestSchema,
+  CodexOptimizerSharingStateSchema,
   CodexRequestOptimizerPatchSchema,
   CodexRequestOptimizerStateSchema,
   type CodexRequestOptimizerState
 } from '../../shared/workbench/codex-request-optimizer'
+import { callCodexOptimizer } from './codex-optimizer-control'
 import { resolveCodexCommandAsync } from '../codex-cli/command'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
 import { readCodexOptimizerDiagnostics } from './codex-optimizer-diagnostics'
@@ -94,6 +97,23 @@ export function registerCodexRequestOptimizerHandlers(): void {
   ipcMain.handle('workbench:codex-optimizer:read', (event) => {
     assertMainWindow(event)
     return optimizerCommand('get')
+  })
+  ipcMain.handle('workbench:codex-optimizer:sharing', async (event, input: unknown) => {
+    assertMainWindow(event)
+    const parsed = CodexOptimizerSharingRequestSchema.safeParse(input)
+    if (!parsed.success) {
+      throw new Error('Invalid LAN sharing request.')
+    }
+    try {
+      const result = await callCodexOptimizer(
+        optimizerDataDirectory(),
+        { op: 'sharing', request: parsed.data },
+        30_000
+      )
+      return CodexOptimizerSharingStateSchema.parse(result)
+    } catch {
+      throw new Error('LAN sharing operation failed.')
+    }
   })
   ipcMain.handle('workbench:codex-optimizer:apply', async (event, input: unknown) => {
     assertMainWindow(event)

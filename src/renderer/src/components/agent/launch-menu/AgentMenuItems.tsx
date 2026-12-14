@@ -14,7 +14,10 @@ import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAgentMenuShortcutLabels } from './agent-menu-shortcut-labels'
 import type { AgentPickerEntry } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import type { NewTabAgentMenuRow } from '../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import {
+  agentMenuRowReady,
+  type NewTabAgentMenuRow
+} from '../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import type { AgentPickerInventorySource } from '../agent-picker-inventory-source'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -39,12 +42,19 @@ export { useTabAgentMenuLaunch, type QuickLaunchAgentMenuItemsProps }
 
 const PLACEHOLDER_WIDTHS = ['w-3/5', 'w-1/2', 'w-2/3', 'w-2/5', 'w-3/4', 'w-1/3', 'w-4/5', 'w-1/4']
 
-function QuickLaunchAgentMenuItemsInner(props: QuickLaunchAgentMenuItemsProps): React.JSX.Element {
+function QuickLaunchAgentMenuItemsInner({
+  readyOnly = false,
+  ...props
+}: QuickLaunchAgentMenuItemsProps & { readyOnly?: boolean }): React.JSX.Element {
   useUiLanguageRevision()
   const detectionTarget = useAgentDetectionTargetForWorktree(props.worktreeId)
   const model = useNewTabAgentMenuRows(props.worktreeId, true, detectionTarget)
   const runLaunch = useTabAgentMenuLaunch(props)
-  return <ProjectedAgentMenuItems {...props} model={model} runLaunch={runLaunch} />
+  const launchModel =
+    readyOnly && model.state === 'settled'
+      ? { ...model, rows: model.rows.filter(agentMenuRowReady) }
+      : model
+  return <ProjectedAgentMenuItems {...props} model={launchModel} runLaunch={runLaunch} />
 }
 
 export function ProjectedAgentMenuItems({
