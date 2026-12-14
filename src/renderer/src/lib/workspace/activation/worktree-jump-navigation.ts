@@ -50,7 +50,7 @@ export function jumpToWorktreeFromSidebar(
   worktreeId: string,
   options?: { executionHostId?: ExecutionHostId }
 ): boolean {
-  // Folder workspaces aren't in the worktree filter pipeline; only git worktrees can be filter-hidden.
+  // Folder activation handles its own sidebar reveal.
   const hiddenBeforeActivation =
     parseWorkspaceKey(worktreeId)?.type !== 'folder' &&
     wasHiddenBySidebarFilters(worktreeId, options?.executionHostId)
