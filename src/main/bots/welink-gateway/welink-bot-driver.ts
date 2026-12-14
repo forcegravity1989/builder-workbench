@@ -151,9 +151,8 @@ export class WelinkBotDriver {
       this.deps.conversations.touch(toolSessionId)
     }
 
-    // WeLink 图片消息的原始文本以 /:um_begin{...}/:um_end 标记开头：不是命令，交回会话链路
-    // （对齐 bridge MR #48；此处命令路由不分群聊私聊，此前两种聊天都会把它吞成「未知命令」）。
-    if (text.startsWith('/') && !text.startsWith('/:um_begin')) {
+    // WeLink 图片标记 /:um_begin{...}/:um_end 属于聊天内容。
+    if (text.startsWith('/') && !text.startsWith('/:um_begin{')) {
       await this.routeCommand(toolSessionId, text)
       return
     }

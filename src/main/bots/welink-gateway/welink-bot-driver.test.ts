@@ -77,13 +77,13 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
 
   it('群聊图片标记消息进入会话，不被吞成「未知命令」', async () => {
     await driver.handleInvoke(chatInvoke(IMAGE_TEXT, 'group-9'))
-    expect(sessionTexts.some((text) => text.includes('/:um_begin'))).toBe(true)
+    expect(sessionTexts).toEqual([`[WeLink 群 groupId=group-9 sender=user-1]\n${IMAGE_TEXT}`])
     expect(replies()).not.toContain('未知命令')
   })
 
   it('私聊图片标记消息同样进入会话', async () => {
     await driver.handleInvoke(chatInvoke(IMAGE_TEXT))
-    expect(sessionTexts.some((text) => text.includes('/:um_begin'))).toBe(true)
+    expect(sessionTexts).toEqual([`[WeLink 私聊 sender=user-1]\n${IMAGE_TEXT}`])
     expect(replies()).not.toContain('未知命令')
   })
 
@@ -91,5 +91,11 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     await driver.handleInvoke(chatInvoke('/launch rocket', 'group-9'))
     expect(sessionTexts).toEqual([])
     expect(replies()).toContain('未知命令 /launch')
+  })
+
+  it('与图片标记前缀相似的未知命令不进会话', async () => {
+    await driver.handleInvoke(chatInvoke('/:um_beginning'))
+    expect(sessionTexts).toEqual([])
+    expect(replies()).toContain('未知命令 /:um_beginning')
   })
 })
