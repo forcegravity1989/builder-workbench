@@ -1,0 +1,98 @@
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_4230b33333e8f6::t_dce94e46c7787c 75,79-83,175,177,181-182,184,188-193,226,235,237,248,250,272-275
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_4230b33333e8f6::t_e16cb4921a22d1 480-507
+.bw/planning/v1.4.0/acceptance.json
+  h_1dcaf127381c33 1-428
+.github/workflows/pr.yml
+  h_1dcaf127381c33 210-216
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 90,92
+docs/05-features/artifact-sharing/STATUS.md
+  h_1dcaf127381c33 21-44
+docs/05-features/artifact-sharing/spec.md
+  h_1dcaf127381c33 38,66-68,74-75
+docs/05-features/connectors/spec.md
+  h_1dcaf127381c33 21,72-97
+docs/06-module/会话与执行.md
+  h_1dcaf127381c33 23
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19-83,89-92
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 445-446,449-450,454,492,739,984-985
+ref/upstream.md
+  h_1dcaf127381c33 193,200,296-312
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 11
+resources/workbench/codex-request-optimizer/build.py
+  h_1dcaf127381c33 42
+resources/workbench/codex-request-optimizer/smoke.py
+  h_1dcaf127381c33 173-185
+services/bw-share/src/bridge.js
+  h_1dcaf127381c33 169,177-186,189-195,218
+services/bw-share/src/viewer.html
+  h_1dcaf127381c33 398-401,552-555,836,880-883,885-886,889-890,942-955,1479-1484,1497
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_1dcaf127381c33 1-101
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  h_1dcaf127381c33 410-414
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx
+  h_1dcaf127381c33 156
+src/renderer/src/components/browser-pane/assemble-chrome/client-hosted/client-hosted-browser-page-toolbar.tsx
+  h_1dcaf127381c33 91
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-tool-button.tsx
+  h_1dcaf127381c33 2-10,127,130,136,162,170-174,177,225
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-chrome-toolbar.tsx
+  h_1dcaf127381c33 19,41,63-64,110
+src/renderer/src/components/browser-pane/stream-remote/remote-browser-page-toolbar.tsx
+  h_1dcaf127381c33 125
+src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts
+  h_1dcaf127381c33 22,53-54
+src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts
+  h_1dcaf127381c33 130
+src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+  h_1dcaf127381c33 1-203
+src/renderer/src/components/terminal-pane/links/files/terminal-file-link-actions.ts
+  h_1dcaf127381c33 1-5,14,49-52,207-217,221
+src/renderer/src/components/terminal-pane/links/files/terminal-file-open-deps.ts
+  h_1dcaf127381c33 23-24
+src/renderer/src/components/terminal-pane/links/files/terminal-file-open-routing.ts
+  h_1dcaf127381c33 62,64,68,168-177,297-306
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 1169
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 425
+src/renderer/src/workbench/browser/open-entry-placement.ts
+  h_1dcaf127381c33 13-14,17,28-34
+src/renderer/src/workbench/explore/DeliveryBrowserDemo.tsx
+  h_1dcaf127381c33 58
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  h_1dcaf127381c33 78
+src/renderer/src/workbench/version-cycle/version-cycle.css
+  h_1dcaf127381c33 47,50-56
+src/shared/settings/default-global-settings.ts
+  h_1dcaf127381c33 157
+src/shared/settings/global-settings-types.ts
+  h_1dcaf127381c33 199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "b3d1d354357ec741817e1116861a4216bf9b25cf",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_4230b33333e8f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262a6-cb63-71b1-99d4-a5e231f71b13",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
