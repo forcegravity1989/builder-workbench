@@ -407,6 +407,11 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
                         >
                           {layout.workspaceChromeActive && !metricsOnly ? (
                             <div className="vc-board-titlebar">
+                              {cycle &&
+                              resize.chatCollapsed &&
+                              layout.leftTitlebarChromeLayout.isFloating ? (
+                                <div className="vc-board-titlebar-left-controls-space" />
+                              ) : null}
                               {!layout.rightSidebarOpen ? (
                                 <div className="vc-board-titlebar-controls-space" />
                               ) : null}
