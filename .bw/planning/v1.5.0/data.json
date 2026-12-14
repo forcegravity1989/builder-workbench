@@ -15,9 +15,9 @@
   "goals": [
     {
       "goalId": "G1",
-      "title": "同步 Orca 社区版本，并用两次实战验证同步流程",
+      "title": "快速同步 Orca，保障 Monica 功能零丢失",
       "deliverable": "同步 PR、同步流程报告，以及 12 月 18 日（周五）按该流程再同步一次的实战记录。报告写清同步步骤、实际耗时、关键回归验证和问题处理结果。",
-      "acceptance": "1. 完成 Orca 社区正式版 v1.4.309 同步。\n2. 输出同步流程报告，以及 12 月 18 日（周五）按该流程再同步一次的实战结果，记录实际同步的版本或提交、耗时、回归验证和问题处理结果。",
+      "acceptance": "1. 完成 Orca v1.4.309 同步，提交同步流程报告和 12 月 18 日（周五）再次同步的实战结果。\n2. 按功能清单逐次记录同步耗时和功能丢失数，12 月底前实现单次同步功能丢失数为 0。\n3. 更新 AGENTS.md 指向的提单规范。Bot 提单前先在原版 Orca 复现并查重，仅对可复现且未收录的问题向社区提 Issue，内容仅含 Orca 复现信息，不暴露 Monica 或内部信息。",
       "owner": "朱宇",
       "metricTargets": []
     },
@@ -57,7 +57,7 @@
   "tasks": [],
   "workflow": {
     "stage": "archive",
-    "updatedAt": "2026-12-14T03:52:27.7626689Z",
+    "updatedAt": "2026-12-14T11:14:04.4055036Z",
     "archivePr": {
       "provider": "github",
       "repository": "github.com/forcegravity1989/builder-workbench",
