@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>三大关键特性指标记分牌 · 实机验证报告</title>
+    <style>
+      :root {
+        --bg: #f6f8fa;
+        --card: #ffffff;
+        --text: #1f2328;
+        --muted: #59636e;
+        --border: #d0d7de;
+        --accent: #0969da;
+        --ok-bg: #dafbe1;
+        --ok-fg: #116329;
+        --warn-bg: #fff8c5;
+        --warn-fg: #7d4e00;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 24px 64px;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 24px 28px;
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .meta code {
+        font-family: var(--mono);
+        background: #eff2f5;
+        padding: 2px 6px;
+        border-radius: 4px;
+        color: var(--text);
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 22px 26px;
+        margin-bottom: 20px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 17px;
+        border-bottom: 1px solid #eaeef2;
+        padding-bottom: 8px;
+      }
+      h3 {
+        margin: 16px 0 8px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f6f8fa;
+        font-weight: 600;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .badge-ok {
+        background: var(--ok-bg);
+        color: var(--ok-fg);
+      }
+      .badge-warn {
+        background: var(--warn-bg);
+        color: var(--warn-fg);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      figcaption {
+        padding: 10px 14px;
+        background: #f6f8fa;
+        border-top: 1px solid var(--border);
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      pre {
+        margin: 8px 0 0;
+        padding: 10px 12px;
+        background: #f6f8fa;
+        border: 1px solid #eaeef2;
+        border-radius: 6px;
+        font: 12px/1.5 var(--mono);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      ul {
+        margin: 8px 0;
+        padding-left: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>三大关键特性指标记分牌 · 实机验证报告</h1>
+        <div class="meta">
+          <span>分支：<code>forcegravity1989/metrics-leading-lagging-tabs</code></span>
+          <span>提交：<code>8fd7ec3499</code></span>
+          <span>环境：<code>Windows · Electron workbench-dev (1440×900)</code></span>
+          <span>日期：<code>2026-12-14</code></span>
+        </div>
+      </header>
+
+      <section>
+        <h2>1. 验证结论总览</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>页签（特性）</th>
+              <th>结果指标（Lagging）</th>
+              <th>引领指标（Leading）</th>
+              <th>悬停明细</th>
+              <th>实机结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Monica PR 交付效率</strong></td>
+              <td><code>61.9h</code><br />副指标：周合入 7 个（W47~W51 柱状趋势）</td>
+              <td><code>0h</code><br />副指标：一次过检 100.0%（9/9）</td>
+              <td>悬停 W51 展示：<code>2026-W51 · 61.9h · 周合入 7 个 · P50 61.9h · 来源：GitHub PR (forcegravity1989/builder-workbench)</code></td>
+              <td><span class="badge badge-ok">实机通过</span></td>
+            </tr>
+            <tr>
+              <td><strong>多人协作优化</strong></td>
+              <td><code>未知</code><br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
+              <td><code>未知</code><br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
+              <td>未配置口令时不伪造 0；有数据时已通过离线真实 fixture 单测验证（<code>weekly-calls=3</code>、<code>active-features=3/11</code>）</td>
+              <td><span class="badge badge-warn">诚实降级通过</span></td>
+            </tr>
+            <tr>
+              <td><strong>关键项目版本运作</strong></td>
+              <td><code>6天</code><br />副指标：全流程闭环 100.0% · 开发 3.2天/验收 2.8天</td>
+              <td><code>100%</code><br />副指标：首 PR 合入 0.3天 · 留痕 4/4</td>
+              <td>悬停 W51 展示：<code>2026-W51 · 6天 · 全流程闭环 100.0% · v1.4.0 端到端 6.0天 · 来源：.bw/planning + GitHub PR</code></td>
+              <td><span class="badge badge-ok">实机通过</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>2. 总览页整体效果</h2>
+        <figure>
+          <img src="overview-full.png" alt="总览页完整视图" />
+          <figcaption>总览页顶部排期与下方「记分牌」三 Tab 卡片联动展示（Electron workbench-dev 实机截图）。</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>3. Tab 1：Monica PR 交付效率</h2>
+        <div class="grid">
+          <figure>
+            <img src="tab1-pr-delivery.png" alt="Tab 1 默认态" />
+            <figcaption>默认态：结果指标「PR 合入周期（P50）」= 61.9h（周合入 7 个），引领指标「PR 首检/首评耗时（P50）」= 0h（一次过检 100.0% 9/9），W47~W51 周柱状趋势完整呈现。</figcaption>
+          </figure>
+          <figure>
+            <img src="tab1-pr-delivery-hover.png" alt="Tab 1 悬停明细" />
+            <figcaption>悬停态：悬停 W51 柱条弹出自定义明细浮层，完整显示周期、主读数、副指标与来源。</figcaption>
+          </figure>
+        </div>
+        <pre>悬停实测 DOM 文本：
+2026-W51
+61.9h
+周合入 7 个
+P50 61.9h · 周合入 7 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)</pre>
+      </section>
+
+      <section>
+        <h2>4. Tab 2：多人协作优化（未配置口令诚实降级）</h2>
+        <figure>
+          <img src="tab2-collab-usage.png" alt="Tab 2 未配置认证态" />
+          <figcaption>本机未配置 <code>BW_SHARE_OPERATIONS_PASSWORD</code> 时，采集脚本诚实退出（不写 0），前端展示「未知」并给出清晰引导「待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）」。带真实 <code>usage-batches</code> 数据的计算链路已由 Python 离线单测覆盖验证。</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>5. Tab 3：关键项目版本运作</h2>
+        <div class="grid">
+          <figure>
+            <img src="tab3-version-ops.png" alt="Tab 3 默认态" />
+            <figcaption>默认态：结果指标「版本端到端周期」= 6天（全流程闭环 100.0% · 开发 3.2天/验收 2.8天），引领指标「版本关键节点留痕率」= 100%（首 PR 合入 0.3天 · 留痕 4/4），覆盖 v1.1~v1.4.0 真实周数据。</figcaption>
+          </figure>
+          <figure>
+            <img src="tab3-version-ops-hover.png" alt="Tab 3 悬停明细" />
+            <figcaption>悬停态：悬停 W51 柱条弹出明细浮层，展示版本号、分段耗时与来源。</figcaption>
+          </figure>
+        </div>
+        <pre>悬停实测 DOM 文本：
+2026-W51
+6天
+全流程闭环 100.0% · 开发 3.2天/验收 2.8天
+v1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源：.bw/planning + GitHub PR</pre>
+      </section>
+
+      <section>
+        <h2>6. 自动化质量门禁</h2>
+        <ul>
+          <li><code>pnpm run typecheck</code>：通过（0 errors across all 5 projects）</li>
+          <li><code>pnpm run check:code-quality:changed</code>：通过（0 new findings across 6 changed files）</li>
+          <li><code>python -m unittest discover -s .bw/scripts -p "test_*.py" -v</code>：通过（15 tests OK，含三大指标离线 fixture 覆盖）</li>
+          <li><code>pnpm vitest run --config config/vitest.config.ts src/main/workbench/metrics src/renderer/src/workbench/overview-zone-series.test.ts src/renderer/src/workbench/overview-scoreboard-model.test.ts</code>：通过</li>
+          <li><code>pnpm run check:vitest-count-ratchet</code>：通过（209/209，未突破基线）</li>
+        </ul>
+      </section>
+    </div>
+  </body>
+</html>
