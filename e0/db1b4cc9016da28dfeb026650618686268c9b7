@@ -1,0 +1,67 @@
+docs/05-features/quick-links/STATUS.md
+  s_d0c1edfa3a59ec::t_f5d59a4269d004 7,11-18,26-27,29
+docs/05-features/quick-links/design.md
+  s_d0c1edfa3a59ec::t_e15982fccd7f10 9-14,20-21,23,28,33-38,42-44,49
+docs/05-features/quick-links/intent.md
+  s_d0c1edfa3a59ec::t_0dad590d28514c 9,41-45
+docs/05-features/quick-links/spec.md
+  s_d0c1edfa3a59ec::t_4af5c266af50e4 12-13,21,33-49
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_d0c1edfa3a59ec::t_e74518bff73ec4 28,177
+src/main/workbench/quick-links-ipc.ts
+  s_d0c1edfa3a59ec::t_4af48bc2397d5a 1-54
+src/main/workbench/quick-links-store.test.ts
+  s_d0c1edfa3a59ec::t_b0b504fb7ed3e6 1-105
+src/main/workbench/quick-links-store.ts
+  s_90f8a0de4f038b::t_4ccf2d38bcd592 1-223
+src/preload/api-types.ts
+  s_d0c1edfa3a59ec::t_2e6ae38bbc5ecc 14,123
+src/preload/api/quick-links-bridge.ts
+  s_d0c1edfa3a59ec::t_1b1819e4efed3a 1-7
+src/preload/index.ts
+  s_d0c1edfa3a59ec::t_db28753e6c2d4b 27,145
+src/renderer/src/i18n/locales/en.json
+  s_c1382630305dda::t_2adbd8bafe1796 21862
+src/renderer/src/workbench/quick-links/QuickLinksStatusSegment.tsx
+  s_d0c1edfa3a59ec::t_a4d0ad94470bd2 43,56,69,71,75,93,295,297-304
+src/renderer/src/workbench/quick-links/quick-links-store.ts
+  s_d0c1edfa3a59ec::t_97cef7b65bd7f7 2-4,6,8,10,15,18,24
+src/renderer/src/workbench/version-cycle/current-cycle-workspace.test.ts
+  s_d0c1edfa3a59ec::t_26633536e209f2 30-31,33
+src/renderer/src/workbench/version-cycle/native-session.test.ts
+  s_d0c1edfa3a59ec::t_b3679d58d8b4c6 40-41,56
+src/shared/workbench/quick-links.ts
+  s_d0c1edfa3a59ec::t_3451e00f4ab2ec 24-53,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e0db1b4cc9016da28dfeb026650618686268c9b7",
+  "prompts": {},
+  "sessions": {
+    "s_90f8a0de4f038b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9cdc025-e75f-409c-94aa-930dd67dae64",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_c1382630305dda": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e694927-6170-4b46-ac8b-453669b3a5f5",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_d0c1edfa3a59ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8cd6ab0-9ac1-4ca5-bdf2-3493747d6a10",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
