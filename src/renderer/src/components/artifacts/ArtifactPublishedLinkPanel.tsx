@@ -1,64 +1,33 @@
-import { useCallback, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { copyArtifactLink, openArtifactInBrowser } from './artifact-link-actions'
+import { openArtifactInBrowser } from './artifact-link-actions'
 
 export function ArtifactPublishedLinkPanel({
   shareUrl,
   publishing,
   sharingEnabled,
+  copied,
+  onCopy,
   onUpdate
 }: {
   shareUrl: string
   publishing: boolean
   sharingEnabled: boolean
+  copied: boolean
+  onCopy: () => void
   onUpdate: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [copied, setCopied] = useState(false)
-  const copiedResetTimerRef = useRef<number | null>(null)
-  const mountedRef = useRef(false)
-
-  const clearCopiedResetTimer = useCallback((): void => {
-    if (copiedResetTimerRef.current !== null) {
-      window.clearTimeout(copiedResetTimerRef.current)
-      copiedResetTimerRef.current = null
-    }
-  }, [])
-  const setPanelRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      mountedRef.current = node !== null
-      if (!node) {
-        clearCopiedResetTimer()
-      }
-    },
-    [clearCopiedResetTimer]
-  )
-
-  const copyLink = async (): Promise<void> => {
-    if (!(await copyArtifactLink(shareUrl, { showSuccessToast: false }))) {
-      return
-    }
-    if (!mountedRef.current) {
-      return
-    }
-    setCopied(true)
-    clearCopiedResetTimer()
-    copiedResetTimerRef.current = window.setTimeout(() => {
-      copiedResetTimerRef.current = null
-      setCopied(false)
-    }, 1_500)
-  }
 
   const copyLabel = copied
     ? t('auto.components.artifacts.copySuccess', 'Artifact link copied')
     : t('auto.components.artifacts.ArtifactPublishedLinkPanel.copyLink', 'Copy link')
 
   return (
-    <div ref={setPanelRef} className="space-y-3">
+    <div className="space-y-3">
       <div className="flex min-w-0 items-center gap-0.5">
         <p
           className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground"
@@ -73,7 +42,7 @@ export function ArtifactPublishedLinkPanel({
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-foreground"
-              onClick={() => void copyLink()}
+              onClick={onCopy}
               aria-label={copyLabel}
             >
               {copied ? <Check className="size-3.5" /> : <Copy />}

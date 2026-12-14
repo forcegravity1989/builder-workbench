@@ -133,6 +133,15 @@
          except ImageIsolationFailure as exc:
              self.server.network_diagnostics.local_error(upstream + suffix, self.command, headers, body, exc, exc.status, packet_id)
              update(state="relay_error", relay_error=exc.code, status=exc.status)
+@@ -1838,7 +1840,7 @@
+         except OverflowFailure as exc:
+             self.server.network_diagnostics.local_error(upstream + suffix, self.command, headers, body, exc, exc.status, packet_id)
+             update(state="relay_error", relay_error=exc.code, status=exc.status,
+-                   overflow_original_wire_bytes=len(outbound_body),
++                   **{"overflow_original_wire_bytes": len(outbound_body), **exc.metrics},
+                    duration_ms=round((time.monotonic() - started) * 1000, 1))
+             self._json(exc.status, {"error": {"code": exc.code, "message": exc.message}})
+             return
 --- a/packet_inspector/bad_request_retry.py
 +++ b/packet_inspector/bad_request_retry.py
 @@ -46,7 +46,7 @@
@@ -144,3 +153,138 @@
          return prepared, None
      try:
          value = json.loads(prefix, object_pairs_hook=_unique_object)
+--- a/packet_inspector/overflow.py
++++ b/packet_inspector/overflow.py
+@@ -8,7 +8,7 @@
+ 
+ from collections import Counter, OrderedDict
+ from copy import deepcopy
+-from contextlib import contextmanager
++from contextlib import contextmanager, nullcontext
+ import gzip
+ import hashlib
+ import json
+@@ -52,6 +52,7 @@
+     def __init__(self, code, message, status=413):
+         super().__init__(message)
+         self.code, self.message, self.status = code, message, status
++        self.metrics = {}
+ 
+ 
+ def digest(value):
+@@ -417,22 +418,20 @@
+     def prepare(self, original, original_encoding, body, headers, path, upstream,
+                 compression, budget, compact, *, request_scope=None, zstd_level=DEFAULT_ZSTD_LEVEL,
+                 auto_zstd_level=False):
+-        if request_scope is None:
+-            with self.request_scope() as scope:
++        metrics = {"overflow_original_wire_bytes": len(original), "overflow_compaction_calls": 0,
++                   "overflow_cache_hit": False, "overflow_cache_reset": False,
++                   "overflow_covered_items": 0, "overflow_final_wire_bytes": len(original)}
++        with self.request_scope() if request_scope is None else nullcontext(request_scope) as scope:
++            try:
+                 return self._prepare(original, original_encoding, body, headers, path, upstream,
+-                                      compression, budget, compact, scope, zstd_level, auto_zstd_level)
+-        return self._prepare(original, original_encoding, body, headers, path, upstream,
+-                             compression, budget, compact, request_scope, zstd_level, auto_zstd_level)
++                                     compression, budget, compact, scope, zstd_level, auto_zstd_level, metrics)
++            except OverflowFailure as exc:
++                exc.metrics = metrics
++                raise
+ 
+     def _prepare(self, original, original_encoding, body, headers, path, upstream,
+-                 compression, budget, compact, scope, zstd_level, auto_zstd_level):
+-        """Return wire bytes/encoding/metrics; compact is an injected HTTP adapter.
+-
+-        The original turn has NOT been sent. No inference retries occur here.
+-        A mapping is committed only after all compactions fit the final budget.
+-        """
+-        metrics = {"overflow_original_wire_bytes": len(original), "overflow_compaction_calls": 0,
+-                   "overflow_cache_hit": False, "overflow_cache_reset": False}
++                 compression, budget, compact, scope, zstd_level, auto_zstd_level, metrics):
++        """Checkpoint validated prefix replacements while the original turn is still local."""
+         try:
+             decoded = decode_body(body, next((v for k, v in headers.items() if k.lower() == "content-encoding"), "identity"))
+             value = json.loads(decoded)
+@@ -536,11 +535,15 @@
+                 return smallest or largest
+ 
+             result, encoding = wire(current) if mapping and metrics["overflow_cache_hit"] else (original, original_encoding)
++            metrics.update(overflow_covered_items=covered, overflow_final_wire_bytes=len(result))
++            best_wire_bytes = len(result)
+             calls = 0
+             started = time.monotonic()
+             while len(result) > budget:
+-                if calls >= MAX_COMPACTIONS or time.monotonic() - started > 240:
+-                    raise OverflowFailure("overflow_compaction_limit", "本次超限兜底达到压缩次数或时间限制；原请求未发送。")
++                if calls >= MAX_COMPACTIONS:
++                    raise OverflowFailure("overflow_compaction_call_limit", "摘要调用已达到次数上限；原请求未发送。")
++                if time.monotonic() - started > 240:
++                    raise OverflowFailure("overflow_compaction_time_limit", "摘要处理已达到时间上限；原请求未发送。")
+                 if native:
+                     plan = native_plan()
+                 else:
+@@ -561,6 +564,8 @@
+                 if plan is None:
+                     raise OverflowFailure("overflow_compaction_too_large", "最小安全压缩请求仍超过上传限制；原请求未发送。")
+                 cut, request_wire, request_encoding = plan[:3]
++                calls += 1
++                metrics["overflow_compaction_calls"] = calls
+                 summary = compact(request_wire, request_encoding)
+                 if not isinstance(summary, str) or not summary.strip():
+                     raise OverflowFailure("overflow_compaction_empty", "上游压缩摘要为空；原请求未发送。", 502)
+@@ -574,6 +579,7 @@
+                     next_replacement = rebuild_prefix(current[:cut], summary)
+                     candidate = next_replacement + current[cut:]
+                 candidate_wire, candidate_encoding = wire(candidate)
++                metrics["overflow_final_wire_bytes"] = len(candidate_wire)
+                 if native:
+                     self._remember_native_size(plan_scope, len(candidate_wire) - plan[3])
+                 elif len(candidate_wire) >= len(result):
+@@ -581,11 +587,12 @@
+                 covered = next_covered
+                 replacement = next_replacement
+                 current, result, encoding = candidate, candidate_wire, candidate_encoding
+-                calls += 1
+-                metrics["overflow_compaction_calls"] = calls
++                # Native fragments may temporarily grow. Keep the smallest measured checkpoint.
++                if len(result) < best_wire_bytes:
++                    self._save(key, scope, covered, items, replacement)
++                    best_wire_bytes = len(result)
++                    metrics["overflow_covered_items"] = covered
+                 metrics["overflow_compaction_max_wire_bytes"] = max(metrics.get("overflow_compaction_max_wire_bytes", 0), len(request_wire))
+-            if calls:
+-                self._save(key, scope, covered, items, replacement)
+             metrics.update(overflow_covered_items=covered, overflow_final_wire_bytes=len(result),
+                            overflow_compaction_ms=round((time.monotonic() - started) * 1000, 1))
+             return result, encoding, metrics
+--- a/tests/test_overflow_compaction.py
++++ b/tests/test_overflow_compaction.py
+@@ -236,13 +236,22 @@ class OverflowTests(unittest.TestCase):
+         self.assertIn(output, self.calls[0]["input"])
+         self.assertLessEqual(len(wire), self.budget)
+ 
+-    def test_native_failure_never_commits_an_oversized_mapping(self):
++    def test_native_call_limit_keeps_smallest_measured_checkpoint(self):
+         raw = native_body([message(i) for i in range(100)])
++
++        def compact(body, encoding):
++            summary = self.compact(body, encoding)
++            return summary if len(self.calls) == 1 else "J" * 14000
++
+         with patch("packet_inspector.overflow.MAX_COMPACTIONS", 2), self.assertRaises(OverflowFailure) as failure:
+-            self.run_prepare(raw)
+-        self.assertEqual(failure.exception.code, "overflow_compaction_limit")
+-        self.assertEqual(len(self.calls), 2)
+-        self.assertFalse(self.compactor.path.exists())
++            self.run_prepare(raw, compact=compact)
++        self.assertEqual(failure.exception.code, "overflow_compaction_call_limit")
++        self.assertEqual(failure.exception.metrics["overflow_compaction_calls"], 2)
++        [row] = self.rows()
++        self.assertGreater(row[2], 0)
++        self.assertEqual(row[2], failure.exception.metrics["overflow_covered_items"])
++        self.assertIn(b"Checkpoint #1", row[4])
++        self.assertNotIn(b"JJJJ", row[4])
+ 
+     def test_native_size_experience_is_small_bounded_and_does_not_reserve_15_percent(self):
+         estimate, headroom = self.compactor._native_allowance("cold", 1_000_000)

@@ -59,18 +59,18 @@ export function openDetectedFilePath(
   const isCurrentRequest = reserveDetectedFilePathOpenTurn()
   const explicitGroupRequest =
     deps.openInSourceGroup === true || deps.openInSourceGroupSurface !== undefined
+  const preferSourceGroup = deps.preferOpenInSourceGroup === true && !openWithSystemDefault
   // Why: capture at activation; focus may move while the host resolves the path.
-  const linkIntent = captureEditorOpenLinkIntent(
+  let linkIntent = captureEditorOpenLinkIntent(
     useAppStore.getState(),
     deps.worktreeId,
     deps.sourceTabId,
-    { explicitSourceGroup: explicitGroupRequest }
+    { explicitSourceGroup: explicitGroupRequest || preferSourceGroup }
   )
   const refuseExplicitNonEditorRoute = (): boolean =>
     refuseOpenInGroupRequest(mappedFilePath, explicitGroupRequest, isCurrentRequest)
   const explicitBrowser = deps.explicitDestination === 'orca-browser'
   const explicitEditor = deps.explicitDestination === 'editor'
-  const linkContext = deps.sourceTabId ? { linkIntent, isCurrentRequest } : undefined
   const reportBrowserOpenFailure = (): void => {
     if (isCurrentRequest()) {
       deps.onBrowserOpenFailure?.()
@@ -165,6 +165,16 @@ export function openDetectedFilePath(
       return
     }
 
+    if (
+      preferSourceGroup &&
+      !explicitGroupRequest &&
+      linkIntent?.targetGroupId &&
+      (clientLocal || linkIntent.workspaceId !== worktreeId)
+    ) {
+      const { targetGroupId: _targetGroupId, ...automaticIntent } = linkIntent
+      linkIntent = automaticIntent
+    }
+    const linkContext = deps.sourceTabId ? { linkIntent, isCurrentRequest } : undefined
     const canOpenWithSystemDefault = shouldOpenTerminalFileWithSystemDefault(fileContext)
     if (explicitGroupRequest && openWithSystemDefault) {
       refuseExplicitNonEditorRoute()
@@ -284,6 +294,16 @@ export function openDetectedFilePath(
       escapesWorktree: statResult.escapesWorktree
     })
 
+    if (
+      preferSourceGroup &&
+      !explicitGroupRequest &&
+      linkIntent?.targetGroupId &&
+      (linkIntent.workspaceId !== targetWorktreeId ||
+        (linkIntent.hostId !== null && linkIntent.hostId !== targetExecutionHostId))
+    ) {
+      const { targetGroupId: _targetGroupId, ...automaticIntent } = linkIntent
+      linkIntent = automaticIntent
+    }
     if (
       explicitGroupRequest &&
       !isExplicitEditorScopeKept(linkIntent, targetWorktreeId, targetExecutionHostId, clientLocal)

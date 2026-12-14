@@ -39,7 +39,7 @@ def main():
         send = "            response = open_attempt(0, UPSTREAM_READ_TIMEOUT_SECONDS)"
         if any(text.count(anchor) != 1 for anchor in (diagnose, update, send)):
             raise RuntimeError("Review diagnostics hooks before updating the pin")
-        relay.write_text(text.replace(trigger, "trigger_size = None").replace(
+        relay.write_text(text.replace(trigger, trigger + " if budget == DEFAULT_BUDGET_BYTES else None").replace(
             route, "upstream = self.server.source_upstream(route)").replace(
             diagnose, "        self.begin_monica_diagnostics(body, writes_responses, response_path, image_worker, prefix)\n" + diagnose).replace(
             update, update + "\n            self.update_monica_diagnostics(fields)").replace(

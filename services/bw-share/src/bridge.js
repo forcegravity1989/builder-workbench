@@ -166,7 +166,7 @@
     clearHover()
   }
 
-  function highlight(selector) {
+  function locate(selector) {
     clearHighlight()
     var el = null
     try {
@@ -174,17 +174,25 @@
     } catch {
       el = null // Invalid selector (content changed shape); report as stale.
     }
-    if (el) {
-      injectStyles()
-      el.classList.add(HIGHLIGHT_CLASS)
-      highlighted = el
-      try {
-        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
-      } catch {
-        // scrollIntoView with options is not universal; the highlight alone still shows it.
+    if (!el) {
+      return { found: false }
+    }
+    // Like a fragment link, reveal the target inside native disclosure widgets.
+    for (var ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
+        var summary = ancestor.querySelector(':scope > summary')
+        if (!summary || !summary.contains(el)) {
+          ancestor.open = true
+        }
       }
     }
-    return Boolean(el)
+    injectStyles()
+    el.classList.add(HIGHLIGHT_CLASS)
+    highlighted = el
+    // The viewer needs post-scroll bounds to avoid covering the highlighted target.
+    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    var rect = el.getBoundingClientRect()
+    return { found: true, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
   }
 
   window.addEventListener('message', function (event) {
@@ -204,12 +212,10 @@
         clearHighlight()
         break
       case 'bw-anno-highlight': {
-        var found = highlight(data.selector)
         post({
           type: 'bw-anno-highlight-result',
           id: data.id,
-          selector: data.selector,
-          found: found
+          ...locate(data.selector)
         })
         break
       }

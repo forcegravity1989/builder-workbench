@@ -3,7 +3,8 @@ import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { isPinnedSectionWorktree } from '../../../../../../shared/sidebar-list/lineage/pinned-section-worktrees'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../../../../shared/workbench/version-binding'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { useAppStore } from '@/store'
+import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
 import {
   getVersionSidebarProjection,
   getVersionTreeOwner,
@@ -18,6 +19,9 @@ export function getVersionTreeRevealTarget(
   lineage: Readonly<Record<string, WorktreeLineage>>,
   worktreeMap: ReadonlyMap<string, Worktree>
 ) {
+  if (!showsWorkbenchVersionDirectory(useAppStore.getState().settings)) {
+    return null
+  }
   const { worktreeIdentities } = getVersionSidebarProjection()
   const worktreeIdentity = getWorktreeHostIdentity(worktree)
   const rowKey = getVersionTreeOwner(worktreeIdentity)
@@ -52,7 +56,7 @@ export function watchAdjustedVersionReveal(
   }
 ): (() => void) | undefined {
   if (
-    !isWorkbenchShell() ||
+    !showsWorkbenchVersionDirectory(useAppStore.getState().settings) ||
     !normalizeStoredWorkbenchVersionBinding(worktree.workbenchVersionBinding)
   ) {
     return

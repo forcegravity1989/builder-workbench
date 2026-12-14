@@ -9,7 +9,7 @@ import {
 import type { FolderWorkspace } from '../../folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
-import type { HostSectionOption } from './host-section-rows'
+import type { HostGrouping, HostSectionOption } from './host-section-rows'
 
 /** null means "no host filter" — every host is visible. */
 export function getVisibleSidebarHostIds(
@@ -28,6 +28,16 @@ export function getVisibleSidebarHostIdSet(
 ): Set<ExecutionHostId> | null {
   const visibleHostIds = getVisibleSidebarHostIds(visibleWorkspaceHostIds, workspaceHostScope)
   return visibleHostIds ? new Set<ExecutionHostId>(visibleHostIds) : null
+}
+
+export function usesSidebarHostSectionCollapse(args: {
+  hostGrouping?: HostGrouping
+  workspaceHostScope: ExecutionHostScope
+  visibleWorkspaceHostIds: readonly ExecutionHostId[] | null
+}): boolean {
+  return args.hostGrouping
+    ? args.hostGrouping === 'section'
+    : args.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE || args.visibleWorkspaceHostIds !== null
 }
 
 /** False when addHostSectionRows cannot split rows by host: one host in view, or only one known. */

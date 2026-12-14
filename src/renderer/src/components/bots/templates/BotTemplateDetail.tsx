@@ -6,7 +6,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import type { BotTemplate } from '../../../../../shared/bots/bot-templates'
+import {
+  WORKBENCH_PR_REVIEW_TEMPLATE_ID,
+  type BotTemplate
+} from '../../../../../shared/bots/bot-templates'
 import { botTemplateWord } from '../../../../../shared/bots/bot-template-text'
 import { BotTemplateComesWith, BotTemplateComesWithHeading } from './BotTemplateComesWith'
 import { BotTemplateMascot } from './BotTemplateMascot'
@@ -32,7 +35,8 @@ export function BotTemplateDetail({
   const workbenchTemplate =
     template.id === 'bw-maintenance' ||
     template.id === 'bw-meeting' ||
-    template.id === 'bw-project-bot'
+    template.id === 'bw-project-bot' ||
+    template.id === WORKBENCH_PR_REVIEW_TEMPLATE_ID
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div

@@ -207,6 +207,13 @@ jobs:
           src/main/artifacts/share-html-inline.test.ts
           src/main/artifacts/self-hosted-share-service.test.ts
 
+      - name: Test chat file and HTML link placement
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-markdown-preview.test.ts
+
       - name: Test Workbench contracts and count ratchet
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run check:vitest-count-ratchet

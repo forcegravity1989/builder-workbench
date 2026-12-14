@@ -13,6 +13,7 @@ import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/o
 import { ArtifactPublishedLinkPanel } from './ArtifactPublishedLinkPanel'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { getPublishedArtifactLink } from './artifact-published-link-client'
+import { copyArtifactLink } from './artifact-link-actions'
 import { publishArtifactFromSurface } from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 
@@ -55,6 +56,7 @@ export function ArtifactPublishButton({
   const [publishing, setPublishing] = useState(false)
   const [lookupRevision, setLookupRevision] = useState(0)
   const [linkLookup, setLinkLookup] = useState<PublishedLinkLookup | null>(null)
+  const [copiedLink, setCopiedLink] = useState<{ key: string | null; url: string } | null>(null)
   const lookupSequence = useRef(0)
   const popoverContentRef = useRef<HTMLDivElement>(null)
   const dismissedByExternalFocusRef = useRef(false)
@@ -88,6 +90,7 @@ export function ArtifactPublishButton({
 
   useEffect(() => {
     const sequence = ++lookupSequence.current
+    setCopiedLink(null)
     if (!open || !lookupKey || webOnly) {
       setLinkLookup(null)
       return
@@ -109,6 +112,14 @@ export function ArtifactPublishButton({
       lookupSequence.current += 1
     }
   }, [lookupKey, lookupRevision, open, sourceKey, webOnly])
+
+  useEffect(() => {
+    if (!copiedLink) {
+      return
+    }
+    const timer = window.setTimeout(() => setCopiedLink(null), 1_500)
+    return () => window.clearTimeout(timer)
+  }, [copiedLink])
 
   // Why: out-of-process <webview> and <iframe> clicks bypass Radix's document pointerdown outside-dismiss.
   useEffect(() => {
@@ -140,17 +151,29 @@ export function ArtifactPublishButton({
     }
   }, [busy, open, setOpen])
 
-  const publish = async (): Promise<void> => {
+  const copyLink = async (shareUrl: string, showSuccessToast: boolean): Promise<void> => {
+    const sequence = lookupSequence.current
+    const copied = await copyArtifactLink(shareUrl, { showSuccessToast })
+    if (copied && lookupSequence.current === sequence) {
+      setCopiedLink({ key: lookupKey, url: shareUrl })
+    }
+  }
+
+  const publish = async (action: 'generate' | 'update'): Promise<void> => {
     if (blocked || !signedIn || !sharingEnabled || webOnly) {
       return
     }
     setPublishing(true)
     try {
       const result = await publishArtifactFromSurface(createRequest)
-      if (result) {
-        if (lookupKey) {
-          setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
-        }
+      if (!result) {
+        return
+      }
+      if (lookupKey) {
+        setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
+      }
+      if (workbench && action === 'update') {
+        await copyLink(result.shareUrl, true)
       }
     } finally {
       setPublishing(false)
@@ -343,7 +366,9 @@ export function ArtifactPublishButton({
                 shareUrl={publishedLink}
                 publishing={publishing}
                 sharingEnabled={sharingEnabled}
-                onUpdate={() => void publish()}
+                copied={copiedLink?.key === lookupKey && copiedLink?.url === publishedLink}
+                onCopy={() => void copyLink(publishedLink, false)}
+                onUpdate={() => void publish('update')}
               />
             ) : (
               <Button
@@ -351,7 +376,7 @@ export function ArtifactPublishButton({
                 size="sm"
                 className="w-full"
                 disabled={!signedIn || !sharingEnabled || busy}
-                onClick={() => void publish()}
+                onClick={() => void publish('generate')}
               >
                 {publishing ? <Loader2 className="animate-spin" /> : <Share2 />}
                 {publishing
