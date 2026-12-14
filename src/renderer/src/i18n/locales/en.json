@@ -19892,6 +19892,8 @@
             "d2a7092e6e": "Annotation comment",
             "b472c5fe03": "Add browser annotation",
             "b5ba6085de": "Question",
+            "annotationFix": "Fix",
+            "annotationApprove": "Approve",
             "143204e423": "Change",
             "b71dc3d930": "Reconnect",
             "168350ae6a": "Click or hover an element, then press C to copy or S to screenshot.",

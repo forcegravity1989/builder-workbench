@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs/promises'
+import { annotationIntents } from './annotation-controls.mjs'
 import { ShareError } from './errors.mjs'
 import { annotationFilePath, isValidShareId, writeFileAtomic } from './store.mjs'
 import { hashToken, tokenMatchesHash } from './tokens.mjs'
@@ -13,6 +14,7 @@ const ANNOTATION_ID_BYTES = 8
 
 /**
  * @typedef {object} AnnotationTarget
+ * @property {string} [tagName]
  * @property {string} selector  CSS selector locating the element inside the shared document.
  * @property {string} text  Short text summary of the element, shown when the selector goes stale.
  *   May be empty for elements without text (icon buttons, images, svg); the viewer then shows the
@@ -27,6 +29,7 @@ const ANNOTATION_ID_BYTES = 8
  * @property {string} author
  * @property {string} [authorSubject]  Stable SSO subject. Absent on anonymous annotations.
  * @property {string} text
+ * @property {string} [intent]
  * @property {string} createdAt
  * @property {AnnotationTarget} [target]  Absent for page-level annotations.
  * @property {string} deleteTokenHash  Never leaves this module; viewers see the plain token once
@@ -57,7 +60,7 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
 
   /**
    * @param {string} id
-   * @param {{ author?: unknown, text?: unknown, target?: unknown }} input
+   * @param {{ author?: unknown, intent?: unknown, text?: unknown, target?: unknown }} input
    * @param {{ subject: string, author: string } | null} [identity]  Set when SSO stamped the author.
    * @returns {Promise<{ annotation: Record<string, unknown>, deleteToken?: string }>}
    */
@@ -85,6 +88,7 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
         id: randomBytes(ANNOTATION_ID_BYTES).toString('hex'),
         author,
         text,
+        ...(input.intent !== undefined ? { intent: normalizeIntent(input.intent) } : {}),
         createdAt: new Date().toISOString(),
         ...(target ? { target } : {}),
         ...(authorSubject ? { authorSubject } : {}),
@@ -105,7 +109,7 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
    * @param {string} id
    * @param {string} annotationId
    * @param {string} authorToken
-   * @param {{ text?: unknown } | null} input
+   * @param {{ intent?: unknown, text?: unknown } | null} input
    * @param {string} [subject]
    */
   function updateByAuthor(id, annotationId, authorToken, input, subject = '') {
@@ -120,6 +124,9 @@ export function createAnnotationStore({ dataDir, log = () => {} }) {
             ? 'Author token does not match this annotation.'
             : 'Signed-in account does not own this annotation.'
         )
+      }
+      if (input?.intent !== undefined) {
+        annotation.intent = normalizeIntent(input.intent)
       }
       annotation.text = normalizeText(input?.text, MAX_TEXT_CHARS, 'text')
       await writeAnnotationsFile(id, file)
@@ -277,6 +284,7 @@ function toPublicAnnotation(annotation, viewerSubject = '') {
     id: annotation.id,
     author: annotation.author,
     text: annotation.text,
+    ...(annotation.intent ? { intent: annotation.intent } : {}),
     createdAt: annotation.createdAt
   }
   if (annotation.target) {
@@ -387,7 +395,9 @@ function normalizeTarget(value) {
   if (![x, y, width, height].every((n) => typeof n === 'number' && Number.isFinite(n))) {
     throw new ShareError(400, 'bad_request', 'Annotation target rect must hold finite numbers.')
   }
-  return { selector, text, rect: { x, y, width, height } }
+  const tagName =
+    target.tagName === undefined ? undefined : normalizeText(target.tagName, 64, 'target.tagName')
+  return { selector, text, ...(tagName ? { tagName } : {}), rect: { x, y, width, height } }
 }
 
 /** @param {unknown} value */
@@ -418,4 +428,12 @@ function isAnnotationsFile(value) {
 /** @param {unknown} error */
 function isMissingFile(error) {
   return Boolean(error) && /** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT'
+}
+
+/** @param {unknown} value */
+function normalizeIntent(value) {
+  if (typeof value !== 'string' || !annotationIntents.some((intent) => intent === value)) {
+    throw new ShareError(400, 'bad_request', 'Invalid annotation intent.')
+  }
+  return value
 }

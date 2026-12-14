@@ -259,6 +259,13 @@ export function BrowserPageAnnotationTray({
                         onRemove={editImages.removeImage}
                       />
                       <ToggleGroup
+                        onKeyDown={(event) => {
+                          if (isScreenSubmitShortcut(event)) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            handleSaveEdit()
+                          }
+                        }}
                         type="single"
                         size="sm"
                         variant="outline"
@@ -268,7 +275,7 @@ export function BrowserPageAnnotationTray({
                             setEditIntent(value as BrowserAnnotationIntent)
                           }
                         }}
-                        className="mt-1.5 h-7 w-full [&_[data-slot=toggle-group-item]]:h-7 [&_[data-slot=toggle-group-item]]:flex-1 [&_[data-slot=toggle-group-item]]:px-1.5"
+                        className="annotation-intents mt-1.5 h-7 w-full [&_[data-slot=toggle-group-item]]:h-7 [&_[data-slot=toggle-group-item]]:flex-1 [&_[data-slot=toggle-group-item]]:px-1.5"
                         aria-label={t(
                           'auto.components.browser.pane.annotate.browser.page.annotation.tray.449d2c2629',
                           'Annotation intent'
@@ -280,6 +287,7 @@ export function BrowserPageAnnotationTray({
                             <ToggleGroupItem
                               key={option.value}
                               value={option.value}
+                              title={option.label}
                               aria-label={option.label}
                               className="gap-1 text-[11px] data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground"
                             >
@@ -308,6 +316,10 @@ export function BrowserPageAnnotationTray({
                 })
               }
 
+              const intentLabel =
+                BROWSER_ANNOTATION_INTENT_OPTIONS.find(
+                  (option) => option.value === annotation.intent
+                )?.label ?? annotation.intent
               return annotationTrayRow<ReactNode, React.JSX.Element>(createElement, {
                 ...row,
                 title:
@@ -318,9 +330,7 @@ export function BrowserPageAnnotationTray({
                 meta: (
                   <>
                     <span>
-                      {annotation.author
-                        ? `${annotation.author} · ${annotation.intent}`
-                        : annotation.intent}
+                      {annotation.author ? `${annotation.author} · ${intentLabel}` : intentLabel}
                     </span>
                     {annotation.imagePaths?.length ? (
                       <span className="flex items-center gap-0.5">
