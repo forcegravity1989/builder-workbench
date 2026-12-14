@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WeLink 配置卡片单行精简 · 实机验证报告</title>
+    <style>
+      :root {
+        --bg: #f7f6f2;
+        --card: #ffffff;
+        --ink: #1f2328;
+        --muted: #59636e;
+        --border: #e5e2d9;
+        --ok-bg: #eaf6ec;
+        --ok-fg: #1a7f37;
+        --accent: #2563eb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 20px 64px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px 28px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        line-height: 1.3;
+      }
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid var(--border);
+        background: #faf9f6;
+        color: var(--muted);
+      }
+      .badge.ok {
+        background: var(--ok-bg);
+        border-color: #c5e6cb;
+        color: var(--ok-fg);
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px 26px;
+        margin-bottom: 18px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 16px;
+      }
+      figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #faf9f6;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #f4f2ec;
+      }
+      figcaption {
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+        background: var(--card);
+        font-size: 13px;
+        color: var(--muted);
+      }
+      figcaption strong {
+        display: block;
+        color: var(--ink);
+        margin-bottom: 2px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        background: #faf9f6;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        background: #f3f1eb;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .status-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--ok-bg);
+        color: var(--ok-fg);
+      }
+      ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>WeLink 配置卡片单行精简 · 实机验证报告</h1>
+        <p class="subtitle">
+          将 Bot 设置中的 WeLink 配置卡片由「网关连接状态行 + 分隔线 + 说明文案 + AK/SK 输入行」精简为单行布局（网关状态图标 + AK + SK + 保存按钮），保留网关状态色、tooltip 与保存重连交互。
+        </p>
+        <div class="badges">
+          <span class="badge ok">真壳实机验收通过</span>
+          <span class="badge">分支：forcegravity1989/welink-card-compact</span>
+          <span class="badge">提交：dff82baf3f</span>
+          <span class="badge">基线：origin/main @ 79dd56a4c6</span>
+          <span class="badge">环境：Windows · Electron workbench-dev · CDP</span>
+        </div>
+      </header>
+
+      <section>
+        <h2>1. 单行卡片实机效果（默认态 &amp; 交互态）</h2>
+        <div class="grid">
+          <figure>
+            <img src="01-default-compact.png" alt="WeLink 单行卡片默认态" />
+            <figcaption>
+              <strong>默认态（未配置凭据）</strong>
+              移除「网关连接」「未配置凭据」文本、分隔线及说明文案；左侧 RadioTower 状态图标（<code>text-muted-foreground</code>）与 AK、SK、保存按钮水平对齐于同一行（高度 32px，<code>y=622</code>）。
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="02-status-tooltip.png" alt="网关状态图标 Tooltip" />
+            <figcaption>
+              <strong>状态图标 Hover / 键盘聚焦 Tooltip</strong>
+              鼠标悬停或键盘聚焦（<code>tabIndex={0}</code>, <code>role="img"</code>）在网关状态图标上时，通过 Tooltip 完整展示当前网关状态（如「未配置凭据」），状态色随 <code>open / connecting / closed / unconfigured</code> 切换。
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="03-input-save-ready.png" alt="输入凭据后保存按钮启用" />
+            <figcaption>
+              <strong>输入 AK / SK 交互态</strong>
+              填入 AK 与 SK 后，右侧保存按钮由禁用变为可用，悬停显示「保存并重连」Tooltip；清空输入后按钮恢复禁用，原有保存/重连/错误提示逻辑保持不变。
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="00-settings-context.png" alt="Bot 设置面板上下文" />
+            <figcaption>
+              <strong>Bot 设置面板上下文</strong>
+              精简后的 WeLink 卡片与上方「事项」、下方「灵魂与记忆」圆角卡片视觉节奏一致，显著减少垂直占位。
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. 实机 DOM 与布局核验读数</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>检查项</th>
+              <th>实测结果</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>旧冗余内容移除</td>
+              <td>卡片内无「网关连接」、无内联「未配置凭据」、无分隔线、无「填入 WeLink AI 助理的 AK/SK…」说明文案</td>
+              <td><span class="status-pill">通过</span></td>
+            </tr>
+            <tr>
+              <td>单行水平对齐</td>
+              <td>AK（<code>y=622, h=32</code>）、SK（<code>y=622, h=32</code>）、保存按钮（<code>y=622, h=32</code>）与左侧 RadioTower 图标（<code>y=631, h=14</code>，垂直居中）共处一行，卡片总高 <code>74px</code>（含标题）</td>
+              <td><span class="status-pill">通过</span></td>
+            </tr>
+            <tr>
+              <td>网关状态色与无障碍</td>
+              <td><code>welinkStatusIconClass</code> 映射 <code>open → text-status-success</code>、<code>connecting → text-status-warning</code>、<code>closed → text-destructive</code>、其余 → <code>text-muted-foreground</code>；<code>aria-label="未配置凭据"</code>，Tooltip 实测可见</td>
+              <td><span class="status-pill">通过</span></td>
+            </tr>
+            <tr>
+              <td>凭据输入与保存按钮状态</td>
+              <td>初始未配置时保存按钮 <code>disabled=true</code>；输入 AK/SK 后 <code>disabled=false</code> 且悬停 Tooltip 显示「保存并重连」；清空后恢复 <code>disabled=true</code></td>
+              <td><span class="status-pill">通过</span></td>
+            </tr>
+            <tr>
+              <td>项目助手「绑定项目」分割线兼容</td>
+              <td>单行容器保留 <code>data-row-icon=""</code>，当 <code>isProjectBot</code> 为真时与下方 <code>SettingsInsetRow</code> 的 <code>left-[38px]</code> 细分割线保持对齐</td>
+              <td><span class="status-pill">通过</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>3. 静态检查与单元测试</h2>
+        <ul>
+          <li><code>pnpm run typecheck</code>：通过（0 errors）</li>
+          <li><code>pnpm run verify:localization-catalog</code>：通过（29,009 key references verified，同步移除未再使用的 <code>bots.settingsView.welink.connection</code> 与 <code>credentialsMissing</code>）</li>
+          <li><code>pnpm run check:code-quality:changed</code>：通过（9 项检查在改动文件上均 0 finding）</li>
+          <li><code>pnpm exec vitest run --config config/vitest.config.ts src/main/bots/welink-gateway/ src/renderer/src/components/bots/settings-view/</code>：3 files / 14 tests 全部通过</li>
+          <li><code>pnpm run lint</code>：16/19 通过；剩余 3 项（<code>verify:bundled-skill-guides</code>、<code>verify:skill-bundle-manifest</code>、<code>verify:workbench-skills</code>）为 Windows 本地 CRLF 导致的未改动产物误报，由 Linux CI 核验</li>
+        </ul>
+      </section>
+    </div>
+  </body>
+</html>
