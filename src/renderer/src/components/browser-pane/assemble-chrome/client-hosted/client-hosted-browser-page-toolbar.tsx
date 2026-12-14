@@ -88,6 +88,7 @@ export function ClientHostedBrowserPageToolbar({
   )
   return (
     <BrowserChromeToolbar
+      preferPageAnnotation
       closeTabOwner={{ worktreeId, browserPageId }}
       showTourAnchors
       controls={{
