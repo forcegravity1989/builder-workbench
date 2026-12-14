@@ -1,0 +1,20 @@
+services/bw-share/src/annotation-tray-row.css
+  h_1dcaf127381c33 127,132,146,150,156,162
+services/bw-share/src/viewer.html
+  h_1dcaf127381c33 285-287,786
+src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx
+  h_1dcaf127381c33 278-279
+src/renderer/src/components/browser-pane/annotate/delivery/pending-browser-annotation-card.tsx
+  h_1dcaf127381c33 190-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "cde30ad8444c36563ba71648173cee5293e8037a",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
