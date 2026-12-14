@@ -477,6 +477,34 @@ describe('WelinkBotDriver group mode', () => {
     }
     expect(h.replies).toContain('@e 答 e')
     await Promise.all([...all, again])
+
+    const switched = driverHarness(tempDir('welink-driver-'))
+    switched.setMode(true)
+    const pending = senders.map((sender) => switched.chat(sender, `切换前 ${sender}`))
+    await switched.settle()
+    expect(switched.sends).toHaveLength(BOT_TURN_CONCURRENCY)
+    expect(switched.replies).toHaveLength(1)
+
+    switched.setMode(false)
+    await switched.chat('a', '串行首问')
+    await switched.settle()
+    const serial = switched.sends[BOT_TURN_CONCURRENCY]
+    expect(serial).toMatchObject({ title: 'WeLink 群 9001' })
+
+    switched.finish(0, '旧并行回复')
+    await switched.settle()
+    expect(switched.sends[BOT_TURN_CONCURRENCY + 1]).toMatchObject({
+      sessionId: serial.sessionId,
+      text: expect.stringContaining('切换前 e')
+    })
+    expect(switched.replies.slice(1)).toEqual(['@a 旧并行回复'])
+
+    for (let index = 1; index < switched.sends.length; index++) {
+      switched.finish(index, index === BOT_TURN_CONCURRENCY + 1 ? '串行回复' : '已答')
+      await switched.settle()
+    }
+    expect(switched.replies.at(-1)).toBe('串行回复')
+    await Promise.all(pending)
   })
 
   it('answers the turn and frees its slot even when the mapping cannot be written', async () => {

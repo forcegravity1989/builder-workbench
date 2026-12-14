@@ -170,6 +170,19 @@ def exercise_diagnostics(directory, origin, route, call):
     resumed = latest(7)
     assert resumed["reused"] and 0 < resumed["summaryCalls"] < 8
     assert resumed["coveredItems"] > 8 and resumed["outboundBytes"] <= 100_000
+    # Exercise the packaged relay on both sides of the 1 MB prediction threshold.
+    for count, (budget, noise, predicted) in enumerate([
+        (100_000, 75_000, False), (1_000_000, 920_000, False),
+        (1_000_000, 965_000, True), (1_010_000, 965_000, False),
+    ], start=8):
+        call("apply", "--budget-bytes", str(budget))
+        payload = json.dumps({"model": "fixture", "input": [{"role": "user", "content":
+            base64.b64encode(generator.randbytes(noise)).decode()}]}).encode()
+        status, reply = request(route, payload, {"session_id": "session-a"})
+        record = latest(count)
+        assert status == 200 and reply["usage"]["input_tokens"] == (500_000 if predicted else 37)
+        assert record["inputTokens"] == 37 and record["outboundBytes"] <= budget
+        assert (record["zstdBytes"] >= budget - 50_000) == (noise != 920_000)
     rows = diagnostics(directory)["records"]
     assert diagnostics(directory, enabled=False) == {"enabled": False, "records": rows}
     assert request(route, body, {"session_id": "session-a"}) == (200, result)

@@ -72,9 +72,14 @@ type ChatInput = {
   text: string
 }
 
-/** A message and the mode it is processed in, read once as its lane frees: routing, session titles
+/** A message and the mode it starts in: routing, session titles
  *  and reply naming then agree for the whole turn, even if the owner switches while it runs. */
 type ChatTurn = ChatInput & { mode: WelinkGroupMode }
+
+function isCommand(text: string): boolean {
+  // WeLink image markers are chat content.
+  return text.startsWith('/') && !text.startsWith('/:um_begin{')
+}
 
 /** One sender's questions within one conversation, so two of theirs cannot each open a session.
  *  Commands ride their own lane: a question waiting for a free slot must not hold up the very cancel
@@ -167,22 +172,25 @@ export class WelinkBotDriver {
     await this.enqueueChat({ toolSessionId, welinkSessionId, groupId, sender, text })
   }
 
-  private enqueueChat(input: ChatInput): Promise<void> {
+  private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
     const mode = this.deps.conversations.mode()
-    const command = input.text.startsWith('/')
-    const key = laneKey(input, mode, command)
+    const key = laneKey(input, mode, isCommand(input.text))
     return this.enqueue(key, () => {
-      const current = this.deps.conversations.mode()
       // A switch while waiting changes the lane as well as the mapping. Join the new lane so two
       // messages in the same mode cannot create separate sessions for the same conversation.
-      if (current.epoch !== mode.epoch || current.parallel !== mode.parallel) {
-        return this.enqueueChat(input)
+      if (!this.modeIsCurrent(mode)) {
+        return this.enqueueChat(input, queueNoticeSent)
       }
-      return this.processChat({ ...input, mode })
+      return this.processChat({ ...input, mode }, queueNoticeSent)
     })
   }
 
-  private async processChat(turn: ChatTurn): Promise<void> {
+  private modeIsCurrent(mode: WelinkGroupMode): boolean {
+    const current = this.deps.conversations.mode()
+    return current.epoch === mode.epoch && current.parallel === mode.parallel
+  }
+
+  private async processChat(turn: ChatTurn, queueNoticeSent: boolean): Promise<void> {
     if (this.disposed) {
       return
     }
@@ -215,7 +223,7 @@ export class WelinkBotDriver {
     // A switch since the last message starts everyone over, in either direction.
     this.deps.conversations.useMode(toolSessionId, mode)
 
-    if (text.startsWith('/')) {
+    if (isCommand(text)) {
       await this.routeCommand(turn, text)
       return
     }
@@ -224,8 +232,9 @@ export class WelinkBotDriver {
     // reads as two separate queues.
     const gateFull = parallel && this.admitted >= BOT_TURN_CONCURRENCY
     const own = this.deps.conversations.sessionFor(toolSessionId, sender, mode)
-    if (own && this.deps.turnRunning(own) && !gateFull) {
+    if (!queueNoticeSent && own && this.deps.turnRunning(own) && !gateFull) {
       this.pushText(turn, COPY.queued)
+      queueNoticeSent = true
     }
 
     if (!parallel) {
@@ -236,8 +245,9 @@ export class WelinkBotDriver {
 
     // Tell the group before waiting, not after: a silent wait reads as a dropped message. Counting
     // comes after the notice so a notice that throws cannot leave a request counted forever.
-    if (gateFull) {
+    if (gateFull && !queueNoticeSent) {
       this.pushText(turn, `已排队：前面还有 ${this.admitted} 个请求。`)
+      queueNoticeSent = true
     }
     this.admitted++
     const finished = (): void => {
@@ -258,6 +268,10 @@ export class WelinkBotDriver {
     if (this.disposed) {
       turnDone()
       return
+    }
+    if (!this.modeIsCurrent(mode)) {
+      turnDone()
+      return this.enqueueChat(turn, queueNoticeSent)
     }
     await this.runTurn(turn, turnDone)
   }
