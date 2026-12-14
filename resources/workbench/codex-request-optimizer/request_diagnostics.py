@@ -69,12 +69,16 @@ class RequestDiagnostics:
             return
         generation, record = entry
         usage = fields.get("upstream_usage")
+        error = fields.get("relay_error")
+        stop = error if isinstance(error, str) and re.fullmatch(r"overflow_[a-z_]{1,64}", error) else None
         record.update(
             zstdBytes=(fields.get("transport_wire_bytes") if fields.get("transport_content_encoding") == "zstd" else None),
             outboundBytes=fields.get("monica_next_hop_bytes"),
             localNextHop=("monica_next_hop_bytes" in fields and "outbound_wire_bytes" not in fields),
             summaryCalls=fields.get("overflow_compaction_calls", 0),
             reused=fields.get("overflow_cache_hit", False),
+            stopReason=stop,
+            lastWireBytes=fields.get("overflow_final_wire_bytes"),
             coveredItems=fields.get("overflow_covered_items"),
             status=fields.get("client_error_status", fields.get("status")),
             state=fields.get("state", "relay_error"),

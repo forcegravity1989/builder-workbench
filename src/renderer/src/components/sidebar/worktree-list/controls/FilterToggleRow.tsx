@@ -1,4 +1,5 @@
 import React from 'react'
+import { CheckboxItem } from 'radix-ui/dropdown-menu'
 import { DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { SwitchIndicator } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
@@ -10,7 +11,8 @@ export function FilterToggleRow({
   checked,
   onChange,
   shortcutLabel,
-  indented = false
+  indented = false,
+  menuItem = false
 }: {
   icon: React.ReactNode
   label: string
@@ -20,14 +22,15 @@ export function FilterToggleRow({
   onChange: (next: boolean) => void
   shortcutLabel?: string
   indented?: boolean
+  menuItem?: boolean
 }) {
-  return (
+  const row = (
     <button
       type="button"
-      role="switch"
+      role={menuItem ? 'menuitemcheckbox' : 'switch'}
       aria-checked={checked}
       aria-label={ariaLabel}
-      onClick={() => onChange(!checked)}
+      onClick={menuItem ? undefined : () => onChange(!checked)}
       className={cn(
         // Avoid px-* because Tailwind v4 padding-inline outranks physical pl-* indentation.
         'flex w-full items-start justify-between gap-2 rounded-[5px] py-1.5 pr-2 text-left text-[12px] font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
@@ -53,4 +56,18 @@ export function FilterToggleRow({
       </span>
     </button>
   )
+  if (menuItem) {
+    return (
+      <CheckboxItem
+        asChild
+        checked={checked}
+        textValue={label}
+        onCheckedChange={onChange}
+        onSelect={(event) => event.preventDefault()}
+      >
+        {row}
+      </CheckboxItem>
+    )
+  }
+  return row
 }

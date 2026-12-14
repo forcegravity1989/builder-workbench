@@ -128,6 +128,8 @@ function translatedSkillName(skill: BotTemplateSkill, t: Translate): string {
   switch (skill) {
     case 'pr-review-checklist':
       return t('bots.templateSkills.prReviewChecklist', 'pr-review-checklist')
+    case 'workbench-pr-review':
+      return t('bots.templateSkills.workbenchPrReview', 'workbench-pr-review')
     case 'bug-reproduction':
       return t('bots.templateSkills.bugReproduction', 'bug-reproduction')
     case 'ci-failure-triage':
