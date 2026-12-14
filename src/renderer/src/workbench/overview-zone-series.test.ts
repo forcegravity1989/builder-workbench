@@ -100,7 +100,8 @@ describe('zonePointState', () => {
       message: 'Python was not found; run without arguments to install from the Microsoft Store'
     })
     expect(interpreter.summary).not.toContain('Microsoft Store')
-    expect(interpreter.nextStep).toContain('python')
+    expect(interpreter.nextStep).toContain('Python 3')
+    expect(interpreter.nextStep).not.toContain('metrics.toml')
     expect(metricFailureGuidance({ code: 'collector-timeout', message: 'x' }).nextStep).toContain(
       '刷新'
     )
