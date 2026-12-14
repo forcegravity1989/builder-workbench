@@ -16,6 +16,7 @@ import {
 import { resolveBrowserSourceUnifiedTab } from '@/lib/browser/workspace/browser-workspace-source-resolution'
 import { useFloatingSplitTabClose } from '@/components/floating-terminal/workspace/use-floating-split-tab-close'
 import { MarkupDrawButton } from '../../annotate/markup-tools/MarkupDrawButton'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 export type BrowserChromeOverflowMenuProps = {
   triggerRef: React.RefObject<HTMLButtonElement | null>
@@ -37,6 +38,7 @@ export function BrowserChromeToolbar({
   reloadLabel,
   extensionActions,
   elementTools,
+  preferPageAnnotation = false,
   markup,
   notes,
   shareControl,
@@ -58,6 +60,8 @@ export function BrowserChromeToolbar({
     | null
   /** Null where the page can't run the element picker; the row then offers Draw alone. */
   elementTools: BrowserChromeElementTools | null
+  /** Monica's webpage toolbar prioritizes annotation. Document previews use Orca's default. */
+  preferPageAnnotation?: boolean
   markup: BrowserChromeMarkupTool
   notes?: BrowserChromeNoteActions | null
   /** Share beside a document chip, which can't hold a nested button the way the address field does. */
@@ -103,6 +107,7 @@ export function BrowserChromeToolbar({
       {elementTools ? (
         <BrowserAnnotateToolButton
           tools={elementTools}
+          primaryIntent={preferPageAnnotation && isWorkbenchShell() ? 'annotate' : 'copy'}
           markup={markup}
           notes={notes}
           showTourAnchors={showTourAnchors}
