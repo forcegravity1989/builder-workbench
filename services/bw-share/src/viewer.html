@@ -395,6 +395,10 @@
         background: var(--popover);
         box-shadow: 0 10px 24px rgb(0 0 0 / 0.18);
       }
+      .anno-tray.above-target {
+        top: 12px;
+        bottom: auto;
+      }
       /* After the base tray rule: a dark shadow needs a later source position to win. */
       @media (prefers-color-scheme: dark) {
         .anno-tray {
@@ -544,6 +548,10 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .annotation-target:hover,
+      .annotation-target:focus-visible {
+        text-decoration: underline;
       }
       .annotation-link:focus-visible,
       .annotation-action:focus-visible {
@@ -825,6 +833,7 @@
         // new dialog or wipe its text.
         var popSeq = 0
         var bridgeReady = false
+        var locatingId = null
         var staleIds = new Set()
         var expandedNotes = new Set()
         var listStatusTimer = null
@@ -868,21 +877,17 @@
               stopPicking()
               break
             case 'bw-anno-highlight-result':
+              if (data.id !== locatingId || locatingId === null) {
+                break
+              }
+              locatingId = null
               if (!data.found) {
-                // Match by annotation id (the bridge echoes it) so two annotations sharing one
-                // selector mark the clicked one, not the first match; fall back to selector only
-                // if an older bridge omitted the id.
-                var annotation = data.id
-                  ? annotations.find(function (item) {
-                      return item.id === data.id
-                    })
-                  : annotations.find(function (item) {
-                      return item.target && item.target.selector === data.selector
-                    })
-                if (annotation) {
-                  staleIds.add(annotation.id)
+                if (annotations.some((annotation) => annotation.id === data.id)) {
+                  staleIds.add(data.id)
                   renderList()
                 }
+              } else {
+                revealTarget(data.rect)
               }
               break
             case 'bw-anno-probe-result': {
@@ -932,6 +937,20 @@
             return
           }
           frame.contentWindow.postMessage(message, '*')
+        }
+
+        function revealTarget(rect) {
+          if (!rect || ![rect.x, rect.y, rect.width, rect.height].every(Number.isFinite)) {
+            return
+          }
+          const content = frame.getBoundingClientRect()
+          const tray = trayEl.getBoundingClientRect()
+          const x = content.left + rect.x + rect.width / 2
+          const y = content.top + rect.y + rect.height / 2
+          // The two views occupy the same space. Move the tray when it covers the target center.
+          if (x >= tray.left && x <= tray.right && y >= tray.top && y <= tray.bottom) {
+            trayEl.classList.add('above-target')
+          }
         }
 
         // Ask the bridge which targets still exist, so a stale annotation is marked on load and
@@ -1457,6 +1476,12 @@
             const target = annotation.target
             let title = target ? target.text || target.selector : '整页批注'
             function highlight() {
+              if (!bridgeReady) {
+                showListStatus('暂时无法定位批注，请稍后重试')
+                return
+              }
+              locatingId = annotation.id
+              trayEl.classList.remove('above-target')
               postToFrame({
                 type: 'bw-anno-highlight',
                 id: annotation.id,
@@ -1469,6 +1494,7 @@
               locate.className = 'annotation-link annotation-target'
               locate.textContent = title
               locate.setAttribute('aria-label', '定位批注 ' + (index + 1))
+              locate.title = '定位批注'
               locate.addEventListener('click', highlight)
               title = locate
             }
