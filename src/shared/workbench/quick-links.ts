@@ -21,6 +21,36 @@ export const QuickLinksDocumentSchema = z.object({
 export type QuickLink = z.infer<typeof QuickLinkSchema>
 export type QuickLinksDocument = z.infer<typeof QuickLinksDocumentSchema>
 
+/**
+ * Which project a quick-link list belongs to: the project root plus the host
+ * connection serving it. Same repo path on another host (SSH/runtime) is a
+ * different project, so its links stay separate.
+ */
+export type QuickLinksProjectRef = {
+  repoPath: string
+  /** null/undefined = local; a connection id keeps same-path remote projects apart. */
+  connectionId?: string | null
+}
+
+export type QuickLinksLoadResult = {
+  links: QuickLink[]
+  /** Stored data or the legacy file exists but cannot be parsed; nothing was overwritten. */
+  corrupt: boolean
+  /** Readable reason to show when `corrupt` is set or migration could not be persisted. */
+  error?: string
+  /** True when this load imported the legacy worktree file into app data. */
+  migrated?: boolean
+}
+
+export type QuickLinksSaveRequest = QuickLinksProjectRef & {
+  links: QuickLink[]
+}
+
+export type QuickLinksApi = {
+  load: (project: QuickLinksProjectRef) => Promise<QuickLinksLoadResult>
+  save: (request: QuickLinksSaveRequest) => Promise<void>
+}
+
 export function emptyQuickLinksDocument(): QuickLinksDocument {
   return { schemaVersion: QUICK_LINKS_SCHEMA_VERSION, links: [] }
 }
@@ -91,9 +121,7 @@ export function validateQuickLinkDraft(input: QuickLinkDraftInput): QuickLinkDra
     return { ok: false, field: 'url', message: (error as Error).message }
   }
   const duplicate = input.existing.some(
-    (link) =>
-      link.id !== input.editingId &&
-      stripTrailingSlash(link.url.trim()) === url
+    (link) => link.id !== input.editingId && stripTrailingSlash(link.url.trim()) === url
   )
   if (duplicate) {
     return { ok: false, field: 'url', message: '这个地址已在常用链接中' }

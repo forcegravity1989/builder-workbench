@@ -21859,7 +21859,7 @@
         "cancel": "Cancel",
         "copied": "Copied {{url}}",
         "copy": "Copy",
-        "corrupt": "Quick links file could not be read; existing file was left untouched.",
+        "corrupt": "Quick links could not be read. Your saved links were not changed.",
         "delete": "Delete",
         "edit": "Edit",
         "empty": "No quick links yet. Click Add to create one.",
