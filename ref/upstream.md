@@ -190,6 +190,7 @@ git rev-parse 'v1.4.287^{commit}'
 
 - W03 构建交付在 BW 探索目录复用 W01/W02 播放器。同步浏览器页工具栏、源代码管理页头、差异打开和 contextual tours 时保留 BW 帮助入口及「在界面中跟做」接线。浏览器引导及其工具栏锚点随当前聚焦的本地页面挂载，已保留的后台页不能取消前台引导；离开当前页面时沿原生机制取消。探索跟做在弹窗关闭后定位可操作的浏览器。源代码管理问号在筛选展开时也可回看，打开差异完成本次引导。引导指向现有控件，样例不改变工作树、GitHub、批注或评审通知协议。见 [探索规格](../docs/05-features/explore-workbench/spec.md#w03-构建交付)。
 - 网页批注继承 Orca v1.4.250 的相关模块，保留本基线必要适配与内层滚动标记修复；来源、取舍和验证见 [PR #579](https://github.com/forcegravity1989/builder-workbench/pull/579)。共享主机恢复复核另按上述 v1.4.251 补入导航取消未完成截图及旧快照回写的约束，仍沿用本仓文档失效时清除批注的行为；不因此迁入批注留存改造或远程实时批注。
+- Monica 内置网页的工具栏按钮默认进入批注，沿用 Orca 的抓取、批注、绘制浮条。「⋯ → 抓取」继续直接进入抓取。差异限于三个网页宿主入口和对应样例显式选择按钮的首选工具，文档预览沿用原生默认行为。同步复验见[网页批注场景](orca-customizations/README.md)与 [#1049](https://github.com/forcegravity1989/builder-workbench/issues/1049)。
 - `automation.runNow` 的可选 `oneShotPrompt` 和 `automation.run-now-one-shot-prompt.v1` 能力门控。主进程在 `src/main/automations/dispatch/automation-dispatch-request.ts` 准备本轮启动提示，终端与 Chat 共用该入口。已保存的自动化提示继续由原生自动化定义维护。
 - 手动「开始计划／验收」在所属工作树准备完整 Skill 包，再通过[原生会话草稿入口](../src/renderer/src/workbench/open-workflow-draft.ts)预填一句带有 `SKILL.md` 路径和版本的请求，由用户发送。普通原生新建与历史恢复沿 Orca 会话链，定时运行沿原生自动化。同步时保留草稿投递和工作树归属校验，见 [会话与执行](../docs/06-module/会话与执行.md)。
 - 自动化编辑器的显式 `target/draft` 请求契约；BW 预填入口依赖该原生能力。

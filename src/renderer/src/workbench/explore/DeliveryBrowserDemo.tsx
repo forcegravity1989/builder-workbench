@@ -55,6 +55,7 @@ export function DeliveryBrowserDemo({ time }: { time: number }) {
       {browserOpen ? (
         <>
           <BrowserChromeToolbar
+            preferPageAnnotation
             showTourAnchors
             controls={{
               canGoBack: false,
