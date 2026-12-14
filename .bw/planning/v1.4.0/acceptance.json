@@ -360,6 +360,13 @@
     {
       "goalId": "G2",
       "readings": [],
+      "decision": {
+        "outcome": "not-met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-14T02:28:39.540Z",
+        "materialRevision": "sha256:dd608ac24f4275749e71353af4bdecd6b607d8bbcc695c3c293aaeafa5b7e309",
+        "reason": ""
+      },
       "note": "",
       "nextStep": ""
     },
