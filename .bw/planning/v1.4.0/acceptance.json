@@ -408,7 +408,8 @@
         "text": "G2 · 建木接入仍在开发，按上述两阶段安排推进。第一阶段用新装 Monica 验证登录 W3 后只切换一次供应商即可使用 Auto。"
       }
     ],
-    "confirmed": false,
+    "confirmed": true,
+    "confirmedAt": "2026-12-14T02:29:42.760Z",
     "sources": "v1.4.0 验收会话中用户补充的目标结论与阶段安排",
     "updatedAt": "2026-12-14T02:23:47.161Z"
   },
