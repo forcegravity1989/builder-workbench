@@ -57,47 +57,51 @@ describe('WelinkConversationStore', () => {
   it('reads the same conversation back from disk after a restart', () => {
     const folder = tempDir('welink-conv-')
     const store = new WelinkConversationStore('bot-1', folder)
+    writeWelinkGroupParallel('bot-1', true, folder)
+    const mode = store.mode()
     store.put({
       toolSessionId: 'ses_a',
       welinkSessionId: 'wl_a',
       groupId: '9001',
       parallel: true,
-      modeEpoch: 0,
+      modeEpoch: mode.epoch,
       serialSessionId: null,
       senderSessions: {},
       createdAt: 1,
       lastUsedAt: 1
     })
-    store.setOrcaSession('ses_a', 'zhang', true, 'orca-session-9')
+    store.setOrcaSession('ses_a', 'zhang', mode, 'orca-session-9')
 
     // A restart is a fresh instance over the same folder; the mapping and its session must survive.
     const reloaded = new WelinkConversationStore('bot-1', folder)
     expect(reloaded.get('ses_a')).toMatchObject({ welinkSessionId: 'wl_a', groupId: '9001' })
-    expect(reloaded.sessionFor('ses_a', 'zhang', true)).toBe('orca-session-9')
+    expect(reloaded.sessionFor('ses_a', 'zhang', reloaded.mode())).toBe('orca-session-9')
     expect(reloaded.get('ses_missing')).toBeNull()
   })
 
   it('drops only the Orca session of the sender who typed /new', () => {
     const folder = tempDir('welink-conv-')
     const store = new WelinkConversationStore('bot-1', folder)
+    writeWelinkGroupParallel('bot-1', true, folder)
+    const mode = store.mode()
     store.put({
       toolSessionId: 'ses_b',
       welinkSessionId: 'wl_b',
       groupId: '9001',
       parallel: true,
-      modeEpoch: 0,
+      modeEpoch: mode.epoch,
       serialSessionId: null,
       senderSessions: {},
       createdAt: 1,
       lastUsedAt: 1
     })
-    store.setOrcaSession('ses_b', 'zhang', true, 'orca-1')
-    store.setOrcaSession('ses_b', 'li', true, 'orca-2')
-    store.resetOrcaSession('ses_b', 'zhang', true)
+    store.setOrcaSession('ses_b', 'zhang', mode, 'orca-1')
+    store.setOrcaSession('ses_b', 'li', mode, 'orca-2')
+    store.resetOrcaSession('ses_b', 'zhang', mode)
 
     const reloaded = new WelinkConversationStore('bot-1', folder)
-    expect(reloaded.sessionFor('ses_b', 'zhang', true)).toBeNull()
-    expect(reloaded.sessionFor('ses_b', 'li', true)).toBe('orca-2')
+    expect(reloaded.sessionFor('ses_b', 'zhang', mode)).toBeNull()
+    expect(reloaded.sessionFor('ses_b', 'li', mode)).toBe('orca-2')
   })
 
   it('keeps one bot’s conversations out of another bot’s file', () => {
@@ -127,11 +131,12 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const bot = { id: 'bot-1', paused: false } as unknown as Bot
   /** Holds new-session sends until the test opens the gate, to put a switch inside a wait. */
   let sendGate: Promise<void> = Promise.resolve()
-  let openSendGate: () => void = () => {}
-  const holdSends = (): void => {
+  const holdSends = (): (() => void) => {
+    let release = (): void => {}
     sendGate = new Promise((resolve) => {
-      openSendGate = resolve
+      release = resolve
     })
+    return release
   }
 
   const sent = (sessionId: string, text: string, title?: string): BotRunSend => {
@@ -205,8 +210,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     settle,
     finish,
     setMode,
-    holdSends,
-    openSendGate: () => openSendGate()
+    holdSends
   }
 }
 
@@ -215,7 +219,7 @@ describe('WelinkBotDriver group mode', () => {
     const folder = tempDir('welink-driver-')
     writeV1Map(folder)
     const h = driverHarness(folder, 'ses_old')
-    expect(h.store.isParallel()).toBe(false)
+    expect(h.store.mode().parallel).toBe(false)
 
     await h.chat('zhang', '甲的问题')
     await h.settle()
@@ -266,6 +270,7 @@ describe('WelinkBotDriver group mode', () => {
     expect(h.sends[1]).toMatchObject({ sessionId: 'orca-2', title: 'WeLink 群 9001 · zhang' })
     // The serial session is gone from the mapping, not merely unread while parallel.
     expect(h.store.get('ses_g')?.serialSessionId).toBeNull()
+    const parallelMode = h.store.mode()
     h.finish(1, '答二')
     await h.settle()
 
@@ -280,9 +285,10 @@ describe('WelinkBotDriver group mode', () => {
 
     // A restart reads the same mode back, and neither mode hands over the other's sessions.
     const reloaded = new WelinkConversationStore('bot-1', folder)
-    expect(reloaded.isParallel()).toBe(false)
-    expect(reloaded.sessionFor('ses_g', 'li', false)).toBe('orca-3')
-    expect(reloaded.sessionFor('ses_g', 'zhang', true)).toBeNull()
+    const serialMode = reloaded.mode()
+    expect(serialMode.parallel).toBe(false)
+    expect(reloaded.sessionFor('ses_g', 'li', serialMode)).toBe('orca-3')
+    expect(reloaded.sessionFor('ses_g', 'zhang', parallelMode)).toBeNull()
 
     // Flipped there and back with no message in between: still everyone starts over, because the
     // switch count moved even though the mode ended where it began.
@@ -306,24 +312,62 @@ describe('WelinkBotDriver group mode', () => {
     // A switch made while a message waits is applied once, by the message that waits: the turn
     // already running in the old mode must not clear the sessions the new one just opened.
     const late = driverHarness(tempDir('welink-driver-'))
-    late.holdSends()
+    const releaseOld = late.holdSends()
     const first = late.chat('zhang', '切换前的问题')
     await late.settle()
     const waiting = late.chat('li', '等待中的问题')
     await late.settle()
     expect(late.sends).toHaveLength(0)
     late.setMode(true)
-    late.openSendGate()
-    await Promise.all([first, waiting])
+    const releaseNew = late.holdSends()
+    const fresh = late.chat('li', '切换后先处理的问题')
     await late.settle()
-    // zhang's message was processed before the switch, li's after it: each ran in the mode it met.
-    expect(late.sends.map((send) => send.title)).toEqual(['WeLink 群 9001', 'WeLink 群 9001 · li'])
+    releaseOld()
+    await first
+    await late.settle()
+    expect(late.sends).toHaveLength(1)
+    releaseNew()
+    await Promise.all([fresh, waiting])
+    await late.settle()
+    // The waiting question joins li's new lane and continues the new session after its first send.
+    expect(late.sends.map(({ sessionId, title }) => ({ sessionId, title }))).toEqual([
+      { sessionId: 'orca-1', title: 'WeLink 群 9001' },
+      { sessionId: 'orca-2', title: 'WeLink 群 9001 · li' },
+      { sessionId: 'orca-2', title: undefined }
+    ])
     late.finish(0, '答切换前')
     await late.settle()
-    expect(late.store.sessionFor('ses_g', 'li', true)).toBe('orca-2')
+    expect(late.store.sessionFor('ses_g', 'li', late.store.mode())).toBe('orca-2')
     late.finish(1, '答等待中')
+    late.finish(2, '答排队')
     await late.settle()
-    expect(late.replies).toEqual(['答切换前', '@li 答等待中'])
+    expect(late.replies.slice(-3)).toEqual(['答切换前', '@li 答等待中', '@li 答排队'])
+
+    const switched = driverHarness(tempDir('welink-driver-'))
+    switched.setMode(true)
+    const finishOldSend = switched.holdSends()
+    const oldTurn = switched.chat('zhang', '旧并行会话')
+    await switched.settle()
+    // Status applies the new mode without waiting for the old session creation.
+    switched.setMode(false)
+    await switched.chat('li', '/status')
+    switched.setMode(true)
+    await switched.chat('li', '/status')
+    finishOldSend()
+    await oldTurn
+    await switched.settle()
+    switched.finish(0, '旧模式照常回帖')
+    await switched.settle()
+    expect(switched.replies.at(-1)).toBe('@zhang 旧模式照常回帖')
+
+    await switched.chat('zhang', '切换后的第一问')
+    await switched.settle()
+    expect(switched.sends[1]).toMatchObject({
+      sessionId: 'orca-2',
+      title: 'WeLink 群 9001 · zhang'
+    })
+    switched.finish(1, '新会话的回答')
+    await switched.settle()
   })
 
   it('runs two senders at once, each in their own session, and names each reply', async () => {
@@ -375,12 +419,12 @@ describe('WelinkBotDriver group mode', () => {
     // message over: the reset is not undone by the session that was already on its way.
     const reset = driverHarness(tempDir('welink-driver-'), 'ses_n')
     reset.setMode(true)
-    reset.holdSends()
+    const releaseReset = reset.holdSends()
     const starting = reset.chat('wang', '第一问')
     await reset.settle()
     await reset.chat('wang', '/new')
     expect(reset.replies).toEqual(['@wang 好的，下一条消息将开始一个新会话。'])
-    reset.openSendGate()
+    releaseReset()
     await starting
     await reset.settle()
     reset.finish(0, '答第一问')

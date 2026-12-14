@@ -90,10 +90,6 @@ export class WelinkConversationStore {
     return readWelinkGroupMode(this.botId, this.folder)
   }
 
-  isParallel(): boolean {
-    return this.mode().parallel
-  }
-
   private load(): Map<string, WelinkConversationEntry> {
     if (this.entries) {
       return this.entries
@@ -125,6 +121,14 @@ export class WelinkConversationStore {
     return this.load().get(toolSessionId) ?? null
   }
 
+  private entryForMode(
+    toolSessionId: string,
+    mode: WelinkGroupMode
+  ): WelinkConversationEntry | null {
+    const entry = this.get(toolSessionId)
+    return entry?.parallel === mode.parallel && entry.modeEpoch === mode.epoch ? entry : null
+  }
+
   put(entry: WelinkConversationEntry): void {
     this.load().set(entry.toolSessionId, entry)
     this.flush()
@@ -152,46 +156,49 @@ export class WelinkConversationStore {
 
   /** The session this message continues, or null to start one. In parallel mode only the sender's
    *  own: another sender's session is never theirs to continue or to cancel. */
-  sessionFor(toolSessionId: string, sender: string, parallel: boolean): string | null {
-    const entry = this.load().get(toolSessionId)
+  sessionFor(toolSessionId: string, sender: string, mode: WelinkGroupMode): string | null {
+    const entry = this.entryForMode(toolSessionId, mode)
     if (!entry) {
       return null
     }
-    return parallel ? (entry.senderSessions[sender] ?? null) : entry.serialSessionId
+    if (!mode.parallel) {
+      return entry.serialSessionId
+    }
+    return Object.hasOwn(entry.senderSessions, sender) ? entry.senderSessions[sender] : null
   }
 
   /** The Orca session that took this message; a send that named it records it here. */
   setOrcaSession(
     toolSessionId: string,
     sender: string,
-    parallel: boolean,
+    mode: WelinkGroupMode,
     orcaSessionId: string
   ): void {
-    const entries = this.load()
-    const entry = entries.get(toolSessionId)
-    if (!entry || this.sessionFor(toolSessionId, sender, parallel) === orcaSessionId) {
+    const current = this.mode()
+    if (current.parallel !== mode.parallel || current.epoch !== mode.epoch) {
       return
     }
-    const next: WelinkConversationEntry = parallel
+    const entry = this.entryForMode(toolSessionId, mode)
+    if (!entry || this.sessionFor(toolSessionId, sender, mode) === orcaSessionId) {
+      return
+    }
+    const next: WelinkConversationEntry = mode.parallel
       ? { ...entry, senderSessions: { ...entry.senderSessions, [sender]: orcaSessionId } }
       : { ...entry, serialSessionId: orcaSessionId }
-    entries.set(toolSessionId, next)
-    this.flush()
+    this.put(next)
   }
 
   /** `/new` and `/clear`: the next message starts fresh. In parallel mode that is this sender alone;
    *  in serial mode the conversation has only the one session to reset. */
-  resetOrcaSession(toolSessionId: string, sender: string, parallel: boolean): void {
-    const entries = this.load()
-    const entry = entries.get(toolSessionId)
+  resetOrcaSession(toolSessionId: string, sender: string, mode: WelinkGroupMode): void {
+    const entry = this.entryForMode(toolSessionId, mode)
     if (!entry) {
       return
     }
-    const next: WelinkConversationEntry = parallel
+    const next: WelinkConversationEntry = mode.parallel
       ? { ...entry, senderSessions: omitSender(entry.senderSessions, sender) }
       : { ...entry, serialSessionId: null }
-    entries.set(toolSessionId, next)
-    this.flush()
+    this.put(next)
   }
 
   touch(toolSessionId: string, at: number = Date.now()): void {
