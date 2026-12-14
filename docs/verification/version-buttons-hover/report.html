@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>版本栏三个按钮（&gt;、?、+）Hover 显隐实机验证报告</title>
+    <style>
+      :root {
+        --bg: #f7f6f2;
+        --card: #ffffff;
+        --ink: #1f2328;
+        --muted: #59636e;
+        --border: #e5e2d9;
+        --ok-bg: #eaf6ec;
+        --ok-fg: #1a7f37;
+        --accent: #2563eb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 20px 64px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px 28px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        line-height: 1.3;
+      }
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--ok-bg);
+        color: var(--ok-fg);
+      }
+      .badge.neutral {
+        background: #f0eee7;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px 26px;
+        margin-bottom: 20px;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 16px;
+      }
+      .pair-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+      }
+      figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #faf9f6;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-bottom: 1px solid var(--border);
+      }
+      figcaption {
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      figcaption strong {
+        display: block;
+        margin-bottom: 2px;
+      }
+      figcaption span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        background: #faf9f6;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        background: #f2f0ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .pass {
+        color: var(--ok-fg);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>版本栏三个按钮（&gt;、?、+）Hover 显隐实机验证报告</h1>
+        <p class="subtitle">
+          Workbench 真实 Electron 壳（CDP 端口 9521 / <code>workbench-dev</code> profile）实测对比与交互边界验证
+        </p>
+        <div class="badges">
+          <span class="badge">✓ 默认隐藏 / 工作区滑入显示</span>
+          <span class="badge">✓ 布局抖动 Δx=0, Δy=0</span>
+          <span class="badge">✓ 键盘聚焦 / 弹窗 / 引导保持可见</span>
+          <span class="badge neutral">分支: forcegravity1989/version-buttons-hover</span>
+          <span class="badge neutral">基线: origin/main @ 79dd56a4c6</span>
+        </div>
+      </header>
+
+      <section>
+        <h2>1. 折叠态对比（对应需求原图状态）</h2>
+        <div class="pair-grid">
+          <figure>
+            <img src="./03-collapsed-default-hidden.png" alt="折叠态默认隐藏" />
+            <figcaption>
+              <strong>默认态（鼠标在主内容区）</strong>
+              <span>「版本」行右侧折叠箭头（&gt;）、帮助（?）、新建（+）全部隐藏，界面简洁无冗余。</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="./04-collapsed-hover-visible.png" alt="折叠态鼠标滑入工作区显示" />
+            <figcaption>
+              <strong>滑入工作区（鼠标位于左侧边栏工作区）</strong>
+              <span>三个按钮（&gt;、?、+）平滑渐显并恢复可点击状态，文字零位移。</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. 展开态对比</h2>
+        <div class="pair-grid">
+          <figure>
+            <img src="./01-default-hidden.png" alt="展开态默认隐藏" />
+            <figcaption>
+              <strong>默认态（鼠标在主内容区）</strong>
+              <span><code>actionsOpacity = 0</code>、<code>pointerEvents = none</code>，三个按钮默认不可见且不拦截点击。</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="./02-sidebar-hover-visible.png" alt="展开态鼠标滑入工作区显示" />
+            <figcaption>
+              <strong>滑入工作区（鼠标位于左侧边栏工作区）</strong>
+              <span><code>actionsOpacity = 1</code>、<code>pointerEvents = auto</code>，<code>版本</code> 标题坐标 Δx=0, Δy=0。</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. 键盘聚焦与交互边界</h2>
+        <div class="pair-grid">
+          <figure>
+            <img src="./05-focus-visible.png" alt="键盘聚焦保持可见" />
+            <figcaption>
+              <strong>键盘聚焦态（鼠标在侧边栏外，焦点位于「新建版本」）</strong>
+              <span>通过 <code>group-focus-within/section-header</code> 保持三个按钮可见且可操作，兼容无鼠标操作与既有 E2E。</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>4. 触发范围与实现要点</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>检查项</th>
+              <th>实现方案</th>
+              <th>实测结果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hover 触发容器范围</td>
+              <td>
+                绑定到左侧工作区边栏 <code>[data-sidebar-content-shell]:hover</code> 及版本区块
+                <code>group/version-section</code>（纯 BW 叠层实现，无需改动 Orca 原生侧栏文件）
+              </td>
+              <td class="pass">通过（展开态与折叠态滑入工作区均立即显现）</td>
+            </tr>
+            <tr>
+              <td>防布局抖动</td>
+              <td>
+                仅切换 <code>opacity</code> 与 <code>pointer-events</code>（<code>duration-150</code>，尊重
+                <code>motion-reduce:transition-none</code>），保留按钮固定占位
+              </td>
+              <td class="pass">通过（Δx = 0px, Δy = 0px）</td>
+            </tr>
+            <tr>
+              <td>触控设备兼容</td>
+              <td>复用仓库既有 <code>can-hover:</code>（<code>@media (hover: hover)</code>）变体，无 hover 设备常显</td>
+              <td class="pass">通过</td>
+            </tr>
+            <tr>
+              <td>点击后移出不滞留</td>
+              <td>鼠标点击标题行/按钮（<code>event.detail &gt; 0</code>）主动 <code>blur()</code>，与 <code>SidebarSectionHeader</code> 一致</td>
+              <td class="pass">通过（点击折叠后移出鼠标自动隐藏）</td>
+            </tr>
+            <tr>
+              <td>弹窗与引导常显</td>
+              <td>
+                <code>keepControlsVisible={versionGuideActive || creating !== null}</code>，打开新建版本弹窗或版本工作区帮助引导时保持按钮可见
+              </td>
+              <td class="pass">通过</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </body>
+</html>
