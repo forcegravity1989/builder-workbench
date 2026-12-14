@@ -12,6 +12,8 @@ const Point = z.object({
   value: Value,
   week: z.string().optional(),
   day: z.string().optional(),
+  sub: z.string().trim().min(1).optional(),
+  detail: z.string().trim().min(1).optional(),
   coverage: z
     .object({
       start: z.iso.datetime({ offset: true }),
@@ -85,6 +87,8 @@ export function decodeMetricOutput(input: {
       return MetricReadingEvidenceSchema.parse({
         ...evidence,
         value: point.value,
+        ...(point.sub ? { sub: point.sub } : {}),
+        ...(point.detail ? { detail: point.detail } : {}),
         observation: metricBucketWindow(day, window, collectedAt, point.coverage)
       })
     } catch (error) {

@@ -15,7 +15,7 @@ const NOW = '2026-09-24T10:00:00.000Z' // Thursday of 2026-W39
 const TZ = 'UTC'
 
 function windowReading(
-  points: { day: string; value: number | string }[],
+  points: { day: string; value: number | string; sub?: string; detail?: string }[],
   granularity: 'day' | 'week' = 'week'
 ): MetricReading {
   return {
@@ -24,6 +24,8 @@ function windowReading(
       ref: { name: 'm', definitionHash: 'h', configurationCommit: 'a'.repeat(40) },
       value: point.value,
       unit: '',
+      ...(point.sub ? { sub: point.sub } : {}),
+      ...(point.detail ? { detail: point.detail } : {}),
       collectedAt: `${point.day}T12:00:00.000Z`,
       source: 'repo@a',
       collectorRevision: 'rev',
@@ -110,8 +112,8 @@ describe('zonePointState', () => {
   it('历史点按真实窗口落桶、缺失留空；字符串读数只作当前值文本', () => {
     const numeric = zonePointState(
       windowReading([
-        { day: '2026-08-31', value: 2 },
-        { day: '2026-09-21', value: 5 }
+        { day: '2026-08-31', value: 2, sub: '周合入 2 个' },
+        { day: '2026-09-21', value: 5, sub: '周合入 5 个', detail: '样本 5 · 来源 GitHub' }
       ]),
       labels,
       range,
@@ -120,7 +122,9 @@ describe('zonePointState', () => {
     expect(numeric.kind).toBe('ready')
     if (numeric.kind === 'ready') {
       expect(numeric.values).toEqual([null, 2, null, null, 5])
-      expect(numeric.latest).toMatchObject({ value: 5 })
+      expect(numeric.pointSubs).toEqual([null, '周合入 2 个', null, null, '周合入 5 个'])
+      expect(numeric.pointDetails[4]).toBe('样本 5 · 来源 GitHub')
+      expect(numeric.latest).toMatchObject({ value: 5, sub: '周合入 5 个' })
     }
 
     const text = zonePointState(

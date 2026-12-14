@@ -35,9 +35,11 @@ const input = {
 it('preserves real zero and missing days without manufacturing a continuous history', () => {
   const result = decodeMetricOutput({
     ...input,
-    stdout: '{"points":[{"day":"2026-03-08","value":0},{"day":"2026-03-10","value":4}]}'
+    stdout:
+      '{"points":[{"day":"2026-03-08","value":0,"sub":"周合入 0 个","detail":"来源：GitHub"},{"day":"2026-03-10","value":4}]}'
   })
   expect(result.map((point) => point.value)).toEqual([0, 4])
+  expect(result[0]).toMatchObject({ sub: '周合入 0 个', detail: '来源：GitHub' })
   expect(result[0].observation).toMatchObject({
     start: '2026-03-08T05:00:00.000Z',
     end: '2026-03-09T04:00:00.000Z'
