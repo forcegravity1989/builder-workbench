@@ -119,6 +119,8 @@ function getProjectGroupHeaderDepth(row: Row): number | null {
     : null
 }
 
+export type HostGrouping = 'merge' | 'section'
+
 export function addHostSectionRows(args: {
   rows: readonly Row[]
   hostOptions: readonly HostSectionOption[]
@@ -130,6 +132,7 @@ export function addHostSectionRows(args: {
   // Reuse persisted host:<hostId> collapsed-group keys across restarts.
   collapsedHostKeys?: ReadonlySet<string>
   forceCollapseHosts?: boolean
+  hostGrouping?: HostGrouping
   // Projects remain primary in the default view; explicit host filters retain operational host headers.
   preferProjectGrouping?: boolean
 }): HostSectionRow[] {
@@ -138,6 +141,7 @@ export function addHostSectionRows(args: {
     args.workspaceHostScope
   )
   if (
+    !args.hostGrouping &&
     args.preferProjectGrouping &&
     args.workspaceHostScope === ALL_EXECUTION_HOSTS_SCOPE &&
     !args.visibleWorkspaceHostIds
@@ -146,6 +150,9 @@ export function addHostSectionRows(args: {
   }
   if (visibleHostIds && visibleHostIds.length <= 1) {
     return localizeRowsToHost(args.rows, visibleHostIds[0])
+  }
+  if (args.hostGrouping === 'merge') {
+    return [...args.rows]
   }
   if (args.hostOptions.length <= 1) {
     return localizeRowsToHost(args.rows, args.hostOptions[0]?.id)

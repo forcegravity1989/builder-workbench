@@ -40,7 +40,7 @@ function deps(root: string): BotTemplateCreateDeps {
   }
 }
 
-describe('a bot made from the BW meeting template', () => {
+describe('bots made from Workbench templates', () => {
   let root: string
 
   beforeEach(async () => {
@@ -83,5 +83,23 @@ describe('a bot made from the BW meeting template', () => {
     await expect(
       readFile(join(root, bot.folder, 'skills', 'welink-meeting', 'SKILL.md'), 'utf8')
     ).rejects.toThrow()
+  })
+
+  it('installs the standalone review skill without creating a schedule', async () => {
+    const createDeps = deps(root)
+    const createPausedSchedule = vi.spyOn(createDeps, 'createPausedSchedule')
+    const bot = await createBotFromTemplate(createDeps, {
+      name: 'Pull request review',
+      agent: 'claude',
+      fromTemplate: { id: 'bw-pr-review', skills: ['workbench-pr-review'] }
+    })
+
+    const skill = await readFile(
+      join(root, bot.folder, 'skills', 'workbench-pr-review', 'SKILL.md'),
+      'utf8'
+    )
+    expect(skill).toContain('gh pr comment')
+    expect(skill).toContain('codehub-cli mr review create')
+    expect(createPausedSchedule).not.toHaveBeenCalled()
   })
 })
