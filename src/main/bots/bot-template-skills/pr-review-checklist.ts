@@ -1,10 +1,4 @@
-export const SKILL = `---
-name: pr-review-checklist
-description: How to review a pull request diff and report risky changes, each with file and line.
----
-
-# Reviewing a pull request
-
+export const REVIEW_CHECKLIST = `
 Read the whole diff before writing anything. Then read the code around each change that matters: callers, tests, and the files it touches indirectly.
 
 ## What to look for
@@ -22,7 +16,15 @@ Read the whole diff before writing anything. Then read the code around each chan
 - Say how sure you are when you are not sure. Don't pad the list: three real findings beat ten guesses.
 - Style and naming only when they hide a bug.
 - End with one line: ready to merge, or what must change first.
+`
 
+export const SKILL = `---
+name: pr-review-checklist
+description: How to review a pull request diff and report risky changes, each with file and line.
+---
+
+# Reviewing a pull request
+${REVIEW_CHECKLIST}
 ## Limits
 
 - Report here, in chat. Comment on the pull request only when your owner said you can.

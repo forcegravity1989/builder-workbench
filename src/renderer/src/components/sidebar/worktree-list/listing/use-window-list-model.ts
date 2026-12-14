@@ -1,5 +1,5 @@
 import { useVersionSidebarProjection } from '@/workbench/version-sidebar-state'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
@@ -33,7 +33,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     agentSendTargetWorktreeId: args.agentSendTargetWorktreeId
   })
   const projection = useVersionSidebarProjection()
-  const versions = isWorkbenchShell() ? projection : undefined
+  const showVersions = showsWorkbenchVersionDirectory(args.settings)
+  const versions = showVersions ? projection : undefined
   const { visibleWorktrees, pinnedOnlyIdentities } = useVersionScopedWorktrees({
     versions,
     filteredWorktrees,
@@ -88,7 +89,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   })
   return {
     visibleWorktrees,
-    versionWorktrees: filteredWorktrees,
+    versionWorktrees: showVersions ? filteredWorktrees : undefined,
     visibleScope,
     externalWorktreeCards,
     rowModel

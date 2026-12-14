@@ -16,6 +16,7 @@ import tomllib
 from urllib.parse import urlsplit
 
 from request_diagnostics import RequestDiagnostics
+from optimizer_sharing import sharing_control
 from optimizer_windows import run_at_login, uninstall_requested
 from packet_inspector.analyzer import MAX_BODY
 from packet_inspector.provider_defaults import native_upstream, provider_auth
@@ -87,7 +88,7 @@ class MonicaServer(InspectorServer):
             self.relaunch = relaunch
 
         def drain():
-            while self.active_requests:
+            while self.active_requests or self.sharing_handover.connections():
                 time.sleep(.1)
             self.shutdown()
 
@@ -156,6 +157,11 @@ class MonicaServer(InspectorServer):
                 or not MIN_BUDGET_BYTES <= target["budgetBytes"] <= MAX_BODY):
             raise ValueError("invalid options")
         on = target["enabled"]
+        if not on and (previous["enabled"] or self.sharing.provider.path.exists()):
+            with self.provider_guard:
+                self.sharing.disconnect()
+                self.sharing.stop_host()
+                self.egress.close()
         mode = "optimized" if on and target["isolatedVision"] else "native"
         # Leave an independently installed image tool untouched when we own no change.
         change = self.image_config.change(mode) if self.image_config.mode() != mode else nullcontext()
@@ -242,6 +248,9 @@ class MonicaHandler(Handler):
             return
         prefix = urlsplit(self.server.endpoint).path
         path = urlsplit(self.path).path
+        sharing_prefix = urlsplit(self.server.sharing.client_endpoint).path
+        if path.startswith(sharing_prefix + "/"):
+            return self._relay(sharing_prefix)
         if not path.startswith(prefix + "/p/"):
             return self._json(404, {"error": "route_not_found"})
         route_id = path[len(prefix + "/p/"):].split("/", 1)[0]
@@ -292,6 +301,8 @@ class MonicaHandler(Handler):
                     result = self.server.request_diagnostics.snapshot(enabled)
                 elif item["op"] == "get":
                     result = self.server.snapshot()
+                elif item["op"] == "sharing":
+                    result = sharing_control(self.server, item["request"])
                 else:
                     raise ValueError("invalid operation")
                 data = {"result": result, "build": Path(sys.executable).parent.name, "retiring": self.server.upgrade_draining}
