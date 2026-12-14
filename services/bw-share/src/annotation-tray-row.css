@@ -124,12 +124,12 @@
   font-size: 12px;
 }
 
-.annotation-intents {
+[data-annotation-intents] {
   display: flex;
   width: 100%;
   container-type: inline-size;
 }
-.annotation-intents > button {
+[data-annotation-intents] > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -143,23 +143,23 @@
   color: var(--muted-foreground);
   cursor: pointer;
 }
-.annotation-intents > button:hover {
+[data-annotation-intents] > button:hover {
   background: var(--accent);
   color: var(--foreground);
 }
-.annotation-intents > button[data-state='on'] {
+[data-annotation-intents] > button[data-state='on'] {
   background: color-mix(in srgb, var(--foreground) 10%, transparent);
   border-color: color-mix(in srgb, var(--foreground) 20%, transparent);
   color: var(--foreground);
   box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 }
-.annotation-intents > button > span {
+[data-annotation-intents] > button > span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 @container (width < 220px) {
-  .annotation-intents > button > svg {
+  [data-annotation-intents] > button > svg {
     display: none;
   }
 }

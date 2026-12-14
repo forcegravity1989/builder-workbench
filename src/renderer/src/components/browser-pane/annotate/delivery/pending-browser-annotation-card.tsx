@@ -187,7 +187,8 @@ export function PendingBrowserAnnotationCard({
               setIntent(value as BrowserAnnotationIntent)
             }
           }}
-          className="annotation-intents mt-2 h-8 w-full [&_[data-slot=toggle-group-item]]:h-8 [&_[data-slot=toggle-group-item]]:flex-1"
+          data-annotation-intents=""
+          className="mt-2 h-8 w-full [&_[data-slot=toggle-group-item]]:h-8 [&_[data-slot=toggle-group-item]]:flex-1"
           aria-label={t('auto.components.browser.pane.BrowserPane.0cb3bd6221', 'Annotation intent')}
         >
           {BROWSER_ANNOTATION_INTENT_OPTIONS.map((option) => {

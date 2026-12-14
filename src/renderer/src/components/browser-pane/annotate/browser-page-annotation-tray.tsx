@@ -275,7 +275,8 @@ export function BrowserPageAnnotationTray({
                             setEditIntent(value as BrowserAnnotationIntent)
                           }
                         }}
-                        className="annotation-intents mt-1.5 h-7 w-full [&_[data-slot=toggle-group-item]]:h-7 [&_[data-slot=toggle-group-item]]:flex-1 [&_[data-slot=toggle-group-item]]:px-1.5"
+                        data-annotation-intents=""
+                        className="mt-1.5 h-7 w-full [&_[data-slot=toggle-group-item]]:h-7 [&_[data-slot=toggle-group-item]]:flex-1 [&_[data-slot=toggle-group-item]]:px-1.5"
                         aria-label={t(
                           'auto.components.browser.pane.annotate.browser.page.annotation.tray.449d2c2629',
                           'Annotation intent'

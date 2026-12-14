@@ -282,9 +282,9 @@
         border-radius: var(--radius-md);
         font: 11px var(--font-mono);
       }
-      .annotation-intents > button { height: 32px; font-family: inherit; font-size: 12px; }
-      [data-slot='annotation-edit'] .annotation-intents { margin-top: 6px; }
-      [data-slot='annotation-edit'] .annotation-intents > button { height: 28px; font-size: 11px; }
+      [data-annotation-intents] > button { height: 32px; font-family: inherit; font-size: 12px; }
+      [data-slot='annotation-edit'] [data-annotation-intents] { margin-top: 6px; }
+      [data-slot='annotation-edit'] [data-annotation-intents] > button { height: 28px; font-size: 11px; }
       .intent-label { flex: none; color: var(--foreground); }
       .anno-popover header .pop-close {
         flex: none;
@@ -783,7 +783,7 @@
         }
         function intentPicker(input, initial) {
           const group = document.createElement('div')
-          group.className = 'annotation-intents'
+          group.dataset.annotationIntents = ''
           group.setAttribute('role', 'group')
           group.setAttribute('aria-label', '批注意图')
           function select(value) {
