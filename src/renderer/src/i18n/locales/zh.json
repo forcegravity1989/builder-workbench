@@ -6391,7 +6391,9 @@
           "unavailable": "未扫描"
         },
         "sources": {
-          "heading": "技能文件夹"
+          "heading": "技能文件夹",
+          "summary": "共 {{sources}} 个来源，已扫描 {{folders}} 个目录",
+          "other": "其他目录（{{total}}）"
         },
         "sourceKind": {
           "home": "主目录",

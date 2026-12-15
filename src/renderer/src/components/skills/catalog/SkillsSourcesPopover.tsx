@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { sourceCountLabel } from '../presentation/skill-display-labels'
+import { skillCountLabel, sourceCountLabel } from '../presentation/skill-display-labels'
 import type { SkillSourceInventoryEntry, SkillSourceStatus } from './skill-source-inventory'
 
 function statusLabel(status: SkillSourceStatus, t: Translate = translate): string | null {
@@ -67,7 +67,11 @@ export function SkillsSourcesPopover({
       >
         <p className="border-b border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
           {agents
-            ? `共 ${agents.length} 个来源，已扫描 ${scannedCount} 个目录`
+            ? t(
+                'auto.components.skills.sources.summary',
+                '{{sources}} sources · {{folders}} folders scanned',
+                { sources: agents.length, folders: scannedCount }
+              )
             : t('auto.components.skills.sources.heading', 'Skill folders')}
         </p>
         <div className="scrollbar-sleek max-h-80 overflow-y-auto py-1">
@@ -77,7 +81,7 @@ export function SkillsSourcesPopover({
                 <section key={agent.id} className="border-b border-border py-1">
                   <div className="flex justify-between px-3 py-1 text-xs font-semibold">
                     <span>{agent.label}</span>
-                    <span>{agent.count} 个技能</span>
+                    <span>{skillCountLabel(agent.count, t)}</span>
                   </div>
                   {renderEntries(
                     entries.filter(
@@ -89,7 +93,9 @@ export function SkillsSourcesPopover({
               {other.length > 0 && (
                 <details>
                   <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
-                    其他目录（{other.length}）
+                    {t('auto.components.skills.sources.other', 'Other folders ({{total}})', {
+                      total: other.length
+                    })}
                   </summary>
                   {renderEntries(other)}
                 </details>

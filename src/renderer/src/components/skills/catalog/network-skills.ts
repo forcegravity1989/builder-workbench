@@ -1,10 +1,14 @@
 ﻿import type { LocalSkill } from '../../../../../shared/workbench/local-skills'
-import type { SkillDiscoveryResult } from '../../../../../shared/skills/discovery/skills'
+import type {
+  SkillDiscoveryResult,
+  DiscoveredSkill,
+  SkillDiscoverySource
+} from '../../../../../shared/skills/discovery/skills'
 
 export const NETWORK_LABEL = '网络智能体工作台'
 
 // Renderer-only provenance. External rows must never enter native deletion, including bulk selection.
-export function isNetworkEntry(entry: object): boolean {
+export function isNetworkEntry(entry: DiscoveredSkill | SkillDiscoverySource): boolean {
   return 'networkSkill' in entry && entry.networkSkill === true
 }
 

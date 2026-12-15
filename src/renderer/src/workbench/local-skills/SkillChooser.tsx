@@ -109,6 +109,7 @@ export function SkillChooser({
     }
     if (failed.length < ids.length) {
       refresh?.()
+      retry()
     }
     select(failed)
     setResults(messages)
