@@ -10,6 +10,7 @@ import {
 } from '../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { AgentSessionConversationCommandResult } from '../../shared/agent-session/conversation-context/agent-session-conversation-command'
 import type { AgentSessionMutationResult } from '../../shared/agent-session/agent-session-wire'
+import { createStructuredAgentSessionOperationId } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { DEFAULT_WIRE_BUDGET_BYTES } from './antigravity-incremental-gzip'
 import {
   isAntigravityGzipRelayEnabled,
@@ -297,7 +298,7 @@ export class AntigravityAutoCompactCoordinator {
     reason: AntigravityAutoCompactReason,
     phase: 'turn-end' | 'before-send'
   ): Promise<AntigravityAutoCompactRunResult> {
-    const operationId = `antigravity-auto-compact:${randomUUID()}`
+    const operationId = createStructuredAgentSessionOperationId(randomUUID, this.now())
     const triggeringTurnId = state.latestObservedTurnId
     const triggeringCapturedAt = state.latestObservedCapturedAt
     try {
@@ -309,8 +310,17 @@ export class AntigravityAutoCompactCoordinator {
           sessionId,
           reason,
           phase,
+          operationId,
           ok: result.ok,
-          ...(result.ok ? { state: result.value.state, error: result.value.error } : {})
+          ...(result.ok
+            ? { state: result.value.state, error: result.value.error }
+            : {
+                refusalCode: result.refusal.code,
+                refusalMessage: result.refusal.message,
+                ...(result.refusal.details !== undefined
+                  ? { refusalDetails: result.refusal.details }
+                  : {})
+              })
         })
         return { attempted: true, compacted: false, reason }
       }

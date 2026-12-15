@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AgentSessionContextUsage } from '../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { AgentSessionConversationCommandResult } from '../../shared/agent-session/conversation-context/agent-session-conversation-command'
 import type { AgentSessionMutationResult } from '../../shared/agent-session/agent-session-wire'
+import { parseAgentSessionOperationTimestamp } from '../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import {
   AntigravityAutoCompactCoordinator,
   DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT,
@@ -170,7 +171,7 @@ describe('AntigravityAutoCompactCoordinator', () => {
   })
 
   it('degrades gracefully with warning and cooldown when compaction fails, and ignores non-antigravity sessions', async () => {
-    let clock = 10_000
+    let clock = 1_765_769_400_000
     const warn = vi.fn()
     const runCompact = vi.fn(async () => {
       throw new Error('upstream 500')
@@ -388,7 +389,7 @@ describe('AntigravityAutoCompactCoordinator', () => {
   })
 
   it('enters cooldown and warns when waitForCompactionSettled returns false (timeout/failure)', async () => {
-    let clock = 1_000
+    let clock = 1_765_769_400_000
     const warn = vi.fn()
     const runCompact = vi.fn(async () => completedCompactResult())
     const waitForCompactionSettled = vi.fn(async () => false)
@@ -430,6 +431,58 @@ describe('AntigravityAutoCompactCoordinator', () => {
       reason: 'tokens'
     })
     expect(runCompact).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes a timestamped operationId accepted by parseAgentSessionOperationTimestamp and logs refusal details on !ok', async () => {
+    const passedOperationIds: string[] = []
+    const warn = vi.fn()
+    const now = 1_765_769_400_123
+    const runCompact = vi.fn(
+      async (
+        _sessionId: string,
+        operationId: string
+      ): Promise<AgentSessionMutationResult<AgentSessionConversationCommandResult>> => {
+        passedOperationIds.push(operationId)
+        return {
+          ok: false,
+          refusal: {
+            code: 'agent_session_operation_invalid',
+            message: 'Invalid operation ID',
+            details: { reason: 'operationIdInvalid' }
+          } as never
+        }
+      }
+    )
+    const coordinator = new AntigravityAutoCompactCoordinator({
+      isAntigravitySession: () => true,
+      runCompact,
+      readLatestTurnContextUsage: async () => ({
+        turnId: 'turn-1',
+        contextUsage: estimateUsage(460_000, 100)
+      }),
+      tokenThreshold: () => 450_000,
+      now: () => now,
+      warn
+    })
+
+    expect(await coordinator.maybeCompact('agy-op-id', 'before-send')).toEqual({
+      attempted: true,
+      compacted: false,
+      reason: 'tokens'
+    })
+    expect(passedOperationIds).toHaveLength(1)
+    expect(parseAgentSessionOperationTimestamp(passedOperationIds[0]!)).toBe(now)
+    expect(warn).toHaveBeenCalledWith(
+      'Antigravity auto-compaction did not complete; degrading to normal flow',
+      expect.objectContaining({
+        sessionId: 'agy-op-id',
+        operationId: passedOperationIds[0],
+        ok: false,
+        refusalCode: 'agent_session_operation_invalid',
+        refusalMessage: 'Invalid operation ID',
+        refusalDetails: { reason: 'operationIdInvalid' }
+      })
+    )
   })
 })
 
