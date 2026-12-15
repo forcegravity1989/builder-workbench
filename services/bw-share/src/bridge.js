@@ -109,6 +109,9 @@
   }
 
   function onSelectionClick(event) {
+    if (activatingTab) {
+      return
+    }
     if (!selecting) {
       return
     }
@@ -121,6 +124,7 @@
     highlighted = el
     post({
       type: 'bw-anno-select',
+      context: captureContext(),
       selector: selectorFor(el),
       tagName: el.localName.slice(0, 64),
       text: textFor(el),
@@ -182,31 +186,179 @@
     clearHover()
   }
 
-  function locate(selector) {
-    clearHighlight()
-    var el = null
+  // Only pass primitive identifiers across the sandbox. The parent and API validate them.
+  function captureContext() {
     try {
-      el = selector ? document.querySelector(selector) : null
-    } catch {
-      el = null // Invalid selector (content changed shape); report as stale.
-    }
-    if (!el) {
-      return { found: false }
-    }
-    // Like a fragment link, reveal the target inside native disclosure widgets.
-    for (var ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
-      if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
-        var summary = ancestor.querySelector(':scope > summary')
-        if (!summary || !summary.contains(el)) {
-          ancestor.open = true
+      const api = window.monicaReview
+      if (typeof api?.restoreState !== 'function') {
+        return
+      }
+      const state = api.getState()
+      if (state instanceof Promise) {
+        state.catch(() => {})
+        return
+      }
+      const result = {}
+      for (const key of ['page', 'tab', 'modal', 'drawer', 'step']) {
+        if (!Object.hasOwn(state, key)) {
+          continue
         }
+        const id = state[key]
+        if (id !== null && typeof id !== 'string') {
+          return
+        }
+        result[key] = id
+      }
+      return result
+    } catch {
+      return undefined
+    }
+  }
+
+  let active
+  function cancelLocate() {
+    active?.abort()
+    active = undefined
+  }
+  let queue = Promise.resolve()
+  let activatingTab = false
+  const opened = new Set()
+  const unavailable = { found: false, unavailable: true }
+  const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  function revealAncestors(el, attempted) {
+    const ancestors = []
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      ancestors.unshift(node)
+    }
+    for (const node of ancestors) {
+      if (node instanceof HTMLDetailsElement && !node.open) {
+        if (!node.querySelector(':scope > summary')?.contains(el)) {
+          node.open = true
+        }
+      } else if (node instanceof HTMLDialogElement && !node.open) {
+        node.showModal()
+        opened.add(node)
+      } else if (node.id && node.matches('[role="tabpanel"]') && !node.getClientRects().length) {
+        // Only activate an unambiguous tab. Never replay arbitrary buttons or form submissions.
+        const tabs = Array.from(
+          document.querySelectorAll('button[role="tab"][aria-controls]')
+        ).filter((tab) => tab.getAttribute('aria-controls') === node.id)
+        const tab = tabs[0]
+        if (
+          tabs.length !== 1 ||
+          attempted.has(tab) ||
+          !tab.closest('[role="tablist"]') ||
+          (tab.form && tab.type !== 'button') ||
+          tab.matches(':disabled,[aria-disabled="true"],[popovertarget],[command]') ||
+          !tab.getClientRects().length
+        ) {
+          return
+        }
+        attempted.add(tab)
+        activatingTab = true
+        try {
+          tab.click()
+        } finally {
+          activatingTab = false
+        }
+        return
       }
     }
+  }
+
+  async function locate(data, token) {
+    if (token.signal.aborted) {
+      return
+    }
+    for (const dialog of opened) {
+      if (dialog.open) {
+        dialog.close()
+      }
+    }
+    opened.clear()
+    const matches = () => {
+      if (!data.context) {
+        return true
+      }
+      const current = captureContext()
+      return current && Object.keys(data.context).every((key) => current[key] === data.context[key])
+    }
+    if (!matches()) {
+      const timeout = AbortSignal.timeout(2500)
+      const signal = AbortSignal.any([token.signal, timeout])
+      await Promise.race([
+        window.monicaReview.restoreState({ ...data.context }, { signal }),
+        new Promise((resolve) => timeout.addEventListener('abort', resolve, { once: true }))
+      ])
+      if (signal.aborted || !matches()) {
+        return unavailable
+      }
+    }
+    const attempted = new Set()
+    for (let i = 0; i < 24 && !token.signal.aborted; i++) {
+      const el = document.querySelector(data.selector)
+      if (!el && !data.context && !attempted.size) {
+        return { found: false }
+      }
+      if (el && (!data.tagName || data.tagName === el.localName)) {
+        revealAncestors(el, attempted)
+        const rect = el.getBoundingClientRect()
+        if (
+          el.isConnected &&
+          rect.width &&
+          rect.height &&
+          getComputedStyle(el).visibility === 'visible' &&
+          (!el.checkVisibility || el.checkVisibility({ opacityProperty: true })) &&
+          !Array.from(document.querySelectorAll('dialog:modal')).some(
+            (dialog) => !dialog.contains(el)
+          )
+        ) {
+          if (!matches()) {
+            return unavailable
+          }
+          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+          // Account for clipping by scroll containers as well as the iframe viewport.
+          const visible = await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              observer.disconnect()
+              resolve(false)
+            }, 300)
+            const observer = new IntersectionObserver(([entry]) => {
+              clearTimeout(timer)
+              observer.disconnect()
+              resolve(entry.intersectionRatio > 0)
+            })
+            observer.observe(el)
+          })
+          if (token.signal.aborted || !matches()) {
+            return unavailable
+          }
+          if (!visible && document.hidden) {
+            return unavailable
+          }
+          if (visible && el.isConnected) {
+            return highlight(el)
+          }
+        }
+      }
+      await delay(40)
+    }
+    if (token.signal.aborted || !matches()) {
+      return unavailable
+    }
+    const target = document.querySelector(data.selector)
+    if (!target || (data.tagName && data.tagName !== target.localName)) {
+      return { found: false }
+    }
+    return unavailable
+  }
+
+  function highlight(el) {
     injectStyles()
     el.classList.add(HIGHLIGHT_CLASS)
     highlighted = el
     // The viewer needs post-scroll bounds to avoid covering the highlighted target.
-    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
     var rect = el.getBoundingClientRect()
     return { found: true, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
   }
@@ -221,18 +373,28 @@
     }
     switch (data.type) {
       case 'bw-anno-start-select':
+        cancelLocate()
         startSelecting()
         break
       case 'bw-anno-stop-select':
+        cancelLocate()
         stopSelecting()
         clearHighlight()
         break
       case 'bw-anno-highlight': {
-        post({
-          type: 'bw-anno-highlight-result',
-          id: data.id,
-          ...locate(data.selector)
-        })
+        clearHighlight()
+        cancelLocate()
+        active = new AbortController()
+        const token = active
+        // Serialize application renders so a slow restore cannot overwrite the next one.
+        queue = queue
+          .then(() => locate(data, token))
+          .catch(() => unavailable)
+          .then((result) => {
+            if (!token.signal.aborted && result) {
+              post({ type: 'bw-anno-highlight-result', id: data.id, ...result })
+            }
+          })
         break
       }
       case 'bw-anno-probe': {
@@ -242,7 +404,8 @@
         var results = entries.map(function (entry) {
           var exists = false
           try {
-            exists = Boolean(entry && entry.selector && document.querySelector(entry.selector))
+            const target = entry && entry.selector && document.querySelector(entry.selector)
+            exists = Boolean(target && (!entry.tagName || entry.tagName === target.localName))
           } catch {
             exists = false
           }
@@ -252,6 +415,7 @@
         break
       }
       case 'bw-anno-clear':
+        cancelLocate()
         clearHighlight()
         break
       default:
