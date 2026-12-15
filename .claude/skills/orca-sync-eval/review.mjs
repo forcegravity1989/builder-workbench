@@ -2,24 +2,31 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
+import { catalog } from '../orca-sync/scripts/catalog.mjs'
 
 const hash = (text) => createHash('sha256').update(text).digest('hex')
 const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const decisions = ['未发现遗漏', '同步遗漏', '矩阵漏项', '用例漏测', '证据不足', '误判']
-import { catalog } from '../orca-sync/scripts/catalog.mjs'
+const batchSize = 8
 
-// Use the synchronizer's frozen checklist for priority only. It cannot narrow the pilot.
-function priority(root, versions, digest) {
+function readChecklist(root, base, digest, behaviors) {
   const file = path.join(root, 'checklist.json')
   if (!existsSync(file)) {
     return null
   }
-  const list = read(file)
+  const text = readFileSync(file, 'utf8')
+  const list = JSON.parse(text.replace(/^\uFEFF/, ''))
   assert(
-    list.anchors.main === versions.base && list.anchors.digest === digest,
+    list.anchors?.main === base && list.anchors?.digest === digest,
     'checklist 与基线或冻结目录不符'
   )
-  return list.checklist.map((item) => item.id)
+  assert(Array.isArray(list.checklist), '缺少同步清单条目')
+  const ids = new Set(list.checklist.map((item) => item.id))
+  assert(
+    ids.size === list.checklist.length && [...ids].every((id) => behaviors.has(id)),
+    '同步清单含重复编号或矩阵外编号'
+  )
+  return { ids, digest: hash(text) }
 }
 function readReviews(dir, stage, plan) {
   const file = path.join(dir, `${stage}-results.json`)
@@ -45,24 +52,24 @@ export function review({ root, revision, tool, versions, ids, runs, source }) {
   const folder = path.join(root, 'reviews')
   mkdirSync(folder, { recursive: true })
   const { behaviors, digest } = catalog(source)
-  const prioritized = priority(root, versions, digest)
+  const checklist = readChecklist(root, versions.base, digest, behaviors)
   const rows = [...behaviors.values()]
+  const caseIds = new Set(ids)
   const results = {}
   const writes = []
-  const checklist = prioritized ? hash(readFileSync(path.join(root, 'checklist.json'))) : null
   for (const [stage, sha] of Object.entries(versions)) {
-    const groups = new Map()
+    const priorityGroups = new Map()
+    const otherGroups = new Map()
+    const stages = stage === 'base' ? ['base'] : ['base', stage]
     for (const item of rows) {
       const { id, group } = item
-      if (!ids.includes(id)) {
-        continue
-      }
+      const priority = checklist?.ids.has(id) ?? null
+      const groups = priority ? priorityGroups : otherGroups
       if (!groups.has(group)) {
         groups.set(group, [])
       }
-      const stages = stage === 'base' ? ['base'] : ['base', stage]
       const evidence = stages.map((key) => {
-        const run = runs[id][key]
+        const run = runs[id]?.[key]
         return run
           ? {
               file: `${key}/${id}/result.json`,
@@ -71,12 +78,24 @@ export function review({ root, revision, tool, versions, ids, runs, source }) {
             }
           : { stage: key, status: '未验' }
       })
-      groups.get(group).push({ ...item, priority: prioritized?.includes(id) ?? null, evidence })
+      groups.get(group).push({ ...item, priority, hasCdpCase: caseIds.has(id), evidence })
     }
-    const batches = [...groups.values()].sort(
-      (a, b) => Number(b.some((r) => r.priority)) - Number(a.some((r) => r.priority))
-    )
-    const plan = { revision, checklist, tool, base: versions.base, stage, sha, batches, decisions }
+    const batches = []
+    for (const group of [...priorityGroups.values(), ...otherGroups.values()]) {
+      for (let start = 0; start < group.length; start += batchSize) {
+        batches.push(group.slice(start, start + batchSize))
+      }
+    }
+    const plan = {
+      revision,
+      checklist: checklist?.digest ?? null,
+      tool,
+      base: versions.base,
+      stage,
+      sha,
+      batches,
+      decisions
+    }
     plan.fingerprint = hash(JSON.stringify(plan))
     const file = path.join(folder, `${stage}-plan.json`)
     writes.push({ file, plan })
@@ -88,6 +107,7 @@ export function review({ root, revision, tool, versions, ids, runs, source }) {
   return {
     results,
     catalogCount: rows.length,
-    priorityOutsidePilot: prioritized?.filter((id) => !ids.includes(id))
+    catalogIds: [...behaviors.keys()],
+    priorityOutsidePilot: checklist ? [...checklist.ids].filter((id) => !caseIds.has(id)) : null
   }
 }

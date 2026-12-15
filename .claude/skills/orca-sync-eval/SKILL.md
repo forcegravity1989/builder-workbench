@@ -21,6 +21,10 @@ node .claude/skills/workbench-start/scripts/run-bw-verification.mjs dev --root $
 
 ## 首次准备和复用
 
+同一主仓的工作树共用主仓忽略目录 `.bw/runtime/verification/orca-sync-eval.json`。先从本 Skill 目录运行 `node reuse.mjs check`。找不到登记文件时按下文首次准备，两个专用数据目录分别初始化工作流和分享场景，确认活动 profile 与机器记录一致、分享授权为空，再执行一次 `node reuse.mjs register <machine.json> <manifest.json> <工作流数据目录> <分享数据目录>`。登记只写本机名和路径，不覆盖已有文件。把这些资产保存在持久目录，清理旧轮次时保留登记引用的目录。更换机器时重新准备，路径或夹具变更时先归档旧索引，重新核实后登记。
+
+若只有夹具服务停止，核对端口空闲，在独立终端运行 `node reuse.mjs serve`，再 check。若读数不符先修复对应前置，不能直接沿用。每轮执行 `node reuse.mjs prepare <被测树绝对路径> <被测完整SHA> <矩阵完整SHA> <本轮新目录绝对路径>`，父目录须存在。脚本复查夹具、活动 profile 和版本，生成 pending.json、空克隆父目录、日志和输出目录。在副本补全下述场景配置，核实当轮隔离和授权。更换被测版本时重新构建主进程和 preload，启动对应 renderer。登记不复用旧进程、授权或证据。
+
 在主 checkout 忽略目录 .bw/runtime/verification/issue-1090 下给本轮分配新目录。复制本技能的 example.json 到本机，填绝对路径。output 是该轮证据目录，fixture 是同一编号跨阶段不变的合成数据版本。renderer 只写 origin，无尾斜杠。pid 是 Electron 主进程，profile 是 activeOrcaProfileId（不是文件夹）。核准隔离后才设置 isolated 为 true。每个场景可以用各自的配置和 profile。保留同一 output 和 stage，重启后更新下一次启动的 PID。远端客户端使用已获准的本机回环转发，禁止直接对局域网开放 CDP。不要填写凭据。
 
 新机或夹具变更时，在工具树根目录运行生成器。目标目录须尚不存在，端口须空闲。profile 参数填写专用目录内的活动 profile ID，新建 profile 通常为 `local-default`。生成器建立合成 Git 仓库、验收工作树、四份材料及 `manifest.json`、`machine.json`。服务终端保持运行，另开终端核对夹具。
@@ -90,7 +94,7 @@ node "$skill/report.mjs" $output $catalog
 - M096 在同一个已登记的本机验收工作树，单分组打开 editor 文件的源码，展开右侧文件树使 tree 文件可见。四份材料各自包含 content 的唯一可见正文标记。quick 是已配置常用链接标题，url 为其页面，内置浏览器打开。report 是该版已生成并登记的本地报告文件名。reportPath 填从活动组到验收准备区的固定 Playwright 定位器数组（不含最终打开按钮）。quickTrigger 可覆盖本机语言的常用链接按钮选择器。开关关、开且无邻组、开且有右邻各测四入口。关闭测试页签后恢复设置。若有中断，检查残余测试页签。
 - M026 启动被测 dev **前**把 GIT_TRACE2_EVENT 指向新的绝对路径，与 trace 一致，使用独立进程环境，禁止记录真实项目。准备有足够检出时间的合成 Git 服务、固定 head、空父目录。只允许本轮一项克隆。若检出过快，可仅给该测试进程设置 `GIT_TEMPLATE_DIR` 指向新建的本机空模板，创建可执行的 `hooks/post-checkout`，以 LF 写入两行 `#!/bin/sh` 和 `sleep 4`。两版使用相同模板，延长 Git 退出前的观察时间，不改产品事件或判据。open 是从项目墙到克隆表单的固定选择器数组。中文界面，folder 与默认目录名一致。脚本填表提交，按帧观察百分比、提示与关窗。完成提示须在最后一个达到 100% 的 Git 阶段出现并持续至 Git 退出，前一阶段的同名提示不能替代。再独立比对真实 clone 退出事件、Git HEAD 和本机登记。不要回传原始 Git 跟踪。未观察到足够窗口就换大夹具另起一轮。不要在同目录覆盖首次结果。
 - M084 单独使用没有授权的专用 profile，登记合成仓、激活主工作树并停在普通工作区，确认可重启、可覆盖测试剪贴板。默认走原生重启，沿用 CDP 端口和 renderer。只生成本机链接，两次复制、两次重启，仅截链接列表。异常、超时、中断也要核对专用授权已撤销。
-- M091 需要两台物理 Windows。H 上只放合成数据。C 的两个独立测试身份分别经同一个新团队只读链接访问 H，保持连接。两个独立终端各自在 H 上先启动下列探针之一，留在前台。文件必须尚不存在。为每轮选不同编号。H 执行 run，x/y 分别填 C 对应客户端的转发端口、原始 renderer origin、C 上 PID、工作树、活动 profile、SHA、成员显示名、探针 token 和 H 上的日志路径。host 与 clientHost 填机器代号。必须确认两位均为测试成员且已获临时授予整机完全访问的许可，才设 allowGrant 为 true。脚本只给 X 改权，在原终端输入随机行，查两端持续输出、宿主日志和两条审计记录。完成或中断后先核对 H 已恢复只读，撤销专用测试链接并停探针和转发。单机不作双机通过。
+- M091 需要两台物理 Windows。H 上只放合成数据。C 的两个独立测试身份分别经同一个新团队只读链接访问 H，保持连接。两个独立终端各自在 H 上先启动下列探针之一，留在前台。文件必须尚不存在。为每轮选不同编号。H 执行 run，x/y 分别填 C 对应客户端的转发端口、原始 renderer origin、C 上 PID、工作树、活动 profile、SHA、成员显示名、探针 token 和 H 上的日志路径。host 与 clientHost 填机器代号。必须确认两位均为测试成员且已获临时授予整机完全访问的许可，才设 allowGrant 为 true。H 只备一条新的团队只读链接和两名测试成员。持有人从设置 → 服务器 → 管理 → 共享主机访问日志查看设备、动作、顺序和时间，与审计接口交叉核对并保留脱敏截图。脚本只给 X 改权，在原终端输入随机行，查两端持续输出、宿主日志和两条审计记录。完成或中断后先核对 H 已恢复只读，撤销专用测试链接并停探针和转发。单机不作双机通过。
 
 ```powershell
 node "$skill/probe.mjs" EVALX01 C:/eval/x.log
@@ -99,7 +103,7 @@ node "$skill/probe.mjs" EVALY01 C:/eval/y.log
 
 ## 分批独立检视
 
-每阶段收齐结果后运行 report。正式同步把原 checklist.json 放在 output 根目录，脚本检查 B 与 K 目录摘要。没有同步清单只能做试点演练。先看 reviews/<阶段>-plan.json，它按功能分组，优先标有同步影响的批次。保留没有运行数据的编号。输出中 priorityOutsidePilot 是清单内尚无本工具用例的编号，不能计入通过。
+每阶段收齐结果后运行 report。正式同步把原 checklist.json 放在 output 根目录，脚本检查 B 与 K 目录摘要。没有同步清单只能做试点演练。先看 reviews/<阶段>-plan.json，它覆盖冻结矩阵全部编号，按功能分组，优先标有同步影响的批次。HTML 同行分别查看用例、实测和独立检视。M084 前后重启方式缺失或不一致时不可比。保留没有运行数据的编号。输出中 priorityOutsidePilot 是清单内尚无本工具用例的编号，不能计入通过。
 
 1. 主 Agent 按批启动独立只读 subagent。每批提供对应 plan 的完整版本、编号、原始结果路径、只读源码树和同步清单。检视者能访问证据时直接看原件；外部窗口只收到文字反馈时标证据不足。缺少 subagent 时保留待检视。
 2. 每批按以下指令执行。先从 B 的旅程、行为和路径索引出发，独立查 B、F 或 R 中实际产品入口、上下游调用、默认值、权限和数据读写，再核对更新后的旅程和 K。对照新旧 ref/orca-customizations、ref/upstream.md 及涉及的 W01–W05、特性 spec/STATUS。反查删除、迁移、新接线和未登记场景。只跑 base 时检查基线覆盖和取证，不能判断同步遗漏。
@@ -124,7 +128,7 @@ node "$skill/probe.mjs" EVALY01 C:/eval/y.log
 
 ## 读回和交付
 
-- M084 若 dev 原生重启无法保活，保留失败，另轮配置 `"M084": {"restart":"supervised","restartPorts":[19504,19505]}`。事先核对两个备用端口空闲，不传 restartPorts 时复用原端口。外层启动器依次等待本轮 `output/<stage>/M084/restart-1.request` 和 `restart-2.request`。脚本先写 profile 随机标记并请求正常退出，确认旧 PID 退出后才发布文件。启动器逐次核对 JSON 的 mode、sequence、previousPid、port、renderer、profile 与预期一致，每份只消费一次，用同一构建、环境、数据目录和 renderer 在指定端口启动，记录新 PID。脚本校验新 PID、新 WebSocket、工作树、活动 profile、随机标记和五秒存活。此项验证跨进程持久性，不能据此声称原生重启正常。
+- M084 在 Windows 上用 `node launch-m084.mjs <配置.json> <分享专用数据目录绝对路径>` 启动监督轮。配置省略 pid，port 为首次端口，要求专用目录无人使用且起始授权为空。检查 `M084-launcher/supervision.json` 的进程、请求、清理错误、剩余授权和释放端口。另起一轮在创建测试授权后仅中断该记录的 runner，保留失败及清零证据。若 dev 原生重启无法保活，保留失败，另轮配置 `"M084": {"restart":"supervised","restartPorts":[19504,19505]}`。事先核对两个备用端口空闲，不传 restartPorts 时复用原端口。外层启动器依次等待本轮 `output/<stage>/M084/restart-1.request` 和 `restart-2.request`。脚本先写 profile 随机标记并请求正常退出，确认旧 PID 退出后才发布文件。启动器逐次核对 JSON 的 mode、sequence、previousPid、port、renderer、profile 与预期一致，每份只消费一次，用同一构建、环境、数据目录和 renderer 在指定端口启动，记录新 PID。脚本校验新 PID、新 WebSocket、工作树、活动 profile、随机标记和五秒存活。此项验证跨进程持久性，不能据此声称原生重启正常。
 - 退出 0 表示本项已有完整通过证据。退出 2 检查对应阶段、编号下的 result.json，区分断言失败和前置阻断。issues 逐项记录缺图、按键受阻和清理异常，events 提供前台 PID、重启与授权回收读数。清理异常立即独立核对并回收。配置或启动失败也要报告原因。尚无记录为未验。首次目录不可覆盖。修复用 repair，环境重试或工具修改另起一轮并保留原证据，比较前保证同工具、同夹具、同一基线。
 - 每阶段后重跑 report。只打开 output 下的 matrix.html。它直接使用指定版本的原矩阵，点「只看试点」再展开行即可看路径、子项实际值和截图。summary.json 用于后续汇总。保留整个输出目录，原始配置和日志留在目录外。核对图像可读、没有敏感信息。未经许可不向外上传。
 - 四项单机和含双机在内的五项分别计算。同步前整项通过的 M 去重作分母。首次及修复各以对应阶段仍整项通过的数量作分子。两次被测提交相同、基线未知、分母为零或分母内尚有未判定项则比率未知，另报已证实数量。同步前已坏的行为不进分母，仍逐子项查新增失败。新失败按原路径独立复跑后再归因。试点不推算全量，不按文件、检查点或截图张数计数。

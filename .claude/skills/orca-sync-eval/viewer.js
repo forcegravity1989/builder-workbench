@@ -1,6 +1,8 @@
 ;(function () {
   const data = JSON.parse(document.getElementById('eval-data').textContent)
   const stages = { base: '同步前', first: '同步后首次', repair: '修复复测' }
+  const stageEntries = Object.entries(stages)
+  const restartModes = { native: '产品原生重启', supervised: '外部启动器重启' }
   const make = (tag, parent, content) => {
     const node = document.createElement(tag)
     if (content !== undefined) {
@@ -13,6 +15,9 @@
   document.querySelector('main').prepend(bar)
   bar.style.cssText = 'padding:14px 0;line-height:1.8'
   make('strong', bar, '自研功能保留率 · 五项试点脚本读数（非全量，需结合检视）')
+  if (data.reviews.priorityOutsidePilot === null) {
+    make('div', bar, '演练 · 未提供同步清单，保留率未知')
+  }
   for (const stage of ['first', 'repair']) {
     const metric = data[stage]
     make(
@@ -22,7 +27,7 @@
         metric.kept.length
       } / 同步前可用 ${metric.base.length}　含新增失败子项 ${
         metric.regressed.join('、') || '无已确认项'
-      }　待验证 ${metric.unknown.length}　基线未知 ${metric.baselineUnknown.length}　待检视 ${metric.pending.length}　需复核 ${metric.concerns.join('、') || '—'}`
+      }　待验证 ${metric.unknown.length}　基线未知 ${metric.baselineUnknown.length}　不可比 ${metric.incomparable.join('、') || '—'}　试点待检视 ${metric.pending.length}　需复核 ${metric.concerns.join('、') || '—'}`
     )
   }
   const rateText = (metric) => (metric.rate === null ? '未知' : `${metric.rate}%`)
@@ -34,17 +39,18 @@
   make(
     'div',
     bar,
-    `目录 ${data.reviews.catalogCount} 项 · 已编写 ${data.ids.length} 个用例 · ${data.reviews.priorityOutsidePilot ? `同步清单中试点外 ${data.reviews.priorityOutsidePilot.length} 项` : '未提供同步清单'}`
+    `矩阵 ${data.reviews.catalogCount} 项 · CDP 用例 ${data.ids.length} 项${data.reviews.priorityOutsidePilot ? ` · 同步清单中试点外 ${data.reviews.priorityOutsidePilot.length} 项` : ''}`
   )
   for (const [stage, item] of Object.entries(data.timing)) {
-    if (!item.runs) {
-      continue
-    }
     const reviews = Object.values(data.reviews.results[stage] || {})
+    const script = item.runs ? `${(item.elapsedMs / 1000).toFixed(1)} 秒` : '未验'
+    const reviewCount = data.versions[stage]
+      ? `${reviews.length}/${data.reviews.catalogCount}`
+      : '版本未知'
     make(
       'small',
       bar,
-      `${stages[stage]} · 脚本 ${(item.elapsedMs / 1000).toFixed(1)} 秒 · 已检视 ${reviews.length}/${data.ids.length} · 已报异常 ${reviews.filter((r) => r.verdict !== '未发现遗漏').length} 项　`
+      `${stages[stage]} · 脚本 ${script} · 已检视 ${reviewCount} · 已报异常 ${reviews.filter((r) => r.verdict !== '未发现遗漏').length} 项　`
     )
   }
   const button = make('button', bar, '只看试点')
@@ -55,43 +61,55 @@
     q.value = data.ids.join(' ')
     q.dispatchEvent(new Event('input'))
   }
-  const versions = Object.entries(stages).map(
-    ([key, title]) => `${title} ${data.versions[key]?.slice(0, 11) || '未验'}`
+  const versions = stageEntries.map(
+    ([key, title]) => `${title} ${data.versions[key]?.slice(0, 11) || '版本未知'}`
   )
   make('small', bar, `　${versions.join('　')}　额度未知`)
   function annotate() {
-    for (const id of data.ids) {
+    for (const id of data.reviews.catalogIds) {
       const cell = document.getElementById(id)?.querySelector('.expected')
       if (!cell || cell.querySelector('.evaluation')) {
         continue
       }
-      for (const [stage, entries] of Object.entries(data.reviews.results)) {
-        const verdict = entries[id]?.verdict
-        if (verdict && verdict !== '未发现遗漏') {
-          make('strong', cell, `${stages[stage]} · ${verdict}　`)
-        }
-      }
-      const details = make('details', cell)
-      details.className = 'evaluation'
       const row = data.runs[id]
-      make(
-        'summary',
-        details,
-        `首轮 ${data.first.classification[id]} · 复测 ${
-          data.repair.classification[id]
-        } · ${Object.keys(stages)
-          .map((s) => row[s]?.status || '未验')
-          .join(' → ')}`
-      )
-      for (const [key, title] of Object.entries(stages)) {
+      const evaluation = make('div', cell)
+      evaluation.className = 'evaluation'
+      make('div', evaluation, `CDP 用例覆盖 · ${row ? '已有用例' : '暂无用例'}`)
+      const verdicts = stageEntries.map(([stage, title]) => {
+        const verdict = data.reviews.results[stage]?.[id]?.verdict
+        return `${title} ${verdict ?? (data.versions[stage] ? '待检视' : '版本未知')}`
+      })
+      make('div', evaluation, `独立检视 · ${verdicts.join('　')}`)
+      const observed = stageEntries.map(([stage, title]) => {
+        const run = row?.[stage]
+        const method =
+          id === 'M084' && run ? `（${restartModes[run.restartMode] || '重启方式未知'}）` : ''
+        return `${title} ${run?.status ?? '未验'}${method}`
+      })
+      make('div', evaluation, `实测 · ${observed.join('　')}`)
+      if (row) {
+        make(
+          'div',
+          evaluation,
+          `实测对照 · 首轮 ${data.first.classification[id]} · 复测 ${data.repair.classification[id]}`
+        )
+      }
+      const hasReview = stageEntries.some(([stage]) => data.reviews.results[stage]?.[id])
+      if (!hasReview && !stageEntries.some(([stage]) => row?.[stage])) {
+        continue
+      }
+      const details = make('details', evaluation)
+      make('summary', details, '查看检视与实测证据')
+      for (const [key, title] of stageEntries) {
         const review = data.reviews.results[key]?.[id]
-        if (data.versions[key]) {
-          make('p', details, `${title}检视 · ${review?.verdict ?? '待检视'}`)
-          if (review) {
-            make('p', details, `${review.reason} · ${review.evidence}`)
-          }
+        if (review) {
+          make(
+            'p',
+            details,
+            `${title}检视 · ${review.verdict} · ${review.reason} · ${review.evidence}`
+          )
         }
-        const run = row[key]
+        const run = row?.[key]
         if (!run) {
           continue
         }

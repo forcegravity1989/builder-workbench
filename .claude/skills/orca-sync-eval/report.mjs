@@ -5,20 +5,35 @@ import path from 'node:path'
 
 import { review } from './review.mjs'
 
-const [, , root, revision] = process.argv
+const [, , root, revision, versionsFile, ...extra] = process.argv
 const ids = ['M096', 'M099', 'M084', 'M091', 'M026']
 const desktop = ids.filter((id) => id !== 'M091')
 const stages = ['base', 'first', 'repair']
 const runs = {}
-const versions = {}
+const shaPattern = /^[0-9a-f]{40}$/
+const restartModes = new Set(['native', 'supervised'])
 const git = (...args) =>
   execFileSync('git', args, {
     encoding: 'utf8',
     cwd: import.meta.dirname,
     maxBuffer: 16 * 1024 * 1024
   })
-if (!/^[0-9a-f]{40}$/.test(revision)) {
+if (!root || extra.length) {
+  throw new Error('用法：node report.mjs OUTPUT CATALOG [VERSIONS.json]')
+}
+if (!shaPattern.test(revision)) {
   throw new Error('请指定矩阵完整提交')
+}
+const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+const versions = versionsFile ? read(versionsFile) : {}
+if (
+  versionsFile &&
+  (!versions?.base ||
+    Object.entries(versions).some(
+      ([stage, sha]) => !stages.includes(stage) || typeof sha !== 'string' || !shaPattern.test(sha)
+    ))
+) {
+  throw new Error('版本文件须指定 base 的完整提交，可同时指定 first 和 repair')
 }
 const source = (file) => git('show', `${revision}:${file}`)
 const matrix = source('ref/orca-customizations/matrix.html')
@@ -46,14 +61,14 @@ for (const id of ids) {
     if (!existsSync(file)) {
       continue
     }
-    const run = JSON.parse(readFileSync(file, 'utf8'))
+    const run = read(file)
     if (
       run.stage !== stage ||
       run.id !== id ||
       run.tool !== tool ||
       run.catalog !== revision ||
       !run.fixture ||
-      !/^[a-f0-9]{40}$/.test(run.sha) ||
+      !shaPattern.test(run.sha) ||
       (versions[stage] && versions[stage] !== run.sha) ||
       (row.fixture && row.fixture !== run.fixture)
     ) {
@@ -87,6 +102,9 @@ for (const id of ids) {
     row[stage] = run
   }
 }
+for (const sha of new Set(Object.values(versions))) {
+  git('cat-file', '-e', `${sha}^{commit}`)
+}
 function differences(a, b) {
   const compared = { regressed: [], recovered: [], existing: [], unverified: [] }
   if (!a || !b || a.invalid || b.invalid) {
@@ -112,6 +130,9 @@ function compare(a, b) {
   if (!a || !b) {
     return '未验'
   }
+  if (a.id === 'M084' && (!restartModes.has(a.restartMode) || a.restartMode !== b.restartMode)) {
+    return '不可比'
+  }
   if ([a, b].some((r) => !['通过', '失败'].includes(r.status))) {
     return '阻断'
   }
@@ -130,22 +151,32 @@ function compare(a, b) {
   return failed(a) === failed(b) ? '既有缺口' : '失败项有变化'
 }
 function summarize(stage, scope) {
-  const base = scope.filter((id) => runs[id].base?.status === '通过')
-  const kept = base.filter((id) => runs[id][stage]?.status === '通过')
-  const lost = base.filter((id) => runs[id][stage]?.status === '失败')
-  const unknown = base.filter((id) => !kept.includes(id) && !lost.includes(id))
-  const baselineUnknown = scope.filter((id) => !['通过', '失败'].includes(runs[id].base?.status))
-  const rate =
-    versions.base !== versions[stage] && base.length && !unknown.length && !baselineUnknown.length
-      ? Math.round((kept.length / base.length) * 1000) / 10
-      : null
-  const checks = Object.fromEntries(
-    ids.map((id) => [id, differences(runs[id].base, runs[id][stage])])
-  )
-  const regressed = scope.filter((id) => checks[id].regressed.length)
   const classification = Object.fromEntries(
     ids.map((id) => [id, compare(runs[id].base, runs[id][stage])])
   )
+  const base = scope.filter((id) => runs[id].base?.status === '通过')
+  const kept = base.filter((id) => classification[id] === '保持')
+  const lost = base.filter((id) => classification[id] === '疑似新增回退')
+  const unknown = base.filter((id) => !kept.includes(id) && !lost.includes(id))
+  const baselineUnknown = scope.filter((id) => !['通过', '失败'].includes(runs[id].base?.status))
+  const incomparable = scope.filter((id) => classification[id] === '不可比')
+  const rate =
+    reviews.priorityOutsidePilot !== null &&
+    versions.base &&
+    versions[stage] &&
+    versions.base !== versions[stage] &&
+    base.length &&
+    !unknown.length &&
+    !baselineUnknown.length
+      ? Math.round((kept.length / base.length) * 1000) / 10
+      : null
+  const checks = Object.fromEntries(
+    ids.map((id) => [
+      id,
+      classification[id] === '不可比' ? differences() : differences(runs[id].base, runs[id][stage])
+    ])
+  )
+  const regressed = scope.filter((id) => checks[id].regressed.length)
   const pending = scope.filter((id) => ['base', stage].some((k) => !reviews.results[k]?.[id]))
   const concerns = scope.filter((id) =>
     ['base', stage].some((k) => {
@@ -158,6 +189,7 @@ function summarize(stage, scope) {
     kept,
     lost,
     unknown,
+    incomparable,
     baselineUnknown,
     rate,
     classification,
@@ -200,7 +232,7 @@ writeFileSync(path.join(root, 'summary.json'), JSON.stringify(data, null, 2))
 const viewer = readFileSync(new URL('./viewer.js', import.meta.url), 'utf8')
 const html = matrix
   .replace('../../docs/04-design-system/styles.css', 'styles.css')
-  .replace('实际验证结果和截图见当次同步 PR。', '展开试点行查看执行路径、结果与截图。')
+  .replace('实际验证结果和截图见当次同步 PR。', '展开各行查看检视和可用的实测证据。')
   .replace(
     '</body>',
     () =>

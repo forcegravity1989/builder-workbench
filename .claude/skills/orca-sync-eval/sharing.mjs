@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import { openSettings, requireFixture, until } from './support.mjs'
+import { maskedShot, verifyPermissionAudit } from './sharing-audit.mjs'
 
 const grants = (page) =>
   page.evaluate(async () => (await window.api.mobile.listRuntimeAccessGrants()).grants)
@@ -126,15 +127,24 @@ async function terminal(page, token) {
     const t = pane.terminal
     const buffer = t.buffer.active
     let tick = 0
+    let probeOnly = true
     for (let i = 0; i < t.rows; i++) {
       const line = buffer.getLine(buffer.viewportY + i)?.translateToString(true)
       if (line?.startsWith(`${key} `)) {
-        tick = Number(line.split(' ')[1]) || tick
+        const sequence = Number(line.slice(key.length + 1))
+        if (Number.isSafeInteger(sequence) && sequence > 0) {
+          tick = sequence
+          continue
+        }
+      }
+      if (line && !/^EVAL[a-f0-9]{10}$/.test(line)) {
+        probeOnly = false
       }
     }
     return {
       id,
       tick,
+      probeOnly,
       focused: document.activeElement === pane.container.querySelector('.xterm-helper-textarea'),
       origin: performance.timeOrigin,
       pty:
@@ -142,6 +152,93 @@ async function terminal(page, token) {
         pane.container.querySelector('[data-pty-id]')?.dataset.ptyId
     }
   }, token)
+}
+
+async function manageSharing(page) {
+  await openSettings(page, 'servers')
+  await page
+    .locator('[data-settings-section="share-computer"]')
+    .getByRole('button', { name: /^(管理|Manage)$/ })
+    .click()
+  const dialog = page.getByRole('dialog', { name: /^(共享此电脑|Share this computer)$/ })
+  await dialog.waitFor()
+  return dialog
+}
+
+async function cleanupPermissions(ctx, link, users, dialog) {
+  const { page } = ctx
+  const ids = [link.deviceId, ...users.map((user) => user.deviceId)]
+  await ctx.attempt('确认 M091 测试成员已恢复只读', async () => {
+    const members = async () =>
+      (await grants(page)).filter(
+        (grant) => grant.parentDeviceId === link.deviceId && ids.includes(grant.deviceId)
+      )
+    for (const member of await members()) {
+      if (member.accessMode === 'full') {
+        await page.evaluate(
+          (deviceId) =>
+            window.api.mobile.setRuntimeAccessMode({ deviceId, accessMode: 'team-read' }),
+          member.deviceId
+        )
+      }
+    }
+    await until(async () => (await members()).every((grant) => grant.accessMode === 'team-read'))
+    ctx.event('测试成员只读状态已复核', { remainingMembers: (await members()).length })
+  })
+
+  const revoked = async () => {
+    const remaining = await grants(page)
+    if (remaining.some((grant) => ids.includes(grant.deviceId))) {
+      return false
+    }
+    return page.evaluate(
+      async (deviceId) =>
+        (await window.api.mobile.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl === null,
+      link.deviceId
+    )
+  }
+  const currentLink = async () => {
+    const remaining = await grants(page)
+    requireFixture(
+      remaining.every(
+        (grant) => grant.parentDeviceId !== link.deviceId || ids.includes(grant.deviceId)
+      ),
+      '测试链接出现未识别成员，须手动核对并回收'
+    )
+    const target = remaining.find((grant) => grant.deviceId === link.deviceId)
+    requireFixture(!target?.parentDeviceId, '测试链接身份变化，须手动核对并回收')
+    return target
+  }
+  let removedInDialog = false
+  if (dialog) {
+    await ctx.attempt('在共享此电脑中撤销 M091 测试链接', async () => {
+      const target = await currentLink()
+      requireFixture(target, '无法定位测试链接')
+      const buttons = dialog
+        .getByRole('heading', { name: /^(我分享出去的链接|Shared links)$/ })
+        .locator('../..')
+      await buttons.getByRole('button', { name: /^(链接|Links)$/ }).click({ timeout: 5000 })
+      await buttons
+        .getByRole('button', { name: `撤销 ${target.name}`, exact: true })
+        .or(buttons.getByRole('button', { name: `Revoke ${target.name}`, exact: true }))
+        .click({ timeout: 5000 })
+      removedInDialog = await until(revoked, 5000)
+      ctx.event('测试链接与两名成员已撤销，旧链接不可取回', { via: 'dialog' })
+    })
+  }
+  if (!removedInDialog) {
+    await ctx.attempt('回收 M091 测试链接及成员，异常时须手动复核', async () => {
+      const target = await currentLink()
+      if (target) {
+        await page.evaluate(
+          (deviceId) => window.api.mobile.revokeRuntimeAccess({ deviceId }),
+          link.deviceId
+        )
+      }
+      await until(revoked, 5000)
+      ctx.event('测试链接与两名成员已撤销，旧链接不可取回', { via: 'ipc' })
+    })
+  }
 }
 
 export async function permissions(ctx, c) {
@@ -156,24 +253,32 @@ export async function permissions(ctx, c) {
     '缺少双机、两名独立成员或临时授权许可'
   )
   const clients = [c.x, c.y]
-  const list = await share(page)
   const initial = await grants(page)
+  const link = initial.find((grant) => !grant.parentDeviceId)
   const users = clients.map((client) => {
     const rows = initial.filter((g) => g.parentDeviceId && g.name === client.name)
-    requireFixture(
-      rows.length === 1 && rows[0].connected && rows[0].accessMode === 'team-read',
-      '需要在线的只读成员'
-    )
+    requireFixture(rows.length === 1, '需要唯一匹配的测试成员')
     return rows[0]
   })
   requireFixture(
-    users[0].parentDeviceId === users[1].parentDeviceId &&
-      initial.filter((g) => g.parentDeviceId).length === 2,
-    '需要同一专用测试链接的两名成员'
+    initial.length === 3 &&
+      link?.accessMode === 'team-read' &&
+      users.every((user) => user.parentDeviceId === link.deviceId) &&
+      new Set([link.deviceId, ...users.map((user) => user.deviceId)]).size === 3,
+    '专用环境需要唯一的团队只读测试链接和它的两名成员'
   )
-  requireFixture(c.x.token !== c.y.token && c.x.log !== c.y.log, '请分别准备两份独立探针')
   const peers = []
+  let dialog
   try {
+    requireFixture(
+      users.every((user) => user.connected && user.accessMode === 'team-read'),
+      '需要两名在线的只读成员'
+    )
+    requireFixture(c.x.token !== c.y.token && c.x.log !== c.y.log, '请分别准备两份独立探针')
+    dialog = await manageSharing(page)
+    const list = dialog
+      .getByRole('heading', { name: /^(我分享出去的链接|Shared links)$/ })
+      .locator('../..')
     for (const client of clients) {
       const remote = await ctx.connect(client)
       const baseline = await terminal(remote.page, client.token)
@@ -211,8 +316,11 @@ export async function permissions(ctx, c) {
       peers.push({ ...client, page: remote.page, baseline, watch })
       requireFixture(await watch.evaluate((t) => !!t), '需要唯一已验证的在线宿主')
     }
-    const id = users[0].deviceId
-    const control = list.getByLabel(c.x.name, { exact: true })
+    const controls = users.map(({ name }) => list.getByLabel(name, { exact: true }))
+    const [control] = controls
+    const masks = controls.map((locator) =>
+      locator.locator('..').locator(':scope > :nth-child(-n+2)')
+    )
     const began = await page.evaluate(() => Date.now())
     const sent = []
     const modes = async () => {
@@ -235,108 +343,89 @@ export async function permissions(ctx, c) {
         }
       }
     }
-    try {
-      for (const [index, phase] of ['默认只读', '授予完全访问', '恢复只读'].entries()) {
-        ctx.step(`${phase} → X、Y 原终端各输入一次`)
-        const full = index === 1
-        if (index) {
-          await control
-            .getByText(full ? /^(完全访问|Full access)$/i : /^(只读|Read-only)$/i)
-            .click()
-        }
-        const state = await until(async () => {
-          const now = await modes()
-          return now[0] === (full ? 'full' : 'team-read') && now
-        })
-        ctx.check(`${phase} · Y 保持只读`, state[1] === 'team-read', state)
-        requireFixture(state[1] === 'team-read', '另一成员状态变化')
-        await ctx.shot(phase, list)
-        for (const [i, peer] of peers.entries()) {
-          const marker = `EVAL${randomBytes(5).toString('hex')}`
-          const allowed = full && i === 0
-          const start = await terminal(peer.page, peer.token)
-          requireFixture(
-            start?.tick &&
-              start.id === peer.baseline.id &&
-              start.pty === peer.baseline.pty &&
-              start.origin === peer.baseline.origin,
-            '终端重建或切换'
-          )
-          const surface = peer.page.locator('.xterm:visible')
-          await surface.click()
-          const focus = await terminal(peer.page, peer.token)
-          requireFixture(
-            focus?.focused && focus.id === start.id && focus.pty === start.pty,
-            '未确认目标终端聚焦，停止输入'
-          )
-          await peer.page.keyboard.type(marker)
-          await peer.page.keyboard.press('Enter')
-          sent.push({ peer, marker, allowed })
-          const end = await until(async () => {
-            const value = await terminal(peer.page, peer.token)
-            return value?.tick >= start.tick + 3 && value
-          })
-          const lines = readFileSync(peer.log, 'utf8').split(/\r?\n/)
-          const tick = Number(lines.findLast((l) => l.startsWith('tick '))?.split(' ')[1])
-          requireFixture(
-            tick >= start.tick && tick <= end.tick + 12,
-            '宿主日志与终端实时输出不一致'
-          )
-          const count = lines.filter((l) => l === marker).length
-          ctx.check(
-            phase + (i ? ' Y' : ' X'),
-            count === Number(allowed) && end.id === start.id && end.pty === start.pty,
-            { count, from: start.tick, to: end.tick }
-          )
-          await verifyInputs()
-          await ctx.shot(phase + (i ? ' Y' : ' X'), surface)
-        }
+    for (const [index, phase] of ['默认只读', '授予完全访问', '恢复只读'].entries()) {
+      ctx.step(`${phase} → X、Y 原终端各输入一次`)
+      const full = index === 1
+      if (index) {
+        await control.getByText(full ? /^(完全访问|Full access)$/i : /^(只读|Read-only)$/i).click()
       }
-      await wait(600)
-      await verifyInputs()
-      for (const [index, p] of peers.entries()) {
-        const changes = await p.watch.evaluate((t) => t.changes)
-        ctx.check(`连接连续 ${index ? 'Y' : 'X'}`, changes === 0, { changes })
-      }
-      const audit = await page.evaluate(
-        async ({ deviceId, since }) =>
-          (await window.api.mobile.listRuntimeAccessAudit({ since })).entries
-            .filter(
-              (e) =>
-                e.deviceId === deviceId &&
-                e.result === 'allowed' &&
-                e.at >= since &&
-                ['access.grant.full', 'access.restore.readonly'].includes(e.method)
-            )
-            .sort((a, b) => a.at - b.at)
-            .map((e) => e.method),
-        { deviceId: id, since: began }
-      )
-      ctx.check(
-        '双向授权审计',
-        audit.join(',') === 'access.grant.full,access.restore.readonly',
-        audit
-      )
-    } finally {
-      await ctx.attempt('回收 M091 临时权限，异常时立即手动恢复只读', async () => {
-        for (const u of users) {
-          if ((await grants(page)).find((g) => g.deviceId === u.deviceId)?.accessMode === 'full') {
-            await page.evaluate(
-              (deviceId) =>
-                window.api.mobile.setRuntimeAccessMode({ deviceId, accessMode: 'team-read' }),
-              u.deviceId
-            )
-          }
-        }
-        requireFixture(
-          (await modes()).every((m) => m === 'team-read'),
-          '请立即确认两名成员已恢复只读'
-        )
+      const state = await until(async () => {
+        const now = await modes()
+        return now[0] === (full ? 'full' : 'team-read') && now
       })
+      ctx.check(`${phase} · Y 保持只读`, state[1] === 'team-read', state)
+      requireFixture(state[1] === 'team-read', '另一成员状态变化')
+      await ctx.shot(phase, maskedShot(list, masks))
+      for (const [i, peer] of peers.entries()) {
+        const marker = `EVAL${randomBytes(5).toString('hex')}`
+        const allowed = full && i === 0
+        const start = await terminal(peer.page, peer.token)
+        requireFixture(
+          start?.tick &&
+            start.id === peer.baseline.id &&
+            start.pty === peer.baseline.pty &&
+            start.origin === peer.baseline.origin,
+          '终端重建或切换'
+        )
+        const surface = peer.page.locator('.xterm:visible')
+        await surface.click()
+        const focus = await terminal(peer.page, peer.token)
+        requireFixture(
+          focus?.focused && focus.id === start.id && focus.pty === start.pty,
+          '未确认目标终端聚焦，停止输入'
+        )
+        await peer.page.keyboard.type(marker)
+        await peer.page.keyboard.press('Enter')
+        sent.push({ peer, marker, allowed })
+        const end = await until(async () => {
+          const value = await terminal(peer.page, peer.token)
+          return value?.tick >= start.tick + 3 && value
+        })
+        const lines = readFileSync(peer.log, 'utf8').split(/\r?\n/)
+        const tick = Number(lines.findLast((l) => l.startsWith('tick '))?.split(' ')[1])
+        requireFixture(tick >= start.tick && tick <= end.tick + 12, '宿主日志与终端实时输出不一致')
+        const count = lines.filter((l) => l === marker).length
+        ctx.check(
+          phase + (i ? ' Y' : ' X'),
+          count === Number(allowed) && end.id === start.id && end.pty === start.pty,
+          { count, from: start.tick, to: end.tick }
+        )
+        await verifyInputs()
+        await ctx.attempt(`${phase} ${i ? 'Y' : 'X'} · 终端截图`, async () => {
+          await until(async () => {
+            const visible = await terminal(peer.page, peer.token)
+            return visible?.probeOnly && visible.id === start.id && visible.pty === start.pty
+          }, 15000)
+          await ctx.shot(phase + (i ? ' Y' : ' X'), surface)
+        })
+      }
     }
+    await wait(600)
+    await verifyInputs()
+    for (const [index, p] of peers.entries()) {
+      const changes = await p.watch.evaluate((t) => t.changes)
+      ctx.check(`连接连续 ${index ? 'Y' : 'X'}`, changes === 0, { changes })
+    }
+    ctx.step('重新打开共享此电脑，核对持有人访问日志')
+    await dialog.getByRole('button', { name: /^(完成|Done)$/ }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    dialog = undefined
+    dialog = await manageSharing(page)
+    await verifyPermissionAudit(ctx, dialog, users[0], began)
   } finally {
-    for (const p of peers) {
-      await p.watch.evaluate((t) => t?.stop()).catch(() => {})
+    const stopping = Promise.allSettled(
+      peers.map(async ({ watch }) => {
+        try {
+          await watch.evaluate((tracker) => tracker?.stop())
+        } finally {
+          await watch.dispose()
+        }
+      })
+    )
+    try {
+      await cleanupPermissions(ctx, link, users, dialog)
+    } finally {
+      await Promise.race([stopping, wait(1000, undefined, { ref: false })])
     }
   }
 }
