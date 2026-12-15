@@ -11,7 +11,7 @@
 
 ## 0. 30 秒快照
 
-按原生文件查找既有改造及其依据，见[逐文件改动索引](orca-customizations/README.md)。
+先从[产品行为矩阵](orca-customizations/matrix.html)查看需要保留的操作和结果，再按场景到[改动索引](orca-customizations/README.md)查原生文件、调用和取舍依据。
 
 ### 0.1 上游版本锚点
 
