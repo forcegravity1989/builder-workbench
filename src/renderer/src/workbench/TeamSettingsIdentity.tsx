@@ -21,10 +21,13 @@ export function TeamSettingsIdentity({
 }: TeamSettingsIdentityProps): React.JSX.Element {
   const { team_group_id: groupId, team_space_id: spaceId } = directory
   const matchingBinding = binding.groupId === groupId && binding.spaceId === spaceId
+  const remembered = rememberedTeamBinding()
+  const rememberedName =
+    remembered.groupId === groupId && remembered.spaceId === spaceId ? remembered.name : ''
   const [recovered, setRecovered] = useState<TeamSettingsIdentityProps['binding'] | null>(null)
   const recoveredName =
     recovered?.groupId === groupId && recovered.spaceId === spaceId ? recovered.name : ''
-  const name = matchingBinding ? binding.name || recoveredName : ''
+  const name = matchingBinding ? binding.name || rememberedName || recoveredName : ''
 
   useEffect(() => {
     if (!matchingBinding || name) {

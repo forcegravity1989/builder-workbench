@@ -140,7 +140,7 @@ function ListBody({
                   </span>
                 ) : null}
               </span>
-              {alreadyAdded && <span className="text-muted-foreground">???</span>}
+              {alreadyAdded && <span className="text-muted-foreground">已添加</span>}
             </CommandItem>
           )
         })}

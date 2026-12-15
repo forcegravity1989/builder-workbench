@@ -107,15 +107,20 @@ function CardStyleOption({ preserveWorkspaceBoardOpen }: OptionItemProps): JSX.E
 }
 
 function TeamOptionItem({ preserveWorkspaceBoardOpen }: { preserveWorkspaceBoardOpen: boolean }) {
+  const t = useTranslate()
   const { teams, selected } = useWorkspaceTeam()
   if (!teams.length) {
     return null
   }
   return (
     <OptionChoiceSubmenu
-      label="团队"
+      label={t('workbench.sidebar.teamFilter.label', 'Team')}
       choices={[
-        { id: 'all', label: '全部团队', description: null },
+        {
+          id: 'all',
+          label: t('workbench.sidebar.teamFilter.all', 'All teams'),
+          description: null
+        },
         ...teams.map(({ groupId, name }) => ({
           id: groupId,
           label: name || groupId,
