@@ -1,4 +1,4 @@
-import { ArrowRightLeft, LoaderCircle, UsersRound } from 'lucide-react'
+import { LoaderCircle, Pencil, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TeamGroupSpaceCombobox } from './TeamGroupSpaceCombobox'
 import { useTeamGroupPicker, type TeamBindingSelection } from './use-team-group-picker'
@@ -19,8 +19,8 @@ export function TeamDirectoryReadFailure({
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button ref={switchButtonRef} type="button" variant="ghost" onClick={onSwitch}>
-          <ArrowRightLeft />
-          切换团队
+          <Pencil />
+          修改团队
         </Button>
         <Button type="button" onClick={onRetry}>
           重试读取团队目录
@@ -57,7 +57,7 @@ export function TeamBindingForm({
 }: TeamBindingFormProps): React.JSX.Element {
   const picker = useTeamGroupPicker(onSelectionChange)
   const canSubmit = selection !== null && !loading && !picker.resolving
-  const action = switching ? '读取并切换' : '绑定团队'
+  const action = switching ? '确认修改' : '绑定团队'
   return (
     <form
       className="space-y-3"
@@ -94,7 +94,7 @@ export function TeamBindingForm({
           已保存的远程主机会保留，可在「管理远程主机」移除。
         </p>
       )}
-      {switching && editedLocally && <p className="text-sm">切换后将丢弃未保存的修改。</p>}
+      {switching && editedLocally && <p className="text-sm">修改团队后将丢弃未保存的内容。</p>}
       {failed && (
         <p className="text-sm text-destructive" role="alert">
           未能读取新团队，当前团队保持不变。重新选择群后重试。
