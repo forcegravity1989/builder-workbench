@@ -21,21 +21,31 @@ function readTree(commit) {
   return entries
 }
 
-const commits = refs.map((ref) => git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim())
+const commits = refs.map((ref) =>
+  git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim()
+)
 const [base, monica, upstream, candidate] = commits.map(readTree)
 const mergeBases = git('merge-base', '--all', commits[0], commits[1]).trim().split(/\s+/)
 const ancestor = mergeBases.length === 1 ? readTree(mergeBases[0]) : null
-const paths = new Set([...base.keys(), ...monica.keys(), ...upstream.keys()])
+const paths = new Set([
+  ...base.keys(),
+  ...monica.keys(),
+  ...upstream.keys(),
+  ...(candidate?.keys() ?? [])
+])
 const rows = []
 for (const path of [...paths].sort()) {
   const original = base.get(path)
   const ours = monica.get(path)
   const theirs = upstream.get(path)
-  if (original === ours && original === theirs) {
+  const unchanged = original === ours && original === theirs
+  if (unchanged && (!candidate || candidate.get(path) === ours)) {
     continue
   }
   let group
-  if (ours === theirs) {
+  if (unchanged) {
+    group = 'candidate-only'
+  } else if (ours === theirs) {
     group = 'same-result'
   } else if (original === theirs) {
     group = 'monica-only'
@@ -61,7 +71,7 @@ for (const path of [...paths].sort()) {
       row.lineage = 'both-diverged-from-ancestor'
     }
   }
-  if (candidate && row.modifiedOriginal && original !== theirs) {
+  if (candidate) {
     const result = candidate.get(path)
     if (ours === theirs && result === theirs) {
       row.candidateResult = 'both-match'
@@ -75,7 +85,7 @@ for (const path of [...paths].sort()) {
       row.candidateResult = 'adapted'
     }
   }
-  if (candidate && group === 'monica-only') {
+  if (candidate && original === theirs) {
     row.preserved = candidate.get(path) === ours
   }
   rows.push(row)
