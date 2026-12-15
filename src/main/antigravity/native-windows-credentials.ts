@@ -16,7 +16,13 @@ import {
 } from './native-file-credentials'
 import type { AntigravityCredentialBackend } from './native-account-service'
 
-const nativeTarget = 'gemini:antigravity'
+const unifiedTarget = 'gemini:antigravity-unified'
+const legacyTarget = 'gemini:antigravity'
+const nativeTargets = [unifiedTarget, legacyTarget] as const
+
+function credentialUser(target: string): string {
+  return target === unifiedTarget ? 'antigravity-unified' : 'antigravity'
+}
 
 export function getAntigravityWindowsHome(env: NodeJS.ProcessEnv): string {
   const home = Object.entries(env).find(([key]) => key.toUpperCase() === 'USERPROFILE')?.[1]
@@ -40,17 +46,53 @@ class NativeCredentialReadFailure extends Error {
   }
 }
 
-function readNativeBytes(target: string): Uint8Array | null {
-  return readNativeBytesWith(security(), target)
+function readNativeBytes(target?: string): Uint8Array | null {
+  const addon = security()
+  const targets = target !== undefined ? [target] : nativeTargets
+  let firstFailure: unknown
+  for (const candidate of targets) {
+    try {
+      const bytes = readNativeBytesWith(addon, candidate)
+      if (bytes !== null) {
+        return bytes
+      }
+    } catch (error) {
+      if (!(error instanceof NativeCredentialReadFailure)) {
+        throw error
+      }
+      firstFailure ??= error
+    }
+  }
+  if (firstFailure) {
+    throw firstFailure
+  }
+  return null
 }
 
 /** Whether Credential Manager holds agy's login; loads the addon without blocking, never prompts. */
-export async function hasAntigravityWindowsCredential(target = nativeTarget): Promise<boolean> {
+export async function hasAntigravityWindowsCredential(target?: string): Promise<boolean> {
   const loaded = await loadWindowsSecurityAsync()
   if ('error' in loaded) {
     throw new Error('The Antigravity Windows credential store is unavailable.')
   }
-  return readNativeBytesWith(loaded.addon, target) !== null
+  const targets = target !== undefined ? [target] : nativeTargets
+  let firstFailure: unknown
+  for (const candidate of targets) {
+    try {
+      if (readNativeBytesWith(loaded.addon, candidate) !== null) {
+        return true
+      }
+    } catch (error) {
+      if (!(error instanceof NativeCredentialReadFailure)) {
+        throw error
+      }
+      firstFailure ??= error
+    }
+  }
+  if (firstFailure) {
+    throw firstFailure
+  }
+  return false
 }
 
 function readNativeBytesWith(
@@ -84,7 +126,7 @@ function readNativeBytesWith(
 }
 
 export async function readAntigravityWindowsCredentialContents(
-  target = nativeTarget
+  target?: string
 ): Promise<string | null> {
   const bytes = readNativeBytes(target)
   try {
@@ -96,7 +138,7 @@ export async function readAntigravityWindowsCredentialContents(
   }
 }
 
-export async function readAntigravityWindowsCredential(target = nativeTarget) {
+export async function readAntigravityWindowsCredential(target?: string) {
   const bytes = readNativeBytes(target)
   return bytes === null ? null : projectAntigravityWindowsToken(bytes)
 }
@@ -107,13 +149,13 @@ function writeNative(contents: string, target: string) {
     throw new Error('Antigravity credentials exceed the Windows credential size limit.')
   }
   try {
-    security().writeGenericCredential(target, 'antigravity', bytes)
+    security().writeGenericCredential(target, credentialUser(target), bytes)
   } catch {
     throw new Error('The Antigravity Windows credential store could not be updated.')
   }
 }
 
-export async function writeAntigravityWindowsCredential(contents: string, target = nativeTarget) {
+export async function writeAntigravityWindowsCredential(contents: string, target = unifiedTarget) {
   parseAntigravityWindowsSnapshot(contents)
   writeNative(contents, target)
   if ((await readAntigravityWindowsCredential(target))?.contents !== contents) {
@@ -138,29 +180,37 @@ export function createAntigravityWindowsCredentialBackend(
   )
   async function effective() {
     if (isFileHost(process.env)) {
-      return { current: await file.read(), file: true }
+      return { current: await file.read(), file: true, target: unifiedTarget }
     }
     let nativeError: unknown
-    try {
-      const bytes = readNativeBytes(nativeTarget)
-      if (bytes !== null) {
-        const decoded = decodeAntigravityWindowsToken(bytes)
-        if (decoded) {
-          return { current: projectAntigravityWindowsToken(bytes, decoded), file: false }
+    for (const target of nativeTargets) {
+      try {
+        const bytes = readNativeBytes(target)
+        if (bytes !== null) {
+          const decoded = decodeAntigravityWindowsToken(bytes)
+          if (decoded) {
+            return {
+              current: projectAntigravityWindowsToken(bytes, decoded),
+              file: false,
+              target
+            }
+          }
+          nativeError ??= new Error(
+            'The Antigravity Windows credential store could not be decoded.'
+          )
         }
-        nativeError = new Error('The Antigravity Windows credential store could not be decoded.')
+      } catch (error) {
+        if (!(error instanceof NativeCredentialReadFailure)) {
+          throw error
+        }
+        nativeError ??= error
       }
-    } catch (error) {
-      if (!(error instanceof NativeCredentialReadFailure)) {
-        throw error
-      }
-      nativeError = error
     }
     const current = await file.read()
     if (!current && nativeError) {
       throw nativeError
     }
-    return { current, file: current !== null }
+    return { current, file: current !== null, target: unifiedTarget }
   }
   return {
     parse: parseAntigravityWindowsSnapshot,
@@ -175,7 +225,7 @@ export function createAntigravityWindowsCredentialBackend(
           'The native Antigravity credential changed during selection; refresh before retrying.'
         )
       }
-      await (route.file ? file.write(contents, expected) : writeNative(contents, nativeTarget))
+      await (route.file ? file.write(contents, expected) : writeNative(contents, route.target))
       if ((await effective()).current?.contents !== contents) {
         throw new Error('The Antigravity Windows credential update could not be verified.')
       }

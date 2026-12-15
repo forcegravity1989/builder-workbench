@@ -121,6 +121,7 @@ export function WorkbenchSidebarVersions({
       projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))) ??
     filterIds.map((id) => options.find((repo) => repo.id === id)).find(Boolean) ??
     options[0]
+  const versionGuideActive = useAppStore((s) => s.activeContextualTourId === 'workbench-versions')
   const [closed, setClosed] = useState(false)
   const [creating, setCreating] = useState<string | null>(null)
   const [versionName, setVersionName] = useState('')
@@ -133,12 +134,14 @@ export function WorkbenchSidebarVersions({
   return (
     <div
       data-workbench-version-section
-      className="flex min-w-0 flex-col pt-2"
+      className="group/version-section flex min-w-0 flex-col pt-2"
       style={{ rowGap: WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP }}
     >
       <WorkbenchSidebarSectionHeader
         icon={Layers}
         collapsed={collapsed}
+        revealControlsOnWorkspaceHover
+        keepControlsVisible={versionGuideActive || creating !== null}
         onToggle={() => {
           if (navigationReveal) {
             clearNavigationVersion()
@@ -151,7 +154,12 @@ export function WorkbenchSidebarVersions({
               size="icon-xs"
               variant="ghost"
               aria-label="版本工作区帮助"
-              onClick={() => replayWorkbenchGuide('workbench-versions')}
+              onClick={(event) => {
+                if (event.detail > 0) {
+                  event.currentTarget.blur()
+                }
+                replayWorkbenchGuide('workbench-versions')
+              }}
             >
               <CircleHelp />
             </Button>
@@ -165,7 +173,10 @@ export function WorkbenchSidebarVersions({
               }
               aria-label="新建版本"
               title="新建版本"
-              onClick={() => {
+              onClick={(event) => {
+                if (event.detail > 0) {
+                  event.currentTarget.blur()
+                }
                 setVersionName('')
                 setCreating(getRepoRowIdentity(current))
               }}
