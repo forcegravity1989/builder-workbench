@@ -22,7 +22,7 @@ function unknownHintOf(message: string): string | null {
   if (/内网|网络不通|无法连接|超时|离线/.test(message)) {
     return '数据源当前离线或不可达'
   }
-  if (/没有.*样本|没有返回.*数据/.test(message)) {
+  if (/没有.*样本|没有返回.*数据|暂无.*样本/.test(message)) {
     return '当前窗口暂无样本'
   }
   return null

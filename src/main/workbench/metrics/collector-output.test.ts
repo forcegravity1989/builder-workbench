@@ -5,7 +5,7 @@ import {
   type MetricRange
 } from '../../../shared/workbench/metrics'
 import { calendarDayStart, isoWeekStart } from '../../../shared/workbench/metric-windows'
-import { decodeMetricOutput } from './collector-output'
+import { decodeMetricOutput, decodeMetricResult } from './collector-output'
 
 const definition: MetricDefinition = {
   ref: { name: 'count', definitionHash: 'hash', configurationCommit: 'a'.repeat(40) },
@@ -45,6 +45,15 @@ it('preserves real zero and missing days without manufacturing a continuous hist
     end: '2026-03-09T04:00:00.000Z'
   })
   expect(decodeMetricOutput({ ...input, stdout: '{"points":[]}' })).toEqual([])
+  expect(
+    decodeMetricResult({
+      ...input,
+      stdout: '{"points":[],"note":"待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）"}'
+    })
+  ).toEqual({
+    readings: [],
+    note: '待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）'
+  })
 })
 
 it('treats day boundaries as calendar days through both DST transitions', () => {

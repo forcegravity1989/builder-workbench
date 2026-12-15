@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addCalendarDays } from '../../../shared/workbench/metric-windows'
-import type { MetricReading } from '../../../shared/workbench/metrics'
+import type { MetricDefinition, MetricReading } from '../../../shared/workbench/metrics'
 import {
   isoWeekLabel,
   zoneBucketLabels,
@@ -10,6 +10,8 @@ import {
   ZONE_WEEK_BUCKETS
 } from './overview-zone-series'
 import { metricFailureGuidance } from './metrics/metric-failure-guidance'
+import { MetricCollectionFailureCard } from './metrics/MetricCollectionFailureCard'
+import { measureView } from './scoreboard-measure'
 
 const NOW = '2026-09-24T10:00:00.000Z' // Thursday of 2026-W39
 const TZ = 'UTC'
@@ -107,6 +109,40 @@ describe('zonePointState', () => {
       '刷新'
     )
     expect(metricFailureGuidance({ code: 'unmapped', message: 'x' }).summary).toBeTruthy()
+    // 未配置凭据返回的 unknown(no-data) 不构成 error 失败项，前端不渲染红色失败横幅，只展示中性未知提示。
+    const unconfiguredReading: MetricReading = {
+      status: 'unknown',
+      reason: {
+        code: 'no-data',
+        message: '待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）'
+      }
+    }
+    const def: MetricDefinition = {
+      ref: {
+        name: '多人协作周调用量',
+        definitionHash: 'h-collab',
+        configurationCommit: 'a'.repeat(40)
+      },
+      role: 'lagging',
+      name: '多人协作周调用量',
+      def: 'desc',
+      target: '',
+      unit: '次',
+      feature: '多人协作优化',
+      collect: { kind: 'script', run: ['python', 'collab-usage-metrics.py'], retro: true }
+    }
+    const unconfiguredView = measureView(
+      def,
+      { [def.ref.definitionHash]: unconfiguredReading },
+      labels,
+      range,
+      TZ,
+      false
+    )
+    expect(unconfiguredView.unknown).toBe(true)
+    expect(unconfiguredView.valueText).toBe('未知')
+    expect(unconfiguredView.unknownHint).toBe('待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）')
+    expect(MetricCollectionFailureCard({ failures: [] })).toBeNull()
   })
 
   it('历史点按真实窗口落桶、缺失留空；字符串读数只作当前值文本', () => {

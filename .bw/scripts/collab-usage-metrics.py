@@ -16,7 +16,8 @@
 1. 环境变量 BW_SHARE_USAGE_DATA_DIR 指向的本地 usage-batches 根目录；
 2. 环境变量 BW_SHARE_OPERATIONS_PASSWORD 认证访问
    {BW_SHARE_OPERATIONS_URL}/api/usage-summary (默认 https://ai.maas.gts.huawei.com/monica)。
-若离线或未配置口令，以退出码 2 返回明确诊断，不伪造数字。
+未配置本地目录与口令时，以退出码 0 返回空 points 与中性提示 note，不伪造数字、不触发采集失败告警；
+已配置口令但认证失败、网络故障或目录异常时，以退出码 2 返回明确诊断。
 """
 
 import argparse
@@ -388,10 +389,16 @@ def main() -> int:
             or DEFAULT_OPERATIONS_BASE_URL
         )
         if not password:
-            die(
-                f"未配置运营看板口令（BW_SHARE_OPERATIONS_PASSWORD），"
-                f"无法访问 {base_url.rstrip('/')}/api/usage-summary"
+            json.dump(
+                {
+                    "points": [],
+                    "note": "待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）",
+                },
+                sys.stdout,
+                ensure_ascii=False,
             )
+            print(file=sys.stdout)
+            return 0
         points = build_points(
             args.metric,
             args.granularity,
@@ -404,7 +411,13 @@ def main() -> int:
         )
 
     if not points:
-        die("窗口内没有可用协作遥测样本，按协议报采集失败，不写 0")
+        json.dump(
+            {"points": [], "note": "当前窗口暂无协作遥测样本"},
+            sys.stdout,
+            ensure_ascii=False,
+        )
+        print(file=sys.stdout)
+        return 0
 
     json.dump({"points": points}, sys.stdout, ensure_ascii=False)
     print(file=sys.stdout)

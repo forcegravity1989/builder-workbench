@@ -21,7 +21,10 @@ const Point = z.object({
     })
     .optional()
 })
-const HistoryOutput = z.object({ points: z.array(Point) })
+const HistoryOutput = z.object({
+  points: z.array(Point),
+  note: z.string().trim().min(1).optional()
+})
 
 export class MetricCollectorError extends Error {
   constructor(
@@ -34,14 +37,14 @@ export class MetricCollectorError extends Error {
 }
 
 /** Only successful process stdout reaches this decoder; stderr and failed stdout are diagnostics. */
-export function decodeMetricOutput(input: {
+export function decodeMetricResult(input: {
   stdout: string
   definition: MetricDefinition
   window: MetricWindow
   collectedAt: string
   collectorRevision: string
   source: string
-}): MetricReadingEvidence[] {
+}): { readings: MetricReadingEvidence[]; note?: string } {
   const { definition, window, collectedAt } = input
   let raw: unknown
   try {
@@ -98,9 +101,21 @@ export function decodeMetricOutput(input: {
       )
     }
   })
-  return points.sort((a, b) => {
+  const readings = points.sort((a, b) => {
     const aStart = a.observation.kind === 'window' ? a.observation.start : ''
     const bStart = b.observation.kind === 'window' ? b.observation.start : ''
     return Date.parse(aStart) - Date.parse(bStart)
   })
+  return { readings, ...(parsed.data.note ? { note: parsed.data.note } : {}) }
+}
+
+export function decodeMetricOutput(input: {
+  stdout: string
+  definition: MetricDefinition
+  window: MetricWindow
+  collectedAt: string
+  collectorRevision: string
+  source: string
+}): MetricReadingEvidence[] {
+  return decodeMetricResult(input).readings
 }

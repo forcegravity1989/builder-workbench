@@ -324,7 +324,13 @@ def main() -> int:
         points = build_first_feedback_points(prs, repo, args.granularity, since, until, tz, now)
 
     if not points:
-        die("窗口内没有可用 PR 样本，按协议报采集失败，不写 0")
+        json.dump(
+            {"points": [], "note": "当前窗口暂无可用 PR 样本"},
+            sys.stdout,
+            ensure_ascii=False,
+        )
+        print(file=sys.stdout)
+        return 0
 
     json.dump({"points": points}, sys.stdout, ensure_ascii=False)
     print(file=sys.stdout)

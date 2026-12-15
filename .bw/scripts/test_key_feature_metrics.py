@@ -5,6 +5,8 @@ import datetime as dt
 import importlib.util
 import io
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -163,6 +165,53 @@ class CollabUsageMetricsTests(unittest.TestCase):
 
     def test_empty_summary_skips_bucket_honestly(self):
         self.assertIsNone(collab_mod.extract_collab_metrics({"receivedEvents": 0, "features": []}))
+
+    def test_cli_unconfigured_exits_zero_with_empty_points_and_neutral_note(self):
+        script = str(Path(__file__).with_name("collab-usage-metrics.py"))
+        env = {k: v for k, v in os.environ.items() if k not in ("BW_SHARE_OPERATIONS_PASSWORD", "BW_SHARE_USAGE_DATA_DIR")}
+        env["BW_METRICS_TIMEZONE"] = "Asia/Shanghai"
+        for metric in ("weekly-calls", "active-features"):
+            proc = subprocess.run(
+                [sys.executable, script, "--metric", metric, "--since", "2026-11-16", "--until", "2026-12-21", "--granularity", "week"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["points"], [])
+            self.assertIn("BW_SHARE_OPERATIONS_PASSWORD", payload.get("note", ""))
+
+    def test_cli_empty_local_batches_exits_zero_and_missing_dir_exits_two(self):
+        script = str(Path(__file__).with_name("collab-usage-metrics.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "usage-batches").mkdir(parents=True)
+            env = {k: v for k, v in os.environ.items() if k != "BW_SHARE_OPERATIONS_PASSWORD"}
+            env["BW_METRICS_TIMEZONE"] = "Asia/Shanghai"
+            env["BW_SHARE_USAGE_DATA_DIR"] = str(root)
+            proc = subprocess.run(
+                [sys.executable, script, "--metric", "weekly-calls", "--since", "2026-12-07", "--until", "2026-12-14", "--granularity", "week"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["points"], [])
+            self.assertIn("暂无", payload.get("note", ""))
+
+            env["BW_SHARE_USAGE_DATA_DIR"] = str(root / "nonexistent")
+            err_proc = subprocess.run(
+                [sys.executable, script, "--metric", "weekly-calls", "--since", "2026-12-07", "--until", "2026-12-14", "--granularity", "week"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(err_proc.returncode, 2)
 
 
 class VersionOpsMetricsTests(unittest.TestCase):
