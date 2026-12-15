@@ -9,3 +9,10 @@ export type CloneTargetCheck =
     }
 
 export type CloneTargetArgs = { url: string; destination: string; folderName?: string }
+
+export type LocalCloneArgs = CloneTargetArgs & { progressId?: string }
+
+export type RepoCloneProgress = { progressId: string } & (
+  | { phase: string; percent: number }
+  | { phase: 'importing'; percent: null }
+)

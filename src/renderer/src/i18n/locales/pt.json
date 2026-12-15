@@ -13922,6 +13922,8 @@
           "alsoRemoveWorkspaces_many": "Também remover estes {{count}} espaços de trabalho do Orca"
         },
         "AddRepoSteps": {
+          "finishingClone": "Finalizando a clonagem…",
+          "importingProject": "Importando o projeto…",
           "569326d9cc": "Escolher pasta",
           "a93ef169b5": "Navegar pelo sistema de arquivos do host",
           "2ce3f6edf8": "/caminho/para/destino",
@@ -19472,6 +19474,8 @@
             "d2a7092e6e": "Comentário da anotação",
             "b472c5fe03": "Adicionar anotação do navegador",
             "b5ba6085de": "Pergunta",
+            "annotationFix": "Corrigir",
+            "annotationApprove": "Aprovar",
             "143204e423": "Alterar",
             "b71dc3d930": "Reconectar",
             "168350ae6a": "Clique ou passe o mouse sobre um elemento e pressione C para copiar ou S para capturar.",

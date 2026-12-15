@@ -32,6 +32,10 @@ import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-p
 import { structuredChatUnavailableOnPlatform } from '../../../../shared/agent-session/capabilities/structured-chat-platform-support'
 import type { AgentCliInstallationProblem } from '../../../../shared/agent-launch/catalog/agent-cli-installation-problem'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import {
+  applyWindowsLaunchEnvironment,
+  readWindowsLaunchEnvironment
+} from '../../../pty/environment/windows-persisted-environment'
 
 export type LaunchEnvironmentSettings = Pick<
   GlobalSettings,
@@ -137,11 +141,12 @@ export async function resolveHostStructuredAgentLaunchEnvironment(
   agent: string,
   settings: LaunchEnvironmentSettings
 ): Promise<Record<string, string>> {
-  return overlayEnvironmentVariables(
-    await resolveHostAgentBaseEnvironment(settings),
-    structuredAgentSettingsEnv(agent, settings),
-    process.platform
-  )
+  const base = await resolveHostAgentBaseEnvironment(settings)
+  const explicit = structuredAgentSettingsEnv(agent, settings)
+  const saved = readWindowsLaunchEnvironment()
+  return saved
+    ? applyWindowsLaunchEnvironment(base, saved, explicit)
+    : overlayEnvironmentVariables(base, explicit, process.platform)
 }
 
 /** What a chat start of `agent` on this host launches from, for a child that serves no chat. */
