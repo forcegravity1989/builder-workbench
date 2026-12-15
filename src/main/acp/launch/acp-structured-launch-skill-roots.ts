@@ -3,6 +3,10 @@ import type { PrepareNativeChatVisuals } from '../../native-chat/conversation-fi
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import type { AcpSkillRootsLaunch } from './acp-skill-roots'
 import type { NativeChatSkillRoot } from '../../native-chat/native-chat-skill-roots'
+import {
+  deleteEnvironmentVariables,
+  overlayWindowsEnvironment
+} from '../../../shared/shell/launch/environment-overlay'
 
 export type AcpLaunchVisualsDeps = {
   prepareVisuals?: PrepareNativeChatVisuals
@@ -21,11 +25,10 @@ export function childEnvironmentView(
       view[key] = value
     }
   }
-  Object.assign(view, env)
-  for (const key of envToDelete) {
-    delete view[key]
-  }
-  return view
+  const merged =
+    process.platform === 'win32' ? overlayWindowsEnvironment(view, env) : { ...view, ...env }
+  deleteEnvironmentVariables(merged, envToDelete)
+  return merged
 }
 
 /** Loading failures leave the chat without visuals and its linked skills in its instructions. */
