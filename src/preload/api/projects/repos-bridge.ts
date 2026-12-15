@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import type { RepoCloneProgress } from '../../../shared/git/clone/clone-target-check'
 import type {
   BaseRefDefaultResult,
   BaseRefSearchResult
@@ -42,11 +43,8 @@ export const reposApi = {
 
   cloneAbort: () => ipcRenderer.invoke('repos:cloneAbort'),
 
-  onCloneProgress: (callback: (data: { phase: string; percent: number }) => void): (() => void) => {
-    const listener = (
-      _event: Electron.IpcRendererEvent,
-      data: { phase: string; percent: number }
-    ) => callback(data)
+  onCloneProgress: (callback: (data: RepoCloneProgress) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, data: RepoCloneProgress) => callback(data)
     ipcRenderer.on('repos:clone-progress', listener)
     return () => ipcRenderer.removeListener('repos:clone-progress', listener)
   },
