@@ -130,6 +130,13 @@ const createBotLinkOwner = () => ({ ownerUserId: z.string().min(1).optional() })
 /** Workspaces one connector can hold for a bot. */
 export const BOT_MAX_CONNECTOR_WORKSPACES = 8
 export const BOT_MAX_SKILL_PROJECTS = 20
+export const BOT_MAX_LOCAL_SKILLS = 30
+export const BotLocalSkillIdsSchema = lazyZodSchema(() =>
+  z
+    .array(z.string().regex(/^[a-f0-9]{16}$/))
+    .max(BOT_MAX_LOCAL_SKILLS)
+    .refine((ids) => new Set(ids).size === ids.length)
+)
 const BotSlackLinkSchema = lazyZodSchema(() => BotSlackAppSchema.extend(createBotLinkOwner()))
 const BotLinearLinkSchema = lazyZodSchema(() => BotLinearSchema.extend(createBotLinkOwner()))
 
@@ -193,6 +200,7 @@ export const BotSchema = lazyZodSchema(() =>
     hostMcpServers: z.boolean().optional().catch(undefined),
     /** Projects (repo ids) whose skills the bot loads when a chat starts; absent is none. */
     skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
+    localSkillIds: BotLocalSkillIdsSchema.optional().catch(undefined),
     /** Its place in the sidebar's Bots list, set by a drag; a bot without one follows the placed bots. */
     sidebarOrder: z.number().int().nonnegative().optional(),
     /** The bot's Chat, its one ongoing conversation; null until first opened. */

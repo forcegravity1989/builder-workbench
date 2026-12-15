@@ -24,6 +24,7 @@ import { isWorkbenchProduct } from '../../startup/workbench-product'
 import { registerCodeHubHandlers } from '../codehub'
 import { registerTeamCollaborationHandlers } from '../team-collaboration'
 import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
+import { registerLocalSkillHandlers } from '../../workbench/local-skill-ipc'
 import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { hydrateRuntimeEnvironmentManualDisconnects } from '../runtime-environments/connectivity/runtime-environment-manual-disconnect'
 import { registerAntigravityRequestOptimizerHandlers } from '../antigravity-request-optimizer-ipc'
@@ -133,6 +134,7 @@ export async function registerCoreHandlers(
     registerTeamCollaborationHandlers(store)
     if (isWorkbenchProduct()) {
       registerWelinkProjectBotHandlers(runtime)
+      registerLocalSkillHandlers(store, runtime)
     }
     registerMilestoneRecoveryHandlers()
     registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)

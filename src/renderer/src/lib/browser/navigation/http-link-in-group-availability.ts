@@ -92,7 +92,7 @@ export function canOfferHttpLinkGroupAction(
       executionHostId: route.executionHostId,
       browserRuntimeEnvironmentId: owner.runtimeEnvironmentId,
       profileHostId,
-      ...resolveBrowserLinkSession(state, request.workspaceId, profileHostId),
+      ...resolveBrowserLinkSession(state, request.workspaceId, profileHostId, false, request.url),
       resource: { kind: 'website', url: request.url }
     },
     intent

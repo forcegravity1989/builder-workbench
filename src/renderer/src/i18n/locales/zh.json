@@ -489,6 +489,10 @@
         "title": "在新标签页打开链接与预览",
         "description": "文件树文件、聊天中的文件链接、验收报告、编辑器 HTML 预览和常用链接会在右侧的新页签打开，不再接管当前窗格；聊天中的 HTML 链接默认用 Orca 内置浏览器打开、系统浏览器为次要选项；关闭时保持默认的单窗格行为。"
       },
+      "standaloneAnnotateButton": {
+        "title": "独立显示「注释页面元素」快捷按钮",
+        "description": "在内置浏览器工具栏独立显示「注释页面元素」一键按钮，单击直接进入或退出批注。关闭后还原默认三合一工具入口。"
+      },
       "userAgent": {
         "title": "浏览器身份",
         "descriptionPageKinds": "为此电脑显示的所有页面选择用户代理，包括 SSH 页面和设为“此设备”的远程页面。更改在重新启动后生效",
@@ -6391,7 +6395,9 @@
           "unavailable": "未扫描"
         },
         "sources": {
-          "heading": "技能文件夹"
+          "heading": "技能文件夹",
+          "summary": "共 {{sources}} 个来源，已扫描 {{folders}} 个目录",
+          "other": "其他目录（{{total}}）"
         },
         "sourceKind": {
           "home": "主目录",
@@ -13611,7 +13617,7 @@
           "keywordRevoke": "撤销",
           "ca754fefa1": "分享技能",
           "57e360b791": "管理技能",
-          "c07ba8ab0b": "开放技能"
+          "c07ba8ab0b": "打开技能"
         },
         "bitbucket": {
           "credentials": {
@@ -24421,7 +24427,8 @@
       "findOnPage": "在页面中查找",
       "profile": "配置文件",
       "annotateModeWithShortcut": "注释、抓取或绘制（{{value0}}）",
-      "annotateMode": "注释、抓取或绘制"
+      "annotateMode": "注释、抓取或绘制",
+      "annotateShortcutWithKey": "{{value0}}（{{value1}}）"
     },
     "loadStall": {
       "waitingForHost": "正在等待 {{host}}…"
