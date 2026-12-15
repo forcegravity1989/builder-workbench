@@ -1,3 +1,4 @@
+import { ProjectLoadFailures } from './ProjectLoadFailures'
 import { TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
 import { RailPageScroll } from '@/components/rail-page/RailPage'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
@@ -28,7 +29,7 @@ export function TaskPageGitHubList({
     githubEmptyState,
     githubListPending,
     tasksError: nativeTasksError,
-    failedCount: nativeFailedCount,
+    loadFailures,
     githubUnavailable: nativeGithubUnavailable,
     githubResumeContextKey,
     pages,
@@ -57,7 +58,6 @@ export function TaskPageGitHubList({
     handleLoadNextPage
   } = model
   const tasksError = workbenchNativeGitHubListBlocked ? null : nativeTasksError
-  const failedCount = workbenchNativeGitHubListBlocked ? 0 : nativeFailedCount
   const githubUnavailable = !workbenchNativeGitHubListBlocked && nativeGithubUnavailable
   const perRepoSourceState = workbenchNativeGitHubListBlocked ? [] : nativeRepoSourceState
   const unresolvedSourceRepos = workbenchNativeGitHubListBlocked ? [] : nativeUnresolvedSourceRepos
@@ -132,33 +132,13 @@ export function TaskPageGitHubList({
           </div>
         ) : null}
 
-        {!tasksError && githubUnavailable ? (
-          // Why: name the GitHub outage explicitly so an empty list isn't misread as an Orca bug; takes priority over the count banner.
-          <div
-            role="alert"
-            className="border-b border-border/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-          >
-            {t(
-              'auto.components.TaskPage.75a38d7df8',
-              'GitHub data is temporarily unavailable. Its API may be down, rate-limited, or unreachable. Please try again shortly.'
-            )}
-          </div>
-        ) : null}
-
-        {!tasksError && !githubUnavailable && failedCount > 0 ? (
-          // Why: per-repo partial-failure signal, distinct from a hard IPC reject (tasksError); the two are mutually exclusive.
-          <div className="border-b border-border/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
-            {t(
-              'auto.components.TaskPage.projectsFailedToLoad',
-              '{{failed}} of {{count}} projects failed to load',
-              {
-                failed: failedCount,
-                count: selectedRepos.length,
-                defaultValue_one: '{{failed}} of {{count}} project failed to load'
-              }
-            )}
-          </div>
-        ) : null}
+        {!tasksError && !workbenchNativeGitHubListBlocked && (
+          <ProjectLoadFailures
+            repos={selectedRepos}
+            failures={loadFailures}
+            unavailable={githubUnavailable}
+          />
+        )}
 
         {perRepoSourceState
           .filter((s) => s.error)
@@ -296,7 +276,7 @@ export function TaskPageGitHubList({
 
         {/* Why: suppress the generic empty state when any error banner is
                     visible (IPC reject via tasksError, cross-repo partial failure
-                    via failedCount, or per-repo issue-side error). Showing
+                    via loadFailures, or per-repo issue-side error). Showing
                     "No matching GitHub work" next to "Couldn't load issues from X/Y"
                     is contradictory and misleads the user into thinking they
                     typed the wrong query. */}
@@ -310,7 +290,7 @@ export function TaskPageGitHubList({
         (softHiddenVisibleCount === 0 || totalPages <= 1) &&
         !tasksError &&
         !githubUnavailable &&
-        failedCount === 0 &&
+        (workbenchNativeGitHubListBlocked || loadFailures.length === 0) &&
         unresolvedSourceRepos.length === 0 &&
         perRepoSourceState.every((s) => !s.error) ? (
           <div className="px-4 py-10 text-center">

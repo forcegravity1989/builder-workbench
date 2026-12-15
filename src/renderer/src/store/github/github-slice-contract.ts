@@ -1,3 +1,8 @@
+export type WorkItemLoadFailure = {
+  repoId: string
+  detail: string
+  cached: boolean
+}
 import type { GitHubSourceCollections } from './sources/source-collections'
 import type { GitHubTaskRecordCache } from './task-records/task-record-cache'
 import type { ClassifiedError } from '../../../../shared/errors/classified-error'
@@ -227,6 +232,7 @@ export type GitHubSlice = {
         items: GitHubWorkItem[]
         failedCount: number
         githubUnavailable: boolean
+        failures?: WorkItemLoadFailure[]
         requestFailureCount?: number
       }
     | undefined
