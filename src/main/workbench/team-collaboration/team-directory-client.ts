@@ -83,9 +83,17 @@ function normalizeProjects(value: unknown): TeamDirectory['projects'] {
     if (typeof project.repo_id !== 'string') {
       return []
     }
+    const source = project.source as Partial<
+      NonNullable<TeamDirectory['projects'][number]['source']>
+    > | null
     return [
       {
         repo_id: project.repo_id,
+        ...(source &&
+        typeof source.member_id === 'string' &&
+        typeof source.local_repo_id === 'string'
+          ? { source: { member_id: source.member_id, local_repo_id: source.local_repo_id } }
+          : {}),
         ...(typeof project.name === 'string' ? { name: project.name } : {}),
         ...(typeof project.repository === 'string' ? { repository: project.repository } : {})
       }
@@ -341,21 +349,37 @@ function mergeMembers(
   return current.map((member) => ({ ...savedById.get(member.member_id), ...member }))
 }
 
-export async function writeTeamDirectory(args: {
+const pendingDirectoryWrites = new Map<string, Promise<{ fileId: string }>>()
+
+export function writeTeamDirectory(args: {
   route: WelinkRoute
   directory: TeamDirectory
   /** The team.json the draft was read from; `null` means no file existed. Omit to skip the check. */
   baseFileId?: string | null
 }): Promise<{ fileId: string }> {
-  return withSpan('workbench.team.writeDirectory', async (span) => {
-    span.setAttribute('spaceId', args.directory.team_space_id)
-    try {
-      return await performWriteTeamDirectory(args)
-    } catch (error) {
-      failTeamSpan(span, error)
-      throw error
+  const spaceId = args.directory.team_space_id
+  const previous = pendingDirectoryWrites.get(spaceId)
+  const write = Promise.resolve(previous)
+    .catch(() => undefined)
+    .then(() =>
+      withSpan('workbench.team.writeDirectory', async (span) => {
+        span.setAttribute('spaceId', args.directory.team_space_id)
+        try {
+          return await performWriteTeamDirectory(args)
+        } catch (error) {
+          failTeamSpan(span, error)
+          throw error
+        }
+      })
+    )
+  pendingDirectoryWrites.set(spaceId, write)
+  const clear = () => {
+    if (pendingDirectoryWrites.get(spaceId) === write) {
+      pendingDirectoryWrites.delete(spaceId)
     }
-  })
+  }
+  void write.then(clear, clear)
+  return write
 }
 
 async function performWriteTeamDirectory(args: {

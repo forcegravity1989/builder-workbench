@@ -1,6 +1,6 @@
 import { notifyWorkbenchError } from './error-feedback'
 import { toast } from 'sonner'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getVisibleOverlays } from '@/lib/overlay-interaction/visible-overlay'
 import {
   isOverlayFocusSourceDismissed,
@@ -11,7 +11,7 @@ import {
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
 import { createCloneEntryRequest } from '@/components/sidebar/project-admission/menu/launch-add-project-menu-action'
-import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, UsersRound, X } from 'lucide-react'
+import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, X } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -24,14 +24,15 @@ import { charterSourceKey } from './charter-snapshot'
 import { useAppStore } from '@/store'
 import { closeProjectPage, openAddProject } from './project-page-state'
 import { continueProjectWork } from './continue-project-work'
-import { isWallRowVisible, wallProjectVisibility } from './workbench-wall-projects'
+import { isWallRowVisible } from './workbench-wall-projects'
 import { buildWallHostFact } from './wall-host-facts'
 import { useWallCharters } from './use-wall-charters'
 import { useTeamMemberAvatars } from './use-team-member-avatars'
-import { TeamSettingsDialog } from './TeamSettingsDialog'
+import { ProjectWallTeamSettings } from './ProjectWallTeamSettings'
 import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { useWallProjects } from './use-wall-projects'
+import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
 import { refreshProjectWall, useWallRefresh } from './wall-refresh'
 import { useWallNativeProjectActions } from './wall-native-project-actions'
 import './workbench-wall.css'
@@ -51,6 +52,7 @@ export function ProjectWallPage() {
   const [query, setQuery] = useState('')
   const [location, setLocation] = useState('all')
   const [type, setType] = useState('all')
+  const [teamFilter, setTeamFilter] = useState('all')
   const [cardMode, setCardMode] = useState<WallCardMode>('detail')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -58,7 +60,12 @@ export function ProjectWallPage() {
   const discard = useRef<(() => void) | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const hasProjects = repos.some(isWallRowVisible)
-  const projects = useWallProjects({ location, type })
+  const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
+  const selectedTeam = teams.some(({ binding }) => binding.groupId === teamFilter)
+    ? teamFilter
+    : 'all'
+  const sections = useWallProjects({ location, type }, teams, selectedTeam)
+  const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
   const charters = useWallCharters(projects, refresh)
   // Wall refresh re-reads the directory per spec; avatars follow the same reload key
   // so a throttled mount read can recover on the next manual refresh.
@@ -155,6 +162,16 @@ export function ProjectWallPage() {
     setType((current) =>
       current === 'all' || current === (repo.projectVisibility ?? 'personal') ? current : 'all'
     )
+    if (
+      !cards.some(({ project }) =>
+        project.rows.some(
+          (row) =>
+            row.id === repo.id && getRepoExecutionHostId(row) === getRepoExecutionHostId(group)
+        )
+      )
+    ) {
+      setTeamFilter('all')
+    }
     revealAfterOverlaysClose({
       groupId: group.id,
       hostId: getRepoExecutionHostId(group),
@@ -173,7 +190,8 @@ export function ProjectWallPage() {
             getRepoExecutionHostId(row) === memberReveal.hostId
         )
     )
-  const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
+  const hasFilters =
+    Boolean(query.trim()) || location !== 'all' || type !== 'all' || selectedTeam !== 'all'
   const filtered = cards.filter(
     (card) =>
       card === revealedCard ||
@@ -199,12 +217,7 @@ export function ProjectWallPage() {
                 onClick={() => void refreshProjectWall()}
                 data-workbench-refresh
               />
-              <WorkbenchIconButton
-                label="团队设置"
-                icon={UsersRound}
-                onClick={() => setTeamSettingsOpen(true)}
-                data-workbench-team-settings
-              />
+              <ProjectWallTeamSettings open={teamSettingsOpen} onOpenChange={setTeamSettingsOpen} />
               <WorkbenchIconButton
                 label="添加项目"
                 icon={Plus}
@@ -263,6 +276,25 @@ export function ProjectWallPage() {
                   </Button>
                 ))}
               </div>
+              {teams.length > 0 && (
+                <select
+                  aria-label="筛选项目墙团队"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-xs"
+                  value={selectedTeam}
+                  onChange={(event) => {
+                    const next = event.target.value
+                    leave(() => setTeamFilter(next))
+                  }}
+                >
+                  <option value="all">全部团队</option>
+                  {teams.map(({ binding, failed }) => (
+                    <option key={binding.groupId} value={binding.groupId}>
+                      {binding.name || `群 ${binding.groupId}`}
+                      {failed ? '（目录未更新）' : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
               <div className="wall-display-modes" role="group" aria-label="卡片显示模式">
                 <WorkbenchIconButton
                   label="紧凑模式"
@@ -321,6 +353,7 @@ export function ProjectWallPage() {
                       setQuery('')
                       setLocation('all')
                       setType('all')
+                      setTeamFilter('all')
                     })
                   }
                 >
@@ -329,15 +362,14 @@ export function ProjectWallPage() {
               )}
             </div>
           ) : (
-            (['team', 'personal'] as const).map((category) => {
-              const items = filtered.filter(
-                (card) => wallProjectVisibility(card.project) === category
-              )
+            sections.map(({ id, label, projects: sectionProjects }) => {
+              const keys = new Set(sectionProjects.map((project) => project.key))
+              const items = filtered.filter((card) => keys.has(card.project.key))
               return (
                 items.length > 0 && (
-                  <section className="wall-group" key={category}>
+                  <section className="wall-group" key={id}>
                     <h2>
-                      {category === 'team' ? '团队项目' : '个人项目'} <small>{items.length}</small>
+                      {label} <small>{items.length}</small>
                     </h2>
                     <div className="wall-grid">
                       {items.map((card) => (
@@ -417,7 +449,6 @@ export function ProjectWallPage() {
           />
         )}
         {native.dialogs}
-        <TeamSettingsDialog open={teamSettingsOpen} onOpenChange={setTeamSettingsOpen} />
         <Dialog
           open={leaveAction !== null}
           onOpenChange={(open) => {

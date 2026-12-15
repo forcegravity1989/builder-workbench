@@ -1,5 +1,7 @@
 export type TeamHostSyncResult = { added: number; updated: number; failed: number }
 
+export const TEAM_DIRECTORY_MEMBER_NOT_MATCHED = 'TEAM_DIRECTORY_MEMBER_NOT_MATCHED'
+
 export type TeamDirectoryMember = {
   member_id: string
   name?: string
@@ -14,6 +16,7 @@ export type TeamDirectoryProject = {
   repo_id: string
   name?: string
   repository?: string
+  source?: { member_id: string; local_repo_id: string }
 }
 
 export type TeamDirectory = {

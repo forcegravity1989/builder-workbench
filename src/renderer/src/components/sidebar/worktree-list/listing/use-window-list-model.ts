@@ -11,6 +11,11 @@ import {
   scopeDetectedWorktreesForVersionSidebar,
   useVersionScopedWorktrees
 } from './use-version-scoped-worktrees'
+import {
+  useWorkspaceTeamSources,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
+import { repoTeamSourceKey } from '@/workbench/team-project-sources'
 import { useMemo } from 'react'
 
 export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
@@ -20,7 +25,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     sortBy
   )
   const {
-    visibleWorktrees: filteredWorktrees,
+    visibleWorktrees: hostFilteredWorktrees,
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities
   } = useVisibleSidebarWorktrees({
@@ -32,6 +37,42 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     defaultHostId,
     agentSendTargetWorktreeId: args.agentSendTargetWorktreeId
   })
+  const { sources: teamSources } = useWorkspaceTeamSources(repos)
+  const filteredWorktrees = useMemo(
+    () =>
+      teamSources
+        ? hostFilteredWorktrees.filter((worktree) =>
+            worktreeMatchesWorkspaceTeam(
+              worktree,
+              repoMap.get(worktree.repoId),
+              defaultHostId,
+              teamSources
+            )
+          )
+        : hostFilteredWorktrees,
+    [defaultHostId, hostFilteredWorktrees, repoMap, teamSources]
+  )
+  const teamRepos = useMemo(
+    () => (teamSources ? repos.filter((repo) => teamSources.has(repoTeamSourceKey(repo))) : repos),
+    [repos, teamSources]
+  )
+  const teamGroups = useMemo(() => {
+    if (!teamSources) {
+      return args.projectGroups
+    }
+    const groupIds = new Set(teamRepos.map((repo) => repo.projectGroupId))
+    for (const group of args.projectGroups) {
+      if (groupIds.has(group.id)) {
+        let parentId = group.parentGroupId
+        while (parentId && !groupIds.has(parentId)) {
+          groupIds.add(parentId)
+          parentId =
+            args.projectGroups.find((candidate) => candidate.id === parentId)?.parentGroupId ?? null
+        }
+      }
+    }
+    return args.projectGroups.filter((group) => groupIds.has(group.id))
+  }, [args.projectGroups, teamRepos, teamSources])
   const projection = useVersionSidebarProjection()
   const showVersions = showsWorkbenchVersionDirectory(args.settings)
   const versions = showVersions ? projection : undefined
@@ -44,9 +85,9 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   const visibleScope = useSidebarHostVisibleScope({
     filterState,
     defaultHostId,
-    repos,
-    projectGroups: args.projectGroups,
-    folderWorkspaces: args.folderWorkspaces,
+    repos: teamRepos,
+    projectGroups: teamGroups,
+    folderWorkspaces: teamSources ? [] : args.folderWorkspaces,
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities
   })
