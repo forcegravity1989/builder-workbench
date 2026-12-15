@@ -71,8 +71,11 @@ export type ZonePointState =
       kind: 'ready'
       /** Numeric curve values; string readings never become points. */
       values: (number | null)[]
+      /** Optional per-bucket sub-metric and tooltip detail text. */
+      pointSubs: (string | null)[]
+      pointDetails: (string | null)[]
       /** Most recent evidence regardless of type, for the row's current value. */
-      latest: { value: string | number; collectedAt: string } | null
+      latest: { value: string | number; collectedAt: string; sub?: string; detail?: string } | null
     }
 
 function staleOf(reading: MetricReading): { value: string | number; collectedAt: string } | null {
@@ -100,22 +103,30 @@ export function zonePointState(
     return { kind: 'unknown', message: reading.reason.message, stale: staleOf(reading) }
   }
   const values: (number | null)[] = labels.map(() => null)
+  const pointSubs: (string | null)[] = labels.map(() => null)
+  const pointDetails: (string | null)[] = labels.map(() => null)
   let latest: Extract<ZonePointState, { kind: 'ready' }>['latest'] = null
   for (const point of reading.readings) {
     latest = {
       value: point.value,
-      collectedAt: point.collectedAt
+      collectedAt: point.collectedAt,
+      ...(point.sub ? { sub: point.sub } : {}),
+      ...(point.detail ? { detail: point.detail } : {})
     }
     if (point.observation.kind === 'window' && typeof point.value === 'number') {
       const index = bucketIndexOf(dayInTimezone(point.observation.start, timezone), range)
       if (index !== null && index < values.length) {
         values[index] = point.value
+        pointSubs[index] = point.sub ?? null
+        pointDetails[index] = point.detail ?? null
       }
     }
   }
   return {
     kind: 'ready',
     values,
+    pointSubs,
+    pointDetails,
     latest
   }
 }
