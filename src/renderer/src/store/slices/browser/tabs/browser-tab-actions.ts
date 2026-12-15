@@ -86,7 +86,8 @@ export function createBrowserTabActions(
                 options?.sessionPartition === undefined &&
                 (!options?.executionHostId ||
                   options.executionHostId === LOCAL_EXECUTION_HOST_ID) &&
-                (!url || url === 'about:blank' || /^https?:\/\//i.test(url))
+                (!url || url === 'about:blank' || /^https?:\/\//i.test(url)),
+              url
             )
       const browserTab = buildWorkspaceFromPage(
         workspaceId,

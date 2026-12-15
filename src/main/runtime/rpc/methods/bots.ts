@@ -25,7 +25,7 @@ import { botOfSession } from '../../../bots/bot-session-tabs'
 import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat-tree-host'
 import { forgetDeletedBotTools } from './bots-tools'
 import { composioBotsOf } from './bots-composio'
-import { ownerOnly } from './bots-caller-gates'
+import { checkBotLocalSkills, ownerOnly } from './bots-caller-gates'
 import { BOT_CREATE_METHOD } from './bots-create'
 import { BOT_AGENT_CHOICES_METHOD } from './bots-agent-choices'
 import { BOT_CHATS_METHODS, botChatsSummary, readBotChats } from './bots-chats'
@@ -54,8 +54,15 @@ async function updateBot(params: BotUpdateParams, context: RpcContext) {
   if (members !== undefined || added !== undefined || permissionMode !== undefined) {
     ownerOnly(context, 'Only your owner changes your Who can ask or permissions, in Orca.')
   }
+  if (params.updates.localSkillIds !== undefined) {
+    await checkBotLocalSkills(context, params.updates.localSkillIds, params.botId)
+  }
   const bot = await context.runtime.bots.update(params.botId, params.updates)
-  if (params.updates.skillProjects !== undefined) {
+  if (
+    params.updates.skillProjects !== undefined ||
+    params.updates.localSkillIds !== undefined ||
+    (params.updates.agent !== undefined && bot.localSkillIds?.length)
+  ) {
     // Replies after the links and caches change, so a `/` menu opened next lists them.
     await relinkBotSkills(bot, context.runtime.listRepos())
   }

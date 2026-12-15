@@ -16,7 +16,9 @@ import {
 import { resolveBrowserSourceUnifiedTab } from '@/lib/browser/workspace/browser-workspace-source-resolution'
 import { useFloatingSplitTabClose } from '@/components/floating-terminal/workspace/use-floating-split-tab-close'
 import { MarkupDrawButton } from '../../annotate/markup-tools/MarkupDrawButton'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { useAppStore } from '@/store/index'
+import { BrowserAnnotateShortcutButton } from '@/workbench/browser/BrowserAnnotateShortcutButton'
+import { shouldShowBrowserStandaloneAnnotateButton } from '@/workbench/browser/annotate-shortcut-toggle'
 
 export type BrowserChromeOverflowMenuProps = {
   triggerRef: React.RefObject<HTMLButtonElement | null>
@@ -76,6 +78,9 @@ export function BrowserChromeToolbar({
   const closeTab = useFloatingSplitTabClose(closeTabOwner.worktreeId, (state) =>
     resolveBrowserSourceUnifiedTab(state, closeTabOwner.browserPageId, closeTabOwner.worktreeId)
   )
+  const showStandaloneAnnotate = useAppStore((state) =>
+    shouldShowBrowserStandaloneAnnotateButton({ preferPageAnnotation, settings: state.settings })
+  )
   const rowRef = useRef<HTMLDivElement>(null)
   const overflowTriggerRef = useRef<HTMLButtonElement>(null)
   const folded = useBrowserChromeToolFold(rowRef, extensionActions == null ? [] : ['extensions'])
@@ -105,13 +110,18 @@ export function BrowserChromeToolbar({
     >
       {shareControl}
       {elementTools ? (
-        <BrowserAnnotateToolButton
-          tools={elementTools}
-          primaryIntent={preferPageAnnotation && isWorkbenchShell() ? 'annotate' : 'copy'}
-          markup={markup}
-          notes={notes}
-          showTourAnchors={showTourAnchors}
-        />
+        <>
+          {showStandaloneAnnotate ? (
+            <BrowserAnnotateShortcutButton tools={elementTools} showTourAnchors={showTourAnchors} />
+          ) : null}
+          <BrowserAnnotateToolButton
+            tools={elementTools}
+            markup={markup}
+            notes={notes}
+            showTourAnchors={showTourAnchors && !showStandaloneAnnotate}
+            standaloneAnnotateActive={showStandaloneAnnotate}
+          />
+        </>
       ) : (
         <MarkupDrawButton
           onClick={markup.onToggle}

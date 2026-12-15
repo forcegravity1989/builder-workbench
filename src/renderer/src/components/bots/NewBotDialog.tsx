@@ -20,6 +20,8 @@ import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { createBot, useHostBots } from '@/lib/bot-catalog'
+import { canPickBotLocalSkills } from '@/workbench/local-skills/can-pick-bot-local-skills'
+import { NewBotLocalSkills } from '@/workbench/local-skills/LocalSkillPicker'
 import { handleScreenFormSubmitKey } from '@/lib/keyboard/screen-submit-shortcut'
 import { BOT_NAME_MAX_LENGTH, type Bot, type BotAgent } from '../../../../shared/bot-types'
 import { botCreateErrorMessage, botErrorMessage } from './bot-presentation'
@@ -178,9 +180,18 @@ export function NewBotDialog({
   )
   // The project bot's WeLink assistant pair and bound project, optional at create.
   const [welink, setWelink] = useState(EMPTY_WELINK_DRAFT)
+  const [localSkills, setLocalSkills] = useState<string[]>([])
+  const { agent } = agentSetup.setup
+  const canPickSkills = !fromShare && canPickBotLocalSkills(hostId)
+  const localSkillIds = canPickSkills ? localSkills : []
 
   const hasUnsavedDraft = hasUnsavedNewBotDraft(
-    { typedName, draft, setupDirty: picture.dirty || agentSetup.dirty, skills: kept },
+    {
+      typedName,
+      draft,
+      setupDirty: picture.dirty || agentSetup.dirty || localSkillIds.length > 0,
+      skills: kept
+    },
     { proposal, fromShare: fromShare !== undefined, initialName, initialPurpose }
   )
 
@@ -193,6 +204,7 @@ export function NewBotDialog({
     picture.reset()
     intake.dismiss()
     setWelink(EMPTY_WELINK_DRAFT)
+    setLocalSkills([])
     // A run handed to the bot made goes on; any other ends here.
     face.reset()
     hostChoice.reset()
@@ -248,6 +260,7 @@ export function NewBotDialog({
                 )
               : { name: trimmedName }),
             ...agentSetup.setup,
+            ...(localSkillIds.length ? { localSkillIds } : {}),
             avatar: picture.avatar,
             avatarColor: picture.avatarColor,
             avatarOutfit: picture.avatarOutfit,
@@ -300,7 +313,8 @@ export function NewBotDialog({
 
   const shownOrigin = useShareOrigin(fromShare) ?? origin
   const pictureButton = { picture, intake, submitted, generate: face, disabled: creating }
-  const showTemplateLink = !proposal && !fromShare && !fromTemplates && !name && !draft.purpose
+  const showTemplateLink =
+    !proposal && !fromShare && !fromTemplates && !name && !draft.purpose && !localSkillIds.length
   // A mascot's band is its tile color; a picture's is its background's, read when it was taken in.
   const band = picture.shownUpload
     ? pictureTintFor(picture.shownUpload)
@@ -427,6 +441,15 @@ export function NewBotDialog({
                   : undefined
               }
             />
+            {canPickSkills ? (
+              <NewBotLocalSkills
+                key={agent}
+                provider={agent}
+                value={localSkillIds}
+                disabled={creating}
+                onChange={setLocalSkills}
+              />
+            ) : null}
             {template ? <NewBotTakesOver worktrees={proposal?.worktrees} /> : null}
             {template ? (
               <NewBotTemplateParts
