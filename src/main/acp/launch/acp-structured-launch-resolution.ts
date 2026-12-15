@@ -2,6 +2,7 @@ import {
   antigravityChatAuthEnvironment,
   launchAntigravityChatAuth
 } from '../../antigravity/antigravity-chat-auth-environment'
+import { attachAntigravityGzipRelayToLaunch } from '../../antigravity/antigravity-gzip-relay-launch'
 import { checkAcpLaunchVersion } from './acp-launch-version'
 import type { McpServer } from '../generated/acp-protocol.generated'
 import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
@@ -274,18 +275,37 @@ export function acpStructuredLaunchPart(
     // A load restores the conversation's own model, and a stale role there would stop the agent
     // before it opens; resumed chats apply their model through the session instead.
     const model = spec.launchesWithModel && !head ? record.options?.model : undefined
-    const args = [
+    const baseArgs = [
       ...spec.args({ fullAccess, pluginDirs: skill?.pluginDirs ?? [], model }),
       ...(skill?.args ?? []),
       ...(instructions?.args ?? [])
     ]
+    const baseLaunchEnv = withNativeChatVisualsEnv(
+      withSessionMcpToolsEnv({ ...env, ...skill?.env, ...instructions?.env }, tools),
+      visualsLoaded
+    )
+    const relayed =
+      spec.agent === 'antigravity'
+        ? await attachAntigravityGzipRelayToLaunch({
+            sessionId: identity.sessionId,
+            args: baseArgs,
+            env: baseLaunchEnv,
+            inheritedEnv: inherited,
+            ...(antigravityChatAuth ? { authMethod: antigravityChatAuth.method } : {}),
+            ...(instructions?.release ? { existingRelease: instructions.release } : {})
+          })
+        : {
+            args: baseArgs,
+            env: baseLaunchEnv,
+            ...(instructions?.release ? { release: instructions.release } : {})
+          }
     return {
       launch: {
         spec,
         ...(antigravityChatAuth ? { antigravityChatAuth } : {}),
         command,
         prefixArgs,
-        args: [...prefixArgs, ...args],
+        args: [...prefixArgs, ...relayed.args],
         fullAccess,
         ...(instructions?.sessionMeta
           ? {
@@ -297,7 +317,7 @@ export function acpStructuredLaunchPart(
         ...(instructions?.aroundSessionOpen
           ? { aroundSessionOpen: instructions.aroundSessionOpen }
           : {}),
-        ...(instructions?.release ? { release: instructions.release } : {}),
+        ...(relayed.release ? { release: relayed.release } : {}),
         ...(mcpServers.length > 0 ? { mcpServers } : {}),
         ...(toolsKey ? { toolsKey } : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
@@ -313,10 +333,7 @@ export function acpStructuredLaunchPart(
           savedSession: deps.savedSession
         })
       },
-      env: withNativeChatVisualsEnv(
-        withSessionMcpToolsEnv({ ...env, ...skill?.env, ...instructions?.env }, tools),
-        visualsLoaded
-      ),
+      env: relayed.env,
       inheritedEnvToDelete: [
         ...envToDelete,
         // An inherited scratch directory belongs to a different chat.
