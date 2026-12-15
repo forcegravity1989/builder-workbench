@@ -12,6 +12,7 @@ import type { WelinkBotDriverDeps } from './welink-bot-driver'
 import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
 import type { WelinkInvoke } from './welink-gateway-connection'
+import { createWelinkPushServer } from './welink-push-server'
 
 const IMAGE_TEXT =
   '/:um_begin{https://clouddrive.example/file123|Img|20480|screenshot.png|tail;EC0DE}/:um_end'
@@ -74,6 +75,83 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   })
 
   const replies = (): string => sent.map((frame) => JSON.stringify(frame)).join('\n')
+
+  it('升级后旧版已重置的私聊仍阻止误发给另一人', () => {
+    const legacy = new WelinkConversationStore('bot-1', folder)
+    const reset = {
+      toolSessionId: 'tool-a',
+      welinkSessionId: 'wl-a',
+      groupId: null,
+      parallel: false,
+      modeEpoch: 0,
+      serialSessionId: null,
+      senderSessions: {},
+      createdAt: 1,
+      lastUsedAt: 2
+    }
+    legacy.put(reset)
+    legacy.put({
+      ...reset,
+      toolSessionId: 'tool-b',
+      welinkSessionId: 'wl-b',
+      serialSessionId: 'orca-b'
+    })
+    expect(driver.push(null, 'private')).toBe('SESSION_AMBIGUOUS')
+    expect(sent).toEqual([])
+  })
+
+  it('新建待识别会话不参与私聊推送目标选择', async () => {
+    await driver.handleInvoke({ action: 'create_session', welinkSessionId: 'pending' })
+    expect(driver.push(null, 'private')).toBe('SESSION_NOT_FOUND')
+    await driver.handleInvoke(chatInvoke('hello'))
+    expect(driver.push(null, 'private')).toBeNull()
+  })
+
+  it('重置模型上下文不会将另一条私聊误判为唯一推送目标', async () => {
+    await driver.handleInvoke(chatInvoke('hello'))
+    expect(driver.push(null, '通知')).toBeNull()
+    const other = chatInvoke('hello')
+    await driver.handleInvoke({
+      ...other,
+      welinkSessionId: 'wl-2',
+      payload: { ...other.payload, toolSessionId: 'tool-2' }
+    })
+    await driver.handleInvoke(chatInvoke('/new'))
+    expect(driver.push(null, '通知')).toBe('SESSION_AMBIGUOUS')
+  })
+
+  it('主动推送仅投递已建立的目标群，拒绝网页、空群号和错误目标', async () => {
+    await driver.handleInvoke(chatInvoke('hello', 'group-9'))
+    sent.length = 0
+    const server = createWelinkPushServer((_name, group, text) => driver.push(group, text))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Missing listener')
+      }
+      const probe = await fetch(`http://127.0.0.1:${address.port}/push`, { method: 'HEAD' })
+      expect(probe.headers.get('X-Monica-Push')).toBe('1')
+      const post = (groupId?: string, headers = {}, text = '通知') =>
+        fetch(`http://127.0.0.1:${address.port}/push`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headers },
+          body: JSON.stringify({ assistant: 'bot', groupId, text })
+        })
+      expect((await post('group-9', { Origin: 'https://example.org' })).status).toBe(403)
+      expect((await post('')).status).toBe(400)
+      expect((await post('group-9', {}, 'x'.repeat(65536))).status).toBe(413)
+      expect((await post()).status).toBe(409)
+      expect((await post('other')).status).toBe(409)
+      expect(sent).toEqual([])
+      expect(await (await post('group-9')).json()).toEqual({ success: true })
+      expect(replies()).toContain('通知')
+      expect(replies()).toContain('tool-1')
+      expect(sessionTexts).toHaveLength(1)
+    } finally {
+      server.close()
+    }
+  })
 
   it('群聊图片标记消息进入会话，不被吞成「未知命令」', async () => {
     await driver.handleInvoke(chatInvoke(IMAGE_TEXT, 'group-9'))
