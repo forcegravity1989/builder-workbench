@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { TeamSettingsDialog } from './TeamSettingsDialog'
-import { rememberedTeamBindings, useTeamDirectoryRevision, type TeamBinding } from './team-hosts'
+import { useTeamBindings, type TeamBinding } from './team-hosts'
 import { WorkbenchIconButton } from './WorkbenchIconButton'
 
 export function ProjectWallTeamSettings({
@@ -19,8 +19,7 @@ export function ProjectWallTeamSettings({
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const [binding, setBinding] = useState<TeamBinding | null>(null)
-  useTeamDirectoryRevision()
-  const teams = rememberedTeamBindings()
+  const teams = useTeamBindings()
   const showSettings = (team: TeamBinding | null): void => {
     setBinding(team)
     onOpenChange(true)

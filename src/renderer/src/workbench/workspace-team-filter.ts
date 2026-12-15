@@ -6,7 +6,7 @@ import {
 import type { Worktree } from '../../../shared/worktree/types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isWorkbenchShell } from './is-workbench-shell'
-import { rememberedTeamBindings, useTeamDirectoryRevision } from './team-hosts'
+import { rememberedTeamBindings, useTeamBindings } from './team-hosts'
 import { matchTeamProjectSources, teamProjectSourceKey } from './team-project-sources'
 import {
   useTeamDirectorySnapshots,
@@ -29,8 +29,8 @@ export function setWorkspaceTeam(team: string): void {
 
 export function useWorkspaceTeam() {
   const selected = useSyncExternalStore(subscribe, () => workspaceTeam)
-  useTeamDirectoryRevision()
-  const teams = isWorkbenchShell() ? rememberedTeamBindings() : []
+  const bindings = useTeamBindings()
+  const teams = isWorkbenchShell() ? bindings : []
   return { teams, selected: teams.some(({ groupId }) => groupId === selected) ? selected : 'all' }
 }
 

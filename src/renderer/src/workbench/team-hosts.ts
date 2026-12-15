@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
 
@@ -66,6 +66,13 @@ export function rememberedTeamBindings(): TeamBinding[] {
     // A damaged list must not hide the legacy binding.
   }
   return bindings
+}
+
+export function useTeamBindings(): TeamBinding[] {
+  const revision = useTeamDirectoryRevision()
+  // Binding storage is mutable outside React. Its revision invalidates this read.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => rememberedTeamBindings(), [revision])
 }
 
 export function rememberAdditionalTeamBinding(binding: TeamBinding, previous?: TeamBinding): void {
