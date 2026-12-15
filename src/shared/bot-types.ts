@@ -26,6 +26,8 @@ export {
   BotGitHubSchema,
   BOT_MAX_CONNECTOR_WORKSPACES,
   BOT_MAX_SKILL_PROJECTS,
+  BOT_MAX_LOCAL_SKILLS,
+  BotLocalSkillIdsSchema,
   BotItemsStaleSchema,
   BOT_ITEMS_STALE_CHOICES,
   BotSchema,

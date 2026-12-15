@@ -198,6 +198,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   openLinksInAppModifierInverts?: boolean
   /** Workbench opt-in: open file-tree files, chat file links, acceptance reports, Quick Links and editor previews beside their source. Off keeps full-pane placement, pinning chat files to the source group. */
   openLinksAndPreviewsInSideTab?: boolean
+  /** Workbench toggle: show a standalone Annotate page element button in the built-in browser toolbar. Off restores the upstream 3-in-1 entry. */
+  browserStandaloneAnnotateButton?: boolean
   /** Show link actions on plain click in the terminal and chat; off restores modifier-click-only terminal links. */
   terminalLinkActionPopoverEnabled?: boolean
   /** Plain-click behavior for terminal links; optional for profiles saved before this setting existed. */

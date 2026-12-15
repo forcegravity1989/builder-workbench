@@ -24,13 +24,15 @@ import {
   type ManagedBrowserProfileOwner
 } from '../../../../../../shared/browser/profiles/browser-profile-scope'
 import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
+import { isW3SessionUrl } from '../../../../../../shared/w3-account'
 
-/** Profile a new tab gets when its caller names none: the repo's pick, else the workspace's own under a repo or workspace scope, else the host default. */
+/** Profile a new tab gets when its caller names none: the repo's pick, else the workspace's own under a repo or workspace scope, else W3 for intranet URLs, else the host default. */
 export function resolveNewBrowserTabProfile(
   state: AppState,
   worktreeId: string,
   hostId: ExecutionHostId,
-  allowW3Default = false
+  allowW3Default = false,
+  url?: string | null
 ): NewBrowserTabProfile {
   const repoProfileId = getRepoBrowserProfileId(state, worktreeId, hostId)
   if (repoProfileId !== undefined) {
@@ -51,7 +53,8 @@ export function resolveNewBrowserTabProfile(
   if (
     allowW3Default &&
     hostId === LOCAL_EXECUTION_HOST_ID &&
-    getResourceExecutionHostIdForWorktree(state, worktreeId) === LOCAL_EXECUTION_HOST_ID
+    getResourceExecutionHostIdForWorktree(state, worktreeId) === LOCAL_EXECUTION_HOST_ID &&
+    isW3SessionUrl(url)
   ) {
     const w3Default = getW3LocalBrowserDefault()
     if (w3Default) {
