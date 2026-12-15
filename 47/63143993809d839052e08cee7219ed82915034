@@ -1,0 +1,16 @@
+live-verify-report.json
+  h_d0d195a8c70989 2-4,7-475,479,481-488,500,502-509,521,523-524,527-530
+report.html
+  h_d0d195a8c70989 3-89,91-106,108-115,117-120,122-123,126-127,129-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4763143993809d839052e08cee7219ed82915034",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
