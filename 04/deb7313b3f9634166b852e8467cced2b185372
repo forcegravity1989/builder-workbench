@@ -1,0 +1,83 @@
+docs/04-design-system/guidance.md
+  s_54cafb821c23b3::t_67a1765e0be80a 104
+  s_54cafb821c23b3::t_cd7fb9b52e9245 90
+src/renderer/src/workbench/FirstWallProjectDialog.tsx
+  s_54cafb821c23b3::t_78fd30124651bd 36,44-50,88,92-95
+  s_54cafb821c23b3::t_f3082e8b14a157 67-69,74
+  s_54cafb821c23b3::t_1cdd4b143a6f19 21,248
+  s_54cafb821c23b3::t_127453d1d2e630 64-66,71-73,77-80
+  s_54cafb821c23b3::t_78227fac3e8e97 31,56,84,89
+  s_54cafb821c23b3::t_0ca197d6425dda 162-166
+  s_54cafb821c23b3::t_58491abe7d9f59 22,26-30,35,37-38,59,75-76,91,96-100,102,111-112,116
+  s_54cafb821c23b3::t_29f9fd7f8e848e 1,19,24-25,32-34,39-43,61-63,81-83,85-87,90,101,103-108,129-133,137-138,173,276
+  s_54cafb821c23b3::t_cd7fb9b52e9245 70
+  s_54cafb821c23b3::t_fa70b58711367a 2-18,20,23,109-110,113-115,117-128,139-161,167-172,210,267,272,277-280
+  s_54cafb821c23b3::t_1ea131cccf9678 51-53
+  s_54cafb821c23b3::t_cb46dde7997ece 54-55,57-58,60,134-136,174-209,211-247,249-266,268-271,273-275
+docs/05-features/team-collaboration/intent.md
+  s_54cafb821c23b3::t_89ac7bd39e0b82 28
+ref/orca-customizations/README.md
+  s_54cafb821c23b3::t_5acf479930dc64 21-39,41-83
+  s_54cafb821c23b3::t_cd7fb9b52e9245 40
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_54cafb821c23b3::t_cb46dde7997ece 32,199-203,433,439
+  s_54cafb821c23b3::t_0ca197d6425dda 41-45
+  s_54cafb821c23b3::t_58491abe7d9f59 66,316-320,434-438
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  s_54cafb821c23b3::t_cdaaef80748316 22,49
+  s_54cafb821c23b3::t_58491abe7d9f59 23,48
+docs/05-features/project-intake/spec.md
+  s_54cafb821c23b3::t_67a1765e0be80a 15,89
+  s_54cafb821c23b3::t_f3082e8b14a157 5
+tests/e2e/helpers/windows-cli-launchers.ts
+  s_54cafb821c23b3::t_df42e9619c9f91 49
+  s_54cafb821c23b3::t_89ac7bd39e0b82 1-48,50-51
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  s_54cafb821c23b3::t_58491abe7d9f59 147
+ref/orca-customizations/paths.tsv
+  s_54cafb821c23b3::t_cd7fb9b52e9245 532,534
+docs/05-features/team-collaboration/spec.md
+  s_54cafb821c23b3::t_e782a2c9742f2e 29,36,38,40-41
+tests/e2e/helpers/workbench-fixed-workspace-fixture.ts
+  s_54cafb821c23b3::t_89ac7bd39e0b82 2,7,188
+src/renderer/src/workbench/project-page-state.ts
+  s_54cafb821c23b3::t_58491abe7d9f59 14,29,50,59-64,69
+  s_54cafb821c23b3::t_cdaaef80748316 45,51-58
+src/renderer/src/components/onboarding/use-onboarding-flow-actions.ts
+  s_54cafb821c23b3::t_f3082e8b14a157 8,193
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_54cafb821c23b3::t_58491abe7d9f59 89
+  s_54cafb821c23b3::t_8231f8e3bacde5 98,170-183
+  s_54cafb821c23b3::t_cdaaef80748316 149
+  s_54cafb821c23b3::t_4143a85c37e115 165-169
+  s_54cafb821c23b3::t_89ac7bd39e0b82 10,37-38
+  s_54cafb821c23b3::t_efb66f3b443285 87
+  s_54cafb821c23b3::t_cd7fb9b52e9245 225,227
+ref/upstream.md
+  s_54cafb821c23b3::t_cd7fb9b52e9245 186
+  s_6d959fc49ed474::t_0c1eb0326df48e 296-311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "04deb7313b3f9634166b852e8467cced2b185372",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_6d959fc49ed474": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2742c-3803-7e32-b8f1-faacb5778251",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
