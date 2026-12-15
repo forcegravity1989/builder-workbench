@@ -120,6 +120,7 @@ jobs:
           src/main/codex/codex-daemon-socket-path-guard.test.ts
           src/main/codex-accounts/codex-config-mirror.test.ts
           src/main/codehub/service.test.ts
+          src/main/git/command-runner/process-capture/command-exec-file.test.ts
           src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership.test.ts
           src/main/codex-accounts/runtime-home/credentials/runtime-home-system-default-snapshot.test.ts
           src/main/codex-accounts/runtime-home/legacy-host/legacy-shared-auth-migration.test.ts
