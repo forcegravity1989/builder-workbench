@@ -142,6 +142,10 @@ export async function withAnnotation(ctx, editDraft) {
   })
   ctx.check('开关初值', true, { enabled: original.enabled, main: original.main ?? null })
 
+  const hadHistory = await page.evaluate(
+    (url) => window.__store.getState().browserUrlHistory.some((entry) => entry.url === url),
+    url
+  )
   let tabId
   let changed = false
   try {
@@ -312,6 +316,20 @@ export async function withAnnotation(ctx, editDraft) {
             { worktree: initial.worktree, id: tabId }
           )
         )
+      })
+    }
+    if (!hadHistory && tabId) {
+      await ctx.attempt('清理本轮新增的回环页历史', async () => {
+        const cleared = await page.evaluate((url) => {
+          const state = window.__store.getState()
+          for (const entry of state.browserUrlHistory) {
+            if (entry.url === url) {
+              state.removeBrowserHistoryEntry(entry.normalizedUrl)
+            }
+          }
+          return !window.__store.getState().browserUrlHistory.some((entry) => entry.url === url)
+        }, url)
+        requireFixture(cleared, '回环页历史未清理')
       })
     }
     if (changed) {

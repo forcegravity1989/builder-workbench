@@ -5,7 +5,6 @@ import { requireFixture } from './support.mjs'
 export const trayDraft = (ctx) => withAnnotation(ctx, checkDraft)
 
 async function checkDraft(ctx, { overlay, comment, card }) {
-  const { page } = ctx
   await comment.fill('M148 local unsent note')
   await card
     .locator(
@@ -15,7 +14,7 @@ async function checkDraft(ctx, { overlay, comment, card }) {
   await card.getByRole('button', { name: /^(Add|添加)( |$)/i }).click()
   await comment.waitFor({ state: 'hidden' })
   ctx.step('打开托盘、编辑本地未发送批注')
-  const tray = page.locator('[data-slot=browser-annotation-tray]:visible')
+  const tray = overlay.locator('[data-slot=browser-annotation-tray]:visible')
   if (!(await tray.isVisible())) {
     await overlay.locator('[data-browser-annotate-notes-chip]').click()
   }
@@ -56,11 +55,16 @@ async function checkDraft(ctx, { overlay, comment, card }) {
   const closedBox = await tray.boundingBox()
   const collapsed = await header.getAttribute('aria-expanded')
   const revealed = await overlay.evaluate(
-    (root, { x, y }) => {
-      const hit = document.elementFromPoint(x, y)
-      return hit?.closest('webview') === root.querySelector('webview') && !!hit?.closest('webview')
-    },
-    { x: editBox.x + editBox.width / 2, y: editBox.y + editBox.height / 2 }
+    (root, box) =>
+      [0.25, 0.5, 0.75].every((dx) =>
+        [0.25, 0.5].every((dy) => {
+          const hit = document.elementFromPoint(box.x + box.width * dx, box.y + box.height * dy)
+          return (
+            hit?.closest('webview') === root.querySelector('webview') && !!hit?.closest('webview')
+          )
+        })
+      ),
+    editBox
   )
   ctx.check(
     '收起后托盘主体原位置命中网页',
