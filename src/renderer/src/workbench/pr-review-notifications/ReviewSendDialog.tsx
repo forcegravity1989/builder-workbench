@@ -58,21 +58,6 @@ export function ReviewSendDialog({
         </DialogHeader>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>收件主机 · 已选 {selected.length} 台</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={loading || sending || !available.length}
-            onClick={() =>
-              onChange([
-                ...available,
-                ...unavailable.filter(
-                  (old) => !available.some((target) => target.environmentId === old.environmentId)
-                )
-              ])
-            }
-          >
-            全选已连接
-          </Button>
         </div>
         <fieldset
           disabled={sending || loading}
@@ -86,8 +71,10 @@ export function ReviewSendDialog({
             selected={selected.map(reviewPeerKey)}
             loading={loading}
             error={null}
-            searchPlaceholder="搜索已连接主机…"
-            emptyText="没有已连接主机"
+            searchPlaceholder="搜索主机…"
+            emptyText={
+              available.length ? '没有匹配的主机' : '暂无收件主机，请先添加主机或刷新团队主机'
+            }
             onChange={(keys) => {
               if (!loading && !sending) {
                 const chosen = available.filter((target) => keys.includes(reviewPeerKey(target)))
@@ -107,7 +94,7 @@ export function ReviewSendDialog({
           <div className="space-y-1 text-xs text-muted-foreground">
             {unavailable.map((target) => (
               <div key={reviewPeerKey(target)} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate">{target.name} · 未连接或配对已变更</span>
+                <span className="min-w-0 truncate">{target.name} · 请移除或重新选择</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -135,7 +122,10 @@ export function ReviewSendDialog({
           <Button variant="outline" disabled={sending} onClick={onClose}>
             取消
           </Button>
-          <Button disabled={loading || sending || !selected.length} onClick={onSend}>
+          <Button
+            disabled={loading || sending || !selected.length || unavailable.length > 0}
+            onClick={onSend}
+          >
             {sending ? '正在发送…' : `发送至 ${selected.length} 台主机`}
           </Button>
         </DialogFooter>

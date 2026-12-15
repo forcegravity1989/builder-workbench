@@ -129,7 +129,7 @@ export async function sendReviewRequest(
       notifyWorkbenchError(
         `评审请求送达 ${delivered}/${result.results.length} 台主机`,
         failed.map((entry) => `${entry.name}：${entry.error}`).join('\n'),
-        '检查未送达主机的连接后重试。'
+        '请确认对方 Monica 正在运行后重试。'
       )
     } else {
       toast.success(`评审请求已送达 ${delivered} 台主机`)
