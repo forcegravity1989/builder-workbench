@@ -12,5 +12,9 @@ export const welinkProjectBotApi = {
   readBinding: (args: { botId: string }) =>
     ipcRenderer.invoke('welinkProjectBot:readBinding', args),
   status: (args: { botId: string }) => ipcRenderer.invoke('welinkProjectBot:status', args),
-  allStatuses: () => ipcRenderer.invoke('welinkProjectBot:status')
+  allStatuses: () => ipcRenderer.invoke('welinkProjectBot:status'),
+  groupParallel: (args: { botId: string }) =>
+    ipcRenderer.invoke('welinkProjectBot:groupParallel', args),
+  setGroupParallel: (args: { botId: string; parallel: boolean }) =>
+    ipcRenderer.invoke('welinkProjectBot:setGroupParallel', args)
 } satisfies PreloadApi['welinkProjectBot']

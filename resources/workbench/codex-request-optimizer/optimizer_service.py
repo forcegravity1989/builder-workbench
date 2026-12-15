@@ -15,6 +15,7 @@ import time
 import tomllib
 from urllib.parse import urlsplit
 
+from proxy_retry import ActiveRetries, ProxyRetry
 from request_diagnostics import RequestDiagnostics
 from optimizer_sharing import sharing_control
 from optimizer_windows import run_at_login, uninstall_requested
@@ -60,6 +61,7 @@ class MonicaServer(InspectorServer):
         self.control_key = key
         self.used_nonces = {}
         self.request_diagnostics = RequestDiagnostics()
+        self.retries = ActiveRetries()
         self.control_lock = threading.Lock()
         super().__init__(address, directory, config, periodic_update_checks=False)
         self.RequestHandlerClass = MonicaHandler
@@ -199,11 +201,13 @@ class MonicaServer(InspectorServer):
 
 class MonicaHandler(Handler):
     def _relay_request(self, prefix, scope):
+        self.proxy_retry = ProxyRetry(self.connection, self.headers, self.server.retries)
         self.diagnostic_entry = None
         self.diagnostic_fields = {}
         try:
             super()._relay_request(prefix, scope)
         finally:
+            self.proxy_retry.clear()
             self.server.request_diagnostics.finish(self.diagnostic_entry, self.diagnostic_fields)
 
     def begin_monica_diagnostics(self, body, writes_responses, response_path, image_worker, prefix):
@@ -293,6 +297,8 @@ class MonicaHandler(Handler):
                     if cli and Path(cli).is_absolute() and Path(cli).is_file():
                         os.environ["CODEX_CLI_PATH"] = cli
                     result = self.server.apply(item["patch"])
+                elif item["op"] == "retries":
+                    result = self.server.retries.snapshot()
                 elif item["op"] == "diagnostics":
                     enabled = item.get("enabled")
                     if enabled is not None and (type(enabled) is not bool or

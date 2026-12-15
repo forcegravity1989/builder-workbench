@@ -15,6 +15,7 @@ export const CodexRequestOptimizerPatchSchema = CodexRequestOptimizerStateSchema
 export type CodexRequestOptimizerState = z.infer<typeof CodexRequestOptimizerStateSchema>
 export type CodexRequestOptimizerPatch = Partial<CodexRequestOptimizerState>
 export type CodexRequestOptimizerApi = {
+  retries(): Promise<CodexOptimizerRetry[]>
   diagnostics(enabled?: boolean): Promise<CodexOptimizerDiagnostics>
   sharing(request: CodexOptimizerSharingRequest): Promise<CodexOptimizerSharingState>
   read(): Promise<CodexRequestOptimizerState>
@@ -63,6 +64,13 @@ export const CodexOptimizerSharingStateSchema = z.object({
 export type CodexOptimizerSharingState = z.infer<typeof CodexOptimizerSharingStateSchema>
 
 const diagnosticCount = z.number().int().nonnegative()
+const codexId = z.string().regex(/^[a-f0-9-]{36}$/)
+export const CodexOptimizerRetriesSchema = z.object({
+  active: z
+    .array(z.object({ threadId: codexId, turn: codexId.nullable(), elapsedMs: diagnosticCount }))
+    .max(1_000)
+})
+export type CodexOptimizerRetry = { sessionId: string; turn: string; elapsedMs: number }
 export const CodexOptimizerDiagnosticsSchema = z.object({
   enabled: z.boolean(),
   records: z
@@ -73,15 +81,8 @@ export const CodexOptimizerDiagnosticsSchema = z.object({
           .string()
           .regex(/^[a-f0-9]{16}$/)
           .nullable(),
-        turn: z
-          .string()
-          .regex(/^[a-f0-9-]{36}$/)
-          .nullable(),
-        threadId: z
-          .string()
-          .regex(/^[a-f0-9-]{36}$/)
-          .nullable()
-          .default(null),
+        turn: codexId.nullable(),
+        threadId: codexId.nullable().default(null),
         localNextHop: z.boolean(),
         kind: z.enum(['generation', 'compact', 'image']),
         time: diagnosticCount,

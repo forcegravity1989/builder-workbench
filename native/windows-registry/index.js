@@ -19,8 +19,8 @@ const HK = {
   DD: 0x80000006
 }
 
-function getRegistryKey(root, path) {
-  const values = getAddon().getKey(root, path)
+function getRegistryKey(root, path, missingAsEmpty = false) {
+  const values = getAddon().getKey(root, path, missingAsEmpty)
   if (!values) {
     return null
   }
