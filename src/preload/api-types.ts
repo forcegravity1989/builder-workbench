@@ -1,3 +1,4 @@
+import type { LocalSkill } from '../shared/workbench/local-skills'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -133,6 +134,10 @@ export type PreloadApi = {
   welinkProjectBot: WelinkProjectBotApi
   antigravityRequestOptimizer: AntigravityRequestOptimizerApi
   codexRequestOptimizer: CodexRequestOptimizerApi
+  localSkills: {
+    list: (scope?: 'network') => Promise<LocalSkill[]>
+    copy: (id: string, target: 'claude' | 'codex') => Promise<void>
+  }
   milestoneRecovery: MilestoneRecoveryApi
   bitbucket: BitbucketApi
   linear: LinearApi

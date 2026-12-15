@@ -155,6 +155,11 @@ const api = {
   welinkProjectBot: welinkProjectBotApi,
   antigravityRequestOptimizer: antigravityRequestOptimizerApi,
   codexRequestOptimizer: codexRequestOptimizerApi,
+  localSkills: {
+    list: (scope?: 'network') => ipcRenderer.invoke('workbench:local-skills:list', scope),
+    copy: (id: string, target: 'claude' | 'codex') =>
+      ipcRenderer.invoke('workbench:local-skills:import', id, target)
+  },
   milestoneRecovery: milestoneRecoveryApi,
   bitbucket: bitbucketApi,
   linear: linearApi,

@@ -1,13 +1,5 @@
 import { useState } from 'react'
-import {
-  Check,
-  Copy,
-  Crosshair,
-  MessageSquarePlus,
-  PenTool,
-  SquareMousePointer,
-  Trash2
-} from 'lucide-react'
+import { Check, Copy, Crosshair, PenTool, SquareMousePointer, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -124,19 +116,20 @@ export function BrowserAnnotateToolMenuItems({
   )
 }
 
-/** Left click starts the surface's primary tool. Right click offers all three tools. */
+/** Left click starts Grab (and opens the palette). Right click offers all three tools. */
 export function BrowserAnnotateToolButton({
   tools,
-  primaryIntent,
   markup,
   notes,
-  showTourAnchors
+  showTourAnchors,
+  standaloneAnnotateActive = false
 }: {
   tools: BrowserChromeElementTools
-  primaryIntent: GrabIntent
   markup: BrowserChromeMarkupTool
   notes?: BrowserChromeNoteActions | null
   showTourAnchors: boolean
+  /** True when Monica renders a dedicated Annotate shortcut button beside this combined button. */
+  standaloneAnnotateActive?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -150,16 +143,22 @@ export function BrowserAnnotateToolButton({
   )
 
   // The entry icon stays put (pressed while on); the palette over the page shows which tool is active.
-  const active = markup.active || tools.activeIntent !== null
+  const active =
+    markup.active ||
+    (tools.activeIntent !== null &&
+      (!standaloneAnnotateActive || tools.activeIntent !== 'annotate'))
 
   // Clicking while armed stops that tool, so the button is always the way back out.
   const onPrimary = (): void => {
     if (markup.active) {
       markup.onToggle()
-    } else if (tools.activeIntent) {
+    } else if (
+      tools.activeIntent &&
+      (!standaloneAnnotateActive || tools.activeIntent !== 'annotate')
+    ) {
       tools.onStartIntent(tools.activeIntent)
     } else {
-      tools.onStartIntent(primaryIntent)
+      tools.onStartIntent('copy')
     }
   }
   const startDraw = (): void => {
@@ -167,14 +166,10 @@ export function BrowserAnnotateToolButton({
     markup.onToggle()
   }
   const hasNotes = Boolean(notes) && tools.annotationCount > 0
-  const PrimaryIcon = primaryIntent === 'annotate' ? MessageSquarePlus : SquareMousePointer
-  const modeLabel =
-    primaryIntent === 'annotate'
-      ? annotateLabel
-      : t('browser.toolbar.annotateMode', 'Annotate, grab or draw')
+  const modeLabel = t('browser.toolbar.annotateMode', 'Annotate, grab or draw')
   const primaryTooltip = active
     ? t('browser.annotatePalette.doneTitle', 'Done (Esc)')
-    : primaryIntent === 'copy' && tools.annotateShortcutLabel && tools.grabShortcutLabel
+    : tools.annotateShortcutLabel && tools.grabShortcutLabel
       ? t('browser.toolbar.annotateModeWithShortcut', 'Annotate, grab or draw ({{value0}})', {
           value0: tools.grabShortcutLabel
         })
@@ -222,8 +217,8 @@ export function BrowserAnnotateToolButton({
                     setMenuOpen(true)
                   }}
                 >
-                  <PrimaryIcon className="size-3.5" />
-                  {tools.annotationCount > 0 ? (
+                  <SquareMousePointer className="size-3.5" />
+                  {!standaloneAnnotateActive && tools.annotationCount > 0 ? (
                     <span className="pointer-events-none absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs leading-none font-semibold text-primary-foreground ring-2 ring-background">
                       {tools.annotationCount}
                     </span>

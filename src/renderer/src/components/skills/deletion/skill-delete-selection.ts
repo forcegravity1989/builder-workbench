@@ -1,3 +1,4 @@
+import { isNetworkEntry } from '../catalog/network-skills'
 import type { DiscoveredSkill } from '../../../../../shared/skills/discovery/skills'
 import { MAX_SKILL_DELETE_BATCH } from '../../../../../shared/skills/deletion/skill-delete-contract'
 import { skillDeletionEligibility } from '../../../../../shared/skills/deletion/skill-deletion-eligibility'
@@ -12,7 +13,7 @@ import type { Translate } from '../../../i18n/use-translate'
 
 /** Do not collapse names: same-name files in different roots are independently deletable. */
 const DELETE_SELECTION_POLICY: SkillSelectionPolicy = {
-  isEligible: (skill) => skillDeletionEligibility(skill).deletable,
+  isEligible: (skill) => !isNetworkEntry(skill) && skillDeletionEligibility(skill).deletable,
   collisionKey: () => null,
   maxSelection: MAX_SKILL_DELETE_BATCH
 }
@@ -23,6 +24,9 @@ export function isSkillDeleteEligible(skill: DiscoveredSkill): boolean {
 
 /** Client eligibility is advisory; the host rechecks placements and may refuse deletion. */
 export function skillDeleteEligibilityReason(skill: DiscoveredSkill, t?: Translate): string | null {
+  if (isNetworkEntry(skill)) {
+    return '请在网络智能体工作台中删除该技能。'
+  }
   const eligibility = skillDeletionEligibility(skill)
   return eligibility.deletable ? null : skillDeleteBlockReasonLabel(eligibility.reason, t)
 }

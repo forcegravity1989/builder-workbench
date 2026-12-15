@@ -240,7 +240,9 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
   botLinkedSkillsFolderOfHome(workspaceId: string | null | undefined): string | null {
     const bot = this.wiredBotLookup.byHome(workspaceId)
     // Unlinking every project hides its skills at once, before the folder's links are removed.
-    return bot?.skillProjects?.length ? botLinkedSkillsFolder(bot.id) : null
+    return bot?.skillProjects?.length || bot?.localSkillIds?.length
+      ? botLinkedSkillsFolder(bot.id)
+      : null
   }
 
   /** The bots on this host's store, read per call. */

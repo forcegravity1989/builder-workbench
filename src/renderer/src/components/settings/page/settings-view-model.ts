@@ -1,5 +1,8 @@
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { useCallback } from 'react'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useAppStore } from '@/store/index'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { SettingsNavGroup } from '@/components/settings/navigation/settings-navigation-types'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -12,6 +15,10 @@ import {
 } from '../navigation/settings-navigation-foundations'
 import { cancelPendingSettingsTargetFocus } from '../navigation/settings-target-focus'
 import type { SettingsSearchResult } from '../navigation/settings-search-results'
+
+function opensSkillsPage(sectionId: string): boolean {
+  return sectionId === 'share-skills' && isWorkbenchShell() && !isWebClientLocation()
+}
 
 export function useSettingsNavigationActions(
   model: Pick<
@@ -72,6 +79,11 @@ export function useSettingsNavigationActions(
       setGeneralSubPage(null)
       setMcpServerSubPage(null)
       releaseNativeAccounts()
+      // Keep the previous settings section as the return destination.
+      if (opensSkillsPage(sectionId)) {
+        useAppStore.getState().openSkillsPage()
+        return
+      }
       setActiveSectionId(sectionId)
     },
     [
@@ -96,6 +108,9 @@ export function useSettingsNavigationActions(
   const openSettingsSearchResult = useCallback(
     async (result: SettingsSearchResult): Promise<void> => {
       const sectionId = result.section.id
+      if (opensSkillsPage(sectionId)) {
+        return scrollToSection(sectionId)
+      }
       if (sectionId !== activeSectionId) {
         if (!(await confirmDiscardSourceControlAiPromptChanges())) {
           return
@@ -112,6 +127,7 @@ export function useSettingsNavigationActions(
     },
     [
       activeSectionId,
+      scrollToSection,
       confirmDiscardSourceControlAiPromptChanges,
       pendingNavSectionRef,
       pendingScrollTargetRef,
