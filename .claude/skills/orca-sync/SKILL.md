@@ -26,7 +26,7 @@ node .claude/skills/orca-sync/scripts/review.mjs plan <B> <N> > review.json
 node .claude/skills/orca-sync/scripts/review.mjs check <B> <N> review.json > checklist.json
 ```
 
-命令中的重定向适用于 UTF-8 终端。Windows PowerShell 5 用 `| Set-Content -Encoding utf8 <文件>` 代替 `>`。`matrix` 校验工作树的矩阵和路径引用。补记后重新生成 plan，仅迁回核对过的判断。check 使用相同的 B、N 和工作树目录，完成后冻结这份补齐后的行为目录提交 K，供前后两版共用。在切换上游基线或退役行为之前完成这一步。
+命令中的重定向适用于 UTF-8 终端。Windows PowerShell 5 用 `| Set-Content -Encoding utf8 <文件>` 代替 `>`。`matrix` 校验工作树的矩阵和路径引用。若 B 自身有重复编号或无效场景引用，先修正主干再固定新的 B。仅在工作树修补无法通过原表校验。补记后重新生成 plan，仅迁回核对过的判断。check 使用相同的 B、N 和工作树目录，完成后冻结这份补齐后的行为目录提交 K，供前后两版共用。在切换上游基线或退役行为之前完成这一步。
 
 ## 第二步 · 找出直接和间接影响
 
@@ -54,13 +54,13 @@ node .claude/skills/orca-sync/scripts/inventory.mjs <N> <F或R> <N> > next.json
 node .claude/skills/orca-sync/scripts/check-index.mjs next.json
 ```
 
-调查清单按树对象和文件模式比较。第一份用同步前的 paths.tsv，第二份用更新后的工作树索引。检查漏记、重复、已退出以及社区没动却被候选改变的路径（含候选独有改动）。`upstreamExceptions` 列出纯上游或双方一致但未原样带入的路径，对照采用范围核实遗漏和有意排除。矩阵和索引自身的预期变化也要解释，保留原输出。共同祖先相同只说明净差异，不能推断意图。
+调查清单按树对象和文件模式比较。第一份用同步前的 paths.tsv，第二份用更新后的工作树索引。检查漏记、重复、已退出以及社区没动却被候选改变的路径（含候选独有改动）。`upstreamExceptions` 列出纯上游或双方一致但未原样带入的路径，对照采用范围核实遗漏和有意排除。保留原输出。调查时逐项核对两个列表。即使退出码为 0，也可能有 upstreamExceptions。changedWithoutUpstream 中的矩阵补录等预期改动会使退出码为 1，须说明依据。两个列表有未解释项就暂停交付。两份清单的 duplicates、missing、retired 都应为空，接续清单还须通过检查并以 0 退出。共同祖先相同只说明净差异，不能推断意图。
 
 独立检视者从合并结果反查用户旅程，覆盖冲突、自动合并、双方同改、单方删除、旧上游对象、旧补丁与共享依赖。逐项确认 `candidateResult` 为何沿用原版、接受社区、适配或移除。看似完整保留也可能漏掉新修复。单独检查品牌、账号、反馈出口、重启、定时及重连。用真实入口反证作者判断，记录发现与复核结果。
 
 ## 第四步 · 让人看懂结论，给下一轮留起点
 
-1. 先验存量，再验新能力。沿用仓库门禁和受影响的上游用例。独立评测使用同一 K、同版工具和同一组测试数据，分别执行 B、F、R。评测窗口从 K 读取完整 `ref/orca-customizations/behaviors.js` 与同目录页面。交付 K 的完整 SHA、`checklist.json`、B/F/R 和环境要求。评测工具按 #1090 独立固定版本，完整读取该工具树的 `.claude/skills/orca-sync-eval/SKILL.md`。用同一份配置逐项执行 `node .claude/skills/orca-sync-eval/run.mjs <配置> <编号>`，每阶段按工具说明更新被测版本和阶段，运行 `node .claude/skills/orca-sync-eval/report.mjs <输出目录> <K>`。只报告工具已支持的实际范围；缺工具、环境或用例明确报未验。截图由取证方打开核对，关键写入需独立读回。
+1. 先验存量，再验新能力。沿用仓库门禁和受影响的上游用例。独立评测使用同一 K、同版工具和同一组测试数据，分别执行 B、F、R。评测窗口从 K 读取完整 `ref/orca-customizations/behaviors.js` 与同目录页面。交付 K 的完整 SHA、`checklist.json`、B/F/R 和环境要求。评测工具按 #1090 独立固定版本，完整读取该工具树的 `.claude/skills/orca-sync-eval/SKILL.md`。各编号按需独立配置环境（如无授权专用配置或双机），同一编号跨阶段固定测试条件，本轮共用输出目录。逐项执行 `node .claude/skills/orca-sync-eval/run.mjs <配置> <编号>`，每阶段按工具说明更新被测版本和阶段，运行 `node .claude/skills/orca-sync-eval/report.mjs <输出目录> <K>`。只报告工具已支持的实际范围；缺工具、环境或用例明确报未验。截图由取证方打开核对，关键写入需独立读回。
 2. 主干前进时，对新 B 从原起点重新生成清单。仅沿用相同提交且证据仍成立的判断，复查新交集、受影响旅程与 CI。保留旧轮的原始证据，不能将不同基线的结果拼成一轮。
 3. 同 PR 更新采用范围、稳定例外、矩阵、Orca 基线说明与路径索引。只把**增量核对起点**推进到最后完整核对的 B。不能跳到同步合入日。这样同步期间新进的 PR 和同步提交自身仍会被下一轮读到。用新基线再次跑 matrix 和接续清单。
 4. 按[同步报告](assets/report.md)把结论写入主验证评论。记录耗时、可归属额度、首次与复测、漏项原因、对下一轮的改进。过程清单及证据随 PR 保存，仓内只保留现行方法。合入后读回真实提交，新发现的遗漏按原编号追溯并更新原报告。

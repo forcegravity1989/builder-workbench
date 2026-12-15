@@ -105,7 +105,7 @@
 | Activity 收件箱                     | 实验功能                                                                                         | 启用实验选项与左侧导航再打开收件箱，关闭后隐藏。                                                                                                                                                                                           | [当前依据](../../src/renderer/src/lib/activity-center-enabled.ts) · [主干改动 #957](https://github.com/forcegravity1989/builder-workbench/pull/957)                                                                                                                                          |
 | Windows Antigravity 凭据目标兼容    | W03 Windows 智能体执行准备                                                                       | 在 Windows 本机 `agy` 已登录且凭据管理器仅存在 `gemini:antigravity-unified` 时打开 Antigravity 聊天，核对识别为已登录且切号写回同一 target；旧 `gemini:antigravity` 仍可向后兼容。                                                         | [Windows 凭据存储](../../src/main/antigravity/native-windows-credentials.ts) · [稳定依据](../upstream.md#27-同步差异与看护) · [问题与复现](https://github.com/forcegravity1989/builder-workbench/issues/1082)                                                                                |
 
-整版同步的双基线验证及命令见 [orca-sync](../../.claude/skills/orca-sync/SKILL.md#交付与下次起点)。日常改动按[开发与检视规范](../../docs/development.md#orca-稳定差异随-pr-维护)同步更新受影响的路径和场景。
+整版同步的双基线验证及命令见 [orca-sync](../../.claude/skills/orca-sync/SKILL.md)。日常改动按[开发与检视规范](../../docs/development.md#orca-稳定差异随-pr-维护)同步更新受影响的路径和场景。
 
 “与共同祖先相同”只说明树内容的净结果。来源列记录版本与补丁，旅程列记录可核实的现行行为。仅在社区实现与 Monica 已上线行为无法兼得时，向产品负责人说明具体用户操作和影响。
 
