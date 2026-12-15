@@ -124,6 +124,7 @@ export async function clone(ctx, c) {
   const phases = await (async () => {
     try {
       await dialog.getByRole('button', { name: /^(克隆|Clone)$/ }).click()
+      const deadline = Date.now() + 120000
       return await until(
         async () => {
           const samples = await observer.evaluate((o) => o.samples)
@@ -131,7 +132,7 @@ export async function clone(ctx, c) {
           if (!current) {
             return false
           }
-          if (!current.open) {
+          if (!current.open || Date.now() >= deadline) {
             return samples
           }
           for (const key of ['percent', 'finishing', 'importing']) {
@@ -158,7 +159,7 @@ export async function clone(ctx, c) {
           }
           return false
         },
-        120000,
+        150000,
         20
       )
     } finally {
@@ -176,14 +177,21 @@ export async function clone(ctx, c) {
   const head = execFileSync('git', ['-C', destination, 'rev-parse', 'HEAD'], {
     encoding: 'utf8'
   }).trim()
-  ctx.check('就绪后关窗', registered === 1 && head === c.head && final.ready && final.at >= exit, {
-    registered,
-    head,
-    exit,
-    maxFrameGap,
-    gitHundreds,
-    phases
-  })
+  if (final.open) {
+    requireFixture(registered === 1 && head === c.head && final.ready, '克隆或登记未就绪')
+  }
+  ctx.check(
+    '就绪后关窗',
+    !final.open && registered === 1 && head === c.head && final.ready && final.at >= exit,
+    {
+      registered,
+      head,
+      exit,
+      maxFrameGap,
+      gitHundreds,
+      phases
+    }
+  )
   const startOfPhase = (s, i, key) => s.open && s[key] && !phases[i - 1]?.[key]
   const capturedPhase = (key, index) => captured.has(`${key}:${index}`)
   const lastHundred = gitHundreds.findLast((progress) => progress.at >= start && progress.at < exit)
@@ -212,12 +220,16 @@ export async function clone(ctx, c) {
     ctx.check('Git 完成提示', !!finish, { at: finish?.at, hundred, exit })
   }
   if (importing || (maxFrameGap < 250 && final.at - exit >= 300)) {
-    ctx.check('Git 退出后导入', !!importing && importing.at >= exit && importing.at < final.at, {
-      at: importing?.at,
-      exit
-    })
+    ctx.check(
+      'Git 退出后导入',
+      !!importing && importing.at >= exit && (final.open || importingIndex < phases.length - 1),
+      {
+        at: importing?.at,
+        exit
+      }
+    )
   }
-  await ctx.shot('关窗后')
+  await ctx.shot(final.open ? '就绪后仍未关窗' : '关窗后')
   requireFixture(
     lastHundred &&
       (finish ? capturedPhase('finishing', finishingIndex) : enough) &&

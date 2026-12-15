@@ -23,6 +23,18 @@ const { stage, sha, target, fixture, profile, port, renderer } = config
 const restartMode = config.M084?.restart ?? 'native'
 requireFixture(['native', 'supervised'].includes(restartMode), 'M084 重启方式无效')
 
+const restartPorts = config.M084?.restartPorts ?? [port, port]
+if (id === 'M084' && config.M084?.restartPorts !== undefined) {
+  requireFixture(
+    restartMode === 'supervised' &&
+      Array.isArray(restartPorts) &&
+      restartPorts.length === 2 &&
+      new Set([port, ...restartPorts]).size === 3 &&
+      restartPorts.every((p) => Number.isInteger(p) && p > 0 && p < 65536),
+    '监督重启需要两个独立的 CDP 端口'
+  )
+}
+
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const tool = git(import.meta.dirname, 'rev-parse', 'HEAD')
 requireFixture(Object.hasOwn(cases, id) && /^(base|first|repair)$/.test(stage), '检查编号和阶段')
@@ -226,7 +238,7 @@ const ctx = {
             sequence,
             mode: restartMode,
             previousPid: old.pid,
-            port,
+            port: restartPorts[sequence - 1],
             renderer,
             profile
           },
@@ -245,7 +257,7 @@ const ctx = {
       async () => {
         let next
         try {
-          next = await connect(config, true)
+          next = await connect({ ...config, port: restartPorts[sequence - 1] }, true)
           lastError = undefined
         } catch (error) {
           lastError = error
@@ -308,6 +320,9 @@ try {
   try {
     checkSource()
   } catch {
+    if (result.block) {
+      ctx.issue('版本核对前的异常', new Error(result.block))
+    }
     result.invalid = true
     result.block = '执行中版本发生变化'
   }
