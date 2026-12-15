@@ -47,8 +47,9 @@ export function diagnostic(error) {
     return error.message
   }
   const where =
-    error?.stack?.match(/(?:browser|sharing|clone|navigation|support|run)\.mjs:\d+:\d+/)?.[0] ||
-    '执行环境'
+    error?.stack?.match(
+      /(?:browser|sharing|clone|navigation|annotate|support|run)\.mjs:\d+:\d+/
+    )?.[0] || '执行环境'
   const kind = /closed|disconnected|Target page/i.test(error?.message)
     ? '页面或进程已退出'
     : error?.name === 'TimeoutError'

@@ -26,6 +26,66 @@ if (!shaPattern.test(revision)) {
   throw new Error('请指定矩阵完整提交')
 }
 const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+function supervisionEvidence(stage, run) {
+  const file = `${stage}/M084-launcher/supervision.json`
+  const absolute = path.join(root, file)
+  if (!existsSync(absolute)) {
+    return { file, issue: '缺少监督启动器记录' }
+  }
+  let record
+  let digest
+  try {
+    const contents = readFileSync(absolute)
+    digest = createHash('sha256').update(contents).digest('hex')
+    record = JSON.parse(contents.toString('utf8').replace(/^\uFEFF/, ''))
+  } catch {
+    return { file, digest, issue: '监督启动器记录不可读' }
+  }
+  const { runner, cleanup, instances, requests, initialGrants, error } = record ?? {}
+  const processMatch =
+    Array.isArray(run.instances) &&
+    run.instances.length === 3 &&
+    Array.isArray(instances) &&
+    run.instances.every(({ pid, port }, generation) => {
+      const instance = instances[generation]
+      return instance?.generation === generation && instance.pid === pid && instance.port === port
+    }) &&
+    Array.isArray(requests) &&
+    requests.length === 2 &&
+    requests.every((request, index) => {
+      const [previous, current] = run.instances.slice(index, index + 2)
+      return (
+        request?.sequence === index + 1 &&
+        request.previousPid === previous.pid &&
+        request.previousPort === previous.port &&
+        request.previousPortReleased === true &&
+        request.currentPid === current.pid &&
+        request.currentPort === current.port
+      )
+    })
+  if (
+    error ||
+    runner?.code !== 0 ||
+    runner.signal !== null ||
+    runner.halted !== true ||
+    !processMatch
+  ) {
+    return { file, digest, issue: '监督启动器未完成本轮重启' }
+  }
+  const ports = new Set(run.instances.map(({ port }) => port))
+  if (
+    initialGrants !== 0 ||
+    cleanup?.remaining !== 0 ||
+    !Array.isArray(cleanup.errors) ||
+    cleanup.errors.length ||
+    !Array.isArray(cleanup.releasedPorts) ||
+    cleanup.releasedPorts.length !== ports.size ||
+    ![...ports].every((port) => cleanup.releasedPorts.includes(port))
+  ) {
+    return { file, digest, issue: '监督启动器未确认授权清零和端口释放' }
+  }
+  return { file, digest, remainingGrants: cleanup.remaining, releasedPorts: cleanup.releasedPorts }
+}
 const versions = versionsFile ? read(versionsFile) : {}
 if (
   versionsFile &&
@@ -104,6 +164,16 @@ for (const id of ids) {
       run.invalid = true
       run.status = '阻断'
       run.block = '缺失证据或运行未结束'
+    }
+    if (id === 'M084' && run.restartMode === 'supervised') {
+      const supervision = supervisionEvidence(stage, run)
+      run.events ??= []
+      run.events.push({ label: '监督重启与独立清理', actual: supervision })
+      if (run.status === '通过' && supervision.issue) {
+        run.invalid = true
+        run.status = '阻断'
+        run.block = supervision.issue
+      }
     }
     row[stage] = run
   }
