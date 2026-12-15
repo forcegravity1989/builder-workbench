@@ -27,6 +27,7 @@ import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
 import { registerLocalSkillHandlers } from '../../workbench/local-skill-ipc'
 import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { hydrateRuntimeEnvironmentManualDisconnects } from '../runtime-environments/connectivity/runtime-environment-manual-disconnect'
+import { registerAntigravityRequestOptimizerHandlers } from '../antigravity-request-optimizer-ipc'
 import { registerCodexRequestOptimizerHandlers } from '../codex-request-optimizer-ipc'
 import { registerW3AccountHandlers } from '../w3-account-ipc'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
@@ -176,6 +177,7 @@ export async function registerCoreHandlers(
     })
     if (isWorkbenchProduct()) {
       registerW3AccountHandlers()
+      registerAntigravityRequestOptimizerHandlers(store)
       if (process.platform === 'win32') {
         registerCodexRequestOptimizerHandlers()
       }

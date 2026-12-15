@@ -11,6 +11,7 @@ import type {
 } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { CodeHubApi } from '../shared/codehub-api'
+import type { AntigravityRequestOptimizerApi } from '../shared/workbench/antigravity-request-optimizer'
 import type { CodexRequestOptimizerApi } from '../shared/workbench/codex-request-optimizer'
 import type { MilestoneRecoveryApi } from '../shared/workbench/milestone-recovery'
 import type { TeamCollaborationApi } from './api/team-collaboration-api'
@@ -131,6 +132,7 @@ export type PreloadApi = {
   codehub: CodeHubApi
   teamCollaboration: TeamCollaborationApi
   welinkProjectBot: WelinkProjectBotApi
+  antigravityRequestOptimizer: AntigravityRequestOptimizerApi
   codexRequestOptimizer: CodexRequestOptimizerApi
   localSkills: {
     list: () => Promise<LocalSkill[]>

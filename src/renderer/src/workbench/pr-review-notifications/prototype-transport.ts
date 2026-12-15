@@ -1,3 +1,4 @@
+import { deliverReviewRequest } from './transport'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { getRuntimeEnvironmentStatus } from '@/runtime/rpc/compatibility/runtime-compatibility-probe'
 import type {
@@ -51,49 +52,9 @@ export async function enrichPrototypeReviewPage(
   return sourceRuntimeId ? { ...page, sourceRuntimeId } : page
 }
 
-export async function deliverPrototypeReviewRequest(
+export function deliverPrototypeReviewRequest(
   request: PrototypeReviewRequest,
   targets: ReviewPeerTarget[]
 ): Promise<PrototypeReviewSendResult> {
-  const snapshots = await window.api.runtimeEnvironments.getStatusSnapshots()
-  const results: ReviewPeerDelivery[] = []
-  for (const target of targets) {
-    try {
-      const snapshot = snapshots.find(
-        (item) =>
-          item.environmentId === target.environmentId &&
-          item.pairingRevision === target.pairingRevision
-      )
-      if (
-        !snapshot ||
-        snapshot.retired ||
-        snapshot.verification !== 'verified' ||
-        snapshot.transport !== 'ready' ||
-        !snapshot.status?.runtimeId
-      ) {
-        throw new Error('主机未连接或配对已变更')
-      }
-      const response = await callRuntimeRpc<{ accepted: boolean }>(
-        { kind: 'environment', environmentId: target.environmentId },
-        'workbench.prototypeReview.receive',
-        request,
-        {
-          timeoutMs: 15_000,
-          expectedEnvironmentPairingRevision: target.pairingRevision,
-          expectedEnvironmentRuntimeId: snapshot.status.runtimeId
-        }
-      )
-      if (!response.accepted) {
-        throw new Error('主机未确认保存原型评审通知')
-      }
-      results.push({ ...target, ok: true })
-    } catch (error) {
-      results.push({
-        ...target,
-        ok: false,
-        error: error instanceof Error ? error.message : String(error)
-      })
-    }
-  }
-  return { sentAt: request.sentAt, results }
+  return deliverReviewRequest(request, targets)
 }

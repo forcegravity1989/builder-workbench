@@ -25,9 +25,20 @@ import * as conversation from '../delivery/structured-agent-session-host-deliver
 import { wireStructuredAgentSessionQueuedMessages as wireQueuedMessages } from '../delivery/structured-agent-session-queued-wiring'
 import * as sessionLogger from './structured-agent-session-logger'
 import { createStructuredAgentSessionWorkspaceSleeper } from '../termination/structured-agent-session-workspace-sleep'
+import { ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY } from '../../../antigravity/antigravity-auto-compact'
+import {
+  bindAntigravityAutoCompactHost,
+  createAntigravityCompactionSettlementWaiter,
+  createAntigravityLatestTurnContextUsageReader
+} from '../../../antigravity/antigravity-auto-compact-host'
+import { computeAgentSessionPayloadFingerprint } from '../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 
 export class StructuredAgentSessionHost {
-  private readonly conversationCommands = new CommandController(() => this.mutationContext(), this)
+  private readonly conversationCommands = new CommandController(
+    () => this.mutationContext(),
+    this,
+    (sessionId) => this.antigravityAutoCompact?.beforeUserSend(sessionId) ?? Promise.resolve()
+  )
   private readonly sessions = createStructuredAgentSessionPublicationWiring({
     client: () => this.clientDelivery,
     delivery: () => this.conversationDelivery,
@@ -63,6 +74,7 @@ export class StructuredAgentSessionHost {
   readonly restartResume: StructuredAgentSessionRestartResume
 
   readonly usageLimitContinue: ReturnType<typeof usageLimit.start>
+  private readonly antigravityAutoCompact: ReturnType<typeof bindAntigravityAutoCompactHost>
 
   constructor(readonly deps: HostTypes.StructuredAgentSessionHostDeps) {
     // Collaborators share a logger wrapper that cannot fail the operation it reports.
@@ -132,6 +144,50 @@ export class StructuredAgentSessionHost {
     })
     this.continuationContext = contextReader(deps, this.lifetime.conversation)
     this.usageLimitContinue = usageLimit.start(this.mutationContext(), this, this.clientDelivery)
+    this.antigravityAutoCompact = bindAntigravityAutoCompactHost({
+      deps: {
+        isAntigravitySession: (sessionId) =>
+          deps.store.getRecord(sessionId)?.provider === 'antigravity',
+        runCompact: (sessionId, clientOperationId) => {
+          const record = deps.store.getRecord(sessionId)
+          return this.conversationCommands.run(
+            { callerKey: ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY },
+            {
+              envelope: {
+                sessionId,
+                clientOperationId,
+                expectedRuntimeFence: record?.lease.runtimeFence ?? null,
+                payloadFingerprint: computeAgentSessionPayloadFingerprint({
+                  method: 'agentSession.conversationCommand',
+                  sessionId,
+                  fields: { command: 'compact' }
+                })
+              },
+              command: 'compact'
+            }
+          )
+        },
+        readLatestTurnContextUsage: createAntigravityLatestTurnContextUsageReader({
+          readCurrentWork: (sessionId) => this.clientDelivery.readCurrentWork(sessionId),
+          readCurrentWorkAtRest: (sessionId) => this.reads.currentWorkAtRest(sessionId),
+          hasSessionRecord: (sessionId) => deps.store.getRecord(sessionId) !== undefined
+        }),
+        waitForCompactionSettled: createAntigravityCompactionSettlementWaiter({
+          readCurrentWork: (sessionId) => this.clientDelivery.readCurrentWork(sessionId),
+          observeJournalPublications: (sessionId, observer) =>
+            this.clientDelivery.observeJournalPublications(sessionId, observer),
+          subscribeTurnCompletions: (subscriber) =>
+            this.clientDelivery.subscribeTurnCompletions(subscriber)
+        }),
+        now: () => this.now(),
+        warn: (message, fields) =>
+          this.deps.logger?.warn?.(message, { scope: 'antigravity-auto-compact', ...fields })
+      },
+      subscribeContextUsage: (listener) =>
+        this.clientDelivery.subscribers.contextUsage.subscribe(listener),
+      subscribeTurnCompletions: (subscriber) =>
+        this.clientDelivery.subscribeTurnCompletions(subscriber)
+    })
     this.runtimeState.startLeaseRenewal()
     this.lifetime.idleSweep.start()
   }
@@ -230,6 +286,7 @@ export class StructuredAgentSessionHost {
     this.sessions.endPublications()
     ;[this.conversationDelivery, this.queued.drain, this.background].forEach((d) => d.dispose())
     this.usageLimitContinue.dispose()
+    this.antigravityAutoCompact.dispose()
   }
 
   async flushAllStreamedEvents(options?: { trigger?: 'quit' | 'update' }): Promise<void> {
