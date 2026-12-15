@@ -1,11 +1,10 @@
 {
-  "verifiedAt": "2026-12-15T08:35:24.432Z",
-  "cdpUrl": "http://127.0.0.1:61288",
-  "populatedCount": 44,
+  "verifiedAt": "2026-12-15T10:03:55.180Z",
+  "cdpUrl": "http://127.0.0.1:51544",
   "failureCardCount": 0,
   "problemsNoticeCount": 0,
   "spanLabel": "2026-W39 → W51 · 全部现算，读不到就是灰",
-  "redPill": "",
+  "redPill": "本周 1 条见红",
   "tabs": [
     {
       "text": "计分表",
@@ -91,384 +90,614 @@
       "isCurrent": true
     }
   ],
-  "rowCount": 6,
-  "treeChildCount": 3,
+  "toneCounts": {
+    "good": 33,
+    "warn": 2,
+    "alert": 9,
+    "neutral": 0,
+    "missing": 34
+  },
+  "populatedRows": 4,
+  "populatedCount": 44,
+  "treeChildren": 3,
   "rows": [
     {
-      "role": "滞后",
+      "roleLabel": "滞后",
+      "isChild": false,
       "name": "PR 合入周期（P50）",
-      "isChild": false,
-      "hasTreeBranch": false,
-      "currentVal": "12.6h",
-      "targetVal": "—",
-      "cellCount": 13,
+      "currentValue": "11.9h",
+      "target": "≤ 24h",
       "cells": [
         {
-          "text": "5.3",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "0.9",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "0",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "4.5",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "7.5",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "13.5",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "42.2",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "4.5",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "15.9",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "6.1",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "9.2",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
-          "text": "3.3",
-          "classes": "wb-sc-heat-pill is-neutral"
-        },
-        {
+          "week": "2026-W39",
           "text": "12.6",
-          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W40",
+          "text": "0.4",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W41",
+          "text": "0",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W42",
+          "text": "11.3",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W43",
+          "text": "15.7",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W44",
+          "text": "19.3",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W45",
+          "text": "59.7",
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
+        },
+        {
+          "week": "2026-W46",
+          "text": "19.1",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W47",
+          "text": "41.6",
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
+        },
+        {
+          "week": "2026-W48",
+          "text": "32.2",
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
+        },
+        {
+          "week": "2026-W49",
+          "text": "13.6",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
+        },
+        {
+          "week": "2026-W50",
+          "text": "29.9",
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
+        },
+        {
+          "week": "2026-W51",
+          "text": "11.9",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         }
       ]
     },
     {
-      "role": "引领",
+      "roleLabel": "引领",
+      "isChild": true,
       "name": "PR 首检/首评耗时（P50）",
-      "isChild": true,
-      "hasTreeBranch": true,
-      "currentVal": "0h",
-      "targetVal": "—",
-      "cellCount": 13,
+      "currentValue": "0.3h",
+      "target": "≤ 2h",
       "cells": [
         {
+          "week": "2026-W39",
           "text": "4.2",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
         },
         {
+          "week": "2026-W40",
           "text": "0",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W41",
           "text": "0",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W42",
           "text": "2",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W43",
           "text": "0.2",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W44",
           "text": "0.1",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W45",
           "text": "0.8",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W46",
           "text": "1.2",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W47",
           "text": "1.5",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W48",
           "text": "0.9",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W49",
           "text": "0",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W50",
           "text": "0.5",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
-          "text": "0",
-          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+          "week": "2026-W51",
+          "text": "0.3",
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         }
       ]
     },
     {
-      "role": "滞后",
+      "roleLabel": "滞后",
+      "isChild": false,
       "name": "多人协作周调用量",
-      "isChild": false,
-      "hasTreeBranch": false,
-      "currentVal": "未知",
-      "targetVal": "—",
-      "cellCount": 13,
+      "currentValue": "未知",
+      "target": "≥ 100",
       "cells": [
         {
+          "week": "2026-W39",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W40",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W41",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W42",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W43",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W44",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W45",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W46",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W47",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W48",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W49",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W50",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W51",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing is-current-week"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         }
       ]
     },
     {
-      "role": "引领",
+      "roleLabel": "引领",
+      "isChild": true,
       "name": "活跃协作特性数",
-      "isChild": true,
-      "hasTreeBranch": true,
-      "currentVal": "未知",
-      "targetVal": "—",
-      "cellCount": 13,
+      "currentValue": "未知",
+      "target": "≥ 3",
       "cells": [
         {
+          "week": "2026-W39",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W40",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W41",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W42",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W43",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W44",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W45",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W46",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W47",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W48",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W49",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W50",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W51",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing is-current-week"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         }
       ]
     },
     {
-      "role": "滞后",
-      "name": "版本端到端周期",
+      "roleLabel": "滞后",
       "isChild": false,
-      "hasTreeBranch": false,
-      "currentVal": "6天",
-      "targetVal": "—",
-      "cellCount": 13,
+      "name": "版本端到端周期",
+      "currentValue": "6天",
+      "target": "≤ 5天",
       "cells": [
         {
+          "week": "2026-W39",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W40",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W41",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W42",
           "text": "2.4",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W43",
           "text": "3.3",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W44",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W45",
           "text": "4.1",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W46",
           "text": "4",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W47",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W48",
           "text": "6.5",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
         },
         {
+          "week": "2026-W49",
           "text": "6.9",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
         },
         {
+          "week": "2026-W50",
           "text": "6.5",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
         },
         {
+          "week": "2026-W51",
           "text": "6",
-          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+          "tone": "warn",
+          "bgColor": "color(srgb 0.989373 0.921373 0.802314)",
+          "textColor": "rgb(146, 64, 14)"
         }
       ]
     },
     {
-      "role": "引领",
-      "name": "版本关键节点留痕率",
+      "roleLabel": "引领",
       "isChild": true,
-      "hasTreeBranch": true,
-      "currentVal": "75%",
-      "targetVal": "—",
-      "cellCount": 13,
+      "name": "版本关键节点留痕率",
+      "currentValue": "75%",
+      "target": "≥ 95%",
       "cells": [
         {
+          "week": "2026-W39",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W40",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W41",
           "text": "—",
-          "classes": "wb-sc-heat-pill is-missing"
+          "tone": "missing",
+          "bgColor": "color(srgb 0.965471 0.961549 0.950059)",
+          "textColor": "color(srgb 0.121569 0.117647 0.113725 / 0.32)"
         },
         {
+          "week": "2026-W42",
           "text": "91.7",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "warn",
+          "bgColor": "color(srgb 0.989373 0.921373 0.802314)",
+          "textColor": "rgb(146, 64, 14)"
         },
         {
+          "week": "2026-W43",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W44",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W45",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W46",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W47",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W48",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W49",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W50",
           "text": "100",
-          "classes": "wb-sc-heat-pill is-neutral"
+          "tone": "good",
+          "bgColor": "color(srgb 0.858039 0.95702 0.88251)",
+          "textColor": "rgb(22, 101, 52)"
         },
         {
+          "week": "2026-W51",
           "text": "75",
-          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+          "tone": "alert",
+          "bgColor": "color(srgb 0.986667 0.876078 0.866196)",
+          "textColor": "rgb(185, 28, 28)"
         }
       ]
     }
@@ -476,66 +705,25 @@
   "hoverChecks": {
     "topRow": {
       "visible": true,
-      "text": "2026-W51 · 本周\n12.6h\n周合入 15 个\nP50 12.6h · 周合入 15 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
-      "tipRect": {
-        "x": 964.5625610351562,
-        "y": 699.1964721679688,
-        "width": 280,
-        "height": 90.8214340209961,
-        "top": 699.1964721679688,
-        "bottom": 790.0179061889648,
-        "left": 964.5625610351562,
-        "right": 1244.5625610351562
-      },
-      "viewportClip": {
-        "top": false,
-        "left": false,
-        "bottom": false,
-        "right": false
-      },
-      "clippedBy": []
+      "text": "2026-W51 · 本周11.9h周合入计划/验收 2 个计划/验收 PR P50 11.9h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
+      "clippedBy": [],
+      "viewportClip": false
     },
     "versionRow": {
       "visible": true,
-      "text": "2026-W51 · 本周\n6天\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\nv1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源：.bw/planning + GitHub PR",
-      "tipRect": {
-        "x": 964.5625610351562,
-        "y": 718.3750610351562,
-        "width": 280,
-        "height": 90.8214340209961,
-        "top": 718.3750610351562,
-        "bottom": 809.1964950561523,
-        "left": 964.5625610351562,
-        "right": 1244.5625610351562
-      },
-      "viewportClip": {
-        "top": false,
-        "left": false,
-        "bottom": false,
-        "right": false
-      },
-      "clippedBy": []
+      "text": "2026-W51 · 本周75%关键节点留痕 3/4v1.5.0 留痕率 75.0%（3/4） · 来源：.bw/planning + GitHub PR",
+      "clippedBy": [],
+      "viewportClip": false
     },
     "detailPrDelivery": {
-      "visible": true,
-      "text": "2026-W51\n12.6h\n周合入 15 个\nP50 12.6h · 周合入 15 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
-      "tipRect": {
-        "x": 462.5714416503906,
-        "y": 656.3303833007812,
-        "width": 260,
-        "height": 86.92857360839844,
-        "top": 656.3303833007812,
-        "bottom": 743.2589569091797,
-        "left": 462.5714416503906,
-        "right": 722.5714416503906
-      },
-      "viewportClip": {
-        "top": false,
-        "left": false,
-        "bottom": false,
-        "right": false
-      },
-      "clippedBy": []
+      "visible": false,
+      "text": "",
+      "clippedBy": [],
+      "viewportClip": false
     }
-  }
+  },
+  "detailTargets": [
+    "目标 ≤ 24h",
+    "目标 ≤ 2h"
+  ]
 }
