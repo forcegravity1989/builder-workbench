@@ -109,27 +109,19 @@
              except Exception:
 --- a/packet_inspector/network_diagnostics.py
 +++ b/packet_inspector/network_diagnostics.py
-@@ -12,6 +12,7 @@
- from pathlib import Path
- import platform
- import re
-+import select
- import socket
- import sqlite3
- import ssl
-@@ -469,12 +470,18 @@
+@@ -469,12 +469,18 @@
          self.forwarded_bytes = 0
  
      @contextmanager
 -    def active(self):
-+    def active(self, downstream=None):
-+        self.downstream = downstream
++    def active(self, proxy_retry=None):
++        self.proxy_retry = proxy_retry
          token = ACTIVE_TRACE.set(self)
          try:
              yield
          finally:
              ACTIVE_TRACE.reset(token)
-+            self.downstream = None
++            self.proxy_retry = None
 +
 +    def proxy_auth_failed(self):
 +        return (self.record["phase"] == "proxy_connect"
@@ -137,16 +129,25 @@
  
      def response(self, response):
          self.record["status"] = response.status
-@@ -531,6 +538,8 @@
+@@ -531,6 +537,8 @@
              destination = host + (":" + str(endpoint["port"]) if endpoint.get("port") else "")
              detail = ("HTTP " + str(proxy_status) + " " + proxy_response.get("reason", "")) if proxy_status else cause["message"]
              message = "代理 CONNECT 失败（" + str(destination) + "）: " + detail + "；请求正文尚未发送。"
 +            if proxy_status == 407:
-+                message = "代理认证失败（HTTP 407），请求正文尚未发送。请检查代理登录状态和系统代理环境变量。"
++                message = "代理认证失败（HTTP 407），请求正文尚未发送。请检查代理是否已登录，以及代理节点与环境变量中的区域是否一致。"
          else:
              labels = {"dns_or_tcp_connect": "DNS 或 TCP 连接失败", "tls": "TLS 连接失败",
                        "request_write": "上游请求上传失败", "response_headers": "等待上游响应失败",
-@@ -728,4 +737,23 @@
+@@ -638,6 +646,8 @@
+         started = time.monotonic()
+         try:
+             result = super()._tunnel()
++            if trace.proxy_retry:
++                trace.proxy_retry.connected(self.sock)
+             self.trace.record["phase"] = "tls" if isinstance(self, http.client.HTTPSConnection) else "request_write"
+             return result
+         finally:
+@@ -728,4 +738,26 @@
  
  class DiagnosticHTTPSHandler(HTTPSHandler):
      def do_open(self, http_class, req, **kwargs):
@@ -154,23 +155,26 @@
 +        trace = ACTIVE_TRACE.get()
 +        # Each do_open creates a fresh connection. Only a rejected CONNECT
 +        # proves that no application headers or body reached the origin.
-+        delays = iter((2, 4, 8))
-+        while True:
-+            try:
-+                return super().do_open(DiagnosticHTTPSConnection, req, **kwargs)
-+            except urllib_request.URLError:
-+                if not (trace and trace.downstream and req._tunnel_host and trace.proxy_auth_failed()):
-+                    raise
-+                delay = next(delays, None)
-+                if delay is None or time.monotonic() - trace.start + delay >= req.timeout:
-+                    raise
-+                # The downstream POST was fully consumed. EOF or unexpected
-+                # input during backoff invalidates the pending upload.
-+                if select.select([trace.downstream], [], [], delay)[0]:
-+                    raise
-+                trace.record.pop("proxy_connect_response")
-+                trace.record["flow"].pop("upload_interrupted", None)
-+                trace.record["proxy_connect_retries"] = trace.record.get("proxy_connect_retries", 0) + 1
++        retry = trace and trace.proxy_retry
++        timeout = req.timeout
++        try:
++            while True:
++                try:
++                    return super().do_open(DiagnosticHTTPSConnection, req, **kwargs)
++                except urllib_request.URLError:
++                    if not (retry and req._tunnel_host and trace.proxy_auth_failed()):
++                        raise
++                    remaining = retry.wait(timeout)
++                    if not remaining:
++                        raise
++                    req.timeout = min(timeout, remaining)
++                    trace.record.pop("proxy_connect_response")
++                    trace.record["flow"].pop("upload_interrupted", None)
++                    trace.record["proxy_connect_retries"] = trace.record.get("proxy_connect_retries", 0) + 1
++        finally:
++            req.timeout = timeout
++            if retry:
++                retry.clear()
 --- a/packet_inspector/server.py
 +++ b/packet_inspector/server.py
 @@ -1515,10 +1515,13 @@
@@ -178,7 +182,7 @@
              packet_id=packet_id, session_id=session_id, kind="relay_compaction", outgoing_encoding=encoding, opener=opener)
          try:
 -            with trace.active():
-+            with trace.active(self.connection):
++            with trace.active(self.proxy_retry):
                  return self._checkpoint_request(upstream, suffix, compact_headers, body, trace, opener=opener)
          except Exception as exc:
              trace.finish(exc)
@@ -226,7 +230,7 @@
                     reason="bad_request" if retry else "initial", timeout_ms=round(timeout * 1000))
              try:
 -                with network_trace.active():
-+                with network_trace.active(self.connection if writes_responses and not retry else None):
++                with network_trace.active(self.proxy_retry if writes_responses and not retry else None):
                      response = request_opener.open(request, timeout=timeout)
              except HTTPError as exc:
                  response = exc

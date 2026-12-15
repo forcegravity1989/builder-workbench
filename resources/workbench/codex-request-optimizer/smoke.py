@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 import random
+import sys
 from pathlib import Path
 import secrets
 import socket
@@ -59,7 +60,7 @@ class Origin(BaseHTTPRequestHandler):
 
 def request(url, body, headers=None, *, suffix="/responses"):
     target = urlsplit(url)
-    client = http.client.HTTPConnection(target.hostname, target.port, timeout=40)
+    client = http.client.HTTPConnection(target.hostname, target.port, timeout=330 if "--long" in sys.argv else 40)
     try:
         client.request("POST", target.path + suffix, body,
                        {"Content-Type": "application/json", **(headers or {})})
@@ -330,26 +331,48 @@ def exercise(root, origin):
             origin.proxy_statuses = [407, 403]
             status, _ = request(implicit["openai_base_url"], plain, suffix=suffix)
             assert status == 403 and origin.connections == [expected] * 2, (status, origin.connections)
+            count += 1
+            if "--long" in sys.argv:
+                origin.connections.clear()
+                origin.proxy_statuses = [407] * 9
+                status, _ = request(implicit["openai_base_url"], plain, suffix=suffix)
+                assert status == 407 and origin.connections == [expected] * 8, (status, origin.connections)
+                count += 1
+                row = latest(directory, count)
+                assert row["status"] == 407 and row["kind"] == ("compact" if suffix.endswith("/compact") else "generation"), row
+                assert row["outboundBytes"] is None and not row["localNextHop"], row
+                assert row["summaryCalls"] == 0 and not row["summaryFailed"], row
+        if "--long" in sys.argv:
+            # A rejected summary tunnel must exhaust one bounded budget, without a
+            # model upload or a local 503 that could trigger another round of retries.
+            call("apply", "--budget-bytes", "100000")
             origin.connections.clear()
-            origin.proxy_statuses = [407] * 5
-            status, _ = request(implicit["openai_base_url"], plain, suffix=suffix)
-            assert status == 407 and origin.connections == [expected] * 4, (status, origin.connections)
-            count += 2
-            row = latest(directory, count)
-            assert row["status"] == 407 and row["kind"] == ("compact" if suffix.endswith("/compact") else "generation"), row
-            assert row["outboundBytes"] is None and not row["localNextHop"], row
-            assert row["summaryCalls"] == 0 and not row["summaryFailed"], row
-        # A rejected summary tunnel must exhaust one bounded budget, without a
-        # model upload or a local 503 that could trigger another round of retries.
-        call("apply", "--budget-bytes", "100000")
+            origin.proxy_statuses = [407] * 9
+            status, payload = request(implicit["openai_base_url"], summary_body, {"session_id": "session-proxy"})
+            assert status == 407 and origin.connections == ["api.openai.com:443"] * 8, (status, origin.connections)
+            assert payload["error"]["code"] == "inspector_proxy_connect_failed" and "代理认证" in payload["error"]["message"]
+            row = latest(directory, count + 1)
+            assert row["status"] == 407 and row["summaryCalls"] == 1 and row["summaryFailed"], row
+            assert row["outboundBytes"] is None
+        # Progress is transient and works with diagnostic collection disabled.
+        diagnostics(directory, enabled=False)
+        target = urlsplit(implicit["openai_base_url"])
+        thread = "018effff-0000-7000-8000-111111111111"
         origin.connections.clear()
-        origin.proxy_statuses = [407] * 5
-        status, payload = request(implicit["openai_base_url"], summary_body, {"session_id": "session-proxy"})
-        assert status == 407 and origin.connections == ["api.openai.com:443"] * 4, (status, origin.connections)
-        assert payload["error"]["code"] == "inspector_proxy_connect_failed" and "代理认证" in payload["error"]["message"]
-        row = latest(directory, count + 1)
-        assert row["status"] == 407 and row["summaryCalls"] == 1 and row["summaryFailed"], row
-        assert row["outboundBytes"] is None
+        origin.proxy_statuses = [407, 403]
+        client = http.client.HTTPConnection(target.hostname, target.port, timeout=10)
+        try:
+            client.request("POST", target.path + "/responses", plain,
+                           {"Content-Type": "application/json", "thread-id": thread})
+            deadline = time.monotonic() + 4
+            while not (active := diagnostics(directory, op="retries")["active"]):
+                assert time.monotonic() < deadline
+                time.sleep(.1)
+            assert len(active) == 1 and active[0]["threadId"] == thread and active[0]["turn"] is None
+        finally:
+            client.close()
+        time.sleep(5.5)
+        assert not diagnostics(directory, op="retries")["active"] and len(origin.connections) == 1
         with occupy_retired_entry(directory) as unrelated:
             assert not call("get")["enabled"]
             unrelated.settimeout(.1)
@@ -362,7 +385,7 @@ def exercise(root, origin):
                 raise AssertionError("Offline restoration contacted the unrelated listener")
         assert tomllib.loads(config.read_text(encoding="utf8")) == {"model": "fixture"}
         print("Passed: default-off, existing route, image MCP and native restore, wire budget, "
-              "bounded 400s, CONNECT 407 recovery and exhaustion, original usage, loop rejection, independent config edits.")
+              "bounded 400s, CONNECT 407 backoff and cancellation, original usage, loop rejection, independent config edits.")
     finally:
         if (directory / "controller.json").exists():
             try:

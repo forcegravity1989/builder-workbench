@@ -15,7 +15,7 @@ Windows x64 制品从 [codex-request-optimizer d9fa3ad908a28727676c43525bcb9d6c9
 
 更新来源时同时检查构建差异断言、许可与 packaged smoke。smoke.py 在 Windows CI 使用临时配置和模拟上游验证打包文件。真实企业出口与 Codex App / CLI 交互由内网验收补充。
 
-upstream.patch 在 network_diagnostics.py 与 server.py 处理 HTTP 代理拒绝建立 HTTPS 隧道的情况。普通请求、Codex 原生压缩和接力摘要仅在确认代理对 CONNECT 返回 407 且正文尚未发送时，依次等待 2、4、8 秒重连。客户端断开时结束等待。持续失败向客户端返回 407 和代理认证提示。正文送达后收到的 HTTP 407 不触发重发。
+upstream.patch 在 network_diagnostics.py 与 server.py 处理 HTTP 代理拒绝建立 HTTPS 隧道的情况。普通请求、Codex 原生压缩和接力摘要仅在确认代理对 CONNECT 返回 407 且正文尚未发送时，由 Monica 的 proxy_retry.py 依次等待 5、10、20、40 秒，此后每隔 60 秒重连。同一次转发的摘要和原请求共用从首次拒绝起算的 300 秒窗口，剩余时间不足时等到截止即返回。签名控制入口只提供当前等待中的会话、回合和时长，无需开启诊断。使用 smoke.py --long 可额外验证三条路径的持续拒绝。客户端断开时结束等待。持续失败向客户端返回 407 和代理认证提示。正文送达后收到的 HTTP 407 不触发重发。
 
 本地补丁在安全分段让实测整包小于此前最小值时保存摘要映射，继续使用上游的会话隔离、前缀校验与过期策略。失败时将已覆盖项数、调用次数、最后本地实测大小与停因传给诊断。
 

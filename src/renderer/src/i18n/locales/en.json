@@ -61,6 +61,7 @@
     "tokens": "Input tokens · upstream response usage"
   },
   "codexRetry": {
+    "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
     "waiting": "Codex is still retrying. You can wait or stop this turn. If you keep seeing 407, check your proxy credentials and region."
   },
   "codexSharing": {
