@@ -7848,6 +7848,8 @@
           "3bb655c117": "Назад"
         },
         "AddRepoSteps": {
+          "finishingClone": "Завершение клонирования…",
+          "importingProject": "Импорт проекта…",
           "569326d9cc": "Выбрать папку",
           "a93ef169b5": "Открыть файловую систему сервера",
           "2ce3f6edf8": "/path/to/destination",

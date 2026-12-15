@@ -6767,6 +6767,8 @@
           "3bb655c117": "뒤로"
         },
         "AddRepoSteps": {
+          "finishingClone": "클론 마무리 중…",
+          "importingProject": "프로젝트 가져오는 중…",
           "569326d9cc": "폴더 선택",
           "a93ef169b5": "서버 파일 시스템 찾아보기",
           "2ce3f6edf8": "/path/to/destination",
