@@ -1,270 +1,150 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>三大关键特性指标记分牌（计分表升级版）· 实机验证报告</title>
-    <style>
-      :root {
-        --bg: #f6f8fa;
-        --card: #ffffff;
-        --text: #1f2328;
-        --muted: #59636e;
-        --border: #d0d7de;
-        --accent: #0969da;
-        --ok-bg: #dafbe1;
-        --ok-fg: #116329;
-        --neutral-bg: #eff2f5;
-        --neutral-fg: #59636e;
-        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        padding: 32px 24px 64px;
-        background: var(--bg);
-        color: var(--text);
-        font: 14px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-      }
-      .container {
-        max-width: 1120px;
-        margin: 0 auto;
-      }
-      header {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 24px 28px;
-        margin-bottom: 24px;
-      }
-      h1 {
-        margin: 0 0 8px;
-        font-size: 22px;
-      }
-      .meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 20px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      .meta code {
-        font-family: var(--mono);
-        background: #eff2f5;
-        padding: 2px 6px;
-        border-radius: 4px;
-        color: var(--text);
-      }
-      .badge {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-      }
-      .badge-ok {
-        background: var(--ok-bg);
-        color: var(--ok-fg);
-      }
-      .badge-neutral {
-        background: var(--neutral-bg);
-        color: var(--neutral-fg);
-      }
-      section {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 22px 26px;
-        margin-bottom: 20px;
-      }
-      h2 {
-        margin: 0 0 12px;
-        font-size: 17px;
-        border-bottom: 1px solid #eaeef2;
-        padding-bottom: 8px;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13px;
-      }
-      th,
-      td {
-        border: 1px solid var(--border);
-        padding: 8px 10px;
-        text-align: left;
-      }
-      th {
-        background: #f6f8fa;
-        font-weight: 600;
-      }
-      .grid-2 {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-      }
-      @media (max-width: 860px) {
-        .grid-2 {
-          grid-template-columns: 1fr;
-        }
-      }
-      figure {
-        margin: 12px 0 0;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        overflow: hidden;
-        background: #fff;
-      }
-      figure img {
-        display: block;
-        width: 100%;
-        height: auto;
-      }
-      figcaption {
-        padding: 8px 12px;
-        font-size: 12px;
-        color: var(--muted);
-        background: #f6f8fa;
-        border-top: 1px solid var(--border);
-      }
-      ul {
-        margin: 8px 0 0;
-        padding-left: 20px;
-      }
-      li {
-        margin: 4px 0;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <header>
-        <h1>三大关键特性指标记分牌（计分表升级版）· 实机验证报告</h1>
-        <div class="meta">
-          <span>分支：<code>forcegravity1989/metrics-leading-lagging-tabs</code></span>
-          <span>提交：<code>13a052cd2f</code></span>
-          <span>窗口：<code>近 12 周 · W40–W51</code></span>
-          <span>实机时间：<code>2026-12-15T03:17:16Z</code></span>
-          <span class="badge badge-ok">failureCardCount = 0</span>
-          <span class="badge badge-ok">problemsNoticeCount = 0</span>
-          <span class="badge badge-ok">hover clippedBy = []</span>
-        </div>
-      </header>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PR #1087 实机验证报告 · 13 周热力格矩阵 + 滞后/引领树状缩进记分牌</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --ink: #18181b;
+      --muted: #52525b;
+      --line: #e4e4e7;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #047857;
+      --accent: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 24px 56px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 14px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    p { margin: 0 0 10px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    figure { margin: 0; }
+    figcaption { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    code {
+      background: #f4f4f5;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>PR #1087 实机验证报告 · 13 周热力格矩阵 + 滞后/引领树状缩进记分牌</h1>
+      <div class="meta">
+        <span class="badge">实机验证通过 · 零前景干扰 · 零红告警</span>
+        <span>分支：<code>forcegravity1989/metrics-scorecard-table</code></span>
+        <span>提交：<code>02b1446f38</code></span>
+        <span>环境：Windows 隔离隐藏桌面（<code>hidden_desktop_run.py cdp</code> + 真实 Electron）</span>
+        <span>验证时间：2026-12-15</span>
+      </div>
+    </header>
 
-      <section>
-        <h2>1. 计分表设计升级要点（借鉴 #304 / #380 / #141）</h2>
-        <ul>
-          <li><strong>默认首屏「计分表（Scorecard）」总览表</strong>：按三大关键特性分组展示，单屏即可扫描全部 6 项结果/引领指标与业务价值主张，并通过 Tab 或行内「详情 ›」下钻到单特性详图。</li>
-          <li><strong>近 12 周面积折线趋势图（Sparkline &amp; 详图）</strong>：统一拉齐 W40–W51 12 周时间窗；仅在连续有数周期之间连线，缺失周自然断线留白，无数据状态以中性灰呈现「未知」且不触发红色告警。</li>
-          <li><strong>较上期变化（Delta）+ 起点基线（Baseline）同列对比</strong>：依据指标优劣方向（<code>lower_is_better</code> / <code>higher_is_better</code>）着色，一眼辨识改善与回退。</li>
-          <li><strong>悬停明细无 <code>overflow</code> 裁切</strong>：验证首行（PR 合入周期）、末组（版本端到端周期）及详表 Tab 悬停浮层，DOM 几何校验 <code>clippedBy = []</code>、<code>viewportClip = false</code>。</li>
-        </ul>
-      </section>
+    <section>
+      <h2>核心验收结果总览</h2>
+      <table>
+        <thead>
+          <tr><th>验收项</th><th>实机观测结果</th><th>结论</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>隐藏桌面零泄露守卫</td><td><code>leaked_to_default_desktop = []</code>，隔离 <code>ORCA_DEV_USER_DATA_PATH</code>，用户前景桌面零弹窗/零抢焦点</td><td><span class="badge">通过</span></td></tr>
+          <tr><td>13 周热力格矩阵</td><td><code>weekCols = 13</code>（<code>2026-W39 → W51</code>），数字居中，末列 <code>本周</code> 细框高亮，缺失周灰底 <code>—</code></td><td><span class="badge">通过</span></td></tr>
+          <tr><td>滞后 / <code>└ 引领</code> 树状缩进</td><td><code>rows = 6</code>、<code>treeChildren = 3</code>，每组滞后父指标下挂缩进引领子指标</td><td><span class="badge">通过</span></td></tr>
+          <tr><td>右侧「当前」与「目标」列</td><td>PR 合入 <code>12.6h</code> / 首检 <code>0h</code> / 协作双指标 <code>未知</code> / 版本周期 <code>6天</code> / 留痕率 <code>75%</code>；未设目标显示 <code>—</code></td><td><span class="badge">通过</span></td></tr>
+          <tr><td>零红色采集报错横幅</td><td><code>failureCardCount = 0</code>、<code>problemsNoticeCount = 0</code>；未配置运营口令的「多人协作优化」整行灰底 <code>—</code> + <code>未知</code></td><td><span class="badge">通过</span></td></tr>
+          <tr><td>悬停明细无裁切</td><td>首行、末组与单特性详图悬停浮层均为 <code>visible = true</code>、<code>clippedBy = []</code>、<code>viewportClip = false</code></td><td><span class="badge">通过</span></td></tr>
+        </tbody>
+      </table>
+    </section>
 
-      <section>
-        <h2>2. 实机采样读数汇总（6 项指标 · 零红告警）</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>特性组</th>
-              <th>指标</th>
-              <th>角色</th>
-              <th>当前读数</th>
-              <th>较上期 / 起点</th>
-              <th>副指标 / 状态说明</th>
-              <th>12 周有效点</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Monica PR 交付效率</td>
-              <td>PR 合入周期（P50）</td>
-              <td>结果</td>
-              <td><strong>12.8h</strong></td>
-              <td>+9.5h / 起点 0.9h</td>
-              <td>周合入 11 个</td>
-              <td>12 点（1 段连续线）</td>
-            </tr>
-            <tr>
-              <td>Monica PR 交付效率</td>
-              <td>PR 首检/首评耗时（P50）</td>
-              <td>引领</td>
-              <td><strong>0h</strong></td>
-              <td>-0.5h / 起点 0h</td>
-              <td>一次过检 100.0%（12/12）</td>
-              <td>12 点（1 段连续线）</td>
-            </tr>
-            <tr>
-              <td>多人协作优化</td>
-              <td>多人协作周调用量</td>
-              <td>结果</td>
-              <td><span class="badge badge-neutral">未知</span></td>
-              <td>—</td>
-              <td>待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）</td>
-              <td>0 点（中性未知态）</td>
-            </tr>
-            <tr>
-              <td>多人协作优化</td>
-              <td>活跃协作特性数</td>
-              <td>引领</td>
-              <td><span class="badge badge-neutral">未知</span></td>
-              <td>—</td>
-              <td>待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）</td>
-              <td>0 点（中性未知态）</td>
-            </tr>
-            <tr>
-              <td>关键项目版本运作</td>
-              <td>版本端到端周期</td>
-              <td>结果</td>
-              <td><strong>6天</strong></td>
-              <td>-0.5天 / 起点 2.4天</td>
-              <td>全流程闭环 100.0% · 开发 3.2天/验收 2.8天</td>
-              <td>8 点（3 段连续线）</td>
-            </tr>
-            <tr>
-              <td>关键项目版本运作</td>
-              <td>版本关键节点留痕率</td>
-              <td>引领</td>
-              <td><strong>100%</strong></td>
-              <td>持平 / 起点 91.7%</td>
-              <td>首 PR 合入 0.3天 · 留痕 4/4</td>
-              <td>9 点（1 段连续线）</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+    <section>
+      <h2>1. 13 周热力格矩阵全貌（W39–W50 + 本周 · 滞后/引领树状缩进）</h2>
+      <p>左侧以「滞后 / <code>└ 引领</code>」树状缩进呈现 3 组 6 条指标，中间为近 13 周紧凑色块格，右侧紧接「当前」与「目标」列；「多人协作优化」在未配置 <code>BW_SHARE_OPERATIONS_PASSWORD</code> 时整行灰底 <code>—</code> 与中性「未知」，零红色告警。</p>
+      <figure>
+        <figcaption>scorecard-overview.png（1314×365 · 真实 Electron 实机渲染）</figcaption>
+        <img src="./scorecard-overview.png" alt="13 周热力格矩阵记分牌全貌" />
+      </figure>
+    </section>
 
-      <section>
-        <h2>3. 计分表全貌与悬停明细（无 overflow 裁切实证）</h2>
+    <section>
+      <h2>2. 任意周格悬停明细（零 overflow 裁切）</h2>
+      <p>悬停首行「PR 合入周期（P50）」与下组「版本端到端周期」的「本周」格，浮层完整展示周次、主读数、样本摘要与来源说明，DOM 几何检查 <code>clippedBy = []</code>。</p>
+      <div class="grid-2">
         <figure>
-          <img src="scorecard-overview.png" alt="新版计分表全貌" />
-          <figcaption>图 1：默认首屏「计分表」全貌（近 12 周 W40–W51，3 大特性组 6 项指标，零红色告警）</figcaption>
-        </figure>
-        <div class="grid-2">
-          <figure>
-            <img src="scorecard-hover-top.png" alt="计分表首行悬停明细" />
-            <figcaption>图 2：悬停第 1 行「PR 合入周期（P50）」W51 明细浮层（<code>clippedBy = []</code>，无裁切）</figcaption>
-          </figure>
-          <figure>
-            <img src="scorecard-hover-version.png" alt="计分表末组悬停明细" />
-            <figcaption>图 3：悬停「关键项目版本运作 · 版本端到端周期」W51 明细浮层（<code>clippedBy = []</code>，无裁切）</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section>
-        <h2>4. 单特性详表下钻与总览页全貌</h2>
-        <figure>
-          <img src="detail-pr-delivery-hover.png" alt="Monica PR 交付效率详表悬停" />
-          <figcaption>图 4：切换至「Monica PR 交付效率」详表 Tab（双列 12 周面积折线图 + 悬停明细无裁切）</figcaption>
+          <figcaption>首行本周格悬停（scorecard-hover-top.png）</figcaption>
+          <img src="./scorecard-hover-top.png" alt="首行本周格悬停明细" />
         </figure>
         <figure>
-          <img src="overview-full.png" alt="总览页全貌" />
-          <figcaption>图 5：项目总览页全貌（上方关键里程碑日排期 + 下方新版计分表，零红告警）</figcaption>
+          <figcaption>版本组本周格悬停（scorecard-hover-version.png）</figcaption>
+          <img src="./scorecard-hover-version.png" alt="版本组本周格悬停明细" />
         </figure>
-      </section>
-    </div>
-  </body>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. 单特性详图切换交互（Monica PR 交付效率 · 13 周趋势折线）</h2>
+      <p>点击页签或指标名下钻至「Monica PR 交付效率」双列详图，同步升级为 13 周（W39–W51）面积折线趋势并保留无裁切悬停明细。</p>
+      <figure>
+        <figcaption>detail-pr-delivery-hover.png（点击切换 + W51 悬停明细）</figcaption>
+        <img src="./detail-pr-delivery-hover.png" alt="单特性详图切换与悬停" />
+      </figure>
+    </section>
+
+    <section>
+      <h2>4. 总览页全貌（零红告警）</h2>
+      <figure>
+        <figcaption>overview-full.png（1440×920 完整视口）</figcaption>
+        <img src="./overview-full.png" alt="总览页全貌" />
+      </figure>
+    </section>
+  </div>
+</body>
 </html>

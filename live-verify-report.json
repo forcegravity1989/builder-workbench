@@ -1,129 +1,491 @@
 {
-  "verifiedAt": "2026-12-15T03:17:16.322Z",
-  "cdpUrl": "http://127.0.0.1:9345",
+  "verifiedAt": "2026-12-15T08:35:24.432Z",
+  "cdpUrl": "http://127.0.0.1:61288",
+  "populatedCount": 44,
   "failureCardCount": 0,
   "problemsNoticeCount": 0,
-  "scorecard": {
-    "spanLabel": "近 12 周 · W40–W51",
-    "tabs": [
-      {
-        "text": "计分表",
-        "selected": true
-      },
-      {
-        "text": "Monica PR 交付效率",
-        "selected": false
-      },
-      {
-        "text": "多人协作优化",
-        "selected": false
-      },
-      {
-        "text": "关键项目版本运作",
-        "selected": false
-      }
-    ],
-    "groups": [
-      {
-        "name": "Monica PR 交付效率",
-        "value": "缩短 PR 从提交到首次反馈与合入的周期，保持稳定高通过率的持续交付。",
-        "rows": [
-          {
-            "metricName": "PR 合入周期（P50）",
-            "sub": "周合入 11 个",
-            "role": "结果",
-            "num": "12.8h",
-            "target": "",
-            "delta": "+9.5h",
-            "baseline": "起点 0.9h",
-            "dotCount": 12,
-            "svgPathCount": 1
-          },
-          {
-            "metricName": "PR 首检/首评耗时（P50）",
-            "sub": "一次过检 100.0%（12/12）",
-            "role": "引领",
-            "num": "0h",
-            "target": "",
-            "delta": "-0.5h",
-            "baseline": "起点 0h",
-            "dotCount": 12,
-            "svgPathCount": 1
-          }
-        ]
-      },
-      {
-        "name": "多人协作优化",
-        "value": "让团队在共享主机、工件分享与评审通知上顺畅协作，提升协作特性的真实采用与会话转化。",
-        "rows": [
-          {
-            "metricName": "多人协作周调用量",
-            "sub": "待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）",
-            "role": "结果",
-            "num": "未知",
-            "target": "",
-            "delta": "",
-            "baseline": "",
-            "dotCount": 0,
-            "svgPathCount": 0
-          },
-          {
-            "metricName": "活跃协作特性数",
-            "sub": "待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）",
-            "role": "引领",
-            "num": "未知",
-            "target": "",
-            "delta": "",
-            "baseline": "",
-            "dotCount": 0,
-            "svgPathCount": 0
-          }
-        ]
-      },
-      {
-        "name": "关键项目版本运作",
-        "value": "让每个版本从制定目标、关联交付到验收归档全流程留痕、按节奏闭环。",
-        "rows": [
-          {
-            "metricName": "版本端到端周期",
-            "sub": "全流程闭环 100.0% · 开发 3.2天/验收 2.8天",
-            "role": "结果",
-            "num": "6天",
-            "target": "",
-            "delta": "-0.5天",
-            "baseline": "起点 2.4天",
-            "dotCount": 8,
-            "svgPathCount": 3
-          },
-          {
-            "metricName": "版本关键节点留痕率",
-            "sub": "首 PR 合入 0.3天 · 留痕 4/4",
-            "role": "引领",
-            "num": "100%",
-            "target": "",
-            "delta": "持平",
-            "baseline": "起点 91.7%",
-            "dotCount": 9,
-            "svgPathCount": 1
-          }
-        ]
-      }
-    ],
-    "fullText": "记分牌\n近 12 周 · W40–W51\n批注\n配置指标\n计分表\nMonica PR 交付效率\n多人协作优化\n关键项目版本运作\n特性 / 指标\n角色\n当前读数\n较上期 / 起点\n近 12 周趋势（W40–W51）\nMonica PR 交付效率\n缩短 PR 从提交到首次反馈与合入的周期，保持稳定高通过率的持续交付。\n详情\nPR 合入周期（P50）\n周合入 11 个\n结果\n12.8h\n+9.5h\n起点 0.9h\nPR 首检/首评耗时（P50）\n一次过检 100.0%（12/12）\n引领\n0h\n-0.5h\n起点 0h\n多人协作优化\n让团队在共享主机、工件分享与评审通知上顺畅协作，提升协作特性的真实采用与会话转化。\n详情\n多人协作周调用量\n待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）\n结果\n未知\n—\n活跃协作特性数\n待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）\n引领\n未知\n—\n关键项目版本运作\n让每个版本从制定目标、关联交付到验收归档全流程留痕、按节奏闭环。\n详情\n版本端到端周期\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\n结果\n6天\n-0.5天\n起点 2.4天\n版本关键节点留痕率\n首 PR 合入 0.3天 · 留痕 4/4\n引领\n100%\n持平\n起点 91.7%"
-  },
+  "spanLabel": "2026-W39 → W51 · 全部现算，读不到就是灰",
+  "redPill": "",
+  "tabs": [
+    {
+      "text": "计分表",
+      "selected": true
+    },
+    {
+      "text": "Monica PR 交付效率",
+      "selected": false
+    },
+    {
+      "text": "多人协作优化",
+      "selected": false
+    },
+    {
+      "text": "关键项目版本运作",
+      "selected": false
+    }
+  ],
+  "weekHeaders": [
+    {
+      "text": "39",
+      "title": "2026-W39",
+      "isCurrent": false
+    },
+    {
+      "text": "40",
+      "title": "2026-W40",
+      "isCurrent": false
+    },
+    {
+      "text": "41",
+      "title": "2026-W41",
+      "isCurrent": false
+    },
+    {
+      "text": "42",
+      "title": "2026-W42",
+      "isCurrent": false
+    },
+    {
+      "text": "43",
+      "title": "2026-W43",
+      "isCurrent": false
+    },
+    {
+      "text": "44",
+      "title": "2026-W44",
+      "isCurrent": false
+    },
+    {
+      "text": "45",
+      "title": "2026-W45",
+      "isCurrent": false
+    },
+    {
+      "text": "46",
+      "title": "2026-W46",
+      "isCurrent": false
+    },
+    {
+      "text": "47",
+      "title": "2026-W47",
+      "isCurrent": false
+    },
+    {
+      "text": "48",
+      "title": "2026-W48",
+      "isCurrent": false
+    },
+    {
+      "text": "49",
+      "title": "2026-W49",
+      "isCurrent": false
+    },
+    {
+      "text": "50",
+      "title": "2026-W50",
+      "isCurrent": false
+    },
+    {
+      "text": "本周",
+      "title": "2026-W51",
+      "isCurrent": true
+    }
+  ],
+  "rowCount": 6,
+  "treeChildCount": 3,
+  "rows": [
+    {
+      "role": "滞后",
+      "name": "PR 合入周期（P50）",
+      "isChild": false,
+      "hasTreeBranch": false,
+      "currentVal": "12.6h",
+      "targetVal": "—",
+      "cellCount": 13,
+      "cells": [
+        {
+          "text": "5.3",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0.9",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "4.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "7.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "13.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "42.2",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "4.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "15.9",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "6.1",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "9.2",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "3.3",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "12.6",
+          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+        }
+      ]
+    },
+    {
+      "role": "引领",
+      "name": "PR 首检/首评耗时（P50）",
+      "isChild": true,
+      "hasTreeBranch": true,
+      "currentVal": "0h",
+      "targetVal": "—",
+      "cellCount": 13,
+      "cells": [
+        {
+          "text": "4.2",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "2",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0.2",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0.1",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0.8",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "1.2",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "1.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0.9",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "0",
+          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+        }
+      ]
+    },
+    {
+      "role": "滞后",
+      "name": "多人协作周调用量",
+      "isChild": false,
+      "hasTreeBranch": false,
+      "currentVal": "未知",
+      "targetVal": "—",
+      "cellCount": 13,
+      "cells": [
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing is-current-week"
+        }
+      ]
+    },
+    {
+      "role": "引领",
+      "name": "活跃协作特性数",
+      "isChild": true,
+      "hasTreeBranch": true,
+      "currentVal": "未知",
+      "targetVal": "—",
+      "cellCount": 13,
+      "cells": [
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing is-current-week"
+        }
+      ]
+    },
+    {
+      "role": "滞后",
+      "name": "版本端到端周期",
+      "isChild": false,
+      "hasTreeBranch": false,
+      "currentVal": "6天",
+      "targetVal": "—",
+      "cellCount": 13,
+      "cells": [
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "2.4",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "3.3",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "4.1",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "4",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "6.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "6.9",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "6.5",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "6",
+          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+        }
+      ]
+    },
+    {
+      "role": "引领",
+      "name": "版本关键节点留痕率",
+      "isChild": true,
+      "hasTreeBranch": true,
+      "currentVal": "75%",
+      "targetVal": "—",
+      "cellCount": 13,
+      "cells": [
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "—",
+          "classes": "wb-sc-heat-pill is-missing"
+        },
+        {
+          "text": "91.7",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "100",
+          "classes": "wb-sc-heat-pill is-neutral"
+        },
+        {
+          "text": "75",
+          "classes": "wb-sc-heat-pill is-neutral is-current-week"
+        }
+      ]
+    }
+  ],
   "hoverChecks": {
     "topRow": {
       "visible": true,
-      "text": "2026-W51\n12.8h\n周合入 11 个\nP50 12.8h · 周合入 11 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
+      "text": "2026-W51 · 本周\n12.6h\n周合入 15 个\nP50 12.6h · 周合入 15 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
       "tipRect": {
-        "x": 1124.571533203125,
-        "y": 431.1071472167969,
-        "width": 260,
-        "height": 86.92857360839844,
-        "top": 431.1071472167969,
-        "bottom": 518.0357208251953,
-        "left": 1124.571533203125,
-        "right": 1384.571533203125
+        "x": 964.5625610351562,
+        "y": 699.1964721679688,
+        "width": 280,
+        "height": 90.8214340209961,
+        "top": 699.1964721679688,
+        "bottom": 790.0179061889648,
+        "left": 964.5625610351562,
+        "right": 1244.5625610351562
       },
       "viewportClip": {
         "top": false,
@@ -135,16 +497,16 @@
     },
     "versionRow": {
       "visible": true,
-      "text": "2026-W51\n6天\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\nv1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源：.bw/planning + GitHub PR",
+      "text": "2026-W51 · 本周\n6天\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\nv1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源：.bw/planning + GitHub PR",
       "tipRect": {
-        "x": 1124.571533203125,
-        "y": 748.0357666015625,
-        "width": 260,
-        "height": 86.92857360839844,
-        "top": 748.0357666015625,
-        "bottom": 834.9643402099609,
-        "left": 1124.571533203125,
-        "right": 1384.571533203125
+        "x": 964.5625610351562,
+        "y": 718.3750610351562,
+        "width": 280,
+        "height": 90.8214340209961,
+        "top": 718.3750610351562,
+        "bottom": 809.1964950561523,
+        "left": 964.5625610351562,
+        "right": 1244.5625610351562
       },
       "viewportClip": {
         "top": false,
@@ -156,16 +518,16 @@
     },
     "detailPrDelivery": {
       "visible": true,
-      "text": "2026-W51\n12.8h\n周合入 11 个\nP50 12.8h · 周合入 11 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
+      "text": "2026-W51\n12.6h\n周合入 15 个\nP50 12.6h · 周合入 15 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
       "tipRect": {
-        "x": 470.0000305175781,
-        "y": 699.0625610351562,
+        "x": 462.5714416503906,
+        "y": 656.3303833007812,
         "width": 260,
         "height": 86.92857360839844,
-        "top": 699.0625610351562,
-        "bottom": 785.9911346435547,
-        "left": 470.0000305175781,
-        "right": 730.0000305175781
+        "top": 656.3303833007812,
+        "bottom": 743.2589569091797,
+        "left": 462.5714416503906,
+        "right": 722.5714416503906
       },
       "viewportClip": {
         "top": false,
