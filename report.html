@@ -14,8 +14,8 @@
         --accent: #0969da;
         --ok-bg: #dafbe1;
         --ok-fg: #116329;
-        --warn-bg: #fff8c5;
-        --warn-fg: #7d4e00;
+        --neutral-bg: #eff2f5;
+        --neutral-fg: #59636e;
         --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
       * {
@@ -70,11 +70,6 @@
         border-bottom: 1px solid #eaeef2;
         padding-bottom: 8px;
       }
-      h3 {
-        margin: 16px 0 8px;
-        font-size: 14px;
-        color: var(--muted);
-      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -103,9 +98,9 @@
         background: var(--ok-bg);
         color: var(--ok-fg);
       }
-      .badge-warn {
-        background: var(--warn-bg);
-        color: var(--warn-fg);
+      .badge-neutral {
+        background: var(--neutral-bg);
+        color: var(--neutral-fg);
       }
       .grid {
         display: grid;
@@ -153,9 +148,10 @@
         <h1>三大关键特性指标记分牌 · 实机验证报告</h1>
         <div class="meta">
           <span>分支：<code>forcegravity1989/metrics-leading-lagging-tabs</code></span>
-          <span>提交：<code>8fd7ec3499</code></span>
+          <span>提交：<code>685bc37870</code></span>
           <span>环境：<code>Windows · Electron workbench-dev (1440×900)</code></span>
-          <span>日期：<code>2026-12-14</code></span>
+          <span>日期：<code>2026-12-15</code></span>
+          <span>红色告警：<code>0（failureCardCount=0, problemsNoticeCount=0）</code></span>
         </div>
       </header>
 
@@ -174,24 +170,24 @@
           <tbody>
             <tr>
               <td><strong>Monica PR 交付效率</strong></td>
-              <td><code>61.9h</code><br />副指标：周合入 7 个（W47~W51 柱状趋势）</td>
-              <td><code>0h</code><br />副指标：一次过检 100.0%（9/9）</td>
-              <td>悬停 W51 展示：<code>2026-W51 · 61.9h · 周合入 7 个 · P50 61.9h · 来源：GitHub PR (forcegravity1989/builder-workbench)</code></td>
-              <td><span class="badge badge-ok">实机通过</span></td>
+              <td><code>12.8h</code><br />副指标：周合入 9 个（W47~W51 柱状趋势）</td>
+              <td><code>0h</code><br />副指标：一次过检 100.0%（10/10）</td>
+              <td>悬停 W51 展示：<code>2026-W51 · 12.8h · 周合入 9 个 · P50 12.8h · 来源：GitHub PR (forcegravity1989/builder-workbench)</code></td>
+              <td><span class="badge badge-ok">实机通过 · 零红告警</span></td>
             </tr>
             <tr>
               <td><strong>多人协作优化</strong></td>
-              <td><code>未知</code><br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
-              <td><code>未知</code><br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
-              <td>未配置口令时不伪造 0；有数据时已通过离线真实 fixture 单测验证（<code>weekly-calls=3</code>、<code>active-features=3/11</code>）</td>
-              <td><span class="badge badge-warn">诚实降级通过</span></td>
+              <td><code>未知</code>（中性灰）<br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
+              <td><code>未知</code>（中性灰）<br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
+              <td>未配置口令时脚本返回 <code>exit 0 + {"points": [], "note": ...}</code>，不伪造 0、不触发红色失败横幅；有数据时已通过离线真实 fixture 单测验证</td>
+              <td><span class="badge badge-neutral">中性未知态 · 零红告警</span></td>
             </tr>
             <tr>
               <td><strong>关键项目版本运作</strong></td>
               <td><code>6天</code><br />副指标：全流程闭环 100.0% · 开发 3.2天/验收 2.8天</td>
               <td><code>100%</code><br />副指标：首 PR 合入 0.3天 · 留痕 4/4</td>
               <td>悬停 W51 展示：<code>2026-W51 · 6天 · 全流程闭环 100.0% · v1.4.0 端到端 6.0天 · 来源：.bw/planning + GitHub PR</code></td>
-              <td><span class="badge badge-ok">实机通过</span></td>
+              <td><span class="badge badge-ok">实机通过 · 零红告警</span></td>
             </tr>
           </tbody>
         </table>
@@ -201,7 +197,7 @@
         <h2>2. 总览页整体效果</h2>
         <figure>
           <img src="overview-full.png" alt="总览页完整视图" />
-          <figcaption>总览页顶部排期与下方「记分牌」三 Tab 卡片联动展示（Electron workbench-dev 实机截图）。</figcaption>
+          <figcaption>总览页顶部里程碑排期与下方「记分牌」三 Tab 卡片联动展示，整页无任何红色采集失败横幅或红色告警文字（Electron workbench-dev 实机截图）。</figcaption>
         </figure>
       </section>
 
@@ -210,7 +206,7 @@
         <div class="grid">
           <figure>
             <img src="tab1-pr-delivery.png" alt="Tab 1 默认态" />
-            <figcaption>默认态：结果指标「PR 合入周期（P50）」= 61.9h（周合入 7 个），引领指标「PR 首检/首评耗时（P50）」= 0h（一次过检 100.0% 9/9），W47~W51 周柱状趋势完整呈现。</figcaption>
+            <figcaption>默认态：结果指标「PR 合入周期（P50）」= 12.8h（周合入 9 个），引领指标「PR 首检/首评耗时（P50）」= 0h（一次过检 100.0% 10/10），W47~W51 周柱状趋势完整呈现，顶部零红色横幅。</figcaption>
           </figure>
           <figure>
             <img src="tab1-pr-delivery-hover.png" alt="Tab 1 悬停明细" />
@@ -219,16 +215,16 @@
         </div>
         <pre>悬停实测 DOM 文本：
 2026-W51
-61.9h
-周合入 7 个
-P50 61.9h · 周合入 7 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)</pre>
+12.8h
+周合入 9 个
+P50 12.8h · 周合入 9 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)</pre>
       </section>
 
       <section>
-        <h2>4. Tab 2：多人协作优化（未配置口令诚实降级）</h2>
+        <h2>4. Tab 2：多人协作优化（未配置口令中性未知态）</h2>
         <figure>
           <img src="tab2-collab-usage.png" alt="Tab 2 未配置认证态" />
-          <figcaption>本机未配置 <code>BW_SHARE_OPERATIONS_PASSWORD</code> 时，采集脚本诚实退出（不写 0），前端展示「未知」并给出清晰引导「待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）」。带真实 <code>usage-batches</code> 数据的计算链路已由 Python 离线单测覆盖验证。</figcaption>
+          <figcaption>本机未配置 <code>BW_SHARE_OPERATIONS_PASSWORD</code> / <code>BW_SHARE_USAGE_DATA_DIR</code> 时，采集脚本返回 <code>exit 0</code> 与空 <code>points</code>，记分牌顶部不出现红色「指标采集失败」横幅，双指标以中性灰展示「未知」与配置引导「待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）」。带真实 <code>usage-batches</code> 数据的计算链路及已配置口令故障路径已由 Python 单测覆盖验证。</figcaption>
         </figure>
       </section>
 
@@ -237,7 +233,7 @@ P50 61.9h · 周合入 7 个 PR · 来源：GitHub PR (forcegravity1989/builder-
         <div class="grid">
           <figure>
             <img src="tab3-version-ops.png" alt="Tab 3 默认态" />
-            <figcaption>默认态：结果指标「版本端到端周期」= 6天（全流程闭环 100.0% · 开发 3.2天/验收 2.8天），引领指标「版本关键节点留痕率」= 100%（首 PR 合入 0.3天 · 留痕 4/4），覆盖 v1.1~v1.4.0 真实周数据。</figcaption>
+            <figcaption>默认态：结果指标「版本端到端周期」= 6天（全流程闭环 100.0% · 开发 3.2天/验收 2.8天），引领指标「版本关键节点留痕率」= 100%（首 PR 合入 0.3天 · 留痕 4/4），覆盖 v1.1~v1.4.0 真实周数据，顶部零红色横幅。</figcaption>
           </figure>
           <figure>
             <img src="tab3-version-ops-hover.png" alt="Tab 3 悬停明细" />
@@ -255,10 +251,11 @@ v1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源�
         <h2>6. 自动化质量门禁</h2>
         <ul>
           <li><code>pnpm run typecheck</code>：通过（0 errors across all 5 projects）</li>
-          <li><code>pnpm run check:code-quality:changed</code>：通过（0 new findings across 6 changed files）</li>
-          <li><code>python -m unittest discover -s .bw/scripts -p "test_*.py" -v</code>：通过（15 tests OK，含三大指标离线 fixture 覆盖）</li>
-          <li><code>pnpm vitest run --config config/vitest.config.ts src/main/workbench/metrics src/renderer/src/workbench/overview-zone-series.test.ts src/renderer/src/workbench/overview-scoreboard-model.test.ts</code>：通过</li>
+          <li><code>pnpm run check:code-quality:changed</code>：通过（0 new findings across 8 changed files）</li>
+          <li><code>python -m unittest discover -s .bw/scripts -v</code>：通过（17/17 tests OK，含未配置凭据返回 exit 0 空 payload、真实 fixture 聚合与故障退回 exit 2 路径）</li>
+          <li><code>pnpm vitest run src/main/workbench/metrics/collector-output.test.ts src/main/workbench/metrics/collector-service.test.ts src/renderer/src/workbench/overview-zone-series.test.ts src/renderer/src/workbench/overview-scoreboard-model.test.ts</code>：通过（21/21）</li>
           <li><code>pnpm run check:vitest-count-ratchet</code>：通过（209/209，未突破基线）</li>
+          <li>GitHub CI：全部 5/5 检查全绿（含 Workbench Electron PR E2E），<code>MERGEABLE / CLEAN</code></li>
         </ul>
       </section>
     </div>
