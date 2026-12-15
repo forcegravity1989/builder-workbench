@@ -60,6 +60,9 @@
     "covered": "Items covered by summary",
     "tokens": "Input tokens · upstream response usage"
   },
+  "codexRetry": {
+    "waiting": "Codex is still retrying. You can wait or stop this turn. If you keep seeing 407, check your proxy credentials and region."
+  },
   "codexSharing": {
     "title": "LAN sharing",
     "hide": "Hide",
