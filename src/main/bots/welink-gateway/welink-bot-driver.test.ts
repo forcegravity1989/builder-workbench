@@ -76,6 +76,37 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
 
   const replies = (): string => sent.map((frame) => JSON.stringify(frame)).join('\n')
 
+  it('升级后旧版已重置的私聊仍阻止误发给另一人', () => {
+    const legacy = new WelinkConversationStore('bot-1', folder)
+    const reset = {
+      toolSessionId: 'tool-a',
+      welinkSessionId: 'wl-a',
+      groupId: null,
+      parallel: false,
+      modeEpoch: 0,
+      serialSessionId: null,
+      senderSessions: {},
+      createdAt: 1,
+      lastUsedAt: 2
+    }
+    legacy.put(reset)
+    legacy.put({
+      ...reset,
+      toolSessionId: 'tool-b',
+      welinkSessionId: 'wl-b',
+      serialSessionId: 'orca-b'
+    })
+    expect(driver.push(null, 'private')).toBe('SESSION_AMBIGUOUS')
+    expect(sent).toEqual([])
+  })
+
+  it('新建待识别会话不参与私聊推送目标选择', async () => {
+    await driver.handleInvoke({ action: 'create_session', welinkSessionId: 'pending' })
+    expect(driver.push(null, 'private')).toBe('SESSION_NOT_FOUND')
+    await driver.handleInvoke(chatInvoke('hello'))
+    expect(driver.push(null, 'private')).toBeNull()
+  })
+
   it('重置模型上下文不会将另一条私聊误判为唯一推送目标', async () => {
     await driver.handleInvoke(chatInvoke('hello'))
     expect(driver.push(null, '通知')).toBeNull()

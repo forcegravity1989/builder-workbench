@@ -148,6 +148,7 @@ export class WelinkBotDriver {
       toolSessionId,
       welinkSessionId,
       groupId: null,
+      chatReceived: false,
       parallel: mode.parallel,
       modeEpoch: mode.epoch,
       serialSessionId: null,
@@ -509,14 +510,11 @@ export class WelinkBotDriver {
     if (this.deps.connection.currentStatus.state !== 'open') {
       return 'ASSISTANT_NOT_CONNECTED'
     }
-    const targets = this.deps.conversations.pushTargets(groupId)
-    if (!targets.length) {
-      return 'SESSION_NOT_FOUND'
+    const target = this.deps.conversations.resolvePushTarget(groupId)
+    if (typeof target === 'string') {
+      return target
     }
-    if (targets.length > 1) {
-      return 'SESSION_AMBIGUOUS'
-    }
-    return this.sendText(targets[0].toolSessionId, text) ? null : 'SEND_FAILED'
+    return this.sendText(target.toolSessionId, text) ? null : 'SEND_FAILED'
   }
 
   /** In a parallel group every reply names its sender: the group is one stream carrying several
