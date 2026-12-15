@@ -1,0 +1,51 @@
+src/renderer/src/components/skills/catalog/SkillsFilterToolbar.tsx
+  s_a3573b97731986::t_8a6dec2230afad 35-37,51-53,71,114,140
+src/renderer/src/i18n/locales/zh.json
+  s_a3573b97731986::t_156b67bbe9f30b 13612
+src/renderer/src/components/skills/SkillsPage.tsx
+  s_a3573b97731986::t_8a6dec2230afad 2,216-219,329-339,357-366,437
+src/renderer/src/components/settings/bots/use-bot-skill-projects.ts
+  s_a3573b97731986::t_6db37c53b2e515 91
+docs/05-features/local-skills/spec.md
+  s_a3573b97731986::t_36c1cede103902 11-12,17
+ref/orca-customizations/paths.tsv
+  s_a3573b97731986::t_bb02bfbd2450ee 616,716,718,791
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_a3573b97731986::t_6ebe3847514c03 183,185-186,207,450
+src/renderer/src/workbench/local-skills/LocalSkillActions.tsx
+  s_a3573b97731986::t_6db37c53b2e515 1-2,7,10-17,25-41
+src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx
+  s_a3573b97731986::t_6db37c53b2e515 16,32,122
+src/main/workbench/local-skills.ts
+  s_a3573b97731986::t_6ebe3847514c03 109,164-166
+src/renderer/src/components/settings/page/settings-view-model.ts
+  s_a3573b97731986::t_156b67bbe9f30b 3-5,19-22,82-86,111-113,130
+src/main/bots/bot-skill-projects.ts
+  s_a3573b97731986::t_36c1cede103902 196,201-203
+docs/05-features/local-skills/prototype/app.jsx
+  s_a3573b97731986::t_bcd4bf1f171e58 4-5,315,357-366,385-403,486,541,556
+src/renderer/src/workbench/local-skills/can-pick-bot-local-skills.ts
+  s_a3573b97731986::t_6db37c53b2e515 8-9
+src/renderer/src/components/settings/bots/BotSkillsSection.tsx
+  s_a3573b97731986::t_6ebe3847514c03 381
+src/renderer/src/workbench/local-skills/SkillChooser.tsx
+  s_a3573b97731986::t_8a6dec2230afad 50-57,64,79-81,85,151-154,158,160,191,269,274-284
+ref/upstream.md
+  s_a3573b97731986::t_bb02bfbd2450ee 97-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "07274fff82c3bc8fb46d480684bedc9f87e13430",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
