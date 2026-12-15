@@ -549,35 +549,6 @@ td input {
 .picker-popup input[type='search'] {
   width: 100%;
 }
-.first-wall {
-  display: grid;
-  min-height: 45vh;
-  place-items: center;
-}
-.welcome-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 12px 0;
-}
-.welcome-choices label {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 14px;
-  cursor: pointer;
-}
-.welcome-choices label:has(input:checked) {
-  background: var(--muted);
-  border-color: var(--primary);
-}
-.welcome-choices label .subtle {
-  display: block;
-  margin: 6px 0 0 22px;
-}
-#first-location {
-  min-width: 0;
-  flex: 1;
-}
 .notice {
   margin-top: 8px;
   padding: 8px 10px;

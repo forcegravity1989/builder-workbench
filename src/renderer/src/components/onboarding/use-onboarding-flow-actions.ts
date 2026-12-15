@@ -5,7 +5,6 @@ import { track } from '@/diagnostics/telemetry/telemetry'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { isWallRowVisible } from '@/workbench/workbench-wall-projects'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { launchOnboardingCompletionAgent } from './onboarding-completion-agent-launch'
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
@@ -190,7 +189,7 @@ export function useOnboardingFlowActions({
     }
     nextInFlightRef.current = true
     const openAddProject =
-      !worktreeId && isWorkbenchShell() && !useAppStore.getState().repos.some(isWallRowVisible)
+      !worktreeId && isWorkbenchShell() && useAppStore.getState().repos.length === 0
     const workspaceExecutionHostId = worktreeId
       ? getExecutionHostIdForWorktree(useAppStore.getState(), worktreeId)
       : undefined

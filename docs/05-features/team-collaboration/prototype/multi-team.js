@@ -152,11 +152,6 @@ let selected = new Set()
 let simulate = ''
 let failure = ''
 let notice = ''
-let firstVisit = false
-let firstPersonalProject = null
-let firstProjectType = 'personal'
-let firstProjectSource = 'git'
-let firstProjectLocations = { git: '', local: '' }
 const drafts = new Map()
 const savedEndpoints = new Map()
 const initialRegistrations = groups.map((group) => [...group.localProjects])
@@ -214,12 +209,6 @@ const sharedInGroup = (project, id) =>
     : project.groups.includes(id)
 
 function visibleSources(team) {
-  if (firstVisit) {
-    return []
-  }
-  if (firstPersonalProject) {
-    return team ? [] : [firstPersonalProject]
-  }
   const readable = bound.filter((id) => !unread.has(id) && (!team || id === team))
   return projects.filter(
     (project) =>
@@ -309,14 +298,7 @@ function drawWall() {
           section(
             '个人项目',
             sources.filter((project) => project.type === 'personal')
-          )) ||
-    (firstVisit
-      ? `<div class="first-wall">${action('first-project', '添加项目', 'primary', 'Plus')}</div>`
-      : '<p class="empty">没有符合条件的项目。</p>')
-  const firstProject = $('#first-project')
-  if (firstProject) {
-    firstProject.onclick = () => openPanel('welcome', firstProject)
-  }
+          )) || '<p class="empty">没有符合条件的项目。</p>'
 }
 
 function card([project, ...otherSources]) {
@@ -373,8 +355,6 @@ function moveTo(next, focus, keepNotice = false) {
   }
   if (panel === 'settings') {
     drawSettings(focus)
-  } else if (panel === 'welcome' || panel === 'admission' || panel === 'pending') {
-    drawWelcome()
   } else {
     drawPicker()
   }
@@ -652,92 +632,6 @@ function drawPicker(query = '', focus = '#group-picker-button') {
   $(focus).focus()
 }
 
-function drawWelcome() {
-  dialogHeading('添加第一个项目', true)
-  if (panel === 'pending') {
-    content.innerHTML = `<p class="subtle">团队项目的下一步正在评审。</p>
-      <div class="footer">${action('back', '返回')}</div>`
-    $('#back').onclick = () => moveTo('admission')
-    $('#back').focus()
-    return
-  }
-  if (panel === 'welcome') {
-    content.innerHTML = `<h3>你想添加哪类项目？</h3>
-      <div class="welcome-choices">
-        <label><input type="radio" name="first-type" value="personal" ${firstProjectType === 'personal' ? 'checked' : ''}> <strong>个人项目</strong><span class="subtle">在本机管理项目和工作区</span></label>
-        <label><input type="radio" name="first-type" value="team" ${firstProjectType === 'team' ? 'checked' : ''}> <strong>团队项目</strong><span class="subtle">与团队成员协作</span></label>
-      </div><div class="footer">${action('next', '下一步', 'primary')}</div>`
-    $('#next').onclick = () => {
-      firstProjectType = $('input[name="first-type"]:checked', content).value
-      moveTo('admission')
-    }
-    $('input:checked', content).focus()
-    return
-  }
-  content.innerHTML = `<form id="first-admission"><h3>选择项目来源</h3>
-    <div class="welcome-choices">
-      <label><input type="radio" name="admission" value="git" ${firstProjectSource === 'git' ? 'checked' : ''}> Git 仓库</label>
-      <label><input type="radio" name="admission" value="local" ${firstProjectSource === 'local' ? 'checked' : ''}> 本地目录</label>
-    </div>
-    <label class="search-label" for="first-location" id="first-location-label">Git URL</label>
-    <div class="actions"><input id="first-location" required placeholder="https://code.example.invalid/tools/repo.git" autocomplete="off">
-    <button type="button" id="choose-example-folder" hidden>选择目录</button></div>
-    <div class="footer"><button type="button" id="back">返回</button><button class="primary" type="submit">${firstProjectType === 'personal' ? '添加项目' : '下一步'}</button></div>
-    </form>`
-  const location = $('#first-location')
-  const chooseFolder = $('#choose-example-folder')
-  const updateLocation = () => {
-    const git = firstProjectSource === 'git'
-    $('#first-location-label').textContent = git ? 'Git URL' : '目录'
-    location.value = firstProjectLocations[firstProjectSource]
-    location.placeholder = git ? 'https://code.example.invalid/tools/repo.git' : '选择本地目录'
-    chooseFolder.hidden = git
-  }
-  for (const radio of $$('input[name="admission"]', content)) {
-    radio.onchange = () => {
-      firstProjectSource = radio.value
-      updateLocation()
-    }
-  }
-  location.oninput = () => {
-    firstProjectLocations[firstProjectSource] = location.value
-  }
-  chooseFolder.onclick = () => {
-    firstProjectLocations.local = 'D:\\Projects\\工具实验台'
-    updateLocation()
-  }
-  updateLocation()
-  $('#back').onclick = () => moveTo('welcome')
-  $('#first-admission').onsubmit = (event) => {
-    event.preventDefault()
-    if (firstProjectType === 'team') {
-      moveTo('pending')
-      return
-    }
-    closePanel()
-    firstVisit = false
-    const name = location.value
-      .trim()
-      .replace(/[\\/]+$/, '')
-      .split(/[\\/]/)
-      .at(-1)
-      .replace(/\.git$/i, '')
-    const label = document.createElement('span')
-    label.textContent = name || '本机项目'
-    firstPersonalProject = {
-      name: label.innerHTML,
-      type: 'personal',
-      source: 'local',
-      owner: signedInMember,
-      version: '—',
-      goal: ''
-    }
-    drawViews()
-    $('#open-wall').focus()
-  }
-  location.focus()
-}
-
 function submitSelection(query) {
   const accepted = [...selected]
   if (panel === 'edit') {
@@ -801,12 +695,7 @@ function startScene(scene, trigger) {
   })
   unread = new Set(scene === 'wall' ? ['310112'] : [])
   simulate = scene
-  firstVisit = scene === 'welcome'
-  firstPersonalProject = null
-  firstProjectType = 'personal'
-  firstProjectSource = 'git'
-  firstProjectLocations = { git: '', local: '' }
-  bound = ['first', 'failure', 'welcome'].includes(scene)
+  bound = ['first', 'failure'].includes(scene)
     ? []
     : scene === 'add'
       ? ['310041']
@@ -824,9 +713,7 @@ function startScene(scene, trigger) {
     trigger.focus()
     return
   }
-  if (scene === 'welcome') {
-    openPanel('welcome', trigger)
-  } else if (scene === 'teams' || scene === 'openFailure') {
+  if (scene === 'teams' || scene === 'openFailure') {
     showTeamMenu()
   } else if (scene === 'add') {
     openPanel('add', teamButton)
