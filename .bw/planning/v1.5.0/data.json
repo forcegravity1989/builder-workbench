@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "version": "v1.5.0",
+  "cycleId": "00a4feba-a053-4864-b4e5-b70d5bfdf5ba",
+  "summary": {
+    "progress": "v1.4.0 已发布，验收归档 PR #1064 已合入。\n- G1 达成：可从群组父目录创建工作区并在多个项目间切换。\n- G2 未达成：建木按两阶段推进，第一阶段为 W3 登录、建木供应商和默认 Auto 路由。\n- G3 已由验收人标记达成，#980 和 #991 有延期标记。",
+    "risks": "",
+    "progressSource": {
+      "version": "v1.4.0",
+      "cycleId": "1617f67d-d08e-491f-ab7b-79f3f884fb1a",
+      "sourceCommit": "c2ff4281788eb4c88717aadd701e51f35eb96e72",
+      "revision": "sha256:eb68b2fb5e3774e3e9cbd9dd8ceb02c1d826c008384722be34da1811bced510b"
+    }
+  },
+  "goals": [
+    {
+      "goalId": "G1",
+      "title": "快速同步 Orca，确保 Monica 自研功能零丢失",
+      "deliverable": "同步 PR、同步流程报告，以及 12 月 18 日（周五）按该流程再同步一次的实战记录。报告写清同步步骤、实际耗时、关键回归验证和问题处理结果。在主页展示自研功能保留率月度目标和每次同步后的检测结果。",
+      "acceptance": "1. 完成 Orca v1.4.309 同步，提交同步流程报告和 12 月 18 日（周五）再次同步的实战结果。\n2. 将自研功能保留率设为主页月度关注目标。每次上游同步合入后，自动检测同步前可用的自研功能，展示仍可用的数量及占比，记录同步耗时、丢失功能数及明细。12 月底前单次同步保留率达到 100%。\n3. 更新 AGENTS.md 指向的提单规范。Bot 提单前先在原版 Orca 复现并查重，仅对可复现且未收录的问题向社区提 Issue，内容仅含 Orca 复现信息，不暴露 Monica 或内部信息。",
+      "owner": "朱宇",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G2",
+      "title": "支持多团队协作，让团队成员共享 Bot",
+      "deliverable": "交付多团队、多主机协作和团队 Bot 共享、固定与隐藏功能。与大力确认多团队和多主机场景，与方圆确认 Bot 的团队归属和共享场景。",
+      "acceptance": "1. 同一账号可加入至少两个团队，并在至少两台主机上参与协作。\n2. Bot 归属于团队。团队成员可直接向同一个 Monica 项目助手反馈问题，请它提交 Issue 或协助处理。\n3. 用户可像管理工作区一样固定和隐藏 Bot。",
+      "owner": "安迪",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G3",
+      "title": "简化建木接入和多人协作，引导新用户进入工作区并开始会话",
+      "deliverable": "周翔实现建木默认接入，无需用户配置。朱宇和 yuzhup 优化多人协作流程，盘点现有能力和知识库，将入门引导从创建项目延伸到创建工作区、新建或恢复会话，补齐多人协作指引和宣传材料。将 Orca 优质能力转化为 Monica 用户旅程，提供版本更新后的新能力提示。",
+      "acceptance": "1. AI PDU 成员在任意电脑新装 Monica，即可通过 MaaS 预设供应商使用建木 Auto 模式。默认连接 PDU 内部统一网关，自动配置群组、API Key 和额度，无需手动切换或配置。\n2. 智能体代理接入管理的模型供应商。\n3. 新用户创建项目后，能按入门引导创建工作区，并在其中新建会话或恢复已有会话。\n4. 新成员能从宣传材料找到上手指引，并按指引完成一次多人协作。\n5. 盘点 Orca 优质能力，转化为 Monica 用户旅程，并在版本更新后通过轻量提示向用户介绍新能力及使用入口。",
+      "owner": "朱宇",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G4",
+      "title": "持续推进 Monica 内源，优化并精简知识库",
+      "deliverable": "交付 Monica 本版内源推进成果和精简后的知识库。",
+      "acceptance": "1. 完成 Monica 本版内源推进事项，列明具体成果及对应链接。\n2. 参考业界「土豆姐」的做法，优化 Monica 知识库结构，合并重复内容，清理过时资料。",
+      "owner": "程福东",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G5",
+      "title": "修复缺陷，处理用户反馈",
+      "deliverable": "交付本版缺陷修复和用户反馈处理结果。",
+      "acceptance": "1. 已修复的问题在用户原场景下复验通过。\n2. 其余反馈逐项说明处理结论和后续安排。",
+      "owner": "安迪",
+      "metricTargets": []
+    }
+  ],
+  "tasks": [],
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-12-15T02:13:51.6384698Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 1069
+    }
+  }
+}
