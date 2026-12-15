@@ -2,6 +2,7 @@
 // Compresses large POST bodies with single-member incremental gzip while streaming SSE responses
 // chunk-by-chunk without buffering or mutating request JSON.
 
+import { randomUUID } from 'node:crypto'
 import {
   createServer,
   type IncomingHttpHeaders,
@@ -11,12 +12,15 @@ import {
   type ServerResponse
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { performance } from 'node:perf_hooks'
 import {
   AntigravityIncrementalGzipEngine,
   type IncrementalGzipOptions,
   type IncrementalGzipResult
 } from './antigravity-incremental-gzip'
 import { openRelayUpstreamRequest } from './antigravity-relay-upstream'
+import { antigravityRequestDiagnostics } from './antigravity-request-diagnostics'
+import { getConfiguredAntigravityRequestOptimizerState } from './antigravity-request-optimizer-config'
 
 export const ANTIGRAVITY_GZIP_RELAY_ENV = 'MONICA_ANTIGRAVITY_GZIP_RELAY'
 export const ANTIGRAVITY_RELAY_HOP_HEADER = 'x-monica-antigravity-relay-hop'
@@ -64,12 +68,19 @@ export function onAntigravityRelayTelemetry(
   }
 }
 
+export function hasAntigravityGzipRelayEnvOverride(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): boolean {
+  const raw = env[ANTIGRAVITY_GZIP_RELAY_ENV] ?? process.env[ANTIGRAVITY_GZIP_RELAY_ENV]
+  return raw !== undefined && raw.trim() !== ''
+}
+
 export function isAntigravityGzipRelayEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env
 ): boolean {
   const raw = env[ANTIGRAVITY_GZIP_RELAY_ENV] ?? process.env[ANTIGRAVITY_GZIP_RELAY_ENV]
-  if (raw === undefined) {
-    return true
+  if (raw === undefined || raw.trim() === '') {
+    return getConfiguredAntigravityRequestOptimizerState().enabled
   }
   const normalized = raw.trim().toLowerCase()
   return normalized !== '0' && normalized !== 'false' && normalized !== 'off'
@@ -176,6 +187,7 @@ function readRequestBody(req: IncomingMessage): Promise<Buffer> {
 }
 
 export class AntigravityGzipRelay {
+  private readonly relayId = randomUUID()
   private readonly sessionId: string
   private readonly cloudCodeUpstream: URL
   private readonly geminiApiUpstream: URL
@@ -185,6 +197,7 @@ export class AntigravityGzipRelay {
   private readonly onTelemetry?: (event: AntigravityRelayTelemetryEvent) => void
   private readonly server: Server
   private boundPort = 0
+  private unregisterEndpoint: (() => void) | null = null
   private closed = false
 
   constructor(options: AntigravityGzipRelayOptions = {}) {
@@ -222,6 +235,10 @@ export class AntigravityGzipRelay {
           return
         }
         this.boundPort = address.port
+        this.unregisterEndpoint = antigravityRequestDiagnostics.registerEndpoint(
+          this.relayId,
+          `127.0.0.1:${this.boundPort}`
+        )
         resolve(this.baseUrl)
       })
     })
@@ -232,6 +249,8 @@ export class AntigravityGzipRelay {
       return Promise.resolve()
     }
     this.closed = true
+    this.unregisterEndpoint?.()
+    this.unregisterEndpoint = null
     if (this.ownsEngine) {
       this.engine.clearAll()
     } else {
@@ -269,7 +288,30 @@ export class AntigravityGzipRelay {
     const hasEncoding = Boolean(req.headers['content-encoding'])
     const shouldInspectBody = method === 'POST' && !hasEncoding
 
+    const requestStartedAt = performance.now()
     let payload: Buffer | null = null
+    let inspectedTelemetry: AntigravityRelayTelemetryEvent | null = null
+    let recordedDiagnostic = false
+    const recordDiagnostic = (status: number | null, outcome: 'ok' | 'error' | 'aborted'): void => {
+      if (recordedDiagnostic || !inspectedTelemetry) {
+        return
+      }
+      recordedDiagnostic = true
+      antigravityRequestDiagnostics.recordRequest({
+        sessionId: inspectedTelemetry.sessionId,
+        method: inspectedTelemetry.method,
+        rawUrl: inspectedTelemetry.path,
+        rawBytes: inspectedTelemetry.rawBytes,
+        wireBytes: inspectedTelemetry.wireBytes,
+        compressed: inspectedTelemetry.compressed,
+        cacheHit: inspectedTelemetry.cacheHit,
+        reusedBytes: inspectedTelemetry.reusedBytes,
+        compressMs: inspectedTelemetry.durationMs,
+        durationMs: Math.max(0, performance.now() - requestStartedAt),
+        status,
+        outcome
+      })
+    }
     const headerOverrides: OutgoingHttpHeaders = {
       host: targetUrl.host,
       [ANTIGRAVITY_RELAY_HOP_HEADER]: '1'
@@ -292,6 +334,7 @@ export class AntigravityGzipRelay {
           path: reqUrl,
           upstreamOrigin: upstreamBase.origin
         }
+        inspectedTelemetry = telemetry
       } catch (error) {
         if (!res.headersSent) {
           res.writeHead(413, { 'content-type': 'text/plain' })
@@ -318,15 +361,23 @@ export class AntigravityGzipRelay {
     const upstreamReq = openRelayUpstreamRequest(
       { targetUrl, method, headers: upstreamHeaders, env: this.env },
       (upstreamRes) => {
+        const statusCode = upstreamRes.statusCode ?? 502
         const responseHeaders = filterHeaders(upstreamRes.headers, {})
-        res.writeHead(upstreamRes.statusCode ?? 502, responseHeaders)
+        res.writeHead(statusCode, responseHeaders)
         res.flushHeaders?.()
+        upstreamRes.once('end', () => {
+          recordDiagnostic(statusCode, statusCode >= 400 ? 'error' : 'ok')
+        })
+        upstreamRes.once('error', () => {
+          recordDiagnostic(statusCode, 'error')
+        })
         // Stream SSE and regular responses chunk-by-chunk with zero buffering.
         upstreamRes.pipe(res)
       }
     )
 
     upstreamReq.on('error', (error) => {
+      recordDiagnostic(502, 'error')
       if (!res.headersSent) {
         res.writeHead(502, { 'content-type': 'text/plain' })
         res.end(`Upstream relay error: ${error.message}`)
@@ -335,9 +386,13 @@ export class AntigravityGzipRelay {
       }
     })
 
-    req.once('aborted', () => upstreamReq.destroy())
+    req.once('aborted', () => {
+      recordDiagnostic(null, 'aborted')
+      upstreamReq.destroy()
+    })
     res.once('close', () => {
       if (!res.writableEnded) {
+        recordDiagnostic(null, 'aborted')
         upstreamReq.destroy()
       }
     })

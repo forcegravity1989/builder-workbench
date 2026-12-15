@@ -11,6 +11,7 @@ import { useChatProgramFacts } from '@/lib/agent-session/launch/inventory/host-c
 import { useMemo } from 'react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { AntigravityRequestOptimizationSetting } from '@/workbench/settings/AntigravityRequestOptimizationSetting'
 import { CodexRequestOptimizationSetting } from '@/workbench/settings/CodexRequestOptimizationSetting'
 import { recomputeOn } from '@/lib/recompute-on'
 import type {
@@ -318,12 +319,12 @@ export function AgentLaunchSettingsCatalog({
         : undefined,
       reserveOpensAsSlot: Boolean(local),
       requestOptimization:
-        local &&
-        agent.id === 'codex' &&
-        isWorkbenchShell() &&
-        !isPairedWebClientWindow() &&
-        window.api.platform.get().platform === 'win32' ? (
-          <CodexRequestOptimizationSetting />
+        local && isWorkbenchShell() && !isPairedWebClientWindow() ? (
+          agent.id === 'codex' && window.api.platform.get().platform === 'win32' ? (
+            <CodexRequestOptimizationSetting />
+          ) : agent.id === 'antigravity' ? (
+            <AntigravityRequestOptimizationSetting />
+          ) : undefined
         ) : undefined,
       chatRuntime:
         chatAgents.includes(agent.id) &&

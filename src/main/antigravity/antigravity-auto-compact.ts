@@ -16,6 +16,8 @@ import {
   isAntigravityGzipRelayEnabled,
   type AntigravityRelayTelemetryEvent
 } from './antigravity-gzip-relay'
+import { antigravityRequestDiagnostics } from './antigravity-request-diagnostics'
+import { getConfiguredAntigravityRequestOptimizerState } from './antigravity-request-optimizer-config'
 
 export const ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV = 'MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS'
 export const ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY = 'trusted-local:antigravity-auto-compact'
@@ -68,17 +70,23 @@ export type AntigravityAutoCompactDeps = {
   warn?: (message: string, fields?: Record<string, unknown>) => void
 }
 
+export function hasAntigravityAutoCompactEnvOverride(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): boolean {
+  const raw = env[ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV]
+  return raw !== undefined && raw.trim() !== ''
+}
+
 /** Parse the single threshold env var (`MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS`).
- *  Unset uses 450,000 when the gzip relay is enabled (avoiding premature compaction on 220K+
- *  sessions while keeping the 85% wire-budget safety net) and 130,000 when the relay is disabled;
- *  `0`, `false`, or `off` disables token-based triggering. */
+ *  Unset uses persisted app settings (default 450,000) when the gzip relay is enabled and 130,000
+ *  when the relay is disabled; `0`, `false`, or `off` disables token-based triggering. */
 export function resolveAntigravityAutoCompactTokenThreshold(
   env: Readonly<Record<string, string | undefined>> = process.env
 ): number {
   const raw = env[ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV]
   if (raw === undefined || raw.trim() === '') {
     return isAntigravityGzipRelayEnabled(env)
-      ? DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY
+      ? getConfiguredAntigravityRequestOptimizerState().autoCompactTokens
       : DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT
   }
   const normalized = raw.trim().toLowerCase()
@@ -298,14 +306,30 @@ export class AntigravityAutoCompactCoordinator {
     reason: AntigravityAutoCompactReason,
     phase: 'turn-end' | 'before-send'
   ): Promise<AntigravityAutoCompactRunResult> {
-    const operationId = createStructuredAgentSessionOperationId(randomUUID, this.now())
+    const startedAt = this.now()
+    const operationId = createStructuredAgentSessionOperationId(randomUUID, startedAt)
     const triggeringTurnId = state.latestObservedTurnId
     const triggeringCapturedAt = state.latestObservedCapturedAt
+    const usedTokensAtTrigger = state.usedTokens
+    const wireBytesAtTrigger = state.wireBytes
+    const recordOutcome = (outcome: 'compacted' | 'failed'): void => {
+      antigravityRequestDiagnostics.recordAutoCompact({
+        time: this.now(),
+        sessionId,
+        reason,
+        phase,
+        usedTokens: usedTokensAtTrigger,
+        wireBytes: wireBytesAtTrigger,
+        durationMs: Math.max(0, this.now() - startedAt),
+        outcome
+      })
+    }
     try {
       const result = await this.deps.runCompact(sessionId, operationId)
       const handedOver = result.ok && result.value.state === 'completed' && !result.value.error
       if (!handedOver) {
         state.lastFailureAt = this.now()
+        recordOutcome('failed')
         this.deps.warn?.('Antigravity auto-compaction did not complete; degrading to normal flow', {
           sessionId,
           reason,
@@ -328,6 +352,7 @@ export class AntigravityAutoCompactCoordinator {
         const settled = await this.deps.waitForCompactionSettled(sessionId, operationId)
         if (!settled) {
           state.lastFailureAt = this.now()
+          recordOutcome('failed')
           this.deps.warn?.('Antigravity auto-compaction did not settle; degrading to normal flow', {
             sessionId,
             reason,
@@ -341,9 +366,11 @@ export class AntigravityAutoCompactCoordinator {
       state.compactedTurnId = triggeringTurnId
       state.compactedCapturedAt = triggeringCapturedAt
       state.lastFailureAt = null
+      recordOutcome('compacted')
       return { attempted: true, compacted: true, reason }
     } catch (error) {
       state.lastFailureAt = this.now()
+      recordOutcome('failed')
       this.deps.warn?.('Antigravity auto-compaction failed; degrading to normal flow', {
         sessionId,
         reason,
