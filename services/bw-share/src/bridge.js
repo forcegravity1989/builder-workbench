@@ -298,16 +298,35 @@
     return false
   }
 
-  async function locate(data, token) {
-    if (token.signal.aborted) {
-      return
-    }
+  // An application-managed <dialog> stays empty until the app fills it, so revealing one may still
+  // fail to expose the target. Keep the reveal only when it worked: a failed attempt must not leave
+  // a popup covering the content while the viewer reports that it could not locate the target.
+  function closeRevealed() {
     for (const dialog of opened) {
       if (dialog.open) {
         dialog.close()
       }
     }
     opened.clear()
+  }
+
+  async function locate(data, token) {
+    closeRevealed()
+    let result
+    try {
+      result = await attemptLocate(data, token)
+    } finally {
+      if (!result?.found) {
+        closeRevealed()
+      }
+    }
+    return result
+  }
+
+  async function attemptLocate(data, token) {
+    if (token.signal.aborted) {
+      return
+    }
     const matches = () => {
       if (!data.context) {
         return true

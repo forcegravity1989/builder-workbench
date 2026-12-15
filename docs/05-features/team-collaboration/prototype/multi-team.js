@@ -738,6 +738,39 @@ function switchPage(workspace) {
   $('#open-workspace').classList.toggle('current', workspace)
 }
 
+// 分享查看页据此把批注所在的子页面与弹窗恢复出来，见
+// services/bw-share/README.md#恢复元素批注所在的页面。只切视图，不重放提交等业务动作。
+const REVIEW_PAGES = ['wall', 'workspace']
+const REVIEW_PANELS = ['first', 'add', 'edit', 'settings']
+window.monicaReview = {
+  getState() {
+    return {
+      page: $('.workspace-page').hidden ? 'wall' : 'workspace',
+      modal: dialog.open && REVIEW_PANELS.includes(panel) ? panel : null
+    }
+  },
+  restoreState({ page, modal }) {
+    if (typeof page === 'string') {
+      if (!REVIEW_PAGES.includes(page)) {
+        return
+      }
+      switchPage(page === 'workspace')
+    }
+    if (modal === null) {
+      if (dialog.open) {
+        closePanel()
+      }
+    } else if (typeof modal === 'string') {
+      if (!REVIEW_PANELS.includes(modal)) {
+        return
+      }
+      if (!dialog.open || panel !== modal) {
+        openPanel(modal, teamButton)
+      }
+    }
+  }
+}
+
 document.addEventListener('pointerdown', (event) => {
   if (!event.target.closest('.team-entry')) {
     hideTeamMenu()
