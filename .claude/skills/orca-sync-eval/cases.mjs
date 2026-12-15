@@ -3,7 +3,9 @@ import { copyLink, permissions } from './sharing.mjs'
 import { clone } from './clone.mjs'
 import { navigation } from './navigation.mjs'
 import { annotate } from './annotate.mjs'
+import { favicon } from './favicon.mjs'
 export const cases = {
+  M098: favicon,
   M102: annotate,
   M015: navigation,
   M096: browserPlacement,
