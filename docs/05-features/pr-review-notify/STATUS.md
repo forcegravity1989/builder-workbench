@@ -35,7 +35,7 @@ Explore BW 的导航和演示不登记为业务 E2E；N01–N14 当前没有独�
 
 ## 未验证边界
 
-- N14 在 Windows 生产包和独立来源主机上的 Allow、刷新与后退仍待按原路径验收。见 [#806 现场记录](https://github.com/forcegravity1989/builder-workbench/issues/806#issuecomment-7192266824)。
+- N14 在 Windows 生产包和独立来源主机上的跨目录自动加载、根级确认、刷新、重开、重连、重启与后退仍待按原路径验收。见 [#806 现场记录](https://github.com/forcegravity1989/builder-workbench/issues/806#issuecomment-7192266824)。
 - 两台真实主机的连接、配对、跨网络、撤销和重配，以及无本地项目的远程决策者路径。
 - GitHub 真实 PR 的发送、检视、重发、合入或关闭读回，以及 fork/upstream 同号仓库识别。
 - 内部 CodeHub MR 的真实讨论线程、Checks、检视写入、合入和完整分页读回。
