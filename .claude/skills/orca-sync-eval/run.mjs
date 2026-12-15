@@ -1,11 +1,14 @@
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { browserPlacement, refresh } from './browser.mjs'
 import { copyLink, permissions } from './sharing.mjs'
 import { clone } from './clone.mjs'
-import { until, requireFixture, Blocked } from './support.mjs'
+import { setTimeout as wait } from 'node:timers/promises'
+import { configuration } from './environment.mjs'
+import { until, requireFixture, diagnostic } from './support.mjs'
 
 const cases = {
   M096: browserPlacement,
@@ -15,7 +18,7 @@ const cases = {
   M026: clone
 }
 const [, , configFile, id] = process.argv
-const config = JSON.parse(readFileSync(configFile, 'utf8'))
+const config = configuration(configFile)
 const { stage, sha, target, fixture, profile, port, renderer } = config
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
@@ -23,6 +26,7 @@ const tool = git(import.meta.dirname, 'rev-parse', 'HEAD')
 requireFixture(Object.hasOwn(cases, id) && /^(base|first|repair)$/.test(stage), '检查编号和阶段')
 requireFixture(
   config.isolated === true &&
+    /^[0-9a-f]{40}$/.test(config.catalog) &&
     fixture &&
     profile &&
     renderer &&
@@ -52,10 +56,13 @@ const result = {
   sha,
   tool,
   fixture,
+  catalog: config.catalog,
   id,
   start: Date.now(),
   quota: null,
   steps: [],
+  issues: [],
+  events: [],
   checks: [],
   shots: [],
   instances: []
@@ -114,6 +121,24 @@ async function connect(endpoint = config, restarting = false) {
 const ctx = {
   config,
   connect,
+  event(label, actual) {
+    result.events.push({ label, actual, at: Date.now() })
+    save()
+  },
+  issue(label, error) {
+    result.issues.push({ label, reason: diagnostic(error), at: Date.now() })
+    save()
+  },
+  async attempt(label, fn, capture = false) {
+    try {
+      await fn()
+    } catch (error) {
+      ctx.issue(label, error)
+      if (capture) {
+        await ctx.shot(`${label} · 中断`)
+      }
+    }
+  },
   step(label) {
     result.steps.push(label)
     save()
@@ -124,9 +149,17 @@ const ctx = {
   },
   async shot(label, locator = ctx.page) {
     const file = `${String(result.shots.length + 1)}.png`
-    await locator.screenshot({ path: path.join(dir, file), timeout: 8000 })
-    result.shots.push({ label, file, at: Date.now() })
+    let digest
+    try {
+      const bytes = await locator.screenshot({ path: path.join(dir, file), timeout: 8000 })
+      digest = createHash('sha256').update(bytes).digest('hex')
+    } catch (error) {
+      ctx.issue(`截图缺失 · ${label}`, error)
+      return false
+    }
+    result.shots.push({ label, file, digest, at: Date.now() })
     save()
+    return true
   },
   async restart() {
     const old = ctx.host
@@ -137,28 +170,41 @@ const ctx = {
     })
     await old.page.evaluate(() => window.api.app.relaunch())
     await until(() => !old.browser.isConnected(), 15000)
+    let lastError
     await until(
       async () => {
+        let next
         try {
-          const next = await connect(config, true)
-          if (next.pid === old.pid) {
-            return false
-          }
-          requireFixture(
-            (await next.page.evaluate(() => localStorage.getItem('orca-eval-restart'))) === nonce,
-            '重启 profile 变化'
-          )
-          await next.page.evaluate(() => localStorage.removeItem('orca-eval-restart'))
-          ctx.page = next.page
-          ctx.host = next
-          return true
-        } catch {
+          next = await connect(config, true)
+          lastError = undefined
+        } catch (error) {
+          lastError = error
           return false
         }
+        if (next.pid === old.pid) {
+          return false
+        }
+        requireFixture(
+          (await next.page.evaluate(() => localStorage.getItem('orca-eval-restart'))) === nonce,
+          '重启 profile 变化'
+        )
+        ctx.page = next.page
+        ctx.host = next
+        return true
       },
       60000,
       1000
+    ).catch((error) => {
+      throw lastError ?? error
+    })
+    const next = ctx.host
+    ctx.event('重启后连接', { previous: old.pid, current: next.pid })
+    await wait(5000)
+    requireFixture(
+      next.browser.isConnected() && !next.page.isClosed(),
+      '重启后进程或页面在稳定观察期间退出'
     )
+    await next.page.evaluate(() => localStorage.removeItem('orca-eval-restart'))
   }
 }
 save()
@@ -168,16 +214,10 @@ try {
   ctx.page = ctx.host.page
   await cases[id](ctx, config[id] || {})
   requireFixture(result.checks.length && result.shots.length, '缺少断言或截图')
-  result.complete = true
+  result.complete = !result.issues.length
 } catch (error) {
-  // Playwright call logs may contain clipboard values, local paths or pairing URLs.
-  result.block =
-    error instanceof Blocked
-      ? error.message
-      : `${error.name} · ${
-          error.stack?.match(/(?:browser|sharing|clone|support|run)\.mjs:\d+:\d+/)?.[0] ||
-          '检查当前步骤的控件或环境'
-        }`
+  result.block = diagnostic(error)
+  save()
   if (ctx.page && !['M084', 'M091'].includes(id)) {
     await ctx.shot('中断现场').catch(() => {})
   }
@@ -190,6 +230,9 @@ try {
   } catch {
     result.invalid = true
     result.block = '执行中版本发生变化'
+  }
+  if (result.issues.length) {
+    result.block ??= '部分步骤或取证未完成'
   }
   result.end = Date.now()
   result.status = result.invalid

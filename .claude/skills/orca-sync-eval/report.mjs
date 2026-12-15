@@ -1,13 +1,22 @@
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { review } from './review.mjs'
+
 const [, , root, revision] = process.argv
 const ids = ['M096', 'M099', 'M084', 'M091', 'M026']
+const desktop = ids.filter((id) => id !== 'M091')
 const stages = ['base', 'first', 'repair']
 const runs = {}
 const versions = {}
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', cwd: import.meta.dirname })
+const git = (...args) =>
+  execFileSync('git', args, {
+    encoding: 'utf8',
+    cwd: import.meta.dirname,
+    maxBuffer: 16 * 1024 * 1024
+  })
 if (!/^[0-9a-f]{40}$/.test(revision)) {
   throw new Error('请指定矩阵完整提交')
 }
@@ -42,7 +51,9 @@ for (const id of ids) {
       run.stage !== stage ||
       run.id !== id ||
       run.tool !== tool ||
+      run.catalog !== revision ||
       !run.fixture ||
+      !/^[a-f0-9]{40}$/.test(run.sha) ||
       (versions[stage] && versions[stage] !== run.sha) ||
       (row.fixture && row.fixture !== run.fixture)
     ) {
@@ -53,10 +64,18 @@ for (const id of ids) {
     if (
       !run.end ||
       run.invalid ||
-      run.shots.some((s) => !/^\d+\.png$/.test(s.file) || !existsSync(path.join(dir, s.file))) ||
+      run.shots.some(
+        (s) =>
+          !/^\d+\.png$/.test(s.file) ||
+          !existsSync(path.join(dir, s.file)) ||
+          createHash('sha256')
+            .update(readFileSync(path.join(dir, s.file)))
+            .digest('hex') !== s.digest
+      ) ||
       (run.status === '通过' &&
         (!run.complete ||
           run.block ||
+          run.issues?.length ||
           !run.shots.length ||
           !run.checks.length ||
           run.checks.some((c) => !c.ok)))
@@ -110,33 +129,72 @@ function compare(a, b) {
       .join('|')
   return failed(a) === failed(b) ? '既有缺口' : '失败项有变化'
 }
-function summarize(stage) {
-  const base = ids.filter((id) => runs[id].base?.status === '通过')
+function summarize(stage, scope) {
+  const base = scope.filter((id) => runs[id].base?.status === '通过')
   const kept = base.filter((id) => runs[id][stage]?.status === '通过')
   const lost = base.filter((id) => runs[id][stage]?.status === '失败')
   const unknown = base.filter((id) => !kept.includes(id) && !lost.includes(id))
-  const baselineUnknown = ids.filter((id) => !['通过', '失败'].includes(runs[id].base?.status))
+  const baselineUnknown = scope.filter((id) => !['通过', '失败'].includes(runs[id].base?.status))
   const rate =
-    base.length && !unknown.length && !baselineUnknown.length
+    versions.base !== versions[stage] && base.length && !unknown.length && !baselineUnknown.length
       ? Math.round((kept.length / base.length) * 1000) / 10
       : null
   const checks = Object.fromEntries(
     ids.map((id) => [id, differences(runs[id].base, runs[id][stage])])
   )
-  const regressed = ids.filter((id) => checks[id].regressed.length)
+  const regressed = scope.filter((id) => checks[id].regressed.length)
   const classification = Object.fromEntries(
     ids.map((id) => [id, compare(runs[id].base, runs[id][stage])])
   )
-  return { base, kept, lost, unknown, baselineUnknown, rate, classification, regressed, checks }
+  const pending = scope.filter((id) => ['base', stage].some((k) => !reviews.results[k]?.[id]))
+  const concerns = scope.filter((id) =>
+    ['base', stage].some((k) => {
+      const item = reviews.results[k]?.[id]
+      return item && item.verdict !== '未发现遗漏'
+    })
+  )
+  return {
+    base,
+    kept,
+    lost,
+    unknown,
+    baselineUnknown,
+    rate,
+    classification,
+    regressed,
+    checks,
+    pending,
+    concerns
+  }
 }
+const reviews = review({ root, revision, tool, versions, ids, runs, source })
+const timing = Object.fromEntries(
+  stages.map((stage) => {
+    const list = ids
+      .map((id) => runs[id][stage])
+      .filter((r) => r?.end)
+      .sort((a, b) => a.start - b.start)
+    let end = 0,
+      ms = 0
+    for (const r of list) {
+      ms += Math.max(0, r.end - Math.max(end, r.start))
+      end = Math.max(end, r.end)
+    }
+    return [stage, { runs: list.length, elapsedMs: list.length ? ms : null }]
+  })
+)
 const data = {
+  reviews,
+  timing,
+  desktop,
+  desktopOnly: { first: summarize('first', desktop), repair: summarize('repair', desktop) },
   revision,
   tool,
   versions,
   ids,
   runs,
-  first: summarize('first'),
-  repair: summarize('repair')
+  first: summarize('first', ids),
+  repair: summarize('repair', ids)
 }
 writeFileSync(path.join(root, 'summary.json'), JSON.stringify(data, null, 2))
 const viewer = readFileSync(new URL('./viewer.js', import.meta.url), 'utf8')

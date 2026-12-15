@@ -55,8 +55,8 @@ export async function copyLink(ctx) {
         !rows[0].lastSeenAt
       )
     }
-    await ctx.shot('首次授权', list)
     ctx.check('唯一授权', await same(), { count: (await grants(ctx.page)).length })
+    await ctx.shot('首次授权', list)
     ctx.step('同配置重启 → 原行复制 → 比对授权')
     await ctx.restart()
     const persisted = await same()
@@ -65,31 +65,53 @@ export async function copyLink(ctx) {
     list = await links(ctx.page)
     const equal = original === (await copy(ctx.page, list))
     const unchanged = await same()
-    await ctx.shot('重启后链接列表', list)
     ctx.check('地址一致且未增授权', equal && unchanged, { equal, unchanged })
+    await ctx.shot('重启后链接列表', list)
     ctx.step('撤销 → 再次重启 → 查链接列表')
     await list.getByRole('button', { name: /^(撤销 |Revoke )/ }).click()
     await until(async () => !(await grants(ctx.page)).length)
+    await until(() =>
+      ctx.page.evaluate(
+        async (deviceId) =>
+          (await window.api.mobile.listRuntimeAccessAudit()).entries.some(
+            (e) => e.deviceId === deviceId && e.method === 'access.revoke' && e.result === 'allowed'
+          ),
+        id
+      )
+    )
+    ctx.event('授权撤销审计', { recorded: true })
     await ctx.restart()
+    const unavailable = await ctx.page.evaluate(
+      async (deviceId) =>
+        (await window.api.mobile.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl === null,
+      id
+    )
     const count = (await grants(ctx.page)).length
     list = await links(ctx.page, count === 0)
     await list
       .getByText(/尚无共享服务器访问权限|No shared server access yet/i)
       .waitFor({ timeout: 3000 })
       .catch(() => {})
-    await ctx.shot('撤销后重启', list)
     ctx.check(
       '旧链接消失',
-      count === 0 &&
+      unavailable &&
+        count === 0 &&
         (await list.getByText(/尚无共享服务器访问权限|No shared server access yet/i).isVisible()),
-      { count }
+      { count, unavailable }
     )
+    await ctx.shot('撤销后重启', list)
   } finally {
-    const remaining = await grants(ctx.page)
-    if (id && remaining.some((g) => g.deviceId === id)) {
-      await ctx.page.evaluate((deviceId) => window.api.mobile.revokeRuntimeAccess({ deviceId }), id)
-    }
-    requireFixture(!(await grants(ctx.page)).length, '仍有测试授权，立即检查并回收')
+    await ctx.attempt('回收 M084 测试授权，异常时须在专用环境复核', async () => {
+      const remaining = await grants(ctx.page)
+      if (id && remaining.some((g) => g.deviceId === id)) {
+        await ctx.page.evaluate(
+          (deviceId) => window.api.mobile.revokeRuntimeAccess({ deviceId }),
+          id
+        )
+      }
+      requireFixture(!(await grants(ctx.page)).length, '仍有测试授权，立即检查并回收')
+      ctx.event('授权回收', { remaining: 0 })
+    })
   }
 }
 
@@ -113,6 +135,7 @@ async function terminal(page, token) {
     return {
       id,
       tick,
+      focused: document.activeElement === pane.container.querySelector('.xterm-helper-textarea'),
       origin: performance.timeOrigin,
       pty:
         pane.container.closest('[data-pty-id]')?.dataset.ptyId ||
@@ -241,6 +264,11 @@ export async function permissions(ctx, c) {
           )
           const surface = peer.page.locator('.xterm:visible')
           await surface.click()
+          const focus = await terminal(peer.page, peer.token)
+          requireFixture(
+            focus?.focused && focus.id === start.id && focus.pty === start.pty,
+            '未确认目标终端聚焦，停止输入'
+          )
           await peer.page.keyboard.type(marker)
           await peer.page.keyboard.press('Enter')
           sent.push({ peer, marker, allowed })
@@ -255,13 +283,13 @@ export async function permissions(ctx, c) {
             '宿主日志与终端实时输出不一致'
           )
           const count = lines.filter((l) => l === marker).length
-          await ctx.shot(phase + (i ? ' Y' : ' X'), surface)
           ctx.check(
             phase + (i ? ' Y' : ' X'),
             count === Number(allowed) && end.id === start.id && end.pty === start.pty,
             { count, from: start.tick, to: end.tick }
           )
           await verifyInputs()
+          await ctx.shot(phase + (i ? ' Y' : ' X'), surface)
         }
       }
       await wait(600)
@@ -290,19 +318,21 @@ export async function permissions(ctx, c) {
         audit
       )
     } finally {
-      for (const u of users) {
-        if ((await grants(page)).find((g) => g.deviceId === u.deviceId)?.accessMode === 'full') {
-          await page.evaluate(
-            (deviceId) =>
-              window.api.mobile.setRuntimeAccessMode({ deviceId, accessMode: 'team-read' }),
-            u.deviceId
-          )
+      await ctx.attempt('回收 M091 临时权限，异常时立即手动恢复只读', async () => {
+        for (const u of users) {
+          if ((await grants(page)).find((g) => g.deviceId === u.deviceId)?.accessMode === 'full') {
+            await page.evaluate(
+              (deviceId) =>
+                window.api.mobile.setRuntimeAccessMode({ deviceId, accessMode: 'team-read' }),
+              u.deviceId
+            )
+          }
         }
-      }
-      requireFixture(
-        (await modes()).every((m) => m === 'team-read'),
-        '请立即确认两名成员已恢复只读'
-      )
+        requireFixture(
+          (await modes()).every((m) => m === 'team-read'),
+          '请立即确认两名成员已恢复只读'
+        )
+      })
     }
   } finally {
     for (const p of peers) {

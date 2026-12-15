@@ -59,11 +59,14 @@ export async function clone(ctx, c) {
   if ((await fields.count()) === 3) {
     await fields.nth(2).fill(c.folder)
   }
+  await page.bringToFront()
   await ctx.shot('提交前', dialog)
   const start = Date.now()
   ctx.step('观察 Git 百分比、完成提示、导入和关窗')
   const observer = await dialog.evaluateHandle((node, dest) => {
     const samples = []
+    let maxGap = 0
+    let lastFrame = Date.now()
     const observe = () => {
       const text = node.innerText
       const open = node.isConnected && node.getAttribute('data-state') !== 'closed'
@@ -80,14 +83,37 @@ export async function clone(ctx, c) {
       if (!last || Object.keys(state).some((k) => state[k] !== last[k])) {
         samples.push({ ...state, at: Date.now() })
       }
-      if (open && samples.length < 2000) {
-        handle = requestAnimationFrame(observe)
+      if (!open || samples.length >= 2000) {
+        stop()
       }
     }
-    let handle = requestAnimationFrame(observe)
-    return { samples, stop: () => cancelAnimationFrame(handle) }
+    const observer = new MutationObserver(observe)
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-state']
+    })
+    const tick = () => {
+      const now = Date.now()
+      maxGap = Math.max(maxGap, now - lastFrame)
+      lastFrame = now
+      observe()
+      if (samples.at(-1).open && samples.length < 2000) {
+        handle = requestAnimationFrame(tick)
+      }
+    }
+    let handle = requestAnimationFrame(tick)
+    function stop() {
+      observer.disconnect()
+      cancelAnimationFrame(handle)
+    }
+    return { samples, stop, gap: () => maxGap }
   }, destination.replaceAll('\\', '/').toLowerCase())
   const captured = new Set()
+  const tried = new Set()
+  let maxFrameGap
   const phases = await (async () => {
     try {
       await dialog.getByRole('button', { name: /^(克隆|Clone)$/ }).click()
@@ -102,15 +128,17 @@ export async function clone(ctx, c) {
             return samples
           }
           for (const key of ['percent', 'finishing', 'importing']) {
-            if (!current[key] || captured.has(key)) {
+            if (!current[key] || tried.has(key)) {
               continue
             }
-            await ctx.shot(key)
+            tried.add(key)
+            const ok = await ctx.shot(key)
             if (
-              await observer.evaluate(
+              ok &&
+              (await observer.evaluate(
                 (o, k) => o.samples.at(-1)?.open && o.samples.at(-1)?.[k],
                 key
-              )
+              ))
             ) {
               captured.add(key)
             }
@@ -121,13 +149,15 @@ export async function clone(ctx, c) {
         20
       )
     } finally {
-      await observer.evaluate((o) => o.stop())
+      maxFrameGap = await observer.evaluate((o) => {
+        o.stop()
+        return o.gap()
+      })
       await observer.dispose()
     }
   })()
   const exit = gitExit(c.trace, c.url, start)
   const final = phases.at(-1)
-  await ctx.shot('关窗后')
   const registered = await count()
   const head = execFileSync('git', ['-C', destination, 'rev-parse', 'HEAD'], {
     encoding: 'utf8'
@@ -136,6 +166,7 @@ export async function clone(ctx, c) {
     registered,
     head,
     exit,
+    maxFrameGap,
     phases
   })
   const lastPercent = phases.findLast(
@@ -145,6 +176,7 @@ export async function clone(ctx, c) {
   const importing = phases.find((s) => s.open && s.importing)
   const enough =
     lastPercent &&
+    maxFrameGap < 250 &&
     exit - lastPercent.at >= 300 &&
     captured.has('percent') &&
     phases.find((s) => s.at > lastPercent.at && (!s.open || !s.percent))?.at >= exit
@@ -155,14 +187,17 @@ export async function clone(ctx, c) {
       { at: finish?.at, exit }
     )
   }
-  if (importing || final.at - exit >= 300) {
+  if (importing || (maxFrameGap < 250 && final.at - exit >= 300)) {
     ctx.check('Git 退出后导入', !!importing && importing.at >= exit && importing.at < final.at, {
       at: importing?.at,
       exit
     })
   }
+  await ctx.shot('关窗后')
   requireFixture(
-    lastPercent && captured.has('finishing') && captured.has('importing'),
+    lastPercent &&
+      (finish ? captured.has('finishing') : enough) &&
+      (importing ? captured.has('importing') : maxFrameGap < 250 && final.at - exit >= 300),
     '阶段过短或未取得两段提示画面，保留已确认的失败'
   )
 }

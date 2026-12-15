@@ -18,13 +18,40 @@ export async function until(read, timeout = 10000, interval = 100) {
   throw new Blocked('等待可观察结果超时')
 }
 export async function openSettings(page, pane) {
-  await page.evaluate(
-    (name) => window.__store.getState().openSettingsTarget({ pane: name, repoId: null }),
-    pane
-  )
+  await page.evaluate((name) => {
+    const state = window.__store.getState()
+    state.openSettingsTarget({ pane: name, repoId: null })
+    state.openSettingsPage()
+  }, pane)
+  await page.waitForFunction(() => {
+    const state = window.__store.getState()
+    return state.activeView === 'settings' && !state.settingsNavigationTarget
+  })
+  const panel =
+    pane === 'browser'
+      ? page.getByRole('switch', {
+          name: /在新标签页打开链接与预览|Open links and previews in a side tab/i
+        })
+      : page.getByRole('button', { name: /^(共享|Share|管理|Manage)$/ }).first()
+  await panel.waitFor({ state: 'visible' })
 }
 export async function clicks(page, selectors = []) {
   for (const selector of selectors) {
     await page.locator(selector).click()
   }
+}
+
+// Keep Playwright call logs and clipboard contents out of shared results.
+export function diagnostic(error) {
+  if (error instanceof Blocked) {
+    return error.message
+  }
+  const where =
+    error?.stack?.match(/(?:browser|sharing|clone|support|run)\.mjs:\d+:\d+/)?.[0] || '执行环境'
+  const kind = /closed|disconnected|Target page/i.test(error?.message)
+    ? '页面或进程已退出'
+    : error?.name === 'TimeoutError'
+      ? '等待超时'
+      : '执行异常'
+  return `${kind} · ${where}`
 }
