@@ -118,7 +118,9 @@ function guestPoint(web, marker, awaiting = false) {
   )
 }
 
-export async function annotate(ctx) {
+export const annotate = (ctx) => withAnnotation(ctx)
+
+export async function withAnnotation(ctx, editDraft) {
   const { page } = ctx
   const { url, marker } = fixture(ctx.config)
   const initial = await layout(page)
@@ -217,6 +219,9 @@ export async function annotate(ctx) {
     const target = card.getByText(marker, { exact: true })
     ctx.check('独立按钮点选后的批注目标', await observe(() => target.isVisible(), Boolean))
     await ctx.shot('独立按钮点选后的批注框', overlay)
+    if (editDraft) {
+      return await editDraft(ctx, { overlay, comment, card })
+    }
     await comment.press('Escape')
     await comment.waitFor({ state: 'hidden' })
     const keepsArmed = (await standalone.getAttribute('aria-pressed')) === 'true'
