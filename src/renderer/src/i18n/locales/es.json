@@ -6919,6 +6919,8 @@
           "3bb655c117": "Atrás"
         },
         "AddRepoSteps": {
+          "finishingClone": "Finalizando la clonación…",
+          "importingProject": "Importando el proyecto…",
           "569326d9cc": "Elige carpeta",
           "a93ef169b5": "Explorar el sistema de archivos del host",
           "2ce3f6edf8": "/ruta/al/destino",
@@ -18815,6 +18817,8 @@
             "d2a7092e6e": "Comentario de anotación",
             "b472c5fe03": "Agregar anotación del navegador",
             "b5ba6085de": "Pregunta",
+            "annotationFix": "Corregir",
+            "annotationApprove": "Aprobar",
             "143204e423": "Cambiar",
             "168350ae6a": "Haz clic o pon el cursor sobre un elemento, luego presiona C para copiar o S para hacer una captura de pantalla.",
             "777b5bc4ec": "Haz clic en un elemento para agregar comentarios para el agente.",

@@ -13,7 +13,10 @@ import {
 import { callCodexOptimizer } from './codex-optimizer-control'
 import { resolveCodexCommandAsync } from '../codex-cli/command'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
-import { readCodexOptimizerDiagnostics } from './codex-optimizer-diagnostics'
+import {
+  readCodexOptimizerDiagnostics,
+  readCodexOptimizerRetries
+} from './codex-optimizer-diagnostics'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
 const execute = promisify(execFile)
@@ -83,6 +86,15 @@ export function registerCodexRequestOptimizerHandlers(): void {
       console.warn('[codex-request-optimizer] startup reconciliation failed', error)
     })
   }
+  ipcMain.handle('workbench:codex-optimizer:retries', async (event) => {
+    assertMainWindow(event)
+    try {
+      return await readCodexOptimizerRetries(optimizerDataDirectory())
+    } catch {
+      // A missing, stopped or older relay has no live progress to report.
+      return []
+    }
+  })
   ipcMain.handle('workbench:codex-optimizer:diagnostics', async (event, enabled: unknown) => {
     assertMainWindow(event)
     if (enabled !== undefined && typeof enabled !== 'boolean') {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { Folder } from 'lucide-react'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ type CloneStepProps = {
   cloneDestination: string
   cloneError: string | null
   cloneFolder?: CloneFolderOverride | null
-  cloneProgress: { phase: string; percent: number } | null
+  cloneProgress: RepoCloneProgress | null
   isCloning: boolean
   disableDestinationPicker?: boolean
   runtimeEnvironmentId?: string | null
@@ -55,6 +56,12 @@ export function CloneStep({
     (!cloneFolder || !!cloneFolder.name.trim()) &&
     !isCloning &&
     !submitDisabled
+  const progressStatus =
+    cloneProgress?.percent === null
+      ? t('auto.components.sidebar.AddRepoSteps.importingProject', 'Importing project…')
+      : cloneProgress?.percent === 100
+        ? t('auto.components.sidebar.AddRepoSteps.finishingClone', 'Finishing clone…')
+        : null
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -212,7 +219,12 @@ export function CloneStep({
         </Button>
 
         {/* Place progress below the button so its appearance cannot shift the target. */}
-        {isCloning && cloneProgress && (
+        {isCloning && progressStatus && (
+          <p role="status" className="text-[11px] text-muted-foreground">
+            {progressStatus}
+          </p>
+        )}
+        {isCloning && cloneProgress && !progressStatus && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>{cloneProgress.phase}</span>

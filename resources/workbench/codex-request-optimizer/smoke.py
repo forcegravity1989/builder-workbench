@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 import random
+import sys
 from pathlib import Path
 import secrets
 import socket
@@ -26,7 +27,8 @@ class Origin(BaseHTTPRequestHandler):
     def do_CONNECT(self):
         # Deny before TLS; no model endpoint receives the fixture body or fake credentials.
         self.server.connections.append(self.path)
-        self.send_error(403)
+        statuses = getattr(self.server, "proxy_statuses", [])
+        self.send_error(statuses.pop(0) if statuses else 403)
 
     def do_POST(self):
         self.server.last_body = self.rfile.read(int(self.headers["Content-Length"]))
@@ -58,7 +60,7 @@ class Origin(BaseHTTPRequestHandler):
 
 def request(url, body, headers=None, *, suffix="/responses"):
     target = urlsplit(url)
-    client = http.client.HTTPConnection(target.hostname, target.port, timeout=40)
+    client = http.client.HTTPConnection(target.hostname, target.port, timeout=330 if "--long" in sys.argv else 40)
     try:
         client.request("POST", target.path + suffix, body,
                        {"Content-Type": "application/json", **(headers or {})})
@@ -83,6 +85,16 @@ def diagnostics(directory, **options):
         return json.loads(payload)["result"]
     finally:
         connection.close()
+
+
+def latest(directory, count):
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        records = diagnostics(directory)["records"]
+        if len(records) == count:
+            return records[0]
+        time.sleep(.05)
+    raise AssertionError(f"Missing diagnostic record {count}")
 
 
 def exercise_diagnostics(directory, origin, route, call):
@@ -148,26 +160,17 @@ def exercise_diagnostics(directory, origin, route, call):
     def send_history():
         return request(route, json.dumps({"model": "fixture", "input": long_history}).encode(), headers)
 
-    def latest(count):
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            records = diagnostics(directory)["records"]
-            if len(records) == count:
-                return records[0]
-            time.sleep(.05)
-        raise AssertionError(f"Missing diagnostic record {count}")
-
     assert send_history()[0] == 413
-    first = latest(5)
+    first = latest(directory, 5)
     assert first["stopReason"] == "overflow_compaction_call_limit"
     assert first["summaryCalls"] == 8 and first["coveredItems"] == 8
     assert first["outboundBytes"] is None and first["lastWireBytes"] > 100_000
     long_history[0]["content"] = base64.b64encode(generator.randbytes(72_000)).decode()
     assert send_history()[0] == 413
-    changed = latest(6)
+    changed = latest(directory, 6)
     assert not changed["reused"] and changed["summaryCalls"] == 8
     assert send_history() == (200, result)
-    resumed = latest(7)
+    resumed = latest(directory, 7)
     assert resumed["reused"] and 0 < resumed["summaryCalls"] < 8
     assert resumed["coveredItems"] > 8 and resumed["outboundBytes"] <= 100_000
     # Exercise the packaged relay on both sides of the 1 MB prediction threshold.
@@ -179,7 +182,7 @@ def exercise_diagnostics(directory, origin, route, call):
         payload = json.dumps({"model": "fixture", "input": [{"role": "user", "content":
             base64.b64encode(generator.randbytes(noise)).decode()}]}).encode()
         status, reply = request(route, payload, {"session_id": "session-a"})
-        record = latest(count)
+        record = latest(directory, count)
         assert status == 200 and reply["usage"]["input_tokens"] == (500_000 if predicted else 37)
         assert record["inputTokens"] == 37 and record["outboundBytes"] <= budget
         assert (record["zstdBytes"] >= budget - 50_000) == (noise != 920_000)
@@ -190,6 +193,7 @@ def exercise_diagnostics(directory, origin, route, call):
     origin.diagnostic_sessions = set()
     call("apply", "--budget-bytes", "1000000")
     origin.attempts.clear()
+    return body
 
 
 def occupy_retired_entry(directory):
@@ -259,7 +263,7 @@ def exercise(root, origin):
         assert live["model_provider"] == "existing" and "isolated_vision" in live["mcp_servers"]
         route = live["model_providers"]["existing"]["base_url"]
         assert route != original["model_providers"]["existing"]["base_url"]
-        exercise_diagnostics(directory, origin, route, call)
+        summary_body = exercise_diagnostics(directory, origin, route, call)
         png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXxQAAAAASUVORK5CYII="
         image_request = {"model": "fixture", "input": [{"role": "user", "content": [
             {"type": "input_image", "image_url": "data:image/png;base64," + png}]}]}
@@ -290,6 +294,13 @@ def exercise(root, origin):
         assert request(route, wire)[0] == 400 and len(origin.attempts) == 3
         origin.replies = [generic] * 4
         assert request(route, wire) == generic and len(origin.attempts) == 7
+        # An HTTP response after delivery is never a reason to resubmit the body.
+        delivered = (407, {"error": {"message": "origin rejected"}})
+        origin.replies = [delivered]
+        count = len(diagnostics(directory, enabled=True)["records"])
+        assert request(route, wire) == delivered and len(origin.attempts) == 8
+        row = latest(directory, count + 1)
+        assert row["status"] == 407 and row["outboundBytes"] == origin.attempts[-1][1] > 0, row
         assert request(route, wire, {"X-Monica-Codex-Relay-Hop": "1"})[0] == 508
         with config.open("a", encoding="utf8") as stream:
             stream.write('\n[projects.fixture]\ntrust_level="trusted"\n')
@@ -311,10 +322,57 @@ def exercise(root, origin):
         implicit = tomllib.loads(config.read_text(encoding="utf8"))
         assert "model_provider" not in implicit and "model_providers" not in implicit
         assert urlsplit(implicit["openai_base_url"]).hostname == "127.0.0.1"
-        for mode, expected in [("chatgpt", "chatgpt.com:443"), ("apikey", "api.openai.com:443")]:
+        count = len(diagnostics(directory, enabled=True)["records"])
+        plain = b'{"model":"fixture","input":"hello"}'
+        for mode, expected, suffix in [("chatgpt", "chatgpt.com:443", "/responses"),
+                                       ("apikey", "api.openai.com:443", "/responses/compact")]:
             (config.parent / "auth.json").write_text(json.dumps({"auth_mode": mode}), encoding="utf8")
-            request(implicit["openai_base_url"], b'{"model":"fixture","input":"hello"}')
-            assert origin.connections[-1] == expected, origin.connections
+            origin.connections.clear()
+            origin.proxy_statuses = [407, 403]
+            status, _ = request(implicit["openai_base_url"], plain, suffix=suffix)
+            assert status == 403 and origin.connections == [expected] * 2, (status, origin.connections)
+            count += 1
+            if "--long" in sys.argv:
+                origin.connections.clear()
+                origin.proxy_statuses = [407] * 9
+                status, _ = request(implicit["openai_base_url"], plain, suffix=suffix)
+                assert status == 407 and origin.connections == [expected] * 8, (status, origin.connections)
+                count += 1
+                row = latest(directory, count)
+                assert row["status"] == 407 and row["kind"] == ("compact" if suffix.endswith("/compact") else "generation"), row
+                assert row["outboundBytes"] is None and not row["localNextHop"], row
+                assert row["summaryCalls"] == 0 and not row["summaryFailed"], row
+        if "--long" in sys.argv:
+            # A rejected summary tunnel must exhaust one bounded budget, without a
+            # model upload or a local 503 that could trigger another round of retries.
+            call("apply", "--budget-bytes", "100000")
+            origin.connections.clear()
+            origin.proxy_statuses = [407] * 9
+            status, payload = request(implicit["openai_base_url"], summary_body, {"session_id": "session-proxy"})
+            assert status == 407 and origin.connections == ["api.openai.com:443"] * 8, (status, origin.connections)
+            assert payload["error"]["code"] == "inspector_proxy_connect_failed" and "代理认证" in payload["error"]["message"]
+            row = latest(directory, count + 1)
+            assert row["status"] == 407 and row["summaryCalls"] == 1 and row["summaryFailed"], row
+            assert row["outboundBytes"] is None
+        # Progress is transient and works with diagnostic collection disabled.
+        diagnostics(directory, enabled=False)
+        target = urlsplit(implicit["openai_base_url"])
+        thread = "018effff-0000-7000-8000-111111111111"
+        origin.connections.clear()
+        origin.proxy_statuses = [407, 403]
+        client = http.client.HTTPConnection(target.hostname, target.port, timeout=10)
+        try:
+            client.request("POST", target.path + "/responses", plain,
+                           {"Content-Type": "application/json", "thread-id": thread})
+            deadline = time.monotonic() + 4
+            while not (active := diagnostics(directory, op="retries")["active"]):
+                assert time.monotonic() < deadline
+                time.sleep(.1)
+            assert len(active) == 1 and active[0]["threadId"] == thread and active[0]["turn"] is None
+        finally:
+            client.close()
+        time.sleep(5.5)
+        assert not diagnostics(directory, op="retries")["active"] and len(origin.connections) == 1
         with occupy_retired_entry(directory) as unrelated:
             assert not call("get")["enabled"]
             unrelated.settimeout(.1)
@@ -327,7 +385,7 @@ def exercise(root, origin):
                 raise AssertionError("Offline restoration contacted the unrelated listener")
         assert tomllib.loads(config.read_text(encoding="utf8")) == {"model": "fixture"}
         print("Passed: default-off, existing route, image MCP and native restore, wire budget, "
-              "bounded 400s, original usage, loop rejection, independent config edits.")
+              "bounded 400s, CONNECT 407 backoff and cancellation, original usage, loop rejection, independent config edits.")
     finally:
         if (directory / "controller.json").exists():
             try:
