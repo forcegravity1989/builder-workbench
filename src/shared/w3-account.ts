@@ -65,3 +65,23 @@ export type W3OpenWebResult = { ok: true } | { ok: false; reason: W3OpenWebFailu
 
 /** Main → renderer push when the login poll resolves or fails. */
 export const W3_ACCOUNT_STATUS_CHANGED_CHANNEL = 'w3Auth:statusChanged'
+
+/** Registrable domain family whose cookies are bridged into the W3 session. */
+export const W3_COOKIE_DOMAIN_FAMILY = 'huawei.com'
+
+/** True when `url` is an http(s) URL in the `huawei.com` domain family. */
+export function isW3SessionUrl(url: string | null | undefined): boolean {
+  if (!url) {
+    return false
+  }
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false
+    }
+    const host = parsed.hostname.toLowerCase().replace(/\.+$/, '')
+    return host === W3_COOKIE_DOMAIN_FAMILY || host.endsWith(`.${W3_COOKIE_DOMAIN_FAMILY}`)
+  } catch {
+    return false
+  }
+}

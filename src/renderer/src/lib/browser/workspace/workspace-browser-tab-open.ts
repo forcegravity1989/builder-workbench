@@ -97,7 +97,8 @@ async function createClientBrowserTab(
         state,
         request.workspaceId,
         hostId,
-        ownerHostId === LOCAL_EXECUTION_HOST_ID
+        ownerHostId === LOCAL_EXECUTION_HOST_ID,
+        request.url
       ),
       targetGroupId: request.targetGroupId,
       ...(request.split ? { split: request.split } : {}),
