@@ -14,16 +14,21 @@ export class StructuredConversationCommandController {
   readonly pending = new Map<string, { key: string; count: number }>()
   constructor(
     private readonly context: () => StructuredAgentSessionMutationContext,
-    private readonly host: Pick<StructuredAgentSessionHost, 'waitForSendSettlement'>
+    private readonly host: Pick<StructuredAgentSessionHost, 'waitForSendSettlement'>,
+    private readonly beforeUserSend?: (sessionId: string) => Promise<void>
   ) {}
   /** Refuse only first-run sends during clear; recorded IDs still replay their answers. */
-  send = (
+  send = async (
     caller: StructuredAgentSessionCaller,
     params: Parameters<typeof sendStructuredAgentSessionTurn>[2]
-  ): ReturnType<typeof sendStructuredAgentSessionTurn> =>
-    sendStructuredAgentSessionTurn(this.context(), caller, params, {
+  ): ReturnType<typeof sendStructuredAgentSessionTurn> => {
+    if (params.userSend && !params.body.command && this.beforeUserSend) {
+      await this.beforeUserSend(params.envelope.sessionId).catch(() => undefined)
+    }
+    return sendStructuredAgentSessionTurn(this.context(), caller, params, {
       clearInFlight: this.pending.has(params.envelope.sessionId)
     })
+  }
 
   run = (caller: StructuredAgentSessionCaller, params: ConversationCommandParams) => {
     if (params.command === 'compact') {

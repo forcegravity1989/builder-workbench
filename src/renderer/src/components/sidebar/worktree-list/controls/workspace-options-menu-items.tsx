@@ -21,6 +21,7 @@ import {
   type SidebarHostOption
 } from './sidebar-host-options'
 import { useSidebarHostScopeOptions } from './use-sidebar-host-scope-options'
+import { useSidebarProjectFilterOptions } from './use-sidebar-project-filter-options'
 import { SidebarHostScopeMenuSection } from './SidebarHostScopeMenuSection'
 import { PROJECT_ORDER_OPTIONS, SORT_OPTIONS } from './sidebar-workspace-option-items'
 import {
@@ -267,7 +268,7 @@ export function WorkspaceOptionsMenuItems({
   showClearProjectFilter: boolean
 }): JSX.Element {
   const t = useTranslate()
-  const repoCount = useAppStore((s) => s.repos.length)
+  const projectOptions = useSidebarProjectFilterOptions()
   const groupBy = useAppStore((s) => s.groupBy)
   const showSleepingWorkspaces = useAppStore((s) => s.showSleepingWorkspaces)
   const hideWorkspacesFromOtherDevices = useAppStore((s) => s.hideWorkspacesFromOtherDevices)
@@ -281,7 +282,7 @@ export function WorkspaceOptionsMenuItems({
     hideWorkspacesFromOtherDevices,
     newCardStyle,
     hasRemoteHosts: shouldShowHostScopeControls(hostOptions),
-    projectCount: repoCount,
+    projectCount: projectOptions.length,
     mayHaveServerHosts: !runtimeEnvironmentCatalogHydrated || runtimeEnvironmentCount > 0
   })
 

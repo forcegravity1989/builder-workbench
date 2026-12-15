@@ -10,7 +10,7 @@ import { gitSpawnAfterWindowsEnvironmentReady } from '../../git/command-runner/g
 import { promptGuardGitEnv } from '../../git/command-runner/git-environment/git-process-env'
 import { reuseSavedCloneTarget } from '../../git/repositories/cloning/saved-clone-target'
 import { checkCloneTarget } from '../../git/repositories/cloning/clone-target-check'
-import type { CloneTargetArgs } from '../../../shared/git/clone/clone-target-check'
+import type { CloneTargetArgs, LocalCloneArgs } from '../../../shared/git/clone/clone-target-check'
 import { getRepoName } from '../../git/repositories/repository-name'
 import { inspectGitRepoForRegistrationAsync } from '../../git/repositories/discovery/repo-detection'
 
@@ -33,7 +33,7 @@ import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-
 import { emitRepoAdded } from './repo-added-telemetry'
 import { notifyReposChanged } from './repos-changed-notification'
 import { runWithClonePathLock } from './clone-path-lock'
-import { emitCloneProgressFromText } from './repo-clone-progress'
+import { emitCloneProgress, emitCloneProgressFromText } from './repo-clone-progress'
 import { resolveClonedFolderConversion } from '../../workspaces/catalog/folder-repo-git-conversion'
 import { findExtraFolderWorkspaceIds } from '../../workspaces/catalog/folder-workspace-meta-presence'
 import type { RepositoryMetadataOwner } from '../../workspaces/catalog/imported-folder-project-link'
@@ -131,7 +131,7 @@ export function registerRepoCloneHandlers(
     checkCloneTarget(args, findLocalSaved, LOCAL_EXECUTION_HOST_ID)
   )
 
-  ipc.handle('repos:clone', async (_event, args: CloneTargetArgs): Promise<Repo> => {
+  ipc.handle('repos:clone', async (_event, args: LocalCloneArgs): Promise<Repo> => {
     const clonePath = deriveValidatedClonePath(args)
     const clonePathKey = getClonePathComparisonKey(clonePath)
     let savedPathKeys: string[] = []
@@ -206,7 +206,9 @@ export function registerRepoCloneHandlers(
           stderrTail = (stderrTail + text).slice(-4096)
 
           // Git progress uses carriage-return fragments, matching the SSH clone parser.
-          emitCloneProgressFromText(mainWindow, text)
+          if (args.progressId) {
+            emitCloneProgressFromText(mainWindow, text, args.progressId)
+          }
         })
 
         const finishClone = async (
@@ -258,6 +260,13 @@ export function registerRepoCloneHandlers(
       })
 
       try {
+        if (args.progressId) {
+          emitCloneProgress(mainWindow, {
+            progressId: args.progressId,
+            phase: 'importing',
+            percent: null
+          })
+        }
         // Clone may land in an existing folder project; upgrade it instead of duplicating registration.
         savedPathKeys = await getSavedProjectPathKeys(clonePath)
         const existing = findSaved()

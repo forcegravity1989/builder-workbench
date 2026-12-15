@@ -6,27 +6,33 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { SidebarProjectFilterPanel } from './SidebarProjectFilterPanel'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import {
+  isProjectFilterOptionSelected,
+  removeProjectFilterOption,
+  selectProjectFilterOption,
+  type SidebarProjectFilterOption
+} from './sidebar-project-filter-options'
+import { useSidebarProjectFilterOptions } from './use-sidebar-project-filter-options'
 
 function getProjectFilterVisibilityLabel(
   {
     selectedCount,
-    selectedRepos
+    selectedOptions
   }: {
     selectedCount: number
-    selectedRepos: readonly Repo[]
+    selectedOptions: readonly SidebarProjectFilterOption[]
   },
   t: Translate = translate
 ): string {
   if (selectedCount === 0) {
     return t('auto.components.sidebar.SidebarRepositoryFilterSection.allProjects', 'All projects')
   }
-  if (selectedCount === 1 && selectedRepos[0]) {
-    return selectedRepos[0].displayName
+  if (selectedCount === 1 && selectedOptions[0]) {
+    return selectedOptions[0].displayName
   }
   return t(
     'auto.components.sidebar.SidebarRepositoryFilterSection.selectedProjects',
@@ -40,6 +46,8 @@ type SidebarRepositoryFilterSectionProps = {
   // Agents inject their own persisted filter; workspace navigation supplies the defaults.
   filterRepoIds?: readonly string[]
   setFilterRepoIds?: (ids: string[]) => void
+  /** Optional host filter override (e.g., Agents scope); undefined uses workspace host scope. */
+  visibleHostIds?: readonly ExecutionHostId[] | null
   /** Lists hidden projects too, for views (Agents) that still show their work. */
   includeHidden?: boolean
 }
@@ -51,45 +59,47 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
   preserveWorkspaceBoardOpen = false,
   filterRepoIds: filterRepoIdsProp,
   setFilterRepoIds: setFilterRepoIdsProp,
+  visibleHostIds,
   includeHidden = false
 }: SidebarRepositoryFilterSectionProps) {
   const t = useTranslate()
   useUiLanguageRevision()
   const workspaceFilterRepoIds = useAppStore((s) => s.filterRepoIds)
   const { setFilterRepoIds: setWorkspaceFilterRepoIds } = getAppStoreState()
-  const allRepos = useAppStore((s) => s.repos)
-  const repos = useMemo(
-    () => (includeHidden ? allRepos : withoutHiddenRepos(allRepos)),
-    [allRepos, includeHidden]
-  )
+  const options = useSidebarProjectFilterOptions({ includeHidden, visibleHostIds })
   const filterRepoIds = filterRepoIdsProp ?? workspaceFilterRepoIds
   const setFilterRepoIds = setFilterRepoIdsProp ?? setWorkspaceFilterRepoIds
 
-  const canFilterRepos = repos.length > 1
-  // Ignore removed repo IDs so counts cannot imply a stale active filter.
-  const selectedRepoIdSet = useMemo(() => {
-    if (filterRepoIds.length === 0) {
-      return EMPTY_STRING_SET
-    }
-    const set = new Set<string>()
-    for (const repo of repos) {
-      if (filterRepoIds.includes(repo.id)) {
-        set.add(repo.id)
-      }
-    }
-    return set
-  }, [repos, filterRepoIds])
-  const selectedCount = selectedRepoIdSet.size
+  const canFilterRepos = options.length > 1
+  const filterRepoIdSet = useMemo(
+    () => (filterRepoIds.length === 0 ? EMPTY_STRING_SET : new Set(filterRepoIds)),
+    [filterRepoIds]
+  )
+  const selectedOptions = useMemo(
+    () => options.filter((option) => isProjectFilterOptionSelected(option, filterRepoIdSet)),
+    [options, filterRepoIdSet]
+  )
+  const availableOptions = useMemo(
+    () => options.filter((option) => !isProjectFilterOptionSelected(option, filterRepoIdSet)),
+    [options, filterRepoIdSet]
+  )
+  const selectedCount = selectedOptions.length
   const hasRepoFilter = selectedCount > 0
-  const selectedRepos = useMemo(
-    () => repos.filter((repo) => selectedRepoIdSet.has(repo.id)),
-    [repos, selectedRepoIdSet]
+  const visibilityLabel = getProjectFilterVisibilityLabel({ selectedCount, selectedOptions }, t)
+
+  const handleSelectOption = useCallback(
+    (option: SidebarProjectFilterOption) => {
+      setFilterRepoIds(selectProjectFilterOption(filterRepoIds, option))
+    },
+    [filterRepoIds, setFilterRepoIds]
   )
-  const availableRepos = useMemo(
-    () => repos.filter((repo) => !selectedRepoIdSet.has(repo.id)),
-    [repos, selectedRepoIdSet]
+
+  const handleRemoveOption = useCallback(
+    (option: SidebarProjectFilterOption) => {
+      setFilterRepoIds(removeProjectFilterOption(filterRepoIds, option))
+    },
+    [filterRepoIds, setFilterRepoIds]
   )
-  const visibilityLabel = getProjectFilterVisibilityLabel({ selectedCount, selectedRepos }, t)
 
   const clearRepos = useCallback(() => setFilterRepoIds([]), [setFilterRepoIds])
 
@@ -131,11 +141,11 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
         </div>
 
         <SidebarProjectFilterPanel
-          availableRepos={availableRepos}
-          selectedRepos={selectedRepos}
+          availableOptions={availableOptions}
+          selectedOptions={selectedOptions}
           hasRepoFilter={hasRepoFilter}
-          filterRepoIds={filterRepoIds}
-          setFilterRepoIds={setFilterRepoIds}
+          onSelectOption={handleSelectOption}
+          onRemoveOption={handleRemoveOption}
         />
       </DropdownMenuSubContent>
     </DropdownMenuSub>

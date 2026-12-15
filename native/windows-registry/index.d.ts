@@ -15,8 +15,9 @@ export type RegistryValue = {
   value?: string | number | number[] | string[]
 }
 
-/** Every value under `path`, keyed by value name. Null when the key cannot be opened or read. */
+/** Every value under `path`, keyed by value name. Missing keys are empty when requested. Other read failures return null. */
 export declare function getRegistryKey(
   root: number,
-  path: string
+  path: string,
+  missingAsEmpty?: boolean
 ): Record<string, RegistryValue> | null

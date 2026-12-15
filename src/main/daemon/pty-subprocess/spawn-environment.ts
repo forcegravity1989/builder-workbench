@@ -30,6 +30,7 @@ import type { PtySubprocessOptions } from './pty-subprocess'
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 import { ORCAD_SERVER_LAUNCH_ENV_KEYS } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import { deleteEnvironmentVariables } from '../../../shared/shell/launch/environment-overlay'
 
 const PANE_IDENTITY_ENV_KEYS = [
   'ORCA_PANE_KEY',
@@ -91,9 +92,7 @@ function deleteRequestedDaemonEnvKeys(
       {}
     )
   }
-  for (const key of keys ?? []) {
-    delete env[key]
-  }
+  deleteEnvironmentVariables(env, keys ?? [])
   if (deleteOrcaOwnedCodexHome) {
     delete env.CODEX_HOME
   }
@@ -178,7 +177,7 @@ export function createDaemonPtyEnvironment(opts: PtySubprocessOptions): Record<s
   restoreManagedDataAccountEnvironment(inheritedEnv)
   removeChromiumCrashpadPipeName(inheritedEnv)
   const env: Record<string, string> = {
-    ...mergeGitConfigEnvProtocol(inheritedEnv, opts.env),
+    ...mergeGitConfigEnvProtocol(inheritedEnv, opts.env, process.platform),
     TERM: 'xterm-256color',
     COLORTERM: 'truecolor',
     TERM_PROGRAM: 'Orca',

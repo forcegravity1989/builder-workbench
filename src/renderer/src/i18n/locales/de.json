@@ -7568,6 +7568,8 @@
           "3bb655c117": "Zurück"
         },
         "AddRepoSteps": {
+          "finishingClone": "Klonen wird abgeschlossen…",
+          "importingProject": "Projekt wird importiert…",
           "569326d9cc": "Ordner auswählen",
           "a93ef169b5": "Host-Dateisystem durchsuchen",
           "2ce3f6edf8": "/path/to/destination",
@@ -19267,6 +19269,8 @@
             "d2a7092e6e": "Kommentar zur Anmerkung",
             "b472c5fe03": "Browser-Anmerkung hinzufügen",
             "b5ba6085de": "Frage",
+            "annotationFix": "Beheben",
+            "annotationApprove": "Zustimmen",
             "143204e423": "Änderung",
             "b71dc3d930": "Erneut verbinden",
             "168350ae6a": "Ein Element anklicken oder mit dem Mauszeiger darauf zeigen, dann C zum Kopieren oder S für einen Screenshot drücken.",
