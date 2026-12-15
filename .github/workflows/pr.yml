@@ -236,6 +236,7 @@ jobs:
           src/main/w3-account/w3-account-session-store.test.ts
           src/main/w3-account/w3-session-bridge.test.ts
           src/renderer/src/components/settings/navigation/settings-navigation-w3-account.test.ts
+          src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.test.ts
           src/main/codehub/comments.test.ts
           src/main/codehub/issue-state.test.ts
           src/main/codehub/mr-reads.test.ts
