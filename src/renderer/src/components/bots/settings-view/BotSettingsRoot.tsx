@@ -191,6 +191,7 @@ function AccessGroup({
   const own = useBotOwnSkills(bot)
   const skills = countValue(
     botSkillSourceNames(
+      bot,
       own,
       (bot.skillProjects ?? []).flatMap(
         (id) => repos.find((repo) => repo.id === id)?.displayName ?? []

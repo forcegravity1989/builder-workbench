@@ -1,3 +1,5 @@
+import type { useFavorites } from '@/workbench/local-skills/catalog'
+import { Favorite } from '@/workbench/local-skills/Favorite'
 import { useId, useRef } from 'react'
 import { ClipboardCopy, FolderOpen, Info, MoreHorizontal, Share2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -48,6 +50,8 @@ function formatUpdatedAt(
 
 export function SkillRow({
   skill,
+  agentLabel,
+  favorites,
   selectionMode,
   selected,
   selectable,
@@ -67,6 +71,8 @@ export function SkillRow({
   onKeyDown
 }: {
   skill: DiscoveredSkill
+  agentLabel?: string
+  favorites?: ReturnType<typeof useFavorites>
   selectionMode: boolean
   selected: boolean
   selectable: boolean
@@ -229,7 +235,8 @@ export function SkillRow({
                 ·
               </span>
               <span className="hidden sm:inline">
-                {skill.providers.map((provider) => providerLabels[provider]).join(', ')}
+                {agentLabel ??
+                  skill.providers.map((provider) => providerLabels[provider]).join(', ')}
               </span>
               <span aria-hidden>·</span>
               <span className="tabular-nums">
@@ -246,6 +253,7 @@ export function SkillRow({
               </span>
             ) : null}
           </div>
+          {favorites && <Favorite path={skill.directoryPath} favorites={favorites} />}
           <div
             className="hidden shrink-0 group-hover:block group-focus-within:block has-[[data-state=open]]:block [@media(hover:none)]:block"
             onClick={(event) => event.stopPropagation()}

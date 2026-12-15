@@ -6391,7 +6391,9 @@
           "unavailable": "未扫描"
         },
         "sources": {
-          "heading": "技能文件夹"
+          "heading": "技能文件夹",
+          "summary": "共 {{sources}} 个来源，已扫描 {{folders}} 个目录",
+          "other": "其他目录（{{total}}）"
         },
         "sourceKind": {
           "home": "主目录",
@@ -13611,7 +13613,7 @@
           "keywordRevoke": "撤销",
           "ca754fefa1": "分享技能",
           "57e360b791": "管理技能",
-          "c07ba8ab0b": "开放技能"
+          "c07ba8ab0b": "打开技能"
         },
         "bitbucket": {
           "credentials": {
