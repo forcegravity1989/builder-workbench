@@ -1,6 +1,5 @@
 import { join } from 'node:path'
 import {
-  loadWindowsSecurity,
   loadWindowsSecurityAsync,
   type WindowsSecurityAddon
 } from '../../shared/secure-storage/windows-security-addon'
@@ -11,18 +10,28 @@ import {
 } from './native-windows-token-decode'
 import {
   createAntigravityFileCredentialBackend,
-  isAntigravityContainerOrWslHost,
-  isAntigravityFileStorageHost
+  forcesAntigravityFileStore
 } from './native-file-credentials'
+import { ANTIGRAVITY_CREDENTIAL_CONFLICT, markPublishedError } from './native-file-credential-stage'
 import type { AntigravityCredentialBackend } from './native-account-service'
+import {
+  antigravityKeyringAccountForSlot,
+  antigravityTokenFileForSlot,
+  antigravityUnifiedSessionFlagPath,
+  chooseAntigravitySlotMedium,
+  fileSlotMedium,
+  resolveActiveAntigravitySlot,
+  writeSlottedAntigravityCredential,
+  type AntigravityCredentialSlot,
+  type AntigravitySlotMedium
+} from './native-credential-slot'
 
-const unifiedTarget = 'gemini:antigravity-unified'
-const legacyTarget = 'gemini:antigravity'
-const nativeTargets = [unifiedTarget, legacyTarget] as const
-
-function credentialUser(target: string): string {
-  return target === unifiedTarget ? 'antigravity-unified' : 'antigravity'
+/** agy's Credential Manager target and user for one login slot. */
+export function windowsCredentialTargetForSlot(slot: AntigravityCredentialSlot) {
+  const user = antigravityKeyringAccountForSlot(slot)
+  return { target: `gemini:${user}`, user }
 }
+const nativeTarget = windowsCredentialTargetForSlot('legacy').target
 
 export function getAntigravityWindowsHome(env: NodeJS.ProcessEnv): string {
   const home = Object.entries(env).find(([key]) => key.toUpperCase() === 'USERPROFILE')?.[1]
@@ -32,8 +41,8 @@ export function getAntigravityWindowsHome(env: NodeJS.ProcessEnv): string {
   return home
 }
 
-function security() {
-  const loaded = loadWindowsSecurity()
+async function security() {
+  const loaded = await loadWindowsSecurityAsync()
   if ('error' in loaded) {
     throw new Error('The Antigravity Windows credential store is unavailable.')
   }
@@ -46,53 +55,13 @@ class NativeCredentialReadFailure extends Error {
   }
 }
 
-function readNativeBytes(target?: string): Uint8Array | null {
-  const addon = security()
-  const targets = target !== undefined ? [target] : nativeTargets
-  let firstFailure: unknown
-  for (const candidate of targets) {
-    try {
-      const bytes = readNativeBytesWith(addon, candidate)
-      if (bytes !== null) {
-        return bytes
-      }
-    } catch (error) {
-      if (!(error instanceof NativeCredentialReadFailure)) {
-        throw error
-      }
-      firstFailure ??= error
-    }
-  }
-  if (firstFailure) {
-    throw firstFailure
-  }
-  return null
+async function readNativeBytes(target: string): Promise<Uint8Array | null> {
+  return readNativeBytesWith(await security(), target)
 }
 
 /** Whether Credential Manager holds agy's login; loads the addon without blocking, never prompts. */
-export async function hasAntigravityWindowsCredential(target?: string): Promise<boolean> {
-  const loaded = await loadWindowsSecurityAsync()
-  if ('error' in loaded) {
-    throw new Error('The Antigravity Windows credential store is unavailable.')
-  }
-  const targets = target !== undefined ? [target] : nativeTargets
-  let firstFailure: unknown
-  for (const candidate of targets) {
-    try {
-      if (readNativeBytesWith(loaded.addon, candidate) !== null) {
-        return true
-      }
-    } catch (error) {
-      if (!(error instanceof NativeCredentialReadFailure)) {
-        throw error
-      }
-      firstFailure ??= error
-    }
-  }
-  if (firstFailure) {
-    throw firstFailure
-  }
-  return false
+export async function hasAntigravityWindowsCredential(target = nativeTarget): Promise<boolean> {
+  return (await readNativeBytes(target)) !== null
 }
 
 function readNativeBytesWith(
@@ -125,110 +94,221 @@ function readNativeBytesWith(
   return bytes
 }
 
-export async function readAntigravityWindowsCredentialContents(
-  target?: string
-): Promise<string | null> {
-  const bytes = readNativeBytes(target)
-  try {
-    return bytes === null
-      ? null
-      : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
-  } catch {
-    throw new Error('The Antigravity Windows credential store could not be read.')
-  }
-}
-
-export async function readAntigravityWindowsCredential(target?: string) {
-  const bytes = readNativeBytes(target)
+export async function readAntigravityWindowsCredential(target = nativeTarget) {
+  const bytes = await readNativeBytes(target)
   return bytes === null ? null : projectAntigravityWindowsToken(bytes)
 }
 
-function writeNative(contents: string, target: string) {
+export function isAntigravityWindowsFileHost(env: NodeJS.ProcessEnv): boolean {
+  return forcesAntigravityFileStore(env, 'win32')
+}
+
+function compareAndWriteNativeWith(
+  addon: Pick<WindowsSecurityAddon, 'compareAndWriteGenericCredential' | 'hasNativeExport'>,
+  contents: string,
+  expected: string | null,
+  { target, user }: ReturnType<typeof windowsCredentialTargetForSlot>,
+  beforeWrite?: () => void
+): void {
   const bytes = Buffer.from(contents, 'utf8')
   if (bytes.length > 2560) {
     throw new Error('Antigravity credentials exceed the Windows credential size limit.')
   }
+  const expectedBytes = expected === null ? null : Buffer.from(expected, 'utf8')
+  if (expectedBytes !== null && expectedBytes.length > 2560) {
+    throw new Error(ANTIGRAVITY_CREDENTIAL_CONFLICT)
+  }
+  // Never fall back to blind writeGenericCredential if a stale addon lacks the CAS export.
+  if (!addon.hasNativeExport('compareAndWriteGenericCredential')) {
+    throw new Error('The Antigravity Windows credential store could not be updated safely.', {
+      cause: new Error('windows-security addon is missing compareAndWriteGenericCredential')
+    })
+  }
+  beforeWrite?.()
+  let wrote: boolean
   try {
-    security().writeGenericCredential(target, credentialUser(target), bytes)
-  } catch {
-    throw new Error('The Antigravity Windows credential store could not be updated.')
+    wrote = addon.compareAndWriteGenericCredential(target, user, bytes, expectedBytes)
+  } catch (error) {
+    throw new Error('The Antigravity Windows credential store could not be updated.', {
+      cause: error
+    })
   }
-}
-
-export async function writeAntigravityWindowsCredential(contents: string, target = unifiedTarget) {
-  parseAntigravityWindowsSnapshot(contents)
-  writeNative(contents, target)
-  if ((await readAntigravityWindowsCredential(target))?.contents !== contents) {
-    throw new Error('The Antigravity Windows credential update could not be verified.')
+  if (!wrote) {
+    throw new Error(ANTIGRAVITY_CREDENTIAL_CONFLICT)
   }
-}
-
-export function isAntigravityWindowsFileHost(env: NodeJS.ProcessEnv): boolean {
-  const folded = Object.fromEntries(
-    Object.entries(env).map(([key, value]) => [key.toUpperCase(), value])
-  )
-  return isAntigravityFileStorageHost(folded) || isAntigravityContainerOrWslHost()
 }
 
 export function createAntigravityWindowsCredentialBackend(
   home: string,
   isFileHost = isAntigravityWindowsFileHost
 ): AntigravityCredentialBackend {
-  const file = createAntigravityFileCredentialBackend(
-    join(home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'),
-    parseAntigravityWindowsSnapshot
-  )
-  async function effective() {
-    if (isFileHost(process.env)) {
-      return { current: await file.read(), file: true, target: unifiedTarget }
-    }
+  const appDataDir = join(home, '.gemini', 'antigravity-cli')
+  const fileFor = (slot: AntigravityCredentialSlot) =>
+    createAntigravityFileCredentialBackend(
+      join(appDataDir, antigravityTokenFileForSlot(slot)),
+      parseAntigravityWindowsSnapshot
+    )
+  const files = { legacy: fileFor('legacy'), unified: fileFor('unified') }
+  const location = () => ({ userHome: home, appDataDir, keyringBypassed: isFileHost(process.env) })
+  const activeSlot = () =>
+    resolveActiveAntigravitySlot({ ...location(), env: process.env, platform: 'win32' })
+  function readNativeEffective(
+    addon: Pick<WindowsSecurityAddon, 'readGenericCredential'>,
+    slot: AntigravityCredentialSlot
+  ) {
     let nativeError: unknown
-    for (const target of nativeTargets) {
-      try {
-        const bytes = readNativeBytes(target)
-        if (bytes !== null) {
-          const decoded = decodeAntigravityWindowsToken(bytes)
-          if (decoded) {
-            return {
-              current: projectAntigravityWindowsToken(bytes, decoded),
-              file: false,
-              target
-            }
+    try {
+      const bytes = readNativeBytesWith(addon, windowsCredentialTargetForSlot(slot).target)
+      if (bytes !== null) {
+        const decoded = decodeAntigravityWindowsToken(bytes)
+        if (decoded) {
+          return {
+            ok: true as const,
+            current: projectAntigravityWindowsToken(bytes, decoded),
+            file: false as const
           }
-          nativeError ??= new Error(
-            'The Antigravity Windows credential store could not be decoded.'
-          )
         }
-      } catch (error) {
-        if (!(error instanceof NativeCredentialReadFailure)) {
-          throw error
-        }
-        nativeError ??= error
+        nativeError = new Error('The Antigravity Windows credential store could not be decoded.')
       }
+    } catch (error) {
+      if (!(error instanceof NativeCredentialReadFailure)) {
+        throw error
+      }
+      nativeError = error
     }
-    const current = await file.read()
-    if (!current && nativeError) {
-      throw nativeError
-    }
-    return { current, file: current !== null, target: unifiedTarget }
+    return { ok: false as const, nativeError }
   }
-  return {
-    parse: parseAntigravityWindowsSnapshot,
-    async read() {
-      return (await effective()).current
-    },
-    async write(contents, expected) {
-      parseAntigravityWindowsSnapshot(contents)
-      const route = await effective()
-      if ((route.current?.contents ?? null) !== expected) {
-        throw new Error(
-          'The native Antigravity credential changed during selection; refresh before retrying.'
-        )
-      }
-      await (route.file ? file.write(contents, expected) : writeNative(contents, route.target))
-      if ((await effective()).current?.contents !== contents) {
+  async function effectiveWith(
+    slot: AntigravityCredentialSlot,
+    addon?: Pick<WindowsSecurityAddon, 'readGenericCredential'>,
+    fileHost = isFileHost(process.env)
+  ) {
+    if (fileHost) {
+      return { current: await files[slot].read(), file: true }
+    }
+    const native = readNativeEffective(addon ?? (await security()), slot)
+    if (native.ok) {
+      return { current: native.current, file: false }
+    }
+    const current = await files[slot].read()
+    if (!current && native.nativeError) {
+      throw native.nativeError
+    }
+    return { current, file: current !== null }
+  }
+  async function writeSameSlot(
+    slot: AntigravityCredentialSlot,
+    contents: string,
+    expected: string | null,
+    beforeWrite?: () => void
+  ) {
+    const fileHost = isFileHost(process.env)
+    const addon = fileHost ? undefined : await security()
+    const route = await effectiveWith(slot, addon, fileHost)
+    if ((route.current?.contents ?? null) !== expected) {
+      throw new Error(ANTIGRAVITY_CREDENTIAL_CONFLICT)
+    }
+    if (route.file || !addon) {
+      await files[slot].write(contents, expected, beforeWrite)
+    } else {
+      const target = windowsCredentialTargetForSlot(slot)
+      compareAndWriteNativeWith(addon, contents, expected, target, beforeWrite)
+    }
+    try {
+      if ((await effectiveWith(slot, addon, fileHost)).current?.contents !== contents) {
         throw new Error('The Antigravity Windows credential update could not be verified.')
       }
+    } catch (error) {
+      throw markPublishedError(error)
+    }
+  }
+  const read = async () => {
+    const slot = await activeSlot()
+    if (slot === 'unreadable') {
+      throw new Error('The Antigravity Windows credential store could not be read.')
+    }
+    return (await effectiveWith(slot)).current
+  }
+  return {
+    automaticSelection: () => Promise.resolve(true),
+    parse: parseAntigravityWindowsSnapshot,
+    read,
+    async write(contents, expected, beforeWrite) {
+      parseAntigravityWindowsSnapshot(contents)
+      const fileHost = isFileHost(process.env)
+      const addon = fileHost ? undefined : await security()
+      let sourceSlot: AntigravityCredentialSlot | undefined
+      let targetBaseline: { current: string | null } | { error: unknown } | undefined
+      const verifySource = async () => {
+        if (
+          sourceSlot &&
+          ((await effectiveWith(sourceSlot, addon, fileHost)).current?.contents ?? null) !==
+            expected
+        ) {
+          throw new Error(ANTIGRAVITY_CREDENTIAL_CONFLICT)
+        }
+      }
+      await writeSlottedAntigravityCredential({
+        contents,
+        expected,
+        beforeWrite,
+        env: process.env,
+        platform: 'win32',
+        flagPath: antigravityUnifiedSessionFlagPath(location()),
+        parse: parseAntigravityWindowsSnapshot,
+        activeSlot,
+        readActive: read,
+        writeSameSlot,
+        prepareCrossSlot: async (source, target) => {
+          sourceSlot = source
+          if (fileHost || !addon) {
+            return
+          }
+          const native = readNativeEffective(addon, target)
+          targetBaseline = native.ok
+            ? { current: native.current.contents }
+            : native.nativeError
+              ? { error: native.nativeError }
+              : { current: null }
+        },
+        async targetMedium(target, source) {
+          if (fileHost || !addon) {
+            return fileSlotMedium(files[target])
+          }
+          return chooseAntigravitySlotMedium<AntigravitySlotMedium>({
+            sourceInKeyring: async () => readNativeEffective(addon, source).ok,
+            targetInKeyring: async () => {
+              if (!targetBaseline) {
+                return false
+              }
+              if ('current' in targetBaseline) {
+                return targetBaseline.current !== null
+              }
+              if (await files[target].read()) {
+                return false
+              }
+              throw targetBaseline.error
+            },
+            file: fileSlotMedium(files[target]),
+            keyring: {
+              write: async (next) => {
+                if (targetBaseline && 'error' in targetBaseline) {
+                  throw targetBaseline.error
+                }
+                const current = targetBaseline ? targetBaseline.current : null
+                compareAndWriteNativeWith(
+                  addon,
+                  next,
+                  current,
+                  windowsCredentialTargetForSlot(target)
+                )
+              }
+            }
+          })
+        },
+        verifyBeforeFlip: verifySource,
+        verifyAfterFlip: verifySource
+      })
     }
   }
 }

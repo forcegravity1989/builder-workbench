@@ -1,8 +1,12 @@
+import { useMemo } from 'react'
 import { getTaskPageRepoSourceContext } from '../../../../lib/work-items/task-repo-source-context'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { getWorkItemRepo } from '@/lib/work-items/work-item-repo-row'
-import { findGithubWorkItemWorkspaceAttachment } from '@/lib/work-items/github/github-work-item-workspace-attachment'
 import { resolveTaskRowWorkspace } from '@/workbench/scoped-task-workspace'
+import {
+  buildGithubWorkItemWorkspaceAttachmentIndex,
+  findGithubWorkItemWorkspaceAttachment
+} from '@/lib/work-items/github/github-work-item-workspace-attachment'
 import { getWorktreeAttachmentLabel } from '@/lib/workspace/display/worktree-attachment-label'
 import { formatPRDelta } from '../../task-page-pr-delta-summary'
 import {
@@ -69,6 +73,11 @@ export function TaskPageGitHubRows({
     handleUseWorkItem,
     handleOpenOrUseGitHubWorkItem
   } = model
+  const indexAttachments = !showGitHubTaskSkeletons && filteredWorkItems.length > 1
+  const attachmentIndex = useMemo(
+    () => (indexAttachments ? buildGithubWorkItemWorkspaceAttachmentIndex(allWorktrees) : null),
+    [allWorktrees, indexAttachments]
+  )
   return (
     <div className="divide-y divide-border/40">
       {!showGitHubTaskSkeletons &&
@@ -84,16 +93,16 @@ export function TaskPageGitHubRows({
                   sourceContext: getTaskPageRepoSourceContext(itemRepo, 'github')
                 })
               : null
-          const attachedWorkspace = scopedWorkspace
-            ? scopedWorkspace.attached
-            : findGithubWorkItemWorkspaceAttachment(
-                allWorktrees,
-                item.repoId,
-                item.type,
-                item.number,
-                item.url
-              )
-          const hasWorkspace = scopedWorkspace?.hasWorkspace ?? !!attachedWorkspace
+          const attachedWorkspace = scopedWorkspace ?? findGithubWorkItemWorkspaceAttachment(
+            attachmentIndex
+              ? (attachmentIndex.get(`${item.type}:${item.number}`) ?? [])
+              : allWorktrees,
+            item.repoId,
+            item.type,
+            item.number,
+            item.url
+          )
+          const hasWorkspace = Boolean(attachedWorkspace)
           const attachedWorkspaceLabel = attachedWorkspace
             ? getWorktreeAttachmentLabel(attachedWorkspace)
             : null

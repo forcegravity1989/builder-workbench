@@ -1,5 +1,5 @@
 import { parseWslPath } from '../wsl/filesystem/unc-path-access'
-import { getOwnerRepo } from '../github/repositories/github-owner-repo-selection'
+import { getIssueGitHubApiRepository } from '../github/repositories/github-api-repository'
 import { ghRepoExecOptions, githubRepoContext } from '../github/repositories/github-repository-identity'
 import { bwGhExecFileAsync } from './workbench-exec-observability'
 import { withPhaseSpan } from './workbench-phase-observability'
@@ -59,7 +59,7 @@ export async function readReleaseStatus(
     span.setAttribute('release.provider', 'github')
     const wslDistro = repo.connectionId ? undefined : parseWslPath(repo.path)?.distro
     const localGitOptions = wslDistro ? { wslDistro } : {}
-    const ownerRepo = await getOwnerRepo(repo.path, repo.connectionId, localGitOptions)
+    const ownerRepo = await getIssueGitHubApiRepository(repo.path, repo.connectionId, localGitOptions)
     if (!ownerRepo) {
       return { state: 'unknown', reason: '未解析项目的 GitHub 来源，无法读取发布状态' }
     }

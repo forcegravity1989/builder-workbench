@@ -1,5 +1,8 @@
 import { ipcRenderer } from 'electron'
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import type {
+  QuitAndInstallAdmission,
+  UpdateStatus
+} from '../../../shared/updater/update-status-types'
 import type { UpdaterQuitAndInstallOptions } from './updater-api'
 import { prepareAndInvokeUpdaterInstall } from '../../renderer/restart/renderer-restart-wiring'
 import { awaitBeforeUnloadCheckpoint, updaterQuitAbortRelay } from '../../renderer/renderer-runtime'
@@ -18,7 +21,7 @@ export const updaterApi = {
     ipcRenderer.invoke('updater:getLinuxPackageInstallInstructions'),
   showLinuxPackage: () => ipcRenderer.invoke('updater:showLinuxPackage'),
   listBuilds: (channel, options) => ipcRenderer.invoke('updater:listBuilds', channel, options),
-  quitAndInstall: (options?: UpdaterQuitAndInstallOptions): Promise<void> =>
+  quitAndInstall: (options?: UpdaterQuitAndInstallOptions): Promise<QuitAndInstallAdmission> =>
     prepareAndInvokeUpdaterInstall(
       window,
       updaterQuitAbortRelay,
@@ -26,6 +29,8 @@ export const updaterApi = {
       awaitBeforeUnloadCheckpoint,
       options
     ),
+  getInstallReadiness: (expectedVersion) =>
+    ipcRenderer.invoke('updater:getInstallReadiness', expectedVersion),
 
   onStatus: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, status: UpdateStatus) => callback(status)

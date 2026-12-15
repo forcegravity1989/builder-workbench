@@ -2,12 +2,16 @@ import { hasAutomaticInstallBlockingWork } from './automatic-install-blocking-wo
 import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
 import { app } from 'electron'
-import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import {
+  updaterCodedMessage,
+  type UpdaterCodedMessage
+} from '../../../shared/updater/updater-failure-copy'
 import {
   isWindowsSignatureCheckUnavailableFailure,
   isWindowsSignatureMismatchFailure
 } from '../../../shared/updater/updater-windows-signature-check'
 import { redactLinuxPackageInstallText } from '../linux-package/linux-package-install-diagnostic'
+import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { getTrackedLinuxPackageArtifact } from '../linux-package/linux-package-update-recovery'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { disarmUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
@@ -25,13 +29,13 @@ import {
 } from './updater-state'
 import { UpdaterCheckState } from './updater-check-state'
 import { releaseServeSupervisorPark } from './serve-supervisor-install-park'
+import { resumeWindowListAfterInstallerAbort } from './updater-installer-session-release'
 import {
   managesUpdates,
   teamAllowsUpdate,
   type TeamUpdatePolicy
 } from '../releases/updater-release-policy'
 import { setRecoverableReleaseFeed } from '../workbench-update-feed'
-import { UPDATE_PRODUCT_NAME } from '../../../shared/updater/release-channel'
 
 export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   protected configureTeamReleaseChannel(
@@ -144,10 +148,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
         }
       )
     }
-    this.sendErrorStatus(
-      'This orca serve process was not started by an update-capable supervisor. Keep it running and update Orca through its service manager.',
-      true
-    )
+    this.sendErrorStatus(updaterCodedMessage('serveNotSupervised'), true)
     return true
   }
 
@@ -171,25 +172,23 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     }
 
     const wslHold = wslMoveInstallHold()
-    const hold = wslHold
-      ? { message: wslHold.message }
-      : automatic && hasAutomaticInstallBlockingWork()
-        ? { ...updaterCodedMessage('automaticInstallTerminalBusy'), retryable: false }
-        : null
-    if (!hold) {
+    if (!wslHold && !(automatic && hasAutomaticInstallBlockingWork())) {
       return true
     }
 
-    if (wslHold) {
-      recordUpdaterLifecycle(wslHold.lifecycleEvent, { version: version || null })
-    }
     this.resetQuitForUpdateState()
     this.sendToMainWindow('updater:quitAndInstallAborted')
+    if (!wslHold) {
+      // Live sessions deliberately hold the restart; the update stays ready and a later check retries.
+      this.sendStatus({ state: 'downloaded', version, automaticInstallHeld: true }, { force: true })
+      return false
+    }
+    recordUpdaterLifecycle(wslHold.lifecycleEvent, { version: version || null })
     this.sendInstallFailureStatus({
       state: 'error',
       version,
       retryAction: 'install',
-      ...hold
+      message: wslHold.message
     })
     return false
   }
@@ -230,6 +229,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     this.clearMacDeferredStagingTimer()
     disarmUpdateInstallExitWatchdog()
     resetMacInstallState()
+    resumeWindowListAfterInstallerAbort()
     void releaseServeSupervisorPark()
   }
 
@@ -241,14 +241,13 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   /** macOS quitting re-stages a Squirrel-rejected update; elsewhere restart is not known to help. */
-  protected getPreCommitInstallFailureMessage(): string {
-    return process.platform === 'darwin'
-      ? this.getRestartToInstallFailureMessage()
-      : `Could not start the update installer. ${UPDATE_PRODUCT_NAME} remains open.`
-  }
-
-  protected getRestartToInstallFailureMessage(): string {
-    return `Could not restart to install the update. Quit and reopen ${UPDATE_PRODUCT_NAME}, then try again.`
+  protected getPreCommitInstallFailure(error: unknown): UpdaterCodedMessage {
+    const base = updaterCodedMessage(
+      process.platform === 'darwin' ? 'restartToInstallFailedMac' : 'installerStartFailed'
+    )
+    const message = this.withInstallFailureCause(base.message, error)
+    // An appended native cause is no longer the coded sentence, so it stays the host's English.
+    return message === base.message ? base : { message }
   }
 
   /** Force repeated failures through the preload abort relay or identical retries leave the renderer stuck at its restart checkpoint. */
@@ -264,7 +263,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     // Sanitize even without a tracked artifact so home paths, usernames and terminal escapes cannot leak into recovery cards.
     const redacted =
       redactLinuxPackageInstallText(raw, getTrackedLinuxPackageArtifact()?.path ?? null) ?? ''
-    const cause = redacted.slice(0, this.installFailureCauseMaxLength)
+    const cause = sliceAtCodeUnitLimit(redacted, this.installFailureCauseMaxLength)
     if (!cause || cause === 'Unknown error') {
       return baseMessage
     }

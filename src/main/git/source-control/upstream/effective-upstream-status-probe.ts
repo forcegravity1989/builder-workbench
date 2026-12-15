@@ -14,7 +14,9 @@ import {
   effectiveUpstreamStatusInFlight,
   getEffectiveUpstreamStatusWriteGeneration,
   readCachedEffectiveUpstreamStatus,
+  registerEffectiveUpstreamStatusRepoKey,
   rememberEffectiveUpstreamStatus,
+  resolveEffectiveUpstreamRepoKey,
   trimEffectiveUpstreamStatusGeneration
 } from './effective-upstream-status-cache'
 import {
@@ -48,11 +50,25 @@ export async function readOrProbeEffectiveUpstreamStatus(
     }
   }
 
-  const writeGeneration = getEffectiveUpstreamStatusWriteGeneration(cacheKey)
+  const repoKey = await resolveEffectiveUpstreamRepoKey(worktreePath, options)
+  if (!bypassCache) {
+    const cached = readCachedEffectiveUpstreamStatus(cacheKey, Date.now())
+    if (cached) {
+      return cached
+    }
+    const inFlight = effectiveUpstreamStatusInFlight.get(cacheKey)
+    if (inFlight) {
+      return inFlight
+    }
+  }
+  registerEffectiveUpstreamStatusRepoKey(cacheKey, repoKey)
+  const writeGeneration = getEffectiveUpstreamStatusWriteGeneration(cacheKey, repoKey)
   const probe = probeOrRevalidateEffectiveUpstreamStatus(
     cacheKey,
     worktreePath,
     branchName,
+    writeGeneration,
+    repoKey,
     options,
     bypassCache
   ).then((result) => {
@@ -61,7 +77,8 @@ export async function readOrProbeEffectiveUpstreamStatus(
       result.status,
       Date.now(),
       result.probedSameNameOriginRef,
-      writeGeneration
+      writeGeneration,
+      repoKey
     )
     return result.status
   })
@@ -82,6 +99,8 @@ async function probeOrRevalidateEffectiveUpstreamStatus(
   cacheKey: string,
   worktreePath: string,
   branchName: string,
+  writeGeneration: number,
+  repoKey: string | null,
   options: GitRuntimeOptions = {},
   bypassCache = false
 ): Promise<{ status: GitUpstreamStatus; probedSameNameOriginRef: boolean }> {
@@ -106,7 +125,13 @@ async function probeOrRevalidateEffectiveUpstreamStatus(
     }
   }
   const result = await probeEffectiveUpstreamStatus(worktreePath, branchName, options)
-  if (!isWorkbenchProduct() && result.status.hasUpstream && result.status.upstreamName) {
+  // A Fetch during the probe bumps the generation; its refs may resolve a different name.
+  if (
+    !isWorkbenchProduct() &&
+    result.status.hasUpstream &&
+    result.status.upstreamName &&
+    getEffectiveUpstreamStatusWriteGeneration(cacheKey, repoKey) === writeGeneration
+  ) {
     resolvedUpstreamNameCache.set(cacheKey, {
       upstreamName: result.status.upstreamName,
       expiresAt: Date.now() + RESOLVED_UPSTREAM_NAME_CACHE_TTL_MS

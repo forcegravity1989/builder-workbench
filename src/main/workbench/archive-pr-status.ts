@@ -1,4 +1,4 @@
-import { getOwnerRepo } from '../github/repositories/github-owner-repo-selection'
+import { getIssueGitHubApiRepository } from '../github/repositories/github-api-repository'
 import { getGitHubApiRepositoryForRemote } from '../github/repositories/github-api-repository-remote-probe'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import { resolveProjectReviewRemotes } from './project-review-remotes'
@@ -221,7 +221,7 @@ export async function readArchivePrStatus(
         repo.connectionId,
         localGitOptions
       )
-    : await getOwnerRepo(repo.path, repo.connectionId, localGitOptions)
+    : await getIssueGitHubApiRepository(repo.path, repo.connectionId, localGitOptions)
   if (!ownerRepo) {
     return { state: 'unknown', reason: '未解析项目的 GitHub 来源，无法读取 PR 状态' }
   }

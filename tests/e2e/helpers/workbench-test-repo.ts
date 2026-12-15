@@ -46,6 +46,7 @@ export function createSeededTestRepo(options: { publishPath?: boolean } = {}): s
   )
 
   execSync('git init', { cwd: testRepoDir, stdio: 'pipe' })
+  execSync('git symbolic-ref HEAD refs/heads/main', { cwd: testRepoDir, stdio: 'pipe' })
   execSync('git config user.email "e2e@test.local"', { cwd: testRepoDir, stdio: 'pipe' })
   execSync('git config user.name "E2E Test"', { cwd: testRepoDir, stdio: 'pipe' })
 

@@ -19,6 +19,7 @@ import { FeatureWallSetupChecklist } from '../feature-wall/setup/FeatureWallSetu
 import { useSetupGuideProgress } from './use-setup-guide-progress'
 import { useSetupGuideOpenCloseTelemetry } from './use-setup-guide-telemetry'
 import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { showOnboardingFromRenderer } from '../onboarding/show-onboarding-event'
 import { SetupGuideProgressRing } from './SetupGuideProgressRing'
@@ -53,8 +54,9 @@ function SetupGuideModalContent({
   const t = useTranslate()
   const workbenchShell = isWorkbenchShell()
   const modalData = useAppStore((s) => s.modalData)
-  const closeModal = useAppStore((s) => s.closeModal)
-  const setSetupGuideSidebarDismissed = useAppStore((s) => s.setSetupGuideSidebarDismissed)
+  const closeModal = appStoreActions.closeModal
+  const setupGuideSidebarDismissed = useAppStore((s) => s.setupGuideSidebarDismissed)
+  const setSetupGuideSidebarDismissed = appStoreActions.setSetupGuideSidebarDismissed
   const setupSteps = useMemo(() => getFeatureWallSetupSteps(workbenchShell), [workbenchShell])
   const [openingInitialSetup, setOpeningInitialSetup] = useState(false)
   const [userSelectedStep, setUserSelectedStep] = useState(false)
@@ -137,7 +139,8 @@ function SetupGuideModalContent({
 
   const handleHideFromSidebar = useCallback((): void => {
     setSetupGuideSidebarDismissed(true)
-  }, [setSetupGuideSidebarDismissed])
+    closeModal()
+  }, [closeModal, setSetupGuideSidebarDismissed])
 
   function closeWorkbenchGuide(): void {
     closeModal()

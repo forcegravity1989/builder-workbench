@@ -61,9 +61,6 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
       clearTimeout(this.nudgeCheckTimer)
       this.nudgeCheckTimer = null
     }
-    if (!this.areBackgroundUpdateChecksEnabled()) {
-      return
-    }
     this.nudgeCheckTimer = setTimeout(() => {
       void this.checkForUpdateNudge()
       this.scheduleUpdateNudgeCheck()
@@ -74,12 +71,13 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     lastUpdateCheckAt?: number | null
     forceImmediate?: boolean
   }): void {
+    // Keep polling nudge.json even when app updates are off so rollout flags and kill switches stay fresh.
+    if (!this.nudgeCheckTimer) {
+      this.scheduleUpdateNudgeCheck()
+    }
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
       return
-    }
-    if (!this.nudgeCheckTimer) {
-      this.scheduleUpdateNudgeCheck()
     }
     if (this.autoUpdateCheckTimer) {
       return
@@ -98,14 +96,12 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     lastUpdateCheckAt?: number | null
     forceImmediate?: boolean
   }): void {
-    if (this.areBackgroundUpdateChecksEnabled()) {
-      void this.checkForUpdateNudge()
-    }
+    void this.checkForUpdateNudge()
     const checkDailyOnWake = () => {
+      void this.checkForUpdateNudge()
       if (!this.areBackgroundUpdateChecksEnabled()) {
         return
       }
-      void this.checkForUpdateNudge()
       if (
         this.backgroundCheckLaunchPending ||
         this.currentStatus.state === 'checking' ||
@@ -128,6 +124,7 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
   protected applyTeamPolicyUpdateChange(next: TeamUpdatePolicy | undefined): void {
     if (isTeamUpdatesDisabled(next, app.getVersion())) {
       this.clearAutomaticUpdateTimers()
+      this.cancelInFlightBackgroundUpdateCheck({ includeUserInitiated: true })
       if (
         this.currentStatus.state === 'available' ||
         this.currentStatus.state === 'downloading' ||
@@ -139,6 +136,7 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     }
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
+      this.cancelInFlightBackgroundUpdateCheck()
       return
     }
     if (!this.nudgeCheckTimer) {

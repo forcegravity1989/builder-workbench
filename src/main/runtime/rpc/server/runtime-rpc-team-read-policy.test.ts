@@ -35,6 +35,11 @@ describe('team-read RPC policy', () => {
       // Sending input or messages to a terminal, an agent or a model
       'terminal.send',
       'agentSession.send',
+      'agentSession.queuedMessagesSendAll',
+      'agentSession.resumeUsageLimitContinue',
+      'agentSession.mcpAppCallTool',
+      'agentSession.mcpAppSetModelContext',
+      'agentSession.setTargetSelection',
       'orchestration.send',
       'orchestration.workerTerminalUserInput',
       'pairing.delegatedMobileDevice.sync',
@@ -49,6 +54,15 @@ describe('team-read RPC policy', () => {
       'files.browseServerDir',
       'browser.upload',
       'skills.previewInstall',
+      'agentSession.signInEnv',
+      'browser.profileCookieRefreshSource',
+      'browser.profileImportSitesFromBrowser',
+      'browser.profileListSourceSites',
+      'browser.profileRefreshCookies',
+      'project.checkSecretsReadiness',
+      'project.deleteSecretBinding',
+      'project.listSecretBindings',
+      'project.setSecretBinding',
       // Writing back under the host owner's accounts
       'github.mergePR',
       'gitlab.updateMR',
@@ -56,6 +70,9 @@ describe('team-read RPC policy', () => {
       // Changing project files, Git and worktrees
       'files.write',
       'git.commit',
+      'git.taskFolderCommitMember',
+      'git.taskFolderPushMember',
+      'repo.cloneCancellable',
       'worktree.create',
       'repo.add',
       // Driving the host's desktop and devices
@@ -71,6 +88,8 @@ describe('team-read RPC policy', () => {
   it('allows everything else a member can click, including sessions, terminals and settings', () => {
     for (const method of [
       'worktree.list',
+      'git.taskFolderStatus',
+      'git.taskFolderMemberDiff',
       'bots.list',
       'bots.chats',
       'bots.items.owner.list',

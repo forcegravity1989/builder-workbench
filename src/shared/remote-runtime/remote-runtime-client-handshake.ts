@@ -1,6 +1,6 @@
 import type {
-  PairedE2EEAuthCredential,
-  PairedE2EEClientHandshake
+  PairedE2EEClientHandshake,
+  PairedE2EETokenCredential
 } from './e2ee/paired-e2ee-client-handshake'
 
 export type RemoteRuntimeHandshakeState = 'awaiting_ready' | 'awaiting_authenticated' | 'ready'
@@ -8,7 +8,7 @@ export type RemoteRuntimeHandshakeState = 'awaiting_ready' | 'awaiting_authentic
 // Async auth sealing may outlive socket close/replacement; recheck stillAwaiting before send and route sealing errors to fail.
 export async function sendRemoteRuntimeTokenAuth(args: {
   handshake: PairedE2EEClientHandshake
-  credential: PairedE2EEAuthCredential
+  credential: PairedE2EETokenCredential
   clientCapabilities: readonly string[]
   stillAwaiting: () => boolean
   send: (frame: string) => void

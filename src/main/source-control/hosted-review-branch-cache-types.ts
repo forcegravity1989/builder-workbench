@@ -13,6 +13,7 @@ export type HostedReviewBranchCacheIdentity = {
   repoPath: string
   executionHostId: ExecutionHostId
   branch: string
+  creationBaseBranch?: string
   linkedGitHubPR?: number | null
   linkedGitHubPRUrl?: string
   fallbackGitHubPR?: number | null

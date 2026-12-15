@@ -23,9 +23,10 @@ import {
   resolvePendingWorktreeRevealTarget,
   type PendingSidebarRevealArgs
 } from './pending-reveal-inputs'
+import { appStoreActions } from '@/store/actions'
 
 export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
-  const setRenamingWorktreeId = useAppStore((s) => s.setRenamingWorktreeId)
+  const setRenamingWorktreeId = appStoreActions.setRenamingWorktreeId
   const [pendingRevealRetryTick, setPendingRevealRetryTick] = useState(0)
   const pendingRevealRetryRef = useRef<{
     request: NonNullable<PendingSidebarRevealArgs['pendingRevealWorktree']>

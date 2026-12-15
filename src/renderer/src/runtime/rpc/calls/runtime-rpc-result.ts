@@ -3,6 +3,7 @@ import type {
   RuntimeRpcResponse
 } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { FILE_WRITE_REFUSED_CODE } from '../../../../../shared/file-write/file-write-disk-precondition'
 import { translate } from '@/i18n/i18n'
 
 const TEAM_READ_DENIAL_PREFIX = '这台主机只授予了只读访问'
@@ -56,6 +57,11 @@ export function unwrapRuntimeRpcResult<TResult>(response: RuntimeRpcResponse<TRe
     throw new RuntimeRpcCallError(response)
   }
   return response.result
+}
+
+/** Older hosts send these refusals as runtime_error, which stays an unknown outcome. */
+export function isRuntimeFileWriteRefusal(error: unknown): error is RuntimeRpcCallError {
+  return error instanceof RuntimeRpcCallError && error.code === FILE_WRITE_REFUSED_CODE
 }
 
 export function readTeamReadDenialMessage(error: unknown): string | null {

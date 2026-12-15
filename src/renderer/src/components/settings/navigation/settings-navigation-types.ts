@@ -59,6 +59,7 @@ const SETTINGS_NAV_TARGETS = [
   'servers',
   'mobile',
   'mobile-emulator',
+  'project-settings',
   'repo'
 ] as const
 
@@ -66,6 +67,7 @@ const SETTINGS_NAV_INTENTS = [
   'add-quick-command',
   'add-remote-orca-server',
   'add-ssh-host',
+  'enter-mcp-key',
   'native-accounts',
   // Closes Settings when the target pane is already showing.
   'toggle'
@@ -84,6 +86,7 @@ export const CODEX_TERMINAL_SERVER_ISOLATION_SETTINGS_TARGET_ID =
   'agents-codex-terminal-server-isolation'
 export const GLOBAL_WORKTREE_VISIBILITY_SETTINGS_TARGET_ID = 'general-global-worktree-visibility'
 export const NODE_DIST_MIRROR_SETTINGS_TARGET_ID = 'advanced-node-dist-mirror'
+export const PROJECT_SETTINGS_SECTION_ID = 'project-settings'
 
 export type SettingsNavigationTarget = {
   pane: SettingsNavTarget
@@ -134,6 +137,7 @@ export type SettingsNavSection = {
   title: string
   description: string
   icon: SettingsNavIcon
+  searchKeywords?: string[]
   searchEntries: SettingsSearchEntry[]
   group: string
   badge?: string

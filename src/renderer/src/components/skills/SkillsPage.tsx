@@ -40,6 +40,7 @@ import { useOwnedSkillShares } from './sharing/use-owned-skill-shares'
 import type { SkillsPageView } from './catalog/skills-page-view'
 import { useSkillsPageKeyboardNavigation } from './catalog/use-skills-page-keyboard-navigation'
 import { useTranslate } from '@/i18n/use-translate'
+import { skillSourceLabelsByEnglish } from '@/lib/host-copy/host-copy-text'
 import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
@@ -59,6 +60,7 @@ import { skillDeleteActionLabel } from './deletion/skill-delete-copy'
 import { shareSelectionActionLabel } from './presentation/skill-display-labels'
 import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
 import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
+import { appStoreActions } from '@/store/actions'
 
 const EMPTY_SKILLS: DiscoveredSkill[] = []
 const NO_FILTERS: SkillsFilterState = {
@@ -75,11 +77,11 @@ type SkillScanState = {
 
 export default function SkillsPage(): React.JSX.Element {
   const t = useTranslate()
-  const closeSkillsPage = useAppStore((s) => s.closeSkillsPage)
+  const closeSkillsPage = appStoreActions.closeSkillsPage
   const pendingSkillShareId = useAppStore((s) => s.pendingSkillShareId)
-  const clearPendingSkillShare = useAppStore((s) => s.clearPendingSkillShare)
+  const clearPendingSkillShare = appStoreActions.clearPendingSkillShare
   const pendingSkillsSharedView = useAppStore((s) => s.pendingSkillsSharedView)
-  const clearPendingSkillsSharedView = useAppStore((s) => s.clearPendingSkillsSharedView)
+  const clearPendingSkillsSharedView = appStoreActions.clearPendingSkillsSharedView
   const runtimeTarget = useActiveSkillDiscoveryRuntimeTarget()
   const hostLabel = useSkillDiscoveryHostLabel(runtimeTarget)
   const [scanState, setScanState] = useState<SkillScanState | null>(null)
@@ -222,6 +224,7 @@ export default function SkillsPage(): React.JSX.Element {
   const local = runtimeTarget?.kind === 'local'
   const agentByRootPath = useMemo(() => skillAgentByRootPath(result), [result])
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
+  const sourceLabels = useMemo(() => skillSourceLabelsByEnglish(result?.sources, t), [result, t])
   const favorites = useFavorites()
   const [onlyFavorites, setOnlyFavorites] = useState(false)
   const clearFilters = () => {
@@ -238,7 +241,7 @@ export default function SkillsPage(): React.JSX.Element {
         filters,
         agentByRootPath
       ),
-    [agentByRootPath, filters, skills, manageLocal, onlyFavorites, favorites]
+    [sourceLabels, agentByRootPath, filters, skills, manageLocal, onlyFavorites, favorites]
   )
   const sourceCounts = useMemo(() => countSkillsBySource(skills), [skills])
   const sourceEntries = useMemo(() => summarizeSkillSources(result), [result])
@@ -426,6 +429,7 @@ export default function SkillsPage(): React.JSX.Element {
                     runtimeTarget ? getRuntimeTargetHostId(runtimeTarget) : UNRESOLVED_OWNER_HOST_ID
                   }
                   agentByRootPath={agentByRootPath}
+                  sourceLabels={sourceLabels}
                   selectedIds={selectedSkillIds}
                   selectionMode={selectionMode}
                   deleteSupported={deleteFlow.supported}
