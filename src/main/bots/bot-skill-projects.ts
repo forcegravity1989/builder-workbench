@@ -3,6 +3,7 @@
 import { lstat, mkdir, open, readdir, realpath, rm, symlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
+import { botReadsLocalSkill } from '../../shared/bots/bot-local-skills'
 import type { BotSkillProjectView } from '../../shared/bots/bot-skill-projects'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
@@ -27,6 +28,10 @@ const MAX_SKILL_FILE_BYTES = 256 * 1024
 
 /** An admitted skill, with the real folder its link in Orca's folder points to. */
 export type ScannedSkill = LinkedProjectSkill & { folder: string }
+
+export type BotSkillSelection = Pick<Bot, 'skillProjects' | 'localSkillIds'> &
+  Partial<Pick<Bot, 'agent'>>
+type SkillGroup = { name: string; repoPath?: string; skills: ScannedSkill[] }
 
 type ScannedProject = { skillsDir: string; skills: ScannedSkill[] }
 
@@ -183,27 +188,78 @@ export function localSkillProjects(ids: readonly string[], repos: readonly Repo[
   })
 }
 
-/** These linked projects on this host that have skills, scanned in place. */
-async function scanLinkedProjects(
-  ids: readonly string[],
-  repos: readonly Repo[]
-): Promise<{ repo: Repo; skills: ScannedSkill[] }[]> {
-  const scanned = await Promise.all(
-    localSkillProjects(ids, repos).map(async (repo) => {
-      const project = await scanSkillProject(repo.path)
-      return project ? [{ repo, skills: project.skills }] : []
+/** Re-resolve host IDs on every scan. An unavailable or newly unsafe selection loses its link
+ *  without preventing the remaining skills from loading. Never link a whole source directory. */
+async function scanSelectedSkills(
+  { localSkillIds, agent }: BotSkillSelection,
+  projects: SkillGroup[]
+): Promise<ScannedSkill[]> {
+  if (!localSkillIds?.length || (agent !== 'claude' && agent !== 'codex')) {
+    return []
+  }
+  const { listLocalSkills, resolveCandidate } = await import('../workbench/local-skills')
+  const catalog = await listLocalSkills()
+  const names = new Set(
+    catalog
+      .filter((skill) => botReadsLocalSkill(agent, skill))
+      .map((skill) => skill.name.toLowerCase())
+  )
+  const folders = new Set<string>()
+  for (const project of projects) {
+    for (const skill of project.skills) {
+      names.add(skill.name.toLowerCase())
+      folders.add(skill.folder)
+    }
+  }
+  const candidates = await Promise.all(
+    localSkillIds.map(async (id) => {
+      const item = await resolveCandidate(catalog, id).catch(() => null)
+      if (!item || item.blocked || names.has(item.name.toLowerCase())) {
+        return null
+      }
+      const skill = await admittedSkill(join(item.path, 'SKILL.md'))
+      return skill?.name === item.name ? skill : null
     })
   )
-  return scanned.flat()
+  const selected: ScannedSkill[] = []
+  for (const skill of candidates) {
+    if (skill && !names.has(skill.name.toLowerCase()) && !folders.has(skill.folder)) {
+      names.add(skill.name.toLowerCase())
+      folders.add(skill.folder)
+      selected.push(skill)
+    }
+  }
+  return selected
+}
+
+/** Projects and individually selected skills share one folder and the same turn notification. */
+async function scanLinkedProjects(
+  bot: BotSkillSelection,
+  repos: readonly Repo[]
+): Promise<SkillGroup[]> {
+  const scanned = await Promise.all(
+    localSkillProjects(bot.skillProjects ?? [], repos).map(async (repo) => {
+      const project = await scanSkillProject(repo.path)
+      return project
+        ? [{ name: repo.displayName, repoPath: repo.path, skills: project.skills }]
+        : []
+    })
+  )
+  const projects: SkillGroup[] = scanned.flat()
+  const skills = await scanSelectedSkills(bot, projects)
+  if (skills.length) {
+    projects.push({ name: 'Local skills selected for this bot', skills })
+  }
+  return projects
 }
 
 /** These linked projects' skills, read in place for a running chat's list; no folder is touched. */
 export async function linkedSkillListing(
-  ids: readonly string[],
+  bot: BotSkillSelection,
   repos: readonly Repo[]
 ): Promise<LinkedSkillListing[]> {
-  return (await scanLinkedProjects(ids, repos)).map(({ repo, skills }) => ({
-    name: repo.displayName,
+  return (await scanLinkedProjects(bot, repos)).map(({ skills, ...group }) => ({
+    ...group,
     skills: skills.map(({ folder: _folder, ...skill }) => skill)
   }))
 }
@@ -216,13 +272,13 @@ export async function linkedSkillListing(
  * drops an unlinked one's, without a restart.
  */
 export async function linkedSkillProjects(
-  bot: Pick<Bot, 'skillProjects'>,
+  bot: BotSkillSelection,
   repos: readonly Repo[],
   folder: string
 ): Promise<LinkedSkills> {
   // Rejects when the folder can't be brought up to date, so no caller takes a partial list.
   const scanned = await serialized(folder, async () => {
-    const projects = await scanLinkedProjects(bot.skillProjects ?? [], repos)
+    const projects = await scanLinkedProjects(bot, repos)
     const links = skillLinks(projects.flatMap((project) => project.skills))
     await syncLinks(join(folder, 'skills'), links)
     await syncLinks(join(folder, '.claude', 'skills'), links)
@@ -230,9 +286,8 @@ export async function linkedSkillProjects(
   })
   return {
     root: { skillsRoot: join(folder, 'skills'), pluginDir: folder, linksOut: true },
-    projects: scanned.map(({ repo, skills }) => ({
-      name: repo.displayName,
-      repoPath: repo.path,
+    projects: scanned.map(({ skills, ...group }) => ({
+      ...group,
       skills: skills.map(({ folder: _folder, ...skill }) => skill)
     }))
   }
@@ -241,7 +296,7 @@ export async function linkedSkillProjects(
 /** The bot's links changed: its open chats load the skills before their next turn, and its resting
  *  chats' and item comments' `/` menus reread them. */
 export function relinkBotSkills(
-  bot: Pick<Bot, 'id' | 'skillProjects' | 'folderWorkspaceId'>,
+  bot: Pick<Bot, 'id' | 'folderWorkspaceId'> & BotSkillSelection,
   repos: readonly Repo[]
 ): Promise<void> {
   return linkedSkillProjects(bot, repos, botLinkedSkillsFolder(bot.id))

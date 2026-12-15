@@ -1,3 +1,4 @@
+import type { useFavorites } from '@/workbench/local-skills/catalog'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -34,6 +35,7 @@ export function SkillsList({
   ownerHostId,
   agentByRootPath,
   selectedIds,
+  favorites,
   selectionMode,
   deleteSupported,
   deleteUnsupportedReason,
@@ -49,6 +51,7 @@ export function SkillsList({
   ownerHostId: ExecutionHostId
   agentByRootPath: ReadonlyMap<string, string>
   selectedIds: ReadonlySet<string>
+  favorites?: ReturnType<typeof useFavorites>
   selectionMode: 'share' | 'delete' | null
   /** Disable deletion with a reason until the target resolves and advertises skills.delete.v1. */
   deleteSupported: boolean
@@ -165,6 +168,7 @@ export function SkillsList({
           const deleting = selectionMode === 'delete'
           return (
             <SkillRow
+              favorites={favorites}
               key={skill.id}
               skill={skill}
               selectionMode={selectionMode !== null}

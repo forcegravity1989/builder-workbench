@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { callBotRpc, type BotOnHost, type BotRef } from '@/lib/bot-hosts'
+import { canPickBotLocalSkills } from '@/workbench/local-skills/can-pick-bot-local-skills'
+import type { Bot } from '../../../../../shared/bot-types'
 import type {
   BotOwnSkillsView,
   BotSkillProjectView
@@ -77,14 +79,18 @@ export function useBotOwnSkills(
   return own
 }
 
-/** What a bot loads skills from, as a names line lists it: its own skills, when it has any, then its projects. */
+/** Count each source once, regardless of the number of skills selected from it. */
 export function botSkillSourceNames(
+  bot: Bot,
   own: BotOwnSkillsView | null | undefined,
   projectNames: readonly string[]
 ): string[] {
   const hasOwn = own ? own.skills.length + own.agentOnly.length > 0 : false
   return [
     ...(hasOwn ? [translate('settings.bots.skills.ownShort', 'Own skills')] : []),
+    ...(bot.localSkillIds?.length && canPickBotLocalSkills(bot.hostId, bot.agent)
+      ? ['本机技能']
+      : []),
     ...projectNames
   ]
 }

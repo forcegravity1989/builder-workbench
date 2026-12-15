@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react'
-import { Folder, Info, LoaderCircle, Plus, Server, Trash2 } from 'lucide-react'
+import { Folder, Info, LoaderCircle, Monitor, Plus, Server, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { canPickBotLocalSkills } from '@/workbench/local-skills/can-pick-bot-local-skills'
+import { LocalSkillPicker } from '@/workbench/local-skills/LocalSkillPicker'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -322,15 +325,18 @@ function LinkProjectRow(props: {
   )
 }
 
-/** Settings › Bots › this bot › Skills: its own skills, then projects whose skills it loads when a chat starts. */
+/** Settings › Bots › this bot › Skills: its own skills, local selections and linked projects. */
 export function BotSkillsSection({
   bot,
-  onChange
+  onChange,
+  onLocalSkillsChange
 }: {
   bot: Bot
   onChange: (skillProjects: string[]) => void
+  onLocalSkillsChange?: (localSkillIds: string[]) => Promise<Bot | null>
 }): React.JSX.Element {
   const t = useTranslate()
+  const [saving, setSaving] = useState(false)
   const intlLocale = useIntlLocale()
   const repos = useAppStore((state) => state.repos)
   const linked = bot.skillProjects ?? []
@@ -346,6 +352,7 @@ export function BotSkillsSection({
         title={t('settings.bots.skills.title', 'Skills')}
         description={namesLine(
           botSkillSourceNames(
+            bot,
             own,
             linked.flatMap((id) => repos.find((repo) => repo.id === id)?.displayName ?? [])
           ),
@@ -373,6 +380,40 @@ export function BotSkillsSection({
           </p>
         ) : null}
         {own === null ? null : <OwnSkillsRow bot={bot} own={own} />}
+        {onLocalSkillsChange && canPickBotLocalSkills(bot.hostId, bot.agent) ? (
+          <div className="flex items-start gap-3 px-4 py-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+              <Monitor className="size-4 text-muted-foreground" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <div className="flex-auto basis-48">
+                <p className="text-sm font-medium">本机技能</p>
+                <p className="text-xs text-muted-foreground">
+                  保存后，已有会话会在下一轮收到变更。
+                </p>
+              </div>
+              <LocalSkillPicker
+                key={bot.id + bot.agent}
+                provider={bot.agent}
+                projectNames={linked.flatMap(
+                  (id) => views?.get(id)?.skills.map((skill) => skill.name) ?? []
+                )}
+                value={bot.localSkillIds ?? []}
+                disabled={saving}
+                onChange={(ids) => {
+                  setSaving(true)
+                  void onLocalSkillsChange(ids)
+                    .then((updated) => {
+                      if (updated) {
+                        toast.success('本机技能已更新')
+                      }
+                    })
+                    .finally(() => setSaving(false))
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
         {linked.map((repoId) => (
           <ProjectRow
             key={repoId}

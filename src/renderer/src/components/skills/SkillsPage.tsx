@@ -1,3 +1,6 @@
+import { useFavorites } from '@/workbench/local-skills/catalog'
+import { SkillChooser } from '@/workbench/local-skills/SkillChooser'
+import { Button } from '@/components/ui/button'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
@@ -209,9 +212,20 @@ export default function SkillsPage(): React.JSX.Element {
   const local = runtimeTarget?.kind === 'local'
   const agentByRootPath = useMemo(() => skillAgentByRootPath(result), [result])
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
+  const favorites = useFavorites()
+  const [onlyFavorites, setOnlyFavorites] = useState(false)
+  const [copyOpen, setCopyOpen] = useState(false)
+  const manageLocal = !sharingEnabled && local && !!window.api.localSkills
   const visibleSkills = useMemo(
-    () => filterSkills(skills, filters, agentByRootPath),
-    [agentByRootPath, filters, skills]
+    () =>
+      filterSkills(
+        manageLocal && onlyFavorites
+          ? skills.filter((x) => favorites.has(x.directoryPath))
+          : skills,
+        filters,
+        agentByRootPath
+      ),
+    [agentByRootPath, filters, skills, manageLocal, onlyFavorites, favorites]
   )
   const sourceCounts = useMemo(() => countSkillsBySource(skills), [skills])
   const sourceEntries = useMemo(() => summarizeSkillSources(result), [result])
@@ -345,6 +359,33 @@ export default function SkillsPage(): React.JSX.Element {
         }}
         onFiltersChange={setFilters}
       />
+      {manageLocal && !selectionMode && (
+        <div className="flex items-center gap-2 px-6 py-2">
+          <Button
+            size="sm"
+            variant={onlyFavorites ? 'secondary' : 'ghost'}
+            aria-pressed={onlyFavorites}
+            onClick={() => setOnlyFavorites(!onlyFavorites)}
+          >
+            只看收藏
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setCopyOpen(true)}>
+            从网络智能体等复制…
+          </Button>
+          {copyOpen && (
+            <SkillChooser
+              initialSource={
+                ['claude', 'codex'].includes(filters.agent) ? filters.agent : 'network'
+              }
+              close={() => setCopyOpen(false)}
+              refresh={() => {
+                void loadSkills(true)
+                window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
+              }}
+            />
+          )}
+        </div>
+      )}
       {scanError ? (
         <SkillsScanErrorBand detail={scanError.detail} disabled={loading} onRetry={refreshSkills} />
       ) : null}
@@ -369,6 +410,7 @@ export default function SkillsPage(): React.JSX.Element {
               ) : visibleSkills.length > 0 ? (
                 <SkillsList
                   skills={visibleSkills}
+                  favorites={manageLocal && !selectionMode ? favorites : undefined}
                   allSkills={skills}
                   local={local}
                   ownerHostId={
@@ -396,7 +438,12 @@ export default function SkillsPage(): React.JSX.Element {
                   onDelete={(skill) => void deleteFlow.requestDelete([skill])}
                 />
               ) : skills.length > 0 ? (
-                <SkillsNoMatchesState onClearFilters={() => setFilters(NO_FILTERS)} />
+                <SkillsNoMatchesState
+                  onClearFilters={() => {
+                    setOnlyFavorites(false)
+                    setFilters(NO_FILTERS)
+                  }}
+                />
               ) : result ? (
                 <SkillsEmptyState onRefresh={refreshSkills} onInstallFromLink={openInstallDialog} />
               ) : null}
