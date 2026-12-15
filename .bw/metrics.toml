@@ -19,8 +19,8 @@ value = "让每个版本从制定目标、关联交付到验收归档全流程�
 [[lagging]]
 name = "PR 合入周期（P50）"
 feature = "Monica PR 交付效率"
-def = "越短越好。按自然周聚合已合入 PR 从 created_at 到 merged_at 的中位耗时（小时），副指标展示周合入 PR 数。"
-target = ""
+def = "越短越好。仅统计版本计划与验收本身的 PR（bw/<版本>/plan|acceptance、bw/week-plan|acceptance 或纯 .bw/planning/ 归档 PR），按自然周聚合从 created_at 到 merged_at 的中位耗时（小时），副指标展示周合入计划/验收 PR 数。"
+target = "≤ 24h"
 unit = "h"
 collect = { kind = "script", run = ["python", ".bw/scripts/pr-delivery-metrics.py", "--metric", "merge-cycle"], retro = true }
 
@@ -29,7 +29,7 @@ name = "PR 首检/首评耗时（P50）"
 feature = "Monica PR 交付效率"
 leads = "PR 合入周期（P50）"
 def = "越短越好。按自然周聚合 PR 从创建到首次 CI 通过或首次 Review 的中位耗时（小时），副指标展示 PR 一次过检率（%）。"
-target = ""
+target = "≤ 2h"
 unit = "h"
 collect = { kind = "script", run = ["python", ".bw/scripts/pr-delivery-metrics.py", "--metric", "first-feedback"], retro = true }
 
@@ -37,7 +37,7 @@ collect = { kind = "script", run = ["python", ".bw/scripts/pr-delivery-metrics.p
 name = "多人协作周调用量"
 feature = "多人协作优化"
 def = "越高越好。按自然周汇总 11 项协作特性（分享与协作 9 项 + 评审协作 2 项）的调用总量，副指标展示协作活跃人数占比（%）。"
-target = ""
+target = "≥ 100"
 unit = "次"
 collect = { kind = "script", run = ["python", ".bw/scripts/collab-usage-metrics.py", "--metric", "weekly-calls"], retro = true }
 
@@ -46,7 +46,7 @@ name = "活跃协作特性数"
 feature = "多人协作优化"
 leads = "多人协作周调用量"
 def = "越高越好。按自然周统计有调用的协作特性数 / 已上线协作特性总数（11 项），副指标展示共享主机→开启会话转化率（%）。"
-target = ""
+target = "≥ 3"
 unit = "/11"
 collect = { kind = "script", run = ["python", ".bw/scripts/collab-usage-metrics.py", "--metric", "active-features"], retro = true }
 
@@ -54,7 +54,7 @@ collect = { kind = "script", run = ["python", ".bw/scripts/collab-usage-metrics.
 name = "版本端到端周期"
 feature = "关键项目版本运作"
 def = "越短越好。按验收 Check 所在自然周统计版本从制定到验收 Check 的中位天数，副指标展示版本全流程闭环率（%）与分段耗时（开发/验收）。"
-target = ""
+target = "≤ 5天"
 unit = "天"
 collect = { kind = "script", run = ["python", ".bw/scripts/version-ops-metrics.py", "--metric", "e2e-cycle"], retro = true }
 
@@ -63,6 +63,6 @@ name = "版本关键节点留痕率"
 feature = "关键项目版本运作"
 leads = "版本端到端周期"
 def = "越高越好。按版本制定所在自然周统计 4 项关键节点（建版本→拆目标→关联工作区/PR→预约/完成验收）的留痕率（%），副指标展示制定版本→首 PR 合入耗时（天）。"
-target = ""
+target = "≥ 95%"
 unit = "%"
 collect = { kind = "script", run = ["python", ".bw/scripts/version-ops-metrics.py", "--metric", "milestone-trace"], retro = true }

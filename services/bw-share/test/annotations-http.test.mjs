@@ -28,6 +28,7 @@ test('annotations round-trip: public readback of an element annotation', async (
     text: '按钮文案建议改清楚',
     target: {
       tagName: 'button',
+      context: { page: 'team', modal: null, form: 'private' },
       selector: '#go',
       text: '',
       rect: { x: 1, y: 2, width: 3, height: 4 }
@@ -37,6 +38,7 @@ test('annotations round-trip: public readback of an element annotation', async (
   const annotation = await json(posted)
   assert.equal(annotation.annotation.intent, 'fix')
   assert.equal(annotation.annotation.target.tagName, 'button')
+  assert.deepEqual(annotation.annotation.target.context, { page: 'team', modal: null })
   assert.equal((await writeRequest(api, { text: 'invalid', intent: 'done' })).status, 400)
   assert.equal(annotation.annotation.author, '张三')
   assert.equal(annotation.annotation.target.selector, '#go')
