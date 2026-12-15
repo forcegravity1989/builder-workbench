@@ -1,0 +1,281 @@
+// Minimal-threshold automatic pre-compaction coordinator for Antigravity (`agy acp`) sessions.
+// Triggers existing `/compact` when either reported context tokens reach the configured threshold
+// OR gzipped relay wireBytes approach the 1 MB budget (85% high-water mark), while preventing
+// compaction loops via stale-usage tracking (`compactionUsageIsStale`) and failure cooldown.
+
+import { randomUUID } from 'node:crypto'
+import {
+  contextTokensFromUsage,
+  type AgentSessionContextUsage
+} from '../../shared/agent-session/conversation-context/agent-session-context-usage'
+import type { AgentSessionConversationCommandResult } from '../../shared/agent-session/conversation-context/agent-session-conversation-command'
+import type { AgentSessionMutationResult } from '../../shared/agent-session/agent-session-wire'
+import { DEFAULT_WIRE_BUDGET_BYTES } from './antigravity-incremental-gzip'
+import {
+  onAntigravityRelayTelemetry,
+  type AntigravityRelayTelemetryEvent
+} from './antigravity-gzip-relay'
+
+export const ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV = 'MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS'
+export const ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY = 'trusted-local:antigravity-auto-compact'
+export const DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS = 180_000
+const DEFAULT_FAILURE_COOLDOWN_MS = 60_000
+
+export type AntigravityAutoCompactReason = 'tokens' | 'wire-budget'
+
+export type AntigravityAutoCompactRunResult = {
+  attempted: boolean
+  compacted: boolean
+  reason?: AntigravityAutoCompactReason
+}
+
+type SessionState = {
+  usedTokens: number | null
+  wireBytes: number | null
+  wireBudgetBytes: number
+  nearWireBudget: boolean
+  awaitingFreshUsage: boolean
+  inFlight: Promise<AntigravityAutoCompactRunResult> | null
+  lastFailureAt: number | null
+}
+
+export type AntigravityAutoCompactDeps = {
+  isAntigravitySession: (sessionId: string) => boolean
+  runCompact: (
+    sessionId: string,
+    clientOperationId: string
+  ) => Promise<AgentSessionMutationResult<AgentSessionConversationCommandResult>>
+  tokenThreshold?: () => number
+  failureCooldownMs?: number
+  now?: () => number
+  warn?: (message: string, fields?: Record<string, unknown>) => void
+}
+
+/** Parse the single threshold env var (`MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS`).
+ *  Unset uses the default threshold; `0`, `false`, or `off` disables token-based triggering
+ *  while leaving the 85% wire-budget safety net active. */
+export function resolveAntigravityAutoCompactTokenThreshold(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number {
+  const raw = env[ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV]
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS
+  }
+  const normalized = raw.trim().toLowerCase()
+  if (normalized === '0' || normalized === 'false' || normalized === 'off') {
+    return 0
+  }
+  const parsed = Number.parseInt(normalized, 10)
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return 0
+  }
+  return parsed
+}
+
+function emptyState(): SessionState {
+  return {
+    usedTokens: null,
+    wireBytes: null,
+    wireBudgetBytes: DEFAULT_WIRE_BUDGET_BYTES,
+    nearWireBudget: false,
+    awaitingFreshUsage: false,
+    inFlight: null,
+    lastFailureAt: null
+  }
+}
+
+export class AntigravityAutoCompactCoordinator {
+  private readonly states = new Map<string, SessionState>()
+  private readonly tokenThreshold: () => number
+  private readonly failureCooldownMs: number
+  private readonly now: () => number
+
+  constructor(private readonly deps: AntigravityAutoCompactDeps) {
+    this.tokenThreshold =
+      deps.tokenThreshold ?? (() => resolveAntigravityAutoCompactTokenThreshold())
+    this.failureCooldownMs = deps.failureCooldownMs ?? DEFAULT_FAILURE_COOLDOWN_MS
+    this.now = deps.now ?? Date.now
+  }
+
+  observeContextUsage(sessionId: string, usage: AgentSessionContextUsage | null): void {
+    if (usage === null) {
+      this.states.delete(sessionId)
+      return
+    }
+    const used = usage.used
+    if (!used) {
+      return
+    }
+    const state = this.getOrCreate(sessionId)
+    if (used.kind === 'unknown') {
+      // Emitted after Antigravity compaction (`compactionUsageIsStale: true`): block re-triggering
+      // until a subsequent turn reports real post-compaction usage.
+      state.usedTokens = null
+      state.wireBytes = null
+      state.nearWireBudget = false
+      state.awaitingFreshUsage = true
+      return
+    }
+    const tokens = used.kind === 'report' ? used.usedTokens : contextTokensFromUsage(used.usage)
+    state.usedTokens = tokens
+    state.awaitingFreshUsage = false
+  }
+
+  observeRelayTelemetry(
+    event: Pick<
+      AntigravityRelayTelemetryEvent,
+      'sessionId' | 'wireBytes' | 'wireBudgetBytes' | 'nearWireBudget'
+    >
+  ): void {
+    const state = this.getOrCreate(event.sessionId)
+    state.wireBytes = event.wireBytes
+    state.wireBudgetBytes = event.wireBudgetBytes
+    state.nearWireBudget = event.nearWireBudget
+  }
+
+  clearSession(sessionId: string): void {
+    this.states.delete(sessionId)
+  }
+
+  shouldCompact(sessionId: string): { trigger: boolean; reason?: AntigravityAutoCompactReason } {
+    if (!this.deps.isAntigravitySession(sessionId)) {
+      return { trigger: false }
+    }
+    const state = this.states.get(sessionId)
+    if (!state || state.awaitingFreshUsage || state.inFlight !== null) {
+      return { trigger: false }
+    }
+    if (state.lastFailureAt !== null && this.now() - state.lastFailureAt < this.failureCooldownMs) {
+      return { trigger: false }
+    }
+    const threshold = this.tokenThreshold()
+    if (threshold > 0 && state.usedTokens !== null && state.usedTokens >= threshold) {
+      return { trigger: true, reason: 'tokens' }
+    }
+    if (state.nearWireBudget) {
+      return { trigger: true, reason: 'wire-budget' }
+    }
+    return { trigger: false }
+  }
+
+  async maybeCompact(
+    sessionId: string,
+    phase: 'turn-end' | 'before-send'
+  ): Promise<AntigravityAutoCompactRunResult> {
+    if (!this.deps.isAntigravitySession(sessionId)) {
+      return { attempted: false, compacted: false }
+    }
+    const state = this.states.get(sessionId)
+    if (!state) {
+      return { attempted: false, compacted: false }
+    }
+    if (state.inFlight !== null) {
+      if (phase === 'before-send') {
+        await state.inFlight.catch(() => undefined)
+      }
+      return { attempted: false, compacted: false }
+    }
+    const decision = this.shouldCompact(sessionId)
+    if (!decision.trigger || !decision.reason) {
+      return { attempted: false, compacted: false }
+    }
+    const reason = decision.reason
+    const run = this.executeCompaction(sessionId, state, reason, phase)
+    state.inFlight = run
+    try {
+      return await run
+    } finally {
+      if (state.inFlight === run) {
+        state.inFlight = null
+      }
+    }
+  }
+
+  private async executeCompaction(
+    sessionId: string,
+    state: SessionState,
+    reason: AntigravityAutoCompactReason,
+    phase: 'turn-end' | 'before-send'
+  ): Promise<AntigravityAutoCompactRunResult> {
+    const operationId = `antigravity-auto-compact:${randomUUID()}`
+    try {
+      const result = await this.deps.runCompact(sessionId, operationId)
+      const succeeded = result.ok && result.value.state === 'completed' && !result.value.error
+      if (succeeded) {
+        state.awaitingFreshUsage = true
+        state.usedTokens = null
+        state.wireBytes = null
+        state.nearWireBudget = false
+        state.lastFailureAt = null
+        return { attempted: true, compacted: true, reason }
+      }
+      state.lastFailureAt = this.now()
+      this.deps.warn?.('Antigravity auto-compaction did not complete; degrading to normal flow', {
+        sessionId,
+        reason,
+        phase,
+        ok: result.ok,
+        ...(result.ok ? { state: result.value.state, error: result.value.error } : {})
+      })
+      return { attempted: true, compacted: false, reason }
+    } catch (error) {
+      state.lastFailureAt = this.now()
+      this.deps.warn?.('Antigravity auto-compaction failed; degrading to normal flow', {
+        sessionId,
+        reason,
+        phase,
+        error: error instanceof Error ? error.message : String(error)
+      })
+      return { attempted: true, compacted: false, reason }
+    }
+  }
+
+  private getOrCreate(sessionId: string): SessionState {
+    let state = this.states.get(sessionId)
+    if (!state) {
+      state = emptyState()
+      this.states.set(sessionId, state)
+    }
+    return state
+  }
+}
+
+export function bindAntigravityAutoCompactHost(input: {
+  deps: AntigravityAutoCompactDeps
+  subscribeContextUsage: (
+    listener: (sessionId: string, usage: AgentSessionContextUsage | null) => void
+  ) => () => void
+  subscribeTurnCompletions: (listener: {
+    id: string
+    emit: (event: { type: string; completion?: { sessionId: string; outcome: string } }) => void
+  }) => () => void
+}): {
+  beforeUserSend: (sessionId: string) => Promise<void>
+  dispose: () => void
+} {
+  const coordinator = new AntigravityAutoCompactCoordinator(input.deps)
+  const stopUsage = input.subscribeContextUsage((sessionId, usage) => {
+    coordinator.observeContextUsage(sessionId, usage)
+  })
+  const stopRelay = onAntigravityRelayTelemetry((event) => {
+    coordinator.observeRelayTelemetry(event)
+  })
+  const stopTurns = input.subscribeTurnCompletions({
+    id: 'antigravity-auto-compact',
+    emit: (event) => {
+      if (event.type === 'completion' && event.completion?.outcome === 'success') {
+        void coordinator.maybeCompact(event.completion.sessionId, 'turn-end')
+      }
+    }
+  })
+  return {
+    beforeUserSend: async (sessionId: string) => {
+      await coordinator.maybeCompact(sessionId, 'before-send')
+    },
+    dispose: () => {
+      stopUsage()
+      stopRelay()
+      stopTurns()
+    }
+  }
+}
