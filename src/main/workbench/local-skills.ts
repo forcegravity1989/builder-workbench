@@ -6,35 +6,19 @@ import {
 } from '../../shared/skills/discovery/skill-metadata'
 import type { LocalSkill } from '../../shared/workbench/local-skills'
 import { stablePathId } from '../skills/discovery/skill-discovery-classification'
-import { buildSkillDiscoverySources } from '../skills/discovery/skill-discovery-sources'
-import { clearSkillRootScanCache } from '../skills/discovery/skill-native-discovery'
+import { clearSkillRootScanCache, discoverSkills } from '../skills/discovery/skill-native-discovery'
 import { runSkillCandidateTasks } from '../skills/filesystem/skill-candidate-concurrency'
-import { checkSkillPackageShape } from '../skills/package-archive/skill-package-identity'
 import { loadWindowsNativeRegistry } from '../windows/windows-native-registry'
-import { containsPrivateFiles, copyLocalSkillFiles } from './local-skills-copy'
+import { copyLocalSkillFiles } from './local-skills-copy'
 
 type Root = { source: LocalSkill['source']; path: string }
 const networkSkills = join('sdk_config', '.agent-sdk', 'skills')
-const privateReason = '含本机配置或私有数据，不能直接链接到 Bot'
-const fixedPath =
-  /(?:^|[\s"'(\x60])(?:[a-z]:[\\/]|(?:~|\$HOME|%USERPROFILE%)[\\/]\.(?:claude|codex|agent-sdk)[\\/]|\/(?:Users|home)\/)/im
+type CatalogOptions = Pick<Parameters<typeof discoverSkills>[0], 'repos' | 'providerRootOverrides'>
+let options: () => Promise<CatalogOptions> = async () => ({})
 
-function roots(): Root[] {
-  const sources: Record<string, LocalSkill['source']> = {
-    'home-claude': 'claude',
-    'home-codex': 'codex',
-    'home-agents': 'agent-skills'
-  }
-  const result = buildSkillDiscoverySources({ includeCwd: false }).flatMap(({ id, path }) =>
-    sources[id] ? [{ source: sources[id], path }] : []
-  )
-  if (process.platform === 'win32' && process.env.APPDATA) {
-    result.unshift({
-      source: 'network',
-      path: join(process.env.APPDATA, 'gts-network-agent-electron', networkSkills)
-    })
-  }
-  return result
+// Use the same host repositories and relocated provider homes as Settings, never renderer paths.
+export function configureSkillCatalog(read: typeof options): void {
+  options = read
 }
 
 // Check each component before descending. A relocated home can itself be a junction.
@@ -94,98 +78,81 @@ async function candidate(
   const markdown = await readFile(file, 'utf8')
   const declared = declaredSkillMetadata(markdown)
   const metadata = declared ?? summarizeSkillMarkdown(markdown)
-  if (!metadata.name && !metadata.description) {
-    return null
-  }
-  const bundled = !!bundles?.has(directory.toLowerCase())
-  const skill: LocalSkill = {
+  return {
     name: metadata.name ?? directory,
     description: metadata.description ?? '',
     path,
     source: root.source,
-    bundled,
+    sourceKind: 'home',
+    rootPath: root.path,
+    bundled: !!bundles?.has(directory.toLowerCase()),
     id: stablePathId(await realpath(file))
   }
-  if (fixedPath.test(markdown)) {
-    skill.blocked = '依赖本机固定路径，请先适配'
-  } else {
-    const warnings: string[] = []
-    if (!declared) {
-      warnings.push('缺少规范的名称或描述，复制后可能无法识别')
-    }
-    if (root.source === 'network' && !bundles) {
-      warnings.push('未能核对是否随工作台提供')
-    }
-    if (await containsPrivateFiles(path)) {
-      warnings.push('不复制本机配置或私有数据，使用前请重新配置')
-      skill.botBlocked = privateReason
-    } else if (!declared) {
-      skill.botBlocked = 'Bot 无法识别技能名称或描述'
-    }
-    if (warnings.length) {
-      skill.warning = warnings.join('。')
-    }
-  }
-  return skill
 }
 
-async function scan(): Promise<LocalSkill[]> {
-  const tasks: (() => Promise<LocalSkill | null>)[] = []
-  for (const root of roots()) {
-    const names = await folders(root.path).catch(() => [])
-    if (!names.length) {
-      continue
-    }
-    const bundles =
-      root.source === 'network' ? await networkBundles().catch(() => undefined) : undefined
-    for (const name of names) {
-      tasks.push(() => candidate(root, name, bundles).catch(() => null))
-    }
+export async function networkLocalSkills(): Promise<LocalSkill[]> {
+  if (process.platform !== 'win32' || !process.env.APPDATA) {
+    return []
   }
+  const root: Root = {
+    source: 'network',
+    path: join(process.env.APPDATA, 'gts-network-agent-electron', networkSkills)
+  }
+  const names = await folders(root.path).catch(() => [])
+  if (!names.length) {
+    return []
+  }
+  const bundles = await networkBundles().catch(() => undefined)
+  const tasks = names.map((name) => () => candidate(root, name, bundles).catch(() => null))
   return (await runSkillCandidateTasks(tasks)).filter((skill) => skill !== null)
+}
+
+async function scan(refresh = false) {
+  const [native, network] = await Promise.all([
+    discoverSkills({ ...(await options()), refresh }),
+    networkLocalSkills()
+  ])
+  const roots = new Map(native.sources.map((root) => [root.path, root]))
+  const skills = native.skills.map((item): LocalSkill => {
+    const root = roots.get(item.rootPath)
+    return {
+      id: item.id,
+      name: item.name,
+      description: item.description ?? '',
+      source: root?.owner ?? 'agent-skills',
+      sourceKind: item.sourceKind,
+      readers: root?.readers,
+      rootPath: item.rootPath,
+      path: item.directoryPath,
+      bundled: item.sourceKind === 'bundled'
+    }
+  })
+  const ids = new Set(skills.map((skill) => skill.id))
+  return {
+    skills: [...network.filter((skill) => !ids.has(skill.id)), ...skills],
+    sources: native.sources
+  }
 }
 
 let discovery: Promise<LocalSkill[]> | undefined
 export function listLocalSkills(): Promise<LocalSkill[]> {
-  return (discovery ??= scan().finally(() => {
-    discovery = undefined
-  }))
+  return (discovery ??= scan()
+    .then((result) => result.skills)
+    .finally(() => {
+      discovery = undefined
+    }))
 }
 
-export async function resolveCandidate(
-  skills: LocalSkill[],
-  id: string,
-  use: 'bot' | 'copy' = 'bot'
-): Promise<LocalSkill> {
+export async function resolveCandidate(skills: LocalSkill[], id: string): Promise<LocalSkill> {
   const skill = skills.find((item) => item.id === id)
   if (!skill) {
     throw new Error('技能来源失效，请重新选择')
   }
-  if (use === 'copy' && skill.bundled) {
-    throw new Error('工作台随附技能仅支持 Bot 原地引用')
-  }
-  if (skill.blocked) {
-    throw new Error(skill.blocked)
-  }
-  if (use === 'bot' && skill.botBlocked) {
-    throw new Error(skill.botBlocked)
-  }
-  // A Bot mounts the entire source. Unlike a copy, it cannot omit private files.
-  let sensitive = false
-  try {
-    await checkDirectory(skill.path)
-    sensitive = use === 'bot' && (await containsPrivateFiles(skill.path))
-    await checkSkillPackageShape(skill.path, undefined, async (folder) => {
-      if (use === 'bot' && (await containsPrivateFiles(folder))) {
-        sensitive = true
-      }
-      return false
-    })
-  } catch {
-    throw new Error('技能包不可读、包含链接或超出大小限制')
-  }
-  if (sensitive) {
-    throw new Error(privateReason)
+  await checkDirectory(skill.path)
+  const file = join(skill.path, 'SKILL.md')
+  const stat = await lstat(file)
+  if (!stat.isFile() || stat.nlink !== 1 || stablePathId(await realpath(file)) !== id) {
+    throw new Error('技能入口已变化或是链接，请重新选择')
   }
   return skill
 }
@@ -199,11 +166,13 @@ export function importLocalSkill(id: string, target: 'claude' | 'codex'): Promis
 }
 
 async function importOne(id: string, target: 'claude' | 'codex'): Promise<void> {
-  const skills = await scan()
-  const skill = await resolveCandidate(skills, id, 'copy')
+  const { skills, sources } = await scan(true)
+  const skill = await resolveCandidate(skills, id)
   // Orca installs Codex skills into the canonical shared root and also reads the legacy one.
   const source = target === 'codex' ? 'agent-skills' : 'claude'
-  const root = roots().find((item) => item.source === source)
+  const root = sources.find(
+    (item) => item.id === (target === 'codex' ? 'home-agents' : 'home-claude')
+  )
   if (!root) {
     throw new Error('找不到目标技能目录')
   }
@@ -211,6 +180,8 @@ async function importOne(id: string, target: 'claude' | 'codex'): Promise<void> 
   if (
     skills.some(
       (item) =>
+        item.sourceKind === 'home' &&
+        item.readers !== 'borrowers' &&
         (item.source === source || item.source === target) &&
         (item.name.toLowerCase() === skill.name.toLowerCase() ||
           basename(item.path).toLowerCase() === name.toLowerCase())

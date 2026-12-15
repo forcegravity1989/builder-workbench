@@ -1,11 +1,9 @@
+import { skillAgentLabel, SHARED_SKILL_AGENT } from '@/components/skills/catalog/skill-agent-filter'
 import { useMemo, useEffect, useState, useSyncExternalStore } from 'react'
 import type { LocalSkill } from '../../../../shared/workbench/local-skills'
 export type { LocalSkill }
-export const sources = {
-  network: '网络智能体工作台',
-  claude: 'Claude',
-  codex: 'Codex',
-  'agent-skills': '通用目录'
+export function sourceLabel(source: LocalSkill['source']) {
+  return skillAgentLabel(source === 'agent-skills' ? SHARED_SKILL_AGENT : source)
 }
 const key = 'monica.localSkillFavorites'
 function subscribe(update: () => void) {
@@ -46,7 +44,7 @@ export function useFavorites() {
   }, [raw])
 }
 export function matches(skill: LocalSkill, query: string) {
-  return [skill.name, skill.description, sources[skill.source], skill.path.split(/[\\/]/).pop()]
+  return [skill.name, skill.description, sourceLabel(skill.source), skill.path.split(/[\\/]/).pop()]
     .join(' ')
     .toLowerCase()
     .includes(query.trim().toLowerCase())

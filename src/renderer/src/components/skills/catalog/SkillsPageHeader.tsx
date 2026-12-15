@@ -9,6 +9,7 @@ import {
   RailPageSecondaryButton
 } from '@/components/rail-page/RailPageHeader'
 import { useTranslate } from '@/i18n/use-translate'
+import type { SkillAgentOption } from './skill-agent-filter'
 import { SkillsSourcesPopover } from './SkillsSourcesPopover'
 import type { SkillSourceInventoryEntry } from './skill-source-inventory'
 
@@ -16,6 +17,7 @@ export function SkillsPageHeader({
   localAction,
   skillCount,
   sourceEntries,
+  sourceAgents,
   scannedSourceCount,
   hostLabel,
   onClose,
@@ -34,6 +36,7 @@ export function SkillsPageHeader({
   refreshing: boolean
   onRefresh: () => void
   sourceEntries: readonly SkillSourceInventoryEntry[]
+  sourceAgents?: readonly SkillAgentOption[]
   scannedSourceCount: number
   hostLabel: string | null
   onClose: () => void
@@ -64,7 +67,11 @@ export function SkillsPageHeader({
       scope={
         <>
           {sourceEntries.length > 0 ? (
-            <SkillsSourcesPopover entries={sourceEntries} scannedCount={scannedSourceCount} />
+            <SkillsSourcesPopover
+              entries={sourceEntries}
+              agents={sourceAgents}
+              scannedCount={scannedSourceCount}
+            />
           ) : null}
           {hostLabel ? (
             <span className="min-w-0 truncate text-xs text-muted-foreground" title={hostLabel}>

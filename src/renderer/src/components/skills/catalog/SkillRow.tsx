@@ -50,6 +50,7 @@ function formatUpdatedAt(
 
 export function SkillRow({
   skill,
+  agentLabel,
   favorites,
   selectionMode,
   selected,
@@ -70,6 +71,7 @@ export function SkillRow({
   onKeyDown
 }: {
   skill: DiscoveredSkill
+  agentLabel?: string
   favorites?: ReturnType<typeof useFavorites>
   selectionMode: boolean
   selected: boolean
@@ -233,7 +235,8 @@ export function SkillRow({
                 ·
               </span>
               <span className="hidden sm:inline">
-                {skill.providers.map((provider) => providerLabels[provider]).join(', ')}
+                {agentLabel ??
+                  skill.providers.map((provider) => providerLabels[provider]).join(', ')}
               </span>
               <span aria-hidden>·</span>
               <span className="tabular-nums">

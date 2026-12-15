@@ -134,7 +134,7 @@ export async function registerCoreHandlers(
     registerTeamCollaborationHandlers(store)
     if (isWorkbenchProduct()) {
       registerWelinkProjectBotHandlers(runtime)
-      registerLocalSkillHandlers()
+      registerLocalSkillHandlers(store, runtime)
     }
     registerMilestoneRecoveryHandlers()
     registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)

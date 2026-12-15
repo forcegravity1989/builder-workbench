@@ -1,3 +1,4 @@
+import { withNetworkSkills } from './catalog/network-skills'
 import { useFavorites } from '@/workbench/local-skills/catalog'
 import { LocalSkillActions, FavoriteFilter } from '@/workbench/local-skills/LocalSkillActions'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
@@ -117,13 +118,23 @@ export default function SkillsPage(): React.JSX.Element {
         return
       }
       try {
-        const nextResult = await discoverSkillsForRuntimeTarget(
+        const native = await discoverSkillsForRuntimeTarget(
           runtimeTarget,
           refresh ? { refresh: true } : undefined
         )
         const local = runtimeTarget.kind === 'local'
+        let nextResult = native
+        let scanFailure: SkillScanState['error'] = null
+        if (local && isWorkbenchShell() && window.api.localSkills) {
+          try {
+            nextResult = withNetworkSkills(native, await window.api.localSkills.list('network'))
+          } catch (error) {
+            // Keep the native inventory usable when the external catalog fails.
+            scanFailure = { detail: readIpcErrorDetail(error) }
+          }
+        }
         if (isCurrentScan()) {
-          setScanState({ runtimeTarget, result: nextResult, error: null })
+          setScanState({ runtimeTarget, result: nextResult, error: scanFailure })
           setSelectedSkillIds((current) =>
             selectionModeRef.current === 'delete'
               ? retainedDeletableSkillSelection(current, nextResult.skills)
@@ -341,6 +352,7 @@ export default function SkillsPage(): React.JSX.Element {
           refreshing={refreshing}
           onRefresh={refresh}
           sourceEntries={sourceEntries}
+          sourceAgents={manageLocal ? agentOptions : undefined}
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
           hostLabel={local ? null : hostLabel}
           onClose={closeSkillsPage}
@@ -407,6 +419,7 @@ export default function SkillsPage(): React.JSX.Element {
                 <SkillsList
                   skills={visibleSkills}
                   favorites={manageLocal && !selectionMode ? favorites : undefined}
+                  showOwners={manageLocal}
                   allSkills={skills}
                   local={local}
                   ownerHostId={

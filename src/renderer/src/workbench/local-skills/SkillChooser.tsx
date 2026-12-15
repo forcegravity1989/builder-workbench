@@ -10,7 +10,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { matches, sources, useCatalog, useFavorites, type LocalSkill } from './catalog'
+import { matches, sourceLabel, useCatalog, useFavorites, type LocalSkill } from './catalog'
 import { Favorite } from './Favorite'
 
 type BotSelection = {
@@ -27,7 +27,7 @@ export function SkillChooser({
   bot,
   close,
   refresh,
-  initialSource = 'network'
+  initialSource = 'all'
 }: {
   initialSource?: string
   bot?: BotSelection
@@ -43,68 +43,49 @@ export function SkillChooser({
   const [results, setResults] = useState<Record<string, string>>({})
   const favorites = useFavorites()
   const selected = ids.map((id) => items.find((x) => x.id === id))
-  const destination = bot?.provider ?? target
-  const available = items.filter(
-    (x) => !ids.includes(x.id) && (bot || x.source === source) && matches(x, query)
-  )
-  const unavailable = available.filter((x) => !!reason(x))
-  const selectable = available.filter((x) => !unavailable.includes(x))
-  const primary = selectable.filter((x) => favorites.has(x.path) || query.trim() || !bot)
-  const rest = selectable.filter((x) => !primary.includes(x))
-  const preview =
-    bot && !primary.length
-      ? rest.sort((a, b) => Number(!!a.bundled) - Number(!!b.bundled)).splice(0, 5)
-      : []
+  const sources = [...new Set(items.map((x) => x.source))]
+  const filter = sources.find((id) => id === source) ?? 'all'
+  const available = items
+    .filter(
+      (x) => !ids.includes(x.id) && (filter === 'all' || x.source === filter) && matches(x, query)
+    )
+    .sort((a, b) => Number(favorites.has(b.path)) - Number(favorites.has(a.path)))
+  function sameName(x: LocalSkill, y: LocalSkill) {
+    return x.name.toLowerCase() === y.name.toLowerCase() || (!bot && key(x) === key(y))
+  }
   function reason(x: LocalSkill) {
-    if (bot?.projectNames?.some((name) => name.toLowerCase() === x.name.toLowerCase())) {
-      return '同名技能由已关联项目提供'
-    }
-    if (
-      bot &&
-      !ids.includes(x.id) &&
-      items.some(
-        (y) => botReadsLocalSkill(destination, y) && y.name.toLowerCase() === x.name.toLowerCase()
-      )
-    ) {
-      return botReadsLocalSkill(destination, x)
-        ? '已在全局目录'
-        : '同名技能已在全局目录，沿用全局版本'
-    }
-    if (bot && x.botBlocked) {
-      return x.botBlocked
-    }
-    if (x.blocked) {
-      return x.blocked
-    }
-    if (!bot && x.bundled) {
-      return '工作台随附技能不提供独立副本'
-    }
     if (results[x.id] === '已复制') {
       return '已复制'
-    }
-    if (!bot && (x.source === target || (target === 'codex' && x.source === 'agent-skills'))) {
-      return '已在全局目录'
     }
     if (
       !bot &&
       items.some(
         (y) =>
+          y.sourceKind === 'home' &&
+          y.readers !== 'borrowers' &&
           (y.source === target || (target === 'codex' && y.source === 'agent-skills')) &&
-          (key(x) === key(y) || x.name.toLowerCase() === y.name.toLowerCase())
+          sameName(x, y)
       )
     ) {
       return '目标已有同名技能，保留原件'
     }
-    if (
-      selected.some(
-        (y) =>
-          y && y.id !== x.id && (x.name.toLowerCase() === y.name.toLowerCase() || key(x) === key(y))
-      )
-    ) {
-      return '已选同名技能'
+    if (selected.some((y) => y && y.id !== x.id && sameName(x, y))) {
+      return '已选同名技能，请先取消原选择'
     }
     if (bot && ids.length >= 30 && !ids.includes(x.id)) {
       return '最多选择 30 项'
+    }
+    return ''
+  }
+  function reminder(x: LocalSkill) {
+    if (!bot) {
+      return ''
+    }
+    if (bot.projectNames?.some((name) => name.toLowerCase() === x.name.toLowerCase())) {
+      return '已关联项目有同名技能，Bot 优先使用项目版本'
+    }
+    if (items.some((y) => y.id !== x.id && sameName(x, y) && botReadsLocalSkill(bot.provider, y))) {
+      return '默认智能体已有同名技能，请核对来源'
     }
     return ''
   }
@@ -135,7 +116,8 @@ export function SkillChooser({
   }
   function row(x: LocalSkill) {
     const checked = ids.includes(x.id)
-    const note = reason(x)
+    const blocked = reason(x)
+    const note = results[x.id] || blocked || reminder(x)
     return (
       <div key={x.id} className="flex items-center gap-2 border-b py-2">
         <label className="flex min-w-0 flex-1 items-start gap-3 text-sm" title={x.path}>
@@ -143,23 +125,22 @@ export function SkillChooser({
             type="checkbox"
             className="mt-1"
             checked={checked}
-            disabled={busy || (!checked && !!note)}
+            disabled={busy || (!checked && !!blocked)}
             onChange={() => select(checked ? ids.filter((i) => i !== x.id) : [...ids, x.id])}
           />
           <span className="min-w-0 break-words">
             <span className="font-medium">{x.name}</span>{' '}
             <small className="text-muted-foreground">
-              {sources[x.source]}
+              {sourceLabel(x.source)}
               {x.bundled ? ' · 随附' : ''}
             </small>
             <span className="line-clamp-2 text-xs text-muted-foreground" title={x.description}>
               {x.description}
             </span>
-            {(results[x.id] || note || (!bot && x.warning)) && (
-              <span className="block text-xs text-amber-600">
-                {[results[x.id] || note, !bot && x.warning].filter(Boolean).join(' · ')}
-              </span>
+            {items.some((y) => y.id !== x.id && y.name.toLowerCase() === x.name.toLowerCase()) && (
+              <span className="block break-all text-xs text-muted-foreground">{x.path}</span>
             )}
+            {note && <span className="block text-xs text-amber-600">{note}</span>}
           </span>
         </label>
         <Favorite path={x.path} favorites={favorites} />
@@ -189,48 +170,44 @@ export function SkillChooser({
         <DialogDescription>
           {bot
             ? '仅此 Bot 引用原目录，不复制到全局。保存后，已有会话在下一轮收到变更。'
-            : '复制到用户目录，其他会话也可能使用。仅复制说明和常用资源，可能缺少依赖或登录配置。副本不自动更新。'}
+            : '复制整个技能目录，包含其中的配置和隐藏文件。目标已有同名技能时不会覆盖。副本不自动更新。'}
           {!bot && target === 'codex' ? ' Codex 使用通用目录，其他兼容工具也可发现。' : ''}
         </DialogDescription>
-        {!bot && (
-          <div className="flex items-center gap-3 text-sm">
-            <select
-              aria-label="来源"
-              className="rounded-md border bg-background p-2"
-              disabled={busy}
-              value={source}
-              onChange={(e) => {
-                const v = e.target.value
-                setSource(v)
-                setTarget(v === 'claude' ? 'codex' : v === 'network' ? target : 'claude')
-                select([])
-                setResults({})
-                search('')
-              }}
-            >
-              {Object.entries(sources).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            复制到
-            <select
-              aria-label="目标"
-              className="rounded-md border bg-background p-2"
-              disabled={busy || source !== 'network'}
-              value={target}
-              onChange={(e) => {
-                setTarget(e.target.value as Target)
-                select([])
-                setResults({})
-              }}
-            >
-              <option value="codex">Codex（共享 .agents）</option>
-              <option value="claude">Claude</option>
-            </select>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <select
+            aria-label="来源"
+            className="rounded-md border bg-background p-2"
+            disabled={busy}
+            value={filter}
+            onChange={(e) => setSource(e.target.value)}
+          >
+            <option value="all">全部来源（{items.length}）</option>
+            {sources.map((id) => (
+              <option key={id} value={id}>
+                {sourceLabel(id)}（{items.filter((x) => x.source === id).length}）
+              </option>
+            ))}
+          </select>
+          {!bot && (
+            <>
+              复制到
+              <select
+                aria-label="目标"
+                className="rounded-md border bg-background p-2"
+                disabled={busy}
+                value={target}
+                onChange={(e) => {
+                  setTarget(e.target.value as Target)
+                  select([])
+                  setResults({})
+                }}
+              >
+                <option value="codex">Codex（共享 .agents）</option>
+                <option value="claude">Claude</option>
+              </select>
+            </>
+          )}
+        </div>
         <Input
           value={query}
           onChange={(e) => search(e.target.value)}
@@ -260,28 +237,7 @@ export function SkillChooser({
                   </Button>
                 )
               )}
-              {primary.length > 0 && bot && !query.trim() && <strong>收藏</strong>}
-              {primary.map(row)}
-              {preview.map(row)}
-              {!!rest.length && (
-                <details>
-                  <summary className="cursor-pointer py-3 text-muted-foreground">
-                    其他可选技能 · {rest.length}
-                  </summary>
-                  {rest.map(row)}
-                </details>
-              )}
-              {!!unavailable.length && (
-                <details
-                  key={query.trim() ? 'search' : 'browse'}
-                  open={!!query.trim() || !selectable.length}
-                >
-                  <summary className="cursor-pointer py-3 text-muted-foreground">
-                    {bot ? '无需或无法追加' : '无法复制'} · {unavailable.length} · 查看原因
-                  </summary>
-                  {unavailable.map(row)}
-                </details>
-              )}
+              {available.map(row)}
               {!available.length && (
                 <p className="py-4 text-muted-foreground">
                   没有更多匹配的技能，请检查来源目录和读取权限

@@ -211,11 +211,15 @@ async function scanSelectedSkills(
   const candidates = await Promise.all(
     localSkillIds.map(async (id) => {
       const item = await resolveCandidate(catalog, id).catch(() => null)
-      if (!item || item.blocked || names.has(item.name.toLowerCase())) {
+      if (!item || names.has(item.name.toLowerCase())) {
         return null
       }
-      const skill = await admittedSkill(join(item.path, 'SKILL.md'))
-      return skill?.name === item.name ? skill : null
+      return {
+        name: item.name.replace(/\s+/g, ' ').trim(),
+        description: item.description.replace(/\s+/g, ' ').trim(),
+        skillFile: join(item.path, 'SKILL.md'),
+        folder: item.path
+      }
     })
   )
   const selected: ScannedSkill[] = []

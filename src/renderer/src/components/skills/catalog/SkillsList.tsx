@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { DiscoveredSkill } from '../../../../../shared/skills/discovery/skills'
+import { skillAgentLabel } from './skill-agent-filter'
 import { SkillRow } from './SkillRow'
 import { SkillDetailDialog } from './SkillDetailDialog'
 import {
@@ -36,6 +37,7 @@ export function SkillsList({
   agentByRootPath,
   selectedIds,
   favorites,
+  showOwners,
   selectionMode,
   deleteSupported,
   deleteUnsupportedReason,
@@ -51,6 +53,7 @@ export function SkillsList({
   ownerHostId: ExecutionHostId
   agentByRootPath: ReadonlyMap<string, string>
   selectedIds: ReadonlySet<string>
+  showOwners?: boolean
   favorites?: ReturnType<typeof useFavorites>
   selectionMode: 'share' | 'delete' | null
   /** Disable deletion with a reason until the target resolves and advertises skills.delete.v1. */
@@ -163,11 +166,13 @@ export function SkillsList({
         {skills.map((skill, index) => {
           const duplicateNameSelected =
             !selectedIds.has(skill.id) && selectedNames.has(skill.name.toLocaleLowerCase('en-US'))
+          const agent = agentByRootPath.get(skill.rootPath)
           const shareEligible = isSkillShareEligible(skill, local)
           const deleteEligible = isSkillDeleteEligible(skill)
           const deleting = selectionMode === 'delete'
           return (
             <SkillRow
+              agentLabel={showOwners && agent ? skillAgentLabel(agent) : undefined}
               favorites={favorites}
               key={skill.id}
               skill={skill}

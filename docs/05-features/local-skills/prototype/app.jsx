@@ -1,13 +1,13 @@
 import '@/assets/main.css'
 import '@/workbench/workbench-tokens.css'
 import './style.css'
-import { RailPageSecondaryButton } from '@/components/rail-page/RailPageHeader'
-import { Copy as CopyIcon } from 'lucide-react'
+import { SkillChooser } from '@/workbench/local-skills/SkillChooser'
+import { LocalSkillActions } from '@/workbench/local-skills/LocalSkillActions'
+import { useFavorites } from '@/workbench/local-skills/catalog'
 import React, { useState as state } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import {
   LayoutGrid,
@@ -20,13 +20,11 @@ import {
   Ellipsis,
   ChevronRight,
   X,
-  Check,
   ArrowLeft,
   Pencil,
   Plus,
   Bot,
   Star,
-  TriangleAlert,
   Sun,
   Moon,
   Server,
@@ -65,7 +63,6 @@ const data = [
     i % 2 ? '插件' : '工作区'
   ])
 ].map(([name, id, desc, from = net, kind = '主目录'], i) => ({ name, id, desc, from, kind, i }))
-const toggle = (a, x) => (a.includes(x) ? a.filter((y) => y !== x) : [...a, x])
 const B = ({ primary, ghost, ...props }) => (
   <Button size="sm" variant={primary ? 'default' : ghost ? 'ghost' : 'outline'} {...props} />
 )
@@ -108,8 +105,16 @@ const create = location.search.endsWith('?create.html'),
   isBot = create || location.search.endsWith('?bot.html'),
   large = location.search.endsWith('?large.html')
 const noop = () => {},
-  agent = (x) => (x.from === cc ? 'claude' : x.from === agents ? 'agent-skills' : 'codex'),
-  kind = (x) => (x.kind === '插件' ? 'plugin' : x.kind === '工作区' ? 'repo' : 'home')
+  agent = (x) =>
+    x.from === net ? 'network' : x.from === cc ? 'claude' : x.from === agents ? 'shared' : 'codex',
+  kind = (x) =>
+    x.kind === inner
+      ? 'bundled'
+      : x.kind === '插件'
+        ? 'plugin'
+        : x.kind === '工作区'
+          ? 'repo'
+          : 'home'
 function App() {
   const [dark, theme] = state(false),
     [key, reset] = state(0)
@@ -118,7 +123,10 @@ function App() {
       <div id="frame">
         <Demo
           key={key}
-          reset={() => reset(key + 1)}
+          reset={() => {
+            localStorage.removeItem('monica.localSkillFavorites')
+            reset(key + 1)
+          }}
           dark={dark}
           theme={() => {
             document.documentElement.classList.toggle('dark')
@@ -135,145 +143,100 @@ function Demo({ reset, dark, theme }) {
     [tab, T] = state('all'),
     [src, F] = state('all'),
     [q, Q] = state(''),
-    [chosen, C] = state([]),
-    [fav, V] = state([4, 5, 12]),
-    [target, A] = state(cx),
-    [sent, D] = state({}),
+    [copies, add] = state([]),
     [modal, H] = state(create ? 'new' : ''),
     [detail, I] = state(0),
-    [fail, E] = state(false),
-    [results, R] = state([]),
     [msg, N] = state(''),
     [bot, U] = state({ name: '会议助手', who: '协助整理会议记录', agent: cc, ids: [] }),
     [draft, W] = state({ name: '', who: '', agent: cx, ids: [] }),
-    [picks, K] = state([]),
-    [find, G] = state(''),
-    [editing, J] = state(false)
-  const copies = Object.keys(sent).map((key, j) => {
-    const [from, id] = key.split(':')
-    return { ...data.find((x) => x.id === id), from, i: 250 + j }
-  })
-  const list = [...data.filter((x) => x.i >= 4 && (x.i < 13 || (large && x.i >= 30))), ...copies],
-    sc = React.useRef(null)
-  const [source, setSource] = state(net),
-    [expand, fold] = state(false),
+    [editing, J] = state(false),
     [stars, setStars] = state(false)
-  const candidates = data.filter((x) => x.from === source && (expand || x.kind !== inner))
-
-  function start() {
-    C([])
-    G('')
-    setSource(net)
-    A(cx)
-    fold(false)
-    H('import')
+  const sc = React.useRef(null)
+  const list = [
+    ...data.filter((x) => (proposal || x.from !== net) && (large || x.i < 30)),
+    ...copies
+  ]
+  const fav = useFavorites()
+  const path = (x) => {
+    const root =
+      x.from === agents
+        ? '~/.agents/skills'
+        : x.from === cc
+          ? '~/.claude/skills'
+          : `~/${agent(x)}/${x.kind}`
+    return `${root}/${x.id}`
+  }
+  const items = list.map((x) => ({
+    id: String(x.i),
+    name: x.id,
+    description: `${x.name} · ${x.desc}`,
+    path: path(x),
+    source: agent(x) === 'shared' ? 'agent-skills' : agent(x),
+    bundled: x.kind === inner,
+    sourceKind: kind(x),
+    rootPath: path(x).slice(0, -x.id.length)
+  }))
+  window.api = {
+    localSkills: {
+      list: async () => items,
+      copy: async (id, target) => {
+        const item = list.find((x) => String(x.i) === id)
+        const from = target === 'codex' ? agents : cc
+        if (list.some((x) => x.from === from && x.id === item.id)) {
+          throw new Error('同名技能已存在')
+        }
+        add((prev) => [...prev, { ...item, from, kind: '主目录', i: data.length + prev.length }])
+      }
+    }
   }
 
   const match = (x, s) =>
-    [x.name, x.id, x.desc].join(' ').toLowerCase().includes(s.trim().toLowerCase())
+    [x.name, x.id, x.desc, x.from].join(' ').toLowerCase().includes(s.trim().toLowerCase())
 
-  const base = candidates.filter((x) => match(x, find)),
-    rows = list.filter(
-      (x) =>
-        (tab === 'all' || kind(x) === tab) &&
-        (src === 'all' || src === agent(x)) &&
-        match(x, q) &&
-        (!stars || fav.includes(x.i))
-    )
+  const rows = list.filter(
+    (x) =>
+      (tab === 'all' || kind(x) === tab) &&
+      (src === 'all' || src === agent(x)) &&
+      match(x, q) &&
+      (!stars || fav.has(path(x)))
+  )
 
-  const current = list.find((x) => x.i === detail) || data[detail],
-    key = (i) => `${target}:${data[i].id}`
-  function check(i) {
-    const x = data[i]
-    if (chosen.some((j) => j !== i && data[j].id === x.id)) {
-      return [false, '选中了多个同名来源，请返回只选一个']
-    }
-    if (x.from === target || sent[key(i)] || (target === cc && [0, 2].includes(i))) {
-      return [
-        false,
-        i === 0 && target === cc
-          ? '保留 Claude 的 v0.1.1，不覆盖为 v0.1.2'
-          : i === 2 && target === cc
-            ? '主文件相同，配套文件有差异。保留原目录'
-            : '目标已有同名技能，跳过'
-      ]
-    }
-    if (i === 1 || i === 8) {
-      return [false, '依赖 Claude 固定路径或本机环境，需先适配']
-    }
-    if (x.kind !== '主目录' || x.from === agents) {
-      return [false, '需先核对来源权限与运行依赖']
-    }
-    return [
-      true,
-      x.id === 'web-access' ? '不复制 config.env，使用前需重新配置' : '复制到用户技能目录，保留来源'
-    ]
-  }
-  function send(ids) {
-    const log = { ...sent }
-    R(
-      ids.map((i) => {
-        const [ok, note] = check(i)
-        if (!ok || log[key(i)]) {
-          return [i, '跳过', ok ? '同名技能已处理' : note]
-        }
-        if (fail) {
-          return [i, '失败', '目录不可写，请检查权限后重试']
-        }
-        log[key(i)] = true
-        return [
-          i,
-          '已复制',
-          data[i].id === 'web-access' ? '请在目标端配置环境变量' : '请在新会话中检查可用性'
-        ]
-      })
-    )
-    D(log)
-    E(false)
-    C([])
-    H('result')
-  }
-
-  const star = (i) => (
+  const current = list.find((x) => x.i === detail) || data[detail]
+  const star = (x) => (
     <B
       ghost
-      aria-label={
-        (fav.includes(i) ? '移出收藏' : '加入收藏') + (data[i] || list.find((x) => x.i === i)).name
-      }
-      title={fav.includes(i) ? '移出收藏，保留原文件' : '加入收藏'}
-      onClick={() => V(toggle(fav, i))}
+      aria-label={(fav.has(path(x)) ? '移出收藏' : '加入收藏') + x.name}
+      title={fav.has(path(x)) ? '移出收藏，保留原文件' : '加入收藏'}
+      onClick={() => fav.toggle(path(x))}
     >
       <Star
-        style={{ color: fav.includes(i) ? 'var(--primary)' : undefined }}
-        fill={fav.includes(i) ? 'currentColor' : 'none'}
+        style={{ color: fav.has(path(x)) ? 'var(--primary)' : undefined }}
+        fill={fav.has(path(x)) ? 'currentColor' : 'none'}
       />
     </B>
   )
-  const retry = results.filter((r) => r[1] === '失败').map((r) => r[0])
-  function picker(b, edit) {
-    J(edit)
-    G('')
-    K(b.ids)
-    H('pick')
-  }
-  const blocked = (x) =>
-    x.i === 1 || x.i === 8 || x.kind === inner
-      ? '需先适配'
-      : picks.some((j) => j !== x.i && data[j].id === x.id)
-        ? '已选同名技能'
-        : ''
   const b = editing ? bot : draft
-  const close = () => H(modal === 'check' ? 'import' : modal === 'pick' && !editing ? 'new' : '')
-  const opts = [
-    ['claude', 'Claude', '~/.claude/skills'],
-    ['agent-skills', 'Agent Skills', '~/.agents/skills'],
-    ...(large || list.some((x) => x.from === cx) ? [['codex', 'Codex', '~/.codex/skills']] : [])
-  ].map(([id, label, path]) => ({
+  const close = () => H(modal === 'pick' && !editing ? 'new' : '')
+  const opts = [...new Set(list.map(agent))].map((id) => ({
     id,
-    label,
-    path,
+    label: { shared: '共享 (.agents)', network: net, claude: cc, codex: cx }[id],
     count: list.filter((x) => agent(x) === id).length
   }))
+  const entries = [...new Set(items.map((x) => x.rootPath))].map((root) => {
+    const item = items.find((x) => x.rootPath === root)
+    const owner = agent(list.find((x) => String(x.i) === item.id))
+    return {
+      source: {
+        id: root,
+        path: root,
+        label: opts.find((o) => o.id === owner).label,
+        owner: owner === 'shared' ? null : owner,
+        networkSkill: owner === 'network'
+      },
+      skillCount: items.filter((x) => x.rootPath === root).length,
+      status: 'scanned'
+    }
+  })
   const controls = (
     <div className="line push">
       <B ghost onClick={() => H('about')}>
@@ -293,7 +256,7 @@ function Demo({ reset, dark, theme }) {
         <div className="line">
           <strong>
             #1081　{isBot ? (create ? '新建 bot' : '会议助手 › 设置 › 技能') : '技能管理'}
-            　/　交互原型
+            　/　交互原型 · 演示数据
           </strong>
           {controls}
         </div>
@@ -312,11 +275,12 @@ function Demo({ reset, dark, theme }) {
             </span>
           )}
           <span className="added">
-            <b>本次拟加</b>　{isBot ? '为此 bot 选择本机技能' : '复制本机技能、收藏与复制弹窗'}
+            <b>本次拟加</b>　{isBot ? '为此 bot 选择本机技能' : '网络智能体、来源分组、收藏与复制'}
           </span>
           {!isBot && (
             <B
               onClick={() => {
+                F('all')
                 show(!proposal)
                 setStars(false)
               }}
@@ -346,7 +310,7 @@ function Demo({ reset, dark, theme }) {
             <span style={{ marginTop: 'auto' }}>
               <Server />
             </span>
-            <button aria-label="设置" onClick={() => P('settings')}>
+            <button aria-label="设置" onClick={() => P(proposal ? 'list' : 'settings')}>
               <Settings />
             </button>
           </aside>
@@ -354,23 +318,18 @@ function Demo({ reset, dark, theme }) {
         {page === 'list' ? (
           <RailPage as="main">
             <SkillsPageHeader
-              localAction={
-                proposal && (
-                  <RailPageSecondaryButton
-                    icon={<CopyIcon className="size-3.5" />}
-                    label="复制本机技能"
-                    title="复制本机技能"
-                    onClick={start}
-                  />
-                )
-              }
+              localAction={proposal && <LocalSkillActions agent={src} refresh={noop} />}
               skillCount={list.length}
-              sourceEntries={opts.map((source) => ({
-                source,
-                skillCount: source.count,
-                status: 'scanned'
-              }))}
-              scannedSourceCount={opts.length}
+              sourceAgents={proposal ? opts : undefined}
+              sourceEntries={[
+                ...entries,
+                {
+                  source: { id: 'empty', label: 'Claude', path: '~/empty/skills' },
+                  skillCount: 0,
+                  status: 'missing'
+                }
+              ]}
+              scannedSourceCount={entries.length}
               hostLabel="本机"
               refreshing={false}
               onClose={() => P('settings')}
@@ -426,10 +385,12 @@ function Demo({ reset, dark, theme }) {
                     <SkillRow
                       skill={{
                         id: x.from + x.id,
-                        skillFilePath: `${x.id}/SKILL.md`,
+                        skillFilePath: `${path(x)}/SKILL.md`,
                         name: x.name,
                         description: x.desc,
-                        providers: [agent(x)],
+                        networkSkill: x.from === net,
+                        providers:
+                          x.from === net ? [] : [x.from === agents ? 'agent-skills' : agent(x)],
                         installed: true,
                         sourceKind: kind(x),
                         updatedAt: null
@@ -449,7 +410,7 @@ function Demo({ reset, dark, theme }) {
                     />
                   </div>
                   <div style={{ width: 46 }}>
-                    {proposal && <div className="star">{star(x.i)}</div>}
+                    {proposal && <div className="star">{star(x)}</div>}
                   </div>
                 </div>
               ))}
@@ -483,7 +444,7 @@ function Demo({ reset, dark, theme }) {
                   }}
                 >
                   <BookOpen />
-                  {proposal ? '技能' : '打开技能'}
+                  打开技能
                 </B>
               ) : (
                 <div className="card">
@@ -493,25 +454,19 @@ function Demo({ reset, dark, theme }) {
                   <div className="delta">
                     <div className="line">
                       本机技能
-                      <B ghost className="push" onClick={() => picker(bot, true)}>
+                      <B
+                        ghost
+                        className="push"
+                        onClick={() => {
+                          J(true)
+                          H('pick')
+                        }}
+                      >
                         <Plus />
-                        添加技能
+                        {bot.ids.length ? `已选 ${bot.ids.length} 项 · 编辑` : '选择本机技能'}
                       </B>
                     </div>
-                    {bot.ids.map((i) => (
-                      <div className="line" key={i}>
-                        {(data[i] || list.find((x) => x.i === i)).name}
-                        <small>{data[i].from}</small>
-                        <B
-                          ghost
-                          className="push"
-                          aria-label="移除"
-                          onClick={() => U({ ...bot, ids: toggle(bot.ids, i) })}
-                        >
-                          <X />
-                        </B>
-                      </div>
-                    ))}
+                    <small>保存后，已有会话会在下一轮收到变更。</small>
                     <small>仅为此 bot 追加所选技能，不限制 {bot.agent} 已有的全局技能。</small>
                   </div>
                   <div className="line">
@@ -534,152 +489,6 @@ function Demo({ reset, dark, theme }) {
           <small>
             {current.from} / {current.id} / SKILL.md
           </small>
-        </Modal>
-      )}
-      {modal === 'import' && (
-        <Modal
-          title="复制本机技能"
-          close={close}
-          cls="transfer"
-          foot={
-            <>
-              <B onClick={close}>取消</B>
-              <B primary disabled={!chosen.length} onClick={() => H('check')}>
-                检查所选技能
-              </B>
-            </>
-          }
-        >
-          <div className="line">
-            从
-            <select
-              aria-label="复制来源"
-              value={source}
-              onChange={(e) => {
-                setSource(e.target.value)
-                C([])
-                G('')
-                A(cx)
-                fold(false)
-              }}
-            >
-              <option>{net}</option>
-              <option>Claude</option>
-            </select>
-            复制到
-            <select aria-label="目标智能体" value={target} onChange={(e) => A(e.target.value)}>
-              {source !== cc && <option>Claude</option>}
-              <option>Codex</option>
-            </select>
-          </div>
-          {source === net && (
-            <p>
-              用户目录共 21 项，其中 17 项与安装包的 SKILL.md 一致。
-              <button className="added" onClick={() => fold(!expand)}>
-                {expand ? '收起这 17 项' : '展开这 17 项'}
-              </button>
-            </p>
-          )}
-          <input
-            className="lookup"
-            placeholder="搜索来源技能"
-            value={find}
-            onChange={(e) => G(e.target.value)}
-          />
-          <div className="bar rail-page-row-gutter line">
-            <Checkbox
-              aria-label="选择当前列表"
-              disabled={!base.length}
-              checked={
-                base.length > 0 && base.every((x) => chosen.includes(x.i))
-                  ? true
-                  : base.some((x) => chosen.includes(x.i))
-                    ? 'indeterminate'
-                    : false
-              }
-              onCheckedChange={(v) =>
-                C(
-                  v
-                    ? [...new Set([...chosen, ...base.map((x) => x.i)])]
-                    : chosen.filter((i) => !base.some((x) => x.i === i))
-                )
-              }
-            />
-            <span>{chosen.length ? `已选 ${chosen.length} 项` : `选择 ${base.length} 项`}</span>
-          </div>
-          {base.map((x) => (
-            <label key={x.i} className="item">
-              <Checkbox
-                aria-label={`选择${x.name}`}
-                checked={chosen.includes(x.i)}
-                onCheckedChange={() => C(toggle(chosen, x.i))}
-              />
-              <div>
-                {x.name}
-                <small>{x.id}</small>
-              </div>
-            </label>
-          ))}
-          {!base.length && <p>没有匹配的技能</p>}
-        </Modal>
-      )}
-      {modal === 'check' && (
-        <Modal
-          title={`复制到 ${target}`}
-          close={close}
-          foot={
-            <>
-              <B onClick={close}>返回选择</B>
-              <B primary disabled={!chosen.some((i) => check(i)[0])} onClick={() => send(chosen)}>
-                确认复制 {chosen.filter((i) => check(i)[0]).length} 项
-              </B>
-            </>
-          }
-        >
-          <p>
-            目标为 {target === cx ? '~/.agents/skills' : '~/.claude/skills'}
-            。同名目录会跳过。复制后，其他会话也可能发现该技能。
-          </p>
-          {chosen.map((i) => (
-            <div key={i} className="res">
-              <div className="line">
-                {check(i)[0] ? <Check /> : <TriangleAlert />}
-                {(data[i] || list.find((x) => x.i === i)).name}
-                <small>{data[i].from}</small>
-                <small className="push">{check(i)[0] ? '可复制' : '跳过'}</small>
-              </div>
-              <small>{check(i)[1]}</small>
-            </div>
-          ))}
-          {location.hash === '#test' && (
-            <label className="line">
-              <input type="checkbox" checked={fail} onChange={() => E(!fail)} />
-              模拟写入失败
-            </label>
-          )}
-        </Modal>
-      )}
-      {modal === 'result' && (
-        <Modal
-          title={`${target} · 复制结果`}
-          close={close}
-          foot={
-            <>
-              <B onClick={close}>完成</B>
-              {retry.length > 0 && (
-                <B primary onClick={() => send(retry)}>
-                  重试失败项
-                </B>
-              )}
-            </>
-          }
-        >
-          {results.map(([i, s, n]) => (
-            <div key={i} className="res">
-              {(data[i] || list.find((x) => x.i === i)).name} · {s}
-              <small>{n}</small>
-            </div>
-          ))}
         </Modal>
       )}
       {modal === 'new' && (
@@ -737,7 +546,7 @@ function Demo({ reset, dark, theme }) {
               <select
                 aria-label="bot 智能体"
                 value={draft.agent}
-                onChange={(e) => W({ ...draft, agent: e.target.value, ids: [] })}
+                onChange={(e) => W({ ...draft, agent: e.target.value })}
               >
                 <option>Claude</option>
                 <option>Codex</option>
@@ -746,68 +555,35 @@ function Demo({ reset, dark, theme }) {
           </div>
           <div className="line delta" style={{ marginTop: 16 }}>
             技能（可选）
-            <B className="push" onClick={() => picker(draft, false)}>
-              {draft.ids.length ? `已选 ${draft.ids.length} 项` : '选择技能'}
+            <B
+              className="push"
+              onClick={() => {
+                J(false)
+                H('pick')
+              }}
+            >
+              {draft.ids.length ? `已选 ${draft.ids.length} 项` : '选择本机技能'}
             </B>
           </div>
           <small>{draft.ids.map((i) => data[i].name).join('、')}</small>
         </Modal>
       )}
       {modal === 'pick' && (
-        <Modal
-          title="选择本机技能"
+        <SkillChooser
           close={close}
-          foot={
-            <>
-              <B onClick={close}>取消</B>
-              <B
-                primary
-                onClick={() => {
-                  if (editing) {
-                    U({ ...bot, ids: picks })
-                    N('本机技能已更新')
-                  } else {
-                    W({ ...draft, ids: picks })
-                  }
-                  close()
-                }}
-              >
-                确定（{picks.length}）
-              </B>
-            </>
-          }
-        >
-          <p>仅追加所选技能。{b.agent} 的全局技能仍可用。</p>
-          <input
-            className="lookup"
-            placeholder="搜索全部本机技能"
-            value={find}
-            onChange={(e) => G(e.target.value)}
-          />
-          {[true, false].map((first) => {
-            let arr = list.filter((x) => fav.includes(x.i) === first && match(x, find))
-            if (!arr.length) {
-              return null
+          bot={{
+            provider: b.agent.toLowerCase(),
+            value: b.ids,
+            onChange: (ids) => {
+              if (editing) {
+                U({ ...bot, ids })
+                N('本机技能已更新')
+              } else {
+                W({ ...draft, ids })
+              }
             }
-            return (
-              <div key={String(first)}>
-                <p>{first ? '已收藏' : '其他本机技能'}</p>
-                {arr.map((x) => (
-                  <label className="res line" key={x.i}>
-                    <Checkbox
-                      disabled={!!blocked(x)}
-                      checked={picks.includes(x.i)}
-                      onCheckedChange={() => K(toggle(picks, x.i))}
-                    />
-                    {x.name}
-                    <small className="push">{blocked(x) || x.from}</small>
-                  </label>
-                ))}
-              </div>
-            )
-          })}
-          {!list.some((x) => match(x, find)) && <p>没有匹配的技能</p>}
-        </Modal>
+          }}
+        />
       )}
       {modal === 'about' && (
         <Modal title="评审说明" close={close}>
@@ -815,8 +591,8 @@ function Demo({ reset, dark, theme }) {
             蓝框是评审批注。所有数据均为示例，刷新即重置。收藏仅影响显示。复制到用户目录可能影响其他会话，不保证技能可运行。
           </p>
           <p>
-            基线 09e5ced2c6。技能页直接使用
-            SkillsPageHeader、SkillsFilterToolbar、SkillRow。侧栏、设置入口、bot
+            本分支源码。技能页与选择器直接使用
+            SkillsPageHeader、SkillsFilterToolbar、SkillRow、SkillChooser。侧栏、设置入口、bot
             表单及详情为局部模拟。未接入宿主，刷新、安装、行菜单等非主线动作未实现。
           </p>
           <p>未对照 Electron 真壳，未读写技能或验证模型加载。若 Orca 补齐能力，优先复用其入口。</p>
@@ -825,4 +601,5 @@ function Demo({ reset, dark, theme }) {
     </>
   )
 }
+localStorage.setItem('monica.localSkillFavorites', '[]')
 createRoot(document.getElementById('root')).render(<App />)

@@ -135,7 +135,7 @@ export type PreloadApi = {
   antigravityRequestOptimizer: AntigravityRequestOptimizerApi
   codexRequestOptimizer: CodexRequestOptimizerApi
   localSkills: {
-    list: () => Promise<LocalSkill[]>
+    list: (scope?: 'network') => Promise<LocalSkill[]>
     copy: (id: string, target: 'claude' | 'codex') => Promise<void>
   }
   milestoneRecovery: MilestoneRecoveryApi

@@ -1,6 +1,13 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { getTrustedUIRendererWebContents } from '../ipc/ui'
-import { listLocalSkills, importLocalSkill } from './local-skills'
+import type { Store } from '../persistence/loading-store/store'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import {
+  configureSkillCatalog,
+  networkLocalSkills,
+  listLocalSkills,
+  importLocalSkill
+} from './local-skills'
 
 function authorize(event: IpcMainInvokeEvent): void {
   if (
@@ -10,10 +17,14 @@ function authorize(event: IpcMainInvokeEvent): void {
     throw new Error('仅限本机 Monica 主窗口')
   }
 }
-export function registerLocalSkillHandlers(): void {
-  ipcMain.handle('workbench:local-skills:list', (event) => {
+export function registerLocalSkillHandlers(store: Store, runtime: OrcaRuntimeService): void {
+  configureSkillCatalog(async () => ({
+    repos: store.getRepos(),
+    providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots({ kind: 'native-host' })
+  }))
+  ipcMain.handle('workbench:local-skills:list', (event, scope: unknown) => {
     authorize(event)
-    return listLocalSkills()
+    return scope === 'network' ? networkLocalSkills() : listLocalSkills()
   })
   ipcMain.handle('workbench:local-skills:import', (event, id: unknown, target: unknown) => {
     authorize(event)

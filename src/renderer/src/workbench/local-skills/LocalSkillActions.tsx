@@ -17,7 +17,7 @@ export function LocalSkillActions({ agent, refresh }: { agent: string; refresh: 
       />
       {copyOpen && (
         <SkillChooser
-          initialSource={['claude', 'codex'].includes(agent) ? agent : 'network'}
+          initialSource={agent === 'shared' ? 'agent-skills' : agent}
           close={() => setCopyOpen(false)}
           refresh={refresh}
         />
