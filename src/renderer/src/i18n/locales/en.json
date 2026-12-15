@@ -7982,6 +7982,8 @@
           "3bb655c117": "Back"
         },
         "AddRepoSteps": {
+          "finishingClone": "Finishing clone…",
+          "importingProject": "Importing project…",
           "569326d9cc": "Choose folder",
           "a93ef169b5": "Browse host filesystem",
           "2ce3f6edf8": "/path/to/destination",
@@ -31586,7 +31588,12 @@
         "save": "Save and reconnect",
         "project": "Bound project",
         "projectPlaceholder": "Choose a project on this computer",
-        "projectNoneAvailable": "No projects on this computer yet"
+        "projectNoneAvailable": "No projects on this computer yet",
+        "groupParallel": "Parallel group chats",
+        "groupParallelDetail": "Each sender talks in their own conversation. Switching either way starts everyone over on their next message.",
+        "parallelOn": "Parallel: each sender gets their own conversation, starting fresh",
+        "parallelOff": "Serial: the group shares one conversation, starting fresh",
+        "modeFailed": "Save failed, please try again"
       }
     },
     "items": {

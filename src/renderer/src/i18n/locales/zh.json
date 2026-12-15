@@ -6893,6 +6893,8 @@
           "3bb655c117": "返回"
         },
         "AddRepoSteps": {
+          "finishingClone": "正在完成克隆…",
+          "importingProject": "正在导入项目…",
           "569326d9cc": "选择文件夹",
           "a93ef169b5": "浏览服务器文件系统",
           "2ce3f6edf8": "/路径/到/目的地",
@@ -30210,7 +30212,12 @@
         "save": "保存并重连",
         "project": "绑定项目",
         "projectPlaceholder": "选择本机的项目",
-        "projectNoneAvailable": "本机还没有项目"
+        "projectNoneAvailable": "本机还没有项目",
+        "groupParallel": "群聊并行",
+        "groupParallelDetail": "开启后群里每个人各用一个独立会话，互不串上下文。任一方向切换后，所有人下一条消息都从头开始。",
+        "parallelOn": "已切到并行：每个人各开一个独立会话，都从头开始",
+        "parallelOff": "已切到串行：整个群共用一个会话，从头开始",
+        "modeFailed": "保存失败，请重试"
       }
     },
     "cloudSignIn": {

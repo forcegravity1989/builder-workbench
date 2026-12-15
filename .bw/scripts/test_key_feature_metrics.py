@@ -36,10 +36,60 @@ TZ = ZoneInfo("Asia/Shanghai")
 
 
 class PrDeliveryMetricsTests(unittest.TestCase):
+    def test_plan_or_acceptance_pr_filter(self):
+        self.assertTrue(pr_mod.is_plan_or_acceptance_pr({"headRefName": "bw/v1.5.0/plan"}))
+        self.assertTrue(pr_mod.is_plan_or_acceptance_pr({"headRefName": "bw/v1.4.0/acceptance"}))
+        self.assertTrue(pr_mod.is_plan_or_acceptance_pr({"headRefName": "bw/week-plan"}))
+        self.assertTrue(pr_mod.is_plan_or_acceptance_pr({"headRefName": "bw/week-acceptance"}))
+        self.assertTrue(
+            pr_mod.is_plan_or_acceptance_pr(
+                {"headRefName": "custom/archive", "title": "chore(version-plan): 归档 v1.6 计划"}
+            )
+        )
+        self.assertTrue(
+            pr_mod.is_plan_or_acceptance_pr(
+                {"headRefName": "custom/archive", "title": "计划：v1.6 版本目标与验收标准"}
+            )
+        )
+        self.assertTrue(
+            pr_mod.is_plan_or_acceptance_pr(
+                {
+                    "headRefName": "custom/branch",
+                    "title": "update v1.6",
+                    "files": [{"path": ".bw/planning/v1.6/data.json"}],
+                }
+            )
+        )
+        # Normal feature PRs, bw/project milestone PRs, and mixed code+.bw/planning PRs are excluded.
+        self.assertFalse(
+            pr_mod.is_plan_or_acceptance_pr(
+                {"headRefName": "feat/overview-scoreboard", "title": "feat: scoreboard"}
+            )
+        )
+        self.assertFalse(
+            pr_mod.is_plan_or_acceptance_pr(
+                {"headRefName": "bw/project", "title": "项目里程碑与版本排期"}
+            )
+        )
+        self.assertFalse(
+            pr_mod.is_plan_or_acceptance_pr(
+                {
+                    "headRefName": "feat/mixed",
+                    "title": "feat: mixed change",
+                    "files": [
+                        {"path": ".bw/planning/v1.6/data.json"},
+                        {"path": "src/renderer/index.tsx"},
+                    ],
+                }
+            )
+        )
+
     def test_merge_cycle_and_first_feedback_weekly_aggregation(self):
         prs = [
             {
                 "number": 1,
+                "headRefName": "bw/v1.1/plan",
+                "title": "chore(version-plan): v1.1 版本计划归档",
                 "createdAt": "2026-11-16T02:00:00Z",
                 "mergedAt": "2026-11-16T04:00:00Z",
                 "reviews": [{"submittedAt": "2026-11-16T03:00:00Z", "state": "APPROVED"}],
@@ -49,6 +99,8 @@ class PrDeliveryMetricsTests(unittest.TestCase):
             },
             {
                 "number": 2,
+                "headRefName": "bw/v1.1/acceptance",
+                "title": "chore(version-acceptance): v1.1 验收材料",
                 "createdAt": "2026-11-17T02:00:00Z",
                 "mergedAt": "2026-11-17T06:00:00Z",
                 "reviews": [{"submittedAt": "2026-11-17T03:30:00Z", "state": "CHANGES_REQUESTED"}],
@@ -58,7 +110,18 @@ class PrDeliveryMetricsTests(unittest.TestCase):
                 ],
             },
             {
+                "number": 99,
+                "headRefName": "feat/non-planning-pr",
+                "title": "feat: unrelated feature PR excluded from merge-cycle",
+                "createdAt": "2026-11-18T00:00:00Z",
+                "mergedAt": "2026-11-19T12:00:00Z",
+                "reviews": [],
+                "statusCheckRollup": [],
+            },
+            {
                 "number": 3,
+                "headRefName": "bw/v1.5.0/plan",
+                "title": "计划：v1.5.0 版本目标与验收标准",
                 "createdAt": "2026-12-14T01:00:00Z",
                 "mergedAt": "2026-12-14T02:00:00Z",
                 "reviews": [],
@@ -72,9 +135,9 @@ class PrDeliveryMetricsTests(unittest.TestCase):
             prs, "org/repo", "week", dt.date(2026, 11, 16), dt.date(2026, 12, 21), TZ, now
         )
         self.assertEqual([p["week"] for p in merge_pts], ["2026-W47", "2026-W51"])
-        # W47: 2h and 4h -> median 3.0h
+        # W47: PR #1 (2h) and PR #2 (4h) -> median 3.0h; PR #99 (36h feature PR) excluded
         self.assertEqual(merge_pts[0]["value"], 3.0)
-        self.assertEqual(merge_pts[0]["sub"], "周合入 2 个")
+        self.assertEqual(merge_pts[0]["sub"], "周合入计划/验收 2 个")
         self.assertNotIn("coverage", merge_pts[0])
         # W51 is in progress -> has coverage
         self.assertEqual(merge_pts[1]["value"], 1.0)
