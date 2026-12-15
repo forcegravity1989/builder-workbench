@@ -55,6 +55,7 @@ type SessionCacheEntry = {
   anchor: Buffer
   blocks: CachedBlock[]
   memoryBytes: number
+  footerMarginBytes: number
 }
 
 function gf2MatrixTimes(mat: Uint32Array, vec: number): number {
@@ -212,8 +213,8 @@ export class AntigravityIncrementalGzipEngine {
   constructor(options: IncrementalGzipOptions = {}) {
     this.minCompressBytes = options.minCompressBytes ?? DEFAULT_MIN_COMPRESS_BYTES
     this.minCacheBlockBytes = options.minCacheBlockBytes ?? 16_384
-    this.promoteChunkBytes = options.promoteChunkBytes ?? 65_536
-    this.maxCachedBlocksPerSession = options.maxCachedBlocksPerSession ?? 16
+    this.promoteChunkBytes = options.promoteChunkBytes ?? 32_768
+    this.maxCachedBlocksPerSession = options.maxCachedBlocksPerSession ?? 64
     this.maxSessions = options.maxSessions ?? 16
     this.maxCacheMemoryBytes = options.maxCacheMemoryBytes ?? 32 * 1024 * 1024
     this.wireBudgetBytes = options.wireBudgetBytes ?? DEFAULT_WIRE_BUDGET_BYTES
@@ -260,12 +261,17 @@ export class AntigravityIncrementalGzipEngine {
         }
         const splitLen = longestCommonPrefixLength(body, anchorPos, existing.blocks[0]!.raw)
         if (splitLen >= this.minCacheBlockBytes) {
+          const footerMargin = Math.max(
+            existing.footerMarginBytes,
+            existing.blocks[0]!.rawLength - splitLen + TAIL_MARGIN_BYTES
+          )
           return this.compressAndCacheRange(
             sessionKey,
             body,
             anchorPos,
             anchorPos + splitLen,
-            startedAt
+            startedAt,
+            footerMargin
           )
         }
       }
@@ -291,16 +297,30 @@ export class AntigravityIncrementalGzipEngine {
     const reusedBlocks: CachedBlock[] = []
     let cursor = anchorPos
     let reusedBytes = 0
+    let footerMargin = entry.footerMarginBytes
+    let cacheUpdated = false
     for (const block of entry.blocks) {
-      if (cursor + block.rawLength > body.length) {
-        break
+      if (
+        cursor + block.rawLength <= body.length &&
+        body.subarray(cursor, cursor + block.rawLength).equals(block.raw)
+      ) {
+        reusedBlocks.push(block)
+        cursor += block.rawLength
+        reusedBytes += block.rawLength
+        continue
       }
-      if (!body.subarray(cursor, cursor + block.rawLength).equals(block.raw)) {
-        break
+      // Trim a trailing block whose tail included a moving JSON footer so promotion keeps growing.
+      if (reusedBlocks.length > 0) {
+        const splitLen = longestCommonPrefixLength(body, cursor, block.raw)
+        if (splitLen >= this.minCacheBlockBytes) {
+          const trimmed = createCachedBlock(body.subarray(cursor, cursor + splitLen), 6)
+          reusedBlocks.push(trimmed)
+          cursor += splitLen
+          footerMargin = Math.max(footerMargin, block.rawLength - splitLen + TAIL_MARGIN_BYTES)
+          cacheUpdated = true
+        }
       }
-      reusedBlocks.push(block)
-      cursor += block.rawLength
-      reusedBytes += block.rawLength
+      break
     }
     if (reusedBlocks.length === 0) {
       return null
@@ -314,15 +334,19 @@ export class AntigravityIncrementalGzipEngine {
 
     const remaining = body.length - cursor
     if (
-      remaining >= this.promoteChunkBytes + TAIL_MARGIN_BYTES &&
+      remaining >= this.promoteChunkBytes + footerMargin &&
       reusedBlocks.length < this.maxCachedBlocksPerSession
     ) {
-      const promoteEnd = body.length - TAIL_MARGIN_BYTES
+      const promoteEnd = body.length - footerMargin
       const promoted = createCachedBlock(body.subarray(cursor, promoteEnd), 6)
       reusedBlocks.push(promoted)
       segments.push(promoted)
       cursor = promoteEnd
-      this.storeSessionBlocks(sessionKey, reusedBlocks)
+      cacheUpdated = true
+    }
+
+    if (cacheUpdated) {
+      this.storeSessionBlocks(sessionKey, reusedBlocks, footerMargin)
     }
 
     segments.push(deflateFinalBlock(body.subarray(cursor), 1))
@@ -335,7 +359,8 @@ export class AntigravityIncrementalGzipEngine {
     body: Buffer,
     stableStart: number,
     stableEnd: number,
-    startedAt: number
+    startedAt: number,
+    footerMarginBytes = TAIL_MARGIN_BYTES
   ): IncrementalGzipResult {
     const segments: CompressedSegment[] = []
     if (stableStart > 0) {
@@ -344,7 +369,7 @@ export class AntigravityIncrementalGzipEngine {
     const stableBlock = createCachedBlock(body.subarray(stableStart, stableEnd), 6)
     segments.push(stableBlock)
     segments.push(deflateFinalBlock(body.subarray(stableEnd), 1))
-    this.storeSessionBlocks(sessionKey, [stableBlock])
+    this.storeSessionBlocks(sessionKey, [stableBlock], footerMarginBytes)
     const gzipped = buildSingleMemberGzip(segments)
     return this.finishResult(true, gzipped, body.length, false, 0, startedAt)
   }
@@ -380,7 +405,11 @@ export class AntigravityIncrementalGzipEngine {
     return existing
   }
 
-  private storeSessionBlocks(sessionKey: string, blocks: CachedBlock[]): void {
+  private storeSessionBlocks(
+    sessionKey: string,
+    blocks: CachedBlock[],
+    footerMarginBytes = TAIL_MARGIN_BYTES
+  ): void {
     this.clearSession(sessionKey)
     if (blocks.length === 0) {
       return
@@ -390,7 +419,7 @@ export class AntigravityIncrementalGzipEngine {
       return
     }
     const anchor = Buffer.from(blocks[0]!.raw.subarray(0, ANCHOR_SAMPLE_BYTES))
-    this.cache.set(sessionKey, { anchor, blocks, memoryBytes })
+    this.cache.set(sessionKey, { anchor, blocks, memoryBytes, footerMarginBytes })
     this.totalCacheMemoryBytes += memoryBytes
     this.evictIfNeeded(sessionKey)
   }

@@ -209,4 +209,34 @@ describe('AntigravityIncrementalGzipEngine', () => {
     expect(res.wireBytes).toBeGreaterThanOrEqual(1700)
     expect(res.nearWireBudget).toBe(true)
   })
+
+  it('continuously promotes stable blocks across 10+ growing turns with a 20KB trailing footer', () => {
+    const engine = new AntigravityIncrementalGzipEngine()
+    const largeFooter = `,"tools":[${Array.from(
+      { length: 220 },
+      (_, i) => `{"name":"tool_${i}","description":"schema-${'x'.repeat(55)}"}`
+    ).join(',')}]`
+    expect(largeFooter.length).toBeGreaterThan(20_000)
+
+    let contents = makeStableMessages(600) // ~190 KB initial history
+    const reusedHistory: number[] = []
+    for (let turn = 1; turn <= 10; turn += 1) {
+      if (turn > 1) {
+        contents += `,${makeStableMessages(360)}` // +~115 KB per turn -> >1.2 MB by turn 10
+      }
+      const payload = makeMultiTurnPayload({
+        requestId: `req-growth-${turn}`,
+        stableBody: contents,
+        footer: largeFooter
+      })
+      const result = engine.compress('long-session', payload)
+      expect(gunzipSync(result.body).equals(payload)).toBe(true)
+      reusedHistory.push(result.reusedBytes)
+    }
+
+    // Turn 10 raw payload > 1.2 MB and reusedBytes must continuously promote well past 800 KB.
+    expect(reusedHistory[2]!).toBeGreaterThan(150_000)
+    expect(reusedHistory[5]!).toBeGreaterThan(reusedHistory[2]! + 200_000)
+    expect(reusedHistory[9]!).toBeGreaterThan(800_000)
+  })
 })

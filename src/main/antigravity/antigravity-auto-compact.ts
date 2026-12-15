@@ -12,13 +12,17 @@ import type { AgentSessionConversationCommandResult } from '../../shared/agent-s
 import type { AgentSessionMutationResult } from '../../shared/agent-session/agent-session-wire'
 import { DEFAULT_WIRE_BUDGET_BYTES } from './antigravity-incremental-gzip'
 import {
+  isAntigravityGzipRelayEnabled,
   onAntigravityRelayTelemetry,
   type AntigravityRelayTelemetryEvent
 } from './antigravity-gzip-relay'
 
 export const ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV = 'MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS'
 export const ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY = 'trusted-local:antigravity-auto-compact'
-export const DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS = 180_000
+export const DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY = 450_000
+export const DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT = 130_000
+export const DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS =
+  DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY
 const DEFAULT_FAILURE_COOLDOWN_MS = 60_000
 
 export type AntigravityAutoCompactReason = 'tokens' | 'wire-budget'
@@ -52,14 +56,17 @@ export type AntigravityAutoCompactDeps = {
 }
 
 /** Parse the single threshold env var (`MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS`).
- *  Unset uses the default threshold; `0`, `false`, or `off` disables token-based triggering
- *  while leaving the 85% wire-budget safety net active. */
+ *  Unset uses 450,000 when the gzip relay is enabled (avoiding premature compaction on 220K+
+ *  sessions while keeping the 85% wire-budget safety net) and 130,000 when the relay is disabled;
+ *  `0`, `false`, or `off` disables token-based triggering. */
 export function resolveAntigravityAutoCompactTokenThreshold(
   env: Readonly<Record<string, string | undefined>> = process.env
 ): number {
   const raw = env[ANTIGRAVITY_AUTO_COMPACT_TOKENS_ENV]
   if (raw === undefined || raw.trim() === '') {
-    return DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS
+    return isAntigravityGzipRelayEnabled(env)
+      ? DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY
+      : DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT
   }
   const normalized = raw.trim().toLowerCase()
   if (normalized === '0' || normalized === 'false' || normalized === 'off') {

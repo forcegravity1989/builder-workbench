@@ -11,6 +11,7 @@ import {
 import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
 import { PassThrough, type Duplex } from 'node:stream'
+import * as tls from 'node:tls'
 import { connect as tlsConnect } from 'node:tls'
 import { normalizeProxyBypassRules, normalizeProxyUrl } from '../../shared/network/network-proxy'
 import { matchesProxyBypassRules } from '../../shared/network/proxy-bypass-rules'
@@ -19,6 +20,28 @@ const PROXY_CONNECT_TIMEOUT_MS = 15_000
 const SECURE_PROXY_KEYS = ['https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY'] as const
 const PLAIN_PROXY_KEYS = ['http_proxy', 'HTTP_PROXY', 'all_proxy', 'ALL_PROXY'] as const
 const SCHEME_PREFIX_RE = /^[a-z][a-z0-9+.-]*:\/\//i
+
+let cachedMergedCa: string[] | null | undefined
+
+/** Merge Node default and OS system root CAs once so corporate proxies work without --use-system-ca. */
+export function getRelayTrustedCaCertificates(): string[] | undefined {
+  if (cachedMergedCa !== undefined) {
+    return cachedMergedCa ?? undefined
+  }
+  const reader = (tls as { getCACertificates?: (type: 'default' | 'system') => string[] })
+    .getCACertificates
+  if (typeof reader !== 'function') {
+    cachedMergedCa = null
+    return undefined
+  }
+  try {
+    const merged = [...new Set([...reader('default'), ...reader('system')])]
+    cachedMergedCa = merged.length > 0 ? merged : null
+  } catch {
+    cachedMergedCa = null
+  }
+  return cachedMergedCa ?? undefined
+}
 
 function firstNonEmptyEnv(
   env: Readonly<Record<string, string | undefined>>,
@@ -137,9 +160,14 @@ class HttpsConnectProxyAgent extends HttpAgent {
       headers,
       agent: false
     }
+    const ca = getRelayTrustedCaCertificates()
     const proxyReq =
       this.proxyUrl.protocol === 'https:'
-        ? httpsRequest({ ...connectOpts, servername: isIP(proxyHost) ? '' : proxyHost })
+        ? httpsRequest({
+            ...connectOpts,
+            servername: isIP(proxyHost) ? '' : proxyHost,
+            ...(ca ? { ca } : {})
+          })
         : httpRequest(connectOpts)
 
     let settled = false
@@ -183,7 +211,8 @@ class HttpsConnectProxyAgent extends HttpAgent {
           socket,
           host: targetHost,
           servername: isIP(targetHost) ? '' : targetHost,
-          rejectUnauthorized: true
+          rejectUnauthorized: true,
+          ...(ca ? { ca } : {})
         })
         callback(null, tlsSocket)
       } catch (error) {
@@ -228,6 +257,7 @@ export function openRelayUpstreamRequest(
       req.once('close', () => agent.destroy())
       return req
     }
+    const ca = getRelayTrustedCaCertificates()
     return httpsRequest(
       {
         protocol: 'https:',
@@ -236,7 +266,8 @@ export function openRelayUpstreamRequest(
         path: `${targetUrl.pathname}${targetUrl.search}`,
         method,
         headers,
-        agent: false
+        agent: false,
+        ...(ca ? { ca } : {})
       },
       onResponse
     )

@@ -102,7 +102,7 @@ export async function attachAntigravityGzipRelayToLaunch(input: {
   }
 
   const nextEnv: Record<string, string> = { ...input.env }
-  ensureLoopbackNoProxy(nextEnv)
+  ensureLoopbackNoProxy(nextEnv, input.inheritedEnv)
   if (input.authMethod === 'gemini-api-key' || existingGeminiBaseUrl !== undefined) {
     nextEnv.GOOGLE_GEMINI_BASE_URL = relayUrl
   }

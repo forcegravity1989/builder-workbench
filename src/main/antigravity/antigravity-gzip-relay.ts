@@ -75,14 +75,30 @@ export function isAntigravityGzipRelayEnabled(
   return normalized !== '0' && normalized !== 'false' && normalized !== 'off'
 }
 
-/** Ensure `NO_PROXY` / `no_proxy` bypass loopback so `agy` reaches the local relay directly. */
-export function ensureLoopbackNoProxy(env: Record<string, string>): void {
-  const existing = env.NO_PROXY ?? env.no_proxy ?? ''
-  const entries = existing
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-  const lowered = new Set(entries.map((item) => item.toLowerCase()))
+/** Ensure `NO_PROXY` / `no_proxy` preserve inherited bypass rules and add loopback entries. */
+export function ensureLoopbackNoProxy(
+  env: Record<string, string>,
+  inheritedEnv?: Readonly<Record<string, string | undefined>>
+): void {
+  const sources = [inheritedEnv?.NO_PROXY, inheritedEnv?.no_proxy, env.NO_PROXY, env.no_proxy]
+  const entries: string[] = []
+  const lowered = new Set<string>()
+  for (const source of sources) {
+    if (!source) {
+      continue
+    }
+    for (const raw of source.split(',')) {
+      const item = raw.trim()
+      if (!item) {
+        continue
+      }
+      const key = item.toLowerCase()
+      if (!lowered.has(key)) {
+        entries.push(item)
+        lowered.add(key)
+      }
+    }
+  }
   for (const host of ['127.0.0.1', 'localhost']) {
     if (!lowered.has(host)) {
       entries.push(host)
@@ -260,6 +276,7 @@ export class AntigravityGzipRelay {
     }
 
     if (shouldInspectBody) {
+      let telemetry: AntigravityRelayTelemetryEvent
       try {
         const rawBody = await readRequestBody(req)
         const result = this.engine.compress(this.sessionId, rawBody)
@@ -268,16 +285,12 @@ export class AntigravityGzipRelay {
           headerOverrides['content-encoding'] = 'gzip'
         }
         headerOverrides['content-length'] = String(result.wireBytes)
-        const telemetry: AntigravityRelayTelemetryEvent = {
+        telemetry = {
           ...result,
           sessionId: this.sessionId,
           method,
           path: reqUrl,
           upstreamOrigin: upstreamBase.origin
-        }
-        this.onTelemetry?.(telemetry)
-        for (const listener of telemetryListeners) {
-          listener(telemetry)
         }
       } catch (error) {
         if (!res.headersSent) {
@@ -285,6 +298,19 @@ export class AntigravityGzipRelay {
           res.end(error instanceof Error ? error.message : 'Payload Too Large')
         }
         return
+      }
+      // Isolate telemetry observers so a throwing callback never fails or aborts the proxied request.
+      try {
+        this.onTelemetry?.(telemetry)
+      } catch {
+        // Ignore observer failure.
+      }
+      for (const listener of telemetryListeners) {
+        try {
+          listener(telemetry)
+        } catch {
+          // Ignore observer failure.
+        }
       }
     }
 

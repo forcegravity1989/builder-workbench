@@ -4,7 +4,8 @@ import type { AgentSessionConversationCommandResult } from '../../shared/agent-s
 import type { AgentSessionMutationResult } from '../../shared/agent-session/agent-session-wire'
 import {
   AntigravityAutoCompactCoordinator,
-  DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS,
+  DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT,
+  DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY,
   resolveAntigravityAutoCompactTokenThreshold
 } from './antigravity-auto-compact'
 
@@ -35,15 +36,21 @@ function estimateUsage(tokens: number, capturedAt = 1): AgentSessionContextUsage
 }
 
 describe('resolveAntigravityAutoCompactTokenThreshold', () => {
-  it('parses default, custom positive integers, and disabled values', () => {
+  it('uses 450K with relay enabled, 130K when relay disabled, and honors explicit overrides', () => {
     expect(resolveAntigravityAutoCompactTokenThreshold({})).toBe(
-      DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS
+      DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY
     )
+    expect(DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY).toBe(450_000)
+    expect(
+      resolveAntigravityAutoCompactTokenThreshold({ MONICA_ANTIGRAVITY_GZIP_RELAY: '0' })
+    ).toBe(DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT)
+    expect(DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT).toBe(130_000)
     expect(
       resolveAntigravityAutoCompactTokenThreshold({
-        MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS: '120000'
+        MONICA_ANTIGRAVITY_GZIP_RELAY: '0',
+        MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS: '250000'
       })
-    ).toBe(120_000)
+    ).toBe(250_000)
     expect(
       resolveAntigravityAutoCompactTokenThreshold({ MONICA_ANTIGRAVITY_AUTO_COMPACT_TOKENS: '0' })
     ).toBe(0)

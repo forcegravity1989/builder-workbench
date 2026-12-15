@@ -13,9 +13,11 @@ import {
   AntigravityGzipRelay,
   ensureLoopbackNoProxy,
   isAntigravityGzipRelayEnabled,
+  onAntigravityRelayTelemetry,
   type AntigravityRelayTelemetryEvent
 } from './antigravity-gzip-relay'
 import { attachAntigravityGzipRelayToLaunch } from './antigravity-gzip-relay-launch'
+import { getRelayTrustedCaCertificates } from './antigravity-relay-upstream'
 
 type CapturedRequest = {
   method: string
@@ -288,7 +290,7 @@ describe('AntigravityGzipRelay', () => {
       sessionId: 'launch-1',
       args: ['acp', '--cloud_code_endpoint=https://custom-ccpa.example'],
       env: { HTTPS_PROXY: 'http://proxy.corp:8080' },
-      inheritedEnv: {},
+      inheritedEnv: { NO_PROXY: '.huawei.com,10.0.0.0/8' },
       authMethod: 'gemini-api-key'
     })
     closers.push(() => attached.release?.() ?? Promise.resolve())
@@ -296,8 +298,8 @@ describe('AntigravityGzipRelay', () => {
     expect(attached.relayUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
     expect(attached.args).toEqual(['acp', '--cloud_code_endpoint', attached.relayUrl])
     expect(attached.env.GOOGLE_GEMINI_BASE_URL).toBe(attached.relayUrl)
-    expect(attached.env.NO_PROXY).toContain('127.0.0.1')
-    expect(attached.env.NO_PROXY).toContain('localhost')
+    expect(attached.env.NO_PROXY).toBe('.huawei.com,10.0.0.0/8,127.0.0.1,localhost')
+    expect(attached.env.no_proxy).toBe('.huawei.com,10.0.0.0/8,127.0.0.1,localhost')
 
     const disabled = await attachAntigravityGzipRelayToLaunch({
       sessionId: 'launch-2',
@@ -307,5 +309,44 @@ describe('AntigravityGzipRelay', () => {
     })
     expect(disabled.relayUrl).toBeUndefined()
     expect(disabled.args).toEqual(['acp'])
+  })
+
+  it('isolates throwing telemetry callbacks and caches merged system CA certificates', async () => {
+    const casFirst = getRelayTrustedCaCertificates()
+    const casSecond = getRelayTrustedCaCertificates()
+    expect(Array.isArray(casFirst)).toBe(true)
+    expect((casFirst?.length ?? 0) > 0).toBe(true)
+    expect(casSecond).toBe(casFirst)
+
+    const upstream = await startUpstream((_req, _body, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end('{"ok":true}')
+    })
+    closers.push(() => new Promise((resolve) => upstream.server.close(() => resolve())))
+
+    const unsubscribe = onAntigravityRelayTelemetry(() => {
+      throw new Error('global listener boom')
+    })
+    closers.push(async () => unsubscribe())
+
+    const relay = new AntigravityGzipRelay({
+      sessionId: 'throw-test',
+      cloudCodeUpstream: upstream.baseUrl,
+      geminiApiUpstream: upstream.baseUrl,
+      env: {},
+      onTelemetry: () => {
+        throw new Error('instance listener boom')
+      }
+    })
+    const relayUrl = await relay.start()
+    closers.push(() => relay.close())
+
+    const res = await sendHttp(`${relayUrl}/v1internal:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: Buffer.from(`{"payload":"${'a'.repeat(2048)}"}`)
+    })
+    expect(res.status).toBe(200)
+    expect(res.body.toString()).toBe('{"ok":true}')
   })
 })
