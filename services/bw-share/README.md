@@ -71,6 +71,28 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 批注接口的补充说明：
 
+### 恢复元素批注所在的页面
+
+多视图 HTML 可在选取前提供以下接口。示例中的 `view` 是原型自己的视图状态，`renderView` 负责切页和打开或关闭弹窗。
+
+```js
+window.monicaReview = {
+  getState() {
+    return { page: view.page, modal: view.modal ?? null }
+  },
+  async restoreState({ page, modal }, { signal }) {
+    if (!['first', 'team'].includes(page) || ![null, 'invite'].includes(modal)) return
+    await renderView({ page, modal }, { signal })
+  }
+}
+```
+
+同步读取完整视图标识，关闭态显式返回 `null`。恢复可异步，完成渲染后再返回，查看页最多等待 2.5 秒。切换目标或超时时会取消信号，异步渲染应在写入界面前检查 `signal.aborted`，避免迟到的结果覆盖新页面。只允许切换视图，校验收到的标识，不执行提交等业务动作。批注的 `target.context` 对查看者公开，仅保存 `page`、`tab`、`modal`、`drawer`、`step`，值限 1–64 个字母、数字、下划线、点、短横线或 `null`。不要传表单内容、身份信息或凭据。标识不合法时退回普通定位。
+
+无状态记录时，可展开原生 `details`、打开原生 `dialog`，或激活 `tablist` 内通过 `aria-controls` 唯一对应 `tabpanel` 的 `button[role=tab]`。自定义路由及动态弹窗需接入接口并重新选取元素才有状态记录。
+
+### 批注请求
+
 - `POST` 请求体：`{"text":"批注内容","target":{"selector":"#btn","text":"元素摘要","rect":{"x":0,"y":0,"width":0,"height":0}}}`；`target` 可省略（页面级批注）。未配置 SSO 时仍接受可选 `author`（空则记为「匿名」，查看页不展示）。配置 SSO 后忽略 `author`，作者改由会话写入；没有会话返回 `401 login_required`。文字上限 2000 字符、作者名 50、selector 500、元素摘要 200；元素摘要可为空字符串（图标、图片、svg 等无文本元素），但字段须为字符串。批注内容本身不可为空。单链接批注上限 500 条，写满返回 409 `annotations_full`。
 - `POST` 必须带 `content-type: application/json`，否则 `415`。这不只是契约：沙箱里的被分享内容发不出这个类型的跨域请求（预检不被允许），`text/plain` 简单请求又被 `415` 挡下——被分享的 HTML 灌不了自己链接的批注。
 - 匿名批注凭 `x-delete-token` 修改正文和意图。W3 署名批注凭与作者账号一致的会话 Cookie 修改。请求体示例 `{"text":"修订后的正文","intent":"fix"}`。新增与修改均可传 `intent`（`fix`、`change`、`question`、`approve`）。省略时新增不附意图，修改保留原值。元素定位可附 `tagName`。定位、作者和创建时间沿用原值。
