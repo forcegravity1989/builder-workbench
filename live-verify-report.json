@@ -1,59 +1,179 @@
-[
-  {
-    "tab": "Monica PR 交付效率",
-    "file": "tab1-pr-delivery",
-    "text": "记分牌\n批注\n配置指标\nMonica PR 交付效率\n多人协作优化\n关键项目版本运作\n结果\nPR 合入周期（P50）\n12.8h\n周合入 9 个\nW47\nW48\nW49\nW50\nW51\n引领\nPR 首检/首评耗时（P50）\n0h\n一次过检 100.0%（10/10）\nW47\nW48\nW49\nW50\nW51",
-    "barCount": 5,
-    "hoverInfo": {
-      "visible": true,
-      "text": "2026-W51\n12.8h\n周合入 9 个\nP50 12.8h · 周合入 9 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
-      "tipBox": {
-        "x": 468.0000305175781,
-        "y": 643.2232666015625,
-        "width": 260.0000305175781,
-        "height": 86.92852783203125
+{
+  "verifiedAt": "2026-12-15T03:17:16.322Z",
+  "cdpUrl": "http://127.0.0.1:9345",
+  "failureCardCount": 0,
+  "problemsNoticeCount": 0,
+  "scorecard": {
+    "spanLabel": "近 12 周 · W40–W51",
+    "tabs": [
+      {
+        "text": "计分表",
+        "selected": true
       },
-      "sbBox": {
-        "x": 88.00000762939453,
-        "y": 605.357177734375,
-        "width": 1328.000114440918,
-        "height": 207.3660888671875
+      {
+        "text": "Monica PR 交付效率",
+        "selected": false
+      },
+      {
+        "text": "多人协作优化",
+        "selected": false
+      },
+      {
+        "text": "关键项目版本运作",
+        "selected": false
       }
+    ],
+    "groups": [
+      {
+        "name": "Monica PR 交付效率",
+        "value": "缩短 PR 从提交到首次反馈与合入的周期，保持稳定高通过率的持续交付。",
+        "rows": [
+          {
+            "metricName": "PR 合入周期（P50）",
+            "sub": "周合入 11 个",
+            "role": "结果",
+            "num": "12.8h",
+            "target": "",
+            "delta": "+9.5h",
+            "baseline": "起点 0.9h",
+            "dotCount": 12,
+            "svgPathCount": 1
+          },
+          {
+            "metricName": "PR 首检/首评耗时（P50）",
+            "sub": "一次过检 100.0%（12/12）",
+            "role": "引领",
+            "num": "0h",
+            "target": "",
+            "delta": "-0.5h",
+            "baseline": "起点 0h",
+            "dotCount": 12,
+            "svgPathCount": 1
+          }
+        ]
+      },
+      {
+        "name": "多人协作优化",
+        "value": "让团队在共享主机、工件分享与评审通知上顺畅协作，提升协作特性的真实采用与会话转化。",
+        "rows": [
+          {
+            "metricName": "多人协作周调用量",
+            "sub": "待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）",
+            "role": "结果",
+            "num": "未知",
+            "target": "",
+            "delta": "",
+            "baseline": "",
+            "dotCount": 0,
+            "svgPathCount": 0
+          },
+          {
+            "metricName": "活跃协作特性数",
+            "sub": "待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）",
+            "role": "引领",
+            "num": "未知",
+            "target": "",
+            "delta": "",
+            "baseline": "",
+            "dotCount": 0,
+            "svgPathCount": 0
+          }
+        ]
+      },
+      {
+        "name": "关键项目版本运作",
+        "value": "让每个版本从制定目标、关联交付到验收归档全流程留痕、按节奏闭环。",
+        "rows": [
+          {
+            "metricName": "版本端到端周期",
+            "sub": "全流程闭环 100.0% · 开发 3.2天/验收 2.8天",
+            "role": "结果",
+            "num": "6天",
+            "target": "",
+            "delta": "-0.5天",
+            "baseline": "起点 2.4天",
+            "dotCount": 8,
+            "svgPathCount": 3
+          },
+          {
+            "metricName": "版本关键节点留痕率",
+            "sub": "首 PR 合入 0.3天 · 留痕 4/4",
+            "role": "引领",
+            "num": "100%",
+            "target": "",
+            "delta": "持平",
+            "baseline": "起点 91.7%",
+            "dotCount": 9,
+            "svgPathCount": 1
+          }
+        ]
+      }
+    ],
+    "fullText": "记分牌\n近 12 周 · W40–W51\n批注\n配置指标\n计分表\nMonica PR 交付效率\n多人协作优化\n关键项目版本运作\n特性 / 指标\n角色\n当前读数\n较上期 / 起点\n近 12 周趋势（W40–W51）\nMonica PR 交付效率\n缩短 PR 从提交到首次反馈与合入的周期，保持稳定高通过率的持续交付。\n详情\nPR 合入周期（P50）\n周合入 11 个\n结果\n12.8h\n+9.5h\n起点 0.9h\nPR 首检/首评耗时（P50）\n一次过检 100.0%（12/12）\n引领\n0h\n-0.5h\n起点 0h\n多人协作优化\n让团队在共享主机、工件分享与评审通知上顺畅协作，提升协作特性的真实采用与会话转化。\n详情\n多人协作周调用量\n待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）\n结果\n未知\n—\n活跃协作特性数\n待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）\n引领\n未知\n—\n关键项目版本运作\n让每个版本从制定目标、关联交付到验收归档全流程留痕、按节奏闭环。\n详情\n版本端到端周期\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\n结果\n6天\n-0.5天\n起点 2.4天\n版本关键节点留痕率\n首 PR 合入 0.3天 · 留痕 4/4\n引领\n100%\n持平\n起点 91.7%"
+  },
+  "hoverChecks": {
+    "topRow": {
+      "visible": true,
+      "text": "2026-W51\n12.8h\n周合入 11 个\nP50 12.8h · 周合入 11 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
+      "tipRect": {
+        "x": 1124.571533203125,
+        "y": 431.1071472167969,
+        "width": 260,
+        "height": 86.92857360839844,
+        "top": 431.1071472167969,
+        "bottom": 518.0357208251953,
+        "left": 1124.571533203125,
+        "right": 1384.571533203125
+      },
+      "viewportClip": {
+        "top": false,
+        "left": false,
+        "bottom": false,
+        "right": false
+      },
+      "clippedBy": []
     },
-    "failureCardCount": 0,
-    "problemsNoticeCount": 0
-  },
-  {
-    "tab": "多人协作优化",
-    "file": "tab2-collab-usage",
-    "text": "记分牌\n批注\n配置指标\nMonica PR 交付效率\n多人协作优化\n关键项目版本运作\n结果\n多人协作周调用量\n未知\n待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）\nW47\nW48\nW49\nW50\nW51\n引领\n活跃协作特性数\n未知\n待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）\nW47\nW48\nW49\nW50\nW51",
-    "barCount": 0,
-    "hoverInfo": null,
-    "failureCardCount": 0,
-    "problemsNoticeCount": 0
-  },
-  {
-    "tab": "关键项目版本运作",
-    "file": "tab3-version-ops",
-    "text": "记分牌\n批注\n配置指标\nMonica PR 交付效率\n多人协作优化\n关键项目版本运作\n结果\n版本端到端周期\n6天\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\nW47\nW48\nW49\nW50\nW51\n引领\n版本关键节点留痕率\n100%\n首 PR 合入 0.3天 · 留痕 4/4\nW47\nW48\nW49\nW50\nW51",
-    "barCount": 4,
-    "hoverInfo": {
+    "versionRow": {
       "visible": true,
       "text": "2026-W51\n6天\n全流程闭环 100.0% · 开发 3.2天/验收 2.8天\nv1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源：.bw/planning + GitHub PR",
-      "tipBox": {
-        "x": 468.0000305175781,
-        "y": 643.2232666015625,
-        "width": 260.0000305175781,
-        "height": 86.92852783203125
+      "tipRect": {
+        "x": 1124.571533203125,
+        "y": 748.0357666015625,
+        "width": 260,
+        "height": 86.92857360839844,
+        "top": 748.0357666015625,
+        "bottom": 834.9643402099609,
+        "left": 1124.571533203125,
+        "right": 1384.571533203125
       },
-      "sbBox": {
-        "x": 88.00000762939453,
-        "y": 605.357177734375,
-        "width": 1328.000114440918,
-        "height": 207.3660888671875
-      }
+      "viewportClip": {
+        "top": false,
+        "left": false,
+        "bottom": false,
+        "right": false
+      },
+      "clippedBy": []
     },
-    "failureCardCount": 0,
-    "problemsNoticeCount": 0
+    "detailPrDelivery": {
+      "visible": true,
+      "text": "2026-W51\n12.8h\n周合入 11 个\nP50 12.8h · 周合入 11 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
+      "tipRect": {
+        "x": 470.0000305175781,
+        "y": 699.0625610351562,
+        "width": 260,
+        "height": 86.92857360839844,
+        "top": 699.0625610351562,
+        "bottom": 785.9911346435547,
+        "left": 470.0000305175781,
+        "right": 730.0000305175781
+      },
+      "viewportClip": {
+        "top": false,
+        "left": false,
+        "bottom": false,
+        "right": false
+      },
+      "clippedBy": []
+    }
   }
-]
+}

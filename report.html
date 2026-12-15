@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>三大关键特性指标记分牌 · 实机验证报告</title>
+    <title>三大关键特性指标记分牌（计分表升级版）· 实机验证报告</title>
     <style>
       :root {
         --bg: #f6f8fa;
@@ -57,6 +57,21 @@
         border-radius: 4px;
         color: var(--text);
       }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .badge-ok {
+        background: var(--ok-bg);
+        color: var(--ok-fg);
+      }
+      .badge-neutral {
+        background: var(--neutral-bg);
+        color: var(--neutral-fg);
+      }
       section {
         background: var(--card);
         border: 1px solid var(--border);
@@ -80,35 +95,23 @@
         border: 1px solid var(--border);
         padding: 8px 10px;
         text-align: left;
-        vertical-align: top;
       }
       th {
         background: #f6f8fa;
         font-weight: 600;
       }
-      .badge {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-        white-space: nowrap;
-      }
-      .badge-ok {
-        background: var(--ok-bg);
-        color: var(--ok-fg);
-      }
-      .badge-neutral {
-        background: var(--neutral-bg);
-        color: var(--neutral-fg);
-      }
-      .grid {
+      .grid-2 {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: 16px;
       }
+      @media (max-width: 860px) {
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
       figure {
-        margin: 0;
+        margin: 12px 0 0;
         border: 1px solid var(--border);
         border-radius: 8px;
         overflow: hidden;
@@ -120,143 +123,147 @@
         height: auto;
       }
       figcaption {
-        padding: 10px 14px;
+        padding: 8px 12px;
+        font-size: 12px;
+        color: var(--muted);
         background: #f6f8fa;
         border-top: 1px solid var(--border);
-        font-size: 12.5px;
-        color: var(--muted);
-      }
-      pre {
-        margin: 8px 0 0;
-        padding: 10px 12px;
-        background: #f6f8fa;
-        border: 1px solid #eaeef2;
-        border-radius: 6px;
-        font: 12px/1.5 var(--mono);
-        white-space: pre-wrap;
-        word-break: break-word;
       }
       ul {
-        margin: 8px 0;
+        margin: 8px 0 0;
         padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
       }
     </style>
   </head>
   <body>
     <div class="container">
       <header>
-        <h1>三大关键特性指标记分牌 · 实机验证报告</h1>
+        <h1>三大关键特性指标记分牌（计分表升级版）· 实机验证报告</h1>
         <div class="meta">
           <span>分支：<code>forcegravity1989/metrics-leading-lagging-tabs</code></span>
-          <span>提交：<code>685bc37870</code></span>
-          <span>环境：<code>Windows · Electron workbench-dev (1440×900)</code></span>
-          <span>日期：<code>2026-12-15</code></span>
-          <span>红色告警：<code>0（failureCardCount=0, problemsNoticeCount=0）</code></span>
+          <span>提交：<code>13a052cd2f</code></span>
+          <span>窗口：<code>近 12 周 · W40–W51</code></span>
+          <span>实机时间：<code>2026-12-15T03:17:16Z</code></span>
+          <span class="badge badge-ok">failureCardCount = 0</span>
+          <span class="badge badge-ok">problemsNoticeCount = 0</span>
+          <span class="badge badge-ok">hover clippedBy = []</span>
         </div>
       </header>
 
       <section>
-        <h2>1. 验证结论总览</h2>
+        <h2>1. 计分表设计升级要点（借鉴 #304 / #380 / #141）</h2>
+        <ul>
+          <li><strong>默认首屏「计分表（Scorecard）」总览表</strong>：按三大关键特性分组展示，单屏即可扫描全部 6 项结果/引领指标与业务价值主张，并通过 Tab 或行内「详情 ›」下钻到单特性详图。</li>
+          <li><strong>近 12 周面积折线趋势图（Sparkline &amp; 详图）</strong>：统一拉齐 W40–W51 12 周时间窗；仅在连续有数周期之间连线，缺失周自然断线留白，无数据状态以中性灰呈现「未知」且不触发红色告警。</li>
+          <li><strong>较上期变化（Delta）+ 起点基线（Baseline）同列对比</strong>：依据指标优劣方向（<code>lower_is_better</code> / <code>higher_is_better</code>）着色，一眼辨识改善与回退。</li>
+          <li><strong>悬停明细无 <code>overflow</code> 裁切</strong>：验证首行（PR 合入周期）、末组（版本端到端周期）及详表 Tab 悬停浮层，DOM 几何校验 <code>clippedBy = []</code>、<code>viewportClip = false</code>。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>2. 实机采样读数汇总（6 项指标 · 零红告警）</h2>
         <table>
           <thead>
             <tr>
-              <th>页签（特性）</th>
-              <th>结果指标（Lagging）</th>
-              <th>引领指标（Leading）</th>
-              <th>悬停明细</th>
-              <th>实机结论</th>
+              <th>特性组</th>
+              <th>指标</th>
+              <th>角色</th>
+              <th>当前读数</th>
+              <th>较上期 / 起点</th>
+              <th>副指标 / 状态说明</th>
+              <th>12 周有效点</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Monica PR 交付效率</strong></td>
-              <td><code>12.8h</code><br />副指标：周合入 9 个（W47~W51 柱状趋势）</td>
-              <td><code>0h</code><br />副指标：一次过检 100.0%（10/10）</td>
-              <td>悬停 W51 展示：<code>2026-W51 · 12.8h · 周合入 9 个 · P50 12.8h · 来源：GitHub PR (forcegravity1989/builder-workbench)</code></td>
-              <td><span class="badge badge-ok">实机通过 · 零红告警</span></td>
+              <td>Monica PR 交付效率</td>
+              <td>PR 合入周期（P50）</td>
+              <td>结果</td>
+              <td><strong>12.8h</strong></td>
+              <td>+9.5h / 起点 0.9h</td>
+              <td>周合入 11 个</td>
+              <td>12 点（1 段连续线）</td>
             </tr>
             <tr>
-              <td><strong>多人协作优化</strong></td>
-              <td><code>未知</code>（中性灰）<br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
-              <td><code>未知</code>（中性灰）<br />引导：待配置运营看板认证（<code>BW_SHARE_OPERATIONS_PASSWORD</code>）</td>
-              <td>未配置口令时脚本返回 <code>exit 0 + {"points": [], "note": ...}</code>，不伪造 0、不触发红色失败横幅；有数据时已通过离线真实 fixture 单测验证</td>
-              <td><span class="badge badge-neutral">中性未知态 · 零红告警</span></td>
+              <td>Monica PR 交付效率</td>
+              <td>PR 首检/首评耗时（P50）</td>
+              <td>引领</td>
+              <td><strong>0h</strong></td>
+              <td>-0.5h / 起点 0h</td>
+              <td>一次过检 100.0%（12/12）</td>
+              <td>12 点（1 段连续线）</td>
             </tr>
             <tr>
-              <td><strong>关键项目版本运作</strong></td>
-              <td><code>6天</code><br />副指标：全流程闭环 100.0% · 开发 3.2天/验收 2.8天</td>
-              <td><code>100%</code><br />副指标：首 PR 合入 0.3天 · 留痕 4/4</td>
-              <td>悬停 W51 展示：<code>2026-W51 · 6天 · 全流程闭环 100.0% · v1.4.0 端到端 6.0天 · 来源：.bw/planning + GitHub PR</code></td>
-              <td><span class="badge badge-ok">实机通过 · 零红告警</span></td>
+              <td>多人协作优化</td>
+              <td>多人协作周调用量</td>
+              <td>结果</td>
+              <td><span class="badge badge-neutral">未知</span></td>
+              <td>—</td>
+              <td>待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）</td>
+              <td>0 点（中性未知态）</td>
+            </tr>
+            <tr>
+              <td>多人协作优化</td>
+              <td>活跃协作特性数</td>
+              <td>引领</td>
+              <td><span class="badge badge-neutral">未知</span></td>
+              <td>—</td>
+              <td>待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）</td>
+              <td>0 点（中性未知态）</td>
+            </tr>
+            <tr>
+              <td>关键项目版本运作</td>
+              <td>版本端到端周期</td>
+              <td>结果</td>
+              <td><strong>6天</strong></td>
+              <td>-0.5天 / 起点 2.4天</td>
+              <td>全流程闭环 100.0% · 开发 3.2天/验收 2.8天</td>
+              <td>8 点（3 段连续线）</td>
+            </tr>
+            <tr>
+              <td>关键项目版本运作</td>
+              <td>版本关键节点留痕率</td>
+              <td>引领</td>
+              <td><strong>100%</strong></td>
+              <td>持平 / 起点 91.7%</td>
+              <td>首 PR 合入 0.3天 · 留痕 4/4</td>
+              <td>9 点（1 段连续线）</td>
             </tr>
           </tbody>
         </table>
       </section>
 
       <section>
-        <h2>2. 总览页整体效果</h2>
+        <h2>3. 计分表全貌与悬停明细（无 overflow 裁切实证）</h2>
         <figure>
-          <img src="overview-full.png" alt="总览页完整视图" />
-          <figcaption>总览页顶部里程碑排期与下方「记分牌」三 Tab 卡片联动展示，整页无任何红色采集失败横幅或红色告警文字（Electron workbench-dev 实机截图）。</figcaption>
+          <img src="scorecard-overview.png" alt="新版计分表全貌" />
+          <figcaption>图 1：默认首屏「计分表」全貌（近 12 周 W40–W51，3 大特性组 6 项指标，零红色告警）</figcaption>
         </figure>
-      </section>
-
-      <section>
-        <h2>3. Tab 1：Monica PR 交付效率</h2>
-        <div class="grid">
+        <div class="grid-2">
           <figure>
-            <img src="tab1-pr-delivery.png" alt="Tab 1 默认态" />
-            <figcaption>默认态：结果指标「PR 合入周期（P50）」= 12.8h（周合入 9 个），引领指标「PR 首检/首评耗时（P50）」= 0h（一次过检 100.0% 10/10），W47~W51 周柱状趋势完整呈现，顶部零红色横幅。</figcaption>
+            <img src="scorecard-hover-top.png" alt="计分表首行悬停明细" />
+            <figcaption>图 2：悬停第 1 行「PR 合入周期（P50）」W51 明细浮层（<code>clippedBy = []</code>，无裁切）</figcaption>
           </figure>
           <figure>
-            <img src="tab1-pr-delivery-hover.png" alt="Tab 1 悬停明细" />
-            <figcaption>悬停态：悬停 W51 柱条弹出自定义明细浮层，完整显示周期、主读数、副指标与来源。</figcaption>
+            <img src="scorecard-hover-version.png" alt="计分表末组悬停明细" />
+            <figcaption>图 3：悬停「关键项目版本运作 · 版本端到端周期」W51 明细浮层（<code>clippedBy = []</code>，无裁切）</figcaption>
           </figure>
         </div>
-        <pre>悬停实测 DOM 文本：
-2026-W51
-12.8h
-周合入 9 个
-P50 12.8h · 周合入 9 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)</pre>
       </section>
 
       <section>
-        <h2>4. Tab 2：多人协作优化（未配置口令中性未知态）</h2>
+        <h2>4. 单特性详表下钻与总览页全貌</h2>
         <figure>
-          <img src="tab2-collab-usage.png" alt="Tab 2 未配置认证态" />
-          <figcaption>本机未配置 <code>BW_SHARE_OPERATIONS_PASSWORD</code> / <code>BW_SHARE_USAGE_DATA_DIR</code> 时，采集脚本返回 <code>exit 0</code> 与空 <code>points</code>，记分牌顶部不出现红色「指标采集失败」横幅，双指标以中性灰展示「未知」与配置引导「待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）」。带真实 <code>usage-batches</code> 数据的计算链路及已配置口令故障路径已由 Python 单测覆盖验证。</figcaption>
+          <img src="detail-pr-delivery-hover.png" alt="Monica PR 交付效率详表悬停" />
+          <figcaption>图 4：切换至「Monica PR 交付效率」详表 Tab（双列 12 周面积折线图 + 悬停明细无裁切）</figcaption>
         </figure>
-      </section>
-
-      <section>
-        <h2>5. Tab 3：关键项目版本运作</h2>
-        <div class="grid">
-          <figure>
-            <img src="tab3-version-ops.png" alt="Tab 3 默认态" />
-            <figcaption>默认态：结果指标「版本端到端周期」= 6天（全流程闭环 100.0% · 开发 3.2天/验收 2.8天），引领指标「版本关键节点留痕率」= 100%（首 PR 合入 0.3天 · 留痕 4/4），覆盖 v1.1~v1.4.0 真实周数据，顶部零红色横幅。</figcaption>
-          </figure>
-          <figure>
-            <img src="tab3-version-ops-hover.png" alt="Tab 3 悬停明细" />
-            <figcaption>悬停态：悬停 W51 柱条弹出明细浮层，展示版本号、分段耗时与来源。</figcaption>
-          </figure>
-        </div>
-        <pre>悬停实测 DOM 文本：
-2026-W51
-6天
-全流程闭环 100.0% · 开发 3.2天/验收 2.8天
-v1.4.0 端到端 6.0天 · 闭环 1/1 · 开发 3.2天/验收 2.8天 · 来源：.bw/planning + GitHub PR</pre>
-      </section>
-
-      <section>
-        <h2>6. 自动化质量门禁</h2>
-        <ul>
-          <li><code>pnpm run typecheck</code>：通过（0 errors across all 5 projects）</li>
-          <li><code>pnpm run check:code-quality:changed</code>：通过（0 new findings across 8 changed files）</li>
-          <li><code>python -m unittest discover -s .bw/scripts -v</code>：通过（17/17 tests OK，含未配置凭据返回 exit 0 空 payload、真实 fixture 聚合与故障退回 exit 2 路径）</li>
-          <li><code>pnpm vitest run src/main/workbench/metrics/collector-output.test.ts src/main/workbench/metrics/collector-service.test.ts src/renderer/src/workbench/overview-zone-series.test.ts src/renderer/src/workbench/overview-scoreboard-model.test.ts</code>：通过（21/21）</li>
-          <li><code>pnpm run check:vitest-count-ratchet</code>：通过（209/209，未突破基线）</li>
-          <li>GitHub CI：全部 5/5 检查全绿（含 Workbench Electron PR E2E），<code>MERGEABLE / CLEAN</code></li>
-        </ul>
+        <figure>
+          <img src="overview-full.png" alt="总览页全貌" />
+          <figcaption>图 5：项目总览页全貌（上方关键里程碑日排期 + 下方新版计分表，零红告警）</figcaption>
+        </figure>
       </section>
     </div>
   </body>
