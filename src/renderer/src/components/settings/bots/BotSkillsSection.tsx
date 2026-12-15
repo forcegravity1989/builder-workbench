@@ -378,7 +378,7 @@ export function BotSkillsSection({
           </p>
         ) : null}
         {own === null ? null : <OwnSkillsRow bot={bot} own={own} />}
-        {onLocalSkillsChange && canPickBotLocalSkills(bot.hostId, bot.agent) ? (
+        {onLocalSkillsChange && canPickBotLocalSkills(bot.hostId) ? (
           <BotLocalSkills
             key={bot.id + bot.agent}
             bot={bot}

@@ -106,9 +106,7 @@ async function candidate(
     bundled,
     id: stablePathId(await realpath(file))
   }
-  if (bundled) {
-    skill.blocked = '随网络智能体工作台提供，暂不支持迁移'
-  } else if (fixedPath.test(markdown)) {
+  if (fixedPath.test(markdown)) {
     skill.blocked = '依赖本机固定路径，请先适配'
   } else {
     const warnings: string[] = []
@@ -162,6 +160,9 @@ export async function resolveCandidate(
   const skill = skills.find((item) => item.id === id)
   if (!skill) {
     throw new Error('技能来源失效，请重新选择')
+  }
+  if (use === 'copy' && skill.bundled) {
+    throw new Error('工作台随附技能仅支持 Bot 原地引用')
   }
   if (skill.blocked) {
     throw new Error(skill.blocked)

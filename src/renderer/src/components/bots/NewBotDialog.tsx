@@ -180,10 +180,10 @@ export function NewBotDialog({
   )
   // The project bot's WeLink assistant pair and bound project, optional at create.
   const [welink, setWelink] = useState(EMPTY_WELINK_DRAFT)
-  const [localSkills, setLocalSkills] = useState<{ agent: BotAgent; ids: string[] } | null>(null)
+  const [localSkills, setLocalSkills] = useState<string[]>([])
   const { agent } = agentSetup.setup
-  const canPickSkills = !fromShare && canPickBotLocalSkills(hostId, agent)
-  const localSkillIds = canPickSkills && localSkills?.agent === agent ? localSkills.ids : []
+  const canPickSkills = !fromShare && canPickBotLocalSkills(hostId)
+  const localSkillIds = canPickSkills ? localSkills : []
 
   const hasUnsavedDraft = hasUnsavedNewBotDraft(
     {
@@ -204,7 +204,7 @@ export function NewBotDialog({
     picture.reset()
     intake.dismiss()
     setWelink(EMPTY_WELINK_DRAFT)
-    setLocalSkills(null)
+    setLocalSkills([])
     // A run handed to the bot made goes on; any other ends here.
     face.reset()
     hostChoice.reset()
@@ -447,7 +447,7 @@ export function NewBotDialog({
                 provider={agent}
                 value={localSkillIds}
                 disabled={creating}
-                onChange={(ids) => setLocalSkills({ agent, ids })}
+                onChange={setLocalSkills}
               />
             ) : null}
             {template ? <NewBotTakesOver worktrees={proposal?.worktrees} /> : null}

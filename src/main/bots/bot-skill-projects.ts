@@ -3,7 +3,6 @@
 import { lstat, mkdir, open, readdir, realpath, rm, symlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
-import { botReadsLocalSkill } from '../../shared/bots/bot-local-skills'
 import type { BotSkillProjectView } from '../../shared/bots/bot-skill-projects'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
@@ -194,16 +193,14 @@ async function scanSelectedSkills(
   { localSkillIds, agent }: BotSkillSelection,
   projects: SkillGroup[]
 ): Promise<ScannedSkill[]> {
-  if (!localSkillIds?.length || (agent !== 'claude' && agent !== 'codex')) {
+  if (!localSkillIds?.length || !agent) {
     return []
   }
   const { listLocalSkills, resolveCandidate } = await import('../workbench/local-skills')
   const catalog = await listLocalSkills()
-  const names = new Set(
-    catalog
-      .filter((skill) => botReadsLocalSkill(agent, skill))
-      .map((skill) => skill.name.toLowerCase())
-  )
+  // All sessions share these links. Changing the default agent must not revoke an
+  // explicit selection still needed by a session using another agent.
+  const names = new Set<string>()
   const folders = new Set<string>()
   for (const project of projects) {
     for (const skill of project.skills) {

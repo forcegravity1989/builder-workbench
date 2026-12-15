@@ -88,9 +88,7 @@ export function botSkillSourceNames(
   const hasOwn = own ? own.skills.length + own.agentOnly.length > 0 : false
   return [
     ...(hasOwn ? [translate('settings.bots.skills.ownShort', 'Own skills')] : []),
-    ...(bot.localSkillIds?.length && canPickBotLocalSkills(bot.hostId, bot.agent)
-      ? ['本机技能']
-      : []),
+    ...(bot.localSkillIds?.length && canPickBotLocalSkills(bot.hostId) ? ['本机技能'] : []),
     ...projectNames
   ]
 }

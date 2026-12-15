@@ -47,20 +47,21 @@ export function SkillChooser({
   const available = items.filter(
     (x) => !ids.includes(x.id) && (bot || x.source === source) && matches(x, query)
   )
-  if (bot) {
-    available.sort((a, b) => Number(!!reason(a)) - Number(!!reason(b)))
-  }
-  const primary = available.filter(
-    (x) => favorites.has(x.path) || query.trim() || (!bot && !x.bundled)
-  )
-  const rest = available.filter((x) => !primary.includes(x))
-  const preview = bot && !primary.length ? rest.splice(0, 5) : []
+  const unavailable = available.filter((x) => !!reason(x))
+  const selectable = available.filter((x) => !unavailable.includes(x))
+  const primary = selectable.filter((x) => favorites.has(x.path) || query.trim() || !bot)
+  const rest = selectable.filter((x) => !primary.includes(x))
+  const preview =
+    bot && !primary.length
+      ? rest.sort((a, b) => Number(!!a.bundled) - Number(!!b.bundled)).splice(0, 5)
+      : []
   function reason(x: LocalSkill) {
     if (bot?.projectNames?.some((name) => name.toLowerCase() === x.name.toLowerCase())) {
       return '同名技能由已关联项目提供'
     }
     if (
       bot &&
+      !ids.includes(x.id) &&
       items.some(
         (y) => botReadsLocalSkill(destination, y) && y.name.toLowerCase() === x.name.toLowerCase()
       )
@@ -75,14 +76,13 @@ export function SkillChooser({
     if (x.blocked) {
       return x.blocked
     }
+    if (!bot && x.bundled) {
+      return '工作台随附技能不提供独立副本'
+    }
     if (results[x.id] === '已复制') {
       return '已复制'
     }
-    if (
-      bot
-        ? botReadsLocalSkill(destination, x)
-        : x.source === target || (target === 'codex' && x.source === 'agent-skills')
-    ) {
+    if (!bot && (x.source === target || (target === 'codex' && x.source === 'agent-skills'))) {
       return '已在全局目录'
     }
     if (
@@ -148,13 +148,16 @@ export function SkillChooser({
           />
           <span className="min-w-0 break-words">
             <span className="font-medium">{x.name}</span>{' '}
-            <small className="text-muted-foreground">{sources[x.source]}</small>
+            <small className="text-muted-foreground">
+              {sources[x.source]}
+              {x.bundled ? ' · 随附' : ''}
+            </small>
             <span className="line-clamp-2 text-xs text-muted-foreground" title={x.description}>
               {x.description}
             </span>
-            {(results[x.id] || note || x.warning) && (
+            {(results[x.id] || note || (!bot && x.warning)) && (
               <span className="block text-xs text-amber-600">
-                {[results[x.id] || note, x.warning].filter(Boolean).join(' · ')}
+                {[results[x.id] || note, !bot && x.warning].filter(Boolean).join(' · ')}
               </span>
             )}
           </span>
@@ -185,7 +188,7 @@ export function SkillChooser({
         <DialogTitle>{bot ? '选择本机技能' : '复制本机技能'}</DialogTitle>
         <DialogDescription>
           {bot
-            ? '只为此 Bot 追加技能。保存后，已有会话从下一轮起收到变更。全局技能仍由智能体发现。'
+            ? '仅此 Bot 引用原目录，不复制到全局。保存后，已有会话在下一轮收到变更。'
             : '复制到用户目录，其他会话也可能使用。仅复制说明和常用资源，可能缺少依赖或登录配置。副本不自动更新。'}
           {!bot && target === 'codex' ? ' Codex 使用通用目录，其他兼容工具也可发现。' : ''}
         </DialogDescription>
@@ -263,9 +266,20 @@ export function SkillChooser({
               {!!rest.length && (
                 <details>
                   <summary className="cursor-pointer py-3 text-muted-foreground">
-                    {bot ? '其他技能' : '随工作台提供'} · {rest.length}
+                    其他可选技能 · {rest.length}
                   </summary>
                   {rest.map(row)}
+                </details>
+              )}
+              {!!unavailable.length && (
+                <details
+                  key={query.trim() ? 'search' : 'browse'}
+                  open={!!query.trim() || !selectable.length}
+                >
+                  <summary className="cursor-pointer py-3 text-muted-foreground">
+                    {bot ? '无需或无法追加' : '无法复制'} · {unavailable.length} · 查看原因
+                  </summary>
+                  {unavailable.map(row)}
                 </details>
               )}
               {!available.length && (

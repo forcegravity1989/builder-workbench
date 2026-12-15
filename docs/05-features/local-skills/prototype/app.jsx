@@ -1,6 +1,8 @@
 import '@/assets/main.css'
 import '@/workbench/workbench-tokens.css'
 import './style.css'
+import { RailPageSecondaryButton } from '@/components/rail-page/RailPageHeader'
+import { Copy as CopyIcon } from 'lucide-react'
 import React, { useState as state } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
@@ -310,8 +312,7 @@ function Demo({ reset, dark, theme }) {
             </span>
           )}
           <span className="added">
-            <b>本次拟加</b>　
-            {isBot ? '为此 bot 选择本机技能' : '蓝框内的导入与收藏，及导入后的弹窗'}
+            <b>本次拟加</b>　{isBot ? '为此 bot 选择本机技能' : '复制本机技能、收藏与复制弹窗'}
           </span>
           {!isBot && (
             <B
@@ -353,6 +354,16 @@ function Demo({ reset, dark, theme }) {
         {page === 'list' ? (
           <RailPage as="main">
             <SkillsPageHeader
+              localAction={
+                proposal && (
+                  <RailPageSecondaryButton
+                    icon={<CopyIcon className="size-3.5" />}
+                    label="复制本机技能"
+                    title="复制本机技能"
+                    onClick={start}
+                  />
+                )
+              }
               skillCount={list.length}
               sourceEntries={opts.map((source) => ({
                 source,
@@ -371,6 +382,25 @@ function Demo({ reset, dark, theme }) {
             />
             <SkillsFilterToolbar
               view="catalog"
+              favoritesActive={proposal && stars}
+              favoriteFilter={
+                proposal && (
+                  <button
+                    aria-pressed={stars}
+                    title="只看收藏"
+                    aria-label="只看收藏"
+                    onClick={() => setStars(!stars)}
+                  >
+                    <Star size={16} fill={stars ? 'currentColor' : 'none'} />
+                  </button>
+                )
+              }
+              onClearFilters={() => {
+                T('all')
+                F('all')
+                Q('')
+                setStars(false)
+              }}
               filters={{ query: q, sourceKind: tab, agent: src }}
               agentOptions={opts}
               sourceCounts={Object.fromEntries(
@@ -389,20 +419,6 @@ function Demo({ reset, dark, theme }) {
                 F(v.agent)
               }}
             />
-            <div className="rail-page-row-gutter" style={{ height: 54 }}>
-              {proposal && (
-                <div className="delta line">
-                  <span className="grower">网络智能体工作台有 4 项额外技能</span>
-                  <B onClick={() => setStars(!stars)}>
-                    <Star fill={stars ? 'currentColor' : 'none'} />
-                    {stars ? '取消收藏筛选' : '只看收藏'}
-                  </B>
-                  <B primary onClick={start}>
-                    导入技能
-                  </B>
-                </div>
-              )}
-            </div>
             <RailPageScroll ref={sc} className="min-h-0 flex-1 overflow-y-auto">
               {rows.map((x) => (
                 <div className="line" key={x.i}>
@@ -467,7 +483,7 @@ function Demo({ reset, dark, theme }) {
                   }}
                 >
                   <BookOpen />
-                  开放技能
+                  {proposal ? '技能' : '打开技能'}
                 </B>
               ) : (
                 <div className="card">
@@ -522,7 +538,7 @@ function Demo({ reset, dark, theme }) {
       )}
       {modal === 'import' && (
         <Modal
-          title="导入技能"
+          title="复制本机技能"
           close={close}
           cls="transfer"
           foot={
@@ -537,7 +553,7 @@ function Demo({ reset, dark, theme }) {
           <div className="line">
             从
             <select
-              aria-label="导入来源"
+              aria-label="复制来源"
               value={source}
               onChange={(e) => {
                 setSource(e.target.value)

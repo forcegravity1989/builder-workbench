@@ -1,5 +1,5 @@
 import { useFavorites } from '@/workbench/local-skills/catalog'
-import { LocalSkillActions } from '@/workbench/local-skills/LocalSkillActions'
+import { LocalSkillActions, FavoriteFilter } from '@/workbench/local-skills/LocalSkillActions'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
@@ -213,6 +213,10 @@ export default function SkillsPage(): React.JSX.Element {
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
   const favorites = useFavorites()
   const [onlyFavorites, setOnlyFavorites] = useState(false)
+  const clearFilters = () => {
+    setOnlyFavorites(false)
+    setFilters(NO_FILTERS)
+  }
   const manageLocal = !sharingEnabled && local && !!window.api.localSkills
   const visibleSkills = useMemo(
     () =>
@@ -322,6 +326,17 @@ export default function SkillsPage(): React.JSX.Element {
         />
       ) : (
         <SkillsPageHeader
+          localAction={
+            manageLocal && (
+              <LocalSkillActions
+                agent={filters.agent}
+                refresh={() => {
+                  void loadSkills(true)
+                  window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
+                }}
+              />
+            )
+          }
           skillCount={totalCount}
           refreshing={refreshing}
           onRefresh={refresh}
@@ -339,6 +354,16 @@ export default function SkillsPage(): React.JSX.Element {
         />
       )}
       <SkillsFilterToolbar
+        favoritesActive={manageLocal && onlyFavorites}
+        onClearFilters={clearFilters}
+        favoriteFilter={
+          manageLocal && (
+            <FavoriteFilter
+              active={onlyFavorites}
+              toggle={() => setOnlyFavorites(!onlyFavorites)}
+            />
+          )
+        }
         view={view}
         filters={filters}
         agentOptions={agentOptions}
@@ -357,17 +382,6 @@ export default function SkillsPage(): React.JSX.Element {
         }}
         onFiltersChange={setFilters}
       />
-      {manageLocal && !selectionMode && (
-        <LocalSkillActions
-          agent={filters.agent}
-          onlyFavorites={onlyFavorites}
-          setOnlyFavorites={setOnlyFavorites}
-          refresh={() => {
-            void loadSkills(true)
-            window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
-          }}
-        />
-      )}
       {scanError ? (
         <SkillsScanErrorBand detail={scanError.detail} disabled={loading} onRetry={refreshSkills} />
       ) : null}
@@ -420,12 +434,7 @@ export default function SkillsPage(): React.JSX.Element {
                   onDelete={(skill) => void deleteFlow.requestDelete([skill])}
                 />
               ) : skills.length > 0 ? (
-                <SkillsNoMatchesState
-                  onClearFilters={() => {
-                    setOnlyFavorites(false)
-                    setFilters(NO_FILTERS)
-                  }}
-                />
+                <SkillsNoMatchesState onClearFilters={clearFilters} />
               ) : result ? (
                 <SkillsEmptyState onRefresh={refreshSkills} onInstallFromLink={openInstallDialog} />
               ) : null}

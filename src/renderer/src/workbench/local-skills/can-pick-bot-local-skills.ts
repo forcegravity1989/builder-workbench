@@ -5,11 +5,6 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 
 /** A desktop skill id only identifies a file on this computer. */
-export function canPickBotLocalSkills(hostId: ExecutionHostId, agent: string): boolean {
-  return (
-    hostId === LOCAL_EXECUTION_HOST_ID &&
-    (agent === 'claude' || agent === 'codex') &&
-    isWorkbenchShell() &&
-    !!window.api?.localSkills
-  )
+export function canPickBotLocalSkills(hostId: ExecutionHostId): boolean {
+  return hostId === LOCAL_EXECUTION_HOST_ID && isWorkbenchShell() && !!window.api?.localSkills
 }

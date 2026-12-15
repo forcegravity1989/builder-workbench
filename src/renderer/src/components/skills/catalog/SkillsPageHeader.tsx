@@ -13,6 +13,7 @@ import { SkillsSourcesPopover } from './SkillsSourcesPopover'
 import type { SkillSourceInventoryEntry } from './skill-source-inventory'
 
 export function SkillsPageHeader({
+  localAction,
   skillCount,
   sourceEntries,
   scannedSourceCount,
@@ -28,6 +29,7 @@ export function SkillsPageHeader({
   onManageInstalls,
   onOpenSharedLinks
 }: {
+  localAction?: React.ReactNode
   skillCount: number | null
   refreshing: boolean
   onRefresh: () => void
@@ -117,6 +119,7 @@ export function SkillsPageHeader({
               )}
             </Tooltip>
           </RailPageMoreMenu>
+          {localAction}
           <RailPagePrimaryButton
             icon={<Download className="size-3.5" />}
             label={installLabel}
