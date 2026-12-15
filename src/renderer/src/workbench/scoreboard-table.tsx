@@ -1,97 +1,32 @@
-import { ChevronRight } from 'lucide-react'
 import { AnnotationMarkers } from './annotations/annotation-markers'
 import { annotationAttributes, type AnnotationRef } from './annotations/types'
 import type { MetricDefinition } from '../../../shared/workbench/metrics'
-import type { ScoreboardScene } from './overview-scoreboard-model'
-import {
-  metricNote,
-  shortWeekLabel,
-  TrendChart,
-  verdictOf,
-  type MeasureView
-} from './scoreboard-measure'
-import { summarizeTrend } from './scoreboard-trend'
+import { metricNote, type MeasureView } from './scoreboard-measure'
+import { formatCompactCellValue, scorecardCellTone, weekNumberHeader } from './scoreboard-trend'
 
-export type ScorecardSceneRow = {
-  scene: ScoreboardScene
-  verdict: 'met' | 'unmet' | 'unknown' | null
-  lagging: MeasureView | null
-  leading: MeasureView | null
-}
-
-function ScorecardMetricRow({
-  sceneName,
-  measureRole,
-  def,
-  target,
-  view,
-  labels,
-  noteNumbers,
-  onOpenNotes
-}: {
+export type ScorecardMatrixRow = {
   sceneName: string
-  measureRole: '结果' | '引领'
   def: MetricDefinition
+  roleLabel: '滞后' | '引领'
+  isChild: boolean
+  hasChildren: boolean
+  hasNextSibling: boolean
   target: string | undefined
   view: MeasureView
-  labels: string[]
-  noteNumbers: number[]
-  onOpenNotes(): void
-}) {
-  const verdict = target ? verdictOf(def, target, view) : null
-  const tone = view.unknown ? 'unknown' : verdict
-  const summary = summarizeTrend(view.values, labels, def.unit, def.def, target)
-  const note: AnnotationRef = metricNote(sceneName, def.name)
+}
 
-  return (
-    <div className="wb-sc-row" role="row" {...annotationAttributes(note)}>
-      <div className="wb-sc-cell wb-sc-cell-metric" role="cell">
-        <div className="wb-sc-metric-name" title={def.def}>
-          <span>{def.name}</span>
-          <AnnotationMarkers numbers={noteNumbers} label={note.label} onOpenPanel={onOpenNotes} />
-        </div>
-        {view.subText && <div className="wb-sc-metric-sub">{view.subText}</div>}
-        {view.unknown && view.unknownHint && (
-          <div className="wb-sc-metric-sub wb-sb-sub-unknown">{view.unknownHint}</div>
-        )}
-      </div>
+function tipHorizontalClass(colIndex: number, totalCols: number): string {
+  if (colIndex <= 2) {
+    return 'wb-sc-tip-left'
+  }
+  if (colIndex >= totalCols - 3) {
+    return 'wb-sc-tip-right'
+  }
+  return 'wb-sc-tip-center'
+}
 
-      <div className="wb-sc-cell wb-sc-cell-role" role="cell">
-        <span className={`wb-sb-role-pill ${measureRole === '结果' ? 'is-lagging' : 'is-leading'}`}>
-          {measureRole}
-        </span>
-      </div>
-
-      <div className="wb-sc-cell wb-sc-cell-value" role="cell">
-        <span className={tone ? `wb-sc-num wb-sb-num-${tone}` : 'wb-sc-num'}>{view.valueText}</span>
-        {target && <span className="wb-sc-target">{target}</span>}
-      </div>
-
-      <div className="wb-sc-cell wb-sc-cell-delta" role="cell">
-        {!view.unknown && summary.wowText ? (
-          <span className={`wb-sb-delta wb-sb-delta-${summary.wowTone}`}>{summary.wowText}</span>
-        ) : (
-          <span className="wb-sc-dash">—</span>
-        )}
-        {!view.unknown && summary.baselineText && (
-          <span className="wb-sc-baseline">{summary.baselineText}</span>
-        )}
-      </div>
-
-      <div className="wb-sc-cell wb-sc-cell-trend" role="cell">
-        <TrendChart
-          name={def.name}
-          unit={def.unit}
-          labels={labels}
-          values={view.values}
-          pointSubs={view.pointSubs ?? []}
-          pointDetails={view.pointDetails ?? []}
-          variant="compact"
-          tone={tone ?? 'default'}
-        />
-      </div>
-    </div>
-  )
+function tipVerticalClass(rowIndex: number): string {
+  return rowIndex < 2 ? 'wb-sc-tip-below' : 'wb-sc-tip-above'
 }
 
 export function ScorecardTable({
@@ -101,87 +36,161 @@ export function ScorecardTable({
   onOpenNotes,
   onSelectFeature
 }: {
-  rows: ScorecardSceneRow[]
+  rows: ScorecardMatrixRow[]
   labels: string[]
   numbersFor(goalId: string): number[]
   onOpenNotes(): void
   onSelectFeature(name: string): void
 }) {
-  const lastLabel = labels.at(-1)
-  const rangeLabel =
-    labels.length >= 2 && lastLabel
-      ? `${shortWeekLabel(labels[0])}–${shortWeekLabel(lastLabel)}`
-      : labels[0]
-        ? shortWeekLabel(labels[0])
-        : ''
+  const colCount = labels.length
+  const gridStyle = {
+    gridTemplateColumns: `minmax(210px, 1.6fr) repeat(${colCount}, minmax(34px, 1fr)) minmax(66px, auto) minmax(66px, auto)`
+  }
 
   return (
-    <div className="wb-sc-table" role="table" aria-label="关键特性计分表">
-      <div className="wb-sc-head" role="row">
-        <div className="wb-sc-cell wb-sc-cell-metric" role="columnheader">
-          特性 / 指标
+    <div className="wb-sc-matrix-wrap">
+      <div className="wb-sc-matrix" role="table" aria-label="13 周记分牌矩阵">
+        <div className="wb-sc-mhead" role="row" style={gridStyle}>
+          <div className="wb-sc-mcell wb-sc-mcell-metric" role="columnheader">
+            指标
+          </div>
+          {labels.map((label, index) => {
+            const isCurrentWeek = index === colCount - 1
+            return (
+              <div
+                key={label}
+                className={`wb-sc-mcell wb-sc-mcell-week-head${isCurrentWeek ? ' is-current' : ''}`}
+                role="columnheader"
+                title={label}
+              >
+                {isCurrentWeek ? '本周' : weekNumberHeader(label)}
+              </div>
+            )
+          })}
+          <div className="wb-sc-mcell wb-sc-mcell-current" role="columnheader">
+            当前
+          </div>
+          <div className="wb-sc-mcell wb-sc-mcell-target" role="columnheader">
+            目标
+          </div>
         </div>
-        <div className="wb-sc-cell wb-sc-cell-role" role="columnheader">
-          角色
-        </div>
-        <div className="wb-sc-cell wb-sc-cell-value" role="columnheader">
-          当前读数
-        </div>
-        <div className="wb-sc-cell wb-sc-cell-delta" role="columnheader">
-          较上期 / 起点
-        </div>
-        <div className="wb-sc-cell wb-sc-cell-trend" role="columnheader">
-          近 {labels.length} 周趋势{rangeLabel ? `（${rangeLabel}）` : ''}
+
+        <div className="wb-sc-mbody" role="rowgroup">
+          {rows.map((row, rowIndex) => {
+            const note: AnnotationRef = metricNote(row.sceneName, row.def.name)
+            const noteNumbers = numbersFor(`${row.sceneName}/${row.def.name}`)
+            const vClass = tipVerticalClass(rowIndex)
+
+            return (
+              <div
+                key={`${row.sceneName}:${row.def.ref.definitionHash}`}
+                className={[
+                  'wb-sc-mrow',
+                  row.isChild ? 'is-child' : 'is-parent',
+                  row.hasChildren && 'has-children',
+                  row.hasNextSibling && 'has-next-sibling'
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                role="row"
+                style={gridStyle}
+                {...annotationAttributes(note)}
+              >
+                <div className="wb-sc-mcell wb-sc-mcell-metric" role="cell">
+                  {row.isChild && (
+                    <span className="wb-sc-tree-branch" aria-hidden="true">
+                      <span className="wb-sc-tree-vline" />
+                      <span className="wb-sc-tree-elbow" />
+                    </span>
+                  )}
+                  <span
+                    className={`wb-sc-role-tag ${row.roleLabel === '滞后' ? 'is-lagging' : 'is-leading'}`}
+                  >
+                    {row.roleLabel}
+                  </span>
+                  <button
+                    type="button"
+                    className="wb-sc-metric-btn"
+                    title={`${row.def.def ? `${row.def.def}\n` : ''}点击查看「${row.sceneName}」详细趋势`}
+                    onClick={() => onSelectFeature(row.sceneName)}
+                  >
+                    <span className="wb-sc-metric-label">{row.def.name}</span>
+                  </button>
+                  <AnnotationMarkers
+                    numbers={noteNumbers}
+                    label={note.label}
+                    onOpenPanel={onOpenNotes}
+                  />
+                </div>
+
+                {labels.map((label, colIndex) => {
+                  const isCurrentWeek = colIndex === colCount - 1
+                  const value = row.view.values[colIndex] ?? null
+                  const sub = row.view.pointSubs?.[colIndex] ?? null
+                  const detail = row.view.pointDetails?.[colIndex] ?? null
+                  const tone = scorecardCellTone(value, row.target, row.def.unit)
+                  const hClass = tipHorizontalClass(colIndex, colCount)
+                  const missingHint =
+                    value === null && row.view.unknown && row.view.unknownHint
+                      ? row.view.unknownHint
+                      : null
+
+                  return (
+                    <div key={label} className="wb-sc-mcell wb-sc-mcell-week" role="cell">
+                      <div
+                        tabIndex={0}
+                        className={[
+                          'wb-sc-heat-pill',
+                          `is-${tone}`,
+                          isCurrentWeek && 'is-current-week'
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        aria-label={`${row.def.name} ${label}：${value === null ? '无读数' : `${value}${row.def.unit}`}`}
+                      >
+                        <span className="wb-sc-heat-val">
+                          {value === null ? '—' : formatCompactCellValue(value)}
+                        </span>
+
+                        <div className={`wb-sc-cell-tip ${hClass} ${vClass}`} role="tooltip">
+                          <div className="wb-sc-cell-tip-head">
+                            <span>
+                              {label}
+                              {isCurrentWeek ? ' · 本周' : ''}
+                            </span>
+                            <strong>{value === null ? '无读数' : `${value}${row.def.unit}`}</strong>
+                          </div>
+                          {sub && <div className="wb-sc-cell-tip-sub">{sub}</div>}
+                          {detail && detail !== sub && (
+                            <div className="wb-sc-cell-tip-detail">{detail}</div>
+                          )}
+                          {missingHint && <div className="wb-sc-cell-tip-hint">{missingHint}</div>}
+                          {!sub && !detail && !missingHint && value === null && (
+                            <div className="wb-sc-cell-tip-hint">该周暂无样本或未采集</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+
+                <div className="wb-sc-mcell wb-sc-mcell-current" role="cell">
+                  <span
+                    className={`wb-sc-current-val${row.view.unknown ? ' is-unknown' : ''}`}
+                    title={row.view.subText ?? row.view.unknownHint ?? undefined}
+                  >
+                    {row.view.valueText}
+                  </span>
+                </div>
+
+                <div className="wb-sc-mcell wb-sc-mcell-target" role="cell">
+                  <span className="wb-sc-target-val">{row.target ?? '—'}</span>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
-
-      {rows.map(({ scene, verdict, lagging, leading }) => {
-        const items: { role: '结果' | '引领'; def: MetricDefinition; view: MeasureView }[] = []
-        if (scene.lagging && lagging) {
-          items.push({ role: '结果', def: scene.lagging, view: lagging })
-        }
-        if (scene.leading && leading) {
-          items.push({
-            role: scene.leading.role === 'lagging' ? '结果' : '引领',
-            def: scene.leading,
-            view: leading
-          })
-        }
-        return (
-          <div key={scene.name} className="wb-sc-group" role="rowgroup">
-            <div className="wb-sc-group-head">
-              <button
-                type="button"
-                className="wb-sc-group-btn"
-                onClick={() => onSelectFeature(scene.name)}
-                title={`进入「${scene.name}」详细趋势视图`}
-              >
-                {scene.focus && (
-                  <i className={`wb-sb-dot wb-sb-dot-${verdict ?? 'unknown'}`} aria-hidden="true" />
-                )}
-                <span className="wb-sc-group-name">{scene.name}</span>
-                {scene.value && <span className="wb-sc-group-value">{scene.value}</span>}
-                <span className="wb-sc-group-link">
-                  详情 <ChevronRight size={12} aria-hidden="true" />
-                </span>
-              </button>
-            </div>
-            {items.map((item) => (
-              <ScorecardMetricRow
-                key={item.def.ref.definitionHash}
-                sceneName={scene.name}
-                measureRole={item.role}
-                def={item.def}
-                target={scene.targets[item.def.name]}
-                view={item.view}
-                labels={labels}
-                noteNumbers={numbersFor(`${scene.name}/${item.def.name}`)}
-                onOpenNotes={onOpenNotes}
-              />
-            ))}
-          </div>
-        )
-      })}
     </div>
   )
 }

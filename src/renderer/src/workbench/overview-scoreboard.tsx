@@ -30,7 +30,8 @@ import {
   scoreboardVerdict,
   shortWeekLabel
 } from './scoreboard-measure'
-import { ScorecardTable } from './scoreboard-table'
+import { ScorecardTable, type ScorecardMatrixRow } from './scoreboard-table'
+import { scorecardCellTone } from './scoreboard-trend'
 import type { NativeWorkspaceScope } from './version-cycle/native-workspace'
 import { sendScoreboardNotes } from './send-scoreboard-notes'
 
@@ -100,7 +101,7 @@ export function OverviewScoreboard({
   const lastLabel = labels.at(-1)
   const spanLabel =
     labels.length >= 2 && lastLabel
-      ? `近 ${labels.length} 周 · ${shortWeekLabel(labels[0])}–${shortWeekLabel(lastLabel)}`
+      ? `${labels[0]} → ${shortWeekLabel(lastLabel)} · 全部现算，读不到就是灰`
       : null
   const viewFor = (def: MetricDefinition) =>
     measureView(
@@ -111,6 +112,8 @@ export function OverviewScoreboard({
       timezone,
       pendingReadings?.has(def.ref.definitionHash) ?? busy
     )
+  const resolveTarget = (scene: ScoreboardScene, def: MetricDefinition): string | undefined =>
+    scene.targets[def.name]?.trim() || def.target.trim() || undefined
   const views = (scene: ScoreboardScene) => ({
     lagging: scene.lagging ? viewFor(scene.lagging) : null,
     leading: scene.leading ? viewFor(scene.leading) : null
@@ -129,17 +132,70 @@ export function OverviewScoreboard({
   const focused = scenes.filter((scene) => scene.focus)
   const daily = scenes.filter((scene) => !scene.focus)
   const activeViews = active ? views(active) : null
-  const scorecardRows = showScorecardOverview
-    ? scenes.map((scene) => {
-        const pair = views(scene)
-        return {
-          scene,
-          verdict: tabVerdict(scene),
-          lagging: pair.lagging,
-          leading: pair.leading
-        }
+  const scorecardRows: ScorecardMatrixRow[] = showScorecardOverview
+    ? scenes.flatMap((scene) => {
+        const allDefs = [scene.lagging, scene.leading, ...scene.others].filter(
+          (item): item is MetricDefinition => Boolean(item)
+        )
+        const laggings = allDefs.filter((def) => def.role === 'lagging')
+        const leadings = allDefs.filter((def) => def.role !== 'lagging')
+        const usedLeadings = new Set<string>()
+        const rows: ScorecardMatrixRow[] = []
+
+        laggings.forEach((lag, lagIndex) => {
+          const children = leadings.filter((lead) => {
+            if (usedLeadings.has(lead.ref.definitionHash)) {
+              return false
+            }
+            if (lead.leads === lag.name) {
+              return true
+            }
+            return lagIndex === 0 && !lead.leads
+          })
+          children.forEach((child) => usedLeadings.add(child.ref.definitionHash))
+          rows.push({
+            sceneName: scene.name,
+            def: lag,
+            roleLabel: '滞后',
+            isChild: false,
+            hasChildren: children.length > 0,
+            hasNextSibling: false,
+            target: resolveTarget(scene, lag),
+            view: viewFor(lag)
+          })
+          children.forEach((child, childIndex) => {
+            rows.push({
+              sceneName: scene.name,
+              def: child,
+              roleLabel: '引领',
+              isChild: true,
+              hasChildren: false,
+              hasNextSibling: childIndex < children.length - 1,
+              target: resolveTarget(scene, child),
+              view: viewFor(child)
+            })
+          })
+        })
+
+        const orphanLeadings = leadings.filter((lead) => !usedLeadings.has(lead.ref.definitionHash))
+        orphanLeadings.forEach((lead) => {
+          rows.push({
+            sceneName: scene.name,
+            def: lead,
+            roleLabel: '引领',
+            isChild: false,
+            hasChildren: false,
+            hasNextSibling: false,
+            target: resolveTarget(scene, lead),
+            view: viewFor(lead)
+          })
+        })
+        return rows
       })
     : []
+  const redCount = scorecardRows.filter(
+    (row) => scorecardCellTone(row.view.values.at(-1) ?? null, row.target, row.def.unit) === 'alert'
+  ).length
 
   const onNotesClick = (event: MouseEvent) => {
     if (!notes.annotating) {
@@ -197,6 +253,7 @@ export function OverviewScoreboard({
         {spanLabel && <span className="wb-sb-span">{spanLabel}</span>}
         {catalog?.draft && <span className="wb-sb-draft">草稿</span>}
         <div className="wb-ov-tools">
+          {redCount > 0 && <span className="wb-sb-red-pill">本周 {redCount} 条见红</span>}
           <BoardActionButton
             className={`wb-sb-annot-entry${notes.annotating ? ' wb-sb-annot-on' : ''}`}
             aria-pressed={notes.annotating}

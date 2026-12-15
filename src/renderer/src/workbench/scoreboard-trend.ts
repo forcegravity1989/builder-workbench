@@ -218,7 +218,7 @@ export function computeTrendGeometry(
   }
 }
 
-/** Decide which X-axis week ticks to label so 12-week charts remain clean and readable. */
+/** Decide which X-axis week ticks to label so multi-week charts remain clean and readable. */
 export function visibleTickIndices(count: number): Set<number> {
   if (count <= 6) {
     return new Set(Array.from({ length: count }, (_, index) => index))
@@ -231,4 +231,73 @@ export function visibleTickIndices(count: number): Set<number> {
     }
   }
   return indices
+}
+
+export type ScorecardCellTone = 'good' | 'warn' | 'alert' | 'neutral' | 'missing'
+
+const TARGET_EXPR_RE = /^(≥|>=|≤|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)\s*(\S*)$/
+
+/**
+ * Derive pastel heatmap cell tone strictly from value vs configured target:
+ * - missing value -> 'missing' (gray "—", never green)
+ * - no target or unparseable target -> 'neutral' (crisp neutral pill, never fake pass/fail)
+ * - explicit comparator target -> 'good' (met), 'warn' (near threshold), 'alert' (off target)
+ */
+export function scorecardCellTone(
+  value: number | null,
+  target: string | undefined,
+  unit: string
+): ScorecardCellTone {
+  if (value === null || !Number.isFinite(value)) {
+    return 'missing'
+  }
+  const trimmed = target?.trim() ?? ''
+  if (!trimmed) {
+    return 'neutral'
+  }
+  const match = TARGET_EXPR_RE.exec(trimmed)
+  if (!match || (match[3] && match[3] !== unit.trim())) {
+    return 'neutral'
+  }
+  const op = match[1]
+  const bound = Number(match[2])
+  const margin = bound === 0 ? 1 : Math.abs(bound) * 0.2
+  switch (op) {
+    case '≤':
+    case '<=':
+      if (value <= bound) {
+        return 'good'
+      }
+      return value <= bound + margin ? 'warn' : 'alert'
+    case '<':
+      if (value < bound) {
+        return 'good'
+      }
+      return value <= bound + margin ? 'warn' : 'alert'
+    case '≥':
+    case '>=':
+      if (value >= bound) {
+        return 'good'
+      }
+      return value >= bound - margin ? 'warn' : 'alert'
+    case '>':
+      if (value > bound) {
+        return 'good'
+      }
+      return value >= bound - margin ? 'warn' : 'alert'
+    default:
+      return value === bound ? 'good' : 'alert'
+  }
+}
+
+/** Compact cell number for 13-week heatmap grid: integer stays integer, decimal trims trailing .0. */
+export function formatCompactCellValue(value: number): string {
+  const rounded = round1(value)
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+}
+
+/** Short week header for heatmap columns: "2026-W39" -> "39", "2026-W04" -> "04". */
+export function weekNumberHeader(label: string): string {
+  const match = /W(\d{1,2})$/.exec(label)
+  return match ? match[1] : label
 }

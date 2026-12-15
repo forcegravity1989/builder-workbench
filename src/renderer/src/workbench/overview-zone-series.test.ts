@@ -14,9 +14,12 @@ import { MetricCollectionFailureCard } from './metrics/MetricCollectionFailureCa
 import { measureView } from './scoreboard-measure'
 import {
   computeTrendGeometry,
+  formatCompactCellValue,
   inferTrendPolarity,
+  scorecardCellTone,
   summarizeTrend,
-  visibleTickIndices
+  visibleTickIndices,
+  weekNumberHeader
 } from './scoreboard-trend'
 
 const NOW = '2026-09-24T10:00:00.000Z' // Thursday of 2026-W39
@@ -61,13 +64,13 @@ describe('zoneChartRange', () => {
     const week = zoneChartRange('week', TZ, NOW)
     expect(week.granularity).toBe('week')
     // 2026-09-24 is Thursday; its Monday is 2026-09-21 (2026-W39).
-    // 12 weekly buckets span 2026-07-06 (W28) through 2026-09-28 (exclusive).
-    expect(week.since).toBe('2026-07-06')
+    // 13 weekly buckets span 2026-06-29 (W27) through 2026-09-28 (exclusive).
+    expect(week.since).toBe('2026-06-29')
     expect(week.until).toBe('2026-09-28')
     expect(new Date(`${week.since}T00:00:00Z`).getUTCDay()).toBe(1)
     expect(new Date(`${week.until}T00:00:00Z`).getUTCDay()).toBe(1)
     expect(zoneBucketLabels(week)).toHaveLength(ZONE_WEEK_BUCKETS)
-    expect(ZONE_WEEK_BUCKETS).toBe(12)
+    expect(ZONE_WEEK_BUCKETS).toBe(13)
     const day = zoneChartRange('day', TZ, NOW)
     expect(day.since).toBe('2026-09-11')
     expect(day.until).toBe('2026-09-25')
@@ -165,14 +168,14 @@ describe('zonePointState', () => {
     )
     expect(numeric.kind).toBe('ready')
     if (numeric.kind === 'ready') {
-      // 12 buckets: 2026-07-06 (index 0) ... 2026-08-31 (index 8) ... 2026-09-21 (index 11)
-      expect(numeric.values).toHaveLength(12)
-      expect(numeric.values[8]).toBe(2)
-      expect(numeric.values[11]).toBe(5)
+      // 13 buckets: 2026-06-29 (index 0) ... 2026-08-31 (index 9) ... 2026-09-21 (index 12)
+      expect(numeric.values).toHaveLength(13)
+      expect(numeric.values[9]).toBe(2)
+      expect(numeric.values[12]).toBe(5)
       expect(numeric.values.filter((v) => v !== null)).toEqual([2, 5])
-      expect(numeric.pointSubs[8]).toBe('周合入 2 个')
-      expect(numeric.pointSubs[11]).toBe('周合入 5 个')
-      expect(numeric.pointDetails[11]).toBe('样本 5 · 来源 GitHub')
+      expect(numeric.pointSubs[9]).toBe('周合入 2 个')
+      expect(numeric.pointSubs[12]).toBe('周合入 5 个')
+      expect(numeric.pointDetails[12]).toBe('样本 5 · 来源 GitHub')
       expect(numeric.latest).toMatchObject({ value: 5, sub: '周合入 5 个' })
 
       // Trend summary & SVG geometry: baseline/WoW derived from real readings, gaps split segments.
@@ -198,15 +201,28 @@ describe('zonePointState', () => {
       expect(inferTrendPolarity('无明确方向描述')).toBe('neutral')
       expect(inferTrendPolarity('无描述', '≤8h')).toBe('lower')
 
+      expect(scorecardCellTone(null, '≤24h', 'h')).toBe('missing')
+      expect(scorecardCellTone(12.8, '', 'h')).toBe('neutral')
+      expect(scorecardCellTone(12, '≤24h', 'h')).toBe('good')
+      expect(scorecardCellTone(26, '≤24h', 'h')).toBe('warn')
+      expect(scorecardCellTone(35, '≤24h', 'h')).toBe('alert')
+      expect(scorecardCellTone(85, '≥80%', '%')).toBe('good')
+      expect(scorecardCellTone(72, '≥80%', '%')).toBe('warn')
+      expect(scorecardCellTone(55, '≥80%', '%')).toBe('alert')
+      expect(formatCompactCellValue(6)).toBe('6')
+      expect(formatCompactCellValue(6.04)).toBe('6')
+      expect(formatCompactCellValue(12.84)).toBe('12.8')
+      expect(weekNumberHeader('2026-W39')).toBe('39')
+
       const geom = computeTrendGeometry([1, 3, null, 2, 4], 200, 80)
       expect(geom.segments).toHaveLength(2)
       expect(geom.segments[0].points).toHaveLength(2)
       expect(geom.segments[1].points).toHaveLength(2)
       expect(geom.points[2]).toBeNull()
 
-      const ticks = visibleTickIndices(12)
+      const ticks = visibleTickIndices(13)
       expect(ticks.has(0)).toBe(true)
-      expect(ticks.has(11)).toBe(true)
+      expect(ticks.has(12)).toBe(true)
       expect(ticks.size).toBeLessThanOrEqual(6)
     }
 
@@ -219,7 +235,7 @@ describe('zonePointState', () => {
     if (text.kind !== 'ready') {
       throw new Error('expected ready')
     }
-    expect(text.values).toEqual(Array.from({ length: 12 }, () => null))
+    expect(text.values).toEqual(Array.from({ length: 13 }, () => null))
     expect(text.latest?.value).toBe('达标')
   })
 })
