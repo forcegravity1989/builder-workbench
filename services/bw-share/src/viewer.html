@@ -735,6 +735,7 @@
     </template>
     <script type="module">
       /*__ANNOTATION_CONTROLS__*/
+      /*__REVIEW_CONTEXT__*/
       /*__ANNOTATION_TRAY_JS__*/
 
       ;(function () {
@@ -876,12 +877,19 @@
                 break
               }
               locatingId = null
-              if (!data.found) {
+              if (data.contextUnavailable) {
+                showListStatus('当前工件无法识别原页面，请在目标位置重新添加批注')
+              } else if (data.covered) {
+                showListStatus('目标被遮挡，请关闭遮挡内容后重试')
+              } else if (data.unavailable) {
+                showListStatus('无法自动定位，请打开对应页面或弹窗后重试')
+              } else if (!data.found) {
                 if (annotations.some((annotation) => annotation.id === data.id)) {
                   staleIds.add(data.id)
                   renderList()
                 }
               } else {
+                if (staleIds.delete(data.id)) renderList()
                 revealTarget(data.rect)
               }
               break
@@ -955,8 +963,8 @@
           }
           var selectors = []
           annotations.forEach(function (item) {
-            if (item.target && item.target.selector) {
-              selectors.push({ id: item.id, selector: item.target.selector })
+            if (item.target && item.target.selector && !item.target.context) {
+              selectors.push({ id: item.id, selector: item.target.selector, tagName: item.target.tagName })
             }
           })
           if (selectors.length) {
@@ -1020,6 +1028,7 @@
           }
           pickedTarget = {
             selector: data.selector,
+            context: reviewContext(data.context),
             tagName: typeof data.tagName === 'string' ? data.tagName : undefined,
             text: typeof data.text === 'string' ? data.text : '',
             rect: rect
@@ -1059,7 +1068,7 @@
 
         function rememberDraft() {
           if (formEl.hidden) return
-          const key = pickedTarget?.selector
+          const key = draftKey(pickedTarget)
           const draft = { text: textInput.value, intent: picker.group.value }
           if (draft.text || draft.intent !== 'change') drafts.set(key, draft)
           else drafts.delete(key)
@@ -1068,8 +1077,8 @@
         function openPopover(target) {
           formEl.hidden = false
           exitBtn.textContent = '退出模式'
-          showFormError(failures.get(target?.selector) || '')
-          const draft = drafts.get(target?.selector)
+          showFormError(failures.get(draftKey(target)) || '')
+          const draft = drafts.get(draftKey(target))
           textInput.value = draft?.text ?? ''
           picker.select(draft?.intent ?? 'change')
           pickStatus.textContent = '可切换元素，草稿暂存'
@@ -1087,6 +1096,10 @@
           }
           positionPopover()
           textInput.focus()
+        }
+
+        function draftKey(target) {
+          return target?.context ? JSON.stringify([target.selector, target.context]) : target?.selector
         }
 
         // Element text is the dialog title; the selector is the monospace subtitle. Keep the
@@ -1117,7 +1130,7 @@
 
         function updateSubmitState() {
           // Typing during an in-flight submit must not light up a button whose click is ignored.
-          submitBtn.disabled = pending.has(pickedTarget?.selector) || !textInput.value.trim()
+          submitBtn.disabled = pending.has(draftKey(pickedTarget)) || !textInput.value.trim()
         }
 
         // ---- form ---------------------------------------------------------------------------
@@ -1205,7 +1218,7 @@
         function submitAnnotation() {
           // Ctrl+Enter bypasses the disabled submit button, so guard the request itself against
           // a second press while the first is in flight.
-          if (pending.has(pickedTarget?.selector)) {
+          if (pending.has(draftKey(pickedTarget))) {
             return
           }
           if (needsLogin()) {
@@ -1224,7 +1237,7 @@
           submitBtn.disabled = true
           // The server stamps the W3 employee id from the session cookie when SSO is on.
           // The request never carries an author the viewer typed.
-          const key = pickedTarget?.selector
+          const key = draftKey(pickedTarget)
           pending.add(key)
           failures.delete(key)
           showFormError('')
@@ -1248,7 +1261,7 @@
                   const draft = drafts.get(key)
                   if (draft?.text === submitted && draft.intent === body.intent) drafts.delete(key)
                   pending.delete(key)
-                  if (!formEl.hidden && pickedTarget?.selector === key) {
+                  if (!formEl.hidden && draftKey(pickedTarget) === key) {
                     if (textInput.value === submitted && picker.group.value === body.intent) closePopover(true)
                     else updateSubmitState()
                   }
@@ -1265,7 +1278,7 @@
             .catch(function (error) {
               pending.delete(key)
               failures.set(key, errorText(error))
-              if (!formEl.hidden && pickedTarget?.selector === key) {
+              if (!formEl.hidden && draftKey(pickedTarget) === key) {
                 updateSubmitState()
                 showFormError(errorText(error))
               } else if (picking) {
@@ -1320,7 +1333,6 @@
               annotations = data.items || []
               listLoaded = true
               listFailed = false
-              showListStatus('')
               renderList()
               probeTargets()
             })
@@ -1494,11 +1506,14 @@
                 showListStatus('暂时无法定位批注，请稍后重试')
                 return
               }
+              showListStatus('')
               locatingId = annotation.id
               trayEl.classList.remove('above-target')
               postToFrame({
                 type: 'bw-anno-highlight',
                 id: annotation.id,
+                context: target.context,
+                tagName: target.tagName,
                 selector: target.selector
               })
             }
