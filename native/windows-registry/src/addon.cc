@@ -35,8 +35,13 @@ Napi::Value GetKey(const Napi::CallbackInfo& info) {
   auto path = info[1].As<Napi::String>().Utf16Value();
 
   HKEY key = nullptr;
-  if (RegOpenKeyExW(root, reinterpret_cast<LPCWSTR>(path.c_str()), 0, KEY_READ, &key) !=
-      ERROR_SUCCESS) {
+  const LSTATUS status =
+      RegOpenKeyExW(root, reinterpret_cast<LPCWSTR>(path.c_str()), 0, KEY_READ, &key);
+  if (status != ERROR_SUCCESS) {
+    if ((status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND) && info.Length() > 2 &&
+        info[2].IsBoolean() && info[2].As<Napi::Boolean>().Value()) {
+      return Napi::Array::New(env);
+    }
     return env.Null();
   }
 

@@ -10,7 +10,8 @@ export type WindowsNativeRegistryModule = {
   HK: { CU: number; LM: number }
   getRegistryKey: (
     root: number,
-    path: string
+    path: string,
+    missingAsEmpty?: boolean
   ) => Record<string, WindowsNativeRegistryValue | undefined> | null | undefined
 }
 
