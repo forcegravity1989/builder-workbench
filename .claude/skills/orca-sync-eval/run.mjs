@@ -3,20 +3,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { browserPlacement, refresh } from './browser.mjs'
-import { copyLink, permissions } from './sharing.mjs'
-import { clone } from './clone.mjs'
+import { cases } from './cases.mjs'
 import { setTimeout as wait } from 'node:timers/promises'
 import { configuration } from './environment.mjs'
 import { until, requireFixture, diagnostic } from './support.mjs'
 
-const cases = {
-  M096: browserPlacement,
-  M099: refresh,
-  M084: copyLink,
-  M091: permissions,
-  M026: clone
-}
 const [, , configFile, id] = process.argv
 const config = configuration(configFile)
 const { stage, sha, target, fixture, profile, port, renderer } = config
@@ -310,7 +301,7 @@ try {
 } catch (error) {
   result.block = diagnostic(error)
   save()
-  if (ctx.page && !['M084', 'M091'].includes(id)) {
+  if (ctx.page && !['M015', 'M084', 'M091'].includes(id)) {
     await ctx.shot('中断现场').catch(() => {})
   }
 } finally {

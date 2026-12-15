@@ -14,7 +14,7 @@
   const bar = document.createElement('section')
   document.querySelector('main').prepend(bar)
   bar.style.cssText = 'padding:14px 0;line-height:1.8'
-  make('strong', bar, '自研功能保留率 · 五项试点脚本读数（非全量，需结合检视）')
+  make('strong', bar, '自研功能保留率 · 试点脚本读数（非全量，需结合检视）')
   if (data.reviews.priorityOutsidePilot === null) {
     make('div', bar, '演练 · 未提供同步清单，保留率未知')
   }
@@ -34,7 +34,7 @@
   make(
     'div',
     bar,
-    `单机四项 · 首轮 ${rateText(data.desktopOnly.first)} · 复测 ${rateText(data.desktopOnly.repair)}　双机 M091 单列在下方，仍计入五项总数`
+    `单机 ${data.desktop.length} 项 · 首轮 ${rateText(data.desktopOnly.first)} · 复测 ${rateText(data.desktopOnly.repair)}　双机 M091 单列在下方，仍计入试点总数`
   )
   make(
     'div',
@@ -84,7 +84,7 @@
         const run = row?.[stage]
         const method =
           id === 'M084' && run ? `（${restartModes[run.restartMode] || '重启方式未知'}）` : ''
-        return `${title} ${run?.status ?? '未验'}${method}`
+        return `${title} ${run?.status ?? (data.versions[stage] ? '未验' : '版本未知')}${method}`
       })
       make('div', evaluation, `实测 · ${observed.join('　')}`)
       if (row) {

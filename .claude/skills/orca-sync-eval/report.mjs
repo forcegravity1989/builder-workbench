@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { cases } from './cases.mjs'
 import { review } from './review.mjs'
 
 const [, , root, revision, versionsFile, ...extra] = process.argv
-const ids = ['M096', 'M099', 'M084', 'M091', 'M026']
+const ids = Object.keys(cases)
 const desktop = ids.filter((id) => id !== 'M091')
 const stages = ['base', 'first', 'repair']
 const runs = {}
@@ -76,17 +77,22 @@ for (const id of ids) {
     }
     versions[stage] = run.sha
     row.fixture = run.fixture
+    const shots = Array.isArray(run.shots) ? run.shots : []
+    run.shots = shots.filter((s) => {
+      if (typeof s?.file !== 'string' || !/^\d+\.png$/.test(s.file)) {
+        return false
+      }
+      const image = path.join(dir, s.file)
+      return (
+        existsSync(image) &&
+        lstatSync(image).isFile() &&
+        createHash('sha256').update(readFileSync(image)).digest('hex') === s.digest
+      )
+    })
     if (
       !run.end ||
       run.invalid ||
-      run.shots.some(
-        (s) =>
-          !/^\d+\.png$/.test(s.file) ||
-          !existsSync(path.join(dir, s.file)) ||
-          createHash('sha256')
-            .update(readFileSync(path.join(dir, s.file)))
-            .digest('hex') !== s.digest
-      ) ||
+      run.shots.length !== shots.length ||
       (run.status === '通过' &&
         (!run.complete ||
           run.block ||
@@ -105,9 +111,12 @@ for (const id of ids) {
 for (const sha of new Set(Object.values(versions))) {
   git('cat-file', '-e', `${sha}^{commit}`)
 }
+function differentRestartModes(a, b) {
+  return a.id === 'M084' && (!restartModes.has(a.restartMode) || a.restartMode !== b.restartMode)
+}
 function differences(a, b) {
   const compared = { regressed: [], recovered: [], existing: [], unverified: [] }
-  if (!a || !b || a.invalid || b.invalid) {
+  if (!a || !b || a.invalid || b.invalid || differentRestartModes(a, b)) {
     return compared
   }
   const keys = new Set([...a.checks, ...b.checks].map((c) => c.label))
@@ -126,15 +135,18 @@ function differences(a, b) {
   }
   return compared
 }
-function compare(a, b) {
+function compare(a, b, checks) {
   if (!a || !b) {
     return '未验'
   }
-  if (a.id === 'M084' && (!restartModes.has(a.restartMode) || a.restartMode !== b.restartMode)) {
+  if (differentRestartModes(a, b)) {
     return '不可比'
   }
   if ([a, b].some((r) => !['通过', '失败'].includes(r.status))) {
     return '阻断'
+  }
+  if (checks.unverified.length) {
+    return '不可比'
   }
   if (a.status === '通过') {
     return b.status === '通过' ? '保持' : '疑似新增回退'
@@ -151,8 +163,11 @@ function compare(a, b) {
   return failed(a) === failed(b) ? '既有缺口' : '失败项有变化'
 }
 function summarize(stage, scope) {
+  const checks = Object.fromEntries(
+    ids.map((id) => [id, differences(runs[id].base, runs[id][stage])])
+  )
   const classification = Object.fromEntries(
-    ids.map((id) => [id, compare(runs[id].base, runs[id][stage])])
+    ids.map((id) => [id, compare(runs[id].base, runs[id][stage], checks[id])])
   )
   const base = scope.filter((id) => runs[id].base?.status === '通过')
   const kept = base.filter((id) => classification[id] === '保持')
@@ -170,12 +185,6 @@ function summarize(stage, scope) {
     !baselineUnknown.length
       ? Math.round((kept.length / base.length) * 1000) / 10
       : null
-  const checks = Object.fromEntries(
-    ids.map((id) => [
-      id,
-      classification[id] === '不可比' ? differences() : differences(runs[id].base, runs[id][stage])
-    ])
-  )
   const regressed = scope.filter((id) => checks[id].regressed.length)
   const pending = scope.filter((id) => ['base', stage].some((k) => !reviews.results[k]?.[id]))
   const concerns = scope.filter((id) =>

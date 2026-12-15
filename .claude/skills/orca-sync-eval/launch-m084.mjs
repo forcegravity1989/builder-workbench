@@ -144,7 +144,13 @@ function prepare(configFile, directory) {
   }
   const lock = path.join(data, '.orca-sync-eval-m084.lock')
   const env = {
-    ...process.env,
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([key]) =>
+          !/^(?:NODE_OPTIONS$|ORCA_|VITE_|CODEX_HOME$|GIT_|ELECTRON_)/i.test(key) &&
+          !/(?:TOKEN|API_?KEY|PASSWORD|CREDENTIAL|SECRET|PAIRING)/i.test(key)
+      )
+    ),
     NODE_ENV: 'development',
     WORKBENCH_SHELL: '1',
     VITE_WORKBENCH_SHELL: '1',
@@ -152,11 +158,6 @@ function prepare(configFile, directory) {
     ORCA_DEV_USER_DATA_PATH: data,
     ORCA_DEV_REPO_ROOT: config.target,
     ELECTRON_RENDERER_URL: config.renderer
-  }
-  for (const key of Object.keys(env)) {
-    if (/^(ELECTRON_RUN_AS_NODE|NODE_OPTIONS|ORCA_E2E_.*)$/i.test(key)) {
-      delete env[key]
-    }
   }
 
   const { chromium } = createRequire(path.join(config.target, 'package.json'))('playwright-core')
