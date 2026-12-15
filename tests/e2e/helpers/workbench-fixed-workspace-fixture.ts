@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { test } from './workbench-app'
+import { writeWindowsCliLaunchers } from './windows-cli-launchers'
 
 export const fixedWorkspaceVersion = 'v9.9'
 export const fixedWorkspaceBranches = [
@@ -30,52 +31,6 @@ export type FixedWorkspaceRemote = {
   commits: Record<string, string>
   ghLog: string
   gitLog: string
-}
-
-function writeWindowsLaunchers(bin: string) {
-  // Native Git/gh spawning resolves .exe, while preflight also accepts .cmd.
-  const source = path.join(bin, 'launcher.cs')
-  writeFileSync(
-    source,
-    String.raw`using System;
-using System.Diagnostics;
-using System.IO;
-using System.Text;
-class Launcher {
-  static string Quote(string value) {
-    var result = new StringBuilder("\"");
-    int slashes = 0;
-    foreach (char character in value) {
-      if (character == '\\') { slashes++; continue; }
-      result.Append('\\', character == '"' ? slashes * 2 + 1 : slashes);
-      result.Append(character);
-      slashes = 0;
-    }
-    return result.Append('\\', slashes * 2).Append('"').ToString();
-  }
-  static int Main(string[] args) {
-    string executable = System.Reflection.Assembly.GetExecutingAssembly().Location;
-    string script = Path.Combine(Path.GetDirectoryName(executable), Path.GetFileNameWithoutExtension(executable) + "-fixture.cjs");
-    var arguments = new StringBuilder(Quote(script));
-    foreach (string argument in args) arguments.Append(" ").Append(Quote(argument));
-    var process = Process.Start(new ProcessStartInfo(${JSON.stringify(process.execPath)}, arguments.ToString()) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true });
-    var stdout = process.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput());
-    var stderr = process.StandardError.BaseStream.CopyToAsync(Console.OpenStandardError());
-    Console.OpenStandardInput().CopyToAsync(process.StandardInput.BaseStream).ContinueWith(task => process.StandardInput.Close());
-    process.WaitForExit();
-    stdout.Wait();
-    stderr.Wait();
-    return process.ExitCode;
-  }
-}`
-  )
-  const launcher = path.join(bin, 'git.exe')
-  execFileSync(
-    path.join(process.env.WINDIR ?? 'C:/Windows', 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),
-    ['/nologo', '/target:exe', `/out:${launcher}`, source],
-    { stdio: 'pipe' }
-  )
-  copyFileSync(launcher, path.join(bin, 'gh.exe'))
 }
 
 function createRemote(root: string): FixedWorkspaceRemote {
@@ -230,7 +185,7 @@ console.error('Isolated gh fixture rejected unsupported command: ' + args.join('
   const ghPath = path.join(bin, process.platform === 'win32' ? 'gh.cmd' : 'gh')
   if (process.platform === 'win32') {
     writeFileSync(path.join(bin, 'gh-fixture.cjs'), ghBody)
-    writeWindowsLaunchers(bin)
+    writeWindowsCliLaunchers(bin, ['git', 'gh'])
     const readback = execFileSync(path.join(bin, 'git.exe'), ['worktree', 'list', '--porcelain'], {
       cwd: repoPath,
       encoding: 'utf8'

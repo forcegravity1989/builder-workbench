@@ -14,6 +14,7 @@ export type WelinkConversationEntry = {
   welinkSessionId: string
   /** The WeLink group; null in the assistant's direct chat. */
   groupId: string | null
+  chatReceived?: boolean
   /** The mode these sessions were made in. A switch clears them, so nobody continues a conversation
    *  across modes and nobody inherits another sender's context. */
   parallel: boolean
@@ -119,6 +120,30 @@ export class WelinkConversationStore {
 
   get(toolSessionId: string): WelinkConversationEntry | null {
     return this.load().get(toolSessionId) ?? null
+  }
+
+  resolvePushTarget(
+    groupId: string | null
+  ): WelinkConversationEntry | 'SESSION_NOT_FOUND' | 'SESSION_AMBIGUOUS' {
+    let target: WelinkConversationEntry | undefined
+    for (const entry of this.load().values()) {
+      if (entry.groupId !== groupId || entry.chatReceived === false) {
+        continue
+      }
+      // Before chatReceived, a reset direct chat looked just like a pending create_session.
+      // Ignoring either could silently route a private message to someone else.
+      if (
+        target ||
+        (groupId === null &&
+          entry.chatReceived !== true &&
+          !entry.serialSessionId &&
+          Object.keys(entry.senderSessions).length === 0)
+      ) {
+        return 'SESSION_AMBIGUOUS'
+      }
+      target = entry
+    }
+    return target ?? 'SESSION_NOT_FOUND'
   }
 
   private entryForMode(

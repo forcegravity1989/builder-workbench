@@ -3,22 +3,28 @@ import type { TeamHostSyncResult } from '../../../shared/team-directory'
 
 const TEAM_GROUP_STORAGE_KEY = 'bw:team-group-id'
 const TEAM_SPACE_STORAGE_KEY = 'bw:team-space-id'
+const TEAM_NAME_STORAGE_KEY = 'bw:team-name'
 
-export function rememberedTeamBinding(): { groupId: string; spaceId: string } {
+export function rememberedTeamBinding(): { groupId: string; spaceId: string; name: string } {
   try {
     return {
       groupId: window.localStorage.getItem(TEAM_GROUP_STORAGE_KEY) ?? '',
-      spaceId: window.localStorage.getItem(TEAM_SPACE_STORAGE_KEY) ?? ''
+      spaceId: window.localStorage.getItem(TEAM_SPACE_STORAGE_KEY) ?? '',
+      name: window.localStorage.getItem(TEAM_NAME_STORAGE_KEY) ?? ''
     }
   } catch {
-    return { groupId: '', spaceId: '' }
+    return { groupId: '', spaceId: '', name: '' }
   }
 }
 
-export function rememberTeamBinding(groupId: string, spaceId: string): void {
+export function rememberTeamBinding(groupId: string, spaceId: string, name?: string): void {
   try {
+    const previous = rememberedTeamBinding()
+    const nextName =
+      name ?? (previous.groupId === groupId && previous.spaceId === spaceId ? previous.name : '')
     window.localStorage.setItem(TEAM_GROUP_STORAGE_KEY, groupId)
     window.localStorage.setItem(TEAM_SPACE_STORAGE_KEY, spaceId)
+    window.localStorage.setItem(TEAM_NAME_STORAGE_KEY, nextName)
   } catch {
     // The directory remains authoritative when browser storage is unavailable.
   }
