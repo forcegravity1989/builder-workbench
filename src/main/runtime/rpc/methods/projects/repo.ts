@@ -1,4 +1,4 @@
-import { defineMethod } from '../../core'
+import { defineMethod, type RpcContext } from '../../core'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
 import { resolveReplySnapshot } from '../../workspace-client-views/content-snapshot-id'
@@ -16,6 +16,7 @@ import {
 } from '../../../../../shared/rpc-contract/github/github-repo-target-params'
 import { hostQualifiedRepoSelector } from '../../../workspaces/catalog/runtime-repo-selector'
 import { repoHooksCheckIsBackground } from '../../../../../shared/workspace-setup/hooks/repo-hooks-check-wake'
+import { repoIconFeedKey } from '../../../../../shared/sidebar-list/catalog/repo-icon-data-urls-contract'
 import {
   projectRepoResultVisibilityForClient,
   projectRepoVisibilityForClient
@@ -38,22 +39,52 @@ import {
 } from '../../../../../shared/rpc-contract/projects/repo-params'
 import { RepoAddRemote } from '../../../../../shared/rpc-contract/ssh/ssh-params'
 
+export type RepoListContext = Pick<RpcContext, 'accessMode' | 'clientCapabilities'> & {
+  runtime: Pick<
+    RpcContext['runtime'],
+    'enrichMissingRepoGitRemoteIdentities' | 'listVisibleRepos'
+  > & {
+    repoIconDataUrls: Pick<RpcContext['runtime']['repoIconDataUrls'], 'idsByRepo'>
+  } & Partial<Pick<RpcContext['runtime'], 'requireStore'>>
+}
+
+export function buildRepoListReply(context: RepoListContext) {
+  context.runtime.enrichMissingRepoGitRemoteIdentities?.()
+  const visibleRepos = context.runtime.listVisibleRepos()
+  const scopedRepos =
+    context.accessMode === 'team-read'
+      ? visibleRepos.filter((repo) => repo.projectVisibility === 'team')
+      : visibleRepos
+  const allRepoIconIds = context.runtime.repoIconDataUrls.idsByRepo()
+  const repoIconIds =
+    context.accessMode === 'team-read'
+      ? Object.fromEntries(
+          scopedRepos.flatMap((repo) => {
+            const key = repoIconFeedKey(repo)
+            const iconId = allRepoIconIds[key]
+            return iconId === undefined ? [] : [[key, iconId]]
+          })
+        )
+      : allRepoIconIds
+  return {
+    repos: scopedRepos.map((repo) =>
+      projectRepoVisibilityForClient(repo, {
+        clientCapabilities: context.clientCapabilities,
+        runtime: context.runtime
+      })
+    ),
+    // Image icons' ids for sidebarInputs.repoIcons: a phone draws no https image itself.
+    repoIconIds
+  }
+}
+
 export const REPO_METHODS = [
   defineMethod({
     name: 'repo.list',
     permission: 'workspace',
     params: RepoList,
-    handler: (params, context) => {
-      context.runtime.enrichMissingRepoGitRemoteIdentities?.()
-      const reply = {
-        repos: context.runtime
-          .listVisibleRepos()
-          .map((repo) => projectRepoVisibilityForClient(repo, context)),
-        // Image icons' ids for sidebarInputs.repoIcons: a phone draws no https image itself.
-        repoIconIds: context.runtime.repoIconDataUrls.idsByRepo()
-      }
-      return resolveReplySnapshot(reply, params.afterSnapshotId)
-    }
+    handler: (params, context) =>
+      resolveReplySnapshot(buildRepoListReply(context), params.afterSnapshotId)
   }),
   ...PROJECT_RUNTIME_METHODS,
   ...PROJECT_GROUP_METHODS,
