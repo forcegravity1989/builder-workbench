@@ -7,8 +7,8 @@ import {
 
 export type ZoneGranularity = 'day' | 'week'
 
-/** Chart span mirrors the hi-fi target: five weekly buckets or fourteen daily buckets. */
-export const ZONE_WEEK_BUCKETS = 5
+/** Chart span covers a quarterly weekly trend (12 weeks) or fourteen daily buckets. */
+export const ZONE_WEEK_BUCKETS = 12
 export const ZONE_DAY_BUCKETS = 14
 
 /** Range window covering the chart span; weekly buckets keep the protocol's Monday boundaries. */
