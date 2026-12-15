@@ -5,6 +5,7 @@ import {
   SettingsGroup,
   SettingsGroupHeader
 } from '@/components/settings/section-layout/SettingsGroup'
+import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,9 +17,10 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type {
-  ModelConnectionAgent,
-  ProviderSummary
+import {
+  isOpenCodeModelConnectionAgent,
+  type ModelConnectionAgent,
+  type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import { ModelProviderEditor } from './ModelProviderEditor'
 import {
@@ -121,7 +123,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
       <SettingsGroup
         bodyRef={group}
         title="模型供应商"
-        description="同一把 API 密钥可以用于这个供应商的多个端点。订阅账户另行管理。"
+        description="同一把 API 密钥可以用于这个供应商的多种协议。订阅账户另行管理。"
         action={
           <Tooltip>
             <TooltipTrigger asChild>
@@ -171,6 +173,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
         )}
         {editor && (
           <ModelProviderEditor
+            key={editor.provider?.id ?? 'new'}
             existing={editor.provider}
             ready={phase === 'ready'}
             onCancel={closeEditor}
@@ -190,65 +193,71 @@ export function ModelProvidersSettings(): React.JSX.Element {
             </Button>
           </div>
         )}
-        {data?.providers.map((provider) => {
-          const users = data.connections
-            .filter((connection) => connection.providerId === provider.id)
-            .map((connection) => connection.agent)
-          return (
-            <div key={provider.id} className="amc-provider-row" data-settings-row="">
-              <div className="amc-provider-meta">
-                <h4 className="amc-heading">{provider.name}</h4>
-                <p className="amc-note">
-                  {provider.endpoints.length} 个端点 ·{' '}
-                  {provider.keyHint ? (
-                    <>
-                      密钥尾号 <code className="amc-literal">••••{provider.keyHint}</code>
-                    </>
-                  ) : (
-                    '密钥已保存'
-                  )}
-                </p>
-                {users.length > 0 && (
+        {data?.providers
+          .filter(({ id }) => id !== editor?.provider?.id)
+          .map((provider) => {
+            const users = data.connections
+              .filter((connection) => connection.providerId === provider.id)
+              .flatMap((connection) =>
+                isOpenCodeModelConnectionAgent(connection.agent)
+                  ? (['opencode', 'opencode2'] as const)
+                  : [connection.agent]
+              )
+            return (
+              <div key={provider.id} className="amc-provider-row" data-settings-row="">
+                <div className="amc-provider-meta">
+                  <h4 className="amc-heading">{provider.name}</h4>
                   <p className="amc-note">
-                    由 {users.map((agent) => AGENT_NAME[agent]).join('、')} 使用，暂不能删除。
+                    {provider.endpoints.length} 种协议 ·{' '}
+                    {provider.keyHint ? (
+                      <>
+                        密钥尾号 <code className="amc-literal">••••{provider.keyHint}</code>
+                      </>
+                    ) : (
+                      '密钥已保存'
+                    )}
                   </p>
-                )}
-              </div>
-              <div className="amc-actions">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  data-provider-edit={provider.id}
-                  aria-label={`编辑 ${provider.name}`}
-                  disabled={disabled}
-                  onClick={() => setEditor({ provider })}
-                >
-                  编辑
-                </Button>
-                {users.length ? (
-                  <AgentConnectionLinks agents={users} disabled={editor !== null} />
-                ) : (
+                  {users.length > 0 && (
+                    <p className="amc-note">
+                      由 {users.map((agent) => AGENT_NAME[agent]).join('、')} 使用，暂不能删除。
+                    </p>
+                  )}
+                </div>
+                <div className="amc-actions">
                   <Button
                     type="button"
                     size="sm"
-                    variant="ghost"
-                    aria-label={`删除 ${provider.name}`}
+                    variant="outline"
+                    data-provider-edit={provider.id}
+                    aria-label={`编辑 ${provider.name}`}
                     disabled={disabled}
-                    onClick={(event) => {
-                      deleteButton.current = event.currentTarget
-                      navigating.current = false
-                      setDeleteFailure(null)
-                      setDeleting(provider)
-                    }}
+                    onClick={() => setEditor({ provider })}
                   >
-                    删除
+                    编辑
                   </Button>
-                )}
+                  {users.length ? (
+                    <AgentConnectionLinks agents={users} disabled={editor !== null} />
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`删除 ${provider.name}`}
+                      disabled={disabled}
+                      onClick={(event) => {
+                        deleteButton.current = event.currentTarget
+                        navigating.current = false
+                        setDeleteFailure(null)
+                        setDeleting(provider)
+                      }}
+                    >
+                      删除
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          )
-        })}
+            )
+          })}
       </SettingsGroup>
       <Dialog
         open={deleting !== null}
@@ -330,19 +339,24 @@ function AgentConnectionLinks({
   return (
     <>
       {agents.map((agent) => (
-        <Button
-          key={agent}
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => {
-            onNavigate?.()
-            openAgentModelConnectionSettings(agent)
-          }}
-        >
-          查看 {AGENT_NAME[agent]} 接入
-        </Button>
+        <Tooltip key={agent}>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label={`查看 ${AGENT_NAME[agent]} 接入`}
+              disabled={disabled}
+              onClick={() => {
+                onNavigate?.()
+                openAgentModelConnectionSettings(agent)
+              }}
+            >
+              <AgentIcon agent={agent} size={16} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent lang="zh">查看 {AGENT_NAME[agent]} 接入</TooltipContent>
+        </Tooltip>
       ))}
     </>
   )

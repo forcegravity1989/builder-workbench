@@ -20,18 +20,13 @@ const overviewChanges = new EventTarget()
 
 type RefreshOverview = () => Promise<ModelConnectionResult<ModelConnectionOverview>>
 
-export function listenForModelConnectionFocus(refresh: () => void): () => void {
-  const onVisible = () => {
-    if (document.visibilityState === 'visible') {
-      refresh()
-    }
-  }
-  window.addEventListener('focus', onVisible)
-  document.addEventListener('visibilitychange', onVisible)
-  return () => {
-    window.removeEventListener('focus', onVisible)
-    document.removeEventListener('visibilitychange', onVisible)
-  }
+export function listenForModelConnectionRefresh(refresh: () => void): () => void {
+  overviewChanges.addEventListener('refresh', refresh)
+  return () => overviewChanges.removeEventListener('refresh', refresh)
+}
+
+export function notifyModelConnectionRefresh(): void {
+  overviewChanges.dispatchEvent(new Event('refresh'))
 }
 
 export function notifyModelConnectionChange(skip?: RefreshOverview): void {
@@ -62,12 +57,10 @@ export function useModelConnectionOverview() {
       }
     }
     overviewChanges.addEventListener('change', read)
-    const stopFocusRead = listenForModelConnectionFocus(() => void refresh())
     void refresh()
     return () => {
       requestState.generation++
       overviewChanges.removeEventListener('change', read)
-      stopFocusRead()
     }
   }, [refresh])
   return { data, phase, refresh }

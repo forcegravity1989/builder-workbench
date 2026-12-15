@@ -14,6 +14,7 @@ import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { CodexRequestOptimizationSetting } from '@/workbench/settings/CodexRequestOptimizationSetting'
 import { AgentModelConnection } from '@/workbench/agent-model-connection/AgentModelConnection'
 import { modelConnectionAgentForSettings } from '@/workbench/agent-model-connection/settings-integration'
+import { notifyModelConnectionRefresh } from '@/workbench/agent-model-connection/model-connection-data'
 import { recomputeOn } from '@/lib/recompute-on'
 import type {
   AgentLaunchSettings,
@@ -329,15 +330,7 @@ export function AgentLaunchSettingsCatalog({
       reserveOpensAsSlot: Boolean(local),
       modelConnection:
         local && connectionAgent ? (
-          <AgentModelConnection
-            agent={connectionAgent}
-            settings={local.settings}
-            command={settings.agentCmdOverrides[agent.id] || agent.cmd}
-            usesChat={opensAs?.value === 'chat'}
-            enabled={row.isEnabled}
-            homepageUrl={agent.homepageUrl}
-            refreshDetection={() => void refresh()}
-          />
+          <AgentModelConnection agent={connectionAgent} settings={local.settings} />
         ) : undefined,
       requestOptimization:
         local &&
@@ -410,6 +403,9 @@ export function AgentLaunchSettingsCatalog({
         onRefresh={() => {
           void refresh()
           refreshSettings?.()
+          if (isWorkbenchShell() && detectionTarget.kind === 'local') {
+            notifyModelConnectionRefresh()
+          }
         }}
         getRowProps={rowProps}
       />

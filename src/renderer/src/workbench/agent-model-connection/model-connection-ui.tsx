@@ -7,15 +7,13 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import {
-  isOpenCodeModelConnectionAgent,
-  requiresModelConnectionExit,
-  type ModelConnectionAgent,
-  type ModelConnectionError,
-  type ModelConnectionResult,
-  type NativeUnavailableReason,
-  type ProviderProbeResult,
-  type ProviderProtocol
+import type {
+  ModelConnectionAgent,
+  ModelConnectionError,
+  ModelConnectionResult,
+  NativeUnavailableReason,
+  ProviderProbeResult,
+  ProviderProtocol
 } from '../../../../shared/workbench/agent-model-connection'
 import './agent-model-connection.css'
 
@@ -26,21 +24,11 @@ export const AGENT_NAME: Record<ModelConnectionAgent, string> = {
   dsh: 'DeepSeek Harness'
 }
 
-export function modelConnectionClientName(agent: ModelConnectionAgent): string {
-  return isOpenCodeModelConnectionAgent(agent) ? 'OpenCode' : AGENT_NAME[agent]
-}
-
-export function modelConnectionRestartHint(agent: ModelConnectionAgent): string | undefined {
-  return requiresModelConnectionExit(agent)
-    ? `重新启动读取此配置的 ${modelConnectionClientName(agent)}，再新建会话。`
-    : undefined
-}
-
 export const PROTOCOL_NAME: Record<ProviderProtocol, string> = {
-  'openai-chat': 'OpenAI Chat Completions',
+  'openai-chat': 'OpenAI Chat',
   'openai-responses': 'OpenAI Responses',
   anthropic: 'Anthropic Messages',
-  gemini: 'Gemini API'
+  gemini: 'Google Gemini'
 }
 
 export const NATIVE_UNAVAILABLE: Record<NativeUnavailableReason, string> = {
@@ -68,17 +56,10 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取。',
   'stale-preview': '预览已失效。重新读取配置并核对新的预览。',
   'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试。',
-  'disconnect-before-key-change':
-    '此接入使用共享环境变量。请先解除接入，再更换环境变量中的密钥并重新接入。',
-  'opencode-exit-required': '未修改原生配置。退出 OpenCode 后，重新读取配置并确认。',
-  'dsh-exit-required':
-    '未修改原生配置。退出 DeepSeek Harness 客户端及后台服务后，重新读取配置并确认。',
   'dsh-selection-unknown':
     '无法确认本次改动会怎样影响 /model 保存的选择，未写入。核对 DeepSeek Harness 的原生选择后重新读取配置。',
-  'dsh-selection-overrides':
-    'DeepSeek Harness 会优先使用 /model 保存的选择，未应用接入。核对原生选择后重新读取配置。',
   'dsh-selection-dependent':
-    '本次改动会使 /model 保存的选择失效，未写入。先在 DeepSeek Harness 改选不依赖本次接入的可用模型，然后退出客户端及后台服务并重新读取配置。',
+    '本次改动会使 /model 保存的选择失效，未写入。先在 DeepSeek Harness 改选不依赖本次接入的可用模型，然后重新读取配置。',
   'not-found': '找不到原有设置。重新读取最新设置后重试。'
 }
 
@@ -99,15 +80,23 @@ export type OperationFailure = Extract<ModelConnectionResult<unknown>, { ok: fal
 
 export function SettingField({
   label,
-  children
+  children,
+  labelVariant = 'default'
 }: {
   label: string
   children: (id: string) => ReactNode
+  labelVariant?: 'default' | 'agent'
 }): React.JSX.Element {
   const id = useId()
   return (
     <div className="amc-field">
-      <Label htmlFor={id}>{label}</Label>
+      {labelVariant === 'agent' ? (
+        <label htmlFor={id} className="text-xs font-normal text-muted-foreground">
+          {label}
+        </label>
+      ) : (
+        <Label htmlFor={id}>{label}</Label>
+      )}
       {children(id)}
     </div>
   )
