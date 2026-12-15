@@ -1,0 +1,25 @@
+src/renderer/src/components/skills/catalog/network-skills.ts
+  s_a3573b97731986::t_3ea2e7698d78dc 2-6,11
+src/renderer/src/components/skills/catalog/SkillsSourcesPopover.tsx
+  s_a3573b97731986::t_3ea2e7698d78dc 7,70-74,84,96-98
+src/renderer/src/i18n/locales/zh.json
+  s_a3573b97731986::t_3ea2e7698d78dc 6394-6396
+src/renderer/src/workbench/local-skills/SkillChooser.tsx
+  s_a3573b97731986::t_6e260cdb675b22 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3b305688ca4abc9bda008e3eef20c5dba5c1bab5",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
