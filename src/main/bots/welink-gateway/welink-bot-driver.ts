@@ -148,6 +148,7 @@ export class WelinkBotDriver {
       toolSessionId,
       welinkSessionId,
       groupId: null,
+      chatReceived: false,
       parallel: mode.parallel,
       modeEpoch: mode.epoch,
       serialSessionId: null,
@@ -208,6 +209,7 @@ export class WelinkBotDriver {
         toolSessionId,
         welinkSessionId,
         groupId,
+        chatReceived: true,
         parallel,
         modeEpoch: mode.epoch,
         serialSessionId: null,
@@ -215,8 +217,8 @@ export class WelinkBotDriver {
         createdAt: now,
         lastUsedAt: now
       })
-    } else if (entry.groupId !== groupId) {
-      this.deps.conversations.put({ ...entry, groupId, lastUsedAt: Date.now() })
+    } else if (entry.groupId !== groupId || !entry.chatReceived) {
+      this.deps.conversations.put({ ...entry, groupId, chatReceived: true, lastUsedAt: Date.now() })
     } else {
       this.deps.conversations.touch(toolSessionId)
     }
@@ -500,6 +502,21 @@ export class WelinkBotDriver {
     }
   }
 
+  push(groupId: string | null, text: string): string | null {
+    const bot = this.deps.getBot()
+    if (!bot || bot.paused || this.disposed) {
+      return 'ASSISTANT_UNAVAILABLE'
+    }
+    if (this.deps.connection.currentStatus.state !== 'open') {
+      return 'ASSISTANT_NOT_CONNECTED'
+    }
+    const target = this.deps.conversations.resolvePushTarget(groupId)
+    if (typeof target === 'string') {
+      return target
+    }
+    return this.sendText(target.toolSessionId, text) ? null : 'SEND_FAILED'
+  }
+
   /** In a parallel group every reply names its sender: the group is one stream carrying several
    *  conversations. A direct chat has one human and serial mode one conversation, so their replies
    *  read as they always did. */
@@ -509,9 +526,14 @@ export class WelinkBotDriver {
     }
     const named = turn.sender && turn.mode.parallel && turn.groupId
     const body = named ? `@${turn.sender} ${text}` : text
-    for (const frame of buildReplyFrames(turn.toolSessionId, body)) {
-      this.deps.connection.send(frame)
-    }
+    this.sendText(turn.toolSessionId, body)
+  }
+
+  private sendText(toolSessionId: string, text: string): boolean {
+    return (
+      !this.disposed &&
+      buildReplyFrames(toolSessionId, text).every((frame) => this.deps.connection.send(frame))
+    )
   }
 
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */
