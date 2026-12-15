@@ -1,0 +1,61 @@
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  s_54cafb821c23b3::t_74083149e8f927 31,36
+src/renderer/src/i18n/locales/zh.json
+  s_54cafb821c23b3::t_74083149e8f927 30213-30218
+ref/orca-customizations/behaviors.js
+  s_54cafb821c23b3::t_74083149e8f927 180
+src/shared/workbench/skill-package.json
+  s_54cafb821c23b3::t_74083149e8f927 4-7,9
+docs/06-module/会话与执行.md
+  s_54cafb821c23b3::t_74083149e8f927 23-25
+ref/orca-customizations/README.md
+  s_54cafb821c23b3::t_74083149e8f927 29-108
+src/preload/api/welink-project-bot-bridge.ts
+  s_54cafb821c23b3::t_74083149e8f927 15-19
+docs/05-features/connectors/STATUS.md
+  s_54cafb821c23b3::t_74083149e8f927 11-12,24-31,35,42,44-52
+src/renderer/src/i18n/locales/en.json
+  s_54cafb821c23b3::t_74083149e8f927 31589-31594
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_54cafb821c23b3::t_74083149e8f927 1,5,9,11,18-19,36-55,60-61,66-69,73,77-78,82,85-86,90-94,98-104,113-116,124-536
+docs/05-features/connectors/spec.md
+  s_54cafb821c23b3::t_74083149e8f927 17-24,72-99
+CONTEXT.md
+  s_54cafb821c23b3::t_74083149e8f927 16-36
+standard/skills/project-bot-conduct/SKILL.md
+  s_54cafb821c23b3::t_74083149e8f927 41-45
+ref/upstream.md
+  s_54cafb821c23b3::t_74083149e8f927 301-318
+docs/04-design-system/guidance.md
+  s_54cafb821c23b3::t_74083149e8f927 113,116,174
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_54cafb821c23b3::t_74083149e8f927 1-5,8,15,20-24,45-52,67-94,99,101-108,113,146,151-154,172,175-193,197-198,200,211-214,223-238,240-242,246-250,252-277,279-281,289-294,296,298-300,303-304,306,309-312,326-327,329-330,332-334,338,349,359,377,405,410,413,418,427,431-433,436-437,440,443,445,448-455,457-458,461,463,466,477-485,488-495,499,503-506,510-512,520,529,533-538
+src/main/bots/welink-gateway/welink-group-mode.ts
+  s_54cafb821c23b3::t_74083149e8f927 1-72
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_54cafb821c23b3::t_74083149e8f927 1-5,7-8,17-25,30,37-45,55-58,62-76,81-84,88-92,100-108,114,124-131,137-141,144-145,147-154,157-179,181-201,213-215,222-227,230-235
+docs/05-features/connectors/intent.md
+  s_54cafb821c23b3::t_74083149e8f927 9,28-29
+src/preload/api/welink-project-bot-api.ts
+  s_54cafb821c23b3::t_74083149e8f927 16-18
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_54cafb821c23b3::t_74083149e8f927 2,12,87-89,140-159,217-247,386-404
+src/main/ipc/welink-project-bot.ts
+  s_54cafb821c23b3::t_74083149e8f927 15-18,193-211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a1e76d604b65c8545491eefd7e609dc04925d793",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
