@@ -7590,7 +7590,9 @@
           "unavailable": "Not scanned"
         },
         "sources": {
-          "heading": "Skill folders"
+          "heading": "Skill folders",
+          "summary": "{{sources}} sources · {{folders}} folders scanned",
+          "other": "Other folders ({{total}})"
         },
         "sourceKind": {
           "home": "Home",
