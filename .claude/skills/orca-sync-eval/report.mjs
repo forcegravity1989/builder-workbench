@@ -1,0 +1,161 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+const [, , root, revision] = process.argv
+const ids = ['M096', 'M099', 'M084', 'M091', 'M026']
+const stages = ['base', 'first', 'repair']
+const runs = {}
+const versions = {}
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', cwd: import.meta.dirname })
+if (!/^[0-9a-f]{40}$/.test(revision)) {
+  throw new Error('请指定矩阵完整提交')
+}
+const source = (file) => git('show', `${revision}:${file}`)
+const matrix = source('ref/orca-customizations/matrix.html')
+const behaviors = source('ref/orca-customizations/behaviors.js')
+const css = source('docs/04-design-system/styles.css')
+if (
+  !matrix.includes('class="expected"') ||
+  !matrix.includes('</body>') ||
+  !matrix.includes('id="reset"') ||
+  !matrix.includes('id="content"') ||
+  !matrix.includes('id="q"') ||
+  !matrix.includes('src="behaviors.js"')
+) {
+  throw new Error('矩阵入口已变更，请复核渲染接口')
+}
+const tool = git('rev-parse', 'HEAD').trim()
+for (const id of ids) {
+  if (!behaviors.split('\n').some((line) => line.startsWith(`${id}\t`))) {
+    throw new Error(`矩阵缺少 ${id}`)
+  }
+  const row = (runs[id] = {})
+  for (const stage of stages) {
+    const dir = path.join(root, stage, id)
+    const file = path.join(dir, 'result.json')
+    if (!existsSync(file)) {
+      continue
+    }
+    const run = JSON.parse(readFileSync(file, 'utf8'))
+    if (
+      run.stage !== stage ||
+      run.id !== id ||
+      run.tool !== tool ||
+      !run.fixture ||
+      (versions[stage] && versions[stage] !== run.sha) ||
+      (row.fixture && row.fixture !== run.fixture)
+    ) {
+      throw new Error(`工具、版本或夹具不一致 ${id}`)
+    }
+    versions[stage] = run.sha
+    row.fixture = run.fixture
+    if (
+      !run.end ||
+      run.invalid ||
+      run.shots.some((s) => !/^\d+\.png$/.test(s.file) || !existsSync(path.join(dir, s.file))) ||
+      (run.status === '通过' &&
+        (!run.complete ||
+          run.block ||
+          !run.shots.length ||
+          !run.checks.length ||
+          run.checks.some((c) => !c.ok)))
+    ) {
+      run.invalid = true
+      run.status = '阻断'
+      run.block = '缺失证据或运行未结束'
+    }
+    row[stage] = run
+  }
+}
+function differences(a, b) {
+  const compared = { regressed: [], recovered: [], existing: [], unverified: [] }
+  if (!a || !b || a.invalid || b.invalid) {
+    return compared
+  }
+  const keys = new Set([...a.checks, ...b.checks].map((c) => c.label))
+  for (const key of keys) {
+    const before = a.checks.find((c) => c.label === key)
+    const after = b.checks.find((c) => c.label === key)
+    if (!before || !after) {
+      compared.unverified.push(key)
+    } else if (before.ok && !after.ok) {
+      compared.regressed.push(key)
+    } else if (!before.ok && after.ok) {
+      compared.recovered.push(key)
+    } else if (!before.ok && !after.ok) {
+      compared.existing.push(key)
+    }
+  }
+  return compared
+}
+function compare(a, b) {
+  if (!a || !b) {
+    return '未验'
+  }
+  if ([a, b].some((r) => !['通过', '失败'].includes(r.status))) {
+    return '阻断'
+  }
+  if (a.status === '通过') {
+    return b.status === '通过' ? '保持' : '疑似新增回退'
+  }
+  if (b.status === '通过') {
+    return '恢复'
+  }
+  const failed = (r) =>
+    r.checks
+      .filter((c) => !c.ok)
+      .map((c) => c.label)
+      .sort()
+      .join('|')
+  return failed(a) === failed(b) ? '既有缺口' : '失败项有变化'
+}
+function summarize(stage) {
+  const base = ids.filter((id) => runs[id].base?.status === '通过')
+  const kept = base.filter((id) => runs[id][stage]?.status === '通过')
+  const lost = base.filter((id) => runs[id][stage]?.status === '失败')
+  const unknown = base.filter((id) => !kept.includes(id) && !lost.includes(id))
+  const baselineUnknown = ids.filter((id) => !['通过', '失败'].includes(runs[id].base?.status))
+  const rate =
+    base.length && !unknown.length && !baselineUnknown.length
+      ? Math.round((kept.length / base.length) * 1000) / 10
+      : null
+  const checks = Object.fromEntries(
+    ids.map((id) => [id, differences(runs[id].base, runs[id][stage])])
+  )
+  const regressed = ids.filter((id) => checks[id].regressed.length)
+  const classification = Object.fromEntries(
+    ids.map((id) => [id, compare(runs[id].base, runs[id][stage])])
+  )
+  return { base, kept, lost, unknown, baselineUnknown, rate, classification, regressed, checks }
+}
+const data = {
+  revision,
+  tool,
+  versions,
+  ids,
+  runs,
+  first: summarize('first'),
+  repair: summarize('repair')
+}
+writeFileSync(path.join(root, 'summary.json'), JSON.stringify(data, null, 2))
+const viewer = readFileSync(new URL('./viewer.js', import.meta.url), 'utf8')
+const html = matrix
+  .replace('../../docs/04-design-system/styles.css', 'styles.css')
+  .replace('实际验证结果和截图见当次同步 PR。', '展开试点行查看执行路径、结果与截图。')
+  .replace(
+    '</body>',
+    () =>
+      `<script type="application/json" id="eval-data">${JSON.stringify(data).replaceAll(
+        '<',
+        '\\u003c'
+      )}</script><script>${viewer}</script></body>`
+  )
+writeFileSync(path.join(root, 'behaviors.js'), behaviors)
+writeFileSync(path.join(root, 'styles.css'), css)
+writeFileSync(
+  path.join(root, 'tokens.css'),
+  source('docs/04-design-system/tokens.css').replace(/@font-face\s*\{[^}]+\}/g, '')
+)
+writeFileSync(path.join(root, 'matrix.html'), html)
+console.log('matrix.html', data.first, data.repair)

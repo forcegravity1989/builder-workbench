@@ -1,0 +1,61 @@
+{
+  "stage": "base",
+  "isolated": false,
+  "sha": "填写被测完整SHA",
+  "target": "C:/eval/target",
+  "profile": "local-default",
+  "renderer": "http://localhost:5173",
+  "pid": 0,
+  "port": 9337,
+  "fixture": "demo-v1",
+  "output": "C:/eval/run01",
+  "M096": {
+    "editor": "editor.html",
+    "tree": "tree.html",
+    "quick": "评测网页",
+    "url": "http://127.0.0.1:8080/check",
+    "report": "acceptance-evidence.html",
+    "reportPath": ["text=版本验收"],
+    "content": {
+      "编辑器": "EDITOR-01",
+      "文件树": "TREE-01",
+      "常用链接": "LINK-01",
+      "验收报告": "REPORT-01"
+    }
+  },
+  "M026": {
+    "trace": "C:/eval/git.jsonl",
+    "url": "http://127.0.0.1:8080/demo.git",
+    "parent": "C:/eval/empty",
+    "folder": "demo",
+    "head": "填写测试仓完整SHA",
+    "open": ["[data-workbench-onboard]", "text=从 URL 克隆"]
+  },
+  "M091": {
+    "allowGrant": false,
+    "host": "H",
+    "clientHost": "C",
+    "x": {
+      "name": "Evalx",
+      "token": "EVALX01",
+      "log": "C:/eval/x.log",
+      "port": 9341,
+      "pid": 0,
+      "target": "C:/eval/target",
+      "sha": "填写被测完整SHA",
+      "renderer": "http://localhost:5174",
+      "profile": "local-default"
+    },
+    "y": {
+      "name": "Evaly",
+      "token": "EVALY01",
+      "log": "C:/eval/y.log",
+      "port": 9342,
+      "pid": 0,
+      "target": "C:/eval/target",
+      "sha": "填写被测完整SHA",
+      "renderer": "http://localhost:5175",
+      "profile": "local-default"
+    }
+  }
+}
