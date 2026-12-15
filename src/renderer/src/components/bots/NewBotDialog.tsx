@@ -21,7 +21,7 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { createBot, useHostBots } from '@/lib/bot-catalog'
 import { canPickBotLocalSkills } from '@/workbench/local-skills/can-pick-bot-local-skills'
-import { LocalSkillPicker } from '@/workbench/local-skills/LocalSkillPicker'
+import { NewBotLocalSkills } from '@/workbench/local-skills/LocalSkillPicker'
 import { handleScreenFormSubmitKey } from '@/lib/keyboard/screen-submit-shortcut'
 import { BOT_NAME_MAX_LENGTH, type Bot, type BotAgent } from '../../../../shared/bot-types'
 import { botCreateErrorMessage, botErrorMessage } from './bot-presentation'
@@ -442,16 +442,13 @@ export function NewBotDialog({
               }
             />
             {canPickSkills ? (
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span>技能（可选）</span>
-                <LocalSkillPicker
-                  key={agent}
-                  provider={agent}
-                  value={localSkillIds}
-                  disabled={creating}
-                  onChange={(ids) => setLocalSkills({ agent, ids })}
-                />
-              </div>
+              <NewBotLocalSkills
+                key={agent}
+                provider={agent}
+                value={localSkillIds}
+                disabled={creating}
+                onChange={(ids) => setLocalSkills({ agent, ids })}
+              />
             ) : null}
             {template ? <NewBotTakesOver worktrees={proposal?.worktrees} /> : null}
             {template ? (

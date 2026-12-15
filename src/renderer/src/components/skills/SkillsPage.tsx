@@ -1,6 +1,5 @@
 import { useFavorites } from '@/workbench/local-skills/catalog'
-import { SkillChooser } from '@/workbench/local-skills/SkillChooser'
-import { Button } from '@/components/ui/button'
+import { LocalSkillActions } from '@/workbench/local-skills/LocalSkillActions'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
@@ -214,7 +213,6 @@ export default function SkillsPage(): React.JSX.Element {
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
   const favorites = useFavorites()
   const [onlyFavorites, setOnlyFavorites] = useState(false)
-  const [copyOpen, setCopyOpen] = useState(false)
   const manageLocal = !sharingEnabled && local && !!window.api.localSkills
   const visibleSkills = useMemo(
     () =>
@@ -360,31 +358,15 @@ export default function SkillsPage(): React.JSX.Element {
         onFiltersChange={setFilters}
       />
       {manageLocal && !selectionMode && (
-        <div className="flex items-center gap-2 px-6 py-2">
-          <Button
-            size="sm"
-            variant={onlyFavorites ? 'secondary' : 'ghost'}
-            aria-pressed={onlyFavorites}
-            onClick={() => setOnlyFavorites(!onlyFavorites)}
-          >
-            只看收藏
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setCopyOpen(true)}>
-            从网络智能体等复制…
-          </Button>
-          {copyOpen && (
-            <SkillChooser
-              initialSource={
-                ['claude', 'codex'].includes(filters.agent) ? filters.agent : 'network'
-              }
-              close={() => setCopyOpen(false)}
-              refresh={() => {
-                void loadSkills(true)
-                window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
-              }}
-            />
-          )}
-        </div>
+        <LocalSkillActions
+          agent={filters.agent}
+          onlyFavorites={onlyFavorites}
+          setOnlyFavorites={setOnlyFavorites}
+          refresh={() => {
+            void loadSkills(true)
+            window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
+          }}
+        />
       )}
       {scanError ? (
         <SkillsScanErrorBand detail={scanError.detail} disabled={loading} onRetry={refreshSkills} />
