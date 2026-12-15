@@ -877,7 +877,11 @@
                 break
               }
               locatingId = null
-              if (data.unavailable) {
+              if (data.contextUnavailable) {
+                showListStatus('当前工件无法识别原页面，请在目标位置重新添加批注')
+              } else if (data.covered) {
+                showListStatus('目标被遮挡，请关闭遮挡内容后重试')
+              } else if (data.unavailable) {
                 showListStatus('无法自动定位，请打开对应页面或弹窗后重试')
               } else if (!data.found) {
                 if (annotations.some((annotation) => annotation.id === data.id)) {

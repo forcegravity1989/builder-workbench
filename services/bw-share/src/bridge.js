@@ -187,10 +187,10 @@
   }
 
   // Only pass primitive identifiers across the sandbox. The parent and API validate them.
-  function captureContext() {
+  function captureContext(requireRestore = true) {
     try {
       const api = window.monicaReview
-      if (typeof api?.restoreState !== 'function') {
+      if (!api || (requireRestore && typeof api.restoreState !== 'function')) {
         return
       }
       const state = api.getState()
@@ -226,13 +226,13 @@
   const unavailable = { found: false, unavailable: true }
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-  function revealAncestors(el, attempted) {
+  async function revealAncestors(el, attempted) {
     const ancestors = []
-    for (let node = el.parentElement; node; node = node.parentElement) {
+    for (let node = el; node; node = node.parentElement) {
       ancestors.unshift(node)
     }
     for (const node of ancestors) {
-      if (node instanceof HTMLDetailsElement && !node.open) {
+      if (node !== el && node instanceof HTMLDetailsElement && !node.open) {
         if (!node.querySelector(':scope > summary')?.contains(el)) {
           node.open = true
         }
@@ -241,13 +241,14 @@
         opened.add(node)
       } else if (node.id && node.matches('[role="tabpanel"]') && !node.getClientRects().length) {
         // Only activate an unambiguous tab. Never replay arbitrary buttons or form submissions.
+        const panelId = node.id
         const tabs = Array.from(
           document.querySelectorAll('button[role="tab"][aria-controls]')
-        ).filter((tab) => tab.getAttribute('aria-controls') === node.id)
+        ).filter((tab) => tab.getAttribute('aria-controls') === panelId)
         const tab = tabs[0]
         if (
           tabs.length !== 1 ||
-          attempted.has(tab) ||
+          attempted.has(panelId) ||
           !tab.closest('[role="tablist"]') ||
           (tab.form && tab.type !== 'button') ||
           tab.matches(':disabled,[aria-disabled="true"],[popovertarget],[command]') ||
@@ -255,16 +256,46 @@
         ) {
           return
         }
-        attempted.add(tab)
+        attempted.add(panelId)
         activatingTab = true
         try {
           tab.click()
         } finally {
           activatingTab = false
         }
-        return
+        // A legacy click has no abort signal. Keep the queue until its panel appears,
+        // even when another annotation has already cancelled this lookup.
+        const deadline = performance.now() + 2500
+        while (
+          !document.getElementById(panelId)?.getClientRects().length &&
+          performance.now() < deadline
+        ) {
+          await delay(40)
+        }
+        return true
       }
     }
+  }
+
+  function exposed(el, rect) {
+    // Sample the clipped area so a sticky header covering one edge is harmless.
+    for (const x of [0.5, 0.1, 0.9]) {
+      for (const y of [0.5, 0.1, 0.9]) {
+        const hit = document.elementFromPoint(
+          rect.left + rect.width * x,
+          rect.top + rect.height * y
+        )
+        if (
+          el.contains(hit) ||
+          // An unfilled SVG path may only be hittable on its stroke.
+          (hit?.contains(el) &&
+            (el instanceof SVGGraphicsElement || getComputedStyle(el).pointerEvents === 'none'))
+        ) {
+          return true
+        }
+      }
+    }
+    return false
   }
 
   async function locate(data, token) {
@@ -281,10 +312,16 @@
       if (!data.context) {
         return true
       }
-      const current = captureContext()
+      const current = captureContext(false)
       return current && Object.keys(data.context).every((key) => current[key] === data.context[key])
     }
     if (!matches()) {
+      if (typeof window.monicaReview?.getState !== 'function') {
+        return { ...unavailable, contextUnavailable: true }
+      }
+      if (typeof window.monicaReview.restoreState !== 'function') {
+        return unavailable
+      }
       const timeout = AbortSignal.timeout(2500)
       const signal = AbortSignal.any([token.signal, timeout])
       await Promise.race([
@@ -296,13 +333,17 @@
       }
     }
     const attempted = new Set()
+    let covered = false
     for (let i = 0; i < 24 && !token.signal.aborted; i++) {
+      covered = false
       const el = document.querySelector(data.selector)
       if (!el && !data.context && !attempted.size) {
         return { found: false }
       }
       if (el && (!data.tagName || data.tagName === el.localName)) {
-        revealAncestors(el, attempted)
+        if (await revealAncestors(el, attempted)) {
+          continue // The tab may have replaced the target.
+        }
         const rect = el.getBoundingClientRect()
         if (
           el.isConnected &&
@@ -319,26 +360,29 @@
           }
           el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
           // Account for clipping by scroll containers as well as the iframe viewport.
-          const visible = await new Promise((resolve) => {
+          const intersection = await new Promise((resolve) => {
             const timer = setTimeout(() => {
               observer.disconnect()
-              resolve(false)
+              resolve(null)
             }, 300)
             const observer = new IntersectionObserver(([entry]) => {
               clearTimeout(timer)
               observer.disconnect()
-              resolve(entry.intersectionRatio > 0)
+              resolve(entry.intersectionRatio > 0 ? entry.intersectionRect : null)
             })
             observer.observe(el)
           })
           if (token.signal.aborted || !matches()) {
             return unavailable
           }
-          if (!visible && document.hidden) {
+          if (!intersection && document.hidden) {
             return unavailable
           }
-          if (visible && el.isConnected) {
-            return highlight(el)
+          if (intersection && el.isConnected) {
+            if (exposed(el, intersection)) {
+              return highlight(el)
+            }
+            covered = true
           }
         }
       }
@@ -351,7 +395,7 @@
     if (!target || (data.tagName && data.tagName !== target.localName)) {
       return { found: false }
     }
-    return unavailable
+    return { ...unavailable, covered }
   }
 
   function highlight(el) {
