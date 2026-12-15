@@ -166,16 +166,33 @@ export async function runWelinkCli(
   const subcommand = args.slice(0, 2).join(' ')
   return withSpan('workbench.welink.cli', async (span) => {
     span.setAttribute('command', subcommand)
+    // #870: record the exact invocation (argv + route) so the diagnostic bundle shows more than
+    // the verb, and exit code / raw stderr are readable when a call fails.
+    span.setAttribute('cli.argv', ['welink-cli', ...args].join(' '))
+    span.setAttribute('cli.route', route.wslDistro ? `wsl:${route.wslDistro}` : 'local')
     try {
+      let result: { stdout: string; stderr: string }
       if (route.wslDistro) {
         const command = ['welink-cli', ...args].map((part) => shellQuote(part)).join(' ')
-        return await execCommandInWslOrThrow({ distro: route.wslDistro }, command, timeoutMs)
+        result = await execCommandInWslOrThrow({ distro: route.wslDistro }, command, timeoutMs)
+      } else {
+        result = await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
       }
-      return await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
+      span.setAttribute('cli.exitCode', 0)
+      return result
     } catch (error) {
       const reportError = toWelinkReportError(error, subcommand)
       span.setAttribute('status', 'failed')
       span.setAttribute('errorCode', reportError.category)
+      const exitCode = (error as { code?: unknown }).code
+      if (typeof exitCode === 'number' || typeof exitCode === 'string') {
+        span.setAttribute('cli.exitCode', exitCode)
+      }
+      const stderr = (error as { stderr?: unknown }).stderr
+      if (typeof stderr === 'string' && stderr.length > 0) {
+        // Keep the raw stderr verbatim (bounded) so the bundle shows what the CLI actually said.
+        span.setAttribute('cli.stderr', stderr.slice(-2000))
+      }
       span.fail(reportError.detail)
       throw reportError
     }
