@@ -30,19 +30,20 @@ export const MetricReadingEvidenceSchema = materialObject({
   ref: MetricReferenceSchema,
   value: z.union([z.number().finite(), z.string()]),
   unit: z.string(),
+  sub: z.string().optional(),
+  detail: z.string().optional(),
   collectedAt: z.iso.datetime({ offset: true }),
   source: Id,
   collectorRevision: Id,
   observation: z.discriminatedUnion('kind', [
     materialObject({ kind: z.literal('instant'), observedAt: z.iso.datetime({ offset: true }) }),
     materialObject({
-        kind: z.literal('window'),
-        start: z.iso.datetime({ offset: true }),
-        end: z.iso.datetime({ offset: true }),
-        granularity: z.enum(['day', 'week']),
-        timezone: Id
-      })
-      .refine((window) => Date.parse(window.end) > Date.parse(window.start), 'Invalid time window')
+      kind: z.literal('window'),
+      start: z.iso.datetime({ offset: true }),
+      end: z.iso.datetime({ offset: true }),
+      granularity: z.enum(['day', 'week']),
+      timezone: Id
+    }).refine((window) => Date.parse(window.end) > Date.parse(window.start), 'Invalid time window')
   ])
 })
 
@@ -63,11 +64,11 @@ export const VersionGoalSchema = materialObject({
 })
 
 export const VersionTaskReferenceSchema = materialObject({
-    provider: Id,
-    repository: Id,
-    number: z.number().int().positive(),
-    goalId: Id.optional()
-  })
+  provider: Id,
+  repository: Id,
+  number: z.number().int().positive(),
+  goalId: Id.optional()
+})
 
 // Require an explicit host before native normalization; absence is not the local host.
 const TaskSnapshotSource = z
@@ -237,28 +238,27 @@ const LegacyRoundSnapshotSchema = materialObject({
 })
 
 export const LegacyAcceptanceRoundSchema = materialObject({
-    id: Id,
-    week: Id,
-    kind: z.enum(['progress', 'final']),
-    closedAt: z.iso.datetime({ offset: true }).optional(),
-    sourceCommit: SourceCommit.optional(),
-    sourceRevision: MaterialRevision.optional(),
-    snapshot: LegacyRoundSnapshotSchema
-  })
-  .superRefine((round, context) => {
-    if (Boolean(round.sourceCommit) !== Boolean(round.sourceRevision)) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Round source commit and revision must be paired'
-      })
-    }
-    if (round.sourceCommit && !round.closedAt) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Only a closed round can reference frozen material'
-      })
-    }
-  })
+  id: Id,
+  week: Id,
+  kind: z.enum(['progress', 'final']),
+  closedAt: z.iso.datetime({ offset: true }).optional(),
+  sourceCommit: SourceCommit.optional(),
+  sourceRevision: MaterialRevision.optional(),
+  snapshot: LegacyRoundSnapshotSchema
+}).superRefine((round, context) => {
+  if (Boolean(round.sourceCommit) !== Boolean(round.sourceRevision)) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Round source commit and revision must be paired'
+    })
+  }
+  if (round.sourceCommit && !round.closedAt) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Only a closed round can reference frozen material'
+    })
+  }
+})
 
 export const LegacyAcceptanceDirectiveSchema = materialObject({
   id: Id,

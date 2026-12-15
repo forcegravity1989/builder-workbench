@@ -33,8 +33,8 @@
     var style = document.createElement('style')
     style.id = 'bw-anno-styles'
     style.textContent =
-      `.${HIGHLIGHT_CLASS} { outline: 2px solid #f59e0b; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(245,158,11,.25); }` +
-      `.${HOVER_CLASS} { outline: 2px dashed #f59e0b; outline-offset: 2px; }` +
+      `.${HIGHLIGHT_CLASS} { outline: 2px solid #0284c7 !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px rgba(56,189,248,.3) !important; }` +
+      `.${HOVER_CLASS} { outline: 2px dashed #0284c7 !important; outline-offset: 2px !important; box-shadow: inset 0 0 0 100vmax rgba(56,189,248,.12) !important; }` +
       // The viewer's own crosshair never shows because this iframe covers it; the selection
       // cursor has to be set inside the shared document. It outranks page rules (inline cursor,
       // links) and the hover rule above.
@@ -60,6 +60,9 @@
   }
 
   function selectorFor(el) {
+    if (el === document.body || el === document.documentElement) {
+      return 'body'
+    }
     try {
       if (el.id) {
         return `#${CSS.escape(el.id)}`
@@ -112,13 +115,14 @@
     event.preventDefault()
     event.stopPropagation()
     var el = event.target
-    stopSelecting()
+    clearHover()
     clearHighlight()
     el.classList.add(HIGHLIGHT_CLASS)
     highlighted = el
     post({
       type: 'bw-anno-select',
       selector: selectorFor(el),
+      tagName: el.localName.slice(0, 64),
       text: textFor(el),
       rect: {
         x: Math.round(el.getBoundingClientRect().left),
@@ -136,20 +140,30 @@
     event.preventDefault()
     clearHover()
     hovered = /** @type {Element} */ (event.target)
-    if (hovered && hovered.classList) {
+    if (hovered && hovered !== highlighted && hovered.classList) {
       hovered.classList.add(HOVER_CLASS)
     }
   }
 
   function onKeyDown(event) {
-    if (selecting && event.key === 'Escape') {
+    if (selecting && !event.isComposing && event.keyCode !== 229 && event.key === 'Escape') {
       event.preventDefault()
-      stopSelecting()
       post({ type: 'bw-anno-cancel' })
     }
   }
 
+  // Layout and scrolling stay inside the opaque-origin document.
+  function reportBounds() {
+    if (!selecting || !highlighted) {
+      return
+    }
+    const { x, y, width, height } = highlighted.getBoundingClientRect()
+    post({ type: 'bw-anno-bounds', rect: { x, y, width, height } })
+  }
+
   function startSelecting() {
+    window.addEventListener('resize', reportBounds)
+    document.addEventListener('scroll', reportBounds, true)
     selecting = true
     clearHighlight()
     injectStyles()
@@ -159,6 +173,8 @@
   }
 
   function stopSelecting() {
+    window.removeEventListener('resize', reportBounds)
+    document.removeEventListener('scroll', reportBounds, true)
     selecting = false
     document.removeEventListener('click', onSelectionClick, true)
     document.removeEventListener('mouseover', onSelectionOver, true)

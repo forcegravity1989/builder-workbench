@@ -28,11 +28,12 @@ export type WelinkGatewayService = {
   statuses(): Record<string, WelinkGatewayStatus>
 }
 
-/** Everything a deleted bot leaves here: its sealed pair and its conversation map. */
+/** Everything a deleted bot leaves here: its sealed pair, its conversation map and its group mode. */
 export function forgetWelinkGatewayState(botId: string): void {
   const folder = welinkGatewayFolder()
   rmSync(join(folder, `${botId}.welink-credentials.json`), { force: true })
   rmSync(join(folder, `${botId}.conversations.json`), { force: true })
+  rmSync(join(folder, `${botId}.group-mode.json`), { force: true })
 }
 
 export function createWelinkGatewayService(

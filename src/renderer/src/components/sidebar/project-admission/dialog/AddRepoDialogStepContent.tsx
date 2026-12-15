@@ -1,4 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { CloneStep } from './AddRepoCloneStep'
 import { RemoteStep } from './AddRepoRemoteStep'
 import { useServerSshProjects } from '../host-selection/use-server-ssh-projects'
@@ -34,7 +35,7 @@ type AddRepoDialogStepContentProps = {
   cloneDestination: string
   cloneError: string | null
   cloneFolder: CloneFolderOverride | null
-  cloneProgress: { phase: string; percent: number } | null
+  cloneProgress: RepoCloneProgress | null
   isCloning: boolean
   sshTargets: (SshTarget & { state?: SshConnectionState })[]
   selectedTargetId: string | null

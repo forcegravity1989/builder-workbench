@@ -71,10 +71,15 @@ class RequestDiagnostics:
         usage = fields.get("upstream_usage")
         error = fields.get("relay_error")
         stop = error if isinstance(error, str) and re.fullmatch(r"overflow_[a-z_]{1,64}", error) else None
+        # The relay records the prepared size before opening the tunnel. A
+        # rejected initial CONNECT sent nothing. A retry after HTTP 400 did.
+        outbound = fields.get("monica_next_hop_bytes")
+        if fields.get("network_failure_phase") == "proxy_connect" and not fields.get("bad_request_retry_count"):
+            outbound = None
         record.update(
             zstdBytes=(fields.get("transport_wire_bytes") if fields.get("transport_content_encoding") == "zstd" else None),
-            outboundBytes=fields.get("monica_next_hop_bytes"),
-            localNextHop=("monica_next_hop_bytes" in fields and "outbound_wire_bytes" not in fields),
+            outboundBytes=outbound,
+            localNextHop=(outbound is not None and "outbound_wire_bytes" not in fields),
             summaryCalls=fields.get("overflow_compaction_calls", 0),
             reused=fields.get("overflow_cache_hit", False),
             stopReason=stop,
@@ -82,7 +87,8 @@ class RequestDiagnostics:
             coveredItems=fields.get("overflow_covered_items"),
             status=fields.get("client_error_status", fields.get("status")),
             state=fields.get("state", "relay_error"),
-            summaryFailed=str(fields.get("relay_error", "")).startswith("overflow_compaction_"),
+            summaryFailed=(str(error).startswith("overflow_compaction_") or
+                           (error == "inspector_proxy_connect_failed" and fields.get("overflow_compaction_calls", 0) > 0)),
             inputTokens=usage.get("input_tokens") if isinstance(usage, dict) else None,
         )
         with self.lock:
