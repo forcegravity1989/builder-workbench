@@ -65,6 +65,12 @@ export async function clone(ctx, c) {
   ctx.step('观察 Git 百分比、完成提示、导入和关窗')
   const observer = await dialog.evaluateHandle((node, dest) => {
     const samples = []
+    const gitHundreds = []
+    const unsubscribe = window.api.repos.onCloneProgress(({ percent, phase, progressId }) => {
+      if (percent === 100) {
+        gitHundreds.push({ at: Date.now(), phase, progressId })
+      }
+    })
     let maxGap = 0
     let lastFrame = Date.now()
     const observe = () => {
@@ -106,14 +112,15 @@ export async function clone(ctx, c) {
     }
     let handle = requestAnimationFrame(tick)
     function stop() {
+      unsubscribe()
       observer.disconnect()
       cancelAnimationFrame(handle)
     }
-    return { samples, stop, gap: () => maxGap }
+    return { samples, gitHundreds, stop, gap: () => maxGap }
   }, destination.replaceAll('\\', '/').toLowerCase())
   const captured = new Set()
   const tried = new Set()
-  let maxFrameGap
+  let observations
   const phases = await (async () => {
     try {
       await dialog.getByRole('button', { name: /^(克隆|Clone)$/ }).click()
@@ -128,19 +135,25 @@ export async function clone(ctx, c) {
             return samples
           }
           for (const key of ['percent', 'finishing', 'importing']) {
-            if (!current[key] || tried.has(key)) {
+            if (!current[key]) {
               continue
             }
-            tried.add(key)
+            const entered = samples.findLastIndex((sample) => !sample.open || !sample[key]) + 1
+            const evidence = `${key}:${entered}`
+            if (tried.has(evidence)) {
+              continue
+            }
+            tried.add(evidence)
             const ok = await ctx.shot(key)
             if (
               ok &&
               (await observer.evaluate(
-                (o, k) => o.samples.at(-1)?.open && o.samples.at(-1)?.[k],
-                key
+                ({ samples }, { key, entered }) =>
+                  samples.slice(entered).every((sample) => sample.open && sample[key]),
+                { key, entered }
               ))
             ) {
-              captured.add(key)
+              captured.add(evidence)
             }
           }
           return false
@@ -149,13 +162,14 @@ export async function clone(ctx, c) {
         20
       )
     } finally {
-      maxFrameGap = await observer.evaluate((o) => {
+      observations = await observer.evaluate((o) => {
         o.stop()
-        return o.gap()
+        return { maxFrameGap: o.gap(), gitHundreds: o.gitHundreds }
       })
       await observer.dispose()
     }
   })()
+  const { maxFrameGap, gitHundreds } = observations
   const exit = gitExit(c.trace, c.url, start)
   const final = phases.at(-1)
   const registered = await count()
@@ -167,25 +181,35 @@ export async function clone(ctx, c) {
     head,
     exit,
     maxFrameGap,
+    gitHundreds,
     phases
   })
-  const lastPercent = phases.findLast(
-    (s, i) => s.open && s.percent && !phases[i - 1]?.percent && s.at < exit
+  const startOfPhase = (s, i, key) => s.open && s[key] && !phases[i - 1]?.[key]
+  const capturedPhase = (key, index) => captured.has(`${key}:${index}`)
+  const lastHundred = gitHundreds.findLast((progress) => progress.at >= start && progress.at < exit)
+  const finishingIndex = phases.findLastIndex(
+    (s, i) =>
+      startOfPhase(s, i, 'finishing') &&
+      s.at < exit &&
+      gitHundreds.some((progress) => progress.at >= start && progress.at <= s.at)
   )
-  const finish = phases.find((s) => s.open && s.finishing && lastPercent && s.at >= lastPercent.at)
-  const importing = phases.find((s) => s.open && s.importing)
+  const percentIndex = phases.findLastIndex((s, i) => startOfPhase(s, i, 'percent') && s.at < exit)
+  const importingIndex = phases.findIndex((s) => s.open && s.importing)
+  const finish = phases[finishingIndex]
+  const percent = phases[percentIndex]
+  const importing = phases[importingIndex]
   const enough =
-    lastPercent &&
+    lastHundred &&
+    percent &&
     maxFrameGap < 250 &&
-    exit - lastPercent.at >= 300 &&
-    captured.has('percent') &&
-    phases.find((s) => s.at > lastPercent.at && (!s.open || !s.percent))?.at >= exit
-  if ((finish && lastPercent) || enough) {
-    ctx.check(
-      'Git 完成提示',
-      !!finish && !!lastPercent && finish.at >= lastPercent.at && finish.at < exit,
-      { at: finish?.at, exit }
-    )
+    exit - Math.max(percent.at, lastHundred.at) >= 300 &&
+    capturedPhase('percent', percentIndex) &&
+    phases.slice(percentIndex + 1).find((s) => !s.open || !s.percent)?.at >= exit
+  if (finish || enough) {
+    const hundred = finish
+      ? gitHundreds.findLast((progress) => progress.at >= start && progress.at <= finish.at)
+      : lastHundred
+    ctx.check('Git 完成提示', !!finish, { at: finish?.at, hundred, exit })
   }
   if (importing || (maxFrameGap < 250 && final.at - exit >= 300)) {
     ctx.check('Git 退出后导入', !!importing && importing.at >= exit && importing.at < final.at, {
@@ -195,9 +219,11 @@ export async function clone(ctx, c) {
   }
   await ctx.shot('关窗后')
   requireFixture(
-    lastPercent &&
-      (finish ? captured.has('finishing') : enough) &&
-      (importing ? captured.has('importing') : maxFrameGap < 250 && final.at - exit >= 300),
+    lastHundred &&
+      (finish ? capturedPhase('finishing', finishingIndex) : enough) &&
+      (importing
+        ? capturedPhase('importing', importingIndex)
+        : maxFrameGap < 250 && final.at - exit >= 300),
     '阶段过短或未取得两段提示画面，保留已确认的失败'
   )
 }

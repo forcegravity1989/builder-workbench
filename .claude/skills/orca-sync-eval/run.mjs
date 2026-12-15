@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { browserPlacement, refresh } from './browser.mjs'
@@ -20,6 +20,8 @@ const cases = {
 const [, , configFile, id] = process.argv
 const config = configuration(configFile)
 const { stage, sha, target, fixture, profile, port, renderer } = config
+const restartMode = config.M084?.restart ?? 'native'
+requireFixture(['native', 'supervised'].includes(restartMode), 'M084 重启方式无效')
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const tool = git(import.meta.dirname, 'rev-parse', 'HEAD')
@@ -58,6 +60,7 @@ const result = {
   fixture,
   catalog: config.catalog,
   id,
+  ...(id === 'M084' ? { restartMode } : {}),
   start: Date.now(),
   quota: null,
   steps: [],
@@ -69,54 +72,86 @@ const result = {
 }
 const save = () => writeFileSync(path.join(dir, 'result.json'), JSON.stringify(result, null, 2))
 const browsers = new Set()
+let restartSequence = 0
+
+function processExited(pid) {
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch (error) {
+    if (error.code === 'ESRCH') {
+      return true
+    }
+    throw error
+  }
+}
+
 async function connect(endpoint = config, restarting = false) {
   requireFixture(
     Number.isInteger(endpoint.port) && endpoint.port > 0 && endpoint.port < 65536,
     'CDP 端口无效'
   )
   const { chromium } = createRequire(path.resolve(target, 'package.json'))('playwright-core')
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${endpoint.port}`, {
-    timeout: 8000
-  })
+  const cdpOrigin = `http://127.0.0.1:${endpoint.port}`
+  let websocket
+  if (id === 'M084' && restartMode === 'supervised') {
+    const response = await fetch(`${cdpOrigin}/json/version`, { signal: AbortSignal.timeout(4000) })
+    requireFixture(response.ok, '无法读取 CDP 端点')
+    websocket = (await response.json()).webSocketDebuggerUrl
+    const url = new URL(websocket)
+    requireFixture(
+      url.origin === `ws://127.0.0.1:${endpoint.port}` &&
+        url.pathname.startsWith('/devtools/browser/'),
+      'CDP WebSocket 归属不符'
+    )
+  }
+  const browser = await chromium.connectOverCDP(websocket ?? cdpOrigin, { timeout: 8000 })
   browsers.add(browser)
-  const pages = browser
-    .contexts()
-    .flatMap((c) => c.pages())
-    .filter((p) => new URL(p.url()).origin === endpoint.renderer)
-  requireFixture(pages.length === 1, '无法唯一识别 renderer')
-  const page = pages[0]
-  page.setDefaultTimeout(8000)
-  await page.waitForFunction(
-    () => window.__store?.getState().workspaceSessionReady === true && Boolean(window.api?.mobile),
-    null,
-    { timeout: 20000 }
-  )
-  const { identity, active } = await page.evaluate(async () => ({
-    identity: await window.api.app.getIdentity(),
-    active: window.__store.getState().activeOrcaProfileId
-  }))
-  const normalize = (p) => path.win32.normalize(p).toLowerCase()
-  requireFixture(
-    identity.isDev &&
-      identity.devRepoRoot &&
-      normalize(identity.devRepoRoot) === normalize(endpoint.target) &&
-      active &&
-      active === endpoint.profile,
-    '实际开发树或活动 profile 不符'
-  )
-  const session = await browser.newBrowserCDPSession()
-  const { processInfo } = await session.send('SystemInfo.getProcessInfo')
-  const pid = processInfo.find((p) => p.type === 'browser')?.id
-  await session.detach()
-  requireFixture(pid && (restarting || endpoint.pid === pid), 'CDP 进程归属不符')
-  result.instances.push({
-    port: endpoint.port,
-    pid,
-    renderer: endpoint.renderer,
-    profile: active,
-    sourceMatched: true
-  })
-  return { page, browser, pid }
+  try {
+    const pages = browser
+      .contexts()
+      .flatMap((c) => c.pages())
+      .filter((p) => new URL(p.url()).origin === endpoint.renderer)
+    requireFixture(pages.length === 1, '无法唯一识别 renderer')
+    const page = pages[0]
+    page.setDefaultTimeout(8000)
+    await page.waitForFunction(
+      () =>
+        window.__store?.getState().workspaceSessionReady === true && Boolean(window.api?.mobile),
+      null,
+      { timeout: 20000 }
+    )
+    const { identity, active } = await page.evaluate(async () => ({
+      identity: await window.api.app.getIdentity(),
+      active: window.__store.getState().activeOrcaProfileId
+    }))
+    const normalize = (p) => path.win32.normalize(p).toLowerCase()
+    requireFixture(
+      identity.isDev &&
+        identity.devRepoRoot &&
+        normalize(identity.devRepoRoot) === normalize(endpoint.target) &&
+        active &&
+        active === endpoint.profile,
+      '实际开发树或活动 profile 不符'
+    )
+    const session = await browser.newBrowserCDPSession()
+    const { processInfo } = await session.send('SystemInfo.getProcessInfo')
+    const pid = processInfo.find((p) => p.type === 'browser')?.id
+    await session.detach()
+    requireFixture(pid && (restarting || endpoint.pid === pid), 'CDP 进程归属不符')
+    result.instances.push({
+      port: endpoint.port,
+      pid,
+      renderer: endpoint.renderer,
+      profile: active,
+      sourceMatched: true
+    })
+    return { page, browser, pid, websocket }
+  } catch (error) {
+    await browser.close().catch(() => {})
+    browsers.delete(browser)
+    throw error
+  }
 }
 const ctx = {
   config,
@@ -163,12 +198,47 @@ const ctx = {
   },
   async restart() {
     const old = ctx.host
+    const sequence = ++restartSequence
+    const supervised = restartMode === 'supervised'
     const nonce = await old.page.evaluate(() => {
       const token = crypto.randomUUID()
       localStorage.setItem('orca-eval-restart', token)
       return token
     })
-    await old.page.evaluate(() => window.api.app.relaunch())
+    if (supervised) {
+      let quitError
+      try {
+        await old.page.evaluate(() => window.api.app.quit())
+      } catch (error) {
+        // The renderer can disappear before the quit response is delivered.
+        quitError = error
+      }
+      await until(() => processExited(old.pid), 15000).catch((error) => {
+        throw quitError ?? error
+      })
+      ctx.event('重启前进程已退出', { sequence, mode: restartMode, previous: old.pid })
+      const request = path.join(dir, `restart-${sequence}.request`)
+      const temporary = `${request}.tmp`
+      writeFileSync(
+        temporary,
+        JSON.stringify(
+          {
+            sequence,
+            mode: restartMode,
+            previousPid: old.pid,
+            port,
+            renderer,
+            profile
+          },
+          null,
+          2
+        ),
+        { flag: 'wx' }
+      )
+      renameSync(temporary, request)
+    } else {
+      await old.page.evaluate(() => window.api.app.relaunch())
+    }
     await until(() => !old.browser.isConnected(), 15000)
     let lastError
     await until(
@@ -181,7 +251,9 @@ const ctx = {
           lastError = error
           return false
         }
-        if (next.pid === old.pid) {
+        if (next.pid === old.pid || (supervised && next.websocket === old.websocket)) {
+          await next.browser.close().catch(() => {})
+          browsers.delete(next.browser)
           return false
         }
         requireFixture(
@@ -198,10 +270,18 @@ const ctx = {
       throw lastError ?? error
     })
     const next = ctx.host
-    ctx.event('重启后连接', { previous: old.pid, current: next.pid })
+    ctx.event('重启后连接', {
+      sequence,
+      mode: restartMode,
+      previous: old.pid,
+      current: next.pid,
+      ...(supervised ? { websocketChanged: next.websocket !== old.websocket } : {})
+    })
     await wait(5000)
     requireFixture(
-      next.browser.isConnected() && !next.page.isClosed(),
+      next.browser.isConnected() &&
+        !next.page.isClosed() &&
+        (!supervised || !processExited(next.pid)),
       '重启后进程或页面在稳定观察期间退出'
     )
     await next.page.evaluate(() => localStorage.removeItem('orca-eval-restart'))

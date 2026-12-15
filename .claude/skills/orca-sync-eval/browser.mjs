@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -213,25 +214,19 @@ function sendKey(ctx, key) {
     [
       '-NoProfile',
       '-NonInteractive',
-      '-Command',
-      [
-        '$ErrorActionPreference="Stop"',
-        'Add-Type -AssemblyName System.Windows.Forms',
-        'Add-Type -Name Native -Namespace Eval -MemberDefinition \'[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);\'',
-        '[uint32]$owner=0',
-        '$null=[Eval.Native]::GetWindowThreadProcessId([Eval.Native]::GetForegroundWindow(),[ref]$owner)',
-        'Write-Output $owner',
-        `if($owner -ne ${pid}){exit 0}`,
-        `[Windows.Forms.SendKeys]::SendWait("${key === 'Ctrl+R' ? '^r' : '{F5}'}")`,
-        '$null=[Eval.Native]::GetWindowThreadProcessId([Eval.Native]::GetForegroundWindow(),[ref]$owner)',
-        'Write-Output $owner'
-      ].join(';')
+      '-File',
+      fileURLToPath(new URL('./send-key.ps1', import.meta.url)),
+      String(pid),
+      key
     ],
     { timeout: 15000, windowsHide: true, stdio: 'pipe', encoding: 'utf8' }
   )
-  const [before, after] = output.trim().split(/\s+/).map(Number)
-  ctx.event(`按键 ${key}`, { expected: pid, before, after })
-  requireFixture(before === pid && after === pid, '按键前后前台进程与被测实例不一致')
+  const focus = JSON.parse(output)
+  ctx.event(`按键 ${key}`, { expected: pid, ...focus })
+  requireFixture(
+    focus.sent && focus.sameWindow && focus.before === pid && focus.after === pid,
+    '按键前后前台窗口与被测实例不一致'
+  )
 }
 export async function refresh(ctx) {
   const { page } = ctx
