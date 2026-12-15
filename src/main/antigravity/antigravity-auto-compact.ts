@@ -13,7 +13,6 @@ import type { AgentSessionMutationResult } from '../../shared/agent-session/agen
 import { DEFAULT_WIRE_BUDGET_BYTES } from './antigravity-incremental-gzip'
 import {
   isAntigravityGzipRelayEnabled,
-  onAntigravityRelayTelemetry,
   type AntigravityRelayTelemetryEvent
 } from './antigravity-gzip-relay'
 
@@ -33,6 +32,11 @@ export type AntigravityAutoCompactRunResult = {
   reason?: AntigravityAutoCompactReason
 }
 
+export type AntigravityLatestTurnContextUsage = {
+  turnId?: string
+  contextUsage: AgentSessionContextUsage
+}
+
 type SessionState = {
   usedTokens: number | null
   wireBytes: number | null
@@ -41,6 +45,10 @@ type SessionState = {
   awaitingFreshUsage: boolean
   inFlight: Promise<AntigravityAutoCompactRunResult> | null
   lastFailureAt: number | null
+  latestObservedTurnId: string | null
+  latestObservedCapturedAt: number | null
+  compactedTurnId: string | null
+  compactedCapturedAt: number | null
 }
 
 export type AntigravityAutoCompactDeps = {
@@ -49,6 +57,10 @@ export type AntigravityAutoCompactDeps = {
     sessionId: string,
     clientOperationId: string
   ) => Promise<AgentSessionMutationResult<AgentSessionConversationCommandResult>>
+  readLatestTurnContextUsage?: (
+    sessionId: string
+  ) => AntigravityLatestTurnContextUsage | null | Promise<AntigravityLatestTurnContextUsage | null>
+  waitForCompactionSettled?: (sessionId: string, clientOperationId: string) => Promise<boolean>
   tokenThreshold?: () => number
   failureCooldownMs?: number
   now?: () => number
@@ -87,8 +99,19 @@ function emptyState(): SessionState {
     nearWireBudget: false,
     awaitingFreshUsage: false,
     inFlight: null,
-    lastFailureAt: null
+    lastFailureAt: null,
+    latestObservedTurnId: null,
+    latestObservedCapturedAt: null,
+    compactedTurnId: null,
+    compactedCapturedAt: null
   }
+}
+
+function resetUsageForStaleCompaction(state: SessionState): void {
+  state.usedTokens = null
+  state.wireBytes = null
+  state.nearWireBudget = false
+  state.awaitingFreshUsage = true
 }
 
 export class AntigravityAutoCompactCoordinator {
@@ -117,14 +140,59 @@ export class AntigravityAutoCompactCoordinator {
     if (used.kind === 'unknown') {
       // Emitted after Antigravity compaction (`compactionUsageIsStale: true`): block re-triggering
       // until a subsequent turn reports real post-compaction usage.
-      state.usedTokens = null
-      state.wireBytes = null
-      state.nearWireBudget = false
-      state.awaitingFreshUsage = true
+      resetUsageForStaleCompaction(state)
       return
     }
     const tokens = used.kind === 'report' ? used.usedTokens : contextTokensFromUsage(used.usage)
     state.usedTokens = tokens
+    state.latestObservedCapturedAt = used.capturedAt
+    state.awaitingFreshUsage = false
+  }
+
+  observePersistedTurnContextUsage(
+    sessionId: string,
+    snapshot: AntigravityLatestTurnContextUsage | null
+  ): void {
+    if (!snapshot) {
+      return
+    }
+    if (snapshot.turnId?.startsWith('compact:')) {
+      const existing = this.states.get(sessionId)
+      if (existing) {
+        resetUsageForStaleCompaction(existing)
+      }
+      return
+    }
+    const used = snapshot.contextUsage.used
+    if (!used) {
+      return
+    }
+    if (used.kind === 'unknown') {
+      const existing = this.states.get(sessionId)
+      if (existing) {
+        resetUsageForStaleCompaction(existing)
+      }
+      return
+    }
+    const state = this.getOrCreate(sessionId)
+    const capturedAt = used.capturedAt
+    if (state.awaitingFreshUsage) {
+      const sameCompactedTurn =
+        snapshot.turnId !== undefined &&
+        state.compactedTurnId !== null &&
+        snapshot.turnId === state.compactedTurnId
+      const staleCapturedAt =
+        state.compactedCapturedAt !== null && capturedAt <= state.compactedCapturedAt
+      if (sameCompactedTurn || staleCapturedAt) {
+        return
+      }
+    }
+    const tokens = used.kind === 'report' ? used.usedTokens : contextTokensFromUsage(used.usage)
+    state.usedTokens = tokens
+    if (snapshot.turnId !== undefined) {
+      state.latestObservedTurnId = snapshot.turnId
+    }
+    state.latestObservedCapturedAt = capturedAt
     state.awaitingFreshUsage = false
   }
 
@@ -172,6 +240,16 @@ export class AntigravityAutoCompactCoordinator {
     if (!this.deps.isAntigravitySession(sessionId)) {
       return { attempted: false, compacted: false }
     }
+    const existing = this.states.get(sessionId)
+    if (existing?.inFlight !== null && existing?.inFlight !== undefined) {
+      if (phase === 'before-send') {
+        await existing.inFlight.catch(() => undefined)
+      }
+      return { attempted: false, compacted: false }
+    }
+    if (this.deps.readLatestTurnContextUsage) {
+      await this.refreshPersistedContextUsage(sessionId)
+    }
     const state = this.states.get(sessionId)
     if (!state) {
       return { attempted: false, compacted: false }
@@ -198,6 +276,21 @@ export class AntigravityAutoCompactCoordinator {
     }
   }
 
+  private async refreshPersistedContextUsage(sessionId: string): Promise<void> {
+    if (!this.deps.readLatestTurnContextUsage) {
+      return
+    }
+    try {
+      const snapshot = await this.deps.readLatestTurnContextUsage(sessionId)
+      this.observePersistedTurnContextUsage(sessionId, snapshot)
+    } catch (error) {
+      this.deps.warn?.('Failed to read persisted latest-turn context usage', {
+        sessionId,
+        error: error instanceof Error ? error.message : String(error)
+      })
+    }
+  }
+
   private async executeCompaction(
     sessionId: string,
     state: SessionState,
@@ -205,26 +298,40 @@ export class AntigravityAutoCompactCoordinator {
     phase: 'turn-end' | 'before-send'
   ): Promise<AntigravityAutoCompactRunResult> {
     const operationId = `antigravity-auto-compact:${randomUUID()}`
+    const triggeringTurnId = state.latestObservedTurnId
+    const triggeringCapturedAt = state.latestObservedCapturedAt
     try {
       const result = await this.deps.runCompact(sessionId, operationId)
-      const succeeded = result.ok && result.value.state === 'completed' && !result.value.error
-      if (succeeded) {
-        state.awaitingFreshUsage = true
-        state.usedTokens = null
-        state.wireBytes = null
-        state.nearWireBudget = false
-        state.lastFailureAt = null
-        return { attempted: true, compacted: true, reason }
+      const handedOver = result.ok && result.value.state === 'completed' && !result.value.error
+      if (!handedOver) {
+        state.lastFailureAt = this.now()
+        this.deps.warn?.('Antigravity auto-compaction did not complete; degrading to normal flow', {
+          sessionId,
+          reason,
+          phase,
+          ok: result.ok,
+          ...(result.ok ? { state: result.value.state, error: result.value.error } : {})
+        })
+        return { attempted: true, compacted: false, reason }
       }
-      state.lastFailureAt = this.now()
-      this.deps.warn?.('Antigravity auto-compaction did not complete; degrading to normal flow', {
-        sessionId,
-        reason,
-        phase,
-        ok: result.ok,
-        ...(result.ok ? { state: result.value.state, error: result.value.error } : {})
-      })
-      return { attempted: true, compacted: false, reason }
+      if (this.deps.waitForCompactionSettled) {
+        const settled = await this.deps.waitForCompactionSettled(sessionId, operationId)
+        if (!settled) {
+          state.lastFailureAt = this.now()
+          this.deps.warn?.('Antigravity auto-compaction did not settle; degrading to normal flow', {
+            sessionId,
+            reason,
+            phase,
+            operationId
+          })
+          return { attempted: true, compacted: false, reason }
+        }
+      }
+      resetUsageForStaleCompaction(state)
+      state.compactedTurnId = triggeringTurnId
+      state.compactedCapturedAt = triggeringCapturedAt
+      state.lastFailureAt = null
+      return { attempted: true, compacted: true, reason }
     } catch (error) {
       state.lastFailureAt = this.now()
       this.deps.warn?.('Antigravity auto-compaction failed; degrading to normal flow', {
@@ -244,45 +351,5 @@ export class AntigravityAutoCompactCoordinator {
       this.states.set(sessionId, state)
     }
     return state
-  }
-}
-
-export function bindAntigravityAutoCompactHost(input: {
-  deps: AntigravityAutoCompactDeps
-  subscribeContextUsage: (
-    listener: (sessionId: string, usage: AgentSessionContextUsage | null) => void
-  ) => () => void
-  subscribeTurnCompletions: (listener: {
-    id: string
-    emit: (event: { type: string; completion?: { sessionId: string; outcome: string } }) => void
-  }) => () => void
-}): {
-  beforeUserSend: (sessionId: string) => Promise<void>
-  dispose: () => void
-} {
-  const coordinator = new AntigravityAutoCompactCoordinator(input.deps)
-  const stopUsage = input.subscribeContextUsage((sessionId, usage) => {
-    coordinator.observeContextUsage(sessionId, usage)
-  })
-  const stopRelay = onAntigravityRelayTelemetry((event) => {
-    coordinator.observeRelayTelemetry(event)
-  })
-  const stopTurns = input.subscribeTurnCompletions({
-    id: 'antigravity-auto-compact',
-    emit: (event) => {
-      if (event.type === 'completion' && event.completion?.outcome === 'success') {
-        void coordinator.maybeCompact(event.completion.sessionId, 'turn-end')
-      }
-    }
-  })
-  return {
-    beforeUserSend: async (sessionId: string) => {
-      await coordinator.maybeCompact(sessionId, 'before-send')
-    },
-    dispose: () => {
-      stopUsage()
-      stopRelay()
-      stopTurns()
-    }
   }
 }

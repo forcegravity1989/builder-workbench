@@ -25,10 +25,12 @@ import * as conversation from '../delivery/structured-agent-session-host-deliver
 import { wireStructuredAgentSessionQueuedMessages as wireQueuedMessages } from '../delivery/structured-agent-session-queued-wiring'
 import * as sessionLogger from './structured-agent-session-logger'
 import { createStructuredAgentSessionWorkspaceSleeper } from '../termination/structured-agent-session-workspace-sleep'
+import { ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY } from '../../../antigravity/antigravity-auto-compact'
 import {
-  ANTIGRAVITY_AUTO_COMPACT_CALLER_KEY,
-  bindAntigravityAutoCompactHost
-} from '../../../antigravity/antigravity-auto-compact'
+  bindAntigravityAutoCompactHost,
+  createAntigravityCompactionSettlementWaiter,
+  createAntigravityLatestTurnContextUsageReader
+} from '../../../antigravity/antigravity-auto-compact-host'
 import { computeAgentSessionPayloadFingerprint } from '../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 
 export class StructuredAgentSessionHost {
@@ -165,6 +167,18 @@ export class StructuredAgentSessionHost {
             }
           )
         },
+        readLatestTurnContextUsage: createAntigravityLatestTurnContextUsageReader({
+          readCurrentWork: (sessionId) => this.clientDelivery.readCurrentWork(sessionId),
+          readCurrentWorkAtRest: (sessionId) => this.reads.currentWorkAtRest(sessionId),
+          hasSessionRecord: (sessionId) => deps.store.getRecord(sessionId) !== undefined
+        }),
+        waitForCompactionSettled: createAntigravityCompactionSettlementWaiter({
+          readCurrentWork: (sessionId) => this.clientDelivery.readCurrentWork(sessionId),
+          observeJournalPublications: (sessionId, observer) =>
+            this.clientDelivery.observeJournalPublications(sessionId, observer),
+          subscribeTurnCompletions: (subscriber) =>
+            this.clientDelivery.subscribeTurnCompletions(subscriber)
+        }),
         now: () => this.now(),
         warn: (message, fields) =>
           this.deps.logger?.warn?.(message, { scope: 'antigravity-auto-compact', ...fields })

@@ -6,8 +6,16 @@ import {
   AntigravityAutoCompactCoordinator,
   DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_DIRECT,
   DEFAULT_ANTIGRAVITY_AUTO_COMPACT_TOKENS_WITH_RELAY,
-  resolveAntigravityAutoCompactTokenThreshold
+  resolveAntigravityAutoCompactTokenThreshold,
+  type AntigravityLatestTurnContextUsage
 } from './antigravity-auto-compact'
+import {
+  bindAntigravityAutoCompactHost,
+  createAntigravityCompactionSettlementWaiter,
+  createAntigravityLatestTurnContextUsageReader,
+  type AntigravityHostTurnCompletionSubscriber,
+  type AntigravityHostWorkSnapshot
+} from './antigravity-auto-compact-host'
 
 function completedCompactResult(): AgentSessionMutationResult<AgentSessionConversationCommandResult> {
   return {
@@ -207,5 +215,346 @@ describe('AntigravityAutoCompactCoordinator', () => {
       reason: 'tokens'
     })
     expect(runCompact).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads persisted latest-turn contextUsage when ephemeral observeContextUsage is never called (ACP path) and blocks loops', async () => {
+    let persisted: AntigravityLatestTurnContextUsage | null = {
+      turnId: 'turn-1',
+      contextUsage: estimateUsage(467_975, 100)
+    }
+    const runCompact = vi.fn(async () => completedCompactResult())
+    const coordinator = new AntigravityAutoCompactCoordinator({
+      isAntigravitySession: (id) => id === 'agy-acp',
+      runCompact,
+      readLatestTurnContextUsage: async () => persisted,
+      tokenThreshold: () => 450_000
+    })
+
+    // First turn-end reads persisted usage directly without any ephemeral observeContextUsage call.
+    expect(await coordinator.maybeCompact('agy-acp', 'turn-end')).toEqual({
+      attempted: true,
+      compacted: true,
+      reason: 'tokens'
+    })
+    expect(runCompact).toHaveBeenCalledTimes(1)
+
+    // Stale persisted turn with same turnId & capturedAt must not re-trigger.
+    expect(await coordinator.maybeCompact('agy-acp', 'before-send')).toEqual({
+      attempted: false,
+      compacted: false
+    })
+    // A `/compact` turn with `unknown` usage must not re-trigger or clear awaitingFreshUsage.
+    persisted = {
+      turnId: 'compact:antigravity-auto-compact:op-1',
+      contextUsage: { used: { kind: 'unknown', capturedAt: 200 } }
+    }
+    expect(await coordinator.maybeCompact('agy-acp', 'before-send')).toEqual({
+      attempted: false,
+      compacted: false
+    })
+    // Even a `/compact` turn carrying stale high tokens must never trigger compaction.
+    persisted = {
+      turnId: 'compact:antigravity-auto-compact:op-2',
+      contextUsage: estimateUsage(467_975, 250)
+    }
+    expect(await coordinator.maybeCompact('agy-acp', 'before-send')).toEqual({
+      attempted: false,
+      compacted: false
+    })
+    // Older/same capturedAt on another turnId must also stay blocked while awaiting fresh usage.
+    persisted = {
+      turnId: 'turn-old',
+      contextUsage: estimateUsage(470_000, 100)
+    }
+    expect(await coordinator.maybeCompact('agy-acp', 'before-send')).toEqual({
+      attempted: false,
+      compacted: false
+    })
+    expect(runCompact).toHaveBeenCalledTimes(1)
+
+    // Strictly newer turn with post-compaction usage clears awaitingFreshUsage (below threshold).
+    persisted = {
+      turnId: 'turn-2',
+      contextUsage: estimateUsage(47_802, 300)
+    }
+    expect(await coordinator.maybeCompact('agy-acp', 'turn-end')).toEqual({
+      attempted: false,
+      compacted: false
+    })
+
+    // Later turn crosses threshold again and triggers compaction cleanly.
+    persisted = {
+      turnId: 'turn-3',
+      contextUsage: estimateUsage(455_000, 400)
+    }
+    expect(await coordinator.maybeCompact('agy-acp', 'before-send')).toEqual({
+      attempted: true,
+      compacted: true,
+      reason: 'tokens'
+    })
+    expect(runCompact).toHaveBeenCalledTimes(2)
+  })
+
+  it('compacts immediately on before-send for a resumed session with an already-large persisted turn', async () => {
+    const runCompact = vi.fn(async () => completedCompactResult())
+    const coordinator = new AntigravityAutoCompactCoordinator({
+      isAntigravitySession: () => true,
+      runCompact,
+      readLatestTurnContextUsage: async () => ({
+        turnId: 'turn-resumed',
+        contextUsage: estimateUsage(468_215, 500)
+      }),
+      tokenThreshold: () => 450_000
+    })
+
+    expect(await coordinator.maybeCompact('agy-resumed', 'before-send')).toEqual({
+      attempted: true,
+      compacted: true,
+      reason: 'tokens'
+    })
+    expect(runCompact).toHaveBeenCalledTimes(1)
+  })
+
+  it('blocks before-send until waitForCompactionSettled resolves (both before-send and turn-end -> before-send)', async () => {
+    let settleFirst: ((settled: boolean) => void) | undefined
+    const waitForCompactionSettled = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          settleFirst = resolve
+        })
+    )
+    const runCompact = vi.fn(async () => completedCompactResult())
+    const coordinator = new AntigravityAutoCompactCoordinator({
+      isAntigravitySession: () => true,
+      runCompact,
+      readLatestTurnContextUsage: async () => ({
+        turnId: 'turn-1',
+        contextUsage: estimateUsage(460_000, 100)
+      }),
+      waitForCompactionSettled,
+      tokenThreshold: () => 450_000
+    })
+
+    // Path A: before-send triggers compaction and must wait for settlement, not handover.
+    let beforeSendFinished = false
+    const beforeSendPromise = coordinator.maybeCompact('agy-wait-1', 'before-send').then((res) => {
+      beforeSendFinished = true
+      return res
+    })
+    await vi.waitFor(() => expect(waitForCompactionSettled).toHaveBeenCalledTimes(1))
+    expect(beforeSendFinished).toBe(false)
+
+    settleFirst?.(true)
+    expect(await beforeSendPromise).toEqual({
+      attempted: true,
+      compacted: true,
+      reason: 'tokens'
+    })
+    expect(beforeSendFinished).toBe(true)
+
+    // Path B: turn-end starts compaction in background; concurrent before-send waits until settled.
+    let settleSecond: ((settled: boolean) => void) | undefined
+    waitForCompactionSettled.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          settleSecond = resolve
+        })
+    )
+    const turnEndPromise = coordinator.maybeCompact('agy-wait-2', 'turn-end')
+    await vi.waitFor(() => expect(waitForCompactionSettled).toHaveBeenCalledTimes(2))
+
+    let concurrentSendFinished = false
+    const concurrentSendPromise = coordinator
+      .maybeCompact('agy-wait-2', 'before-send')
+      .then((res) => {
+        concurrentSendFinished = true
+        return res
+      })
+    await Promise.resolve()
+    expect(concurrentSendFinished).toBe(false)
+
+    settleSecond?.(true)
+    expect(await turnEndPromise).toEqual({
+      attempted: true,
+      compacted: true,
+      reason: 'tokens'
+    })
+    expect(await concurrentSendPromise).toEqual({
+      attempted: false,
+      compacted: false
+    })
+    expect(concurrentSendFinished).toBe(true)
+    expect(runCompact).toHaveBeenCalledTimes(2)
+  })
+
+  it('enters cooldown and warns when waitForCompactionSettled returns false (timeout/failure)', async () => {
+    let clock = 1_000
+    const warn = vi.fn()
+    const runCompact = vi.fn(async () => completedCompactResult())
+    const waitForCompactionSettled = vi.fn(async () => false)
+    const coordinator = new AntigravityAutoCompactCoordinator({
+      isAntigravitySession: () => true,
+      runCompact,
+      readLatestTurnContextUsage: async () => ({
+        turnId: 'turn-1',
+        contextUsage: estimateUsage(460_000, 100)
+      }),
+      waitForCompactionSettled,
+      tokenThreshold: () => 450_000,
+      failureCooldownMs: 60_000,
+      now: () => clock,
+      warn
+    })
+
+    expect(await coordinator.maybeCompact('agy-timeout', 'before-send')).toEqual({
+      attempted: true,
+      compacted: false,
+      reason: 'tokens'
+    })
+    expect(warn).toHaveBeenCalledTimes(1)
+
+    // Within cooldown: degrades cleanly without retrying.
+    clock += 30_000
+    expect(await coordinator.maybeCompact('agy-timeout', 'before-send')).toEqual({
+      attempted: false,
+      compacted: false
+    })
+    expect(runCompact).toHaveBeenCalledTimes(1)
+
+    // After cooldown expires, retries and succeeds once settlement returns true.
+    clock += 35_000
+    waitForCompactionSettled.mockResolvedValueOnce(true)
+    expect(await coordinator.maybeCompact('agy-timeout', 'before-send')).toEqual({
+      attempted: true,
+      compacted: true,
+      reason: 'tokens'
+    })
+    expect(runCompact).toHaveBeenCalledTimes(2)
+  })
+})
+
+function mockWorkSnapshot(input: {
+  activeTurnId?: string | null
+  working?: boolean
+  owesAnySend?: boolean
+  latestTurn?: {
+    turnId: string
+    state: 'running' | 'completed' | 'interrupted' | 'unverifiable'
+    outcome?: 'success' | 'failure' | 'cancellation'
+    contextUsage?: AgentSessionContextUsage
+  } | null
+}): AntigravityHostWorkSnapshot {
+  return {
+    activeTurnId: () => input.activeTurnId ?? null,
+    working: () => input.working ?? false,
+    owesAnySend: () => input.owesAnySend ?? false,
+    publishedLatestTurn: () =>
+      input.latestTurn
+        ? {
+            itemId: `turn:${input.latestTurn.turnId}`,
+            observedAt: 1,
+            turn: input.latestTurn
+          }
+        : null
+  }
+}
+
+describe('antigravity-auto-compact-host helpers', () => {
+  it('reads persisted latest-turn contextUsage from currentWork and falls back to at-rest reader', async () => {
+    const readCurrentWork = vi.fn(async () => null)
+    const readCurrentWorkAtRest = vi.fn(async () =>
+      mockWorkSnapshot({
+        latestTurn: {
+          turnId: 'turn-rest',
+          state: 'completed',
+          outcome: 'success',
+          contextUsage: estimateUsage(470_000, 999)
+        }
+      })
+    )
+    const reader = createAntigravityLatestTurnContextUsageReader({
+      readCurrentWork,
+      readCurrentWorkAtRest,
+      hasSessionRecord: () => true
+    })
+
+    const usage = await reader('agy-rest')
+    expect(usage).toEqual({
+      turnId: 'turn-rest',
+      contextUsage: estimateUsage(470_000, 999)
+    })
+    expect(readCurrentWork).toHaveBeenCalledTimes(1)
+    expect(readCurrentWorkAtRest).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for compact turn completion via turnCompletions and handles timeout/failure cleanly', async () => {
+    const subscribers = new Map<string, AntigravityHostTurnCompletionSubscriber>()
+    let currentWork: AntigravityHostWorkSnapshot | null = mockWorkSnapshot({
+      activeTurnId: 'compact:op-1',
+      working: true,
+      latestTurn: { turnId: 'compact:op-1', state: 'running' }
+    })
+    const wait = createAntigravityCompactionSettlementWaiter({
+      readCurrentWork: async () => currentWork,
+      observeJournalPublications: () => () => undefined,
+      subscribeTurnCompletions: (sub) => {
+        subscribers.set(sub.id, sub)
+        return () => {
+          subscribers.delete(sub.id)
+        }
+      },
+      timeoutMs: 50
+    })
+
+    const settledPromise = wait('agy-1', 'op-1')
+    await vi.waitFor(() => expect(subscribers.size).toBe(1))
+    const sub = [...subscribers.values()][0]
+    sub?.emit({
+      type: 'completion',
+      completion: { sessionId: 'agy-1', turnId: 'compact:op-1', outcome: 'success' }
+    })
+    expect(await settledPromise).toBe(true)
+    expect(subscribers.size).toBe(0)
+
+    // Timeout degrades to false cleanly.
+    currentWork = mockWorkSnapshot({
+      activeTurnId: 'compact:op-2',
+      working: true,
+      latestTurn: { turnId: 'compact:op-2', state: 'running' }
+    })
+    expect(await wait('agy-1', 'op-2')).toBe(false)
+    expect(subscribers.size).toBe(0)
+  })
+
+  it('bindAntigravityAutoCompactHost ignores compact: turn completions', async () => {
+    let turnSub: AntigravityHostTurnCompletionSubscriber | undefined
+    const runCompact = vi.fn(async () => completedCompactResult())
+    const readLatestTurnContextUsage = vi.fn(async () => ({
+      turnId: 'turn-1',
+      contextUsage: estimateUsage(460_000, 100)
+    }))
+    const host = bindAntigravityAutoCompactHost({
+      deps: {
+        isAntigravitySession: () => true,
+        runCompact,
+        readLatestTurnContextUsage,
+        tokenThreshold: () => 450_000
+      },
+      subscribeContextUsage: () => () => undefined,
+      subscribeTurnCompletions: (sub) => {
+        turnSub = sub
+        return () => undefined
+      }
+    })
+
+    turnSub?.emit({
+      type: 'completion',
+      completion: { sessionId: 'agy-1', turnId: 'compact:op-1', outcome: 'success' }
+    })
+    await Promise.resolve()
+    expect(readLatestTurnContextUsage).not.toHaveBeenCalled()
+    expect(runCompact).not.toHaveBeenCalled()
+
+    host.dispose()
   })
 })
