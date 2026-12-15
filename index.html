@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实机验证报告：修复「选择范围 → 项目」未注册项目墙泄漏与同名重复</title>
+  <style>
+    :root {
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d8dee4;
+      --accent: #0969da;
+      --green-bg: #dafbe1;
+      --green-fg: #116329;
+      --red-bg: #ffebe9;
+      --red-fg: #82071e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--green-bg);
+      color: var(--green-fg);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .summary-card, .scenario {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .summary-card h2, .scenario h2 { margin: 0 0 12px; font-size: 17px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: #f3f5f8; font-weight: 600; }
+    .pass { color: var(--green-fg); font-weight: 600; }
+    .shots-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 16px;
+      align-items: start;
+      margin-top: 14px;
+    }
+    @media (max-width: 820px) {
+      .shots-row { grid-template-columns: 1fr; }
+    }
+    figure {
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: #f6f8fa;
+      border-top: 1px solid var(--border);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f3f5f8;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <h1>实机验证报告：修复「选择范围 → 项目」未注册项目墙泄漏与同名重复</h1>
+        <span class="badge">PASS · 14/14 断言通过 · 0 前景泄漏</span>
+      </div>
+      <div class="meta" style="margin-top:10px;">
+        <span>分支：<code>forcegravity1989/fix-project-filter-visibility</code></span>
+        <span>验证方式：Windows 隔离隐藏桌面（<code>hidden_desktop_run.py cdp</code>）真壳 Electron + CDP</span>
+        <span>前景桌面泄漏：<code>leaked_to_default_desktop: []</code></span>
+      </div>
+    </header>
+
+    <section class="summary-card">
+      <h2>两层修复与验证覆盖总览</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>层级</th>
+            <th>根因</th>
+            <th>修复改动</th>
+            <th>验证结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>宿主端（RPC）</td>
+            <td><code>repo.list</code> 未对 <code>team-read</code> 过滤 <code>projectVisibility === 'team'</code>，远端个人项目与图标被同步</td>
+            <td>在 <code>buildRepoListReply</code> 中对 <code>accessMode === 'team-read'</code> 仅返回 <code>projectVisibility === 'team'</code> 的仓库及对应 <code>repoIconIds</code></td>
+            <td class="pass">PASS（<code>repo.test.ts</code> 2/2）</td>
+          </tr>
+          <tr>
+            <td>前端（筛选与去重）</td>
+            <td>项目筛选弹窗未调用 <code>isWallRowVisible</code>、未联动 <code>visibleWorkspaceHostIds</code>，且未合并跨主机同名/同身份项目</td>
+            <td>新增 <code>buildSidebarProjectFilterOptions</code> / <code>useSidebarProjectFilterOptions</code>，统一接入 <code>SidebarRepositoryFilterSection</code>、<code>SidebarFilter</code>、徽标计数与菜单项</td>
+            <td class="pass">PASS（<code>sidebar-project-filter-options.test.ts</code> 4/4 + 真壳 4 场景 14/14）</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin:8px 0 0;font-size:13px;color:var(--muted);">
+        测试数据：7 条跨主机仓库登记 —— <code>local-bw</code>（本机 team）+ <code>remote-bw</code>（远端 Builder-Mac team，同远端身份与同名）、<code>remote-team-only</code>（远端 team）、<code>local-personal</code>（本机 personal），以及 3 条应屏蔽项：<code>secret-personal-notes</code>（远端 personal）、<code>unshared-scratch</code>（远端未设 visibility）、<code>deleted-host-proj</code>（已解绑主机）。
+      </p>
+    </section>
+
+    <section class="scenario">
+      <h2>场景 1：全部主机下校验项目墙可见性过滤与跨主机同名去重</h2>
+      <p><strong>操作路径</strong>：工作区选项 → 选择范围 → 项目（主机 = <code>所有主机</code>）。</p>
+      <p><strong>实测结果</strong>：<span class="pass">PASS</span> — 列表仅显示 <code>builder-workbench</code>（合并为 1 条）、<code>team-portal</code>、<code>my-local-lab</code>；远端个人项目 <code>secret-personal-notes</code>、未公开项目 <code>unshared-scratch</code> 与已解绑主机项目 <code>deleted-host-proj</code> 全部不可见。</p>
+      <div class="shots-row">
+        <figure>
+          <img src="01-all-hosts-project-filter.crop.png" alt="场景1 关键区域截图" />
+          <figcaption>关键区域裁图：仅保留项目墙可见项且 builder-workbench 去重为 1 条</figcaption>
+        </figure>
+        <figure>
+          <img src="01-all-hosts-project-filter.png" alt="场景1 完整窗口截图" />
+          <figcaption>完整 Electron 真壳窗口截图</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="scenario">
+      <h2>场景 2：主机筛选切换联动（<code>visibleWorkspaceHostIds = ['local']</code>）</h2>
+      <p><strong>操作路径</strong>：切换主机范围为 <code>本地 Windows</code>，重新打开「选择范围 → 项目」。</p>
+      <p><strong>实测结果</strong>：<span class="pass">PASS</span> — 列表实时收窄为 <code>builder-workbench</code> 与 <code>my-local-lab</code>，纯远端项目 <code>team-portal</code> 自动隐藏，未注册项目仍零泄漏。</p>
+      <div class="shots-row">
+        <figure>
+          <img src="02-local-host-only-linkage.crop.png" alt="场景2 关键区域截图" />
+          <figcaption>关键区域裁图：切换至「本地 Windows」后自动隐藏纯远端项目 team-portal</figcaption>
+        </figure>
+        <figure>
+          <img src="02-local-host-only-linkage.png" alt="场景2 完整窗口截图" />
+          <figcaption>完整 Electron 真壳窗口截图</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="scenario">
+      <h2>场景 3：项目墙卡片写入跨主机多 <code>repoId</code> 时的单胶囊展示</h2>
+      <p><strong>操作路径</strong>：切回「所有主机」，模拟点击项目墙卡片写入 <code>filterRepoIds = ['local-bw', 'remote-bw']</code>，打开「选择范围 → 项目」。</p>
+      <p><strong>实测结果</strong>：<span class="pass">PASS</span> — 外层摘要显示 <code>builder-workbench</code>，面板头部计数为 <code>项目 · 1</code>（非 2），已选区仅展示 1 枚 <code>builder-workbench ×</code> 胶囊，待选列表不再重复出现 <code>builder-workbench</code>。</p>
+      <div class="shots-row">
+        <figure>
+          <img src="03-selected-merged-pill.crop.png" alt="场景3 关键区域截图" />
+          <figcaption>关键区域裁图：跨主机双 repoId 合并展示为单胶囊、计数 · 1</figcaption>
+        </figure>
+        <figure>
+          <img src="03-selected-merged-pill.png" alt="场景3 完整窗口截图" />
+          <figcaption>完整 Electron 真壳窗口截图</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="scenario">
+      <h2>场景 4：点击单胶囊关闭按钮一次性清除跨主机全部 <code>repoId</code></h2>
+      <p><strong>操作路径</strong>：点击 <code>builder-workbench</code> 胶囊右侧的关闭按钮（<code>删除 builder-workbench 筛选条件</code>）。</p>
+      <p><strong>实测结果</strong>：<span class="pass">PASS</span> — <code>filterRepoIds</code> 完整清空为 <code>[]</code>（<code>local-bw</code> 与 <code>remote-bw</code> 一并清除，无残留），外层恢复为 <code>所有项目</code>，待选列表重新出现唯一的 <code>builder-workbench</code>。</p>
+      <div class="shots-row">
+        <figure>
+          <img src="04-after-clear-pill.crop.png" alt="场景4 关键区域截图" />
+          <figcaption>关键区域裁图：点击 × 后清除双端 repoId，恢复所有项目</figcaption>
+        </figure>
+        <figure>
+          <img src="04-after-clear-pill.png" alt="场景4 完整窗口截图" />
+          <figcaption>完整 Electron 真壳窗口截图</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

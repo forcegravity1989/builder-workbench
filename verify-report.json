@@ -1,0 +1,59 @@
+{
+  "seeded": {
+    "repoCount": 7,
+    "envCount": 1
+  },
+  "scenarios": {
+    "allHosts": {
+      "items": [
+        "BWbuilder-workbench",
+        "TPteam-portal",
+        "MLmy-local-lab"
+      ],
+      "pills": [],
+      "menuText": "选择范围主机所有主机项目所有项目分组依据没有任何状态PR项目排序方式代理活动项目排序手动卡片样式经典卡片布局详细显示属性9筛选条件合并显示多个主机显示版本目录隐藏休眠项隐藏默认分支隐藏自动化创建的工作区隐藏 CLI 创建的隐藏其他客户端工作区隐藏分离 HEAD隐藏 bot 工作区 | 项目清除BWbuilder-workbenchTPteam-portalMLmy-local-lab",
+      "hasBuilderWorkbenchOnce": true,
+      "hasTeamPortal": true,
+      "hasLocalPersonal": true,
+      "noRemotePersonalLeak": true,
+      "noRemoteUnsetLeak": true,
+      "noStaleHostLeak": true
+    },
+    "localOnly": {
+      "items": [
+        "BWbuilder-workbench",
+        "MLmy-local-lab"
+      ],
+      "pills": [],
+      "menuText": "选择范围主机本地 Windows项目所有项目分组依据没有任何状态PR项目排序方式代理活动项目排序手动卡片样式经典卡片布局详细显示属性9筛选条件合并显示多个主机显示版本目录隐藏休眠项隐藏默认分支隐藏自动化创建的工作区隐藏 CLI 创建的隐藏其他客户端工作区隐藏分离 HEAD隐藏 bot 工作区 | 项目清除BWbuilder-workbenchMLmy-local-lab",
+      "hasBuilderWorkbenchOnce": true,
+      "hasLocalPersonal": true,
+      "hidesRemoteTeamOnly": true,
+      "noRemoteLeaks": true
+    },
+    "wallCardSelected": {
+      "items": [
+        "TPteam-portal",
+        "MLmy-local-lab"
+      ],
+      "pills": [
+        "删除 builder-workbench 筛选条件"
+      ],
+      "menuText": "选择范围主机所有主机项目builder-workbench分组依据没有任何状态PR项目排序方式代理活动项目排序手动卡片样式经典卡片布局详细显示属性9筛选条件合并显示多个主机显示版本目录隐藏休眠项隐藏默认分支隐藏自动化创建的工作区隐藏 CLI 创建的隐藏其他客户端工作区隐藏分离 HEAD隐藏 bot 工作区 | 项目· 1清除BWbuilder-workbenchTPteam-portalMLmy-local-lab",
+      "pillCount": 1,
+      "builderWorkbenchNotDuplicatedInAvailable": true
+    },
+    "afterClearPill": {
+      "items": [
+        "BWbuilder-workbench",
+        "TPteam-portal",
+        "MLmy-local-lab"
+      ],
+      "pills": [],
+      "menuText": "选择范围主机所有主机项目所有项目分组依据没有任何状态PR项目排序方式代理活动项目排序手动卡片样式经典卡片布局详细显示属性9筛选条件合并显示多个主机显示版本目录隐藏休眠项隐藏默认分支隐藏自动化创建的工作区隐藏 CLI 创建的隐藏其他客户端工作区隐藏分离 HEAD隐藏 bot 工作区 | 项目清除BWbuilder-workbenchTPteam-portalMLmy-local-lab",
+      "filterRepoIds": [],
+      "clearedBothIds": true,
+      "builderWorkbenchRestoredOnce": true
+    }
+  }
+}
