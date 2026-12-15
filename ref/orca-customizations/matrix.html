@@ -56,14 +56,14 @@ footer{margin:0 auto 40px;border-top:1px solid var(--line);padding-top:15px;font
 <div id="content"><div class="blank">请确认 behaviors.js 与此页面在同一目录，并在浏览器中启用 JavaScript。</div></div></div>
 </div>
 </main>
-<footer class="wrap">编号用于跨版本追踪同一体验。展开「查看依据」可查来源及关联场景。验证条件标出常见环境，涉及写入时请使用获授权的测试数据。</footer>
+<footer class="wrap">编号用于跨版本追踪同一体验。展开「查看依据」可查 Orca 基线、来源及关联场景。验证条件标出常见环境，涉及写入时请使用获授权的测试数据。</footer>
 <script src="behaviors.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 const escapeHtml=s=>s.replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
 const entries=globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line=>{
- const [id,group,title,action,expect,env,gap,sources,scenes]=line.split('\t')
- return {id,group,title,action,expect,env,gap,sources,scenes,text:line.toLowerCase()}
+ const [id,group,title,action,expect,env,gap,sources,scenes,orca]=line.split('\t')
+ return {id,group,title,action,expect,env,gap,sources,scenes,orca,text:line.toLowerCase()}
 })
 const groups=[...new Set(entries.map(x=>x.group))]
 const envs=[...new Set(entries.flatMap(x=>x.env.split(' / ')))]
@@ -83,7 +83,7 @@ function sourceLinks(s){
 }
 function row(r){
  const e=escapeHtml
- return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'"><div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code><span class="pill'+(r.env==='桌面'?'':' special')+'">'+e(r.env)+'</span>'+(r.gap?'<span class="pill gap">'+e(r.gap)+'</span>':'')+'</div></div><div class="action">'+e(r.action)+'</div><div class="expected">'+e(r.expect)+'<details><summary>查看依据</summary><p>关联场景 · '+e(r.scenes)+'</p><div class="refs">来源 '+sourceLinks(r.sources)+'</div></details></div></div>'
+ return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'"><div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code><span class="pill'+(r.env==='桌面'?'':' special')+'">'+e(r.env)+'</span>'+(r.gap?'<span class="pill gap">'+e(r.gap)+'</span>':'')+'</div></div><div class="action">'+e(r.action)+'</div><div class="expected">'+e(r.expect)+'<details><summary>查看依据</summary><p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p><p>关联场景 · '+e(r.scenes)+'</p><div class="refs">来源 '+sourceLinks(r.sources)+'</div></details></div></div>'
 }
 function render(){
  const query=$('q').value.trim().toLowerCase(),env=$('environment').value
