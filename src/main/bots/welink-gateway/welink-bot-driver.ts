@@ -141,12 +141,13 @@ export class WelinkBotDriver {
         toolSessionId,
         welinkSessionId,
         groupId,
+        chatReceived: true,
         orcaSessionId: null,
         createdAt: now,
         lastUsedAt: now
       })
-    } else if (entry.groupId !== groupId) {
-      this.deps.conversations.put({ ...entry, groupId, lastUsedAt: Date.now() })
+    } else if (entry.groupId !== groupId || !entry.chatReceived) {
+      this.deps.conversations.put({ ...entry, groupId, chatReceived: true, lastUsedAt: Date.now() })
     } else {
       this.deps.conversations.touch(toolSessionId)
     }
@@ -355,13 +356,29 @@ export class WelinkBotDriver {
     }
   }
 
-  private pushText(toolSessionId: string, text: string): void {
-    if (this.disposed) {
-      return
+  push(groupId: string | null, text: string): string | null {
+    const bot = this.deps.getBot()
+    if (!bot || bot.paused || this.disposed) {
+      return 'ASSISTANT_UNAVAILABLE'
     }
-    for (const frame of buildReplyFrames(toolSessionId, text)) {
-      this.deps.connection.send(frame)
+    if (this.deps.connection.currentStatus.state !== 'open') {
+      return 'ASSISTANT_NOT_CONNECTED'
     }
+    const targets = this.deps.conversations.pushTargets(groupId)
+    if (!targets.length) {
+      return 'SESSION_NOT_FOUND'
+    }
+    if (targets.length > 1) {
+      return 'SESSION_AMBIGUOUS'
+    }
+    return this.pushText(targets[0].toolSessionId, text) ? null : 'SEND_FAILED'
+  }
+
+  private pushText(toolSessionId: string, text: string): boolean {
+    return (
+      !this.disposed &&
+      buildReplyFrames(toolSessionId, text).every((frame) => this.deps.connection.send(frame))
+    )
   }
 
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */

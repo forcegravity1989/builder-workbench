@@ -10,6 +10,7 @@ export type WelinkConversationEntry = {
   welinkSessionId: string
   /** The WeLink group; null in the assistant's direct chat. */
   groupId: string | null
+  chatReceived?: boolean
   /** The bot's Orca session taking this conversation's messages; null until its first one ran. */
   orcaSessionId: string | null
   createdAt: number
@@ -73,6 +74,15 @@ export class WelinkConversationStore {
     return this.load().get(toolSessionId) ?? null
   }
 
+  /** create_session also has a null group until the first chat identifies its target. */
+  pushTargets(groupId: string | null): WelinkConversationEntry[] {
+    return [...this.load().values()].filter(
+      (entry) =>
+        entry.groupId === groupId &&
+        (groupId !== null || entry.chatReceived === true || !!entry.orcaSessionId)
+    )
+  }
+
   put(entry: WelinkConversationEntry): void {
     this.load().set(entry.toolSessionId, entry)
     this.flush()
@@ -93,7 +103,7 @@ export class WelinkConversationStore {
     const entries = this.load()
     const entry = entries.get(toolSessionId)
     if (entry?.orcaSessionId) {
-      entries.set(toolSessionId, { ...entry, orcaSessionId: null })
+      entries.set(toolSessionId, { ...entry, chatReceived: true, orcaSessionId: null })
       this.flush()
     }
   }

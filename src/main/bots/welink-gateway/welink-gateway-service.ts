@@ -12,6 +12,7 @@ import { WelinkConversationStore } from './welink-conversation-map'
 import { readWelinkCredentials } from './welink-credentials'
 import { WelinkGatewayConnection, type WelinkGatewayStatus } from './welink-gateway-connection'
 import { welinkGatewayFolder } from './welink-gateway-paths'
+import { createWelinkPushServer } from './welink-push-server'
 
 type GatewayInstance = {
   connection: WelinkGatewayConnection
@@ -41,12 +42,29 @@ export function createWelinkGatewayService(
 ): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
 
+  const server = createWelinkPushServer((assistant, groupId, text) => {
+    const matches = runtime.bots.list().filter((bot) => bot.name === assistant)
+    if (matches.length > 1) {
+      return 'ASSISTANT_AMBIGUOUS'
+    }
+    if (!matches.length) {
+      return 'ASSISTANT_NOT_FOUND'
+    }
+    const instance = instances.get(matches[0].id)
+    return instance ? instance.driver.push(groupId, text) : 'ASSISTANT_NOT_CONNECTED'
+  })
+  server.on('error', (error) => console.warn('[welink-gateway] local push unavailable', error))
+
   const stopBot = (botId: string): void => {
     const instance = instances.get(botId)
     if (instance) {
       instance.driver.dispose()
       instance.connection.disconnect()
       instances.delete(botId)
+      if (!instances.size) {
+        server.close()
+        server.closeAllConnections()
+      }
     }
   }
 
@@ -87,6 +105,9 @@ export function createWelinkGatewayService(
       turnRunning: botTurns.running
     })
     instances.set(bot.id, { connection, driver })
+    if (instances.size === 1) {
+      server.listen(3000, '127.0.0.1')
+    }
     await connection.connect().catch((error: unknown) => {
       // The connection keeps its own closed status with the reason; a failed first attempt still
       // schedules reconnects from the close handler.
