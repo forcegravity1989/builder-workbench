@@ -144,7 +144,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   const workbenchShell = isWorkbenchShell()
   const activity = workbenchShell ? (
     projectPage?.kind === 'wall' ? (
-      <ProjectWallPage />
+      <ProjectWallPage firstProjectRequested={projectPage.firstProjectRequested} />
     ) : projectPage?.kind === 'version-overview' ? (
       <MilestoneVersionOrigin options={projectPage.options}>
         <VersionOverviewPage

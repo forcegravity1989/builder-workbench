@@ -11,6 +11,7 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import { currentProjectRepo, resolveProjectSource } from './project-source-resolution'
 import { requestVersionSidebarFocus } from './version-sidebar-state'
 import { beginProjectWallVisit } from './wall-refresh'
+import { isWallRowVisible } from './workbench-wall-projects'
 
 /** G2（P6）：版本总览页选项——按项目注册行与版本打开，只读派生，无第二份存储。 */
 export type VersionOverviewOptions = {
@@ -25,7 +26,7 @@ export type VersionOverviewOptions = {
 
 type ProjectSource = Pick<VersionOverviewOptions, 'repoId' | 'hostId'>
 type ProjectPage =
-  | { kind: 'wall' }
+  | { kind: 'wall'; firstProjectRequested?: boolean }
   | { kind: 'project-overview' | 'knowledge'; options: ProjectSource | null }
   | { kind: 'version-overview'; options: VersionOverviewOptions }
   | { kind: 'cycle'; options: { scope: NativeWorkspaceScope; version: string } }
@@ -41,17 +42,31 @@ function setProjectPage(page: ProjectPage): void {
   }
 }
 
-export function openProjectWall(): void {
+function showProjectWall(firstProjectRequested: boolean): void {
   useAppStore.getState().openActivityPage()
   if (projectPage?.kind !== 'wall') {
     beginProjectWallVisit()
   }
-  setProjectPage({ kind: 'wall' })
+  setProjectPage({ kind: 'wall', firstProjectRequested })
+}
+
+export function openProjectWall(): void {
+  showProjectWall(false)
+}
+
+export function openFirstWallProject(): void {
+  showProjectWall(true)
+}
+
+export function clearFirstWallProjectRequest(): void {
+  if (projectPage?.kind === 'wall' && projectPage.firstProjectRequested) {
+    setProjectPage({ kind: 'wall' })
+  }
 }
 
 export function openAddProject(): void {
   const state = useAppStore.getState()
-  if (projectPage?.kind === 'wall' && state.repos.length === 0) {
+  if (projectPage?.kind === 'wall' && !state.repos.some(isWallRowVisible)) {
     state.openModal('add-repo', { stayOnProjectWall: true })
     return
   }

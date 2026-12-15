@@ -29,6 +29,7 @@ import { buildWallHostFact } from './wall-host-facts'
 import { useWallCharters } from './use-wall-charters'
 import { useTeamMemberAvatars } from './use-team-member-avatars'
 import { TeamSettingsDialog } from './TeamSettingsDialog'
+import { FirstWallProjectDialog, useFirstWallProject } from './FirstWallProjectDialog'
 import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { useWallProjects } from './use-wall-projects'
@@ -37,7 +38,11 @@ import { useWallNativeProjectActions } from './wall-native-project-actions'
 import './workbench-wall.css'
 import './project-settings.css'
 
-export function ProjectWallPage() {
+export function ProjectWallPage({
+  firstProjectRequested = false
+}: {
+  firstProjectRequested?: boolean
+}) {
   useWorkbenchScreenUsage('workbench-wall', true)
   const repos = useAppStore((s) => s.repos)
   const environments = useAppStore((s) => s.runtimeEnvironments)
@@ -58,6 +63,7 @@ export function ProjectWallPage() {
   const discard = useRef<(() => void) | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const hasProjects = repos.some(isWallRowVisible)
+  const firstProject = useFirstWallProject(hasProjects, teamSettingsOpen, firstProjectRequested)
   const projects = useWallProjects({ location, type })
   const charters = useWallCharters(projects, refresh)
   // Wall refresh re-reads the directory per spec; avatars follow the same reload key
@@ -190,7 +196,11 @@ export function ProjectWallPage() {
               </h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
-              <WorkbenchWallGuide enabled={!selectedCard && !teamSettingsOpen && !leaveAction} />
+              <WorkbenchWallGuide
+                enabled={
+                  !selectedCard && !teamSettingsOpen && !leaveAction && firstProject.guideReady
+                }
+              />
               <WorkbenchIconButton
                 label="刷新项目目录和墙卡信息"
                 icon={refreshing ? LoaderCircle : RefreshCw}
@@ -303,8 +313,11 @@ export function ProjectWallPage() {
           {!hasProjects ? (
             <div className="empty-center">
               <h2>从一个项目开始</h2>
-              <p>打开已有文件夹、克隆代码仓，或新建项目。</p>
-              <Button onClick={openAddProject} data-contextual-tour-target="workbench-wall-start">
+              <p>打开已有文件夹或克隆代码仓。</p>
+              <Button
+                onClick={(event) => firstProject.open(event.currentTarget)}
+                data-contextual-tour-target="workbench-wall-start"
+              >
                 添加项目
               </Button>
             </div>
@@ -417,6 +430,13 @@ export function ProjectWallPage() {
           />
         )}
         {native.dialogs}
+        {firstProject.visible && (
+          <FirstWallProjectDialog
+            onClose={firstProject.close}
+            onAdd={firstProject.add}
+            onCloseAutoFocus={firstProject.restoreFocus}
+          />
+        )}
         <TeamSettingsDialog open={teamSettingsOpen} onOpenChange={setTeamSettingsOpen} />
         <Dialog
           open={leaveAction !== null}

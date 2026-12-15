@@ -19,7 +19,8 @@ import {
 import { useOnboardingYoloPermissions } from './use-onboarding-yolo-permissions'
 import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { openAddProject, openProjectWall } from '@/workbench/project-page-state'
+import { openFirstWallProject } from '@/workbench/project-page-state'
+import { isWallRowVisible } from '@/workbench/workbench-wall-projects'
 import {
   isSkippedStepIndex,
   remapOpenOnboardingLastCompletedStep,
@@ -44,9 +45,8 @@ export function useOnboardingFlow(
   const pathFailureReason = useAppStore((s) => s.pathFailureReason)
   const openModal = useAppStore((s) => s.openModal)
   const openFirstProjectSetup = useCallback(() => {
-    if (isWorkbenchShell() && useAppStore.getState().repos.length === 0) {
-      openProjectWall()
-      openAddProject()
+    if (isWorkbenchShell() && !useAppStore.getState().repos.some(isWallRowVisible)) {
+      openFirstWallProject()
       return
     }
     openModal('add-repo')
