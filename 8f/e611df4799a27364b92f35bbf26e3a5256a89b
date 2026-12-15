@@ -1,0 +1,23 @@
+ref/orca-customizations/README.md
+  s_a3573b97731986::t_80e2d9f5b74258 29
+ref/orca-customizations/behaviors.js
+  s_a3573b97731986::t_80e2d9f5b74258 173
+ref/orca-customizations/paths.tsv
+  s_a3573b97731986::t_80e2d9f5b74258 154-155,157-159,162,221,243,284,292,295,300,374,389,436,442-443,591,593,712,714,716,885-886,944
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "8fe611df4799a27364b92f35bbf26e3a5256a89b",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
