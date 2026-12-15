@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { PROJECT_BOT_TEMPLATE_ID } from '../../../../../shared/bots/bot-templates'
 import type { Bot } from '../../../../../shared/bot-types'
 import type {
@@ -30,7 +31,20 @@ const SK_MASK = '••••••••'
 const BOUND_ELSEWHERE = 'bound-elsewhere'
 
 const FIELD_CLASS =
-  'h-8 w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+
+function welinkStatusIconClass(status: WelinkGatewayStatus | null): string {
+  if (status?.state === 'open') {
+    return 'text-status-success'
+  }
+  if (status?.state === 'connecting') {
+    return 'text-status-warning'
+  }
+  if (status?.state === 'closed') {
+    return 'text-destructive'
+  }
+  return 'text-muted-foreground'
+}
 
 export function welinkStatusLine(
   status: WelinkGatewayStatus | null,
@@ -182,24 +196,31 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const akLabel = t('bots.settingsView.welink.ak', 'AK')
   const skLabel = t('bots.settingsView.welink.sk', 'SK')
   const saveLabel = t('bots.settingsView.welink.save', 'Save and reconnect')
+  const statusLine = welinkStatusLine(status, t)
 
   return (
     <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink')}>
-      <SettingsInsetRow
-        icon={<RadioTower />}
-        title={t('bots.settingsView.welink.connection', 'Gateway connection')}
-        value={welinkStatusLine(status, t)}
-      />
-      <div className="space-y-2 px-3 py-2.5">
-        {sealed && !sealed.hasSk ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'bots.settingsView.welink.credentialsMissing',
-              'Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.'
-            )}
-          </p>
-        ) : null}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+      <div
+        data-row-icon=""
+        className="flex min-h-11 w-full min-w-0 items-center gap-2.5 py-2 pr-2.5 pl-3 in-data-bot-settings-root:min-h-10 in-data-bot-settings-root:py-1.5"
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              role="img"
+              aria-label={statusLine}
+              className={cn(
+                'flex w-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 in-data-bot-settings-root:[&_svg]:size-3.5',
+                welinkStatusIconClass(status)
+              )}
+            >
+              <RadioTower aria-hidden />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{statusLine}</TooltipContent>
+        </Tooltip>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <input
             className={FIELD_CLASS}
             aria-label={akLabel}
@@ -227,7 +248,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex">
+              <span className="inline-flex shrink-0">
                 <Button
                   type="button"
                   aria-label={saveLabel}

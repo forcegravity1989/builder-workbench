@@ -18815,6 +18815,8 @@
             "d2a7092e6e": "Comentario de anotación",
             "b472c5fe03": "Agregar anotación del navegador",
             "b5ba6085de": "Pregunta",
+            "annotationFix": "Corregir",
+            "annotationApprove": "Aprobar",
             "143204e423": "Cambiar",
             "168350ae6a": "Haz clic o pon el cursor sobre un elemento, luego presiona C para copiar o S para hacer una captura de pantalla.",
             "777b5bc4ec": "Haz clic en un elemento para agregar comentarios para el agente.",

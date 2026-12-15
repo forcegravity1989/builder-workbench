@@ -19,6 +19,8 @@ import { applyTerminalImageEnvironment } from './terminal-image-environment'
 import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
 import { withSpawnTerminalMcpServers } from '../../../mcp-servers/terminal/terminal-mcp-spawn-step'
 import { planClaudeRootLaunch } from '../../../../shared/agent-launch/permissions/claude-root-bypass-launch'
+import { isWslShellName } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
+import { prepareWindowsPtyEnvironment } from './windows-spawn-environment'
 
 type TrustInput = Parameters<typeof applyAgentWorkspaceTrustToSpawn>[0]
 
@@ -96,7 +98,10 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   const openCodeLaunch = await prepareOpenCodePtyLaunch({
     command: input.launchCommand,
     agent: launchAgent,
-    env: input.env,
+    env:
+      isLocalHostShell && !input.preAdoptedStablePane && !isWslShellName(effectiveWindowsShell)
+        ? prepareWindowsPtyEnvironment(input.env, input.envToDelete)
+        : input.env,
     envToDelete: input.envToDelete,
     cwd: input.cwd,
     connectionId,

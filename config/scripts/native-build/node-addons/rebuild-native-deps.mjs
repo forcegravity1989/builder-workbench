@@ -571,8 +571,9 @@ function loadNativeModule(moduleName) {
   }
   if (moduleName === '@orca/windows-registry') {
     const registry = projectRequire(moduleName)
-    // Why: the package defers loading its .node addon until the first registry call.
-    registry.getRegistryKey(registry.HK.CU, 'Environment')
+    if (!registry.getRegistryKey(registry.HK.CU, 'Environment\\OrcaNativeRuntimeProbe', true)) {
+      throw new Error('stale build without missing registry key handling; rebuild it')
+    }
     return
   }
   if (moduleName === '@orca/windows-security') {
