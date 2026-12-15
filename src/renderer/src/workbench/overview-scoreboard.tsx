@@ -23,12 +23,22 @@ import type {
 import type { PlanningMaterial } from '../../../shared/workbench/version-planning-material'
 import { buildScoreboardScenes, type ScoreboardScene } from './overview-scoreboard-model'
 import { zoneBucketLabels, zoneChartRange } from './overview-zone-series'
-import { Measure, measureView, metricNote, scoreboardVerdict } from './scoreboard-measure'
+import {
+  Measure,
+  measureView,
+  metricNote,
+  scoreboardVerdict,
+  shortWeekLabel
+} from './scoreboard-measure'
+import { ScorecardTable } from './scoreboard-table'
 import type { NativeWorkspaceScope } from './version-cycle/native-workspace'
 import { sendScoreboardNotes } from './send-scoreboard-notes'
 
 /** 记分牌走势固定为周窗口。 */
 export const SCOREBOARD_GRANULARITY = 'week' as const
+
+/** 多特性时默认展示全景计分表页签，便于一屏对比所有特性的结果与引领趋势。 */
+export const SCOREBOARD_ALL_TAB = '__scorecard__' as const
 
 /** Stable empty default so the array literal isn't re-created on every render. */
 const EMPTY_FAILURES: readonly MetricCollectionFailure[] = []
@@ -74,10 +84,24 @@ export function OverviewScoreboard({
   const [noteNotice, setNoteNotice] = useState<string | null>(null)
   const scenes = useMemo(() => buildScoreboardScenes(catalog, plan), [catalog, plan])
   const [view, setView] = useOverviewViewState(identity)
-  const active = scenes.find((scene) => scene.name === view.feature) ?? scenes[0]
+  const hasScorecardOverview = scenes.length > 1
+  const selectedFeature = view.feature
+  const showScorecardOverview =
+    hasScorecardOverview &&
+    (!selectedFeature ||
+      selectedFeature === SCOREBOARD_ALL_TAB ||
+      !scenes.some((scene) => scene.name === selectedFeature))
+  const active = showScorecardOverview
+    ? null
+    : (scenes.find((scene) => scene.name === selectedFeature) ?? scenes[0] ?? null)
   const timezone = catalog?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
   const range = zoneChartRange(SCOREBOARD_GRANULARITY, timezone, anchor)
   const labels = zoneBucketLabels(range)
+  const lastLabel = labels.at(-1)
+  const spanLabel =
+    labels.length >= 2 && lastLabel
+      ? `近 ${labels.length} 周 · ${shortWeekLabel(labels[0])}–${shortWeekLabel(lastLabel)}`
+      : null
   const viewFor = (def: MetricDefinition) =>
     measureView(
       def,
@@ -105,6 +129,17 @@ export function OverviewScoreboard({
   const focused = scenes.filter((scene) => scene.focus)
   const daily = scenes.filter((scene) => !scene.focus)
   const activeViews = active ? views(active) : null
+  const scorecardRows = showScorecardOverview
+    ? scenes.map((scene) => {
+        const pair = views(scene)
+        return {
+          scene,
+          verdict: tabVerdict(scene),
+          lagging: pair.lagging,
+          leading: pair.leading
+        }
+      })
+    : []
 
   const onNotesClick = (event: MouseEvent) => {
     if (!notes.annotating) {
@@ -159,6 +194,7 @@ export function OverviewScoreboard({
         <h2 data-contextual-tour-target={guideReady ? 'workbench-scoreboard-title' : undefined}>
           记分牌
         </h2>
+        {spanLabel && <span className="wb-sb-span">{spanLabel}</span>}
         {catalog?.draft && <span className="wb-sb-draft">草稿</span>}
         <div className="wb-ov-tools">
           <BoardActionButton
@@ -213,48 +249,74 @@ export function OverviewScoreboard({
       ) : (
         <>
           <nav className="wb-sb-tabs" role="tablist" aria-label="场景">
+            {hasScorecardOverview && (
+              <div className="wb-sb-cluster">
+                <button
+                  type="button"
+                  className="tab wb-sb-tab"
+                  role="tab"
+                  aria-selected={showScorecardOverview}
+                  onClick={() => setView({ feature: SCOREBOARD_ALL_TAB })}
+                >
+                  计分表
+                </button>
+              </div>
+            )}
             {focused.length > 0 && <div className="wb-sb-cluster">{focused.map(tab)}</div>}
             {daily.length > 0 && <div className="wb-sb-cluster">{daily.map(tab)}</div>}
           </nav>
-          {active && activeViews && (
-            <div className="wb-sb-body" onClickCapture={onNotesClick}>
-              <div className="wb-sb-duo">
-                <Measure
-                  measureRole="结果"
-                  def={active.lagging}
-                  target={active.lagging ? active.targets[active.lagging.name] : undefined}
-                  view={activeViews.lagging}
-                  labels={labels}
-                  note={active.lagging ? metricNote(active.name, active.lagging.name) : null}
-                  noteNumbers={
-                    active.lagging
-                      ? notes.numbersFor({
-                          kinds: ['metrics'],
-                          goalId: metricNote(active.name, active.lagging.name).goalId
-                        })
-                      : []
-                  }
-                  onOpenNotes={notes.openPanel}
-                />
-                <Measure
-                  measureRole={active.leading?.role === 'lagging' ? '结果' : '引领'}
-                  def={active.leading}
-                  target={active.leading ? active.targets[active.leading.name] : undefined}
-                  view={activeViews.leading}
-                  labels={labels}
-                  note={active.leading ? metricNote(active.name, active.leading.name) : null}
-                  noteNumbers={
-                    active.leading
-                      ? notes.numbersFor({
-                          kinds: ['metrics'],
-                          goalId: metricNote(active.name, active.leading.name).goalId
-                        })
-                      : []
-                  }
-                  onOpenNotes={notes.openPanel}
-                />
-              </div>
+          {showScorecardOverview ? (
+            <div className="wb-sb-body wb-sb-body-scorecard" onClickCapture={onNotesClick}>
+              <ScorecardTable
+                rows={scorecardRows}
+                labels={labels}
+                numbersFor={(goalId) => notes.numbersFor({ kinds: ['metrics'], goalId })}
+                onOpenNotes={notes.openPanel}
+                onSelectFeature={(name) => setView({ feature: name })}
+              />
             </div>
+          ) : (
+            active &&
+            activeViews && (
+              <div className="wb-sb-body" onClickCapture={onNotesClick}>
+                <div className="wb-sb-duo">
+                  <Measure
+                    measureRole="结果"
+                    def={active.lagging}
+                    target={active.lagging ? active.targets[active.lagging.name] : undefined}
+                    view={activeViews.lagging}
+                    labels={labels}
+                    note={active.lagging ? metricNote(active.name, active.lagging.name) : null}
+                    noteNumbers={
+                      active.lagging
+                        ? notes.numbersFor({
+                            kinds: ['metrics'],
+                            goalId: metricNote(active.name, active.lagging.name).goalId
+                          })
+                        : []
+                    }
+                    onOpenNotes={notes.openPanel}
+                  />
+                  <Measure
+                    measureRole={active.leading?.role === 'lagging' ? '结果' : '引领'}
+                    def={active.leading}
+                    target={active.leading ? active.targets[active.leading.name] : undefined}
+                    view={activeViews.leading}
+                    labels={labels}
+                    note={active.leading ? metricNote(active.name, active.leading.name) : null}
+                    noteNumbers={
+                      active.leading
+                        ? notes.numbersFor({
+                            kinds: ['metrics'],
+                            goalId: metricNote(active.name, active.leading.name).goalId
+                          })
+                        : []
+                    }
+                    onOpenNotes={notes.openPanel}
+                  />
+                </div>
+              </div>
+            )
           )}
         </>
       )}
