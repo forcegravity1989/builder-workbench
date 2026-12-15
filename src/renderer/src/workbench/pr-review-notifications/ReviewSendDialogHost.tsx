@@ -7,7 +7,7 @@ import { ReviewSendDialog } from './ReviewSendDialog'
 import { useReviewSendDialog, type ReviewSendDialogRequest } from './send-dialog-store'
 import { getReviewNotifications, sendReviewRequest } from './store'
 import { reviewNoteId } from './model'
-import { listConnectedReviewTargets } from './transport'
+import { listReviewTargets } from './transport'
 import { getPrototypeReviewNotifications, sendPrototypeReview } from './prototype-store'
 
 function SendDialog({
@@ -51,11 +51,10 @@ function SendDialog({
     }
     setDraft(isPrototype ? null : (retryPr ?? prRequest))
     setSelected(defaults ?? [])
-    void listConnectedReviewTargets()
+    void listReviewTargets()
       .then((targets) => {
         if (!cancelled) {
           setAvailable(targets)
-          setSelected(defaults ?? targets)
         }
       })
       .catch((reason: unknown) => {

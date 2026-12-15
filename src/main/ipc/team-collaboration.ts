@@ -1,3 +1,4 @@
+import { sendDirectReview } from '../workbench/review-delivery'
 import { BrowserWindow, app, ipcMain, session } from 'electron'
 import { removeEnvironment } from '../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { Store } from '../persistence/loading-store/store'
@@ -228,6 +229,12 @@ function requireDirectory(value: unknown): TeamDirectory {
 export function registerTeamCollaborationHandlers(store: Store): void {
   const userDataPath = app.getPath('userData')
   loadTeamIdentity(userDataPath)
+  ipcMain.handle('teamCollaboration:sendReview', (event, args: unknown) => {
+    if (!isTrustedBrowserRenderer(event.sender)) {
+      throw new Error('仅支持从本机 Monica 发送评审')
+    }
+    return sendDirectReview(userDataPath, args)
+  })
   let activeBinding: { groupId: string; spaceId: string; initializedByRead: boolean } | undefined
   ipcMain.handle(
     'teamCollaboration:readDirectory',
