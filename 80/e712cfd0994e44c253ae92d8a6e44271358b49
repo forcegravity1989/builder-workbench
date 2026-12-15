@@ -1,0 +1,195 @@
+docs/05-features/pr-review-notify/prototype/review.js
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-250
+src/preload/index.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 38,156
+src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1,166-170,173-174
+config/tsconfig.tc.web.json
+  s_4230b33333e8f6::t_0d47ba9f99e999 18
+docs/05-features/pr-review-notify/prototype/README.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 5,7,9
+src/main/antigravity/antigravity-gzip-relay-launch.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-121
+src/main/ipc/team-collaboration.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1,232-237
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_4230b33333e8f6::t_0d47ba9f99e999 18,64,204,210,300-301
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_4230b33333e8f6::t_0d47ba9f99e999 74-78,81-82,90-91
+src/main/antigravity/antigravity-relay-upstream.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-308
+docs/05-features/pr-review-notify/intent.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 7,16
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialog.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 74-77,97,125-128
+docs/05-features/codex-request-optimization/spec.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 31-32
+src/renderer/src/workbench/pr-review-notifications/prototype-store.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 93-120,124-127,140
+.claude/skills/orca-sync/SKILL.md
+  s_4230b33333e8f6::t_80555bbf792083 3,6,8,10,12,14,16,18-21,23-27,29,31,33-35,37,39,41-46,48-66
+docs/architecture.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 70
+src/shared/workbench/antigravity-request-optimizer.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-124
+src/renderer/src/i18n/locales/en.json
+  s_4230b33333e8f6::t_0d47ba9f99e999 63-66,101-161
+src/main/antigravity/antigravity-incremental-gzip.test.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-242
+.claude/skills/orca-sync/assets/report.md
+  s_4230b33333e8f6::t_80555bbf792083 1-32
+skill-guides/bw.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 5,39-52
+  s_4230b33333e8f6::t_c9653b77795007 53
+.claude/skills/orca-sync/scripts/review.mjs
+  s_4230b33333e8f6::t_80555bbf792083 1-165
+AGENTS.md
+  s_4230b33333e8f6::t_80555bbf792083 18
+docs/05-features/pr-review-notify/prototype/index.html
+  s_4230b33333e8f6::t_0d47ba9f99e999 2,5-10,13-95
+src/main/antigravity/antigravity-gzip-relay.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-406
+resources/workbench/codex-request-optimizer/README.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 18-19
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 16-19,89-97
+src/shared/settings/global-settings-base.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 3,55
+docs/05-features/team-collaboration/spec.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 30
+ref/orca-customizations/README.md
+  s_4230b33333e8f6::t_0f95fa3b1a44dc 9-17,36-37,43,92,94-105,107-109,111
+src/main/antigravity/antigravity-auto-compact.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-392
+src/main/ipc/antigravity-request-optimizer-ipc.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-134
+src/shared/workbench/review-delivery.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-19
+src/main/workbench/review-delivery.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-89
+src/renderer/src/workbench/settings/AntigravityRequestDiagnostics.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-2,4-9,12-21,23-34,36-37,40-53,55,57-58,61-66,68-72,74,76-77,80-94,97-102,104-122,124-140,142-163,165-172,174-192,194-195,197-209,213-231
+docs/05-features/pr-review-notify/spec.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 28-30,54
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_4230b33333e8f6::t_0d47ba9f99e999 110-177,180-195,210,219,228-236
+src/renderer/src/workbench/settings/AntigravityRequestOptimizationSetting.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-2,4-14,16-21,23-25,27-92,95-101,104-108,110,112-137,139-174,179-182,184-186,188-201,203-269,271-347,350-354,356-368,371-384,386
+docs/05-features/pr-review-notify/STATUS.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 7
+resources/workbench/codex-request-optimizer/smoke.py
+  s_4230b33333e8f6::t_0d47ba9f99e999 10,30-31,63,90-99,164,170,173,185,196,266,297-303,325-328,330-375,388
+src/preload/antigravity-request-optimizer.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-2,4-8
+docs/05-features/pr-review-notify/plan.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 11-13,16,32,63
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 6-8
+src/main/antigravity/antigravity-request-optimizer-config.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-35
+src/main/native-chat/agent-session-wire/publication/subscribers/agent-session-context-usage-delivery.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 21-23,27-35,46-48
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsFormat.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-55
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-144
+docs/04-design-system/guidance.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 87,90,108
+docs/development.md
+  s_4230b33333e8f6::t_80555bbf792083 25-29,104-111
+src/main/antigravity/antigravity-incremental-gzip.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-441
+docs/06-module/会话与执行.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 19-20
+src/preload/api/team-collaboration-bridge.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 6-7
+src/main/ipc/antigravity-request-optimizer-ipc.test.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-118
+src/renderer/src/i18n/locales/zh.json
+  s_4230b33333e8f6::t_0d47ba9f99e999 63-66,101-161
+src/main/antigravity/antigravity-auto-compact-host.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-189
+src/main/antigravity/antigravity-auto-compact.test.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-613
+src/cli/skills/bundled-skill-guides.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 22,56-70,5644
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-186
+docs/05-features/pr-review-notify/design.md
+  s_4230b33333e8f6::t_0d47ba9f99e999 9-15,31
+src/preload/api-types.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 13,134
+src/main/ipc/settings/renderer-settings-update.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 21
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 14,322-327
+src/renderer/src/workbench/pr-review-notifications/transport.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-5,32-48,55,58-67,72-73,75,79-119,122-124
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsBody.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-239
+src/renderer/src/workbench/pr-review-notifications/store.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 132
+resources/workbench/codex-request-optimizer/proxy_retry.py
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-74
+src/main/antigravity/antigravity-gzip-relay.test.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-352
+src/shared/workbench/codex-request-optimizer.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 18,67-73,84-85
+.claude/skills/orca-sync/scripts/inventory.mjs
+  s_4230b33333e8f6::t_80555bbf792083 24-26,30-35,41-42,46-48,74,88
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 3-4,7-8,12-28
+ref/orca-customizations/matrix.html
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-111
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 28-34,37-41,77,147-190,289
+src/main/antigravity/antigravity-request-diagnostics.test.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-144
+ref/orca-customizations/behaviors.js
+  s_4230b33333e8f6::t_0f95fa3b1a44dc 1-179,181-191
+  s_4230b33333e8f6::t_4b40d83e847daf 180
+src/renderer/src/workbench/pr-review-notifications/prototype-transport.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1,55,59
+src/main/antigravity/antigravity-request-diagnostics.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-209
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-controller.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 17-18,21,24-28,31
+src/preload/api/team-collaboration-api.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 1,9
+ref/orca-customizations/paths.tsv
+  s_4230b33333e8f6::t_80555bbf792083 99,215,364,379,769,778,1001,1012,1014-1019
+  s_4230b33333e8f6::t_0d47ba9f99e999 120,146,495,987-1000,1002-1011,1013
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialogHost.tsx
+  s_4230b33333e8f6::t_0d47ba9f99e999 10,54
+.claude/skills/orca-sync/scripts/catalog.mjs
+  s_4230b33333e8f6::t_80555bbf792083 1-81
+.claude/skills/orca-sync/scripts/check-index.mjs
+  s_4230b33333e8f6::t_80555bbf792083 9-15,25-52
+ref/upstream.md
+  s_4230b33333e8f6::t_80555bbf792083 211-212
+  s_4230b33333e8f6::t_0d47ba9f99e999 14,189,213-214
+docs/05-features/pr-review-notify/prototype/review.css
+  s_4230b33333e8f6::t_0d47ba9f99e999 1-199
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 29,178
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 5,278,283-301,308,320,336
+src/preload/codex-request-optimizer.ts
+  s_4230b33333e8f6::t_0d47ba9f99e999 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "80e712cfd0994e44c253ae92d8a6e44271358b49",
+  "prompts": {},
+  "sessions": {
+    "s_4230b33333e8f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262a6-cb63-71b1-99d4-a5e231f71b13",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
