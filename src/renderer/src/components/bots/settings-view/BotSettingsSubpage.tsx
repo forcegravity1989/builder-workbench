@@ -84,7 +84,11 @@ export function BotSettingsSubpage({
       return <BotToolsSection bot={bot} />
     case 'skills':
       return (
-        <BotSkillsSection bot={bot} onChange={(skillProjects) => void update({ skillProjects })} />
+        <BotSkillsSection
+          bot={bot}
+          onChange={(skillProjects) => void update({ skillProjects })}
+          onLocalSkillsChange={(localSkillIds) => update({ localSkillIds })}
+        />
       )
     case 'sharing':
       return isWorkbenchShell() ? null : <BotSharingPage bot={bot} />

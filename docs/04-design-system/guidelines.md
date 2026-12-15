@@ -20,23 +20,24 @@
 
 Token 成对使用：一个面 + 一个在其上达标的前景。
 
-| 面 / 前景 | 用于 | 不用于 |
-|---|---|---|
-| `background` / `foreground` | 应用画布、默认文字 | 卡片、浮层、侧栏（各有自己的面） |
-| `card` / `card-foreground` | 从画布抬起的面板 | 画布本身 |
-| `popover` / `popover-foreground` | 不透明浮层（Command 根、hovercard） | 菜单与 Select（用半透明菜单配方） |
-| `primary` / `primary-foreground` | 一个流程里唯一的肯定动作 | 装饰、悬停、次要动作 |
-| `secondary` / `secondary-foreground` | 紧挨 primary 的次要实心动作 | 肯定动作 |
-| `muted` / `muted-foreground` | 降级文字、说明、占位、禁用 chrome | 正文、主动作 |
-| `accent` / `accent-foreground` | ghost 按钮与列表行的悬停/激活底 | 实心按钮（用 `secondary`） |
-| `destructive` | 删除、覆盖或丢弃已保存内容；不可逆确认；错误态 | 仅退出当前操作的取消、关闭 |
-| `border` | 所有细线：分隔、卡边、输入框外框 | 重强调（那是 `ring`） |
-| `input` | 表单控件外框与暗色填充 | 表单以外 |
-| `ring` | focus-visible 外圈、选中光晕 | 常驻装饰 |
-| `sidebar*` / `worktree-sidebar*` | 各自的侧栏及其子元素 | 其他面板 |
-| `editor-surface` | Monaco 与 Markdown 编辑区 | 应用 chrome |
+| 面 / 前景                            | 用于                                           | 不用于                            |
+| ------------------------------------ | ---------------------------------------------- | --------------------------------- |
+| `background` / `foreground`          | 应用画布、默认文字                             | 卡片、浮层、侧栏（各有自己的面）  |
+| `card` / `card-foreground`           | 从画布抬起的面板                               | 画布本身                          |
+| `popover` / `popover-foreground`     | 不透明浮层（Command 根、hovercard）            | 菜单与 Select（用半透明菜单配方） |
+| `primary` / `primary-foreground`     | 一个流程里唯一的肯定动作                       | 装饰、悬停、次要动作              |
+| `secondary` / `secondary-foreground` | 紧挨 primary 的次要实心动作                    | 肯定动作                          |
+| `muted` / `muted-foreground`         | 降级文字、说明、占位、禁用 chrome              | 正文、主动作                      |
+| `accent` / `accent-foreground`       | ghost 按钮与列表行的悬停/激活底                | 实心按钮（用 `secondary`）        |
+| `destructive`                        | 删除、覆盖或丢弃已保存内容；不可逆确认；错误态 | 仅退出当前操作的取消、关闭        |
+| `border`                             | 所有细线：分隔、卡边、输入框外框               | 重强调（那是 `ring`）             |
+| `input`                              | 表单控件外框与暗色填充                         | 表单以外                          |
+| `ring`                               | focus-visible 外圈、选中光晕                   | 常驻装饰                          |
+| `sidebar*` / `worktree-sidebar*`     | 各自的侧栏及其子元素                           | 其他面板                          |
+| `editor-surface`                     | Monaco 与 Markdown 编辑区                      | 应用 chrome                       |
 
 **状态色，各管一件事：**
+
 - `agent-question`（橙）= 「有 agent 在问你」，所有出现它的面同一色；其上的字用 `agent-question-text`。不挪作他用。
 - `ai-action-accent`（紫）= 把活交给 AI 的动作，只做图标/点缀。
 - `status-success` 成功；底 `status-success-background`、边 `status-success-border`。
@@ -69,20 +70,20 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 
 ## 组件选型
 
-| 想要 | 用 | 别用 |
-|---|---|---|
-| 纯图标按钮的悬停与聚焦提示 | `Tooltip` | HoverCard、title 属性 |
-| 悬停预览富内容 | `HoverCard` | Tooltip |
-| 点击出动作列表 | `DropdownMenu` | 手搓 Popover 列表 |
-| 右键动作 | `ContextMenu` | DropdownMenu |
-| 点击出任意内容（表单、选择器） | `Popover` | Dialog |
-| 必须先做决定的模态 | `Dialog` | Popover、行内浮层 |
-| 从边缘滑出的面板 | `Sheet` | 居中 Dialog |
-| 已知短列表单选 | `Select` | 自制 listbox |
-| 需要搜索的单选 | `Command` + `Popover` | Select |
-| 带搜索的多选 | 照 `repo-multi-combobox` | 再造一个 |
-| 瞬时确认（已保存、已复制） | sonner toast | Dialog、横幅 |
-| 持续的行内状态（3 个错误） | 行内文字 + `Badge` | toast |
+| 想要                           | 用                       | 别用                  |
+| ------------------------------ | ------------------------ | --------------------- |
+| 纯图标按钮的悬停与聚焦提示     | `Tooltip`                | HoverCard、title 属性 |
+| 悬停预览富内容                 | `HoverCard`              | Tooltip               |
+| 点击出动作列表                 | `DropdownMenu`           | 手搓 Popover 列表     |
+| 右键动作                       | `ContextMenu`            | DropdownMenu          |
+| 点击出任意内容（表单、选择器） | `Popover`                | Dialog                |
+| 必须先做决定的模态             | `Dialog`                 | Popover、行内浮层     |
+| 从边缘滑出的面板               | `Sheet`                  | 居中 Dialog           |
+| 已知短列表单选                 | `Select`                 | 自制 listbox          |
+| 需要搜索的单选                 | `Command` + `Popover`    | Select                |
+| 带搜索的多选                   | 照 `repo-multi-combobox` | 再造一个              |
+| 瞬时确认（已保存、已复制）     | sonner toast             | Dialog、横幅          |
+| 持续的行内状态（3 个错误）     | 行内文字 + `Badge`       | toast                 |
 
 原语保留根节点的 `data-slot`；类合并用 `cn()`，调用方 `className` 放最后；多变体用 CVA。不重写无头行为，扩展现有封装。
 
@@ -90,13 +91,13 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 
 **优先用易认的图标，把按钮放在动作对象旁边。** 用户应能凭图标、相邻标题或行内容判断点下去会做什么。BW 叠层与原型复用 Orca 的 Button、Tooltip、DropdownMenu 和现有 token。
 
-| 场景 | 用法 |
-|---|---|
+| 场景                       | 用法                                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 页面、区块或集合的新增入口 | 归属清楚时直接用 `Plus`。页级动作用稳定的页头位置，如「项目墙」里的 `+`。区块级动作放在标题同一行的固定操作位，如「本版目标」的 `+`。列表末尾也可以承载 `+`，前提是它紧跟最后一项，能看出是给哪组内容加一项。 |
-| 同屏的新增动作容易混淆 | 用「对象或动作图形 + 加号」组成一个图标，优先用现有 Lucide 图标，如 `CalendarPlus` 表示新增一段排期。对象图形从当前界面选，加号保持清楚，整个组合与同组按钮共用命中区和层级。 |
-| 图标与上下文仍不清楚 | 紧凑处可用一至两个字表达动作，例如「重试」。先核对标签能不能说清点下去会做什么，以及它和同组按钮是否协调。无法简写的动作放到有空间的区域，次要动作也可用有明确名称的菜单项承载。 |
-| 空态或前提未满足 | 让用户直接看到第一步。需要先进入规划、选项目或配置时，显示实际可执行的前置动作。空态或弹窗有空间时，可用明确的完整文字。区分真正为空、筛选无结果和读取失败，提供对应操作。 |
-| 提交、取消、删除确认 | 沿用现有按钮层级和动作文字，如「保存草稿」「取消」「删除工作树」。完整文字用于讲清结果。 |
+| 同屏的新增动作容易混淆     | 用「对象或动作图形 + 加号」组成一个图标，优先用现有 Lucide 图标，如 `CalendarPlus` 表示新增一段排期。对象图形从当前界面选，加号保持清楚，整个组合与同组按钮共用命中区和层级。                                 |
+| 图标与上下文仍不清楚       | 紧凑处可用一至两个字表达动作，例如「重试」。先核对标签能不能说清点下去会做什么，以及它和同组按钮是否协调。无法简写的动作放到有空间的区域，次要动作也可用有明确名称的菜单项承载。                              |
+| 空态或前提未满足           | 让用户直接看到第一步。需要先进入规划、选项目或配置时，显示实际可执行的前置动作。空态或弹窗有空间时，可用明确的完整文字。区分真正为空、筛选无结果和读取失败，提供对应操作。                                    |
+| 提交、取消、删除确认       | 沿用现有按钮层级和动作文字，如「保存草稿」「取消」「删除工作树」。完整文字用于讲清结果。                                                                                                                      |
 
 - 主要入口在可操作时保持可见，Tooltip 使用简短的动作名称。行或区块已经说明对象时，提示中无需重复。编辑态专属动作继续随编辑态出现，进入编辑的入口需要清楚。可随悬停出现的补充动作也要能通过键盘找到和触发。
 - 同一区域里重复出现的标题操作使用同宽的操作位，图标和标题垂直居中。标题长短、换行或截断都不推动操作位横向移动。窄窗维持按钮与所属区块的关系，同组操作保持一致的尺寸与样式。每个流程只有一个实底主动作。
@@ -122,12 +123,12 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 
 ## 交互与反馈
 
-| 耗时 | 反馈 |
-|---|---|
-| 0–100ms | 无，任何可见变化都像故障 |
-| 100ms–1s | 只禁用 |
-| 1–3s | 禁用 + 转圈或换文字 |
-| 3s 以上或多步 | 阶段文字、进度 |
+| 耗时          | 反馈                     |
+| ------------- | ------------------------ |
+| 0–100ms       | 无，任何可见变化都像故障 |
+| 100ms–1s      | 只禁用                   |
+| 1–3s          | 禁用 + 转圈或换文字      |
+| 3s 以上或多步 | 阶段文字、进度           |
 
 - 先预留之后要占的空间（用 `width` 不用 `min-width`），控件不在动作中改变大小。
 - 本地快、远程（SSH）慢的动作：禁用立即绑定，可见加载态延后约 200ms。
@@ -164,22 +165,24 @@ macOS、Windows、Linux 三端，明暗两套主题都要成立。修饰键按�
 
 制作原型遵循三点：**表达完整目标路径；成熟组件原样复用；保留真实信息密度。** 目标路径包含当前基线与待评审增量，不是为了演示而虚构的成功走场。
 
+包含子页面、切换面板或弹窗的可分享 HTML 原型应接入[批注视图恢复接口](../../services/bw-share/README.md#恢复元素批注所在的页面)，为视图与目标元素提供稳定标识，确保评审者从初始页点击批注可回到对应位置。
+
 **静态文档与评审工具区**使用 `styles.css`（引入 `tokens.css`）及下表类名；这些通用控件示例不定义 BW 产品外壳。**产品画布**优先使用真实 React 组件、当前主题与既有构建入口；静态表达也须对照真实页面，不能因为 `.btn`、`.sidebar` 或 `.set-row` 可用就替换实际控件、导航或设置布局。颜色沿用来源变量，不自造配色。源码是可编辑正本，生成物由构建更新，不手改生成物或打包依赖。
 
-| 类 | 用途 | 示例页 |
-|---|---|---|
-| `.btn` + `-primary` / `-secondary` / `-ghost` / `-danger` / `-icon` / `-block` | [按钮与新增入口](#按钮与新增入口)；danger 只给不可逆确认 | [按钮示例](components/buttons.html) |
-| `.tag` + 变体、`.kbd` | 胶囊标签、按键芯片 | `components/buttons.html` |
-| `.field` / `.input`（含 `select.input`、`textarea.input`）/ `.radio` / `.seg` | 表单、分段控件 | `components/forms.html` |
-| `.card` 系列、`.board` 系列 | 卡片、看板列 | `components/cards.html` |
-| `.status` + `.status-dot` + `-todo` / `-progress` / `-review` / `-done` / `-blocked` | 状态点 + 文字；进行中/评审/完成取 `workspace-status-*`，阻塞取 `destructive` | `components/status.html` |
-| `.avatar` 系列 | 人圆形，Agent 方圆角 | `components/status.html` |
-| `.nav`、`.sidebar` 系列、`.tabs` + `.tab` | 文档导航、列表与标签页示例；不是 BW 外壳 | `components/navigation.html` |
-| `.list` + `.list-row`、`.table` | 密集事项行（等宽 ID、标题省略）、数据表 | `components/table.html` |
-| `.dialog` 系列、`.toast` 系列 | 模态、反色通知 | `components/dialog.html` |
-| `.cmdk` 系列 | ⌘K 命令面板 | `components/command.html` |
-| `.page-head`、`.section`、`.set-group` + `.set-row`、`.toggle`、`.choice`、`.path` | 文档表单与设置行示例 | `components/settings.html` |
-| `.frame` | 图像框：发丝线、小圆角 | `foundations/image.html` |
+| 类                                                                                   | 用途                                                                         | 示例页                              |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------- |
+| `.btn` + `-primary` / `-secondary` / `-ghost` / `-danger` / `-icon` / `-block`       | [按钮与新增入口](#按钮与新增入口)；danger 只给不可逆确认                     | [按钮示例](components/buttons.html) |
+| `.tag` + 变体、`.kbd`                                                                | 胶囊标签、按键芯片                                                           | `components/buttons.html`           |
+| `.field` / `.input`（含 `select.input`、`textarea.input`）/ `.radio` / `.seg`        | 表单、分段控件                                                               | `components/forms.html`             |
+| `.card` 系列、`.board` 系列                                                          | 卡片、看板列                                                                 | `components/cards.html`             |
+| `.status` + `.status-dot` + `-todo` / `-progress` / `-review` / `-done` / `-blocked` | 状态点 + 文字；进行中/评审/完成取 `workspace-status-*`，阻塞取 `destructive` | `components/status.html`            |
+| `.avatar` 系列                                                                       | 人圆形，Agent 方圆角                                                         | `components/status.html`            |
+| `.nav`、`.sidebar` 系列、`.tabs` + `.tab`                                            | 文档导航、列表与标签页示例；不是 BW 外壳                                     | `components/navigation.html`        |
+| `.list` + `.list-row`、`.table`                                                      | 密集事项行（等宽 ID、标题省略）、数据表                                      | `components/table.html`             |
+| `.dialog` 系列、`.toast` 系列                                                        | 模态、反色通知                                                               | `components/dialog.html`            |
+| `.cmdk` 系列                                                                         | ⌘K 命令面板                                                                  | `components/command.html`           |
+| `.page-head`、`.section`、`.set-group` + `.set-row`、`.toggle`、`.choice`、`.path`   | 文档表单与设置行示例                                                         | `components/settings.html`          |
+| `.frame`                                                                             | 图像框：发丝线、小圆角                                                       | `foundations/image.html`            |
 
 **设置行示例**（文档用；BW 设置原型与应用都先读取当前 `components/settings/` 的布局与行为）：`.page-head`（标题、页级动作靠右）→ 若干 `.section` → 每节一张 `.set-group`。一行 `.set-row` = 左边标题 + 至多一句说明，行尾一个控件（开关、`.seg`、`select.input`、`.input`、`.path` + 次按钮、或 `.status`），控件落在同一条竖线上。自己就能生效的控件不配保存键；打一半不能生效的自由输入旁边留一颗安静的「保存」。
 

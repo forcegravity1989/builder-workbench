@@ -4324,7 +4324,6 @@
         "jiraSortDescending": "décroissant",
         "jiraSortBy": "Trier par",
         "jiraToggleSortDirection": "Trier : {{value0}}",
-        "75a38d7df8": "Les données GitHub sont temporairement indisponibles. Son API est peut-être en panne, limitée en débit ou injoignable. Réessayez dans quelques instants.",
         "noGithubSourceDetected": "Aucune source GitHub détectée pour",
         "noGithubSourceDetectedHint": "il n'a peut-être aucun remote GitHub, ou la source n'a pas pu être résolue.",
         "jiraLinkSourceUnavailable": "Impossible de lier cette issue Jira. Reconnectez Jira ou sélectionnez le site correspondant, puis réessayez.",

@@ -7,6 +7,7 @@ import {
   BOT_AGENTS,
   BOT_MAX_CONNECTOR_WORKSPACES,
   BOT_MAX_SKILL_PROJECTS,
+  BotLocalSkillIdsSchema,
   BOT_MAX_MEMBERS,
   BotMemberSchema,
   BotItemsStaleSchema,
@@ -48,6 +49,7 @@ export const BotCreate = lazyZodSchema(() =>
   z.object({
     name: NewBotNameSchema,
     agent: z.enum(BOT_AGENTS).optional(),
+    localSkillIds: BotLocalSkillIdsSchema.optional(),
     /** The model and options picked for `agent`; absent, its chats start on the native chat defaults. */
     launch: BotLaunchSchema.optional(),
     /** Absent, its chats follow the native chat permission default. */
@@ -160,6 +162,7 @@ export const BotUpdate = lazyZodSchema(() =>
         linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
         github: BotGitHubSchema.nullable().optional(),
         skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
+        localSkillIds: BotLocalSkillIdsSchema.optional(),
         // Only the changed fields; the host merges them into the saved setting.
         lookAround: BotLookAroundSchema.omit({ since: true }).partial().optional(),
         // Only the changed fields, like Look around.

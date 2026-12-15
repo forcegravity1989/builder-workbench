@@ -17163,7 +17163,6 @@
         "jiraSortDescending": "decrescente",
         "jiraSortBy": "Ordenar por",
         "jiraToggleSortDirection": "Ordenar {{value0}}",
-        "75a38d7df8": "Os dados do GitHub estão temporariamente indisponíveis. A API pode estar fora do ar, com limite de taxa, ou inacessível. Tente novamente em breve.",
         "noGithubSourceDetected": "Nenhuma origem do GitHub detectada para",
         "noGithubSourceDetectedHint": "pode não ter um remote do GitHub, ou a origem não pôde ser resolvida.",
         "jiraLinkSourceUnavailable": "Não foi possível vincular esta issue do Jira. Reconecte o Jira ou escolha o site correspondente, e tente novamente.",

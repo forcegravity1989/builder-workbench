@@ -7,6 +7,7 @@ import { getGoldenStubAgentLaunchEnv } from '../../helpers/golden-stub-agent'
 import { emitCodexHookStatus, readHookEndpoint } from '../../helpers/agent-hook-endpoint'
 import { ensureTerminalVisible } from '../../helpers/store'
 import { waitForActivePaneHookDescriptor } from '../../helpers/terminal'
+import { writeWindowsCliLaunchers } from '../../helpers/windows-cli-launchers'
 
 const test = baseTest.extend({
   launchEnv: async ({ launchEnv }, provide, testInfo) => {
@@ -33,8 +34,8 @@ if (args[0] === '--version') {
 process.exit(1)
 `
     if (process.platform === 'win32') {
-      writeFileSync(path.join(bin, 'gh.cmd'), '@echo off\r\nnode "%~dp0gh.cjs" %*\r\n')
-      writeFileSync(path.join(bin, 'gh.cjs'), stub)
+      writeFileSync(path.join(bin, 'gh-fixture.cjs'), stub)
+      writeWindowsCliLaunchers(bin, ['gh'])
     } else {
       writeFileSync(path.join(bin, 'gh'), stub, { mode: 0o755 })
     }
@@ -83,9 +84,9 @@ test.describe('BW first-run project handoff', () => {
         ipcMain.removeHandler(channel)
       }
     })
-    await onboarding.getByRole('radio', { name: /Terminal|终端/ }).click()
+    await onboarding.getByRole('radio', { name: /^(Terminal|终端)(?:\s|$)/ }).click()
     await next.click()
-    await expect(title).toHaveText(/Pick your default agent|选择默认智能体/)
+    await expect(title).toHaveText(/Pick your default agent|选择默认代理/)
     for (let step = 0; step < 4 && !(await addFirstProject.isVisible()); step++) {
       const previousTitle = await title.innerText()
       await next.click()
@@ -145,6 +146,7 @@ test.describe('BW first-run project handoff', () => {
     await workbenchPage.getByRole('button', { name: '项目墙', exact: true }).click()
     await expect(wall).toBeVisible()
 
+    await expect(dialog).toBeHidden()
     await electronApp.evaluate(({ dialog: nativeDialog, ipcMain }, folderPath) => {
       nativeDialog.showOpenDialog = async () => ({
         canceled: false,
@@ -203,8 +205,9 @@ test.describe('BW first-run project handoff', () => {
       .toBe(true)
 
     const total = await workbenchPage.evaluate(async () => {
-      // This probe does not cover the persistent Codex migration notice.
+      // This probe does not cover Codex migration notices.
       window.__store?.getState().markCodexTerminalServerIsolationNoticeSeen()
+      window.__store?.getState().markCodexSharedSettingsNoticeSeen()
       const { totalAgentsSpawned } = await window.api.stats.getSummary()
       await window.api.ui.setWithAck({
         starNagBaselineAgents: totalAgentsSpawned,

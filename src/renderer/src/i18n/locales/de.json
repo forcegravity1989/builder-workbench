@@ -4659,7 +4659,6 @@
         "jiraColumnRemainingEstimate": "Verbleibend",
         "jiraSortBy": "Sortieren nach",
         "jiraToggleSortDirection": "{{value0}} sortieren",
-        "75a38d7df8": "Die GitHub-Daten sind vorübergehend nicht verfügbar. Die API ist möglicherweise ausgefallen, durch ein Ratenlimit eingeschränkt oder nicht erreichbar. In Kürze erneut versuchen.",
         "noGithubSourceDetected": "Keine GitHub-Quelle erkannt für",
         "noGithubSourceDetectedHint": "möglicherweise ist kein GitHub-Remote vorhanden oder die Quelle konnte nicht ermittelt werden.",
         "jiraLinkSourceUnavailable": "Dieses Jira-Issue konnte nicht verknüpft werden. Jira erneut verbinden oder die passende Website auswählen und dann erneut versuchen.",

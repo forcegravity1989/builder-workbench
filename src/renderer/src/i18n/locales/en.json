@@ -817,7 +817,8 @@
       "findOnPage": "Find on page",
       "profile": "Profile",
       "annotateModeWithShortcut": "Annotate, grab or draw ({{value0}})",
-      "annotateMode": "Annotate, grab or draw"
+      "annotateMode": "Annotate, grab or draw",
+      "annotateShortcutWithKey": "{{value0}} ({{value1}})"
     },
     "loadStall": {
       "waitingForHost": "Waiting for {{host}}…"
@@ -1232,6 +1233,10 @@
       "openLinksInSideTab": {
         "title": "Open links and previews in a side tab",
         "description": "Open file-tree files, chat file links, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Chat HTML links use the built-in Orca browser by default, with the system browser secondary. Off keeps the default single-pane behavior."
+      },
+      "standaloneAnnotateButton": {
+        "title": "Standalone annotate button",
+        "description": "Show a dedicated Annotate page element button in the built-in browser toolbar for one-click annotation. Turn off to restore the combined tool button."
       },
       "userAgent": {
         "title": "Browser identity",
@@ -5020,7 +5025,6 @@
         "jiraColumnRemainingEstimate": "Remaining",
         "jiraSortBy": "Sort by",
         "jiraToggleSortDirection": "Sort {{value0}}",
-        "75a38d7df8": "GitHub data is temporarily unavailable. Its API may be down, rate-limited, or unreachable. Please try again shortly.",
         "noGithubSourceDetected": "No GitHub source detected for",
         "noGithubSourceDetectedHint": "it may have no GitHub remote, or the source could not be resolved.",
         "jiraLinkSourceUnavailable": "Couldn’t link this Jira issue. Reconnect Jira or pick the matching site, then try again.",
@@ -7600,7 +7604,9 @@
           "unavailable": "Not scanned"
         },
         "sources": {
-          "heading": "Skill folders"
+          "heading": "Skill folders",
+          "summary": "{{sources}} sources · {{folders}} folders scanned",
+          "other": "Other folders ({{total}})"
         },
         "sourceKind": {
           "home": "Home",

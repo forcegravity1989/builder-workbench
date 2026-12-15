@@ -39,9 +39,10 @@ export function resolveBrowserLinkSession(
   state: AppState,
   worktreeId: string,
   hostId: ExecutionHostId,
-  allowW3Default = false
+  allowW3Default = false,
+  url?: string | null
 ): { sessionProfileId: string | null; sessionPartition: string | null } {
-  const profile = resolveNewBrowserTabProfile(state, worktreeId, hostId, allowW3Default)
+  const profile = resolveNewBrowserTabProfile(state, worktreeId, hostId, allowW3Default, url)
   return {
     sessionProfileId: profile.sessionProfileId,
     sessionPartition: createPartitionResolver(state, hostId)(

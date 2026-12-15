@@ -32,6 +32,9 @@ const SOURCE_KINDS: SkillSourceKind[] = ['home', 'repo', 'bundled', 'plugin']
 type SkillView = SkillsFilterState['sourceKind'] | 'shared'
 
 export function SkillsFilterToolbar({
+  favoriteFilter,
+  favoritesActive,
+  onClearFilters,
   view,
   filters,
   agentOptions,
@@ -45,6 +48,9 @@ export function SkillsFilterToolbar({
   onSelectSource,
   onFiltersChange
 }: {
+  favoriteFilter?: React.ReactNode
+  favoritesActive: boolean
+  onClearFilters: () => void
   view: SkillsPageView
   filters: SkillsFilterState
   agentOptions: readonly SkillAgentOption[]
@@ -62,7 +68,7 @@ export function SkillsFilterToolbar({
   const inputRef = useRef<HTMLInputElement>(null)
   const sharedView = view === 'shared'
   const agentFiltered = filters.agent !== 'all'
-  const showResultCount = filters.query.trim() !== '' || agentFiltered
+  const showResultCount = favoritesActive || filters.query.trim() !== '' || agentFiltered
   const filtered = showResultCount || filters.sourceKind !== 'all'
   const searchLabel = sharedView
     ? t('auto.components.skills.SkillsPage.searchLinks', 'Search links')
@@ -105,6 +111,7 @@ export function SkillsFilterToolbar({
         }
         end={
           <>
+            {!sharedView && favoriteFilter}
             {!sharedView ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -130,11 +137,7 @@ export function SkillsFilterToolbar({
                   {filtered ? (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onSelect={() =>
-                          onFiltersChange({ query: '', sourceKind: 'all', agent: 'all' })
-                        }
-                      >
+                      <DropdownMenuItem onSelect={onClearFilters}>
                         {t('auto.components.skills.SkillsPage.clearFilters', 'Clear filters')}
                       </DropdownMenuItem>
                     </>
