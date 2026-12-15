@@ -27,6 +27,7 @@ import { createBotSessionMentions } from './bot-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
 import {
+  type BotSkillSelection,
   botLinkedSkillsFolder,
   linkedSkillListing,
   linkedSkillProjects
@@ -97,7 +98,11 @@ export function botStructuredSessionWiring(deps: {
     return bot?.firstRun === true && bot.chatSessionId === sessionId
   }
   /** The projects each session's launch scanned, so a later link is told apart from them. */
-  const launchScans = new Map<string, readonly string[] | null>()
+  const launchScans = new Map<string, BotSkillSelection | null>()
+  const selection = (bot?: Bot): BotSkillSelection | null =>
+    bot && (bot.skillProjects || bot.localSkillIds)
+      ? { skillProjects: bot.skillProjects, localSkillIds: bot.localSkillIds, agent: bot.agent }
+      : null
   /** The tools each chat's running agent launched with; a chat with none here never refreshes.
    *  Every chat that got host servers is here, so the oldest fall out past a bound. */
   const launchedTools = new BoundedMap<string, SessionLaunchedTools>({ maxEntries: 2_000 })
@@ -117,7 +122,7 @@ export function botStructuredSessionWiring(deps: {
     (sessionId, message) => deps.work.turnNote(sessionId, message),
     deps.bots.memory,
     {
-      projects: (botId) => botById(botId)?.skillProjects ?? null,
+      projects: (botId) => selection(botById(botId)),
       launchScanned: (sessionId) => launchScans.get(sessionId) ?? null,
       listed: async (botId, projects, sessionId) => {
         const repos = deps.store().getRepos()
@@ -126,11 +131,7 @@ export function botStructuredSessionWiring(deps: {
           return linkedSkillsSection(linked, linked)
         }
         // The running agent rereads the folder, so it is brought up to date before the names go.
-        const linked = await linkedSkillProjects(
-          { skillProjects: [...projects] },
-          repos,
-          botLinkedSkillsFolder(botId)
-        )
+        const linked = await linkedSkillProjects(projects, repos, botLinkedSkillsFolder(botId))
         return linkedSkillsSection(linked.projects, [], true)
       }
     },
@@ -240,7 +241,7 @@ export function botStructuredSessionWiring(deps: {
       }
       try {
         const linked = await syncLinkedSkills(bot)
-        launchScans.set(record.sessionId, bot.skillProjects ?? null)
+        launchScans.set(record.sessionId, selection(bot))
         if (LIVE_SKILLS_PROVIDERS.has(record.provider)) {
           liveSkills.add(record.sessionId)
         } else {

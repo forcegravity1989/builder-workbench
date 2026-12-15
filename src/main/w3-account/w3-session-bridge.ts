@@ -8,6 +8,7 @@
 // exclusively by the W3 account API afterwards (service-level invariant).
 
 import { normalizeCookieDomain } from '../browser/cookies/policy/cookie-domain'
+import { W3_COOKIE_DOMAIN_FAMILY } from '../../shared/w3-account'
 import type { W3SessionSourceResult } from './w3-system-chrome-session-source'
 
 export type W3BridgeCookie = {
@@ -35,7 +36,7 @@ export type W3CookieSetDetails = {
 }
 
 /** Only this registrable family is ever transplanted into the W3 partition. */
-export const W3_BRIDGE_COOKIE_FAMILY = 'huawei.com'
+export const W3_BRIDGE_COOKIE_FAMILY = W3_COOKIE_DOMAIN_FAMILY
 /** Bounded persistent expiry given to session cookies (survives restarts). */
 export const W3_BRIDGE_SESSION_COOKIE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
