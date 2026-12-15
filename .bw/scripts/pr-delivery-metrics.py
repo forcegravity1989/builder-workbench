@@ -2,8 +2,10 @@
 """Monica PR 交付效率 —— 可回溯指标采集脚本 (retro = true)。
 
 支持两个指标 (--metric):
-- merge-cycle: PR 合入周期 (P50 小时) + 副指标 周合入 PR 数 (个/周)
-  按 PR mergedAt 所在自然周/日分桶，计算 (mergedAt - createdAt) 的中位数。
+- merge-cycle: PR 合入周期 (P50 小时) + 副指标 周合入计划/验收 PR 数 (个/周)
+  仅统计版本计划与验收本身的 PR（bw/<版本>/plan|acceptance、bw/week-plan|acceptance、
+  版本计划/验收归档标题或纯 .bw/planning/ 变更 PR），按 PR mergedAt 所在自然周/日分桶，
+  计算 (mergedAt - createdAt) 的中位数。
 - first-feedback: PR 首次过检/首评耗时 (P50 小时) + 副指标 PR 一次过检率 (%)
   按 PR createdAt 所在自然周/日分桶：
   - 首次反馈 = 最早完成的 SUCCESS CI 检查或最早一次 Review 的时刻 (>= createdAt)；
@@ -36,6 +38,36 @@ FAILED_CHECK_CONCLUSIONS = {
     "ERROR",
 }
 SUCCESS_CHECK_CONCLUSIONS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+PLANNING_ACCEPTANCE_BRANCH_RE = re.compile(
+    r"^bw/(?:week-(?:plan|acceptance)|[^/]+/(?:plan|acceptance))$",
+    re.IGNORECASE,
+)
+PLANNING_ACCEPTANCE_TITLE_RE = re.compile(
+    r"^(?:(?:chore|docs)\((?:version-)?(?:plan|planning|acceptance)\)\s*[:：]|"
+    r"(?:计划|验收)\s*[:：]|"
+    r"归档\s+v\d+(?:\.\d+)*\s*(?:版本)?(?:计划|验收))",
+    re.IGNORECASE,
+)
+
+
+def is_plan_or_acceptance_pr(pr: dict) -> bool:
+    """Return True if PR is a version planning or acceptance PR itself (not a feature/bugfix PR)."""
+    branch = str(pr.get("headRefName") or "").strip()
+    if branch and PLANNING_ACCEPTANCE_BRANCH_RE.match(branch):
+        return True
+    title = str(pr.get("title") or "").strip()
+    if title and PLANNING_ACCEPTANCE_TITLE_RE.match(title):
+        return True
+    files = pr.get("files")
+    if isinstance(files, list) and files:
+        paths = [
+            str(entry.get("path") if isinstance(entry, dict) else entry).strip()
+            for entry in files
+        ]
+        paths = [p for p in paths if p]
+        if paths and all(p.startswith(".bw/planning/") for p in paths):
+            return True
+    return False
 
 
 def die(msg: str) -> None:
@@ -94,9 +126,9 @@ def resolve_github_repo(data_root: Path) -> str:
 
 def fetch_prs(repo: str, include_checks: bool) -> list[dict]:
     fields = (
-        "number,createdAt,mergedAt,state,reviews,statusCheckRollup"
+        "number,title,headRefName,createdAt,mergedAt,state,reviews,statusCheckRollup"
         if include_checks
-        else "number,createdAt,mergedAt,state"
+        else "number,title,headRefName,createdAt,mergedAt,state"
     )
     cmd = [
         "gh",
@@ -208,6 +240,8 @@ def build_merge_cycle_points(
 ) -> list[dict]:
     merged_records: list[tuple[dt.datetime, float]] = []
     for pr in prs:
+        if not is_plan_or_acceptance_pr(pr):
+            continue
         created = parse_instant(pr.get("createdAt"))
         merged = parse_instant(pr.get("mergedAt"))
         if not created or not merged or merged < created or merged > now:
@@ -215,7 +249,7 @@ def build_merge_cycle_points(
         merged_records.append((merged.astimezone(tz), (merged - created).total_seconds() / 3600))
 
     points: list[dict] = []
-    unit_prefix = "周合入" if granularity == "week" else "日合入"
+    unit_prefix = "周合入计划/验收" if granularity == "week" else "日合入计划/验收"
     for key, label, span_start, span_end, nat_start, nat_end in iter_buckets(
         granularity, since, until, tz
     ):
@@ -226,7 +260,7 @@ def build_merge_cycle_points(
             continue
         p50 = median_round(bucket, 1)
         sub = f"{unit_prefix} {len(bucket)} 个"
-        detail = f"P50 {p50}h · {unit_prefix} {len(bucket)} 个 PR · 来源：GitHub PR ({repo})"
+        detail = f"计划/验收 PR P50 {p50}h · {unit_prefix} {len(bucket)} 个 PR · 来源：GitHub PR ({repo})"
         point: dict = {key: label, "value": p50, "sub": sub, "detail": detail}
         cov = coverage_if_partial(span_start, span_end, nat_start, nat_end, now)
         if cov:

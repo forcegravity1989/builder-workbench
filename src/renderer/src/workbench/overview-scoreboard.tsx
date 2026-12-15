@@ -340,7 +340,7 @@ export function OverviewScoreboard({
                   <Measure
                     measureRole="结果"
                     def={active.lagging}
-                    target={active.lagging ? active.targets[active.lagging.name] : undefined}
+                    target={active.lagging ? resolveTarget(active, active.lagging) : undefined}
                     view={activeViews.lagging}
                     labels={labels}
                     note={active.lagging ? metricNote(active.name, active.lagging.name) : null}
@@ -357,7 +357,7 @@ export function OverviewScoreboard({
                   <Measure
                     measureRole={active.leading?.role === 'lagging' ? '结果' : '引领'}
                     def={active.leading}
-                    target={active.leading ? active.targets[active.leading.name] : undefined}
+                    target={active.leading ? resolveTarget(active, active.leading) : undefined}
                     view={activeViews.leading}
                     labels={labels}
                     note={active.leading ? metricNote(active.name, active.leading.name) : null}
