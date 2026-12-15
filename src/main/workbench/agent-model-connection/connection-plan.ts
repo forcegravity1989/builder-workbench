@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import {
   isOpenCodeModelConnectionAgent,
+  isProviderModelEnabled,
   type ModelConnectionPreviewInput,
   type ModelConnectionSummary,
   type ProviderSummary
@@ -22,6 +23,7 @@ import {
 } from './native-config'
 import { managedCredentialMatches } from './native-credential-state'
 import type { NativeAvailability, NativeField } from './native-target'
+import { connectionOwnerAtPath, sameConnectionOwner } from './connection-owner'
 import { ModelConnectionFailure, readNativeConfig } from './native-transaction'
 
 type ProviderWithKey = ProviderSummary & { key: string }
@@ -41,7 +43,7 @@ function assertUnowned(
   const { agent, path } = summary
   for (const other of state.connections) {
     if (
-      other.summary.agent === agent ||
+      sameConnectionOwner(other.summary.agent, agent) ||
       fileIdentityKey(other.summary.path) !== fileIdentityKey(path)
     ) {
       continue
@@ -82,8 +84,25 @@ async function buildNextConnection(
   if (
     !provider ||
     !endpoint?.models.includes(selection.model) ||
+    !isProviderModelEnabled(provider, endpoint, selection.model) ||
     !target.protocols.includes(endpoint.protocol) ||
     (target.models && !target.models.includes(selection.model))
+  ) {
+    throw new ModelConnectionFailure('incompatible')
+  }
+  const allowedMappings =
+    agent === 'claude'
+      ? ['haiku', 'sonnet', 'opus', 'fable']
+      : isOpenCodeModelConnectionAgent(agent)
+        ? ['small']
+        : []
+  if (
+    Object.entries(selection.mappings ?? {}).some(
+      ([field, model]) =>
+        !allowedMappings.includes(field) ||
+        (model !== '$default' &&
+          (!endpoint.models.includes(model) || !isProviderModelEnabled(provider, endpoint, model)))
+    )
   ) {
     throw new ModelConnectionFailure('incompatible')
   }
@@ -100,7 +119,14 @@ async function buildNextConnection(
     assertUnowned(state, summary, [{ path: ['model'], value: selection.model }])
   }
   let credential: AppliedConnection['credential']
-  if (target.credential.kind === 'managed') {
+  if (target.credential.kind === 'settings') {
+    credential = {
+      kind: 'settings',
+      path,
+      digest: credentialDigest(provider.key),
+      field: 'ANTHROPIC_API_KEY'
+    }
+  } else if (target.credential.kind === 'managed') {
     const nativePath = join(dirname(path), 'monica-model-credentials', `${credentialId}.key`)
     if (fileIdentityKey(await canonicalNativePath(nativePath)) !== fileIdentityKey(nativePath)) {
       throw new ModelConnectionFailure('credential-unverified', { path: nativePath })
@@ -129,26 +155,17 @@ async function buildNextConnection(
       digest: credentialDigest(provider.key)
     }
   } else {
-    const digest = credentialDigest(provider.key)
-    if (
-      previous?.credential.kind === 'environment' &&
-      (previous.credential.digest !== digest || previous.credential.name !== target.credential.name)
-    ) {
-      // Changing a shared variable before Apply would expose the new key to the old route.
-      throw new ModelConnectionFailure('disconnect-before-key-change', { path })
-    }
-    if (digest !== target.credential.activeDigest) {
-      throw new ModelConnectionFailure('credential-unverified', { path })
-    }
-    credential = { kind: 'environment', name: target.credential.name, digest }
+    throw new ModelConnectionFailure('incompatible')
   }
   const patches = target.patches(
     summary,
-    credential.kind === 'dsh-ref'
-      ? credential.ref
-      : credential.kind === 'managed'
-        ? credential.path
-        : null,
+    credential.kind === 'settings'
+      ? provider.key
+      : credential.kind === 'dsh-ref'
+        ? credential.ref
+        : credential.kind === 'managed'
+          ? credential.path
+          : null,
     previous?.summary
   )
   if (!patches?.length) {
@@ -168,7 +185,24 @@ export async function planConnection(
   if (state.pending) {
     throw new ModelConnectionFailure('unknown', { path: state.pending.path })
   }
-  const previous = state.connections.find(({ summary }) => summary.agent === input.agent)
+  let availability: NativeAvailability | undefined
+  if (isOpenCodeModelConnectionAgent(input.agent)) {
+    availability = await resolveTarget()
+    if (availability.kind !== 'ready') {
+      throw new ModelConnectionFailure('unavailable', { reason: availability.reason })
+    }
+  }
+  const targetPath =
+    availability?.kind === 'ready' ? await canonicalNativePath(availability.target.path) : undefined
+  const matches = state.connections.filter(({ summary }) =>
+    targetPath
+      ? connectionOwnerAtPath(summary, input.agent, targetPath)
+      : summary.agent === input.agent
+  )
+  if (matches.length > 1) {
+    throw new ModelConnectionFailure('conflict', { path: targetPath })
+  }
+  const previous = matches[0]
   if (input.action === 'disconnect' && !previous) {
     throw new ModelConnectionFailure('not-found')
   }
@@ -194,7 +228,10 @@ export async function planConnection(
       : null
   const path = (current?.summary ?? previous!.summary).path
   let nativeInputs = current?.target.inputs
-  if (!current && input.agent === 'dsh') {
+  let notices = current?.target.notices ?? []
+  let runtimeRevision = current?.target.runtimeRevision
+  let operationVersion = current?.target.version ?? previous?.version ?? ''
+  if (!current) {
     const availability = await resolveTarget()
     if (availability.kind !== 'ready') {
       throw new ModelConnectionFailure('unavailable', { reason: availability.reason })
@@ -205,8 +242,36 @@ export async function planConnection(
       throw new ModelConnectionFailure('conflict', { path })
     }
     nativeInputs = availability.target.inputs
+    notices = availability.target.notices ?? []
+    runtimeRevision = availability.target.runtimeRevision
+    operationVersion = availability.target.version
   }
   const config = previousConfig ?? (await readNativeConfig(path, input.agent))
+  if (input.agent === 'claude' && config.kind === 'jsonc') {
+    const sources = [
+      ['apiKeyHelper'],
+      ['forceLoginMethod'],
+      ['modelOverrides'],
+      ['availableModels'],
+      ['env', 'ANTHROPIC_AUTH_TOKEN'],
+      ['env', 'CLAUDE_CODE_OAUTH_TOKEN'],
+      ['env', 'CLAUDE_CONFIG_DIR'],
+      ['env', 'CLAUDE_CODE_USE_BEDROCK'],
+      ['env', 'CLAUDE_CODE_USE_VERTEX']
+    ].filter((field) => readField(config, field) !== undefined)
+    notices = [
+      ...notices,
+      ...sources.map((field) => ({
+        kind: 'runtime' as const,
+        source: `${path} · ${field.join('.')}`,
+        message:
+          '此原生认证、模型或账户设置仍被保留，可能影响会话。保存不证明所选凭据与模型已生效。'
+      }))
+    ]
+    runtimeRevision = credentialDigest(
+      JSON.stringify([runtimeRevision, sources.map((field) => readField(config, field))])
+    )
+  }
   if (current && previous && !(await managedCredentialMatches(previous.credential))) {
     throw new ModelConnectionFailure('credential-unverified', { path })
   }
@@ -299,6 +364,20 @@ export async function planConnection(
     pending,
     entry: next ?? previous!,
     key: current?.key,
+    runtimeRevision,
+    operationVersion,
+    notices: [
+      ...notices,
+      ...(routeInspection?.kind === 'ready' && routeInspection.overridden
+        ? [
+            {
+              kind: 'runtime' as const,
+              source: routeInspection.overridden,
+              message: '/model 保存的模型仍优先生效。本次只保存默认值，不修改原生选择。'
+            }
+          ]
+        : [])
+    ],
     routeSnapshots: routeInspection
       ? [...routeInspection.snapshots, ...(nativeInputs ?? [])]
       : undefined

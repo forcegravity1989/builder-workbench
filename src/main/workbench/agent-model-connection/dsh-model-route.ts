@@ -21,8 +21,8 @@ type Route = { provider: string; model: string }
 type Mapping = Record<string, JsonValue>
 type ReadSnapshot = { path: string; digest: string | null; ref?: string }
 export type DshModelRouteInspection =
-  | { kind: 'ready'; snapshots: ReadSnapshot[] }
-  | { kind: 'unknown' | 'overrides' | 'dependent'; path: string }
+  | { kind: 'ready'; snapshots: ReadSnapshot[]; overridden?: string }
+  | { kind: 'unknown' | 'dependent'; path: string }
 
 export function dshProfileLocations(profilePath: string) {
   const dshHome = dirname(dirname(dirname(profilePath)))
@@ -223,18 +223,17 @@ export async function inspectDshModelRoute({
       return { kind: 'unknown', path: preference }
     }
     const next = providerFor(after, saved)
-    if (!next) {
-      return { kind: 'dependent', path: preference }
-    }
-    if (applied) {
-      if (saved.provider !== providerId(applied) || saved.model !== applied.model) {
-        return { kind: 'overrides', path: preference }
-      }
-    } else if (!isDeepStrictEqual(next, old)) {
+    if (!next || !isDeepStrictEqual(next, old)) {
       return { kind: 'dependent', path: preference }
     }
     snapshots.push({ ...snapshot(credentials, key), ref: old.apiKeyEnv })
-    return { kind: 'ready', snapshots }
+    return {
+      kind: 'ready',
+      snapshots,
+      ...(applied && (saved.provider !== providerId(applied) || saved.model !== applied.model)
+        ? { overridden: preference }
+        : {})
+    }
   } catch {
     return { kind: 'unknown', path: readingPath }
   }

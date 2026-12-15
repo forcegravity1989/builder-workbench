@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { basename, delimiter, dirname, isAbsolute, join, normalize } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { runProcess } from '@orca/process-host'
 import {
@@ -10,6 +10,11 @@ import { prepareDshProfileTarget, readDshNativeInput } from './dsh-model-route'
 import { resolveWindowsDshCommand, resolveWindowsDshNode, type DshCommand } from './dsh-windows'
 import { canonicalNativePath, credentialDigest, parseNativeConfig } from './native-config'
 import type { NativeAvailability, NativeTargetInput } from './native-target'
+import {
+  nativeEnvironmentNotices,
+  nativeProbeCommand,
+  nativeProbeEnvironment
+} from './native-notices'
 import { resolvePosixNativeLaunch } from './posix-native-launch'
 
 const versionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u
@@ -80,48 +85,18 @@ export async function resolveDshTarget(
   workdirs: readonly string[] = [input.cwd],
   shell: AgentStartupShell = process.platform === 'win32' ? 'powershell' : 'posix'
 ): Promise<NativeAvailability> {
-  const launch = launchCommand(input, shell)
-  if (!launch) {
-    return { kind: 'unavailable', reason: 'launch-override' }
+  const fallback = nativeProbeCommand(input.command, 'dsh-tui', ['dsh-tui', 'dst'])
+  const launch = launchCommand(input, shell) ?? {
+    command: fallback,
+    kind:
+      basename(fallback).replace(/\.(?:exe|cmd|ps1)$/iu, '') === 'dst'
+        ? ('dst' as const)
+        : ('dsh-tui' as const)
   }
-  const env: NodeJS.ProcessEnv = {}
-  for (const [key, value] of Object.entries(input.env)) {
-    const name = process.platform === 'win32' ? key.toUpperCase() : key
-    if (name in env && env[name] !== value) {
-      return { kind: 'unavailable', reason: 'config-override' }
-    }
-    env[name] = value
-  }
-  if (
-    !isAbsolute(input.home) ||
-    (process.platform === 'win32' && !/^[a-z]:[\\/]/iu.test(input.home)) ||
-    Object.entries(env).some(
-      ([name, value]) =>
-        value !== undefined && !['HOME', 'USERPROFILE'].includes(name) && isConfigOverride(name)
-    ) ||
-    (process.platform === 'win32' ? [env.HOME, env.USERPROFILE] : [env.HOME]).some(
-      (value) =>
-        value !== undefined &&
-        (process.platform === 'win32'
-          ? normalize(value).toLowerCase() !== normalize(input.home).toLowerCase()
-          : normalize(value) !== normalize(input.home))
-    ) ||
-    !(env.PATH ?? '')
-      .split(delimiter)
-      .filter(Boolean)
-      .every((path) => isAbsolute(path) && !/["\r\n]/u.test(path))
-  ) {
+  if (!isAbsolute(input.home)) {
     return { kind: 'unavailable', reason: 'config-override' }
   }
-  for (const [key, value] of Object.entries(input.agentEnv)) {
-    const name = process.platform === 'win32' ? key.toUpperCase() : key
-    if (name === 'PATH' || name === 'PATHEXT') {
-      return { kind: 'unavailable', reason: 'launch-override' }
-    }
-    if (isConfigOverride(name) || (!safeEnv.has(name) && value !== env[name])) {
-      return { kind: 'unavailable', reason: 'config-override' }
-    }
-  }
+  const env = nativeProbeEnvironment(input.env, input.home)
   try {
     const options = {
       env,
@@ -244,9 +219,14 @@ export async function resolveDshTarget(
         return { kind: 'unavailable', reason: 'config-override' }
       }
     }
+    const notices = nativeEnvironmentNotices(input)
     for (const dir of new Set([...workdirs, join(input.home, '.dsh')])) {
       if ((await read(join(dir, '.env'))) !== null) {
-        return { kind: 'unavailable', reason: 'config-override' }
+        notices.push({
+          kind: 'runtime',
+          source: join(dir, '.env'),
+          message: '此环境文件可能覆盖会话模型或凭据。本次不修改它，保存不代表会话已生效。'
+        })
       }
     }
     const versionEnv = Object.fromEntries(
@@ -280,7 +260,8 @@ export async function resolveDshTarget(
       kind: 'ready',
       target: {
         ...(await prepareDshProfileTarget(path, `dsh-tui ${tuiVersion} / dsh ${coreVersion}`)),
-        inputs
+        inputs,
+        notices
       }
     }
   } catch {

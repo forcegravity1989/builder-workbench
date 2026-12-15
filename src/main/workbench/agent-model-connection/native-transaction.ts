@@ -39,6 +39,7 @@ import {
   removePrivateStage,
   writePrivateStage
 } from './native-credential'
+import { connectionOwnerAtPath } from './connection-owner'
 import { managedCredentialMatches } from './native-credential-state'
 
 export type JournalStore = ReturnType<typeof createConnectionJournal>
@@ -58,13 +59,15 @@ export class ModelConnectionFailure extends Error {
 }
 
 export function publicCredential(credential: Credential): ModelConnectionCredential {
-  return credential.kind === 'environment'
-    ? { kind: 'environment', name: credential.name }
-    : {
-        kind: 'managed',
-        path: credential.path,
-        ...(credential.kind === 'dsh-ref' ? { ref: credential.ref } : {})
-      }
+  return credential.kind === 'settings'
+    ? { kind: 'settings', path: credential.path }
+    : credential.kind === 'environment'
+      ? { kind: 'environment', name: credential.name }
+      : {
+          kind: 'managed',
+          path: credential.path,
+          ...(credential.kind === 'dsh-ref' ? { ref: credential.ref } : {})
+        }
 }
 
 export async function readNativeConfig(
@@ -180,7 +183,7 @@ async function settleConnection(
   displaced?: Credential
 ): Promise<ConnectionJournal> {
   const retired = [...(state.retired ?? [])]
-  if (displaced && displaced.kind !== 'environment') {
+  if (displaced && displaced.kind !== 'environment' && displaced.kind !== 'settings') {
     retired.push({
       configPath,
       path: displaced.path,
@@ -250,13 +253,15 @@ export async function recoverConnection(
   } else if (next?.credential.kind === 'dsh-ref') {
     await recoverDshCredentialRef(next.credential.path, next.credential.ref)
   }
-  const previous = state.connections.find((entry) => entry.summary.agent === agent)
+  const previous = state.connections.find((entry) =>
+    connectionOwnerAtPath(entry.summary, agent, path)
+  )
   if (finalizeRemoval) {
     return settleConnection(
       journal,
       state,
       path,
-      state.connections.filter((entry) => entry.summary.agent !== agent),
+      state.connections.filter((entry) => !connectionOwnerAtPath(entry.summary, agent, path)),
       previous?.credential
     )
   }
@@ -270,7 +275,9 @@ export async function recoverConnection(
   let connections = state.connections
   let displaced: Credential | undefined
   if (afterMatches) {
-    connections = state.connections.filter((entry) => entry.summary.agent !== agent)
+    connections = state.connections.filter(
+      (entry) => !connectionOwnerAtPath(entry.summary, agent, path)
+    )
     if (next) {
       connections.push(next)
     }
@@ -355,7 +362,9 @@ export async function publishNativeConnection(
     await bestEffortFsyncDirectory(directory)
   }
   const recovered = await recoverConnection(journal, inFlight, true)
-  const applied = recovered.connections.find((entry) => entry.summary.agent === pending.agent)
+  const applied = recovered.connections.find((entry) =>
+    connectionOwnerAtPath(entry.summary, pending.agent, path)
+  )
   if (next ? applied?.credential !== next.credential : applied !== undefined) {
     throw new ModelConnectionFailure('unknown', { path })
   }

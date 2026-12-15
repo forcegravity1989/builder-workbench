@@ -74,7 +74,8 @@ export function createModelProviderStore(filePath: string) {
       }),
     save: (input: ProviderSave) =>
       run(async () => {
-        const { id, expectedRevision, name, endpoints, key } = ProviderSaveSchema.parse(input)
+        const { id, expectedRevision, name, endpoints, catalog, key } =
+          ProviderSaveSchema.parse(input)
         const { raw, providers } = await load()
         const index = id === undefined ? -1 : providers.findIndex((entry) => entry.id === id)
         const previous = providers[index]
@@ -93,6 +94,7 @@ export function createModelProviderStore(filePath: string) {
           revision: (previous?.revision ?? 0) + 1,
           name,
           endpoints,
+          ...(catalog ? { catalog } : {}),
           key: nextKey
         })
         if (previous) {

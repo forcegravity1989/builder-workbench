@@ -1,5 +1,7 @@
 import type {
   ModelConnectionAgent,
+  ModelConnectionMappings,
+  ModelConnectionNotice,
   NativeUnavailableReason,
   ProviderProtocol
 } from '../../../shared/workbench/agent-model-connection'
@@ -17,6 +19,7 @@ export type NativeSelection = {
   protocol: ProviderProtocol
   baseUrl: string
   model: string
+  mappings?: ModelConnectionMappings
 }
 
 export type NativeTargetInput = {
@@ -38,10 +41,9 @@ export type NativeTarget = {
   inputs?: { path: string; digest: string | null }[]
   readers: ModelConnectionAgent[]
   models?: readonly string[]
-  credential:
-    | { kind: 'managed' }
-    | { kind: 'dsh-ref'; path: string }
-    | { kind: 'environment'; name: string; activeDigest: string | null }
+  notices?: ModelConnectionNotice[]
+  runtimeRevision?: string
+  credential: { kind: 'settings' } | { kind: 'managed' } | { kind: 'dsh-ref'; path: string }
   patches(
     selection: NativeSelection,
     credentialSource: string | null,

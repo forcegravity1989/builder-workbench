@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from 'node:util'
+import { fileIdentityKey } from '../../filesystem/file-identity-key'
+import { isOpenCodeModelConnectionAgent } from '../../../shared/workbench/agent-model-connection'
 import { z } from 'zod'
 import {
   ModelConnectionAgentSchema,
@@ -9,6 +12,12 @@ const DshRefSchema = z.string().regex(/^MONICA_MODEL_[A-F0-9]{32}$/u)
 const CredentialSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('managed'), path: z.string(), digest: z.string() }),
   z.object({ kind: z.literal('dsh-ref'), path: z.string(), ref: DshRefSchema, digest: z.string() }),
+  z.object({
+    kind: z.literal('settings'),
+    path: z.string(),
+    digest: z.string(),
+    field: z.enum(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']).optional()
+  }),
   z.object({ kind: z.literal('environment'), name: z.string(), digest: z.string() })
 ])
 const RetiredCredentialSchema = z.object({
@@ -61,7 +70,33 @@ export function createConnectionJournal(file: string): {
       if (raw === null) {
         return { version: 1, connections: [] }
       }
-      return JournalSchema.parse(JSON.parse(raw.toString('utf8')))
+      const state = JournalSchema.parse(JSON.parse(raw.toString('utf8')))
+      const connections: AppliedConnection[] = []
+      for (const entry of state.connections) {
+        const previous = isOpenCodeModelConnectionAgent(entry.summary.agent)
+          ? connections.find(
+              (item) =>
+                isOpenCodeModelConnectionAgent(item.summary.agent) &&
+                fileIdentityKey(item.summary.path) === fileIdentityKey(entry.summary.path)
+            )
+          : undefined
+        if (previous) {
+          const { agent: _leftAgent, ...left } = previous.summary
+          const { agent: _rightAgent, ...right } = entry.summary
+          if (
+            !isDeepStrictEqual(left, right) ||
+            !isDeepStrictEqual(previous.fields, entry.fields) ||
+            !isDeepStrictEqual(previous.credential, entry.credential) ||
+            !isDeepStrictEqual(previous.missingParents, entry.missingParents) ||
+            previous.createdConfig !== entry.createdConfig
+          ) {
+            throw new Error('Conflicting OpenCode ownership records')
+          }
+        } else {
+          connections.push(entry)
+        }
+      }
+      return { ...state, connections }
     },
     async save(data) {
       await writeModelConnectionFile(file, data)

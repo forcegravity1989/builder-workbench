@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
-  requiresModelConnectionExit,
+  isOpenCodeModelConnectionAgent,
   type ModelConnectionAgent,
   type ModelConnectionCommitInput,
   type ModelConnectionInspection,
@@ -12,7 +12,9 @@ import {
 } from '../../../shared/workbench/agent-model-connection'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
+import { connectionOwnerAtPath } from './connection-owner'
 import { createConnectionJournal } from './connection-journal'
+import { nativeConnectionDiffs } from './connection-diff'
 import { planConnection } from './connection-plan'
 import { dshInputsStillCurrent } from './dsh-model-route'
 import { canonicalNativePath, changedFields } from './native-config'
@@ -29,7 +31,16 @@ import {
 type Plan = Awaited<ReturnType<typeof planConnection>>
 type PreviewEntry = {
   input: ModelConnectionPreviewInput
-  reviewed: Pick<Plan, 'credentialId' | 'pending' | 'entry' | 'routeSnapshots'>
+  reviewed: Pick<
+    Plan,
+    | 'credentialId'
+    | 'pending'
+    | 'entry'
+    | 'routeSnapshots'
+    | 'notices'
+    | 'runtimeRevision'
+    | 'operationVersion'
+  >
   expires: number
 }
 
@@ -99,17 +110,14 @@ export function createModelConnections({
             if (availability.kind === 'ready') {
               const active = availability.target
               if (
-                fileIdentityKey(await canonicalNativePath(active.path)) === fileIdentityKey(path) &&
-                (active.credential.kind !== 'environment' ||
-                  active.credential.name !== credential.name ||
-                  active.credential.activeDigest !== credential.digest)
+                fileIdentityKey(await canonicalNativePath(active.path)) === fileIdentityKey(path)
               ) {
                 connectionIssues[agent] = 'credential'
               }
             }
           } else if (!(await managedCredentialMatches(credential).catch(() => false))) {
             // Native fields are known: a missing or unreadable key must not hide Disconnect.
-            connectionIssues[agent] = 'conflict'
+            connectionIssues[agent] = 'credential'
           }
         } catch {
           connectionIssues[agent] = 'unknown'
@@ -129,7 +137,11 @@ export function createModelConnections({
       ...new Set(
         references
           .filter(({ summary }) => summary.providerId === providerId)
-          .map(({ summary }) => summary.agent)
+          .flatMap(({ summary }) =>
+            isOpenCodeModelConnectionAgent(summary.agent)
+              ? (['opencode', 'opencode2'] as const)
+              : [summary.agent]
+          )
       )
     ]
     if (agents.length) {
@@ -147,26 +159,28 @@ export function createModelConnections({
       if (availability.kind === 'unavailable') {
         return availability
       }
-      const { path, version, protocols, readers, models, credential } = availability.target
+      const { path, version, protocols, readers, models, notices } = availability.target
       return {
         kind: 'ready',
         path: await canonicalNativePath(path),
         version,
         protocols: [...protocols],
         readers,
-        ...(models ? { models: [...models] } : {}),
-        ...(credential.kind === 'environment'
-          ? {
-              environmentCredential: {
-                name: credential.name,
-                available: credential.activeDigest !== null
-              }
-            }
-          : {})
+        notices,
+        ...(models ? { models: [...models] } : {})
       }
     },
     async preview(input: ModelConnectionPreviewInput): Promise<ModelConnectionPreview> {
-      const { credentialId, pending, entry, routeSnapshots } = await resolvePlan(input)
+      const plan = await resolvePlan(input)
+      const {
+        credentialId,
+        pending,
+        entry,
+        routeSnapshots,
+        notices,
+        runtimeRevision,
+        operationVersion
+      } = plan
       const token = randomUUID()
       const now = Date.now()
       for (const [id, preview] of previews) {
@@ -182,35 +196,45 @@ export function createModelConnections({
       }
       previews.set(token, {
         input,
-        reviewed: { credentialId, pending, entry, routeSnapshots },
+        reviewed: {
+          credentialId,
+          pending,
+          entry,
+          routeSnapshots,
+          notices,
+          runtimeRevision,
+          operationVersion
+        },
         expires: now + 300_000
       })
       return {
         token,
         action: input.action,
         path: pending.path,
-        version: entry.version,
+        version: operationVersion,
         readers: entry.readers,
         fields: pending.after.map(({ path }) => path.join('.')),
         credential: publicCredential(entry.credential),
-        selection: entry.summary
+        selection: entry.summary,
+        notices,
+        diffs: nativeConnectionDiffs(
+          pending.path,
+          plan.config.text,
+          plan.contents,
+          (await journal.read()).connections.find((item) =>
+            connectionOwnerAtPath(item.summary, input.agent, pending.path)
+          ),
+          pending.next
+        )
       }
     },
-    async commit({ token, openCodeExited, dshExited }: ModelConnectionCommitInput): Promise<null> {
+    async commit({ token }: ModelConnectionCommitInput): Promise<null> {
       const preview = previews.get(token)
       previews.delete(token)
       if (!preview || preview.expires <= Date.now()) {
         throw new ModelConnectionFailure('stale-preview')
       }
       const { agent } = preview.input
-      if (requiresModelConnectionExit(agent)) {
-        const exited = agent === 'dsh' ? dshExited : openCodeExited
-        if (exited !== true) {
-          throw new ModelConnectionFailure(
-            agent === 'dsh' ? 'dsh-exit-required' : 'opencode-exit-required'
-          )
-        }
-      }
       return transaction(async () => {
         const state = await journal.read()
         const { pending, entry } = preview.reviewed
@@ -228,7 +252,10 @@ export function createModelConnections({
         if (
           !isDeepStrictEqual(reviewedEntry(entry), reviewedEntry(plan.entry)) ||
           !isDeepStrictEqual(pending.after, plan.pending.after) ||
-          !isDeepStrictEqual(preview.reviewed.routeSnapshots, plan.routeSnapshots)
+          !isDeepStrictEqual(preview.reviewed.routeSnapshots, plan.routeSnapshots) ||
+          !isDeepStrictEqual(preview.reviewed.notices, plan.notices) ||
+          preview.reviewed.runtimeRevision !== plan.runtimeRevision ||
+          preview.reviewed.operationVersion !== plan.operationVersion
         ) {
           throw new ModelConnectionFailure('stale-preview', { path: pending.path })
         }

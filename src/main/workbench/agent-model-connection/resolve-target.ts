@@ -1,45 +1,27 @@
-import { lstat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { isAbsolute, join, relative } from 'node:path'
+import { relative } from 'node:path'
 import { app } from 'electron'
 import {
   getTuiAgentLaunchCommand,
   TUI_AGENT_CONFIG
 } from '../../../shared/agent-launch/catalog/tui-agent-config'
-import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import { projectAgentLaunchProfile } from '../../../shared/agent-launch/choices/agent-launch-profile'
 import { nativeChatPreferenceFor } from '../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
-import {
-  tokenizeStartupCommand,
-  type AgentStartupShell
-} from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
-import { forEachWithConcurrency } from '../../../shared/concurrency/map-with-concurrency'
-import {
-  getConnectionExecutionHostId,
-  getRepoExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID
-} from '../../../shared/execution-host/execution-host'
 import { normalizeGlobalWindowsRuntimeDefault } from '../../../shared/execution-host/project-runtime-preference'
-import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
-import { isFolderRepo } from '../../../shared/repository/repo-kind'
-import { canonicalizeWindowsShellOverride } from '../../../shared/shell/launch/windows-terminal-shell'
-import {
-  isOpenCodeModelConnectionAgent,
-  type ModelConnectionAgent
+import type {
+  ModelConnectionAgent,
+  ModelConnectionNotice
 } from '../../../shared/workbench/agent-model-connection'
 import { getSelectedClaudeAccountIdForTarget } from '../../claude-accounts/selection/runtime-selection'
 import {
   daemonOwnsFreshPersistentPtys,
   getDaemonSpawner
 } from '../../daemon/providers/lifecycle/daemon-provider-state'
-import { readWorktreeList } from '../../git/worktrees/catalog/worktree-list-reader'
-import { getDefaultFloatingWorkspacePath } from '../../ipc/worktrees/floating-workspace-directory'
 import { getManagedDataAccountService } from '../../managed-data-accounts/service'
 import type { Store } from '../../persistence/loading-store/store'
-import { resolveFloatingWorkspacePath } from '../../persistence/restoring-sessions/floating-workspace-normalization'
-import { resolveLocalWorkspaceRuntime } from '../../workspaces/execution-host/local-project-runtime-resolution'
-import { resolveLocalPtyOptions } from '../../workspaces/execution-host/local-project-runtime-pty-options'
+import { nativeFileNotices } from './native-file-notices'
+import { credentialDigest } from './native-config'
 import { resolveClaudeTarget } from './claude'
 import { resolveDshTarget } from './dsh'
 import type { NativeAvailability } from './native-target'
@@ -47,125 +29,11 @@ import { resolveOpenCodeTarget } from './opencode'
 
 type LaunchStore = Pick<Store, 'getSettings' | 'getRepos' | 'getProjects' | 'getFolderWorkspaces'>
 
-function isNativeDirectory(path: string): boolean {
-  // Only fully qualified drive paths: drive-relative/root-relative and network paths do not
-  // identify the same location in both launch contexts.
-  return process.platform === 'win32'
-    ? /^[a-z]:[\\/]/iu.test(path) && !parseWslUncPath(path)
-    : isAbsolute(path)
-}
-
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
-}
-
-async function localLaunchDirectories(
-  store: LaunchStore,
-  home: string,
-  floating: string
-): Promise<string[]> {
-  const dirs = new Map<string, string>()
-  const include = (path: string) => {
-    if (!isNativeDirectory(path)) {
-      throw new Error('Unresolved local launch directory')
-    }
-    dirs.set(process.platform === 'win32' ? path.toLowerCase() : path, path)
-  }
-  include(home)
-  include(getDefaultFloatingWorkspacePath())
-  include(resolveFloatingWorkspacePath(floating.trim() || '~', home))
-  for (const workspace of store.getFolderWorkspaces()) {
-    const host = workspace.executionHostId ?? getConnectionExecutionHostId(workspace.connectionId)
-    if (host === LOCAL_EXECUTION_HOST_ID && !parseWslUncPath(workspace.folderPath)) {
-      include(workspace.folderPath)
-    }
-  }
-  const repos = store.getRepos().filter((repo) => {
-    if (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID || parseWslUncPath(repo.path)) {
-      return false
-    }
-    const runtime = resolveLocalWorkspaceRuntime(store, repo, repo.path)
-    return runtime?.status !== 'repair-required' && runtime?.runtime.kind !== 'wsl'
-  })
-  await forEachWithConcurrency(repos, 4, async (repo) => {
-    if (!isNativeDirectory(repo.path)) {
-      throw new Error('Unresolved local repository directory')
-    }
-    // Missing/deleted local worktrees cannot launch. An unreadable checkout is not an empty one.
-    const entry = await lstat(repo.path).catch((error: unknown) => {
-      if (isMissing(error)) {
-        return null
-      }
-      throw error
-    })
-    if (!entry) {
-      return
-    }
-    include(repo.path)
-    if (!isFolderRepo(repo)) {
-      for (const worktree of await readWorktreeList(repo.path, { timeout: 5_000 })) {
-        if (!worktree.isBare && !worktree.prunable && !parseWslUncPath(worktree.path)) {
-          include(worktree.path)
-        }
-      }
-    }
-  })
-  return [...dirs.values()]
-}
-
-async function hasCurrentDirectoryCommand(
-  command: string,
-  dirs: readonly string[],
-  env: NodeJS.ProcessEnv,
-  shell: AgentStartupShell
-): Promise<boolean> {
-  if (process.platform !== 'win32') {
-    return false
-  }
-  const parsed = tokenizeStartupCommand(command, shell)
-  if (!parsed.ok) {
-    return true
-  }
-  const name = parsed.tokens[parsed.tokens[0] === '&' ? 1 : 0]
-  if (
-    !name ||
-    isAbsolute(name) ||
-    !/^(?:claude|opencode2?|dsh(?:-tui)?|dst|node)(?:\.(?:exe|cmd))?$/iu.test(name)
-  ) {
-    // Adapter validates explicit paths and unsupported commands.
-    return false
-  }
-  const pathExt = Object.entries(env).find(([key]) => key.toUpperCase() === 'PATHEXT')?.[1]
-  const extensions = (pathExt ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
-  if (extensions.some((extension) => !/^\.[a-z0-9]+$/iu.test(extension))) {
-    return true
-  }
-  const names = [name, ...extensions.map((extension) => `${name}${extension}`), `${name}.ps1`]
-  for (const directory of dirs) {
-    for (const executable of names) {
-      const entry = await lstat(join(directory, executable)).catch((error: unknown) => {
-        if (isMissing(error)) {
-          return null
-        }
-        throw error
-      })
-      if (entry && !entry.isDirectory()) {
-        return true
-      }
-    }
-  }
-  return false
-}
-
 export async function resolveModelConnectionTarget(
   store: LaunchStore,
   agent: ModelConnectionAgent
 ): Promise<NativeAvailability> {
   const settings = store.getSettings()
-  // These three agents offer Chat separately (Claude builtin, OpenCode 1/2 via ACP).
-  if (nativeChatPreferenceFor(settings, agent)) {
-    return { kind: 'unavailable', reason: 'chat' }
-  }
   if (
     process.platform === 'win32' &&
     (settings.localAgentRuntime === 'wsl' ||
@@ -173,97 +41,102 @@ export async function resolveModelConnectionTarget(
   ) {
     return { kind: 'unavailable', reason: 'unsupported-platform' }
   }
-  // An adopted PTY daemon keeps its old environment, including tokens and config overrides.
+  const home = homedir()
+  if (
+    !(process.platform === 'win32' ? /^[a-z]:[\\/]/iu.test(home) : home.startsWith('/')) ||
+    relative(home, app.getPath('home')) !== ''
+  ) {
+    return { kind: 'unavailable', reason: 'config-override' }
+  }
+  const notices: ModelConnectionNotice[] = []
+  const warn = (source: string, message: string) =>
+    notices.push({ kind: 'runtime', source, message })
+  if (nativeChatPreferenceFor(settings, agent)) {
+    warn(
+      'Chat 启动方式',
+      'Chat 启动可能不读取本机 CLI 默认文件。本次只管理该文件，会话生效未确认。'
+    )
+  }
+  if (settings.agentCmdOverrides?.[agent] || settings.agentLaunchChoices?.[agent]?.model) {
+    warn(
+      '代理启动设置',
+      '已设置启动命令或模型覆盖。本次不改启动设置，默认文件已保存不代表会话使用它。'
+    )
+  }
   const daemon = getDaemonSpawner()?.getHandle()
   if (daemonOwnsFreshPersistentPtys() && (!daemon || daemon.adopted)) {
-    return { kind: 'unavailable', reason: 'session-environment' }
-  }
-  const terminal = canonicalizeWindowsShellOverride(
-    settings.terminalWindowsShell?.trim() || 'powershell.exe'
-  )
-  if (
-    !isTuiAgentEnabled(agent, settings.disabledTuiAgents) ||
-    (process.platform === 'win32' &&
-      terminal !== 'powershell.exe' &&
-      terminal !== 'pwsh.exe' &&
-      terminal !== 'cmd.exe')
-  ) {
-    return { kind: 'unavailable', reason: 'launch-override' }
-  }
-  const shell: AgentStartupShell =
-    process.platform === 'win32' ? (terminal === 'cmd.exe' ? 'cmd' : 'powershell') : 'posix'
-  const command =
-    settings.agentCmdOverrides?.[agent] ||
-    getTuiAgentLaunchCommand(TUI_AGENT_CONFIG[agent], process.platform)
-  const projection = projectAgentLaunchProfile(agent, settings, { target: 'terminal', shell })
-  if (settings.agentLaunchChoices?.[agent]?.model || projection.choices.model) {
-    return { kind: 'unavailable', reason: 'launch-override' }
-  }
-  const env = { ...process.env }
-  const agentEnv = resolveTuiAgentLaunchEnv(agent, settings, process.platform)
-  if (
-    [...Object.keys(env), ...Object.keys(agentEnv)].some((key) =>
-      /^GIT_(?:DIR|COMMON_DIR|WORK_TREE|CEILING_DIRECTORIES|DISCOVERY_ACROSS_FILESYSTEM)$/iu.test(
-        key
-      )
+    warn(
+      'Monica 终端后台服务',
+      '终端服务可能沿用旧环境。保存后须自行核对或重启，Monica 不自动结束服务。'
     )
-  ) {
-    return { kind: 'unavailable', reason: 'config-override' }
   }
-  const home = homedir()
-  const appHome = app.getPath('home')
-  if (
-    !isNativeDirectory(home) ||
-    relative(
-      process.platform === 'win32' ? home.toLowerCase() : home,
-      process.platform === 'win32' ? appHome.toLowerCase() : appHome
-    ) !== ''
-  ) {
-    return { kind: 'unavailable', reason: 'config-override' }
+  if (settings.terminalWindowsShell) {
+    warn('终端 Shell', '所选 Shell 的初始化配置可能影响会话。本次不修改 Shell 或初始化脚本。')
   }
   try {
-    const managedClaude =
-      agent === 'claude' &&
-      getSelectedClaudeAccountIdForTarget(settings, { runtime: 'host' }) !== null
-    if (
-      isOpenCodeModelConnectionAgent(agent) &&
-      getManagedDataAccountService().list('opencode').activeAccountId
-    ) {
-      return { kind: 'unavailable', reason: 'config-override' }
-    }
-    const workdirs = await localLaunchDirectories(store, home, settings.floatingTerminalCwd ?? '')
-    if (await hasCurrentDirectoryCommand(command, workdirs, env, shell)) {
-      return { kind: 'unavailable', reason: 'launch-override' }
-    }
-    if (
-      agent === 'dsh' &&
-      ((await hasCurrentDirectoryCommand('dsh', workdirs, env, shell)) ||
-        (await hasCurrentDirectoryCommand('node', workdirs, env, shell)))
-    ) {
-      return { kind: 'unavailable', reason: 'launch-override' }
-    }
+    const command =
+      settings.agentCmdOverrides?.[agent] ||
+      getTuiAgentLaunchCommand(TUI_AGENT_CONFIG[agent], process.platform)
+    const projection = projectAgentLaunchProfile(agent, settings, {
+      target: 'terminal',
+      shell: process.platform === 'win32' ? 'powershell' : 'posix'
+    })
     const input = {
       agent,
       command,
       args: projection.args,
-      env,
+      env: { ...process.env },
       cwd: home,
       home,
-      shellPath:
-        process.platform === 'win32'
-          ? undefined
-          : resolveLocalPtyOptions(settings, undefined, undefined).shellOverride ||
-            agentEnv.SHELL ||
-            env.SHELL,
-      agentEnv,
-      managedClaude
+      agentEnv: resolveTuiAgentLaunchEnv(agent, settings, process.platform),
+      managedClaude:
+        agent === 'claude' &&
+        getSelectedClaudeAccountIdForTarget(settings, { runtime: 'host' }) !== null
     }
-    if (agent === 'dsh') {
-      return await resolveDshTarget(input, workdirs, shell)
+    if (
+      (agent === 'opencode' || agent === 'opencode2') &&
+      getManagedDataAccountService().list('opencode').activeAccountId
+    ) {
+      warn('OpenCode 账户目录', '托管账户可能读取独立目录。本次不修改账户，管理本机默认文件。')
     }
-    return agent === 'claude'
-      ? await resolveClaudeTarget(input, workdirs, shell)
-      : await resolveOpenCodeTarget(input, workdirs, shell)
+    const workdirs = [
+      ...new Set([
+        home,
+        ...store
+          .getRepos()
+          .filter((repo) => !repo.connectionId)
+          .map((repo) => repo.path)
+      ])
+    ]
+    let documents: string | null = null
+    try {
+      documents = app.getPath('documents')
+    } catch {
+      warn(
+        '终端初始化文件目录',
+        '无法定位初始化脚本目录。只影响会话说明，不阻止安全管理原生默认文件。'
+      )
+    }
+    notices.push(...(await nativeFileNotices(agent, home, documents, workdirs)))
+    const availability =
+      agent === 'claude'
+        ? await resolveClaudeTarget(input, workdirs)
+        : agent === 'dsh'
+          ? await resolveDshTarget(input, workdirs)
+          : await resolveOpenCodeTarget(input, workdirs)
+    if (availability.kind === 'ready') {
+      availability.target.notices = [...notices, ...(availability.target.notices ?? [])]
+      availability.target.runtimeRevision = credentialDigest(
+        JSON.stringify({
+          command,
+          args: projection.args,
+          env: input.env,
+          agentEnv: input.agentEnv,
+          settings
+        })
+      )
+    }
+    return availability
   } catch {
     return { kind: 'unavailable', reason: 'unknown' }
   }

@@ -3,6 +3,8 @@ import type { ModelConnectionApi } from '../../shared/workbench/agent-model-conn
 
 export const agentModelConnectionApi = {
   list: () => ipcRenderer.invoke('workbench:agent-model-connection:list'),
+  readProviderKey: (input) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:read-provider-key', input),
   save: (input) => ipcRenderer.invoke('workbench:agent-model-connection:save', input),
   removeProvider: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:remove-provider', input),

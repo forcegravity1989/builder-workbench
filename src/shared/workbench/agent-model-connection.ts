@@ -15,10 +15,6 @@ export function isOpenCodeModelConnectionAgent(agent: ModelConnectionAgent): boo
   return agent === 'opencode' || agent === 'opencode2'
 }
 
-export function requiresModelConnectionExit(agent: ModelConnectionAgent): boolean {
-  return agent === 'dsh' || isOpenCodeModelConnectionAgent(agent)
-}
-
 export const ModelIdSchema = z
   .string()
   .trim()
@@ -62,9 +58,36 @@ export const ProviderEndpointSchema = z.object({
 })
 export type ProviderEndpoint = z.infer<typeof ProviderEndpointSchema>
 
+export const ProviderModelSchema = z.object({
+  id: ModelIdSchema,
+  protocols: z
+    .array(
+      z.object({
+        protocol: ProviderProtocolSchema,
+        source: z.enum(['list', 'test', 'manual']),
+        enabled: z.boolean()
+      })
+    )
+    .min(1)
+    .max(4)
+})
+export type ProviderModel = z.infer<typeof ProviderModelSchema>
+
+export function isProviderModelEnabled(
+  provider: { catalog?: ProviderModel[] },
+  endpoint: ProviderEndpoint,
+  model: string
+): boolean {
+  const source = provider.catalog
+    ?.find((item) => item.id === model)
+    ?.protocols.find((item) => item.protocol === endpoint.protocol)
+  return source?.enabled ?? provider.catalog === undefined
+}
+
 const ProviderFields = {
   name: z.string().trim().min(1).max(120),
-  endpoints: z.array(ProviderEndpointSchema).min(1).max(12)
+  endpoints: z.array(ProviderEndpointSchema).min(1).max(12),
+  catalog: z.array(ProviderModelSchema).max(500).optional()
 }
 
 const ProviderKeySchema = z
@@ -88,6 +111,29 @@ export const ProviderSaveSchema = z
     ({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length,
     'Endpoint identifiers must be unique.'
   )
+  .refine(
+    ({ endpoints }) => new Set(endpoints.map(({ protocol }) => protocol)).size === endpoints.length,
+    'Configure at most one address for each protocol.'
+  )
+  .refine(
+    ({ catalog, endpoints }) =>
+      !catalog ||
+      (new Set(catalog.map(({ id }) => id)).size === catalog.length &&
+        catalog.every(
+          ({ protocols }) =>
+            new Set(protocols.map(({ protocol }) => protocol)).size === protocols.length
+        ) &&
+        endpoints.every((endpoint) =>
+          endpoint.models.every((id) =>
+            catalog.some(
+              (model) =>
+                model.id === id &&
+                model.protocols.some(({ protocol }) => protocol === endpoint.protocol)
+            )
+          )
+        )),
+    'Model protocol provenance must match the configured endpoints.'
+  )
 export type ProviderSave = z.infer<typeof ProviderSaveSchema>
 
 export const ProviderSummarySchema = z.object({
@@ -98,10 +144,11 @@ export const ProviderSummarySchema = z.object({
 })
 export type ProviderSummary = z.infer<typeof ProviderSummarySchema>
 
-export const ProviderDeleteSchema = z.object({
+export const ProviderRevisionSchema = z.object({
   id: z.string().uuid(),
   expectedRevision: z.number().int().positive()
 })
+export const ProviderDeleteSchema = ProviderRevisionSchema
 
 export const ProviderProbeSchema = z.object({
   providerId: z.string().uuid().optional(),
@@ -127,10 +174,22 @@ export type ProviderProbeResult =
         | 'invalid-response'
     }
 
+export const ModelConnectionMappingsSchema = z
+  .object({
+    haiku: ModelIdSchema.optional(),
+    sonnet: ModelIdSchema.optional(),
+    opus: ModelIdSchema.optional(),
+    fable: ModelIdSchema.optional(),
+    small: ModelIdSchema.optional()
+  })
+  .strict()
+export type ModelConnectionMappings = z.infer<typeof ModelConnectionMappingsSchema>
+
 export const ModelConnectionSelectionSchema = z.object({
   providerId: z.string().uuid(),
   endpointId: z.string().uuid(),
-  model: ModelIdSchema
+  model: ModelIdSchema,
+  mappings: ModelConnectionMappingsSchema.optional()
 })
 export type ModelConnectionSelection = z.infer<typeof ModelConnectionSelectionSchema>
 
@@ -143,11 +202,11 @@ export const ModelConnectionPreviewInputSchema = z.discriminatedUnion('action', 
   z.object({ agent: ModelConnectionAgentSchema, action: z.literal('disconnect') })
 ])
 export type ModelConnectionPreviewInput = z.infer<typeof ModelConnectionPreviewInputSchema>
-export const ModelConnectionCommitSchema = z.object({
-  token: z.string().uuid(),
-  openCodeExited: z.boolean().optional(),
-  dshExited: z.boolean().optional()
-})
+export const ModelConnectionCommitSchema = z
+  .object({
+    token: z.string().uuid()
+  })
+  .strict()
 export type ModelConnectionCommitInput = z.infer<typeof ModelConnectionCommitSchema>
 
 export const ModelConnectionSummarySchema = ModelConnectionSelectionSchema.extend({
@@ -171,6 +230,12 @@ export type NativeUnavailableReason =
   | 'chat'
   | 'unknown'
 
+export type ModelConnectionNotice = {
+  kind: 'runtime' | 'route-risk'
+  source: string
+  message: string
+}
+
 export type ModelConnectionInspection =
   | {
       kind: 'ready'
@@ -179,13 +244,16 @@ export type ModelConnectionInspection =
       protocols: ProviderProtocol[]
       readers: ModelConnectionAgent[]
       models?: string[]
-      environmentCredential?: { name: string; available: boolean }
+      notices?: ModelConnectionNotice[]
     }
   | { kind: 'unavailable'; reason: NativeUnavailableReason }
 
 export type ModelConnectionCredential =
   | { kind: 'managed'; path: string; ref?: string }
+  | { kind: 'settings'; path: string }
   | { kind: 'environment'; name: string }
+
+export type ModelConnectionDiff = { path: string; text: string; private?: boolean }
 
 export type ModelConnectionPreview = {
   token: string
@@ -196,6 +264,8 @@ export type ModelConnectionPreview = {
   fields: string[]
   credential: ModelConnectionCredential
   selection: ModelConnectionSummary
+  notices?: ModelConnectionNotice[]
+  diffs?: ModelConnectionDiff[]
 }
 
 export type ModelConnectionError =
@@ -208,11 +278,7 @@ export type ModelConnectionError =
   | 'unavailable'
   | 'stale-preview'
   | 'credential-unverified'
-  | 'disconnect-before-key-change'
-  | 'opencode-exit-required'
-  | 'dsh-exit-required'
   | 'dsh-selection-unknown'
-  | 'dsh-selection-overrides'
   | 'dsh-selection-dependent'
   | 'not-found'
 
@@ -235,6 +301,9 @@ export type ModelConnectionOverview = {
 
 export type ModelConnectionApi = {
   list(): Promise<ModelConnectionResult<ModelConnectionOverview>>
+  readProviderKey(
+    input: z.infer<typeof ProviderRevisionSchema>
+  ): Promise<ModelConnectionResult<string>>
   save(input: ProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
   removeProvider(input: z.infer<typeof ProviderDeleteSchema>): Promise<ModelConnectionResult<null>>
   probe(input: ProviderProbe): Promise<ModelConnectionResult<ProviderProbeResult>>

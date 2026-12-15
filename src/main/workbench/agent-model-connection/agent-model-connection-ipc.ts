@@ -7,6 +7,7 @@ import {
   ModelConnectionPreviewInputSchema,
   ProviderDeleteSchema,
   ProviderProbeSchema,
+  ProviderRevisionSchema,
   ProviderSaveSchema,
   type ModelConnectionResult
 } from '../../../shared/workbench/agent-model-connection'
@@ -61,6 +62,13 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
     ...(await connections.list()),
     providers: await providers.list()
   }))
+  register('read-provider-key', ProviderRevisionSchema, async ({ id, expectedRevision }) => {
+    const provider = await providers.read(id)
+    if (!provider || provider.revision !== expectedRevision) {
+      throw new ProviderStoreError('conflict')
+    }
+    return provider.key
+  })
   register('save', ProviderSaveSchema, (input) =>
     connections.transaction(() => providers.save(input))
   )
