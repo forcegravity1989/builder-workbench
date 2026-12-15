@@ -195,11 +195,18 @@ export async function clone(ctx, c) {
   const startOfPhase = (s, i, key) => s.open && s[key] && !phases[i - 1]?.[key]
   const capturedPhase = (key, index) => captured.has(`${key}:${index}`)
   const lastHundred = gitHundreds.findLast((progress) => progress.at >= start && progress.at < exit)
+  requireFixture(new Set(gitHundreds.map((p) => p.progressId)).size <= 1, '观察到多个克隆任务')
+  // Git can report 100% twice per phase. Receiving objects is not the final checkout.
+  const firstFinal = gitHundreds.find(
+    (p) => p.at >= start && p.at < exit && p.phase === lastHundred?.phase
+  )
   const finishingIndex = phases.findLastIndex(
     (s, i) =>
       startOfPhase(s, i, 'finishing') &&
       s.at < exit &&
-      gitHundreds.some((progress) => progress.at >= start && progress.at <= s.at)
+      firstFinal &&
+      s.at >= firstFinal.at &&
+      (phases.slice(i + 1).find((next) => !next.open || !next.finishing) ?? final).at >= exit
   )
   const percentIndex = phases.findLastIndex((s, i) => startOfPhase(s, i, 'percent') && s.at < exit)
   const importingIndex = phases.findIndex((s) => s.open && s.importing)
