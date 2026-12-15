@@ -5,6 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createShareService } from './self-hosted-share-service'
 import { inlineLocalHtmlAssets } from './share-html-inline'
 
+import {
+  mintDocPreviewGrant,
+  authorizeDocPreviewDirectory,
+  revokeDocPreviewGrant
+} from '../browser/document-preview/doc-preview-grant-registry'
+import { fileArtifactSourceKey } from '../../shared/artifacts/file-artifact-source-key'
+import { toRuntimeExecutionHostId } from '../../shared/execution-host/execution-host'
+const { callRuntimeEnvironment } = vi.hoisted(() => ({ callRuntimeEnvironment: vi.fn() }))
+vi.mock('../ipc/runtime-environments/requests/runtime-environment-transport-routing', () => ({
+  callRuntimeEnvironment
+}))
+vi.mock('../ipc/runtime-environments/catalog/runtime-environment-registry-root', () => ({
+  getRuntimeEnvironmentRegistryRoot: () => '/envs'
+}))
 const SERVER_URL = 'http://share.example.com'
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -222,6 +236,70 @@ describe('inlineLocalHtmlAssets', () => {
     }
   })
 
+  it('publishes only assets in the live preview on the matching runtime, including nested CSS', async () => {
+    const { calls, impl } = shareFetch()
+    const service = createShareService({
+      dataDir: () => root,
+      serverUrl: SERVER_URL,
+      enrollKey: 'enroll-key',
+      fetchImpl: impl as unknown as typeof fetch
+    })
+    const grant = mintDocPreviewGrant({
+      owner: {
+        kind: 'runtime',
+        environmentId: 'env',
+        worktreeRoot: 'C:/Repo',
+        worktreeSelector: 'wt'
+      },
+      root: 'C:/Repo/docs',
+      requestBase: 'C:/Repo',
+      entryRelativePath: 'docs/page.html',
+      browserPageId: 'page'
+    })
+    const sourceKey = fileArtifactSourceKey(
+      { runtimeEnvironmentId: 'env', executionHostId: toRuntimeExecutionHostId('env') },
+      'c:/repo/docs/page.html'
+    )
+    const content =
+      '<link rel="stylesheet" href="../assets/styles.css"><img src="../assets/i.png"><script src="run.js"></script><img src="../secret/p.png"><img src="../../outside.png">'
+    const files: Record<string, string> = {
+      'assets/styles.css': '@import "tokens.css";',
+      'assets/tokens.css': '@font-face{src:url(a.woff2)}',
+      'assets/a.woff2': 'font',
+      'assets/i.png': 'png',
+      'docs/run.js': 'run()'
+    }
+    callRuntimeEnvironment.mockImplementation(async (_, env, method, { relativePath }) => {
+      if (env !== 'env' || method !== 'files.readDocPreview' || !files[relativePath]) {
+        throw new Error('unexpected path')
+      }
+      return { ok: true, result: { content: files[relativePath], isBinary: false } }
+    })
+    authorizeDocPreviewDirectory(grant.id, 'assets/styles.css')
+    const request = { sourceKey, content, fileName: 'page.html', previewGrantId: grant.id }
+    try {
+      await service.publish(request)
+      const body = calls.find((c) => c.url.endsWith('/api/shares'))?.body as { content: string }
+      expect(JSON.stringify(body)).not.toContain(grant.id)
+      const css = body.content.match(/data:text\/css;base64,([^"]+)/)?.[1] ?? ''
+      expect(Buffer.from(css, 'base64').toString()).toContain('data:font/woff2')
+      for (const text of [
+        'data:image/png',
+        `data:text/javascript;base64,${Buffer.from('run()').toString('base64')}`,
+        '../secret/p.png',
+        '../../outside.png'
+      ]) {
+        expect(body.content).toContain(text)
+      }
+      expect(callRuntimeEnvironment).toHaveBeenCalledTimes(5)
+      await service.publish({ ...request, sourceKey: sourceKey.replace('page.html', 'other.html') })
+    } finally {
+      revokeDocPreviewGrant(grant.id)
+    }
+    await service.publish(request)
+    expect(calls.at(-1)?.body).toMatchObject({ content })
+    expect(callRuntimeEnvironment).toHaveBeenCalledTimes(5)
+  })
   it('publishes inlined bytes on create and rejects post-inline oversize before any network call', async () => {
     const { calls, impl } = shareFetch()
     const service = () =>
