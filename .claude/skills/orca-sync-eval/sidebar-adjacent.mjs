@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { runCheck } from './sidebar-check.mjs'
 
 export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
@@ -81,6 +83,54 @@ export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
     const actual = all.filter((x) => x.shown).map((x) => x.name)
     assert.deepEqual(actual, ['v0.969', 'v0.970', 'v0.989', 'v0.986', 'v0.987', 'v0.990', 'v0.999'])
     assert(history.includes('2026-10-05'))
+
+    // Edit a plan already committed to the isolated fixture's main branch.
+    const root = fixtures[0].root
+    const relative = '.bw/planning/v0.986/data.json'
+    const file = path.join(root, relative)
+    const editedTitle = 'M043 已合入计划编辑'
+    assert.equal(git(root, 'branch', '--show-current'), 'main')
+    assert.equal(git(root, 'remote'), '')
+    assert.equal(git(root, 'status', '--porcelain'), '')
+    const firstAddition = () => git(root, 'log', '--diff-filter=A', '--format=%H', '--', relative)
+    const beforeAddition = firstAddition()
+    assert.match(beforeAddition, /^[a-f0-9]{40}$/)
+    const plan = JSON.parse(git(root, 'show', `HEAD:${relative}`))
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), plan)
+    plan.goals[0].title = editedTitle
+    writeFileSync(file, JSON.stringify(plan))
+    git(root, 'commit', '-m', 'M043 edit merged plan', '--', relative)
+    const persisted = JSON.parse(git(root, 'show', `HEAD:${relative}`))
+    assert.equal(persisted.goals[0].title, editedTitle)
+    assert.equal(firstAddition(), beforeAddition)
+    observe('merged plan history', {
+      firstAddition: beforeAddition,
+      history: git(root, 'log', '-2', '--format=%H %cI %s', '--', relative)
+    })
+
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 })
+    const section = page.locator('[data-workbench-version-section]')
+    const heading = section.locator('[role=button][aria-expanded]')
+    await heading.waitFor({ state: 'visible', ...options })
+    if ((await heading.getAttribute('aria-expanded')) === 'false') {
+      await heading.click(options)
+    }
+    await more.waitFor({ state: 'visible', ...options })
+    if ((await more.getAttribute('aria-expanded')) === 'false') {
+      await more.click(options)
+    }
+    const changed = toggler('v0.986')
+    if ((await changed.getAttribute('aria-expanded', options)) === 'false') {
+      await changed.click(options)
+    }
+    await section.getByText(editedTitle, { exact: true }).waitFor({ state: 'visible', ...options })
+    const refreshed = await versionRows()
+    observe('ordering after edit and renderer reload', refreshed)
+    await ctx.shot('M043-edited-and-refreshed')
+    assert.deepEqual(
+      refreshed.filter((x) => x.shown).map((x) => x.name),
+      actual
+    )
   })
   await run('M042', async (observe) => {
     if ((await more.getAttribute('aria-expanded')) === 'true') {
@@ -149,13 +199,49 @@ export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
       if ((await control.getAttribute('aria-expanded')) === 'false') {
         await control.click(options)
       }
-      observe('opened version', { version, overflow: await more.getAttribute('aria-expanded') })
-      const directory = buttons(`${version} G1 目标目录展开或收起`)
-      await directory.waitFor({ state: 'visible', ...options })
-      if ((await directory.getAttribute('aria-expanded')) === 'false') {
-        await directory.click(options)
+      const group = page.locator('.wb-version-group').filter({ has: control })
+      observe(`opened ${version}`, { overflow: await more.getAttribute('aria-expanded') })
+      const directory = group.getByRole('button', {
+        name: `${version} G1 目标目录展开或收起`,
+        exact: true
+      })
+      const section = `version:${version}:goal:eval-preview`
+      const worktree = group.locator(
+        `[role=option][data-worktree-id=${JSON.stringify(tree)}][data-worktree-section-key=${JSON.stringify(section)}]`
+      )
+      const describeGroup = () =>
+        group.evaluate(
+          (el) => ({
+            text: el.innerText,
+            labels: [...el.querySelectorAll('[aria-label]')].map((item) =>
+              item.getAttribute('aria-label')
+            ),
+            trees: [...el.querySelectorAll('[data-worktree-id]')].map((item) => ({
+              id: item.dataset.worktreeId,
+              section: item.dataset.worktreeSectionKey
+            }))
+          }),
+          null,
+          options
+        )
+      let phase = 'directory control'
+      try {
+        await directory.waitFor({ state: 'visible', ...options })
+        if ((await directory.getAttribute('aria-expanded')) === 'false') {
+          await directory.click(options)
+        }
+        phase = 'tree in goal directory'
+        await worktree.waitFor({ state: 'visible', ...options })
+      } catch (error) {
+        const diagnostics = await describeGroup().catch((readError) => String(readError))
+        observe(`directory diagnostics ${version}`, { phase, diagnostics })
+        throw error
       }
-      return row(normal)
+      observe(`directory ${version}`, {
+        section,
+        expanded: await directory.getAttribute('aria-expanded')
+      })
+      return worktree
     }
     const initial = await stateOf(tree)
     assert.equal(initial.binding, null)
@@ -165,7 +251,7 @@ export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
     await choose('#wb-bind-goal', /合成版面目标/)
     await ctx.shot('M044-bind')
     await save('v0.989')
-    await (await openGoalDirectory('v0.989')).waitFor({ state: 'visible', ...options })
+    await openGoalDirectory('v0.989')
     assert.equal((await stateOf(tree)).tabs, 0)
     await menu('更改版本绑定…')
     await choose('#wb-bind-version', 'v0.986')
@@ -179,7 +265,8 @@ export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
       options
     )
     observe('rebound sidebar row', located)
-    assert.match(located.section, /v0\.986/)
+    assert.equal(located.section, 'version:v0.986:goal:eval-preview')
+    assert.equal((await stateOf(tree)).tabs, 0)
     await ctx.shot('M044-rebound')
     await menu('解除版本绑定')
     await waitForBinding(tree, null)

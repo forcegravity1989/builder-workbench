@@ -28,25 +28,33 @@ export async function checkVersionVisibility({
     }
     const help = buttons('\u7248\u672c\u5de5\u4f5c\u533a\u5e2e\u52a9')
     const create = buttons('\u65b0\u5efa\u7248\u672c')
+    // Modal dialogs can exclude the sidebar from role queries while its DOM stays mounted.
+    const mountedHelp = page.locator(
+      '[data-workbench-version-section] button[aria-label="版本工作区帮助"]'
+    )
     const read = () =>
-      help.evaluate((el) => {
-        const header = el.closest('[role=button][aria-expanded]')
-        const wrap = el.parentElement
-        const css = (e) => ({
-          opacity: Number(getComputedStyle(e).opacity),
-          pointer: getComputedStyle(e).pointerEvents,
-          transition: getComputedStyle(e).transitionDuration,
-          animations: e.getAnimations().map((a) => ({ time: a.currentTime, state: a.playState }))
-        })
-        return {
-          actions: css(wrap),
-          chevron: css(header.querySelector('span[aria-hidden=true]')),
-          focus: document.activeElement?.getAttribute('aria-label'),
-          activeHeader: header.contains(document.activeElement),
-          sidebarHover: !!document.querySelector('[data-sidebar-content-shell]:hover'),
-          focused: document.hasFocus()
-        }
-      })
+      mountedHelp.evaluate(
+        (el) => {
+          const header = el.closest('[role=button][aria-expanded]')
+          const wrap = el.parentElement
+          const css = (e) => ({
+            opacity: Number(getComputedStyle(e).opacity),
+            pointer: getComputedStyle(e).pointerEvents,
+            transition: getComputedStyle(e).transitionDuration,
+            animations: e.getAnimations().map((a) => ({ time: a.currentTime, state: a.playState }))
+          })
+          return {
+            actions: css(wrap),
+            chevron: css(header.querySelector('span[aria-hidden=true]')),
+            focus: document.activeElement?.getAttribute('aria-label'),
+            activeHeader: header.contains(document.activeElement),
+            sidebarHover: !!document.querySelector('[data-sidebar-content-shell]:hover'),
+            focused: document.hasFocus()
+          }
+        },
+        null,
+        opts
+      )
     await outside()
     await settle()
     const idle = await read()
@@ -84,7 +92,15 @@ export async function checkVersionVisibility({
     assert.equal(focus.actions.opacity, 1)
     assert.equal(focus.chevron.opacity, 1)
     await snapshot('M142-keyboard')
-    await create.press('Enter', opts)
+    const createLabel = await create.getAttribute('aria-label', opts)
+    for (let i = 0; i < 3 && (await read()).focus !== createLabel; i++) {
+      await page.keyboard.press('Tab')
+    }
+    const createFocus = await read()
+    capture({ idle, hover, out, focus, focusLog, createFocus, phase: 'activating create' })
+    assert.equal(createFocus.focus, createLabel)
+    await page.keyboard.press('Enter')
+    capture({ idle, hover, out, focus, focusLog, createFocus, phase: 'waiting for create dialog' })
     const createDialog = page.getByRole('dialog', { name: '\u65b0\u5efa\u7248\u672c' })
     await createDialog.waitFor({ state: 'visible', ...opts })
     await outside()
@@ -94,22 +110,55 @@ export async function checkVersionVisibility({
     capture({ idle, hover, out, focus, focusLog, creating, dialog })
     assert(dialog > 0)
     assert.equal(creating.actions.opacity, 1)
+    assert.equal(creating.chevron.opacity, 1)
     await snapshot('M142-create')
     await page.keyboard.press('Escape')
     await createDialog.waitFor({ state: 'hidden', ...opts })
+    capture({ idle, hover, out, focus, focusLog, creating, dialog, phase: 'activating help' })
     await help.press('Enter', opts)
+    capture({ idle, hover, out, focus, focusLog, creating, dialog, phase: 'waiting for help tour' })
     await page.waitForFunction(
       () => window.__store.getState().activeContextualTourId === 'workbench-versions',
       null,
       opts
     )
-    await help.evaluate((el) => el.blur())
+    await mountedHelp.evaluate((el) => el.blur(), null, opts)
     await outside()
     await settle()
     const guide = await read()
     capture({ idle, hover, out, focus, focusLog, creating, dialog, guide })
     await snapshot('M142-guide')
     assert.equal(guide.actions.opacity, 1)
+    assert.equal(guide.chevron.opacity, 1)
+    await page.keyboard.press('Tab')
+    await settle()
+    const guideTab = await read()
+    await mouseOver(shell, { x: 18, y: 135 })
+    await settle()
+    const guideHover = await read()
+    await outside()
+    await settle()
+    const guideOut = await read()
+    const tour = await store(() => window.__store.getState().activeContextualTourId)
+    capture({
+      idle,
+      hover,
+      out,
+      focus,
+      focusLog,
+      creating,
+      dialog,
+      guide,
+      guideTab,
+      guideHover,
+      guideOut,
+      tour
+    })
+    assert.equal(tour, 'workbench-versions')
+    for (const observed of [guideTab, guideHover, guideOut]) {
+      assert.equal(observed.actions.opacity, 1)
+      assert.equal(observed.chevron.opacity, 1)
+    }
     await page.keyboard.press('Escape')
     await settle()
   })
