@@ -241,7 +241,7 @@ export default function SkillsPage(): React.JSX.Element {
         filters,
         agentByRootPath
       ),
-    [sourceLabels, agentByRootPath, filters, skills, manageLocal, onlyFavorites, favorites]
+    [agentByRootPath, filters, skills, manageLocal, onlyFavorites, favorites]
   )
   const sourceCounts = useMemo(() => countSkillsBySource(skills), [skills])
   const sourceEntries = useMemo(() => summarizeSkillSources(result), [result])

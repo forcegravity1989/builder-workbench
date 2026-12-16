@@ -6,16 +6,19 @@ import {
   startDockerSshRelayTarget
 } from './app-fixtures/docker-ssh-relay-target'
 import { connectDockerSshRelayTarget } from './app-fixtures/docker-ssh-relay-connection'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
-  focusActiveTerminalInput,
   focusLastTerminalPane,
-  getTerminalContent,
   splitActiveTerminalPane,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './terminal/input/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
 import { readPaneIdentitySnapshot } from './terminal/layout/terminal-pane-identity'
 import { quotePosixShell } from '../../src/shared/shell/wsl/wsl-login-shell-command'
 

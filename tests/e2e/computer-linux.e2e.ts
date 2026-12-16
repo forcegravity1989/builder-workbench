@@ -1,12 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import type { ComputerActionResult, ComputerSnapshotResult } from '../../src/shared/computer/computer-use-runtime-types'
+import type {
+  ComputerActionResult,
+  ComputerSnapshotResult
+} from '../../src/shared/computer/computer-use-runtime-types'
 import {
   ensureOrcaRuntimeLaunched,
-  ensureGeditLaunched,
-  findRoleIndex,
-  killGedit,
   parseJsonOutput,
   runOrcaCli
+} from './desktop/computer-use/computer-cli-driver'
+import {
+  ensureGeditLaunched,
+  findRoleIndex,
+  killGedit
 } from './desktop/computer-use/computer-driver'
 
 const isLinux = process.platform === 'linux'

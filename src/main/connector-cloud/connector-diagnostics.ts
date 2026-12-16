@@ -8,6 +8,6 @@ export function resolveOrcaVersion(): string {
   }
 }
 
-export function diagnosticsJson(bundle: object) {
+export function diagnosticsJson(bundle: unknown) {
   return { json: JSON.stringify(bundle, null, 2) }
 }

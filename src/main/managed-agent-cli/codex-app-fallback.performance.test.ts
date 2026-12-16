@@ -27,7 +27,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     new Proxy(fn, {
       apply(target, thisArg, argArray) {
         fsCounts[key] += 1
-        return Reflect.apply(target, thisArg, argArray)
+        return target.apply(thisArg, argArray)
       }
     })
   const wrapped = {
@@ -47,7 +47,7 @@ vi.mock('@orca/process-host', async (importOriginal) => {
     runProcess: new Proxy(actual.runProcess, {
       apply(target, thisArg, argArray) {
         processCounts.runProcess += 1
-        return Reflect.apply(target, thisArg, argArray)
+        return target.apply(thisArg, argArray)
       }
     })
   }

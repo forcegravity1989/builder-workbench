@@ -202,7 +202,7 @@ describe('streamed browser clipboard bridge overhead contract (STA-27471)', () =
 
   it('sends 0 frame clipboard broadcasts on viewer attach/detach without capture input and disarms server pages after viewer detach', async () => {
     const hadWindow = 'window' in globalThis
-    const prevWindow: unknown = Reflect.get(globalThis, 'window')
+    const prevWindow: unknown = globalThis.window
     try {
       const desktopFrames = [
         makeFrame('https://desktop.example/'),

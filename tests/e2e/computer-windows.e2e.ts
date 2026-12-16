@@ -7,13 +7,15 @@ import type {
 } from '../../src/shared/computer/computer-use-runtime-types'
 import {
   ensureOrcaRuntimeLaunched,
-  ensureNotepadLaunched,
-  findRoleIndex,
-  getNotepadAppSelector,
-  killNotepad,
   parseJsonOutput,
   runOrcaCli,
   stopOrcaRuntime
+} from './desktop/computer-use/computer-cli-driver'
+import {
+  ensureNotepadLaunched,
+  findRoleIndex,
+  getNotepadAppSelector,
+  killNotepad
 } from './desktop/computer-use/computer-driver'
 
 const isWindows = process.platform === 'win32'

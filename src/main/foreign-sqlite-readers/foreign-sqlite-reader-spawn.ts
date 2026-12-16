@@ -158,6 +158,7 @@ export function readCodexStateDbIndexedThreadsFromWorker(request: {
   codexHomePath: string
   sqliteHomeEnv: string | null
   threadIds: readonly string[]
+  includeDetails?: boolean
 }): Promise<CodexStateDbIndexedThreadsResult | null> {
   return sharedClient.readCodexStateDbIndexedThreads(request)
 }

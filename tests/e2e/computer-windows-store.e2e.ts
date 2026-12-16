@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import type { ComputerListAppsResult, ComputerSnapshotResult } from '../../src/shared/computer/computer-use-runtime-types'
+import type {
+  ComputerListAppsResult,
+  ComputerSnapshotResult
+} from '../../src/shared/computer/computer-use-runtime-types'
 import {
   ensureOrcaRuntimeLaunched,
-  findRoleIndex,
   parseJsonOutput,
   runOrcaCli,
   stopOrcaRuntime
-} from './desktop/computer-use/computer-driver'
+} from './desktop/computer-use/computer-cli-driver'
+import { findRoleIndex } from './desktop/computer-use/computer-driver'
 
 const isWindows = process.platform === 'win32'
 const e2eOptIn = process.env.ORCA_COMPUTER_E2E === '1'

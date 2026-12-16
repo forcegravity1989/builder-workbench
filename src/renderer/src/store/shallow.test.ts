@@ -125,7 +125,7 @@ describe('withStatusTransaction no-op partial write guard', () => {
         { [sym]: 'committed' }
       )
       useAppStore.setState(symPatch)
-      expect(Reflect.get(useAppStore.getState(), sym)).toBe('committed')
+      expect(Object.getOwnPropertyDescriptor(useAppStore.getState(), sym)?.value).toBe('committed')
     } finally {
       const reset = { ...useAppStore.getState(), sortEpoch: before.sortEpoch }
       Reflect.deleteProperty(reset, sym)

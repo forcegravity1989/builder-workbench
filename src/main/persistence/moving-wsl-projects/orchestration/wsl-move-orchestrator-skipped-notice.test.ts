@@ -357,7 +357,10 @@ describe('a skipped list in the sidecar', () => {
     rmSync(userDataPath, { recursive: true, force: true })
   })
 
-  const readBack = (notice: unknown, extra: object = {}): WslMoveOrchestratorRecord | undefined => {
+  const readBack = (
+    notice: unknown,
+    extra: Pick<WslMoveOrchestratorRecord, 'toldSkipped'> = {}
+  ): WslMoveOrchestratorRecord | undefined => {
     const store = createWslMoveOrchestratorStore(userDataPath, () => 42)
     store.load()
     const record = {

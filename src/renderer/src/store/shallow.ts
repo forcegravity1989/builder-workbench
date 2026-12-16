@@ -23,9 +23,12 @@ function shallowPlainObjects(a: Record<string, unknown>, b: Record<string, unkno
   return countA === countB
 }
 
-function hasOwnMethodOverride(obj: object, keys: readonly (string | symbol)[]): boolean {
+function hasOwnMethodOverride(
+  value: readonly unknown[] | ReadonlyMap<unknown, unknown> | ReadonlySet<unknown>,
+  keys: readonly (string | symbol)[]
+): boolean {
   for (let i = 0; i < keys.length; i += 1) {
-    if (Object.hasOwn(obj, keys[i])) {
+    if (Object.hasOwn(value, keys[i])) {
       return true
     }
   }

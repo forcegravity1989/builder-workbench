@@ -131,7 +131,7 @@ describe('useNativeChatExternalAttachments', () => {
       skipped: [],
       failed: []
     }))
-    const prevApi: unknown = Reflect.get(window, 'api')
+    const prevApi: unknown = window.api
     Reflect.set(window, 'api', { fs: { stat: vi.fn().mockResolvedValue({ isDirectory: false }) } })
     replaceRuntimeEnvironmentRevisions([{ id: 'env-1', createdAt: 1, pairingRevision: 1 }])
     try {

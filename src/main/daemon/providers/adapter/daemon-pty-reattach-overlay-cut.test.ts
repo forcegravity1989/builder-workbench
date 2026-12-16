@@ -82,10 +82,8 @@ it('cuts the live stream where the painted reattach snapshot ends, so no byte sh
     }
   })
   // Output lands while the reattach re-snapshots for durable history, after the stream attached.
-  const client: { request: (method: string, params?: unknown) => Promise<unknown> } = Reflect.get(
-    adapter,
-    'client'
-  )
+  const client: { request: (method: string, params?: unknown) => Promise<unknown> } =
+    adapter['client']
   const request = client.request.bind(client)
   let injected = false
   vi.spyOn(client, 'request').mockImplementation(async (method, params) => {
@@ -94,7 +92,8 @@ it('cuts the live stream where the painted reattach snapshot ends, so no byte sh
       method === 'takePendingOutput' &&
       typeof params === 'object' &&
       params !== null &&
-      Reflect.get(params, 'includeSnapshot') === true
+      'includeSnapshot' in params &&
+      params.includeSnapshot === true
     ) {
       injected = true
       lastSubprocess.emitData(during)

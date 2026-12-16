@@ -55,7 +55,19 @@ export function parseCodexStateDbBackfillRead(value: unknown): CodexStateDbBackf
 
 const indexedThreadsSchema = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('ok'), indexedIds: z.array(z.string()) }),
+    z.object({
+      kind: z.literal('ok'),
+      indexedIds: z.array(z.string()),
+      details: z
+        .record(
+          z.string(),
+          z.object({
+            title: z.string().nullable(),
+            workspace: z.string().nullable()
+          })
+        )
+        .optional()
+    }),
     z.object({ kind: z.literal('backfill-incomplete'), status: z.string() }),
     z.object({ kind: z.literal('missing') }),
     z.object({ kind: z.literal('unreadable'), error: z.string() })

@@ -42,8 +42,8 @@ const couldNotCheck = (trigger: AutomaticAccountSwitchCut): AutomaticAccountSwit
   reason: 'could-not-check'
 })
 
-export function agySwitchDeferral(
-  service: object,
+export function agySwitchDeferral<TService extends object>(
+  service: TService,
   isCurrent: (cut: AutomaticAccountSwitchCut) => boolean
 ) {
   const provider: ProviderState = states.get(service) ?? { cuts: new Map(), busyUntil: 0 }

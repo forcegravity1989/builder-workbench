@@ -44,9 +44,7 @@ export async function cleanupOwnedEphemeralVmRuntime(
     if (!expected) {
       return
     }
-    const currentRuntime = listEphemeralVmRuntimes(userDataPath).find(
-      (entry) => entry.id === runtimeId
-    )
+    const currentRuntime = readRuntime()
     const matchesHost =
       currentRuntime &&
       ((currentRuntime.sshTargetId !== undefined &&

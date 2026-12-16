@@ -54,7 +54,7 @@ function getOrCreateAction(key: string): (...args: unknown[]) => unknown {
       if (typeof action !== 'function') {
         throw new TypeError(`App store action "${key}" is not a function`)
       }
-      return Reflect.apply(action, state, args)
+      return action.apply(state, args)
     }
     Object.defineProperty(fn, 'name', { value: key })
     actionCache.set(key, fn)

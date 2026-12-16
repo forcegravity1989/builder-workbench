@@ -20,9 +20,7 @@ function createInProcessWorkerHarness() {
       }
       queueMicrotask(() => {
         if (!terminated && transport.onmessage) {
-          Reflect.apply(transport.onmessage, transport, [
-            new MessageEvent('message', { data: result })
-          ])
+          transport.onmessage(new MessageEvent('message', { data: result }))
         }
       })
     }

@@ -18,7 +18,7 @@ let nextBearer = 0
 const homes: string[] = []
 afterAll(() => homes.forEach((home) => rmSync(home, { recursive: true, force: true })))
 
-function newHome(auth: object): string {
+function newHome(auth: { tokens: unknown; last_refresh: string }): string {
   const home = mkdtempSync(join(tmpdir(), 'codex-retry-guard-'))
   homes.push(home)
   writeFileSync(join(home, 'auth.json'), JSON.stringify(auth))

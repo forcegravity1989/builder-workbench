@@ -348,3 +348,5 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
     await provideFixture(sharedPage)
   }
 })
+
+export { playwrightExpect as expect }

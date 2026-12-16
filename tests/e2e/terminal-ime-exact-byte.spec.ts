@@ -1,12 +1,15 @@
 import type { CDPSession, Page, TestInfo } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
-  focusActiveTerminalInput,
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
+import {
   sendToTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './terminal/input/terminal'
+} from './terminal/layout/terminal-pane-operations'
 import {
   attachTerminalImeBoundaryEvidence,
   disposeTerminalImeBoundaryProbe,

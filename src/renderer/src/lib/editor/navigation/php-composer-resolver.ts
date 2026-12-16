@@ -28,12 +28,13 @@ export function parseComposerPsr4Json(jsonText: string): readonly ComposerPsr4Ru
     return []
   }
   const rules: ComposerPsr4Rule[] = []
-  for (const sectionName of ['autoload', 'autoload-dev']) {
-    const section: unknown = Reflect.get(raw, sectionName)
+  const autoload = 'autoload' in raw ? raw.autoload : undefined
+  const autoloadDev = 'autoload-dev' in raw ? raw['autoload-dev'] : undefined
+  for (const section of [autoload, autoloadDev]) {
     if (typeof section !== 'object' || section === null) {
       continue
     }
-    const psr4: unknown = Reflect.get(section, 'psr-4')
+    const psr4: unknown = 'psr-4' in section ? section['psr-4'] : undefined
     if (typeof psr4 !== 'object' || psr4 === null) {
       continue
     }

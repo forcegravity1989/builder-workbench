@@ -96,7 +96,7 @@ const zhHantTranslate: Translate = (key, fallback, options) => {
     return template
   }
   return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
-    const value = Reflect.get(options, name)
+    const value = Object.getOwnPropertyDescriptor(options, name)?.value
     return value === undefined ? '' : String(value)
   })
 }

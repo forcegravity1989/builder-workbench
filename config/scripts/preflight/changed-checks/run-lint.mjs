@@ -8,7 +8,9 @@ import { pathToFileURL } from 'node:url'
 import { resolveOxlintInvocation } from '../../tool-invocation/oxlint-cli-invocation.mjs'
 import { resolvePnpmCliInvocation } from '../../tool-invocation/pnpm-cli-invocation.mjs'
 
-// Keep the BW main lint contract while using the native bounded runner.
+// Keep Monica's PR checks and the applicable desktop checks from Orca. The upstream
+// sync-fs and blocking-helper budgets describe a different import graph: they omit
+// W3, WeLink and BW reporting. Keep those audits callable independently of this list.
 export const LINT_STEPS = [
   'check:import-boundaries',
   'verify:localization-extraction',
@@ -42,8 +44,6 @@ export const LINT_STEPS = [
   'check:unproven-pty-retirement-ratchet',
   'check:raw-tab-list-read-ratchet',
   'check:daemon-blocking-call-ratchet',
-  'check:main-sync-fs-ratchet',
-  'check:main-blocking-helper-ratchet',
   'check:recurring-timer-ratchet',
   'check:node-runtime-pin',
   'check:path-literal-ratchet',

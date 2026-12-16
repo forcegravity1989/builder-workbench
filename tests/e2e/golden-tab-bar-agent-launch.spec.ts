@@ -13,8 +13,12 @@ import {
   stageWslGoldenStubAgent,
   useWslRuntimeForActiveProject
 } from './remote/wsl-hosts/wsl-golden-stub-agent'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
-import { getTerminalContent } from './terminal/input/terminal'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
 import type { BuiltInWindowsTerminalShell } from '../../src/shared/shell/launch/windows-terminal-shell'
 
 // Covers the Windows-only tab-bar launch path that the default-shell test misses.

@@ -1,6 +1,6 @@
 const pendingCloses = new WeakMap<object, object>()
 
-export function cancelPendingTrayClose(window: object): void {
+export function cancelPendingTrayClose<TWindow extends object>(window: TWindow): void {
   pendingCloses.delete(window)
 }
 

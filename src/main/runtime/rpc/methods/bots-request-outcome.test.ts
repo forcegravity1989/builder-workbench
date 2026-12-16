@@ -20,7 +20,11 @@ const dbFor = (fromBotId: string | null) => ({
   getBotRequestOutcome: () => 'answered'
 })
 
-function contextFor(db: object, caller: RpcCallerIdentity, callerScope?: RpcCallerScope) {
+function contextFor(
+  db: ReturnType<typeof dbFor> | OrchestrationDb,
+  caller: RpcCallerIdentity,
+  callerScope?: RpcCallerScope
+) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only these context fields.
   return {
     runtime: { getOrchestrationDb: () => db },

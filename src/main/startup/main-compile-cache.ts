@@ -230,10 +230,7 @@ export function runMainCompileCacheGenerationPreflight(
     return false
   }
   // Only the entry shim can authorize a macOS generation launch from the staging marker.
-  if (
-    (options.platform ?? process.platform) === 'darwin' &&
-    Reflect.get(globalThis, Symbol.for('orca.mainCompileCacheBuild')) !== true
-  ) {
+  if ((options.platform ?? process.platform) === 'darwin' && !isMainCompileCacheBuild()) {
     return false
   }
   env.ORCA_BACKGROUND_LAUNCH = '1'
@@ -270,4 +267,10 @@ export function runMainCompileCacheGenerationPreflight(
       finish(1)
     })
   return true
+}
+
+function isMainCompileCacheBuild(): boolean {
+  const flag = Symbol.for('orca.mainCompileCacheBuild')
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The CJS build shim alone sets this optional symbol flag.
+  return (globalThis as { [flag]?: boolean })[flag] === true
 }

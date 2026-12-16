@@ -274,6 +274,7 @@ export class ForeignSqliteReaderClient {
     codexHomePath: string
     sqliteHomeEnv: string | null
     threadIds: readonly string[]
+    includeDetails?: boolean
   }): Promise<CodexStateDbIndexedThreadsResult | null> {
     // Unique key avoids stringifying large threadId arrays or coalescing distinct heal passes.
     const key = `${request.codexHomePath}\0${++this.indexedThreadsSeq}`

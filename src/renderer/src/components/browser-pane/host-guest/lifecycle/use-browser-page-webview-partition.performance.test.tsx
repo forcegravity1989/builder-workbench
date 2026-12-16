@@ -28,6 +28,7 @@ it('skips unrelated writes but refreshes mounted pages when the local partition 
       if (key === LOCAL_EXECUTION_HOST_ID) {
         reads++
       }
+      // oxlint-disable-next-line anti-slop/no-reflect-get -- The profiling proxy must forward all unmodified properties.
       return Reflect.get(target, key)
     }
   })

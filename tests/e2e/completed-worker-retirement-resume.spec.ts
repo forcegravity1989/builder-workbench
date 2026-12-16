@@ -1,10 +1,12 @@
 import { test as base, expect } from './desktop/electron-fixtures/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
-  waitForActivePaneHookDescriptor,
-  waitForActivePanePtyId,
-  waitForActiveTerminalManager
-} from './terminal/input/terminal'
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from './terminal/input/terminal-active-pane'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 import { FAKE_AGENT_WINDOWS_SHELL } from './agents/session-fixtures/fake-agent-command-override'
 import {
   cleanupCompletedWorkerFixture,

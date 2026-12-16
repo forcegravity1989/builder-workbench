@@ -82,7 +82,7 @@ vi.mock('node:fs', async (importOriginal) => {
       ) {
         hoisted.mainThreadStatSyncCalls += 1
       }
-      return Reflect.apply(actual.statSync, actual, args)
+      return actual.statSync(args[0], args[1])
     },
     actual.statSync
   )

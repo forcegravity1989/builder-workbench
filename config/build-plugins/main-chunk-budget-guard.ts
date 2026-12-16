@@ -296,14 +296,18 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
           if (!workerEntry) {
             continue
           }
-          const workerBytes = collectChunkClosure(workerEntry, byFileName, false).reduce(
+          const closure = collectChunkClosure(workerEntry, byFileName, false)
+          const workerBytes = closure.reduce(
             (sum, chunk) => sum + Buffer.byteLength(chunk.code, 'utf8'),
             0
           )
           if (workerBytes > budgetBytes) {
             throw new Error(
               `[main-chunk-budget-guard] worker "${workerName}" static closure is ` +
-                `${workerBytes} bytes (budget ${budgetBytes})`
+                `${workerBytes} bytes (budget ${budgetBytes})\n` +
+                closure
+                  .map((chunk) => chunk.fileName + ' ' + Buffer.byteLength(chunk.code, 'utf8'))
+                  .join('\n')
             )
           }
         }

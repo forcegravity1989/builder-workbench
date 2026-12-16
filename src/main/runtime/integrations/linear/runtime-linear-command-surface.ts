@@ -79,6 +79,7 @@ function overrideAwareReceiver(
           return override.bind(facade)
         }
       }
+      // oxlint-disable-next-line anti-slop/no-reflect-get -- A getter reentering the command surface must honor facade overrides.
       return Reflect.get(target, property, proxyReceiver)
     }
   })

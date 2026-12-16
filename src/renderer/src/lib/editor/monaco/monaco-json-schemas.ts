@@ -157,7 +157,8 @@ export function installMonacoJsonSchemas(monaco: typeof Monaco): () => void {
           .then((getWorker) => getWorker(model.uri))
           .then((worker) => {
             // Monaco's worker proxy implements `get` without `has`, so avoid `in` checks.
-            const resetSchema: unknown = Reflect.get(worker, 'resetSchema')
+            const jsonWorker: { resetSchema?: (uri: string) => Promise<boolean> } = worker
+            const resetSchema = jsonWorker.resetSchema
             if (typeof resetSchema !== 'function') {
               return false
             }

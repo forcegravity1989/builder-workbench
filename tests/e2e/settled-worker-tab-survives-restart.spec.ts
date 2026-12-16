@@ -9,13 +9,18 @@ import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '../../src/shared/orca-profiles/or
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
-import { attachRepoAndOpenTerminal, createRestartSession } from './desktop/electron-fixtures/orca-restart'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
-  waitForActivePaneHookDescriptor,
-  waitForActivePanePtyId,
-  waitForActiveTerminalManager
-} from './terminal/input/terminal'
+  attachRepoAndOpenTerminal,
+  createRestartSession
+} from './desktop/electron-fixtures/orca-restart'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from './terminal/input/terminal-active-pane'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 import { FAKE_AGENT_WINDOWS_SHELL } from './agents/session-fixtures/fake-agent-command-override'
 import {
   clearCompletedWorkerLedger,

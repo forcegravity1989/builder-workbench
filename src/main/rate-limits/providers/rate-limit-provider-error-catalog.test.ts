@@ -200,7 +200,7 @@ function lookup(catalog: Catalog, key: string): string | undefined {
 }
 
 function translatorFor(catalog: Catalog) {
-  return (key: string, fallback: string, options?: object): string =>
+  return (key: string, fallback: string, options?: unknown): string =>
     (lookup(catalog, key) ?? fallback).replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
       String(isCatalog(options) ? options[name] : undefined)
     )

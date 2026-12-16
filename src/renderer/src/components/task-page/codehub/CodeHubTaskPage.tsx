@@ -85,6 +85,7 @@ export function CodeHubTaskPage({
     }
   )
 
+  const { codehubDetailItem, setCodehubDetailItem } = detail
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent): void {
       if (event.key !== 'Escape' || event.defaultPrevented || selection.activeModal !== 'none') {
@@ -100,22 +101,22 @@ export function CodeHubTaskPage({
         target instanceof HTMLSelectElement ||
         target.isContentEditable
       if (textEntry) {
-        if (!detail.codehubDetailItem) {
+        if (!codehubDetailItem) {
           event.preventDefault()
           target.blur()
         }
         return
       }
       event.preventDefault()
-      if (detail.codehubDetailItem) {
-        detail.setCodehubDetailItem(null)
+      if (codehubDetailItem) {
+        setCodehubDetailItem(null)
       } else {
         closeTaskPage()
       }
     }
     addAppKeyListener('keydown', closeOnEscape)
     return () => removeAppKeyListener('keydown', closeOnEscape)
-  }, [closeTaskPage, detail.codehubDetailItem, detail.setCodehubDetailItem, selection.activeModal])
+  }, [closeTaskPage, codehubDetailItem, setCodehubDetailItem, selection.activeModal])
 
   function clearWorkbenchProject(): void {
     useAppStore.setState((state) => ({

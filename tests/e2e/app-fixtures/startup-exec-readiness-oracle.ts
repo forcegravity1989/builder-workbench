@@ -8,7 +8,8 @@ import type {
 } from '../../../src/shared/terminal/runtime/runtime-terminal-contracts'
 import { toWebTerminalSurfaceTabId } from '../../../src/shared/workspace-layout/terminal-surface-id'
 import { expect } from '../desktop/electron-fixtures/orca-app'
-import { getTerminalContent, waitForActivePanePtyId } from '../terminal/input/terminal'
+import { getTerminalContent } from '../terminal/layout/terminal-pane-identity'
+import { waitForActivePanePtyId } from '../terminal/input/terminal'
 import { readFreshTerminalInventory } from './terminal-inventory-observation'
 
 const RECOVERY_DEADLINE_MS = 8_000

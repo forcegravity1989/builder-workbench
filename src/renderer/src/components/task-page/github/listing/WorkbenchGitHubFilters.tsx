@@ -23,11 +23,13 @@ import { Button } from '@/components/ui/button'
 import { resolveNewIssueOpenSeed } from '@/components/task-page/task-page-new-issue-draft'
 import { useAppStore } from '@/store/index'
 import { useShallow } from '@/store/shallow'
-import { effectiveIssueSource } from '@/components/github/IssueSourceSelector'
 import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
 import { hasUpstreamCandidateDivergence, hasDivergentSources } from '../../task-page-draft-storage'
 import IssueSourceIndicator from '@/components/github/IssueSourceIndicator'
-import IssueSourceSelector, { issueSourceChipClass } from '@/components/github/IssueSourceSelector'
+import IssueSourceSelector, {
+  effectiveIssueSource,
+  issueSourceChipClass
+} from '@/components/github/IssueSourceSelector'
 import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import { repoMatchesHostIdentity } from '@/store/repos/repo-host-identity'
 import { seedWorkbenchTaskQuery } from '../../../../../../shared/workbench/task-scope'

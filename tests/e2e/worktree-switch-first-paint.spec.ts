@@ -14,10 +14,10 @@ import {
 } from './desktop/renderer-probes/store'
 import {
   execInTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './terminal/input/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
 
 /**
  * Worktree-switch first-paint budget.

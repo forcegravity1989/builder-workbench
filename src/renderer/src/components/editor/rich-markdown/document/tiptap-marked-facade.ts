@@ -169,6 +169,7 @@ export function createTiptapMarkedFacade(): typeof marked {
             return facade
           }
         default:
+          // oxlint-disable-next-line anti-slop/no-reflect-get -- Forward unhandled function and symbol properties with the original proxy receiver.
           return Reflect.get(target, property, receiver)
       }
     }

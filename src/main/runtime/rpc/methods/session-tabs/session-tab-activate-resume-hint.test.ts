@@ -14,7 +14,7 @@ vi.mock('../../../session-tabs/chat/agent-session-tab-identity', () => ({
   resolveChatTabActivation: (_tabs: unknown, tabId: string) => tabId
 }))
 vi.mock('./session-tabs-inventory', () => ({
-  projectSessionTabsForClient: (result: object) => result
+  projectSessionTabsForClient: (result: unknown) => result
 }))
 
 const { SESSION_TAB_MUTATION_METHODS } = await import('./session-tab-mutation-methods')

@@ -1,10 +1,12 @@
+import type { Terminal } from '@xterm/xterm'
+
 // Why: reallocating the backing on reveal costs about one frame, so only terminals left hidden this long pay it.
 export const HIDDEN_WEBGL_CANVAS_RELEASE_DELAY_MS = 30_000
 // Rapid chat <-> terminal toggles within 5s stay zero-allocation; longer chat sessions free the occluded GPU surfaces.
 export const CHAT_COVER_WEBGL_CANVAS_RELEASE_DELAY_MS = 5_000
 
 type CanvasRelease = {
-  terminalKey?: object
+  terminalKey?: Terminal
   view: Window & typeof globalThis
   resize: ResizeObserver
   mutation: MutationObserver
@@ -20,8 +22,8 @@ type CanvasRelease = {
 }
 
 const releasesByCanvas = new WeakMap<HTMLCanvasElement, CanvasRelease>()
-const canvasByTerminal = new WeakMap<object, HTMLCanvasElement>()
-const occludedTerminals = new WeakSet<object>()
+const canvasByTerminal = new WeakMap<Terminal, HTMLCanvasElement>()
+const occludedTerminals = new WeakSet<Terminal>()
 const ONE_PIXEL_RGBA = new Uint8Array([0, 0, 0, 0])
 
 type AtlasTextureEntry = { texture?: WebGLTexture | null; version?: number }
@@ -85,7 +87,7 @@ export function releaseWebglCanvasBackingWhileHidden(
   canRelease: () => boolean,
   restore: (devicePixelSize: { width: number; height: number } | null) => void,
   onRelease?: () => void,
-  terminalKey?: object,
+  terminalKey?: Terminal,
   subscribeReleasable?: (onReleasable: () => void) => (() => void) | null
 ): void {
   const view = canvas.ownerDocument.defaultView
@@ -205,7 +207,7 @@ export function setWebglCanvasOccluded(canvas: HTMLCanvasElement, occluded: bool
 }
 
 /** Marks a terminal's WebGL canvas occluded by an opaque Native Chat cover so its GPU backing/atlas release without destroying the context. */
-export function setWebglChatCoverOccluded(terminal: object, occluded: boolean): void {
+export function setWebglChatCoverOccluded(terminal: Terminal, occluded: boolean): void {
   if (occluded) {
     occludedTerminals.add(terminal)
   } else {

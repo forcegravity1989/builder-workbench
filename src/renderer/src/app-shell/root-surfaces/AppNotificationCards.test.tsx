@@ -37,7 +37,7 @@ const CODEX_UPDATE = {
 }
 
 function setWindowKind(kind: PreloadWindowKind | undefined): void {
-  const existingApi = Reflect.get(window, 'api')
+  const existingApi = window.api
   const apiRecord =
     typeof existingApi === 'object' && existingApi !== null ? { ...existingApi } : {}
   if (kind === undefined) {

@@ -76,18 +76,21 @@ export function getKnownWorktreeIdsForHistoryGc(
   }
 }
 
-function collectMatchingStrings(root: object, wanted: Set<string>, found: Set<string>): void {
-  const stack = [root]
+function collectMatchingStrings(
+  root: readonly unknown[],
+  wanted: Set<string>,
+  found: Set<string>
+): void {
+  const stack: unknown[] = [root]
   while (stack.length > 0 && wanted.size > 0) {
     const value = stack.pop()
-    if (!value) {
-      break
+    if (typeof value !== 'object' || value === null) {
+      continue
     }
-    for (const key of Object.keys(value)) {
+    for (const [key, child] of Object.entries(value)) {
       if (wanted.delete(key)) {
         found.add(key)
       }
-      const child: unknown = Reflect.get(value, key)
       if (typeof child === 'string' && wanted.delete(child)) {
         found.add(child)
       } else if (child && typeof child === 'object') {

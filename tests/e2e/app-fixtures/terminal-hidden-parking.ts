@@ -1,7 +1,8 @@
 import type { Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
 import { getActiveTabId } from '../desktop/renderer-probes/store'
-import { waitForActiveTerminalManager, waitForPaneIdentitySnapshot } from '../terminal/input/terminal'
+import { waitForActiveTerminalManager } from '../terminal/layout/terminal-pane-operations'
+import { waitForPaneIdentitySnapshot } from '../terminal/input/terminal'
 
 function resolveParkWaitTimeoutMs(parkDelayMs?: number): number {
   const delay = parkDelayMs ?? (Number(process.env.ORCA_E2E_TERMINAL_PARKING_DELAY_MS) || 500)

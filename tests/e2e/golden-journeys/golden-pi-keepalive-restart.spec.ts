@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { expect, test } from '@stablyai/playwright-test'
+import { expect, test, type ElectronApplication } from '@stablyai/playwright-test'
 import {
   attachRepoAndOpenTerminal,
   createRestartSession
@@ -63,7 +63,7 @@ test('Pi chat keeps running mid-text, mid-tool, and in a dialog across Orca rest
   const session = createRestartSession(testInfo, {
     [pathKey]: [stub.binDir, process.env[pathKey] ?? ''].filter(Boolean).join(path.delimiter)
   })
-  let currentApp: Awaited<ReturnType<typeof session.launch>>['app'] | undefined
+  let currentApp: ElectronApplication | undefined
   try {
     const first = await session.launch()
     currentApp = first.app

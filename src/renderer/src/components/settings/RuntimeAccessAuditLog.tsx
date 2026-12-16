@@ -1,4 +1,3 @@
-import { getIntlLocale } from '@/i18n/i18n'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import type {
   RuntimeAccessAuditEntry,
@@ -11,7 +10,7 @@ import {
   runtimeAccessAuditActionKey,
   runtimeAccessAuditActionLabel
 } from '../../../../shared/runtime-access-audit-labels'
-import { translate } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 
 type RuntimeAccessAuditLogProps = {
   entries: RuntimeAccessAuditEntry[]

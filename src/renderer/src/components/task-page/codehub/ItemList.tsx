@@ -1,10 +1,9 @@
-import { getIntlLocale } from '@/i18n/i18n'
 import type { CodeHubFiltersModel } from './Filters'
 import type { CodeHubTaskRow } from '../../use-task-page-codehub-loading'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { getCodeHubRepoSourceContext } from '@/lib/codehub-api'
 import { cn } from '@/lib/class-names'
-import { translate } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import {

@@ -14,12 +14,15 @@ export const AGENT_CLI_CONSENT_CAPABILITY = 'agent-cli-consent.v1'
 export type AgentCliConsentOwner = { store: Store; active: boolean }
 const consentOwners = new WeakMap<object, AgentCliConsentOwner>()
 
-export function registerAgentCliConsent(runtime: object, store: Store): void {
+export function registerAgentCliConsent<TRuntime extends object>(
+  runtime: TRuntime,
+  store: Store
+): void {
   unregisterAgentCliConsent(runtime)
   consentOwners.set(runtime, { store, active: true })
 }
 
-export function unregisterAgentCliConsent(runtime: object): void {
+export function unregisterAgentCliConsent<TRuntime extends object>(runtime: TRuntime): void {
   const owner = consentOwners.get(runtime)
   if (owner) {
     owner.active = false
@@ -27,7 +30,7 @@ export function unregisterAgentCliConsent(runtime: object): void {
   }
 }
 
-export function agentCliConsentOwner(runtime: object) {
+export function agentCliConsentOwner<TRuntime extends object>(runtime: TRuntime) {
   const owner = consentOwners.get(runtime)
   const store = owner?.store
   return store &&

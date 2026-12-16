@@ -20,7 +20,7 @@ function createWin32NestedJobModel() {
       jobMembers.set(handle, new Set())
       return handle
     }),
-    assignProcessToJob: vi.fn((job: object, pid: number) => {
+    assignProcessToJob: vi.fn((job: { id: number }, pid: number) => {
       const members = jobMembers.get(job)
       if (!members || releasedJobs.has(job)) {
         return false
@@ -38,7 +38,7 @@ function createWin32NestedJobModel() {
       }
       return true
     }),
-    releaseJob: vi.fn((job: object) => {
+    releaseJob: vi.fn((job: { id: number }) => {
       if (!jobMembers.has(job) || releasedJobs.has(job)) {
         return false
       }

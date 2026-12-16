@@ -24,7 +24,7 @@
  */
 
 import { expect, type ElectronApplication, type Page } from '@stablyai/playwright-test'
-import { sendToTerminal, waitForTerminalOutput } from '../terminal/input/terminal'
+import { sendToTerminal, waitForTerminalOutput } from '../terminal/layout/terminal-pane-operations'
 import { buildSettledShellProbeInputSequence } from '../terminal/input/terminal-probe-input-sequence'
 
 // ─── Page-based probes (healthy CDP session) ────────────────────────

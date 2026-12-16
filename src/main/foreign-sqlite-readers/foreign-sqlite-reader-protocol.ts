@@ -127,6 +127,7 @@ type CodexStateDbIndexedThreadsRequest = {
   codexHomePath: string
   sqliteHomeEnv: string | null
   threadIds: readonly string[]
+  includeDetails?: boolean
 }
 
 type BrowserHistoryRequest = {

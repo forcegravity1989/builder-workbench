@@ -17,8 +17,12 @@ import {
   expectStartupCommandQueuedByCompatibilityFallback,
   expectStartupExecRecovery
 } from './app-fixtures/startup-exec-readiness-oracle'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
-import { waitForActiveTerminalManager } from './terminal/input/terminal'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 
 const RUN_DOCKER_SSH = process.env.ORCA_E2E_SSH_DOCKER === '1'
 

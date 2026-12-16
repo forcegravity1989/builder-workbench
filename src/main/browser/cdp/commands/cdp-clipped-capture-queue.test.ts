@@ -21,7 +21,10 @@ const flush = async (): Promise<void> => {
   }
 }
 
-function enqueue(target: object, overrides: Partial<ClippedCaptureSequence<string>>): void {
+function enqueue(
+  target: ClippedCaptureSequence<string>['target'],
+  overrides: Partial<ClippedCaptureSequence<string>>
+): void {
   runSerializedClippedCapture({
     target,
     isSettled: () => false,

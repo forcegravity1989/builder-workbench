@@ -72,7 +72,7 @@ async function loadTreeSitterModule(): Promise<TreeSitterModule> {
     return imported
   }
   if (typeof imported === 'object' && imported !== null && 'default' in imported) {
-    const fallback = Reflect.get(imported, 'default')
+    const fallback = imported.default
     if (isTreeSitterModule(fallback)) {
       return fallback
     }

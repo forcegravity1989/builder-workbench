@@ -260,6 +260,7 @@ export class ChunkedSnapshotTable<T extends object> {
         } else if (extraKeys?.has(prop)) {
           return extraKeys.get(prop)
         }
+        // oxlint-disable-next-line anti-slop/no-reflect-get -- Untracked prototype accessors must use the snapshot proxy as their receiver.
         return Reflect.get(Object.prototype, prop, receiver)
       },
       has(_target, prop) {

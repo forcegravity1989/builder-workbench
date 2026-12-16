@@ -1,6 +1,6 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { runProcess } from '@orca/process-host'
-import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import {
   CodexOptimizerSharingRequestSchema,
@@ -83,10 +83,14 @@ async function optimizerCommand(
 export function registerCodexRequestOptimizerHandlers(): void {
   // An enabled relay outlives the app. Hand it the installed build on upgrade even
   // when the next client to use it never visits Settings.
-  if (app.isPackaged && existsSync(join(optimizerDataDirectory(), 'controller.json'))) {
-    void optimizerCommand('get').catch((error: unknown) => {
-      console.warn('[codex-request-optimizer] startup reconciliation failed', error)
-    })
+  if (app.isPackaged) {
+    void access(join(optimizerDataDirectory(), 'controller.json')).then(
+      () =>
+        optimizerCommand('get').catch((error: unknown) => {
+          console.warn('[codex-request-optimizer] startup reconciliation failed', error)
+        }),
+      () => {}
+    )
   }
   ipcMain.handle('workbench:codex-optimizer:retries', async (event) => {
     assertMainWindow(event)

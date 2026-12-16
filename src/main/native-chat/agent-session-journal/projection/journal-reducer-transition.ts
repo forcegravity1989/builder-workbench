@@ -124,6 +124,7 @@ class JournalDraft {
       const proxy = new Proxy(target, {
         get: (_target, key, receiver) =>
           this.wrap(
+            // oxlint-disable-next-line anti-slop/no-reflect-get -- Preserve the draft receiver when invoking a property getter.
             Reflect.get(current(), key, receiver),
             mark,
             path ? `${path}.${String(key)}` : String(key)

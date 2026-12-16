@@ -66,8 +66,8 @@ it("records a MEMORY.md save from the owner, never a teammate's", async () => {
     ...owner,
     callerScope: { kind: 'bot-share', botId: 'b1', accountId: 'acct-mate', workspaceTier: true }
   }
-  type Handler = (params: object, context: RpcContext) => Promise<unknown>
-  const handle = (name: string, params: object, context: RpcContext) => {
+  type Handler = (params: Record<string, unknown>, context: RpcContext) => Promise<unknown>
+  const handle = (name: string, params: Record<string, unknown>, context: RpcContext) => {
     const method = FILE_MUTATION_METHODS.find((entry) => entry.name === name)!
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both methods take these params; the array only loses each method's own type.
     const handler = method.handler as Handler

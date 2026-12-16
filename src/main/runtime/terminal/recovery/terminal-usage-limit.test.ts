@@ -178,10 +178,11 @@ function makeClaudeHarness(options?: {
           prompt: s.followupPrompt,
           onSettled: followup.resolve
         }
-        Reflect.apply(
-          OrcaRuntimeWithTerminalCreateDeduplication.prototype['deliverTerminalStartupFollowup'],
+        OrcaRuntimeWithTerminalCreateDeduplication.prototype['deliverTerminalStartupFollowup'].call(
           { deliverStartupFollowup: options?.followup?.deliver ?? (async () => true) },
-          [{ handle: nextPtyId }, { startupFollowup }, options?.followup?.adopted ?? false]
+          { handle: nextPtyId, worktreeId: 'wt-1', title: null },
+          { startupFollowup },
+          options?.followup?.adopted ?? false
         )
       }
       return { ok: true, ptyId: nextPtyId, followupAccepted: followup?.promise }

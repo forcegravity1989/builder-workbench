@@ -9,13 +9,18 @@ const textOnlyBases = new WeakMap<
 >()
 
 /** Skip omitted JSON fields while retaining the order of the remaining keys. */
-function sameRecordExcept(a: object, b: object, skip: string, alsoSkip?: string): boolean {
+function sameRecordExcept(
+  a: Readonly<Record<string, unknown>>,
+  b: Readonly<Record<string, unknown>>,
+  skip: string,
+  alsoSkip?: string
+): boolean {
   const keys = Object.keys(b)
   let index = 0
   const nextKey = () => {
     while (index < keys.length) {
       const key = keys[index++]!
-      if (key !== skip && key !== alsoSkip && Reflect.get(b, key) !== undefined) {
+      if (key !== skip && key !== alsoSkip && b[key] !== undefined) {
         return key
       }
     }
@@ -25,14 +30,14 @@ function sameRecordExcept(a: object, b: object, skip: string, alsoSkip?: string)
     if (key === skip || key === alsoSkip) {
       continue
     }
-    const before: unknown = Reflect.get(a, key)
+    const before: unknown = a[key]
     if (before === undefined) {
       continue
     }
     if (nextKey() !== key) {
       return false
     }
-    const after: unknown = Reflect.get(b, key)
+    const after: unknown = b[key]
     if (before !== after && JSON.stringify(before) !== JSON.stringify(after)) {
       return false
     }

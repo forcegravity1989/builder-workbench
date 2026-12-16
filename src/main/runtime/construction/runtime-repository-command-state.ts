@@ -1,7 +1,7 @@
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
-import { getRepoRoutingConnectionId } from '../../../shared/execution-host/execution-host'
 import {
+  getRepoRoutingConnectionId,
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
@@ -59,7 +59,9 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   async getRepoViewer(selector: string) {
     const repo = await this.resolveRepoSelector(selector)
     return getRepoAuthenticatedViewer(
-      repo.path, repo.issueSourcePreference, getRepoRoutingConnectionId(repo),
+      repo.path,
+      repo.issueSourcePreference,
+      getRepoRoutingConnectionId(repo),
       ...this.getLocalGitExecutionOptionArgs(repo)
     )
   }

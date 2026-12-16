@@ -358,7 +358,10 @@ describe('NativeChatClientAskRequestCard delivery and settlement states', () => 
       }
       if (method === 'bots.request.outcome') {
         const onClient =
-          typeof params === 'object' && params !== null && Reflect.get(params, 'onClient') === true
+          typeof params === 'object' &&
+          params !== null &&
+          'onClient' in params &&
+          params.onClient === true
         if (onClient) {
           return { outcome: null, answer: null, mailIds: [] }
         }
@@ -413,7 +416,9 @@ describe('NativeChatClientAskRequestCard delivery and settlement states', () => 
       }
       if (method === 'bots.request.outcome') {
         const id =
-          typeof params === 'object' && params !== null ? Reflect.get(params, 'messageId') : null
+          typeof params === 'object' && params !== null && 'messageId' in params
+            ? params.messageId
+            : null
         if (id === 'msg-unpair-notice') {
           return { outcome: 'unanswered', answer: 'Studio Mac was unpaired.', mailIds: [] }
         }

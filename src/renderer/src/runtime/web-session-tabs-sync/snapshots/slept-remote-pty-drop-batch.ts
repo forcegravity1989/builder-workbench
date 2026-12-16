@@ -5,7 +5,7 @@ type SleptDropBatch = Map<string, Set<string>>
 const bufferedDropsByEnvironment = new Map<string, SleptDropBatch>()
 
 /** Buffer committed-slept remote PTY drops until the stream's initial `ready` frame. */
-export function beginSleptRemoteMirroredPtyDropBatch(environmentId: string): object {
+export function beginSleptRemoteMirroredPtyDropBatch(environmentId: string): SleptDropBatch {
   flushSleptRemoteMirroredPtyDropBatch(environmentId)
   const batch: SleptDropBatch = new Map()
   bufferedDropsByEnvironment.set(environmentId, batch)
@@ -13,7 +13,10 @@ export function beginSleptRemoteMirroredPtyDropBatch(environmentId: string): obj
 }
 
 /** Flush buffered committed-slept drops for `environmentId` in one store write. */
-export function flushSleptRemoteMirroredPtyDropBatch(environmentId: string, token?: object): void {
+export function flushSleptRemoteMirroredPtyDropBatch(
+  environmentId: string,
+  token?: SleptDropBatch
+): void {
   const batch = bufferedDropsByEnvironment.get(environmentId)
   if (!batch || (token !== undefined && batch !== token)) {
     return

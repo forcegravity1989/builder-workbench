@@ -109,6 +109,7 @@ export class TerminalLigaturesAddon extends LigaturesAddon {
     // Without a font family upstream never reads font files (whole-file parse per terminal OOMed renderers) and joins its common-ligature list, as before 1.4.247.
     const optionsWithoutFontFamily = new Proxy(terminal.options, {
       get(options, key) {
+        // oxlint-disable-next-line anti-slop/no-reflect-get -- Forward arbitrary xterm options through their native getters.
         return key === 'fontFamily' ? undefined : Reflect.get(options, key, options)
       }
     })
@@ -127,6 +128,7 @@ export class TerminalLigaturesAddon extends LigaturesAddon {
             target.refresh(start, end)
           }
         }
+        // oxlint-disable-next-line anti-slop/no-reflect-get -- Forward addon methods behind a proxy and bind them to the xterm instance.
         const value = Reflect.get(target, property, target) as unknown
         return typeof value === 'function' ? value.bind(target) : value
       }

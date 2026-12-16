@@ -28,15 +28,15 @@ import { readFileSync, existsSync } from 'node:fs'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
+import { discoverActivePtyId } from './terminal/input/terminal-active-pane'
 import {
-  discoverActivePtyId,
   execInTerminal,
   waitForActiveTerminalManager,
   waitForTerminalOutput,
   waitForPaneCount,
-  getTerminalContent,
   splitActiveTerminalPane
-} from './terminal/input/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
 import {
   waitForSessionReady,
   waitForActiveWorktree,
@@ -45,7 +45,10 @@ import {
   getWorktreeTabs,
   ensureTerminalVisible
 } from './desktop/renderer-probes/store'
-import { attachRepoAndOpenTerminal, createRestartSession } from './desktop/electron-fixtures/orca-restart'
+import {
+  attachRepoAndOpenTerminal,
+  createRestartSession
+} from './desktop/electron-fixtures/orca-restart'
 import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/terminal/pty/lifecycle/pty-session-id-format'
 
 const REQUIRE_WINDOWS_TERMINAL_RESTART_E2E =

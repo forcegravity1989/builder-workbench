@@ -29,9 +29,10 @@ describe('appStoreActions', () => {
   })
 
   it('supports object spread and enumeration while remaining non-thenable and read-only', () => {
-    expect(Reflect.get(appStoreActions, 'then')).toBeUndefined()
-    expect(Reflect.get(appStoreActions, 'toJSON')).toBeUndefined()
-    expect(Reflect.get(appStoreActions, Symbol.toStringTag)).toBeUndefined()
+    const actionObject: Readonly<Record<PropertyKey, unknown>> = appStoreActions
+    expect(actionObject.then).toBeUndefined()
+    expect(actionObject.toJSON).toBeUndefined()
+    expect(actionObject[Symbol.toStringTag]).toBeUndefined()
     expect('openModal' in appStoreActions).toBe(true)
     expect('settings' in appStoreActions).toBe(false)
     expect('then' in appStoreActions).toBe(false)
@@ -45,17 +46,19 @@ describe('appStoreActions', () => {
   })
 
   it('keeps APP_STORE_ACTION_KEYS aligned with live function keys on useAppStore', () => {
-    const state = useAppStore.getState()
+    const state = new Map(Object.entries(useAppStore.getState()))
     const nonFunctions: string[] = []
     for (const key of APP_STORE_ACTION_KEYS) {
-      if (typeof Reflect.get(state, key) !== 'function') {
+      if (typeof state.get(key) !== 'function') {
         nonFunctions.push(key)
       }
     }
     expect(nonFunctions).toEqual([])
-    const liveFunctionKeys = Object.keys(state).filter(
-      (k) => typeof Reflect.get(state, k) === 'function' && k !== 'getTerminalTabOwnerWorktreeId'
-    )
+    const liveFunctionKeys = Array.from(state)
+      .filter(
+        ([key, value]) => typeof value === 'function' && key !== 'getTerminalTabOwnerWorktreeId'
+      )
+      .map(([key]) => key)
     const missingFromLintSet = liveFunctionKeys.filter((k) => !APP_STORE_ACTION_KEYS.has(k))
     expect(missingFromLintSet).toEqual([])
   })

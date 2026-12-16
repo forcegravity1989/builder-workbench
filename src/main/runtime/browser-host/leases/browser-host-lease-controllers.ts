@@ -18,7 +18,9 @@ const activePairedPageHostsByRegistry = new WeakMap<object, ReadonlySet<string>>
 const leasesByRegistry = new WeakMap<object, ReadonlyMap<string, BrowserHostLeaseState>>()
 
 /** Active or reconnecting owner desktop devices for a real lease registry. */
-export function activeBrowserDesktopDeviceIdsForRegistry(registry: object): Set<string> {
+export function activeBrowserDesktopDeviceIdsForRegistry(
+  registry: Pick<BrowserHostLeaseRegistry, 'select'>
+): Set<string> {
   const leases = leasesByRegistry.get(registry)
   return leases ? activeBrowserDesktopDeviceIds(leases) : new Set()
 }

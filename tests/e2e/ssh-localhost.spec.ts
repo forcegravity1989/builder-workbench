@@ -5,14 +5,17 @@ import { cleanupTestRepository } from './global-teardown'
 
 import type { Page } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
-  UUID_RE,
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { UUID_RE, waitForActivePanePtyId } from './terminal/input/terminal'
+import {
   execInTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './terminal/input/terminal'
+} from './terminal/layout/terminal-pane-operations'
 
 type LocalhostSshTarget = {
   label: string

@@ -40,5 +40,5 @@ export async function readCodexOptimizerDiagnostics(
     throw error
   }
   const diagnostics = CodexOptimizerDiagnosticsSchema.parse(result)
-  return { ...diagnostics, threads: readCodexDiagnosticThreads(diagnostics.records) }
+  return { ...diagnostics, threads: await readCodexDiagnosticThreads(diagnostics.records) }
 }

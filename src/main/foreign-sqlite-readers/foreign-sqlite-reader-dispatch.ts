@@ -65,7 +65,8 @@ export function handleForeignSqliteReaderRequest(
           value: readCodexStateDbIndexedThreads(
             request.codexHomePath,
             request.sqliteHomeEnv,
-            request.threadIds
+            request.threadIds,
+            request.includeDetails
           )
         }
       case 'browserSiteCookieSource':

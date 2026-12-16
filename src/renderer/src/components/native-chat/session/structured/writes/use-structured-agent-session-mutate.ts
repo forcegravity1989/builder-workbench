@@ -104,11 +104,11 @@ export function useStructuredAgentSessionMutate(args: {
     'inflight-stops',
     new Map<string, Promise<ExecutionResult<unknown>>>()
   )
-  const presentation = useRef<object | null>(null)
+  const presentation = useRef<{ hostKey: string; sessionId: string } | null>(null)
   const hostKey = structuredAgentSessionHostKey(target)
   useNativeChatPaneLifetimeEffect(
     useCallback(() => {
-      presentation.current = enabled ? {} : null
+      presentation.current = enabled ? { hostKey, sessionId } : null
       return () => {
         presentation.current = null
       }

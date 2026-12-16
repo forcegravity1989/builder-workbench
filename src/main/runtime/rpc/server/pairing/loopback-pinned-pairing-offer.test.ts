@@ -93,8 +93,8 @@ it('recalls the exact issued Monica pairing URL with its descriptor after restar
     isEncryptionAvailable: () => true,
     describeProtectionGap: () => null,
     describeSealing: () => ({ kind: 'os-keychain' }),
-    encryptString: (token) => Buffer.from(token).reverse(),
-    decryptString: (sealed) => Buffer.from(sealed).reverse().toString()
+    encryptString: (token) => Buffer.from(Buffer.from(token).toReversed()),
+    decryptString: (sealed) => Buffer.from(sealed.toReversed()).toString()
   })
   const userDataPath = mkdtempSync(join(tmpdir(), 'monica-pairing-link-'))
   const newServer = () =>

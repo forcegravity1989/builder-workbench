@@ -3,7 +3,8 @@ import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { getTerminalContent, sendToTerminal, waitForTerminalOutput } from './terminal/input/terminal'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
+import { sendToTerminal, waitForTerminalOutput } from './terminal/layout/terminal-pane-operations'
 
 export type TerminalImeByteReader = {
   expectedLineCount: number

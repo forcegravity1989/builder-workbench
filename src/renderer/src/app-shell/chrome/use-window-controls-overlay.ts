@@ -50,7 +50,7 @@ function isWindowControlsOverlay(value: unknown): value is WindowControlsOverlay
 }
 
 function readOverlay(): WindowControlsOverlayLike | undefined {
-  const overlay: unknown = Reflect.get(navigator, 'windowControlsOverlay')
+  const overlay = 'windowControlsOverlay' in navigator ? navigator.windowControlsOverlay : undefined
   return isWindowControlsOverlay(overlay) ? overlay : undefined
 }
 

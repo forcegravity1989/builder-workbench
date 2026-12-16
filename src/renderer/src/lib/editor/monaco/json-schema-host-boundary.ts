@@ -34,7 +34,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Severs any `__proto__`-injected prototype chain produced by jsonc-parser before traversing own properties. */
-function neutralizeInjectedPrototype(value: object): void {
+function neutralizeInjectedPrototype(value: Record<string, unknown>): void {
   const proto = Object.getPrototypeOf(value)
   if (proto !== Object.prototype && proto !== null) {
     Object.setPrototypeOf(value, Object.prototype)

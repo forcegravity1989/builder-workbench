@@ -1,13 +1,21 @@
 const MAX_WALK_DEPTH = 64
 
-function isWalkableRecord(value: object): value is Record<string, unknown> {
+function isWalkableRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
   const prototype: unknown = Object.getPrototypeOf(value)
   return prototype === Object.prototype || prototype === null
 }
 
 // toJSON output can depend on the parent key, which a standalone comparison cannot reproduce.
-function hasToJson(value: object): boolean {
-  return 'toJSON' in value && typeof value.toJSON === 'function'
+function hasToJson(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'toJSON' in value &&
+    typeof value.toJSON === 'function'
+  )
 }
 
 function isOmittedMember(value: unknown): boolean {

@@ -11,11 +11,9 @@ import type {
   RuntimeTerminalSummary
 } from '../../src/shared/terminal/runtime/runtime-terminal-contracts'
 import { expect, test } from './desktop/electron-fixtures/orca-app'
-import {
-  readPaneIdentitySnapshot,
-  waitForActiveTerminalManager,
-  waitForPaneIdentitySnapshot
-} from './terminal/input/terminal'
+import { waitForPaneIdentitySnapshot } from './terminal/input/terminal'
+import { readPaneIdentitySnapshot } from './terminal/layout/terminal-pane-identity'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 import { parkHiddenTabBehindDecoy, waitForTabParked } from './app-fixtures/terminal-hidden-parking'
 import {
   ensureTerminalVisible,

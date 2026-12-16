@@ -12,7 +12,13 @@ vi.mock('@/i18n/i18n', () => ({
   translate: (key: string, fallback: string, options?: Record<string, unknown>) => {
     const value = key
       .split('.')
-      .reduce<unknown>((node, part) => Reflect.get(Object(node), part), zhHant)
+      .reduce<unknown>(
+        (node, part) =>
+          typeof node === 'object' && node !== null
+            ? Object.getOwnPropertyDescriptor(node, part)?.value
+            : undefined,
+        zhHant
+      )
     return (typeof value === 'string' ? value : fallback).replace(
       /\{\{(\w+)\}\}/g,
       (_, name: string) => String(options?.[name])

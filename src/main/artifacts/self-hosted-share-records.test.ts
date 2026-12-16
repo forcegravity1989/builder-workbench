@@ -149,7 +149,7 @@ describe('createShareRecordStore', () => {
         records: {
           '/repo/gone.md': {
             ...record('gone', stamp),
-            expiresAt: new Date(Date.now() - 1000).toISOString()
+            expiresAt: '2000-01-01T00:00:00.000Z'
           },
           // '' is what the service reports when it keeps links forever.
           '/repo/forever.md': { ...record('forever', stamp), expiresAt: '' },

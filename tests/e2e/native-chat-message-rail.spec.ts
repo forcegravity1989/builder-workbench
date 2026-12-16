@@ -6,8 +6,13 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
-import { waitForActivePaneHookDescriptor, waitForActiveTerminalManager } from './terminal/input/terminal'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from './terminal/input/terminal-active-pane'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 
 /** 30 user turns, so the rail is well past its 20-tick sampling cap. */
 const TRANSCRIPT_ROWS = 60

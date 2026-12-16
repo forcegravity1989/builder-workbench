@@ -38,7 +38,8 @@ vi.mock('sonner', async (importOriginal) => {
             ? toastLoading
             : key === 'dismiss'
               ? toastDismiss
-              : Reflect.get(target, key)
+              : // oxlint-disable-next-line anti-slop/no-reflect-get -- Forward unmocked Sonner properties through the callable mock proxy.
+                Reflect.get(target, key)
     })
   }
 })

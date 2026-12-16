@@ -7,7 +7,9 @@ export function readOnlyDescriptor(value: unknown): PropertyDescriptor {
 }
 
 /** Materialize own enumerable string & symbol properties once using exact CopyDataProperties semantics. */
-export function materializeOwnEnumerable(source: object): Record<SnapshotKey, unknown> {
+export function materializeOwnEnumerable<T extends object>(
+  source: T
+): Record<SnapshotKey, unknown> {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: null-prototype object stores all own enumerable string/symbol keys (including __proto__) as data properties.
   return Object.assign(Object.create(null), source) as Record<SnapshotKey, unknown>
 }

@@ -11,7 +11,11 @@ const STATE_DB_FILE_PATTERN = /^state_(\d+)\.sqlite$/
 const INDEXED_THREADS_QUERY_CHUNK_SIZE = 500
 
 export type CodexStateDbIndexedThreadsResult =
-  | { kind: 'ok'; indexedIds: string[] }
+  | {
+      kind: 'ok'
+      indexedIds: string[]
+      details?: Record<string, { title: string | null; workspace: string | null }>
+    }
   | { kind: 'backfill-incomplete'; status: string }
   | { kind: 'missing' }
   | { kind: 'unreadable'; error: string }
@@ -40,7 +44,7 @@ function findCodexStateDbPaths(codexHomePath: string): { version: number; path: 
   return found
 }
 
-export function findNewestCodexStateDbPath(codexHomePath: string): string | null {
+function findNewestCodexStateDbPath(codexHomePath: string): string | null {
   let newest: { version: number; path: string } | null = null
   for (const entry of findCodexStateDbPaths(codexHomePath)) {
     if (!newest || entry.version > newest.version) {
@@ -173,27 +177,30 @@ export function codexStateDbBackfillPendingStateFromStatus(
 export function readCodexStateDbIndexedThreads(
   codexHomePath: string,
   sqliteHomeEnv: string | null,
-  threadIds: readonly string[]
+  threadIds: readonly string[],
+  includeDetails = false
 ): CodexStateDbIndexedThreadsResult {
   const stateDbPaths = findCodexStateDbPaths(resolveCodexSqliteHome(codexHomePath, sqliteHomeEnv))
   if (stateDbPaths.length === 0) {
     return { kind: 'missing' }
   }
-  if (stateDbPaths.length > 1) {
+  if (!includeDetails && stateDbPaths.length > 1) {
     // After a CLI downgrade, an older schema DB may be active alongside a newer one; heal via CLI instead of false-skipping.
     return {
       kind: 'unreadable',
       error: 'Multiple Codex state databases present; cannot determine active schema version'
     }
   }
-  const stateDbPath = stateDbPaths[0].path
+  const stateDbPath = stateDbPaths.reduce((newest, item) =>
+    item.version > newest.version ? item : newest
+  ).path
   let db: SyncDatabase | null = null
   try {
     db = new SyncDatabase(stateDbPath, { readonly: true, fileMustExist: true, timeout: 250 })
     const backfillTable = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backfill_state'")
       .get()
-    if (backfillTable) {
+    if (backfillTable && !includeDetails) {
       const row = db.prepare('SELECT status FROM backfill_state WHERE id = 1').get() as
         | { status?: unknown }
         | undefined
@@ -211,17 +218,51 @@ export function readCodexStateDbIndexedThreads(
       return { kind: 'ok', indexedIds: [] }
     }
     const indexedIds: string[] = []
+    const details = new Map<string, { title: string | null; workspace: string | null }>()
+    const columns = includeDetails
+      ? new Set(
+          db
+            .prepare('PRAGMA table_info(threads)')
+            .all()
+            .map((column) => column.name)
+        )
+      : new Set()
+    const titleColumns = ['name', 'title', 'first_user_message'].filter((column) =>
+      columns.has(column)
+    )
+    const detailColumns = [...titleColumns, 'cwd'].filter((column) => columns.has(column))
+    const projections = [
+      'id',
+      ...detailColumns.map((column) => `substr(${column}, 1, 4096) AS ${column}`)
+    ]
     for (let offset = 0; offset < threadIds.length; offset += INDEXED_THREADS_QUERY_CHUNK_SIZE) {
       const chunk = threadIds.slice(offset, offset + INDEXED_THREADS_QUERY_CHUNK_SIZE)
       const placeholders = chunk.map(() => '?').join(',')
-      const rows = db.prepare(`SELECT id FROM threads WHERE id IN (${placeholders})`).all(...chunk)
+      const rows = db
+        .prepare(`SELECT ${projections.join(', ')} FROM threads WHERE id IN (${placeholders})`)
+        .all(...chunk)
       for (const row of rows) {
         if (typeof row === 'object' && row !== null && 'id' in row && typeof row.id === 'string') {
           indexedIds.push(row.id.toLowerCase())
+          if (includeDetails) {
+            details.set(row.id, {
+              title:
+                titleColumns
+                  .map((column) => row[column])
+                  .find(
+                    (value): value is string => typeof value === 'string' && Boolean(value.trim())
+                  ) ?? null,
+              workspace: typeof row.cwd === 'string' ? row.cwd.trim() || null : null
+            })
+          }
         }
       }
     }
-    return { kind: 'ok', indexedIds }
+    return {
+      kind: 'ok',
+      indexedIds,
+      ...(includeDetails ? { details: Object.fromEntries(details) } : {})
+    }
   } catch (error) {
     return {
       kind: 'unreadable',

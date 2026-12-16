@@ -26,16 +26,23 @@ import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
+import { discoverActivePtyId } from './terminal/input/terminal-active-pane'
 import {
-  discoverActivePtyId,
   execInTerminal,
-  getTerminalContent,
   waitForActiveTerminalManager,
   waitForPaneCount,
   waitForTerminalOutput
-} from './terminal/input/terminal'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
-import { attachRepoAndOpenTerminal, createRestartSession } from './desktop/electron-fixtures/orca-restart'
+} from './terminal/layout/terminal-pane-operations'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import {
+  attachRepoAndOpenTerminal,
+  createRestartSession
+} from './desktop/electron-fixtures/orca-restart'
 import {
   buildFrozenPaneReport,
   getStorePtyIds,

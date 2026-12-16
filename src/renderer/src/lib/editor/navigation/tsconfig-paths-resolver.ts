@@ -61,7 +61,7 @@ export function parseTsconfigPathsJson(
     return { config: EMPTY_CONFIG, extendsPaths: [], referencePaths: [] }
   }
 
-  const rawExtends: unknown = Reflect.get(raw, 'extends')
+  const rawExtends: unknown = 'extends' in raw ? raw.extends : undefined
   const extendsItems = Array.isArray(rawExtends)
     ? rawExtends
     : typeof rawExtends === 'string'
@@ -72,10 +72,10 @@ export function parseTsconfigPathsJson(
     .map((item) => item.replace(/\\/g, '/'))
     .filter((slashed) => slashed.startsWith('./') || slashed.startsWith('../'))
 
-  const rawRefs: unknown = Reflect.get(raw, 'references')
+  const rawRefs: unknown = 'references' in raw ? raw.references : undefined
   const referencePaths = Array.isArray(rawRefs)
     ? rawRefs
-        .map((ref) => (typeof ref === 'object' && ref !== null ? Reflect.get(ref, 'path') : null))
+        .map((ref) => (typeof ref === 'object' && ref !== null && 'path' in ref ? ref.path : null))
         .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
         .slice(0, MAX_REFERENCE_CONFIGS)
         .map((rawPath) => {
@@ -84,12 +84,12 @@ export function parseTsconfigPathsJson(
         })
     : []
 
-  const compilerOptions: unknown = Reflect.get(raw, 'compilerOptions')
+  const compilerOptions: unknown = 'compilerOptions' in raw ? raw.compilerOptions : undefined
   if (typeof compilerOptions !== 'object' || compilerOptions === null) {
     return { config: EMPTY_CONFIG, extendsPaths, referencePaths }
   }
 
-  const rawBaseUrl = Reflect.get(compilerOptions, 'baseUrl')
+  const rawBaseUrl = 'baseUrl' in compilerOptions ? compilerOptions.baseUrl : undefined
   const hasExplicitBaseUrl = typeof rawBaseUrl === 'string' && rawBaseUrl.trim().length > 0
   let baseUrl = configDirRel
   if (hasExplicitBaseUrl) {
@@ -100,7 +100,7 @@ export function parseTsconfigPathsJson(
     baseUrl = normalized
   }
 
-  const rawPaths: unknown = Reflect.get(compilerOptions, 'paths')
+  const rawPaths: unknown = 'paths' in compilerOptions ? compilerOptions.paths : undefined
   const rules: TsconfigPathRule[] = []
   if (typeof rawPaths === 'object' && rawPaths !== null) {
     for (const [pattern, targetList] of Object.entries(rawPaths)) {

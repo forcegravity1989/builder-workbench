@@ -58,7 +58,9 @@ export function installBrowserPasskeyRequestWatch(
           : controller.signal
         // Swap only the signal; every other member reads from the page's own object.
         const withSignal = new Proxy(options, {
-          get: (target, key) => (key === 'signal' ? signal : Reflect.get(target, key))
+          get: (target, key) =>
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Unknown option keys read as undefined.
+            key === 'signal' ? signal : target[key as keyof typeof target]
         })
         if (mayAskSystem()) {
           for (const stale of held) {

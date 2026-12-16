@@ -5,14 +5,17 @@ import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { WINDOWS_GIT_BASH_SHELL } from '../../src/shared/shell/launch/windows-terminal-shell'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
 import {
-  focusActiveTerminalInput,
   sendToTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './terminal/input/terminal'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+} from './terminal/layout/terminal-pane-operations'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   clearTerminalPtyWriteLog,
   installTerminalPtyWriteSpy,

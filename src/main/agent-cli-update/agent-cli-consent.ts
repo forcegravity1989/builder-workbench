@@ -29,7 +29,7 @@ const generations = new WeakMap<Store, number>()
 const uncertain = new WeakMap<object, string>()
 const writes = new WeakMap<object, Promise<void>>()
 
-export function consentWrite(store: object) {
+export function consentWrite(store: Pick<Store, 'onSettingsChanged'>) {
   return uncertain.has(store) || writes.get(store)
 }
 

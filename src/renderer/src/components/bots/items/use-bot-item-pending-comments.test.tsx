@@ -378,7 +378,7 @@ it('uploads restored held-answer local images after reload on Send and Restore t
   const local = '/tmp/held-shot.png'
   const remote = '/remote/uploads/held-shot.png'
   const answer = botItemHeldAnswer('See [Image #1]', [local])
-  const prevApi: unknown = Reflect.get(window, 'api')
+  const prevApi: unknown = window.api
   Reflect.set(window, 'api', { fs: { stat: vi.fn().mockResolvedValue({ isDirectory: false }) } })
   mockRemoteUpload('/tmp/', '/remote/uploads/')
   host.commentOnBotItem.mockResolvedValue({ eventId: 'e10' })

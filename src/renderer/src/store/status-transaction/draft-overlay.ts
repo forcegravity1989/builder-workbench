@@ -15,6 +15,7 @@ export function createDraftOverlay(base: AppState, patch: Record<SnapshotKey, un
       if (Object.hasOwn(patch, prop)) {
         return patch[prop]
       }
+      // oxlint-disable-next-line anti-slop/no-reflect-get -- Read inherited properties and accessor receivers from the original store object.
       return Reflect.get(base, prop)
     },
     set(_target, prop, value) {

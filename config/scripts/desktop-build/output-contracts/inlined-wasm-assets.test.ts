@@ -73,12 +73,15 @@ describe('inlined-wasm-assets', () => {
       return
     }
 
-    const ctx = {
+    const fixture = {
       emitFile(asset: { type: string; name?: string; source?: Uint8Array | string }) {
         emitted.push(asset)
         return `ref_${emitted.length}`
       }
     }
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: load only calls emitFile and transform does not read its context.
+    const ctx = fixture as ThisParameterType<typeof load> & ThisParameterType<typeof transform>
 
     const cases = [
       {
@@ -99,7 +102,7 @@ describe('inlined-wasm-assets', () => {
     ] as const
 
     cases.forEach((testCase, index) => {
-      const loaded: unknown = Reflect.apply(load, ctx, [testCase.id])
+      const loaded: unknown = load.call(ctx, testCase.id)
       expect(typeof loaded).toBe('string')
       if (typeof loaded !== 'string') {
         return
@@ -112,10 +115,11 @@ describe('inlined-wasm-assets', () => {
     })
 
     const highlighterPath = pierreHighlightsDistPath('highlighter.js')
-    const transformed: unknown = Reflect.apply(transform, ctx, [
+    const transformed: unknown = transform.call(
+      ctx,
       readFileSync(highlighterPath, 'utf8'),
       highlighterPath.replaceAll('/', '\\')
-    ])
+    )
     expect(
       typeof transformed === 'object' &&
         transformed !== null &&
@@ -131,9 +135,9 @@ describe('inlined-wasm-assets', () => {
       expect(transformed.code).toContain('if (wasm instanceof Uint8Array) return wasm;')
     }
 
-    expect(Reflect.apply(load, ctx, ['C:\\repo\\node_modules\\other\\index.mjs'])).toBeNull()
+    expect(load.call(ctx, 'C:\\repo\\node_modules\\other\\index.mjs')).toBeNull()
     expect(
-      Reflect.apply(transform, ctx, ['export const x = 1', 'C:\\repo\\node_modules\\other\\a.js'])
+      transform.call(ctx, 'export const x = 1', 'C:\\repo\\node_modules\\other\\a.js')
     ).toBeNull()
   })
 
@@ -335,29 +339,40 @@ export { init, createHighlighter } from '@pierre/highlights/core'
         : stubPlugin.resolveId?.handler
     expect(resolveId).toBeDefined()
     if (resolveId) {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this resolver only reads its arguments.
+      const ctx = {} as ThisParameterType<typeof resolveId>
+      const options = { isEntry: false, attributes: {}, kind: 'import-statement' } as const
       expect(
-        Reflect.apply(resolveId, {}, [
+        resolveId.call(
+          ctx,
           'shiki/langs',
-          '/repo/src/renderer/src/lib/monaco-languages/markdown-textmate-tokens.ts'
-        ])
+          '/repo/src/renderer/src/lib/monaco-languages/markdown-textmate-tokens.ts',
+          options
+        )
       ).toBeNull()
       expect(
-        Reflect.apply(resolveId, {}, [
+        resolveId.call(
+          ctx,
           'shiki/textmate',
-          'C:\\repo\\src\\renderer\\src\\lib\\monaco-languages\\plugin-grammar-tokenization.ts'
-        ])
+          'C:\\repo\\src\\renderer\\src\\lib\\monaco-languages\\plugin-grammar-tokenization.ts',
+          options
+        )
       ).toBeNull()
       expect(
-        Reflect.apply(resolveId, {}, [
+        resolveId.call(
+          ctx,
           './backends/shiki.js',
-          'C:\\repo\\node_modules\\@pierre\\diffs\\dist\\highlighter\\shared_highlighter.js'
-        ])
+          'C:\\repo\\node_modules\\@pierre\\diffs\\dist\\highlighter\\shared_highlighter.js',
+          options
+        )
       ).toBe('\0orca-pierre-diffs-shiki-backend-stub')
       expect(
-        Reflect.apply(resolveId, {}, [
+        resolveId.call(
+          ctx,
           './shiki-BiRzyv0z.js',
-          '/repo/node_modules/@pierre/diffs/dist/worker/workerHandlers-D3BjRv3K.js'
-        ])
+          '/repo/node_modules/@pierre/diffs/dist/worker/workerHandlers-D3BjRv3K.js',
+          options
+        )
       ).toBe('\0orca-pierre-diffs-shiki-backend-stub')
     }
 

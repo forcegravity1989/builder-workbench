@@ -39,8 +39,8 @@ function installWorkbenchSecretStore(): void {
     isEncryptionAvailable: () => true,
     describeProtectionGap: () => null,
     describeSealing: () => ({ kind: 'os-keychain' }),
-    encryptString: (token) => Buffer.from(token).reverse(),
-    decryptString: (sealed) => Buffer.from(sealed).reverse().toString()
+    encryptString: (token) => Buffer.from(Buffer.from(token).toReversed()),
+    decryptString: (sealed) => Buffer.from(sealed.toReversed()).toString()
   })
 }
 

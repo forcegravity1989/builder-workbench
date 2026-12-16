@@ -11,15 +11,16 @@ const IPC_WINDOW_MS = 250
 const MAX_IPC_PER_TURN = 4
 const MAX_IPC_PER_WINDOW = 32
 
-function hasClipboardWritePolicy(doc: object): boolean {
+type ClipboardPolicyDocument = Document & {
+  featurePolicy?: { allowsFeature(feature: string): boolean }
+  permissionsPolicy?: { allowsFeature(feature: string): boolean }
+}
+
+function hasClipboardWritePolicy(doc: ClipboardPolicyDocument): boolean {
   for (const key of ['featurePolicy', 'permissionsPolicy'] as const) {
-    const p: unknown = key in doc ? Reflect.get(doc, key) : null
-    const fn: unknown =
-      typeof p === 'object' && p !== null && 'allowsFeature' in p
-        ? Reflect.get(p, 'allowsFeature')
-        : null
-    if (typeof fn === 'function') {
-      return Reflect.apply(fn, p, ['clipboard-write']) === true
+    const policy = doc[key]
+    if (typeof policy?.allowsFeature === 'function') {
+      return policy.allowsFeature('clipboard-write') === true
     }
   }
   return false

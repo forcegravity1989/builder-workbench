@@ -34,6 +34,9 @@ const VENDOR_CSS = [
 // are grandfathered so no new universal-subject `[attr] *` rules can be added; removing
 // any entry here fails the stale-baseline check.
 const BASELINE = new Set([
+  // The existing Monica picker loads this vendor rule only on demand. Its unread
+  // indicator lives inside react-grab's own toolbar, which Monica keeps hidden.
+  'react-grab/styles.css: [data-react-grab-unread-indicator] *',
   'pdfjs-dist/web/pdf_viewer.css: .annotationLayer .buttonWidgetAnnotation:is(.checkBox, .radioButton):has([data-canvas-name="checked"]) input:checked',
   'pdfjs-dist/web/pdf_viewer.css: .annotationLayer .buttonWidgetAnnotation:is(.checkBox, .radioButton):has([data-canvas-name="unchecked"]) input:not(:checked)',
   'pdfjs-dist/web/pdf_viewer.css: #addSignatureDialog .mainContainer #addSignatureActionContainer #addSignatureControls #horizontalContainer #addSignatureDescriptionContainer:has(input:disabled) > label',

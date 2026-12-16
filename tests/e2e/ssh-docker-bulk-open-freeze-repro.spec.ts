@@ -16,17 +16,24 @@ import {
   type DockerSshRelayTarget
 } from './app-fixtures/docker-ssh-relay-target'
 import { connectDockerSshRelayTarget } from './app-fixtures/docker-ssh-relay-connection'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
   focusLastTerminalPane,
   splitActiveTerminalPane,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './terminal/input/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
 import { startRendererLagProbe } from './paired-runtime-retention-metrics'
-import { HARD_FREEZE_LAG_MS, SOFT_FREEZE_LAG_MS } from './app-fixtures/remote-session-bulk-open-oracle'
+import {
+  HARD_FREEZE_LAG_MS,
+  SOFT_FREEZE_LAG_MS
+} from './app-fixtures/remote-session-bulk-open-oracle'
 
 const RUN_DOCKER_SSH = process.env.ORCA_E2E_SSH_DOCKER === '1'
 const REPORT_DIR = path.join(process.cwd(), 'test-results', 'freeze-repro')
