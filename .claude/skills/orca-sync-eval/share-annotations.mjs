@@ -17,6 +17,7 @@ export async function verifyShareAnnotations({ target, sha, browser, output, sta
   const repo = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
   assert.equal(repo('rev-parse', 'HEAD'), sha)
   const initialStatus = repo('status', '--porcelain', '--untracked-files=no')
+  assert.equal(initialStatus, '', '目标工作树有未提交的修改')
   const helper = path.join(root, 'services/bw-share/test/helpers.mjs')
   await access(chrome)
   const { startTestServer, writeRequest } = await import(pathToFileURL(helper))
@@ -164,6 +165,7 @@ export async function verifyShareAnnotations({ target, sha, browser, output, sta
     await locate.waitFor()
     await button.evaluate((element) => element.ownerDocument.defaultView.scrollTo(0, 810))
     const highlightBefore = await button.getAttribute('class')
+    const bounds = await page.locator('#content-frame').boundingBox()
     const scrolledTarget = await button.boundingBox()
     await locate.click()
     await frame.locator('#near-bottom.bw-anno-highlight').waitFor({ state: 'visible' })
@@ -172,11 +174,14 @@ export async function verifyShareAnnotations({ target, sha, browser, output, sta
     check(
       'List locator scrolls the persisted annotation target into view and highlights it',
       !highlightBefore?.includes('bw-anno-highlight') &&
-        scrolledTarget.y + scrolledTarget.height <= 50 &&
-        locatedTarget.y >= 0 &&
-        locatedTarget.y + locatedTarget.height <= viewport.height &&
+        scrolledTarget.y + scrolledTarget.height <= bounds.y &&
+        locatedTarget.y >= bounds.y &&
+        locatedTarget.x >= bounds.x &&
+        locatedTarget.x + locatedTarget.width <= bounds.x + bounds.width &&
+        locatedTarget.y + locatedTarget.height <=
+          Math.min(viewport.height, bounds.y + bounds.height) &&
         (await page.getByText(annotation, { exact: true }).isVisible()),
-      { highlightBefore, scrolledTarget, locatedTarget, lastY }
+      { bounds, highlightBefore, scrolledTarget, locatedTarget, lastY }
     )
     await shot('Persisted annotation located from the list')
     evidence.status = evidence.checks.every(({ ok }) => ok) ? 'pass' : 'partial'
@@ -202,7 +207,8 @@ export async function verifyShareAnnotations({ target, sha, browser, output, sta
       browserProfileClosed: await close(context, () => context.close()),
       serviceClosed: await close(server, () => server.close()),
       trackedWorktreeUnchanged:
-        repo('status', '--porcelain', '--untracked-files=no') === initialStatus
+        repo('status', '--porcelain', '--untracked-files=no') === initialStatus &&
+        repo('rev-parse', 'HEAD') === sha
     }
     if (Object.values(evidence.cleanup).includes(false) || evidence.consoleErrors.length) {
       evidence.status = 'partial'

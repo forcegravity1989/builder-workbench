@@ -23,12 +23,23 @@ function terminalState() {
 async function activate(page, worktree) {
   const selector = await page.evaluate((id) => CSS.escape(id), worktree)
   await page.locator(`[role="option"][data-worktree-id=${selector}]:visible`).click()
-  return until(async () => {
+  const ready = await until(async () => {
     const state = await page.evaluate(terminalState)
-    return (
-      state.worktree === worktree && state.tab && state.count > 0 && state.terminalFocused && state
-    )
+    return state.worktree === worktree && state.tab && state.count > 0 && state
   })
+  if (ready.terminalFocused) {
+    return ready
+  }
+  await page
+    .waitForFunction(() => document.activeElement?.closest('.xterm') != null, null, {
+      timeout: 3000
+    })
+    .catch((error) => {
+      if (error.name !== 'TimeoutError') {
+        throw error
+      }
+    })
+  return page.evaluate(terminalState)
 }
 
 export async function terminalSplit(ctx) {
@@ -107,14 +118,29 @@ export async function terminalSplit(ctx) {
 
   ctx.step('切到工作区 B，再回 A')
   const other = await activate(page, b)
-  ctx.check('B 显示自己的终端页签', other.worktree === b && other.tab !== split.tab, other)
+  ctx.check(
+    'B 显示自己的终端页签且获得焦点',
+    other.worktree === b && other.tab !== split.tab && other.terminalFocused,
+    other
+  )
   await ctx.shot('B 的活动终端')
   const back = await activate(page, a)
-  ctx.check('回到 A 恢复活动页签和分屏', back.tab === split.tab && back.count === split.count, back)
+  ctx.check(
+    '回到 A 恢复活动页签和分屏',
+    back.worktree === a &&
+      back.terminalFocused &&
+      back.tab === split.tab &&
+      back.count === split.count,
+    back
+  )
   await ctx.shot('回到 A 的分屏')
 
   ctx.step('从终端用快捷键收起和重开右侧栏')
-  for (const open of [!back.sidebarOpen, back.sidebarOpen]) {
+  ctx.check('回到 A 仍显示资源管理器', back.sidebarOpen && back.sidebarTab === 'explorer', back)
+  for (const open of [false, true]) {
+    if ((await page.evaluate(terminalState)).sidebarOpen === open) {
+      continue
+    }
     await page.keyboard.press('Control+l')
     await page.waitForFunction(
       (expected) => window.__store.getState().rightSidebarOpen === expected,
@@ -127,10 +153,14 @@ export async function terminalSplit(ctx) {
       current.worktree === a &&
         current.tab === split.tab &&
         current.count === split.count &&
-        current.terminalFocused,
+        current.terminalFocused &&
+        (!open || current.sidebarTab === 'explorer'),
       current
     )
-    ctx.check(`${label}时仍能使用页头拆分控件`, await splitButton.isEnabled())
+    ctx.check(
+      `${label}时仍能使用页头拆分控件`,
+      (await splitButton.isVisible()) && (await splitButton.isEnabled())
+    )
     await ctx.shot(label)
   }
 }
