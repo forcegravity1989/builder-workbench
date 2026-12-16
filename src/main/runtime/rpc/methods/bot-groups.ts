@@ -43,6 +43,7 @@ export const BOT_GROUP_METHODS = [
   defineMethod({
     name: 'bots.groups.peers',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
     handler: async (_params, context) => {
       assertBotGroupOwner(context)
