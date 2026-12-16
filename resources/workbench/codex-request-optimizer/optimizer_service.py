@@ -15,6 +15,7 @@ import time
 import tomllib
 from urllib.parse import urlsplit
 
+from request_activity import Activity
 from proxy_retry import ActiveRetries, ProxyRetry
 from request_diagnostics import RequestDiagnostics
 from optimizer_sharing import sharing_control
@@ -200,17 +201,29 @@ class MonicaServer(InspectorServer):
 
 
 class MonicaHandler(Handler):
+    def _json(self, status, payload, headers=None):
+        # Local errors are terminal. A client may close immediately after reading
+        # Content-Length, while the relay is still finalizing its network trace.
+        activity = getattr(self, "activity", None)
+        if activity is not None:
+            activity.stop_watching()
+        return super()._json(status, payload, headers)
+
     def _relay_request(self, prefix, scope):
         self.proxy_retry = ProxyRetry(self.connection, self.headers, self.server.retries)
         self.diagnostic_entry = None
         self.diagnostic_fields = {}
         try:
-            super()._relay_request(prefix, scope)
+            with Activity(self.proxy_retry) as self.activity:
+                super()._relay_request(prefix, scope)
         finally:
-            self.proxy_retry.clear()
-            self.server.request_diagnostics.finish(self.diagnostic_entry, self.diagnostic_fields)
+            try:
+                self.activity.finish(self.diagnostic_fields)
+                self.server.request_diagnostics.finish(self.diagnostic_entry, self.diagnostic_fields)
+            except Exception:
+                pass  # Optional telemetry must never interfere with delivery.
 
-    def begin_monica_diagnostics(self, body, writes_responses, response_path, image_worker, prefix):
+    def begin_monica_diagnostics(self, body, writes_responses, response_path, image_worker, prefix, budget):
         if not writes_responses:
             return
         kind = "image" if image_worker else "compact" if response_path.endswith("/compact") else "generation"
@@ -219,6 +232,8 @@ class MonicaHandler(Handler):
                 body, dict(self.headers.items()), self.path[len(prefix + "/p/"):].split("/", 1)[0], kind)
         except Exception:
             self.diagnostic_entry = None
+
+        self.activity.start(self.diagnostic_entry is not None, len(body), budget)
 
     def update_monica_diagnostics(self, fields):
         if self.diagnostic_entry is not None:

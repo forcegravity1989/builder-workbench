@@ -14,14 +14,14 @@ export async function readCodexOptimizerRetries(directory: string): Promise<Code
   const { active } = CodexOptimizerRetriesSchema.parse(result)
   const store = readAgentSessionRecordStore()
   // The system relay serves other clients too. Only expose mapped, local Monica turns.
-  return active.flatMap(({ threadId, turn, elapsedMs }) => {
+  return active.flatMap(({ threadId, turn, ...progress }) => {
     const sessionId = store?.providerAliasOwner?.(threadId)
     const record = sessionId ? store?.getRecord(sessionId) : null
     return sessionId &&
       turn &&
       record?.provider === 'codex' &&
       isNativeLocalLocation(record.location)
-      ? [{ sessionId, turn, elapsedMs }]
+      ? [{ sessionId, turn, ...progress }]
       : []
   })
 }

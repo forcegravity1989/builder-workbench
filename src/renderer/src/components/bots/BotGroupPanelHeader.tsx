@@ -8,19 +8,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { openBotHomeTab } from '@/lib/bot-catalog'
 import { useBotHostOffline } from '@/lib/bot-host-views'
-import { useAppStore } from '@/store'
-import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
+import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { BOT_GROUP_FACE_SLOT, botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
-import { BotAvatar } from './BotAvatar'
+import { BotGroupMemberListPopover } from '@/workbench/bots/BotGroupMemberListPopover'
 import { BotGroupFaces } from './BotGroupFaces'
 import { botQuietLine } from './BotPanelHeader'
 
@@ -28,44 +25,12 @@ const LazyBotGroupMembersDialog = lazy(() =>
   import('./BotGroupMembersDialog').then((module) => ({ default: module.BotGroupMembersDialog }))
 )
 import { BotPanelHostLine } from './BotPanelHostLine'
-import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
 import { useBotGroupDelete } from './use-bot-group-delete'
 
 /** The header's picture slot, a bot header's `size-9`. */
 const PICTURE = 36
-/** Members the menu lists before it scrolls. */
-const MENU_ROWS = 6
 /** Names the picture's label lists before "and N more". */
 const NAMED = 3
-
-function MemberRow({ bot }: { bot: Bot }): React.JSX.Element {
-  const home = useAppStore((state) =>
-    selectFolderWorkspaceOnHost(state, bot.folderWorkspaceId, bot.hostId)
-  )
-  return (
-    <DropdownMenuItem onSelect={() => void openBotHomeTab(bot)}>
-      <BotAvatar bot={bot} className="size-7 shrink-0 rounded-full text-sm" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] leading-5">{bot.name}</span>
-        <span className="block truncate text-xs leading-4 text-muted-foreground">
-          {home ? <MemberLine bot={bot} home={home} /> : null}
-        </span>
-      </span>
-    </DropdownMenuItem>
-  )
-}
-
-/** The member's sidebar line, which says when it waits on you, works or is paused. */
-function MemberLine({
-  bot,
-  home
-}: {
-  bot: Bot
-  home: NonNullable<ReturnType<typeof selectFolderWorkspaceOnHost>>
-}): React.JSX.Element | null {
-  const { line, limit, now } = useBotRowLine(bot, home)
-  return line || limit ? <BotRowLineText line={line} limit={limit} now={now} /> : null
-}
 
 export function BotGroupPanelHeader({
   group,
@@ -141,46 +106,32 @@ export function BotGroupPanelHeader({
           : idle.text
   return (
     <div className="flex items-center gap-2.5 px-2 pb-1 pt-1 @max-[284px]:gap-1.5">
-      <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={membersLabel}
-                className="relative size-9 shrink-0 rounded-[9px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:ring-1 data-[state=open]:ring-ring"
-              >
-                {members.length > 0 ? (
-                  <BotGroupFaces
-                    faces={botGroupFaces(members, (bot) => bot.id, PICTURE / BOT_GROUP_FACE_SLOT)}
-                    className="size-9"
-                  />
-                ) : (
-                  <span className="flex size-9 items-center justify-center rounded-full border border-dashed border-input text-muted-foreground">
-                    <Users className="size-4" />
-                  </span>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" align="start" sideOffset={4}>
-            {t('bots.groups.panel.members', 'Members')}
-          </TooltipContent>
-        </Tooltip>
-        <DropdownMenuContent align="start" className="w-64">
-          <DropdownMenuLabel>
-            {t('bots.groups.panel.membersCount', 'Members {{count}}', { count: members.length })}
-          </DropdownMenuLabel>
-          <div
-            className="scrollbar-sleek overflow-y-auto"
-            style={{ maxHeight: `${MENU_ROWS * 2.75}rem` }}
+      <BotGroupMemberListPopover
+        group={group}
+        align="start"
+        onManageMembers={() => setManaging(true)}
+        manageDisabled={offline}
+        trigger={
+          <button
+            type="button"
+            data-testid="bot-group-panel-members-trigger"
+            aria-label={membersLabel}
+            title={t('bots.groups.panel.members', 'Members')}
+            className="relative size-9 shrink-0 rounded-[9px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:ring-1 data-[state=open]:ring-ring"
           >
-            {members.map((bot) => (
-              <MemberRow key={bot.id} bot={bot} />
-            ))}
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {members.length > 0 ? (
+              <BotGroupFaces
+                faces={botGroupFaces(members, botRefKey, PICTURE / BOT_GROUP_FACE_SLOT)}
+                className="size-9"
+              />
+            ) : (
+              <span className="flex size-9 items-center justify-center rounded-full border border-dashed border-input text-muted-foreground">
+                <Users className="size-4" />
+              </span>
+            )}
+          </button>
+        }
+      />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold leading-5">{group.name}</div>
         <BotPanelHostLine hostId={group.hostId} offline={offline} title={fullLine}>

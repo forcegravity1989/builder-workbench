@@ -11,59 +11,64 @@ import { isWorkbenchShell } from './is-workbench-shell'
 
 type Session = ReturnType<typeof useStructuredAgentSession>
 const noticeDelay = 60_000
+const pollInterval = 2_000
+const staleAfter = 4_000
 
-// All open panes share the same short-lived snapshot. Never read the diagnostics history.
-let snapshot: { expires: number; rows: Promise<CodexOptimizerRetry[]> } | undefined
-
-function activeRetries(): Promise<CodexOptimizerRetry[]> {
-  const now = performance.now()
-  if (!snapshot || snapshot.expires <= now) {
-    snapshot = {
-      expires: now + 1500,
-      rows: window.api.codexRequestOptimizer.retries().catch(() => [])
-    }
-  }
-  return snapshot.rows
-}
-
-function useProxyRetry(sessionId: string | null, turnId: string | null, startedAt: number | null) {
-  const [waiting, setWaiting] = useState<string | null>(null)
-  const key = sessionId && turnId && JSON.stringify([sessionId, turnId])
+function useActiveRequest(
+  sessionId: string | null,
+  turnId: string | null,
+  startedAt: number | null,
+  latestRetry?: AgentJournalRenderItem
+) {
+  const key =
+    sessionId &&
+    turnId &&
+    JSON.stringify([sessionId, turnId, startedAt, latestRetry?.itemId, latestRetry?.observedAt])
+  const [snapshot, setSnapshot] = useState<{ key: string; row: CodexOptimizerRetry } | null>(null)
   useEffect(() => {
+    setSnapshot(null)
     if (!key || isPairedWebClientWindow() || window.api.platform.get().platform !== 'win32') {
       return
     }
     let cancelled = false
+    let expiry: number | undefined
+    // A session or SDK retry change needs a new signed snapshot, even for the same turn.
     const check = async () => {
-      const active = await activeRetries()
+      const sent = performance.now()
+      const active = await window.api.codexRequestOptimizer.retries().catch(() => [])
       if (cancelled) {
         return
       }
-      const found = active.some(
-        (row) => row.sessionId === sessionId && row.turn === turnId && row.elapsedMs >= noticeDelay
-      )
-      setWaiting(found ? key : null)
-      timer = window.setTimeout(check, 2000)
+      window.clearTimeout(expiry)
+      const matches = active.filter((row) => row.sessionId === sessionId && row.turn === turnId)
+      const row = matches.length === 1 ? matches[0] : undefined
+      const remaining = sent + staleAfter - performance.now()
+      if (row && remaining > 0) {
+        setSnapshot({ key, row })
+        expiry = window.setTimeout(() => setSnapshot(null), remaining)
+      } else {
+        setSnapshot(null)
+      }
+      timer = window.setTimeout(check, pollInterval)
     }
     let timer = window.setTimeout(check, Math.max(0, (startedAt ?? 0) + noticeDelay - Date.now()))
     return () => {
       cancelled = true
       window.clearTimeout(timer)
+      window.clearTimeout(expiry)
     }
   }, [sessionId, turnId, key, startedAt])
-  return waiting === key ? key : null
+  return snapshot?.key === key ? snapshot : null
 }
 
-function currentRetry(
-  session: Session,
-  items: readonly AgentJournalRenderItem[]
-): AgentJournalRenderItem | undefined {
+function currentRetry(session: Session, items: readonly AgentJournalRenderItem[]) {
   const scope = runningStructuredAgentSessionTurnScope({ items, latestTurn: session.latestTurn })
   if (scope.kind !== 'turn') {
     return
   }
   // The transcript folds attempts. Keep the first timestamp until the root agent makes progress.
   let first: AgentJournalRenderItem | undefined
+  let latest: AgentJournalRenderItem | undefined
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i]!
     if (item.itemId === scope.turnItemId) {
@@ -78,12 +83,13 @@ function currentRetry(
     }
     const { body } = item
     if (body.kind === 'status' && body.failure?.kind === 'providerRetrying') {
+      latest ??= item
       first = item
     } else if (body.kind !== 'status' || !body.providerFrame || body.text || body.failure) {
       break
     }
   }
-  return first
+  return { first, latest }
 }
 
 export function useWorkbenchCodexRetryNotice(
@@ -100,12 +106,14 @@ export function useWorkbenchCodexRetryNotice(
     session.turnId &&
     !session.stopPressed &&
     !session.prompts.length
-  const proxyKey = useProxyRetry(
+  const retry = current ? currentRetry(session, items) : undefined
+  const active = useActiveRequest(
     current ? sessionId : null,
     session.turnId,
-    session.workingStartedAt
+    session.workingStartedAt,
+    retry?.latest
   )
-  const first = current ? currentRetry(session, items) : undefined
+  const first = retry?.first
   const key = first
     ? JSON.stringify([sessionId, session.turnId, first.itemId, first.observedAt])
     : null
@@ -119,15 +127,44 @@ export function useWorkbenchCodexRetryNotice(
     return () => window.clearTimeout(timer)
   }, [due, key, elapsed])
 
-  if (proxyKey) {
-    return {
-      key: proxyKey,
+  if (active) {
+    const { phase, completed, elapsedMs, attemptId } = active.row
+    // The SDK retry in the transcript predates this live attempt.
+    if (phase === 'forward' || elapsedMs < noticeDelay) {
+      return null
+    }
+    const notice = {
+      key: JSON.stringify([active.key, attemptId, phase]),
       kind: 'host',
-      tone: 'muted',
-      text: t(
-        'codexRetry.proxy',
-        'Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.'
-      )
+      tone: 'muted'
+    } as const
+    if (phase === 'proxy') {
+      return {
+        ...notice,
+        text: t(
+          'codexRetry.proxy',
+          'Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.'
+        )
+      }
+    }
+    if (phase === 'queue') {
+      return {
+        ...notice,
+        text: t('codexRetry.queue', 'Your request is queued. You can wait or stop this turn.')
+      }
+    }
+    return {
+      ...notice,
+      text: completed
+        ? t(
+            'codexRetry.progress',
+            'Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn.',
+            { completed }
+          )
+        : t(
+            'codexRetry.summary',
+            'Summarizing your conversation in sections. You can wait or stop this turn.'
+          )
     }
   }
   return key && elapsed === key
@@ -135,10 +172,7 @@ export function useWorkbenchCodexRetryNotice(
         key,
         kind: 'host',
         tone: 'muted',
-        text: t(
-          'codexRetry.waiting',
-          'Codex is still retrying. You can wait or stop this turn. If you keep seeing 407, check your proxy credentials and region.'
-        )
+        text: t('codexRetry.waiting', 'Codex is still retrying. You can wait or stop this turn.')
       }
     : null
 }
