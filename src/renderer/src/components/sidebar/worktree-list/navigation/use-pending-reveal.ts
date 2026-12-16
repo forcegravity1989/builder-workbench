@@ -37,6 +37,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
     request: NonNullable<PendingSidebarRevealArgs['pendingRevealSidebarRow']>
     count: number
   } | null>(null)
+  const folderWorkspaces = selectFolderWorkspaces(args)
   const argsRef = useRef(args)
   useLayoutEffect(() => {
     argsRef.current = args
@@ -92,7 +93,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
       const target = getKnownSidebarWorktreeById(
         pendingRevealWorktree.worktreeId,
         current.worktreeMap,
-        current.folderWorkspaces,
+        selectFolderWorkspaces(current),
         current.worktrees,
         pendingRevealWorktree.executionHostId
       )
@@ -207,7 +208,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
     args.agentSendTargetWorktreeId,
     args.groupBy,
     args.worktrees,
-    selectFolderWorkspaces(args),
+    folderWorkspaces,
     args.repoMap,
     args.prCache,
     args.worktreeLineageById,

@@ -172,7 +172,7 @@ export function useWorktreeRowGeometry(args: {
       retained: readonly string[],
       draggingWorktreeId: string | null
     ): WorktreeSidebarDragRect[] => {
-      const ranges = getCachedDragRanges(renderRows, projection, indexes, draggingWorktreeId, rows)
+      const ranges = getRanges(draggingWorktreeId)
       const selected = new Map<string, DragUnitRowRange>()
       for (const item of virtualization.virtualizer.getVirtualItems()) {
         const range = ranges.byRow.get(item.index)

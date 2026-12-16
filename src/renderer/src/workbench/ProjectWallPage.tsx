@@ -1,3 +1,5 @@
+import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
+import { useShallow } from '@/store/shallow'
 import { notifyWorkbenchError } from './error-feedback'
 import { toast } from 'sonner'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -8,7 +10,8 @@ import {
 } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import {
   getRepoExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID
+  LOCAL_EXECUTION_HOST_ID,
+  parseExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { createCloneEntryRequest } from '@/components/sidebar/project-admission/menu/launch-add-project-menu-action'
 import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, UsersRound, X } from 'lucide-react'
@@ -41,7 +44,6 @@ export function ProjectWallPage() {
   useWorkbenchScreenUsage('workbench-wall', true)
   const repos = useAppStore((s) => s.repos)
   const environments = useAppStore((s) => s.runtimeEnvironments)
-  const statuses = useAppStore((s) => s.runtimeStatusByEnvironmentId)
   const sshLabels = useAppStore((s) => s.sshTargetLabels)
   const refresh = useWallRefresh()
   const { refreshing, partialRefresh, updatedAt } = refresh
@@ -59,6 +61,23 @@ export function ProjectWallPage() {
   const trigger = useRef<HTMLButtonElement | null>(null)
   const hasProjects = repos.some(isWallRowVisible)
   const projects = useWallProjects({ location, type })
+  const statuses = useAppStore(
+    useShallow((state) => {
+      const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
+      for (const project of projects) {
+        for (const hostId of project.hostIds) {
+          const host = parseExecutionHostId(hostId)
+          if (host?.kind === 'runtime') {
+            const status = state.runtimeStatusByEnvironmentId.get(host.environmentId)
+            if (status) {
+              byEnvironmentId.set(host.environmentId, status)
+            }
+          }
+        }
+      }
+      return byEnvironmentId
+    })
+  )
   const charters = useWallCharters(projects, refresh)
   // Wall refresh re-reads the directory per spec; avatars follow the same reload key
   // so a throttled mount read can recover on the next manual refresh.

@@ -69,7 +69,6 @@ function ActiveReadOnlyHostMode({
         })
       }
     }
-    refresh()
     window.addEventListener('focus', refresh)
     // Permissions can change on the host while this workspace stays in the foreground.
     const stopPolling = installWindowVisibilityInterval({

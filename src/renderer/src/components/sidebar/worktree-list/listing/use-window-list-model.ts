@@ -132,9 +132,10 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     worktreeLineageById: args.worktreeLineageById,
     worktreeMap: args.worktreeMap
   })
+  const availableDetectedWorktrees = selectDetectedWorktreesByRepo(args)
   const detectedWorktreesByRepo = useMemo(
-    () => scopeDetectedWorktreesForVersionSidebar(args.detectedWorktreesByRepo, versions),
-    [selectDetectedWorktreesByRepo(args), versions]
+    () => scopeDetectedWorktreesForVersionSidebar(availableDetectedWorktrees, versions),
+    [availableDetectedWorktrees, versions]
   )
   const externalWorktreeCards = useSidebarExternalWorktreeCards({
     repos,

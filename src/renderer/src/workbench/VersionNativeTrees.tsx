@@ -1,3 +1,5 @@
+import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
+import { useShallow } from '@/store/shallow'
 import { appStoreActions } from '@/store/actions'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import React, { createContext, useContext, useMemo } from 'react'
@@ -115,7 +117,18 @@ export function VersionNativeTrees({
   const sshTargetLabels = useAppStore((state) => state.sshTargetLabels)
   const sshConnectionStates = useAppStore((state) => state.sshConnectionStates)
   const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
-  const runtimeStatusByEnvironmentId = useAppStore((state) => state.runtimeStatusByEnvironmentId)
+  const runtimeStatusByEnvironmentId = useAppStore(
+    useShallow((state) => {
+      const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
+      for (const environment of runtimeEnvironments) {
+        const status = state.runtimeStatusByEnvironmentId.get(environment.id)
+        if (status) {
+          byEnvironmentId.set(environment.id, status)
+        }
+      }
+      return byEnvironmentId
+    })
+  )
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
   const hostLabels = useMemo(
     () =>

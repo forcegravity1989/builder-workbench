@@ -123,7 +123,6 @@ export function usePlanningMaterial(
     setError(null)
     setPersistError(null)
     setBusy(false)
-    void list()
     const stopPolling = installWindowVisibilityInterval({
       run: () => {
         if (!gone.current) {
