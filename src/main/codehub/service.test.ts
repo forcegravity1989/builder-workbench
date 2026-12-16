@@ -41,7 +41,7 @@ describe('CodeHub native repository routing', () => {
       expect(command).toEqual(
         expect.arrayContaining(['-p', 'team/project', '-H', 'codehub-g.huawei.com'])
       )
-      expect(execution).toEqual({})
+      expect(execution).toEqual(command.includes('comment') ? { stdin: '关闭原因: completed' } : {})
     }
   })
 

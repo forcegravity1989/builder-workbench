@@ -273,3 +273,107 @@
   color: var(--worktree-sidebar-accent-foreground, var(--foreground));
   background: var(--accent);
 }
+
+.version-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  text-align: left;
+}
+.version-owner > .nav-row {
+  width: 100%;
+}
+.native-workspaces-heading .native-workspaces-tools {
+  margin-left: auto;
+  display: flex;
+}
+.scope-popup {
+  position: fixed;
+  z-index: 80;
+  width: 210px;
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px;
+  box-shadow: 0 4px 16px #0002;
+}
+.scope-popup :is(button, label, span) {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: 8px;
+  padding: 5px;
+}
+.scope-popup input {
+  width: auto;
+}
+.native-project-row:has(:focus-visible) .native-project-actions {
+  opacity: 1;
+}
+
+.native-family-members {
+  padding-inline-start: 12px;
+}
+.native-family .native-project-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--background);
+  opacity: 0;
+  pointer-events: none;
+}
+.native-family .native-project-row {
+  position: relative;
+}
+.native-family .native-project-row:is(:hover, :focus-within) .native-project-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .native-family .native-project-actions {
+    position: static;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.modal:has(.new-version-form) {
+  width: min(460px, calc(100vw - 32px));
+}
+.new-version-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.new-version-fields > div {
+  min-width: 0;
+}
+.modal .new-version-fields label {
+  display: block;
+  margin: 0 0 6px;
+}
+.modal .new-version-fields :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  background: var(--background);
+  color: var(--foreground);
+}
+.new-version-form .dialog-actions {
+  margin-top: 18px;
+}
+@media (max-width: 380px) {
+  .new-version-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

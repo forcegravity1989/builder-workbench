@@ -85,7 +85,7 @@ export async function verifyFixedWorkspaceRemoteReuse(
   }
   const fetchSpec = git(fixture.repoPath, ['config', '--get-all', 'remote.origin.fetch'])
   expect(fetchSpec).toBe('+refs/heads/main:refs/remotes/origin/main')
-  await expect(page.locator('[data-workbench-nav]')).toBeVisible({ timeout: 180_000 })
+  await expect(page.locator('[data-workbench-version-section]')).toBeVisible({ timeout: 180_000 })
   const scope = await scopeFor(page, fixture.repoPath)
   const reviews = await page.evaluate(
     async ({ repoPath, repoId, branches }) => {

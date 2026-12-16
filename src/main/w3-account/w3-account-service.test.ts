@@ -37,6 +37,9 @@ type Harness = {
   renew: () => void
   setUnavailable: (unavailable: boolean) => void
   holdBridge: (pending: Promise<void>) => void
+  holdNextIdentity: (pending: Promise<void>) => void
+  switchProfile: () => void
+  setDisplayName: (value: string) => void
   storageClears: () => number
 }
 
@@ -74,10 +77,13 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
   }
 
   const suppressed = shared?.suppressed ?? new Set<string>()
+  let activeProfile = PROFILE
+  let displayName = '张三'
   let sessionValid = true
   let bridgeCount = 0
   let unavailable = false
   let pendingBridge: Promise<void> | undefined
+  let pendingIdentity: Promise<void> | undefined
   let clearCount = 0
   const broadcasts: W3AccountStatus[] = []
 
@@ -87,21 +93,26 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
     _init: W3FetchInit
   ): Promise<W3FetchResponse> => {
     if (unavailable) {
-      return { status: 503, url, text: async () => '' }
+      return { status: 0, networkError: true, url, text: async () => '' }
     }
     if (!sessionValid) {
-      return { status: 421, url, text: async () => 'No login user found.' }
+      return { status: 421, url, text: () => new Promise<string>(() => {}) }
     }
+    const gate = pendingIdentity
+    pendingIdentity = undefined
+    await gate
     return {
       status: 200,
       url,
-      text: async () => JSON.stringify({ employeeNumber: '30039791', displayName: ['cn=张三'] })
+      text: async () =>
+        JSON.stringify({ employeeNumber: '30039791', displayName: [`cn=${displayName}`] })
     }
   }
 
   const service = new W3AccountService({
     getConfig: () => CONFIG,
-    getActiveProfileId: () => PROFILE,
+    getActiveProfileId: () => activeProfile,
+    getAttributionProfileId: () => activeProfile,
     ensureSessionProfile: async () => ({ profileId: 'w3-session', partition: PARTITION }),
     fetch: fetchImpl,
     clearDedicatedStorage: async () => {
@@ -138,6 +149,15 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
     advance,
     broadcasts,
     bridgeCalls: () => bridgeCount,
+    holdNextIdentity: (pending) => {
+      pendingIdentity = pending
+    },
+    switchProfile: () => {
+      activeProfile = 'orca-profile-2'
+    },
+    setDisplayName: (value) => {
+      displayName = value
+    },
     storageClears: () => clearCount,
     holdBridge: (pending) => {
       pendingBridge = pending
@@ -184,7 +204,11 @@ it('publishes confirmed loss and recovery once and ignores a temporary account A
 
   expect((await harness.service.getStatus(true)).state).toBe('signed-out')
   expect(await harness.service.autoBridgeOnStartup()).toBeNull()
+  expect(harness.service.getSignedInDisplayName()).toBe('张三')
+  harness.setDisplayName('李四')
   harness.setUnavailable(false)
+  await harness.advance(5000)
+  expect(harness.service.getSignedInDisplayName()).toBe('李四')
   await harness.advance(REFRESH_MS)
   expect(harness.broadcasts.map(({ state }) => state)).toEqual(['signed-in'])
   harness.broadcasts.length = 0
@@ -196,6 +220,70 @@ it('publishes confirmed loss and recovery once and ignores a temporary account A
   harness.renew()
   await harness.advance(REFRESH_MS * 2)
   expect(harness.broadcasts.map(({ state }) => state)).toEqual(['signed-out', 'signed-in'])
+})
+
+it('bounds attribution during an outage and drops it when the account or profile changes', async () => {
+  const harness = createHarness()
+  await harness.service.getStatus()
+  harness.setUnavailable(true)
+  await harness.service.getStatus()
+  await harness.advance(59_000)
+  await harness.service.getStatus()
+  expect(harness.service.getSignedInDisplayName()).toBe('张三')
+  await harness.advance(1000)
+  expect(harness.service.getSignedInDisplayName()).toBeUndefined()
+
+  harness.setUnavailable(false)
+  await harness.service.getStatus()
+  harness.expire()
+  expect((await harness.service.getStatus()).state).toBe('signed-out')
+  expect(harness.service.getSignedInDisplayName()).toBeUndefined()
+
+  harness.renew()
+  await harness.service.getStatus()
+  harness.setUnavailable(true)
+  await harness.service.getStatus()
+  harness.switchProfile()
+  expect(harness.service.getSignedInDisplayName()).toBeUndefined()
+  await harness.advance(5000)
+  expect(harness.service.getSignedInDisplayName()).toBeUndefined()
+})
+
+it('rejects a late successful retry after sign-out or confirmed loss', async () => {
+  for (const explicit of [false, true]) {
+    const harness = createHarness()
+    await harness.service.getStatus()
+    harness.setUnavailable(true)
+    await harness.service.getStatus()
+    const gate = Promise.withResolvers<void>()
+    harness.holdNextIdentity(gate.promise)
+    harness.setUnavailable(false)
+    await harness.advance(5000)
+    if (explicit) {
+      await harness.service.signOut()
+    } else {
+      harness.expire()
+      expect((await harness.service.getStatus()).state).toBe('signed-out')
+    }
+    expect(harness.service.getSignedInDisplayName()).toBeUndefined()
+    gate.resolve()
+    await flush()
+    expect(harness.service.getSignedInDisplayName()).toBeUndefined()
+  }
+})
+
+it('ignores an older status response after a newer check confirms sign-out', async () => {
+  const harness = createHarness()
+  await harness.service.getStatus()
+  const gate = Promise.withResolvers<void>()
+  harness.holdNextIdentity(gate.promise)
+  const stale = harness.service.getStatus()
+  await flush()
+  harness.expire()
+  expect((await harness.service.getStatus()).state).toBe('signed-out')
+  gate.resolve()
+  expect((await stale).state).toBe('signed-out')
+  expect(harness.service.getSignedInDisplayName()).toBeUndefined()
 })
 
 it('drains an in-flight bridge before clearing storage and keeps sign-out across restart', async () => {

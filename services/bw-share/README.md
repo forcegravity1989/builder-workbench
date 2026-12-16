@@ -40,23 +40,23 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 ## HTTP 接口
 
-| 方法与路径                                | 用途         | 请求头                                         | 成功响应                              |
-| ----------------------------------------- | ------------ | ---------------------------------------------- | ------------------------------------- |
-| `GET /healthz`                            | 存活检查     | —                                              | `200 {"status":"ok","time":"..."}`    |
-| `GET /api/auth/session`                   | 当前登录     | Cookie（可无）                                 | `200 {ssoEnabled, user}`              |
-| `GET /api/auth/sso/login`                 | 跳到身份源   | —                                              | `302` 到授权地址                      |
-| `GET /api/auth/sso/callback`              | 登录回调     | —                                              | `302` 回分享页并写会话 Cookie         |
-| `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                                 | `201 {token, createdAt}`              |
-| `POST /api/shares`                        | 新建分享     | `x-upload-token`                               | `201 {id, url, editToken, expiresAt}` |
-| `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                                 | `200 {id, url, expiresAt, updatedAt}` |
-| `DELETE /api/shares/:id`                  | 删除         | `x-edit-token`                                 | `204`                                 |
-| `GET /s/:id`                              | 打开查看页   | —                                              | `200 text/html`                       |
-| `GET /s/:id/raw`                          | 原始 HTML    | —                                              | `200 text/html`                       |
-| `GET /s/:id/content`                      | 内容+批注桥  | —                                              | `200 text/html`                       |
-| `GET /api/shares/:id/annotations`         | 批注列表     | —                                              | `200 {items:[...]}`                   |
-| `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`               | `201 {annotation, deleteToken?}`      |
-| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | SSO Cookie 或 `x-delete-token`，JSON           | `200` 更新后的批注                    |
-| `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | SSO Cookie、`x-delete-token` 或 `x-edit-token` | `204`                                 |
+| 方法与路径                                | 用途           | 请求头                                         | 成功响应                              |
+| ----------------------------------------- | -------------- | ---------------------------------------------- | ------------------------------------- |
+| `GET /healthz`                            | 存活检查       | —                                              | `200 {"status":"ok","time":"..."}`    |
+| `GET /api/auth/session`                   | 当前登录       | Cookie（可无）                                 | `200 {ssoEnabled, user}`              |
+| `GET /api/auth/sso/login`                 | 跳到身份源     | —                                              | `302` 到授权地址                      |
+| `GET /api/auth/sso/callback`              | 登录回调       | —                                              | `302` 回分享页并写会话 Cookie         |
+| `POST /api/client-tokens`                 | 登记设备       | `x-enroll-key`                                 | `201 {token, createdAt}`              |
+| `POST /api/shares`                        | 新建分享       | `x-upload-token`                               | `201 {id, url, editToken, expiresAt}` |
+| `PUT /api/shares/:id`                     | 覆盖内容       | `x-edit-token`                                 | `200 {id, url, expiresAt, updatedAt}` |
+| `DELETE /api/shares/:id`                  | 删除           | `x-edit-token`                                 | `204`                                 |
+| `GET /s/:id`                              | 打开查看页     | —                                              | `200 text/html`                       |
+| `GET /s/:id/raw`                          | 原始 HTML      | —                                              | `200 text/html`                       |
+| `GET /s/:id/content`                      | 内容+批注桥    | —                                              | `200 text/html`                       |
+| `GET /api/shares/:id/annotations`         | 批注列表       | —                                              | `200 {items:[...]}`                   |
+| `POST /api/shares/:id/annotations`        | 添加批注       | `content-type: application/json`               | `201 {annotation, deleteToken?}`      |
+| `PATCH /api/shares/:id/annotations/:aid`  | 修改正文和意图 | SSO Cookie 或 `x-delete-token`，JSON           | `200` 更新后的批注                    |
+| `DELETE /api/shares/:id/annotations/:aid` | 删除批注       | SSO Cookie、`x-delete-token` 或 `x-edit-token` | `204`                                 |
 
 创建与更新的请求体：
 
@@ -71,9 +71,31 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 批注接口的补充说明：
 
+### 恢复元素批注所在的页面
+
+多视图 HTML 可在选取前提供以下接口。示例中的 `view` 是原型自己的视图状态，`renderView` 负责切页和打开或关闭弹窗。
+
+```js
+window.monicaReview = {
+  getState() {
+    return { page: view.page, modal: view.modal ?? null }
+  },
+  async restoreState({ page, modal }, { signal }) {
+    if (!['first', 'team'].includes(page) || ![null, 'invite'].includes(modal)) return
+    await renderView({ page, modal }, { signal })
+  }
+}
+```
+
+同步读取完整视图标识，关闭态显式返回 `null`。恢复可异步，完成渲染后再返回，查看页最多等待 2.5 秒。切换目标或超时时会取消信号，异步渲染应在写入界面前检查 `signal.aborted`，避免迟到的结果覆盖新页面。只允许切换视图，校验收到的标识，不执行提交等业务动作。批注的 `target.context` 对查看者公开，仅保存 `page`、`tab`、`modal`、`drawer`、`step`，值限 1–64 个字母、数字、下划线、点、短横线或 `null`。不要传表单内容、身份信息或凭据。标识不合法时退回普通定位。
+
+无状态记录时，可展开原生 `details`、打开原生 `dialog`，或激活 `tablist` 内通过 `aria-controls` 唯一对应 `tabpanel` 的 `button[role=tab]`。自定义路由及动态弹窗需接入接口并重新选取元素才有状态记录。
+
+### 批注请求
+
 - `POST` 请求体：`{"text":"批注内容","target":{"selector":"#btn","text":"元素摘要","rect":{"x":0,"y":0,"width":0,"height":0}}}`；`target` 可省略（页面级批注）。未配置 SSO 时仍接受可选 `author`（空则记为「匿名」，查看页不展示）。配置 SSO 后忽略 `author`，作者改由会话写入；没有会话返回 `401 login_required`。文字上限 2000 字符、作者名 50、selector 500、元素摘要 200；元素摘要可为空字符串（图标、图片、svg 等无文本元素），但字段须为字符串。批注内容本身不可为空。单链接批注上限 500 条，写满返回 409 `annotations_full`。
 - `POST` 必须带 `content-type: application/json`，否则 `415`。这不只是契约：沙箱里的被分享内容发不出这个类型的跨域请求（预检不被允许），`text/plain` 简单请求又被 `415` 挡下——被分享的 HTML 灌不了自己链接的批注。
-- 匿名批注凭 `x-delete-token` 修改正文。W3 署名批注凭与作者账号一致的会话 Cookie 修改。请求体为 `{"text":"修订后的正文"}`。定位、作者和创建时间沿用原值。
+- 匿名批注凭 `x-delete-token` 修改正文和意图。W3 署名批注凭与作者账号一致的会话 Cookie 修改。请求体示例 `{"text":"修订后的正文","intent":"fix"}`。新增与修改均可传 `intent`（`fix`、`change`、`question`、`approve`）。省略时新增不附意图，修改保留原值。元素定位可附 `tagName`。定位、作者和创建时间沿用原值。
 - 删除批注：匿名批注凭查看页发的 `x-delete-token`（服务端只存哈希），W3 署名批注凭作者的 SSO 会话；**分享者/运维用编辑令牌直调** `curl -X DELETE .../annotations/<aid> -H 'x-edit-token: <编辑令牌>'` 可删任意批注——这是清理滥用批注的运维入口，BW CLI 本期不加命令。
 - 批注随链接删除或过期一起消失；覆盖内容不影响批注（selector 失效的元素级批注在查看页加载/刷新时经桥主动探测并标注「元素已变化」，文字保留）。
 - `GET /s/:id` 是查看页（沙箱 iframe + 悬浮批注托盘），`GET /s/:id/content` 在原始内容后追加批注桥脚本（content-length 覆盖两者），`GET /s/:id/raw` 与上传内容逐字节一致。

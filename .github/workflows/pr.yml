@@ -120,6 +120,7 @@ jobs:
           src/main/codex/codex-daemon-socket-path-guard.test.ts
           src/main/codex-accounts/codex-config-mirror.test.ts
           src/main/codehub/service.test.ts
+          src/main/git/command-runner/process-capture/command-exec-file.test.ts
           src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership.test.ts
           src/main/codex-accounts/runtime-home/credentials/runtime-home-system-default-snapshot.test.ts
           src/main/codex-accounts/runtime-home/legacy-host/legacy-shared-auth-migration.test.ts
@@ -207,6 +208,13 @@ jobs:
           src/main/artifacts/share-html-inline.test.ts
           src/main/artifacts/self-hosted-share-service.test.ts
 
+      - name: Test chat file and HTML link placement
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-markdown-preview.test.ts
+
       - name: Test Workbench contracts and count ratchet
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run check:vitest-count-ratchet
@@ -229,6 +237,7 @@ jobs:
           src/main/w3-account/w3-account-session-store.test.ts
           src/main/w3-account/w3-session-bridge.test.ts
           src/renderer/src/components/settings/navigation/settings-navigation-w3-account.test.ts
+          src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.test.ts
           src/main/codehub/comments.test.ts
           src/main/codehub/issue-state.test.ts
           src/main/codehub/mr-reads.test.ts

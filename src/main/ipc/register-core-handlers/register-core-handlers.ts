@@ -24,8 +24,10 @@ import { isWorkbenchProduct } from '../../startup/workbench-product'
 import { registerCodeHubHandlers } from '../codehub'
 import { registerTeamCollaborationHandlers } from '../team-collaboration'
 import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
+import { registerLocalSkillHandlers } from '../../workbench/local-skill-ipc'
 import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { hydrateRuntimeEnvironmentManualDisconnects } from '../runtime-environments/connectivity/runtime-environment-manual-disconnect'
+import { registerAntigravityRequestOptimizerHandlers } from '../antigravity-request-optimizer-ipc'
 import { registerCodexRequestOptimizerHandlers } from '../codex-request-optimizer-ipc'
 import { registerW3AccountHandlers } from '../w3-account-ipc'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
@@ -132,6 +134,7 @@ export async function registerCoreHandlers(
     registerTeamCollaborationHandlers(store)
     if (isWorkbenchProduct()) {
       registerWelinkProjectBotHandlers(runtime)
+      registerLocalSkillHandlers(store, runtime)
     }
     registerMilestoneRecoveryHandlers()
     registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)
@@ -177,6 +180,7 @@ export async function registerCoreHandlers(
         await import('../../workbench/agent-model-connection/agent-model-connection-ipc')
       registerAgentModelConnectionHandlers(store)
       registerW3AccountHandlers()
+      registerAntigravityRequestOptimizerHandlers(store)
       if (process.platform === 'win32') {
         registerCodexRequestOptimizerHandlers()
       }

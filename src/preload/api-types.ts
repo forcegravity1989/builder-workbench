@@ -1,3 +1,4 @@
+import type { LocalSkill } from '../shared/workbench/local-skills'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -10,6 +11,7 @@ import type {
 } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { CodeHubApi } from '../shared/codehub-api'
+import type { AntigravityRequestOptimizerApi } from '../shared/workbench/antigravity-request-optimizer'
 import type { ModelConnectionApi } from '../shared/workbench/agent-model-connection'
 import type { CodexRequestOptimizerApi } from '../shared/workbench/codex-request-optimizer'
 import type { MilestoneRecoveryApi } from '../shared/workbench/milestone-recovery'
@@ -131,7 +133,12 @@ export type PreloadApi = {
   codehub: CodeHubApi
   teamCollaboration: TeamCollaborationApi
   welinkProjectBot: WelinkProjectBotApi
+  antigravityRequestOptimizer: AntigravityRequestOptimizerApi
   codexRequestOptimizer: CodexRequestOptimizerApi
+  localSkills: {
+    list: (scope?: 'network') => Promise<LocalSkill[]>
+    copy: (id: string, target: 'claude' | 'codex') => Promise<void>
+  }
   milestoneRecovery: MilestoneRecoveryApi
   agentModelConnection?: ModelConnectionApi
   bitbucket: BitbucketApi

@@ -154,8 +154,10 @@ def restore_offline(directory, config):
     from contextlib import nullcontext
     from packet_inspector.config_link import ConfigLink
     from packet_inspector.image_config import ImageToolConfig
+    from packet_inspector.sharing_config import SharedProvider
 
     link = ConfigLink(config, directory / "codex-link.json")
+    SharedProvider(link, directory / "sharing-provider.json").restore()
     image = ImageToolConfig(link, directory, lambda: "")
     change = image.change("native") if image.mode() != "native" else nullcontext()
     with change:

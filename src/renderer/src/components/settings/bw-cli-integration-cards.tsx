@@ -289,7 +289,7 @@ export function WeLinkIntegrationCard(): React.JSX.Element {
       missingCopy={() =>
         translate(
           'auto.components.settings.cli.source.control.integration.cards.welinkMissing',
-          'Install welink-cli to send reports and diagnostic files to the BW user-group space. Installation requires npm and access to the internal package registry. You can set this up later if unavailable.'
+          'Install welink-cli to send reports and diagnostic files to the WeLink feedback space. Installation requires npm and access to the internal package registry. You can set this up later if unavailable.'
         )
       }
       installButtonCopy={() =>

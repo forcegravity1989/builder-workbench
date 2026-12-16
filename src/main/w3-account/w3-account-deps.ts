@@ -16,6 +16,7 @@ export type W3Scheduler = {
 
 export type W3AccountServiceDeps = {
   getConfig: () => W3AccountConfigResult
+  getAttributionProfileId: () => string | undefined
   getActiveProfileId: () => string
   ensureSessionProfile: (orcaProfileId: string) => Promise<{ profileId: string; partition: string }>
   /** Same-session fetch (cookies included) against the account API. */

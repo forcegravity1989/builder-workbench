@@ -341,14 +341,14 @@ export async function verifyProjectSettings(page: Page, repoPath: string, info: 
     '[data-sidebar-header-actions] button:has(svg.lucide-sliders-horizontal)'
   )
   await expect(topBarOptions).toHaveCount(1)
-  // Why switch to flat: the 工作区 section header (native "All", relabeled) only renders
-  // in flat mode. Assert it there, and assert ☰ stays single-mounted at the column top.
   await page.evaluate(() => window.__store!.getState().setGroupBy('none'))
-  const workspacesHeader = page.locator('[data-sidebar-original-row-key="all"]')
-  await expect(workspacesHeader).toContainText('工作区')
-  await expect(workspacesHeader.locator('button:has(svg.lucide-sliders-horizontal)')).toHaveCount(0)
+  await expect(
+    page.locator(
+      '[data-sidebar-header-actions] [data-contextual-tour-target="workspace-create-control"]'
+    )
+  ).toBeVisible()
   await expect(topBarOptions).toHaveCount(1)
-  // A folder project has no version workflow: no 版本 section and no 新建版本 action.
+  // A folder project has no version catalog or creation action.
   await expect(page.locator('[data-workbench-versions]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '新建版本', exact: true })).toHaveCount(0)
   expect(existsSync(path.join(folderPath, '.git'))).toBe(false)

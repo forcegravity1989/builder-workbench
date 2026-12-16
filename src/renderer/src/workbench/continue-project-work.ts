@@ -6,7 +6,10 @@ import { getRepoExecutionHostId } from '../../../shared/execution-host/execution
 import { worktreeMatchesHost } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import { closeProjectPage } from './project-page-state'
 
-export async function continueProjectWork(repo: Repo): Promise<void> {
+export async function continueProjectWork(
+  repo: Repo,
+  filterRepoIds?: readonly string[]
+): Promise<void> {
   const hostId = getRepoExecutionHostId(repo)
   const refreshed = await useAppStore
     .getState()
@@ -33,6 +36,9 @@ export async function continueProjectWork(repo: Repo): Promise<void> {
   const result = activateAndRevealWorktree(tree.id, { executionHostId: hostId })
   if (!result) {
     throw new Error('工作区未能打开，请核对原生工作区列表')
+  }
+  if (filterRepoIds) {
+    useAppStore.getState().setFilterRepoIds([...new Set(filterRepoIds)])
   }
   closeProjectPage()
 }

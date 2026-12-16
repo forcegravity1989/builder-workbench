@@ -47,6 +47,8 @@ import {
 } from './agent-session-continuation-selection'
 
 type WorkspaceCopyContinuation = {
+  background: boolean
+  onFailure: (reason: string) => void
   title: string
   description: string
   beforePicker: ReactNode
@@ -84,7 +86,6 @@ export function AgentSessionContinuationDialog({
   const abortRef = useRef<AbortController | null>(null)
   const agentFieldRef = useRef<HTMLDivElement>(null)
   const contextLabelId = useId()
-  const [copyError, setCopyError] = useState<string | null>(null)
   const settings = useAppStore((state) => state.settings)
   const [pick, setPick] = useState<{
     request: AgentSessionContinuationRequest | null
@@ -225,14 +226,13 @@ export function AgentSessionContinuationDialog({
     }
     const start = { request }
     // Aborts when the dialog closes or moves to another request; a sent launch still settles.
-    const signal = abortRef.current?.signal
+    const signal = workspaceCopy ? undefined : abortRef.current?.signal
     setStartingFor(start)
     let launchRequest = request
     let prompt = initialPrompt ?? ''
     let launched = false
     try {
       if (workspaceCopy) {
-        setCopyError(null)
         const prepared = await workspaceCopy.prepare(contextMode, signal)
         launchRequest = prepared.request
         prompt = prepared.prompt
@@ -240,6 +240,7 @@ export function AgentSessionContinuationDialog({
       launched = await launchAgentSessionContinuation({
         agent: selectedAgent,
         prompt,
+        ...(workspaceCopy ? { activate: false } : {}),
         worktreeId: launchRequest.worktreeId,
         groupId: launchRequest.groupId,
         initialCwd: launchRequest.initialCwd,
@@ -257,11 +258,14 @@ export function AgentSessionContinuationDialog({
         launchSource: launchRequest.launchSource,
         signal
       })
+      if (workspaceCopy && !launched) {
+        workspaceCopy.onFailure('目标工作会话未启动。')
+      }
     } catch (error) {
       if (!workspaceCopy) {
         throw error
       }
-      setCopyError(error instanceof Error ? error.message : '无法复制工作树。')
+      workspaceCopy.onFailure(error instanceof Error ? error.message : '无法继续工作。')
     } finally {
       setStartingFor((current) => (current === start ? null : current))
     }
@@ -308,7 +312,7 @@ export function AgentSessionContinuationDialog({
 
   return (
     <Dialog
-      open={open}
+      open={open && !workspaceCopy?.background}
       onOpenChange={(next) => {
         if (!workspaceCopy || !starting || next) {
           onOpenChange(next)
@@ -422,7 +426,6 @@ export function AgentSessionContinuationDialog({
           </div>
         )}
         {workspaceCopy?.afterPicker}
-        {copyError ? <DialogError>{copyError}</DialogError> : null}
         <DialogFooter>
           <DialogCancel disabled={Boolean(workspaceCopy && starting)}>
             {t('components.native-chat.question.cancel', 'Cancel')}

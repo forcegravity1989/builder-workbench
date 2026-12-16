@@ -4,12 +4,19 @@ import { existsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
 import {
+  CodexOptimizerSharingRequestSchema,
+  CodexOptimizerSharingStateSchema,
   CodexRequestOptimizerPatchSchema,
   CodexRequestOptimizerStateSchema,
   type CodexRequestOptimizerState
 } from '../../shared/workbench/codex-request-optimizer'
+import { callCodexOptimizer } from './codex-optimizer-control'
 import { resolveCodexCommandAsync } from '../codex-cli/command'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
+import {
+  readCodexOptimizerDiagnostics,
+  readCodexOptimizerRetries
+} from './codex-optimizer-diagnostics'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
 const execute = promisify(execFile)
@@ -79,9 +86,46 @@ export function registerCodexRequestOptimizerHandlers(): void {
       console.warn('[codex-request-optimizer] startup reconciliation failed', error)
     })
   }
+  ipcMain.handle('workbench:codex-optimizer:retries', async (event) => {
+    assertMainWindow(event)
+    try {
+      return await readCodexOptimizerRetries(optimizerDataDirectory())
+    } catch {
+      // A missing, stopped or older relay has no live progress to report.
+      return []
+    }
+  })
+  ipcMain.handle('workbench:codex-optimizer:diagnostics', async (event, enabled: unknown) => {
+    assertMainWindow(event)
+    if (enabled !== undefined && typeof enabled !== 'boolean') {
+      throw new Error('无效的请求诊断设置。')
+    }
+    try {
+      return await readCodexOptimizerDiagnostics(optimizerDataDirectory(), enabled)
+    } catch {
+      throw new Error('无法连接请求优化服务，请稍后重试。')
+    }
+  })
   ipcMain.handle('workbench:codex-optimizer:read', (event) => {
     assertMainWindow(event)
     return optimizerCommand('get')
+  })
+  ipcMain.handle('workbench:codex-optimizer:sharing', async (event, input: unknown) => {
+    assertMainWindow(event)
+    const parsed = CodexOptimizerSharingRequestSchema.safeParse(input)
+    if (!parsed.success) {
+      throw new Error('Invalid LAN sharing request.')
+    }
+    try {
+      const result = await callCodexOptimizer(
+        optimizerDataDirectory(),
+        { op: 'sharing', request: parsed.data },
+        30_000
+      )
+      return CodexOptimizerSharingStateSchema.parse(result)
+    } catch {
+      throw new Error('LAN sharing operation failed.')
+    }
   })
   ipcMain.handle('workbench:codex-optimizer:apply', async (event, input: unknown) => {
     assertMainWindow(event)

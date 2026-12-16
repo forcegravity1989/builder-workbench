@@ -15,6 +15,7 @@ import {
   invalidateCurrentMemberCache,
   queryCurrentMemberId,
   queryGroupMembers,
+  resolveCurrentTeamMemberId,
   withMemberProfiles
 } from './team-membership-client'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
@@ -252,10 +253,7 @@ async function performReadTeamDirectory(args: {
     queryCurrentMemberId(args.route),
     readSavedDirectory(args.route, args.groupId, args.spaceId)
   ])
-  // `auth status` and the member list may differ in letter case; the UI compares exactly.
-  const currentMemberId =
-    members.find((member) => member.member_id.toLowerCase() === rawMemberId?.toLowerCase())
-      ?.member_id ?? rawMemberId
+  const currentMemberId = await resolveCurrentTeamMemberId(args.route, members, rawMemberId)
   if (!saved) {
     return {
       directory: {

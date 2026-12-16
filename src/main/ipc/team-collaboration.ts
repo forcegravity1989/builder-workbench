@@ -1,3 +1,4 @@
+import { sendDirectReview } from '../workbench/review-delivery'
 import { BrowserWindow, app, ipcMain, session } from 'electron'
 import { removeEnvironment } from '../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { Store } from '../persistence/loading-store/store'
@@ -8,7 +9,6 @@ import {
   CSRF_COOKIE_NAME,
   ONEBOX_ENTRY_URL,
   ONEBOX_ORIGIN,
-  SSO_LOGIN_MARKER,
   listTeamGroupSpaces,
   resolveTeamGroupId,
   type OneboxGroupSpaceDeps
@@ -58,7 +58,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  * SPA shell whose JS performs the SSO handshake and seeds the CSRF cookie; a
  * plain fetch never runs that JS. Hardening mirrors the W3 login window.
  */
-async function warmOneboxSession(partition: string): Promise<{
+async function warmOneboxSession(
+  partition: string,
+  previousCsrf: string | null
+): Promise<{
   finalUrl: string
   networkError?: boolean
 }> {
@@ -101,12 +104,13 @@ async function warmOneboxSession(partition: string): Promise<{
       const cookies = await session
         .fromPartition(partition)
         .cookies.get({ name: CSRF_COOKIE_NAME, url: ONEBOX_ORIGIN })
-      if (cookies[0]?.value) {
-        break
-      }
-      // The SSO login bounce never seeds the cookie; bail early instead of
-      // waiting out the full timeout.
-      if (window.webContents.getURL().includes(SSO_LOGIN_MARKER)) {
+      // A stale cookie can already be present before the SPA starts the SSO hop.
+      const csrf = cookies[0]?.value
+      if (
+        window.webContents.getURL().startsWith(`${ONEBOX_ORIGIN}/`) &&
+        csrf &&
+        csrf !== previousCsrf
+      ) {
         break
       }
       if (Date.now() >= deadline) {
@@ -228,6 +232,12 @@ function requireDirectory(value: unknown): TeamDirectory {
 export function registerTeamCollaborationHandlers(store: Store): void {
   const userDataPath = app.getPath('userData')
   loadTeamIdentity(userDataPath)
+  ipcMain.handle('teamCollaboration:sendReview', (event, args: unknown) => {
+    if (!isTrustedBrowserRenderer(event.sender)) {
+      throw new Error('仅支持从本机 Monica 发送评审')
+    }
+    return sendDirectReview(userDataPath, args)
+  })
   let activeBinding: { groupId: string; spaceId: string; initializedByRead: boolean } | undefined
   ipcMain.handle(
     'teamCollaboration:readDirectory',

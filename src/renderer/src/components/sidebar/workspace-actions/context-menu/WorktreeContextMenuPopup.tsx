@@ -208,7 +208,7 @@ export function WorktreeContextMenuPopup({
                     disabled={isDeleting}
                   >
                     <CopyPlus className="size-3.5" />
-                    {t('workbench.worktreeCopy.menu', 'Copy and Continue…')}
+                    {t('workbench.worktreeCopy.menu', 'Copy to Another Machine…')}
                   </DropdownMenuItem>
                 </>
               ) : null}

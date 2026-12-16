@@ -1,4 +1,210 @@
 {
+  "codexDiagnostics": {
+    "timeline": {
+      "cancelled": "已停止",
+      "proxy": "代理连接失败",
+      "upstream": "上游错误",
+      "complete": "已完成",
+      "network": "连接中断",
+      "local": "本地准备失败",
+      "summary": "摘要",
+      "main": "主请求",
+      "timeout": "等待上游超时",
+      "prepared": "仅准备",
+      "sending": "已开始发送",
+      "sent": "已发出正文",
+      "response": "收到响应",
+      "unknown": "发送状态未知",
+      "not_needed": "无需摘要",
+      "not_found": "未找到摘要",
+      "scope_mismatch": "适用范围不符",
+      "out_of_range": "覆盖越界",
+      "prefix_mismatch": "历史前缀不符",
+      "invalid_cut": "切点无效",
+      "hit": "命中已有摘要",
+      "expired": "摘要已过期",
+      "invalid": "已存摘要无效",
+      "unavailable": "存储不可用",
+      "exact": "精确匹配",
+      "normalized": "工具目录有变化",
+      "fallback": "沿用较早的摘要",
+      "legacy": "已验证旧版摘要",
+      "rebuild": "重新整理",
+      "preserved": "保留原记录",
+      "saved": "已保存",
+      "saveSkipped": "未写入",
+      "restore": "输入 {{input}} 项 · 已存 {{stored}} 项 · 沿用 {{reused}} 项 · 新增覆盖 {{added}} 项 · {{nodes}} 个检查点 · 校验 {{ms}} 毫秒",
+      "invalid_native": "原生压缩检查点无效",
+      "overview": "入站 {{size}} 字节 · 上限 {{budget}} 字节 · 有效摘要 {{valid}} 次 · 共 {{total}} 毫秒（含排队与代理等待）",
+      "queue": "排队 {{ms}} 毫秒",
+      "skipped": "已省略前 {{count}} 步",
+      "progress": "覆盖 {{items}} 项 · 候选 {{size}} 字节 · 最小 {{best}} 字节",
+      "transfer": "{{size}} 字节 · {{ms}} 毫秒（含 CONNECT 407 共 {{count}} 次，退避 {{wait}} 毫秒）",
+      "first": "首次读到正文 {{ms}} 毫秒"
+    },
+    "overflow_compaction_timeout": "等待上游摘要超时",
+    "calls": "摘要调用次数",
+    "lastWire": "最后实测本地请求（字节）",
+    "reason": "停止原因",
+    "overflow_compaction_call_limit": "摘要调用次数已达上限",
+    "overflow_compaction_time_limit": "摘要处理时间已达上限",
+    "overflow_no_safe_prefix": "没有可安全摘要的旧内容",
+    "overflow_compaction_too_large": "最小可用摘要请求也超过上限",
+    "overflow_compaction_no_progress": "摘要后请求没有变小",
+    "overflow_compaction_empty": "摘要内容为空",
+    "overflow_compaction_upstream_error": "上游未接受摘要请求",
+    "overflow_tool_pairing": "工具调用与结果无法安全配对",
+    "overflow_compaction_response_limit": "摘要响应超过本地大小限制",
+    "overflow_compaction_invalid_response": "上游摘要响应格式无效",
+    "overflow_compaction_failed": "上游摘要处理失败",
+    "overflow_compaction_incomplete": "上游摘要响应不完整",
+    "overflow_compaction_nontext": "摘要包含无效或非文本内容",
+    "overflow_invalid_json": "请求正文无法解析",
+    "overflow_unknown_thread": "请求缺少可识别的会话标识",
+    "overflow_unsupported_input": "缺少完整的输入列表",
+    "overflow_stateful_input": "请求引用了服务端会话",
+    "overflow_body_limit": "替换后的请求超过本地解析限制",
+    "overflow_wire_budget": "请求仍超过上传上限",
+    "reading": "读取中…",
+    "statusUnknown": "状态未知",
+    "requestCount": "请求数",
+    "summaryFailed": "摘要失败",
+    "turn": "轮次",
+    "nextHop": "此大小为发往下一本地转发器的正文",
+    "title": "请求诊断",
+    "view": "查看诊断",
+    "description": "按会话查看 Codex 请求大小和摘要处理。",
+    "unknown": "未知线程",
+    "search": "搜索会话名或工作区",
+    "thread": "线程 {{id}}",
+    "other": "其他线程（{{count}}）",
+    "noMatches": "没有匹配的线程。",
+    "active": "采集中",
+    "inactive": "采集已关闭",
+    "stop": "停止采集",
+    "start": "开启采集",
+    "unavailable": "暂时无法读取诊断，正在重连…",
+    "waiting": "等待请求",
+    "empty": "开启采集后，在这里查看请求。",
+    "units": "大小单位：字节（B）",
+    "request": "请求",
+    "summary": "摘要处理",
+    "raw": "原始",
+    "encoded": "Zstd 后",
+    "outbound": "实际出站",
+    "created": "新建摘要",
+    "reused": "复用摘要",
+    "direct": "直接转发",
+    "failed": "中断",
+    "compact": "原生压缩",
+    "image": "独立读图",
+    "generation": "普通生成",
+    "items": "请求项",
+    "covered": "摘要覆盖项",
+    "tokens": "输入 Token · 本次上游响应"
+  },
+  "codexRetry": {
+    "proxy": "代理认证失败（407），请求优化正在重试。可以继续等待，也可以停止本轮。若问题持续，请检查代理认证和区域设置。",
+    "waiting": "Codex 仍在重试。可以继续等待，也可以停止本轮。",
+    "queue": "请求正在排队等待处理。可以继续等待，也可以停止本轮。",
+    "summary": "正在分段整理历史。可以继续等待，也可以停止本轮。",
+    "progress": "正在分段整理历史，已完成 {{completed}} 次摘要。可以继续等待，也可以停止本轮。"
+  },
+  "codexSharing": {
+    "title": "局域网共享",
+    "hide": "收起",
+    "manage": "管理共享",
+    "scope": "仅用于自己的设备。请妥善保管链接。切换额度后，请重启已打开且使用 Windows 默认配置的 Codex 客户端。",
+    "unavailable": "暂时无法读取共享状态。",
+    "failed": "共享操作失败，请重试。",
+    "reading": "正在读取共享状态…",
+    "quota": "额度",
+    "exit": "出口",
+    "quotaTip": "借用额度时，仍按你在「出口」一行的选择发送请求。如果使用代理，建议两台设备使用同一个代理，便于保持出口一致。",
+    "exitTip": "Codex 请求使用所选设备的网络，「本机」指当前电脑。仅借用出口时，发往 localhost 等回环地址的请求仍交给当前电脑上的自定义 Codex 服务。",
+    "local": "本机",
+    "unknown": "未确认",
+    "restoreLocal": "切回本机",
+    "issue": "签发链接",
+    "import": "使用链接",
+    "copied": "链接已复制。",
+    "incoming": "借入",
+    "outgoing": "借出",
+    "available": "可用",
+    "offline": "不可用",
+    "requests": "次请求",
+    "estimatedUsage": "估算用量",
+    "copy": "复制链接",
+    "copyFailed": "无法复制链接，请再点一次「复制链接」。",
+    "activate": "启用",
+    "revoke": "撤销",
+    "remove": "移除",
+    "device": "设备名称",
+    "link": "共享链接",
+    "limit": "额度上限（USD）",
+    "createCopy": "签发并复制"
+  },
+  "antigravityDiagnostics": {
+    "title": "请求诊断",
+    "view": "查看诊断",
+    "description": "实时查看 Antigravity 本地增量 gzip 传输压缩统计与自动压缩事件。",
+    "reading": "读取中…",
+    "relayOn": "中继已开启",
+    "relayOff": "中继已关闭",
+    "endpoint": "监听端点",
+    "endpointIdle": "待会话启动",
+    "threshold": "自动压缩",
+    "thresholdOff": "已关闭（保留 1 MB 兜底）",
+    "thresholdCustom": "自定义 {{value}}",
+    "refresh": "刷新",
+    "clear": "清空",
+    "unavailable": "暂时无法读取诊断，正在重试…",
+    "empty": "暂无 Antigravity 中继请求或自动压缩记录。",
+    "recordCount": "记录数",
+    "privacyNotice": "仅存内存，不记录请求正文、Header 或凭证。",
+    "totalRequests": "累计转发请求",
+    "bytesTransferred": "原始 / 压缩后",
+    "compressionRatio": "压缩比 / 节省",
+    "savedAmount": "已节省 {{size}}",
+    "cacheHits": "Z_FULL_FLUSH 命中",
+    "reusedAmount": "复用 {{size}}",
+    "autoCompacts": "自动 /compact",
+    "compactSucceeded": "成功 {{count}} 次",
+    "colTime": "时间",
+    "colEndpoint": "端点 / 类型",
+    "colRaw": "原始体积",
+    "colWire": "压缩后",
+    "colRatio": "压缩比",
+    "colDuration": "耗时",
+    "colStatus": "状态",
+    "passthrough": "直通",
+    "aborted": "中断",
+    "reasonWireBudget": "1 MB 传输线兜底",
+    "reasonTokens": "Token 阈值触发",
+    "compacted": "已压缩",
+    "compactFailed": "失败"
+  },
+  "antigravityOptimizer": {
+    "title": "请求优化",
+    "scopeLabel": "查看 Antigravity 请求优化的说明",
+    "scope": "通过本地进程内增量 gzip 中继压缩多轮请求体积，显著推迟上下文压缩。修改将在新会话中生效；若显式设置了 MONICA_ANTIGRAVITY_GZIP_RELAY 环境变量，则以环境变量为准。",
+    "enabling": "正在开启…",
+    "disabling": "正在关闭…",
+    "retry": "重新读取",
+    "reading": "读取中…",
+    "unavailable": "无法读取 Antigravity 请求优化设置。",
+    "autoCompactThreshold": "自动压缩阈值",
+    "thresholdInfoLabel": "查看自动压缩阈值说明",
+    "thresholdInfo": "当会话上下文达到该 Token 阈值时自动执行 /compact。关闭 Token 阈值后，仍保留 1 MB 传输线预算兜底。",
+    "wireBudgetFallback": "已关闭 Token 阈值，仍保留 1 MB 传输线预算兜底。",
+    "custom": "自定义",
+    "off": "关闭",
+    "customInputLabel": "自定义自动压缩阈值",
+    "increase": "增加 10K",
+    "decrease": "减少 10K",
+    "save": "保存",
+    "rangeHint": "请输入 50K 至 2000K 之间的数值。"
+  },
   "codexOptimizer": {
     "title": "请求优化",
     "scopeLabel": "查看请求优化的生效范围",
@@ -8,6 +214,7 @@
     "increase": "增加 0.1 MB",
     "decrease": "减少 0.1 MB",
     "budget": "单次请求大小上限",
+    "custom": "自定义",
     "vision": "独立读图",
     "save": "保存",
     "restore": "恢复原配置",
@@ -325,8 +532,14 @@
         "headingDescription": "设置远程工作区页面的渲染位置，以及其网络流量的出口位置"
       },
       "openLinksInSideTab": {
-        "title": "在新标签页打开链接与预览",
-        "description": "文件树文件、验收报告、编辑器 HTML 预览和常用链接会在右侧的新页签打开，不再接管当前窗格；关闭时保持默认的单窗格行为。"
+        "title": "链接与预览展示方式",
+        "description": "点击文件、链接或 HTML 预览时，选择在当前窗格整页展示，或在右侧分屏并排展示。",
+        "optionCurrentPane": "当前窗格展示",
+        "optionSplitPane": "分屏展示"
+      },
+      "standaloneAnnotateButton": {
+        "title": "独立显示「注释页面元素」快捷按钮",
+        "description": "在内置浏览器工具栏独立显示「注释页面元素」一键按钮，单击直接进入或退出批注。关闭后还原默认三合一工具入口。"
       },
       "userAgent": {
         "title": "浏览器身份",
@@ -6230,7 +6443,9 @@
           "unavailable": "未扫描"
         },
         "sources": {
-          "heading": "技能文件夹"
+          "heading": "技能文件夹",
+          "summary": "共 {{sources}} 个来源，已扫描 {{folders}} 个目录",
+          "other": "其他目录（{{total}}）"
         },
         "sourceKind": {
           "home": "主目录",
@@ -6732,6 +6947,8 @@
           "3bb655c117": "返回"
         },
         "AddRepoSteps": {
+          "finishingClone": "正在完成克隆…",
+          "importingProject": "正在导入项目…",
           "569326d9cc": "选择文件夹",
           "a93ef169b5": "浏览服务器文件系统",
           "2ce3f6edf8": "/路径/到/目的地",
@@ -6992,7 +7209,7 @@
           "imagesRejected": "反馈已发送，你的截图过大，无法上传，未包含在内",
           "withoutGitHubIdentity": "反馈中不会附带 GitHub 账号信息。",
           "omitGitHubIdentity": "不附带 GitHub 账号信息",
-          "workbenchDescription": "分享使用体验、遇到的问题或对 Workbench 的建议。反馈会使用你当前的 WeLink 账号上传到 BW 用户群的群空间。"
+          "workbenchDescription": "分享使用体验、遇到的问题或对 Workbench 的建议。反馈会使用你当前的 WeLink 账号上传到 WeLink 反馈群空间。"
         },
         "SidebarFilter": {
           "e3b3898218": "添加项目",
@@ -9009,7 +9226,7 @@
           "codeHostGroupTitle": "代码托管",
           "codeHostGroupDescription": "用于任务、拉取请求、合并请求与评审状态的命令行工具。",
           "imGroupTitle": "报告与诊断",
-          "imGroupDescription": "用于向 BW 用户群空间发送报告和诊断文件。",
+          "imGroupDescription": "用于向 WeLink 反馈群空间发送报告和诊断文件。",
           "buildGroupTitle": "构建",
           "buildGroupDescription": "用于流水线执行与出包的命令行工具。"
         },
@@ -11330,7 +11547,7 @@
             "cloudbuildDescription": "安装并登录 cb，运行流水线和构建软件包。",
             "cloudbuildKeyword": "cloudbuild",
             "cloudbuildCbKeyword": "cb",
-            "welinkDescription": "安装并登录 welink-cli，用于向 BW 用户群空间发送报告和诊断文件。"
+            "welinkDescription": "安装并登录 welink-cli，用于向 WeLink 反馈群空间发送报告和诊断文件。"
           }
         },
         "jira": {
@@ -12328,7 +12545,7 @@
                   "installingButton": "正在安装…",
                   "codehubMissing": "未检测到 codehub-cli。安装需要 npm，并能访问内网软件源；暂时不可用时可稍后配置。",
                   "welinkDescription": "发送报告和诊断文件，使用",
-                  "welinkMissing": "安装 welink-cli 可向 BW 用户群空间发送报告和诊断文件。安装需要 npm，并能访问内网软件源；暂时不可用时可稍后配置。"
+                  "welinkMissing": "安装 welink-cli 可向 WeLink 反馈群空间发送报告和诊断文件。安装需要 npm，并能访问内网软件源；暂时不可用时可稍后配置。"
                 }
               }
             }
@@ -13448,7 +13665,7 @@
           "keywordRevoke": "撤销",
           "ca754fefa1": "分享技能",
           "57e360b791": "管理技能",
-          "c07ba8ab0b": "开放技能"
+          "c07ba8ab0b": "打开技能"
         },
         "bitbucket": {
           "credentials": {
@@ -16308,7 +16525,7 @@
           "bw_setup_later_description": "可在「设置 → 集成」中连接 GitHub、CodeHub 或 WeLink，也可在那里重试。",
           "welink_name": "WeLink",
           "welink_optional": "（可选）",
-          "welink_description": "向 BW 用户群空间发送报告和诊断文件。",
+          "welink_description": "向 WeLink 反馈群空间发送报告和诊断文件。",
           "welink_unavailable": "当前运行时暂不支持读取 welink-cli 状态。",
           "welink_install_button": "安装 WeLink CLI",
           "welink_login_title": "WeLink 登录",
@@ -17122,7 +17339,7 @@
             "codeHostTasksSummary": "<provider>{{provider}}</provider> 的议题可用作任务 · 如果团队在 Linear 或 Jira 中规划工作，请添加相应服务",
             "bw_code_host_description": "连接其中一项，即可使用任务并查看代码评审状态。",
             "reports_title": "报告与诊断（可选）",
-            "reports_description": "用于向 BW 用户群空间发送报告和诊断文件。无法访问内网时可跳过，之后仍可在设置 → 集成中配置。"
+            "reports_description": "用于向 WeLink 反馈群空间发送报告和诊断文件。无法访问内网时可跳过，之后仍可在设置 → 集成中配置。"
           },
           "connect": {
             "integration": {
@@ -18587,8 +18804,10 @@
             "532bac48c5": "描述代理应该在这里改变什么......",
             "d2a7092e6e": "注释评论",
             "b472c5fe03": "添加浏览器注释",
-            "b5ba6085de": "疑问",
-            "143204e423": "改变",
+            "b5ba6085de": "提问",
+            "annotationFix": "修复",
+            "annotationApprove": "认可",
+            "143204e423": "修改",
             "168350ae6a": "单击或悬停一个元素，然后按 C 进行复制或按 S 进行屏幕截图",
             "777b5bc4ec": "单击一个元素可为代理添加反馈",
             "b733a91bd9": "为所选元素添加反馈",
@@ -24256,7 +24475,8 @@
       "findOnPage": "在页面中查找",
       "profile": "配置文件",
       "annotateModeWithShortcut": "注释、抓取或绘制（{{value0}}）",
-      "annotateMode": "注释、抓取或绘制"
+      "annotateMode": "注释、抓取或绘制",
+      "annotateShortcutWithKey": "{{value0}}（{{value1}}）"
     },
     "loadStall": {
       "waitingForHost": "正在等待 {{host}}…"
@@ -27983,6 +28203,16 @@
         "personal": "个人助理"
       },
       "paletteLine": "Bot 模板",
+      "bw-pr-review": {
+        "name": "PR / MR 评审",
+        "line": "按你的请求评审 GitHub PR 和 CodeHub MR。",
+        "firstChat": "告诉用户可以在工作区聊天里 @ 此 Bot，或在工作区右键选择「交给 bot」。询问用户希望补充的项目评审标准。收到评审请求时，使用 workbench-pr-review 技能。",
+        "watches": "用户指定或工作区关联的 GitHub PR 或 CodeHub MR",
+        "does": "评审当前改动，用 CLI 的当前登录身份发表评论。",
+        "reports": "在会话和对应的 PR 或 MR 中",
+        "example1": "已评审提交 abc1234。请求失败时会跳过清理，见 src/request.ts:42。",
+        "example2": "已将评审意见发布到 MR。"
+      },
       "pr-review": {
         "name": "PR 评审",
         "line": "评审请你评审的 PR，并列出有风险的更改",
@@ -29199,6 +29429,7 @@
     "templateSkills": {
       "nameWithFolder": "{{name}}（{{folder}}）",
       "prReviewChecklist": "PR 评审清单",
+      "workbenchPrReview": "GitHub 与 CodeHub 评审",
       "bugReproduction": "Bug 复现",
       "ciFailureTriage": "CI 失败分诊",
       "releaseReadiness": "发布就绪检查",
@@ -29213,6 +29444,7 @@
       "workspaceHygiene": "工作区整理规范",
       "lines": {
         "pr-review-checklist": "阅读差异，查找行为变化、缺失的测试和有风险的修改；每项发现都要注明出处",
+        "workbench-pr-review": "评审用户指定的 GitHub PR 或 CodeHub MR 并发表评论。",
         "bug-reproduction": "在寻找原因之前，先写下能重现 Bug 的确切步骤",
         "ci-failure-triage": "区分偶发的检查失败、真实失败和基础设施故障，并找出引入问题的提交",
         "release-readiness": "哪些事项会阻碍发布以及如何列出：检查、评审、未解决的阻碍项",
@@ -29960,6 +30192,17 @@
         "membersCount": "成员 {{count}}",
         "noMembers": "此群组中没有 bots"
       },
+      "memberList": {
+        "triggerLabel_one": "{{count}} 位成员",
+        "triggerLabel_other": "{{count}} 位成员",
+        "triggerAria": "查看群成员（{{count}} 位）",
+        "defaultResponder": "默认回复",
+        "statusWorking": "处理中",
+        "statusPaused": "已暂停",
+        "statusOffline": "离线",
+        "statusReady": "在线",
+        "openBotHome": "打开 {{name}}"
+      },
       "deliveryUnconfirmed": "投递未确认",
       "starting": "正在启动…",
       "notStarted": "尚未启动",
@@ -30030,14 +30273,17 @@
         "bindingSaved": "绑定项目已写入 bot 记忆",
         "bindingFailed": "保存失败，请重试",
         "title": "WeLink",
-        "connection": "网关连接",
-        "credentialsMissing": "填入 WeLink AI 助理的 AK/SK 并保存，Workbench 启动时会自动建立连接。",
         "ak": "AK",
         "sk": "SK",
         "save": "保存并重连",
         "project": "绑定项目",
         "projectPlaceholder": "选择本机的项目",
-        "projectNoneAvailable": "本机还没有项目"
+        "projectNoneAvailable": "本机还没有项目",
+        "groupParallel": "群聊并行",
+        "groupParallelDetail": "开启后群里每个人各用一个独立会话，互不串上下文。任一方向切换后，所有人下一条消息都从头开始。",
+        "parallelOn": "已切到并行：每个人各开一个独立会话，都从头开始",
+        "parallelOff": "已切到串行：整个群共用一个会话，从头开始",
+        "modeFailed": "保存失败，请重试"
       }
     },
     "cloudSignIn": {
@@ -31840,7 +32086,7 @@
         },
         "internal-integrations": {
           "title": "CodeHub / WeLink",
-          "summary": "配置沿 BW 入门，具体使用结合任务和协作场景。"
+          "summary": "在 Monica 入门中配置，再用于任务与协作。"
         }
       },
       "labels": {
@@ -31909,6 +32155,13 @@
     }
   },
   "workbench": {
+    "sidebar": {
+      "mergeWorkspaceHosts": "合并显示多个主机",
+      "versionDirectory": {
+        "title": "显示版本目录",
+        "guideHint": "要回看引导，请在「工作区选项」的「筛选条件」中开启「显示版本目录」。"
+      }
+    },
     "groupAdmission": {
       "chooseWslFolder": "请选择 WSL 文件系统中的目录",
       "hostUnavailable": "项目组所在主机暂不可用，请恢复连接后重试。",
@@ -31919,7 +32172,7 @@
       "startRepair": "开始修复"
     },
     "worktreeCopy": {
-      "menu": "复制并继续…"
+      "menu": "复制到其他机器…"
     },
     "readOnlyHost": {
       "actionRefused": "操作未完成。这台主机为只读。",

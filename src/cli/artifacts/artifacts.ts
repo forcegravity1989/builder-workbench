@@ -15,7 +15,7 @@ import { printResult } from '../output/command-result-output'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
 
 const TOO_LARGE_MESSAGE =
-  'Artifact is too large for the CLI transport (limit 800 KB). Open the file in Workbench and use Share as artifact instead.'
+  'Artifact is too large for the CLI transport (limit 800 KB). Open the file in the desktop app and use Share as artifact instead.'
 
 function stringFlag(ctx: HandlerContext, name: string): string | undefined {
   const value = ctx.flags.get(name)

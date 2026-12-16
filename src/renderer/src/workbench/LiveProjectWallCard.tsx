@@ -55,7 +55,9 @@ export function LiveProjectWallCard({
           ...props.card,
           readings: readings.kind === 'version' ? { ...readings, sourceLabel } : readings
         }}
-        onOpen={(repo) => props.onOpen(repo ?? source ?? props.card.primaryRepo)}
+        onOpen={(repo, filterRepoIds) =>
+          props.onOpen(repo ?? source ?? props.card.primaryRepo, filterRepoIds)
+        }
         onOverview={() =>
           leave(() => {
             if (!source) {

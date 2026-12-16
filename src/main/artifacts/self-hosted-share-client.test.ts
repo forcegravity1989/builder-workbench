@@ -156,7 +156,7 @@ describe('self-hosted share client status mapping', () => {
           JSON.stringify({
             id: 'share-a',
             url: 'http://share.example.com/s/share-a',
-            expiresAt: '2026-12-16T00:00:00.000Z',
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
             updatedAt: '2026-11-16T00:00:00.000Z'
           }),
           { status: 200, headers: { 'content-type': 'application/json' } }

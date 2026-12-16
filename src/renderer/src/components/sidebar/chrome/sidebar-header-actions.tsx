@@ -9,7 +9,6 @@ import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-t
 import type { AddRepoDialogEntryRequest } from '../project-admission/dialog/add-repo-dialog-types'
 import { AddProjectMenu } from '../project-admission/menu/AddProjectMenu'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 function AddProjectButton({
   preserveWorkspaceBoardOpen,
@@ -52,7 +51,7 @@ function AddProjectButton({
   )
 }
 
-export function NewWorkspaceButton({
+function NewWorkspaceButton({
   preserveWorkspaceBoardOpen
 }: {
   preserveWorkspaceBoardOpen: boolean
@@ -132,14 +131,14 @@ export function SidebarHeaderActions({
           />
         )}
       </div>
-      {!inboxShowing && (!agentsViewActive || !isWorkbenchShell()) ? (
-        <AddProjectButton
-          preserveWorkspaceBoardOpen
-          onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
-        />
-      ) : null}
-      {inboxShowing || isWorkbenchShell() ? null : (
-        <NewWorkspaceButton preserveWorkspaceBoardOpen />
+      {inboxShowing ? null : (
+        <>
+          <AddProjectButton
+            preserveWorkspaceBoardOpen
+            onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
+          />
+          <NewWorkspaceButton preserveWorkspaceBoardOpen />
+        </>
       )}
     </div>
   )

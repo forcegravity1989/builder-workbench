@@ -15,6 +15,10 @@ import time
 import tomllib
 from urllib.parse import urlsplit
 
+from request_activity import Activity
+from proxy_retry import ActiveRetries, ProxyRetry
+from request_diagnostics import RequestDiagnostics
+from optimizer_sharing import sharing_control
 from optimizer_windows import run_at_login, uninstall_requested
 from packet_inspector.analyzer import MAX_BODY
 from packet_inspector.provider_defaults import native_upstream, provider_auth
@@ -57,6 +61,8 @@ class MonicaServer(InspectorServer):
         self.last_uninstall_check = 0
         self.control_key = key
         self.used_nonces = {}
+        self.request_diagnostics = RequestDiagnostics()
+        self.retries = ActiveRetries()
         self.control_lock = threading.Lock()
         super().__init__(address, directory, config, periodic_update_checks=False)
         self.RequestHandlerClass = MonicaHandler
@@ -85,7 +91,7 @@ class MonicaServer(InspectorServer):
             self.relaunch = relaunch
 
         def drain():
-            while self.active_requests:
+            while self.active_requests or self.sharing_handover.connections():
                 time.sleep(.1)
             self.shutdown()
 
@@ -154,6 +160,11 @@ class MonicaServer(InspectorServer):
                 or not MIN_BUDGET_BYTES <= target["budgetBytes"] <= MAX_BODY):
             raise ValueError("invalid options")
         on = target["enabled"]
+        if not on and (previous["enabled"] or self.sharing.provider.path.exists()):
+            with self.provider_guard:
+                self.sharing.disconnect()
+                self.sharing.stop_host()
+                self.egress.close()
         mode = "optimized" if on and target["isolatedVision"] else "native"
         # Leave an independently installed image tool untouched when we own no change.
         change = self.image_config.change(mode) if self.image_config.mode() != mode else nullcontext()
@@ -184,10 +195,51 @@ class MonicaServer(InspectorServer):
                     self.link.restore()
                 self.save_settings(old_settings)
                 raise
+        if not on:
+            self.request_diagnostics.snapshot(False)
         return self.snapshot()
 
 
 class MonicaHandler(Handler):
+    def _json(self, status, payload, headers=None):
+        # Local errors are terminal. A client may close immediately after reading
+        # Content-Length, while the relay is still finalizing its network trace.
+        activity = getattr(self, "activity", None)
+        if activity is not None:
+            activity.stop_watching()
+        return super()._json(status, payload, headers)
+
+    def _relay_request(self, prefix, scope):
+        self.proxy_retry = ProxyRetry(self.connection, self.headers, self.server.retries)
+        self.diagnostic_entry = None
+        self.diagnostic_fields = {}
+        try:
+            with Activity(self.proxy_retry) as self.activity:
+                super()._relay_request(prefix, scope)
+        finally:
+            try:
+                self.activity.finish(self.diagnostic_fields)
+                self.server.request_diagnostics.finish(self.diagnostic_entry, self.diagnostic_fields)
+            except Exception:
+                pass  # Optional telemetry must never interfere with delivery.
+
+    def begin_monica_diagnostics(self, body, writes_responses, response_path, image_worker, prefix, budget):
+        if not writes_responses:
+            return
+        kind = "image" if image_worker else "compact" if response_path.endswith("/compact") else "generation"
+        try:
+            self.diagnostic_entry = self.server.request_diagnostics.begin(
+                body, dict(self.headers.items()), self.path[len(prefix + "/p/"):].split("/", 1)[0], kind)
+        except Exception:
+            self.diagnostic_entry = None
+
+        self.activity.start(self.diagnostic_entry is not None, len(body), budget)
+
+    def update_monica_diagnostics(self, fields):
+        if self.diagnostic_entry is not None:
+            self.diagnostic_fields.update(fields)
+
+
     def _handle(self):
         self.connection.settimeout(60)
         if not self._valid_host() or self.headers.get("Origin"):
@@ -215,6 +267,9 @@ class MonicaHandler(Handler):
             return
         prefix = urlsplit(self.server.endpoint).path
         path = urlsplit(self.path).path
+        sharing_prefix = urlsplit(self.server.sharing.client_endpoint).path
+        if path.startswith(sharing_prefix + "/"):
+            return self._relay(sharing_prefix)
         if not path.startswith(prefix + "/p/"):
             return self._json(404, {"error": "route_not_found"})
         route_id = path[len(prefix + "/p/"):].split("/", 1)[0]
@@ -257,8 +312,18 @@ class MonicaHandler(Handler):
                     if cli and Path(cli).is_absolute() and Path(cli).is_file():
                         os.environ["CODEX_CLI_PATH"] = cli
                     result = self.server.apply(item["patch"])
+                elif item["op"] == "retries":
+                    result = self.server.retries.snapshot()
+                elif item["op"] == "diagnostics":
+                    enabled = item.get("enabled")
+                    if enabled is not None and (type(enabled) is not bool or
+                                                enabled and not self.server.snapshot()["enabled"]):
+                        raise ValueError("invalid diagnostics setting")
+                    result = self.server.request_diagnostics.snapshot(enabled)
                 elif item["op"] == "get":
                     result = self.server.snapshot()
+                elif item["op"] == "sharing":
+                    result = sharing_control(self.server, item["request"])
                 else:
                     raise ValueError("invalid operation")
                 data = {"result": result, "build": Path(sys.executable).parent.name, "retiring": self.server.upgrade_draining}

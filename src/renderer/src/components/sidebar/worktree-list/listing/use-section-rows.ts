@@ -27,10 +27,12 @@ import {
   deferHostSectionCollapse,
   scopeHostSectionCollapse
 } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
-import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import { collectRenderedSidebarRowKeys } from './rendered-row-keys'
-import { buildWorkbenchSectionRows } from './workbench-section-rows'
-import { mayDrawHostSections } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import {
+  mayDrawHostSections,
+  usesSidebarHostSectionCollapse
+} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import {
   mergeDraggedHostSectionOrder,
   orderHostSectionOptions
@@ -46,8 +48,8 @@ import {
   selectPendingWorktreeCreationKeys,
   toPendingCreationRefs
 } from './pending-worktree-creation-keys'
+import { getWorkbenchWorkspaceHostGrouping } from '@/workbench/sidebar-preferences'
 import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const EMPTY_WORKSPACE_STATUSES: SectionRowsArgs['workspaceStatuses'] = []
@@ -140,8 +142,12 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   )
   const hostLabelById = selectHostLabels(hostOptions)
 
-  const hostScopedGroups =
-    args.workspaceHostScope !== 'all' || args.visibleWorkspaceHostIds !== null
+  const hostGrouping = getWorkbenchWorkspaceHostGrouping(args.settings)
+  const hostScopedGroups = usesSidebarHostSectionCollapse({
+    hostGrouping,
+    workspaceHostScope: args.workspaceHostScope,
+    visibleWorkspaceHostIds: args.visibleWorkspaceHostIds
+  })
   // Same-id registrations on two hosts: each row and project header needs its own host's.
   const repoOfWorktree = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
   // PR cache and workspace statuses only affect grouping in their respective modes.
@@ -260,29 +266,18 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     [orderedHostOptions, setWorkspaceHostOrder, workspaceHostOrder]
   )
   const sectionRows = useMemo(() => {
-    const sectioned = buildWorkbenchSectionRows({
+    const sectioned = addHostSectionRows({
       rows,
-      workbench: args.workbenchRepoIds !== undefined,
-      groupBy: args.groupBy,
-      repoIds: args.workbenchRepoIds ?? [],
-      repoMap,
-      projectGroups: args.visibleProjectGroupsForRows,
-      projectGrouping: args.projectGrouping,
-      withHostSections: (rows) =>
-        addHostSectionRows({
-          rows,
-          hostOptions: orderedHostOptions,
-          workspaceHostScope: args.workspaceHostScope,
-          visibleWorkspaceHostIds: args.visibleWorkspaceHostIds,
-          defaultHostId,
-          localHostLabel: getLocalExecutionHostLabel(),
-          collapsedHostKeys: effectiveCollapsedGroups,
-          forceCollapseHosts: hostDragActive,
-          // Why: in the Workbench shell the current project is already named in the top nav, so the
-          // workspace list uses host sections as the second level (项目 → 主机) instead of repeating the
-          // project. Native Orca keeps project grouping as the primary object.
-          preferProjectGrouping: !isWorkbenchShell()
-        })
+      hostOptions: orderedHostOptions,
+      workspaceHostScope: args.workspaceHostScope,
+      visibleWorkspaceHostIds: args.visibleWorkspaceHostIds,
+      defaultHostId,
+      localHostLabel: getLocalExecutionHostLabel(),
+      collapsedHostKeys: effectiveCollapsedGroups,
+      forceCollapseHosts: hostDragActive,
+      hostGrouping,
+      // Use host-specific collapse keys when the active grouping scopes rows by host.
+      preferProjectGrouping: true
     })
     return hostScopedGroups
       ? scopeHostSectionCollapse({
@@ -294,14 +289,10 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   }, [
     args.visibleWorkspaceHostIds,
     args.workspaceHostScope,
-    args.workbenchRepoIds,
-    args.groupBy,
-    args.projectGrouping,
-    args.visibleProjectGroupsForRows,
-    repoMap,
     defaultHostId,
     effectiveCollapsedGroups,
     hostDragActive,
+    hostGrouping,
     hostScopedGroups,
     orderedHostOptions,
     rows

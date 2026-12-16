@@ -1,3 +1,5 @@
+import { useVersionSidebarProjection } from '@/workbench/version-sidebar-state'
+import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
@@ -7,9 +9,7 @@ import { useOrderHeldWhileEngaged } from './use-order-hold'
 import { useVisibleSidebarWorktrees } from './use-visible-worktrees'
 import {
   scopeDetectedWorktreesForVersionSidebar,
-  scopeProjectsForVersionSidebar,
-  useVersionScopedWorktrees,
-  useWorkbenchSidebarScope
+  useVersionScopedWorktrees
 } from './use-version-scoped-worktrees'
 import { useMemo } from 'react'
 
@@ -32,14 +32,16 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     defaultHostId,
     agentSendTargetWorktreeId: args.agentSendTargetWorktreeId
   })
-  const { workbenchProject, workbenchScope } = useWorkbenchSidebarScope()
+  const projection = useVersionSidebarProjection()
+  const showVersions = showsWorkbenchVersionDirectory(args.settings)
+  const versions = showVersions ? projection : undefined
   const { visibleWorktrees, pinnedOnlyIdentities } = useVersionScopedWorktrees({
-    workbenchProject,
+    versions,
     filteredWorktrees,
     worktreeLineageById: args.worktreeLineageById,
     worktreeMap: args.worktreeMap
   })
-  const hostScope = useSidebarHostVisibleScope({
+  const visibleScope = useSidebarHostVisibleScope({
     filterState,
     defaultHostId,
     repos,
@@ -48,18 +50,9 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities
   })
-  const visibleScope = useMemo(
-    () => scopeProjectsForVersionSidebar(hostScope, workbenchProject),
-    [
-      hostScope.visibleReposForRows,
-      hostScope.visibleProjectGroupsForRows,
-      hostScope.visibleFolderWorkspacesForRows,
-      workbenchProject
-    ]
-  )
   const detectedWorktreesByRepo = useMemo(
-    () => scopeDetectedWorktreesForVersionSidebar(args.detectedWorktreesByRepo, workbenchProject),
-    [args.detectedWorktreesByRepo, workbenchProject]
+    () => scopeDetectedWorktreesForVersionSidebar(args.detectedWorktreesByRepo, versions),
+    [args.detectedWorktreesByRepo, versions]
   )
   const externalWorktreeCards = useSidebarExternalWorktreeCards({
     repos,
@@ -68,7 +61,6 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     filterRepoIds: filterState.filterRepoIds
   })
   const rowModel = useSidebarSectionRows({
-    workbenchRepoIds: workbenchScope?.repoIds,
     pinnedOnlyIdentities,
     groupBy: args.groupBy,
     sortBy: args.sortBy,
@@ -97,7 +89,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   })
   return {
     visibleWorktrees,
-    versionWorktrees: filteredWorktrees,
+    versionWorktrees: showVersions ? filteredWorktrees : undefined,
     visibleScope,
     externalWorktreeCards,
     rowModel

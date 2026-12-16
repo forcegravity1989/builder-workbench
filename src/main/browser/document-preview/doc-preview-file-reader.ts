@@ -205,7 +205,7 @@ function runtimeWorkspaceReadParams(
 ): RuntimeDocPreviewReadParams | null {
   const { worktreeRoot, worktreeSelector } = grant.owner
   const worktreeRelativePath = toRuntimeWorktreeRelativePath(worktreeRoot, absolutePath)
-  const authority = resolveDocPreviewAuthorityPaths(grant)
+  const authority = resolveDocPreviewAuthorityPaths(grant, absolutePath)
   const entryRelativePath = authority.entryPath
     ? toRuntimeWorktreeRelativePath(worktreeRoot, authority.entryPath)
     : null

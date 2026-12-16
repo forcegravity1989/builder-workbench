@@ -3,7 +3,9 @@ import type { GroupHookCheckResult } from '../../../shared/project/groups/projec
 import type { RepoCreateFailure } from '../../../shared/repository/creation/repo-create-failure-copy'
 import type {
   CloneTargetArgs,
-  CloneTargetCheck
+  CloneTargetCheck,
+  LocalCloneArgs,
+  RepoCloneProgress
 } from '../../../shared/git/clone/clone-target-check'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
@@ -99,7 +101,7 @@ export type RepositoryApi = {
   pickFolder: () => Promise<string | null>
   pickFolders: () => Promise<string[]>
   pickDirectory: () => Promise<string | null>
-  clone: (args: CloneTargetArgs) => Promise<Repo>
+  clone: (args: LocalCloneArgs) => Promise<Repo>
   checkCloneTarget: (args: CloneTargetArgs) => Promise<CloneTargetCheck>
   cloneAbort: () => Promise<void>
   create: (args: {
@@ -109,7 +111,7 @@ export type RepositoryApi = {
   }) => Promise<{ repo: Repo } | RepoCreateFailure>
   isGitAvailable: () => Promise<boolean>
   getDefaultCreateProjectParent: () => Promise<string>
-  onCloneProgress: (callback: (data: { phase: string; percent: number }) => void) => () => void
+  onCloneProgress: (callback: (data: RepoCloneProgress) => void) => () => void
   getBaseRefDefault: (args: {
     repoId: string
     hostId?: ExecutionHostId

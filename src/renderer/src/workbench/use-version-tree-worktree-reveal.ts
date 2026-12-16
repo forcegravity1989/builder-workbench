@@ -22,7 +22,7 @@ import {
 } from './version-sidebar-state'
 
 export type VersionTreeWorktreeRevealArgs = {
-  repoId: string
+  rowKey: string
   worktrees: readonly Worktree[]
   versions: readonly string[]
   materialReady: boolean
@@ -57,7 +57,7 @@ export function useVersionTreeWorktreeReveal(args: VersionTreeWorktreeRevealArgs
   const { flashRevealedRow, schedulePendingRevealFrame, cancelPendingRevealFrames } = reveal
 
   useEffect(() => {
-    if (!request || request.repoId !== args.repoId) {
+    if (!request || request.rowKey !== args.rowKey) {
       return
     }
     // 目录未就绪时保留请求（与 focusRequest 同口径），就绪后自动续跑。
@@ -228,7 +228,7 @@ export function useVersionTreeWorktreeReveal(args: VersionTreeWorktreeRevealArgs
     }
   }, [
     request,
-    args.repoId,
+    args.rowKey,
     args.worktrees,
     args.versions,
     args.materialReady,
@@ -242,7 +242,7 @@ export function useVersionTreeWorktreeReveal(args: VersionTreeWorktreeRevealArgs
   return {
     highlightedRevealRowKey: reveal.highlightedRevealRowKey,
     forceReveal:
-      request && request.repoId === args.repoId
+      request && request.rowKey === args.rowKey
         ? { version: request.version, sequence: request.sequence }
         : null
   }

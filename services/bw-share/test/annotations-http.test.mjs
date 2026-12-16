@@ -23,12 +23,23 @@ test('annotations round-trip: public readback of an element annotation', async (
   const api = `${server.base}/api/shares/${created.id}/annotations`
 
   const posted = await writeRequest(api, {
+    intent: 'fix',
     author: '张三',
     text: '按钮文案建议改清楚',
-    target: { selector: '#go', text: '', rect: { x: 1, y: 2, width: 3, height: 4 } }
+    target: {
+      tagName: 'button',
+      context: { page: 'team', modal: null, form: 'private' },
+      selector: '#go',
+      text: '',
+      rect: { x: 1, y: 2, width: 3, height: 4 }
+    }
   })
   assert.equal(posted.status, 201)
   const annotation = await json(posted)
+  assert.equal(annotation.annotation.intent, 'fix')
+  assert.equal(annotation.annotation.target.tagName, 'button')
+  assert.deepEqual(annotation.annotation.target.context, { page: 'team', modal: null })
+  assert.equal((await writeRequest(api, { text: 'invalid', intent: 'done' })).status, 400)
   assert.equal(annotation.annotation.author, '张三')
   assert.equal(annotation.annotation.target.selector, '#go')
   assert.equal(annotation.annotation.target.text, '')
@@ -62,11 +73,12 @@ test('annotation edits and deletion check author and owner credentials', async (
     403
   )
 
-  const patch = (headers, text) =>
+  assert.equal('intent' in first.annotation, false)
+  const patch = (headers, text, intent = undefined) =>
     fetch(item(first.annotation.id), {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify({ text })
+      body: JSON.stringify({ text, intent })
     })
   assert.equal((await patch({ 'x-edit-token': created.editToken }, 'wrong owner')).status, 403)
   assert.equal((await patch({ 'x-delete-token': second.deleteToken }, 'wrong author')).status, 403)
@@ -79,6 +91,12 @@ test('annotation edits and deletion check author and owner credentials', async (
     ...first.annotation,
     text: 'corrected'
   })
+
+  assert.equal((await patch(author, 'invalid', 'done')).status, 400)
+  for (const intent of ['change', 'question', 'approve']) {
+    assert.equal((await json(await patch(author, 'edited', intent))).intent, intent)
+    assert.equal((await json(await patch(author, 'text only'))).intent, intent)
+  }
 
   // The share owner's edit token deletes any annotation without an author token.
   const ownerDelete = await fetch(item(second.annotation.id), {

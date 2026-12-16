@@ -34,8 +34,14 @@ def main():
         route = 'upstream = route["upstream"]'
         if text.count(route) != 1:
             raise RuntimeError("Review upstream per-request route selection before updating the pin")
-        relay.write_text(text.replace(trigger, "trigger_size = None").replace(
-            route, "upstream = self.server.source_upstream(route)"), encoding="utf8")
+        diagnose = "        packet_id = None\n        capture_meta = {}"
+        update = "        def update(**fields):"
+        if any(text.count(anchor) != 1 for anchor in (diagnose, update)):
+            raise RuntimeError("Review diagnostics hooks before updating the pin")
+        relay.write_text(text.replace(trigger, trigger + " if budget == DEFAULT_BUDGET_BYTES else None").replace(
+            route, "upstream = self.server.source_upstream(route)").replace(
+            diagnose, "        self.begin_monica_diagnostics(body, writes_responses, response_path, image_worker, prefix, budget)\n" + diagnose).replace(
+            update, update + "\n            self.update_monica_diagnostics(fields)"), encoding="utf8")
         providers = package / "providers.py"
         text = providers.read_text(encoding="utf8")
         get_applied = 'present, value = _get(data, record["keys"])'

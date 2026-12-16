@@ -1,3 +1,4 @@
+import { getObservedActiveProfileId } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -295,6 +296,7 @@ function getService(): W3AccountService {
   if (!service) {
     service = new W3AccountService({
       getConfig: () => getW3AccountConfig(),
+      getAttributionProfileId: getObservedActiveProfileId,
       getActiveProfileId: () => ensureActiveOrcaProfile().profile.id,
       ensureSessionProfile: async (orcaProfileId) => {
         return ensureW3SessionProfile({
@@ -318,8 +320,7 @@ function getService(): W3AccountService {
       fetch: async (partition, url, init: W3FetchInit): Promise<W3FetchResponse> => {
         try {
           const response = await session.fromPartition(partition).fetch(url, init)
-          const textPromise = response.text().catch(() => '')
-          return { status: response.status, url: response.url, text: () => textPromise }
+          return { status: response.status, url: response.url, text: () => response.text() }
         } catch {
           // Network-level failure: the service treats this as transient.
           return { status: 0, url: '', networkError: true, text: async () => '' }

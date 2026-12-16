@@ -86,6 +86,10 @@ export async function checkW3AccountIdentity(
     ) {
       return { state: 'login-failed' }
     }
+    if (response.status === W3_NOT_LOGGED_IN_STATUS) {
+      controller.abort()
+      return { state: 'unauthenticated' }
+    }
     let body = ''
     try {
       const raced = await Promise.race([response.text(), timeoutLatch])

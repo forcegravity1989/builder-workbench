@@ -196,8 +196,10 @@ export type GlobalSettings = GlobalSettingsBase & {
   openLinksInAppPreferencePrompted: boolean
   /** Opt-in: Shift+modifier click inverts openLinksInApp instead of always forcing the system browser. Off keeps the historical one-way escape hatch. */
   openLinksInAppModifierInverts?: boolean
-  /** Workbench opt-in: open links and local HTML previews from Workbench surfaces (file tree, acceptance reports, Quick Links, editor preview) in a new tab beside the source (right/adjacent group) instead of taking over the current pane. Off preserves upstream single-pane behavior. */
+  /** Workbench opt-in: open file-tree files, chat file links, acceptance reports, Quick Links and editor previews beside their source. Off keeps full-pane placement, pinning chat files to the source group. */
   openLinksAndPreviewsInSideTab?: boolean
+  /** Workbench toggle: show a standalone Annotate page element button in the built-in browser toolbar. Off restores the upstream 3-in-1 entry. */
+  browserStandaloneAnnotateButton?: boolean
   /** Show link actions on plain click in the terminal and chat; off restores modifier-click-only terminal links. */
   terminalLinkActionPopoverEnabled?: boolean
   /** Plain-click behavior for terminal links; optional for profiles saved before this setting existed. */
@@ -450,6 +452,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalActivity: boolean
   /** Experimental: pop-out Kanban dashboard for monitoring and opening agent terminals across worktrees. */
   experimentalAgentDashboardPopout?: boolean
+  workbenchShowVersionDirectory?: boolean
+  workbenchMergeWorkspaceHosts?: boolean
   /** Experimental: panel beside chats and terminals listing the agents each agent works with; off mounts nothing. */
   experimentalOrchestrationPanel?: boolean
   /** Experimental: icon-only app rail left of the workspace list for switching between Orca destinations; on for new profiles, off for profiles saved before this default. */

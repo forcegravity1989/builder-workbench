@@ -270,7 +270,7 @@ export function SidebarFeedbackDialog({
             {workbench
               ? t(
                   'auto.components.sidebar.SidebarFeedbackDialog.workbenchDescription',
-                  "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the BW user group's WeLink space using your current WeLink account."
+                  "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account."
                 )
               : t(
                   'auto.components.sidebar.SidebarFeedbackDialog.a828fa4aee',

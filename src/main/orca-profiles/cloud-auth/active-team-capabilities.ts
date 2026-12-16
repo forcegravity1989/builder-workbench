@@ -24,6 +24,10 @@ function getActiveCloudSession(): ActiveTeamProfile['session'] {
   return cloud && session && sessionBelongsToProfile(session, cloud) ? session : undefined
 }
 
+export function getObservedActiveProfileId(): string | undefined {
+  return active?.profile.id
+}
+
 export function getActiveTeamCapabilities(): OrcaCloudCapabilities | undefined {
   return getGoverningTeamCapabilities(getActiveCloudSession()?.capabilities)
 }

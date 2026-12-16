@@ -41,7 +41,7 @@ export function WorkbenchIntegrationsPane(): React.JSX.Element {
           <p className="text-xs text-muted-foreground">
             {t(
               'auto.components.settings.IntegrationsPane.imGroupDescription',
-              'Send reports and diagnostic files to the BW user-group space.'
+              'Send reports and diagnostic files to the WeLink feedback space.'
             )}
           </p>
         </div>

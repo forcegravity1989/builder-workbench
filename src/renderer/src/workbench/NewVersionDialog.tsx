@@ -1,5 +1,7 @@
+import type { Repo } from '../../../shared/repository/repo-types'
+import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import { ErrorDetails } from './error-feedback'
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Plus, LoaderCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -25,6 +27,14 @@ import { WORKFLOW_TREE_LABELS } from './version-labels'
 import type { VersionCatalogState } from './use-version-catalog'
 import { closeProjectPage } from './project-page-state'
 
+export type CreateVersionSelection = {
+  projects: readonly Repo[]
+  name: string
+  setName: (name: string) => void
+  onSelect: (key: string) => void
+  onClose: () => void
+}
+
 /**
  * 只准备流程树，不启动会话、自动化或预建目标/任务树。
  * 部分成功保留并逐步回报；已有版本从版本行补齐，不重复创建。
@@ -34,16 +44,19 @@ export function NewVersionDialog({
   catalog,
   projectKey,
   projectName,
-  onCreated,
-  onClose
+  selectedProject,
+  selection,
+  onCreated
 }: {
-  catalog: VersionCatalogState
-  projectKey: string | null
-  projectName: string | null
+  selectedProject: string
+  selection: CreateVersionSelection
+  catalog: VersionCatalogState | null
+  projectKey: string
+  projectName: string
   onCreated: (version: string) => void
-  onClose: () => void
 }): React.JSX.Element {
-  const [name, setName] = useState('')
+  const { name, setName, onSelect, onClose, projects } = selection
+  const nameInput = useRef<HTMLInputElement>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [report, setReport] = useState<VersionWorkspacePrepareResult | null>(null)
@@ -61,18 +74,18 @@ export function NewVersionDialog({
     if (!versionFlowBranch(value, 'plan') || !versionFlowBranch(value, 'acceptance')) {
       return '版本名不能组成合法的流程分支名，请换一个版本名。'
     }
-    const existing = (catalog.catalog?.entries ?? []).find(
+    const existing = (catalog?.catalog?.entries ?? []).find(
       (entry) => entry.version.toLowerCase() === value.toLowerCase()
     )
-    if (existing) {
+    if (existing && !(report?.version === value && prepareFailed(report))) {
       return `该版本已存在：${existing.version}`
     }
     return null
   }
 
   async function runPrepare(version: string): Promise<void> {
-    const { scope } = catalog
-    if (!scope) {
+    const scope = catalog?.scope
+    if (!catalog || !scope) {
       setFormError('项目工作区尚未就绪，请稍后再试')
       return
     }
@@ -146,27 +159,70 @@ export function NewVersionDialog({
         }
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent
+        className="max-w-md"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          nameInput.current?.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>新建版本</DialogTitle>
-          <DialogDescription>{projectName ?? '当前项目'}</DialogDescription>
+          <DialogDescription className="sr-only">{projectName ?? '当前项目'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">版本名</span>
-            <input
-              autoFocus
-              autoComplete="off"
-              placeholder="例如 v0.9"
-              value={name}
-              disabled={busy}
-              onChange={(event) => {
-                setName(event.target.value)
-                setFormError(null)
-              }}
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
-          </label>
+          <div className="grid gap-3 min-[381px]:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
+              <span className="font-medium">项目</span>
+              <select
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                disabled={busy}
+                value={selectedProject}
+                onChange={(event) => onSelect(event.target.value)}
+              >
+                {projects.map((repo) => (
+                  <option value={getRepoRowIdentity(repo)} key={getRepoRowIdentity(repo)}>
+                    {repo.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
+              <span className="font-medium">版本名</span>
+              <input
+                ref={nameInput}
+                autoComplete="off"
+                placeholder="例如 v0.9"
+                value={name}
+                disabled={busy}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  setFormError(null)
+                  setReport(null)
+                }}
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+            </label>
+          </div>
+          {!catalog?.scope &&
+            (catalog?.error ? (
+              <div role="status" className="flex items-center justify-between gap-2">
+                <ErrorDetails summary="无法读取项目工作区" detail={catalog.error} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={catalog.loading}
+                  onClick={catalog.reload}
+                >
+                  重试
+                </Button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-muted-foreground">
+                正在读取项目工作区…
+              </p>
+            ))}
           {formError ? (
             <ErrorDetails
               className="text-sm text-destructive"
@@ -204,7 +260,7 @@ export function NewVersionDialog({
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>
               {reportFailed ? '保留结果并关闭' : '取消'}
             </Button>
-            <Button type="submit" size="sm" disabled={busy}>
+            <Button type="submit" size="sm" disabled={busy || !catalog?.scope}>
               {busy ? (
                 <>
                   <LoaderCircle className="size-3.5 animate-spin" />

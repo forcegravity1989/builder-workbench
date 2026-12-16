@@ -70,7 +70,8 @@ export function workspaceBrowserLinkDestination(
       state,
       request.workspaceId,
       sessionHostId,
-      runtimeId === null && executionHostId === LOCAL_EXECUTION_HOST_ID
+      runtimeId === null && executionHostId === LOCAL_EXECUTION_HOST_ID,
+      request.url
     ),
     resource: { kind: 'website', url: request.url }
   }

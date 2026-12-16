@@ -6,7 +6,7 @@
 
 ## 范围与入口
 
-**范围**：把现有设置里的 **Orca Account** 页替换为 **W3 Account** 页。仅在桌面壳显示。未登录为居中欢迎卡片（主按钮「从系统浏览器复用登录」+ 次按钮「使用华为 W3 登录」手动兜底）；登录态以**W3 账号接口可信返回**判定，会话随专用分区持久化、重启后恢复。启动时若未登录自动执行一次会话桥接（零操作），登录确认后每 25 分钟静默续期；用户主动退出后两种自动桥接都停止（持久化，跨重启）。桥接失败或不可用回退手动登录窗口。登录所用 partition 即本机常规内置浏览器新标签的**默认专用 profile**（内网复用，见「会话与内网复用」）；不提供分区 / 会话管理 UI。
+**范围**：把现有设置里的 **Orca Account** 页替换为 **W3 Account** 页。仅在桌面壳显示。未登录为居中欢迎卡片（主按钮「从系统浏览器复用登录」+ 次按钮「使用华为 W3 登录」手动兜底）；登录态以**W3 账号接口可信返回**判定，会话随专用分区持久化、重启后恢复。启动时若未登录自动执行一次会话桥接（零操作），登录确认后每 25 分钟静默续期；用户主动退出后两种自动桥接都停止（持久化，跨重启）。桥接失败或不可用回退手动登录窗口。登录所用 partition 即本机常规内置浏览器访问 `huawei.com` 内网域（含子域）时的**默认专用 profile**（内网复用，见「会话与内网复用」；外站与空白新标签仍沿用用户设定的默认配置）；不提供分区 / 会话管理 UI。
 
 **入口**：设置 →（账户组）**W3 Account**。沿用现有 Orca Account 的导航位置与渲染骨架，只改标题、图标语义与页面内容；不新增工具栏入口。
 
@@ -35,7 +35,7 @@
   - **受信域约束**：登录页与账号接口 URL 必须 http(s)、有 host、无 userinfo，否则「未配置」；轮询响应若最终 URL 跳到其它 origin 一律不采信。
 - **总等待**：默认 **120s**（`ORCA_W3_LOGIN_TIMEOUT_MS`，限 5s–10min）；超时/取消/用户关窗都停止轮询、关闭登录窗口并清理 timer；成功立即关窗。
 - **不做 URL/Cookie 推定**：打开登录窗口、网页加载成功、Cookie 存在都不算登录完成；只有账号接口 200+可解析才 signed-in。
-- **会话与内网复用**：登录所用专用 partition（`persist:` 分区、`internal` 隐藏 profile、不可在设置列表删除）就是后续内置浏览器复用的会话——**本机（`LOCAL_EXECUTION_HOST_ID`）常规新标签默认使用该 profile**（薄挂载：remote/ssh runtime、显式 session profile、doc-preview、客户端路由标签不套用）；退出时清该 partition 全部存储（cookies/localstorage/indexdb/serviceworkers/cachestorage + cache），不影响其它 session/profile。
+- **会话与内网复用**：登录所用专用 partition（`persist:` 分区、`internal` 隐藏 profile、不可在设置列表删除）就是后续内置浏览器复用的会话——**本机（`LOCAL_EXECUTION_HOST_ID`）常规新标签与链接访问 `huawei.com` 族（`huawei.com` / `*.huawei.com`）时默认使用该 profile**，外站（如 `github.com`）与空白新标签遵循用户设定的默认配置，不被 W3 覆盖（薄挂载：remote/ssh runtime、显式 session profile、仓库显式绑定、非共享 scope、doc-preview、客户端路由标签不套用）；标签页处于该内部配置时，浏览器工具栏「配置文件」入口显示可读名称（`W3 账户` / `W3 Account`）而非原始 UUID；退出时清该 partition 全部存储（cookies/localstorage/indexdb/serviceworkers/cachestorage + cache），不影响其它 session/profile。
 - **验证入口（W3 会话内打开网页）**：已登录状态卡片内仅提供一个固定快捷方式「打开 W3 首页」（旁注域名 `w3.huawei.com`），点击即以 W3 会话打开默认地址 `https://w3.huawei.com/next/index_zh.html`（env `ORCA_W3_SHORTCUT_URL` 可覆盖，但其 host 必须为 `w3.huawei.com` 或显式配置的受信域）。**不做通用 URL 输入框与地址校验面板。** 主进程 `w3Account:openWeb`（无入参）仅在账号接口确认已登录时用**同一专用 partition** 新建强化验证窗口（nodeIntegration=false/contextIsolation=true/sandbox=true/无 preload、拒窗口内新窗口，约 1000×720）；未登录拒绝（`not-signed-in`）且不新建窗口；非受信域一律拒绝；可多次打开，关闭即清理引用。**限制**：验证窗口复用该分区可验证内网访问，但**常规内置浏览器标签仍需在某个工作区内创建**（无工作区无法开普通标签）。
 - **保留的边界**：W3 登录成功**不授权** Orca 云（Artifacts/Relay/Skill）；不提取/复制外部浏览器 Cookie；不引入 client_secret/令牌交换（**本方向不需要**）。
 
@@ -73,7 +73,7 @@
 
 - **登录完成判定**：**只有账号接口 200 + 可解析 `employeeNumber`/`uid` 才进入「登录完成」**；打开登录窗口、网页加载成功、Cookie 存在、URL 到过内网站点，都**不**作为登录完成依据。
 - **身份判定**：只有账号接口返回才显示姓名/工号（`displayName` 取 `cn=` 中文名）；否则只显示中性结论，不猜测。
-- **会话与内网复用**：登录专用 partition 即本机常规内置浏览器新标签的默认 profile（仅 local host；显式 profile/remote/ssh/doc-preview/客户端路由不套用）；profile 保持 `internal` 隐藏、不可删；退出清其存储并撤销默认挂载。
+- **会话与内网复用**：登录专用 partition 仅在本机（local host）常规内置浏览器访问 `huawei.com` 族 URL 时作为默认 profile，外站与空白标签沿用用户默认配置（显式 profile/仓库绑定/remote/ssh/doc-preview/客户端路由不套用）；profile 保持 `internal` 隐藏、不可删，工具栏显示可读名称而非 UUID；退出清其存储并撤销默认挂载。
 - **内部最小边界（不铺 UI）**：Cookie / 凭据不进 renderer 明文、AI 通道或日志；账号接口只访问受信默认域（可配置但需 http(s)+host 校验，防任意域）；不导入外部浏览器 Cookie；不注入/抓取登录页；TLS 与证书保留现有确认。
 
 **异常与失败**：
@@ -104,7 +104,7 @@
 4. **重启恢复**：桥接移植的 cookie 重启后仍有效（7 天 TTL），无需再次桥接即可恢复登录。
    4b. **周期续期**：登录确认后每 25 分钟静默重跑一次桥接；续期过程中不显示「桥接中」，状态、身份和分区未变时不重新广播、不清团队群列表缓存。账号接口返回 421 时显示未登录，后续续期恢复登录时同步更新页面。续期只在已确认登录过后武装；有登录窗口或手动桥接在跑时让位顺延。
    4c. **主动退出跨重启生效**：退出成功后启动自动桥接与周期续期都停止，重启应用也不会被自动登录复活；再次主动登录即恢复自动桥接与续期。退出标记写入或清理失败时报告失败，可重试。
-5. **内网复用**：登录成功后，本机（local）常规内置浏览器新标签默认使用 W3 专用 profile；显式 session profile / remote / ssh / doc-preview / 客户端路由不套用；退出后默认撤销并关闭该会话标签。
+5. **内网复用**：登录成功后，本机（local）常规内置浏览器访问 `huawei.com` 族 URL 默认使用 W3 专用 profile，外站（如 GitHub）与空白新标签仍沿用用户默认配置；标签处于 W3 内部配置时工具栏显示可读名称而非原始 UUID；显式 session profile / 仓库绑定 / remote / ssh / doc-preview / 客户端路由不套用；退出后默认撤销并关闭该会话标签。
    5b. **验证入口**：已登录卡片仅提供「打开 W3 首页」固定快捷方式（旁注 `w3.huawei.com`，不做通用 URL 输入）；`w3Account:openWeb` 无入参、默认打开 w3 首页/配置受信域、未登录拒绝、已登录用同一 partition 打开强化验证窗口（可多次）；普通浏览器标签仍需工作区（验证窗口不替代工作区标签）。
 6. 页面**不把 W3 会话传给 Orca cloud / Artifacts / Relay**，不出现这些云功能推广，也不声称 W3 登录授权它们。
 7. 界面与日志无凭据明文；无外部浏览器 Cookie 导入（桥接读取的是受控临时 Chrome profile 中由 SPES 免密产生的 cookie，非用户浏览器数据）；登录窗口无 Node/preload、sandbox+contextIsolation；账号接口仅受信域；TLS/证书保留现有确认。

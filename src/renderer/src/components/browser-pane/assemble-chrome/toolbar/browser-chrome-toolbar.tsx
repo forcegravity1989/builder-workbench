@@ -16,6 +16,9 @@ import {
 import { resolveBrowserSourceUnifiedTab } from '@/lib/browser/workspace/browser-workspace-source-resolution'
 import { useFloatingSplitTabClose } from '@/components/floating-terminal/workspace/use-floating-split-tab-close'
 import { MarkupDrawButton } from '../../annotate/markup-tools/MarkupDrawButton'
+import { useAppStore } from '@/store/index'
+import { BrowserAnnotateShortcutButton } from '@/workbench/browser/BrowserAnnotateShortcutButton'
+import { shouldShowBrowserStandaloneAnnotateButton } from '@/workbench/browser/annotate-shortcut-toggle'
 
 export type BrowserChromeOverflowMenuProps = {
   triggerRef: React.RefObject<HTMLButtonElement | null>
@@ -37,6 +40,7 @@ export function BrowserChromeToolbar({
   reloadLabel,
   extensionActions,
   elementTools,
+  preferPageAnnotation = false,
   markup,
   notes,
   shareControl,
@@ -58,6 +62,8 @@ export function BrowserChromeToolbar({
     | null
   /** Null where the page can't run the element picker; the row then offers Draw alone. */
   elementTools: BrowserChromeElementTools | null
+  /** Monica's webpage toolbar prioritizes annotation. Document previews use Orca's default. */
+  preferPageAnnotation?: boolean
   markup: BrowserChromeMarkupTool
   notes?: BrowserChromeNoteActions | null
   /** Share beside a document chip, which can't hold a nested button the way the address field does. */
@@ -71,6 +77,9 @@ export function BrowserChromeToolbar({
 }): React.JSX.Element {
   const closeTab = useFloatingSplitTabClose(closeTabOwner.worktreeId, (state) =>
     resolveBrowserSourceUnifiedTab(state, closeTabOwner.browserPageId, closeTabOwner.worktreeId)
+  )
+  const showStandaloneAnnotate = useAppStore((state) =>
+    shouldShowBrowserStandaloneAnnotateButton({ preferPageAnnotation, settings: state.settings })
   )
   const rowRef = useRef<HTMLDivElement>(null)
   const overflowTriggerRef = useRef<HTMLButtonElement>(null)
@@ -101,12 +110,18 @@ export function BrowserChromeToolbar({
     >
       {shareControl}
       {elementTools ? (
-        <BrowserAnnotateToolButton
-          tools={elementTools}
-          markup={markup}
-          notes={notes}
-          showTourAnchors={showTourAnchors}
-        />
+        <>
+          {showStandaloneAnnotate ? (
+            <BrowserAnnotateShortcutButton tools={elementTools} showTourAnchors={showTourAnchors} />
+          ) : null}
+          <BrowserAnnotateToolButton
+            tools={elementTools}
+            markup={markup}
+            notes={notes}
+            showTourAnchors={showTourAnchors && !showStandaloneAnnotate}
+            standaloneAnnotateActive={showStandaloneAnnotate}
+          />
+        </>
       ) : (
         <MarkupDrawButton
           onClick={markup.onToggle}

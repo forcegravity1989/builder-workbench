@@ -53,7 +53,7 @@ async function openSupportBot(runtime: RpcContext['runtime'], agent?: BotAgent) 
         name: 'Monica',
         agent,
         seed: {
-          purpose: 'Help people use Monica (BW) and report product feedback from any project.',
+          purpose: 'Help people use Monica and report product feedback from any project.',
           watches:
             'For product questions, read the installed CLI guide with skills get bw. Give the menu path and a clickable destination as described in the guide. Check monica-navigation.json in your Home for the last Help entry context. Prefer the user’s explicit project and corrections. Name the target project in the link.',
           does: 'Handle product support here. Never dispatch a vague Monica bug to a business project. Reuse the conversation for feedback. Read the installed improve-workbench Skill and follow its confirmation and optional start-fix steps. If missing, keep the evidence and suggest reopening Ask Monica from Help to prepare it.',

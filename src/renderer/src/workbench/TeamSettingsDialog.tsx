@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightLeft, LoaderCircle, Plus, Save, UsersRound, X } from 'lucide-react'
+import { LoaderCircle, Plus, Save, UsersRound, X } from 'lucide-react'
 import type { TeamDirectory } from '../../../shared/team-directory'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +22,7 @@ import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-
 import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
 import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsMembers } from './TeamSettingsMembers'
+import { TeamSettingsIdentity } from './TeamSettingsIdentity'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
 import {
   hasTeamBinding,
@@ -99,7 +100,7 @@ export function TeamSettingsDialog({
     if (!pendingSelection) {
       return
     }
-    const { groupId, spaceId } = pendingSelection
+    const { groupId, spaceId, name } = pendingSelection
     if (!directory) {
       setPendingSelection(null)
     }
@@ -108,9 +109,9 @@ export function TeamSettingsDialog({
       Boolean(remembered.groupId && remembered.spaceId) &&
       (groupId !== remembered.groupId || spaceId !== remembered.spaceId)
     if (switchingTeam || changingBinding) {
-      void loadDirectory(groupId, spaceId, 'switch')
+      void loadDirectory(groupId, spaceId, 'switch', name)
     } else {
-      void loadDirectory(groupId, spaceId, 'bind').then(syncLoadedTeamHosts)
+      void loadDirectory(groupId, spaceId, 'bind', name).then(syncLoadedTeamHosts)
     }
   }
 
@@ -161,7 +162,8 @@ export function TeamSettingsDialog({
   async function loadDirectory(
     requestedGroupId: string,
     requestedSpaceId: string,
-    operation: 'read' | 'bind' | 'switch' | 'refresh' = 'read'
+    operation: 'read' | 'bind' | 'switch' | 'refresh' = 'read',
+    name?: string
   ): Promise<boolean> {
     if (reading.current) {
       return false
@@ -191,7 +193,7 @@ export function TeamSettingsDialog({
       setDirectoryBase(JSON.stringify(result.directory))
       directoryFileIdRef.current = result.fileId
       setCurrentMemberId(result.currentMemberId)
-      rememberTeamBinding(result.directory.team_group_id, result.directory.team_space_id)
+      rememberTeamBinding(result.directory.team_group_id, result.directory.team_space_id, name)
       if (operation === 'switch') {
         setSelectedProjectId('')
         setProjectRegisterOpen(false)
@@ -413,7 +415,7 @@ export function TeamSettingsDialog({
           </DialogHeader>
         ) : (
           <DialogHeader>
-            <DialogTitle>{switchingTeam ? '切换团队' : '连接团队'}</DialogTitle>
+            <DialogTitle>{switchingTeam ? '修改团队' : '连接团队'}</DialogTitle>
             <DialogDescription className="sr-only">
               {switchingTeam
                 ? '按名称选择新的 WeLink 群。'
@@ -448,30 +450,13 @@ export function TeamSettingsDialog({
           />
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-2.5 py-2">
-              <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-1.5">
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">团队群 ID</dt>
-                  <dd className="font-mono text-sm break-all">{directory.team_group_id}</dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">群空间 ID</dt>
-                  <dd className="font-mono text-sm break-all">{directory.team_space_id}</dd>
-                </div>
-              </dl>
-              <Button
-                ref={switchButton}
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="ml-auto"
-                disabled={busy}
-                onClick={beginSwitch}
-              >
-                <ArrowRightLeft />
-                切换团队
-              </Button>
-            </div>
+            <TeamSettingsIdentity
+              binding={savedBinding}
+              directory={directory}
+              editButtonRef={switchButton}
+              busy={busy}
+              onEdit={beginSwitch}
+            />
             <div className="max-h-[58vh] space-y-3 overflow-y-auto scrollbar-sleek px-0.5">
               <TeamSettingsMembers
                 hosts={directory.hosts}
@@ -600,7 +585,7 @@ export function TeamSettingsDialog({
             <Dialog open={filePreviewOpen} onOpenChange={setFilePreviewOpen}>
               <DialogContent className="sm:max-w-[560px]">
                 <DialogHeader>
-                  <DialogTitle>BW/team.json</DialogTitle>
+                  <DialogTitle>团队目录文件</DialogTitle>
                   <DialogDescription className="sr-only">
                     当前团队目录将写入群空间的内容。
                   </DialogDescription>
@@ -619,7 +604,7 @@ export function TeamSettingsDialog({
           className="absolute top-4 right-4"
           onClick={closeDialog}
           disabled={busy}
-          aria-label={switchingTeam ? '取消切换团队' : '关闭团队设置'}
+          aria-label={switchingTeam ? '取消修改团队' : '关闭团队设置'}
         >
           <X className="size-4" />
         </Button>

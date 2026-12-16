@@ -81,7 +81,7 @@ export function ProjectWallCard({
   mode?: WallCardMode
   switching: boolean
   configured: boolean
-  onOpen(repo?: Repo): void
+  onOpen(repo?: Repo, filterRepoIds?: readonly string[]): void
   onOverview(): void
   onClone(slot: WallRepoSlot): void
   onConfigure(trigger: HTMLButtonElement): void
@@ -132,7 +132,7 @@ export function ProjectWallCard({
           data-contextual-tour-target="workbench-wall-project"
           title={card.displayName}
           disabled={switching}
-          onClick={() => onOpen()}
+          onClick={() => onOpen(undefined, project.repoIds)}
         >
           {card.displayName}
         </button>

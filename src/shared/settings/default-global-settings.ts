@@ -154,8 +154,10 @@ export function buildDefaultSettings(args: {
     openLinksInAppPreferencePrompted: false,
     openLinksInAppModifierInverts: false,
     openLinksInAppInBackground: false,
-    // Workbench opt-in; off keeps upstream full-pane behavior so the setting is a non-disruptive add-on.
+    // Workbench opt-in; off keeps files and previews in the current pane.
     openLinksAndPreviewsInSideTab: false,
+    // Monica defaults to a standalone one-click page annotation button; off restores Orca's 3-in-1 button.
+    browserStandaloneAnnotateButton: true,
     terminalLinkActionPopoverEnabled: true,
     terminalLinkClickBehavior: 'actions',
     terminalUrlMiddleClickBehavior: 'open',

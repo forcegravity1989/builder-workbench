@@ -26,6 +26,10 @@ import {
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
 import { type LinkedSkills, NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
+import {
+  applyWindowsLaunchEnvironment,
+  readWindowsLaunchEnvironment
+} from '../../../pty/environment/windows-persisted-environment'
 
 /** Where a launch's shared inputs come from. */
 export type StructuredAgentLaunchSources = {
@@ -78,6 +82,8 @@ export type StructuredAgentLaunchBasis = {
   baseEnvironment(): Promise<Record<string, string>>
   /** The user's overlay for this agent; empty when none. */
   launchEnv(): Record<string, string>
+  /** Filter stale inherited values before assembling provider launch inputs. */
+  filterInheritedEnvironment?(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
   /** The base environment with the user's overlay laid over it. */
   environment(): Promise<Record<string, string>>
   /** Null when the chat gets no visuals. */
@@ -199,9 +205,18 @@ async function composedPart<L>(
   // The launch after one refused its daemon front gets its tools at the app's own address.
   const mayFront = !read && !takeProviderRelayFrontRefused(record.sessionId)
   const pin = (front: string | null) => !read && pinProviderRelayFront(record.sessionId, front)
+  const saved = read ? null : readWindowsLaunchEnvironment()
   const readEnvironments = () => ({
-    base: once(sources.resolveBaseEnvironment),
-    agent: once(() => sources.resolveAgentEnvironment(definition.agent))
+    base: once(async () =>
+      applyWindowsLaunchEnvironment(await sources.resolveBaseEnvironment(), saved)
+    ),
+    agent: once(async () =>
+      applyWindowsLaunchEnvironment(
+        await sources.resolveAgentEnvironment(definition.agent),
+        saved,
+        saved ? launchEnv() : undefined
+      )
+    )
   })
   let environments = readEnvironments()
   const refresh = sources.refreshAfterMissingProgram
@@ -212,6 +227,12 @@ async function composedPart<L>(
     launchDirectory,
     baseEnvironment: () => environments.base(),
     launchEnv,
+    ...(saved && {
+      filterInheritedEnvironment: (env: NodeJS.ProcessEnv) =>
+        Object.fromEntries(
+          Object.entries(env).filter(([key]) => !saved.removed.has(key.toUpperCase()))
+        )
+    }),
     environment: () => environments.agent(),
     // A read-only session gets no visuals folder, which is a place it could write.
     visuals: once(async () =>
@@ -266,10 +287,16 @@ async function composedPart<L>(
   pin(null)
   await sources.prepareLaunch?.(record, await launchDirectory())
   const composed = await part(basis, identity)
+  const supplied = new Set(Object.keys(composed.env).map((key) => key.toUpperCase()))
+  const removed = saved ? [...saved.removed].filter((name) => !supplied.has(name)) : []
   return {
     ...composed,
     // Why: applied once here so no agent can opt out of stripping the launching pane's identity.
-    inheritedEnvToDelete: [...STRUCTURED_CHILD_ENV_TO_DELETE, ...composed.inheritedEnvToDelete],
+    inheritedEnvToDelete: [
+      ...STRUCTURED_CHILD_ENV_TO_DELETE,
+      ...composed.inheritedEnvToDelete,
+      ...removed
+    ],
     cwd: await basis.launchDirectory()
   }
 }

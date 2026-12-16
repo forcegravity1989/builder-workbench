@@ -1,4 +1,210 @@
 {
+  "codexDiagnostics": {
+    "timeline": {
+      "cancelled": "Stopped",
+      "proxy": "Proxy connection failed",
+      "upstream": "Upstream error",
+      "complete": "Completed",
+      "network": "Connection interrupted",
+      "local": "Preparation failed",
+      "summary": "Summary",
+      "main": "Main request",
+      "timeout": "Upstream timed out",
+      "prepared": "Prepared only",
+      "sending": "Sending started",
+      "sent": "Body sent",
+      "response": "Response received",
+      "unknown": "Delivery unknown",
+      "not_needed": "No summary needed",
+      "not_found": "No saved summary found",
+      "scope_mismatch": "Scope differs",
+      "out_of_range": "Coverage out of range",
+      "prefix_mismatch": "History prefix differs",
+      "invalid_cut": "Unsafe cut",
+      "hit": "Saved summary matched",
+      "expired": "Expired",
+      "invalid": "Invalid saved summary",
+      "unavailable": "Storage unavailable",
+      "exact": "Exact match",
+      "normalized": "Catalog changed",
+      "fallback": "Earlier summary reused",
+      "legacy": "Previous format verified",
+      "rebuild": "Rebuilding",
+      "preserved": "Storage unchanged",
+      "saved": "Saved",
+      "saveSkipped": "Save skipped",
+      "restore": "{{input}} input · {{stored}} saved · {{reused}} reused · {{added}} newly covered · {{nodes}} checkpoints · {{ms}} ms to verify",
+      "invalid_native": "Invalid native checkpoint",
+      "overview": "Inbound {{size}} B · Limit {{budget}} B · {{valid}} valid summaries · {{total}} ms total (includes queue and proxy waits)",
+      "queue": "Queued {{ms}} ms",
+      "skipped": "Earlier steps omitted: {{count}}",
+      "progress": "Covered {{items}} items · Candidate {{size}} B · Best {{best}} B",
+      "transfer": "{{size}} B · {{ms}} ms including {{count}} CONNECT 407 responses and {{wait}} ms backoff",
+      "first": "First body read at {{ms}} ms"
+    },
+    "overflow_compaction_timeout": "Upstream summary timed out",
+    "calls": "Summary calls",
+    "lastWire": "Last local request size (bytes)",
+    "reason": "Stopped because",
+    "overflow_compaction_call_limit": "Summary call limit reached",
+    "overflow_compaction_time_limit": "Summary time limit reached",
+    "overflow_no_safe_prefix": "No older history can be summarized safely",
+    "overflow_compaction_too_large": "Even the smallest summary request exceeds the limit",
+    "overflow_compaction_no_progress": "The summary did not reduce the request size",
+    "overflow_compaction_empty": "The summary was empty",
+    "overflow_compaction_upstream_error": "Upstream rejected the summary request",
+    "overflow_tool_pairing": "Tool calls and results cannot be paired safely",
+    "overflow_compaction_response_limit": "Summary response exceeds the local size limit",
+    "overflow_compaction_invalid_response": "Invalid upstream summary response",
+    "overflow_compaction_failed": "Upstream summary failed",
+    "overflow_compaction_incomplete": "Incomplete upstream summary response",
+    "overflow_compaction_nontext": "Invalid or non-text summary content",
+    "overflow_invalid_json": "Request body could not be parsed",
+    "overflow_unknown_thread": "Missing session identifier",
+    "overflow_unsupported_input": "A full input list is required",
+    "overflow_stateful_input": "Request references server-side conversation state",
+    "overflow_body_limit": "Rewritten request exceeds the local parsing limit",
+    "overflow_wire_budget": "The request still exceeds the upload limit",
+    "reading": "Reading…",
+    "statusUnknown": "Status unknown",
+    "requestCount": "Request count",
+    "summaryFailed": "Summary failed",
+    "turn": "Turn",
+    "nextHop": "Sent to the next local relay",
+    "unknown": "Unknown thread",
+    "title": "Request diagnostics",
+    "view": "View diagnostics",
+    "description": "Codex request sizes and summary activity by session.",
+    "search": "Search by name or workspace",
+    "thread": "Thread {{id}}",
+    "other": "Other threads ({{count}})",
+    "noMatches": "No threads match your search.",
+    "active": "Collecting",
+    "inactive": "Collection off",
+    "stop": "Stop collection",
+    "start": "Start collection",
+    "unavailable": "Request diagnostics unavailable. Reconnecting…",
+    "waiting": "Waiting for requests",
+    "empty": "Start collection to see requests.",
+    "units": "Sizes in bytes (B)",
+    "request": "Request",
+    "summary": "Summary",
+    "raw": "Original",
+    "encoded": "After Zstd",
+    "outbound": "Sent",
+    "created": "New summary",
+    "reused": "Reused summary",
+    "direct": "Forwarded",
+    "failed": "Interrupted",
+    "compact": "Native compact",
+    "image": "Image analysis",
+    "generation": "Generation",
+    "items": "Input items",
+    "covered": "Items covered by summary",
+    "tokens": "Input tokens · upstream response usage"
+  },
+  "codexRetry": {
+    "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
+    "waiting": "Codex is still retrying. You can wait or stop this turn.",
+    "queue": "Your request is queued. You can wait or stop this turn.",
+    "summary": "Summarizing your conversation in sections. You can wait or stop this turn.",
+    "progress": "Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn."
+  },
+  "codexSharing": {
+    "title": "LAN sharing",
+    "hide": "Hide",
+    "manage": "Manage sharing",
+    "scope": "For your own devices. Keep links private. After changing quota, restart open Codex clients that use the default Windows configuration.",
+    "unavailable": "Could not read LAN sharing.",
+    "failed": "Sharing action failed.",
+    "reading": "Reading sharing status…",
+    "quota": "Quota",
+    "exit": "Network exit",
+    "quotaTip": "Borrowing quota leaves your network exit selection as is. If you use a proxy, use the same proxy on both devices for a consistent network exit.",
+    "exitTip": "Codex requests use the selected device’s network. “This device” means your current computer. When borrowing only the exit, requests to loopback addresses such as localhost still go to the custom Codex service on this computer.",
+    "local": "This device",
+    "unknown": "Unconfirmed",
+    "restoreLocal": "Use this device",
+    "issue": "Create link",
+    "import": "Use a link",
+    "copied": "Link copied.",
+    "incoming": "Borrowed",
+    "outgoing": "Provided",
+    "available": "Available",
+    "offline": "Unavailable",
+    "requests": "requests",
+    "estimatedUsage": "Estimated use",
+    "copy": "Copy link",
+    "copyFailed": "Could not copy the link. Try Copy link again.",
+    "activate": "Activate",
+    "revoke": "Revoke",
+    "remove": "Remove",
+    "device": "Device name",
+    "link": "Sharing link",
+    "limit": "Quota limit (USD)",
+    "createCopy": "Create and copy"
+  },
+  "antigravityDiagnostics": {
+    "title": "Request diagnostics",
+    "view": "View diagnostics",
+    "description": "Live Antigravity gzip relay compression metrics and auto-compact activity.",
+    "reading": "Reading…",
+    "relayOn": "Relay enabled",
+    "relayOff": "Relay off",
+    "endpoint": "Endpoint",
+    "endpointIdle": "Idle (starts with session)",
+    "threshold": "Auto-compact",
+    "thresholdOff": "Off (1 MB wire fallback)",
+    "thresholdCustom": "Custom {{value}}",
+    "refresh": "Refresh",
+    "clear": "Clear",
+    "unavailable": "Request diagnostics unavailable. Retrying…",
+    "empty": "No Antigravity relay requests or auto-compact events recorded yet.",
+    "recordCount": "Records",
+    "privacyNotice": "In-memory only; request bodies, headers, and credentials are never stored.",
+    "totalRequests": "Requests",
+    "bytesTransferred": "Original / Wire",
+    "compressionRatio": "Ratio / Saved",
+    "savedAmount": "Saved {{size}}",
+    "cacheHits": "Z_FULL_FLUSH hits",
+    "reusedAmount": "Reused {{size}}",
+    "autoCompacts": "Auto /compact",
+    "compactSucceeded": "{{count}} succeeded",
+    "colTime": "Time",
+    "colEndpoint": "Endpoint / Event",
+    "colRaw": "Original",
+    "colWire": "Compressed",
+    "colRatio": "Ratio",
+    "colDuration": "Duration",
+    "colStatus": "Status",
+    "passthrough": "Pass",
+    "aborted": "Aborted",
+    "reasonWireBudget": "1 MB wire budget",
+    "reasonTokens": "Token threshold",
+    "compacted": "Compacted",
+    "compactFailed": "Failed"
+  },
+  "antigravityOptimizer": {
+    "title": "Request optimization",
+    "scopeLabel": "What does Antigravity request optimization do?",
+    "scope": "Routes Antigravity requests through an in-process incremental gzip relay to shrink multi-turn payloads and delay compaction. New sessions apply changes immediately; explicit MONICA_ANTIGRAVITY_GZIP_RELAY env var overrides this toggle.",
+    "enabling": "Enabling…",
+    "disabling": "Disabling…",
+    "retry": "Read again",
+    "reading": "Reading…",
+    "unavailable": "Could not read Antigravity request optimization settings.",
+    "autoCompactThreshold": "Auto-compact threshold",
+    "thresholdInfoLabel": "How does auto-compact threshold work?",
+    "thresholdInfo": "Automatically runs /compact when session context reaches this token count. Turning the token threshold off still keeps the 1 MB wire-budget safety net active.",
+    "wireBudgetFallback": "Token threshold is off; the 1 MB wire-budget fallback remains active.",
+    "custom": "Custom",
+    "off": "Off",
+    "customInputLabel": "Custom auto-compact threshold",
+    "increase": "Increase by 10K",
+    "decrease": "Decrease by 10K",
+    "save": "Save",
+    "rangeHint": "Enter a value between 50K and 2000K tokens."
+  },
   "codexOptimizer": {
     "title": "Request optimization",
     "scopeLabel": "Which Codex sessions are affected?",
@@ -8,6 +214,7 @@
     "increase": "Increase by 0.1 MB",
     "decrease": "Decrease by 0.1 MB",
     "budget": "Maximum request size",
+    "custom": "Custom",
     "vision": "Isolated image analysis",
     "save": "Save",
     "restore": "Restore original configuration",
@@ -656,7 +863,8 @@
       "findOnPage": "Find on page",
       "profile": "Profile",
       "annotateModeWithShortcut": "Annotate, grab or draw ({{value0}})",
-      "annotateMode": "Annotate, grab or draw"
+      "annotateMode": "Annotate, grab or draw",
+      "annotateShortcutWithKey": "{{value0}} ({{value1}})"
     },
     "loadStall": {
       "waitingForHost": "Waiting for {{host}}…"
@@ -1069,8 +1277,14 @@
         "headingDescription": "Where remote workspace pages render, and where their network traffic leaves from."
       },
       "openLinksInSideTab": {
-        "title": "Open links and previews in a side tab",
-        "description": "Open files from the file tree, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Off keeps the default single-pane behavior."
+        "title": "Links & previews layout",
+        "description": "Choose whether files, links, and HTML previews open full-pane in the current pane or side by side in a split pane.",
+        "optionCurrentPane": "Current pane",
+        "optionSplitPane": "Split pane"
+      },
+      "standaloneAnnotateButton": {
+        "title": "Standalone annotate button",
+        "description": "Show a dedicated Annotate page element button in the built-in browser toolbar for one-click annotation. Turn off to restore the combined tool button."
       },
       "userAgent": {
         "title": "Browser identity",
@@ -7429,7 +7643,9 @@
           "unavailable": "Not scanned"
         },
         "sources": {
-          "heading": "Skill folders"
+          "heading": "Skill folders",
+          "summary": "{{sources}} sources · {{folders}} folders scanned",
+          "other": "Other folders ({{total}})"
         },
         "sourceKind": {
           "home": "Home",
@@ -7821,6 +8037,8 @@
           "3bb655c117": "Back"
         },
         "AddRepoSteps": {
+          "finishingClone": "Finishing clone…",
+          "importingProject": "Importing project…",
           "569326d9cc": "Choose folder",
           "a93ef169b5": "Browse host filesystem",
           "2ce3f6edf8": "/path/to/destination",
@@ -8098,7 +8316,7 @@
           "imagesNotIncluded": "Feedback sent. Your screenshots could not be uploaded and were not included.",
           "withoutGitHubIdentity": "Your feedback will not include GitHub account information.",
           "omitGitHubIdentity": "Do not include GitHub account information",
-          "workbenchDescription": "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the BW user group's WeLink space using your current WeLink account."
+          "workbenchDescription": "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account."
         },
         "SidebarFilter": {
           "e3b3898218": "Add project",
@@ -10162,7 +10380,7 @@
           "buildGroupTitle": "Build",
           "codeHostGroupDescription": "CLIs for tasks, pull requests, merge requests, and review status.",
           "codeHostGroupTitle": "Code hosting",
-          "imGroupDescription": "Send reports and diagnostic files to the BW user-group space.",
+          "imGroupDescription": "Send reports and diagnostic files to the WeLink feedback space.",
           "imGroupTitle": "Reports and diagnostics"
         },
         "KagiSessionLinkForm": {
@@ -12490,7 +12708,7 @@
             "cloudbuildTitle": "CloudBuild Integration",
             "welinkCliKeyword": "welink-cli",
             "welinkKeyword": "welink",
-            "welinkDescription": "welink-cli installation and login for reports and diagnostics in the BW user-group space.",
+            "welinkDescription": "welink-cli installation and login for reports and diagnostics in the WeLink feedback space.",
             "welinkTitle": "WeLink Integration",
             "codehubCliKeyword": "codehub-cli",
             "codehubKeyword": "codehub",
@@ -13433,7 +13651,7 @@
                   "welinkInstallButton": "Install WeLink CLI",
                   "welinkLoginTerminalAriaLabel": "WeLink login terminal",
                   "welinkLoginTitle": "WeLink login",
-                  "welinkMissing": "Install welink-cli to send reports and diagnostic files to the BW user-group space. Installation requires npm and access to the internal package registry. You can set this up later if unavailable.",
+                  "welinkMissing": "Install welink-cli to send reports and diagnostic files to the WeLink feedback space. Installation requires npm and access to the internal package registry. You can set this up later if unavailable.",
                   "welinkNotAuthenticated": "welink-cli is installed but not authenticated.",
                   "welinkUnavailable": "welink-cli status is not available in this runtime yet."
                 }
@@ -17495,7 +17713,7 @@
           "bw_setup_later_description": "You can connect or retry GitHub, CodeHub, and WeLink in Settings → Integrations.",
           "welink_name": "WeLink",
           "welink_optional": "(optional)",
-          "welink_description": "Send reports and diagnostics to the BW user-group space.",
+          "welink_description": "Send reports and diagnostics to the WeLink feedback space.",
           "welink_unavailable": "welink-cli status is not available in this runtime yet.",
           "welink_install_button": "Install WeLink CLI",
           "welink_login_title": "WeLink login",
@@ -18314,7 +18532,7 @@
             "tasksConnectedSummary": "<sources/> connected for tasks",
             "codeHostTasksSummary": "<provider>{{provider}}</provider> issues available as tasks · add Linear or Jira if your team plans work there",
             "bw_code_host_description": "Connect either provider to use tasks and see code review status.",
-            "reports_description": "Send reports and diagnostic files to the BW user-group space. You can skip this if the internal network is unavailable and set it up later in Settings → Integrations.",
+            "reports_description": "Send reports and diagnostic files to the WeLink feedback space. You can skip this if the internal network is unavailable and set it up later in Settings → Integrations.",
             "reports_title": "Reports and diagnostics (optional)"
           },
           "connect": {
@@ -19796,6 +20014,8 @@
             "d2a7092e6e": "Annotation comment",
             "b472c5fe03": "Add browser annotation",
             "b5ba6085de": "Question",
+            "annotationFix": "Fix",
+            "annotationApprove": "Approve",
             "143204e423": "Change",
             "b71dc3d930": "Reconnect",
             "168350ae6a": "Click or hover an element, then press C to copy or S to screenshot.",
@@ -29801,6 +30021,17 @@
         "membersCount": "Members {{count}}",
         "noMembers": "No bots in this group"
       },
+      "memberList": {
+        "triggerLabel_one": "{{count}} member",
+        "triggerLabel_other": "{{count}} members",
+        "triggerAria": "View group members ({{count}})",
+        "defaultResponder": "Default",
+        "statusWorking": "Working",
+        "statusPaused": "Paused",
+        "statusOffline": "Offline",
+        "statusReady": "Ready",
+        "openBotHome": "Open {{name}}"
+      },
       "deliveryUnconfirmed": "Delivery unconfirmed",
       "starting": "Starting…",
       "notStarted": "Not started",
@@ -30310,6 +30541,16 @@
         "personal": "Personal assistant"
       },
       "paletteLine": "Bot template",
+      "bw-pr-review": {
+        "name": "PR and MR review",
+        "line": "Reviews GitHub pull requests and CodeHub merge requests you hand it.",
+        "firstChat": "Tell the owner to @mention this bot in workspace chat or use Hand to bot from the workspace menu. Ask for any project-specific review criteria they want to add. When they request a review, use the workbench-pr-review skill.",
+        "watches": "A GitHub pull request or CodeHub merge request identified by the owner or their workspace",
+        "does": "Reviews the current diff and posts the findings as a comment using the signed-in CLI.",
+        "reports": "In chat and on the pull request or merge request",
+        "example1": "Reviewed commit abc1234: failed requests skip cleanup. See src/request.ts:42.",
+        "example2": "Posted the findings on the merge request."
+      },
       "pr-review": {
         "name": "Pull request review",
         "line": "Reviews pull requests you’re asked to review and lists risky changes.",
@@ -31408,14 +31649,17 @@
         "bindingSaved": "Bound project written to the bot’s memory",
         "bindingFailed": "Save failed, please try again",
         "title": "WeLink",
-        "connection": "Gateway connection",
-        "credentialsMissing": "Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.",
         "ak": "AK",
         "sk": "SK",
         "save": "Save and reconnect",
         "project": "Bound project",
         "projectPlaceholder": "Choose a project on this computer",
-        "projectNoneAvailable": "No projects on this computer yet"
+        "projectNoneAvailable": "No projects on this computer yet",
+        "groupParallel": "Parallel group chats",
+        "groupParallelDetail": "Each sender talks in their own conversation. Switching either way starts everyone over on their next message.",
+        "parallelOn": "Parallel: each sender gets their own conversation, starting fresh",
+        "parallelOff": "Serial: the group shares one conversation, starting fresh",
+        "modeFailed": "Save failed, please try again"
       }
     },
     "items": {
@@ -31824,6 +32068,7 @@
     "templateSkills": {
       "nameWithFolder": "{{name}} ({{folder}})",
       "prReviewChecklist": "pr-review-checklist",
+      "workbenchPrReview": "workbench-pr-review",
       "bugReproduction": "bug-reproduction",
       "ciFailureTriage": "ci-failure-triage",
       "releaseReadiness": "release-readiness",
@@ -31838,6 +32083,7 @@
       "workspaceHygiene": "workspace-hygiene",
       "lines": {
         "pr-review-checklist": "Read a diff for behaviour changes, missing tests and risky edits; cite each finding.",
+        "workbench-pr-review": "Review the requested GitHub pull request or CodeHub merge request and post a comment.",
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
         "ci-failure-triage": "Tell a flaky check from a real failure or broken infrastructure, and find the commit that started it.",
         "release-readiness": "What blocks a release and how to list it: checks, reviews, open blockers.",
@@ -32752,6 +32998,13 @@
     }
   },
   "workbench": {
+    "sidebar": {
+      "mergeWorkspaceHosts": "Merge workspaces across hosts",
+      "versionDirectory": {
+        "title": "Show version directory",
+        "guideHint": "To replay this guide, turn on Show version directory under Filters in Workspace options."
+      }
+    },
     "groupAdmission": {
       "chooseWslFolder": "Choose a folder in the WSL filesystem",
       "hostUnavailable": "The project group host is unavailable. Reconnect and try again.",
@@ -32765,7 +33018,7 @@
       "registrationChanged": "The project registration changed. Close this dialog and confirm removal again."
     },
     "worktreeCopy": {
-      "menu": "Copy and Continue…"
+      "menu": "Copy to Another Machine…"
     },
     "readOnlyHost": {
       "actionRefused": "Action failed. This host is read-only.",

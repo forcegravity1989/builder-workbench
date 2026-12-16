@@ -5,7 +5,6 @@ import {
 } from '../../../../../../shared/workspace-view/workspace-row-filters'
 import { resolveVisibleWorkspaceHostIds } from '../../../../../../shared/workspace-view/workspace-host-visibility'
 import type { AppState } from '../../../../store/types'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type {
   ExecutionHostId,
   ExecutionHostScope
@@ -24,8 +23,6 @@ export type SidebarFilterState = {
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   workspaceHostScope?: ExecutionHostScope
 }
-
-const NO_SELECTED_PROJECTS: string[] = []
 
 export function sidebarWorkspaceRowFilters(state: SidebarFilterState): WorkspaceRowFilters {
   return {
@@ -50,11 +47,10 @@ let cachedSidebarFilterState: Pick<AppState, keyof SidebarFilterState> | undefin
 export function selectSidebarFilterState(
   state: AppState
 ): Pick<AppState, keyof SidebarFilterState> {
-  const filterRepoIds = isWorkbenchShell() ? NO_SELECTED_PROJECTS : state.filterRepoIds
   if (
     cachedSidebarFilterState &&
     cachedSidebarFilterState.showSleepingWorkspaces === state.showSleepingWorkspaces &&
-    cachedSidebarFilterState.filterRepoIds === filterRepoIds &&
+    cachedSidebarFilterState.filterRepoIds === state.filterRepoIds &&
     cachedSidebarFilterState.hideDefaultBranchWorkspace === state.hideDefaultBranchWorkspace &&
     cachedSidebarFilterState.hideAutomationGeneratedWorkspaces ===
       state.hideAutomationGeneratedWorkspaces &&
@@ -71,7 +67,7 @@ export function selectSidebarFilterState(
   }
   cachedSidebarFilterState = {
     showSleepingWorkspaces: state.showSleepingWorkspaces,
-    filterRepoIds,
+    filterRepoIds: state.filterRepoIds,
     hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces: state.hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces: state.hideCliCreatedWorkspaces,

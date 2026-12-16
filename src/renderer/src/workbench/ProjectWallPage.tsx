@@ -368,10 +368,10 @@ export function ProjectWallPage() {
                               }
                             })
                           }
-                          onOpen={(repo = card.primaryRepo) =>
+                          onOpen={(repo = card.primaryRepo, filterRepoIds = [repo.id]) =>
                             leave(() => {
                               setSwitching(card.project.key)
-                              void continueProjectWork(repo)
+                              void continueProjectWork(repo, filterRepoIds)
                                 .catch((error) =>
                                   notifyWorkbenchError(
                                     '无法打开项目',

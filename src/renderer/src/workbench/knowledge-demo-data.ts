@@ -57,7 +57,7 @@ export const KB_GAPS: KbGap[] = [
     state: 'ok',
     ask: null,
     design: '执行面 = 原生终端 + 建树序。废弃外部 Orca 嵌页。',
-    impl: 'Workbench 叠层已按 ADR 走 Orca 执行核 + TaskPage。'
+    impl: 'Monica 已按 ADR 走 Orca 执行核 + TaskPage。'
   },
   {
     id: 'g-agents',
@@ -72,7 +72,7 @@ export const KB_GAPS: KbGap[] = [
 export const KB_AUDIT = {
   when: '09-15',
   last: '09-15 周二 20:00 · 自动',
-  issue: '#120 Workbench 保真'
+  issue: '#120 Monica 保真'
 } as const
 
 export const KB_NOTE_KINDS: { key: KbNoteKind; name: string }[] = [

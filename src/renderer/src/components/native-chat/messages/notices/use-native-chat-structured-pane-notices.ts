@@ -1,3 +1,4 @@
+import { useWorkbenchCodexRetryNotice } from '@/workbench/use-codex-retry-notice'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -162,8 +163,15 @@ export function useNativeChatStructuredPaneNotices({
     },
     t
   )
+  const retryNotice = useWorkbenchCodexRetryNotice(
+    props.agent === 'codex' ? props.sessionId : null,
+    controller,
+    structureRows
+  )
   if (hostNotice) {
     notices.push(hostNotice)
+  } else if (retryNotice) {
+    notices.push(retryNotice)
   }
   // One Sign in on screen: while the composer's notice or Antigravity's sign-in strip has it,
   // transcript rows only say what wasn't sent.

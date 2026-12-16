@@ -18,12 +18,7 @@ import {
   isSingleHostProjectHeader,
   type GroupHeaderRow
 } from '../../../../../../shared/sidebar-list/row-types'
-import {
-  ALL_GROUP_KEY,
-  PINNED_GROUP_KEY
-} from '../../../../../../shared/sidebar-list/sections/group-keys'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { NewWorkspaceButton } from '../../chrome/sidebar-header-actions'
+import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import '../../workspace-status/presentation/workspace-status'
 import { getWorkspaceStatusFromGroupKey } from '../../../../../../shared/workspace/status/workspace-statuses'
 import { translateWorkspaceStatusHeaderLabel } from '../../workspace-status/presentation/workspace-board-status-label'
@@ -140,11 +135,10 @@ export function renderWorktreeSectionHeaderRow(
       ? getWorkspaceStatusFromGroupKey(row.key, ctx.workspaceStatuses)
       : null
   const isPinnedHeader = row.key === PINNED_GROUP_KEY
-  const isWorkbenchAllHeader = isWorkbenchShell() && row.key === ALL_GROUP_KEY
   const headerVisual = getSidebarHeaderVisual(row.icon, ctx.workspaceStatuses, t)
   const label = translateWorkspaceStatusHeaderLabel(
     headerWorkspaceStatus,
-    isWorkbenchAllHeader ? '工作区' : (row.label ?? headerVisual.label ?? '')
+    row.label ?? headerVisual.label ?? ''
   )
   const hostContext =
     ctx.groupBy === 'repo' ? ctx.projectHeaderHostContexts?.get(row.key) : undefined
@@ -203,7 +197,6 @@ export function renderWorktreeSectionHeaderRow(
       <ProjectHeaderHostTooltip label={label} context={hostContext}>
         <div
           id={getWorktreeOptionId(row.key)}
-          data-sidebar-original-row-key={row.key}
           role="button"
           tabIndex={0}
           aria-label={hostContext ? `${label} — ${hostContext.label}` : undefined}
@@ -317,29 +310,25 @@ export function renderWorktreeSectionHeaderRow(
                 'cursor-grab active:cursor-grabbing'
             )}
           >
-            {/* Why: the workbench "工作区" header names the current project in the top nav already;
-                its decorative list glyph was redundant, so the flat label stands on its own. */}
-            {isWorkbenchAllHeader ? null : (
-              <div
-                className={cn(
-                  'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
-                  repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
-                )}
-              >
-                {row.repo && repoHeaderColor ? (
-                  // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
-                  <RepoMark repo={row.repo} size="md" />
-                ) : row.repo ? (
-                  <RepoIconGlyph
-                    repoIcon={row.repo.repoIcon}
-                    className="size-4"
-                    iconClassName="size-3.5"
-                  />
-                ) : (
-                  <headerVisual.icon className="size-3" />
-                )}
-              </div>
-            )}
+            <div
+              className={cn(
+                'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
+                repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
+              )}
+            >
+              {row.repo && repoHeaderColor ? (
+                // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
+                <RepoMark repo={row.repo} size="md" />
+              ) : row.repo ? (
+                <RepoIconGlyph
+                  repoIcon={row.repo.repoIcon}
+                  className="size-4"
+                  iconClassName="size-3.5"
+                />
+              ) : (
+                <headerVisual.icon className="size-3" />
+              )}
+            </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -353,9 +342,6 @@ export function renderWorktreeSectionHeaderRow(
           </div>
 
           <ProjectHeaderActions>
-            {isWorkbenchAllHeader ? (
-              <NewWorkspaceButton preserveWorkspaceBoardOpen={false} />
-            ) : null}
             {showHeaderCollapseAffordance ? (
               <div
                 className="flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"

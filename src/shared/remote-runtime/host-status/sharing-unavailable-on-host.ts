@@ -9,7 +9,7 @@ export const SHARING_UNAVAILABLE_ON_HOST_NEXT_STEPS: readonly string[] = [
 ]
 
 export const WORKBENCH_PUBLISHING_UNAVAILABLE_MESSAGE =
-  'Publishing to Orca Cloud is unavailable in Workbench.'
+  'Publishing to Orca Cloud is unavailable in Monica.'
 
 export class SharingUnavailableOnHostError extends Error {
   readonly code = SHARING_UNAVAILABLE_ON_HOST_CODE

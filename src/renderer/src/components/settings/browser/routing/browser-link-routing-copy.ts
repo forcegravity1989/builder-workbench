@@ -121,22 +121,28 @@ export function getLinkRoutingBackgroundSearchEntry(t?: Translate): SettingsSear
 }
 
 export function getLinksInSideTabTitle(t: Translate = translate): string {
-  return t('settings.browser.openLinksInSideTab.title', 'Open links and previews in a side tab')
+  return t('settings.browser.openLinksInSideTab.title', 'Links & previews layout')
 }
 
 export function getLinksInSideTabDescription(t: Translate = translate): string {
   return t(
     'settings.browser.openLinksInSideTab.description',
-    'Open files from the file tree, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Off keeps the default single-pane behavior.'
+    'Choose whether files, links, and HTML previews open full-pane in the current pane or side by side in a split pane.'
   )
+}
+
+export function getLinksInSideTabCurrentPaneLabel(t: Translate = translate): string {
+  return t('settings.browser.openLinksInSideTab.optionCurrentPane', 'Current pane')
+}
+
+export function getLinksInSideTabSplitPaneLabel(t: Translate = translate): string {
+  return t('settings.browser.openLinksInSideTab.optionSplitPane', 'Split pane')
 }
 
 export function getLinksInSideTabSearchEntry(t: Translate = translate): SettingsSearchEntry {
   return {
     title: getLinksInSideTabTitle(t),
     description: getLinksInSideTabDescription(t),
-    // Reuse the localized keywords other browser entries already publish, so this new
-    // entry adds no untranslated UI strings and no new localization keys.
     keywords: [
       ...translateSearchKeyword(
         'auto.components.settings.browser.search.2d2d995c58',
@@ -159,6 +165,24 @@ export function getLinksInSideTabSearchEntry(t: Translate = translate): Settings
       ...translateSearchKeyword(
         'auto.components.settings.browser.search.483a0eb5e0',
         'new tab',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'auto.components.settings.browser.search.linkRoutingBackground.tab',
+        'tab',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'settings.browser.openLinksInSideTab.optionCurrentPane',
+        'Current pane',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'settings.browser.openLinksInSideTab.optionSplitPane',
+        'Split pane',
         undefined,
         t
       ),

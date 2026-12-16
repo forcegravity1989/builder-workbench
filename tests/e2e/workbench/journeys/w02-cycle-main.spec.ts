@@ -125,7 +125,9 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
 
   // The workbench chrome is the readiness signal for the BW shell; the helper
   // already seeded the project repo and its worktrees.
-  await expect(workbenchPage.locator('[data-workbench-nav]')).toBeVisible({ timeout: 180_000 })
+  await expect(workbenchPage.locator('[data-workbench-version-section]')).toBeVisible({
+    timeout: 180_000
+  })
   await recordWorkspaceInventory(workbenchPage, seededRepoPath, testInfo, 'initial')
 
   await workbenchPage.evaluate(() => {
@@ -140,9 +142,9 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   await expect(workbenchPage.locator('[data-workbench-rail]')).toBeVisible({ timeout: 180_000 })
   await workbenchPage.getByRole('button', { name: '版本工作区', exact: true }).click()
   await workbenchPage.getByRole('button', { name: /^(查看活动|View activity)$/ }).click()
-  await expect(workbenchPage.locator('[data-workbench-versions]')).toHaveCount(0)
+  await expect(workbenchPage.locator('[data-workbench-version-section]')).toHaveCount(0)
   await workbenchPage.getByRole('button', { name: '版本工作区', exact: true }).click()
-  await expect(workbenchPage.locator('[data-workbench-versions]')).toBeVisible()
+  await expect(workbenchPage.locator('[data-workbench-version-section]')).toBeVisible()
 
   // ---- 新建版本：轻表单 → prepare 两棵绑定流程树 → 进入计划屏 ----
   const versionGuide = workbenchPage.locator('[data-contextual-tour-panel]')
@@ -150,6 +152,11 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   if (await dismissVersionGuide.isVisible()) {
     await dismissVersionGuide.click()
   }
+  const versionSectionToggle = workbenchPage
+    .locator('[data-workbench-version-section]')
+    .getByText('版本', { exact: true })
+  await versionSectionToggle.click()
+  await expect(versionSectionToggle.locator('..')).toHaveAttribute('aria-expanded', 'false')
   await workbenchPage.getByRole('button', { name: '新建版本', exact: true }).press('Enter')
   await workbenchPage.getByLabel('版本名').fill('v9.9')
   await workbenchPage.getByRole('button', { name: '创建版本', exact: true }).click()
@@ -332,7 +339,9 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
 
   // ---- 重载读回：绑定即版本正本，侧栏版本行重新进屏，材料从宿主恢复 ----
   await workbenchPage.reload()
-  await expect(workbenchPage.locator('[data-workbench-nav]')).toBeVisible({ timeout: 180_000 })
+  await expect(workbenchPage.locator('[data-workbench-version-section]')).toBeVisible({
+    timeout: 180_000
+  })
   await clickVersionRowEntry(workbenchPage, '计划')
   await expect(workbenchPage.getByRole('heading', { name: '版本计划' })).toBeVisible({
     timeout: 60_000
@@ -496,9 +505,9 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
 
   // ---- 版本级清理确认单：本机实例默认勾选；删除执行沿 Orca 原生确认单，
   // 破坏性步骤不进 CI（J9 归人验证），此处只核对清单结构与取消路径。----
-  await expect(workbenchPage.locator('[data-workbench-versions]')).toHaveCount(0)
+  await expect(workbenchPage.locator('[data-workbench-version-section]')).toHaveCount(0)
   await workbenchPage.getByRole('button', { name: '版本工作区', exact: true }).click()
-  await expect(workbenchPage.locator('[data-workbench-versions]')).toBeVisible()
+  await expect(workbenchPage.locator('[data-workbench-version-section]')).toBeVisible()
   await workbenchPage.getByRole('button', { name: '清理 v9.9 工作树' }).click()
   const cleanup = workbenchPage.getByRole('dialog').filter({ hasText: '清理 v9.9 工作树' })
   await expect(cleanup.getByRole('checkbox')).toHaveCount(2, { timeout: 60_000 })

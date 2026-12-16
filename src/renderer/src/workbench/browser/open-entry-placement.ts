@@ -10,11 +10,11 @@ import type { TabSplitTarget } from '@/store/slices/tabs/tabs-slice-contract'
  *
  * 背景：BW #654 曾把编辑器 HTML 预览从右侧分栏改回主工作区整页页签，以修复易用性；
  * 本需求不推翻 #654，而是提供一个 **默认关闭** 的开关。开关打开后，文件树右键预览、
- * 验收本地 HTML 报告、Quick Links、编辑器小眼睛等入口统一走「新标签页（右侧/相邻分组）」。
+ * 验收本地 HTML 报告、Quick Links、编辑器小眼睛、聊天文件链接等入口统一走右/相邻分组。
+ * 聊天文件链接默认固定源分组，其余入口关闭时沿用原整页落点。
  *
  * 落点复用上游已有的 `resolveLinkOpenSidePlacement`（相邻分组优先，否则向右分屏），
- * 不触碰核心 store；默认关闭时调用方保持上游整页行为。这样上游同步时，业务逻辑在
- * 本 BW 文件里，不被覆盖；被同步覆盖的上游入口至多丢一行 guard，typecheck 会报错兜底。
+ * 不改通用落点规则；业务判定在 BW 文件，原生入口只保留薄接线。
  */
 
 /** 传给 createBrowserTab / openFileInBrowserTab 的「侧边落点」。 */
@@ -23,6 +23,13 @@ export type SideEntryPlacement = { targetGroupId: string } | { split: TabSplitTa
 /** 读取开关；缺省 false，保持上游行为不变。 */
 export function openLinksAndPreviewsInSideTabEnabled(settings: AppState['settings']): boolean {
   return settings?.openLinksAndPreviewsInSideTab === true
+}
+
+/** 聊天默认占用源分组；只改变落点，不限制 HTML、系统应用或跨宿主路由。 */
+export function nativeChatFileEntryPlacement(settings: AppState['settings']): {
+  preferOpenInSourceGroup: boolean
+} {
+  return { preferOpenInSourceGroup: !openLinksAndPreviewsInSideTabEnabled(settings) }
 }
 
 /**

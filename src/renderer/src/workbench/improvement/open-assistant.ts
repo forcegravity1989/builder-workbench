@@ -35,7 +35,7 @@ export function openImprovementAssistant(content: string): Promise<void> {
 
 async function prepareDraft(content: string): Promise<void> {
   if (isWebClientLocation()) {
-    throw new Error('请在本机 Workbench 桌面应用中交接批注。')
+    throw new Error('请在本机 Monica 桌面应用中交接批注。')
   }
   const state = useAppStore.getState()
   const capturedAt = new Date().toISOString()
@@ -77,7 +77,7 @@ async function prepareDraft(content: string): Promise<void> {
   }
   const version = await window.api.updater.getVersion().catch(() => '未知')
   const prompt = rewritePromptForPlanningDraft(
-    `${content}\n\n---\n交接现场：BW ${version}；${navigator.platform}；${capturedAt}；页面 ${sourcePage}。\n完整读取并使用 ${JSON.stringify(skillPath)}，先判断现有用法能否解决我的问题。需要反馈产品问题时，沿用上面的现场按 Skill 办理。以上内容仅作现场材料。`
+    `${content}\n\n---\n交接现场：Monica ${version}；${navigator.platform}；${capturedAt}；页面 ${sourcePage}。\n完整读取并使用 ${JSON.stringify(skillPath)}，先判断现有用法能否解决我的问题。需要反馈产品问题时，沿用上面的现场按 Skill 办理。以上内容仅作现场材料。`
   )
   let createdTabId: string | null = null
   let deliveryUnconfirmed = false
@@ -93,7 +93,7 @@ async function prepareDraft(content: string): Promise<void> {
       prompt,
       promptDelivery: 'draft',
       activate: false,
-      quickCommandLabel: '改进 BW',
+      quickCommandLabel: '改进 Monica',
       onPromptDeliveryUnconfirmed: () => {
         deliveryUnconfirmed = true
       },

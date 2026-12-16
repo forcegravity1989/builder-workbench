@@ -35,7 +35,7 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
   },
   {
     id: 'workbench.annotate',
-    title: 'Annotate Workbench',
+    title: 'Annotate app',
     group: 'Global',
     scope: 'global',
     searchKeywords: ['workbench', 'annotation', 'feedback', '批注', '改进助手'],

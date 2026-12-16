@@ -5,14 +5,6 @@ function isCatalogBranch(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function replaceProductName(key: string, copy: string): string {
-  if (key === 'auto.components.sidebar.SidebarFeedbackDialog.workbenchDescription') {
-    // The WeLink group's actual name is independent of the product name.
-    return copy.replace(/\bWorkbench\b/g, MONICA_DISPLAY_NAME)
-  }
-  return copy.replace(/\b(?:Workbench|BW|Orca)\b/g, MONICA_DISPLAY_NAME)
-}
-
 /** Change only reviewed product copy keys, leaving the source catalog and other surfaces intact. */
 export function applyMonicaProductCopy(
   catalog: Record<string, unknown>,
@@ -37,7 +29,10 @@ export function applyMonicaProductCopy(
     }
     const copy = current[leaf]
     if (typeof copy === 'string' || includeEnglishFallbacks) {
-      current[leaf] = replaceProductName(key, typeof copy === 'string' ? copy : english)
+      current[leaf] = (typeof copy === 'string' ? copy : english).replace(
+        /\b(?:Workbench|BW|Orca)\b/g,
+        MONICA_DISPLAY_NAME
+      )
     }
   }
   return result

@@ -26,13 +26,13 @@ export type WelinkFailureCategory =
 const CATEGORY_MESSAGES: Record<WelinkFailureCategory, string> = {
   'not-installed': '未检测到 welink-cli,无法发送;请在 设置 → 集成 安装后重试。',
   'cli-incompatible':
-    'BW 与当前 welink-cli 的命令参数不兼容,请更新 BW 和 welink-cli;仍失败请联系 BW 管理员。',
+    'Monica 与当前 welink-cli 的命令参数不兼容,请更新 Monica 和 welink-cli;仍失败请联系 Monica 管理员。',
   auth: 'welink-cli 未登录或登录已过期;请运行 welink-cli auth login 后重试。',
-  config: 'WeLink 群空间 ID 配置无效(空间不存在或无权限);请联系 BW 管理员核对上报群空间。',
+  config: 'WeLink 群空间 ID 配置无效(空间不存在或无权限);请联系 Monica 管理员核对上报群空间。',
   'rate-limit': 'WeLink 接口限流,请稍后重试。',
   network: '无法访问 WeLink 内网接口(上报仅内网可达);请检查网络后重试。',
   file: '读取待上传文件失败,请重试。',
-  unknown: '发送失败(未识别原因),请稍后重试;仍失败请联系 BW 管理员。'
+  unknown: '发送失败(未识别原因),请稍后重试;仍失败请联系 Monica 管理员。'
 }
 
 /** Message is user-facing (category copy); detail is for span causes only. */

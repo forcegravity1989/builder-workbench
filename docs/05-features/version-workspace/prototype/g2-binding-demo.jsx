@@ -36,6 +36,7 @@ export function useBindingDemo({
   notify,
   disconnected,
   initialTrees,
+  versionLabel = (value) => value,
   versionsForTree = () => versionOrder
 }) {
   const [trees, setTrees] = useState(initialTrees)
@@ -130,7 +131,7 @@ export function useBindingDemo({
   const workflowMismatch =
     draft &&
     ['plan', 'acceptance'].includes(draft.role) &&
-    draft.branch !== `bw/${draft.version}/${draft.role}`
+    draft.branch !== `bw/${versionLabel(draft.version)}/${draft.role}`
   const save = (event) => {
     event.preventDefault()
     if (workflowMismatch || (draft.owner === 'remote' && disconnected)) {
@@ -261,7 +262,9 @@ export function useBindingDemo({
                 }
               >
                 {versionsForTree(draft).map((version) => (
-                  <option key={version}>{version}</option>
+                  <option key={version} value={version}>
+                    {versionLabel(version)}
+                  </option>
                 ))}
               </select>
               <label htmlFor={draftMode.kind === 'manual' ? 'binding-role' : undefined}>用途</label>
@@ -335,7 +338,7 @@ export function useBindingDemo({
               )}
               {workflowMismatch && (
                 <p className="form-error" role="alert">
-                  此工作树分支不是 bw/{draft.version}/{draft.role}，不能作为该版
+                  此工作树分支不是 bw/{versionLabel(draft.version)}/{draft.role}，不能作为该版
                   {draft.role === 'plan' ? '计划' : '验收'}树。
                   {draftMode.kind === 'manual' ? '请改选用途或工作树。' : '请改选版本。'}
                 </p>

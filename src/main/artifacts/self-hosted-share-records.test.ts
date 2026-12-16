@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { restrictWindowsFile } from '../../shared/secure-storage/secure-path-windows-acl'
 import { createShareRecordStore } from './self-hosted-share-records'
 
+const FUTURE_EXPIRES_AT = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+
 const record = (id: string, updatedAt: string) => ({
   id,
   url: `http://share.example.com/s/${id}`,
   editToken: `edit-${id}`,
-  expiresAt: '2026-12-16T00:00:00.000Z',
+  expiresAt: FUTURE_EXPIRES_AT,
   updatedAt
 })
 

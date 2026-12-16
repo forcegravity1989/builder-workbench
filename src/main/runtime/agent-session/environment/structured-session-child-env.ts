@@ -46,6 +46,17 @@ export type SealedStructuredSessionChild = {
   commandEnv: Record<string, string>
 }
 
+function removeSealedIdentityFromDeletions(
+  deletions: readonly string[],
+  commandEnv: Record<string, string>
+): string[] {
+  const normalize = (name: string) => (process.platform === 'win32' ? name.toUpperCase() : name)
+  const named = new Set(
+    [...Object.keys(commandEnv), ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV].map(normalize)
+  )
+  return deletions.filter((key) => !named.has(normalize(key)))
+}
+
 /** Strip the inherited keys composition names; sealed identity keys survive. Put cliRuntimeCommand's directory behind this app's CLI so the Node launcher finds its runtime. */
 export function sealStructuredSessionChild(input: {
   sessionId: string
@@ -59,10 +70,9 @@ export function sealStructuredSessionChild(input: {
     ? withCliRuntimeOnPath(input.cliRuntimeCommand, input.env, { platform: process.platform })
     : input.env
   const identity = childIdentity(input.sessionId, paired)
-  const named = new Set([...Object.keys(identity.commandEnv), ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV])
   return {
     env: { ...identity.env, [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
-    envToDelete: input.inheritedEnvToDelete.filter((key) => !named.has(key)),
+    envToDelete: removeSealedIdentityFromDeletions(input.inheritedEnvToDelete, identity.commandEnv),
     commandEnv: identity.commandEnv
   }
 }
@@ -81,10 +91,9 @@ export async function sealStructuredSessionChildAsync(input: {
       })
     : input.env
   const identity = childIdentity(input.sessionId, paired)
-  const named = new Set([...Object.keys(identity.commandEnv), ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV])
   return {
     env: { ...identity.env, [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
-    envToDelete: input.inheritedEnvToDelete.filter((key) => !named.has(key)),
+    envToDelete: removeSealedIdentityFromDeletions(input.inheritedEnvToDelete, identity.commandEnv),
     commandEnv: identity.commandEnv
   }
 }

@@ -1,12 +1,14 @@
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import { SettingsSwitchRow } from '../../form-controls/SettingsFormControls'
+import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  getLinksInSideTabDescription,
+  getLinksInSideTabCurrentPaneLabel,
   getLinksInSideTabSearchEntry,
-  getLinksInSideTabTitle
+  getLinksInSideTabSplitPaneLabel
 } from './browser-link-routing-copy'
+
+type BrowserLinksDisplayMode = 'current' | 'split'
 
 type BrowserLinksInSideTabSettingProps = {
   settings: Pick<GlobalSettings, 'openLinksAndPreviewsInSideTab'>
@@ -19,6 +21,8 @@ export function BrowserLinksInSideTabSetting({
 }: BrowserLinksInSideTabSettingProps): React.JSX.Element {
   const t = useTranslate()
   const entry = getLinksInSideTabSearchEntry(t)
+  const value: BrowserLinksDisplayMode =
+    settings.openLinksAndPreviewsInSideTab === true ? 'split' : 'current'
 
   return (
     <SearchableSetting
@@ -27,14 +31,30 @@ export function BrowserLinksInSideTabSetting({
       keywords={entry.keywords}
     >
       <div className="ml-4 border-l border-border pl-4">
-        <SettingsSwitchRow
-          label={getLinksInSideTabTitle(t)}
-          description={getLinksInSideTabDescription(t)}
-          checked={settings.openLinksAndPreviewsInSideTab === true}
-          onChange={() =>
-            updateSettings({
-              openLinksAndPreviewsInSideTab: settings.openLinksAndPreviewsInSideTab !== true
-            })
+        <SettingsRow
+          label={entry.title}
+          description={entry.description}
+          control={
+            <SettingsSegmentedControl<BrowserLinksDisplayMode>
+              size="sm"
+              ariaLabel={entry.title}
+              value={value}
+              onChange={(nextMode) =>
+                updateSettings({
+                  openLinksAndPreviewsInSideTab: nextMode === 'split'
+                })
+              }
+              options={[
+                {
+                  value: 'current',
+                  label: getLinksInSideTabCurrentPaneLabel(t)
+                },
+                {
+                  value: 'split',
+                  label: getLinksInSideTabSplitPaneLabel(t)
+                }
+              ]}
+            />
           }
         />
       </div>

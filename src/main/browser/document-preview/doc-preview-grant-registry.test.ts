@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readDocPreviewTerminalFile } from './doc-preview-terminal-file-reader'
 import {
   authorizeDocPreviewDirectory,
+  prepareHtmlPreviewRequest,
+  resolveDocPreviewAuthorityPaths,
+  resolveDocPreviewTargetPath,
   mintDocPreviewGrant,
   resolveCanonicalDocPreviewPath,
   revokeDocPreviewGrant,
@@ -47,6 +50,56 @@ function grantWithAllowedApiFolder(): DocPreviewGrant {
   expect(authorizeDocPreviewDirectory(minted.id, 'api/x.js')).toBe(true)
   return minted
 }
+
+it('authorizes requested HTML assets on each grant but reserves the worktree root for confirmation', () => {
+  for (const base of ['/repo', 'C:/Repo', '/repo']) {
+    grant = mintDocPreviewGrant({
+      owner: {
+        kind: 'runtime',
+        environmentId: 'env',
+        worktreeSelector: 'wt',
+        worktreeRoot: `${base.toLowerCase()}/`
+      },
+      requestBase: base,
+      root: `${base}/docs`,
+      entryRelativePath: 'docs/index.HTML',
+      browserPageId: 'p'
+    })
+    for (const path of ['css/x.css', 'src/t.css', 'css/y.css', '.env']) {
+      expect(prepareHtmlPreviewRequest(grant, path)).toBe(true)
+    }
+    expect(grant.authorizedRoots).toHaveLength(2)
+    const target = resolveDocPreviewTargetPath(grant, 'css/x.css')!
+    expect(resolveDocPreviewAuthorityPaths(grant, target)).toMatchObject({
+      implicitRootPath: grant.authorizedRoots[0],
+      authorizedRootPaths: []
+    })
+    expect(resolveDocPreviewTargetPath(grant, '.env')).toBeNull()
+    expect(prepareHtmlPreviewRequest(grant, '../secret')).toBe(false)
+    expect(authorizeDocPreviewDirectory(grant.id, '.env')).toBe(true)
+    expect(resolveDocPreviewTargetPath(grant, '.env')).toBeTruthy()
+    revokeDocPreviewGrant(grant.id)
+    expect(prepareHtmlPreviewRequest(grant, 'more/z.css')).toBe(false)
+  }
+  grant = mintDocPreviewGrant({
+    owner: {
+      kind: 'runtime',
+      environmentId: 'env',
+      worktreeSelector: 'wt',
+      worktreeRoot: '/tmp/demo/repo',
+      fileAccess: 'terminal-artifact'
+    },
+    root: '/tmp/demo',
+    entryRelativePath: 'index.htm',
+    browserPageId: 'p'
+  })
+  expect(prepareHtmlPreviewRequest(grant, 'x.css')).toBe(true)
+  expect(resolveDocPreviewTargetPath(grant, 'x.css')).toBe('/tmp/demo/x.css')
+  expect(prepareHtmlPreviewRequest(grant, 'repo/.env')).toBe(true)
+  expect(resolveDocPreviewTargetPath(grant, 'repo/.env')).toBeNull()
+  expect(authorizeDocPreviewDirectory(grant.id, 'repo/.env')).toBe(true)
+  expect(resolveDocPreviewTargetPath(grant, 'repo/.env')).toBe('/tmp/demo/repo/.env')
+})
 
 describe('resolveCanonicalDocPreviewPath', () => {
   it('keeps the entry readable and retries a restored allowed folder under the same grant', async () => {

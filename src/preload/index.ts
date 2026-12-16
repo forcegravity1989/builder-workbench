@@ -35,6 +35,7 @@ import { glApi } from './api/gitlab/gitlab'
 import { codehubApi } from './codehub'
 import { teamCollaborationApi } from './api/team-collaboration-bridge'
 import { welinkProjectBotApi } from './api/welink-project-bot-bridge'
+import { antigravityRequestOptimizerApi } from './antigravity-request-optimizer'
 import { codexRequestOptimizerApi } from './codex-request-optimizer'
 import { milestoneRecoveryApi } from './milestone-recovery'
 import { agentModelConnectionApi } from './api/agent-model-connection-bridge'
@@ -153,7 +154,13 @@ const api = {
   codehub: codehubApi,
   teamCollaboration: teamCollaborationApi,
   welinkProjectBot: welinkProjectBotApi,
+  antigravityRequestOptimizer: antigravityRequestOptimizerApi,
   codexRequestOptimizer: codexRequestOptimizerApi,
+  localSkills: {
+    list: (scope?: 'network') => ipcRenderer.invoke('workbench:local-skills:list', scope),
+    copy: (id: string, target: 'claude' | 'codex') =>
+      ipcRenderer.invoke('workbench:local-skills:import', id, target)
+  },
   milestoneRecovery: milestoneRecoveryApi,
   agentModelConnection: agentModelConnectionApi,
   bitbucket: bitbucketApi,

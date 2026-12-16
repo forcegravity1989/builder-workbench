@@ -2,13 +2,12 @@ import { useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 
 export type VersionSidebarProjection = {
-  repoId: string | null
   worktreeIdentities: ReadonlySet<string>
 }
 
 /** One "reveal this version-bound tree in the version tree" request (#762). */
 export type VersionTreeWorktreeRevealRequest = {
-  repoId: string
+  rowKey: string
   version: string
   worktreeIdentity: string
   highlight: boolean
@@ -17,12 +16,10 @@ export type VersionTreeWorktreeRevealRequest = {
 
 const listeners = new Set<() => void>()
 let projection: VersionSidebarProjection = {
-  repoId: null,
   worktreeIdentities: new Set()
 }
-let projectionKey = ''
 let focusSequence = 0
-let focusRequest: { repoId: string; sequence: number } | null = null
+let focusRequest: { rowKey: string; sequence: number } | null = null
 type NavigationReveal = {
   rowKey: string
   version: string | undefined
@@ -80,7 +77,7 @@ export function clearNavigationVersion(): void {
 
 export function useNavigationVersion(rowKey?: string): NavigationReveal | null {
   const reveal = useSyncExternalStore(
-    subscribe,
+    subscribeVersionSidebar,
     () => navigationReveal,
     () => null
   )
@@ -89,7 +86,7 @@ export function useNavigationVersion(rowKey?: string): NavigationReveal | null {
 let treeRevealSequence = 0
 let treeRevealRequest: VersionTreeWorktreeRevealRequest | null = null
 
-function subscribe(listener: () => void): () => void {
+export function subscribeVersionSidebar(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
@@ -100,19 +97,39 @@ function emit(): void {
   }
 }
 
-export function publishVersionSidebarProjection(next: VersionSidebarProjection): void {
-  const key = JSON.stringify([next.repoId, [...next.worktreeIdentities].sort()])
-  if (key === projectionKey) {
+const projectProjections = new Map<string, ReadonlySet<string>>()
+let owners = new Map<string, string>()
+
+export function getVersionTreeOwner(identity: string): string | undefined {
+  return owners.get(identity)
+}
+
+export function publishVersionSidebarProjection(
+  rowKey: string,
+  identities: ReadonlySet<string> | null
+): void {
+  const previous = projectProjections.get(rowKey)
+  if (identities?.size) {
+    if (previous?.size === identities.size && [...identities].every((id) => previous.has(id))) {
+      return
+    }
+    projectProjections.set(rowKey, identities)
+  } else if (!projectProjections.delete(rowKey)) {
     return
   }
-  projectionKey = key
-  projection = next
+  owners = new Map()
+  for (const [key, trees] of projectProjections) {
+    for (const id of trees) {
+      owners.set(id, key)
+    }
+  }
+  projection = { worktreeIdentities: new Set(owners.keys()) }
   emit()
 }
 
-export function requestVersionSidebarFocus(repoId: string): void {
+export function requestVersionSidebarFocus(rowKey: string): void {
   clearNavigationVersion()
-  focusRequest = { repoId, sequence: ++focusSequence }
+  focusRequest = { rowKey, sequence: ++focusSequence }
   emit()
 }
 
@@ -145,7 +162,7 @@ export function getVersionSidebarProjection(): VersionSidebarProjection {
 
 export function useVersionSidebarProjection(): VersionSidebarProjection {
   return useSyncExternalStore(
-    subscribe,
+    subscribeVersionSidebar,
     () => projection,
     () => projection
   )
@@ -153,7 +170,7 @@ export function useVersionSidebarProjection(): VersionSidebarProjection {
 
 export function useVersionSidebarFocusRequest(): typeof focusRequest {
   return useSyncExternalStore(
-    subscribe,
+    subscribeVersionSidebar,
     () => focusRequest,
     () => focusRequest
   )
@@ -161,7 +178,7 @@ export function useVersionSidebarFocusRequest(): typeof focusRequest {
 
 export function useVersionTreeWorktreeRevealRequest(): VersionTreeWorktreeRevealRequest | null {
   return useSyncExternalStore(
-    subscribe,
+    subscribeVersionSidebar,
     () => treeRevealRequest,
     () => treeRevealRequest
   )
