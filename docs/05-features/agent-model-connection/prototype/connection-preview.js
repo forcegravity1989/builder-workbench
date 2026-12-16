@@ -72,13 +72,15 @@ window.amcPreview = (() => {
       after.env = {
         ...after.env,
         ANTHROPIC_BASE_URL: choice.url,
-        ANTHROPIC_API_KEY: `<Monica 凭据版本 ${provider.keyVersion}，已隐藏>`
+        ...(provider.keyVersion
+          ? { ANTHROPIC_API_KEY: `<Monica 凭据版本 ${provider.keyVersion}，已隐藏>` }
+          : {})
       }
     } else if (agentId === 'dsh') {
       after['agent-default-model'] = { provider: nativeId, model: choice.model }
       after['llm-pi-ai'].providers[nativeId] = {
         baseURL: choice.url,
-        apiKeyEnv: '<Monica 私有凭据引用>',
+        ...(provider.keyVersion ? { apiKeyEnv: '<Monica 私有凭据引用>' } : {}),
         models: [choice.model]
       }
     } else {
@@ -87,7 +89,10 @@ window.amcPreview = (() => {
       after.provider[nativeId] = {
         name: 'Monica',
         npm: '@ai-sdk/openai-compatible',
-        options: { baseURL: choice.url, apiKey: '<Monica 私有凭据文件引用>' },
+        options: {
+          baseURL: choice.url,
+          ...(provider.keyVersion ? { apiKey: '<Monica 私有凭据文件引用>' } : {})
+        },
         models: {}
       }
       const ids = new Set([
@@ -114,7 +119,11 @@ window.amcPreview = (() => {
     const after = structuredClone(before)
     const paths =
       agentId === 'claude'
-        ? ['model', 'env.ANTHROPIC_BASE_URL', 'env.ANTHROPIC_API_KEY']
+        ? [
+            'model',
+            'env.ANTHROPIC_BASE_URL',
+            ...(connection.keyVersion ? ['env.ANTHROPIC_API_KEY'] : [])
+          ]
         : agentId === 'dsh'
           ? ['agent-default-model']
           : ['model']

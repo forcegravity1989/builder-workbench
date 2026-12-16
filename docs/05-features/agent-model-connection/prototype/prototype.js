@@ -1,5 +1,20 @@
 'use strict'
 
+const {
+  autoFirst,
+  builtInCredential,
+  builtInDefinitions,
+  credentialLabels,
+  defaultBuiltIn,
+  finishJianmuLogin,
+  fixtureBuiltInModels,
+  listedProviders,
+  providerIcon,
+  providerOption,
+  renderJianmu,
+  updateAddProviderSelect
+} = window.amcBuiltIns
+
 const $ = (id) => document.getElementById(id)
 const protocols = {
   chat: 'OpenAI Chat',
@@ -104,21 +119,26 @@ function showMessage(target, text, success = false) {
   target.classList.toggle('success', success)
 }
 
-function notify(text) {
+function notify(text, duration = 2400) {
   clearTimeout(noticeTimer)
   showMessage($('notice'), text)
-  noticeTimer = setTimeout(() => showMessage($('notice'), ''), 2400)
+  if (duration > 0) {
+    noticeTimer = setTimeout(() => showMessage($('notice'), ''), duration)
+  }
 }
 
 function go(page, focus = true) {
-  const accounts = page === 'accounts'
-  $('accounts').hidden = !accounts
-  $('agents').hidden = accounts
-  $('crumb').textContent = accounts ? 'AI 供应商账户' : '代理'
-  $('nav-accounts').toggleAttribute('aria-current', accounts)
-  $('nav-agents').toggleAttribute('aria-current', !accounts)
+  for (const id of ['accounts', 'agents', 'jianmu']) {
+    $(id).hidden = page !== id
+    $(`nav-${id}`).removeAttribute('aria-current')
+  }
+  $('crumb').textContent = { accounts: 'AI 供应商账户', agents: '代理', jianmu: '建木账户' }[page]
   $(`nav-${page}`).setAttribute('aria-current', 'page')
-  if (!accounts) {
+  if (page === 'accounts') {
+    renderProviders()
+  } else if (page === 'jianmu') {
+    renderJianmu()
+  } else {
     renderAgents()
     if (returnAgent) {
       document.querySelector(`[data-agent="${returnAgent}"] > summary`)?.focus()
@@ -211,12 +231,15 @@ function supplierModels() {
       items.set(model.id, item)
     }
   }
-  return [...items.values()]
+  return autoFirst([...items.values()])
 }
 
 function testModelProtocols(id) {
   const configured = draft.entries.filter((entry) => normalizedUrl(entry.url))
-  const hasKey = $('provider-key').value.trim() || draft.existing?.tail
+  const definition = builtInDefinitions.find(({ id }) => id === draft.existing?.id)
+  const hasKey = definition
+    ? builtInCredential(definition.id) === 'ready'
+    : Boolean($('provider-key').value.trim())
   const results = new Map()
   configured.forEach((entry, index) => {
     const failed =
@@ -415,29 +438,36 @@ function renderProviderModels() {
 }
 
 function fetchSupplierModels() {
-  const hasKey = $('provider-key').value.trim() || draft.existing?.tail
   const configured = draft.entries.filter((entry) => entry.url.trim())
   if (!configured.length) {
     showMessage($('provider-model-feedback'), '先填写至少一种协议的 Base URL，再获取模型。')
     return
   }
+  const definition = builtInDefinitions.find(({ id }) => id === draft.existing?.id)
   configured.forEach((entry, index) => {
     const failed =
       $('fault').value === 'models' || ($('fault').value === 'partial-models' && index > 0)
+    const anonymous = definition
+      ? builtInCredential(definition.id) !== 'ready'
+      : !$('provider-key').value.trim()
     entry.listFeedback = !normalizedUrl(entry.url)
       ? '填写有效协议地址后重试'
-      : !hasKey
-        ? '填写 API 密钥后重试'
-        : failed
-          ? '未获取到模型，保留已有结果，可手填或重试'
+      : failed
+        ? '未获取到模型，保留已有结果，可手填或重试'
+        : anonymous
+          ? '已无密钥获取目录，模型响应尚未验证'
           : '已获取列表，模型响应尚未验证'
-    if (normalizedUrl(entry.url) && hasKey && !failed) {
-      const id = demoIds[entry.protocol]
-      if (!draft.modelIds.includes(id)) {
-        draft.modelIds.push(id)
-      }
-      if (!entry.models.some((model) => model.id === id)) {
-        entry.models.push({ id, source: '获取', check: '', enabled: false })
+    if (normalizedUrl(entry.url) && !failed) {
+      const models = definition
+        ? fixtureBuiltInModels(definition, entry.protocol)
+        : [{ id: demoIds[entry.protocol], source: '获取', check: '', enabled: false }]
+      for (const model of models) {
+        if (!draft.modelIds.includes(model.id)) {
+          draft.modelIds.push(model.id)
+        }
+        if (!entry.models.some(({ id }) => id === model.id)) {
+          entry.models.push({ ...model, enabled: false })
+        }
       }
     }
   })
@@ -485,17 +515,27 @@ function openEditor(existing = null) {
   }
   $('provider-form-title').textContent = existing ? '编辑模型供应商' : '添加模型供应商'
   $('provider-name').value = existing?.name ?? ''
-  $('provider-key').value = existing?.demoKey ?? (existing ? 'fixture-demo-key-DEMO' : '')
+  $('provider-key').value =
+    existing && !existing.builtIn ? (existing.demoKey ?? 'fixture-demo-key-DEMO') : ''
   providerKeyVisibility(false)
-  $('provider-key').required = !existing
-  $('provider-key').placeholder = '仅输入演示密钥'
+  $('provider-key').placeholder = existing?.builtIn
+    ? credentialLabels[existing.credential]
+    : '可留空；不托管代理密钥'
+  for (const control of [
+    'provider-name',
+    'provider-key',
+    'toggle-provider-key',
+    'protocol-base-url'
+  ]) {
+    $(control).disabled = Boolean(existing?.builtIn)
+  }
   $('provider-form').hidden = false
   renderProviders()
   showMessage($('provider-error'), '')
   renderProtocolTabs()
   renderProviderModels()
   $('manual-model').value = ''
-  $('provider-name').focus()
+  $(existing?.builtIn ? 'fetch-provider-models' : 'provider-name').focus()
 }
 
 function closeEditor(focus = true) {
@@ -511,6 +551,7 @@ function closeEditor(focus = true) {
 }
 
 function renderProviders() {
+  updateAddProviderSelect()
   $('providers').replaceChildren()
   if (returnAgent) {
     const row = node('div', '', 'row')
@@ -520,12 +561,12 @@ function renderProviders() {
     )
     $('providers').append(row)
   }
-  if (!providers.length) {
-    const row = node('div', '', 'row')
-    row.append(node('p', '还没有模型供应商。用「+」添加公司网关或自备 API 密钥。'))
-    $('providers').append(row)
+  if (!providers.length && !draft) {
+    const empty = node('div', '', 'row')
+    empty.append(node('p', '还没有模型供应商。点「+」添加。'))
+    $('providers').append(empty)
   }
-  for (const provider of providers.filter((item) => item.id !== draft?.existing?.id)) {
+  for (const provider of listedProviders().filter((item) => item.id !== draft?.existing?.id)) {
     const row = node('div', '', 'row')
     const main = node('div')
     const uses = agents.filter((agent) => activeConnection(agent.id)?.providerId === provider.id)
@@ -533,7 +574,7 @@ function renderProviders() {
       node('strong', provider.name),
       node(
         'p',
-        `${provider.entries.length} 种协议 · 密钥尾号 ${provider.tail}${uses.length ? ` · 用于 ${uses.map(({ name }) => name).join('、')}` : ''}`
+        `${provider.entries.length} 种协议 · ${provider.builtIn ? credentialLabels[provider.credential] : provider.tail ? `密钥尾号 ${provider.tail}` : '不托管密钥'}${uses.length ? ` · 用于 ${uses.map(({ name }) => name).join('、')}` : ''}`
       )
     )
     const actions = node('div', '', 'actions')
@@ -568,9 +609,13 @@ function renderProviders() {
         actions.append(shortcut)
       }
     } else {
-      actions.append(button('删除', () => openConfirm({ type: 'delete', provider }), 'secondary'))
+      const remove = button('删除', () => openConfirm({ type: 'delete', provider }), 'secondary')
+      remove.setAttribute('aria-label', `删除 ${provider.name}`)
+      actions.append(remove)
     }
-    row.append(main, actions)
+    const identity = node('div', '', 'provider-identity')
+    identity.append(providerIcon(provider.builtIn), main)
+    row.append(identity, actions)
     $('providers').append(row)
   }
 }
@@ -688,7 +733,7 @@ function renderAgents() {
     heading.append(node('h3', '模型接入'), headingActions)
     panel.append(heading)
     panel.append(node('p', configPath(agent), 'config-path'))
-    const compatible = providers.filter((p) => compatibleChoices(p, agent).length)
+    const compatible = listedProviders().filter((p) => compatibleChoices(p, agent).length)
     const actions = node('div', '', 'actions')
     if (compatible.length) {
       addAgentPicker(panel, compatible, agent, active, unavailable, connectionSwitch)
@@ -733,7 +778,7 @@ function compatibleChoices(provider, agent) {
 function addAgentPicker(panel, compatible, agent, active, unavailable, connectionSwitch) {
   const key = connectionKey(agent.id)
   const state = (agentDrafts[key] ??= {
-    providerId: active?.providerId ?? compatible[0].id,
+    providerId: active?.providerId ?? '',
     model: active?.model,
     endpointId: active?.endpointId,
     mappings: structuredClone(active?.mappings ?? {}),
@@ -743,10 +788,18 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
     state.mappings[field.id] ||= '$default'
   }
   const fields = node('div', '', 'fields')
-  const providerPick = select(
-    Object.fromEntries(compatible.map((p) => [p.id, p.name])),
-    compatible.some((p) => p.id === state.providerId) ? state.providerId : compatible[0].id
-  )
+  const providerPick = select({})
+  providerPick.classList.add('amc-provider-select')
+  const placeholder = new Option('选择供应商', '')
+  placeholder.disabled = true
+  placeholder.hidden = true
+  providerPick.add(placeholder)
+  for (const provider of compatible) {
+    const option = new Option('', provider.id)
+    providerOption(option, provider.builtIn, provider.name)
+    providerPick.add(option)
+  }
+  providerPick.value = compatible.some(({ id }) => id === state.providerId) ? state.providerId : ''
   const modelPick = select({})
   const details = node('details', '', 'connection-details')
   details.open = state.detailsOpen
@@ -762,13 +815,14 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
     if (unavailable || !modelPick.value || invalidMappings) {
       return
     }
+    const provider = compatible.find((item) => item.id === providerPick.value)
     openConfirm({
       type: 'connect',
       agent,
-      provider: compatible.find((p) => p.id === providerPick.value),
+      provider,
       choice: choices[+modelPick.value],
       mappings: structuredClone(state.mappings),
-      automatic
+      automatic: automatic && Boolean(active.keyVersion) === Boolean(provider.keyVersion)
     })
   }
   if (!active) {
@@ -820,8 +874,8 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
   }
   const refresh = (resetModel = false) => {
     const provider = compatible.find((p) => p.id === providerPick.value)
-    state.providerId = provider.id
-    choices = compatibleChoices(provider, agent)
+    state.providerId = provider?.id ?? ''
+    choices = provider ? autoFirst(compatibleChoices(provider, agent)) : []
     const match = choices.findIndex(
       (item) => !resetModel && item.model === state.model && item.endpointId === state.endpointId
     )
@@ -832,15 +886,16 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
           new Option(`${item.model} · ${protocols[item.protocol]} · ${item.url}`, index)
       )
     )
-    modelPick.value = match !== -1 ? String(match) : active || state.model || resetModel ? '' : '0'
+    modelPick.value = match !== -1 ? String(match) : resetModel && choices.length ? '0' : ''
     const selected = modelPick.value ? choices[+modelPick.value] : null
-    if (selected) {
-      state.model = selected.model
-      state.endpointId = selected.endpointId
-    }
+    state.model = selected?.model
+    state.endpointId = selected?.endpointId
     renderDetails()
   }
-  providerPick.addEventListener('change', () => refresh(true))
+  providerPick.addEventListener('change', () => {
+    refresh(true)
+    applyChange()
+  })
   modelPick.addEventListener('change', () => {
     const selected = modelPick.value ? choices[+modelPick.value] : null
     state.model = selected?.model
@@ -877,7 +932,11 @@ function openConfirm(context) {
       : '确认接入'
   $('apply-confirm').className = `btn ${deleting ? 'btn-danger' : 'btn-primary'}`
   $('confirm-copy').hidden = !deleting
-  $('confirm-copy').textContent = deleting ? '删除保存的地址、模型和密钥。不会改动订阅账户。' : ''
+  $('confirm-copy').textContent = !deleting
+    ? ''
+    : provider.builtIn
+      ? '删除本机保存的模型设置。之后可从加号重新添加，不会找回旧编辑。'
+      : '删除保存的地址、模型和密钥。不会改动订阅账户。'
   $('preview').hidden = !deleting
   $('preview').replaceChildren()
   if (deleting) {
@@ -936,7 +995,14 @@ function reset() {
     $('confirm').close()
   }
   $('fault').value = ''
-  providers = []
+  if ($('jianmu-login').open) {
+    $('jianmu-login').close()
+  }
+  if ($('jianmu-logout').open) {
+    $('jianmu-logout').close()
+  }
+  jianmuAccount = 'signed-out'
+  providers = builtInDefinitions.map(defaultBuiltIn)
   connections = {}
   nativeDocuments = {}
   agentDrafts = {}
@@ -944,7 +1010,8 @@ function reset() {
   nextId = 0
   nextEndpointId = 0
   closeEditor(false)
-  if ($('scenario').value !== 'empty') {
+  const existingScenario = !['empty', 'built-in'].includes($('scenario').value)
+  if (existingScenario) {
     const entry = {
       ...endpoint(),
       url: 'https://gateway.example.test/current',
@@ -1017,17 +1084,53 @@ function reset() {
       )
     }
   }
-  renderProviders()
-  go($('scenario').value !== 'empty' ? 'agents' : 'accounts', false)
+  go(existingScenario ? 'agents' : 'accounts', false)
   showMessage($('notice'), '')
 }
 
 $('nav-agents').onclick = () => go('agents')
-$('nav-accounts').onclick = () => {
-  go('accounts')
-  renderProviders()
+$('nav-accounts').onclick = () => go('accounts')
+$('nav-jianmu').onclick = () => go('jianmu')
+$('cancel-jianmu-login').onclick = () => finishJianmuLogin('已取消登录。')
+$('jianmu-login').onkeydown = (event) => {
+  if (event.key === 'Escape') {
+    finishJianmuLogin('已取消登录。')
+  }
 }
-$('add-provider').onclick = () => openEditor()
+$('complete-jianmu-login').onclick = () => {
+  if ($('fault').value === 'jianmu-login') {
+    finishJianmuLogin('未能登录建木。请重新打开建木登录页重试。')
+    return
+  }
+  jianmuAccount = 'signed-in'
+  if ($('fault').value === 'jianmu-expired') {
+    $('fault').value = ''
+  }
+  finishJianmuLogin('已登录建木。')
+}
+$('cancel-jianmu-logout').onclick = () => $('jianmu-logout').close()
+$('complete-jianmu-logout').onclick = () => {
+  jianmuAccount = 'signed-out'
+  $('jianmu-logout').close()
+  renderJianmu()
+  $('jianmu-card').querySelector('button:not([aria-disabled])')?.focus()
+  notify('已退出建木。已接入的代理未改动，可到代理页解除或重新接入。')
+}
+$('add-provider').onchange = () => {
+  const value = $('add-provider').value
+  if (value === 'custom') {
+    openEditor()
+    return
+  }
+  const definition = builtInDefinitions.find(({ id }) => id === value)
+  if (definition && !providers.some(({ id }) => id === value)) {
+    const provider = defaultBuiltIn(definition)
+    providers.unshift(provider)
+    renderProviders()
+    $(`edit-provider-${provider.id}`)?.focus()
+    notify('供应商已添加。')
+  }
+}
 $('protocol-base-url').oninput = () => {
   const entry = draft.entries.find((item) => item.protocol === draft.activeProtocol)
   entry.url = $('protocol-base-url').value
@@ -1083,8 +1186,8 @@ $('provider-form').onsubmit = (event) => {
   event.preventDefault()
   const name = $('provider-name').value.trim()
   const key = $('provider-key').value.trim()
-  if (!name || (!key && !draft.existing)) {
-    showMessage($('provider-error'), '填写供应商名称和 API 密钥。')
+  if (!name) {
+    showMessage($('provider-error'), '填写供应商名称。')
     return
   }
   const configured = draft.entries.filter((entry) => entry.url.trim())
@@ -1092,7 +1195,9 @@ $('provider-form').onsubmit = (event) => {
     showMessage($('provider-error'), '至少填写一种协议的 Base URL。其他协议可留空。')
     return
   }
-  const invalid = configured.find((entry) => !normalizedUrl(entry.url) || !entry.models.length)
+  const invalid = configured.find(
+    (entry) => !normalizedUrl(entry.url) || (!draft.existing?.builtIn && !entry.models.length)
+  )
   if (invalid) {
     draft.activeProtocol = invalid.protocol
     renderProtocolTabs()
@@ -1125,6 +1230,7 @@ $('provider-form').onsubmit = (event) => {
   const saved = {
     id: previous?.id ?? String(++nextId),
     name,
+    builtIn: previous?.builtIn === true,
     entries,
     catalog: supplierModels().map((item) => ({
       id: item.id,
@@ -1135,12 +1241,15 @@ $('provider-form').onsubmit = (event) => {
         check: model.check
       }))
     })),
-    demoKey: key || previous.demoKey || 'fixture-demo-key-DEMO',
-    tail: key ? (key.length > 4 ? key.slice(-4) : '••••') : previous.tail,
-    keyVersion: (previous?.keyVersion ?? 0) + Number(Boolean(key))
+    demoKey: key,
+    tail: key ? (key.length > 4 ? key.slice(-4) : '••••') : '',
+    keyVersion: key
+      ? Math.max(1, (previous?.keyVersion ?? 0) + Number(key !== previous?.demoKey))
+      : 0
   }
-  providers = [...providers.filter((p) => p.id !== saved.id), saved]
-  renderProviders()
+  providers = previous
+    ? providers.map((provider) => (provider.id === saved.id ? saved : provider))
+    : [...providers, saved]
   closeEditor(false)
   $(`edit-provider-${saved.id}`).focus()
   notify('供应商已保存。到「代理」应用配置。')
@@ -1226,6 +1335,16 @@ $('theme').onclick = () => {
   $('theme').textContent = dark ? '切换浅色' : '切换深色'
 }
 $('fault').onchange = () => {
+  if ($('fault').value === 'jianmu-expired' && jianmuAccount === 'signed-in') {
+    jianmuAccount = 'expired'
+    if (!$('jianmu').hidden) {
+      notify('建木登录已过期，请重新登录。')
+    }
+  }
+  if (!$('jianmu').hidden) {
+    renderJianmu()
+  }
+  renderProviders()
   renderAgents()
   if ($('confirm').open && confirmation?.agent) {
     notify('检测来源已变化，本次预览已失效。重新读取并确认。')

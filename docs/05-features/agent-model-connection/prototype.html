@@ -8,14 +8,15 @@
     <link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css" />
     <link rel="stylesheet" href="prototype/prototype.css" />
     <script defer src="prototype/connection-preview.js"></script>
+    <script defer src="prototype/built-in-providers.js"></script>
     <script defer src="prototype/prototype.js"></script>
   </head>
   <body>
     <header class="review">
       <div class="review-line">
         <strong>智能体模型接入</strong>
-        <span>设置 › AI 能力 › 本机</span>
-        <span class="tag">范围已确认 · UI 已按清单更新</span>
+        <span>设置 › 初始设置 / AI 能力 › 本机</span>
+        <span class="tag">建木登录与供应商管理 · 已确认</span>
         <span>演示数据 · 不发网络请求，不写文件</span>
         <a href="intent.md">意图</a><a href="spec.md">规格</a><a href="STATUS.md">状态</a>
       </div>
@@ -23,15 +24,15 @@
         <details>
           <summary>旅程说明</summary>
           <p>
-            添加供应商 → 登记并测试模型 → 在智能体行开启模型接入开关并确认 diff →
-            已接入后修改有效选项自动保存，关闭开关并确认解除。「已安装」右侧按钮统一刷新。
-            真实会话不在原型内，回现有开工入口验证。
+            编辑内置模型或从加号菜单重新添加供应商 → 到代理选择默认模型 →
+            确认接入。另可从建木账户试走登录、失败恢复和退出。
           </p>
         </details>
         <label
           >场景
           <select id="scenario">
-            <option value="empty">从空态开始</option>
+            <option value="built-in">内置供应商与建木账户</option>
+            <option value="empty">添加自定义供应商</option>
             <option value="existing">已有接入和供应商更新</option>
             <option value="details">Claude 模型映射与 diff</option>
             <option value="shared">OpenCode 两版共用接入</option>
@@ -54,8 +55,8 @@
         <details>
           <summary>证据与限制</summary>
           <p>
-            原型注释：静态表达，待真壳视觉校准。源码基线 <code>3ae75bbd09</code>。实际加载设计系统和
-            Workbench 主题 CSS；按
+            原型注释：新增建木账户、两项内置供应商和空密钥迁移以演示数据呈现，品牌图为按提供图片绘制的原型图。静态表达，待真壳视觉校准。源码基线
+            <code>6cacee1e67</code>。实际加载设计系统和 Workbench 主题 CSS；按
             <a href="../../../src/renderer/src/components/settings/page/settings-page-renderer.tsx"
               >设置页面</a
             >、<a href="../../../src/renderer/src/components/settings/accounts/AccountsPane.tsx"
@@ -76,11 +77,18 @@
             React 组件，不证明真实 JSONC/YAML 原文比对、凭据事务或 Electron/CLI
             行为。不检测安装或会话生效，不写文件、不发请求。
           </p>
+          <p>
+            建木账户只演示登录等待、取消、结果通知和退出。正式的华为 W3 登录跳转不在此原型中执行。
+          </p>
         </details>
         <label
           >模拟失败
           <select id="fault">
             <option value="">无</option>
+            <option value="jianmu-login">建木登录失败</option>
+            <option value="jianmu-no-slot">建木未给 GTS 专业智能体分配密钥</option>
+            <option value="jianmu-key">无法读取 GTS 专业智能体的密钥</option>
+            <option value="jianmu-expired">建木登录已过期</option>
             <option value="models">没有模型列表</option>
             <option value="partial-models">部分协议获取模型失败</option>
             <option value="auth">模型认证失败</option>
@@ -108,6 +116,11 @@
     <div class="settings">
       <aside class="settings-nav" aria-label="设置导航">
         <strong>设置</strong>
+        <p>初始设置</p>
+        <span class="inactive">W3 账户</span>
+        <button id="nav-jianmu" type="button" class="btn btn-ghost" aria-controls="jianmu">
+          建木账户
+        </button>
         <p>AI 能力</p>
         <button id="nav-agents" type="button" class="btn btn-ghost" aria-controls="agents">
           代理
@@ -131,6 +144,13 @@
           >
           <span class="tag">本机</span>
         </div>
+        <section id="jianmu" class="pane" aria-labelledby="jianmu-title" hidden>
+          <header class="pane-title">
+            <h1 id="jianmu-title">建木账户</h1>
+            <p>登录后自动读取你的内置供应商密钥。</p>
+          </header>
+          <div class="group jianmu-card" id="jianmu-card"></div>
+        </section>
         <section id="accounts" class="pane" aria-labelledby="accounts-title">
           <header class="pane-title">
             <h1 id="accounts-title">AI 供应商账户</h1>
@@ -142,26 +162,25 @@
                 <h2 id="providers-title">模型供应商</h2>
                 <p>同一把 API 密钥可以用于这个供应商的多种协议。</p>
               </div>
-              <button
-                id="add-provider"
-                class="btn btn-secondary btn-icon"
-                type="button"
-                aria-label="添加模型供应商"
-              >
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span class="tip" aria-hidden="true">添加模型供应商</span>
-              </button>
+              <select id="add-provider" class="amc-icon-select" aria-label="添加模型供应商">
+                <button type="button">
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+                <option value="" disabled hidden selected>添加模型供应商</option>
+                <optgroup id="add-built-ins" label="内置" hidden></optgroup>
+                <option value="custom">添加自定义供应商</option>
+              </select>
             </header>
             <div id="providers" class="group"></div>
             <form id="provider-form" class="group editor" hidden>
@@ -281,6 +300,37 @@
       </main>
     </div>
 
+    <dialog id="jianmu-login" aria-labelledby="jianmu-login-title">
+      <div class="dialog-frame">
+        <h2 id="jianmu-login-title">建木网页登录</h2>
+        <p class="config-path">https://ai.maas.gts.huawei.com/axodendron/login</p>
+        <p id="jianmu-login-description">
+          演示窗口不接收账号密码。正式使用时在建木官方页面完成登录。
+        </p>
+        <div class="actions">
+          <button id="cancel-jianmu-login" class="btn btn-secondary" type="button" autofocus>
+            取消
+          </button>
+          <button id="complete-jianmu-login" class="btn btn-primary" type="button">
+            模拟登录结果
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="jianmu-logout" aria-labelledby="jianmu-logout-title">
+      <div class="dialog-frame">
+        <h2 id="jianmu-logout-title">退出建木登录？</h2>
+        <p>只退出此 Monica 档案的建木账户，不修改已经接入的代理。</p>
+        <div class="actions">
+          <button id="cancel-jianmu-logout" class="btn btn-secondary" type="button" autofocus>
+            取消
+          </button>
+          <button id="complete-jianmu-logout" class="btn btn-primary" type="button">
+            退出登录
+          </button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="confirm" aria-labelledby="confirm-title">
       <div class="dialog-frame">
         <h2 id="confirm-title"></h2>
