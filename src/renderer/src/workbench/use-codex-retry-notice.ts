@@ -156,7 +156,14 @@ export function useWorkbenchCodexRetryNotice(
       }
     }
     const { turnId } = session
-    const { rebuildReason, coveredItems } = active.row
+    const { rebuildReason, coveredItems, inputItems } = active.row
+    const coverage =
+      coveredItems !== undefined &&
+      inputItems !== undefined &&
+      inputItems > 0 &&
+      coveredItems <= inputItems
+        ? { coveredItems, inputItems }
+        : null
     if (rebuildReason) {
       const reason = t(
         `codexRetry.${rebuildReason}`,
@@ -169,13 +176,19 @@ export function useWorkbenchCodexRetryNotice(
           unavailable: 'The summary cache is temporarily unavailable'
         }[rebuildReason]
       )
-      const text = coveredItems
+      const text = coverage
         ? t(
-            'codexRetry.rebuildProgress',
-            '{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.',
-            { reason, coveredItems }
+            'codexRetry.rebuildCoverage',
+            '{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.',
+            { reason, ...coverage }
           )
-        : t('codexRetry.rebuild', '{{reason}}. Rebuilding history automatically.', { reason })
+        : coveredItems
+          ? t(
+              'codexRetry.rebuildProgress',
+              '{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.',
+              { reason, coveredItems }
+            )
+          : t('codexRetry.rebuild', '{{reason}}. Rebuilding history automatically.', { reason })
       if (!turnId || !handOff.available || !session.canStop) {
         return { ...notice, text }
       }
@@ -206,16 +219,22 @@ export function useWorkbenchCodexRetryNotice(
     }
     return {
       ...notice,
-      text: completed
+      text: coverage
         ? t(
-            'codexRetry.progress',
-            'Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn.',
-            { completed }
+            'codexRetry.summaryCoverage',
+            'The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.',
+            coverage
           )
-        : t(
-            'codexRetry.summary',
-            'Summarizing your conversation in sections. You can wait or stop this turn.'
-          )
+        : completed
+          ? t(
+              'codexRetry.progress',
+              'Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn.',
+              { completed }
+            )
+          : t(
+              'codexRetry.summary',
+              'Summarizing your conversation in sections. You can wait or stop this turn.'
+            )
     }
   }
   return key && elapsed === key
