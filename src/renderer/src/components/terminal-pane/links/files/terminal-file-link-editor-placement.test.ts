@@ -58,8 +58,8 @@ function seed(groups: string[], layout: TabGroupLayoutNode, editorIn: string[] =
     openFiles: editors.map(({ entityId }) => ({
       ...FILE,
       id: entityId,
-      filePath: '/repo/' + entityId + '.ts',
-      relativePath: entityId + '.ts',
+      filePath: `/repo/${entityId}.ts`,
+      relativePath: `${entityId}.ts`,
       language: 'typescript',
       mode: 'edit',
       isDirty: false

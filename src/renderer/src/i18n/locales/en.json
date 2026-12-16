@@ -32152,6 +32152,17 @@
         "membersCount": "Members {{count}}",
         "noMembers": "No bots in this group"
       },
+      "memberList": {
+        "triggerLabel_one": "{{count}} member",
+        "triggerLabel_other": "{{count}} members",
+        "triggerAria": "View group members ({{count}})",
+        "defaultResponder": "Default",
+        "statusWorking": "Working",
+        "statusPaused": "Paused",
+        "statusOffline": "Offline",
+        "statusReady": "Ready",
+        "openBotHome": "Open {{name}}"
+      },
       "deliveryUnconfirmed": "Delivery unconfirmed",
       "starting": "Starting…",
       "notStarted": "Not started",

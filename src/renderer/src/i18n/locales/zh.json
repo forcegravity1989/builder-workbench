@@ -32994,6 +32994,17 @@
         "membersCount": "成员 {{count}}",
         "noMembers": "此群组中没有 bots"
       },
+      "memberList": {
+        "triggerLabel_one": "{{count}} 位成员",
+        "triggerLabel_other": "{{count}} 位成员",
+        "triggerAria": "查看群成员（{{count}} 位）",
+        "defaultResponder": "默认回复",
+        "statusWorking": "处理中",
+        "statusPaused": "已暂停",
+        "statusOffline": "离线",
+        "statusReady": "在线",
+        "openBotHome": "打开 {{name}}"
+      },
       "deliveryUnconfirmed": "投递未确认",
       "starting": "正在启动…",
       "notStarted": "尚未启动",
