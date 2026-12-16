@@ -196,6 +196,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const bot = useNativeChatBotHome(session, controller, transport, ownerWorktreeId, hostExecution)
 
   const { setup, notices } = useNativeChatStructuredPaneNotices({
+    handOff,
     props,
     ownerWorktreeId,
     provisionalLaunch,
