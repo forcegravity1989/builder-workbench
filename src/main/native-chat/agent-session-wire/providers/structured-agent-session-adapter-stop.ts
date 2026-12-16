@@ -13,6 +13,7 @@ import type { ProviderDiagnostic } from '../../../../shared/agent-session/failur
 import type { AgentSessionPromptCacheClock } from '../recovery/structured-agent-session-idle-compaction'
 
 export type AgentSessionCloseEvidence = {
+  interruptedTurnId?: string
   root?: 'live' | 'unverifiable' | 'exited'
   workload?: 'live' | 'unverifiable' | 'exited'
   deathEvidenceKind?: 'kill-delivered'
@@ -25,6 +26,8 @@ export type AgentSessionStopOutcome = {
   /** Read/pause acknowledgement, not universal durable-write quiescence. */
   pause: 'acknowledged' | 'not-needed' | 'unconfirmed'
   interrupt: 'accepted' | 'not-needed' | 'unconfirmed'
+  /** Provider grace deadline before forced shutdown. */
+  interruptDeadline?: number
   root: 'exited' | 'unproven'
   workload: 'exited' | 'unproven'
   deathEvidenceKind?: 'kill-delivered'

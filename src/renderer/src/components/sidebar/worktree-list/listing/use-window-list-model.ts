@@ -22,6 +22,12 @@ import {
   scopeDetectedWorktreesForVersionSidebar,
   useVersionScopedWorktrees
 } from './use-version-scoped-worktrees'
+import {
+  projectGroupsForWorkspaceTeam,
+  useWorkspaceTeamSources,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
+import { repoTeamSourceKey } from '@/workbench/team-project-sources'
 import { useMemo } from 'react'
 
 export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
@@ -80,7 +86,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   })
   const repoOf = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
   const lineageParentIdentities = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
-  const filteredWorktrees = useMemo(
+  const scopedWorktrees = useMemo(
     () =>
       scopeWorktreesForProjectWindow({
         scope: projectWindowScope,
@@ -112,12 +118,37 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
       }),
     [folderWorkspaces, args.projectGroups, projectWindowScope]
   )
+  const { sources: selectedTeamSources } = useWorkspaceTeamSources(repos)
+  const teamSources = projectWindowScope ? null : selectedTeamSources
+  const filteredWorktrees = useMemo(
+    () =>
+      teamSources
+        ? scopedWorktrees.filter((worktree) =>
+            worktreeMatchesWorkspaceTeam(worktree, repoOf(worktree), defaultHostId, teamSources)
+          )
+        : scopedWorktrees,
+    [defaultHostId, repoOf, scopedWorktrees, teamSources]
+  )
+  const teamRepos = useMemo(
+    () =>
+      teamSources
+        ? scopedRepos.filter((repo) => teamSources.has(repoTeamSourceKey(repo)))
+        : scopedRepos,
+    [scopedRepos, teamSources]
+  )
+  const teamGroups = useMemo(
+    () =>
+      teamSources
+        ? projectGroupsForWorkspaceTeam(scopedProjectGroups, teamRepos, defaultHostId)
+        : scopedProjectGroups,
+    [defaultHostId, scopedProjectGroups, teamRepos, teamSources]
+  )
   const visibleScope = useSidebarHostVisibleScope({
     filterState: effectiveFilterState,
     defaultHostId,
-    repos: scopedRepos,
-    projectGroups: scopedProjectGroups,
-    folderWorkspaces: scopedFolderWorkspaces,
+    repos: teamRepos,
+    projectGroups: teamGroups,
+    folderWorkspaces: teamSources ? [] : scopedFolderWorkspaces,
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities: isTabScope ? undefined : botListedWorktreeIdentities
   })

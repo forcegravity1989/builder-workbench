@@ -35787,7 +35787,8 @@
       "skipped": "已省略前 {{count}} 步",
       "progress": "覆盖 {{items}} 项 · 候选 {{size}} 字节 · 最小 {{best}} 字节",
       "transfer": "{{size}} 字节 · {{ms}} 毫秒（含 CONNECT 407 共 {{count}} 次，退避 {{wait}} 毫秒）",
-      "first": "首次读到正文 {{ms}} 毫秒"
+      "first": "首次读到正文 {{ms}} 毫秒",
+      "legacy_mismatch": "升级后无法验证旧版摘要"
     }
   },
   "codexRetry": {
@@ -35795,7 +35796,16 @@
     "waiting": "Codex 仍在重试。可以继续等待，也可以停止本轮。",
     "summary": "正在分段整理历史。可以继续等待，也可以停止本轮。",
     "queue": "请求正在排队等待处理。可以继续等待，也可以停止本轮。",
-    "progress": "正在分段整理历史，已完成 {{completed}} 次摘要。可以继续等待，也可以停止本轮。"
+    "progress": "正在分段整理历史，已完成 {{completed}} 次摘要。可以继续等待，也可以停止本轮。",
+    "missing": "未找到历史摘要",
+    "expired": "历史摘要已过期",
+    "corrupt": "历史摘要损坏",
+    "unmatched": "无法定位摘要覆盖的历史",
+    "legacy": "升级后无法验证旧版摘要",
+    "unavailable": "暂时无法读取摘要缓存",
+    "rebuild": "共 {{turns}} 轮。{{reason}}，正在重新整理历史，已完成 {{completed}} 次摘要。",
+    "handoff": "停止并在新会话继续",
+    "handoffFailed": "未能在新会话继续。请回到原会话，确认本轮已停止后再手动交接。"
   },
   "codexSharing": {
     "title": "局域网共享",
@@ -36245,6 +36255,10 @@
   "workbench": {
     "sidebar": {
       "mergeWorkspaceHosts": "合并显示多个主机",
+      "teamFilter": {
+        "all": "全部团队",
+        "label": "团队"
+      },
       "versionDirectory": {
         "title": "显示版本目录",
         "guideHint": "要回看引导，请在「工作区选项」的「筛选条件」中开启「显示版本目录」。"

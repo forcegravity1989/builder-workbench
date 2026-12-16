@@ -221,6 +221,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const bot = useNativeChatBotHome(session, controller, transport, home, hostExecution)
 
   const { setup, notices } = useNativeChatStructuredPaneNotices({
+    handOff,
     props: activeProps,
     ownerWorktreeId,
     provisionalLaunch,
@@ -259,7 +260,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
         <NativeChatSurface
           surface={surface}
-          onOpenLink={subagentOpen ? undefined : monicaHomeLinkHandler(chatBot, activeProps.sessionId)}
+          onOpenLink={
+            subagentOpen ? undefined : monicaHomeLinkHandler(chatBot, activeProps.sessionId)
+          }
           working={controller.isWorking}
           className="relative [container-type:size]"
         >

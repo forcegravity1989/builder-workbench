@@ -13,6 +13,10 @@ import {
 import './visible-worktree-activity-inputs'
 import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import {
+  readWorkspaceTeamSources,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
 import { useAppStore } from '@/store'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
@@ -122,6 +126,8 @@ function computeUnmountedVisibleWorktrees(projectWindowScope?: ProjectWindowScop
   const visibleHostIds = getVisibleWorkspaceHostIdSet(state)
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   const baseOptions = buildVisibleWorktreeOptionsFromState(state, readRuntimeStatuses(), repoMap)
+  const teamSources = projectWindowScope ? null : readWorkspaceTeamSources(state.repos)
+  const repoOf = createHostScopedRepoOf(state.repos, repoMap)
   const visible = computeVisibleWorktrees(selectWorktreesByRepo(state), sortedKeys, {
     ...baseOptions,
     ...(projectWindowScope ? { filterRepoIds: [], hidePoppedOutWorkspaces: false } : {}),
@@ -130,7 +136,8 @@ function computeUnmountedVisibleWorktrees(projectWindowScope?: ProjectWindowScop
     (worktree) =>
       !worktree.isArchived &&
       (projectWindowScope !== undefined ||
-        worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId))
+        worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId)) &&
+      worktreeMatchesWorkspaceTeam(worktree, repoOf(worktree), defaultHostId, teamSources)
   )
   // The mounted lists hide a VM's checkout until its create finishes; digits must not reach it.
   const withoutHidden = withoutHiddenVmWorktrees(visible, readHiddenVmCheckouts())
@@ -140,7 +147,7 @@ function computeUnmountedVisibleWorktrees(projectWindowScope?: ProjectWindowScop
   return scopeWorktreesForProjectWindow({
     scope: projectWindowScope,
     allWorktrees: withoutHidden,
-    repoOf: createHostScopedRepoOf(state.repos, repoMap),
+    repoOf,
     defaultHostId
   }).scopedWorktrees
 }
@@ -186,9 +193,11 @@ export function computeUnmountedSidebarRows(): HostSectionRow[] {
     repoMap: getIndexedRepoMap(state.repos),
     repos: state.repos,
     collapsedGroups: state.collapsedGroups,
-    hasFilters: sidebarHasActiveFilters(selectSidebarFilterState(state), {
-      ignorePoppedOut: !actsAsMain
-    }),
+    hasFilters:
+      readWorkspaceTeamSources(state.repos) !== null ||
+      sidebarHasActiveFilters(selectSidebarFilterState(state), {
+        ignorePoppedOut: !actsAsMain
+      }),
     hidePoppedOut
   })
 }

@@ -249,6 +249,7 @@ async function cancelAndNote(
       noteFence: input.noteFence,
       operationId: input.clientOperationId,
       waitsForProvider: taken === true,
+      interruptedTurnId: taken === true ? stoppedTurn : undefined,
       stoppedAt,
       stopNote: noteIdentity,
       stopNoteWrite,

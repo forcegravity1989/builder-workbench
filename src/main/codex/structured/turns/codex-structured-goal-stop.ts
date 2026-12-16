@@ -21,6 +21,7 @@ export async function stopCodexGoal(input: {
   const facts: AgentSessionStopOutcome = {
     pause: 'unconfirmed',
     interrupt: 'not-needed',
+    interruptDeadline: deadline,
     root: 'unproven',
     workload: 'unproven',
     errors: []

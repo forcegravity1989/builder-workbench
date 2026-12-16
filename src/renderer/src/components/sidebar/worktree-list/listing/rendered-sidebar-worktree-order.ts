@@ -1,4 +1,11 @@
 import {
+  projectGroupsForWorkspaceTeam,
+  readWorkspaceTeamSources,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
+import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
+import { repoTeamSourceKey } from '@/workbench/team-project-sources'
+import {
   getWorkbenchWorkspaceHostGrouping,
   showsWorkbenchVersionDirectory
 } from '@/workbench/sidebar-preferences'
@@ -98,7 +105,6 @@ export function computeRenderedSidebarRows(
     folderWorkspaces: selectFolderWorkspaces(state),
     projectGroups: allProjectGroups
   })
-  const projectGroups = projectWindowScope ? scopedProjectGroups : allProjectGroups
   const { prCache } = selectWorktreeListReviewCacheInputs(
     state,
     state.groupBy,
@@ -108,9 +114,15 @@ export function computeRenderedSidebarRows(
   const repoMap = getIndexedRepoMap(state.repos)
   const worktreesByRepo = selectWorktreesByRepo(state)
   const hiddenProjects = indexHiddenProjects(state.repos, defaultHostId)
+  const teamSources = projectWindowScope ? null : readWorkspaceTeamSources(state.repos)
   const effectiveRepos = projectWindowScope
     ? filterReposForProjectWindow(state.repos, projectWindowScope)
-    : state.repos
+    : teamSources
+      ? state.repos.filter((repo) => teamSources.has(repoTeamSourceKey(repo)))
+      : state.repos
+  const projectGroups = teamSources
+    ? projectGroupsForWorkspaceTeam(allProjectGroups, effectiveRepos, defaultHostId)
+    : scopedProjectGroups
   const effectiveFilterRepoIds = projectWindowScope ? [] : state.filterRepoIds
   const effectiveCollapsedGroups = projectWindowScope
     ? filterCollapsedGroupsForProjectWindow(state.collapsedGroups)
@@ -135,9 +147,14 @@ export function computeRenderedSidebarRows(
     !projectWindowScope && showsWorkbenchVersionDirectory(state.settings)
       ? getVersionSidebarProjection()
       : undefined
+  const repoOf = createHostScopedRepoOf(state.repos, repoMap)
   const scoped = scopeWorktreesForVersionSidebar({
     versions,
-    filteredWorktrees: visibleWorktrees,
+    filteredWorktrees: teamSources
+      ? visibleWorktrees.filter((worktree) =>
+          worktreeMatchesWorkspaceTeam(worktree, repoOf(worktree), defaultHostId, teamSources)
+        )
+      : visibleWorktrees,
     worktreeLineageById: state.worktreeLineageById,
     worktreeMap
   })
@@ -195,7 +212,7 @@ export function computeRenderedSidebarRows(
       ? scopedFolderWorkspaces
       : withoutPoppedOutFolderWorkspaces(
           filterFolderWorkspacesForSidebar(
-            selectFolderWorkspaces(state),
+            teamSources ? [] : selectFolderWorkspaces(state),
             projectGroups,
             visibleHostIdSet,
             defaultHostId,

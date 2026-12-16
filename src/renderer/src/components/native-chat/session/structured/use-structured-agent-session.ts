@@ -308,6 +308,11 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     sendsQueue: structuredAgentSessionSendQueues(queue),
     /** What a plain send does now, and whether its alternate would send any differently. */
     sendFollowUp: nativeChatSendFollowUp((alt) => structuredAgentSessionSendQueues(queue, alt)),
+    captureTurnCancel: (turnId: string) => {
+      // Bind the click's fence before preparing context can yield to a tab switch.
+      const action = admit()
+      return () => cancelStructuredAgentSessionPrompt(action, turnId)
+    },
     cancel: (turnId: string | undefined, prompt?: { itemId: string; expectedRevision: number }) =>
       cancelStructuredAgentSessionPrompt(admit(), turnId, prompt),
     stopBackgroundTask: (taskId?: string) =>

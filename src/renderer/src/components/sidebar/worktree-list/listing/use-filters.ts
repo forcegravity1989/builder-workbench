@@ -6,7 +6,15 @@ import {
   isTabWindow
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { getWorkspaceMarkerWindowKey } from '@/lib/workspace/ownership/window-ownership-index'
+import {
+  readWorkspaceTeamSources,
+  setWorkspaceTeam,
+  useWorkspaceTeam,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
 import { useAppStore } from '@/store'
+import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
+import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import {
   selectSidebarFilterState,
   sidebarHasActiveFilters,
@@ -165,11 +173,23 @@ export function useSidebarWorktreeFilters() {
   const projectScoped = isProjectWindow() || isSingleWorkspaceWindow()
   const ignorePoppedOut = !canHidePoppedOut()
   const filterState = useAppStore(selectSidebarFilterState)
+  const { selected } = useWorkspaceTeam()
 
   const revealWorkspaceFilters = useCallback(
     (worktree: Worktree) => {
       const state = useAppStore.getState()
-      const repo = state.repos.find((candidate) => candidate.id === worktree.repoId)
+      const repo = createHostScopedRepoOf(state.repos, getIndexedRepoMap(state.repos))(worktree)
+      if (
+        !projectScoped &&
+        !worktreeMatchesWorkspaceTeam(
+          worktree,
+          repo,
+          getSettingsFocusedExecutionHostId(state.settings),
+          readWorkspaceTeamSources(state.repos)
+        )
+      ) {
+        setWorkspaceTeam('all')
+      }
       const targetHostId = getRevealTargetHostId(state, worktree, repo)
       const context = {
         state,
@@ -198,11 +218,17 @@ export function useSidebarWorktreeFilters() {
     filterState,
     hasFilters: tabWindow
       ? false
-      : sidebarHasActiveFilters(filterState, {
+      : (!projectScoped && selected !== 'all') ||
+        sidebarHasActiveFilters(filterState, {
           ignoreProjectAndHost: projectScoped,
           ignorePoppedOut
         }),
-    clearFilters: clearSidebarFiltersKeepingActiveRow,
+    clearFilters: () => {
+      if (!projectScoped) {
+        setWorkspaceTeam('all')
+      }
+      clearSidebarFiltersKeepingActiveRow()
+    },
     revealWorkspaceFilters
   }
 }
