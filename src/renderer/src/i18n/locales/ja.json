@@ -4827,7 +4827,6 @@
           "linearViewNotFound": "保存された Linear ビューが見つかりませんでした。",
           "linearViewRestoreFailed": "保存された Linear ビューを復元できませんでした。"
         },
-        "projectsFailedToLoad_one": "{{count}} 件中 {{failed}} 件のプロジェクトを読み込めませんでした",
         "labelCount_one": "{{count}} 個のラベル",
         "memberCount_one": "{{count}} 件のメンバー",
         "changedFileCount_one": "{{count}} 個のファイル",

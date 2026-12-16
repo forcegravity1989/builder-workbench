@@ -4854,7 +4854,6 @@
           "linearViewRestoreFailed": "恢复已保存的 Linear 视图失败"
         },
         "gitlabLoadFailed": "无法加载 GitLab 工作项，请刷新重试",
-        "projectsFailedToLoad_one": "{{count}} 个项目中有 {{failed}} 个加载失败",
         "labelCount_one": "{{count}} 个标签",
         "memberCount_one": "{{count}} 个成员",
         "changedFileCount_one": "{{count}} 个文件",

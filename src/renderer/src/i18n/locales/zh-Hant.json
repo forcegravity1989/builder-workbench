@@ -5872,7 +5872,6 @@
           "linearViewNotFound": "找不到已儲存的 Linear 檢視。",
           "linearViewRestoreFailed": "無法還原已儲存的 Linear 檢視。"
         },
-        "projectsFailedToLoad_one": "{{count}} 個專案中有 {{failed}} 個載入失敗",
         "labelCount_one": "{{count}} 個標籤",
         "memberCount_one": "{{count}} 位成員",
         "changedFileCount_one": "{{count}} 個檔案",
