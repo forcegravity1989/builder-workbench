@@ -11,10 +11,11 @@ import { until, requireFixture, diagnostic } from './support.mjs'
 const [, , configFile, id] = process.argv
 const config = configuration(configFile)
 const { stage, sha, target, fixture, profile, port, renderer } = config
-const restartMode = config.M084?.restart ?? 'native'
+const restartConfig = id === 'M084' ? config.M084 : undefined
+const restartMode = restartConfig?.restart ?? 'native'
 requireFixture(['native', 'supervised'].includes(restartMode), 'M084 重启方式无效')
 
-const restartPorts = config.M084?.restartPorts ?? [port, port]
+const restartPorts = restartConfig?.restartPorts ?? [port, port]
 if (id === 'M084' && config.M084?.restartPorts !== undefined) {
   requireFixture(
     restartMode === 'supervised' &&
@@ -301,7 +302,10 @@ try {
 } catch (error) {
   result.block = diagnostic(error)
   save()
-  if (ctx.page && !['M015', 'M084', 'M091', 'M098', 'M102', 'M148'].includes(id)) {
+  if (
+    ctx.page &&
+    !['M015', 'M016', 'M084', 'M091', 'M098', 'M102', 'M103', 'M147', 'M148'].includes(id)
+  ) {
     await ctx.shot('中断现场').catch(() => {})
   }
 } finally {

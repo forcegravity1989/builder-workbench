@@ -12,8 +12,8 @@
     return node
   }
   const bar = document.createElement('section')
+  bar.className = 'evaluation-summary'
   document.querySelector('main').prepend(bar)
-  bar.style.cssText = 'padding:14px 0;line-height:1.8'
   make('strong', bar, '自研功能保留率 · 试点脚本读数（非全量，需结合检视）')
   if (data.reviews.priorityOutsidePilot === null) {
     make('div', bar, '演练 · 未提供同步清单，保留率未知')
@@ -53,7 +53,10 @@
       `${stages[stage]} · 脚本 ${script} · 已检视 ${reviewCount} · 已报异常 ${reviews.filter((r) => r.verdict !== '未发现遗漏').length} 项　`
     )
   }
-  const button = make('button', bar, '只看试点')
+  const toolbar = make('div', bar)
+  toolbar.className = 'toolbox'
+  const button = make('button', toolbar, '只看试点')
+  button.type = 'button'
   button.className = 'btn btn-secondary'
   button.onclick = () => {
     document.getElementById('reset').click()
@@ -64,7 +67,7 @@
   const versions = stageEntries.map(
     ([key, title]) => `${title} ${data.versions[key]?.slice(0, 11) || '版本未知'}`
   )
-  make('small', bar, `　${versions.join('　')}　额度未知`)
+  make('small', toolbar, `${versions.join('　')}　额度未知`)
   function annotate() {
     for (const id of data.reviews.catalogIds) {
       const cell = document.getElementById(id)?.querySelector('.expected')
@@ -146,7 +149,7 @@
         for (const check of run.checks) {
           const line = make('details', details)
           make('summary', line, `${check.ok ? '✓ ' : '✗ '}${check.label}`)
-          make('p', line, JSON.stringify(check.actual)).style.overflowWrap = 'anywhere'
+          make('p', line, JSON.stringify(check.actual))
         }
         for (const shot of run.shots) {
           const a = make('a', details, `${shot.label} ↗　`)
@@ -157,7 +160,6 @@
           img.alt = shot.label
           img.loading = 'lazy'
           img.src = a.href
-          img.style.cssText = 'width:100%;max-width:420px;display:block;margin:6px 0 12px'
         }
       }
     }

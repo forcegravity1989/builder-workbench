@@ -1,3 +1,6 @@
+import { feedback } from './feedback.mjs'
+import { scroll } from './scroll.mjs'
+import { favorites } from './favorites.mjs'
 import { trayDraft } from './tray.mjs'
 import { browserPlacement, refresh } from './browser.mjs'
 import { copyLink, permissions } from './sharing.mjs'
@@ -6,6 +9,9 @@ import { navigation } from './navigation.mjs'
 import { annotate } from './annotate.mjs'
 import { favicon } from './favicon.mjs'
 export const cases = {
+  M016: feedback,
+  M103: scroll,
+  M147: favorites,
   M148: trayDraft,
   M098: favicon,
   M102: annotate,

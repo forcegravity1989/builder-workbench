@@ -309,6 +309,37 @@ const data = {
 }
 writeFileSync(path.join(root, 'summary.json'), JSON.stringify(data, null, 2))
 const viewer = readFileSync(new URL('./viewer.js', import.meta.url), 'utf8')
+const evaluationCss = `
+.evaluation-summary {
+  margin: 18px 0 0;
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+.evaluation-summary .toolbox {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.expected .evaluation {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--mid);
+  font-size: 13px;
+}
+.evaluation img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 6px 0 12px;
+}
+@media print {
+  .evaluation-summary button { display: none; }
+}
+`
 const html = matrix
   .replace('../../docs/04-design-system/styles.css', 'styles.css')
   .replace('实际验证结果和截图见当次同步 PR。', '展开各行查看检视和可用的实测证据。')
@@ -321,7 +352,7 @@ const html = matrix
       )}</script><script>${viewer}</script></body>`
   )
 writeFileSync(path.join(root, 'behaviors.js'), behaviors)
-writeFileSync(path.join(root, 'styles.css'), css)
+writeFileSync(path.join(root, 'styles.css'), css + evaluationCss)
 writeFileSync(
   path.join(root, 'tokens.css'),
   source('docs/04-design-system/tokens.css').replace(/@font-face\s*\{[^}]+\}/g, '')
