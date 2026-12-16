@@ -1,3 +1,6 @@
+import { writeFileSync, unlinkSync } from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -109,6 +112,7 @@ const readGuest = (web) =>
   };
   return {
     document: document.documentElement.dataset.document,
+    loaded: performance.timeOrigin,
     request: Number(document.documentElement.dataset.request),
     url: location.href, scrollTop: section.scrollTop, pageScroll: window.scrollY,
     section: point(section), target: point(target),
@@ -129,9 +133,26 @@ function aligned(view, badge) {
 export async function scroll(ctx) {
   const {
     page,
-    config: { port, M103: { repo } = {} }
+    config: { port, M103: { repo, localHtml = false } = {} }
   } = ctx
   assertFixture(repo)
+  const html = (
+    doc,
+    sequence
+  ) => `<!doctype html><html data-document="${doc}" data-request="${sequence}">
+      <meta charset="utf-8"><title>Annotation scroll fixture ${doc}</title>
+      <style>
+        body { margin: 24px; font: 16px system-ui, sans-serif; color: #222; }
+        #scroller { width: 350px; height: 240px; overflow: auto; border: 2px solid #334; padding: 12px; }
+        #target { margin: 24px 0 0; padding: 10px; background: #dae5f4; }
+        .spacer { height: 620px; }
+      </style>
+      <main><h1>Fixture ${doc}</h1><a href="${localHtml ? 'B.html' : '/b'}" id="dest">Open fixture B</a>
+      <section id="scroller" aria-label="Inner scroll area">
+        <div style="height:86px">Inner scroll container</div>
+        <p id="target">M103 element in document ${doc}</p>
+        <div class="spacer"></div>
+      </section></main></html>`
   let aRequests = 0
   let bRequests = 0
   const server = createServer((req, res) => {
@@ -142,26 +163,23 @@ export async function scroll(ctx) {
     const doc = req.url === '/a' ? 'A' : 'B'
     const sequence = doc === 'A' ? ++aRequests : ++bRequests
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
-    res.end(`<!doctype html><html data-document="${doc}" data-request="${sequence}">
-      <meta charset="utf-8"><title>Annotation scroll fixture ${doc}</title>
-      <style>
-        body { margin: 24px; font: 16px system-ui, sans-serif; color: #222; }
-        #scroller { width: 350px; height: 240px; overflow: auto; border: 2px solid #334; padding: 12px; }
-        #target { margin: 24px 0 0; padding: 10px; background: #dae5f4; }
-        .spacer { height: 620px; }
-      </style>
-      <main><h1>Fixture ${doc}</h1><a href="/b" id="dest">Open fixture B</a>
-      <section id="scroller" aria-label="Inner scroll area">
-        <div style="height:86px">Inner scroll container</div>
-        <p id="target">M103 element in document ${doc}</p>
-        <div class="spacer"></div>
-      </section></main></html>`)
+    res.end(html(doc, sequence))
   })
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const origin = `http://127.0.0.1:${server.address().port}`
+  const created = []
   try {
-    const url = `${origin}/a`
+    if (localHtml) {
+      for (const doc of ['A', 'B']) {
+        const file = path.join(repo, `${doc}.html`)
+        writeFileSync(file, html(doc, 1), { flag: 'wx' })
+        created.push(file)
+      }
+    } else {
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+    }
+    const [url, nextUrl] = localHtml
+      ? created.map((file) => pathToFileURL(file).href)
+      : ['a', 'b'].map((doc) => `http://127.0.0.1:${server.address().port}/${doc}`)
     const worktree = await page.evaluate((repo) => {
       const state = window.__store.getState()
       const normalize = (value) => value.replaceAll(String.fromCharCode(92), '/').toLowerCase()
@@ -171,7 +189,7 @@ export async function scroll(ctx) {
       return active && normalize(active.path) === normalize(repo) ? active.id : null
     }, repo)
     requireFixture(worktree, 'M103 requires the configured synthetic worktree to be active')
-    const documentUrls = [url, `${origin}/b`]
+    const documentUrls = [url, nextUrl]
     const historyBefore = await page.evaluate(
       (urls) =>
         window.__store
@@ -235,7 +253,10 @@ export async function scroll(ctx) {
       ctx.step('Select a fixture element using the annotation toolbar')
       await web.waitFor()
       const tool = (await standalone.isVisible()) ? standalone : combined
-      await until(async () => (await readGuest(web).catch(() => null))?.request === 1)
+      const initial = await until(async () => {
+        const view = await readGuest(web).catch(() => null)
+        return view?.request === 1 && view.loaded
+      })
       guest = await guestInspector(port, url)
       const starting = await readGuest(web)
       if (!(await web.evaluate((g) => g.executeJavaScript('document.hasFocus()')))) {
@@ -361,7 +382,13 @@ export async function scroll(ctx) {
       await overlay.getByRole('button', { name: /^(Reload|刷新|重新加载)$/i }).click()
       const reloaded = await until(async () => {
         const view = await readGuest(web).catch(() => null)
-        return view?.document === 'A' && view.request === 2 && view
+        return (
+          view?.document === 'A' &&
+          view.url === url &&
+          view.loaded > initial &&
+          (localHtml || view.request === 2) &&
+          view
+        )
       })
       const restored = await until(async () => {
         const badge = await guest.marker().catch(() => null)
@@ -379,7 +406,7 @@ export async function scroll(ctx) {
         'A real second document load keeps the same saved annotation',
         first.annotations.length === 1 &&
           isDeepStrictEqual(first.annotations, afterNotes.annotations),
-        { reloaded, notes: afterNotes.annotations, aRequests }
+        { reloaded, notes: afterNotes.annotations, initial, aRequests }
       )
       ctx.check(
         'The saved annotation marker is visible and aligned after reload',
@@ -412,8 +439,8 @@ export async function scroll(ctx) {
       const newBadge = await guest.marker()
       ctx.check(
         'Document B receives neither the annotation, edit draft nor marker from document A',
-        switched.url === `${origin}/b` &&
-          bRequests === 1 &&
+        switched.url === nextUrl &&
+          (localHtml || bRequests === 1) &&
           !newNotes.annotations.length &&
           !newNotes.markers.length &&
           !newBadge &&
@@ -464,9 +491,14 @@ export async function scroll(ctx) {
       })
     }
   } finally {
-    server.closeAllConnections()
-    await new Promise((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve()))
-    )
+    for (const file of created) {
+      unlinkSync(file)
+    }
+    if (server.listening) {
+      server.closeAllConnections()
+      await new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve()))
+      )
+    }
   }
 }
