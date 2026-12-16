@@ -28,6 +28,7 @@ export class ArtifactPublishPreparationError extends Error {
 
 export type PreparedShareUpload = {
   sourceKey: string
+  previewGrantId?: string
   content: string
   fileName: string
 }
@@ -46,6 +47,7 @@ export function validateArtifactPublishRequest(request: ArtifactWriteRequest): P
   }
   return {
     sourceKey: request.sourceKey,
+    previewGrantId: request.previewGrantId,
     content,
     fileName:
       request.contentType === 'text/markdown'
