@@ -308,7 +308,7 @@ export function BotGroupMembersDialog({
                 ))
               : shownBots.map((bot) => renderMember(bot))}
           </BotPickRows>
-          {someElsewhere ? (
+          {someElsewhere && !perspectiveLoading ? (
             <p id="bot-group-same-computer" className="mt-2 text-xs text-muted-foreground">
               {unavailableReasons.has('owner-missing-viewer')
                 ? t(
