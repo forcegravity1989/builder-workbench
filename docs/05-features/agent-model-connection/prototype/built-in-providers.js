@@ -56,6 +56,7 @@ window.amcBuiltIns = (() => {
     const failed = $('fault').value
     const entries = [
       { id: `${id}-chat`, protocol: 'chat', url: `${base}/v1` },
+      { id: `${id}-responses`, protocol: 'responses', url: `${base}/v1` },
       { id: `${id}-anthropic`, protocol: 'anthropic', url: base }
     ].map((entry, index) => ({
       ...entry,

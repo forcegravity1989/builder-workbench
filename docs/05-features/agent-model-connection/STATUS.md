@@ -4,6 +4,8 @@
 
 ## 当前设计与交付边界
 
+Windows 隔离 Electron 已核对两家内置供应商的 OpenAI Responses 地址只读、重开不回填旧目录、主动获取保留既有选择且新来源不启用，以及重新加入后默认启用目录发现的模型。隔离协议检查另核对首次发现与两条固定 `/v1/responses` 请求。目录、账号凭据和模型响应均用测试数据，未验证真实 MaaS 推理。证据在 `.bw/runtime/verification/issue-344/built-in-responses/`，未新增常驻测试。
+
 Windows 隔离 Electron 本次核对了建木账户的共用卡片、在同一建木分区打开首页和退出关闭该窗口；也核对了内置长密钥的前后四位、自定义短密钥全遮蔽、已启用项去重计数，以及 Claude 默认模型和详情菜单的协议 Badge、无 Base URL、配置路径的字号和间距。使用受控身份、密钥和网页响应；真实建木账号与官网首页未验，不改个人配置。临时截图与方法在 `.bw/runtime/verification/issue-344/settings-polish/`。静态原型另在 1100 px 和 360 px 的 Chromium 窗口核对，不当作真壳证据。
 
 [#344](https://github.com/forcegravity1989/builder-workbench/issues/344) 的[供应商管理与建木登录规格](spec.md#内置供应商与建木账户)和[增量原型](prototype.html)已由用户确认并落到本地产品代码。内置和自定义供应商共用列表和编辑器；内置项锁定名称、密钥和地址，可保留空目录、主动获取、删除和重新添加。建木从「初始设置」进入，复用 W3 的账户界面但隔离会话；没有受支持的系统浏览器交接，复用入口不可用。
