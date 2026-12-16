@@ -35,7 +35,6 @@ import {
 } from './doc-preview-granted-file-read'
 import type { RuntimeDocPreviewReadParams } from './doc-preview-runtime-read-contract'
 import { REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE } from '../../media/remote-file-preview-reader'
-import { translateMain } from '../../i18n/main-i18n'
 
 const DOC_PREVIEW_READ_TIMEOUT_MS = 15_000
 
@@ -222,10 +221,7 @@ export async function readDocPreviewFile(
       ok: false,
       status: 403,
       reason: 'authorization-required',
-      message: translateMain(
-        'browser.docPreview.permissionRequired',
-        'This file needs permission before the preview can read it.'
-      )
+      message: 'This file needs permission before the preview can read it.'
     }
   }
   const contentType = docPreviewContentType(relativePath)

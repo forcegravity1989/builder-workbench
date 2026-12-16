@@ -1,4 +1,5 @@
 import { protocol, session } from 'electron'
+import { translateMain } from '../../i18n/main-i18n'
 import {
   DOC_PREVIEW_PARTITION,
   DOC_PREVIEW_SCHEME,
@@ -110,7 +111,14 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
     if (!request.signal.aborted) {
       publishDocPreviewFailure({ grantId: target.grantId, relativePath, reason: outcome.reason })
     }
-    return new Response(outcome.message, {
+    const message =
+      outcome.reason === 'authorization-required'
+        ? translateMain(
+            'browser.docPreview.permissionRequired',
+            'This file needs permission before the preview can read it.'
+          )
+        : outcome.message
+    return new Response(message, {
       status: outcome.status,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }
     })
