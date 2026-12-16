@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { cases } from './cases.mjs'
 import { configuration } from './environment.mjs'
@@ -73,8 +81,14 @@ function prepare(file, requested) {
   const environment = path.resolve(path.dirname(file), raw.environment)
   const target = realpathSync(path.resolve(path.dirname(file), raw.target))
   const output = path.resolve(path.dirname(file), raw.output)
+  requireFixture(!existsSync(path.join(output, 'frozen.json')), '本轮已冻结，请另建目录')
   const { M003 } = read(environment)
-  return { ids, settings: { ...raw, environment, target, output }, M003 }
+  return {
+    ids,
+    settings: { ...raw, environment, target, output },
+    fixture: registered.fixture,
+    M003
+  }
 }
 
 async function prepareActiveRepo(page, out, count) {
@@ -99,7 +113,11 @@ async function prepareActiveRepo(page, out, count) {
 
 async function main() {
   const [, , file, ...requested] = process.argv
-  const { ids, settings, M003 } = prepare(file, requested)
+  const { ids, settings, fixture, M003 } = prepare(file, requested)
+  const tool = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: import.meta.dirname,
+    encoding: 'utf8'
+  }).trim()
   const check = checkSource(settings.target, settings.sha)
   check()
   const response = await fetch(settings.renderer, {
@@ -121,11 +139,22 @@ async function main() {
   }
 
   for (const id of ids) {
+    requireFixture(!existsSync(path.join(parent, 'frozen.json')), '本轮已冻结，停止批跑')
     const startedAt = Date.now()
     let runnerStartedAt
     const out = path.join(batch, id)
     mkdirSync(out)
-    const row = { id, output: out, status: '阻断' }
+    const row = {
+      id,
+      stage: settings.stage,
+      sha: settings.sha,
+      catalog: settings.catalog,
+      fixture,
+      tool,
+      start: startedAt,
+      output: out,
+      status: '阻断'
+    }
     let shell
     try {
       check()
@@ -208,7 +237,8 @@ async function main() {
         row.status = '阻断'
         row.cleanupError = error.message
       }
-      row.elapsedMs = Date.now() - startedAt
+      row.end = Date.now()
+      row.elapsedMs = row.end - startedAt
       record(row)
     }
     requireFixture(!row.cleanupError, '独立实例回收未完成，批量执行停止')

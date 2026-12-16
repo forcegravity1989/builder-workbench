@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
+import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { openSettings, requireFixture, until } from './support.mjs'
 import { maskedShot, verifyPermissionAudit } from './sharing-audit.mjs'
@@ -209,7 +210,7 @@ async function cleanupPermissions(ctx, link, users, dialog) {
     requireFixture(!target?.parentDeviceId, '测试链接身份变化，须手动核对并回收')
     return target
   }
-  let removedInDialog = false
+  let removed = false
   if (dialog) {
     await ctx.attempt('在共享此电脑中撤销 M091 测试链接', async () => {
       const target = await currentLink()
@@ -222,11 +223,11 @@ async function cleanupPermissions(ctx, link, users, dialog) {
         .getByRole('button', { name: `撤销 ${target.name}`, exact: true })
         .or(buttons.getByRole('button', { name: `Revoke ${target.name}`, exact: true }))
         .click({ timeout: 5000 })
-      removedInDialog = await until(revoked, 5000)
+      removed = await until(revoked, 5000)
       ctx.event('测试链接与两名成员已撤销，旧链接不可取回', { via: 'dialog' })
     })
   }
-  if (!removedInDialog) {
+  if (!removed) {
     await ctx.attempt('回收 M091 测试链接及成员，异常时须手动复核', async () => {
       const target = await currentLink()
       if (target) {
@@ -235,24 +236,41 @@ async function cleanupPermissions(ctx, link, users, dialog) {
           link.deviceId
         )
       }
-      await until(revoked, 5000)
+      removed = await until(revoked, 5000)
       ctx.event('测试链接与两名成员已撤销，旧链接不可取回', { via: 'ipc' })
     })
   }
+  return removed
 }
 
 export async function permissions(ctx, c) {
   const { page } = ctx
+  const topology = c.topology
+  const loopback = topology === 'loopback'
+  const clients = [c.x, c.y]
   requireFixture(
     c.allowGrant === true &&
-      c.x.name !== c.y.name &&
-      c.x.port !== c.y.port &&
       c.clientHost &&
-      c.clientHost !== c.host &&
-      c.host,
-    '缺少双机、两名独立成员或临时授权许可'
+      c.host &&
+      (loopback ? c.clientHost === c.host : topology === 'physical' && c.clientHost !== c.host),
+    '请显式指定 M091.topology 为 loopback 或 physical，核对主机代号与临时授权许可'
   )
-  const clients = [c.x, c.y]
+  requireFixture(
+    clients.every((p) => p?.name && p.token && p.log && p.target && p.sha === ctx.config.sha) &&
+      c.x.name !== c.y.name &&
+      c.x.pid !== c.y.pid &&
+      new Set([ctx.config.port, c.x.port, c.y.port]).size === 3,
+    '需要同版本、独立端口的两个成员实例与探针'
+  )
+  if (loopback) {
+    const target = path.resolve(ctx.config.target).toLowerCase()
+    requireFixture(
+      clients.every(
+        (p) => p.pid !== ctx.host.pid && path.resolve(p.target).toLowerCase() === target
+      ),
+      '同机三实例必须使用同一被测树和各自独立的进程'
+    )
+  }
   const initial = await grants(page)
   const link = initial.find((grant) => !grant.parentDeviceId)
   const users = clients.map((client) => {
@@ -279,7 +297,7 @@ export async function permissions(ctx, c) {
     const list = dialog
       .getByRole('heading', { name: /^(我分享出去的链接|Shared links)$/ })
       .locator('../..')
-    for (const client of clients) {
+    for (const [index, client] of clients.entries()) {
       const remote = await ctx.connect(client)
       const baseline = await terminal(remote.page, client.token)
       requireFixture(
@@ -290,32 +308,62 @@ export async function permissions(ctx, c) {
         readFileSync(client.log, 'utf8').split(/\r?\n/)[0] === client.token,
         '宿主探针记录不匹配'
       )
-      const watch = await remote.page.evaluateHandle(async () => {
-        const api = window.api.runtimeEnvironments
-        const snapshots = await api.getStatusSnapshots()
-        const ready = snapshots.filter(
-          (s) => s.transport === 'ready' && s.verification === 'verified'
-        )
-        if (ready.length !== 1) {
-          return null
-        }
-        const [target] = ready
-        const tracker = {
-          changes: 0,
-          stop: api.onStatusChanged((s) => {
-            if (
-              s.environmentId === target.environmentId &&
-              (s.transport !== 'ready' || s.retired || s.pairingRevision !== target.pairingRevision)
-            ) {
-              tracker.changes++
-            }
-          })
-        }
-        return tracker
-      })
+      const watch = await remote.page.evaluateHandle(
+        async ({ loopback, member }) => {
+          const api = window.api.runtimeEnvironments
+          const snapshots = await api.getStatusSnapshots()
+          const ready = snapshots.filter(
+            (s) => s.transport === 'ready' && s.verification === 'verified'
+          )
+          if (ready.length !== 1) {
+            return null
+          }
+          const [target] = ready
+          const environment = (await api.list()).find((e) => e.id === target.environmentId)
+          const endpoints = environment?.endpoints
+          if (
+            !member ||
+            target.status?.pairedDeviceId !== member ||
+            !endpoints?.length ||
+            environment.connectionDependency === 'ssh-tunnel' ||
+            !endpoints.every(({ endpoint }) => {
+              const url = new URL(endpoint)
+              const local =
+                /^(?:localhost\.?|127(?:\.\d+){3}|\[::1\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]+\])$/.test(
+                  url.hostname
+                )
+              return ['ws:', 'wss:'].includes(url.protocol) && local === loopback
+            })
+          ) {
+            return null
+          }
+          const tracker = {
+            changes: 0,
+            stop: api.onStatusChanged((s) => {
+              if (
+                s.environmentId === target.environmentId &&
+                (s.transport !== 'ready' ||
+                  s.retired ||
+                  s.pairingRevision !== target.pairingRevision)
+              ) {
+                tracker.changes++
+              }
+            })
+          }
+          return tracker
+        },
+        { loopback, member: users[index].deviceId }
+      )
       peers.push({ ...client, page: remote.page, baseline, watch })
-      requireFixture(await watch.evaluate((t) => !!t), '需要唯一已验证的在线宿主')
+      requireFixture(
+        await watch.evaluate((t) => !!t),
+        loopback
+          ? '请核对唯一在线回环宿主及成员身份'
+          : '请核对唯一在线物理宿主、非回环地址及成员身份'
+      )
     }
+    ctx.verifiedTopology = topology
+    ctx.event('两名独立成员已核对', { topology })
     const controls = users.map(({ name }) => list.getByLabel(name, { exact: true }))
     const [control] = controls
     const masks = controls.map((locator) =>
@@ -423,7 +471,9 @@ export async function permissions(ctx, c) {
       })
     )
     try {
-      await cleanupPermissions(ctx, link, users, dialog)
+      if (ctx.verifiedTopology) {
+        ctx.permissionsCleared = await cleanupPermissions(ctx, link, users, dialog)
+      }
     } finally {
       await Promise.race([stopping, wait(1000, undefined, { ref: false })])
     }

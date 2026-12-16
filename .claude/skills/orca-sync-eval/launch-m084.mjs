@@ -110,6 +110,7 @@ function prepare(configFile, directory) {
   requireFixture(statSync(data).isDirectory() && data !== path.parse(data).root, '需要专用数据目录')
   config.target = realpathSync(config.target)
   config.output = path.resolve(config.output)
+  requireFixture(!existsSync(path.join(config.output, 'frozen.json')), '本轮已冻结，请使用新目录')
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: config.target,

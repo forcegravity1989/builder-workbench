@@ -34,22 +34,29 @@ async function closeTab(page, id) {
   await until(async () => !(await layout(page)).tabs.some((t) => t.id === id))
 }
 async function side(page, enabled) {
-  await openSettings(page, 'browser')
-  const toggle = page.getByRole('switch', {
-    name: /在新标签页打开链接与预览|Open links and previews in a side tab/i
-  })
-  await toggle.waitFor()
-  if (((await toggle.getAttribute('aria-checked')) === 'true') !== enabled) {
-    await toggle.click()
+  const panel = await openSettings(page, 'browser')
+  const segmented = (await panel.getAttribute('role')) === 'radiogroup'
+  const control = segmented
+    ? panel.getByRole('radio', {
+        name: enabled ? /^(分屏展示|Split pane)$/i : /^(当前窗格展示|Current pane)$/i
+      })
+    : panel
+  const checked = String(segmented || enabled)
+  if ((await control.getAttribute('aria-checked')) !== checked) {
+    await control.click()
   }
-  await until(() =>
-    page.evaluate(
-      (value) =>
-        (window.__store.getState().settings.openLinksAndPreviewsInSideTab === true) === value,
-      enabled
-    )
+  await until(
+    async () =>
+      (await control.getAttribute('aria-checked')) === checked &&
+      page.evaluate(
+        async (value) =>
+          (window.__store.getState().settings.openLinksAndPreviewsInSideTab === true) === value &&
+          ((await window.api.settings.get()).openLinksAndPreviewsInSideTab === true) === value,
+        enabled
+      )
   )
   await page.evaluate(() => window.__store.getState().closeSettingsPage())
+  return segmented ? '展示方式二选一' : '侧边打开开关'
 }
 async function openEntry(page, c, key) {
   if (key === '编辑器') {
@@ -95,7 +102,7 @@ export async function browserPlacement(ctx, c) {
   try {
     for (const mode of ['关闭', '新右组', '复用右邻']) {
       ctx.step(`设置侧边打开 · ${mode}`)
-      await side(page, mode !== '关闭')
+      ctx.event('链接与预览设置', { mode, control: await side(page, mode !== '关闭') })
       const neighbor =
         mode === '复用右邻'
           ? await page.evaluate((sourceGroupId) => {

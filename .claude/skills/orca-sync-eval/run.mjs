@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { cases } from './cases.mjs'
@@ -55,6 +55,10 @@ function checkSource() {
   }
 }
 const dir = path.resolve(config.output, stage, id)
+requireFixture(
+  !existsSync(path.resolve(config.output, 'frozen.json')),
+  '评测报告已冻结，请另开输出目录'
+)
 mkdirSync(path.dirname(dir), { recursive: true })
 mkdirSync(dir)
 const result = {
@@ -306,6 +310,13 @@ try {
     await ctx.shot('中断现场').catch(() => {})
   }
 } finally {
+  if (id === 'M091') {
+    result.topology = ctx.verifiedTopology
+    if (!ctx.permissionsCleared) {
+      result.block = [result.block, 'M091 未确认清理，须手动核对并回收'].filter(Boolean).join(' · ')
+      result.complete = false
+    }
+  }
   for (const browser of browsers) {
     await browser.close().catch(() => {})
   }

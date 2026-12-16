@@ -29,11 +29,18 @@ export async function openSettings(page, pane) {
   })
   const panel =
     pane === 'browser'
-      ? page.getByRole('switch', {
-          name: /在新标签页打开链接与预览|Open links and previews in a side tab/i
-        })
+      ? page
+          .getByRole('switch', {
+            name: /在新标签页打开链接与预览|Open links and previews in a side tab/i
+          })
+          .or(
+            page.getByRole('radiogroup', {
+              name: /^(链接与预览展示方式|Links & previews layout)$/i
+            })
+          )
       : page.getByRole('button', { name: /^(共享|Share|管理|Manage)$/ }).first()
   await panel.waitFor({ state: 'visible' })
+  return panel
 }
 export async function clicks(page, selectors = []) {
   for (const selector of selectors) {

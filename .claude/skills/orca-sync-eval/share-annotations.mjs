@@ -5,19 +5,32 @@ import { access, mkdir, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import { checkSource } from './batch-shell.mjs'
 
 const fixture =
   '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M149 合成页面</title><style>body{font:18px system-ui;margin:0;background:#eff6ff;color:#141e31} h1 { margin:0; padding:35px 64px } .first-screen {position:relative;height:calc(100vh - 20px)} #near-bottom{position:absolute;bottom:4px;left:calc(50% - 75px);width:150px;height:46px;font:inherit;background:#fff;border:1px solid #6b7890;border-radius:9px} footer{height:850px;padding:20px 64px}</style><body><section class="first-screen"><h1>M149 合成分享页面</h1><button id="near-bottom" type="button">底部验收目标</button></section><footer>合成的可滚动正文</footer></body></html>'
 const annotation = 'M149 本机验收批注'
-export async function verifyShareAnnotations({ target, sha, browser, output, stage = 'base' }) {
+export async function verifyShareAnnotations({
+  target,
+  sha,
+  browser,
+  output,
+  stage = 'base',
+  catalog
+}) {
   assert.match(sha, /^[a-f0-9]{40}$/)
   assert.ok(['base', 'first', 'repair'].includes(stage))
+  catalog ??= stage === 'base' ? sha : undefined
+  assert.match(catalog, /^[a-f0-9]{40}$/, '请提供 --catalog <冻结矩阵完整 SHA>')
   const root = path.resolve(target)
+  const verifySource = checkSource(root, sha)
+  verifySource()
+  const toolSha = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: import.meta.dirname,
+    encoding: 'utf8'
+  }).trim()
   const chrome = path.resolve(browser)
-  const repo = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
-  assert.equal(repo('rev-parse', 'HEAD'), sha)
-  const initialStatus = repo('status', '--porcelain', '--untracked-files=no')
-  assert.equal(initialStatus, '', '目标工作树有未提交的修改')
   const helper = path.join(root, 'services/bw-share/test/helpers.mjs')
   await access(chrome)
   const { startTestServer, writeRequest } = await import(pathToFileURL(helper))
@@ -25,6 +38,10 @@ export async function verifyShareAnnotations({ target, sha, browser, output, sta
   await mkdir(output)
   const evidence = {
     id: 'M149',
+    toolSha,
+    catalog,
+    start: Date.now(),
+    fixture: createHash('sha256').update(fixture).digest('hex'),
     stage,
     sha,
     status: 'partial',
@@ -206,25 +223,41 @@ export async function verifyShareAnnotations({ target, sha, browser, output, sta
     evidence.cleanup = {
       browserProfileClosed: await close(context, () => context.close()),
       serviceClosed: await close(server, () => server.close()),
-      trackedWorktreeUnchanged:
-        repo('status', '--porcelain', '--untracked-files=no') === initialStatus &&
-        repo('rev-parse', 'HEAD') === sha
+      trackedWorktreeUnchanged: false
+    }
+    try {
+      verifySource()
+      evidence.cleanup.trackedWorktreeUnchanged = true
+    } catch {
+      evidence.cleanup.trackedWorktreeUnchanged = false
     }
     if (Object.values(evidence.cleanup).includes(false) || evidence.consoleErrors.length) {
       evidence.status = 'partial'
     }
+    evidence.end = Date.now()
     await writeFile(path.join(output, 'evidence.json'), `${JSON.stringify(evidence, null, 2)}\n`)
   }
   return evidence
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const [target, sha, browser, output, stage] = process.argv.slice(2)
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { catalog: { type: 'string' } }
+  })
+  const [target, sha, browser, output, stage] = positionals
   assert.ok(
-    target && sha && browser && output,
-    '用法 node share-annotations.mjs <源码工作树> <SHA> <Chrome 路径> <新输出目录> [base|first|repair]'
+    target && sha && browser && output && positionals.length <= 5,
+    '用法 node share-annotations.mjs <源码工作树> <SHA> <Chrome 路径> <新输出目录> [base|first|repair] [--catalog <K>]'
   )
-  const evidence = await verifyShareAnnotations({ target, sha, browser, output, stage })
+  const evidence = await verifyShareAnnotations({
+    target,
+    sha,
+    browser,
+    output,
+    stage,
+    catalog: values.catalog
+  })
   console.log(JSON.stringify(evidence))
   process.exitCode = evidence.status === 'pass' ? 0 : 1
 }

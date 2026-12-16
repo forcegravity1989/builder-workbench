@@ -4,10 +4,20 @@ import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { cases } from './cases.mjs'
+import { assessment, retention } from './outcomes.mjs'
+import { seal } from './seal.mjs'
 import { review } from './review.mjs'
 
-const [, , root, revision, versionsFile, ...extra] = process.argv
-const ids = Object.keys(cases)
+const args = process.argv.slice(2)
+const freeze = args.at(-1) === '--freeze'
+if (freeze) {
+  args.pop()
+}
+const [root, revision, versionsFile, ...extra] = args
+if (root && existsSync(path.join(root, 'frozen.json'))) {
+  throw new Error('报告已冻结，请另开目录')
+}
+const ids = [...new Set([...Object.keys(cases), 'M109', 'M110', 'M162', 'M149'])]
 const desktop = ids.filter((id) => id !== 'M091')
 const stages = ['base', 'first', 'repair']
 const runs = {}
@@ -20,7 +30,7 @@ const git = (...args) =>
     maxBuffer: 16 * 1024 * 1024
   })
 if (!root || extra.length) {
-  throw new Error('用法：node report.mjs OUTPUT CATALOG [VERSIONS.json]')
+  throw new Error('用法：node report.mjs OUTPUT CATALOG [VERSIONS.json] [--freeze]')
 }
 if (!shaPattern.test(revision)) {
   throw new Error('请指定矩阵完整提交')
@@ -137,7 +147,20 @@ for (const id of ids) {
     }
     versions[stage] = run.sha
     row.fixture = run.fixture
-    const shots = Array.isArray(run.shots) ? run.shots : []
+    const arrays = ['checks', 'steps', 'issues', 'events', 'shots']
+    const malformed = arrays.some(
+      (key) =>
+        (run[key] != null || !['issues', 'events'].includes(key)) &&
+        (!Array.isArray(run[key]) ||
+          run[key].some(
+            (value) =>
+              value == null || (key === 'checks' && (typeof value.ok !== 'boolean' || !value.label))
+          ))
+    )
+    for (const key of arrays) {
+      run[key] = Array.isArray(run[key]) ? run[key].filter((value) => value != null) : []
+    }
+    const shots = run.shots
     run.shots = shots.filter((s) => {
       if (typeof s?.file !== 'string' || !/^\d+\.png$/.test(s.file)) {
         return false
@@ -150,6 +173,12 @@ for (const id of ids) {
       )
     })
     if (
+      !Number.isFinite(run.start) ||
+      !Number.isFinite(run.end) ||
+      run.end < run.start ||
+      malformed ||
+      !['通过', '失败', '阻断'].includes(run.status) ||
+      (run.status === '失败' && !run.checks.some((c) => c.ok === false)) ||
       !run.end ||
       run.invalid ||
       run.shots.length !== shots.length ||
@@ -159,34 +188,40 @@ for (const id of ids) {
           run.issues?.length ||
           !run.shots.length ||
           !run.checks.length ||
-          run.checks.some((c) => !c.ok)))
+          run.checks.some((c) => c.ok !== true)))
     ) {
       run.invalid = true
       run.status = '阻断'
-      run.block = '缺失证据或运行未结束'
+      run.block = [run.block, '缺失证据或运行未结束'].filter(Boolean).join(' · ')
     }
     if (id === 'M084' && run.restartMode === 'supervised') {
       const supervision = supervisionEvidence(stage, run)
       run.events ??= []
       run.events.push({ label: '监督重启与独立清理', actual: supervision })
-      if (run.status === '通过' && supervision.issue) {
+      if (supervision.issue) {
         run.invalid = true
         run.status = '阻断'
-        run.block = supervision.issue
+        run.block = [run.block, supervision.issue].filter(Boolean).join(' · ')
       }
     }
     row[stage] = run
   }
 }
+if (!versions.base) {
+  throw new Error('请提供基线结果或含 base 的版本文件')
+}
 for (const sha of new Set(Object.values(versions))) {
   git('cat-file', '-e', `${sha}^{commit}`)
 }
-function differentRestartModes(a, b) {
+function differentModes(a, b) {
+  if (a.id === 'M091') {
+    return !['physical', 'loopback'].includes(a.topology) || a.topology !== b.topology
+  }
   return a.id === 'M084' && (!restartModes.has(a.restartMode) || a.restartMode !== b.restartMode)
 }
 function differences(a, b) {
   const compared = { regressed: [], recovered: [], existing: [], unverified: [] }
-  if (!a || !b || a.invalid || b.invalid || differentRestartModes(a, b)) {
+  if (!a || !b || a.invalid || b.invalid || differentModes(a, b)) {
     return compared
   }
   const keys = new Set([...a.checks, ...b.checks].map((c) => c.label))
@@ -209,7 +244,7 @@ function compare(a, b, checks) {
   if (!a || !b) {
     return '未验'
   }
-  if (differentRestartModes(a, b)) {
+  if (differentModes(a, b)) {
     return '不可比'
   }
   if ([a, b].some((r) => !['通过', '失败'].includes(r.status))) {
@@ -279,6 +314,9 @@ function summarize(stage, scope) {
   }
 }
 const reviews = review({ root, revision, tool, versions, ids, runs, source })
+const assessments = Object.fromEntries(
+  Object.keys(versions).map((stage) => [stage, assessment(reviews, runs, stage)])
+)
 const timing = Object.fromEntries(
   stages.map((stage) => {
     const list = ids
@@ -295,6 +333,8 @@ const timing = Object.fromEntries(
   })
 )
 const data = {
+  frozenAt: freeze ? new Date().toISOString() : null,
+  assessments,
   reviews,
   timing,
   desktop,
@@ -307,6 +347,11 @@ const data = {
   first: summarize('first', ids),
   repair: summarize('repair', ids)
 }
+for (const stage of ['first', 'repair']) {
+  const comparable =
+    reviews.priorityOutsidePilot !== null && versions[stage] && versions[stage] !== versions.base
+  data[stage].verified = retention(assessments, stage, data[stage].classification, comparable)
+}
 writeFileSync(path.join(root, 'summary.json'), JSON.stringify(data, null, 2))
 const viewer = readFileSync(new URL('./viewer.js', import.meta.url), 'utf8')
 const evaluationCss = `
@@ -318,6 +363,17 @@ const evaluationCss = `
   background: var(--color-surface);
   overflow-wrap: anywhere;
 }
+.evaluation-summary p {margin:6px 0}
+.evaluation-summary small {display:block; color:var(--mid)}
+.evaluation-summary summary {cursor:pointer;padding:5px 0}
+.eval-head, .evaluation-summary .toolbox {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eval-head {justify-content:space-between;font-size:16px}
+.eval-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:16px 0}
+.eval-grid>div {border-left:3px solid var(--line);padding-left:14px;font-size:13px}
+.eval-grid strong {font-size:24px;display:block}
+.eval-pass {color:var(--green,#136549)}
+.eval-human {color:var(--amber);font-weight:650}
+.evaluation-summary button:disabled {opacity:.55}
 .evaluation-summary .toolbox {
   flex-wrap: wrap;
   margin-top: 8px;
@@ -358,4 +414,7 @@ writeFileSync(
   source('docs/04-design-system/tokens.css').replace(/@font-face\s*\{[^}]+\}/g, '')
 )
 writeFileSync(path.join(root, 'matrix.html'), html)
-console.log('matrix.html', data.first, data.repair)
+if (freeze) {
+  seal(root, data)
+}
+console.log('matrix.html', data.versions, data.first.verified, data.repair.verified)

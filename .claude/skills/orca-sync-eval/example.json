@@ -33,9 +33,10 @@
     "open": ["[data-workbench-onboard]", "text=从 URL 克隆"]
   },
   "M091": {
+    "topology": "loopback",
     "allowGrant": false,
     "host": "H",
-    "clientHost": "C",
+    "clientHost": "H",
     "x": {
       "name": "Evalx",
       "token": "EVALX01",

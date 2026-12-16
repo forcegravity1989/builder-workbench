@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, realpath, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 import { runCases } from './annotation-cases.mjs'
 
 const supported = ['M109', 'M110', 'M162']
@@ -53,11 +54,14 @@ export async function verifyBrowserAnnotations({
   renderer,
   output,
   stage = 'base',
+  catalog,
   ids = supported
 }) {
   assert.equal(process.platform, 'win32', '真壳启动器需要 Windows')
   assert.match(sha, /^[a-f0-9]{40}$/)
   assert(['base', 'first', 'repair'].includes(stage))
+  catalog ??= stage === 'base' ? sha : undefined
+  assert.match(catalog, /^[a-f0-9]{40}$/, '请提供 --catalog <冻结矩阵完整 SHA>')
   assert(
     ids.length && new Set(ids).size === ids.length && ids.every((id) => supported.includes(id))
   )
@@ -75,6 +79,9 @@ export async function verifyBrowserAnnotations({
   await mkdir(output)
   const evidence = {
     ids,
+    start: Date.now(),
+    catalog,
+    fixture: 'desktop-browser-annotations-v1',
     stage,
     sha,
     toolSha: git(toolRoot, 'rev-parse', 'HEAD'),
@@ -99,7 +106,15 @@ export async function verifyBrowserAnnotations({
     await activateFixture(shell.page, createFixture(output), until)
     step = '检查网页批注'
     await runCases({ page: shell.page, target: root, ids, until }, async (id, run) => {
-      const result = { status: 'blocked', checks: [], issues: [], skipped: [], screenshots: [] }
+      const result = {
+        start: Date.now(),
+        steps: [],
+        status: 'blocked',
+        checks: [],
+        issues: [],
+        skipped: [],
+        screenshots: []
+      }
       evidence.cases[id] = result
       let currentStep = '准备回环网页'
       const shot = async (name, locator = shell.page) => {
@@ -118,6 +133,7 @@ export async function verifyBrowserAnnotations({
         await run({
           step: (name) => {
             currentStep = name
+            result.steps.push(name)
           },
           skip: (name, reason) => result.skipped.push({ name, reason }),
           check: (name, ok, observed) => result.checks.push({ name, ok: Boolean(ok), observed }),
@@ -135,6 +151,7 @@ export async function verifyBrowserAnnotations({
       } else if (result.checks.length) {
         result.status = 'failed'
       }
+      result.end = Date.now()
       await save()
     })
     const statuses = ids.map((id) => evidence.cases[id]?.status)
@@ -167,25 +184,32 @@ export async function verifyBrowserAnnotations({
     if (evidence.status === 'pass' && evidence.issues.length) {
       evidence.status = 'partial'
     }
+    evidence.end = Date.now()
     await save()
   }
   return evidence
 }
 
 const usage =
-  '用法 node verify-browser-annotations.mjs <源码工作树> <SHA> <renderer 回环 origin> <新输出目录> [base|first|repair] [M109 M110 M162]'
+  '用法 node verify-browser-annotations.mjs <源码工作树> <SHA> <renderer 回环 origin> <新输出目录> [base|first|repair] [M109 M110 M162] [--catalog <K>]'
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = process.argv.slice(2)
   if (args[0] === '--help') {
     console.log(usage)
   } else {
-    const [target, sha, renderer, output, stage, ...ids] = args
+    const { positionals, values } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { catalog: { type: 'string' } }
+    })
+    const [target, sha, renderer, output, stage, ...ids] = positionals
     assert(target && sha && renderer && output, usage)
     const evidence = await verifyBrowserAnnotations({
       target,
       sha,
       renderer,
       output,
+      catalog: values.catalog,
       stage,
       ids: ids.length ? ids : supported
     })
