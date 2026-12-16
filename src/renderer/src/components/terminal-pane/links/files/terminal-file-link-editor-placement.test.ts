@@ -93,7 +93,9 @@ it('with one group, opens in a new split beside the chat and leaves the chat sho
   drawn = await drawTabsFromMain(useAppStore)
   expect(open()).not.toBeNull()
   await drawn.settle()
-  const [editor] = linkedEditorTabs()
+  const opened = linkedEditorTabs()
+  expect(opened).toHaveLength(1)
+  const [editor] = opened
   expect(editor?.groupId).toBeDefined()
   expect(editor?.groupId).not.toBe('a')
   expect(state().groupsByWorktree[WT].find((group) => group.id === 'a')?.activeTabId).toBe('chat')
@@ -120,7 +122,7 @@ it('opens in the editor group next to the chat, and a second open reuses that ed
   expect(state().groupsByWorktree[WT].map((group) => group.id)).toEqual(['a', 'b'])
 })
 
-it('lands beside the chat even when focus moves to another group mid-open', async () => {
+it('lands beside the chat when focus changes after capturing the link intent', async () => {
   seed(
     ['a', 'b', 'c'],
     {
@@ -139,6 +141,7 @@ it('lands beside the chat even when focus moves to another group mid-open', asyn
   drawn = await drawTabsFromMain(useAppStore)
   const intent = captureEditorOpenLinkIntent(state(), WT, 'chat')
   state().focusGroup(WT, 'c')
+  expect(state().activeGroupIdByWorktree[WT]).toBe('c')
   expect(
     openLinkedFileInEditor(FILE, intent, { line: null, column: null }, () => true)
   ).not.toBeNull()
