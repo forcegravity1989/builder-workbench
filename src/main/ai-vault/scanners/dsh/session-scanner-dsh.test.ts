@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { constants, zstdCompressSync } from 'node:zlib'
@@ -217,6 +217,28 @@ describe('DSH session scanner and journal import', () => {
       MAX_LEGACY_IMPORT_RETAINED_BYTES
     )
     expect(wrongFolder.ok).toBe(false)
+
+    const oversized = (mib: number) => ({
+      type: 'user/message',
+      padding: 'x'.repeat(mib * 1024 * 1024)
+    })
+    await appendFile(forkFile, `${JSON.stringify(oversized(33))}\n`)
+    await appendFile(mainFile, dshFrame([oversized(9)]))
+    await expect(parseDshSessionFile(fileAt(mainFile, 1780000040000))).resolves.toMatchObject({
+      sessionId: 'sess-main',
+      cwd
+    })
+    await appendFile(mainFile, dshFrame([oversized(11)]))
+    for (const [path, sessionId] of [
+      [mainFile, 'sess-main'],
+      [forkFile, 'sess-fork']
+    ] as const) {
+      await expect(parseDshSessionFile(fileAt(path, 1780000050000))).resolves.toMatchObject({
+        sessionId,
+        cwd,
+        previewMessagesTruncated: true
+      })
+    }
   })
 
   it('selects the highest canonical generation per session directory without falling back past a newer generation', () => {

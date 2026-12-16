@@ -325,6 +325,8 @@ jobs:
           src/shared/app-lifecycle/identity/build-versions.test.ts
           src/main/updater/recoverable-update-feed.test.ts
           src/main/updater/releases/updater-release-policy.test.ts
+          src/main/updater/releases/updater-release-feed-fetch.test.ts
+          src/main/updater/releases/remote-server-release-policy.test.ts
           src/main/updater/resumable-update-download.test.ts
           src/renderer/src/components/automations/AutomationsPage.editor-request.test.tsx
           src/renderer/src/store/slices/ui-automation-editor.test.ts
@@ -349,6 +351,8 @@ jobs:
           src/main/bots/bot-home.test.ts
           src/main/bots/bot-request-settlement.test.ts
           src/main/bots/bot-group-follow-up-mail.test.ts
+          src/main/bots/bot-group-cross-host.test.ts
+          src/shared/bots/bot-group-cross-host.test.ts
           src/main/bots/tool-oauth/bot-tool-oauth.test.ts
           src/main/bots/welink-gateway/welink-gateway.test.ts
           src/main/runtime/rpc/methods/bots-items-worker-origin.test.ts
