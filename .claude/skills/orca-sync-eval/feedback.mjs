@@ -10,6 +10,7 @@ const png = Buffer.from(
 export async function feedback(ctx) {
   const { page } = ctx
   const dialog = page.getByRole('dialog', { name: /发送反馈|Send Feedback/i })
+  requireFixture(!(await dialog.isVisible()), '测试开始前反馈弹窗应已关闭')
   const field = dialog.locator('textarea')
   const draft = await page.evaluate(() => {
     const { feedback, submitAnonymously } = window.__store.getState().feedbackDraft
@@ -54,6 +55,8 @@ export async function feedback(ctx) {
       footer
     )
 
+    // Wait for the opening transition before capturing the field in a background window.
+    await field.click({ timeout: 20000 })
     await ctx.shot('空白反馈的版本和系统页脚', field)
     ctx.step('填写合成反馈并添加合成截图')
     await field.press('Control+Home')
