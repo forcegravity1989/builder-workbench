@@ -1,13 +1,10 @@
-import type { Bot } from '../bot-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseRoutableExecutionHostId,
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../execution-host/execution-host'
-import type { BotGroup, BotGroupRemoteMember, BotGroupReplyMode } from './bot-group-schema'
-
-export const BOT_GROUP_MAX_MEMBERS = 32
+import type { BotGroup } from './bot-group-schema'
 
 export type BotGroupHostIdentity = {
   runtimeId: string
@@ -51,29 +48,6 @@ export type BotGroupSavePlan = {
 /** Only the creator/owner host (`group.hostId === 'local'`) may delete the entire group. */
 export function canDeleteBotGroup(group: Pick<BotGroup, 'hostId'>): boolean {
   return group.hostId === LOCAL_EXECUTION_HOST_ID
-}
-
-/** Whether a room has at least one local or remote member. */
-export function botGroupHasMembers(group: Pick<BotGroup, 'members' | 'remoteMembers'>): boolean {
-  return group.members.length > 0 || (group.remoteMembers?.length ?? 0) > 0
-}
-
-/** Total local + remote members in a group roster. */
-export function botGroupMemberCount(localCount: number, remoteCount: number): number {
-  return localCount + remoteCount
-}
-
-/** Default reply mode for a newly created group: first local bot when present, else all bots. */
-export function botGroupInitialReplyMode(localBots: readonly Pick<Bot, 'id'>[]): BotGroupReplyMode {
-  return localBots[0] ? { kind: 'bot', botId: localBots[0].id } : { kind: 'all' }
-}
-
-/** Agent template for a group's hidden home folder when created with local and/or remote bots. */
-export function botGroupHomeAgent(
-  localBots: readonly Pick<Bot, 'agent'>[],
-  remoteMembers: readonly Pick<BotGroupRemoteMember, 'agent'>[]
-): Bot['agent'] {
-  return localBots[0]?.agent ?? remoteMembers[0]?.agent ?? 'claude'
 }
 
 function identitiesMatch(

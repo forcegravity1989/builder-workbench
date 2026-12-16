@@ -9,13 +9,6 @@ import {
   type BotGroupMember,
   type BotGroupUpdate
 } from '../../shared/bots/bot-group'
-import {
-  BOT_GROUP_MAX_MEMBERS,
-  botGroupHasMembers,
-  botGroupHomeAgent,
-  botGroupInitialReplyMode,
-  botGroupMemberCount
-} from '../../shared/bots/bot-group-cross-host'
 import type { Bot } from '../../shared/bot-types'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
 import { requireStructuredHost, startBotSession } from './bot-chat-session'
@@ -48,21 +41,11 @@ export async function createBotGroup(
 ): Promise<BotGroup> {
   const bots = requireGroupBots(groups, input.botIds)
   const remoteMembers = await remote.resolveNewGroupRemoteMembers(groups, bots, input)
-  const totalMembers = botGroupMemberCount(bots.length, remoteMembers.length)
-  if (totalMembers === 0) {
-    throw new BotFailureError('groupEmptyBeforeSend')
-  }
-  if (totalMembers > BOT_GROUP_MAX_MEMBERS) {
-    throw new Error('A group can hold at most 32 bots.')
-  }
   const id = randomUUID()
   const members = await startMembers(groups, bots)
   let home: Awaited<ReturnType<typeof groups.runtime.bots.createGroupHome>> | null = null
   try {
-    home = await groups.runtime.bots.createGroupHome(
-      input.name,
-      botGroupHomeAgent(bots, remoteMembers)
-    )
+    home = await groups.runtime.bots.createGroupHome(input.name, bots[0].agent)
     const group: BotGroup = {
       id,
       name: input.name,
@@ -71,7 +54,7 @@ export async function createBotGroup(
       ...home,
       members,
       ...(remoteMembers.length > 0 ? { remoteMembers } : {}),
-      replyMode: botGroupInitialReplyMode(bots),
+      replyMode: { kind: 'bot', botId: bots[0].id },
       createdAt: Date.now()
     }
     groups.store.put(group)
@@ -100,13 +83,6 @@ export async function updateBotGroup(
     const botIds = input.botIds ?? previous.members.map(({ botId }) => botId)
     const bots = requireGroupBots(groups, botIds)
     const remoteMembers = remote.resolveRemoteMembers(groups, bots, input, previous, computers)
-    const totalMembers = botGroupMemberCount(bots.length, remoteMembers.length)
-    if (totalMembers === 0) {
-      throw new BotFailureError('groupEmptyBeforeSend')
-    }
-    if (totalMembers > BOT_GROUP_MAX_MEMBERS) {
-      throw new Error('A group can hold at most 32 bots.')
-    }
     const joiningBots = bots.filter(
       (bot) => !previous.members.some((member) => member.botId === bot.id)
     )
@@ -183,7 +159,7 @@ export function createBotGroupThread(
 ): Promise<{ group: BotGroup; threadId: string }> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const previous = groups.store.get(groupId)
-    if (!botGroupHasMembers(previous)) {
+    if (previous.members.length === 0) {
       throw new BotFailureError('groupEmptyBeforeThread')
     }
     const members = await startMembers(

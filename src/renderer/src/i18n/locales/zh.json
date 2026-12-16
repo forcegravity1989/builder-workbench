@@ -30151,6 +30151,8 @@
       "pickTwo": "请至少选择 2 个 bot",
       "sameComputer": "群组中的 bots 必须位于同一台电脑上",
       "pairedComputersOnly": "群组只能添加来自已配对电脑的 bots",
+      "needsLocalBot": "此群组至少需要一个位于这台电脑上的 bot",
+      "pickOwnerHostBot": "请选择 {{host}} 上的 bot",
       "ownerOnlyDelete": "仅创建此群组的主机可删除整个群组",
       "ownerMissingViewer": "{{host}} 尚未配对这台电脑，暂时无法添加本机 bots",
       "ownerMissingPeer": "仅可添加已与 {{host}} 配对的电脑上的 bots",
@@ -30209,7 +30211,8 @@
       "deliveryUnconfirmed": "投递未确认",
       "starting": "正在启动…",
       "notStarted": "尚未启动",
-      "renameThreadNeedsHostUpdate": "需要先更新 {{host}} 上的 Orca，才能重命名话题"
+      "renameThreadNeedsHostUpdate": "需要先更新 {{host}} 上的 Orca，才能重命名话题",
+      "pickLocalBot": "请选择此电脑上的 bot"
     },
     "settingsView": {
       "pathCopied": "路径已复制",

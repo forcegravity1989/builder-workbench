@@ -43,3 +43,15 @@ export async function readBotGroupPeersSnapshot(
     }))
   }
 }
+
+/** Only the group's owner host (its creator desktop) may delete the entire group. */
+export function assertBotGroupDeleteOwner(context: {
+  caller?: { kind?: string }
+  runtime: Pick<OrcaRuntimeService, 'readMachineName'>
+}): void {
+  if (context.caller?.kind !== 'desktop') {
+    throw new Error(
+      `Only the host computer (${context.runtime.readMachineName()}) that created this group can delete it.`
+    )
+  }
+}

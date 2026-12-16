@@ -19,7 +19,7 @@ import {
   mixable,
   remoteRoster,
   withUnlistedMembers
-} from './bot-group-members-dialog-roster'
+} from '@/components/bots/bot-group-members-dialog-roster'
 
 export type BotCrossHostUnavailabilityReason =
   | 'owner-missing-viewer'

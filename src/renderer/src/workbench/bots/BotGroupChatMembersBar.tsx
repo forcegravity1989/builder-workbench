@@ -1,10 +1,7 @@
 import { Suspense, useMemo, useState } from 'react'
 import { ChevronDown, Users } from 'lucide-react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
-import {
-  mappedGroupMemberKeys,
-  withMappedUnlistedMembers
-} from '@/components/bots/bot-group-cross-host-save'
+import { mappedGroupMemberKeys, withMappedUnlistedMembers } from './bot-group-cross-host-save'
 import { BotGroupFaces } from '@/components/bots/BotGroupFaces'
 import type { BotGroupSession } from '@/components/bots/BotGroupSessionReader'
 import { useTranslate } from '@/i18n/use-translate'

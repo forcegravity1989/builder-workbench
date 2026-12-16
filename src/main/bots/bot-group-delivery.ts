@@ -6,7 +6,6 @@ import {
   type BotGroupSend,
   type BotGroupTurn
 } from '../../shared/bots/bot-group'
-import { botGroupHasMembers } from '../../shared/bots/bot-group-cross-host'
 import { botGroupAudience } from '../../shared/bots/bot-group-mentions'
 import { BOT_GROUP_THREAD_TITLE_MAX_LENGTH } from '../../shared/bots/bot-group-schema'
 import { stripSentImagePromptMarkers } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
@@ -59,7 +58,7 @@ export async function sendBotGroupMessage(
     if (group.revision !== input.revision) {
       throw new BotFailureError('groupChangedBeforeSend')
     }
-    if (!botGroupHasMembers(group)) {
+    if (group.members.length === 0) {
       throw new BotFailureError('groupEmptyBeforeSend')
     }
     const bots = requireGroupBots(

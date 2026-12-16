@@ -55,7 +55,7 @@ export const BotGroupRemoteMemberSchema = lazyZodSchema(() =>
 
 /** Bots on paired computers, as the desktop listed them for a create or edit. */
 export const BotGroupRemoteBotsSchema = lazyZodSchema(() =>
-  z.array(BotGroupRemoteMemberSchema.omit({ computer: true, joinedAfter: true })).max(32)
+  z.array(BotGroupRemoteMemberSchema.omit({ computer: true, joinedAfter: true })).max(31)
 )
 
 /** Sessions of members that left a room: its history still opens there; they grant no access. */

@@ -82,6 +82,9 @@ export function resolveRemoteMembers(
   if (remoteBots.length === 0) {
     return []
   }
+  if (localBots.length === 0) {
+    throw new BotFailureError('groupNeedsLocalBot')
+  }
   const keys = new Set(remoteBots.map(botGroupRemoteKey))
   if (keys.size !== remoteBots.length) {
     throw new BotFailureError('groupBotTwice')

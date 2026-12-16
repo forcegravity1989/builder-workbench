@@ -29371,6 +29371,8 @@
       "pickTwo": "請選擇 2 個以上的機器人",
       "sameComputer": "群組中的機器人必須在同一台電腦上。",
       "pairedComputersOnly": "群組只能加入來自已配對電腦的機器人。",
+      "needsLocalBot": "此群組至少需要一個在此電腦上執行的機器人。",
+      "pickLocalBot": "選擇這台電腦上的機器人",
       "thisComputer": "本機",
       "remoteNeedsChat": "請先與 {{name}} 開啟一次聊天，再將它加入群組。",
       "remoteReplied": "已在 {{computer}} 上回覆",

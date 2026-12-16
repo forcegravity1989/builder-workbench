@@ -38,15 +38,11 @@ export function botGroupMemberBots<B extends { id: string }>(
 
 /** A group row's second line: the room's newest post, else who is in it, as a new bot's row says hello. */
 export function botGroupRowLine(
-  group: Pick<BotGroup, 'latest' | 'remoteMembers'>,
+  group: Pick<BotGroup, 'latest'>,
   members: readonly { name: string }[],
   ownerName: string
 ): { text: string; at: number | null } {
-  const names =
-    members.length > 0
-      ? members.map((bot) => bot.name)
-      : (group.remoteMembers ?? []).map((member) => member.name)
   return group.latest
     ? { text: `${group.latest.authorName ?? ownerName}: ${group.latest.text}`, at: group.latest.at }
-    : { text: names.join(', '), at: null }
+    : { text: members.map((bot) => bot.name).join(', '), at: null }
 }

@@ -9,7 +9,10 @@ import {
   BotGroupRenameThread,
   BotGroupReorder
 } from '../../../../shared/bots/bot-group'
-import { readBotGroupPeersSnapshot } from '../../../bots/bot-group-peer-directory'
+import {
+  assertBotGroupDeleteOwner,
+  readBotGroupPeersSnapshot
+} from '../../../bots/bot-group-peer-directory'
 import { runtimeBotGroups } from '../../../bots/bot-group-runtime'
 import { defineMethod, type RpcContext } from '../core'
 
@@ -31,15 +34,6 @@ function assertRemoteRosterCaller(
   if (remoteBots !== undefined && context.caller?.kind !== 'desktop') {
     throw new Error(
       `To add or remove bots from other computers, use ${context.runtime.readMachineName()}.`
-    )
-  }
-}
-
-/** Only the group's owner host (its creator desktop) may delete the entire group. */
-function assertBotGroupDeleteOwner(context: Pick<RpcContext, 'caller' | 'runtime'>): void {
-  if (context.caller?.kind !== 'desktop') {
-    throw new Error(
-      `Only the host computer (${context.runtime.readMachineName()}) that created this group can delete it.`
     )
   }
 }

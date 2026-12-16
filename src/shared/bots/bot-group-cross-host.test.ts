@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BotGroupCreate, BotGroupUpdate } from './bot-group-command-schemas'
 import {
-  botGroupHasMembers,
-  botGroupHomeAgent,
-  botGroupInitialReplyMode,
   buildCrossHostPerspective,
   canDeleteBotGroup,
   planBotGroupSaveTarget,
@@ -20,20 +17,11 @@ const REMOTE_A = {
   agent: 'claude' as const
 }
 
-const REMOTE_B = {
-  environmentId: 'env-b',
-  botId: 'bot-b',
-  chatSessionId: 'chat-b',
-  name: 'Beta',
-  avatar: null,
-  agent: 'codex' as const
-}
-
 describe('bot-group-cross-host', () => {
   it('always updates existing groups in-place on owner host and restricts delete to owner host', () => {
     expect(
       planBotGroupSaveTarget({
-        pickedHostIds: ['runtime:env-a', 'runtime:env-b'],
+        pickedHostIds: ['local', 'runtime:env-b'],
         canMix: true
       })
     ).toEqual({
@@ -149,17 +137,25 @@ describe('bot-group-cross-host', () => {
     })
   })
 
-  it('validates zero-local cross-host create/update schemas and derives defaults', () => {
+  it('preserves upstream owner-host local bot requirement in create/update schemas', () => {
     expect(
       BotGroupCreate.safeParse({
         name: 'Cross Host Crew',
-        botIds: [],
-        remoteBots: [REMOTE_A, REMOTE_B]
+        botIds: ['local-bot-1'],
+        remoteBots: [REMOTE_A]
       }).success
     ).toBe(true)
     expect(
-      BotGroupCreate.safeParse({ name: 'Empty Crew', botIds: [], remoteBots: [] }).success
+      BotGroupCreate.safeParse({ name: 'Zero Local', botIds: [], remoteBots: [REMOTE_A] }).success
     ).toBe(false)
+    expect(
+      BotGroupUpdate.safeParse({
+        groupId: 'g-1',
+        revision: 1,
+        botIds: ['local-bot-1'],
+        remoteBots: [REMOTE_A]
+      }).success
+    ).toBe(true)
     expect(
       BotGroupUpdate.safeParse({
         groupId: 'g-1',
@@ -167,10 +163,7 @@ describe('bot-group-cross-host', () => {
         botIds: [],
         remoteBots: [REMOTE_A]
       }).success
-    ).toBe(true)
-    expect(botGroupHasMembers({ members: [], remoteMembers: [] })).toBe(false)
-    expect(botGroupInitialReplyMode([])).toEqual({ kind: 'all' })
-    expect(botGroupHomeAgent([], [REMOTE_B])).toBe('codex')
+    ).toBe(false)
   })
 
   it('does not regress settled remoteAsks when a late sent response arrives after a recent read', () => {
@@ -182,7 +175,7 @@ describe('bot-group-cross-host', () => {
       folder: 'group-cross-host',
       folderWorkspaceId: 'fw-1',
       createdAt: 1,
-      members: [],
+      members: [{ botId: 'local-1', sessionId: 'sess-1' }],
       remoteMembers: [{ ...REMOTE_A, computer: 'Host A', joinedAfter: 0 }],
       replyMode: { kind: 'all' as const }
     }
