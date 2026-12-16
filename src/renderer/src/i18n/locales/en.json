@@ -33024,6 +33024,10 @@
   "workbench": {
     "sidebar": {
       "mergeWorkspaceHosts": "Merge workspaces across hosts",
+      "teamFilter": {
+        "all": "All teams",
+        "label": "Team"
+      },
       "versionDirectory": {
         "title": "Show version directory",
         "guideHint": "To replay this guide, turn on Show version directory under Filters in Workspace options."

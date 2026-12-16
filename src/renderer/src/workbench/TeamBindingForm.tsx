@@ -31,8 +31,10 @@ export function TeamDirectoryReadFailure({
 }
 
 type TeamBindingFormProps = {
-  selection: TeamBindingSelection | null
-  onSelectionChange: (next: TeamBindingSelection | null) => void
+  selections: TeamBindingSelection[]
+  onSelectionChange: (next: TeamBindingSelection[]) => void
+  excludedSpaceIds: string[]
+  multiple: boolean
   switching: boolean
   editedLocally: boolean
   loading: boolean
@@ -46,8 +48,10 @@ type TeamBindingFormProps = {
  * is keyed by are derived from the pick, so neither is ever typed by hand.
  */
 export function TeamBindingForm({
-  selection,
+  selections,
   onSelectionChange,
+  excludedSpaceIds,
+  multiple,
   switching,
   editedLocally,
   loading,
@@ -55,8 +59,10 @@ export function TeamBindingForm({
   onCancel,
   onSubmit
 }: TeamBindingFormProps): React.JSX.Element {
-  const picker = useTeamGroupPicker(onSelectionChange)
-  const canSubmit = selection !== null && !loading && !picker.resolving
+  const picker = useTeamGroupPicker((next) => {
+    onSelectionChange(next ? (multiple ? [...selections, next] : [next]) : [])
+  }, multiple)
+  const canSubmit = selections.length > 0 && !loading && !picker.resolving
   const action = switching ? '确认修改' : '绑定团队'
   return (
     <form
@@ -73,22 +79,33 @@ export function TeamBindingForm({
         <TeamGroupSpaceCombobox
           listState={picker.listState}
           options={picker.options}
-          selection={selection}
+          excludedSpaceIds={excludedSpaceIds}
+          selections={selections}
+          multiple={multiple}
           query={picker.query}
           resolving={picker.resolving}
           resolveFailure={picker.resolveFailure}
           disabled={loading}
           onQueryChange={picker.setQuery}
-          onChoose={picker.choose}
+          onChoose={(space) => {
+            if (multiple && selections.some((selection) => selection.spaceId === space.spaceId)) {
+              onSelectionChange(
+                selections.filter((selection) => selection.spaceId !== space.spaceId)
+              )
+            } else {
+              picker.choose(space)
+            }
+          }}
           onRetry={picker.reload}
         />
       </div>
-      {selection && (
-        <p className="text-xs text-muted-foreground">
-          群 ID <span className="font-mono">{selection.groupId}</span> · 群空间 ID{' '}
+      {selections.map((selection) => (
+        <p key={selection.spaceId} className="text-xs text-muted-foreground">
+          {multiple && `${selection.name} · `}群 ID{' '}
+          <span className="font-mono">{selection.groupId}</span> · 群空间 ID{' '}
           <span className="font-mono">{selection.spaceId}</span>
         </p>
-      )}
+      ))}
       {switching && (
         <p className="text-sm text-muted-foreground">
           已保存的远程主机会保留，可在「管理远程主机」移除。
@@ -97,7 +114,7 @@ export function TeamBindingForm({
       {switching && editedLocally && <p className="text-sm">修改团队后将丢弃未保存的内容。</p>}
       {failed && (
         <p className="text-sm text-destructive" role="alert">
-          未能读取新团队，当前团队保持不变。重新选择群后重试。
+          {switching ? '未能读取新团队，当前团队保持不变。' : '所选群中有团队未能绑定，请重试。'}
         </p>
       )}
       <div className="flex justify-end gap-2">

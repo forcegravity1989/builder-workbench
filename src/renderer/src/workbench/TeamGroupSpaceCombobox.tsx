@@ -21,7 +21,9 @@ import type { TeamBindingSelection, TeamGroupListState } from './use-team-group-
 type TeamGroupSpaceComboboxProps = {
   listState: TeamGroupListState
   options: readonly TeamGroupSpaceOption[]
-  selection: TeamBindingSelection | null
+  excludedSpaceIds: string[]
+  selections: TeamBindingSelection[]
+  multiple?: boolean
   query: string
   resolving: boolean
   resolveFailure: TeamGroupSpaceResolveFailure | null
@@ -95,11 +97,12 @@ function FailureBlock({
 function ListBody({
   listState,
   options,
-  selection,
+  excludedSpaceIds,
+  selections,
   onChoose
 }: Pick<
   TeamGroupSpaceComboboxProps,
-  'listState' | 'options' | 'selection' | 'onChoose'
+  'listState' | 'options' | 'excludedSpaceIds' | 'selections' | 'onChoose'
 >): React.JSX.Element | null {
   if (listState.phase === 'idle' || listState.phase === 'loading') {
     return (
@@ -117,12 +120,14 @@ function ListBody({
       <CommandList>
         <CommandEmpty>没有匹配的群。</CommandEmpty>
         {options.map((space) => {
-          const isSelected = selection?.spaceId === space.spaceId
+          const isSelected = selections.some((selection) => selection.spaceId === space.spaceId)
+          const alreadyAdded = excludedSpaceIds.includes(space.spaceId)
           const detail = teamGroupSpaceDetail(space)
           return (
             <CommandItem
               key={space.spaceId}
               value={space.spaceId}
+              disabled={alreadyAdded}
               onSelect={() => onChoose(space)}
               className="items-center gap-2 px-3 py-1.5 text-xs"
             >
@@ -135,6 +140,7 @@ function ListBody({
                   </span>
                 ) : null}
               </span>
+              {alreadyAdded && <span className="text-muted-foreground">已添加</span>}
             </CommandItem>
           )
         })}
@@ -156,7 +162,9 @@ function ListBody({
 export function TeamGroupSpaceCombobox({
   listState,
   options,
-  selection,
+  excludedSpaceIds,
+  selections,
+  multiple,
   query,
   resolving,
   resolveFailure,
@@ -184,11 +192,15 @@ export function TeamGroupSpaceCombobox({
     (space: TeamGroupSpaceOption) => {
       // Close on choose like the approved prototype: the read-only ID line
       // underneath is what the user reads next, and the panel would cover it.
-      setOpen(false)
-      onQueryChange('')
-      onChoose(space)
+      if (!disabled && !resolving) {
+        if (!multiple) {
+          setOpen(false)
+          onQueryChange('')
+        }
+        onChoose(space)
+      }
     },
-    [onChoose, onQueryChange]
+    [disabled, multiple, onChoose, onQueryChange, resolving]
   )
 
   return (
@@ -199,7 +211,7 @@ export function TeamGroupSpaceCombobox({
             type="button"
             variant="outline"
             role="combobox"
-            aria-label={selection ? `WeLink 群名称：${selection.name}` : 'WeLink 群名称'}
+            aria-label="WeLink 群名称"
             disabled={disabled}
             className="h-9 w-full justify-between gap-2 px-3 text-sm font-normal"
           >
@@ -208,8 +220,10 @@ export function TeamGroupSpaceCombobox({
                 <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
                 <span className="truncate">正在获取群 ID…</span>
               </span>
-            ) : selection ? (
-              <span className="min-w-0 truncate">{selection.name}</span>
+            ) : selections.length ? (
+              <span className="min-w-0 truncate">
+                {multiple ? `已选择 ${selections.length} 个群` : selections[0].name}
+              </span>
             ) : (
               <span className="text-muted-foreground">选择 WeLink 群</span>
             )}
@@ -235,7 +249,8 @@ export function TeamGroupSpaceCombobox({
             <ListBody
               listState={listState}
               options={options}
-              selection={selection}
+              excludedSpaceIds={excludedSpaceIds}
+              selections={selections}
               onChoose={handleChoose}
             />
           </Command>
