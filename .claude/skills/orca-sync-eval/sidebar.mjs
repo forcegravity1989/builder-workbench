@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { requireFixture } from './support.mjs'
+import { Blocked, requireFixture } from './support.mjs'
 
 const samePath = (a, b) =>
   path.win32.normalize(a).toLowerCase() === path.win32.normalize(b).toLowerCase()
@@ -188,7 +188,7 @@ export async function sidebar(ctx) {
   const initial = await state()
   assert.deepEqual(initial.hostHeaders, [])
   ctx.check('默认开启主机合并与版本目录，项目筛选生效', true, initial)
-  await ctx.shot('01-default-merged-with-version-directory')
+  await ctx.shot('合并列表中显示版本目录')
 
   ctx.step('turn off host merging and verify retained project filter')
   await options.click()
@@ -217,7 +217,7 @@ export async function sidebar(ctx) {
     bound: trees.bound,
     ...(await state())
   })
-  await ctx.shot('02-bound-tree-in-ordinary-list')
+  await ctx.shot('关闭版本目录后绑定树回到普通列表')
 
   ctx.step('close and reopen sidebar; verify preferences and filter')
   await sidebarToggle.click()
@@ -233,5 +233,5 @@ export async function sidebar(ctx) {
   const reopened = await state()
   assert.deepEqual(reopened.filterRepoIds, [primary.id])
   ctx.check('侧栏重开后保留两项偏好与项目筛选', true, reopened)
-  ctx.issue('双主机分组', new Error('当前夹具只有本地主机，缺少第二个隔离主机'))
+  ctx.issue('双主机分组', new Blocked('当前夹具只有本地主机，缺少第二个隔离主机'))
 }
