@@ -109,9 +109,6 @@
   }
 
   function onSelectionClick(event) {
-    if (activatingTab) {
-      return
-    }
     if (!selecting) {
       return
     }
@@ -124,7 +121,6 @@
     highlighted = el
     post({
       type: 'bw-anno-select',
-      context: captureContext(),
       selector: selectorFor(el),
       tagName: el.localName.slice(0, 64),
       text: textFor(el),
@@ -186,225 +182,156 @@
     clearHover()
   }
 
-  // Only pass primitive identifiers across the sandbox. The parent and API validate them.
-  function captureContext(requireRestore = true) {
+  function uniqueTarget(selector) {
     try {
-      const api = window.monicaReview
-      if (!api || (requireRestore && typeof api.restoreState !== 'function')) {
-        return
-      }
-      const state = api.getState()
-      if (state instanceof Promise) {
-        state.catch(() => {})
-        return
-      }
-      const result = {}
-      for (const key of ['page', 'tab', 'modal', 'drawer', 'step']) {
-        if (!Object.hasOwn(state, key)) {
-          continue
-        }
-        const id = state[key]
-        if (id !== null && typeof id !== 'string') {
-          return
-        }
-        result[key] = id
-      }
-      return result
+      var matches = selector && document.querySelectorAll(selector)
+      return matches && matches.length === 1 ? matches[0] : null
     } catch {
-      return undefined
+      return null
     }
   }
 
-  let active
-  function cancelLocate() {
-    active?.abort()
-    active = undefined
-  }
-  let queue = Promise.resolve()
-  let activatingTab = false
-  const opened = new Set()
-  const unavailable = { found: false, unavailable: true }
-  const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-  async function revealAncestors(el, attempted) {
-    const ancestors = []
-    for (let node = el; node; node = node.parentElement) {
-      ancestors.unshift(node)
-    }
-    for (const node of ancestors) {
-      if (node !== el && node instanceof HTMLDetailsElement && !node.open) {
-        if (!node.querySelector(':scope > summary')?.contains(el)) {
-          node.open = true
-        }
-      } else if (node instanceof HTMLDialogElement && !node.open) {
-        node.showModal()
-        opened.add(node)
-      } else if (node.id && node.matches('[role="tabpanel"]') && !node.getClientRects().length) {
-        // Only activate an unambiguous tab. Never replay arbitrary buttons or form submissions.
-        const panelId = node.id
-        const tabs = Array.from(
-          document.querySelectorAll('button[role="tab"][aria-controls]')
-        ).filter((tab) => tab.getAttribute('aria-controls') === panelId)
-        const tab = tabs[0]
-        if (
-          tabs.length !== 1 ||
-          attempted.has(panelId) ||
-          !tab.closest('[role="tablist"]') ||
-          (tab.form && tab.type !== 'button') ||
-          tab.matches(':disabled,[aria-disabled="true"],[popovertarget],[command]') ||
-          !tab.getClientRects().length
-        ) {
-          return
-        }
-        attempted.add(panelId)
-        activatingTab = true
-        try {
-          tab.click()
-        } finally {
-          activatingTab = false
-        }
-        // A legacy click has no abort signal. Keep the queue until its panel appears,
-        // even when another annotation has already cancelled this lookup.
-        const deadline = performance.now() + 2500
-        while (
-          !document.getElementById(panelId)?.getClientRects().length &&
-          performance.now() < deadline
-        ) {
-          await delay(40)
-        }
-        return true
-      }
-    }
-  }
-
-  function exposed(el, rect) {
-    // Sample the clipped area so a sticky header covering one edge is harmless.
-    for (const x of [0.5, 0.1, 0.9]) {
-      for (const y of [0.5, 0.1, 0.9]) {
-        const hit = document.elementFromPoint(
-          rect.left + rect.width * x,
-          rect.top + rect.height * y
-        )
-        if (
-          el.contains(hit) ||
-          // An unfilled SVG path may only be hittable on its stroke.
-          (hit?.contains(el) &&
-            (el instanceof SVGGraphicsElement || getComputedStyle(el).pointerEvents === 'none'))
-        ) {
-          return true
-        }
-      }
-    }
-    return false
-  }
-
-  async function locate(data, token) {
-    if (token.signal.aborted) {
-      return
-    }
-    for (const dialog of opened) {
-      if (dialog.open) {
-        dialog.close()
-      }
-    }
-    opened.clear()
-    const matches = () => {
-      if (!data.context) {
-        return true
-      }
-      const current = captureContext(false)
-      return current && Object.keys(data.context).every((key) => current[key] === data.context[key])
-    }
-    if (!matches()) {
-      if (typeof window.monicaReview?.getState !== 'function') {
-        return { ...unavailable, contextUnavailable: true }
-      }
-      if (typeof window.monicaReview.restoreState !== 'function') {
-        return unavailable
-      }
-      const timeout = AbortSignal.timeout(2500)
-      const signal = AbortSignal.any([token.signal, timeout])
-      await Promise.race([
-        window.monicaReview.restoreState({ ...data.context }, { signal }),
-        new Promise((resolve) => timeout.addEventListener('abort', resolve, { once: true }))
-      ])
-      if (signal.aborted || !matches()) {
-        return unavailable
-      }
-    }
-    const attempted = new Set()
-    let covered = false
-    for (let i = 0; i < 24 && !token.signal.aborted; i++) {
-      covered = false
-      const el = document.querySelector(data.selector)
-      if (!el && !data.context && !attempted.size) {
-        return { found: false }
-      }
-      if (el && (!data.tagName || data.tagName === el.localName)) {
-        if (await revealAncestors(el, attempted)) {
-          continue // The tab may have replaced the target.
-        }
-        const rect = el.getBoundingClientRect()
-        if (
-          el.isConnected &&
-          rect.width &&
-          rect.height &&
-          getComputedStyle(el).visibility === 'visible' &&
-          (!el.checkVisibility || el.checkVisibility({ opacityProperty: true })) &&
-          !Array.from(document.querySelectorAll('dialog:modal')).some(
-            (dialog) => !dialog.contains(el)
-          )
-        ) {
-          if (!matches()) {
-            return unavailable
-          }
-          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-          // Account for clipping by scroll containers as well as the iframe viewport.
-          const intersection = await new Promise((resolve) => {
-            const timer = setTimeout(() => {
-              observer.disconnect()
-              resolve(null)
-            }, 300)
-            const observer = new IntersectionObserver(([entry]) => {
-              clearTimeout(timer)
-              observer.disconnect()
-              resolve(entry.intersectionRatio > 0 ? entry.intersectionRect : null)
-            })
-            observer.observe(el)
-          })
-          if (token.signal.aborted || !matches()) {
-            return unavailable
-          }
-          if (!intersection && document.hidden) {
-            return unavailable
-          }
-          if (intersection && el.isConnected) {
-            if (exposed(el, intersection)) {
-              return highlight(el)
-            }
-            covered = true
-          }
-        }
-      }
-      await delay(40)
-    }
-    if (token.signal.aborted || !matches()) {
-      return unavailable
-    }
-    const target = document.querySelector(data.selector)
-    if (!target || (data.tagName && data.tagName !== target.localName)) {
+  function locate(selector) {
+    clearHighlight()
+    var el = uniqueTarget(selector)
+    if (!el) {
       return { found: false }
     }
-    return { ...unavailable, covered }
-  }
-
-  function highlight(el) {
+    // Like a fragment link, reveal the target inside native disclosure widgets.
+    for (var ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
+        var summary = ancestor.querySelector(':scope > summary')
+        if (!summary || !summary.contains(el)) {
+          ancestor.open = true
+        }
+      }
+    }
     injectStyles()
     el.classList.add(HIGHLIGHT_CLASS)
     highlighted = el
     // The viewer needs post-scroll bounds to avoid covering the highlighted target.
+    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
     var rect = el.getBoundingClientRect()
     return { found: true, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
+  }
+
+  // Mirror Orca's viewport markers without exposing annotation text to the shared page.
+  var markers = []
+  var markerHost
+  var layoutObserver = new MutationObserver(scheduleMarkers)
+  var markerFrame
+  var resizeObserver
+  var intersectionObserver
+
+  function scheduleMarkers() {
+    if (!markers.length || markerFrame) {
+      return
+    }
+    markerFrame = requestAnimationFrame(function () {
+      markerFrame = null
+      var positions = markers.map(function (marker) {
+        var el = marker.target
+        if (
+          !el.isConnected ||
+          !el.getClientRects().length ||
+          getComputedStyle(el).visibility !== 'visible'
+        ) {
+          return null
+        }
+        var rect = el.getBoundingClientRect()
+        if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) {
+          return null
+        }
+        return `translate3d(${rect.left + rect.width / 2 - 12}px,${rect.bottom - 12}px,0)`
+      })
+      markers.forEach(function (marker, index) {
+        marker.node.style.display = positions[index] && !marker.clipped ? 'flex' : 'none'
+        if (positions[index]) {
+          marker.node.style.transform = positions[index]
+        }
+      })
+    })
+  }
+
+  function syncMarkers(next) {
+    if (
+      next.length === markers.length &&
+      next.every(function (item, i) {
+        return item.target === markers[i].target && item.number === markers[i].number
+      })
+    ) {
+      scheduleMarkers()
+      return
+    }
+    if (markerHost) {
+      layoutObserver.disconnect()
+      markerHost.remove()
+      markerHost = null
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+      }
+      if (intersectionObserver) {
+        intersectionObserver.disconnect()
+      }
+      window.removeEventListener('scroll', scheduleMarkers, true)
+      window.removeEventListener('resize', scheduleMarkers)
+    }
+    markers = next
+    if (!markers.length) {
+      return
+    }
+
+    markerHost = document.createElement('div')
+    markerHost.setAttribute('aria-hidden', 'true')
+    markerHost.style.cssText =
+      'all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none;contain:layout style paint;overflow:hidden'
+    var root = markerHost.attachShadow({ mode: 'closed' })
+    var style = document.createElement('style')
+    style.textContent =
+      '.marker{box-sizing:border-box;position:absolute;left:0;top:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:9999px;border:1px solid rgba(255,255,255,0.95);background:#2563eb;color:#fff;font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.18);will-change:transform;pointer-events:none;user-select:none;}'
+    root.appendChild(style)
+    document.documentElement.appendChild(markerHost)
+    // Sibling changes can move a target without resizing it. Shadow writes stay outside this observer.
+    layoutObserver.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true
+    })
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(scheduleMarkers)
+      resizeObserver.observe(document.documentElement)
+    }
+    if (typeof IntersectionObserver === 'function') {
+      intersectionObserver = new IntersectionObserver(function (entries) {
+        var clipped = new Map()
+        entries.forEach(function (entry) {
+          clipped.set(entry.target, !entry.isIntersecting)
+        })
+        markers.forEach(function (marker) {
+          if (clipped.has(marker.target)) {
+            marker.clipped = clipped.get(marker.target)
+          }
+        })
+        scheduleMarkers()
+      })
+    }
+    markers.forEach(function (marker) {
+      marker.node = document.createElement('div')
+      marker.node.className = 'marker'
+      marker.node.textContent = String(marker.number)
+      marker.node.style.display = 'none'
+      root.appendChild(marker.node)
+      if (resizeObserver) {
+        resizeObserver.observe(marker.target)
+      }
+      if (intersectionObserver) {
+        intersectionObserver.observe(marker.target)
+      }
+    })
+    window.addEventListener('scroll', scheduleMarkers, true)
+    window.addEventListener('resize', scheduleMarkers)
+    scheduleMarkers()
   }
 
   window.addEventListener('message', function (event) {
@@ -417,49 +344,37 @@
     }
     switch (data.type) {
       case 'bw-anno-start-select':
-        cancelLocate()
         startSelecting()
         break
       case 'bw-anno-stop-select':
-        cancelLocate()
         stopSelecting()
         clearHighlight()
         break
       case 'bw-anno-highlight': {
-        clearHighlight()
-        cancelLocate()
-        active = new AbortController()
-        const token = active
-        // Serialize application renders so a slow restore cannot overwrite the next one.
-        queue = queue
-          .then(() => locate(data, token))
-          .catch(() => unavailable)
-          .then((result) => {
-            if (!token.signal.aborted && result) {
-              post({ type: 'bw-anno-highlight-result', id: data.id, ...result })
-            }
-          })
+        post({
+          type: 'bw-anno-highlight-result',
+          id: data.id,
+          ...locate(data.selector)
+        })
         break
       }
       case 'bw-anno-probe': {
         // Existence check without highlighting or scrolling, so the viewer can mark stale
         // targets as soon as the list loads instead of waiting for a click.
         var entries = Array.isArray(data.selectors) ? data.selectors : []
+        var next = []
         var results = entries.map(function (entry) {
-          var exists = false
-          try {
-            const target = entry && entry.selector && document.querySelector(entry.selector)
-            exists = Boolean(target && (!entry.tagName || entry.tagName === target.localName))
-          } catch {
-            exists = false
+          var target = uniqueTarget(entry && entry.selector)
+          if (target && Number.isInteger(entry.number)) {
+            next.push({ target: target, number: entry.number })
           }
-          return { id: entry && entry.id, found: exists }
+          return { id: entry && entry.id, found: Boolean(target) }
         })
         post({ type: 'bw-anno-probe-result', results: results })
+        syncMarkers(next)
         break
       }
       case 'bw-anno-clear':
-        cancelLocate()
         clearHighlight()
         break
       default:

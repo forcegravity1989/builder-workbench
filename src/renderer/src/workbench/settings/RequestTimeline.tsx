@@ -23,6 +23,10 @@ export function RequestTimeline({ trace }: { trace: Trace }) {
     unknown: t('codexDiagnostics.timeline.unknown', 'Delivery unknown'),
     not_needed: t('codexDiagnostics.timeline.not_needed', 'No summary needed'),
     not_found: t('codexDiagnostics.timeline.not_found', 'No saved summary found'),
+    legacy_mismatch: t(
+      'codexDiagnostics.timeline.legacy_mismatch',
+      'Previous summary could not be verified after the upgrade'
+    ),
     scope_mismatch: t('codexDiagnostics.timeline.scope_mismatch', 'Scope differs'),
     out_of_range: t('codexDiagnostics.timeline.out_of_range', 'Coverage out of range'),
     prefix_mismatch: t('codexDiagnostics.timeline.prefix_mismatch', 'History prefix differs'),

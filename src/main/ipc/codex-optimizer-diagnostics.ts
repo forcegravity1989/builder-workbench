@@ -10,7 +10,7 @@ import { readCodexDiagnosticThreads } from './codex-optimizer-diagnostic-threads
 import { callCodexOptimizer } from './codex-optimizer-control'
 
 export async function readCodexOptimizerRetries(directory: string): Promise<CodexOptimizerRetry[]> {
-  const result = await callCodexOptimizer(directory, { op: 'retries' }, 1500)
+  const result = await callCodexOptimizer(directory, { op: 'retries', includeCoverage: true }, 1500)
   const { active } = CodexOptimizerRetriesSchema.parse(result)
   const store = readAgentSessionRecordStore()
   // The system relay serves other clients too. Only expose mapped, local Monica turns.

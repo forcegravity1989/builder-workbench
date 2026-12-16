@@ -20,7 +20,7 @@ def digest(value):
     return hashlib.sha256(canonical(value)).hexdigest()
 
 
-def identity(headers, value, thread):
+def identities(headers, value, thread):
     # The log-friendly thread label can be truncated or redacted. Bind the
     # cache to full identifiers, including a child thread sharing a session.
     ids = [headers.get(k) for k in ("session_id", "x-codex-thread-id",
@@ -38,11 +38,19 @@ def identity(headers, value, thread):
         if isinstance(source, dict):
             ids.extend(source.get(k) for k in ("conversation_id", "conversation.id", "thread_id",
                                                "thread.id", "session_id"))
-    return thread if all(i is None or i == thread for i in ids) else [thread, ids]
+    legacy = thread if all(i is None or i == thread for i in ids) else [thread, ids]
+    explicit = [headers.get("thread-id"), headers.get("x-codex-thread-id")]
+    for source in sources:
+        if isinstance(source, dict):
+            explicit.extend(source.get(k) for k in ("thread_id", "thread.id"))
+    full = sorted({v for v in explicit if isinstance(v, str) and v.strip()})
+    # Never import a session-only row into a separately identified child.
+    current = full or sorted({v for v in ids if isinstance(v, str) and v.strip()}) or [thread]
+    return current, legacy if not full or all(i in ids for i in full) else None
 
 
-def scope_for(checkpoint, kind):
-    # Use the actual checkpoint envelope after protocol overrides. Only drop
+def legacy_scope(checkpoint, kind):
+    # Format 3 encoded request kind only in this digest. Only drop
     # request-local trace labels, never metadata nested inside history.
     fields = {k: v for k, v in checkpoint.items() if k != "input"}
     for name in ("metadata", "client_metadata"):
@@ -67,10 +75,38 @@ def scope_for(checkpoint, kind):
     return digest([VERSION, kind, fields])
 
 
+def message_fields(item):
+    if item.get("type") != "message" and not ("role" in item and "content" in item):
+        return item
+    fields = {k: v for k, v in item.items() if k not in ("id", "status")}
+    metadata = fields.get("metadata")
+    if isinstance(metadata, dict):
+        remaining = {k: v for k, v in metadata.items()
+                     if k not in ("trace_id", "turn_id", "request_id") or not isinstance(v, str)}
+        if remaining:
+            fields["metadata"] = remaining
+        else:
+            fields.pop("metadata")
+    return fields
+
+
+def rebuild_reason(cache, old):
+    if cache == "not_found":
+        return "missing"
+    if cache == "expired":
+        return "expired"
+    if cache in ("invalid", "invalid_native"):
+        return "corrupt"
+    if cache == "unavailable":
+        return "unavailable"
+    return "legacy" if old else "unmatched"
+
+
 class History:
     """One incremental hash per history, snapshots only at candidate cuts."""
 
-    def __init__(self, value, cuts):
+    def __init__(self, value, cuts, *, legacy=False):
+        self.legacy = legacy
         self.items = value["input"]
         self.cuts = set(cuts)
         self.positions = []
@@ -84,6 +120,7 @@ class History:
         self.initial_catalog = self.catalog.copy()
         self.index = 0
         self.snapshots = {}
+        self.matches = []
 
     def advance(self, boundary):
         if boundary < self.index:
@@ -100,7 +137,7 @@ class History:
                 self.catalog.update(canonical([self.index, item]))
             else:
                 # Canonical JSON objects delimited by LF cannot overlap.
-                self.prefix.update(canonical(item) + b"\n")
+                self.prefix.update(canonical(item if self.legacy else message_fields(item)) + b"\n")
         self.snapshots[boundary] = self.prefix.hexdigest(), self.catalog.hexdigest()
 
     def node(self, scope, covered, summary):
@@ -110,12 +147,10 @@ class History:
         return dict(scope=scope, covered=covered, count=self.counts[covered],
                     fingerprint=fingerprint, catalog=catalog, summary=summary)
 
-    def select(self, nodes, scope):
-        matches = []
-        reason = "scope_mismatch" if nodes else "not_found"
+    def select(self, nodes):
+        matches = self.matches = []
+        reason = "not_found"
         for node in sorted(nodes, key=lambda n: n["count"]):
-            if node["scope"] != scope:
-                continue
             count = node["count"]
             if count >= len(self.positions):
                 reason = "out_of_range"
@@ -133,7 +168,7 @@ class History:
         if not matches:
             return 0, None, reason, "rebuild"
         boundary, node, exact = matches[-1]
-        fallback = any(n["scope"] == scope and n["count"] > node["count"] for n in nodes)
+        fallback = any(n["count"] > node["count"] for n in nodes)
         return boundary, node["summary"], reason if fallback else "hit", (
             "fallback" if fallback else "exact" if exact else "normalized")
 
@@ -166,9 +201,13 @@ def unpack(key, row, cutoff):
         return [], "invalid"
 
 
+def checkpoint(key, fields, updated):
+    return dict(fields, updated=updated, checksum=digest([VERSION, key, fields]))
+
+
 def pack(key, nodes, fields):
     # Keep a recent pair and thin the densest older intervals for rollbacks.
-    entry = dict(fields, updated=time.time(), checksum=digest([VERSION, key, fields]))
+    entry = checkpoint(key, fields, time.time())
     nodes = [n for n in nodes if n["checksum"] != entry["checksum"] and
              (n["scope"], n["fingerprint"]) != (entry["scope"], entry["fingerprint"])]
     nodes.append(entry)
