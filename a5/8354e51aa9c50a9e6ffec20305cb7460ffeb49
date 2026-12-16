@@ -1,0 +1,21 @@
+src/renderer/src/i18n/en-runtime-required.json
+  s_d24c6f31c9ecfb::t_60dbc2f3c43ade 2630-2637
+src/shared/workbench/improvement-skill-package.json
+  s_d24c6f31c9ecfb::t_dd7918268288df 4-6,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a58354e51aa9c50a9e6ffec20305cb7460ffeb49",
+  "prompts": {},
+  "sessions": {
+    "s_d24c6f31c9ecfb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27d23-7526-7470-bc22-5384d50c726c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
