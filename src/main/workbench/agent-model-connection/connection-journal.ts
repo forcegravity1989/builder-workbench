@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
-import { isOpenCodeModelConnectionAgent } from '../../../shared/workbench/agent-model-connection'
 import { z } from 'zod'
 import {
+  isOpenCodeModelConnectionAgent,
   ModelConnectionAgentSchema,
   ModelConnectionSummarySchema
 } from '../../../shared/workbench/agent-model-connection'
