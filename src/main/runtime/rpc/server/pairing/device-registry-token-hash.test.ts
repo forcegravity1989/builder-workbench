@@ -302,9 +302,14 @@ describe('hashed bearer tokens in orca-devices.json', () => {
   it('replaces unreusable pre-restart pending offers instead of accumulating across serve restarts', () => {
     vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
     const firstBoot = new DeviceRegistry(dir)
-    const offer1 = firstBoot.getOrCreatePendingDevice('Headless', 'runtime', 'network', [], {
+    const offer1 = firstBoot.getOrCreatePendingDevice('Headless', 'runtime', 'this-computer', [], {
       headlessOffer: true
     })
+    const advertised = firstBoot.getOrCreatePendingDevice('Headless', 'runtime', 'network', [], {
+      headlessOffer: true
+    })
+    expect(advertised.deviceId).toBe(offer1.deviceId)
+    expect(advertised.pairingReach).toBe('network')
     expect(firstBoot.listPendingDevices('runtime')).toHaveLength(1)
     expect(readRawRegistry()).not.toContain(offer1.token)
     expect(readRawRegistry()).not.toContain('sealedWorkbenchPairingToken')

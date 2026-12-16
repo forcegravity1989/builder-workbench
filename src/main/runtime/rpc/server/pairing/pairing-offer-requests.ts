@@ -139,6 +139,7 @@ import type {
 export async function requestRuntimePairingOffer(
   server: PairingOfferServer,
   args: {
+    headlessOffer?: boolean
     address?: string
     rotate?: boolean
     reach?: RuntimePairingReach
@@ -176,6 +177,7 @@ export async function requestRuntimePairingOffer(
   }
   // Web/desktop runtime clients need full access instead of the phone allow-list.
   return server.createPairingOffer({
+    ...(args.headlessOffer ? { headlessOffer: true } : {}),
     address: ip,
     rotate: args.rotate,
     name: args.name ?? `Runtime ${new Date().toLocaleDateString()}`,
@@ -252,6 +254,7 @@ export async function createOwnerPairingOffer(
   const offer = await requestRuntimePairingOffer(
     server,
     {
+      headlessOffer: true,
       address: params.address,
       rotate: params.rotate,
       grants: params.grantDesktopControl ? ['desktop-control'] : [],

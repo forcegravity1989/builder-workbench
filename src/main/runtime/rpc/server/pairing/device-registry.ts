@@ -129,7 +129,7 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     pairingReach: RuntimePairingReach
   ): TokenDeviceEntry | null {
     const updated: TokenDeviceEntry = { ...existing, pairingReach }
-    return this.replaceRow(existing.deviceId, () => updated) ? updated : null
+    return this.replaceRow(existing.deviceId, (row) => ({ ...row, pairingReach })) ? updated : null
   }
 
   /** Explicit QR regeneration revokes leaked unused offers; ordinary re-advertisement reuses them. */
