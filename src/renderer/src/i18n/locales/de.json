@@ -4680,8 +4680,6 @@
         "filingInTarget": "Wird in {{target}} erstellt",
         "filingInThisRepository": "Wird in diesem Repository erstellt",
         "shortcutToSubmit": "{{shortcut}} zum Absenden.",
-        "projectsFailedToLoad_one": "Projekte nicht geladen: {{failed}} von {{count}}",
-        "projectsFailedToLoad_other": "Projekte nicht geladen: {{failed}} von {{count}}",
         "draftPullRequestNumber": "Pull-Request-Entwurf #{{number}}",
         "pullRequestNumber": "Pull Request #{{number}}",
         "issueNumber": "Issue #{{number}}",

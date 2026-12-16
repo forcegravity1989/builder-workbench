@@ -3913,8 +3913,6 @@
         "filingInTarget": "{{target}}에 생성",
         "filingInThisRepository": "이 저장소에 생성",
         "shortcutToSubmit": "{{shortcut}} 키로 제출하세요.",
-        "projectsFailedToLoad_one": "프로젝트 {{count}}개 중 {{failed}}개를 불러오지 못했습니다",
-        "projectsFailedToLoad_other": "프로젝트 {{count}}개 중 {{failed}}개를 불러오지 못했습니다",
         "draftPullRequestNumber": "초안 PR #{{number}}",
         "pullRequestNumber": "PR #{{number}}",
         "issueNumber": "이슈 #{{number}}",

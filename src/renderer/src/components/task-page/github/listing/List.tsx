@@ -1,3 +1,5 @@
+import { useMixedCodeHub } from '../../codehub/use-mixed-codehub'
+import { CodeHubListResultNotice } from '@/workbench/TaskScopePanel'
 import { ProjectLoadFailures } from './ProjectLoadFailures'
 import { TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
 import { RailPageScroll } from '@/components/rail-page/RailPage'
@@ -23,6 +25,7 @@ export function TaskPageGitHubList({
   model: TaskPageComposerActionsModel
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const mixed = useMixedCodeHub(model)
   const { workbenchScopeActive, workbenchNativeGitHubListBlocked } = model
   const {
     selectedRepos,
@@ -216,7 +219,20 @@ export function TaskPageGitHubList({
           </div>
         ))}
 
-        {showGitHubTaskSkeletons ? (
+        {mixed.error && (
+          <div
+            role="alert"
+            className="whitespace-pre-wrap break-all px-4 py-3 text-sm text-destructive"
+          >
+            {mixed.error}
+          </div>
+        )}
+        {mixed.loading && (
+          <div role="status" className="px-4 py-2 text-sm">
+            {t('auto.components.TaskPage.codehubPending', 'Loading CodeHub…')}
+          </div>
+        )}
+        {showGitHubTaskSkeletons && !mixed.rows.length ? (
           // Fill a typical viewport with shimmer rows to avoid a height jump when results arrive.
           <div className="divide-y divide-border/40">
             {Array.from({
@@ -286,6 +302,10 @@ export function TaskPageGitHubList({
                     surface the empty state instead of a blank panel. */}
         {!workbenchScopeActive &&
         !showGitHubTaskSkeletons &&
+        !mixed.rows.length &&
+        !mixed.error &&
+        !mixed.loading &&
+        !mixed.hasMore &&
         filteredWorkItems.length === 0 &&
         (softHiddenVisibleCount === 0 || totalPages <= 1) &&
         !tasksError &&
@@ -294,12 +314,21 @@ export function TaskPageGitHubList({
         unresolvedSourceRepos.length === 0 &&
         perRepoSourceState.every((s) => !s.error) ? (
           <div className="px-4 py-10 text-center">
-            <p className="text-base font-medium text-foreground">{githubEmptyState.title}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{githubEmptyState.description}</p>
+            <p className="text-base font-medium text-foreground">
+              {mixed.enabled
+                ? t('auto.components.TaskPage.mixedEmpty', 'No matching tasks')
+                : githubEmptyState.title}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {mixed.enabled
+                ? t('auto.components.TaskPage.mixedCheck', 'Check your search terms and filters.')
+                : githubEmptyState.description}
+            </p>
           </div>
         ) : null}
 
-        <TaskPageGitHubRows model={model} />
+        <TaskPageGitHubRows model={model} mixed={mixed} />
+        <CodeHubListResultNotice hasMore={mixed.hasMore && currentPage === 0} />
         <TaskPageScopeFooter
           model={model}
           extraLoading={showGitHubTaskSkeletons}

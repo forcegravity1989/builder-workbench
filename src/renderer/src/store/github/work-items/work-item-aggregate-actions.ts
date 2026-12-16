@@ -1,3 +1,5 @@
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { isCodeHubGitRemote } from '../../../../../shared/codehub'
 import { githubFailureDetail } from '../../../../../shared/github/api/github-request-failure'
 import { githubTaskBinding } from '@/lib/work-items/github/github-task-observation'
 import { knownUnreachableRuntimeHostError } from '@/runtime/hosts/connections/runtime-host-connection-state'
@@ -61,7 +63,7 @@ export const createWorkItemAggregateActions = (
           // Why: use perRepoLimit (not displayLimit) so the cache key matches what fetchWorkItems wrote.
           if (isGitHubWorkItemsSshRemoteRequiredError(err)) {
             if (options?.requireComplete) {
-              failures.push({ repoId: r.repoId, detail, cached: false })
+              failures.push({ repoId: r.repoId, path: r.path, detail, cached: false })
               requestFailureCount += 1
               failedCount += 1
             }
@@ -87,7 +89,7 @@ export const createWorkItemAggregateActions = (
               : getWorkItemsCacheKeyForOwner(get(), r.repoId, perRepoLimit, query, r.path)
           const cached = get().workItemsCache[key]?.data
           const fallback = cached && options?.allowStaleFallback !== false
-          failures.push({ repoId: r.repoId, detail, cached: Boolean(fallback) })
+          failures.push({ repoId: r.repoId, path: r.path, detail, cached: Boolean(fallback) })
           if (fallback) {
             console.warn(`[workItems] ${r.repoId} failed, serving cached:`, detail)
             return cached
@@ -219,6 +221,9 @@ export const createWorkItemAggregateActions = (
     }
     const requestState = get()
     const repo = findGitHubWorkItemRepo(requestState, repoId, repoPath, options?.sourceContext)
+    if (isWorkbenchShell() && isCodeHubGitRemote(repo?.gitRemoteIdentity)) {
+      return
+    }
     const key =
       options?.sourceContext?.provider === 'github'
         ? workItemsCacheKey(

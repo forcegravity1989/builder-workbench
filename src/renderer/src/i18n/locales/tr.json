@@ -4679,8 +4679,6 @@
         "filingInTarget": "{{target}} içinde oluşturulacak",
         "filingInThisRepository": "Bu repository içinde oluşturulacak",
         "shortcutToSubmit": "Göndermek için {{shortcut}}.",
-        "projectsFailedToLoad_other": "{{count}} projeden {{failed}} tanesi yüklenemedi",
-        "projectsFailedToLoad_one": "{{count}} projeden {{failed}} tanesi yüklenemedi",
         "draftPullRequestNumber": "Taslak pull request #{{number}}",
         "pullRequestNumber": "Pull request #{{number}}",
         "issueNumber": "Sorun #{{number}}",

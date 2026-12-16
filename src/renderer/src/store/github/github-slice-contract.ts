@@ -1,4 +1,5 @@
 export type WorkItemLoadFailure = {
+  path: string
   repoId: string
   detail: string
   cached: boolean

@@ -10,17 +10,8 @@ export function githubFailureDetail(error: unknown): string {
   if (!/^Command failed:/i.test(detail)) {
     return redactString(detail || 'GitHub request failed').slice(0, 400)
   }
-  // A trailing CLI hint can obscure the actual failure (e.g. gh auth login).
-  const lines = detail
-    .split(/\r?\n/)
-    .slice(1)
-    .map((line) => line.trim())
-    .filter(Boolean)
-  const diagnostic =
-    lines.find((line) => githubFailureKind(line) !== 'unknown') ??
-    lines.find((line) => /^gh:|^HTTP /i.test(line)) ??
-    'gh command failed'
-  return redactString(diagnostic).slice(0, 400)
+  const diagnostic = detail.split(/\r?\n/).slice(1).join('\n').trim()
+  return redactString(diagnostic || 'gh command failed').slice(0, 400)
 }
 
 export function githubFailureKind(detail: string) {
@@ -35,18 +26,19 @@ export function githubFailureKind(detail: string) {
     return 'missing'
   }
   if (
-    /gh auth login|not logged in|authentication required|bad credentials|HTTP 401|invalid token/i.test(
-      detail
-    )
+    /not logged in|authentication required|bad credentials|HTTP 401|invalid token/i.test(detail)
   ) {
     return 'auth'
   }
   if (
-    /HTTP 40[34]|repository not found|could not resolve to a repository|resource not accessible/i.test(
+    /HTTP 40[34]|forbidden|permission denied|insufficient scopes?|repository not found|could not resolve to a repository|resource not accessible/i.test(
       detail
     )
   ) {
     return 'access'
+  }
+  if (/gh auth login/i.test(detail)) {
+    return 'auth'
   }
   return 'unknown'
 }

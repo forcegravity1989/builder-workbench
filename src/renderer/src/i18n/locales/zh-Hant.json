@@ -4626,7 +4626,6 @@
         "filingInTarget": "將在 {{target}} 中建立",
         "filingInThisRepository": "將在此存放庫中建立",
         "shortcutToSubmit": "按 {{shortcut}} 送出。",
-        "projectsFailedToLoad_other": "{{count}} 個專案中有 {{failed}} 個載入失敗",
         "draftPullRequestNumber": "草稿 PR #{{number}}",
         "pullRequestNumber": "PR #{{number}}",
         "issueNumber": "議題 #{{number}}",

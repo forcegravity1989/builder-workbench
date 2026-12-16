@@ -7,7 +7,7 @@ export function ProjectLoadFailures({
   failures,
   unavailable
 }: {
-  repos: readonly { id: string; displayName: string }[]
+  repos: readonly { id: string; path: string; displayName: string }[]
   failures: WorkItemLoadFailure[]
   unavailable: boolean
 }): React.JSX.Element | null {
@@ -18,7 +18,7 @@ export function ProjectLoadFailures({
   const reasons = {
     identity: t(
       'auto.components.TaskPage.loadFailureIdentity',
-      'No GitHub repository was found. Check the project and task source.'
+      'Cannot determine the GitHub owner and repository from Git remotes. Check the remote URL with git remote -v.'
     ),
     network: t(
       'auto.components.TaskPage.loadFailureNetwork',
@@ -49,7 +49,6 @@ export function ProjectLoadFailures({
       'GitHub request failed. Check the error details.'
     )
   }
-  const failed = failures.filter((f) => !f.cached).length
   return (
     <div
       role="alert"
@@ -59,25 +58,21 @@ export function ProjectLoadFailures({
           : 'max-h-48 overflow-y-auto scrollbar-sleek shrink-0 border-b border-border/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-200'
       }
     >
-      {failed > 0 &&
-        t(
-          'auto.components.TaskPage.projectsFailedToLoad',
-          '{{failed}} of {{count}} projects failed to load',
-          {
-            failed,
-            count: repos.length,
-            defaultValue_one: '{{failed}} of {{count}} project failed to load'
-          }
-        )}
       {repos.map((repo) => {
-        const failure = failures.find((f) => f.repoId === repo.id)
+        const failure = failures.find((f) => f.repoId === repo.id && f.path === repo.path)
         if (!failure) {
           return null
         }
         const kind = githubFailureKind(failure.detail)
         return (
-          <div key={repo.id} className="my-1 break-words">
-            <strong>{repo.displayName}</strong> — {reasons[kind]}
+          <div key={JSON.stringify([repo.id, repo.path])} className="my-1 break-words">
+            <strong>
+              {repo.displayName}
+              {repos.some((other) => other !== repo && other.displayName === repo.displayName)
+                ? ` (${repo.path})`
+                : ''}
+            </strong>{' '}
+            — {reasons[kind]}
             {failure.cached && (
               <span>
                 {' '}
@@ -85,7 +80,7 @@ export function ProjectLoadFailures({
               </span>
             )}
             {failure.detail && (
-              <details>
+              <details open={kind === 'access' || kind === 'unknown'}>
                 <summary className="cursor-pointer text-xs">
                   {t('auto.components.TaskPage.loadFailureDetails', 'Error details')}
                 </summary>
