@@ -154,11 +154,7 @@ export async function readDocPreviewTerminalFile(
     // Why: the host must check the user-approved folders, not the target's own folder, so a nested symlink cannot step outside them.
     const approvedRoots = resolveDocPreviewAuthorityPaths(grant)
       .authorizedRootPaths.filter((root) => toRuntimeWorktreeRelativePath(root, absolutePath))
-      .map((root) =>
-        toRuntimeWorktreeRelativePath(root, owner.worktreeRoot)
-          ? ''
-          : toRuntimeWorktreeRelativeDirectoryPath(owner.worktreeRoot, root)
-      )
+      .map((root) => toRuntimeWorktreeRelativeDirectoryPath(owner.worktreeRoot, root))
       .filter((root): root is string => root !== null)
     if (approvedRoots.length === 0) {
       throw new Error('Not found')
@@ -169,8 +165,8 @@ export async function readDocPreviewTerminalFile(
         relativePath: target.relativePath,
         // A folder entry grants nothing itself; with only the workspace approved, its boundary already bounds the target.
         entryRelativePath: approvedRoots.find((root) => root !== '') ?? target.relativePath,
-        implicitRootRelativePath: null,
-        authorizedRootRelativePaths: approvedRoots
+        implicitRootRelativePath: approvedRoots.find((root) => root !== '') ?? null,
+        authorizedRootRelativePaths: approvedRoots.filter((root) => root === '')
       }
     }
   }

@@ -84,7 +84,8 @@ async function readDocPreviewGrantFile(
 async function readDocPreviewArtifactRequest(
   location: DocPreviewGrantLocation,
   filePath: string,
-  sourceKey: string
+  sourceKey: string,
+  previewGrantId?: string
 ): Promise<ArtifactWriteRequest> {
   let result: RuntimeFilePreviewResult
   try {
@@ -97,6 +98,7 @@ async function readDocPreviewArtifactRequest(
   }
   return {
     sourceKey,
+    previewGrantId,
     content: result.content,
     contentType: 'text/html',
     fileName: basename(filePath)
@@ -106,7 +108,8 @@ async function readDocPreviewArtifactRequest(
 /** The toolbar's Share button for an HTML preview with a live grant; undefined for anything else. */
 export function buildDocPreviewShareControl(
   filePath: string,
-  location: DocPreviewGrantLocation | null
+  location: DocPreviewGrantLocation | null,
+  previewGrantId?: string
 ): React.ReactNode {
   if (!location || !isShareableHtmlPath(filePath)) {
     return undefined
@@ -118,10 +121,13 @@ export function buildDocPreviewShareControl(
       size="icon-xs"
       variant="muted-field-icon"
       createRequest={async () =>
-        withSharedVisualImages(await readDocPreviewArtifactRequest(location, filePath, sourceKey), {
-          target: { kind: 'environment', environmentId: location.owner.environmentId },
-          path: filePath
-        })
+        withSharedVisualImages(
+          await readDocPreviewArtifactRequest(location, filePath, sourceKey, previewGrantId),
+          {
+            target: { kind: 'environment', environmentId: location.owner.environmentId },
+            path: filePath
+          }
+        )
       }
     />
   )

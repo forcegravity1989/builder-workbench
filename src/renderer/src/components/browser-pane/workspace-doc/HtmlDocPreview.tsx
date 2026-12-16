@@ -350,7 +350,11 @@ export function HtmlDocPreview({
         onToggleMarkup={() => guestTools.toolSwitch.toggleTool('draw')}
         // Nothing has painted yet on a loading or failed preview, so there is nothing to draw on.
         markupDisabled={isUnavailable || state !== 'ready' || guestTools.grab.state !== 'idle'}
-        shareControl={buildDocPreviewShareControl(filePath, grant?.location ?? null)}
+        shareControl={buildDocPreviewShareControl(
+          filePath,
+          grant?.location ?? null,
+          grantId ?? undefined
+        )}
       />
       {notices.map((notice) => (
         <div

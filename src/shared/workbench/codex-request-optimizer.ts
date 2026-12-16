@@ -74,14 +74,105 @@ export type CodexOptimizerSharingState = z.infer<typeof CodexOptimizerSharingSta
 
 const diagnosticCount = lazyZodSchema(() => z.number().int().nonnegative())
 const codexId = lazyZodSchema(() => z.string().regex(/^[a-f0-9-]{36}$/))
-export const CodexOptimizerRetriesSchema = lazyZodSchema(() =>
-  z.object({
-    active: z
-      .array(z.object({ threadId: codexId, turn: codexId.nullable(), elapsedMs: diagnosticCount }))
-      .max(1_000)
+const activeTurn = lazyZodSchema(() =>
+  z.strictObject({
+    threadId: codexId,
+    turn: codexId.nullable(),
+    elapsedMs: diagnosticCount
   })
 )
-export type CodexOptimizerRetry = { sessionId: string; turn: string; elapsedMs: number }
+const activeRequest = lazyZodSchema(() =>
+  z.union([
+    activeTurn.extend({
+      attemptId: z.string().regex(/^[a-f0-9]{16}$/),
+      phase: z.enum(['queue', 'summary', 'proxy', 'forward']),
+      completed: diagnosticCount
+    }),
+    // Earlier helpers reported only active CONNECT 407 waits.
+    activeTurn.transform((row) => ({
+      ...row,
+      attemptId: undefined,
+      phase: 'proxy' as const,
+      completed: 0
+    }))
+  ])
+)
+export const CodexOptimizerRetriesSchema = lazyZodSchema(() =>
+  z.object({
+    active: z.array(activeRequest).max(1_000)
+  })
+)
+export type CodexOptimizerRetry = Omit<z.infer<typeof activeRequest>, 'threadId' | 'turn'> & {
+  sessionId: string
+  turn: string
+}
+const candidate = lazyZodSchema(() =>
+  z.object({
+    coverage: diagnosticCount.optional(),
+    bestBytes: diagnosticCount.optional(),
+    candidateBytes: diagnosticCount.optional()
+  })
+)
+const requestTrace = lazyZodSchema(() =>
+  candidate.extend({
+    attemptId: z.string().regex(/^[a-f0-9]{16}$/),
+    inboundBytes: diagnosticCount,
+    budget: diagnosticCount,
+    validCount: diagnosticCount,
+    durationMs: diagnosticCount,
+    lockMs: diagnosticCount.optional(),
+    omitted: diagnosticCount.optional(),
+    inputItems: diagnosticCount.optional(),
+    storedItems: diagnosticCount.optional(),
+    reusedItems: diagnosticCount.optional(),
+    addedItems: diagnosticCount.optional(),
+    checkpoints: diagnosticCount.optional(),
+    cacheMs: z.number().nonnegative().optional(),
+    match: z.enum(['exact', 'normalized', 'fallback', 'legacy', 'rebuild']).optional(),
+    cacheAction: z.enum(['preserved', 'saved', 'skipped', 'unavailable']).optional(),
+    cache: z
+      .enum([
+        'not_needed',
+        'not_found',
+        'scope_mismatch',
+        'out_of_range',
+        'prefix_mismatch',
+        'invalid_cut',
+        'hit',
+        'expired',
+        'invalid',
+        'unavailable',
+        'invalid_native'
+      ])
+      .optional(),
+    reason: z.enum([
+      'cancelled',
+      'proxy',
+      'upstream',
+      'complete',
+      'network',
+      'local',
+      'summary',
+      'timeout'
+    ]),
+    steps: z
+      .array(
+        candidate.extend({
+          kind: z.enum(['summary', 'main']),
+          bytes: diagnosticCount,
+          stage: z.enum(['prepared', 'sending', 'sent', 'response', 'unknown']),
+          status: diagnosticCount.optional(),
+          firstBodyMs: diagnosticCount.optional(),
+          durationMs: diagnosticCount,
+          connectStatus: diagnosticCount.optional(),
+          proxyCount: diagnosticCount,
+          backoffMs: diagnosticCount
+        })
+      )
+      .max(64)
+  })
+)
+
 export const CodexOptimizerDiagnosticsSchema = lazyZodSchema(() =>
   z.object({
     enabled: z.boolean(),
@@ -89,6 +180,7 @@ export const CodexOptimizerDiagnosticsSchema = lazyZodSchema(() =>
       .array(
         z.object({
           id: diagnosticCount,
+          trace: requestTrace.optional(),
           session: z
             .string()
             .regex(/^[a-f0-9]{16}$/)

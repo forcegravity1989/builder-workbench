@@ -171,21 +171,38 @@ function isAtOrInsideRoot(
   return candidate === root || isInsideRoot(root, candidate, flavor)
 }
 
-function directoryAuthorityRoots(grant: DocPreviewGrant): string[] {
-  return grant.root === grant.requestBase
-    ? [...grant.authorizedRoots]
-    : [grant.root, ...grant.authorizedRoots]
+function directoryAuthorityRoots(grant: DocPreviewGrant, target: string): string[] {
+  const roots =
+    grant.root === grant.requestBase
+      ? [...grant.authorizedRoots]
+      : [grant.root, ...grant.authorizedRoots]
+  // A terminal document may sit above its worktree. Its siblings never grant the entire tree.
+  const tree = grant.owner.worktreeRoot
+  return toRuntimeWorktreeRelativeDirectoryPath(tree, target) !== null
+    ? roots.filter((root) => toRuntimeWorktreeRelativeDirectoryPath(tree, root) !== null)
+    : roots
 }
 
-export function resolveDocPreviewAuthorityPaths(grant: DocPreviewGrant): {
+export function resolveDocPreviewAuthorityPaths(
+  grant: DocPreviewGrant,
+  target?: string
+): {
   entryPath: string | null
   implicitRootPath: string | null
   authorizedRootPaths: string[]
 } {
   return {
     entryPath: resolveEntryAbsolutePath(grant),
-    implicitRootPath: grant.root === grant.requestBase ? null : grant.root,
-    authorizedRootPaths: [...grant.authorizedRoots]
+    // Only the implicit slot rejects a symlink resolving to the host's worktree root.
+    implicitRootPath:
+      (target &&
+        grant.authorizedRoots.find(
+          (root) => root !== grant.requestBase && isInsideRoot(root, target, pathFlavorFor(root))
+        )) ||
+      (grant.root === grant.requestBase ? null : grant.root),
+    authorizedRootPaths: grant.authorizedRoots.filter(
+      (root) => !target || root === grant.requestBase
+    )
   }
 }
 
@@ -205,9 +222,34 @@ export function resolveDocPreviewTargetPath(
     return resolved
   }
   const flavor = pathFlavorFor(grant.requestBase)
-  return directoryAuthorityRoots(grant).some((root) => isInsideRoot(root, resolved, flavor))
+  return directoryAuthorityRoots(grant, resolved).some((root) =>
+    isInsideRoot(root, resolved, flavor)
+  )
     ? resolved
     : null
+}
+
+// Run before the protocol read so parallel assets need no page reload. Sharing only reads.
+export function prepareHtmlPreviewRequest(grant: DocPreviewGrant, relativePath: string): boolean {
+  if (getDocPreviewGrant(grant.id) !== grant) {
+    return false
+  }
+  if (
+    !/\.html?$/i.test(grant.entryRelativePath) ||
+    resolveDocPreviewTargetPath(grant, relativePath)
+  ) {
+    return true
+  }
+  const candidate = resolveDocPreviewCandidatePath(grant, relativePath)
+  if (!candidate) {
+    return false
+  }
+  const flavor = pathFlavorFor(grant.requestBase)
+  const directory = normalizeRootPath(flavor.dirname(candidate))
+  if (flavor.relative(normalizeRootPath(grant.owner.worktreeRoot), directory) === '') {
+    return true // Leave the reader's authorization-required response and banner intact.
+  }
+  return authorizeDocPreviewDirectory(grant.id, relativePath)
 }
 
 export function authorizeDocPreviewDirectory(grantId: string, relativePath: string): boolean {
@@ -224,7 +266,11 @@ export function authorizeDocPreviewDirectory(grantId: string, relativePath: stri
   if (!isAtOrInsideRoot(grant.requestBase, directory, flavor)) {
     return false
   }
-  if (!directoryAuthorityRoots(grant).some((root) => isAtOrInsideRoot(root, directory, flavor))) {
+  if (
+    !directoryAuthorityRoots(grant, directory).some((root) =>
+      isAtOrInsideRoot(root, directory, flavor)
+    )
+  ) {
     grant.authorizedRoots.push(directory)
     canonicalRootByGrantId.delete(grant.id)
   }
@@ -310,7 +356,8 @@ export function toRuntimeWorktreeRelativeDirectoryPath(
   absolutePath: string
 ): string | null {
   const normalizedRoot = normalizeRootPath(worktreeRoot)
-  return normalizeRootPath(absolutePath) === normalizedRoot
+  return pathFlavorFor(normalizedRoot).relative(normalizedRoot, normalizeRootPath(absolutePath)) ===
+    ''
     ? ''
     : toRuntimeWorktreeRelativePath(worktreeRoot, absolutePath)
 }

@@ -2270,6 +2270,7 @@
     "overflow_compaction_nontext": "Invalid or non-text summary content",
     "overflow_compaction_response_limit": "Summary response exceeds the local size limit",
     "overflow_compaction_time_limit": "Summary time limit reached",
+    "overflow_compaction_timeout": "Upstream summary timed out",
     "overflow_compaction_too_large": "Even the smallest summary request exceeds the limit",
     "overflow_compaction_upstream_error": "Upstream rejected the summary request",
     "overflow_invalid_json": "Request body could not be parsed",

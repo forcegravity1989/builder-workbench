@@ -33,6 +33,7 @@ export const SharePublishSchema = lazyZodSchema(() =>
   z
     .object({
       sourceKey: z.string().min(1).max(8192),
+      previewGrantId: z.string().min(1).max(128).optional(),
       content: z.string().min(1),
       fileName: z
         .string()
