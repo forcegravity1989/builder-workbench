@@ -1,0 +1,50 @@
+docs/06-module/会话与执行.md
+  s_691eed081f1aae::t_3595642640d889 21-22
+resources/workbench/codex-request-optimizer/request_activity.py
+  s_691eed081f1aae::t_7aebcd7427eae0 103,124-125
+src/renderer/src/i18n/locales/zh.json
+  s_691eed081f1aae::t_66595d4a4ddf08 25-34,36
+  s_691eed081f1aae::t_1bf8bffb8fc724 35
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_691eed081f1aae::t_1ef2875831803a 125-137,337,423-432,444,448,457-471,478-480,508-509,513,609-611,634,665,693,715,753,763,774-782,804,819,828,837,853,878,958,963,966-1011,1098,1123,1132,1150,1159
+  s_691eed081f1aae::t_bde059929d3c06 349,353-354,360-361,364,369,377-394,433-443,445-447,449-456,472-477,481-507,510-512,514-516,527-528,554-566,570-574,576-587,590-600,602-608,612-613,615-630,666,669-670,680,716-720,741-743,754-761,877,879-957,959-961,1099-1122,1124-1131,1133-1139,1151-1158,1160-1167
+docs/05-features/codex-request-optimization/spec.md
+  s_691eed081f1aae::t_3595642640d889 15-16,27,48
+src/renderer/src/workbench/settings/RequestTimeline.tsx
+  s_691eed081f1aae::t_1bf8bffb8fc724 41
+  s_691eed081f1aae::t_66595d4a4ddf08 31-40,79-96
+ref/upstream.md
+  s_691eed081f1aae::t_3595642640d889 214
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  s_691eed081f1aae::t_1bf8bffb8fc724 54-55,57,60-61
+  s_691eed081f1aae::t_7aebcd7427eae0 84,89-93
+  s_691eed081f1aae::t_1f9c096d3c1221 1-53,56,58-59,62-83,85-88,94-185
+src/renderer/src/i18n/locales/en.json
+  s_691eed081f1aae::t_66595d4a4ddf08 25-34,36
+  s_691eed081f1aae::t_1bf8bffb8fc724 35
+src/shared/workbench/codex-request-optimizer.ts
+  s_691eed081f1aae::t_66595d4a4ddf08 107-114,124-126
+resources/workbench/codex-request-optimizer/README.md
+  s_691eed081f1aae::t_3595642640d889 20,24-27
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_691eed081f1aae::t_19c96e33e3ab16 1-3,5-80,82-143,146-150,154-167,170-180,182-203,205-230
+  s_691eed081f1aae::t_57bc3417b4e3ef 4,81,144-145,151-153,168-169,181,204
+docs/04-design-system/guidance.md
+  s_691eed081f1aae::t_3595642640d889 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "bfab7cf7ff90e361a717fb46ca475c08adf98310",
+  "prompts": {},
+  "sessions": {
+    "s_691eed081f1aae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cb2-cfef-7850-9031-e23bbbc3b0f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
