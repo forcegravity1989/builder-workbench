@@ -1,4 +1,3 @@
-import { writeFile } from 'node:fs/promises'
 import { Blocked, requireFixture } from './support.mjs'
 
 const message = 'Monica feedback evaluator fixture'
@@ -104,100 +103,97 @@ export async function feedbackNotices(ctx) {
     '反馈通知中的重试或详情',
     new Blocked('附件校验不产生这些动作，需单独验证带动作的业务通知')
   )
-  await withFeedbackForm(ctx, async ({ page, dialog, field }) => {
-    const marker = 'Synthetic M139 feedback'
-    await field.fill(`${marker}\n\n${await field.inputValue()}`)
-    const expected = await field.inputValue()
-    const notices = page.locator('[data-sonner-toast][data-visible="true"]')
-    requireFixture((await notices.count()) === 0, '需要没有其他通知的反馈初态')
-    const unsupported = 'm139-invalid.txt'
-    const files = Array.from({ length: 6 }, (_, index) => ({
-      name: `m139-${index}.png`,
-      mimeType: 'image/png',
-      buffer: png
-    }))
-    ctx.step('上传不支持的文件和超量合成图片')
-    await dialog
-      .locator('input[type=file]')
-      .setInputFiles([
-        { name: unsupported, mimeType: 'text/plain', buffer: Buffer.from('synthetic') },
-        ...files
-      ])
-    const typeNotice = notices.filter({ hasText: unsupported })
-    const limitNotice = notices.filter({ hasText: /最多可附加 4 张图片|attach up to 4 images/i })
-    await typeNotice.waitFor()
-    await limitNotice.waitFor()
-    const preview = dialog.getByRole('img', { name: /^m139-\d+\.png$/ })
-    const names = await preview.evaluateAll((images) => images.map((image) => image.alt))
-    const text = await field.inputValue()
-    ctx.check(
-      '输入保留且仅接收四张图片',
-      text === expected &&
-        JSON.stringify(names) === JSON.stringify(files.slice(0, 4).map((file) => file.name)),
-      names
-    )
-    const measure = () =>
-      page.evaluate(
-        ({ unsupported }) => {
-          const rows = [...document.querySelectorAll('[data-sonner-toast][data-visible="true"]')]
-          return rows
-            .filter(
-              (row) =>
-                row.textContent.includes(unsupported) ||
-                /最多可附加 4 张图片|attach up to 4 images/i.test(row.textContent)
-            )
-            .map((row) => {
-              const rect = row.getBoundingClientRect()
-              const top = document.elementFromPoint(
-                rect.x + rect.width / 2,
-                rect.y + rect.height / 2
-              )
-              return { visibleAtCenter: row.contains(top), text: row.textContent }
-            })
-        },
-        { unsupported }
+  for (const expand of [true, false]) {
+    await ctx.page.mouse.move(2, 2)
+    await ctx.page
+      .locator('[data-sonner-toast][data-visible="true"]')
+      .first()
+      .waitFor({ state: 'hidden', timeout: 15000 })
+    await withFeedbackForm(ctx, async ({ page, dialog, field }) => {
+      const marker = 'Synthetic M139 feedback'
+      await field.fill(`${marker}\n\n${await field.inputValue()}`)
+      const expected = await field.inputValue()
+      const notices = page.locator('[data-sonner-toast][data-visible="true"]')
+      requireFixture((await notices.count()) === 0, '需要没有其他通知的反馈初态')
+      const unsupported = 'm139-invalid.txt'
+      const files = Array.from({ length: 6 }, (_, index) => ({
+        name: `m139-${index}.png`,
+        mimeType: 'image/png',
+        buffer: png
+      }))
+      ctx.step('上传不支持的文件和超量合成图片')
+      await dialog
+        .locator('input[type=file]')
+        .setInputFiles([
+          { name: unsupported, mimeType: 'text/plain', buffer: Buffer.from('synthetic') },
+          ...files
+        ])
+      const typeNotice = notices.filter({ hasText: unsupported })
+      const limitNotice = notices.filter({ hasText: /最多可附加 4 张图片|attach up to 4 images/i })
+      await typeNotice.waitFor()
+      await limitNotice.waitFor()
+      const preview = dialog.getByRole('img', { name: /^m139-\d+\.png$/ })
+      const names = await preview.evaluateAll((images) => images.map((image) => image.alt))
+      const text = await field.inputValue()
+      ctx.check(
+        '输入保留且仅接收四张图片',
+        text === expected &&
+          JSON.stringify(names) === JSON.stringify(files.slice(0, 4).map((file) => file.name)),
+        names
       )
-    const hit = await measure()
-    // 短时通知会在 Playwright 等待字体加载期间消失，直接截取当前帧。
-    await ctx.shot('默认堆叠的附件校验通知与输入', {
-      async screenshot({ path }) {
-        const session = await page.context().newCDPSession(page)
-        try {
-          const { data } = await session.send('Page.captureScreenshot', { format: 'png' })
-          const bytes = Buffer.from(data, 'base64')
-          await writeFile(path, bytes)
-          return bytes
-        } finally {
-          await session.detach()
-        }
+      const measure = () =>
+        page.evaluate(
+          ({ unsupported }) => {
+            const rows = [...document.querySelectorAll('[data-sonner-toast][data-visible="true"]')]
+            return rows
+              .filter(
+                (row) =>
+                  row.textContent.includes(unsupported) ||
+                  /最多可附加 4 张图片|attach up to 4 images/i.test(row.textContent)
+              )
+              .map((row) => {
+                const rect = row.getBoundingClientRect()
+                const top = document.elementFromPoint(
+                  rect.x + rect.width / 2,
+                  rect.y + rect.height / 2
+                )
+                return { visibleAtCenter: row.contains(top), text: row.textContent }
+              })
+          },
+          { unsupported }
+        )
+      const hit = await measure()
+      if (!expand) {
+        await ctx.shot('默认堆叠的附件校验通知与输入')
+        ctx.check(
+          '两条校验通知各自可见且未被遮挡',
+          hit.length === 2 && hit.every((notice) => notice.visibleAtCenter),
+          hit
+        )
+      } else if ((await notices.count()) === 2) {
+        await notices.first().hover({ timeout: 2500 })
+        await page.evaluate(async () => {
+          const toasts = document.querySelectorAll('[data-sonner-toast]')
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          )
+          await Promise.allSettled(
+            [...toasts]
+              .flatMap((el) => el.getAnimations())
+              .filter((a) => a.effect.getComputedTiming().endTime < 1500)
+              .map((a) => a.finished)
+          )
+        })
+        const expanded = await measure()
+        await ctx.shot('指针移入通知区域后两条提示的显示状态')
+        ctx.check(
+          '指针移入后两条提示均可见',
+          expanded.length === 2 && expanded.every((row) => row.visibleAtCenter),
+          expanded
+        )
+      } else {
+        ctx.issue('悬停展开', new Blocked('移入前通知已消失'))
       }
     })
-    ctx.check(
-      '两条校验通知各自可见且未被遮挡',
-      hit.length === 2 && hit.every((notice) => notice.visibleAtCenter),
-      hit
-    )
-    if ((await notices.count()) === 2) {
-      await notices.first().hover({ timeout: 2500 })
-      await page.evaluate(async () => {
-        const toasts = document.querySelectorAll('[data-sonner-toast]')
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-        await Promise.allSettled(
-          [...toasts]
-            .flatMap((el) => el.getAnimations())
-            .filter((a) => a.effect.getComputedTiming().endTime < 1500)
-            .map((a) => a.finished)
-        )
-      })
-      const expanded = await measure()
-      await ctx.shot('指针移入通知区域后两条提示的显示状态')
-      ctx.check(
-        '指针移入后两条提示均可见',
-        expanded.length === 2 && expanded.every((row) => row.visibleAtCenter),
-        expanded
-      )
-    } else {
-      ctx.issue('悬停展开', new Blocked('截图期间通知已消失'))
-    }
-  })
+  }
 }

@@ -1,3 +1,4 @@
+import { terminalSplit } from './terminal-split.mjs'
 import { experimentCases } from './experiment-cases.mjs'
 import { knowledgeEdit } from './knowledge-edit.mjs'
 import { appearanceTheme } from './appearance-theme.mjs'
@@ -29,6 +30,7 @@ export const cases = {
   M013: knowledgeEdit,
   M014: appearanceTheme,
   M016: feedback,
+  M153: terminalSplit,
   M139: feedbackNotices,
   M041: sidebar,
   M103: scroll,

@@ -38,7 +38,8 @@ export async function appearanceTheme(ctx) {
   const snapshots = []
   for (const [mode, label] of [
     ['dark', /^(深色|Dark)$/],
-    ['light', /^(浅色|Light)$/]
+    ['light', /^(浅色|Light)$/],
+    ['dark', /^(深色|Dark)$/]
   ]) {
     ctx.step(`打开外观设置 ${mode}`)
     const theme = await openAppearance(ctx.page)
@@ -58,6 +59,16 @@ export async function appearanceTheme(ctx) {
       before
     )
     await ctx.shot(`重启前的设置 ${mode}`)
+    if (snapshots.length === 2) {
+      ctx.check(
+        '深色与浅色使用不同背景令牌',
+        snapshots[0].background !== snapshots[1].background,
+        snapshots
+      )
+    }
+    if (snapshots.length === 1) {
+      continue
+    }
     ctx.step(`真实重启并读回界面主题 ${mode}`)
     await ctx.restart()
     const after = await until(readMode)
@@ -66,9 +77,4 @@ export async function appearanceTheme(ctx) {
     await restartedTheme.getByRole('radio', { name: label, checked: true }).waitFor()
     await ctx.shot(`重启后的设置 ${mode}`)
   }
-  ctx.check(
-    '深色与浅色使用不同背景令牌',
-    snapshots[0].background !== snapshots[1].background,
-    snapshots
-  )
 }
