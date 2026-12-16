@@ -176,6 +176,9 @@ export async function registerCoreHandlers(
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch
     })
     if (isWorkbenchProduct()) {
+      const { registerAgentModelConnectionHandlers } =
+        await import('../../workbench/agent-model-connection/agent-model-connection-ipc')
+      registerAgentModelConnectionHandlers(store)
       registerW3AccountHandlers()
       registerAntigravityRequestOptimizerHandlers(store)
       if (process.platform === 'win32') {

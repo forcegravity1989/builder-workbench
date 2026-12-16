@@ -38,6 +38,7 @@ import { welinkProjectBotApi } from './api/welink-project-bot-bridge'
 import { antigravityRequestOptimizerApi } from './antigravity-request-optimizer'
 import { codexRequestOptimizerApi } from './codex-request-optimizer'
 import { milestoneRecoveryApi } from './milestone-recovery'
+import { agentModelConnectionApi } from './api/agent-model-connection-bridge'
 import { bitbucketApi } from './api/hosted-review/bitbucket-bridge'
 import { linearApi } from './api/work-items/linear-bridge'
 import { jiraApi } from './api/work-items/jira-bridge'
@@ -161,6 +162,7 @@ const api = {
       ipcRenderer.invoke('workbench:local-skills:import', id, target)
   },
   milestoneRecovery: milestoneRecoveryApi,
+  agentModelConnection: agentModelConnectionApi,
   bitbucket: bitbucketApi,
   linear: linearApi,
   jira: jiraApi,

@@ -12,6 +12,7 @@ import type {
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { CodeHubApi } from '../shared/codehub-api'
 import type { AntigravityRequestOptimizerApi } from '../shared/workbench/antigravity-request-optimizer'
+import type { ModelConnectionApi } from '../shared/workbench/agent-model-connection'
 import type { CodexRequestOptimizerApi } from '../shared/workbench/codex-request-optimizer'
 import type { MilestoneRecoveryApi } from '../shared/workbench/milestone-recovery'
 import type { TeamCollaborationApi } from './api/team-collaboration-api'
@@ -139,6 +140,7 @@ export type PreloadApi = {
     copy: (id: string, target: 'claude' | 'codex') => Promise<void>
   }
   milestoneRecovery: MilestoneRecoveryApi
+  agentModelConnection?: ModelConnectionApi
   bitbucket: BitbucketApi
   linear: LinearApi
   jira: JiraApi

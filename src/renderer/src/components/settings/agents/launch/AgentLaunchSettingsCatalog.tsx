@@ -13,6 +13,9 @@ import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrom
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { AntigravityRequestOptimizationSetting } from '@/workbench/settings/AntigravityRequestOptimizationSetting'
 import { CodexRequestOptimizationSetting } from '@/workbench/settings/CodexRequestOptimizationSetting'
+import { AgentModelConnection } from '@/workbench/agent-model-connection/AgentModelConnection'
+import { modelConnectionAgentForSettings } from '@/workbench/agent-model-connection/settings-integration'
+import { notifyModelConnectionRefresh } from '@/workbench/agent-model-connection/model-connection-data'
 import { recomputeOn } from '@/lib/recompute-on'
 import type {
   AgentLaunchSettings,
@@ -76,6 +79,7 @@ import {
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
 import { chatProgramInstalled } from '../../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import { useActiveSettingsSection } from '../../section-layout/SettingsSection'
 
 export type AgentPermissionsRenderer = (props: AgentPermissionsSettingProps) => React.ReactNode
 
@@ -109,6 +113,7 @@ export function AgentLaunchSettingsCatalog({
   }
 }): React.JSX.Element {
   const t = useTranslate()
+  const isAgentsSettings = useActiveSettingsSection() === 'agents'
   const {
     detectedIds: detected,
     detectionFailed,
@@ -305,19 +310,29 @@ export function AgentLaunchSettingsCatalog({
     listedInstalled: boolean
   ): AgentCatalogRowProps => {
     const isDetected = listedInstalled && detectedIds?.has(agent.id) === true
+    const opensAs = local
+      ? buildAgentOpensAs({
+          agent: agent.id,
+          cliDetected: installedHere === null ? null : installedHere.includes(agent.id),
+          chatProgramHere: chatOnly.has(agent.id),
+          settings: local.settings,
+          updateSettings: local.updateSettings,
+          includeDisabled: true
+        })
+      : undefined
+    const connectionAgent =
+      isAgentsSettings && detectionTarget.kind === 'local'
+        ? modelConnectionAgentForSettings(agent.id, local?.settings)
+        : null
+    const row = cliRowProps(agent, isDetected)
     return {
-      ...cliRowProps(agent, isDetected),
-      opensAs: local
-        ? buildAgentOpensAs({
-            agent: agent.id,
-            cliDetected: installedHere === null ? null : installedHere.includes(agent.id),
-            chatProgramHere: chatOnly.has(agent.id),
-            settings: local.settings,
-            updateSettings: local.updateSettings,
-            includeDisabled: true
-          })
-        : undefined,
+      ...row,
+      opensAs,
       reserveOpensAsSlot: Boolean(local),
+      modelConnection:
+        local && connectionAgent ? (
+          <AgentModelConnection agent={connectionAgent} settings={local.settings} />
+        ) : undefined,
       requestOptimization:
         local && isWorkbenchShell() && !isPairedWebClientWindow() ? (
           agent.id === 'codex' && window.api.platform.get().platform === 'win32' ? (
@@ -389,6 +404,9 @@ export function AgentLaunchSettingsCatalog({
         onRefresh={() => {
           void refresh()
           refreshSettings?.()
+          if (isWorkbenchShell() && detectionTarget.kind === 'local') {
+            notifyModelConnectionRefresh()
+          }
         }}
         getRowProps={rowProps}
       />

@@ -1,6 +1,7 @@
 import {
   AGENT_SETTINGS_TARGET_WAIT_MS,
   agentSettingsInventoryState,
+  isAgentModelConnectionSettingsId,
   isAgentSettingsRowId
 } from '../agents/agent-settings-navigation'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
@@ -211,6 +212,7 @@ export function useSettingsRepoScrollEffects(
       if (scrollTargetId !== pendingNavSectionId) {
         if (isAgentSettingsRowId(scrollTargetId)) {
           const root = container ?? document.body
+          const opensModelConnection = isAgentModelConnectionSettingsId(scrollTargetId)
           if (agentTargetDeadlineRef.current?.id !== scrollTargetId) {
             agentTargetDeadlineRef.current = {
               id: scrollTargetId,
@@ -229,7 +231,8 @@ export function useSettingsRepoScrollEffects(
           pendingScrollTargetWatchRef.current = watchForSettingsDeepLinkTarget({
             root,
             timeoutMs: remaining,
-            cancelOnInteraction: true,
+            cancelOnInteraction: !opensModelConnection,
+            cancelOnUserInput: opensModelConnection,
             waitForLayout: true,
             isTargetPresent: () => {
               const target = getSettingsScrollTarget(scrollTargetId, container)
@@ -238,10 +241,20 @@ export function useSettingsRepoScrollEffects(
               }
               if (target.closest('[hidden]')) {
                 requestSettingsTargetReveal(target)
+                if (opensModelConnection) {
+                  return false
+                }
               }
               return true
             },
-            isTargetUnavailable: () => agentSettingsInventoryState(root) !== 'pending',
+            isTargetUnavailable: () => {
+              const inventory = agentSettingsInventoryState(root)
+              return (
+                inventory === 'failed' ||
+                (inventory === 'ready' &&
+                  (!opensModelConnection || !getSettingsScrollTarget(scrollTargetId, container)))
+              )
+            },
             onTargetPresent: () => {
               if (pendingScrollTargetRef.current !== scrollTargetId) {
                 return

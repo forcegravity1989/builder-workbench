@@ -35,8 +35,11 @@ import type { AgentPermissionChoiceRow } from '../../../agent/launch-settings/ag
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import type { AgentOpensAs } from '../../../../lib/agent-session/launch/native-chat-provider-choice'
 import { useAgentCatalogRowExpansion } from './agent-catalog-row-expansion'
+import { AgentRowMeta } from './AgentRowMeta'
 import { AgentOpensAsControl } from '../../../agent/launch-settings/AgentChatChoiceControls'
 import { AgentRowDetailsToggle } from './AgentRowDetailsToggle'
+import { getAgentModelConnectionSettingsId } from '../agent-settings-navigation'
+import { useSettingsTargetReveal } from '../../section-layout/settings-target-highlight'
 
 const OPENS_AS_PLACEHOLDER: AgentOpensAs = { value: 'chat', cliMissing: false, onChange: () => {} }
 
@@ -72,6 +75,7 @@ export type AgentCatalogRowProps = {
   /** The downloaded chat program's install and sign-in, shown in the row's details. */
   chatRuntime?: React.ReactNode
   requestOptimization?: React.ReactNode
+  modelConnection?: React.ReactNode
   /** Update for the user's own CLI, shown while a newer release is out. */
   cliUpdate?: React.ReactNode
   launchChoiceEditor?: (permissionControlRef: React.Ref<HTMLDivElement>) => React.ReactNode
@@ -109,6 +113,7 @@ export function AgentCatalogRow({
   reserveOpensAsSlot = false,
   chatRuntime,
   requestOptimization,
+  modelConnection,
   cliUpdate,
   expanded: cmdOpen,
   onExpandedChange: setCmdOpen
@@ -117,6 +122,7 @@ export function AgentCatalogRow({
   const envSummary = environmentNames?.join(' ') ?? stringifyAgentDefaultEnvDraft(envOverride)
   const { rowRef, panelRef, permissionRef, openPermission, toggleOpen } =
     useAgentCatalogRowExpansion(cmdOpen, setCmdOpen)
+  const revealModelConnection = useSettingsTargetReveal<HTMLDivElement>(() => setCmdOpen(true))
   const panelId = useId()
   return (
     <div
@@ -184,12 +190,7 @@ export function AgentCatalogRow({
               />
             )}
           </div>
-          <div
-            className={cn(
-              'mt-1 truncate font-mono text-[11px] text-muted-foreground',
-              !isEnabled && 'opacity-45'
-            )}
-          >
+          <AgentRowMeta className={cn(!isEnabled && 'opacity-45')}>
             {cmdOverride ? (
               <span>
                 <span className="text-muted-foreground/60 line-through">{defaultCmd}</span>
@@ -200,7 +201,7 @@ export function AgentCatalogRow({
             )}
             {launchArgs && <span className="ml-1.5 text-foreground/70">{launchArgs}</span>}
             {envSummary && <span className="ml-1.5 text-foreground/60">{envSummary}</span>}
-          </div>
+          </AgentRowMeta>
         </div>
 
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
@@ -268,10 +269,16 @@ export function AgentCatalogRow({
           />
         </div>
       </div>
+      {!cmdOpen && modelConnection && (
+        <div id={getAgentModelConnectionSettingsId(agentId)} ref={revealModelConnection} hidden />
+      )}
       {cmdOpen && (
         <div id={panelId} ref={panelRef} className="mt-3 space-y-3 pl-10">
           {chatRuntime}
           {requestOptimization}
+          {modelConnection && (
+            <div id={getAgentModelConnectionSettingsId(agentId)}>{modelConnection}</div>
+          )}
           {!launchChoiceEditor && permissionChoice && (
             <div ref={permissionRef}>
               <AgentPermissionMenu agentId={agentId} label={label} permission={permissionChoice} />

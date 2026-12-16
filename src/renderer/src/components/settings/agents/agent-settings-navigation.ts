@@ -1,10 +1,19 @@
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 
 const AGENT_SETTINGS_ROW_PREFIX = 'settings-agent-'
+const MODEL_CONNECTION_SUFFIX = '-model-connection'
 export const AGENT_SETTINGS_TARGET_WAIT_MS = 30_000
 
 export function getAgentSettingsRowId(agent: TuiAgent): string {
   return `${AGENT_SETTINGS_ROW_PREFIX}${agent}`
+}
+
+export function getAgentModelConnectionSettingsId(agent: TuiAgent): string {
+  return `${getAgentSettingsRowId(agent)}${MODEL_CONNECTION_SUFFIX}`
+}
+
+export function isAgentModelConnectionSettingsId(target: string): boolean {
+  return isAgentSettingsRowId(target) && target.endsWith(MODEL_CONNECTION_SUFFIX)
 }
 
 export function isAgentSettingsRowId(target: string): boolean {
