@@ -238,18 +238,22 @@ export function useWorkbenchCodexRetryNotice(
         action: {
           label: t('codexRetry.handoff', 'Stop and continue in a new chat'),
           disabled: handOff.preparing,
-          onClick: () =>
+          onClick: () => {
+            const cancel = session.captureTurnCancel(turnId)
             handOff.stopAndContinue(async () => {
-              const result = await session.cancel(turnId)
+              const result = await cancel()
               return (
                 !!result &&
                 typeof result === 'object' &&
                 'cancelled' in result &&
                 result.cancelled === true &&
+                'exitConfirmed' in result &&
+                result.exitConfirmed === true &&
                 'turnId' in result &&
                 result.turnId === turnId
               )
             })
+          }
         }
       }
     }

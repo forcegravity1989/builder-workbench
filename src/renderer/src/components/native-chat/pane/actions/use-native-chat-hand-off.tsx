@@ -2,8 +2,12 @@ import { launchAgentSessionContinuation } from '@/lib/agent-session/launch/conti
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import {
+  useNativeChatViewGuard,
+  onNativeChatViewTabRelease
+} from '../ownership/native-chat-view-memory'
 import { useAppStore } from '@/store/index'
 import { structuredChatTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
 import { useStructuredChatTabConversationName } from '@/runtime/native-chat/naming/structured-conversation-name'
@@ -51,7 +55,6 @@ export function useNativeChatHandOff({
     executionHostIdForStructuredTarget(pane.target),
     pane.sessionId,
     pane.agent,
-    pane.isVisible,
     epoch,
     directory
   ])
@@ -60,26 +63,31 @@ export function useNativeChatHandOff({
     | { phase: 'preparing' }
     | { phase: 'prepared'; request: AgentSessionContinuationRequest }
   )
-  const active = useRef<Attempt | null>(null)
-  const [attempt, setAttempt] = useState<Attempt | null>(null)
+  const [attempt, setAttempt, readAttempt] = useNativeChatViewGuard<Attempt | null>('handoff', null)
   const retire = useCallback(() => {
-    active.current?.direct?.abort()
-    active.current = null
+    readAttempt()?.direct?.abort()
     setAttempt(null)
-  }, [])
+  }, [readAttempt, setAttempt])
   useLayoutEffect(() => {
-    retire()
-    return () => {
+    const pending = readAttempt()
+    if (pending && (pending.key !== intentKey || (!pane.isVisible && !pending.direct))) {
       retire()
     }
-  }, [intentKey, retire])
+    // Activity disconnects effects when hidden. A direct handoff belongs to the tab until it closes.
+    return () => {
+      const current = readAttempt()
+      if (current && !current.direct) {
+        retire()
+      }
+    }
+  }, [intentKey, pane.isVisible, readAttempt, retire])
   const chatTab = useAppStore((state) =>
     directory
       ? structuredChatTabById(state.unifiedTabsByWorktree, directory.worktreeId, pane.tabId)
       : undefined
   )
   const conversationName = useStructuredChatTabConversationName(chatTab)
-  const currentAttempt = attempt === active.current && attempt?.key === intentKey ? attempt : null
+  const currentAttempt = attempt?.key === intentKey ? attempt : null
   const request = currentAttempt?.phase === 'prepared' ? currentAttempt.request : null
   // The dialog launches in the chat's workspace, so it must be the same host the chat runs on.
   const available = Boolean(
@@ -95,7 +103,7 @@ export function useNativeChatHandOff({
       if (!available || !directory || !epoch || !isTuiAgent(pane.agent)) {
         return
       }
-      if (active.current) {
+      if (readAttempt()) {
         return
       }
       const current: Attempt = {
@@ -104,112 +112,132 @@ export function useNativeChatHandOff({
         phase: 'preparing',
         direct: stop ? new AbortController() : undefined
       }
-      active.current = current
       setAttempt(current)
-      const context = await withTimeout(
-        (async () => {
-          if (
-            !(await supportsStructuredAgentSessionContinuationContext(pane.target)) ||
-            active.current !== current ||
-            current.phase !== 'preparing'
-          ) {
-            return null
-          }
-          return callStructuredAgentSession<AgentSessionContinuationContext>(
-            pane.target,
-            'agentSession.continuationContext',
-            {
-              sessionId: pane.sessionId,
-              workspaceId: directory.worktreeId,
-              expectedCursor: { epoch, sequence: 0 }
+      const ownsTab = () =>
+        structuredChatTabById(
+          useAppStore.getState().unifiedTabsByWorktree,
+          directory.worktreeId,
+          pane.tabId
+        )?.entityId === pane.sessionId
+      const release =
+        current.direct &&
+        onNativeChatViewTabRelease({ tabId: pane.tabId, worktreeId: directory.worktreeId }, () =>
+          current.direct?.abort()
+        )
+      try {
+        const context = await withTimeout(
+          (async () => {
+            if (
+              !(await supportsStructuredAgentSessionContinuationContext(pane.target)) ||
+              readAttempt() !== current ||
+              current.phase !== 'preparing'
+            ) {
+              return null
             }
-          )
-        })(),
-        30_000,
-        null
-      )
-      if (active.current !== current || current.phase !== 'preparing') {
-        return
-      }
-      if (context?.status === 'superseded') {
-        retire()
-        return
-      }
-      const saved = context?.status === 'current' && typeof context.capturedText === 'string'
-      const transcriptPath = saved ? context.transcriptPath : undefined
-      const source = {
-        sourceKind: 'chat' as const,
-        sourceAgent: pane.agent,
-        sourceTitle: chatTab?.customLabel?.trim() || conversationName || chatTab?.label,
-        // The folder the chat runs in, which its transcript's relative paths name.
-        sourceWorkingDirectory: directory.pathBase ?? directory.worktreePath,
-        transcriptPath,
-        capturedText: saved
-          ? (context.capturedText ?? '')
-          : buildAgentSessionHandoffContext(messages)
-      }
-      const prompt = buildAgentSessionContinuationPrompt(source, 'focused')
-      if (prompt && stop && current.direct) {
-        const { signal } = current.direct
-        // Capture the context before interrupting, and never launch if the named turn moved on.
-        let launched = false
-        try {
-          if ((await stop()) && !signal.aborted) {
-            launched = await launchAgentSessionContinuation({
-              agent: pane.agent,
-              launchChoice: {
+            return callStructuredAgentSession<AgentSessionContinuationContext>(
+              pane.target,
+              'agentSession.continuationContext',
+              {
+                sessionId: pane.sessionId,
+                workspaceId: directory.worktreeId,
+                expectedCursor: { epoch, sequence: 0 }
+              }
+            )
+          })(),
+          30_000,
+          null
+        )
+        if (readAttempt() !== current || current.phase !== 'preparing') {
+          if (stop) {
+            notifyHandoffFailed()
+          }
+          return
+        }
+        if (
+          context?.status === 'superseded' ||
+          (current.direct && (current.direct.signal.aborted || !ownsTab()))
+        ) {
+          retire()
+          if (stop) {
+            notifyHandoffFailed()
+          }
+          return
+        }
+        const saved = context?.status === 'current' && typeof context.capturedText === 'string'
+        const transcriptPath = saved ? context.transcriptPath : undefined
+        const source = {
+          sourceKind: 'chat' as const,
+          sourceAgent: pane.agent,
+          sourceTitle: chatTab?.customLabel?.trim() || conversationName || chatTab?.label,
+          // The folder the chat runs in, which its transcript's relative paths name.
+          sourceWorkingDirectory: directory.pathBase ?? directory.worktreePath,
+          transcriptPath,
+          capturedText: saved
+            ? (context.capturedText ?? '')
+            : buildAgentSessionHandoffContext(messages)
+        }
+        const prompt = buildAgentSessionContinuationPrompt(source, 'focused')
+        if (prompt && stop && current.direct) {
+          const { signal } = current.direct
+          // Capture the context before interrupting, and never launch if the named turn moved on.
+          let launched = false
+          try {
+            if ((await withTimeout(stop(), 30_000, false)) && !signal.aborted && ownsTab()) {
+              launched = await launchAgentSessionContinuation({
                 agent: pane.agent,
-                route: 'structured-native-chat',
-                requestedSurface: 'chat'
-              },
-              prompt,
+                launchChoice: {
+                  agent: pane.agent,
+                  route: 'structured-native-chat',
+                  requestedSurface: 'chat'
+                },
+                prompt,
+                worktreeId: directory.worktreeId,
+                initialCwd: directory.worktreePath,
+                groupId: pane.groupId,
+                launchSource: 'native_chat',
+                signal
+              })
+            }
+          } finally {
+            if (readAttempt() === current) {
+              retire()
+            }
+            if (!launched) {
+              notifyHandoffFailed()
+            }
+          }
+        } else if (prompt) {
+          const prepared: Attempt = {
+            ...current,
+            phase: 'prepared',
+            request: {
+              source,
               worktreeId: directory.worktreeId,
+              workspacePath: directory.worktreePath,
               initialCwd: directory.worktreePath,
               groupId: pane.groupId,
-              launchSource: 'native_chat',
-              signal
-            })
-          }
-        } finally {
-          if (!signal.aborted) {
-            retire()
-            if (!launched) {
-              toast.error(
-                translate(
-                  'codexRetry.handoffFailed',
-                  'Could not continue in a new chat. Your original conversation is still available.'
-                )
-              )
+              launchSource: 'native_chat'
             }
           }
-        }
-      } else if (prompt) {
-        const prepared: Attempt = {
-          ...current,
-          phase: 'prepared',
-          request: {
-            source,
-            worktreeId: directory.worktreeId,
-            workspacePath: directory.worktreePath,
-            initialCwd: directory.worktreePath,
-            groupId: pane.groupId,
-            launchSource: 'native_chat'
-          }
-        }
-        active.current = prepared
-        setAttempt(prepared)
-      } else {
-        retire()
-        toast.error(
-          translate(
-            'components.agentSessionContinuation.noContext',
-            'No session context is available to continue in a new session.'
+          setAttempt(prepared)
+        } else {
+          retire()
+          toast.error(
+            translate(
+              'components.agentSessionContinuation.noContext',
+              'No session context is available to continue in a new session.'
+            )
           )
-        )
-        focusComposer()
+          focusComposer()
+        }
+      } finally {
+        release?.()
       }
     },
     [
+      readAttempt,
+      setAttempt,
+      pane.tabId,
       available,
       intentKey,
       retire,
@@ -243,11 +271,20 @@ export function useNativeChatHandOff({
           open
           request={request}
           onOpenChange={(isOpen) => {
-            if (!isOpen && active.current === currentAttempt) {
+            if (!isOpen && readAttempt() === currentAttempt) {
               retire()
             }
           }}
         />
       ) : null
   }
+}
+
+function notifyHandoffFailed(): void {
+  toast.error(
+    translate(
+      'codexRetry.handoffFailed',
+      'Could not continue in a new chat. Check that the original turn has stopped before handing off manually.'
+    )
+  )
 }

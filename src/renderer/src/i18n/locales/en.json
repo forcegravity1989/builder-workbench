@@ -113,7 +113,7 @@
     "unavailable": "The summary cache is temporarily unavailable",
     "rebuild": "{{turns}} turns. {{reason}}. Rebuilding the history. Summaries completed: {{completed}}.",
     "handoff": "Stop and continue in a new chat",
-    "handoffFailed": "Could not continue in a new chat. Your original conversation is still available.",
+    "handoffFailed": "Could not continue in a new chat. Check that the original turn has stopped before handing off manually.",
     "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
     "waiting": "Codex is still retrying. You can wait or stop this turn.",
     "queue": "Your request is queued. You can wait or stop this turn.",

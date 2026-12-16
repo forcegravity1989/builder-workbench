@@ -76,9 +76,18 @@ def legacy_scope(checkpoint, kind):
 
 
 def message_fields(item):
-    if item.get("type") == "message" or ("role" in item and "content" in item):
-        return {k: v for k, v in item.items() if k not in ("id", "status", "metadata")}
-    return item
+    if item.get("type") != "message" and not ("role" in item and "content" in item):
+        return item
+    fields = {k: v for k, v in item.items() if k not in ("id", "status")}
+    metadata = fields.get("metadata")
+    if isinstance(metadata, dict):
+        remaining = {k: v for k, v in metadata.items()
+                     if k not in ("trace_id", "turn_id", "request_id") or not isinstance(v, str)}
+        if remaining:
+            fields["metadata"] = remaining
+        else:
+            fields.pop("metadata")
+    return fields
 
 
 def rebuild_reason(cache, old):
