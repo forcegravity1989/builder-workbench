@@ -46,7 +46,7 @@ type ChatStopOutcome = TurnOutcome<AgentSessionCancelResult>
 
 export type StructuredAgentSessionChatStopRun = { outcome: ChatStopOutcome; endsSession: boolean }
 
-export function mutateWithChatStop<TValue>(
+export function mutateWithChatStop(
   context: StructuredAgentSessionMutationContext,
   caller: StructuredAgentSessionCaller,
   params: {
@@ -55,12 +55,12 @@ export function mutateWithChatStop<TValue>(
     stoppedPrePrompt?: boolean
     stoppedSend?: boolean
   },
-  plan: MutationPlan<TValue>,
+  plan: MutationPlan<AgentSessionCancelResult>,
   run: (
     ctx: AgentSessionTurnContext,
     stop: () => Promise<StructuredAgentSessionChatStopRun>
-  ) => Promise<TurnOutcome<TValue>>
-): Promise<AgentSessionMutationResult<TValue>> {
+  ) => Promise<ChatStopOutcome>
+): Promise<AgentSessionMutationResult<AgentSessionCancelResult>> {
   const { envelope, turnId } = params
   const { sessionId } = envelope
   // Replayed Stops owe no second wind-down.
@@ -72,6 +72,7 @@ export function mutateWithChatStop<TValue>(
       }
     | undefined
   let withdrawnCut: UsageLimitContinueIdentity | undefined
+  let completedInterrupt = false
   let reached = params.stoppedPrePrompt === true
   const named = turnId !== undefined ? { turnId } : {}
   const logChildEnd = (error: unknown) =>
@@ -97,6 +98,13 @@ export function mutateWithChatStop<TValue>(
     let stopOutcome = child.close?.stopOutcome
     const observeClose: AgentSessionCloseObserver = (evidence) => {
       if (stopOutcome && evidence) {
+        if (
+          evidence.workload === 'unverifiable' &&
+          turnId &&
+          evidence.interruptedTurnId === turnId
+        ) {
+          completedInterrupt = true
+        }
         stopOutcome.root = evidence.root === 'exited' ? 'exited' : stopOutcome.root
         stopOutcome.workload = evidence.workload === 'exited' ? 'exited' : stopOutcome.workload
         if (evidence.deathEvidenceKind) {
@@ -268,22 +276,57 @@ export function mutateWithChatStop<TValue>(
     openForWrite(context, envelope)
   )
   // Queue in the mutation’s tick so intervening sends wait behind child shutdown.
-  const shutdown = context.serialize(sessionId, async () => {
-    if (windDown) {
-      const { owed, ctx, stopChild } = windDown
-      await endStoppedStructuredAgentSession(
-        { ...ctx, adapter: context.deps.adapter },
-        owed,
-        stopChild,
-        (error) =>
-          context.deps.logger.warn("ending a stopped chat's provider session failed", {
-            scope: 'chat-stop',
-            sessionId,
-            error
-          })
-      )
+  const shutdown = context
+    .serialize(sessionId, async () => {
+      if (windDown) {
+        const { owed, ctx, stopChild } = windDown
+        const { outcome } = owed
+        let withinGrace = false
+        await endStoppedStructuredAgentSession(
+          { ...ctx, adapter: context.deps.adapter },
+          owed,
+          () => {
+            withinGrace =
+              outcome?.interruptDeadline !== undefined && Date.now() < outcome.interruptDeadline
+            return stopChild()
+          },
+          (error) =>
+            context.deps.logger.warn("ending a stopped chat's provider session failed", {
+              scope: 'chat-stop',
+              sessionId,
+              error
+            })
+        )
+        return (
+          ctx.agent === 'codex' &&
+          turnId !== undefined &&
+          owed.interruptedTurnId === turnId &&
+          withinGrace &&
+          outcome?.interrupt === 'accepted' &&
+          outcome.pause !== 'unconfirmed' &&
+          outcome.root === 'exited' &&
+          (outcome.workload === 'exited' || completedInterrupt) &&
+          !outcome.deathEvidenceKind &&
+          outcome.errors.length === 0
+        )
+      }
+      return false
+    })
+    .catch(logChildEnd)
+  // Ordinary Stop only needs the durable receipt. Handoff also needs this live shutdown's proof.
+  if (turnId === undefined) {
+    return result
+  }
+  return result.then(async (receipt) => {
+    if (
+      !receipt.ok ||
+      receipt.replayed ||
+      !receipt.value.cancelled ||
+      receipt.value.turnId !== turnId ||
+      !(await shutdown)
+    ) {
+      return receipt
     }
+    return { ...receipt, value: { ...receipt.value, exitConfirmed: true as const } }
   })
-  void shutdown.catch(logChildEnd)
-  return result
 }

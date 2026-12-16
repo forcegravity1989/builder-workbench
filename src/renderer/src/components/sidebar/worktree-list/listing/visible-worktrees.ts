@@ -14,6 +14,10 @@ import {
 import './visible-worktree-activity-inputs'
 import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import {
+  readWorkspaceTeamSources,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
 import { useAppStore } from '@/store'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
@@ -85,13 +89,20 @@ function computeUnmountedVisibleWorktrees(): Worktree[] {
 
   const visibleHostIds = getVisibleWorkspaceHostIdSet(state)
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
+  const teamSources = readWorkspaceTeamSources(state.repos)
   const visible = computeVisibleWorktrees(selectWorktreesByRepo(state), sortedKeys, {
     ...buildVisibleWorktreeOptionsFromState(state, readRuntimeStatuses(), repoMap),
     sortedByHostIdentity: true
   }).filter(
     (worktree) =>
       !worktree.isArchived &&
-      worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId)
+      worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId) &&
+      worktreeMatchesWorkspaceTeam(
+        worktree,
+        repoMap.get(worktree.repoId),
+        defaultHostId,
+        teamSources
+      )
   )
   // The mounted lists hide a VM's checkout until its create finishes; digits must not reach it.
   return withoutHiddenVmWorktrees(visible, readHiddenVmCheckouts())
@@ -128,12 +139,19 @@ export function getVisibleWorktreeShortcutTargets(): VisibleWorktreeShortcutTarg
   const repoMap = getIndexedRepoMap(state.repos)
   const visibleHostIds = getVisibleWorkspaceHostIdSet(state)
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
+  const teamSources = readWorkspaceTeamSources(state.repos)
   const worktrees = getIndexedAllWorktrees(selectWorktreesByRepo(state))
     .filter(
       (worktree) =>
         !worktree.isArchived &&
         visibleIdRank.has(worktree.id) &&
-        worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId)
+        worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId) &&
+        worktreeMatchesWorkspaceTeam(
+          worktree,
+          repoMap.get(worktree.repoId),
+          defaultHostId,
+          teamSources
+        )
     )
     .sort((a, b) => (visibleIdRank.get(a.id) ?? 0) - (visibleIdRank.get(b.id) ?? 0))
   return toShortcutTargets(computeRenderedSidebarWorktrees(state, readRuntimeStatuses(), worktrees))

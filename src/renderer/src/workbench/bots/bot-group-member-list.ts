@@ -35,6 +35,8 @@ export type ResolveBotGroupMemberEntriesInput = {
   workingSessionIds?: ReadonlySet<string>
   purposes?: ReadonlyMap<string, string>
   hostLabels?: ReadonlyMap<ExecutionHostId, string>
+  /** Maps an owner-host remote environmentId to the viewer's ExecutionHostId (e.g. 'local' on Host B). */
+  resolveRemoteHostId?: (ownerEnvironmentId: string) => ExecutionHostId | null
 }
 
 /** Prefer the higher-revision group snapshot so member edits reflect immediately before transcript re-read finishes. */
@@ -58,7 +60,8 @@ export function resolveBotGroupMemberEntries({
   liveHostIds,
   workingSessionIds,
   purposes,
-  hostLabels
+  hostLabels,
+  resolveRemoteHostId
 }: ResolveBotGroupMemberEntriesInput): BotGroupMemberEntry[] {
   const byKey = new Map(bots.map((bot) => [botRefKey(bot), bot]))
   const liveSet = new Set(liveHostIds)
@@ -107,14 +110,16 @@ export function resolveBotGroupMemberEntries({
   }
 
   for (const remote of group.remoteMembers ?? []) {
-    const hostId = toRuntimeExecutionHostId(remote.environmentId)
+    const mappedHostId = resolveRemoteHostId?.(remote.environmentId) ?? null
+    const hostId = mappedHostId ?? toRuntimeExecutionHostId(remote.environmentId)
     const key = botRefKey({ hostId, id: remote.botId })
     if (seen.has(key)) {
       continue
     }
     seen.add(key)
     const bot = byKey.get(key) ?? null
-    const hostOnline = liveSet.has(hostId)
+    const isLocalOnViewer = hostId === LOCAL_EXECUTION_HOST_ID
+    const hostOnline = isLocalOnViewer || liveSet.has(hostId)
     const status: BotGroupMemberStatus =
       !hostOnline || !bot ? 'offline' : bot.paused ? 'paused' : 'ready'
 
@@ -128,11 +133,11 @@ export function resolveBotGroupMemberEntries({
       avatarColor: bot ? bot.avatarColor : remote.avatarColor,
       avatarOutfit: bot ? bot.avatarOutfit : remote.avatarOutfit,
       bot,
-      isRemote: true,
+      isRemote: !isLocalOnViewer,
       isDefaultResponder: false,
       status,
       purpose: purposes?.get(key) ?? null,
-      hostLabel: hostLabels?.get(hostId) ?? remote.computer ?? null
+      hostLabel: isLocalOnViewer ? null : (hostLabels?.get(hostId) ?? remote.computer ?? null)
     })
   }
 

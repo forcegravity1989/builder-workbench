@@ -62,9 +62,11 @@ def running(program, directory, config, env):
         diagnostics(directory, op="apply", patch={"enabled": True, "budgetBytes": BUDGET,
                                                  "isolatedVision": False})
         diagnostics(directory, enabled=True)
-        yield tomllib.loads(config.read_text(encoding="utf8"))["model_providers"]["existing"]["base_url"]
-        diagnostics(directory, op="retire", relaunch=False)
-        assert child.wait(timeout=15) == 0
+        try:
+            yield tomllib.loads(config.read_text(encoding="utf8"))["model_providers"]["existing"]["base_url"]
+        finally:
+            diagnostics(directory, op="retire", relaunch=False)
+            assert child.wait(timeout=15) == 0
     finally:
         if child.poll() is None:
             child.kill()
@@ -87,7 +89,7 @@ def size(db):
     return len(row[4]) if row else 0
 
 
-def exercise(program, before, root, origin):
+def exercise(program, before, root, origin, upgrade=None, short=False):
     directory = root / "Monica Data"
     directory.mkdir()
     config = root / "Codex Home" / "config.toml"
@@ -110,7 +112,7 @@ def exercise(program, before, root, origin):
     origin.diagnostic_result = {"status": "completed", "output": []}
     catalog = {"type": "additional_tools", "tools": [{"type": "function", "name": "old"}]}
     items = [message("system", "fixed"), catalog, message("user", "task"),
-             *history(101, 1850), message("user", "continue")]
+             *history(101, 350 if short else 1850), message("user", "continue")]
     base = {"model": "fixture", "metadata": {"trace_id": "old"}, "instructions": "fixed",
             "input": items, "tools": catalog["tools"]}
 
@@ -119,7 +121,10 @@ def exercise(program, before, root, origin):
         count = len(diagnostics(directory)["records"])
         body = json.dumps(value).encode()
         start = time.monotonic()
-        result = request(route, body, {"session_id": "fixture"})
+        headers = {"session_id": "fixture"}
+        if scenario == "I-account":
+            headers["chatgpt-account-id"] = "another"
+        result = request(route, body, headers)
         elapsed = round((time.monotonic() - start) * 1000, 2)
         assert result == (200, origin.diagnostic_result), result
         row = latest(directory, count + 1)
@@ -132,7 +137,7 @@ def exercise(program, before, root, origin):
         if scenario == "short":
             assert not summaries and actual == value
             return
-        trace = row["trace"]
+        trace = row.get("trace", {})
         cut = row["coveredItems"]
         assert row["summaryCalls"] == len(summaries) and row["outboundBytes"] == len(final[2]), row
         reused = trace.get("reusedItems", stored if row["reused"] else 0)
@@ -161,16 +166,16 @@ def exercise(program, before, root, origin):
                               match=trace.get("match"))), flush=True)
         return cut, reused, len(summaries), trace.get("match")
 
-    with running(program, directory, config, env) as route:
+    with running(upgrade or program, directory, config, env) as route:
         db = next(directory.rglob("overflow-context.sqlite"), None)
         initial = 0
         disk = db.stat().st_size if db else 0
         cut, reused, cold_calls, _ = send("G-cold", base)
-        assert cold_calls > 8 and not reused and cut > 1700
+        assert not reused and (cold_calls > 0 and cut > 100 if short else cold_calls > 8 and cut > 1700)
     db = next(directory.rglob("overflow-context.sqlite"))
     key, scope, covered, fp, raw, updated = read_row(db)
     output = json.loads(raw)
-    if not before:
+    if not before and isinstance(output, dict):
         assert 1 < len(output["nodes"]) <= 8
         for node in output["nodes"]:
             node["updated"] -= 86400
@@ -179,6 +184,7 @@ def exercise(program, before, root, origin):
 
     def reset():
         with closing(sqlite3.connect(db)) as conn, conn:
+            conn.execute("DELETE FROM mappings")
             conn.execute("INSERT OR REPLACE INTO mappings(key,scope,covered,fingerprint,output,updated)"
                          " VALUES(?,?,?,?,?,?)", snapshot)
 
@@ -190,6 +196,28 @@ def exercise(program, before, root, origin):
     changed = items.copy()
     changed[cut - 1] = message("assistant", "changed result")
     with running(program, directory, config, env) as route:
+        if upgrade:
+            _, reused, calls, match = send("upgrade", base if isinstance(output, dict) else dict(base, model="new"), cut)
+            assert match == "legacy" and reused == cut and calls == 0
+            with closing(sqlite3.connect(db)) as conn:
+                keys = conn.execute("SELECT key FROM mappings").fetchall()
+                assert len(keys) == 1 and keys[0][0] != key
+            _, reused, calls, match = send("I-account", dict(base, model="new"), cut)
+            assert match == "exact" and reused == cut and calls == 0
+            if isinstance(output, dict):
+                _, reused, calls, match = send("E-edit", dict(base, input=changed), cut)
+                assert match == "fallback" and 0 < reused < cut and 0 < calls < 8
+            return
+        if not before:
+            for name, value in [
+                ("I-account", base),
+                ("J-config", dict(base, model="new", instructions="new", reasoning={"effort": "low"})),
+                ("K-label", dict(base, input=[dict(items[0], metadata={"trace_id": "new"},
+                                                   status="completed", id="other"), *items[1:]])),
+            ]:
+                reset()
+                _, reused, calls, _ = send(name, value, cut)
+                assert reused == cut and calls == 0
         for name, value in [
             ("A-identical", base),
             ("B-append", dict(base, input=items + [message("user", "next")])),
@@ -221,10 +249,14 @@ def exercise(program, before, root, origin):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--before", type=Path, help="Run the pre-change binary with baseline assertions")
+    parser.add_argument("--upgrade-from", type=Path, help="Create old checkpoints with this executable")
+    parser.add_argument("--short", action="store_true", help="Fit older helpers' summary call cap")
     args = parser.parse_args()
+    if args.short and not args.upgrade_from:
+        parser.error("--short requires --upgrade-from")
     with tempfile.TemporaryDirectory() as folder, ThreadingHTTPServer(("127.0.0.1", 0), Recorder) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            exercise(args.before or PROGRAM, bool(args.before), Path(folder), server)
+            exercise(args.before or PROGRAM, bool(args.before), Path(folder), server, args.upgrade_from, args.short)
         finally:
             server.shutdown()

@@ -1,8 +1,8 @@
 import { Suspense, useMemo, useState } from 'react'
 import { ChevronDown, Users } from 'lucide-react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+import { mappedGroupMemberKeys, withMappedUnlistedMembers } from './bot-group-cross-host-save'
 import { BotGroupFaces } from '@/components/bots/BotGroupFaces'
-import { withUnlistedMembers } from '@/components/bots/bot-group-members-dialog-roster'
 import type { BotGroupSession } from '@/components/bots/BotGroupSessionReader'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -10,8 +10,9 @@ import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
-import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { BotGroupMemberListPopover } from './BotGroupMemberListPopover'
+import { useBotGroupCrossHostPerspective } from './use-bot-group-cross-host-perspective'
 
 const LazyBotGroupMembersDialog = lazy(() =>
   import('@/components/bots/BotGroupMembersDialog').then((module) => ({
@@ -44,23 +45,19 @@ export function BotGroupChatMembersBar({
     return working
   }, [sessions])
 
+  const { perspective } = useBotGroupCrossHostPerspective(
+    group,
+    group.hostId !== LOCAL_EXECUTION_HOST_ID
+  )
   const avatarBots = useMemo(() => {
-    const all = withUnlistedMembers(bots, group)
+    const all = withMappedUnlistedMembers(bots, group, perspective)
     const byKey = new Map(all.map((bot) => [botRefKey(bot), bot]))
-    const keys = [
-      ...group.members.map((member) => botRefKey({ hostId: group.hostId, id: member.botId })),
-      ...(group.remoteMembers ?? []).map((member) =>
-        botRefKey({
-          hostId: toRuntimeExecutionHostId(member.environmentId),
-          id: member.botId
-        })
-      )
-    ]
+    const keys = mappedGroupMemberKeys(group, perspective)
     return keys.flatMap((key) => {
       const bot = byKey.get(key)
       return bot ? [bot] : []
     })
-  }, [bots, group])
+  }, [bots, group, perspective])
 
   const memberCount = avatarBots.length
   const label = t('bots.groups.memberList.triggerLabel', '{{count}} members', {
