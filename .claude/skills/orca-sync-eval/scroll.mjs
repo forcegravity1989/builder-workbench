@@ -257,17 +257,27 @@ export async function scroll(ctx) {
         const view = await readGuest(web).catch(() => null)
         return view?.request === 1 && view.loaded
       })
+      ctx.step('连接已加载的夹具页面')
       guest = await guestInspector(port, url)
       const starting = await readGuest(web)
+      ctx.step('确认内嵌页面焦点')
       if (!(await web.evaluate((g) => g.executeJavaScript('document.hasFocus()')))) {
         await web.click({ position: { x: 12, y: 12 } })
         await until(() => web.evaluate((g) => g.executeJavaScript('document.hasFocus()')))
       }
-      await guest.wheel(starting.section.x + 100, starting.section.y + 100, 35)
-      const initialScroll = await until(async () => {
-        const view = await readGuest(web)
-        return view?.scrollTop >= 25 && view
-      })
+      ctx.step('滚动内层区域并读回位置')
+      const initialScroll = await until(
+        async () => {
+          const view = await readGuest(web)
+          if (view?.scrollTop >= 25) {
+            return view
+          }
+          await guest.wheel(starting.section.x + 100, starting.section.y + 100, 35)
+          return false
+        },
+        10000,
+        500
+      )
       ctx.check(
         'Only the inner area scrolls before picking the element',
         initialScroll.pageScroll === starting.pageScroll,
