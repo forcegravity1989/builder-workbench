@@ -1,7 +1,9 @@
+import { cycleCases } from './cycle-cases.mjs'
 import { helpCases } from './help-group.mjs'
 import { wallCases } from './wall-cases.mjs'
 import { sidebarCases } from './sidebar-group.mjs'
-import { feedback } from './feedback.mjs'
+import { versionIdentity } from './version-identity.mjs'
+import { feedback, feedbackNotices } from './feedback.mjs'
 import { scroll } from './scroll.mjs'
 import { sidebar } from './sidebar.mjs'
 import { favorites } from './favorites.mjs'
@@ -12,11 +14,16 @@ import { clone } from './clone.mjs'
 import { navigation } from './navigation.mjs'
 import { annotate } from './annotate.mjs'
 import { favicon } from './favicon.mjs'
+import { antigravityCases } from './antigravity-cases.mjs'
 export const cases = {
   ...helpCases,
   ...wallCases,
   ...sidebarCases,
+  ...antigravityCases,
+  ...cycleCases,
+  M004: versionIdentity,
   M016: feedback,
+  M139: feedbackNotices,
   M041: sidebar,
   M103: scroll,
   M147: favorites,

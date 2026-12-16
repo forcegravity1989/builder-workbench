@@ -8,7 +8,22 @@ import { requireFixture, until } from './support.mjs'
 
 const sidebar = ['M036', 'M037', 'M038', 'M039', 'M040', 'M042', 'M043', 'M044', 'M142']
 const help = ['M003', 'M007', 'M009', 'M010', 'M012', 'M058', 'M157']
-const supported = [...sidebar, ...help, 'M103']
+const supported = [
+  ...sidebar,
+  ...help,
+  'M004',
+  'M016',
+  'M051',
+  'M052',
+  'M054',
+  'M055',
+  'M061',
+  'M103',
+  'M139',
+  'M181',
+  'M183',
+  'M185'
+]
 const firstRun = ['M003', 'M007', 'M009']
 const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 
