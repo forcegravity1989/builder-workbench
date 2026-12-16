@@ -1,6 +1,6 @@
 import assert, { AssertionError } from 'node:assert/strict'
 import path from 'node:path'
-import { until, requireFixture } from './support.mjs'
+import { Blocked, until, requireFixture } from './support.mjs'
 
 export { until }
 export const samePath = (a, b) =>
@@ -45,7 +45,7 @@ export async function runHelp(ctx, id, checks) {
       ctx.check('已执行实测断言', true)
     }
     if (status !== '通过') {
-      ctx.issue('覆盖缺口', status)
+      ctx.issue('覆盖缺口', new Blocked(status))
     }
   } catch (error) {
     reportAssertion(error)

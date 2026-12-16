@@ -98,6 +98,8 @@ async function main() {
   }
 
   for (const id of ids) {
+    const startedAt = Date.now()
+    let runnerStartedAt
     const out = path.join(batch, id)
     mkdirSync(out)
     const row = { id, output: out, status: '阻断' }
@@ -113,6 +115,7 @@ async function main() {
         )
       }
       shell = await launchShell(settings, id, out, firstRun.includes(id))
+      row.launchMs = Date.now() - startedAt
       const config = {
         ...settings,
         output: out,
@@ -131,7 +134,9 @@ async function main() {
       }
       const configFile = path.join(out, 'runner.json')
       writeFileSync(configFile, JSON.stringify(config, null, 2), { flag: 'wx' })
+      runnerStartedAt = Date.now()
       const outcome = await runCase(shell, configFile, id, out)
+      row.runnerMs = Date.now() - runnerStartedAt
       const result = read(path.join(out, settings.stage, id, 'result.json'))
       requireFixture(
         result.id === id &&
@@ -152,6 +157,12 @@ async function main() {
       }
       check()
       row.status = result.status
+      if (result.block) {
+        row.block = result.block
+      }
+      if (result.issues?.length) {
+        row.issues = result.issues
+      }
     } catch (error) {
       row.error = error.message
       if (error.cleanupError) {
@@ -161,12 +172,16 @@ async function main() {
         row.cleanupError = error.cause.errors.at(-1)?.message ?? error.cause.message
       }
     } finally {
+      if (runnerStartedAt !== undefined) {
+        row.runnerMs ??= Date.now() - runnerStartedAt
+      }
       try {
         await shell?.stop()
       } catch (error) {
         row.status = '阻断'
         row.cleanupError = error.message
       }
+      row.elapsedMs = Date.now() - startedAt
       record(row)
     }
     requireFixture(!row.cleanupError, '独立实例回收未完成，批量执行停止')

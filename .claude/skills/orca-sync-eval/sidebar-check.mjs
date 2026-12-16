@@ -15,3 +15,38 @@ export async function runCheck(ctx, label, fn) {
   }
   return true
 }
+
+export function observeSidebarHighlights() {
+  window.__sidebarHighlightSamples = []
+  const a = 'data-scroll-reveal-highlight'
+  const highlightedRow = `[role=option][data-worktree-id][${a}="true"]`
+  const sample = (el, from) => {
+    if (el.matches?.('[role=option][data-worktree-id]')) {
+      window.__sidebarHighlightSamples.push({
+        id: el.dataset.worktreeId,
+        from,
+        to: el.getAttribute(a),
+        ms: performance.now()
+      })
+    }
+  }
+  new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes') {
+        sample(record.target, record.oldValue)
+      }
+      for (const node of record.addedNodes) {
+        if (node.matches?.(highlightedRow)) {
+          sample(node, null)
+        }
+        node.querySelectorAll?.(highlightedRow).forEach((el) => sample(el, null))
+      }
+    }
+  }).observe(document.body, {
+    childList: true,
+    attributes: true,
+    attributeFilter: [a],
+    attributeOldValue: true,
+    subtree: true
+  })
+}

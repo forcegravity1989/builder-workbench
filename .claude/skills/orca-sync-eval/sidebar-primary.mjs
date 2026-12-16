@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { requireFixture } from './support.mjs'
-import { runCheck } from './sidebar-check.mjs'
+import { runCheck, observeSidebarHighlights } from './sidebar-check.mjs'
 import { describe, longName } from './sidebar-fixture.mjs'
 import { checkVersionVisibility } from './sidebar-version-visibility.mjs'
 
@@ -327,11 +327,17 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
     await snapshot('M038-project-filter')
     const menu = await getOptions()
     await openSubmenu(menu.getByRole('menuitem', { name: /^\u9879\u76ee/ }).first())
-    await page.getByText(longName, { exact: true }).last().click(opts)
+    const clear = page.getByRole('button', { name: /\u6e05\u9664|^Clear$/ })
+    await page.getByRole('menu').locator(clear).click(opts)
+    const noFilter = () => window.__store.getState().filterRepoIds.length === 0
+    await page.waitForFunction(noFilter, null, opts)
+    await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await delay()
     const restored = await visibleRows()
-    capture({ before, matching, filter, restored })
+    const restoredFilter = await store(() => window.__store.getState().filterRepoIds)
+    capture({ before, matching, filter, restored, restoredFilter })
+    assert.deepEqual(restoredFilter, [])
     assert(restored.some((r) => r.id === id('beta-pin') && /pinned/.test(r.section)))
     assert(restored.some((r) => r.id === id('beta-normal') && !/pinned/.test(r.section)))
     assert(restored.some((r) => r.id === id('folder-only')))
@@ -355,8 +361,16 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
     assert(expected.length >= 3)
     const observed = []
     for (let i = 0; i < 3; i++) {
+      // Keep keyboard input scoped to the CDP page.
+      await controls.first().focus(opts)
       await page.keyboard.press(`Control+${i + 1}`)
-      await delay()
+      await page
+        .waitForFunction(
+          (target) => window.__store.getState().activeWorktreeId === target,
+          expected[i].id,
+          opts
+        )
+        .catch(() => {})
       observed.push(await store(() => window.__store.getState().activeWorktreeId))
     }
     capture({ before, expected, observed, activeBeforeShortcut })
@@ -455,29 +469,7 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
   })
 
   await run('M040', 'pinned-collapsed-version-and-prompt', async (capture) => {
-    await store(() => {
-      window.__sidebarHighlightSamples = []
-      const a = 'data-scroll-reveal-highlight'
-      new MutationObserver((records) => {
-        for (const r of records) {
-          const el = r.target
-          const id = el.closest?.('[role=option][data-worktree-id]')?.dataset.worktreeId
-          if (id) {
-            window.__sidebarHighlightSamples.push({
-              id,
-              from: r.oldValue,
-              to: el.getAttribute(a),
-              ms: performance.now()
-            })
-          }
-        }
-      }).observe(document.body, {
-        attributes: true,
-        attributeFilter: [a],
-        attributeOldValue: true,
-        subtree: true
-      })
-    })
+    await store(observeSidebarHighlights)
     const now = async (name) =>
       page.evaluate(
         (worktree) => window.__sidebarHighlightSamples.filter((x) => x.id === worktree),
@@ -488,13 +480,29 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
         id: window.__store.getState().activeWorktreeId,
         filter: window.__store.getState().filterRepoIds
       }))
+    const waitForHighlight = (name) =>
+      page
+        .waitForFunction(
+          (worktree) =>
+            window.__sidebarHighlightSamples.some(
+              (sample) => sample.id === worktree && sample.to === 'true'
+            ),
+          id(name),
+          opts
+        )
+        .catch(() => {})
+    const resetHighlightSamples = () =>
+      store(() => {
+        window.__sidebarHighlightSamples.length = 0
+      })
     await collapse(pinned, false)
     await row('alpha-pin').click(opts)
     await delay()
     await collapse(pinned, true)
     const hiddenPinned = await row('alpha-pin').count()
-    await reveal.click(opts)
-    await page.waitForTimeout(1250)
+    await resetHighlightSamples()
+    await reveal.press('Enter', opts)
+    await waitForHighlight('alpha-pin')
     const pinnedResult = {
       hiddenPinned,
       active: await active(),
@@ -509,8 +517,9 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
     await delay()
     await collapse(vn, true)
     const hiddenBound = await row('alpha-bound').count()
-    await reveal.click(opts)
-    await page.waitForTimeout(1250)
+    await resetHighlightSamples()
+    await reveal.press('Enter', opts)
+    await waitForHighlight('alpha-bound')
     const boundResult = {
       hiddenBound,
       active: await active(),
@@ -532,6 +541,7 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
     await cancel.press('Enter', opts)
     await delay()
     const afterCancel = await active()
+    await resetHighlightSamples()
     await reveal.press('Enter', opts)
     await dialog.getByRole('button', { name: /\u8c03\u6574|Adjust/ }).press('Enter', opts)
     await delay()
@@ -548,10 +558,10 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
     })
     assert.equal(pinnedResult.hiddenPinned, 0)
     assert.equal(pinnedResult.expanded, 'true')
-    assert(pinnedResult.highlight.length > 0)
+    assert(pinnedResult.highlight.some((sample) => sample.to === 'true'))
     assert.equal(boundResult.hiddenBound, 0)
     assert.equal(boundResult.expanded, 'true')
-    assert(boundResult.highlight.length > 0)
+    assert(boundResult.highlight.some((sample) => sample.to === 'true'))
     assert.deepEqual(pre, during)
     assert.deepEqual(pre, afterCancel)
     assert(afterConfirm.filter.includes(alpha) || afterConfirm.filter.length === 0)

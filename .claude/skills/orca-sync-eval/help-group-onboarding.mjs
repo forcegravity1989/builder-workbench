@@ -85,22 +85,62 @@ export const onboardingCase = (selected) => (ctx) =>
         if (!enabled) {
           return '部分验证：帮助入口可见，隔离桌面中入口禁用，无法询问和验证 Cursor 答复'
         }
-        await item.click()
-        const modal = page.getByRole('dialog').filter({ visible: true }).last()
-        const state = await until(async () => {
-          if (await modal.isVisible()) {
-            return { dialog: await modal.innerText() }
-          }
-          return page.evaluate(() => {
-            const s = window.__store.getState()
-            return s.activeModal || s.activeView !== 'terminal'
-              ? { modal: s.activeModal, view: s.activeView }
-              : false
+        const readFrontTab = () =>
+          page.evaluate(() => {
+            const state = window.__store.getState()
+            const workspace = state.activeWorkspaceKey ?? state.activeWorktreeId
+            const groupId = state.activeGroupIdByWorktree[workspace]
+            const group = state.groupsByWorktree[workspace]?.find(({ id }) => id === groupId)
+            const tab = state.unifiedTabsByWorktree[workspace]?.find(
+              ({ id }) => id === group?.activeTabId
+            )
+            return {
+              view: state.activeView,
+              workspace,
+              tabId: tab?.id ?? null,
+              type: tab?.contentType ?? null,
+              sessionId: tab?.entityId ?? null
+            }
           })
-        }, 10000)
-        await shot(page.locator('body'), '03-after-ask')
-        record('打开入口后的界面', state)
-        return '部分验证：实测打开帮助入口，尚未获得实际 Cursor 排查答复'
+        const before = await readFrontTab()
+        record('点击前的活动会话', before)
+        await item.click()
+        const home = await until(async () => {
+          const front = await readFrontTab()
+          if (
+            front.view !== 'terminal' ||
+            !front.workspace?.startsWith('folder:') ||
+            front.type !== 'agent-session' ||
+            !front.sessionId ||
+            (front.workspace === before.workspace && front.tabId === before.tabId)
+          ) {
+            return false
+          }
+          const bot = await page.evaluate(async () => {
+            const reply = await window.api.runtime.call({ method: 'bots.list' })
+            if (!reply.ok) {
+              return null
+            }
+            const support = reply.result.bots.find(
+              ({ templateId }) => templateId === 'workbench-monica-support'
+            )
+            return support
+              ? {
+                  folderWorkspaceId: support.folderWorkspaceId,
+                  chatSessionId: support.chatSessionId,
+                  agent: support.agent
+                }
+              : null
+          })
+          return bot &&
+            front.workspace === `folder:${bot.folderWorkspaceId}` &&
+            front.sessionId === bot.chatSessionId
+            ? { ...front, agent: bot.agent }
+            : false
+        }, 45000)
+        record('问 Monica 打开的主页会话', home)
+        await shot(page.locator('body'), '03-monica-home')
+        return '部分验证：已核对问 Monica 打开的主页会话，尚未验证实际 Cursor 排查答复'
       }
       const prepareProject = async () => {
         const parent = path.join(out, 'fixtures')

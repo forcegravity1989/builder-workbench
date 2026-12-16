@@ -211,7 +211,9 @@ export async function runCase(shell, file, id, out) {
     path.join(out, 'runner.log')
   )
   try {
-    return await until(() => runner.result, 140000)
+    // M010 visits every journey chapter, interacts with native video, and captures seven screenshots.
+    const timeout = id === 'M010' ? 300000 : 140000
+    return await until(() => runner.result, timeout)
   } finally {
     await runner.stop().catch((error) => {
       throw Object.assign(error, { cleanupError: error.message })
