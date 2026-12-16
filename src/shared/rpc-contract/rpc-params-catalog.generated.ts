@@ -1479,6 +1479,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.groups.delete': BotGroupDelete,
   'bots.groups.list': null,
   'bots.groups.newThread': BotGroupNewThread,
+  'bots.groups.peers': null,
   'bots.groups.read': BotGroupRead,
   'bots.groups.renameThread': BotGroupRenameThread,
   'bots.groups.reorder': BotGroupReorder,

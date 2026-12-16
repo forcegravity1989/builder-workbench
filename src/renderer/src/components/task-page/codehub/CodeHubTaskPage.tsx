@@ -135,59 +135,7 @@ export function CodeHubTaskPage({
     }))
   }
 
-  function handleUseCodeHubItem(item: CodeHubTaskRow): void {
-    if (!item.repoId) {
-      return
-    }
-    const sourceContext = item.sourceContext ?? pageData.openCodeHubSourceContext ?? null
-    if (scope && item.type === 'issue') {
-      const scoped = matchScopedTaskWorkspaces({
-        scope,
-        worktrees: selection.allWorktrees,
-        provider: 'codehub',
-        number: item.iid,
-        sourceContext,
-        repoId: item.repoId
-      })
-      if (
-        scoped &&
-        dispatchScopedWorktrees({
-          candidates: scoped.candidates,
-          choiceTitle: `#${item.iid} ${item.title}`,
-          onUnavailable: notifyScopedWorkspaceUnavailable
-        }) !== 'none'
-      ) {
-        return
-      }
-    }
-    selection.openModal('new-workspace-composer', {
-      initialRepoId: item.repoId,
-      linkedWorkItem: {
-        provider: 'codehub',
-        type: item.type,
-        number: item.iid,
-        title: item.title,
-        url: item.url,
-        repoId: item.repoId
-      },
-      prefilledName: getLinkedWorkItemSuggestedName(item),
-      taskSourceContext: sourceContext,
-      initialWorkspaceTarget: sourceContext
-        ? {
-            projectId: sourceContext.projectId,
-            hostId: sourceContext.hostId,
-            projectHostSetupId: sourceContext.projectHostSetupId
-          }
-        : null,
-      enableIssueAutomation: item.type === 'issue',
-      telemetrySource: 'sidebar',
-      ...resolveScopedComposerAdditions({
-        scope,
-        repoMap: selection.repoMap,
-        item: { repoId: item.repoId, type: item.type, number: item.iid, provider: 'codehub' }
-      })
-    })
-  }
+  const handleUseCodeHubItem = codeHubItemAction(selection)
 
   const controls = {
     codehubView,
@@ -270,4 +218,64 @@ export function CodeHubTaskPage({
       </div>
     </div>
   )
+}
+
+export function codeHubItemAction(
+  selection: Pick<TaskPageRepoSelectionModel, 'pageData' | 'openModal' | 'allWorktrees' | 'repoMap'>
+) {
+  const { pageData } = selection
+  const scope = pageData.workbenchTaskScope ?? null
+  return function handleUseCodeHubItem(item: CodeHubTaskRow): void {
+    if (!item.repoId) {
+      return
+    }
+    const sourceContext = item.sourceContext ?? pageData.openCodeHubSourceContext ?? null
+    if (scope && item.type === 'issue') {
+      const scoped = matchScopedTaskWorkspaces({
+        scope,
+        worktrees: selection.allWorktrees,
+        provider: 'codehub',
+        number: item.iid,
+        sourceContext,
+        repoId: item.repoId
+      })
+      if (
+        scoped &&
+        dispatchScopedWorktrees({
+          candidates: scoped.candidates,
+          choiceTitle: `#${item.iid} ${item.title}`,
+          onUnavailable: notifyScopedWorkspaceUnavailable
+        }) !== 'none'
+      ) {
+        return
+      }
+    }
+    selection.openModal('new-workspace-composer', {
+      initialRepoId: item.repoId,
+      linkedWorkItem: {
+        provider: 'codehub',
+        type: item.type,
+        number: item.iid,
+        title: item.title,
+        url: item.url,
+        repoId: item.repoId
+      },
+      prefilledName: getLinkedWorkItemSuggestedName(item),
+      taskSourceContext: sourceContext,
+      initialWorkspaceTarget: sourceContext
+        ? {
+            projectId: sourceContext.projectId,
+            hostId: sourceContext.hostId,
+            projectHostSetupId: sourceContext.projectHostSetupId
+          }
+        : null,
+      enableIssueAutomation: item.type === 'issue',
+      telemetrySource: 'sidebar',
+      ...resolveScopedComposerAdditions({
+        scope,
+        repoMap: selection.repoMap,
+        item: { repoId: item.repoId, type: item.type, number: item.iid, provider: 'codehub' }
+      })
+    })
+  }
 }

@@ -1,6 +1,11 @@
+import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
+import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
 import { sendDirectReview } from '../workbench/review-delivery'
 import { BrowserWindow, app, ipcMain, session } from 'electron'
-import { removeEnvironment } from '../../shared/remote-runtime/host-store/runtime-environment-store'
+import {
+  listEnvironments,
+  removeEnvironment
+} from '../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { Store } from '../persistence/loading-store/store'
 import { retireRemovedRuntimeEnvironment } from './runtime-environments/catalog/runtime-environment-removal-cleanup'
 import { runBeforeRuntimeEnvironmentRemoval } from './runtime-environments/catalog/runtime-environment-removal-hooks'
@@ -213,6 +218,22 @@ function requireDirectory(value: unknown): TeamDirectory {
     }
     return {
       repo_id: requireText(project.repo_id, `projects[${index}].repo_id`, 512),
+      ...(project.source
+        ? {
+            source: {
+              member_id: requireText(
+                project.source.member_id,
+                `projects[${index}].source.member_id`,
+                256
+              ),
+              local_repo_id: requireText(
+                project.source.local_repo_id,
+                `projects[${index}].source.local_repo_id`,
+                256
+              )
+            }
+          }
+        : {}),
       ...(project.name ? { name: requireText(project.name, `projects[${index}].name`, 256) } : {}),
       ...(project.repository
         ? { repository: requireText(project.repository, `projects[${index}].repository`, 512) }
@@ -243,7 +264,13 @@ export function registerTeamCollaborationHandlers(store: Store): void {
     'teamCollaboration:readDirectory',
     async (
       _event,
-      args: { groupId: string; spaceId: string; switching?: boolean; refresh?: boolean }
+      args: {
+        groupId: string
+        spaceId: string
+        switching?: boolean
+        refresh?: boolean
+        preview?: boolean
+      }
     ) => {
       const groupId = requireId(args?.groupId, 'groupId')
       const spaceId = requireId(args?.spaceId, 'spaceId')
@@ -259,6 +286,21 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         fresh: switching,
         refresh: args.refresh === true
       })
+      if (args.preview === true) {
+        if (result.currentMemberId === null) {
+          throw new Error('暂时无法确认 WeLink 登录身份，请重试。')
+        }
+        if (!result.directory.hosts.some((host) => host.member_id === result.currentMemberId)) {
+          throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
+        }
+        return {
+          ...result,
+          environmentIdsByMember: readTeamHostEnvironmentIds(
+            result.directory.hosts,
+            await listEnvironments(userDataPath)
+          )
+        }
+      }
       const matchesActiveBinding =
         activeBinding?.groupId === groupId && activeBinding.spaceId === spaceId
       // The wall and the settings can both read the saved team before either
@@ -272,7 +314,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         switching &&
         !result.directory.hosts.some((host) => host.member_id === result.currentMemberId)
       ) {
-        throw new Error('The signed-in WeLink account could not be matched to a team member.')
+        throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
       }
       // Invalidate reads started before a successful change of binding.
       if (switching || !matchesActiveBinding) {
@@ -285,28 +327,74 @@ export function registerTeamCollaborationHandlers(store: Store): void {
 
   ipcMain.handle(
     'teamCollaboration:syncHosts',
-    async (_event, args: { groupId: string; spaceId: string; refresh?: boolean }) => {
+    async (
+      _event,
+      args: {
+        groupId: string
+        spaceId: string
+        refresh?: boolean
+        additionalTeams?: { groupId: string; spaceId: string }[]
+      }
+    ) => {
       const groupId = requireId(args?.groupId, 'groupId')
       const spaceId = requireId(args?.spaceId, 'spaceId')
+      const teams = [
+        { groupId, spaceId },
+        ...(args.additionalTeams ?? []).map((team) => ({
+          groupId: requireId(team.groupId, 'groupId'),
+          spaceId: requireId(team.spaceId, 'spaceId')
+        }))
+      ]
+      const multiTeam = teams.length > 1
       const previousBinding = activeBinding
       if (
+        !multiTeam &&
         previousBinding &&
         (previousBinding.groupId !== groupId || previousBinding.spaceId !== spaceId)
       ) {
         return { added: 0, updated: 0, failed: 0 }
       }
-      const { directory, currentMemberId } = await readTeamDirectory({
-        route: await resolveWelinkRoute(),
-        groupId,
-        spaceId,
-        refresh: args.refresh === true
-      })
+      const route = await resolveWelinkRoute()
+      const results = await Promise.allSettled(
+        teams.map(async (team) => {
+          const result = await readTeamDirectory({ route, ...team, refresh: args.refresh === true })
+          if (
+            multiTeam &&
+            !result.directory.hosts.some((host) => host.member_id === result.currentMemberId)
+          ) {
+            throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
+          }
+          return result
+        })
+      )
       if (activeBinding !== previousBinding) {
         return { added: 0, updated: 0, failed: 0 }
       }
-      rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
-      return syncTeamHosts(directory.hosts, currentMemberId, {
+      const primary = results[0]
+      if (!multiTeam && primary.status === 'rejected') {
+        throw primary.reason
+      }
+      if (
+        primary.status === 'fulfilled' &&
+        (!previousBinding || previousBinding.groupId === groupId)
+      ) {
+        rememberTeamIdentity(
+          userDataPath,
+          primary.value.directory.hosts,
+          primary.value.currentMemberId
+        )
+      }
+      const hosts = results.flatMap((result) =>
+        result.status === 'fulfilled'
+          ? result.value.directory.hosts.filter(
+              ({ member_id }) =>
+                member_id.toLowerCase() !== result.value.currentMemberId?.toLowerCase()
+            )
+          : []
+      )
+      const synced = await syncTeamHosts(hosts, null, {
         userDataPath,
+        preserveOtherHosts: multiTeam,
         isCurrentBinding: () => activeBinding === previousBinding,
         holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
         invalidateTransport: invalidateRuntimeEnvironmentTransport,
@@ -333,6 +421,10 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           return true
         }
       })
+      return {
+        ...synced,
+        failed: synced.failed + results.filter(({ status }) => status === 'rejected').length
+      }
     }
   )
 

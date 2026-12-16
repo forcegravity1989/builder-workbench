@@ -1,3 +1,4 @@
+import { formatCodeHubFailure } from './task-page/codehub/load-failure'
 import { createTaskPageCodeHubApi, getCodeHubRepoSourceContext } from '@/lib/codehub-api'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { CodeHubListTasksArgs } from '../../../shared/codehub-api'
@@ -53,7 +54,10 @@ export function useTaskPageCodeHubLoading<Model extends CodeHubLoadingInput>(mod
     setCodehubError
   } = model
   const workbenchTaskScope = model.pageData.workbenchTaskScope
-  const serverQuery = codehubView === 'mrs' ? codehubQuery : ''
+  const serverQuery =
+    codehubView === 'issues' && (workbenchTaskScope || codehubPreset === 'mine')
+      ? ''
+      : codehubQuery.trim()
   const serverAuthor = codehubView === 'mrs' ? codehubAuthor : ''
   const serverAssignee = codehubView === 'mrs' ? codehubAssignee : ''
   const serverLabels = codehubView === 'mrs' ? model.codehubLabels : NO_SERVER_LABELS
@@ -74,78 +78,92 @@ export function useTaskPageCodeHubLoading<Model extends CodeHubLoadingInput>(mod
     }
     const state = codehubView === 'issues' && codehubState === 'merged' ? 'opened' : codehubState
     let stale = false
+    setCodehubItems([])
     setCodehubLoading(true)
     setCodehubError(null)
-    void Promise.allSettled(
-      repos.map(async (repo) => {
-        const kind = codehubView === 'mrs' ? 'mr' : 'issue'
-        const scope =
-          codehubPreset === 'mine'
-            ? kind === 'issue'
-              ? 'assigned_to_me'
-              : 'created_by_me'
-            : codehubPreset === 'review' && kind === 'mr'
-              ? 'need_my_review'
-              : undefined
-        // 宿主用于识别登记行，任务数据仍按任务页的本机账号策略读取。
-        const sourceContext = getCodeHubRepoSourceContext(repo)
-        const api = createTaskPageCodeHubApi(sourceContext)
-        const listed = await api.listTasks({
-          repoPath: repo.path,
-          repoId: repo.id,
-          kind,
-          state,
-          limit: CODEHUB_LIST_LIMIT,
-          labels: workbenchTaskScope
-            ? [...new Set([workbenchVersionTaskLabel(workbenchTaskScope.version), ...serverLabels])]
-            : serverLabels.length > 0
-              ? serverLabels
-              : undefined,
-          scope,
-          search: serverQuery || undefined,
-          author: serverAuthor || undefined,
-          assignee: serverAssignee || undefined
-        })
-        return {
-          hasMore: listed.hasMore,
-          items: listed.items.map((item) => ({
-            ...item,
-            repoId: repo.id,
+    // Let list restoration and development StrictMode discard superseded queries before spawning the CLI.
+    const request = setTimeout(() => {
+      void Promise.allSettled(
+        repos.map(async (repo) => {
+          const kind = codehubView === 'mrs' ? 'mr' : 'issue'
+          const scope =
+            codehubPreset === 'mine'
+              ? kind === 'issue'
+                ? 'assigned_to_me'
+                : 'created_by_me'
+              : codehubPreset === 'review' && kind === 'mr'
+                ? 'need_my_review'
+                : undefined
+          // 宿主用于识别登记行，任务数据仍按任务页的本机账号策略读取。
+          const sourceContext = getCodeHubRepoSourceContext(repo)
+          const api = createTaskPageCodeHubApi(sourceContext)
+          const listed = await api.listTasks({
             repoPath: repo.path,
-            host: listed.remote.host,
-            project: listed.remote.project,
-            sourceContext
-          }))
-        }
-      })
-    )
-      .then((results) => {
-        if (stale) {
-          return
-        }
-        const items: CodeHubTaskRow[] = []
-        const errors: string[] = []
-        let hasMore = false
-        for (const result of results) {
-          if (result.status !== 'fulfilled') {
-            errors.push(
-              result.reason instanceof Error ? result.reason.message : String(result.reason)
-            )
-            continue
+            repoId: repo.id,
+            kind,
+            state,
+            limit: CODEHUB_LIST_LIMIT,
+            labels: workbenchTaskScope
+              ? [
+                  ...new Set([
+                    workbenchVersionTaskLabel(workbenchTaskScope.version),
+                    ...serverLabels
+                  ])
+                ]
+              : serverLabels.length > 0
+                ? serverLabels
+                : undefined,
+            scope,
+            search: serverQuery || undefined,
+            author: serverAuthor || undefined,
+            assignee: serverAssignee || undefined
+          })
+          return {
+            hasMore: listed.hasMore,
+            items: listed.items.map((item) => ({
+              ...item,
+              repoId: repo.id,
+              repoPath: repo.path,
+              host: listed.remote.host,
+              project: listed.remote.project,
+              sourceContext
+            }))
           }
-          items.push(...result.value.items)
-          hasMore ||= result.value.hasMore
-        }
-        setCodehubItems(items)
-        setCodehubHasMore(hasMore)
-        setCodehubError(errors[0] ?? null)
-      })
-      .finally(() => {
-        if (!stale) {
-          setCodehubLoading(false)
-        }
-      })
+        })
+      )
+        .then((results) => {
+          if (stale) {
+            return
+          }
+          const items: CodeHubTaskRow[] = []
+          const errors: string[] = []
+          let hasMore = false
+          for (const [index, result] of results.entries()) {
+            if (result.status !== 'fulfilled') {
+              const repo = repos[index]
+              const name = repos.some(
+                (other) => other !== repo && other.displayName === repo.displayName
+              )
+                ? `${repo.displayName} (${repo.path})`
+                : repo.displayName
+              errors.push(formatCodeHubFailure(name, result.reason))
+              continue
+            }
+            items.push(...result.value.items)
+            hasMore ||= result.value.hasMore
+          }
+          setCodehubItems(items)
+          setCodehubHasMore(hasMore)
+          setCodehubError(errors.join('\n') || null)
+        })
+        .finally(() => {
+          if (!stale) {
+            setCodehubLoading(false)
+          }
+        })
+    }, 0)
     return () => {
+      clearTimeout(request)
       stale = true
     }
   }, [

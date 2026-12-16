@@ -1,4 +1,10 @@
 import { useCallback } from 'react'
+import {
+  readWorkspaceTeamSources,
+  setWorkspaceTeam,
+  useWorkspaceTeam,
+  worktreeMatchesWorkspaceTeam
+} from '@/workbench/workspace-team-filter'
 import { useAppStore } from '@/store'
 import {
   selectSidebarFilterState,
@@ -155,10 +161,21 @@ function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo |
 
 export function useSidebarWorktreeFilters() {
   const filterState = useAppStore(selectSidebarFilterState)
+  const { selected } = useWorkspaceTeam()
 
   const revealWorkspaceFilters = useCallback((worktree: Worktree) => {
     const state = useAppStore.getState()
     const repo = state.repos.find((candidate) => candidate.id === worktree.repoId)
+    if (
+      !worktreeMatchesWorkspaceTeam(
+        worktree,
+        repo,
+        getSettingsFocusedExecutionHostId(state.settings),
+        readWorkspaceTeamSources(state.repos)
+      )
+    ) {
+      setWorkspaceTeam('all')
+    }
     const context = {
       state,
       statuses: readRuntimeStatuses(),
@@ -173,8 +190,11 @@ export function useSidebarWorktreeFilters() {
 
   return {
     filterState,
-    hasFilters: sidebarHasActiveFilters(filterState),
-    clearFilters: clearSidebarFiltersKeepingActiveRow,
+    hasFilters: selected !== 'all' || sidebarHasActiveFilters(filterState),
+    clearFilters: () => {
+      setWorkspaceTeam('all')
+      clearSidebarFiltersKeepingActiveRow()
+    },
     revealWorkspaceFilters
   }
 }

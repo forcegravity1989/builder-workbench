@@ -388,6 +388,8 @@ export type AgentSessionCancelResult = {
   /** The turn the client named, echoed so a late reply can be matched; absent when it named none. */
   turnId?: string
   cancelled: boolean
+  /** Live confirmation for a named Codex Stop only. Never persisted or replayed. */
+  exitConfirmed?: true
 }
 
 export type AgentSessionPromptResult = {
