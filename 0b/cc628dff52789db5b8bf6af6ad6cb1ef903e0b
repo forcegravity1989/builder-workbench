@@ -1,0 +1,83 @@
+docs/04-design-system/guidance.md
+  s_d24c6f31c9ecfb::t_c12a12ca57151e 87
+docs/05-features/codex-request-optimization/spec.md
+  s_d24c6f31c9ecfb::t_8b2d755f432f53 27
+  s_d24c6f31c9ecfb::t_4b999775ce96c3 17,25
+  s_d24c6f31c9ecfb::t_c00165c75f3b4f 15-16,26,28,31,54-55
+docs/05-features/README.md
+  s_d24c6f31c9ecfb::t_76b5cf0dc32a15 42-46
+src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+  s_d24c6f31c9ecfb::t_475d9ca35dd624 199
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_d24c6f31c9ecfb::t_54ac3d10638c57 99-104,115-122,124,126-139,167-172,219-237,241-252,254-255
+  s_d24c6f31c9ecfb::t_4531a8b7ce7a32 110-112,123,125
+  s_d24c6f31c9ecfb::t_475d9ca35dd624 1-4,105-109,113-114,140-143,147-149,173,214-218,238-240,253
+src/shared/workbench/codex-request-optimizer.ts
+  s_d24c6f31c9ecfb::t_ee3eb9e2a3062e 123
+  s_d24c6f31c9ecfb::t_475d9ca35dd624 87
+  s_d24c6f31c9ecfb::t_54ac3d10638c57 77-79
+src/renderer/src/workbench/settings/RequestTimeline.tsx
+  s_d24c6f31c9ecfb::t_4531a8b7ce7a32 26-29
+ref/upstream.md
+  s_d24c6f31c9ecfb::t_13b6ec9262929f 213,215
+docs/06-module/会话与执行.md
+  s_d24c6f31c9ecfb::t_57cf93a56ebc58 19
+  s_d24c6f31c9ecfb::t_465e2442708793 21
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_d24c6f31c9ecfb::t_ad6cb0010b9dc0 488,617,642-646,1020-1021,1027-1029,1034
+  s_d24c6f31c9ecfb::t_c1dd1a2e431af7 998,1001-1009,1035-1057,1080,1167,1210,1219,1237,1246
+  s_d24c6f31c9ecfb::t_d5707e861bf327 461,493-496,621-622,654-657
+  s_d24c6f31c9ecfb::t_f110db10d387dd 360-364,372,380,388,397,426,447-451,455-460,470-478,504-505,558-559,571-573,588,613-615,618-620,623,625,627,630,640-641,675-677,686,737-739,1191-1209
+  s_d24c6f31c9ecfb::t_2572b6b08b1345 337,435,631-637,666,698,725,750,788
+resources/workbench/codex-request-optimizer/request_activity.py
+  s_d24c6f31c9ecfb::t_c21733ff9e1748 41,102,115-116
+src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts
+  s_d24c6f31c9ecfb::t_475d9ca35dd624 1,37,55,172-174
+resources/workbench/codex-request-optimizer/proxy_retry.py
+  s_d24c6f31c9ecfb::t_c21733ff9e1748 37-38,44-46
+src/renderer/src/components/native-chat/pane/actions/use-native-chat-hand-off.tsx
+  s_d24c6f31c9ecfb::t_54ac3d10638c57 93-103,106-151,154-184,186-191,193,196,199-207,209-227,235-237,239,241-251
+  s_d24c6f31c9ecfb::t_475d9ca35dd624 1,28,192,194-195
+  s_d24c6f31c9ecfb::t_53edd59fce11a0 59,66,104-105,152-153,240
+ref/orca-customizations/behaviors.js
+  s_d24c6f31c9ecfb::t_7e6baebb6ee0ea 173-174
+src/renderer/src/i18n/locales/en.json
+  s_d24c6f31c9ecfb::t_475d9ca35dd624 108-116
+  s_d24c6f31c9ecfb::t_ee3eb9e2a3062e 20
+ref/orca-customizations/paths.tsv
+  s_d24c6f31c9ecfb::t_f021c4e628d9a6 519
+resources/workbench/codex-request-optimizer/README.md
+  s_d24c6f31c9ecfb::t_0cdcdbc08da722 26
+  s_d24c6f31c9ecfb::t_115661e9e95a39 24
+ref/orca-customizations/README.md
+  s_d24c6f31c9ecfb::t_16082f13660dd8 37-38
+src/renderer/src/i18n/locales/zh.json
+  s_d24c6f31c9ecfb::t_085f66735a2927 108-116
+  s_d24c6f31c9ecfb::t_ee3eb9e2a3062e 20
+docs/05-features/codex-request-optimization/intent.md
+  s_d24c6f31c9ecfb::t_ba9d683b1ef978 7-8
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  s_d24c6f31c9ecfb::t_c21733ff9e1748 23,41-49,78-95,99-100,131,141,143,162
+  s_d24c6f31c9ecfb::t_085f66735a2927 114,142,195-198,201
+  s_d24c6f31c9ecfb::t_0cdcdbc08da722 52-53
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_d24c6f31c9ecfb::t_115661e9e95a39 124-127,169,178,187,199,201,206-220,252
+  s_d24c6f31c9ecfb::t_46f68bd8659315 202-204
+  s_d24c6f31c9ecfb::t_0cdcdbc08da722 65-69,92,115,140,174,200,205,253,255-256,260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0bcc628dff52789db5b8bf6af6ad6cb1ef903e0b",
+  "prompts": {},
+  "sessions": {
+    "s_d24c6f31c9ecfb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27d23-7526-7470-bc22-5384d50c726c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
