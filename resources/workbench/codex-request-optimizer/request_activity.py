@@ -55,11 +55,14 @@ class Activity:
         self.watcher = threading.Thread(target=self.watch, daemon=True)
         self.watcher.start()
 
-    def __exit__(self, *_):
-        _current.reset(self.token)
+    def stop_watching(self):
         self.done.set()
         if self.watcher:
             self.watcher.join()
+
+    def __exit__(self, *_):
+        _current.reset(self.token)
+        self.stop_watching()
         self.retry.clear()
         with self.retry.retries.lock:
             self.retry.retries.active.pop(self.retry, None)

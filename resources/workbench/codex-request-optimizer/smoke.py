@@ -402,7 +402,7 @@ def exercise(root, origin):
         assert request(route, wire)[0] >= 500
         assert len(origin.attempts) == attempts + 1
         trace = latest(directory, count + 1)["trace"]
-        assert trace["reason"] == "network"
+        assert trace["reason"] == "network", trace
         step, = trace["steps"]
         assert step["stage"] in ("sent", "unknown") and step["proxyCount"] == 0
         target = urlsplit(route)

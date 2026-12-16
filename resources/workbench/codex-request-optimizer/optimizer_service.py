@@ -201,6 +201,14 @@ class MonicaServer(InspectorServer):
 
 
 class MonicaHandler(Handler):
+    def _json(self, status, payload, headers=None):
+        # Local errors are terminal. A client may close immediately after reading
+        # Content-Length, while the relay is still finalizing its network trace.
+        activity = getattr(self, "activity", None)
+        if activity is not None:
+            activity.stop_watching()
+        return super()._json(status, payload, headers)
+
     def _relay_request(self, prefix, scope):
         self.proxy_retry = ProxyRetry(self.connection, self.headers, self.server.retries)
         self.diagnostic_entry = None
