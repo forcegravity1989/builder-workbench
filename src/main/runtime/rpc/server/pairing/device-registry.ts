@@ -6,6 +6,7 @@ import type {
 } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeHostDescriptor } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { RemoteRuntimeCallerIdentity } from '../../../../../shared/remote-runtime-caller-identity'
+import { stripPlaintextTokensForDisk } from './device-token-hash'
 import { mintTokenDevice } from './device-credential'
 import { planDeviceKeyFork } from './device-key-fork'
 import {
@@ -69,7 +70,9 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     options: PendingOfferOptions
   ): TokenDeviceEntry {
     const entry = mintTokenDevice(name, scope, pairingReach, grants, options)
-    const nextDevices = [...existingDevices, entry]
+    // Serve publishes the offer once. Only desktop links need a recoverable copy after restart.
+    const persisted = options.headlessOffer ? stripPlaintextTokensForDisk(entry) : entry
+    const nextDevices = [...existingDevices, persisted]
     // Credentials become valid only after durable persistence.
     this.devices = this.save(nextDevices)
     this.sessionTokens.set(entry.deviceId, entry.token)

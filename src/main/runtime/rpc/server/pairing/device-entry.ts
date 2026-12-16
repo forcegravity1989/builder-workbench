@@ -92,6 +92,7 @@ export type DeviceEntry = {
 }
 
 export type PendingOfferOptions = {
+  headlessOffer?: boolean
   accessMode?: RuntimeAccessMode
   teamBinding?: RuntimeTeamBinding
   avatar?: string

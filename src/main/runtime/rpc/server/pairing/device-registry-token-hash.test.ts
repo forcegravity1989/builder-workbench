@@ -300,19 +300,29 @@ describe('hashed bearer tokens in orca-devices.json', () => {
   })
 
   it('replaces unreusable pre-restart pending offers instead of accumulating across serve restarts', () => {
+    vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
     const firstBoot = new DeviceRegistry(dir)
-    const offer1 = firstBoot.getOrCreatePendingDevice('Headless', 'runtime')
+    const offer1 = firstBoot.getOrCreatePendingDevice('Headless', 'runtime', 'network', [], {
+      headlessOffer: true
+    })
     expect(firstBoot.listPendingDevices('runtime')).toHaveLength(1)
+    expect(readRawRegistry()).not.toContain(offer1.token)
+    expect(readRawRegistry()).not.toContain('sealedWorkbenchPairingToken')
+    expect(firstBoot.validateToken(offer1.token)?.deviceId).toBe(offer1.deviceId)
 
     const secondBoot = new DeviceRegistry(dir)
-    const offer2 = secondBoot.getOrCreatePendingDevice('Headless', 'runtime')
+    const offer2 = secondBoot.getOrCreatePendingDevice('Headless', 'runtime', 'network', [], {
+      headlessOffer: true
+    })
     expect(offer2.deviceId).not.toBe(offer1.deviceId)
     expect(secondBoot.listPendingDevices('runtime')).toHaveLength(1)
     expect(secondBoot.validateToken(offer1.token)).toBeNull()
     expect(secondBoot.validateToken(offer2.token)?.deviceId).toBe(offer2.deviceId)
 
     const thirdBoot = new DeviceRegistry(dir)
-    const offer3 = thirdBoot.getOrCreatePendingDevice('Headless', 'runtime')
+    const offer3 = thirdBoot.getOrCreatePendingDevice('Headless', 'runtime', 'network', [], {
+      headlessOffer: true
+    })
     expect(thirdBoot.listPendingDevices('runtime')).toHaveLength(1)
     expect(thirdBoot.validateToken(offer3.token)?.deviceId).toBe(offer3.deviceId)
   })

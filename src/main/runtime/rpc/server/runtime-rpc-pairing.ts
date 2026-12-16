@@ -339,6 +339,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
   }
 
   createPairingOffer(args: {
+    headlessOffer?: boolean
     address?: string | null
     name?: string
     avatar?: string
@@ -382,6 +383,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
         args.reach ?? 'network',
         args.grants ?? [],
         {
+          ...(args.headlessOffer ? { headlessOffer: true } : {}),
           offerTtlMs: args.offerTtlMs,
           createdByDeviceId: args.createdByDeviceId,
           ...(scope === 'runtime'
