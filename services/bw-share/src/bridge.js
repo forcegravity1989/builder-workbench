@@ -109,9 +109,6 @@
   }
 
   function onSelectionClick(event) {
-    if (activatingTab) {
-      return
-    }
     if (!selecting) {
       return
     }
@@ -124,7 +121,6 @@
     highlighted = el
     post({
       type: 'bw-anno-select',
-      context: captureContext(),
       selector: selectorFor(el),
       tagName: el.localName.slice(0, 64),
       text: textFor(el),
@@ -186,223 +182,31 @@
     clearHover()
   }
 
-  // Only pass primitive identifiers across the sandbox. The parent and API validate them.
-  function captureContext(requireRestore = true) {
+  function locate(selector) {
+    clearHighlight()
+    var el = null
     try {
-      const api = window.monicaReview
-      if (!api || (requireRestore && typeof api.restoreState !== 'function')) {
-        return
-      }
-      const state = api.getState()
-      if (state instanceof Promise) {
-        state.catch(() => {})
-        return
-      }
-      const result = {}
-      for (const key of ['page', 'tab', 'modal', 'drawer', 'step']) {
-        if (!Object.hasOwn(state, key)) {
-          continue
-        }
-        const id = state[key]
-        if (id !== null && typeof id !== 'string') {
-          return
-        }
-        result[key] = id
-      }
-      return result
+      el = selector ? document.querySelector(selector) : null
     } catch {
-      return undefined
+      el = null // Invalid selector (content changed shape); report as stale.
     }
-  }
-
-  let active
-  function cancelLocate() {
-    active?.abort()
-    active = undefined
-  }
-  let queue = Promise.resolve()
-  let activatingTab = false
-  const opened = new Set()
-  const unavailable = { found: false, unavailable: true }
-  const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-  async function revealAncestors(el, attempted) {
-    const ancestors = []
-    for (let node = el; node; node = node.parentElement) {
-      ancestors.unshift(node)
-    }
-    for (const node of ancestors) {
-      if (node !== el && node instanceof HTMLDetailsElement && !node.open) {
-        if (!node.querySelector(':scope > summary')?.contains(el)) {
-          node.open = true
-        }
-      } else if (node instanceof HTMLDialogElement && !node.open) {
-        node.showModal()
-        opened.add(node)
-      } else if (node.id && node.matches('[role="tabpanel"]') && !node.getClientRects().length) {
-        // Only activate an unambiguous tab. Never replay arbitrary buttons or form submissions.
-        const panelId = node.id
-        const tabs = Array.from(
-          document.querySelectorAll('button[role="tab"][aria-controls]')
-        ).filter((tab) => tab.getAttribute('aria-controls') === panelId)
-        const tab = tabs[0]
-        if (
-          tabs.length !== 1 ||
-          attempted.has(panelId) ||
-          !tab.closest('[role="tablist"]') ||
-          (tab.form && tab.type !== 'button') ||
-          tab.matches(':disabled,[aria-disabled="true"],[popovertarget],[command]') ||
-          !tab.getClientRects().length
-        ) {
-          return
-        }
-        attempted.add(panelId)
-        activatingTab = true
-        try {
-          tab.click()
-        } finally {
-          activatingTab = false
-        }
-        // A legacy click has no abort signal. Keep the queue until its panel appears,
-        // even when another annotation has already cancelled this lookup.
-        const deadline = performance.now() + 2500
-        while (
-          !document.getElementById(panelId)?.getClientRects().length &&
-          performance.now() < deadline
-        ) {
-          await delay(40)
-        }
-        return true
-      }
-    }
-  }
-
-  function exposed(el, rect) {
-    // Sample the clipped area so a sticky header covering one edge is harmless.
-    for (const x of [0.5, 0.1, 0.9]) {
-      for (const y of [0.5, 0.1, 0.9]) {
-        const hit = document.elementFromPoint(
-          rect.left + rect.width * x,
-          rect.top + rect.height * y
-        )
-        if (
-          el.contains(hit) ||
-          // An unfilled SVG path may only be hittable on its stroke.
-          (hit?.contains(el) &&
-            (el instanceof SVGGraphicsElement || getComputedStyle(el).pointerEvents === 'none'))
-        ) {
-          return true
-        }
-      }
-    }
-    return false
-  }
-
-  async function locate(data, token) {
-    if (token.signal.aborted) {
-      return
-    }
-    for (const dialog of opened) {
-      if (dialog.open) {
-        dialog.close()
-      }
-    }
-    opened.clear()
-    const matches = () => {
-      if (!data.context) {
-        return true
-      }
-      const current = captureContext(false)
-      return current && Object.keys(data.context).every((key) => current[key] === data.context[key])
-    }
-    if (!matches()) {
-      if (typeof window.monicaReview?.getState !== 'function') {
-        return { ...unavailable, contextUnavailable: true }
-      }
-      if (typeof window.monicaReview.restoreState !== 'function') {
-        return unavailable
-      }
-      const timeout = AbortSignal.timeout(2500)
-      const signal = AbortSignal.any([token.signal, timeout])
-      await Promise.race([
-        window.monicaReview.restoreState({ ...data.context }, { signal }),
-        new Promise((resolve) => timeout.addEventListener('abort', resolve, { once: true }))
-      ])
-      if (signal.aborted || !matches()) {
-        return unavailable
-      }
-    }
-    const attempted = new Set()
-    let covered = false
-    for (let i = 0; i < 24 && !token.signal.aborted; i++) {
-      covered = false
-      const el = document.querySelector(data.selector)
-      if (!el && !data.context && !attempted.size) {
-        return { found: false }
-      }
-      if (el && (!data.tagName || data.tagName === el.localName)) {
-        if (await revealAncestors(el, attempted)) {
-          continue // The tab may have replaced the target.
-        }
-        const rect = el.getBoundingClientRect()
-        if (
-          el.isConnected &&
-          rect.width &&
-          rect.height &&
-          getComputedStyle(el).visibility === 'visible' &&
-          (!el.checkVisibility || el.checkVisibility({ opacityProperty: true })) &&
-          !Array.from(document.querySelectorAll('dialog:modal')).some(
-            (dialog) => !dialog.contains(el)
-          )
-        ) {
-          if (!matches()) {
-            return unavailable
-          }
-          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-          // Account for clipping by scroll containers as well as the iframe viewport.
-          const intersection = await new Promise((resolve) => {
-            const timer = setTimeout(() => {
-              observer.disconnect()
-              resolve(null)
-            }, 300)
-            const observer = new IntersectionObserver(([entry]) => {
-              clearTimeout(timer)
-              observer.disconnect()
-              resolve(entry.intersectionRatio > 0 ? entry.intersectionRect : null)
-            })
-            observer.observe(el)
-          })
-          if (token.signal.aborted || !matches()) {
-            return unavailable
-          }
-          if (!intersection && document.hidden) {
-            return unavailable
-          }
-          if (intersection && el.isConnected) {
-            if (exposed(el, intersection)) {
-              return highlight(el)
-            }
-            covered = true
-          }
-        }
-      }
-      await delay(40)
-    }
-    if (token.signal.aborted || !matches()) {
-      return unavailable
-    }
-    const target = document.querySelector(data.selector)
-    if (!target || (data.tagName && data.tagName !== target.localName)) {
+    if (!el) {
       return { found: false }
     }
-    return { ...unavailable, covered }
-  }
-
-  function highlight(el) {
+    // Like a fragment link, reveal the target inside native disclosure widgets.
+    for (var ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
+        var summary = ancestor.querySelector(':scope > summary')
+        if (!summary || !summary.contains(el)) {
+          ancestor.open = true
+        }
+      }
+    }
     injectStyles()
     el.classList.add(HIGHLIGHT_CLASS)
     highlighted = el
     // The viewer needs post-scroll bounds to avoid covering the highlighted target.
+    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
     var rect = el.getBoundingClientRect()
     return { found: true, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
   }
@@ -417,28 +221,18 @@
     }
     switch (data.type) {
       case 'bw-anno-start-select':
-        cancelLocate()
         startSelecting()
         break
       case 'bw-anno-stop-select':
-        cancelLocate()
         stopSelecting()
         clearHighlight()
         break
       case 'bw-anno-highlight': {
-        clearHighlight()
-        cancelLocate()
-        active = new AbortController()
-        const token = active
-        // Serialize application renders so a slow restore cannot overwrite the next one.
-        queue = queue
-          .then(() => locate(data, token))
-          .catch(() => unavailable)
-          .then((result) => {
-            if (!token.signal.aborted && result) {
-              post({ type: 'bw-anno-highlight-result', id: data.id, ...result })
-            }
-          })
+        post({
+          type: 'bw-anno-highlight-result',
+          id: data.id,
+          ...locate(data.selector)
+        })
         break
       }
       case 'bw-anno-probe': {
@@ -448,8 +242,7 @@
         var results = entries.map(function (entry) {
           var exists = false
           try {
-            const target = entry && entry.selector && document.querySelector(entry.selector)
-            exists = Boolean(target && (!entry.tagName || entry.tagName === target.localName))
+            exists = Boolean(entry && entry.selector && document.querySelector(entry.selector))
           } catch {
             exists = false
           }
@@ -459,7 +252,6 @@
         break
       }
       case 'bw-anno-clear':
-        cancelLocate()
         clearHighlight()
         break
       default:

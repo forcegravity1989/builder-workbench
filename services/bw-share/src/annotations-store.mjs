@@ -1,4 +1,3 @@
-import { reviewContext } from './annotation-context.mjs'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs/promises'
 import { annotationIntents } from './annotation-controls.mjs'
@@ -15,7 +14,6 @@ const ANNOTATION_ID_BYTES = 8
 
 /**
  * @typedef {object} AnnotationTarget
- * @property {Record<string, string | null>} [context]
  * @property {string} [tagName]
  * @property {string} selector  CSS selector locating the element inside the shared document.
  * @property {string} text  Short text summary of the element, shown when the selector goes stale.
@@ -399,14 +397,7 @@ function normalizeTarget(value) {
   }
   const tagName =
     target.tagName === undefined ? undefined : normalizeText(target.tagName, 64, 'target.tagName')
-  const context = reviewContext(target.context)
-  return {
-    selector,
-    text,
-    ...(context ? { context } : {}),
-    ...(tagName ? { tagName } : {}),
-    rect: { x, y, width, height }
-  }
+  return { selector, text, ...(tagName ? { tagName } : {}), rect: { x, y, width, height } }
 }
 
 /** @param {unknown} value */
