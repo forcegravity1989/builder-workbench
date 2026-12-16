@@ -78,6 +78,7 @@ const activeRequest = z.union([
       .enum(['missing', 'expired', 'corrupt', 'unmatched', 'legacy', 'unavailable'])
       .optional(),
     coveredItems: diagnosticCount.optional(),
+    inputItems: diagnosticCount.optional(),
     completed: diagnosticCount
   }),
   // Earlier helpers reported only active CONNECT 407 waits.
@@ -87,6 +88,7 @@ const activeRequest = z.union([
     phase: 'proxy' as const,
     rebuildReason: undefined,
     coveredItems: undefined,
+    inputItems: undefined,
     completed: 0
   }))
 ])
