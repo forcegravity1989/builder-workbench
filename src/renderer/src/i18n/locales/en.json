@@ -1,5 +1,36 @@
 {
   "codexDiagnostics": {
+    "timeline": {
+      "cancelled": "Stopped",
+      "proxy": "Proxy connection failed",
+      "upstream": "Upstream error",
+      "complete": "Completed",
+      "network": "Connection interrupted",
+      "local": "Preparation failed",
+      "summary": "Summary",
+      "main": "Main request",
+      "timeout": "Upstream timed out",
+      "prepared": "Prepared only",
+      "sending": "Sending started",
+      "sent": "Body sent",
+      "response": "Response received",
+      "unknown": "Delivery unknown",
+      "not_needed": "No summary needed",
+      "not_found": "No saved summary found",
+      "scope_mismatch": "Scope differs",
+      "out_of_range": "Coverage out of range",
+      "prefix_mismatch": "History prefix differs",
+      "invalid_cut": "Unsafe cut",
+      "hit": "Saved summary matched",
+      "invalid_native": "Invalid native checkpoint",
+      "overview": "Inbound {{size}} B · Limit {{budget}} B · {{valid}} valid summaries · {{total}} ms total (includes queue and proxy waits)",
+      "queue": "Queued {{ms}} ms",
+      "skipped": "Earlier steps omitted: {{count}}",
+      "progress": "Covered {{items}} items · Candidate {{size}} B · Best {{best}} B",
+      "transfer": "{{size}} B · {{ms}} ms including {{count}} CONNECT 407 responses and {{wait}} ms backoff",
+      "first": "First body read at {{ms}} ms"
+    },
+    "overflow_compaction_timeout": "Upstream summary timed out",
     "calls": "Summary calls",
     "lastWire": "Last local request size (bytes)",
     "reason": "Stopped because",
@@ -62,7 +93,10 @@
   },
   "codexRetry": {
     "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
-    "waiting": "Codex is still retrying. You can wait or stop this turn. If you keep seeing 407, check your proxy credentials and region."
+    "waiting": "Codex is still retrying. You can wait or stop this turn.",
+    "queue": "Your request is queued. You can wait or stop this turn.",
+    "summary": "Summarizing your conversation in sections. You can wait or stop this turn.",
+    "progress": "Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn."
   },
   "codexSharing": {
     "title": "LAN sharing",

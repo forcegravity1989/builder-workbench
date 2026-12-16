@@ -19,6 +19,7 @@ import {
   DialogTrigger
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { RequestTimeline } from './RequestTimeline'
 import { Input } from '@/components/ui/input'
 
 export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): React.JSX.Element {
@@ -322,10 +323,11 @@ function DiagnosticSession({
 function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.JSX.Element {
   const t = useTranslate()
   const [expanded, setExpanded] = useState(false)
+  const created = record.trace?.validCount ?? record.summaryCalls
   const label =
-    record.summaryFailed || record.stopReason
+    record.summaryFailed || (!record.trace && record.stopReason)
       ? t('codexDiagnostics.summaryFailed', 'Summary failed')
-      : record.summaryCalls
+      : created
         ? t('codexDiagnostics.created', 'New summary')
         : record.reused
           ? t('codexDiagnostics.reused', 'Reused summary')
@@ -356,7 +358,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
         <td className="whitespace-nowrap px-3 py-2 text-left">
           <span
             className={
-              record.summaryCalls
+              created
                 ? 'rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary'
                 : record.reused
                   ? 'rounded border bg-muted px-1.5 py-0.5'
@@ -374,9 +376,22 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
             <span title={t('codexDiagnostics.nextHop', 'Sent to the next local relay')}> *</span>
           )}
         </td>
-        <td className={record.state === 'complete' ? 'px-3 py-2' : 'px-3 py-2 text-destructive'}>
+        <td
+          className={
+            (record.trace ? record.trace.reason === 'complete' : record.state === 'complete')
+              ? 'px-3 py-2'
+              : 'px-3 py-2 text-destructive'
+          }
+        >
           {record.status ?? '—'}
-          {record.state !== 'complete' && (
+          {record.trace && record.trace.reason !== 'complete' && (
+            <span className="ml-1">
+              {record.trace.reason === 'cancelled'
+                ? t('codexDiagnostics.timeline.cancelled', 'Stopped')
+                : t('codexDiagnostics.failed', 'Interrupted')}
+            </span>
+          )}
+          {!record.trace && record.state !== 'complete' && (
             <span className="ml-1">{t('codexDiagnostics.failed', 'Interrupted')}</span>
           )}
         </td>
@@ -402,7 +417,8 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
               <span>
                 {t('codexDiagnostics.calls', 'Summary calls')}{' '}
                 {display(
-                  record.lastWireBytes == null &&
+                  !record.trace &&
+                    record.lastWireBytes == null &&
                     record.state !== 'complete' &&
                     record.summaryCalls === 0
                     ? null
@@ -427,6 +443,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
                 {display(record.inputTokens)}
               </span>
             </div>
+            {record.trace && <RequestTimeline trace={record.trace} />}
           </td>
         </tr>
       )}
