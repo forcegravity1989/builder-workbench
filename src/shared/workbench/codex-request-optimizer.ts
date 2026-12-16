@@ -104,6 +104,14 @@ const requestTrace = candidate.extend({
   durationMs: diagnosticCount,
   lockMs: diagnosticCount.optional(),
   omitted: diagnosticCount.optional(),
+  inputItems: diagnosticCount.optional(),
+  storedItems: diagnosticCount.optional(),
+  reusedItems: diagnosticCount.optional(),
+  addedItems: diagnosticCount.optional(),
+  checkpoints: diagnosticCount.optional(),
+  cacheMs: z.number().nonnegative().optional(),
+  match: z.enum(['exact', 'normalized', 'fallback', 'legacy', 'rebuild']).optional(),
+  cacheAction: z.enum(['preserved', 'saved', 'skipped', 'unavailable']).optional(),
   cache: z
     .enum([
       'not_needed',
@@ -113,6 +121,9 @@ const requestTrace = candidate.extend({
       'prefix_mismatch',
       'invalid_cut',
       'hit',
+      'expired',
+      'invalid',
+      'unavailable',
       'invalid_native'
     ])
     .optional(),

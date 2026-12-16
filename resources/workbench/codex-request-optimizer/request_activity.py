@@ -100,7 +100,7 @@ class Activity:
 
     def update(self, *, phase=None, valid_count=None, upstream=None, kind=None, size=None,
                stage=None, status=None, relayed=False, first=False, finished=False, refused=False, waited=None,
-               connect_status=None, stream_error=False, timeout=False, lock_ms=None, cache=None, coverage=None, best_bytes=None, candidate_bytes=None):
+               connect_status=None, stream_error=False, timeout=False, lock_ms=None, cache=None, restore=None, coverage=None, best_bytes=None, candidate_bytes=None):
         if self.watcher is None:
             return
         if relayed:
@@ -121,6 +121,8 @@ class Activity:
         if self.trace is None:
             return
         trace = self.trace
+        if restore:
+            trace.update(restore)
         trace["validCount"] = self.count
         if lock_ms is not None:
             trace["lockMs"] = round(lock_ms)

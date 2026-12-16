@@ -28,6 +28,17 @@ export function RequestTimeline({ trace }: { trace: Trace }) {
     prefix_mismatch: t('codexDiagnostics.timeline.prefix_mismatch', 'History prefix differs'),
     invalid_cut: t('codexDiagnostics.timeline.invalid_cut', 'Unsafe cut'),
     hit: t('codexDiagnostics.timeline.hit', 'Saved summary matched'),
+    expired: t('codexDiagnostics.timeline.expired', 'Expired'),
+    invalid: t('codexDiagnostics.timeline.invalid', 'Invalid saved summary'),
+    unavailable: t('codexDiagnostics.timeline.unavailable', 'Storage unavailable'),
+    exact: t('codexDiagnostics.timeline.exact', 'Exact match'),
+    normalized: t('codexDiagnostics.timeline.normalized', 'Catalog changed'),
+    fallback: t('codexDiagnostics.timeline.fallback', 'Earlier summary reused'),
+    legacy: t('codexDiagnostics.timeline.legacy', 'Previous format verified'),
+    rebuild: t('codexDiagnostics.timeline.rebuild', 'Rebuilding'),
+    preserved: t('codexDiagnostics.timeline.preserved', 'Storage unchanged'),
+    saved: t('codexDiagnostics.timeline.saved', 'Saved'),
+    skipped: t('codexDiagnostics.timeline.saveSkipped', 'Save skipped'),
     invalid_native: t('codexDiagnostics.timeline.invalid_native', 'Invalid native checkpoint')
   }
   const progress = (row: Pick<Trace, 'candidateBytes' | 'coverage' | 'bestBytes'>) =>
@@ -65,6 +76,24 @@ export function RequestTimeline({ trace }: { trace: Trace }) {
           </span>
         )}
         {trace.cache && <span>{labels[trace.cache]}</span>}
+        {trace.match && <span>{labels[trace.match]}</span>}
+        {trace.cacheAction && <span>{labels[trace.cacheAction]}</span>}
+        {trace.inputItems != null && (
+          <span>
+            {t(
+              'codexDiagnostics.timeline.restore',
+              '{{input}} input · {{stored}} saved · {{reused}} reused · {{added}} newly covered · {{nodes}} checkpoints · {{ms}} ms to verify',
+              {
+                input: trace.inputItems,
+                stored: trace.storedItems,
+                reused: trace.reusedItems,
+                added: trace.addedItems,
+                nodes: trace.checkpoints,
+                ms: trace.cacheMs
+              }
+            )}
+          </span>
+        )}
         {progress(trace)}
       </div>
       {trace.omitted && (
