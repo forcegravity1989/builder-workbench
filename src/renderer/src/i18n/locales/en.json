@@ -1231,8 +1231,10 @@
         "headingDescription": "Where remote workspace pages render, and where their network traffic leaves from."
       },
       "openLinksInSideTab": {
-        "title": "Open links and previews in a side tab",
-        "description": "Open file-tree files, chat file links, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Chat HTML links use the built-in Orca browser by default, with the system browser secondary. Off keeps the default single-pane behavior."
+        "title": "Links & previews layout",
+        "description": "Choose whether files, links, and HTML previews open full-pane in the current pane or side by side in a split pane.",
+        "optionCurrentPane": "Current pane",
+        "optionSplitPane": "Split pane"
       },
       "standaloneAnnotateButton": {
         "title": "Standalone annotate button",

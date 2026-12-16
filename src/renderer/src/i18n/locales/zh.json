@@ -486,8 +486,10 @@
         "headingDescription": "设置远程工作区页面的渲染位置，以及其网络流量的出口位置"
       },
       "openLinksInSideTab": {
-        "title": "在新标签页打开链接与预览",
-        "description": "文件树文件、聊天中的文件链接、验收报告、编辑器 HTML 预览和常用链接会在右侧的新页签打开，不再接管当前窗格；聊天中的 HTML 链接默认用 Orca 内置浏览器打开、系统浏览器为次要选项；关闭时保持默认的单窗格行为。"
+        "title": "链接与预览展示方式",
+        "description": "点击文件、链接或 HTML 预览时，选择在当前窗格整页展示，或在右侧分屏并排展示。",
+        "optionCurrentPane": "当前窗格展示",
+        "optionSplitPane": "分屏展示"
       },
       "standaloneAnnotateButton": {
         "title": "独立显示「注释页面元素」快捷按钮",
