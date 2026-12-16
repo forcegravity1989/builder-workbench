@@ -141,13 +141,6 @@ export function createMainChunkGrouping(): MainChunkGrouping {
       )
       const daemonIds = reachableFor(['daemon-entry'])
       const cliIds = reachableFor(CLI_ENTRY_SET)
-      // The profile index loads before command dispatch. Sharing its entry with every
-      // desktop CLI handler would pull Monica's command graph into profile reads.
-      const profileStartupIds = collectReachableModules(
-        idsFor(['orca-profiles/profile-index-store']),
-        getModuleInfo,
-        false
-      )
       const unpackedWorkerIds = reachableFor(
         UNPACKED_MAIN_WORKER_ENTRY_NAMES.filter((name) => name !== 'daemon-entry')
       )
@@ -265,9 +258,7 @@ export function createMainChunkGrouping(): MainChunkGrouping {
         } else if (cliIds.has(id)) {
           chunkNameByModuleId.set(
             id,
-            profileStartupIds.has(id)
-              ? `${UNPACKED_CHUNK_PREFIX}cli-startup`
-              : `${UNPACKED_CHUNK_PREFIX}cli`
+            isMainStatic ? `${UNPACKED_CHUNK_PREFIX}cli-startup` : `${UNPACKED_CHUNK_PREFIX}cli`
           )
         } else if (unpackedWorkerIds.has(id)) {
           chunkNameByModuleId.set(

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readThroughReceiver } from '../../../../shared/proxy-property-read'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SonnerModule from 'sonner'
 
@@ -38,8 +39,7 @@ vi.mock('sonner', async (importOriginal) => {
             ? toastLoading
             : key === 'dismiss'
               ? toastDismiss
-              : // oxlint-disable-next-line anti-slop/no-reflect-get -- Forward unmocked Sonner properties through the callable mock proxy.
-                Reflect.get(target, key)
+              : readThroughReceiver(target, key, target)
     })
   }
 })

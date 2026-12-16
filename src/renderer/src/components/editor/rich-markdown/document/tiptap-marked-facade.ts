@@ -1,3 +1,4 @@
+import { readThroughReceiver } from '../../../../../../shared/proxy-property-read'
 import {
   createMarkdownTokenizerStartCursor,
   getMarkdownTokenizerStartMarker
@@ -169,8 +170,7 @@ export function createTiptapMarkedFacade(): typeof marked {
             return facade
           }
         default:
-          // oxlint-disable-next-line anti-slop/no-reflect-get -- Forward unhandled function and symbol properties with the original proxy receiver.
-          return Reflect.get(target, property, receiver)
+          return readThroughReceiver(target, property, receiver)
       }
     }
   }) satisfies typeof marked

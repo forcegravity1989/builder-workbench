@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { waitForSessionReady } from './desktop/renderer-probes/store'
-import { runProcess } from '../../src/packages/process-host/src/run-process'
+import { runProcess } from '@orca/process-host'
 
 test.use({ seedTestRepo: false })
 

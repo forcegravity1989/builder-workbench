@@ -9,6 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { retryTransientMainEvaluate } from './desktop/electron-fixtures/electron-main-evaluate-retry'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
@@ -66,27 +67,15 @@ async function chooseFolderInNativeDialog(
   electronApp: ElectronApplication,
   folderPath: string
 ): Promise<void> {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      await electronApp.evaluate(({ dialog }, selectedPath) => {
-        dialog.showOpenDialog = async () => ({
-          canceled: false,
-          filePaths: [selectedPath],
-          bookmarks: []
-        })
-      }, folderPath)
-      return
-    } catch (error) {
-      if (
-        attempt === 2 ||
-        !(error instanceof Error) ||
-        !error.message.includes('Execution context was destroyed')
-      ) {
-        throw error
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250))
-    }
-  }
+  await retryTransientMainEvaluate(() =>
+    electronApp.evaluate(({ dialog }, selectedPath) => {
+      dialog.showOpenDialog = async () => ({
+        canceled: false,
+        filePaths: [selectedPath],
+        bookmarks: []
+      })
+    }, folderPath)
+  )
 }
 function onboardingFooter(page: Page) {
   return page

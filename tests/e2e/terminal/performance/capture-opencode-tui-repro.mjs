@@ -39,11 +39,10 @@ if (!existsSync(path.join(opencodePackagePath, 'package.json'))) {
 }
 
 const harnessPath = path.join(opencodePackagePath, 'orca-opencode-tui-repro.tsx')
-const spinnerModule = path.posix.join('src', 'cli/cmd/tui/ui/spinner')
 
 const harnessSource = String.raw`import { BoxRenderable, createCliRenderer, RGBA, TextRenderable } from "@opentui/core"
 import { SpinnerRenderable } from "opentui-spinner"
-import { createColors, createFrames } from ${JSON.stringify('./' + spinnerModule)}
+import { createColors, createFrames } from "./src/cli/cmd/tui/ui/spinner"
 
 const renderer = await createCliRenderer({
   externalOutputMode: "passthrough",

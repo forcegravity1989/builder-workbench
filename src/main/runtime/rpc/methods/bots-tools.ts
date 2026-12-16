@@ -18,7 +18,7 @@ import { forgetBotToolCredentialsAsync } from '../../../bots/bot-tool-credential
 import {
   forgetWelinkGatewayState,
   welinkGatewayService
-} from '../../../bots/welink-gateway/welink-gateway-service'
+} from '../../../bots/welink-gateway/welink-gateway-lifecycle'
 import { revokeBotToolSignIns } from '../../../bots/tool-oauth/bot-tool-oauth-revoke'
 import { botOwnTool, readBotToolServers } from '../../../bots/bot-tools-file'
 import {

@@ -1,5 +1,4 @@
 import { app, type BrowserWindow } from 'electron'
-import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
 import { fenceMainProcessCloudOnQuit } from '../cloud-startup/cloud-lifecycle'
@@ -15,7 +14,7 @@ import { prepareCodexRuntimeHomeForLaunch } from '../agent-accounts/codex-launch
 import { resolveHostAgentBaseEnvironment } from '../../runtime/agent-session/environment/structured-agent-shell-environment'
 import { isRecoveryReloadInFlight } from './main-window-lifecycle-flags'
 import { isWorkbenchProduct } from '../workbench-product'
-import { startWelinkGatewayService } from '../../bots/welink-gateway/welink-gateway-service'
+import { startWelinkGatewayService } from '../../bots/welink-gateway/welink-gateway-lifecycle'
 import { quitFromUserCommand } from './main-window-actions'
 
 let attachmentTail: Promise<void> = Promise.resolve()
@@ -71,6 +70,13 @@ async function installMainWindowCoreServices(
     !orcaAccount
   ) {
     throw new Error('Main window services must be initialized before attaching')
+  }
+  const [{ registerCoreHandlers }, gateway] = await Promise.all([
+    import('../../ipc/register-core-handlers/register-core-handlers'),
+    isWorkbenchProduct() ? import('../../bots/welink-gateway/welink-gateway-service') : null
+  ])
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
+    throw new Error('Main window closed while loading services')
   }
   await registerCoreHandlers(
     store,
@@ -151,8 +157,8 @@ async function installMainWindowCoreServices(
     throw new Error('Main window closed while preparing services')
   }
   automations.start()
-  if (isWorkbenchProduct()) {
-    startWelinkGatewayService(runtime, app.getVersion())
+  if (gateway) {
+    startWelinkGatewayService(() => gateway.createWelinkGatewayService(runtime, app.getVersion()))
   }
   await attachMainWindowServices(
     window,

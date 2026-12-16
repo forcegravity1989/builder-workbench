@@ -49,6 +49,16 @@ export function useMilestoneViewport(
   })
   const calendar = milestoneCalendar(draft, undefined, { date: anchor })
   const { start: origin, end, weeks } = calendar
+  const [seenLocation, setSeenLocation] = useState(props.locate)
+  if (props.locate !== seenLocation) {
+    setSeenLocation(props.locate)
+    if (props.locate) {
+      const day = milestoneDay(props.locate.date)
+      if (day < origin || day > end - 30) {
+        setAnchor(props.locate.date)
+      }
+    }
+  }
   const canvasWidth = (end - origin + 1) * width
   const days = Array.from({ length: end - origin + 1 }, (_, i) => {
     const day = origin + i,
@@ -77,6 +87,7 @@ export function useMilestoneViewport(
   const readEffectRange = useEffectEvent(readRange)
   const shiftGestureViewport = useEffectEvent((shift: number) => gesture.shiftViewport(shift))
   const previousOrigin = useRef<number | null>(null)
+  const appliedLocation = useRef<MilestoneLocation | null>(props.locate)
   useLayoutEffect(() => {
     const el = viewport.current
     if (!el) {
@@ -97,8 +108,10 @@ export function useMilestoneViewport(
       }
     }
     previousOrigin.current = origin
-    readEffectRange()
-  }, [origin, viewport])
+    if (!props.locate || props.locate === appliedLocation.current) {
+      readEffectRange()
+    }
+  }, [origin, props.locate, viewport])
   useEffect(() => {
     const observer = new ResizeObserver(readEffectRange)
     if (viewport.current) {
@@ -106,21 +119,16 @@ export function useMilestoneViewport(
     }
     return () => observer.disconnect()
   }, [viewport])
-  const appliedLocation = useRef<MilestoneLocation | null>(props.locate)
   useLayoutEffect(() => {
     const el = viewport.current
     if (!props.locate || props.locate === appliedLocation.current || !el) {
       return
     }
     const day = milestoneDay(props.locate.date)
-    if ((day < origin || day > end - 30) && anchor !== props.locate.date) {
-      setAnchor(props.locate.date)
-      return
-    }
     el.scrollLeft = Math.max(0, (day - origin) * width)
     appliedLocation.current = props.locate
     readEffectRange()
-  }, [props.locate, origin, end, anchor, viewport])
+  }, [props.locate, origin, viewport])
   const previousNewFeature = useRef(props.newFeature)
   useLayoutEffect(() => {
     const el = viewport.current

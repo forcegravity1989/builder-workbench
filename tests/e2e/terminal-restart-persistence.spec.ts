@@ -491,6 +491,7 @@ test.describe('Terminal restart persistence', () => {
           count += 1
           return originalSet(...args)
         }
+        // ast-grep-ignore: test-no-real-time-wait -- The contract counts background session writes over a fixed idle interval.
         await new Promise((resolve) => setTimeout(resolve, 10_000))
         api.session.set = originalSet
         return count

@@ -1,3 +1,4 @@
+import { readThroughReceiver } from '../../../../shared/proxy-property-read'
 // The one door from main to the owner's window: nothing aimed at a teammate's own workspace in a
 // shared agent's Home reaches it. Every notifier method and desktop channel has a row here, and one
 // without a row is refused, so a new relay cannot reach the window unread.
@@ -193,8 +194,7 @@ export function guardWindowRelays(raw: RuntimeNotifier, lists: WindowRelayLists)
   // A proxy, so a method `raw` lacks stays absent for the callers that test for it.
   return new Proxy(raw, {
     get(target, name, receiver) {
-      // oxlint-disable-next-line anti-slop/no-reflect-get -- Getters must read through the guarded receiver.
-      const method: unknown = Reflect.get(target, name, receiver)
+      const method: unknown = readThroughReceiver(target, name, receiver)
       if (typeof name !== 'string' || typeof method !== 'function' || name in Object.prototype) {
         return method
       }

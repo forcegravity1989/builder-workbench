@@ -1,3 +1,4 @@
+import { readThroughReceiver } from '../../../../shared/proxy-property-read'
 import type { AppState } from '../types'
 import type { SnapshotKey } from '../chunked-snapshot'
 
@@ -15,8 +16,7 @@ export function createDraftOverlay(base: AppState, patch: Record<SnapshotKey, un
       if (Object.hasOwn(patch, prop)) {
         return patch[prop]
       }
-      // oxlint-disable-next-line anti-slop/no-reflect-get -- Read inherited properties and accessor receivers from the original store object.
-      return Reflect.get(base, prop)
+      return readThroughReceiver(base, prop, base)
     },
     set(_target, prop, value) {
       patch[prop] = value

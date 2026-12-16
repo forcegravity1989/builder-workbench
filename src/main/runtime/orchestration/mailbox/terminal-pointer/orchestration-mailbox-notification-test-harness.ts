@@ -2,7 +2,7 @@ import { settledWriteStub } from '../../../../providers/testing/settled-pty-writ
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { vi } from 'vitest'
+import { vi, type Mock } from 'vitest'
 import type { AgentStatusIpcPayload } from '../../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type Database from '../../../../sqlite/sync-database'
@@ -125,9 +125,11 @@ class MailboxRuntime extends OrcaRuntimeService {
   }
 }
 
+type MailboxWrite = (ptyId: string, data: string) => boolean
+
 export type MailboxNotificationHarness = {
   runtime: MailboxRuntime
-  write: ReturnType<typeof vi.fn>
+  write: Mock<MailboxWrite>
   requestRepaint: ReturnType<typeof vi.fn>
 }
 
@@ -160,7 +162,7 @@ export async function createRuntime(
         ? { paneKey, source: 'current_hook' }
         : null
   })
-  const write = vi.fn(() => true)
+  const write = vi.fn<MailboxWrite>(() => true)
   const requestRepaint = vi.fn(async (_ptyId: string) => true)
   const size = options.size
   const foregroundProcess = options.foregroundProcess
@@ -298,7 +300,7 @@ export async function driveToLiveIdle(runtime: OrcaRuntimeService): Promise<void
   await runtime.serializeMainTerminalBuffer(PTY_ID)
 }
 
-export function pointerCount(write: ReturnType<typeof vi.fn>): number {
+export function pointerCount(write: { mock: { calls: readonly (readonly unknown[])[] } }): number {
   return write.mock.calls.filter(([, payload]) => isMailboxPointer(payload)).length
 }
 

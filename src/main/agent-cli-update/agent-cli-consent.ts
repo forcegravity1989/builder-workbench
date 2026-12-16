@@ -15,6 +15,7 @@ import {
 } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { profileStateWriterFailureOutcome } from '../persistence/profile-state/writer/profile-state-writer-errors'
 import type { Store } from '../persistence/loading-store/store'
+import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import {
   type AgentCliConsentOwner,
   supportsAgentCliAutoUpdate
@@ -29,7 +30,7 @@ const generations = new WeakMap<Store, number>()
 const uncertain = new WeakMap<object, string>()
 const writes = new WeakMap<object, Promise<void>>()
 
-export function consentWrite(store: Pick<Store, 'onSettingsChanged'>) {
+export function consentWrite(store: Pick<RuntimeStore, 'onSettingsChanged'>) {
   return uncertain.has(store) || writes.get(store)
 }
 

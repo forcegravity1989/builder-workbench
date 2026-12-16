@@ -1,3 +1,4 @@
+import { readThroughReceiver } from '../../../../../../shared/proxy-property-read'
 import type { AppState } from '@/store/types'
 import { buildParentPrChecksProjection } from './parent-pr-checks-rows'
 import type {
@@ -34,8 +35,7 @@ function trackCacheReads<K extends ReviewCacheName>(
 ): ReviewCacheState[K] {
   return new Proxy(state[cacheName], {
     get: (target, property, receiver) => {
-      // oxlint-disable-next-line anti-slop/no-reflect-get -- Track reads inside the proxy without changing inherited accessor receivers.
-      const value = Reflect.get(target, property, receiver)
+      const value = readThroughReceiver(target, property, receiver)
       if (typeof property === 'string') {
         dependencies.push({ cacheName, key: property, value })
       }

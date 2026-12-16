@@ -1,5 +1,5 @@
 import { app, type Event } from 'electron'
-import { welinkGatewayService } from '../../bots/welink-gateway/welink-gateway-service'
+import { welinkGatewayService } from '../../bots/welink-gateway/welink-gateway-lifecycle'
 import { disposeDesktopBrowserBridgeControl } from '../../ipc/browser/desktop-browser-bridge-reconcile'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
 import {

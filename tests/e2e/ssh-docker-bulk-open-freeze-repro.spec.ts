@@ -66,6 +66,7 @@ test.describe('R2 Docker SSH bulk-open freeze', () => {
     orcaPage,
     registerPostElectronShutdownCleanup
   }, testInfo) => {
+    // Docker SSH startup and five flooding PTYs run before the latency measurements.
     test.setTimeout(420_000)
     let target: DockerSshRelayTarget | null = null
     try {
@@ -110,9 +111,11 @@ test.describe('R2 Docker SSH bulk-open freeze', () => {
 
       // Leave the workspace view so panes go inactive while flooding.
       await orcaPage.evaluate(() => window.__store?.getState().setActiveView('tasks'))
+      // ast-grep-ignore: test-no-real-time-wait -- Accumulate a fixed amount of background output before reopening the flooding panes.
       await orcaPage.waitForTimeout(4_000)
 
       const hiddenProbe = await startRendererLagProbe(orcaPage)
+      // ast-grep-ignore: test-no-real-time-wait -- Measure hidden renderer lag while the terminals continue flooding.
       await orcaPage.waitForTimeout(2_000)
       const hiddenFloodMaxLagMs = await hiddenProbe.evaluate((probe) => probe.stop())
       await hiddenProbe.dispose()
@@ -120,12 +123,16 @@ test.describe('R2 Docker SSH bulk-open freeze', () => {
       // Burst open: return to terminal and cycle panes rapidly.
       const openProbe = await startRendererLagProbe(orcaPage)
       await orcaPage.evaluate(() => window.__store?.getState().setActiveView('terminal'))
+      // ast-grep-ignore: test-no-polling-loop -- Three rounds of real input generate the burst; this loop does not poll for readiness.
       for (let pass = 0; pass < 3; pass += 1) {
+        // ast-grep-ignore: test-no-polling-loop -- Exercise each pane with paced input; there is no readiness condition to poll.
         for (let i = 0; i < SESSION_SPLITS; i += 1) {
           await orcaPage.keyboard.press(process.platform === 'darwin' ? 'Meta+]' : 'Control+]')
+          // ast-grep-ignore: test-no-real-time-wait -- Space successive real keystrokes by 50 ms to reproduce the activation burst.
           await orcaPage.waitForTimeout(50)
         }
       }
+      // ast-grep-ignore: test-no-real-time-wait -- Include residual renderer lag after the input burst in the sample.
       await orcaPage.waitForTimeout(3_000)
       const bulkOpenMaxLagMs = await openProbe.evaluate((probe) => probe.stop())
       await openProbe.dispose()

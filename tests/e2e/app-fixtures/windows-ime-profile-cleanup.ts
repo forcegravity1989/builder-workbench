@@ -1,4 +1,5 @@
 import { existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -11,20 +12,13 @@ export async function removeUserDataDirAfterShutdown(userDataDir: string): Promi
   ) {
     throw new Error('Refusing to remove a directory outside the isolated E2E profile boundary')
   }
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      rmSync(root, { recursive: true, force: true })
-      return
-    } catch (error) {
-      if (attempt === 4) {
-        if (process.platform === 'win32') {
-          removeProfileKeepingLockedImeLogs(root)
-          return
-        }
-        throw error
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)))
+  try {
+    await rm(root, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 })
+  } catch (error) {
+    if (process.platform !== 'win32') {
+      throw error
     }
+    removeProfileKeepingLockedImeLogs(root)
   }
 }
 

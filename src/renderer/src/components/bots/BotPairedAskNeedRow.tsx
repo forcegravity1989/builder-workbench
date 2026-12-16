@@ -1,5 +1,7 @@
 import type { Bot } from '../../../../shared/bot-types'
 import type { PairedServerAskCard } from '../../../../shared/rpc-contract/paired-server-asks-params'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { openOrchestrationDispatch } from '@/lib/agent-session/open/open-agent-message-sender'
 import { openBotChat } from '@/lib/bot-catalog'
 import { openBotSession } from './bot-session-open'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -35,8 +37,17 @@ export function PairedAskNeedRow({
       detail={t('bots.row.permissionNeeded', 'Permission needed')}
       action={{
         label: t('bots.needs.open', 'Open'),
-        // The prompt waits in the agent's Home chat, on whichever host runs it.
-        onOpen: () => void openBotChat(bot).then((sessionId) => openBotSession(bot, sessionId))
+        onOpen: () => {
+          if (!card.kind && card.rootSession && bot.hostId === LOCAL_EXECUTION_HOST_ID) {
+            const sender = card.from.sender?.bot?.name ?? card.from.sender?.name ?? card.from.label
+            void openOrchestrationDispatch(card.rootSession, sender, {
+              kind: 'environment',
+              environmentId: card.environmentId
+            })
+          } else {
+            void openBotChat(bot).then((sessionId) => openBotSession(bot, sessionId))
+          }
+        }
       }}
     />
   )

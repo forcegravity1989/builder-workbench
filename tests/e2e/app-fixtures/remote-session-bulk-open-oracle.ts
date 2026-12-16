@@ -188,9 +188,11 @@ export async function runBulkOpenFreezeOracle(
       })
   )
   // Accumulate remote flood for several seconds (agent backlog).
+  // ast-grep-ignore: test-no-real-time-wait -- Accumulate the hidden remote terminal backlog before opening tabs.
   await page.waitForTimeout(4_000)
 
   const hiddenProbe = await startRendererLagProbe(page)
+  // ast-grep-ignore: test-no-real-time-wait -- Measure hidden renderer lag over a fixed streaming interval.
   await page.waitForTimeout(2_000)
   const hiddenFloodMaxLagMs = await hiddenProbe.evaluate((probe) => probe.stop())
   await hiddenProbe.dispose()
@@ -221,6 +223,7 @@ export async function runBulkOpenFreezeOracle(
     }
   }
   // Let the storm settle enough to measure residual lag.
+  // ast-grep-ignore: test-no-real-time-wait -- Include residual lag in a fixed observation window after the tab storm.
   await page.waitForTimeout(3_000)
   const bulkOpenMaxLagMs = await openProbe.evaluate((probe) => probe.stop())
   await openProbe.dispose()

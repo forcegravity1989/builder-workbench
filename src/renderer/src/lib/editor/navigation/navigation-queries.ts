@@ -25,8 +25,8 @@ export const queries = {
 }
 
 export type QueryName = keyof typeof queries
-export type NavigationRequest = {
+export type NavigationRequest<Name extends QueryName = QueryName> = {
   id: number
-  name: QueryName
-  args: Parameters<(typeof queries)[QueryName]>
+  name: Name
+  args: Parameters<(typeof queries)[Name]>
 }

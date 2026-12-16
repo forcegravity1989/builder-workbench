@@ -26,7 +26,9 @@ function createInProcessWorkerHarness() {
     }
   }
 
-  const transport: Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'> = {
+  const transport: Pick<Worker, 'postMessage' | 'terminate' | 'onerror'> & {
+    onmessage: ((event: MessageEvent<MarkdownPreviewWorkerResult>) => void) | null
+  } = {
     onmessage: null,
     onerror: null,
     postMessage(request: MarkdownPreviewWorkerRequest) {

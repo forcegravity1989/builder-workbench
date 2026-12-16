@@ -157,7 +157,10 @@ export function installMonacoJsonSchemas(monaco: typeof Monaco): () => void {
           .then((getWorker) => getWorker(model.uri))
           .then((worker) => {
             // Monaco's worker proxy implements `get` without `has`, so avoid `in` checks.
-            const jsonWorker: { resetSchema?: (uri: string) => Promise<boolean> } = worker
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Monaco exposes this optional proxy method outside its public worker type; the callable check below guards its use.
+            const jsonWorker = worker as typeof worker & {
+              resetSchema?: (uri: string) => Promise<boolean>
+            }
             const resetSchema = jsonWorker.resetSchema
             if (typeof resetSchema !== 'function') {
               return false

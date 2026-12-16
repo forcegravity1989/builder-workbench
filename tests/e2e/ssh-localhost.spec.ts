@@ -159,6 +159,7 @@ test.describe('Localhost SSH', () => {
     orcaPage,
     registerPostElectronShutdownCleanup
   }) => {
+    // The suite provisions a remote checkout and verifies asynchronous SSH hooks.
     test.slow()
     // The relay persists workspace sessions by path across fresh client profiles.
     const testRepoPath = createSeededTestRepo({ publishPath: false })
@@ -305,6 +306,7 @@ test.describe('Localhost SSH', () => {
     )
     await focusTerminal(orcaPage)
     await orcaPage.keyboard.press('Control+C')
+    // ast-grep-ignore: test-no-real-time-wait -- Observe whether Ctrl+C is incorrectly treated as a remote interruption after the keypress.
     await orcaPage.waitForTimeout(750)
     expect(
       await orcaPage.evaluate(
@@ -379,6 +381,7 @@ test.describe('Localhost SSH', () => {
     )
     await focusTerminal(orcaPage)
     await orcaPage.keyboard.press('Escape')
+    // ast-grep-ignore: test-no-real-time-wait -- Observe whether Escape is incorrectly treated as a remote interruption after the keypress.
     await orcaPage.waitForTimeout(750)
     expect(
       await orcaPage.evaluate(

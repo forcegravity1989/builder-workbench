@@ -33,6 +33,7 @@ test.describe('startup exec readiness over live SSH', () => {
   test('survives an SSH reconnect while the replacement shell is not ready @headful', async ({
     orcaPage
   }, testInfo) => {
+    // Remote provisioning, shell boot and the terminal marker share this budget.
     test.setTimeout(150_000)
     const runId = `ssh_${Date.now()}`
     const startedPath = `/tmp/sta4067-${runId}.started`

@@ -257,6 +257,7 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
           src/renderer/src/components/terminal-pane/links/files/terminal-file-link-browser-open.test.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-editor-placement.test.ts
           src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.test.ts
 
       - name: Test Workbench contracts and count ratchet
@@ -352,6 +353,7 @@ jobs:
           src/main/automations/bot-trigger-people.test.ts
           src/main/google/google-trigger-checker.test.ts
           src/renderer/src/components/native-chat/paired-server-asks/sender-chat-paired-server-asks.test.tsx
+          src/renderer/src/components/bots/paired-server-asks.test.tsx
           src/renderer/src/components/bots/items/use-bot-item-question-steps.test.tsx
 
       - name: Build desktop application

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { readThroughReceiver } from '../../../../../shared/proxy-property-read'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
@@ -28,8 +29,9 @@ const windowsTerminalCapabilities: WindowsTerminalCapabilities = {
 function preloadApi(detectAgents: (args?: { wakeWslDistro?: boolean }) => Promise<string[]>) {
   const inert: ProxyHandler<object> = {
     get: (target, key) =>
-      // oxlint-disable-next-line anti-slop/no-reflect-get -- The inert API fixture recursively forwards arbitrary namespace keys.
-      key === 'then' ? undefined : (Reflect.get(target, key) ?? new Proxy(async () => [], inert))
+      key === 'then'
+        ? undefined
+        : (readThroughReceiver(target, key, target) ?? new Proxy(async () => [], inert))
   }
   return new Proxy({ preflight: new Proxy({ detectAgents }, inert) }, inert)
 }

@@ -45,6 +45,7 @@ for (const closeMode of ['terminal-close-cli', 'worker-release'] as const) {
     orcaPage,
     electronApp
   }) => {
+    // A worker must retire, then resume through the real daemon and shell.
     test.setTimeout(180_000)
     clearCompletedWorkerLedger()
     await waitForSessionReady(orcaPage)

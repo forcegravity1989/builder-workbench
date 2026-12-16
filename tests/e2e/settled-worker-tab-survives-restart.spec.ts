@@ -116,6 +116,7 @@ function expectNoPersistedWorkerFence(userDataDir: string, paneKey: string): voi
 for (const daemonSessionGone of [false, true]) {
   test(`a settled worker tab survives restart with daemon session ${daemonSessionGone ? 'exited' : 'live'}`, async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
   {}, testInfo) => {
+    // Two real Electron launches wait for the daemon inventory and worker reconciliation.
     test.setTimeout(300_000)
     const repoPath = readFileSync(TEST_REPO_PATH_FILE, 'utf-8').trim()
     if (!repoPath || !existsSync(repoPath)) {
@@ -408,6 +409,7 @@ for (const daemonSessionGone of [false, true]) {
       await expect(visibleTab).toBeVisible()
       await ensureTerminalVisible(second.page)
       // Give the reconciler's async verdict time to land; the tab must never have left.
+      // ast-grep-ignore: test-no-real-time-wait -- Observe the tab for transient removal after its initial reveal, including the asynchronous reconciliation.
       await second.page.waitForTimeout(3_000)
       const transitions = await second.page.evaluate(
         () =>

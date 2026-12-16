@@ -189,6 +189,7 @@ test.describe.configure({ mode: 'serial' })
 
 test('restored pane accepts typing after a clean restart with a live daemon session', async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
 {}, testInfo) => {
+  // Two real Electron launches and terminal handoff share one budget.
   test.setTimeout(300_000)
   const repoPath = seededRepoPathOrSkip()
   const session = createRestartSession(testInfo)
@@ -224,6 +225,7 @@ test('restored pane accepts typing after a clean restart with a live daemon sess
 test('restored pane recovers input after the daemon un-wedges', async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
 {}, testInfo) => {
   test.skip(process.platform === 'win32', 'SIGSTOP/SIGCONT are POSIX-only')
+  // The test pauses and resumes the daemon between two real Electron launches.
   test.setTimeout(300_000)
   const repoPath = seededRepoPathOrSkip()
   const session = createRestartSession(testInfo)
@@ -291,6 +293,7 @@ test('restored pane recovers input after the daemon un-wedges', async (// oxlint
 
 test('cold-restored pane accepts typing after the daemon died between launches', async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
 {}, testInfo) => {
+  // A new daemon and restored terminal must start after the original daemon has died.
   test.setTimeout(300_000)
   const repoPath = seededRepoPathOrSkip()
   const session = createRestartSession(testInfo)

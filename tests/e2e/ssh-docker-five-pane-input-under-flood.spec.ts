@@ -18,8 +18,10 @@ import {
   waitForActiveTerminalManager
 } from './terminal/layout/terminal-pane-operations'
 import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
-import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
-import { readPaneIdentitySnapshot } from './terminal/layout/terminal-pane-identity'
+import {
+  getTerminalContent,
+  readPaneIdentitySnapshot
+} from './terminal/layout/terminal-pane-identity'
 import { quotePosixShell } from '../../src/shared/shell/wsl/wsl-login-shell-command'
 
 function floodWithInputAcknowledgements(marker: string): string {
@@ -42,6 +44,7 @@ test.describe('five SSH panes under simultaneous output', () => {
     orcaPage,
     registerPostElectronShutdownCleanup
   }, testInfo) => {
+    // Start Docker SSH and open five flooding panes before testing their acknowledgments.
     test.setTimeout(420_000)
     const target = startDockerSshRelayTarget(testInfo)
     registerPostElectronShutdownCleanup(async () => cleanupDockerSshRelayTarget(target))

@@ -50,11 +50,11 @@ function query<K extends QueryName>(
   name: K,
   fallback: Awaited<ReturnType<(typeof queries)[K]>>
 ): (typeof queries)[K]
-function query(name: QueryName, fallback: unknown) {
+function query<Name extends QueryName>(name: Name, fallback: unknown) {
   if (typeof window === 'undefined') {
     return queries[name]
   }
-  return (...args: NavigationRequest['args']) =>
+  return (...args: NavigationRequest<Name>['args']) =>
     new Promise((resolve) => {
       const id = ++nextId
       clearTimeout(idleTimer)
@@ -66,7 +66,7 @@ function query(name: QueryName, fallback: unknown) {
       pending.set(id, { resolve: finish, fail: () => finish(fallback) })
       try {
         worker ??= startWorker()
-        worker.postMessage({ id, name, args } satisfies NavigationRequest)
+        worker.postMessage({ id, name, args } satisfies NavigationRequest<Name>)
       } catch {
         stopWorker()
       }

@@ -198,6 +198,7 @@ test('CLI splits an exact cold-parked tab without stealing the active tab or foc
   electronApp,
   orcaPage
 }, testInfo) => {
+  // The parked terminal must hydrate and expose its new CLI-created split.
   test.setTimeout(180_000)
   const pageErrors: string[] = []
   orcaPage.on('pageerror', (error) => pageErrors.push(String(error)))

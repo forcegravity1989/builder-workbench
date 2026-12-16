@@ -1,3 +1,4 @@
+import { readThroughReceiver } from '../../../../shared/proxy-property-read'
 import { journalInputOrder } from '../input-order/journal-input-order'
 
 import { setJournalInputOrder } from '../input-order/journal-input-order-registry'
@@ -124,8 +125,7 @@ class JournalDraft {
       const proxy = new Proxy(target, {
         get: (_target, key, receiver) =>
           this.wrap(
-            // oxlint-disable-next-line anti-slop/no-reflect-get -- Preserve the draft receiver when invoking a property getter.
-            Reflect.get(current(), key, receiver),
+            readThroughReceiver(current(), key, receiver),
             mark,
             path ? `${path}.${String(key)}` : String(key)
           ),

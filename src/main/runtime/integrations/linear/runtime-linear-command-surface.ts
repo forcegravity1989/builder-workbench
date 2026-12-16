@@ -1,3 +1,4 @@
+import { readThroughReceiver } from '../../../../shared/proxy-property-read'
 import type { RuntimeLinearCommands } from './runtime-linear-connection-commands'
 
 type PublicMethods<T> = Pick<T, keyof T>
@@ -79,8 +80,7 @@ function overrideAwareReceiver(
           return override.bind(facade)
         }
       }
-      // oxlint-disable-next-line anti-slop/no-reflect-get -- A getter reentering the command surface must honor facade overrides.
-      return Reflect.get(target, property, proxyReceiver)
+      return readThroughReceiver(target, property, proxyReceiver)
     }
   })
   receiverByCommands.set(commands, receiver)

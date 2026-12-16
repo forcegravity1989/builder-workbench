@@ -11,6 +11,7 @@ const FORCE_KILL_WAIT_MS = 2_000
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => {
+    // ast-grep-ignore: test-no-real-time-wait -- POSIX teardown grants SIGTERM a grace period before escalating to SIGKILL.
     const timeout = setTimeout(resolve, ms)
     timeout.unref?.()
   })
@@ -133,6 +134,7 @@ async function forceKillPidTree(pid: number): Promise<void> {
   for (const targetPid of [...pids].toReversed()) {
     killPid(targetPid, 'SIGTERM')
   }
+  // ast-grep-ignore: test-no-real-time-wait -- Detached descendants have no ChildProcess exit event; honor the bounded SIGTERM grace period.
   await delay(FORCE_KILL_WAIT_MS)
   for (const targetPid of [...pids].toReversed()) {
     killPid(targetPid, 'SIGKILL')

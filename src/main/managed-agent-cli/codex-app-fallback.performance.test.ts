@@ -27,7 +27,8 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     new Proxy(fn, {
       apply(target, thisArg, argArray) {
         fsCounts[key] += 1
-        return target.apply(thisArg, argArray)
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the proxy forwards exactly the arguments it received for F.
+        return target.apply(thisArg, argArray as Parameters<F>)
       }
     })
   const wrapped = {
@@ -44,12 +45,10 @@ vi.mock('@orca/process-host', async (importOriginal) => {
   const actual = await importOriginal<typeof ProcessHost>()
   return {
     ...actual,
-    runProcess: new Proxy(actual.runProcess, {
-      apply(target, thisArg, argArray) {
-        processCounts.runProcess += 1
-        return target.apply(thisArg, argArray)
-      }
-    })
+    runProcess(...args: Parameters<typeof actual.runProcess>) {
+      processCounts.runProcess += 1
+      return actual.runProcess(...args)
+    }
   }
 })
 

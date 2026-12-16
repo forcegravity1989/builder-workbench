@@ -37,6 +37,7 @@ export async function installTerminalPtyWriteSpy(app: ElectronApplication): Prom
         global.__terminalPtyWriteLog!.push({ id: args.id, data: args.data })
         const delayMs = Math.max(0, global.__terminalPtyWriteDelayMs ?? 0)
         if (delayMs > 0) {
+          // ast-grep-ignore: test-no-real-time-wait -- Injects a slow acknowledged PTY write to exercise the pending-write state, rather than waiting for readiness.
           await new Promise((resolve) => setTimeout(resolve, delayMs))
         }
         return writeAcceptedHandler(event, args)

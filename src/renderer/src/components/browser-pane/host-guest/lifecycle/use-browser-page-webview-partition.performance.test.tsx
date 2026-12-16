@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // #67602: each mounted browser page read its local profile on every unrelated store update.
+import { readThroughReceiver } from '../../../../../../shared/proxy-property-read'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
@@ -28,8 +29,7 @@ it('skips unrelated writes but refreshes mounted pages when the local partition 
       if (key === LOCAL_EXECUTION_HOST_ID) {
         reads++
       }
-      // oxlint-disable-next-line anti-slop/no-reflect-get -- The profiling proxy must forward all unmodified properties.
-      return Reflect.get(target, key)
+      return readThroughReceiver(target, key, target)
     }
   })
   useAppStore.setState({ browserSessionProfilesByHostId: profiles })

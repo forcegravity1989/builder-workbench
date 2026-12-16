@@ -302,12 +302,12 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
             0
           )
           if (workerBytes > budgetBytes) {
+            const details = closure
+              .map((chunk) => `${chunk.fileName} ${Buffer.byteLength(chunk.code, 'utf8')}`)
+              .join('\n')
             throw new Error(
               `[main-chunk-budget-guard] worker "${workerName}" static closure is ` +
-                `${workerBytes} bytes (budget ${budgetBytes})\n` +
-                closure
-                  .map((chunk) => chunk.fileName + ' ' + Buffer.byteLength(chunk.code, 'utf8'))
-                  .join('\n')
+                `${workerBytes} bytes (budget ${budgetBytes})\n${details}`
             )
           }
         }
