@@ -265,6 +265,8 @@ git rev-parse 'v1.4.287^{commit}'
 
 ### 2.4 CodeHub 边界
 
+同步任务列表时保留 GitHub 与 CodeHub 按项目分流、混选搜索聚合、逐项目的失败原因、缓存提示和恢复后的清除行为。核对主进程的 github.listWorkItems 记录能定位仓库身份检查失败，原生 gh.exec 记录能区分调用结果，避免记录命令参数和查询正文。
+
 CodeHub 任务由独立页面和服务处理，使用 `codehub:*` RPC。BW 从已选项目推断 CodeHub 来源，同时保留版本范围及详情入口传入的明确任务来源。同步时从 [任务入口](../src/renderer/src/components/task-page/TaskPage.tsx)分别核对普通项目、版本任务和详情链接，再核对 CodeHub 的列表、筛选、详情、新建及项目切换。详细行为见 [CodeHub 特性](../docs/05-features/codehub/STATUS.md) 与 [CodeHub 指南](../docs/03-guide/codehub-cli.md)。
 
 BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListChrome.tsx)使用紧凑筛选、帮助和范围入口，GitHub Issue 列表的标签列可直接编辑。升级时检查头部结构、Issue 与 PR 切换、表头与数据行对齐，以及 CodeHub 筛选行上的帮助入口。
