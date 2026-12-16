@@ -50,7 +50,8 @@ export function planTeamHostRefresh(
   host: TeamDirectoryMember,
   offer: TeamPublishedLink,
   environments: readonly TeamSavedHost[],
-  hostKeyUniqueInDirectory = false
+  hostKeyUniqueInDirectory = false,
+  preserveOtherHosts = false
 ): TeamHostRefreshPlan {
   const keyOwners = environments.filter((environment) => keyMatches(environment, offer))
   const byPairing = keyOwners.find(
@@ -77,6 +78,9 @@ export function planTeamHostRefresh(
     : []
   const memberId = host.member_id
   const keyOwner = keyOwners[0]
+  if (preserveOtherHosts && keyOwners.length === 1 && keyOwner?.accessMode === 'full') {
+    return { action: 'skip', environmentId: null, removeEnvironmentIds: [], memberId }
+  }
   if (
     keyOwners.length > 1 ||
     (keyOwner &&
@@ -87,11 +91,13 @@ export function planTeamHostRefresh(
   ) {
     return { action: 'conflict', environmentId: null, removeEnvironmentIds: [], memberId }
   }
-  const target = keyOwner ?? memberMatches[0] ?? legacy[0]
-  const removeEnvironmentIds = [
-    ...memberMatches.filter((environment) => environment.id !== target?.id),
-    ...legacy.filter((environment) => environment.id !== target?.id)
-  ].map((environment) => environment.id)
+  const target = keyOwner ?? (preserveOtherHosts ? undefined : (memberMatches[0] ?? legacy[0]))
+  const removeEnvironmentIds = preserveOtherHosts
+    ? []
+    : [
+        ...memberMatches.filter((environment) => environment.id !== target?.id),
+        ...legacy.filter((environment) => environment.id !== target?.id)
+      ].map((environment) => environment.id)
   if (!target) {
     return { action: 'add', environmentId: null, removeEnvironmentIds, memberId }
   }

@@ -27,9 +27,15 @@ export class CodexStructuredSessionTeardown {
 
   close = async (sessionId: string, observeClose?: AgentSessionCloseObserver): Promise<boolean> => {
     this.deps.acquisitions.endings.retire(sessionId)
+    const session = this.deps.sessions.get(sessionId)
+    const interruptedTurnId =
+      session?.activeTurnIds?.size === 0 &&
+      !session.dispatchPending &&
+      !session.backgroundTasks.state?.tasks?.length
+        ? session.lastInterruptedTurnId
+        : undefined
     const connection =
-      this.deps.sessions.get(sessionId)?.connection ??
-      this.deps.acquisitions.get(sessionId)?.window.connection
+      session?.connection ?? this.deps.acquisitions.get(sessionId)?.window.connection
     try {
       const closed = this.settled(
         sessionId,
@@ -62,7 +68,21 @@ export class CodexStructuredSessionTeardown {
     } finally {
       const result = connection?.closeResult
       observeClose?.(
-        result ? { root: result.root, workload: result.tree ?? 'unverifiable' } : undefined
+        result
+          ? {
+              root: result.root,
+              workload: result.tree ?? 'unverifiable',
+              // Direct Windows children can exit voluntarily without a verifiable process tree.
+              ...(process.platform === 'win32' &&
+              interruptedTurnId &&
+              !connection?.relay &&
+              result.root === 'exited' &&
+              result.tree === 'unverifiable' &&
+              !result.killDelivered
+                ? { interruptedTurnId }
+                : {})
+            }
+          : undefined
       )
     }
   }

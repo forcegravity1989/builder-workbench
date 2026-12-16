@@ -313,7 +313,7 @@ class MonicaHandler(Handler):
                         os.environ["CODEX_CLI_PATH"] = cli
                     result = self.server.apply(item["patch"])
                 elif item["op"] == "retries":
-                    result = self.server.retries.snapshot()
+                    result = self.server.retries.snapshot(include_coverage=item.get("includeCoverage") is True)
                 elif item["op"] == "diagnostics":
                     enabled = item.get("enabled")
                     if enabled is not None and (type(enabled) is not bool or
