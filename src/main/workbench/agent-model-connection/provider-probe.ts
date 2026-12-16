@@ -1,6 +1,7 @@
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import {
   ModelIdSchema,
+  prioritizeAutoModels,
   ProviderProbeSchema,
   type ProviderProbe,
   type ProviderProbeResult,
@@ -14,14 +15,20 @@ const RESPONSE_MAX_BYTES = 2 * 1024 * 1024
 const MODEL_LIMIT = 500
 const PROMPT = 'Reply with OK.'
 
-function requestForProbe(url: URL, { protocol, model }: ProviderProbe, key: string): RequestInit {
+function requestForProbe(
+  url: URL,
+  { protocol, model }: ProviderProbe,
+  key: string | null
+): RequestInit {
   const headers: Record<string, string> = { Accept: 'application/json' }
   const path = url.pathname.replace(/\/+$/u, '')
   let body: Record<string, unknown> | undefined
   switch (protocol) {
     case 'openai-chat':
     case 'openai-responses':
-      headers.Authorization = `Bearer ${key}`
+      if (key) {
+        headers.Authorization = `Bearer ${key}`
+      }
       if (!model) {
         url.pathname = `${path}/models`
       } else if (protocol === 'openai-chat') {
@@ -33,7 +40,9 @@ function requestForProbe(url: URL, { protocol, model }: ProviderProbe, key: stri
       }
       break
     case 'anthropic': {
-      headers['x-api-key'] = key
+      if (key) {
+        headers['x-api-key'] = key
+      }
       headers['anthropic-version'] = '2023-06-01'
       const versioned = path.endsWith('/v1') ? path : `${path}/v1`
       url.pathname = `${versioned}/${model ? 'messages' : 'models'}`
@@ -45,7 +54,9 @@ function requestForProbe(url: URL, { protocol, model }: ProviderProbe, key: stri
       break
     }
     case 'gemini': {
-      headers['x-goog-api-key'] = key
+      if (key) {
+        headers['x-goog-api-key'] = key
+      }
       const versioned = /\/v\d+(?:(?:alpha|beta)\d*)?$/u.test(path) ? path : `${path}/v1beta`
       url.pathname = `${versioned}/models`
       if (model) {
@@ -116,7 +127,7 @@ function hasModelResponse(protocol: ProviderProtocol, data: Record<string, unkno
 function modelList(
   protocol: ProviderProtocol,
   data: Record<string, unknown>,
-  key: string
+  key: string | null
 ): ProviderProbeResult {
   const entries = protocol === 'gemini' ? data.models : data.data
   if (!Array.isArray(entries)) {
@@ -129,7 +140,7 @@ function modelList(
         ? entry.name.replace(/^models\//u, '')
         : entry.id
     const model = ModelIdSchema.safeParse(raw)
-    if (model.success && !model.data.includes(key)) {
+    if (model.success && (!key || !model.data.includes(key))) {
       models.add(model.data)
       if (models.size === MODEL_LIMIT) {
         break
@@ -138,7 +149,7 @@ function modelList(
   }
   return entries.length > 0 && models.size === 0
     ? { kind: 'invalid-response' }
-    : { kind: 'model-list', models: [...models] }
+    : { kind: 'model-list', models: prioritizeAutoModels([...models], (model) => model) }
 }
 
 function failure(status: number, model: string | undefined): ProviderProbeResult {
@@ -165,7 +176,7 @@ export async function probeModelProvider(
   const probe = parsed.data
   const url = new URL(probe.baseUrl)
   let key = probe.key
-  if (!key && probe.providerId) {
+  if (key === undefined && probe.providerId) {
     const saved = await store.read(probe.providerId)
     if (saved?.revision !== probe.expectedRevision) {
       return { kind: 'provider-changed' }
@@ -175,10 +186,26 @@ export async function probeModelProvider(
       key = saved.key
     }
   }
-  if (!key) {
-    return { kind: 'missing-key' }
-  }
+  return probeModelEndpoint(probe, key ?? null)
+}
 
+export async function probeModelEndpoint(
+  probe: ProviderProbe,
+  key: string | null
+): Promise<ProviderProbeResult> {
+  const first = await sendProbe(probe, key)
+  if (probe.model || key === null || first.kind === 'model-list') {
+    return first
+  }
+  const fallback = await sendProbe(probe, null)
+  if (fallback.kind === 'model-list') {
+    return { ...fallback, models: fallback.models.filter((model) => !model.includes(key)) }
+  }
+  return first
+}
+
+async function sendProbe(probe: ProviderProbe, key: string | null): Promise<ProviderProbeResult> {
+  const url = new URL(probe.baseUrl)
   const signal = AbortSignal.timeout(PROBE_TIMEOUT_MS)
   let response: Response
   try {

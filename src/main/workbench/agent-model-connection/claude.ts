@@ -20,7 +20,7 @@ export function claudeModelFields(
   { protocol, baseUrl, model, mappings }: NativeSelection,
   apiKey: string | null
 ): NativeField[] | null {
-  if (protocol !== 'anthropic' || !apiKey) {
+  if (protocol !== 'anthropic') {
     return null
   }
   const url = new URL(baseUrl)
@@ -28,7 +28,7 @@ export function claudeModelFields(
   return [
     { path: ['model'], value: model },
     { path: ['env', 'ANTHROPIC_BASE_URL'], value: url.href.replace(/\/$/u, '') },
-    { path: ['env', 'ANTHROPIC_API_KEY'], value: apiKey },
+    ...(apiKey ? [{ path: ['env', 'ANTHROPIC_API_KEY'], value: apiKey }] : []),
     ...(['haiku', 'sonnet', 'opus', 'fable'] as const).flatMap((field) =>
       mappings?.[field]
         ? [

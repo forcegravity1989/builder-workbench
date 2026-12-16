@@ -6,13 +6,17 @@ import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   ModelIdSchema,
+  prioritizeAutoModels,
   ProviderSaveSchema,
   ProviderProbeSchema,
+  type ModelConnectionApi,
+  type ModelConnectionResult,
   type ProviderProtocol,
   type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import { modelConnectionCall } from './model-connection-data'
 import {
+  BUILT_IN_KEY_STATUS,
   CONNECTION_ERROR,
   FailureDetails,
   PROBE_ERROR,
@@ -34,9 +38,10 @@ export function ModelProviderEditor({
   onCancel(): void
   onSaved(provider: ProviderSummary): void
 }): React.JSX.Element {
+  const builtIn = existing?.builtIn
   const [name, setName] = useState(existing?.name ?? '')
   const [apiKey, setApiKey] = useState('')
-  const [keyReady, setKeyReady] = useState(!existing)
+  const [keyReady, setKeyReady] = useState(!existing || !!builtIn)
   const [keyVisible, setKeyVisible] = useState(false)
   const [draft, setDraft] = useState(() => providerDraft(existing))
   const [activeProtocol, setActiveProtocol] = useState<ProviderProtocol>(
@@ -49,11 +54,12 @@ export function ModelProviderEditor({
   const [validation, setValidation] = useState('')
   const [failure, setFailure] = useState<OperationFailure | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
+  const fetchButton = useRef<HTMLButtonElement>(null)
   const operation = useRef(false)
   const providerId = existing?.id
   const providerRevision = existing?.revision
   useEffect(() => {
-    if (!providerId || !providerRevision) {
+    if (builtIn || !providerId || !providerRevision) {
       return
     }
     let cancelled = false
@@ -75,10 +81,11 @@ export function ModelProviderEditor({
     return () => {
       cancelled = true
     }
-  }, [providerId, providerRevision])
+  }, [builtIn, providerId, providerRevision])
   useLayoutEffect(() => {
-    nameInput.current?.focus()
-  }, [])
+    const firstControl = builtIn ? fetchButton.current : nameInput.current
+    firstControl?.focus()
+  }, [builtIn])
 
   function toggleModel(id: string, protocol: ProviderProtocol): void {
     setDraft((previous) => ({
@@ -117,6 +124,7 @@ export function ModelProviderEditor({
     const next = structuredClone(draft)
     const checks = { ...feedback }
     const messages = { ...listFeedback }
+    const discoveredOrder = new Set<string>()
     const queue = configured.flatMap((endpoint) =>
       (models ?? [undefined]).map((model) => ({ endpoint, model }))
     )
@@ -129,7 +137,7 @@ export function ModelProviderEditor({
               expectedRevision: existing?.revision,
               protocol: endpoint.protocol,
               baseUrl: endpoint.baseUrl,
-              key: apiKey.trim() || undefined,
+              key: builtIn ? undefined : apiKey.trim() || null,
               model
             })
             return parsed.success
@@ -156,9 +164,11 @@ export function ModelProviderEditor({
                 ? value.models.length
                   ? '已获取列表，模型响应尚未验证'
                   : '列表为空，可手填模型 ID'
-                : value
-                  ? PROBE_ERROR[value.kind]
-                  : '无法确认响应'
+                : builtIn && value?.kind === 'missing-key'
+                  ? '测试需要建木 API 密钥。请在「初始设置 → 建木账户」确认登录后重试。'
+                  : value
+                    ? PROBE_ERROR[value.kind]
+                    : '无法确认响应'
           if (model) {
             const success = value?.kind === 'model-response'
             checks[`${model}:${endpoint.protocol}`] = { success, message }
@@ -175,6 +185,7 @@ export function ModelProviderEditor({
             messages[endpoint.protocol] = message
             if (value?.kind === 'model-list') {
               for (const id of value.models) {
+                discoveredOrder.add(id)
                 let item = next.catalog.find((item) => item.id === id)
                 if (!item && next.catalog.length < 500) {
                   item = { id, protocols: [] }
@@ -195,6 +206,16 @@ export function ModelProviderEditor({
           }
         }
       }
+      if (!models) {
+        const byId = new Map(next.catalog.map((entry) => [entry.id, entry]))
+        next.catalog = prioritizeAutoModels(
+          [...new Set([...discoveredOrder, ...byId.keys()])].flatMap((id) => {
+            const entry = byId.get(id)
+            return entry ? [entry] : []
+          }),
+          ({ id }) => id
+        )
+      }
       setDraft(next)
       setFeedback(checks)
       setListFeedback(messages)
@@ -210,6 +231,20 @@ export function ModelProviderEditor({
     }
     setValidation('')
     setFailure(null)
+    if (draft.catalog.some((model) => !model.protocols.length)) {
+      setValidation('每个模型至少记录一种协议来源；可测试或手动启用协议，也可移除未关联模型。')
+      return
+    }
+    if (existing?.builtIn) {
+      await persist((api) =>
+        api.saveBuiltIn({
+          id: existing.id,
+          expectedRevision: existing.revision,
+          catalog: draft.catalog
+        })
+      )
+      return
+    }
     if (
       existing &&
       new Set(existing.endpoints.map(({ protocol }) => protocol)).size !== existing.endpoints.length
@@ -236,26 +271,28 @@ export function ModelProviderEditor({
       setValidation(`${PROTOCOL_NAME[invalid.protocol]} 需要有效 Base URL 和至少一个来源模型。`)
       return
     }
-    if (draft.catalog.some((model) => !model.protocols.length)) {
-      setValidation('每个模型至少记录一种协议来源；可测试或手动启用协议，也可移除未关联模型。')
-      return
-    }
     const parsed = ProviderSaveSchema.safeParse({
       id: existing?.id,
       expectedRevision: existing?.revision,
       name,
       endpoints,
       catalog: draft.catalog,
-      key: apiKey.trim() || undefined
+      key: apiKey.trim() || null
     })
     if (!parsed.success) {
       setValidation('核对供应商名称、密钥和协议地址格式后重试。')
       return
     }
+    await persist((api) => api.save(parsed.data))
+  }
+
+  async function persist(
+    run: (api: ModelConnectionApi) => Promise<ModelConnectionResult<ProviderSummary>>
+  ): Promise<void> {
     operation.current = true
     setBusy('save')
     try {
-      const result = await modelConnectionCall((api) => api.save(parsed.data))
+      const result = await modelConnectionCall(run)
       if (result.ok) {
         setApiKey('')
         onSaved(result.value)
@@ -289,7 +326,7 @@ export function ModelProviderEditor({
               id={id}
               required
               maxLength={120}
-              disabled={busy !== null}
+              disabled={busy !== null || !!builtIn}
               value={name}
               onChange={(event) => setName(event.currentTarget.value)}
             />
@@ -304,10 +341,15 @@ export function ModelProviderEditor({
                 adornment="trailing"
                 autoComplete="new-password"
                 spellCheck={false}
-                required={!existing}
                 maxLength={8192}
-                disabled={busy !== null || !keyReady}
-                placeholder={keyReady ? '输入此供应商的 API 密钥' : '正在读取 API 密钥…'}
+                disabled={busy !== null || !keyReady || !!builtIn}
+                placeholder={
+                  builtIn
+                    ? BUILT_IN_KEY_STATUS[builtIn]
+                    : keyReady
+                      ? '可留空；不托管代理密钥'
+                      : '正在读取 API 密钥…'
+                }
                 value={apiKey}
                 onChange={(event) => {
                   setApiKey(event.currentTarget.value)
@@ -322,7 +364,7 @@ export function ModelProviderEditor({
                     variant="outline"
                     size="icon-xs"
                     className="amc-secret-toggle"
-                    disabled={busy !== null || !keyReady}
+                    disabled={busy !== null || !keyReady || !!builtIn}
                     aria-label={keyVisible ? '隐藏 API 密钥' : '显示 API 密钥'}
                     aria-pressed={keyVisible}
                     onClick={() => setKeyVisible((visible) => !visible)}
@@ -358,7 +400,7 @@ export function ModelProviderEditor({
               id={id}
               type="url"
               maxLength={2048}
-              disabled={busy !== null}
+              disabled={busy !== null || !!builtIn}
               placeholder="留空表示未配置此协议"
               value={activeEndpoint.baseUrl}
               onChange={(event) => {
@@ -398,6 +440,7 @@ export function ModelProviderEditor({
             variant="outline"
             size="sm"
             disabled={busy !== null || !keyReady}
+            ref={fetchButton}
             onClick={() => void probe()}
           >
             获取模型

@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -23,12 +22,20 @@ import {
   type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import { ModelProviderEditor } from './ModelProviderEditor'
+import { ProviderAddSelect } from './ProviderAddSelect'
 import {
   modelConnectionCall,
   notifyModelConnectionChange,
   useModelConnectionOverview
 } from './model-connection-data'
-import { AGENT_NAME, FailureDetails, type OperationFailure } from './model-connection-ui'
+import {
+  AGENT_NAME,
+  BUILT_IN_KEY_STATUS,
+  CONNECTION_ERROR,
+  FailureDetails,
+  ProviderIcon,
+  type OperationFailure
+} from './model-connection-ui'
 import {
   finishProviderVisit,
   MODEL_PROVIDERS_SECTION_ID,
@@ -55,6 +62,8 @@ export function ModelProvidersSettings(): React.JSX.Element {
   const [deleting, setDeleting] = useState<ProviderSummary | null>(null)
   const [deleteFailure, setDeleteFailure] = useState<OperationFailure | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
+  const [addingBuiltIn, setAddingBuiltIn] = useState(false)
+  const addInFlight = useRef(false)
   const addButton = useRef<HTMLButtonElement>(null)
   const deleteButton = useRef<HTMLButtonElement | null>(null)
   const deleteInFlight = useRef(false)
@@ -116,7 +125,26 @@ export function ModelProvidersSettings(): React.JSX.Element {
     }
   }
 
-  const disabled = phase !== 'ready' || editor !== null || deleting !== null
+  async function addBuiltIn(id: string): Promise<void> {
+    if (addInFlight.current) {
+      return
+    }
+    addInFlight.current = true
+    setAddingBuiltIn(true)
+    const result = await modelConnectionCall((api) => api.addBuiltIn(id))
+    addInFlight.current = false
+    setAddingBuiltIn(false)
+    if (result.ok) {
+      focusOnRead.current = result.value.id
+      notifyModelConnectionChange()
+      toast.success('供应商已添加。')
+    } else {
+      void refresh()
+      toast.error(CONNECTION_ERROR[result.code])
+    }
+  }
+
+  const disabled = phase !== 'ready' || editor !== null || deleting !== null || addingBuiltIn
 
   return (
     <div lang="zh" id={MODEL_PROVIDERS_SECTION_ID}>
@@ -125,22 +153,13 @@ export function ModelProvidersSettings(): React.JSX.Element {
         title="模型供应商"
         description="同一把 API 密钥可以用于这个供应商的多种协议。订阅账户另行管理。"
         action={
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                ref={addButton}
-                type="button"
-                aria-label="添加模型供应商"
-                variant="outline"
-                size="icon-sm"
-                disabled={disabled}
-                onClick={() => setEditor({ provider: null })}
-              >
-                <Plus />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent lang="zh">添加模型供应商</TooltipContent>
-          </Tooltip>
+          <ProviderAddSelect
+            triggerRef={addButton}
+            missing={data?.missingBuiltIns ?? []}
+            disabled={disabled}
+            onCustom={() => setEditor({ provider: null })}
+            onBuiltIn={(id) => void addBuiltIn(id)}
+          />
         }
       >
         {returnAgent && (
@@ -187,10 +206,12 @@ export function ModelProvidersSettings(): React.JSX.Element {
         )}
         {phase === 'ready' && !data?.providers.length && !editor && (
           <div className="amc-provider-row" data-settings-row="">
-            <p className="amc-note">还没有模型供应商。可添加公司网关或自备 API 密钥。</p>
-            <Button type="button" size="sm" onClick={() => setEditor({ provider: null })}>
-              添加模型供应商
-            </Button>
+            <p className="amc-note">还没有模型供应商。点「＋」添加。</p>
+          </div>
+        )}
+        {addingBuiltIn && (
+          <div className="amc-provider-row" data-settings-row="" role="status">
+            <p className="amc-note">正在添加内置供应商并获取模型…</p>
           </div>
         )}
         {data?.providers
@@ -205,23 +226,30 @@ export function ModelProvidersSettings(): React.JSX.Element {
               )
             return (
               <div key={provider.id} className="amc-provider-row" data-settings-row="">
-                <div className="amc-provider-meta">
-                  <h4 className="amc-heading">{provider.name}</h4>
-                  <p className="amc-note">
-                    {provider.endpoints.length} 种协议 ·{' '}
-                    {provider.keyHint ? (
-                      <>
-                        密钥尾号 <code className="amc-literal">••••{provider.keyHint}</code>
-                      </>
-                    ) : (
-                      '密钥已保存'
-                    )}
-                  </p>
-                  {users.length > 0 && (
+                <div className="amc-provider-identity">
+                  <ProviderIcon builtIn={!!provider.builtIn} />
+                  <div className="amc-provider-meta">
+                    <h4 className="amc-heading">{provider.name}</h4>
                     <p className="amc-note">
-                      由 {users.map((agent) => AGENT_NAME[agent]).join('、')} 使用，暂不能删除。
+                      {provider.endpoints.length} 种协议 ·{' '}
+                      {provider.builtIn ? (
+                        BUILT_IN_KEY_STATUS[provider.builtIn]
+                      ) : provider.keyConfigured === false ? (
+                        '不托管密钥'
+                      ) : provider.keyHint ? (
+                        <>
+                          密钥尾号 <code className="amc-literal">••••{provider.keyHint}</code>
+                        </>
+                      ) : (
+                        '密钥已保存'
+                      )}
                     </p>
-                  )}
+                    {users.length > 0 && (
+                      <p className="amc-note">
+                        由 {users.map((agent) => AGENT_NAME[agent]).join('、')} 使用，暂不能删除。
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="amc-actions">
                   <Button
@@ -291,7 +319,11 @@ export function ModelProvidersSettings(): React.JSX.Element {
           >
             <DialogHeader>
               <DialogTitle>删除供应商</DialogTitle>
-              <DialogDescription>删除保存的地址、模型和密钥，不会改动订阅账户。</DialogDescription>
+              <DialogDescription>
+                {deleting.builtIn
+                  ? '删除会清除本机模型设置。之后可从加号重新添加，不会找回旧编辑。'
+                  : '删除保存的地址、模型和密钥，不会改动订阅账户。'}
+              </DialogDescription>
             </DialogHeader>
             <p className="amc-heading">{deleting.name}</p>
             {deleteFailure && (

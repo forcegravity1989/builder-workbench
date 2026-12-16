@@ -25,6 +25,7 @@ import {
   renderMobileSettingsSection,
   renderOrcaAccountSettingsSection,
   renderW3AccountSettingsSection,
+  renderJianmuAccountSettingsSection,
   renderSetupGuideSettingsSection,
   renderShareSkillsSettingsSection,
   renderSharedLinksSettingsSection,
@@ -137,6 +138,7 @@ export function renderSettingsPage(
             !model.isWebClient &&
             !isBotsSettingsSection(model.activeSectionId) &&
             model.activeSectionId !== 'w3-account' &&
+            model.activeSectionId !== 'jianmu-account' &&
             shouldShowSettingsHostScopePicker(
               model.settingsHostScope,
               model.runtimeEnvironments
@@ -185,6 +187,7 @@ export function renderSettingsPage(
                   {renderDesktopCapabilitySettingsSections(context, t)}
                   {renderOrcaAccountSettingsSection(context, t)}
                   {renderW3AccountSettingsSection(context, t)}
+                  {renderJianmuAccountSettingsSection(context)}
                   {renderSetupGuideSettingsSection(context, t)}
                   {renderGeneralSettingsSection(context, t)}
                   {renderWorkspaceCleanupSettingsSection(context, t)}

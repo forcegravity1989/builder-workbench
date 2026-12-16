@@ -15,6 +15,10 @@ import { normalizeGlobalWindowsRuntimeDefault } from '../../../../shared/executi
 import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../../shared/execution-host/project-runtime-legacy-migration'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 
+export const JIANMU_ACCOUNT_SECTION_ID = 'jianmu-account'
+export const JIANMU_ACCOUNT_TITLE = '建木账户'
+export const JIANMU_ACCOUNT_SEARCH = ['建木', 'Jianmu', 'MaaS']
+export const JIANMU_ACCOUNT_DESCRIPTION = '登录建木以获取内置模型供应商的个人 API 密钥。'
 export const MODEL_PROVIDERS_SECTION_ID = 'workbench-model-providers'
 export const MODEL_PROVIDER_ACCOUNTS_DESCRIPTION = '管理本机模型供应商及原有订阅账户。'
 

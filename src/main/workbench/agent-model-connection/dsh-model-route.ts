@@ -88,7 +88,7 @@ function buildModelFields(
   ref: string | null
 ): NativeField[] | null {
   const id = providerId(selection)
-  if (!id || !ref || selection.protocol !== 'openai-chat') {
+  if (!id || selection.protocol !== 'openai-chat') {
     return null
   }
   const route = routePath(config)
@@ -100,7 +100,7 @@ function buildModelFields(
       value: {
         api: 'openai-completions',
         baseURL: selection.baseUrl,
-        apiKeyEnv: ref,
+        ...(ref ? { apiKeyEnv: ref } : {}),
         models: [{ id: selection.model }],
         // The native TUI otherwise backfills this field on first bind.
         retryPolicy: {
@@ -164,12 +164,14 @@ export async function inspectDshModelRoute({
   path,
   before,
   after,
-  applied
+  applied,
+  previousUnmanaged
 }: {
   path: string
   before: DshProfileConfig
   after: DshProfileConfig
   applied: NativeSelection | null
+  previousUnmanaged?: NativeSelection
 }): Promise<DshModelRouteInspection> {
   const { homePatch, legacySettings, preference, credentials } = dshProfileLocations(path)
   let readingPath = path
@@ -214,19 +216,27 @@ export async function inspectDshModelRoute({
       return { kind: 'unknown', path: preference }
     }
     const old = providerFor(before, saved)
-    if (!old || typeof old.apiKeyEnv !== 'string') {
-      return { kind: 'unknown', path: preference }
-    }
-    readingPath = credentials
-    const key = await readDshCredentialRef(credentials, old.apiKeyEnv)
-    if (!key) {
-      return { kind: 'unknown', path: preference }
-    }
     const next = providerFor(after, saved)
+    if (!old) {
+      return { kind: 'unknown', path: preference }
+    }
+    if (typeof old.apiKeyEnv === 'string') {
+      readingPath = credentials
+      const key = await readDshCredentialRef(credentials, old.apiKeyEnv)
+      if (!key) {
+        return { kind: 'unknown', path: preference }
+      }
+      snapshots.push({ ...snapshot(credentials, key), ref: old.apiKeyEnv })
+    } else if (
+      old.apiKeyEnv !== undefined ||
+      !previousUnmanaged ||
+      saved.provider !== providerId(previousUnmanaged)
+    ) {
+      return { kind: 'unknown', path: preference }
+    }
     if (!next || !isDeepStrictEqual(next, old)) {
       return { kind: 'dependent', path: preference }
     }
-    snapshots.push({ ...snapshot(credentials, key), ref: old.apiKeyEnv })
     return {
       kind: 'ready',
       snapshots,

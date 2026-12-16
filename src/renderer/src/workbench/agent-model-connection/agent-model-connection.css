@@ -108,6 +108,38 @@
   padding-block: 12px;
 }
 
+.amc-provider-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.amc-provider-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+  color: var(--muted-foreground);
+}
+
+[data-slot='select-item'] .amc-provider-icon,
+[data-slot='select-value'] .amc-provider-icon {
+  width: 16px;
+  height: 16px;
+}
+
+[data-slot='select-trigger'].amc-add-provider {
+  width: 28px;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.amc-add-provider > svg:last-child {
+  display: none;
+}
+
 .amc-provider-meta {
   min-width: 0;
   flex: 1 1 12rem;

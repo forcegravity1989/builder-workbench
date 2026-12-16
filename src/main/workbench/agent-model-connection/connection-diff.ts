@@ -117,14 +117,18 @@ export function nativeConnectionDiffs(
       )
     }
   ]
-  const credential = next?.credential ?? previous?.credential
-  if (credential && credential.kind !== 'environment' && credential.kind !== 'settings') {
+  const credential =
+    next?.credential.kind === 'unmanaged'
+      ? previous?.credential
+      : (next?.credential ?? previous?.credential)
+  if (credential?.kind === 'managed' || credential?.kind === 'dsh-ref') {
     diffs.push({
       path: credential.path,
       private: true,
-      text: next
-        ? '凭据内容不展示。先保存新的 Monica 私有凭据，再发布引用；旧凭据仍被引用时保留。'
-        : '凭据内容不展示。仅移除不再被接入或恢复配置引用的 Monica 凭据。'
+      text:
+        next && next.credential.kind !== 'unmanaged'
+          ? '凭据内容不展示。先保存新的 Monica 私有凭据，再发布引用；旧凭据仍被引用时保留。'
+          : '凭据内容不展示。仅移除不再被接入或恢复配置引用的 Monica 凭据。'
     })
   }
   return diffs

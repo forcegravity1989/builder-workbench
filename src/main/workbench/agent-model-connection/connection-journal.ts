@@ -10,6 +10,7 @@ import { readModelConnectionFile, writeModelConnectionFile } from './model-conne
 
 const DshRefSchema = z.string().regex(/^MONICA_MODEL_[A-F0-9]{32}$/u)
 const CredentialSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('unmanaged') }),
   z.object({ kind: z.literal('managed'), path: z.string(), digest: z.string() }),
   z.object({ kind: z.literal('dsh-ref'), path: z.string(), ref: DshRefSchema, digest: z.string() }),
   z.object({

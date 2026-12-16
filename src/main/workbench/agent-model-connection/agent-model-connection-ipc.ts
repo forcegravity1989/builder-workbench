@@ -2,6 +2,7 @@ import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { z, type ZodType } from 'zod'
 import {
+  BuiltInProviderSaveSchema,
   ModelConnectionAgentSchema,
   ModelConnectionCommitSchema,
   ModelConnectionPreviewInputSchema,
@@ -14,6 +15,8 @@ import {
 import { isTrustedBrowserRenderer } from '../../ipc/browser/browser-renderer-trust'
 import type { Store } from '../../persistence/loading-store/store'
 import { createModelConnections } from './connections'
+import { createBuiltInProviders } from './built-in-providers'
+import { createJianmuAccount } from './jianmu-account'
 import { ModelConnectionFailure } from './native-transaction'
 import { createModelProviderStore, ProviderStoreError } from './provider-store'
 import { probeModelProvider } from './provider-probe'
@@ -53,21 +56,47 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
+  const jianmu = createJianmuAccount()
+  const builtIns = createBuiltInProviders(jianmu, providers)
   const connections = createModelConnections({
     file: join(root, 'connections.json'),
     resolveNativeTarget: (agent) => resolveModelConnectionTarget(store, agent),
-    getProvider: providers.read
+    getProvider: (id) => (builtIns.has(id) ? builtIns.read(id) : providers.read(id)),
+    verifyProvider: builtIns.verify
   })
-  register('list', z.undefined(), async () => ({
-    ...(await connections.list()),
-    providers: await providers.list()
-  }))
+  register('list', z.undefined(), async () => {
+    const [active, builtIn, custom] = await Promise.all([
+      connections.list(),
+      builtIns.list(),
+      providers.list()
+    ])
+    return { ...active, ...builtIn, providers: [...builtIn.providers, ...custom] }
+  })
+  register('jianmu-status', z.undefined(), jianmu.status)
+  register('jianmu-sign-in', z.undefined(), jianmu.signIn)
+  register('jianmu-cancel-sign-in', z.undefined(), async () => {
+    jianmu.cancelSignIn()
+    return null
+  })
+  register('jianmu-sign-out', z.undefined(), () =>
+    connections.transaction(async () => {
+      try {
+        return await jianmu.signOut()
+      } finally {
+        builtIns.invalidate()
+      }
+    })
+  )
+  register('add-built-in', z.string().uuid(), builtIns.add)
+  register('save-built-in', BuiltInProviderSaveSchema, (input) =>
+    connections.transaction(() => builtIns.save(input))
+  )
   register('read-provider-key', ProviderRevisionSchema, async ({ id, expectedRevision }) => {
     const provider = await providers.read(id)
     if (!provider || provider.revision !== expectedRevision) {
       throw new ProviderStoreError('conflict')
     }
-    return provider.key
+    return provider.key ?? ''
   })
   register('save', ProviderSaveSchema, (input) =>
     connections.transaction(() => providers.save(input))
@@ -75,11 +104,16 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   register('remove-provider', ProviderDeleteSchema, (input) =>
     connections.transaction(async () => {
       await connections.assertProviderUnused(input.id)
-      await providers.remove(input.id, input.expectedRevision)
+      const remove = builtIns.has(input.id) ? builtIns.remove : providers.remove
+      await remove(input.id, input.expectedRevision)
       return null
     })
   )
-  register('probe', ProviderProbeSchema, (input) => probeModelProvider(input, providers))
+  register('probe', ProviderProbeSchema, (input) =>
+    input.providerId && builtIns.has(input.providerId)
+      ? builtIns.probe(input)
+      : probeModelProvider(input, providers)
+  )
   register('inspect', ModelConnectionAgentSchema, connections.inspect)
   register('preview', ModelConnectionPreviewInputSchema, connections.preview)
   register('commit', ModelConnectionCommitSchema, connections.commit)

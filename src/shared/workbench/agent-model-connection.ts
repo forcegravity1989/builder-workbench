@@ -15,6 +15,15 @@ export function isOpenCodeModelConnectionAgent(agent: ModelConnectionAgent): boo
   return agent === 'opencode' || agent === 'opencode2'
 }
 
+export function prioritizeAutoModels<T>(items: readonly T[], id: (item: T) => string): T[] {
+  const auto: T[] = []
+  const remaining: T[] = []
+  for (const item of items) {
+    ;(/^auto/iu.test(id(item)) ? auto : remaining).push(item)
+  }
+  return auto.concat(remaining)
+}
+
 export const ModelIdSchema = z
   .string()
   .trim()
@@ -54,7 +63,7 @@ export const ProviderEndpointSchema = z.object({
   id: z.string().uuid(),
   protocol: ProviderProtocolSchema,
   baseUrl: BaseUrlSchema,
-  models: z.array(ModelIdSchema).min(1).max(500)
+  models: z.array(ModelIdSchema).max(500)
 })
 export type ProviderEndpoint = z.infer<typeof ProviderEndpointSchema>
 
@@ -84,10 +93,23 @@ export function isProviderModelEnabled(
   return source?.enabled ?? provider.catalog === undefined
 }
 
+export const ProviderCatalogSchema = z
+  .array(ProviderModelSchema)
+  .max(500)
+  .refine(
+    (catalog) =>
+      new Set(catalog.map(({ id }) => id)).size === catalog.length &&
+      catalog.every(
+        ({ protocols }) =>
+          new Set(protocols.map(({ protocol }) => protocol)).size === protocols.length
+      ),
+    'Model identifiers and their protocol sources must be unique.'
+  )
+
 const ProviderFields = {
   name: z.string().trim().min(1).max(120),
   endpoints: z.array(ProviderEndpointSchema).min(1).max(12),
-  catalog: z.array(ProviderModelSchema).max(500).optional()
+  catalog: ProviderCatalogSchema.optional()
 }
 
 const ProviderKeySchema = z
@@ -105,7 +127,7 @@ export const ProviderSaveSchema = z
     ...ProviderFields,
     id: z.string().uuid().optional(),
     expectedRevision: z.number().int().positive().optional(),
-    key: ProviderKeySchema.optional()
+    key: ProviderKeySchema.nullable().optional()
   })
   .refine(
     ({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length,
@@ -116,22 +138,21 @@ export const ProviderSaveSchema = z
     'Configure at most one address for each protocol.'
   )
   .refine(
+    ({ endpoints }) => endpoints.every(({ models }) => models.length > 0),
+    'Custom provider endpoints need at least one model source.'
+  )
+  .refine(
     ({ catalog, endpoints }) =>
       !catalog ||
-      (new Set(catalog.map(({ id }) => id)).size === catalog.length &&
-        catalog.every(
-          ({ protocols }) =>
-            new Set(protocols.map(({ protocol }) => protocol)).size === protocols.length
-        ) &&
-        endpoints.every((endpoint) =>
-          endpoint.models.every((id) =>
-            catalog.some(
-              (model) =>
-                model.id === id &&
-                model.protocols.some(({ protocol }) => protocol === endpoint.protocol)
-            )
+      endpoints.every((endpoint) =>
+        endpoint.models.every((id) =>
+          catalog.some(
+            (model) =>
+              model.id === id &&
+              model.protocols.some(({ protocol }) => protocol === endpoint.protocol)
           )
-        )),
+        )
+      ),
     'Model protocol provenance must match the configured endpoints.'
   )
 export type ProviderSave = z.infer<typeof ProviderSaveSchema>
@@ -140,7 +161,9 @@ export const ProviderSummarySchema = z.object({
   ...ProviderFields,
   id: z.string().uuid(),
   revision: z.number().int().positive(),
-  keyHint: z.string().max(4)
+  keyHint: z.string().max(4),
+  keyConfigured: z.boolean().optional(),
+  builtIn: z.enum(['signed-out', 'unassigned', 'failed', 'ready']).optional()
 })
 export type ProviderSummary = z.infer<typeof ProviderSummarySchema>
 
@@ -149,13 +172,18 @@ export const ProviderRevisionSchema = z.object({
   expectedRevision: z.number().int().positive()
 })
 export const ProviderDeleteSchema = ProviderRevisionSchema
+export const BuiltInProviderSaveSchema = ProviderRevisionSchema.extend({
+  catalog: ProviderCatalogSchema
+}).strict()
+export type BuiltInProviderSave = z.infer<typeof BuiltInProviderSaveSchema>
+export type BuiltInProviderOption = Pick<ProviderSummary, 'id' | 'name'>
 
 export const ProviderProbeSchema = z.object({
   providerId: z.string().uuid().optional(),
   expectedRevision: z.number().int().positive().optional(),
   protocol: ProviderProtocolSchema,
   baseUrl: BaseUrlSchema,
-  key: ProviderKeySchema.optional(),
+  key: ProviderKeySchema.nullable().optional(),
   model: ModelIdSchema.optional()
 })
 export type ProviderProbe = z.infer<typeof ProviderProbeSchema>
@@ -197,6 +225,7 @@ export const ModelConnectionPreviewInputSchema = z.discriminatedUnion('action', 
   z.object({
     agent: ModelConnectionAgentSchema,
     action: z.literal('apply'),
+    automatic: z.literal(true).optional(),
     selection: ModelConnectionSelectionSchema
   }),
   z.object({ agent: ModelConnectionAgentSchema, action: z.literal('disconnect') })
@@ -215,6 +244,7 @@ export const ModelConnectionSummarySchema = ModelConnectionSelectionSchema.exten
   baseUrl: BaseUrlSchema,
   protocol: ProviderProtocolSchema,
   appliedRevision: z.number().int().positive(),
+  managesKey: z.boolean().optional(),
   path: z.string().min(1)
 })
 export type ModelConnectionSummary = z.infer<typeof ModelConnectionSummarySchema>
@@ -249,6 +279,7 @@ export type ModelConnectionInspection =
   | { kind: 'unavailable'; reason: NativeUnavailableReason }
 
 export type ModelConnectionCredential =
+  | { kind: 'unmanaged' }
   | { kind: 'managed'; path: string; ref?: string }
   | { kind: 'settings'; path: string }
   | { kind: 'environment'; name: string }
@@ -295,11 +326,22 @@ export type ModelConnectionResult<T> =
 
 export type ModelConnectionOverview = {
   providers: ProviderSummary[]
+  missingBuiltIns: BuiltInProviderOption[]
   connections: ModelConnectionSummary[]
   connectionIssues: Partial<Record<ModelConnectionAgent, 'conflict' | 'credential' | 'unknown'>>
 }
 
+export type JianmuAccountStatus =
+  | { kind: 'signed-in'; name: string }
+  | { kind: 'signed-out' | 'cancelled' | 'unavailable' }
+
 export type ModelConnectionApi = {
+  jianmuStatus(): Promise<ModelConnectionResult<JianmuAccountStatus>>
+  jianmuSignIn(): Promise<ModelConnectionResult<JianmuAccountStatus>>
+  jianmuCancelSignIn(): Promise<ModelConnectionResult<null>>
+  jianmuSignOut(): Promise<ModelConnectionResult<JianmuAccountStatus>>
+  addBuiltIn(id: string): Promise<ModelConnectionResult<ProviderSummary>>
+  saveBuiltIn(input: BuiltInProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
   list(): Promise<ModelConnectionResult<ModelConnectionOverview>>
   readProviderKey(
     input: z.infer<typeof ProviderRevisionSchema>

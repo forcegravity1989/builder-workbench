@@ -26,7 +26,7 @@ import type { NativeAvailability, NativeField } from './native-target'
 import { connectionOwnerAtPath, sameConnectionOwner } from './connection-owner'
 import { ModelConnectionFailure, readNativeConfig } from './native-transaction'
 
-type ProviderWithKey = ProviderSummary & { key: string }
+type ProviderWithKey = ProviderSummary & { key: string | null }
 type Pending = NonNullable<ConnectionJournal['pending']>
 
 function touches(left: string[], right: string[]): boolean {
@@ -112,6 +112,7 @@ async function buildNextConnection(
     path,
     providerName: provider.name,
     appliedRevision: provider.revision,
+    managesKey: provider.key !== null,
     protocol: endpoint.protocol,
     baseUrl: endpoint.baseUrl
   }
@@ -119,7 +120,9 @@ async function buildNextConnection(
     assertUnowned(state, summary, [{ path: ['model'], value: selection.model }])
   }
   let credential: AppliedConnection['credential']
-  if (target.credential.kind === 'settings') {
+  if (provider.key === null) {
+    credential = { kind: 'unmanaged' }
+  } else if (target.credential.kind === 'settings') {
     credential = {
       kind: 'settings',
       path,
@@ -172,7 +175,7 @@ async function buildNextConnection(
     throw new ModelConnectionFailure('incompatible')
   }
   assertUnowned(state, summary, patches)
-  return { summary, target, credential, patches, key: provider.key }
+  return { summary, target, credential, patches, key: provider.key ?? undefined }
 }
 
 export async function planConnection(
@@ -245,6 +248,15 @@ export async function planConnection(
     notices = availability.target.notices ?? []
     runtimeRevision = availability.target.runtimeRevision
     operationVersion = availability.target.version
+  }
+  if (
+    current &&
+    previous &&
+    input.action === 'apply' &&
+    input.automatic &&
+    (current.credential.kind === 'unmanaged') !== (previous.credential.kind === 'unmanaged')
+  ) {
+    throw new ModelConnectionFailure('stale-preview', { path })
   }
   const config = previousConfig ?? (await readNativeConfig(path, input.agent))
   if (input.agent === 'claude' && config.kind === 'jsonc') {
@@ -349,7 +361,9 @@ export async function planConnection(
           path,
           before: config,
           after: parseDshProfileConfig(contents),
-          applied: current?.summary ?? null
+          applied: current?.summary ?? null,
+          previousUnmanaged:
+            previous?.credential.kind === 'unmanaged' ? previous.summary : undefined
         })
       : null
   if (routeInspection && routeInspection.kind !== 'ready') {

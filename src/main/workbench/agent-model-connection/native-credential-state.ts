@@ -11,7 +11,7 @@ import { readManagedCredential } from './native-credential'
 export async function managedCredentialMatches(
   credential: AppliedConnection['credential']
 ): Promise<boolean> {
-  if (credential.kind === 'environment') {
+  if (credential.kind === 'unmanaged' || credential.kind === 'environment') {
     return true
   }
   if (credential.kind === 'settings') {

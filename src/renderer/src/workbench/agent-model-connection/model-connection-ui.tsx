@@ -1,3 +1,4 @@
+import { Server } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { Label } from '@/components/ui/label'
 import {
@@ -13,9 +14,26 @@ import type {
   ModelConnectionResult,
   NativeUnavailableReason,
   ProviderProbeResult,
-  ProviderProtocol
+  ProviderProtocol,
+  ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
+import maasMark from './maas-mark.svg'
 import './agent-model-connection.css'
+
+export const BUILT_IN_KEY_STATUS: Record<NonNullable<ProviderSummary['builtIn']>, string> = {
+  'signed-out': '未登录建木',
+  unassigned: '当前账号未分配密钥',
+  failed: '无法获取密钥',
+  ready: '已从建木取得密钥'
+}
+
+export function ProviderIcon({ builtIn }: { builtIn: boolean }): React.JSX.Element {
+  return builtIn ? (
+    <img className="amc-provider-icon" src={maasMark} alt="" />
+  ) : (
+    <Server className="amc-provider-icon" aria-hidden="true" />
+  )
+}
 
 export const AGENT_NAME: Record<ModelConnectionAgent, string> = {
   claude: 'Claude Code',
@@ -102,7 +120,12 @@ export function SettingField({
   )
 }
 
-export type ModelSettingOption = { value: string; label: string; description?: string }
+export type ModelSettingOption = {
+  value: string
+  label: string
+  description?: string
+  icon?: ReactNode
+}
 
 export function ModelSettingSelect({
   id,
@@ -142,6 +165,7 @@ export function ModelSettingSelect({
             textValue={option.label}
             description={option.description}
           >
+            {option.icon}
             {option.label}
           </SelectItem>
         ))}

@@ -36,7 +36,7 @@ export function openCodeModelFields(
   const credential = credentialToken(credentialPath)
   if (
     !id ||
-    !credential ||
+    (credentialPath !== null && !credential) ||
     selection.protocol !== 'openai-chat' ||
     !isOpenCodeModelConnectionId(selection.model) ||
     /\{(?:env|file):/u.test(selection.baseUrl) ||
@@ -68,7 +68,14 @@ export function openCodeModelFields(
       path: [...provider, format === 'v2' ? 'settings' : 'options', 'baseURL'],
       value: selection.baseUrl
     },
-    { path: [...provider, format === 'v2' ? 'settings' : 'options', 'apiKey'], value: credential },
+    ...(credential
+      ? [
+          {
+            path: [...provider, format === 'v2' ? 'settings' : 'options', 'apiKey'],
+            value: credential
+          }
+        ]
+      : []),
     ...models.map((model) => ({ path: [...provider, 'models', model, 'name'], value: model })),
     ...(selection.mappings?.small
       ? [

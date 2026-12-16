@@ -7,20 +7,16 @@ import {
   CircleUserRound,
   Globe,
   Loader2,
-  LogIn,
-  LogOut,
-  RefreshCw,
-  ShieldCheck
+  LogOut
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+  AccountCardShell,
+  AccountFailureCard,
+  AccountSignOutDialog,
+  AccountWaitingCard,
+  AccountWelcomeCard
+} from '../AccountSessionCards'
 import { translate } from '@/i18n/i18n'
 import type { W3OpenWebResult } from '../../../../../../shared/w3-account'
 import { toW3AccountView, type W3AccountView } from './w3-account-view-model'
@@ -71,143 +67,84 @@ function failureMessage(reason: Extract<W3AccountView, { kind: 'failed' }>['reas
   }
 }
 
-function CardShell({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <div className="rounded-xl border border-border bg-card p-6 shadow-xs">{children}</div>
-}
-
-function WelcomeCard({
-  onSync,
-  onStart
-}: {
-  onSync: () => void
-  onStart: () => void
-}): React.JSX.Element {
+function WelcomeCard({ onSync, onStart }: { onSync(): void; onStart(): void }): React.JSX.Element {
   return (
-    <div className="mx-auto w-full max-w-[520px]">
-      <CardShell>
-        <div className="flex flex-col items-center text-center">
-          <div className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-            <ShieldCheck className="size-7" />
-          </div>
-          <h3 className="mt-4 text-lg font-semibold">
-            {translate('auto.components.settings.w3Account.welcomeHeading', 'Welcome back')}
-          </h3>
-          <p className="mt-2 max-w-[380px] text-sm leading-6 text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.welcomeBody',
-              'Use your W3 account to sign in. Internal sites in the built-in browser will reuse this sign-in.'
-            )}
-          </p>
-          <Button type="button" size="lg" className="mt-6 min-w-[240px]" onClick={onSync}>
-            <RefreshCw className="size-4" />
-            {translate(
-              'auto.components.settings.w3Account.syncButton',
-              'Reuse sign-in from system browser'
-            )}
-          </Button>
-          <div className="mt-2">
-            <Button type="button" variant="ghost" size="sm" onClick={onStart}>
-              <LogIn className="size-4" />
-              {translate(
-                'auto.components.settings.w3Account.signInButton',
-                'Sign in with Huawei W3'
-              )}
-            </Button>
-          </div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.welcomeFineprint',
-              'No password needed. Whether it is passwordless depends on your W3 session and company policy.'
-            )}
-          </p>
-        </div>
-      </CardShell>
-    </div>
+    <AccountWelcomeCard
+      title={translate('auto.components.settings.w3Account.welcomeHeading', 'Welcome back')}
+      body={translate(
+        'auto.components.settings.w3Account.welcomeBody',
+        'Use your W3 account to sign in. Internal sites in the built-in browser will reuse this sign-in.'
+      )}
+      reuse={{
+        label: translate(
+          'auto.components.settings.w3Account.syncButton',
+          'Reuse sign-in from system browser'
+        ),
+        run: onSync
+      }}
+      manual={{
+        label: translate(
+          'auto.components.settings.w3Account.signInButton',
+          'Sign in with Huawei W3'
+        ),
+        run: onStart
+      }}
+      note={translate(
+        'auto.components.settings.w3Account.welcomeFineprint',
+        'No password needed. Whether it is passwordless depends on your W3 session and company policy.'
+      )}
+    />
   )
 }
 
 function SyncPendingCard({ onCancel }: { onCancel: () => void }): React.JSX.Element {
   return (
-    <div className="mx-auto w-full max-w-[520px]">
-      <CardShell>
-        <div className="flex flex-col items-center text-center">
-          <div className="grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
-            <Loader2 className="size-7 animate-spin" />
-          </div>
-          <h3 className="mt-4 text-lg font-semibold">
-            {translate(
-              'auto.components.settings.w3Account.syncPendingHeading',
-              'Reusing sign-in from system browser…'
-            )}
-          </h3>
-          <p className="mt-2 max-w-[380px] text-sm leading-6 text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.syncPendingBody',
-              'A temporary system browser session completes the passwordless sign-in for you. No action needed.'
-            )}
-          </p>
-          <Button type="button" size="lg" className="mt-6 min-w-[240px]" disabled>
-            <Loader2 className="size-4 animate-spin" />
-            {translate('auto.components.settings.w3Account.syncPendingButton', 'Syncing…')}
-          </Button>
-          <div className="mt-2">
-            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-              {translate('auto.components.settings.w3Account.syncPendingCancel', 'Cancel sync')}
-            </Button>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.syncPendingFineprint',
-              'Sign-in completes when the W3 account API confirms a valid identity; this page updates automatically.'
-            )}
-          </p>
-        </div>
-      </CardShell>
-    </div>
+    <AccountWaitingCard
+      title={translate(
+        'auto.components.settings.w3Account.syncPendingHeading',
+        'Reusing sign-in from system browser…'
+      )}
+      body={translate(
+        'auto.components.settings.w3Account.syncPendingBody',
+        'A temporary system browser session completes the passwordless sign-in for you. No action needed.'
+      )}
+      waiting={translate('auto.components.settings.w3Account.syncPendingButton', 'Syncing…')}
+      cancel={{
+        label: translate('auto.components.settings.w3Account.syncPendingCancel', 'Cancel sync'),
+        run: onCancel
+      }}
+      note={translate(
+        'auto.components.settings.w3Account.syncPendingFineprint',
+        'Sign-in completes when the W3 account API confirms a valid identity; this page updates automatically.'
+      )}
+    />
   )
 }
 
 function LoginPendingCard({ onCancel }: { onCancel: () => void }): React.JSX.Element {
   return (
-    <div className="mx-auto w-full max-w-[520px]">
-      <CardShell>
-        <div className="flex flex-col items-center text-center">
-          <div className="grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
-            <Loader2 className="size-7 animate-spin" />
-          </div>
-          <h3 className="mt-4 text-lg font-semibold">
-            {translate(
-              'auto.components.settings.w3Account.loginPendingHeading',
-              'W3 login window opened'
-            )}
-          </h3>
-          <p className="mt-2 max-w-[380px] text-sm leading-6 text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.loginPendingBody',
-              'Complete sign-in in the Orca W3 login window. Opening the window does not mean you are signed in.'
-            )}
-          </p>
-          <Button type="button" size="lg" className="mt-6 min-w-[240px]" disabled>
-            <Loader2 className="size-4 animate-spin" />
-            {translate(
-              'auto.components.settings.w3Account.loginPendingButton',
-              'Waiting for W3 sign-in…'
-            )}
-          </Button>
-          <div className="mt-2">
-            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-              {translate('auto.components.settings.w3Account.loginPendingCancel', 'Cancel sign-in')}
-            </Button>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.loginPendingFineprint',
-              'Sign-in completes when the W3 account API confirms a valid identity; this page updates automatically.'
-            )}
-          </p>
-        </div>
-      </CardShell>
-    </div>
+    <AccountWaitingCard
+      title={translate(
+        'auto.components.settings.w3Account.loginPendingHeading',
+        'W3 login window opened'
+      )}
+      body={translate(
+        'auto.components.settings.w3Account.loginPendingBody',
+        'Complete sign-in in the Orca W3 login window. Opening the window does not mean you are signed in.'
+      )}
+      waiting={translate(
+        'auto.components.settings.w3Account.loginPendingButton',
+        'Waiting for W3 sign-in…'
+      )}
+      cancel={{
+        label: translate('auto.components.settings.w3Account.loginPendingCancel', 'Cancel sign-in'),
+        run: onCancel
+      }}
+      note={translate(
+        'auto.components.settings.w3Account.loginPendingFineprint',
+        'Sign-in completes when the W3 account API confirms a valid identity; this page updates automatically.'
+      )}
+    />
   )
 }
 
@@ -356,58 +293,43 @@ function FailedCard({
   onRetry: () => void
   onStartManual: () => void
 }): React.JSX.Element {
-  // Why reason-aware: a failed sign-out is not a failed sign-in — the user is
-  // still signed in, so neither the heading nor the manual sign-in fallback
-  // of the sign-in failure card fits.
   const isSignOutFailure = reason === 'sign-out-failed'
   return (
-    <div className="mx-auto w-full max-w-[520px]">
-      <CardShell>
-        <div className="flex flex-col items-center text-center">
-          <div className="grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
-            <AlertCircle className="size-7" />
-          </div>
-          <h3 className="mt-4 text-lg font-semibold">
-            {isSignOutFailure
-              ? translate(
-                  'auto.components.settings.w3Account.failedHeadingSignOut',
-                  'Sign-out not completed'
-                )
-              : translate(
-                  'auto.components.settings.w3Account.failedHeading',
-                  'Sign-in not completed'
-                )}
-          </h3>
-          <div className="mt-3 w-full rounded-lg border border-border bg-muted/40 p-3 text-left text-xs leading-5 text-muted-foreground">
-            {failureMessage(reason)}
-          </div>
-          <Button type="button" size="lg" className="mt-5 min-w-[240px]" onClick={onRetry}>
-            <RefreshCw className="size-4" />
-            {isSignOutFailure
-              ? translate('auto.components.settings.w3Account.retrySignOut', 'Retry sign out')
-              : translate('auto.components.settings.w3Account.retry', 'Retry')}
-          </Button>
-          {isSignOutFailure ? null : (
-            <div className="mt-2">
-              <Button type="button" variant="ghost" size="sm" onClick={onStartManual}>
-                <LogIn className="size-4" />
-                {translate(
-                  'auto.components.settings.w3Account.signInButton',
-                  'Sign in with Huawei W3'
-                )}
-              </Button>
-            </div>
-          )}
-        </div>
-      </CardShell>
-    </div>
+    <AccountFailureCard
+      title={
+        isSignOutFailure
+          ? translate(
+              'auto.components.settings.w3Account.failedHeadingSignOut',
+              'Sign-out not completed'
+            )
+          : translate('auto.components.settings.w3Account.failedHeading', 'Sign-in not completed')
+      }
+      reason={failureMessage(reason)}
+      retry={{
+        label: isSignOutFailure
+          ? translate('auto.components.settings.w3Account.retrySignOut', 'Retry sign out')
+          : translate('auto.components.settings.w3Account.retry', 'Retry'),
+        run: onRetry
+      }}
+      fallback={
+        isSignOutFailure
+          ? undefined
+          : {
+              label: translate(
+                'auto.components.settings.w3Account.signInButton',
+                'Sign in with Huawei W3'
+              ),
+              run: onStartManual
+            }
+      }
+    />
   )
 }
 
 function UnconfiguredCard(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-[520px]">
-      <CardShell>
+      <AccountCardShell>
         <div className="flex flex-col items-center text-center">
           <div className="grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
             <CircleUserRound className="size-7" />
@@ -422,7 +344,7 @@ function UnconfiguredCard(): React.JSX.Element {
             )}
           </p>
         </div>
-      </CardShell>
+      </AccountCardShell>
     </div>
   )
 }
@@ -478,38 +400,24 @@ export function W3AccountSettingsPane(): React.JSX.Element {
         ) : null}
       </div>
 
-      <Dialog open={signOutOpen} onOpenChange={setSignOutOpen}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle>
-              {translate(
-                'auto.components.settings.w3Account.signOutConfirmTitle',
-                'Sign out of W3 Account?'
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {translate(
-                'auto.components.settings.w3Account.signOutConfirmBody',
-                'This signs you out of the W3 session used by the built-in browser. Internal sites may require signing in again.'
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSignOutOpen(false)}
-              disabled={signingOut}
-            >
-              {translate('auto.components.settings.w3Account.cancel', 'Cancel')}
-            </Button>
-            <Button size="sm" onClick={() => void confirmSignOut()} disabled={signingOut}>
-              {signingOut ? <Loader2 className="size-4 animate-spin" /> : null}
-              {translate('auto.components.settings.w3Account.signOut', 'Sign out')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AccountSignOutDialog
+        open={signOutOpen}
+        busy={signingOut}
+        onOpenChange={setSignOutOpen}
+        title={translate(
+          'auto.components.settings.w3Account.signOutConfirmTitle',
+          'Sign out of W3 Account?'
+        )}
+        description={translate(
+          'auto.components.settings.w3Account.signOutConfirmBody',
+          'This signs you out of the W3 session used by the built-in browser. Internal sites may require signing in again.'
+        )}
+        cancel={translate('auto.components.settings.w3Account.cancel', 'Cancel')}
+        confirm={{
+          label: translate('auto.components.settings.w3Account.signOut', 'Sign out'),
+          run: () => void confirmSignOut()
+        }}
+      />
     </>
   )
 }

@@ -59,6 +59,9 @@ export class ModelConnectionFailure extends Error {
 }
 
 export function publicCredential(credential: Credential): ModelConnectionCredential {
+  if (credential.kind === 'unmanaged') {
+    return credential
+  }
   return credential.kind === 'settings'
     ? { kind: 'settings', path: credential.path }
     : credential.kind === 'environment'
@@ -183,7 +186,7 @@ async function settleConnection(
   displaced?: Credential
 ): Promise<ConnectionJournal> {
   const retired = [...(state.retired ?? [])]
-  if (displaced && displaced.kind !== 'environment' && displaced.kind !== 'settings') {
+  if (displaced?.kind === 'managed' || displaced?.kind === 'dsh-ref') {
     retired.push({
       configPath,
       path: displaced.path,

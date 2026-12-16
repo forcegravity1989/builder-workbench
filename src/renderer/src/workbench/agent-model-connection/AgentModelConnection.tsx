@@ -6,6 +6,7 @@ import {
   isOpenCodeModelConnectionAgent,
   isOpenCodeModelConnectionId,
   isProviderModelEnabled,
+  prioritizeAutoModels,
   type ModelConnectionAgent,
   type ModelConnectionInspection,
   type ModelConnectionPreview,
@@ -23,6 +24,7 @@ import {
   CONNECTION_ERROR,
   ModelSettingSelect,
   PROTOCOL_NAME,
+  ProviderIcon,
   SettingField,
   type OperationFailure
 } from './model-connection-ui'
@@ -41,7 +43,7 @@ function choices(
   inspection: Extract<ModelConnectionInspection, { kind: 'ready' }>,
   agent: ModelConnectionAgent
 ) {
-  return provider.endpoints.flatMap((endpoint) =>
+  const available = provider.endpoints.flatMap((endpoint) =>
     inspection.protocols.includes(endpoint.protocol)
       ? endpoint.models
           .filter(
@@ -58,6 +60,7 @@ function choices(
           }))
       : []
   )
+  return prioritizeAutoModels(available, ({ model }) => model)
 }
 
 export function AgentModelConnection({
@@ -237,20 +240,24 @@ export function AgentModelConnection({
     ) {
       return
     }
+    const selection = {
+      providerId: provider.provider.id,
+      endpointId: choice.endpoint.id,
+      model: choice.model,
+      mappings: next.mappings
+    }
+    if ((active.managesKey !== false) !== (provider.provider.keyConfigured !== false)) {
+      const opener = connectionSwitch.current
+      if (opener) {
+        setPreviewTarget({ input: { agent, action: 'apply', selection }, update: true, opener })
+      }
+      return
+    }
     automaticWrite.current = true
     setSaving(true)
     try {
       const preview = await modelConnectionCall((api) =>
-        api.preview({
-          agent,
-          action: 'apply',
-          selection: {
-            providerId: provider.provider.id,
-            endpointId: choice.endpoint.id,
-            model: choice.model,
-            mappings: next.mappings
-          }
-        })
+        api.preview({ agent, action: 'apply', automatic: true, selection })
       )
       const result = preview.ok
         ? await modelConnectionCall((api) => api.commit({ token: preview.value.token }))
@@ -325,7 +332,8 @@ export function AgentModelConnection({
                 options={[
                   ...compatible.map(({ provider }) => ({
                     value: provider.id,
-                    label: provider.name
+                    label: provider.name,
+                    icon: <ProviderIcon builtIn={!!provider.builtIn} />
                   })),
                   ...(state.providerId && !selected
                     ? [{ value: state.providerId, label: '原供应商当前不可用' }]
@@ -334,7 +342,11 @@ export function AgentModelConnection({
                 value={state.providerId}
                 placeholder="选择供应商"
                 disabled={!canApply || saving}
-                onChange={(providerId) => void updateDraft({ ...state, providerId, option: '' })}
+                onChange={(providerId) => {
+                  const first = compatible.find(({ provider }) => provider.id === providerId)
+                    ?.available[0]
+                  void updateDraft({ ...state, providerId, option: first?.value ?? '' })
+                }}
               />
             )}
           </SettingField>
@@ -370,7 +382,12 @@ export function AgentModelConnection({
         <ModelConnectionPreviewDialog
           target={previewTarget}
           allowApply={!!ready && !pathChanged}
-          onClose={() => setPreviewTarget(null)}
+          onClose={() => {
+            if (previewTarget.update) {
+              cache.update(null)
+            }
+            setPreviewTarget(null)
+          }}
           onCommitted={onCommitted}
           onNativeFailure={recordNativeFailure}
           onPreviewRead={clearNativeFailure}

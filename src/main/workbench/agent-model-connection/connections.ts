@@ -51,11 +51,13 @@ function reviewedEntry({ summary, credential, fields, version, readers }: Plan['
 export function createModelConnections({
   file,
   resolveNativeTarget,
-  getProvider
+  getProvider,
+  verifyProvider = () => true
 }: {
   file: string
   resolveNativeTarget(agent: ModelConnectionAgent): Promise<NativeAvailability>
-  getProvider(id: string): Promise<(ProviderSummary & { key: string }) | null>
+  getProvider(id: string): Promise<(ProviderSummary & { key: string | null }) | null>
+  verifyProvider?(id: string, revision: number, key: string | undefined): boolean | Promise<boolean>
 }) {
   const journal = createConnectionJournal(file)
   const previews = new Map<string, PreviewEntry>()
@@ -85,7 +87,7 @@ export function createModelConnections({
     }
   }
 
-  async function list(): Promise<Omit<ModelConnectionOverview, 'providers'>> {
+  async function list(): Promise<Omit<ModelConnectionOverview, 'providers' | 'missingBuiltIns'>> {
     let state = await journal.read()
     if (state.pending || state.retired?.length) {
       state = await transaction(async () => recoverConnection(journal, await journal.read())).catch(
@@ -274,12 +276,21 @@ export function createModelConnections({
             plan.config,
             plan.contents,
             plan.key,
-            plan.routeSnapshots &&
-              (async () => {
-                if (!(await dshInputsStillCurrent(plan.routeSnapshots!))) {
-                  throw new ModelConnectionFailure('stale-preview', { path: pending.path })
-                }
-              })
+            async () => {
+              if (
+                plan.pending.next &&
+                !(await verifyProvider(
+                  plan.entry.summary.providerId,
+                  plan.entry.summary.appliedRevision,
+                  plan.key
+                ))
+              ) {
+                throw new ModelConnectionFailure('stale-preview', { path: pending.path })
+              }
+              if (plan.routeSnapshots && !(await dshInputsStillCurrent(plan.routeSnapshots))) {
+                throw new ModelConnectionFailure('stale-preview', { path: pending.path })
+              }
+            }
           )
         } catch (error) {
           const current = await journal.read().catch(() => null)
