@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+
+export async function checkVersionVisibility({
+  page,
+  delay,
+  buttons,
+  outside,
+  mouseOver,
+  shell,
+  store,
+  snapshot,
+  opts,
+  run
+}) {
+  await run('M142', 'visibility', async (capture) => {
+    const settle = async () => {
+      await delay()
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll('[data-workbench-version-section] *')) {
+          void getComputedStyle(el).opacity
+          for (const animation of el.getAnimations()) {
+            if (animation.constructor.name === 'CSSTransition') {
+              animation.finish()
+            }
+          }
+        }
+      })
+    }
+    const help = buttons('\u7248\u672c\u5de5\u4f5c\u533a\u5e2e\u52a9')
+    const create = buttons('\u65b0\u5efa\u7248\u672c')
+    const read = () =>
+      help.evaluate((el) => {
+        const header = el.closest('[role=button][aria-expanded]')
+        const wrap = el.parentElement
+        const css = (e) => ({
+          opacity: Number(getComputedStyle(e).opacity),
+          pointer: getComputedStyle(e).pointerEvents,
+          transition: getComputedStyle(e).transitionDuration,
+          animations: e.getAnimations().map((a) => ({ time: a.currentTime, state: a.playState }))
+        })
+        return {
+          actions: css(wrap),
+          chevron: css(header.querySelector('span[aria-hidden=true]')),
+          focus: document.activeElement?.getAttribute('aria-label'),
+          activeHeader: header.contains(document.activeElement),
+          sidebarHover: !!document.querySelector('[data-sidebar-content-shell]:hover'),
+          focused: document.hasFocus()
+        }
+      })
+    await outside()
+    await settle()
+    const idle = await read()
+    await mouseOver(shell, { x: 18, y: 135 })
+    await settle()
+    const hover = await read()
+    await outside()
+    await settle()
+    const out = await read()
+    // Start at the preceding focusable section, then navigate with Tab to the version heading.
+    const focusLog = []
+    for (let i = 0; i < 42; i++) {
+      await page.keyboard.press('Tab')
+      if ((await read()).activeHeader) {
+        break
+      }
+      focusLog.push(
+        await store(
+          () =>
+            document.activeElement?.getAttribute('aria-label') ??
+            document.activeElement?.textContent?.slice(0, 40)
+        )
+      )
+    }
+    await settle()
+    const focus = await read()
+    capture({ idle, hover, out, focus, focusLog })
+    assert.equal(idle.actions.opacity, 0)
+    assert.equal(idle.actions.pointer, 'none')
+    assert.equal(idle.chevron.opacity, 0)
+    assert.equal(hover.actions.opacity, 1)
+    assert.equal(hover.chevron.opacity, 1)
+    assert.equal(out.actions.opacity, 0)
+    assert(focus.activeHeader)
+    assert.equal(focus.actions.opacity, 1)
+    assert.equal(focus.chevron.opacity, 1)
+    await snapshot('M142-keyboard')
+    await create.click(opts)
+    await outside()
+    await settle()
+    const creating = await read()
+    const dialog = await page.getByRole('dialog').count()
+    capture({ idle, hover, out, focus, focusLog, creating, dialog })
+    assert(dialog > 0)
+    assert.equal(creating.actions.opacity, 1)
+    await snapshot('M142-create')
+    await page.keyboard.press('Escape')
+    await settle()
+    await help.click(opts)
+    await outside()
+    await settle()
+    const guide = await read()
+    capture({ idle, hover, out, focus, focusLog, creating, dialog, guide })
+    await snapshot('M142-guide')
+    assert.equal(guide.actions.opacity, 1)
+    await page.keyboard.press('Escape')
+    await settle()
+  })
+}

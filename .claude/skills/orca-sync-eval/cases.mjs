@@ -1,3 +1,6 @@
+import { helpCases } from './help-group.mjs'
+import { wallCases } from './wall-cases.mjs'
+import { sidebarCases } from './sidebar-group.mjs'
 import { feedback } from './feedback.mjs'
 import { scroll } from './scroll.mjs'
 import { sidebar } from './sidebar.mjs'
@@ -10,6 +13,9 @@ import { navigation } from './navigation.mjs'
 import { annotate } from './annotate.mjs'
 import { favicon } from './favicon.mjs'
 export const cases = {
+  ...helpCases,
+  ...wallCases,
+  ...sidebarCases,
   M016: feedback,
   M041: sidebar,
   M103: scroll,
