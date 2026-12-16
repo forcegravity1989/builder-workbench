@@ -170,7 +170,6 @@ export function useNativeChatStructuredPaneNotices({
     props.agent === 'codex' ? props.sessionId : null,
     controller,
     structureRows,
-    props.target,
     handOff
   )
   if (hostNotice) {

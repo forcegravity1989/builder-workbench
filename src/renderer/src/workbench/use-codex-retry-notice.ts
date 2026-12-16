@@ -1,7 +1,4 @@
 import type { NativeChatHandOff } from '@/components/native-chat/pane/actions/use-native-chat-hand-off'
-import { readStructuredAgentSessionConversationOutline } from '@/runtime/native-chat/journal/structured-agent-session-journal-reads'
-import { agentSessionContextFloorSequence } from '../../../shared/agent-session/conversation-context/agent-session-context-clear'
-import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useEffect, useState } from 'react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import type { NativeChatComposerNotice } from '@/components/native-chat/composer/controls/native-chat-composer-notice'
@@ -96,56 +93,10 @@ function currentRetry(session: Session, items: readonly AgentJournalRenderItem[]
   return { first, latest }
 }
 
-function useRebuildTurnCount(
-  target: RuntimeClientTarget,
-  sessionId: string | null,
-  session: Session,
-  key: string | null
-) {
-  const [count, setCount] = useState<{ key: string; turns: number } | null>(null)
-  const { epoch } = session
-  const floor = agentSessionContextFloorSequence(session.contextFloor, epoch)
-  useEffect(() => {
-    setCount(null)
-    if (!key || !epoch || !sessionId) {
-      return
-    }
-    let disposed = false
-    // The rendered page may omit older turns. Count each human turn once, including its steers.
-    void readStructuredAgentSessionConversationOutline(target, sessionId).then(
-      (outline) => {
-        if (
-          disposed ||
-          !outline?.humanMessagesOnly ||
-          outline.sessionId !== sessionId ||
-          outline.cursor.epoch !== epoch ||
-          outline.omittedEntries
-        ) {
-          return
-        }
-        const turns = new Set(
-          outline.entries
-            .filter((entry) => entry.sequence > floor)
-            .map((entry) => entry.turnKey ?? entry.itemId)
-        ).size
-        setCount({ key, turns })
-      },
-      () => {
-        /* Keep the standard progress notice without a reliable count. */
-      }
-    )
-    return () => {
-      disposed = true
-    }
-  }, [key, target, epoch, sessionId, floor])
-  return count?.key === key ? count.turns : 0
-}
-
 export function useWorkbenchCodexRetryNotice(
   sessionId: string | null,
   session: Session,
   items: readonly AgentJournalRenderItem[],
-  target: RuntimeClientTarget,
   handOff: NativeChatHandOff
 ): NativeChatComposerNotice | null {
   const t = useTranslate()
@@ -164,13 +115,6 @@ export function useWorkbenchCodexRetryNotice(
     session.workingStartedAt,
     retry?.latest
   )
-  const rebuilding =
-    active?.row.phase === 'summary' &&
-    active.row.rebuildReason &&
-    active.row.elapsedMs >= noticeDelay &&
-    handOff.available &&
-    session.canStop
-  const turns = useRebuildTurnCount(target, sessionId, session, rebuilding ? active.key : null)
   const first = retry?.first
   const key = first
     ? JSON.stringify([sessionId, session.turnId, first.itemId, first.observedAt])
@@ -212,29 +156,32 @@ export function useWorkbenchCodexRetryNotice(
       }
     }
     const { turnId } = session
-    const reason = active.row.rebuildReason
-    if (rebuilding && reason && turnId && turns >= 300) {
+    const { rebuildReason, coveredItems } = active.row
+    if (rebuildReason) {
+      const reason = t(
+        `codexRetry.${rebuildReason}`,
+        {
+          missing: 'No history summary was found',
+          expired: 'The history summary has expired',
+          corrupt: 'The history summary is damaged',
+          unmatched: 'The summarized history could not be located',
+          legacy: 'The previous summary could not be verified after the upgrade',
+          unavailable: 'The summary cache is temporarily unavailable'
+        }[rebuildReason]
+      )
+      const text = coveredItems
+        ? t(
+            'codexRetry.rebuildProgress',
+            '{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.',
+            { reason, coveredItems }
+          )
+        : t('codexRetry.rebuild', '{{reason}}. Rebuilding history automatically.', { reason })
+      if (!turnId || !handOff.available || !session.canStop) {
+        return { ...notice, text }
+      }
       return {
         ...notice,
-        text: t(
-          'codexRetry.rebuild',
-          '{{turns}} turns. {{reason}}. Rebuilding the history. Summaries completed: {{completed}}.',
-          {
-            turns,
-            completed,
-            reason: t(
-              `codexRetry.${reason}`,
-              {
-                missing: 'No history summary was found',
-                expired: 'The history summary has expired',
-                corrupt: 'The history summary is damaged',
-                unmatched: 'The summarized history could not be located',
-                legacy: 'The previous summary could not be verified after the upgrade',
-                unavailable: 'The summary cache is temporarily unavailable'
-              }[reason]
-            )
-          }
-        ),
+        text,
         action: {
           label: t('codexRetry.handoff', 'Stop and continue in a new chat'),
           disabled: handOff.preparing,

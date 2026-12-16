@@ -35,15 +35,16 @@ class ActiveRetries:
             previous = self.active.get(key)
             started = previous[2] if previous and previous[3] == phase else time.monotonic()
             self.active[key] = (thread, turn, started, phase, activity.count, activity.id,
-                                activity.rebuild_reason if phase == "summary" else None)
+                                activity.rebuild_reason if phase == "summary" else None, activity.coverage)
 
-    def snapshot(self):
+    def snapshot(self, *, include_coverage=False):
         with self.lock:
             now = time.monotonic()
             return {"active": [{"threadId": thread, "turn": turn, "elapsedMs": int((now - started) * 1000),
                                  "phase": phase, "completed": count, "attemptId": attempt,
-                                 **({"rebuildReason": reason} if reason else {})}
-                               for thread, turn, started, phase, count, attempt, reason in self.active.values()]}
+                                 **({"rebuildReason": reason} if reason else {}),
+                                 **({"coveredItems": covered} if reason and include_coverage else {})}
+                               for thread, turn, started, phase, count, attempt, reason, covered in self.active.values()]}
 
 
 class ProxyRetry:
