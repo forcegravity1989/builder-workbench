@@ -1839,6 +1839,10 @@
     "groups": {
       "allBotsCount": "All bots · {{count}}",
       "correctMention": "Correct mention",
+      "memberList": {
+        "triggerLabel_one": "{{count}} member",
+        "triggerLabel_other": "{{count}} members"
+      },
       "mentionedCount": "{{count}} mentioned",
       "remoteAsked": "Asked on {{computer}}",
       "remoteMayAnswer": "May still answer on {{computer}}.",
