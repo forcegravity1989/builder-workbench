@@ -178,6 +178,9 @@ jobs:
           native-runtime: node
           cache-electron-package: 'true'
 
+      - name: Check generated declarative plugin bundles
+        run: pnpm run generate:plugin-declarative-runtime --check
+
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run lint

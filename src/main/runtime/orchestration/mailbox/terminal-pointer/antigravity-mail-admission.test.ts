@@ -594,7 +594,7 @@ it('dismisses stacked Antigravity announcement banners with Esc so queued mail d
         frameIndex += 1
         runtime.onPtyData(PTY_ID, frames[frameIndex], frameIndex + 1)
       }
-      return { outcome: 'accepted' as const }
+      return true
     })
     try {
       await runtime.listTerminals()
@@ -640,7 +640,7 @@ it('dismisses the banner when the launched-agent foreground probe is inconclusiv
     if (ptyId === PTY_ID && data === '\x1b') {
       runtime.onPtyData(PTY_ID, frames[1], 2)
     }
-    return { outcome: 'accepted' as const }
+    return true
   })
   try {
     await runtime.listTerminals()
@@ -735,7 +735,7 @@ it('caps Esc dismissals per PTY incarnation when agy repaints the banner after e
       sequence += 1
       runtime.onPtyData(PTY_ID, announcementScreen(AUTO_MODE_CARD), sequence)
     }
-    return { outcome: 'accepted' as const }
+    return true
   })
   try {
     runtime.onPtyData(PTY_ID, announcementScreen(AUTO_MODE_CARD), 1)

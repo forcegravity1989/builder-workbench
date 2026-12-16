@@ -127,6 +127,10 @@ function splitNullDelimited(output) {
 }
 
 export function isRootCodeQualityPath(file) {
+  // CI rebuilds these esbuild outputs from the checked TypeScript sources and checks byte equality.
+  if (/^resources\/plugins\/declarative\/orca-(?:testing|test-hooks)\.mjs$/.test(file)) {
+    return false
+  }
   return !ROOT_CODE_QUALITY_IGNORED_PREFIXES.some((prefix) => file.startsWith(prefix))
 }
 

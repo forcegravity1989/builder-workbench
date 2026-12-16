@@ -1,4 +1,11 @@
-import { beforeEach, expect, it } from 'vitest'
+// @vitest-environment happy-dom
+
+import type * as RuntimeRpcCallModule from '@/runtime/rpc/calls/runtime-rpc-call'
+import { afterEach, expect, it, vi } from 'vitest'
+import {
+  drawTabsFromMain,
+  type TabsDrawnFromMain
+} from '@/store/slices/tabs/tabs-drawn-from-main.test-fixture'
 import { useAppStore } from '@/store'
 import { captureEditorOpenLinkIntent } from '@/store/slices/editor/tabs/editor-open-target-group'
 import {
@@ -9,7 +16,25 @@ import {
 import type { TabGroupLayoutNode } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { openLinkedFileInEditor } from './terminal-file-link-editor-open'
 
-// Markdown links open in the editor in Orca 310. Retain the captured chat placement checks.
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
+  (
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
+  ).runtimeRpcClientWithLayoutApply({
+    ...(await importOriginal<typeof RuntimeRpcCallModule>()),
+    callRuntimeRpc: vi.fn().mockResolvedValue({ ok: true })
+  })
+)
+vi.mock('@/runtime/workspace-layout/frames/runtime-layout-client', async (importOriginal) =>
+  (
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
+  ).runtimeLayoutClientWithTestFrames(await importOriginal())
+)
+
+let drawn: TabsDrawnFromMain | undefined
+afterEach(() => {
+  drawn?.close()
+  drawn = undefined
+})
 const WT = 'wt-md-preview'
 const FILE = {
   filePath: '/repo/docs/notes.md',
@@ -30,6 +55,15 @@ function seed(groups: string[], layout: TabGroupLayoutNode, editorIn: string[] =
     makeUnifiedTab({ id: `ed-${groupId}`, worktreeId: WT, groupId, contentType: 'editor' })
   )
   useAppStore.setState({
+    openFiles: editors.map(({ entityId }) => ({
+      ...FILE,
+      id: entityId,
+      filePath: '/repo/' + entityId + '.ts',
+      relativePath: entityId + '.ts',
+      language: 'typescript',
+      mode: 'edit',
+      isDirty: false
+    })),
     unifiedTabsByWorktree: { [WT]: [chat, ...editors] },
     groupsByWorktree: {
       [WT]: groups.map((id) =>
@@ -54,19 +88,18 @@ const open = () =>
     () => true
   )
 
-beforeEach(() => {
+it('with one group, opens in a new split beside the chat and leaves the chat showing', async () => {
   seed(['a'], { type: 'leaf', groupId: 'a' })
-})
-
-it('with one group, opens in a new split beside the chat and leaves the chat showing', () => {
+  drawn = await drawTabsFromMain(useAppStore)
   expect(open()).not.toBeNull()
+  await drawn.settle()
   const [editor] = linkedEditorTabs()
   expect(editor?.groupId).toBeDefined()
   expect(editor?.groupId).not.toBe('a')
   expect(state().groupsByWorktree[WT].find((group) => group.id === 'a')?.activeTabId).toBe('chat')
 })
 
-it('opens in the editor group next to the chat, and a second open reuses that editor', () => {
+it('opens in the editor group next to the chat, and a second open reuses that editor', async () => {
   seed(
     ['a', 'b'],
     {
@@ -77,14 +110,17 @@ it('opens in the editor group next to the chat, and a second open reuses that ed
     },
     ['b']
   )
+  drawn = await drawTabsFromMain(useAppStore)
   expect(open()).not.toBeNull()
+  await drawn.settle()
   expect(linkedEditorTabs().map((tab) => tab.groupId)).toEqual(['b'])
   expect(open()).not.toBeNull()
+  await drawn.settle()
   expect(linkedEditorTabs().map((tab) => tab.groupId)).toEqual(['b'])
   expect(state().groupsByWorktree[WT].map((group) => group.id)).toEqual(['a', 'b'])
 })
 
-it('lands beside the chat even when focus moves to another group mid-open', () => {
+it('lands beside the chat even when focus moves to another group mid-open', async () => {
   seed(
     ['a', 'b', 'c'],
     {
@@ -100,10 +136,12 @@ it('lands beside the chat even when focus moves to another group mid-open', () =
     },
     ['b', 'c']
   )
+  drawn = await drawTabsFromMain(useAppStore)
   const intent = captureEditorOpenLinkIntent(state(), WT, 'chat')
   state().focusGroup(WT, 'c')
   expect(
     openLinkedFileInEditor(FILE, intent, { line: null, column: null }, () => true)
   ).not.toBeNull()
+  await drawn.settle()
   expect(linkedEditorTabs().map((tab) => tab.groupId)).toEqual(['b'])
 })
