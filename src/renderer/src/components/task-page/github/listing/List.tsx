@@ -1,7 +1,6 @@
 import { useMixedCodeHub } from '../../codehub/use-mixed-codehub'
-import { CodeHubListResultNotice } from '@/workbench/TaskScopePanel'
+import { CodeHubListResultNotice, TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
 import { ProjectLoadFailures } from './ProjectLoadFailures'
-import { TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
 import { RailPageScroll } from '@/components/rail-page/RailPage'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { useAppStore } from '@/store/index'
