@@ -61,12 +61,11 @@ export function ArtifactPublishButton({
   // A read whose notice the sharer has to see before it goes out.
   const [heldFor, setHeldFor] = useState<{
     sourceKey: string
+    action: 'generate' | 'update'
     prepared: PreparedArtifactRequest
   } | null>(null)
   // Only for the source it was read from: a surface that moved on to another file drops it.
-  const held = heldFor?.sourceKey === sourceKey && open ? heldFor.prepared : null
-  const setHeld = (prepared: PreparedArtifactRequest | null): void =>
-    setHeldFor(prepared ? { sourceKey, prepared } : null)
+  const held = heldFor?.sourceKey === sourceKey && open ? heldFor : null
   const [lookupRevision, setLookupRevision] = useState(0)
   const [linkLookup, setLinkLookup] = useState<PublishedLinkLookup | null>(null)
   const [copiedLink, setCopiedLink] = useState<{ key: string | null; url: string } | null>(null)
@@ -178,11 +177,12 @@ export function ArtifactPublishButton({
     }
     setPublishing(true)
     try {
-      const confirmed = held
-      setHeld(null)
-      const result = confirmed
-        ? await publishArtifactFromSurface(async () => confirmed.request)
-        : await publishArtifactFromSurface(createRequest, setHeld)
+      setHeldFor(null)
+      const result = held
+        ? await publishArtifactFromSurface(async () => held.prepared.request)
+        : await publishArtifactFromSurface(createRequest, (prepared) => {
+            setHeldFor({ sourceKey, action, prepared })
+          })
       if (result) {
         if (lookupKey) {
           setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
@@ -208,7 +208,7 @@ export function ArtifactPublishButton({
       open={open}
       onOpenChange={(nextOpen) => {
         if (!busy) {
-          setHeld(null)
+          setHeldFor(null)
           setOpen(nextOpen)
         }
       }}
@@ -386,9 +386,12 @@ export function ArtifactPublishButton({
               </div>
             ) : held ? (
               <div className="space-y-2">
-                <p className="text-xs leading-5 text-muted-foreground">{held.notice}</p>
-                <Button type="button" onClick={() => void publish('generate')} disabled={busy}>
-                  {t('auto.components.artifacts.ArtifactPublishButton.confirmShare', 'Continue sharing')}
+                <p className="text-xs leading-5 text-muted-foreground">{held.prepared.notice}</p>
+                <Button type="button" onClick={() => void publish(held.action)} disabled={busy}>
+                  {t(
+                    'auto.components.artifacts.ArtifactPublishButton.confirmShare',
+                    'Continue sharing'
+                  )}
                 </Button>
               </div>
             ) : publishedLink ? (

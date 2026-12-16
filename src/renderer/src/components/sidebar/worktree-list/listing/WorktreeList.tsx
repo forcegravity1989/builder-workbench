@@ -88,6 +88,7 @@ const handleOpenWorktreeVisibility = (repo: Repo): void => {
 }
 const handleRemoveProject = (repo: Repo): void => {
   getAppStoreState().openModal('confirm-remove-folder', {
+    projectRemovalRegistration: repo,
     repoId: repo.id,
     displayName: repo.displayName,
     hostId: getRepoExecutionHostId(repo)
@@ -169,29 +170,30 @@ const WorktreeList = React.memo(function WorktreeList({
   const projectWindowScope = useCurrentWindowProjectScope()
   const { filterState, hasFilters, clearFilters, revealWorkspaceFilters } =
     useSidebarWorktreeFilters()
-  const { visibleWorktrees, versionWorktrees, visibleScope, externalWorktreeCards, rowModel } = useSidebarListModel({
-    filterState,
-    sortBy,
-    groupBy,
-    projectOrderBy,
-    pinnedDisplayPolicy,
-    defaultHostId,
-    workspaceStatuses: boardStatuses,
-    settings,
-    collapsedGroups,
-    repos,
-    repoMap,
-    allWorktrees,
-    worktreeMap,
-    worktreeLineageById,
-    projectGroups,
-    folderWorkspaces,
-    projectGrouping,
-    detectedWorktreesByRepo,
-    prCache,
-    agentSendTargetWorktreeId,
-    projectWindowScope
-  })
+  const { visibleWorktrees, versionWorktrees, visibleScope, externalWorktreeCards, rowModel } =
+    useSidebarListModel({
+      filterState,
+      sortBy,
+      groupBy,
+      projectOrderBy,
+      pinnedDisplayPolicy,
+      defaultHostId,
+      workspaceStatuses: boardStatuses,
+      settings,
+      collapsedGroups,
+      repos,
+      repoMap,
+      allWorktrees,
+      worktreeMap,
+      worktreeLineageById,
+      projectGroups,
+      folderWorkspaces,
+      projectGrouping,
+      detectedWorktreesByRepo,
+      prCache,
+      agentSendTargetWorktreeId,
+      projectWindowScope
+    })
   const visibleProjectRepoIdsBySection = useMemo(
     () => new Map(rowModel.occurrencePlan.sections.map(({ key, group }) => [key, group.repoIds])),
     [rowModel.occurrencePlan]

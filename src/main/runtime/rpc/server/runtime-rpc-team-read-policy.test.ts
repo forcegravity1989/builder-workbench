@@ -54,6 +54,16 @@ describe('team-read RPC policy', () => {
       'files.browseServerDir',
       'browser.upload',
       'skills.previewInstall',
+      'accounts.antigravityRename',
+      'accounts.antigravityReorder',
+      'accounts.deepseekClearApiKey',
+      'accounts.deepseekSaveApiKey',
+      'accounts.removeData',
+      'accounts.selectData',
+      'accounts.useClaudeResetGrant',
+      'agentCliUpdate.autoRun',
+      'agentCliUpdate.consentSet',
+      'pairedServerAsks.setServerAccess',
       'agentSession.signInEnv',
       'browser.profileCookieRefreshSource',
       'browser.profileImportSitesFromBrowser',
@@ -62,6 +72,7 @@ describe('team-read RPC policy', () => {
       'project.checkSecretsReadiness',
       'project.deleteSecretBinding',
       'project.listSecretBindings',
+      'project.readInlineIcons',
       'project.setSecretBinding',
       // Writing back under the host owner's accounts
       'github.mergePR',
@@ -73,6 +84,10 @@ describe('team-read RPC policy', () => {
       'git.taskFolderCommitMember',
       'git.taskFolderPushMember',
       'repo.cloneCancellable',
+      'workspaceCleanup.applyRules',
+      'workspaceCleanup.deleteOldOrcaChats',
+      'workspaceCleanup.oldOrcaChats',
+      'workspaceCleanup.runNow',
       'worktree.create',
       'repo.add',
       // Driving the host's desktop and devices
@@ -87,6 +102,11 @@ describe('team-read RPC policy', () => {
 
   it('allows everything else a member can click, including sessions, terminals and settings', () => {
     for (const method of [
+      'accounts.deepseekCredentialsStatus',
+      'accounts.listData',
+      'agentCliUpdate.consentGet',
+      'pairedServerAsks.servers',
+      'repo.list',
       'worktree.list',
       'git.taskFolderStatus',
       'git.taskFolderMemberDiff',

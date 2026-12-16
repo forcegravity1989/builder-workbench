@@ -1,3 +1,5 @@
+import { withSpan } from '../../observability/tracer'
+import { githubFailureDetail } from '../../../shared/github/api/github-request-failure'
 import { getIssueStatesBatch } from '../../github/issue-state-batch'
 import { getWorkItemsBatch } from '../../github/work-item-batch'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
@@ -109,23 +111,34 @@ export function registerGitHubWorkItemHandlers(store: Store, ipc: IpcHandleRegis
         wakeWslDistro?: boolean
       }
     ) => {
-      const repo = assertRegisteredGitHubRepo(args, store)
-      // A multi-repo Tasks open and the composer fan out across every repo: background (E9).
-      return readGitHubRepoUnlessWslStopped(
-        store,
-        repo,
-        () =>
-          listWorkItems(
-            repo.path,
-            args.limit,
-            args.query,
-            args.page,
-            repo.issueSourcePreference,
-            getGitHubRepoConnectionId(repo),
-            args.noCache,
-            ...getGitHubLocalGitOptionArgs(store, repo)
-          ),
-        { wake: args.wakeWslDistro === true }
+      return withSpan(
+        'github.listWorkItems',
+        async (span) => {
+          try {
+            const repo = assertRegisteredGitHubRepo(args, store)
+            // A multi-repo Tasks open and the composer fan out across every repo: background (E9).
+            return await readGitHubRepoUnlessWslStopped(
+              store,
+              repo,
+              () =>
+                listWorkItems(
+                  repo.path,
+                  args.limit,
+                  args.query,
+                  args.page,
+                  repo.issueSourcePreference,
+                  getGitHubRepoConnectionId(repo),
+                  args.noCache,
+                  ...getGitHubLocalGitOptionArgs(store, repo)
+                ),
+              { wake: args.wakeWslDistro === true }
+            )
+          } catch (error) {
+            span.fail(githubFailureDetail(error))
+            throw error
+          }
+        },
+        { attributes: { repoId: args.repoId } }
       )
     }
   )

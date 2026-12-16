@@ -1,3 +1,5 @@
+import { partitionTaskRepos } from './task-page-codehub-routing'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { TaskPageStoreBindingsModel } from './use-task-page-store-bindings'
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
 import {
@@ -117,15 +119,30 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
       setRepoSelection(resolvedInitialSelection)
     }
   }, [detailOpen, pageData.preselectedRepoId, persistedUIReady, resolvedInitialSelection, settings])
-  const selectedRepos = useMemo(
+  const pickedRepos = useMemo(
     () => eligibleRepos.filter((r) => repoSelection.has(r.id)),
     [eligibleRepos, repoSelection]
   )
 
+  const { codehubRepos, nativeRepos } = useMemo(
+    () =>
+      isWorkbenchShell()
+        ? partitionTaskRepos(pickedRepos)
+        : { nativeRepos: pickedRepos, codehubRepos: [] },
+    [pickedRepos]
+  )
+  const selectedRepos =
+    isWorkbenchShell() &&
+    nativeRepos.length &&
+    !pageData.workbenchTaskScope &&
+    (!pageData.taskSource || ['github', 'codehub'].includes(pageData.taskSource))
+      ? nativeRepos
+      : pickedRepos
+
   // Reuse this provider-independent key while GitLab supplies no projectRef; adding one requires GitLab provider identity in the key.
   const selectedReposKey = useMemo(
-    () => buildSelectedReposKey(selectedRepos, (r) => getTaskPageRepoSourceContext(r, 'github')),
-    [selectedRepos]
+    () => buildSelectedReposKey(pickedRepos, (r) => getTaskPageRepoSourceContext(r, 'github')),
+    [pickedRepos]
   )
 
   const primaryRepo = selectedRepos[0] ?? null
@@ -218,6 +235,7 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
     taskPickerGroups: typeof taskPickerGroups
     taskPickerRepos: typeof taskPickerRepos
     prevTaskPickerCountRef: typeof prevTaskPickerCountRef
+    codehubRepos: typeof codehubRepos
     selectedRepos: typeof selectedRepos
     selectedReposKey: typeof selectedReposKey
     primaryRepo: typeof primaryRepo
@@ -250,6 +268,7 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
   nextModel.taskPickerGroups = taskPickerGroups
   nextModel.taskPickerRepos = taskPickerRepos
   nextModel.prevTaskPickerCountRef = prevTaskPickerCountRef
+  nextModel.codehubRepos = codehubRepos
   nextModel.selectedRepos = selectedRepos
   nextModel.selectedReposKey = selectedReposKey
   nextModel.primaryRepo = primaryRepo

@@ -55,6 +55,7 @@ export type CodeHubListModel = Pick<
   | 'selectedRepos'
   | 'codehubLoading'
   | 'codehubView'
+  | 'codehubPreset'
   | 'codehubQuery'
   | 'codehubAuthor'
   | 'codehubAssignee'
@@ -78,12 +79,7 @@ export function TaskPageCodeHubItemList({ model }: { model: CodeHubListModel }):
     codehubView,
     codehubQuery,
     codehubAuthor,
-    codehubAssignee,
-    selectedRepos,
-    setCodehubDetailItem,
-    handleUseCodeHubItem,
-    setCodehubRefreshNonce,
-    allWorktrees
+    codehubAssignee
   } = model
   const mrView = codehubView === 'mrs'
   // Why: issue rows include a labels column, so the 6-track grid wraps Start.
@@ -110,6 +106,7 @@ export function TaskPageCodeHubItemList({ model }: { model: CodeHubListModel }):
     }
     if (
       !mrView &&
+      (model.workbenchScope || model.codehubPreset === 'mine') &&
       query &&
       !`${item.iid} ${item.title} ${item.author ?? ''} ${(item.labels ?? []).join(' ')}`
         .toLowerCase()
@@ -166,7 +163,7 @@ export function TaskPageCodeHubItemList({ model }: { model: CodeHubListModel }):
           <span />
         </div>
         {codehubError ? (
-          <div className="border-b border-border px-4 py-4 text-sm text-destructive">
+          <div className="whitespace-pre-wrap break-all border-b border-border px-4 py-4 text-sm text-destructive">
             {codehubError}
           </div>
         ) : null}
@@ -198,212 +195,227 @@ export function TaskPageCodeHubItemList({ model }: { model: CodeHubListModel }):
             </p>
           </div>
         ) : null}
-        {visibleItems.map((item) => {
-          const key = [
-            item.sourceContext?.hostId,
-            item.host,
-            item.project,
-            item.repoId,
-            item.type,
-            item.iid
-          ].join(':')
-          const repo = selectedRepos.find(
-            (candidate) =>
-              candidate.id === item.repoId &&
-              candidate.path === item.repoPath &&
-              (!item.sourceContext ||
-                getCodeHubRepoSourceContext(candidate)?.hostId === item.sourceContext.hostId)
-          )
-          // G2 (BW)：范围视图的 Issue 按明确绑定解析 Open/Start；无范围保持原 Start。
-          const rowWorkspace = resolveTaskRowWorkspace({
-            scope: model.workbenchScope,
-            worktrees: allWorktrees,
-            provider: 'codehub',
-            item: { repoId: item.repoId, type: item.type, number: item.iid },
-            sourceContext: item.sourceContext ?? getCodeHubRepoSourceContext(repo)
-          })
-          return (
-            <div
-              key={key}
-              role="button"
-              tabIndex={0}
-              onClick={() => setCodehubDetailItem(item)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  setCodehubDetailItem(item)
-                }
-              }}
-              className={cn(
-                'group/github-task-row grid min-h-12 cursor-pointer gap-3 border-b border-border/40 px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                gridClass
-              )}
-            >
-              <div className={GITHUB_TASK_STICKY_ID_CELL_CLASS}>
-                <span className="inline-flex items-center gap-1 rounded-md border border-border/40 px-1.5 py-0.5 text-muted-foreground">
-                  {item.type === 'mr' ? (
-                    <GitPullRequest
-                      className={cn('size-3', getTaskPageGitHubPRIconTone(githubStateOf(item)))}
-                      aria-hidden
-                    />
-                  ) : (
-                    <CircleDot className="size-3" aria-hidden />
-                  )}
-                  <span className="font-mono text-[11px] font-normal">#{item.iid}</span>
-                </span>
-              </div>
-              <div className={GITHUB_TASK_STICKY_TITLE_CELL_CLASS}>
-                <h3 className="truncate text-[13px] font-medium text-foreground">{item.title}</h3>
-                <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
-                  <span className="truncate">
-                    {item.author ??
-                      translate('auto.components.TaskPage.6430594b18', 'unknown author')}
-                    {repo ? ` · ${repo.displayName}` : ''}
-                  </span>
-                  {item.type === 'mr' && item.sourceBranch && item.targetBranch ? (
-                    <span className="truncate font-mono text-[11px]">
-                      {item.sourceBranch} → {item.targetBranch}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              {mrView ? (
-                <>
-                  <span className="flex min-w-0 items-center truncate text-[12px] text-muted-foreground">
-                    {item.reviewers.join(', ') || '—'}
-                  </span>
-                  <span className="flex items-center text-[12px] text-muted-foreground">—</span>
-                  <span className="flex items-center">
-                    <TaskPageGitHubWorkItemStateBadge item={githubStateOf(item)} />
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="flex min-w-0 items-center">
-                    <CodeHubAssigneesCell
-                      item={item}
-                      onChanged={() => setCodehubRefreshNonce((nonce) => nonce + 1)}
-                    />
-                  </span>
-                  <span className="flex min-w-0 items-center">
-                    <CodeHubLabelsCell
-                      item={item}
-                      onChanged={() => setCodehubRefreshNonce((nonce) => nonce + 1)}
-                    />
-                  </span>
-                  <span className="flex items-center">
-                    <CodeHubIssueListStatus
-                      item={item}
-                      onChanged={() => setCodehubRefreshNonce((nonce) => nonce + 1)}
-                    />
-                  </span>
-                </>
-              )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center text-[11px] text-muted-foreground">
-                    {item.updatedAt ? formatRelativeTime(item.updatedAt) : ''}
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {item.updatedAt ? new Date(item.updatedAt).toLocaleString(getIntlLocale()) : ''}
-                </TooltipContent>
-              </Tooltip>
-              <div className="flex items-center justify-start gap-1 lg:justify-end">
-                {item.type === 'mr' ? (
-                  <DropdownMenu modal={false}>
-                    <ButtonGroup>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        data-contextual-tour-target="tasks-start-workspace"
-                        className="min-w-[72px] gap-1 bg-background/80 font-semibold"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          handleUseCodeHubItem(item)
-                        }}
-                      >
-                        {translate('auto.components.TaskPage.7d08e8be0f', 'Start')}
-                        <ArrowRight className="size-3" />
-                      </Button>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-xs"
-                          onClick={(event) => event.stopPropagation()}
-                          className="bg-background/80"
-                          aria-label={translate(
-                            'auto.components.TaskPage.7deb9e59a5',
-                            'More PR actions'
-                          )}
-                        >
-                          <ChevronDown className="size-3" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                    </ButtonGroup>
-                    <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                      <DropdownMenuItem onSelect={() => window.api.shell.openUrl(item.url)}>
-                        <ExternalLink className="size-4" />
-                        {translate('auto.components.TaskPage.c1d1600362', 'Open in browser')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant={rowWorkspace.hasWorkspace ? 'default' : 'outline'}
-                      size="xs"
-                      data-contextual-tour-target="tasks-start-workspace"
-                      className={cn(
-                        'min-w-[72px] gap-1 font-semibold',
-                        rowWorkspace.hasWorkspace ? 'shadow-xs' : 'bg-background/80'
-                      )}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        handleUseCodeHubItem(item)
-                      }}
-                    >
-                      {rowWorkspace.hasWorkspace
-                        ? translate('auto.components.TaskPage.606a85c774', 'Open')
-                        : translate('auto.components.TaskPage.7d08e8be0f', 'Start')}
-                      <ArrowRight className="size-3" />
-                    </Button>
-                    <DropdownMenu modal={false}>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-xs"
-                          onClick={(event) => event.stopPropagation()}
-                          className="bg-background/80"
-                          aria-label={translate(
-                            'auto.components.TaskPage.66ae7330f6',
-                            'More actions'
-                          )}
-                        >
-                          <EllipsisVertical className="size-3" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                        <DropdownMenuItem onSelect={() => window.api.shell.openUrl(item.url)}>
-                          <ExternalLink className="size-4" />
-                          {translate('auto.components.TaskPage.c1d1600362', 'Open in browser')}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </>
-                )}
-              </div>
-            </div>
-          )
-        })}
+        {visibleItems.map((item) => renderCodeHubRow(model, item))}
         <TaskPageScopeFooter model={model} filteredCount={visibleItems.length} />
         <CodeHubListResultNotice
           hasMore={!codehubLoading && !model.workbenchScopeActive && model.codehubHasMore}
         />
+      </div>
+    </div>
+  )
+}
+
+export function renderCodeHubRow(
+  model: Pick<
+    CodeHubListModel,
+    | 'workbenchScope'
+    | 'selectedRepos'
+    | 'setCodehubDetailItem'
+    | 'handleUseCodeHubItem'
+    | 'setCodehubRefreshNonce'
+    | 'allWorktrees'
+  >,
+  item: CodeHubTaskRow
+) {
+  const {
+    selectedRepos,
+    setCodehubDetailItem,
+    handleUseCodeHubItem,
+    setCodehubRefreshNonce,
+    allWorktrees
+  } = model
+  const mrView = item.type === 'mr'
+  const gridClass = mrView ? GITHUB_PR_TASK_GRID_CLASS : WORKBENCH_GITHUB_ISSUE_GRID_CLASS
+  const key = [
+    item.sourceContext?.hostId,
+    item.host,
+    item.project,
+    item.repoId,
+    item.type,
+    item.iid
+  ].join(':')
+  const repo = selectedRepos.find(
+    (candidate) =>
+      candidate.id === item.repoId &&
+      candidate.path === item.repoPath &&
+      (!item.sourceContext ||
+        getCodeHubRepoSourceContext(candidate)?.hostId === item.sourceContext.hostId)
+  )
+  // G2 (BW)：范围视图的 Issue 按明确绑定解析 Open/Start；无范围保持原 Start。
+  const rowWorkspace = resolveTaskRowWorkspace({
+    scope: model.workbenchScope,
+    worktrees: allWorktrees,
+    provider: 'codehub',
+    item: { repoId: item.repoId, type: item.type, number: item.iid },
+    sourceContext: item.sourceContext ?? getCodeHubRepoSourceContext(repo)
+  })
+  return (
+    <div
+      key={key}
+      role="button"
+      tabIndex={0}
+      onClick={() => setCodehubDetailItem(item)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          setCodehubDetailItem(item)
+        }
+      }}
+      className={cn(
+        'group/github-task-row grid min-h-12 cursor-pointer gap-3 border-b border-border/40 px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+        gridClass
+      )}
+    >
+      <div className={GITHUB_TASK_STICKY_ID_CELL_CLASS}>
+        <span className="inline-flex items-center gap-1 rounded-md border border-border/40 px-1.5 py-0.5 text-muted-foreground">
+          {item.type === 'mr' ? (
+            <GitPullRequest
+              className={cn('size-3', getTaskPageGitHubPRIconTone(githubStateOf(item)))}
+              aria-hidden
+            />
+          ) : (
+            <CircleDot className="size-3" aria-hidden />
+          )}
+          <span className="font-mono text-[11px] font-normal">#{item.iid}</span>
+        </span>
+      </div>
+      <div className={GITHUB_TASK_STICKY_TITLE_CELL_CLASS}>
+        <h3 className="truncate text-[13px] font-medium text-foreground">{item.title}</h3>
+        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
+          <span className="truncate">
+            {item.author ?? translate('auto.components.TaskPage.6430594b18', 'unknown author')}
+            {repo ? ` · ${repo.displayName}` : ''}
+          </span>
+          {item.type === 'mr' && item.sourceBranch && item.targetBranch ? (
+            <span className="truncate font-mono text-[11px]">
+              {item.sourceBranch} → {item.targetBranch}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      {mrView ? (
+        <>
+          <span className="flex min-w-0 items-center truncate text-[12px] text-muted-foreground">
+            {item.reviewers.join(', ') || '—'}
+          </span>
+          <span className="flex items-center text-[12px] text-muted-foreground">—</span>
+          <span className="flex items-center">
+            <TaskPageGitHubWorkItemStateBadge item={githubStateOf(item)} />
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="flex min-w-0 items-center">
+            <CodeHubAssigneesCell
+              item={item}
+              onChanged={() => setCodehubRefreshNonce((nonce) => nonce + 1)}
+            />
+          </span>
+          <span className="flex min-w-0 items-center">
+            <CodeHubLabelsCell
+              item={item}
+              onChanged={() => setCodehubRefreshNonce((nonce) => nonce + 1)}
+            />
+          </span>
+          <span className="flex items-center">
+            <CodeHubIssueListStatus
+              item={item}
+              onChanged={() => setCodehubRefreshNonce((nonce) => nonce + 1)}
+            />
+          </span>
+        </>
+      )}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex items-center text-[11px] text-muted-foreground">
+            {item.updatedAt ? formatRelativeTime(item.updatedAt) : ''}
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          {item.updatedAt ? new Date(item.updatedAt).toLocaleString(getIntlLocale()) : ''}
+        </TooltipContent>
+      </Tooltip>
+      <div className="flex items-center justify-start gap-1 lg:justify-end">
+        {item.type === 'mr' ? (
+          <DropdownMenu modal={false}>
+            <ButtonGroup>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                data-contextual-tour-target="tasks-start-workspace"
+                className="min-w-[72px] gap-1 bg-background/80 font-semibold"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  handleUseCodeHubItem(item)
+                }}
+              >
+                {translate('auto.components.TaskPage.7d08e8be0f', 'Start')}
+                <ArrowRight className="size-3" />
+              </Button>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-xs"
+                  onClick={(event) => event.stopPropagation()}
+                  className="bg-background/80"
+                  aria-label={translate('auto.components.TaskPage.7deb9e59a5', 'More PR actions')}
+                >
+                  <ChevronDown className="size-3" />
+                </Button>
+              </DropdownMenuTrigger>
+            </ButtonGroup>
+            <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+              <DropdownMenuItem onSelect={() => window.api.shell.openUrl(item.url)}>
+                <ExternalLink className="size-4" />
+                {translate('auto.components.TaskPage.c1d1600362', 'Open in browser')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant={rowWorkspace.hasWorkspace ? 'default' : 'outline'}
+              size="xs"
+              data-contextual-tour-target="tasks-start-workspace"
+              className={cn(
+                'min-w-[72px] gap-1 font-semibold',
+                rowWorkspace.hasWorkspace ? 'shadow-xs' : 'bg-background/80'
+              )}
+              onClick={(event) => {
+                event.stopPropagation()
+                handleUseCodeHubItem(item)
+              }}
+            >
+              {rowWorkspace.hasWorkspace
+                ? translate('auto.components.TaskPage.606a85c774', 'Open')
+                : translate('auto.components.TaskPage.7d08e8be0f', 'Start')}
+              <ArrowRight className="size-3" />
+            </Button>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-xs"
+                  onClick={(event) => event.stopPropagation()}
+                  className="bg-background/80"
+                  aria-label={translate('auto.components.TaskPage.66ae7330f6', 'More actions')}
+                >
+                  <EllipsisVertical className="size-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                <DropdownMenuItem onSelect={() => window.api.shell.openUrl(item.url)}>
+                  <ExternalLink className="size-4" />
+                  {translate('auto.components.TaskPage.c1d1600362', 'Open in browser')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </div>
     </div>
   )

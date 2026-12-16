@@ -18,7 +18,7 @@ export type TaskPageGitHubLandingRefreshModel = Pick<
   | 'setTasksFiltering'
   | 'setGithubListRevalidating'
   | 'setTasksError'
-  | 'setFailedCount'
+  | 'setLoadFailures'
   | 'setGithubUnavailable'
   | 'taskRefreshNonce'
   | 'lastFetchedNonceRef'

@@ -1,4 +1,6 @@
-import { TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
+import { useMixedCodeHub } from '../../codehub/use-mixed-codehub'
+import { CodeHubListResultNotice, TaskPageScopeFooter } from '@/workbench/TaskScopePanel'
+import { ProjectLoadFailures } from './ProjectLoadFailures'
 import { RailPageScroll } from '@/components/rail-page/RailPage'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { useAppStore } from '@/store/index'
@@ -22,13 +24,14 @@ export function TaskPageGitHubList({
   model: TaskPageComposerActionsModel
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const mixed = useMixedCodeHub(model)
   const { workbenchScopeActive, workbenchNativeGitHubListBlocked } = model
   const {
     selectedRepos,
     githubEmptyState,
     githubListPending,
     tasksError: nativeTasksError,
-    failedCount: nativeFailedCount,
+    loadFailures,
     githubUnavailable: nativeGithubUnavailable,
     githubResumeContextKey,
     pages,
@@ -57,7 +60,6 @@ export function TaskPageGitHubList({
     handleLoadNextPage
   } = model
   const tasksError = workbenchNativeGitHubListBlocked ? null : nativeTasksError
-  const failedCount = workbenchNativeGitHubListBlocked ? 0 : nativeFailedCount
   const githubUnavailable = !workbenchNativeGitHubListBlocked && nativeGithubUnavailable
   const perRepoSourceState = workbenchNativeGitHubListBlocked ? [] : nativeRepoSourceState
   const unresolvedSourceRepos = workbenchNativeGitHubListBlocked ? [] : nativeUnresolvedSourceRepos
@@ -132,33 +134,13 @@ export function TaskPageGitHubList({
           </div>
         ) : null}
 
-        {!tasksError && githubUnavailable ? (
-          // Why: name the GitHub outage explicitly so an empty list isn't misread as an Orca bug; takes priority over the count banner.
-          <div
-            role="alert"
-            className="border-b border-border/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-          >
-            {t(
-              'auto.components.TaskPage.75a38d7df8',
-              'GitHub data is temporarily unavailable. Its API may be down, rate-limited, or unreachable. Please try again shortly.'
-            )}
-          </div>
-        ) : null}
-
-        {!tasksError && !githubUnavailable && failedCount > 0 ? (
-          // Why: per-repo partial-failure signal, distinct from a hard IPC reject (tasksError); the two are mutually exclusive.
-          <div className="border-b border-border/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
-            {t(
-              'auto.components.TaskPage.projectsFailedToLoad',
-              '{{failed}} of {{count}} projects failed to load',
-              {
-                failed: failedCount,
-                count: selectedRepos.length,
-                defaultValue_one: '{{failed}} of {{count}} project failed to load'
-              }
-            )}
-          </div>
-        ) : null}
+        {!tasksError && !workbenchNativeGitHubListBlocked && (
+          <ProjectLoadFailures
+            repos={selectedRepos}
+            failures={loadFailures}
+            unavailable={githubUnavailable}
+          />
+        )}
 
         {perRepoSourceState
           .filter((s) => s.error)
@@ -236,7 +218,20 @@ export function TaskPageGitHubList({
           </div>
         ))}
 
-        {showGitHubTaskSkeletons ? (
+        {mixed.error && (
+          <div
+            role="alert"
+            className="whitespace-pre-wrap break-all px-4 py-3 text-sm text-destructive"
+          >
+            {mixed.error}
+          </div>
+        )}
+        {mixed.loading && (
+          <div role="status" className="px-4 py-2 text-sm">
+            {t('auto.components.TaskPage.codehubPending', 'Loading CodeHub…')}
+          </div>
+        )}
+        {showGitHubTaskSkeletons && !mixed.rows.length ? (
           // Fill a typical viewport with shimmer rows to avoid a height jump when results arrive.
           <div className="divide-y divide-border/40">
             {Array.from({
@@ -296,7 +291,7 @@ export function TaskPageGitHubList({
 
         {/* Why: suppress the generic empty state when any error banner is
                     visible (IPC reject via tasksError, cross-repo partial failure
-                    via failedCount, or per-repo issue-side error). Showing
+                    via loadFailures, or per-repo issue-side error). Showing
                     "No matching GitHub work" next to "Couldn't load issues from X/Y"
                     is contradictory and misleads the user into thinking they
                     typed the wrong query. */}
@@ -306,20 +301,33 @@ export function TaskPageGitHubList({
                     surface the empty state instead of a blank panel. */}
         {!workbenchScopeActive &&
         !showGitHubTaskSkeletons &&
+        !mixed.rows.length &&
+        !mixed.error &&
+        !mixed.loading &&
+        !mixed.hasMore &&
         filteredWorkItems.length === 0 &&
         (softHiddenVisibleCount === 0 || totalPages <= 1) &&
         !tasksError &&
         !githubUnavailable &&
-        failedCount === 0 &&
+        (workbenchNativeGitHubListBlocked || loadFailures.length === 0) &&
         unresolvedSourceRepos.length === 0 &&
         perRepoSourceState.every((s) => !s.error) ? (
           <div className="px-4 py-10 text-center">
-            <p className="text-base font-medium text-foreground">{githubEmptyState.title}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{githubEmptyState.description}</p>
+            <p className="text-base font-medium text-foreground">
+              {mixed.enabled
+                ? t('auto.components.TaskPage.mixedEmpty', 'No matching tasks')
+                : githubEmptyState.title}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {mixed.enabled
+                ? t('auto.components.TaskPage.mixedCheck', 'Check your search terms and filters.')
+                : githubEmptyState.description}
+            </p>
           </div>
         ) : null}
 
-        <TaskPageGitHubRows model={model} />
+        <TaskPageGitHubRows model={model} mixed={mixed} />
+        <CodeHubListResultNotice hasMore={mixed.hasMore && currentPage === 0} />
         <TaskPageScopeFooter
           model={model}
           extraLoading={showGitHubTaskSkeletons}

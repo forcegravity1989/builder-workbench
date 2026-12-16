@@ -147,6 +147,10 @@ export function reduceBotGroupTranscript(
     return action.kind === 'recent' ? action.page : current
   }
   if (action.kind === 'sent') {
+    // A fast host change read may already hold a fresher copy (e.g. settled remoteAsks); never regress it.
+    if (current.messages.some((message) => message.id === action.message.id)) {
+      return current
+    }
     return { ...current, messages: upsert(current.messages, [action.message]) }
   }
   const group = action.kind === 'group' ? action.group : action.page.group

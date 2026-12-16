@@ -43,6 +43,16 @@ export const TEAM_READ_DENIED_METHODS = new Set([
   'files.browseServerDir',
   'skills.previewInstall',
   // The owner's sign-in environment, cookie sources and project secret configuration.
+  'accounts.antigravityRename',
+  'accounts.antigravityReorder',
+  'accounts.deepseekClearApiKey',
+  'accounts.deepseekSaveApiKey',
+  'accounts.removeData',
+  'accounts.selectData',
+  'accounts.useClaudeResetGrant',
+  'agentCliUpdate.autoRun',
+  'agentCliUpdate.consentSet',
+  'pairedServerAsks.setServerAccess',
   'agentSession.signInEnv',
   'browser.profileCookieRefreshSource',
   'browser.profileImportSitesFromBrowser',
@@ -51,6 +61,7 @@ export const TEAM_READ_DENIED_METHODS = new Set([
   'project.checkSecretsReadiness',
   'project.deleteSecretBinding',
   'project.listSecretBindings',
+  'project.readInlineIcons',
   'project.setSecretBinding',
   // Writing back to code hosts and trackers under the host owner's accounts
   'codehub.assignIssue',
@@ -181,13 +192,14 @@ export const TEAM_READ_DENIED_METHODS = new Set([
 ])
 
 // Families that are entirely out of bounds: driving the host's desktop and devices, speech input
-// and clipboard staging. New methods in these families are denied without a list entry.
+// clipboard staging and host-wide workspace or chat history cleanup.
 const TEAM_READ_DENIED_PREFIXES = [
   'browser.clientHost.',
   'clipboard.',
   'computer.',
   'emulator.',
-  'speech.'
+  'speech.',
+  'workspaceCleanup.'
 ]
 
 // Allowed methods whose successful calls are worth a log line. Routine reads (sidebars, plan screen,

@@ -1,3 +1,8 @@
+import { startSpan } from '../../../observability/tracer'
+import {
+  githubFailureKind,
+  githubFailureDetail
+} from '../../../../shared/github/api/github-request-failure'
 import {
   classifyGhRateLimitBucket,
   createGhRateLimitBlockedError,
@@ -105,8 +110,22 @@ export async function ghExecFileAsync(
   options: GhExecOptions = {},
   lifetimeHooks?: GhCaptureLifetimeHooks
 ): Promise<{ stdout: string; stderr: string }> {
-  const { stdout, stderr } = await ghExecFileWithScopeAsync(args, options, lifetimeHooks)
-  return { stdout, stderr }
+  // One span per logical invocation, including retries. Never log argv, stdin or command output.
+  const span = startSpan('gh.exec', {
+    attributes: { operation: args[0] === 'api' ? 'api' : 'other' }
+  })
+  try {
+    const { stdout, stderr } = await ghExecFileWithScopeAsync(args, options, lifetimeHooks)
+    span.end()
+    return { stdout, stderr }
+  } catch (error) {
+    if (options.signal?.aborted) {
+      span.interrupt()
+    } else {
+      span.fail(githubFailureKind(githubFailureDetail(error)))
+    }
+    throw error
+  }
 }
 
 /** Includes the successful runtime's breaker scope after any host/WSL fallback. */

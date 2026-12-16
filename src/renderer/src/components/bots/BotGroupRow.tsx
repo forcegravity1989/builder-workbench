@@ -11,6 +11,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotGroup } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { canDeleteBotGroup } from '../../../../shared/bots/bot-group-cross-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { useBotHostDown } from '@/lib/bot-host-views'
 import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
@@ -173,7 +174,11 @@ export function BotGroupRow({
       menuFooter={
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" disabled={offline} onSelect={onDelete}>
+          <ContextMenuItem
+            variant="destructive"
+            disabled={offline || !canDeleteBotGroup(group)}
+            onSelect={onDelete}
+          >
             <Trash2 className="size-3.5" />
             {t('bots.groups.deleteGroupMenu', 'Delete group…')}
           </ContextMenuItem>

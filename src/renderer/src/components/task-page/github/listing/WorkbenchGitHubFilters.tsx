@@ -248,9 +248,13 @@ export function WorkbenchGitHubFilters({
               placeholder={
                 model.workbenchScopeActive && activeGithubTaskKind === 'issues'
                   ? WORKBENCH_GOAL_SEARCH_PLACEHOLDER
-                  : activeGithubTaskKind === 'prs'
-                    ? t('auto.components.TaskPage.eee4df4c66', 'Search GitHub PRs...')
-                    : t('auto.components.TaskPage.b15ceb409d', 'Search GitHub issues...')
+                  : model.codehubRepos.length
+                    ? activeGithubTaskKind === 'prs'
+                      ? t('auto.components.TaskPage.mixedPr', 'Search PRs…')
+                      : t('auto.components.TaskPage.mixedIssue', 'Search issues…')
+                    : activeGithubTaskKind === 'prs'
+                      ? t('auto.components.TaskPage.eee4df4c66', 'Search GitHub PRs...')
+                      : t('auto.components.TaskPage.b15ceb409d', 'Search GitHub issues...')
               }
               className="h-8 rounded-md border-border/60 bg-background pl-8 pr-8 text-xs text-foreground shadow-xs"
             />

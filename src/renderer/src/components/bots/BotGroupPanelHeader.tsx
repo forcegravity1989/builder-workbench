@@ -27,6 +27,7 @@ import { useBotHostOffline } from '@/lib/bot-host-views'
 import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { canDeleteBotGroup } from '../../../../shared/bots/bot-group-cross-host'
 import { BOT_GROUP_FACE_SLOT, botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
 import { BotGroupMemberListPopover } from '@/workbench/bots/BotGroupMemberListPopover'
 import { botErrorMessage } from './bot-presentation'
@@ -259,7 +260,11 @@ export function BotGroupPanelHeader({
               <Users />
               {t('bots.groups.manageMembersMenu', 'Manage members…')}
             </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => void deleteGroup(group)}>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={!canDeleteBotGroup(group)}
+              onSelect={() => void deleteGroup(group)}
+            >
               <Trash2 />
               {t('bots.groups.deleteGroupMenu', 'Delete group…')}
             </DropdownMenuItem>

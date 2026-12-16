@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mainHttpFetchMock } = vi.hoisted(() => ({ mainHttpFetchMock: vi.fn() }))
+vi.mock('../../../shared/updater/release-channel', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  MAIN_RELEASE_REPO: 'forcegravity1989/builder-workbench'
+}))
 vi.mock('../../network/http-client', () => ({
   getMainHttpClient: () => ({ fetch: mainHttpFetchMock, proxySession: () => null })
 }))
@@ -8,10 +12,12 @@ vi.mock('../../network/http-client', () => ({
 import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
 
 const ENTRY =
-  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/stablyai/orca/releases/tag/v1.4.300"/></entry>'
+  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/forcegravity1989/builder-workbench/releases/tag/v1.4.300"/></entry>'
 const encoder = new TextEncoder()
 
-const FEED = ['<feed>', ENTRY, '</feed>']
+const OTHER_PRODUCT_ENTRY =
+  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/stablyai/orca/releases/tag/v1.4.301"/></entry>'
+const FEED = ['<feed>', ENTRY, OTHER_PRODUCT_ENTRY, '</feed>']
 const PARSED = [
   { tag: 'v1.4.300', version: '1.4.300', releasedAt: Date.parse('2026-12-01T10:00:00Z') }
 ]
@@ -76,7 +82,10 @@ describe('fetchReleaseFeedTags', () => {
     const result = fetchReleaseFeedTags()
     await vi.advanceTimersByTimeAsync(10_000)
     await expect(result).resolves.toEqual(PARSED)
-    expect(mainHttpFetchMock).toHaveBeenCalledTimes(1)
+    expect(mainHttpFetchMock).toHaveBeenCalledExactlyOnceWith(
+      'https://github.com/forcegravity1989/builder-workbench/releases.atom',
+      { signal: expect.any(AbortSignal) }
+    )
   })
 
   it('retries a mid-body stall and a network error', async () => {

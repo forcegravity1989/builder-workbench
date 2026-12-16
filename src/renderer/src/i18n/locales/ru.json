@@ -6041,7 +6041,6 @@
         "jiraColumnRemainingEstimate": "Осталось",
         "jiraSortBy": "Сортировать по",
         "jiraToggleSortDirection": "Сортировать: {{value0}}",
-        "75a38d7df8": "Данные GitHub временно недоступны. Возможные причины: сбой API, ограничение запросов или отсутствие соединения. Попробуйте чуть позже.",
         "noGithubSourceDetected": "Источник GitHub не найден для",
         "noGithubSourceDetectedHint": "Возможно, у проекта нет удалённого репозитория GitHub или источник не удалось определить.",
         "jiraLinkSourceUnavailable": "Не удалось связать задачу Jira. Подключите Jira заново или выберите соответствующий сайт и повторите попытку.",

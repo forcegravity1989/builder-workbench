@@ -1,3 +1,4 @@
+import type { WorkItemLoadFailure } from '@/store/github/github-slice-contract'
 import { useTaskPageGitHubCollectionState } from './use-task-page-github-collection-state'
 import type { TaskPageProviderStateModel } from '../../use-task-page-provider-state'
 import { useState, useRef, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
@@ -48,8 +49,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
   // Why: the landing fetch replaces every page when it lands, so paging while it runs would be undone.
   const [githubListRevalidating, setGithubListRevalidating] = useState(false)
   const [tasksError, setTasksError] = useState<string | null>(null)
-  // Why: per-repo failure count for the "N of M" banner; IPC rejections use tasksError instead so partial-failure and hard-reject don't double-show.
-  const [failedCount, setFailedCount] = useState(0)
+  // Why: per-repo diagnostics for the "N of M" banner; IPC rejections use tasksError instead so partial-failure and hard-reject don't double-show.
+  const [loadFailures, setLoadFailures] = useState<WorkItemLoadFailure[]>([])
   // Why: when every refresh fails (GitHub outage/network/rate limit), attribute it to GitHub instead of showing an empty or stale list as current.
   const [githubUnavailable, setGithubUnavailable] = useState(false)
   const [taskRefreshNonce, setTaskRefreshNonce] = useState(0)
@@ -204,8 +205,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
     setGithubListRevalidating,
     tasksError,
     setTasksError,
-    failedCount,
-    setFailedCount,
+    loadFailures,
+    setLoadFailures,
     githubUnavailable,
     setGithubUnavailable,
     taskRefreshNonce,

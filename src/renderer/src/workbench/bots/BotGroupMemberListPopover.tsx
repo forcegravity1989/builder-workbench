@@ -23,6 +23,7 @@ import {
   type BotGroupMemberEntry,
   type BotGroupMemberStatus
 } from './bot-group-member-list'
+import { useBotGroupCrossHostPerspective } from './use-bot-group-cross-host-perspective'
 
 const STATUS_DOT_CLASS: Record<BotGroupMemberStatus, string> = {
   working: 'bg-emerald-500 animate-pulse',
@@ -58,12 +59,20 @@ export function BotGroupMemberListPopover({
     readLiveBotHostIds
   )
   const purposes = useBotPurposes(open)
+  const { perspective } = useBotGroupCrossHostPerspective(
+    group,
+    group.hostId !== LOCAL_EXECUTION_HOST_ID
+  )
   const memberHostIds = useMemo<ExecutionHostId[]>(
     () => [
       group.hostId,
-      ...(group.remoteMembers ?? []).map((member) => toRuntimeExecutionHostId(member.environmentId))
+      ...(group.remoteMembers ?? []).map(
+        (member) =>
+          perspective?.ownerEnvToViewerHost(member.environmentId) ??
+          toRuntimeExecutionHostId(member.environmentId)
+      )
     ],
-    [group.hostId, group.remoteMembers]
+    [group.hostId, group.remoteMembers, perspective]
   )
   const hostLabels = useBotHostLabels(memberHostIds)
   const entries = useMemo(
@@ -74,9 +83,10 @@ export function BotGroupMemberListPopover({
         liveHostIds,
         workingSessionIds,
         purposes,
-        hostLabels
+        hostLabels,
+        resolveRemoteHostId: perspective?.ownerEnvToViewerHost
       }),
-    [group, bots, liveHostIds, workingSessionIds, purposes, hostLabels]
+    [group, bots, liveHostIds, workingSessionIds, purposes, hostLabels, perspective]
   )
 
   const statusLabel = (status: BotGroupMemberStatus): string => {

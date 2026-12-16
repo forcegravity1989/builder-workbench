@@ -174,8 +174,6 @@
         "labelCount_other": "{{count}} labels",
         "memberCount_one": "{{count}} member",
         "memberCount_other": "{{count}} members",
-        "projectsFailedToLoad_one": "{{failed}} of {{count}} project failed to load",
-        "projectsFailedToLoad_other": "{{failed}} of {{count}} projects failed to load",
         "shownCount_one": "{{count}} shown",
         "shownCount_other": "{{count}} shown"
       },
