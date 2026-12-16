@@ -205,24 +205,6 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run typecheck
 
-      - name: Generate desktop catalogs for sync review
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          pnpm run generate:rpc-params-catalog
-          pnpm run sync:localization-catalog
-          pnpm run sync:localization-runtime-catalog
-          pnpm run sync:localization-protected-copy
-      - name: Collect generated changes even if a translation needs review
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          git diff -- src/shared/rpc-contract/rpc-params-catalog.generated.ts src/shared/plugins/languages/protected-copy-keys.json src/renderer/src/i18n/ > catalogs.patch
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        with:
-          name: desktop-catalogs
-          path: catalogs.patch
-          retention-days: 2
-
   desktop:
     name: Desktop tests and build
     runs-on: ubuntu-latest
@@ -267,6 +249,7 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/artifacts/share-html-inline.test.ts
           src/main/artifacts/self-hosted-share-service.test.ts
+          src/main/artifacts/self-hosted-share-records.test.ts
 
       - name: Test chat file and HTML link placement
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

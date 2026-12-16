@@ -9,7 +9,7 @@ const desktop: SettingsNavigationBuildOptions = {
   isMac: false,
   isWindows: false,
   isLocalWindowsHost: false,
-  isWindowsTerminalHost: false,
+  worktreeCardStyleInSettings: false,
   isWebClient: false,
   botsEnabled: true,
   hostQueuesMessages: true,

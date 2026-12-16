@@ -7,16 +7,16 @@
  *   ORCA_E2E_SSH_DOCKER=1 pnpm run test:e2e:ssh-docker-bulk-open-freeze
  */
 import path from 'node:path'
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   cleanupDockerSshRelayTarget,
   DOCKER_SSH_RELAY_REMOTE_REPO_PATH,
   execDockerSshRelayTargetCommand,
   startDockerSshRelayTarget,
   type DockerSshRelayTarget
-} from './helpers/docker-ssh-relay-target'
-import { connectDockerSshRelayTarget } from './helpers/docker-ssh-relay-connection'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+} from './app-fixtures/docker-ssh-relay-target'
+import { connectDockerSshRelayTarget } from './app-fixtures/docker-ssh-relay-connection'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   execInTerminal,
   focusLastTerminalPane,
@@ -24,9 +24,9 @@ import {
   waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './helpers/terminal'
+} from './terminal/input/terminal'
 import { startRendererLagProbe } from './paired-runtime-retention-metrics'
-import { HARD_FREEZE_LAG_MS, SOFT_FREEZE_LAG_MS } from './helpers/remote-session-bulk-open-oracle'
+import { HARD_FREEZE_LAG_MS, SOFT_FREEZE_LAG_MS } from './app-fixtures/remote-session-bulk-open-oracle'
 
 const RUN_DOCKER_SSH = process.env.ORCA_E2E_SSH_DOCKER === '1'
 const REPORT_DIR = path.join(process.cwd(), 'test-results', 'freeze-repro')

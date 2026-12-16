@@ -1,24 +1,24 @@
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   connectDockerSshRelayTarget,
   reconnectDockerSshRelayTarget
-} from './helpers/docker-ssh-relay-connection'
+} from './app-fixtures/docker-ssh-relay-connection'
 import {
   cleanupDockerSshRelayTarget,
   execDockerSshRelayTargetControlCommand,
   startDockerSshRelayTarget,
   type DockerSshRelayTarget,
   writeDockerSshRelayTargetFile
-} from './helpers/docker-ssh-relay-target'
+} from './app-fixtures/docker-ssh-relay-target'
 import {
   bashExecProfileContents,
   closeStartupExecTerminal,
   createStartupExecTerminal,
   expectStartupCommandQueuedByCompatibilityFallback,
   expectStartupExecRecovery
-} from './helpers/startup-exec-readiness-oracle'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { waitForActiveTerminalManager } from './helpers/terminal'
+} from './app-fixtures/startup-exec-readiness-oracle'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import { waitForActiveTerminalManager } from './terminal/input/terminal'
 
 const RUN_DOCKER_SSH = process.env.ORCA_E2E_SSH_DOCKER === '1'
 

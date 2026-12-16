@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import type { ComputerActionResult, ComputerSnapshotResult } from '../../src/shared/runtime-types'
+import type { ComputerActionResult, ComputerSnapshotResult } from '../../src/shared/computer/computer-use-runtime-types'
 import {
   ensureOrcaRuntimeLaunched,
   ensureGeditLaunched,
@@ -7,7 +7,7 @@ import {
   killGedit,
   parseJsonOutput,
   runOrcaCli
-} from './helpers/computer-driver'
+} from './desktop/computer-use/computer-driver'
 
 const isLinux = process.platform === 'linux'
 const e2eOptIn = process.env.ORCA_COMPUTER_E2E === '1'

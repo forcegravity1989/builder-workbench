@@ -3,7 +3,7 @@
 // This targets a PRODUCTION build, so it must NOT depend on the e2e-only store
 // exposure (window.__store / window.__paneManagers) — those exist only under a
 // `--mode e2e` / VITE_EXPOSE_STORE build. Everything here uses ARIA/DOM
-// selectors that ship in production (matching tests/e2e/helpers/terminal.ts and
+// selectors that ship in production (matching tests/e2e/app-fixtures/terminal.ts and
 // terminal-attention.spec.ts) and proves interactivity through filesystem
 // sentinels rather than by reading the WebGL-rendered xterm buffer:
 //   - typed commands write a marker FILE; the harness checks the file. This
@@ -516,7 +516,7 @@ export async function readTerminalTextBestEffort(page) {
 
 /**
  * Close the app gracefully; force-kill its process tree on timeout. Mirrors
- * tests/e2e/helpers/electron-process-shutdown.ts so the daemon (detached) is
+ * tests/e2e/app-fixtures/electron-process-shutdown.ts so the daemon (detached) is
  * left alive exactly as a normal quit would.
  */
 export async function closeApp(app, timeoutMs = 10_000) {

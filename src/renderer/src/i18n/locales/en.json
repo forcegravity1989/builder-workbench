@@ -3015,7 +3015,20 @@
       "unlinkTitleIn": "Unlink {{name}} in {{workspace}}?"
     },
     "integrations": {
-      "workbenchDescription": "Connect GitHub and CodeHub for tasks and reviews, WeLink for reports, and CloudBuild for builds."
+      "workbenchDescription": "Connect GitHub and CodeHub for tasks and reviews, WeLink for reports, and CloudBuild for builds.",
+      "gitea": {
+        "saveFailed": "Failed to save Gitea server URL.",
+        "invalidServerUrl": "Enter a valid http:// or https:// Gitea server URL.",
+        "serverUrlPlaceholder": "https://git.company.com",
+        "serverUrlLabel": "Gitea server URL",
+        "saveServerUrl": "Save",
+        "envOverrideNotice": "<baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> is set in this environment and overrides the URL saved in Settings.",
+        "remoteHostUnsupported": "Update Orca on this host or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> to configure the Gitea server URL.",
+        "loadFailed": "Could not load the saved Gitea server URL for this host.",
+        "retryLoad": "Retry",
+        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) so Orca only sends your token to your Gitea host.",
+        "configureServerUrlMessage": "Public repositories are detected from their git remote. Set <tokenEnv>{{tokenEnv}}</tokenEnv> and enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) for private repositories."
+      }
     },
     "deleteAccount": {
       "groupTitle": "Orca account",
@@ -22515,7 +22528,8 @@
           "checkingLink": "Checking for an existing link…",
           "checkFailed": "Could not check for an existing link.",
           "tryAgain": "Try again",
-          "webOnly": "Desktop only. Open this file on the host device to share it."
+          "webOnly": "Desktop only. Open this file on the host device to share it.",
+          "confirmShare": "Continue sharing"
         },
         "artifact-publish-flow": {
           "9a078a0c65": "Artifact sharing is unavailable",
@@ -35482,7 +35496,8 @@
       "needAttention_one": "{{count}} needs attention",
       "needAttention_other": "{{count}} need attention",
       "busy": "Busy",
-      "busyOn": "Busy: {{names}}"
+      "busyOn": "Busy: {{names}}",
+      "orca": "Orca"
     },
     "plugins": {
       "unavailableOnPage": "Not available on this page"

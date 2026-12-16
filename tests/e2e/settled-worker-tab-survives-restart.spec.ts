@@ -7,16 +7,16 @@ import {
 } from '../../src/main/daemon/launch/daemon-spawner'
 import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '../../src/shared/orca-profiles/orca-profiles'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
-import { attachRepoAndOpenTerminal, createRestartSession } from './helpers/orca-restart'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { attachRepoAndOpenTerminal, createRestartSession } from './desktop/electron-fixtures/orca-restart'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   waitForActivePaneHookDescriptor,
   waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './helpers/terminal'
-import { FAKE_AGENT_WINDOWS_SHELL } from './helpers/fake-agent-command-override'
+} from './terminal/input/terminal'
+import { FAKE_AGENT_WINDOWS_SHELL } from './agents/session-fixtures/fake-agent-command-override'
 import {
   clearCompletedWorkerLedger,
   completedWorkerFakeCodexCommand,
@@ -25,7 +25,7 @@ import {
   readCompletedWorkerDispatchCapability,
   readCompletedWorkerLedger,
   seedCurrentCodexTranscript
-} from './helpers/completed-worker-retirement-fixture'
+} from './app-fixtures/completed-worker-retirement-fixture'
 import { RuntimeClient } from '../../src/cli/runtime/client'
 import type { RuntimeTerminalSummary } from '../../src/shared/terminal/runtime/runtime-terminal-contracts'
 import { splitWorktreeIdForFilesystem } from '../../src/shared/worktree/id'

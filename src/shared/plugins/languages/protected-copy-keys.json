@@ -96,6 +96,11 @@
     "auto.components.UpdateCard.http1RetryAvailable",
     "auto.components.UpdateCard.restartToInstallFailed",
     "auto.components.UpdateCard.restarting",
+    "auto.components.UpdateCard.retrySessionSave",
+    "auto.components.UpdateCard.sessionSaveFailed",
+    "auto.components.UpdateCard.sessionSaveFailedForceAction",
+    "auto.components.UpdateCard.sessionSaveFailedForceExplainer",
+    "auto.components.UpdateCard.sessionSaveFailedNextStep",
     "auto.components.UpdateCard.updateCheckFailed",
     "auto.components.UpdateCard.updateIncomplete",
     "auto.components.agent-workspace-trust-decision.keyword-hooks",
@@ -417,6 +422,7 @@
     "auto.components.settings.PluginVmRecipeConsentPreview.suspend",
     "auto.components.settings.RepositoryPane.removeProjectAllHosts",
     "auto.components.settings.RepositoryPane.removeProjectCheckout",
+    "auto.components.settings.RepositoryPane.removeProjectSelectedHost",
     "auto.components.settings.RepositoryRemoveProjectSection.cancel",
     "auto.components.settings.RepositoryRemoveProjectSection.checkoutCount",
     "auto.components.settings.RepositoryRemoveProjectSection.confirm",
@@ -638,6 +644,7 @@
     "auto.components.sidebar.RemoveFolderDialog.linkedWorkspaceWarning",
     "auto.components.sidebar.RemoveFolderDialog.openTerminalWarning",
     "auto.components.sidebar.RemoveFolderDialog.removeDescriptionLocal",
+    "auto.components.sidebar.RemoveFolderDialog.removeDescriptionRuntime",
     "auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh",
     "auto.components.sidebar.RemoveFolderDialog.removeDescriptionVmRecipe",
     "auto.components.sidebar.delete.worktree.failure.archive.waiver",
@@ -2298,6 +2305,7 @@
     "settings.terminal.windows.launchAdministrator",
     "settings.terminal.windows.launchStandard",
     "settings.terminal.windows.manualAdministratorSteps",
+    "settings.terminal.windows.orcaAdministratorDocumentation",
     "settings.terminal.windows.orcaCouldNotRestart",
     "settings.terminal.windows.restartAdministrator",
     "settings.terminal.windows.restartOrca",
@@ -2386,6 +2394,7 @@
     "updates.teamRequired.retry",
     "updates.teamRequired.title",
     "updates.teamRequired.waiting",
+    "workbench.projectRemoval.registrationChanged",
     "workspaceDeletion.alwaysForceDelete",
     "workspaceDeletion.alwaysForceDeleteBranches",
     "workspaceDeletion.alwaysForceDeleteBranchesDescription",
@@ -2472,5 +2481,7 @@
     "wslMove.orchestrator.removeNotFoundBody",
     "wslMove.orchestrator.removeNotFoundTitle"
   ],
-  "prefixes": ["bots.access."]
+  "prefixes": [
+    "bots.access."
+  ]
 }

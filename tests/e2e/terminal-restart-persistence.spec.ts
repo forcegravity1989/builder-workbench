@@ -26,7 +26,7 @@
 
 import { readFileSync, existsSync } from 'node:fs'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
 import {
   discoverActivePtyId,
@@ -36,7 +36,7 @@ import {
   waitForPaneCount,
   getTerminalContent,
   splitActiveTerminalPane
-} from './helpers/terminal'
+} from './terminal/input/terminal'
 import {
   waitForSessionReady,
   waitForActiveWorktree,
@@ -44,9 +44,9 @@ import {
   getActiveTabId,
   getWorktreeTabs,
   ensureTerminalVisible
-} from './helpers/store'
-import { attachRepoAndOpenTerminal, createRestartSession } from './helpers/orca-restart'
-import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/pty-session-id-format'
+} from './desktop/renderer-probes/store'
+import { attachRepoAndOpenTerminal, createRestartSession } from './desktop/electron-fixtures/orca-restart'
+import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/terminal/pty/lifecycle/pty-session-id-format'
 
 const REQUIRE_WINDOWS_TERMINAL_RESTART_E2E =
   process.env.ORCA_REQUIRE_WINDOWS_TERMINAL_RESTART_E2E === '1'

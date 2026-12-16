@@ -17,7 +17,7 @@ import {
   createSeededTestRepo,
   E2E_TEST_REPO_PATH_FILE_ENV,
   TEST_REPO_PATH_FILE
-} from './helpers/workbench-test-repo'
+} from './app-fixtures/workbench-test-repo'
 
 // Why re-export: the disposable-repo path is owned by the seeded-repo helper,
 // but legacy specs and global-teardown import it from './global-setup'. Keep

@@ -10,19 +10,19 @@ import type {
   RuntimeTerminalSplit,
   RuntimeTerminalSummary
 } from '../../src/shared/terminal/runtime/runtime-terminal-contracts'
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   readPaneIdentitySnapshot,
   waitForActiveTerminalManager,
   waitForPaneIdentitySnapshot
-} from './helpers/terminal'
-import { parkHiddenTabBehindDecoy, waitForTabParked } from './helpers/terminal-hidden-parking'
+} from './terminal/input/terminal'
+import { parkHiddenTabBehindDecoy, waitForTabParked } from './app-fixtures/terminal-hidden-parking'
 import {
   ensureTerminalVisible,
   getActiveTabId,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
+} from './desktop/renderer-probes/store'
 
 const execFileAsync = promisify(execFile)
 const PARKING_DELAY_MS = 500

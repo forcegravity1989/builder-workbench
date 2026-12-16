@@ -3,21 +3,21 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Page, TestInfo } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { loadWorktreesUntilPathsPresent } from './helpers/worktree-registration'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { loadWorktreesUntilPathsPresent } from './app-fixtures/worktree-registration'
 import {
   ensureTerminalVisible,
   getAllWorktreeIds,
   switchToWorktree,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
   waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './helpers/terminal'
+} from './terminal/input/terminal'
 
 /**
  * Worktree-switch first-paint budget.

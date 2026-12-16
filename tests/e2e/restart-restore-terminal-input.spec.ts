@@ -24,7 +24,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
 import {
   discoverActivePtyId,
@@ -33,19 +33,19 @@ import {
   waitForActiveTerminalManager,
   waitForPaneCount,
   waitForTerminalOutput
-} from './helpers/terminal'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { attachRepoAndOpenTerminal, createRestartSession } from './helpers/orca-restart'
+} from './terminal/input/terminal'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import { attachRepoAndOpenTerminal, createRestartSession } from './desktop/electron-fixtures/orca-restart'
 import {
   buildFrozenPaneReport,
   getStorePtyIds,
   probeDirectWrite,
   probeKeyboardType,
   probeOwnershipRebuildRevival
-} from './helpers/terminal-input-probes'
-import { waitForRestoredTerminalInputReady } from './helpers/restored-terminal-input-readiness'
-import { PROTOCOL_VERSION } from '../../src/main/daemon/types'
-import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/pty-session-id-format'
+} from './app-fixtures/terminal-input-probes'
+import { waitForRestoredTerminalInputReady } from './terminal/readiness/restored-terminal-input-readiness'
+import { PROTOCOL_VERSION } from '../../src/main/daemon/protocol/daemon-protocol-version'
+import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/terminal/pty/lifecycle/pty-session-id-format'
 
 const REQUIRE_WINDOWS_TERMINAL_RESTART_E2E =
   process.env.ORCA_REQUIRE_WINDOWS_TERMINAL_RESTART_E2E === '1'

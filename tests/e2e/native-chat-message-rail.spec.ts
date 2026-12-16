@@ -5,9 +5,9 @@ import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { waitForActivePaneHookDescriptor, waitForActiveTerminalManager } from './helpers/terminal'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor, waitForActiveTerminalManager } from './terminal/input/terminal'
 
 /** 30 user turns, so the rail is well past its 20-tick sampling cap. */
 const TRANSCRIPT_ROWS = 60

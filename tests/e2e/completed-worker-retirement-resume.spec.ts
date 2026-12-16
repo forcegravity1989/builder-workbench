@@ -1,11 +1,11 @@
-import { test as base, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test as base, expect } from './desktop/electron-fixtures/orca-app'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   waitForActivePaneHookDescriptor,
   waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './helpers/terminal'
-import { FAKE_AGENT_WINDOWS_SHELL } from './helpers/fake-agent-command-override'
+} from './terminal/input/terminal'
+import { FAKE_AGENT_WINDOWS_SHELL } from './agents/session-fixtures/fake-agent-command-override'
 import {
   cleanupCompletedWorkerFixture,
   clearCompletedWorkerLedger,
@@ -18,7 +18,7 @@ import {
   runBuiltOrcaCli,
   seedCurrentCodexTranscript,
   terminalIdentity
-} from './helpers/completed-worker-retirement-fixture'
+} from './app-fixtures/completed-worker-retirement-fixture'
 import { RuntimeClient } from '../../src/cli/runtime/client'
 import type {
   RuntimeTerminalRead,

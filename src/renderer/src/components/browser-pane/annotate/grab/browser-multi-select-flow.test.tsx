@@ -561,6 +561,7 @@ describe('pending annotation card continuity across retargeting and anchor chip 
         navigateUp: () => grabAnnotations.handleNavigateGrabSelection?.('up')
       }
       const annotationSend: Parameters<typeof BrowserGuestAnnotateOverlays>[0]['annotationSend'] = {
+        submitToHost: null,
         browserAnnotations: [],
         annotationBannerSendOpen: false,
         annotationTraySendOpen: false,

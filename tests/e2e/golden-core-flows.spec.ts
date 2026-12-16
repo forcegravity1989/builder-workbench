@@ -1,22 +1,22 @@
 import {
   openSidebarProjectDialog,
   openSidebarWorkspaceComposer
-} from './helpers/sidebar-project-dialog'
+} from './workspaces/sidebar/sidebar-project-dialog'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdtemp } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   countVisibleTerminalPanes,
   splitActiveTerminalPane,
   waitForActiveTerminalManager,
   waitForPaneCount,
   waitForPaneIdentitySnapshot
-} from './helpers/terminal'
+} from './terminal/input/terminal'
 
 const tempRoots: string[] = []
 const SORTABLE_TAB = '[data-testid="sortable-tab"]'

@@ -37,6 +37,8 @@ describe('createShareService', () => {
     })
 
   beforeEach(async () => {
+    // Keep the clock inside the fixture's enrollment and expiry window without faking I/O timers.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T00:00:00Z') })
     dataDir = await mkdtemp(join(tmpdir(), 'bw-share-service-'))
     calls = []
     issuedTokens = 0
@@ -73,6 +75,7 @@ describe('createShareService', () => {
   })
 
   afterEach(async () => {
+    vi.useRealTimers()
     await rm(dataDir, { recursive: true, force: true })
   })
 
