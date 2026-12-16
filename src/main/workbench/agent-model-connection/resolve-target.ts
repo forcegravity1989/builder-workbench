@@ -9,6 +9,7 @@ import { projectAgentLaunchProfile } from '../../../shared/agent-launch/choices/
 import { nativeChatPreferenceFor } from '../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { normalizeGlobalWindowsRuntimeDefault } from '../../../shared/execution-host/project-runtime-preference'
+import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../shared/execution-host/project-runtime-legacy-migration'
 import type {
   ModelConnectionAgent,
   ModelConnectionNotice
@@ -34,12 +35,13 @@ export async function resolveModelConnectionTarget(
   agent: ModelConnectionAgent
 ): Promise<NativeAvailability> {
   const settings = store.getSettings()
-  if (
-    process.platform === 'win32' &&
-    (settings.localAgentRuntime === 'wsl' ||
-      normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault).kind === 'wsl')
-  ) {
-    return { kind: 'unavailable', reason: 'unsupported-platform' }
+  if (process.platform === 'win32') {
+    const runtime = settings.localWindowsRuntimeDefault
+      ? normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault)
+      : deriveGlobalWindowsRuntimeDefaultFromLegacySettings(settings).defaultRuntime
+    if (runtime.kind === 'wsl') {
+      return { kind: 'unavailable', reason: 'unsupported-platform' }
+    }
   }
   const home = homedir()
   if (
