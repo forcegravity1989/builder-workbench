@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import type { CodeHubFiltersModel } from './Filters'
 import type { CodeHubTaskRow } from '../../use-task-page-codehub-loading'
 import type { Worktree } from '../../../../../shared/worktree/types'
@@ -306,7 +307,7 @@ export function TaskPageCodeHubItemList({ model }: { model: CodeHubListModel }):
                   </div>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6}>
-                  {item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ''}
+                  {item.updatedAt ? new Date(item.updatedAt).toLocaleString(getIntlLocale()) : ''}
                 </TooltipContent>
               </Tooltip>
               <div className="flex items-center justify-start gap-1 lg:justify-end">

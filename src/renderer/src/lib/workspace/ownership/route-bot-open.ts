@@ -91,14 +91,14 @@ export async function routeBotHomeTabToOwner(
   bot: RoutableBotHome & { readonly chatSessionId?: string | null },
   resolveSessionId: () => Promise<string | null>,
   isCurrent?: () => boolean,
-  options?: { readonly draft?: string; readonly itemId?: string }
+  options?: { readonly draft?: string; readonly itemId?: string; readonly requireChat?: boolean }
 ): Promise<boolean | null> {
   if (isBotHomeTabOwnedLocally(bot)) {
     return null
   }
   const homeWorkspaceKey = folderWorkspaceKey(bot.folderWorkspaceId)
   const chatSessionId = bot.chatSessionId ?? (await resolveSessionId())
-  if (isCurrent?.() === false) {
+  if (isCurrent?.() === false || (options?.requireChat && !chatSessionId)) {
     return false
   }
   const draft = options?.draft && options.draft.length > 0 ? options.draft : undefined

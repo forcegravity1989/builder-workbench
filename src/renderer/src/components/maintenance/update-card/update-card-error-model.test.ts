@@ -19,6 +19,7 @@ function buildModel(status: UpdateStatus, onRecheck = vi.fn()) {
       onRetryDownload: vi.fn(),
       onRecheck,
       onInstallRetry: vi.fn(),
+      onForceInstall: vi.fn(),
       onQuitToInstall: vi.fn()
     },
     t

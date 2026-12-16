@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import { Copy, Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { RuntimeAccessGrant } from '../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -26,7 +27,7 @@ function GrantAvatar({ grant }: { grant: RuntimeAccessGrant }): React.JSX.Elemen
 }
 
 function formatAccessTimestamp(timestamp: number): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

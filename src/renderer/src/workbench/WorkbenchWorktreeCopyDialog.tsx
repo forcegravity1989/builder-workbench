@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
@@ -120,7 +121,7 @@ function WorkbenchWorktreeCopyDialog({
   const sourceHost = getRepoExecutionHostId(source.repo)
   const environments = useAppStore((state) => state.runtimeEnvironments)
   const repos = useAppStore((state) => state.repos)
-  const worktrees = useAppStore((state) => state.worktreesByRepo)
+  const worktrees = useAppStore(selectWorktreesByRepo)
   const [host, setHost] = useState<ExecutionHostId>(LOCAL_EXECUTION_HOST_ID)
   const [project, setProject] = useState('')
   const [session, setSession] = useState('')

@@ -3,8 +3,7 @@ import {
   isQuietTeamReadDenial,
   teamReadDenialReason,
   teamReadParamsDenialReason,
-  teamReadRequestParams,
-  teamReadTerminalStreamHandler
+  teamReadRequestParams
 } from './runtime-rpc-team-read-policy'
 import type { WebSocket } from 'ws'
 import {
@@ -14,7 +13,7 @@ import {
   devicePrincipalOf
 } from './pairing/device-principal'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
-import type { RpcContext, RpcRequest, RpcResponse } from '../core'
+import type { RpcContext, RpcRequest } from '../core'
 import type { DeviceEntry } from './pairing/device-entry'
 import type { WebSocketTransport } from '../transports/websocket/ws-transport'
 import { RuntimeRpcDeviceDispatch } from './runtime-rpc-device-dispatch'
@@ -214,7 +213,10 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     // The owner's own device naming a teammate's workspace acts there as his window's view does.
     const route = routeOwnerDeviceViewRequest(
       request,
-      { deviceId: device.deviceId, view: accessMode === 'team-read' ? undefined : authenticatedSocket?.device.teammateView },
+      {
+        deviceId: device.deviceId,
+        view: accessMode === 'team-read' ? undefined : authenticatedSocket?.device.teammateView
+      },
       this.runtime.bots.list()
     )
     if (route.kind === 'refused') {
@@ -304,7 +306,11 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         return
       }
       request = localRequest
-    } else if (device.scope === 'runtime' && accessMode !== 'team-read' && request.executionHost !== undefined) {
+    } else if (
+      device.scope === 'runtime' &&
+      accessMode !== 'team-read' &&
+      request.executionHost !== undefined
+    ) {
       const runHere = await relayRuntimeClientCall(
         {
           relay: this.mobileDesktopRelay,

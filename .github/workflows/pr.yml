@@ -212,6 +212,9 @@ jobs:
           pnpm run sync:localization-catalog
           pnpm run sync:localization-runtime-catalog
           pnpm run sync:localization-protected-copy
+      - name: Collect generated changes even if a translation needs review
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
           git diff -- src/shared/rpc-contract/rpc-params-catalog.generated.ts src/shared/plugins/languages/protected-copy-keys.json src/renderer/src/i18n/ > catalogs.patch
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -270,7 +273,8 @@ jobs:
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
-          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-markdown-preview.test.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-browser-open.test.ts
+          src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.test.ts
 
       - name: Test Workbench contracts and count ratchet
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -364,7 +368,7 @@ jobs:
           src/main/runtime/rpc/methods/orchestration/federation/paired-server-asks.test.ts
           src/main/automations/bot-trigger-people.test.ts
           src/main/google/google-trigger-checker.test.ts
-          src/renderer/src/components/bots/paired-server-asks.test.tsx
+          src/renderer/src/components/native-chat/paired-server-asks/sender-chat-paired-server-asks.test.tsx
           src/renderer/src/components/bots/items/use-bot-item-question-steps.test.tsx
 
       - name: Build desktop application

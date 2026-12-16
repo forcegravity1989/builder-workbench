@@ -5,12 +5,21 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
 import { defaultExclude } from 'vitest/config'
 import { UNIT_EXCLUDE, UNIT_INCLUDE } from './dependency-graph/ci-unit-files.mjs'
 
 const VITEST_DEFAULT_INCLUDE = '**/*.{test,spec}.?(c|m)[jt]s?(x)'
+
+const cloudPackageUrl = new URL('../../../../cloud/package.json', import.meta.url)
+const cloudScripts = JSON.parse(readFileSync(cloudPackageUrl, 'utf8')).scripts
+const CLOUD_NODE_TEST_FILES = ['pretest', 'test']
+  .flatMap((hook) => cloudScripts[hook].split(' ').filter((arg) => arg.endsWith('.test.mjs')))
+  .map((file) => {
+    const root = fileURLToPath(new URL('../', cloudPackageUrl))
+    return path.relative(root, fileURLToPath(new URL(file, cloudPackageUrl))).split(path.sep).join('/')
+  })
 
 const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 
@@ -20,7 +29,7 @@ const NON_UNIT_TEST_RUNNERS = [
     name: 'Playwright e2e',
     include: ['tests/e2e/**/*.spec.ts'],
     sources: ['tests/playwright.config.ts'],
-    mirrors: ["testDir: './e2e'", "testMatch: '**/*.spec.ts'"]
+    mirrors: ["testDir: './e2e'", 'testMatch: [...WORKBENCH_PR_ALLOWLIST]']
   },
   {
     name: 'layout owner switch-on Playwright',
@@ -29,16 +38,10 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ["testDir: './layout-owner-e2e'", "testMatch: '**/*.spec.ts'"]
   },
   {
-    name: 'component fixtures Playwright',
-    include: ['tests/component-fixtures/**/*.spec.ts'],
-    sources: ['tests/component-fixtures/playwright.config.ts'],
-    mirrors: ["testDir: '.'", "testMatch: '*.spec.ts'"]
-  },
-  {
     name: 'computer-use e2e',
-    include: ['tests/e2e/desktop/computer-use/computer-*.e2e.ts'],
+    include: ['tests/e2e/desktop/computer-use/computer-*.e2e.ts', 'tests/e2e/computer-*.e2e.ts'],
     sources: ['tests/e2e/vitest.config.ts'],
-    mirrors: ["'tests/e2e/desktop/computer-use/computer-*.e2e.ts'"]
+    mirrors: ["'tests/e2e/desktop/computer-use/computer-*.e2e.ts'", "'tests/e2e/computer-*.e2e.ts'"]
   },
   {
     name: 'bot automation eval (pnpm eval:bot-automations)',
@@ -62,13 +65,35 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ["'tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-notices-benchmark.ts'"]
   },
   {
-    name: 'mobile',
-    include: ['mobile/src/**/*.test.ts', 'mobile/src/**/*.test.tsx', 'mobile/scripts/**/*.test.ts'],
-    sources: ['mobile/vitest.config.ts'],
+    name: 'Workbench Issue linkage',
+    include: ['.github/scripts/pr-issue-audit.test.mjs'],
+    sources: ['.github/workflows/issue-linkage.yml'],
+    mirrors: ['node --test .github/scripts/pr-issue-audit.test.mjs']
+  },
+  {
+    name: 'Workbench share service',
+    include: ['services/bw-share/test/*.test.mjs'],
+    sources: ['services/bw-share/package.json'],
+    mirrors: ['"test": "node --test"']
+  },
+  {
+    name: 'Workbench skill tools (pnpm test:workbench-skill-tools)',
+    manual: true,
+    include: [
+      '.claude/skills/project-knowledge/scripts/*.test.mjs',
+      '.claude/skills/workbench-start/scripts/*.test.mjs'
+    ],
+    sources: ['package.json'],
     mirrors: [
-      'root: import.meta.dirname',
-      "'src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts'"
+      '.claude/skills/project-knowledge/scripts/*.test.mjs',
+      '.claude/skills/workbench-start/scripts/*.test.mjs'
     ]
+  },
+  {
+    name: 'cloud Node test scripts',
+    include: CLOUD_NODE_TEST_FILES,
+    sources: ['cloud/package.json'],
+    mirrors: ['node --test']
   },
   ...['push', 'relay'].map((app) => ({
     name: `cloud ${app}`,
@@ -76,17 +101,10 @@ const NON_UNIT_TEST_RUNNERS = [
     sources: [`cloud/apps/${app}/vitest.config.ts`],
     mirrors: ["include: ['src/**/*.test.ts']"]
   })),
-  ...['relay-edge', 'connector-wake'].map((app) => ({
-    name: `cloud ${app}`,
-    include: [`cloud/apps/${app}/test/**/*.test.ts`],
-    sources: [`cloud/apps/${app}/vitest.config.ts`],
-    mirrors: ["include: ['test/**/*.test.ts']"]
-  })),
   ...[
-    'cloud/apps/relay-ingress',
-    'cloud/packages/cloud-database',
+    'cloud/apps/relay-fence-broker',
+    'cloud/apps/relay-ops',
     'cloud/packages/connector-contract',
-    'cloud/packages/postgres-schema',
     'cloud/packages/push-contract',
     'cloud/packages/relay-contract'
   ].map((dir) => ({

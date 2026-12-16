@@ -20,6 +20,7 @@ function Harness({ hostId, onAdded }: { hostId: string; onAdded: () => void }) {
   return (
     <AddRepoWindowsDriveNotice
       refusal={refusal}
+      hostLocked={false}
       onAddOnThisComputer={null}
       addForAgents={addForAgents}
     />

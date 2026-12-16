@@ -74,14 +74,16 @@ describe('resolveCanonicalDocPreviewPath', () => {
       }
     )
 
-    await expect(readDocPreviewTerminalFile(grant, '/repo/docs/index.html')).resolves.toMatchObject(
-      {
-        grantedFile: { absolutePath: '/repo/docs/index.html' }
-      }
-    )
+    await expect(
+      readDocPreviewTerminalFile(grant, '/repo/docs/index.html', { wake: true })
+    ).resolves.toMatchObject({
+      grantedFile: { absolutePath: '/repo/docs/index.html' }
+    })
 
     apiAvailable = true
-    await expect(readDocPreviewTerminalFile(grant, '/repo/api/x.js')).resolves.toMatchObject({
+    await expect(
+      readDocPreviewTerminalFile(grant, '/repo/api/x.js', { wake: true })
+    ).resolves.toMatchObject({
       grantedFile: { absolutePath: '/repo/assets/x.js' }
     })
   })

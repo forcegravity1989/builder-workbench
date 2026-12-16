@@ -1,4 +1,5 @@
 import { effectiveRuntimeAccessMode } from './pairing/device-entry'
+import { teamReadTerminalStreamHandler } from './runtime-rpc-team-read-policy'
 // One authenticated device's call, once its message is parsed and routed: shared by full pairings and
 // teammates' share devices, which get only what `dispatchForDevice` gives every device.
 import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
@@ -250,7 +251,18 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         signal,
         sendBinary: channel?.sendBinary ?? sendBinary,
         registerBinaryStreamHandler: (streamId, handler) =>
-          this.registerBinaryStreamHandler(connectionId, streamId, handler),
+          this.registerBinaryStreamHandler(
+            connectionId,
+            streamId,
+            teamReadTerminalStreamHandler(() => {
+              const latest = authenticatedSocket
+                ? this.deviceRegistry?.resolveAuthenticatedPrincipal(authenticatedSocket.device)
+                : this.deviceRegistry?.getDevice(device.deviceId)
+              return latest
+                ? (this.deviceRegistry?.getAccessMode(latest.deviceId) ?? 'team-read')
+                : 'team-read'
+            }, handler)
+          ),
         registerBinaryMessageHandler: (handler) =>
           this.registerBinaryMessageHandler(connectionId, handler)
       })

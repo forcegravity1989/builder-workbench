@@ -1,3 +1,4 @@
+import { selectDetectedWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useVersionSidebarProjection } from '@/workbench/version-sidebar-state'
 import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -123,9 +124,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   const isSingleWorkspaceScope =
     projectWindowScope?.kind === 'workspace' || projectWindowScope?.kind === 'tab'
   const projection = useVersionSidebarProjection()
-  const versions = !projectWindowScope && showsWorkbenchVersionDirectory(args.settings)
-    ? projection
-    : undefined
+  const versions =
+    !projectWindowScope && showsWorkbenchVersionDirectory(args.settings) ? projection : undefined
   const { visibleWorktrees, pinnedOnlyIdentities } = useVersionScopedWorktrees({
     versions,
     filteredWorktrees,
@@ -134,7 +134,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   })
   const detectedWorktreesByRepo = useMemo(
     () => scopeDetectedWorktreesForVersionSidebar(args.detectedWorktreesByRepo, versions),
-    [args.detectedWorktreesByRepo, versions]
+    [selectDetectedWorktreesByRepo(args), versions]
   )
   const externalWorktreeCards = useSidebarExternalWorktreeCards({
     repos,
@@ -188,5 +188,11 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
         : rawRowModel,
     [projectWindowScope, rawRowModel]
   )
-  return { visibleWorktrees, versionWorktrees: versions ? filteredWorktrees : undefined, visibleScope, externalWorktreeCards, rowModel }
+  return {
+    visibleWorktrees,
+    versionWorktrees: versions ? filteredWorktrees : undefined,
+    visibleScope,
+    externalWorktreeCards,
+    rowModel
+  }
 }

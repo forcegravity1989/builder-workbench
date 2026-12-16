@@ -93,16 +93,18 @@ export function TaskPageGitHubRows({
                   sourceContext: getTaskPageRepoSourceContext(itemRepo, 'github')
                 })
               : null
-          const attachedWorkspace = scopedWorkspace ?? findGithubWorkItemWorkspaceAttachment(
-            attachmentIndex
-              ? (attachmentIndex.get(`${item.type}:${item.number}`) ?? [])
-              : allWorktrees,
-            item.repoId,
-            item.type,
-            item.number,
-            item.url
-          )
-          const hasWorkspace = Boolean(attachedWorkspace)
+          const attachedWorkspace = scopedWorkspace
+            ? scopedWorkspace.attached
+            : findGithubWorkItemWorkspaceAttachment(
+                attachmentIndex
+                  ? (attachmentIndex.get(`${item.type}:${item.number}`) ?? [])
+                  : allWorktrees,
+                item.repoId,
+                item.type,
+                item.number,
+                item.url
+              )
+          const hasWorkspace = scopedWorkspace?.hasWorkspace ?? Boolean(attachedWorkspace)
           const attachedWorkspaceLabel = attachedWorkspace
             ? getWorktreeAttachmentLabel(attachedWorkspace)
             : null

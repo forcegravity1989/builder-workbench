@@ -10,7 +10,10 @@ import {
   type BotConnectorEntry,
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
-import { OFFERED_ACCOUNT_CONNECTORS, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
+import {
+  OFFERED_ACCOUNT_CONNECTORS,
+  useBotConnectorAvailable
+} from '@/components/bots/bot-connectors'
 import {
   BotComposioAppRow,
   BotComposioProblemRow
@@ -100,7 +103,7 @@ function BotConnectorEntryCard({
 /** No connectors yet: their logos, what they're for, and Add a connector. */
 export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
   if (isWorkbenchShell()) {
-    return <MonicaIntegrations bot={bot} />
+    return <MonicaIntegrations bot={bot} readOnly={false} />
   }
   return (
     <AddConnectorButton bot={bot} trigger={(open) => <NoConnectors bot={bot} onAdd={open} />} />
@@ -221,7 +224,13 @@ function MonicaIntegrations({ bot, readOnly }: { bot: Bot; readOnly: boolean }):
   )
 }
 
-function OrcaBotConnectorsSection({ bot, readOnly }: { bot: Bot; readOnly: boolean }): React.JSX.Element {
+function OrcaBotConnectorsSection({
+  bot,
+  readOnly
+}: {
+  bot: Bot
+  readOnly: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const webhooks = useWebhooksConnector(bot)
   const inventory = useBotConnectorInventory(bot, 'apps')

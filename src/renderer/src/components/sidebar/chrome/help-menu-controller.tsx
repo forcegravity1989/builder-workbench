@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import {
   agentMenuRowReady,
   agentMenuRowSupportsChat
@@ -31,8 +32,6 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { showOnboardingFromRenderer } from '../../onboarding/show-onboarding-event'
 import { SetupGuideProgressRing } from '../../setup-guide/SetupGuideProgressRing'
 import { useTranslate } from '@/i18n/use-translate'
-import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
-import type * as SidebarFeedbackDialogModule from '../sidebar-feedback/SidebarFeedbackDialog'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import {
   getUpdateCheckClickOptions,
@@ -133,9 +132,9 @@ export function useHelpMenuController(
       )
   )
   const supportAgent = ready.find((agent) => agent === preferred) ?? ready[0]
-  const openModal = useAppStore((s) => s.openModal)
-  const openSettingsPage = useAppStore((s) => s.openSettingsPage)
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
+  const openModal = appStoreActions.openModal
+  const openSettingsPage = appStoreActions.openSettingsPage
+  const openSettingsTarget = appStoreActions.openSettingsTarget
   const updateStatus = useAppStore((s) => s.updateStatus)
   const [isRestartingOrca, setIsRestartingOrca] = useState(false)
   const lastShowOnboardingAtRef = React.useRef(0)

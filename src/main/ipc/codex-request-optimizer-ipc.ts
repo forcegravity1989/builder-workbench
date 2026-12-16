@@ -1,8 +1,7 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
-import { execFile } from 'node:child_process'
+import { runProcess } from '@orca/process-host'
 import { existsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
-import { promisify } from 'node:util'
 import {
   CodexOptimizerSharingRequestSchema,
   CodexOptimizerSharingStateSchema,
@@ -18,8 +17,6 @@ import {
   readCodexOptimizerRetries
 } from './codex-optimizer-diagnostics'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
-
-const execute = promisify(execFile)
 
 function assertMainWindow(event: IpcMainInvokeEvent): void {
   if (!isTrustedBrowserRenderer(event.sender) || event.senderFrame !== event.sender.mainFrame) {
@@ -55,14 +52,19 @@ async function optimizerCommand(
   ]
   try {
     const env = cli && isAbsolute(cli) ? { ...process.env, CODEX_CLI_PATH: cli } : process.env
-    const { stdout } = await execute(executable, args, {
+    const { stdout, stderr, code } = await runProcess({
+      program: executable,
+      args,
       env,
-      windowsHide: true,
-      maxBuffer: 64 * 1024
+      maxOutputBytes: 64 * 1024,
+      killOnOutputLimit: true,
+      timeoutMs: null
     })
+    if (code !== 0) {
+      throw Object.assign(new Error('Optimizer exited unsuccessfully'), { stderr })
+    }
     return CodexRequestOptimizerStateSchema.parse(JSON.parse(stdout))
   } catch (error) {
-    // execFile errors contain the command and captured output; return only the helper's public reason.
     if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
       throw new Error('未找到请求优化组件，请修复或更新 Monica。')
     }

@@ -1,4 +1,4 @@
-import { defineMethod } from '../../../core'
+import { defineMethod, notShared } from '../../../core'
 import { hostQualifiedRepoSelector } from '../../../../workspaces/catalog/runtime-repo-selector'
 import {
   GitHubRepoIssueSource,
@@ -18,27 +18,27 @@ import {
 export const GITHUB_REPO_WORK_ITEM_METHODS = [
   defineMethod({
     name: 'github.repoViewer',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: RepoSelector,
     handler: (params, { runtime }) => runtime.getRepoViewer(params.repo)
   }),
   defineMethod({
     name: 'github.repoSlug',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: RepoSelector,
     handler: async (params, { runtime }) => runtime.getRepoSlug(params.repo)
   }),
   defineMethod({
     name: 'github.repoUpstream',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: RepoSelector,
     handler: async (params, { runtime }) => runtime.getRepoUpstream(params.repo)
   }),
   defineMethod({
     name: 'github.repoIssueSource',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: GitHubRepoIssueSource,
     handler: async (params, { runtime }) =>
@@ -49,14 +49,14 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   }),
   defineMethod({
     name: 'github.rateLimit',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: RateLimit,
     handler: async (params, { runtime }) => runtime.getGitHubRateLimit(params)
   }),
   defineMethod({
     name: 'github.listWorkItems',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: WorkItemsList,
     handler: async (params, { runtime }) =>
@@ -70,21 +70,21 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   }),
   defineMethod({
     name: 'github.listIssues',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: IssuesList,
     handler: async (params, { runtime }) => runtime.listRepoIssues(params.repo, params.limit)
   }),
   defineMethod({
     name: 'github.countWorkItems',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: WorkItemsCount,
     handler: async (params, { runtime }) => runtime.countRepoWorkItems(params.repo, params.query)
   }),
   defineMethod({
     name: 'github.listLabels',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: RepoWithGitHubAccountExpectation,
     handler: async (params, { runtime }) =>
@@ -97,7 +97,7 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   }),
   defineMethod({
     name: 'github.listAssignableUsers',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: RepoWithGitHubAccountExpectation,
     handler: async (params, { runtime }) =>
@@ -110,7 +110,7 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   }),
   defineMethod({
     name: 'github.workItem',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: WorkItem,
     handler: async (params, { runtime }) =>
@@ -118,7 +118,7 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   }),
   defineMethod({
     name: 'github.workItemByOwnerRepo',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: WorkItemByOwnerRepo,
     handler: async (params, { runtime }) =>
@@ -136,7 +136,7 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
   }),
   defineMethod({
     name: 'github.workItemDetails',
-    permission: 'workspace',
+    ...notShared('workspace'),
     share: 'not-shared',
     params: WorkItemDetails,
     handler: async (params, { runtime }) => {

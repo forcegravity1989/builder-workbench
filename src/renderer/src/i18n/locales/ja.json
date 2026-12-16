@@ -28545,7 +28545,6 @@
       "addEmojiTooltip": "絵文字を追加 (または : を入力)",
       "noEmojiFound": "絵文字が見つかりません",
       "labels": "ラベル: {{labels}}",
-      "showLinked_one": "リンクされた {{count}} 件のレビューまたはタスクを表示",
       "linkedCount_one": "{{count}} 件リンク済み"
     },
     "attachments": {

@@ -81,10 +81,6 @@ function buildDshResumeState(
     if (event.timestamp !== null) {
       updateTimeline(accumulator, event.timestamp)
     }
-    if (event.kind === 'model') {
-      accumulator.model = event.model
-      return
-    }
     if (event.kind === 'title') {
       const normalized = normalizeTitleText(event.title)
       if (normalized) {

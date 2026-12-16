@@ -12,7 +12,10 @@ import {
   getGitUpstreamStatusForUpstreamName
 } from '../../../shared/git/remotes/git-effective-upstream'
 import { shouldForcePushWithLeaseForUpstream } from '../../../shared/git/remotes/git-upstream-status'
-import { probeDivergedUpstream } from '../source-control/upstream/upstream'
+import {
+  invalidateGitUpstreamStatusReads,
+  probeDivergedUpstream
+} from '../source-control/upstream/upstream'
 import { branchFullRef } from '../../../shared/workbench/branch-ref'
 import { resolveConfiguredGitPushTarget } from '../../../shared/git/remotes/git-push-target-resolution'
 import type { GitPushTarget } from '../../../shared/worktree/types'
@@ -34,7 +37,6 @@ import {
 } from '../source-control/git-read-cache-invalidation'
 import { readOperationInProgress } from '../source-control/mutations/git-conflict-operation'
 import { clearEffectiveUpstreamStatusCachesForWorktree } from '../source-control/upstream/effective-upstream-status-cache'
-import { invalidateGitUpstreamStatusReads } from '../source-control/upstream/upstream'
 import { runWithGitWorktreeOperationLock } from '../../../shared/git/worktrees/git-worktree-operation-lock'
 import { trackGitOperationWriters } from '../command-runner/git-writer-lifetime'
 
@@ -101,7 +103,7 @@ export async function gitPush(
       const localOid = local.stdout.trim()
       const status = oid
         ? await getGitUpstreamStatusForUpstreamName(runGit, oid, (ref) =>
-            probeDivergedUpstream(runGit, ref)
+            probeDivergedUpstream(worktreePath, ref, gitOptionsForWorktree(worktreePath, options))
           )
         : undefined
       if (

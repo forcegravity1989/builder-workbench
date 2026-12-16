@@ -18,7 +18,6 @@ import {
   BotSlackIconWanted
 } from '../../../../shared/rpc-contract/bot-avatar-params'
 import { readSharedBotActivity } from '../../../bots/bot-activity-host'
-import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { runtimeBotChats, startBotSession, botOnAgent } from '../../../bots/bot-chat-session'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
 import { readPairedBotRosters, withPairedBotRosters } from '../../../bots/paired-bot-rosters'

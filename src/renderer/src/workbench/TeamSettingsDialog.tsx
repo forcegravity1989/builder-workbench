@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Plus, Save, UsersRound, X } from 'lucide-react'
 import type { TeamDirectory } from '../../../shared/team-directory'
@@ -67,7 +68,7 @@ export function TeamSettingsDialog({
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
   const repos = useAppStore((state) => state.repos)
-  const updateRepo = useAppStore((state) => state.updateRepo)
+  const updateRepo = appStoreActions.updateRepo
   // The team.json the visible draft was read from; saving refuses to overwrite a newer one.
   const directoryFileIdRef = useRef<string | null | undefined>(undefined)
   const editedLocally = Boolean(directory && JSON.stringify(directory) !== directoryBase)

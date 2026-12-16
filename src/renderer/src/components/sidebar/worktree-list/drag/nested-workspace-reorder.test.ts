@@ -152,7 +152,13 @@ function drag(
 
   const hook = renderHook(() => {
     const scrollRef = { current: container }
-    const geometry = useWorktreeRowGeometry({ rows, projection, virtualization, scrollRef })
+    const geometry = useWorktreeRowGeometry({
+      rows,
+      renderRows: rows,
+      projection,
+      virtualization,
+      scrollRef
+    })
     const session = useWorktreeDragSession({ rows, scrollRef, geometry })
     const lineageDrop = useWorktreeLineageDropCommit({
       repoMap,

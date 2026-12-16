@@ -28,7 +28,6 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     } catch {
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
-      const productName = UPDATE_PRODUCT_NAME
       this.sendInstallFailureStatus({
         state: 'error',
         version: pendingVersion,

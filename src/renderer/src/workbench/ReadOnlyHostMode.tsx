@@ -1,3 +1,5 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { appStoreActions } from '@/store/actions'
 import { useEffect, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
@@ -48,7 +50,7 @@ function ActiveReadOnlyHostMode({
     environmentId,
     (entry) => entry?.status?.accessMode
   )
-  const refreshStatus = useAppStore((state) => state.refreshRuntimeEnvironmentStatus)
+  const refreshStatus = appStoreActions.refreshRuntimeEnvironmentStatus
 
   useEffect(() => {
     let active = true
@@ -70,11 +72,14 @@ function ActiveReadOnlyHostMode({
     refresh()
     window.addEventListener('focus', refresh)
     // Permissions can change on the host while this workspace stays in the foreground.
-    const timer = window.setInterval(refresh, ACTIVE_HOST_STATUS_REFRESH_MS)
+    const stopPolling = installWindowVisibilityInterval({
+      run: refresh,
+      intervalMs: ACTIVE_HOST_STATUS_REFRESH_MS
+    })
     return () => {
       active = false
       window.removeEventListener('focus', refresh)
-      window.clearInterval(timer)
+      stopPolling()
     }
   }, [environmentId, refreshStatus])
 

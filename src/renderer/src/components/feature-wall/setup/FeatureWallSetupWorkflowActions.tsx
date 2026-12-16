@@ -104,11 +104,6 @@ export function SetupScriptAction(): React.JSX.Element {
   const activeRepo = useActiveRepo()
   const repos = useAppStore((s) => s.repos)
   const activeRepoId = useAppStore((s) => s.activeRepoId)
-  const closeModal = appStoreActions.closeModal
-  const openSettingsPage = appStoreActions.openSettingsPage
-  const openSettingsTarget = appStoreActions.openSettingsTarget
-  const setSettingsSearchQuery = appStoreActions.setSettingsSearchQuery
-  const updateRepo = appStoreActions.updateRepo
   const repo = workbenchShell ? activeRepo : getSetupGuideGitRepo(repos, activeRepoId)
   const gitRepo = repo && isGitRepoKind(repo) ? repo : null
   return (
@@ -128,11 +123,11 @@ function SetupScriptEditor({
   workbenchShell: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const closeModal = useAppStore((s) => s.closeModal)
-  const openSettingsPage = useAppStore((s) => s.openSettingsPage)
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
-  const setSettingsSearchQuery = useAppStore((s) => s.setSettingsSearchQuery)
-  const updateRepo = useAppStore((s) => s.updateRepo)
+  const closeModal = appStoreActions.closeModal
+  const openSettingsPage = appStoreActions.openSettingsPage
+  const openSettingsTarget = appStoreActions.openSettingsTarget
+  const setSettingsSearchQuery = appStoreActions.setSettingsSearchQuery
+  const updateRepo = appStoreActions.updateRepo
   const hostId = repo ? getRepoExecutionHostId(repo) : null
   const hostLabel = useAppStore((s) =>
     workbenchShell && hostId ? selectExecutionHostDisplayLabel(s, hostId, { t }) : null

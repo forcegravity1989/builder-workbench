@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
@@ -102,7 +103,7 @@ export function VersionCleanupDialog({
   onClose(): void
 }): React.JSX.Element {
   const repos = useAppStore((s) => s.repos)
-  const registered = useAppStore((s) => s.worktreesByRepo)
+  const registered = useAppStore(selectWorktreesByRepo)
   const deleteStateByWorktreeId = useAppStore((s) => s.deleteStateByWorktreeId)
   const gitStatusByWorktree = useAppStore((s) => s.gitStatusByWorktree)
   const gitStatusReadErrorByWorktree = useAppStore((s) => s.gitStatusReadErrorByWorktree)

@@ -36,7 +36,7 @@ export function buildStreamUnsubscribe(
     return null
   }
   if (method === 'session.tabs.subscribe') {
-    const worktree = (params as { worktree?: unknown }).worktree
+    const worktree = 'worktree' in params ? params.worktree : undefined
     return typeof worktree === 'string'
       ? {
           method: 'session.tabs.unsubscribe',
@@ -45,7 +45,7 @@ export function buildStreamUnsubscribe(
       : null
   }
   if (method === 'agentSession.subscribe') {
-    const sessionId = (params as { sessionId?: unknown }).sessionId
+    const sessionId = 'sessionId' in params ? params.sessionId : undefined
     // The host keys each transcript stream by its frame id; without it every stream of the
     // session on this socket would end.
     return typeof sessionId === 'string' && requestId
@@ -65,13 +65,13 @@ export function buildStreamUnsubscribe(
       : null
   }
   if (method === 'nativeChat.subscribe') {
-    const subscriptionId = (params as { subscriptionId?: unknown }).subscriptionId
+    const subscriptionId = 'subscriptionId' in params ? params.subscriptionId : undefined
     if (typeof subscriptionId === 'string') {
       return { method: 'nativeChat.unsubscribe', params: { subscriptionId } }
     }
     // Backward compatibility for callers that predate explicit cleanup tokens.
-    const agent = (params as { agent?: unknown }).agent
-    const sessionId = (params as { sessionId?: unknown }).sessionId
+    const agent = 'agent' in params ? params.agent : undefined
+    const sessionId = 'sessionId' in params ? params.sessionId : undefined
     return typeof agent === 'string' && typeof sessionId === 'string'
       ? buildNativeChatUnsubscribe(agent, sessionId)
       : null

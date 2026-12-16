@@ -131,9 +131,10 @@ export function computeRenderedSidebarRows(
         )
       : hostVisibleRepos
   const worktreeMap = getIndexedWorktreeMap(worktreesByRepo)
-  const versions = !projectWindowScope && showsWorkbenchVersionDirectory(state.settings)
-    ? getVersionSidebarProjection()
-    : undefined
+  const versions =
+    !projectWindowScope && showsWorkbenchVersionDirectory(state.settings)
+      ? getVersionSidebarProjection()
+      : undefined
   const scoped = scopeWorktreesForVersionSidebar({
     versions,
     filteredWorktrees: visibleWorktrees,
@@ -217,8 +218,11 @@ export function computeRenderedSidebarRows(
   })
 
   // Host sections and explicit single-host views need the same host registry as the mounted list.
-  const hostGrouping = !projectWindowScope && getWorkbenchWorkspaceHostGrouping(state.settings)
-  const hostScoped = !projectWindowScope && usesSidebarHostSectionCollapse({ ...state, hostGrouping })
+  const hostGrouping = projectWindowScope
+    ? undefined
+    : getWorkbenchWorkspaceHostGrouping(state.settings)
+  const hostScoped =
+    !projectWindowScope && usesSidebarHostSectionCollapse({ ...state, hostGrouping })
   // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
   return hostScoped || hostGrouping
     ? renderSidebarFeedRows(

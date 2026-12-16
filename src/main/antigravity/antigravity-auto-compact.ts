@@ -152,7 +152,12 @@ export class AntigravityAutoCompactCoordinator {
       resetUsageForStaleCompaction(state)
       return
     }
-    const tokens = used.kind === 'report' ? used.usedTokens : contextTokensFromUsage(used.usage)
+    const tokens =
+      used.kind === 'report'
+        ? used.usedTokens
+        : used.kind === 'estimate'
+          ? contextTokensFromUsage(used.usage)
+          : null
     state.usedTokens = tokens
     state.latestObservedCapturedAt = used.capturedAt
     state.awaitingFreshUsage = false
@@ -196,7 +201,12 @@ export class AntigravityAutoCompactCoordinator {
         return
       }
     }
-    const tokens = used.kind === 'report' ? used.usedTokens : contextTokensFromUsage(used.usage)
+    const tokens =
+      used.kind === 'report'
+        ? used.usedTokens
+        : used.kind === 'estimate'
+          ? contextTokensFromUsage(used.usage)
+          : null
     state.usedTokens = tokens
     if (snapshot.turnId !== undefined) {
       state.latestObservedTurnId = snapshot.turnId

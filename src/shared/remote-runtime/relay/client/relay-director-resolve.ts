@@ -155,7 +155,7 @@ async function postResolve(
     if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
       throw new Error('relay director resolve response too large')
     }
-    const resolved = ResolveResponseSchema.parse(JSON.parse(raw) as unknown)
+    const resolved = ResolveResponseSchema.parse(JSON.parse(raw))
     return {
       ...args.relay,
       cellUrl: resolved.cellUrl,

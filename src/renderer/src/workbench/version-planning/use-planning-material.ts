@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   PlanningMaterialSchema,
@@ -123,15 +124,18 @@ export function usePlanningMaterial(
     setPersistError(null)
     setBusy(false)
     void list()
-    const timer = setInterval(() => {
-      if (!gone.current) {
-        void list()
-      }
-    }, 5000)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => {
+        if (!gone.current) {
+          void list()
+        }
+      },
+      intervalMs: 5000
+    })
     const selections = selection.current
     const lists = listRequest.current
     return () => {
-      clearInterval(timer)
+      stopPolling()
       selections.value++
       lists.value++
       controller?.clear()
@@ -227,33 +231,37 @@ export function usePlanningMaterial(
     if (!controller || !selectedVersion) {
       return
     }
-    const timer = setInterval(() => {
-      if (gone.current) {
-        return
-      }
-      const token = selection.current.value
-      void controller.refresh()
-        .then(() => {
-          if (isCurrent() && token === selection.current.value) {
-            refreshGoneMisses.current = 0
-          }
-        })
-        .catch((reason) => {
-          if (isCurrent() && token === selection.current.value) {
-            if (isWorkspaceGoneError(reason)) {
-              refreshGoneMisses.current += 1
-              if (refreshGoneMisses.current >= 2) {
-                gone.current = true
-                setError(workspaceGoneMessage())
-              }
-            } else {
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => {
+        if (gone.current) {
+          return
+        }
+        const token = selection.current.value
+        void controller
+          .refresh()
+          .then(() => {
+            if (isCurrent() && token === selection.current.value) {
               refreshGoneMisses.current = 0
-              setError(String(reason))
             }
-          }
-        })
-    }, 5000)
-    return () => clearInterval(timer)
+          })
+          .catch((reason) => {
+            if (isCurrent() && token === selection.current.value) {
+              if (isWorkspaceGoneError(reason)) {
+                refreshGoneMisses.current += 1
+                if (refreshGoneMisses.current >= 2) {
+                  gone.current = true
+                  setError(workspaceGoneMessage())
+                }
+              } else {
+                refreshGoneMisses.current = 0
+                setError(String(reason))
+              }
+            }
+          })
+      },
+      intervalMs: 5000
+    })
+    return stopPolling
   }, [controller, selectedVersion, isCurrent])
 
   const saving = useMaterialAutosave({

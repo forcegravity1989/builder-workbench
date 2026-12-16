@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import type {
   RuntimeAccessAuditEntry,
@@ -212,7 +213,8 @@ export function RuntimeAccessAuditLog({
                   {entry.sourceWorkspace ? ` · ${entry.sourceWorkspace}` : ''}
                 </div>
                 <div className="text-muted-foreground truncate">
-                  {entry.deviceName ?? entry.deviceId} · {new Date(entry.at).toLocaleString()}
+                  {entry.deviceName ?? entry.deviceId} ·{' '}
+                  {new Date(entry.at).toLocaleString(getIntlLocale())}
                   {runtimeAccessAuditActionKey(entry.method) === entry.method
                     ? ''
                     : ` · ${entry.method}`}

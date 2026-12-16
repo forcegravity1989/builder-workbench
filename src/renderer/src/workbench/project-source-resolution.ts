@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { buildExecutionHostRegistry } from '../../../shared/execution-host/execution-host-registry'
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
@@ -45,7 +46,7 @@ export function workbenchSidebarProjectRepo(state: SidebarProjectState): Repo | 
       continue
     }
     const owner = resolveIndexedWorktreeOwner(
-      state.worktreesByRepo,
+      selectWorktreesByRepo(state),
       normalizeWorkspaceSessionKeyToWorkspaceId(entry)
     )
     if (owner.kind === 'resolved') {

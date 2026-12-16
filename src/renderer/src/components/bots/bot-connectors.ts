@@ -211,10 +211,7 @@ export function useBotConnectorState(bot: Bot): {
   return {
     catalog: catalog.filter(
       (connector) =>
-        connectorEnabled(connector.id) &&
-        (connector.id !== 'webhooks' || webhooks !== null) &&
-        (connector.id !== 'telegram' || accountAvailable(connector)) &&
-        (connector.id !== 'lark' || accountAvailable(connector))
+        connectorEnabled(connector.id) && (connector.id !== 'webhooks' || webhooks !== null)
     ),
     available: (connector) =>
       connector.id === 'webhooks'

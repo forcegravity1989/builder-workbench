@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type { TaskPageJiraSummaryGenerationModel } from './jira/creation/use-task-page-jira-summary-generation'
 import { useEffect } from 'react'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
@@ -155,11 +156,11 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     if (!retryWindowsGitHubAuth) {
       return
     }
-    const timer = window.setInterval(
-      () => void refreshPreflightStatus(),
-      GITHUB_AUTH_RETRY_INTERVAL_MS
-    )
-    return () => window.clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void refreshPreflightStatus(),
+      intervalMs: GITHUB_AUTH_RETRY_INTERVAL_MS
+    })
+    return stopPolling
   }, [expectedPreflightContextKey, refreshPreflightStatus, retryWindowsGitHubAuth])
 
   const nextModel = model as typeof model & {

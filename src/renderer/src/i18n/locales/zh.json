@@ -28733,7 +28733,6 @@
       "addEmoji": "添加表情符号",
       "addEmojiTooltip": "添加表情符号（或输入 :）",
       "noEmojiFound": "未找到表情符号",
-      "showLinked_one": "显示 {{count}} 个已关联的评审或任务",
       "linkedCount_one": "已关联 {{count}} 项"
     },
     "attachments": {

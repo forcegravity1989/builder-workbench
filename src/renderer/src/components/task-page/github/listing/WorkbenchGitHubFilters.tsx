@@ -22,7 +22,8 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { Button } from '@/components/ui/button'
 import { resolveNewIssueOpenSeed } from '@/components/task-page/task-page-new-issue-draft'
 import { useAppStore } from '@/store/index'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
+import { effectiveIssueSource } from '@/components/github/IssueSourceSelector'
 import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
 import { hasUpstreamCandidateDivergence, hasDivergentSources } from '../../task-page-draft-storage'
 import IssueSourceIndicator from '@/components/github/IssueSourceIndicator'
@@ -275,7 +276,11 @@ export function WorkbenchGitHubFilters({
                     // Why: restore a non-empty draft (accidental dismissal recoverable); empty default guards a stale draft after a repo change.
                     const seed = resolveNewIssueOpenSeed({
                       draft: useAppStore.getState().newIssueDraft,
-                      selectedRepoIds: selectedRepos.map((r) => r.id)
+                      selectedRepoIds: selectedRepos.map((r) => r.id),
+                      issueSourceForRepo: (repoId) =>
+                        effectiveIssueSource(
+                          selectedRepos.find((r) => r.id === repoId)?.issueSourcePreference
+                        )
                     })
                     setNewIssueTitle(seed.title)
                     setNewIssueBody(seed.body)

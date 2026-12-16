@@ -1,3 +1,4 @@
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { toastSidebarRowRevealMissing } from './sidebar-row-reveal-missing'
@@ -206,7 +207,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
     args.agentSendTargetWorktreeId,
     args.groupBy,
     args.worktrees,
-    args.folderWorkspaces,
+    selectFolderWorkspaces(args),
     args.repoMap,
     args.prCache,
     args.worktreeLineageById,

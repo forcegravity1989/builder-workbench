@@ -59,7 +59,7 @@ export function byteOrderMarkRichEditing(
   return bom ? { body: text, join: (body) => withByteOrderMarkOf(content, body) } : null
 }
 
-function prependFrontMatter(raw: string, body: string): string {
+export function prependFrontMatter(raw: string, body: string): string {
   // Preserve raw block spacing; separate a body only when the delimiter lacks a newline, so saves never add one at EOF.
   const normalizedRaw = !body || raw.endsWith('\n') ? raw : `${raw}${frontMatterLineEnding(raw)}`
   return `${normalizedRaw}${body}`

@@ -43,7 +43,9 @@ export const NullableTaskSourceContextSchema = lazyZodSchema(() =>
   TaskSourceContextSchema.nullable()
 )
 
-const NullableWorkbenchVersionBindingSchema = WorkbenchVersionBindingSchema.nullable()
+const NullableWorkbenchVersionBindingSchema = lazyZodSchema(() =>
+  WorkbenchVersionBindingSchema.nullable()
+)
 
 export function normalizeWorkbenchVersionBindingField<
   T extends { workbenchVersionBinding?: unknown }

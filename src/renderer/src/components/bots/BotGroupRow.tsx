@@ -12,7 +12,7 @@ import { openBotGroup } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import { useBotHostOffline } from '@/lib/bot-host-views'
+import { useBotHostDown } from '@/lib/bot-host-views'
 import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { BotAvatar } from './BotAvatar'
@@ -69,7 +69,8 @@ export function BotGroupRow({
   const intlLocale = useIntlLocale()
   const t = useTranslate()
   const workspaceId = folderWorkspaceKey(home.id)
-  const offline = useBotHostOffline(group.hostId)
+  const down = useBotHostDown(group.hostId)
+  const offline = down !== null
   const ownershipIndex = useWindowOwnershipIndex()
   const windowMarkerKey = getSidebarWorkspaceMarkerWindowKey(
     workspaceId,
@@ -130,19 +131,21 @@ export function BotGroupRow({
         }
       }}
       age={offline || windowMarkerKey ? null : botRowLineAge(line, now, intlLocale)}
-      line={windowMarkerKey ? null : (
-        <BotRowLineView
-          line={line}
-          unread={home.isUnread && !offline}
-          now={now}
-          disconnected={offline}
-          leading={
-            visibleHostLabel ? (
-              <WorktreeHostContextBadge label={visibleHostLabel} title={visibleHostLabel} />
-            ) : null
-          }
-        />
-      )}
+      line={
+        windowMarkerKey ? null : (
+          <BotRowLineView
+            line={line}
+            unread={home.isUnread && !offline}
+            now={now}
+            down={down}
+            leading={
+              visibleHostLabel ? (
+                <WorktreeHostContextBadge label={visibleHostLabel} title={visibleHostLabel} />
+              ) : null
+            }
+          />
+        )
+      }
       hoverDetails={() => (
         <BotGroupHoverDetails
           group={group}

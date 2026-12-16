@@ -1,7 +1,7 @@
 import { notifyWorkbenchError } from '../error-feedback'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
 import { isVersionFlowWorkflow } from '../../../../shared/workbench/version-workspace-prepare'
 import { branchName } from '@/lib/source-control/branches/branch-name'

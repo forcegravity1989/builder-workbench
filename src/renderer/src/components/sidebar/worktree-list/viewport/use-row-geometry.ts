@@ -52,7 +52,7 @@ function getOrCreate<K, V>(
 
 /** Units depend on the dragged card: a nested one reorders among its siblings. */
 function getCachedWorktreeDragUnitGroups(
-  rows: readonly RenderRow[],
+  rows: readonly HostSectionRow[],
   draggingWorktreeId: string | null
 ): WorktreeDragUnitGroup[] {
   return getOrCreate(

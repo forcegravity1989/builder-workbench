@@ -20,7 +20,9 @@ function readPersistedThreads(ids: readonly string[]): Map<string, CodexOptimize
   if (!ids.length) {
     return threads
   }
-  const path = findNewestCodexStateDbPath(resolveCodexSqliteHome(getSystemCodexHomePath()))
+  const path = findNewestCodexStateDbPath(
+    resolveCodexSqliteHome(getSystemCodexHomePath(), process.env.CODEX_SQLITE_HOME ?? null)
+  )
   if (!path) {
     return threads
   }

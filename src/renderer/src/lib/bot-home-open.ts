@@ -161,7 +161,8 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
     })
   if (!isBotHomeTabOwnedLocally(bot)) {
     const routed = await routeBotHomeTabToOwner(bot, readChatSessionId, options?.current, {
-      draft: options?.draft
+      draft: options?.draft,
+      requireChat: options?.requireChat
     })
     if (routed !== null) {
       return routed
@@ -187,7 +188,11 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   // so a slow or offline paired host never stalls the click or flashes a stale thread tab.
   let homeOpened = false
   let activatedSessionId: string | null = null
-  if (callerCurrent() && useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)) {
+  if (
+    !options?.requireChat &&
+    callerCurrent() &&
+    useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)
+  ) {
     homeOpened = openHomeNow()
     const knownSessionId = bot.chatSessionId
     if (
@@ -209,7 +214,7 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   try {
     const chatSessionId = await readChatSessionId()
     pickFence.setSessionId(chatSessionId)
-    if (!stillWanted(chatSessionId)) {
+    if (!stillWanted(chatSessionId) || (options?.requireChat && !chatSessionId)) {
       return false
     }
     if (!homeOpened) {

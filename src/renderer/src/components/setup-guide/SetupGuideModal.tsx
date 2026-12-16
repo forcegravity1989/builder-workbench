@@ -55,7 +55,6 @@ function SetupGuideModalContent({
   const workbenchShell = isWorkbenchShell()
   const modalData = useAppStore((s) => s.modalData)
   const closeModal = appStoreActions.closeModal
-  const setupGuideSidebarDismissed = useAppStore((s) => s.setupGuideSidebarDismissed)
   const setSetupGuideSidebarDismissed = appStoreActions.setSetupGuideSidebarDismissed
   const setupSteps = useMemo(() => getFeatureWallSetupSteps(workbenchShell), [workbenchShell])
   const [openingInitialSetup, setOpeningInitialSetup] = useState(false)

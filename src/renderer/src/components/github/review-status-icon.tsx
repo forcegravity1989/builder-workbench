@@ -11,7 +11,7 @@ import {
 } from './review-state-presentation'
 
 export type ReviewIconReview = ReviewIconToneInput & {
-  provider?: HostedReviewProvider
+  provider?: HostedReviewProvider | 'codehub'
 }
 
 export function ReviewIcon({

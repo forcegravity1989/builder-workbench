@@ -21,7 +21,7 @@ type HowToStep = { key: string; title: string; description: string }
 
 export function WorkbenchSkillsSettingsPane(): React.JSX.Element {
   const t = useTranslate()
-  const openSkillsPage = useAppStore((state) => state.openSkillsPage)
+  const openSkillsPage = appStoreActions.openSkillsPage
   if (isWebClientLocation()) {
     return (
       <p className="text-sm text-muted-foreground">

@@ -184,9 +184,12 @@ describe('app window IPC routing', () => {
     expect(electron.showOpenDialog.mock.calls[0]?.[0]).toBe(workspace)
 
     // 3. Clone progress goes only to the requesting sender, not broadcast to other windows.
-    emitCloneProgressFromText(workspace.webContents, 'Receiving objects: 50%\n')
+    emitCloneProgressFromText(workspace.webContents, 'Receiving objects: 50%\n', 'test-clone')
     expect(workspace.webContents.sent).toEqual([
-      ['repos:clone-progress', { phase: 'Receiving objects', percent: 50 }]
+      [
+        'repos:clone-progress',
+        { progressId: 'test-clone', phase: 'Receiving objects', percent: 50 }
+      ]
     ])
     expect(main.webContents.sent).toEqual([])
 

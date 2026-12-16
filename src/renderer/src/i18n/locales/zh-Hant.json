@@ -28508,7 +28508,6 @@
       "addEmojiTooltip": "新增表情符號（或輸入 :）",
       "noEmojiFound": "找不到表情符號",
       "labels": "標籤：{{labels}}",
-      "showLinked_one": "顯示 {{count}} 個已連結的審查或任務",
       "linkedCount_one": "已連結 {{count}} 項"
     },
     "attachments": {

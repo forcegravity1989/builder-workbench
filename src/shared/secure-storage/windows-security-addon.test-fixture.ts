@@ -94,6 +94,12 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
     fake.calls.push({ op, path, addonPath, ...rest } as FakeWindowsSecurityCall)
     return path
   }
+  // An atomic rename preserves the staged file's DACL, even when its path changes.
+  const createdDacls = new Map<string, string>()
+  const fileId = (path: string) => {
+    const stat = lstatSync(path, { bigint: true })
+    return [stat.dev, stat.ino, stat.birthtimeNs].join(':')
+  }
   const fake: FakeWindowsSecurity = {
     calls: [],
     dacls: new Map(),
@@ -135,7 +141,11 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
       }
       return {
         data: readFileSync(addonPath),
-        dacl: daclFromSddl(fake.dacls.get(plainPath(addonPath)) ?? INHERITED_SDDL)
+        dacl: daclFromSddl(
+          fake.dacls.get(plainPath(addonPath)) ??
+            createdDacls.get(fileId(addonPath)) ??
+            INHERITED_SDDL
+        )
       }
     },
     clearStdHandleInheritance: () => [],
@@ -182,6 +192,7 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
         throw win32Error('CreateFileW')
       }
       writeFileSync(addonPath, data, { flag: 'wx' })
+      createdDacls.set(fileId(addonPath), sddl)
       fake.dacls.set(path, sddl)
     },
     grantAccess: (addonPath, sid, mask, options) => {

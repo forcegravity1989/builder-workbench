@@ -39,7 +39,8 @@ export const deliver = async (
   sessionId: string,
   text: string,
   from?: BotChatSender,
-  run?: BotRunFields
+  run?: BotRunFields,
+  beforeRun?: () => void
 ): Promise<Delivered> => {
   const sender =
     from === 'bot-created' || from === 'card-answer'
@@ -51,7 +52,11 @@ export const deliver = async (
           : {}
   const body = { ...botMessageBody(text, run), ...sender }
   const operationId = run?.messageId ?? mintAgentSessionOperationId(Date.now())
-  assertBotRunWanted(run)
+  const assertWanted = () => {
+    beforeRun?.()
+    assertBotRunWanted(run)
+  }
+  assertWanted()
   const outcome = await sendAgentTurn({
     kind: 'structured-session',
     host: turnHost,
@@ -64,8 +69,8 @@ export const deliver = async (
       expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
       delivery: 'queue',
       // Asked again once a mutation queued ahead of it lets the send run.
-      ...(run?.beforeDelivery ? { beforeRun: () => assertBotRunWanted(run) } : {}),
-      ...botRunAdmission(run, () => assertBotRunWanted(run), sessionId, operationId, body)
+      ...(beforeRun || run?.beforeDelivery ? { beforeRun: assertWanted } : {}),
+      ...botRunAdmission(run, assertWanted, sessionId, operationId, body)
     }
   })
   return { sessionId, outcome, fingerprint: agentSessionSendBodyFingerprint(sessionId, body) }
