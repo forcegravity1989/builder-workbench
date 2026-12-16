@@ -3,7 +3,7 @@ import {
   TEAM_DIRECTORY_MEMBER_NOT_MATCHED,
   type TeamDirectory
 } from '../../../shared/team-directory'
-import { rememberedTeamBindings, useTeamDirectoryRevision, type TeamBinding } from './team-hosts'
+import { useTeamBindings, type TeamBinding } from './team-hosts'
 
 export type TeamDirectorySnapshot = {
   binding: TeamBinding
@@ -13,21 +13,22 @@ export type TeamDirectorySnapshot = {
   failed: boolean
 }
 
+const NO_TEAMS: TeamDirectorySnapshot[] = []
+
 export function useTeamDirectorySnapshots(
   settingsOpen: boolean,
   refreshRevision = 0
-): TeamDirectorySnapshot[] {
-  const [snapshots, setSnapshots] = useState<TeamDirectorySnapshot[]>([])
-  const directoryRevision = useTeamDirectoryRevision()
+): TeamDirectorySnapshot[] | undefined {
+  const [snapshots, setSnapshots] = useState<TeamDirectorySnapshot[]>()
+  const bindings = useTeamBindings()
   const readRevision = useRef(0)
   useEffect(() => {
-    if (settingsOpen) {
+    if (settingsOpen || !bindings.length) {
       return
     }
     let cancelled = false
     const refresh = refreshRevision !== readRevision.current
     readRevision.current = refreshRevision
-    const bindings = rememberedTeamBindings()
     void Promise.all(
       bindings.map(async (binding) => {
         try {
@@ -55,7 +56,7 @@ export function useTeamDirectorySnapshots(
       }
       setSnapshots((previous) =>
         results.map((result) => {
-          const cached = previous.find(
+          const cached = previous?.find(
             ({ binding }) =>
               binding.groupId === result.binding.groupId &&
               binding.spaceId === result.binding.spaceId
@@ -67,6 +68,6 @@ export function useTeamDirectorySnapshots(
     return () => {
       cancelled = true
     }
-  }, [settingsOpen, refreshRevision, directoryRevision])
-  return snapshots
+  }, [settingsOpen, refreshRevision, bindings])
+  return bindings.length ? snapshots : NO_TEAMS
 }

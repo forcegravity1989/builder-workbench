@@ -69,7 +69,7 @@ export function useWorkspaceTeamSources(repos: readonly Repo[]) {
   const { selected, teams } = useWorkspaceTeam()
   const snapshots = useTeamDirectorySnapshots(selected === 'all')
   const currentBinding = teams.find(({ groupId }) => groupId === selected)
-  const team = snapshots.find(
+  const team = snapshots?.find(
     ({ binding }) => binding.groupId === selected && binding.spaceId === currentBinding?.spaceId
   )
   useEffect(() => {

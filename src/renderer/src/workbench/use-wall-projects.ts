@@ -13,13 +13,15 @@ export type WallProjectFilters = { location: string; type: string }
 
 export function useWallProjects(
   { location, type }: WallProjectFilters,
-  teams: readonly TeamDirectorySnapshot[],
-  teamFilter: string
+  teams: readonly TeamDirectorySnapshot[] | undefined
 ) {
   const repos = useAppStore((state) => state.repos)
   const groups = useAppStore((state) => state.projectGroups)
   const environments = useAppStore((state) => state.runtimeEnvironments)
   return useMemo(() => {
+    if (!teams) {
+      return []
+    }
     const rows = repos.filter(
       (repo) =>
         isWallRowVisible(repo) &&
@@ -46,9 +48,6 @@ export function useWallProjects(
               }))
       }
     })
-    if (teamFilter !== 'all') {
-      return sections.filter(({ id }) => id === teamFilter)
-    }
     const remaining = buildWallProjects(
       rows.filter(
         (repo) =>
@@ -68,5 +67,5 @@ export function useWallProjects(
       }
     }
     return sections
-  }, [repos, groups, environments, location, type, teams, teamFilter])
+  }, [repos, groups, environments, location, type, teams])
 }

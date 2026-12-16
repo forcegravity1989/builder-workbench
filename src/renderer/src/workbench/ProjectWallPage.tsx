@@ -52,7 +52,6 @@ export function ProjectWallPage() {
   const [query, setQuery] = useState('')
   const [location, setLocation] = useState('all')
   const [type, setType] = useState('all')
-  const [teamFilter, setTeamFilter] = useState('all')
   const [cardMode, setCardMode] = useState<WallCardMode>('detail')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -61,10 +60,7 @@ export function ProjectWallPage() {
   const trigger = useRef<HTMLButtonElement | null>(null)
   const hasProjects = repos.some(isWallRowVisible)
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
-  const selectedTeam = teams.some(({ binding }) => binding.groupId === teamFilter)
-    ? teamFilter
-    : 'all'
-  const sections = useWallProjects({ location, type }, teams, selectedTeam)
+  const sections = useWallProjects({ location, type }, teams)
   const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
   const charters = useWallCharters(projects, refresh)
   // Wall refresh re-reads the directory per spec; avatars follow the same reload key
@@ -162,16 +158,6 @@ export function ProjectWallPage() {
     setType((current) =>
       current === 'all' || current === (repo.projectVisibility ?? 'personal') ? current : 'all'
     )
-    if (
-      !cards.some(({ project }) =>
-        project.rows.some(
-          (row) =>
-            row.id === repo.id && getRepoExecutionHostId(row) === getRepoExecutionHostId(group)
-        )
-      )
-    ) {
-      setTeamFilter('all')
-    }
     revealAfterOverlaysClose({
       groupId: group.id,
       hostId: getRepoExecutionHostId(group),
@@ -190,8 +176,7 @@ export function ProjectWallPage() {
             getRepoExecutionHostId(row) === memberReveal.hostId
         )
     )
-  const hasFilters =
-    Boolean(query.trim()) || location !== 'all' || type !== 'all' || selectedTeam !== 'all'
+  const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
   const filtered = cards.filter(
     (card) =>
       card === revealedCard ||
@@ -203,9 +188,7 @@ export function ProjectWallPage() {
         <main className="wb-wall">
           <header className="page-head">
             <div>
-              <h1>
-                项目墙 <small>{cards.length} 个项目</small>
-              </h1>
+              <h1>项目墙 {teams && <small>{cards.length} 个项目</small>}</h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
               <WorkbenchWallGuide enabled={!selectedCard && !teamSettingsOpen && !leaveAction} />
@@ -276,25 +259,6 @@ export function ProjectWallPage() {
                   </Button>
                 ))}
               </div>
-              {teams.length > 0 && (
-                <select
-                  aria-label="筛选项目墙团队"
-                  className="rounded-md border border-input bg-background px-2 py-1 text-xs"
-                  value={selectedTeam}
-                  onChange={(event) => {
-                    const next = event.target.value
-                    leave(() => setTeamFilter(next))
-                  }}
-                >
-                  <option value="all">全部团队</option>
-                  {teams.map(({ binding, failed }) => (
-                    <option key={binding.groupId} value={binding.groupId}>
-                      {binding.name || `群 ${binding.groupId}`}
-                      {failed ? '（目录未更新）' : ''}
-                    </option>
-                  ))}
-                </select>
-              )}
               <div className="wall-display-modes" role="group" aria-label="卡片显示模式">
                 <WorkbenchIconButton
                   label="紧凑模式"
@@ -309,6 +273,7 @@ export function ProjectWallPage() {
                   onClick={() => setCardMode('detail')}
                 />
               </div>
+              {teams?.some(({ failed }) => failed) && <span role="status">部分团队目录未更新</span>}
               <span
                 title={
                   partialRefresh
@@ -340,6 +305,10 @@ export function ProjectWallPage() {
                 添加项目
               </Button>
             </div>
+          ) : !teams ? (
+            <div className="empty-center" role="status">
+              正在读取团队项目…
+            </div>
           ) : !filtered.length ? (
             <div className="empty-center">
               <p>{hasFilters ? '没有匹配的项目' : '暂未读到项目，请刷新项目墙'}</p>
@@ -353,7 +322,6 @@ export function ProjectWallPage() {
                       setQuery('')
                       setLocation('all')
                       setType('all')
-                      setTeamFilter('all')
                     })
                   }
                 >
