@@ -3,11 +3,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removeTreeSync } from '../../../../../shared/file-write/windows-transient-lock-removal'
+import {
+  _resetSecretStoreForTests,
+  setSecretStore
+} from '../../../../../shared/secure-storage/secret-store'
 import * as secureFile from '../../../../../shared/secure-storage/secure-file'
 import { classifyE2EEAuth } from '../../mobile/e2ee/mobile-e2ee-auth-validation'
 import { devicePrincipalOf, fingerprintAuthenticatedPairingCredential } from './device-principal'
 import { DeviceRegistry } from './device-registry'
-import { MAX_PAIRING_TOKEN_LENGTH } from './device-token-hash'
+import { hashPairingToken, MAX_PAIRING_TOKEN_LENGTH } from './device-token-hash'
 import { DEVICE_REGISTRY_FILENAME } from './mobile-pairing-files'
 
 const REPLACEMENT_TOKEN = '1'.repeat(48)
@@ -20,11 +24,24 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  _resetSecretStoreForTests()
   removeTreeSync(dir)
 })
 
 function readRawRegistry(): string {
   return readFileSync(join(dir, DEVICE_REGISTRY_FILENAME), 'utf8')
+}
+
+function installWorkbenchSecretStore(): void {
+  vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
+  setSecretStore({
+    isEncryptionAvailable: () => true,
+    describeProtectionGap: () => null,
+    describeSealing: () => ({ kind: 'os-keychain' }),
+    encryptString: (token) => Buffer.from(token).reverse(),
+    decryptString: (sealed) => Buffer.from(sealed).reverse().toString()
+  })
 }
 
 describe('hashed bearer tokens in orca-devices.json', () => {
@@ -60,6 +77,134 @@ describe('hashed bearer tokens in orca-devices.json', () => {
     )
     expect(reloaded.validateToken(paired.token)).toBeNull()
     expect(readRawRegistry()).not.toContain(REPLACEMENT_TOKEN)
+  })
+
+  it('recalls a sealed Monica runtime link after first sighting and restart, until revoked', () => {
+    installWorkbenchSecretStore()
+    const registry = new DeviceRegistry(dir)
+    const offer = registry.getOrCreatePendingDevice('Desktop', 'runtime')
+    const hostDescriptor = { installationId: '12345678-1234-4123-8123-123456789abc' }
+    registry.setPairingEndpoint(offer.deviceId, 'wss://desktop.example', hostDescriptor)
+
+    const restartedPending = new DeviceRegistry(dir)
+    expect(restartedPending.getOrCreatePendingDevice('Desktop', 'runtime').deviceId).toBe(
+      offer.deviceId
+    )
+    restartedPending.updateLastSeen(offer.deviceId)
+    expect(restartedPending.getSessionToken(offer.deviceId)).toBeUndefined()
+    expect(restartedPending.getWorkbenchRuntimeLink(offer.deviceId)?.token).toBe(offer.token)
+    expect(readRawRegistry()).not.toContain(offer.token)
+
+    const restartedPaired = new DeviceRegistry(dir)
+    expect(restartedPaired.getWorkbenchRuntimeLink(offer.deviceId)).toMatchObject({
+      token: offer.token,
+      pairingEndpoint: 'wss://desktop.example',
+      pairingHostDescriptor: hostDescriptor
+    })
+    expect(restartedPaired.removeDevice(offer.deviceId)).toBe(true)
+    expect(restartedPending.getWorkbenchRuntimeLink(offer.deviceId)).toBeNull()
+    expect(new DeviceRegistry(dir).validateToken(offer.token)).toBeNull()
+  })
+
+  it('migrates a legacy Monica bearer and recalls it from sealed storage after restart', () => {
+    installWorkbenchSecretStore()
+    const deviceId = 'legacy-desktop'
+    const token = 'legacy-runtime-bearer'
+    const pairingEndpoint = 'wss://desktop.example'
+    writeFileSync(
+      join(dir, DEVICE_REGISTRY_FILENAME),
+      JSON.stringify([
+        {
+          deviceId,
+          pairingEndpoint,
+          scope: 'runtime',
+          token,
+          pairedAt: 1000,
+          lastSeenAt: 2000
+        }
+      ])
+    )
+
+    new DeviceRegistry(dir)
+    const raw = readRawRegistry()
+    expect(raw).not.toContain(token)
+    expect(raw).not.toContain('"token":')
+    expect(JSON.parse(raw)).toMatchObject([
+      {
+        deviceId,
+        pairingEndpoint,
+        tokenHash: hashPairingToken(token),
+        sealedWorkbenchPairingToken: expect.any(String)
+      }
+    ])
+
+    const restarted = new DeviceRegistry(dir)
+    expect(restarted.getSessionToken(deviceId)).toBeUndefined()
+    expect(restarted.getWorkbenchRuntimeLink(deviceId)).toMatchObject({
+      deviceId,
+      pairingEndpoint,
+      token
+    })
+    expect(restarted.validateToken(token)?.deviceId).toBe(deviceId)
+  })
+
+  it('recalls an unscanned Monica offer only until its expiry, including after restart', () => {
+    installWorkbenchSecretStore()
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+    const offerTtlMs = 60_000
+    const registry = new DeviceRegistry(dir)
+    const offer = registry.getOrCreatePendingDevice('Desktop', 'runtime', 'network', [], {
+      offerTtlMs
+    })
+
+    const restarted = new DeviceRegistry(dir)
+    expect(restarted.getSessionToken(offer.deviceId)).toBeUndefined()
+    expect(offer.offerExpiresAt).toBe(now + offerTtlMs)
+    clock.mockReturnValue(now + offerTtlMs - 1)
+    expect(restarted.getWorkbenchRuntimeLink(offer.deviceId)?.token).toBe(offer.token)
+
+    clock.mockReturnValue(now + offerTtlMs)
+    expect(restarted.getWorkbenchRuntimeLink(offer.deviceId)).toBeNull()
+    expect(restarted.validateToken(offer.token)).toBeNull()
+  })
+
+  it('verifies sealed recovery before replacing a legacy Monica plaintext row', () => {
+    vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
+    const legacyToken = 'legacy-runtime-bearer'
+    writeFileSync(
+      join(dir, DEVICE_REGISTRY_FILENAME),
+      JSON.stringify([
+        {
+          deviceId: 'legacy-desktop',
+          scope: 'runtime',
+          token: legacyToken,
+          pairedAt: 1000,
+          lastSeenAt: 2000
+        },
+        {
+          deviceId: 'old-phone',
+          scope: 'mobile',
+          token: 'legacy-mobile-bearer',
+          pairedAt: 1000,
+          lastSeenAt: 2000
+        }
+      ])
+    )
+    setSecretStore({
+      isEncryptionAvailable: () => true,
+      describeProtectionGap: () => null,
+      describeSealing: () => ({ kind: 'os-keychain' }),
+      encryptString: () => Buffer.from('sealed'),
+      decryptString: () => 'wrong-token'
+    })
+    const legacy = new DeviceRegistry(dir)
+    expect(readRawRegistry()).toContain(legacyToken)
+    expect(legacy.getWorkbenchRuntimeLink('legacy-desktop')?.token).toBe(legacyToken)
+    expect(legacy.removeDevice('old-phone')).toBe(true)
+    expect(new DeviceRegistry(dir).validateToken('legacy-mobile-bearer')).toBeNull()
+    expect(() => legacy.getOrCreatePendingDevice('Desktop', 'runtime')).toThrow()
+    expect(JSON.parse(readRawRegistry())).toHaveLength(1)
   })
 
   it('migrates legacy plaintext rows on startup without breaking existing pairings', () => {

@@ -1,4 +1,4 @@
-import type { BrowserGrabRect } from '../element-grab/browser-grab-types'
+import { GRAB_BUDGET, type BrowserGrabRect } from '../element-grab/browser-grab-types'
 import { isValidBrowserGrabRect } from './browser-annotation-viewport-report'
 
 export type BrowserAnnotationViewportBridgeMarker = {
@@ -9,6 +9,7 @@ export type BrowserAnnotationViewportBridgeMarker = {
   rectPage: BrowserGrabRect
   rectViewport: BrowserGrabRect
   isFixed: boolean
+  selector?: string
 }
 
 export type BrowserSetAnnotationViewportBridgeArgs = {
@@ -35,6 +36,20 @@ export const BROWSER_ANNOTATION_VIEWPORT_MESSAGE_PREFIX = '__orca_annotation_vie
 export const BROWSER_GRAB_SELECTED_ATTRIBUTE = 'data-orca-grab-selected'
 // Set by the grab overlay on the element a hover read (C/S) describes, so the preload can match it to its own hit.
 export const BROWSER_GRAB_HOVER_ATTRIBUTE = 'data-orca-grab-hover'
+
+export function browserAnnotationMarkerSelector(target: {
+  selector: string
+  selectorIdentifiesTopDocumentElement?: true
+}): string | undefined {
+  const { selector } = target
+  // Grab payloads may contain a display-only truncation suffix, never a DOM identity.
+  return target.selectorIdentifiesTopDocumentElement === true &&
+    selector.length > 0 &&
+    selector.length <= GRAB_BUDGET.selectorMaxLength &&
+    !selector.endsWith(' (truncated)')
+    ? selector
+    : undefined
+}
 
 export function isValidBrowserAnnotationViewportBridgeToken(value: unknown): value is string {
   return typeof value === 'string' && /^[a-zA-Z0-9_-]{16,80}$/.test(value)
@@ -65,6 +80,9 @@ export function isValidBrowserAnnotationViewportBridgeMarkers(
         (candidate.kind === undefined ||
           candidate.kind === 'annotation' ||
           candidate.kind === 'selection') &&
+        (candidate.selector === undefined ||
+          (typeof candidate.selector === 'string' &&
+            candidate.selector.length <= GRAB_BUDGET.selectorMaxLength)) &&
         typeof candidate.isFixed === 'boolean' &&
         isValidBrowserGrabRect(candidate.rectPage) &&
         isValidBrowserGrabRect(candidate.rectViewport)

@@ -4,6 +4,10 @@ import { DEVICE_REGISTRY_FILENAME } from './mobile-pairing-files'
 import { withoutEphemeralRows } from './ephemeral-device-rows'
 import { DeviceRegistryWriter } from './device-registry-disk-merge'
 import { isPairedMobileDevice, type DeviceEntry, type TokenDeviceEntry } from './device-entry'
+import {
+  isWorkbenchRuntimeLink,
+  readProtectedWorkbenchRuntimeLinkToken
+} from './workbench-runtime-link-token'
 import { hasPlaintextTokens, matchesDeviceToken } from './device-token-hash'
 import { usesLegacyE2EE } from './device-sighting'
 
@@ -61,6 +65,19 @@ export class DeviceRegistryStore {
     return device ? (this.sessionTokens.get(deviceId) ?? device.token) : undefined
   }
 
+  getWorkbenchRuntimeLink(deviceId: string): TokenDeviceEntry | null {
+    this.adoptExternalEdits({ fresh: true })
+    const device = this.getDevice(deviceId)
+    if (!device || !isWorkbenchRuntimeLink(device)) {
+      return null
+    }
+    const token =
+      this.sessionTokens.get(deviceId) ??
+      device.token ??
+      readProtectedWorkbenchRuntimeLinkToken(device)
+    return token && matchesDeviceToken(device, token) ? { ...device, token } : null
+  }
+
   matchesDeviceToken(deviceId: string, token: string): boolean {
     const device = this.getDevice(deviceId)
     return device !== null && matchesDeviceToken(device, token)
@@ -69,7 +86,10 @@ export class DeviceRegistryStore {
   protected pendingOffersWithSessionTokens(offers: readonly DeviceEntry[]): TokenDeviceEntry[] {
     const result: TokenDeviceEntry[] = []
     for (const offer of offers) {
-      const token = this.sessionTokens.get(offer.deviceId) ?? offer.token
+      const token =
+        this.sessionTokens.get(offer.deviceId) ??
+        offer.token ??
+        readProtectedWorkbenchRuntimeLinkToken(offer)
       if (token !== undefined) {
         result.push({ ...offer, token })
       }

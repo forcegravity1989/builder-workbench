@@ -162,6 +162,10 @@ export function clampGrabPayload(raw: unknown, documentUrl = ''): BrowserGrabPay
     target: {
       tagName: safeStr(target.tagName, 50),
       selector: safeStr(target.selector, GRAB_BUDGET.selectorMaxLength),
+      ...(target.selectorIdentifiesTopDocumentElement === true &&
+      safeStr(target.selector, GRAB_BUDGET.selectorMaxLength) === target.selector
+        ? { selectorIdentifiesTopDocumentElement: true as const }
+        : {}),
       elementPath: safeMetadataStr(target.elementPath, GRAB_BUDGET.pathMaxLength),
       fullPath: safeMetadataStr(target.fullPath, GRAB_BUDGET.pathMaxLength),
       cssClasses: safeMetadataStr(target.cssClasses, GRAB_BUDGET.cssClassesMaxLength),

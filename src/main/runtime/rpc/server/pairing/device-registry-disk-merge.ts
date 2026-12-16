@@ -4,6 +4,10 @@ import {
   writeSecureJsonFile
 } from '../../../../../shared/secure-storage/secure-file'
 import type { DeviceEntry } from './device-entry'
+import {
+  protectWorkbenchRuntimeLinkToken,
+  WorkbenchPairingProtectionError
+} from './workbench-runtime-link-token'
 import { stripPlaintextTokensForDisk } from './device-token-hash'
 import { isMissingFileError, quarantineCorruptRegistry } from './device-registry-corruption'
 import { readDeviceRegistryFile, type DeviceRegistryFileRead } from './device-registry-file-read'
@@ -146,9 +150,30 @@ export class DeviceRegistryWriter {
         disk.unreadable || disk.corruptFilePending
           ? [...next]
           : mergeDeviceRegistrySave(before, next, disk, this.removedIds)
-      const persisted = merged.map(stripPlaintextTokensForDisk)
+      const existingById = new Map(disk.devices.map((device) => [device.deviceId, device]))
+      let migratedRuntimeLink = false
+      const persisted = merged.map((device) => {
+        try {
+          const protectedDevice = protectWorkbenchRuntimeLinkToken(device)
+          migratedRuntimeLink ||= protectedDevice !== device
+          return stripPlaintextTokensForDisk(protectedDevice)
+        } catch (error) {
+          const previousToken = existingById.get(device.deviceId)?.token
+          if (
+            !(error instanceof WorkbenchPairingProtectionError) ||
+            !previousToken ||
+            previousToken !== device.token
+          ) {
+            throw error
+          }
+          // Until sealing recovers, retain only the already-present legacy bearer for this same row.
+          // This lets revocations and unrelated updates publish without losing the remaining link.
+          return { ...stripPlaintextTokensForDisk(device), token: previousToken }
+        }
+      })
       let unchanged = true
-      const write = options.durable ? writeDurableSecureJsonFile : writeSecureJsonFile
+      const write =
+        options.durable || migratedRuntimeLink ? writeDurableSecureJsonFile : writeSecureJsonFile
       write(this.registryPath, persisted, {
         // Check before the rename (and each Windows retry); never publish over a superseded snapshot.
         shouldPublish: () => (unchanged = readRawRegistry(this.registryPath) === snapshot)

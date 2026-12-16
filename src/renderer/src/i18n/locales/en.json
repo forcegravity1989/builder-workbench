@@ -22511,7 +22511,6 @@
           "openSettings": "Open Artifacts settings",
           "sharing": "Sharing…",
           "sharePublicLink": "Generate link",
-          "shareAnyway": "Share anyway",
           "publishedDescription": "Anyone with this link can view the shared file.",
           "checkingLink": "Checking for an existing link…",
           "checkFailed": "Could not check for an existing link.",

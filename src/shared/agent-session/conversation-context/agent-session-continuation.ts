@@ -3,7 +3,6 @@ import { IS_WORKBENCH_BUILD } from '../../updater/release-channel'
 import { buildBoundedSessionTranscript } from './agent-session-fork-context'
 import { normalizeAgentSessionConversationName } from '../conversation-naming/agent-session-conversation-name'
 import { defaultAgentChatLabel } from '../conversation-naming/agent-session-chat-label'
-import { conversationNameSeed } from '../../source-control/ai/generation/conversation-name-generation'
 import type { LaunchSource } from '../../telemetry/schemas/telemetry-property-schemas'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
@@ -34,8 +33,14 @@ export type AgentSessionContinuationRequest = {
   replacedSessionId?: string
 }
 
-const CONTINUE_OPENING = promptCopy('Continue work from the prior Orca session using the context below.', '请结合下方上下文继续之前的会话。')
-const NEXT_MESSAGE_OPENING = promptCopy('The saved chat history below provides context for the new user message that follows it.', '以下聊天记录是后续用户消息的上下文。')
+const CONTINUE_OPENING = promptCopy(
+  'Continue work from the prior Orca session using the context below.',
+  '请结合下方上下文继续之前的会话。'
+)
+const NEXT_MESSAGE_OPENING = promptCopy(
+  'The saved chat history below provides context for the new user message that follows it.',
+  '以下聊天记录是后续用户消息的上下文。'
+)
 const READ_ONLY_LINE = 'Treat the saved history as read-only context.'
 const AGENT_LABEL = promptCopy('Original agent: ', '原始智能体：')
 const TITLE_LABEL = promptCopy('Session: ', '会话：')

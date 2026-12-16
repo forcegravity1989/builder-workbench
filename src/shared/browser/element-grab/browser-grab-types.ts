@@ -55,6 +55,8 @@ export type BrowserGrabRect = {
 export type BrowserGrabTarget = {
   tagName: string
   selector: string
+  /** The captured selector resolved uniquely to this element in the top-level light DOM. */
+  selectorIdentifiesTopDocumentElement?: true
   elementPath?: string
   fullPath?: string
   cssClasses?: string

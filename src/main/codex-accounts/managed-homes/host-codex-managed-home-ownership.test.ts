@@ -103,11 +103,13 @@ describe('assertOwnedHostCodexManagedHomePath', () => {
       expectedAccountId: 'account-1'
     }
 
+    // The async OS realpath expands Windows 8.3 aliases such as RUNNER~1.
+    const canonicalHome = realpathSync.native(accountHome)
     await expect(readHostCodexManagedHomeVerdict(options)).resolves.toEqual({
       kind: 'owned',
-      homePath: realpathSync(accountHome)
+      homePath: canonicalHome
     })
-    await expect(readOwnedHostCodexManagedHome(options)).resolves.toBe(realpathSync(accountHome))
+    await expect(readOwnedHostCodexManagedHome(options)).resolves.toBe(canonicalHome)
 
     await expect(
       readHostCodexManagedHomeVerdict({ ...options, expectedAccountId: 'account-2' })

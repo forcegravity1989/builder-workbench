@@ -4,6 +4,7 @@ import type {
   RuntimeAccessMode,
   RuntimeTeamBinding
 } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type { RuntimeHostDescriptor } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { RemoteRuntimeCallerIdentity } from '../../../../../shared/remote-runtime-caller-identity'
 import { mintTokenDevice } from './device-credential'
 import { planDeviceKeyFork } from './device-key-fork'
@@ -113,7 +114,10 @@ export class DeviceRegistry extends DeviceRegistrySightings {
       validGrants(grants, scope) ?? [],
       options.offerTtlMs,
       options.createdByDeviceId,
-      (device) => !sameTeamOffer(device, options) || this.sessionTokens.has(device.deviceId) || device.token !== undefined
+      (device) =>
+        !sameTeamOffer(device, options) ||
+        this.sessionTokens.has(device.deviceId) ||
+        device.token !== undefined
     )
     return this.createAndPersistDevice(retained, name, scope, pairingReach, grants, options)
   }
@@ -136,7 +140,9 @@ export class DeviceRegistry extends DeviceRegistrySightings {
   ): TokenDeviceEntry {
     // Authentication marks seen before child sync, so pending runtime offers cannot have children.
     const pending = new Set<DeviceEntry>(
-      this.listPendingDevices(scope, options.createdByDeviceId).filter((row) => sameTeamOffer(row, options))
+      this.listPendingDevices(scope, options.createdByDeviceId).filter((row) =>
+        sameTeamOffer(row, options)
+      )
     )
     this.dropSessionTokens([...pending].map((d) => d.deviceId))
     const retained = this.devices.filter((d) => !pending.has(d))
@@ -188,7 +194,7 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     return true
   }
 
-  /** The offer re-advertisement under `offerTtlMs` would reuse (only when its token is still in memory). */
+  /** The offer re-advertisement under `offerTtlMs` would reuse (when the token is in memory or recoverable from the OS keychain). */
   getPendingDevice(
     scope: DeviceScope = 'mobile',
     offerTtlMs?: number,
@@ -219,10 +225,12 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     )
   }
 
-  setPairingEndpoint(deviceId: string, pairingEndpoint: string): boolean {
-    return this.replaceRow(deviceId, (row) =>
-      row.pairingEndpoint === pairingEndpoint ? row : { ...row, pairingEndpoint }
-    )
+  setPairingEndpoint(
+    deviceId: string,
+    pairingEndpoint: string,
+    pairingHostDescriptor?: RuntimeHostDescriptor
+  ): boolean {
+    return this.replaceRow(deviceId, (row) => ({ ...row, pairingEndpoint, pairingHostDescriptor }))
   }
 
   getAccessMode(deviceId: string): RuntimeAccessMode | null {

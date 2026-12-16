@@ -43,6 +43,8 @@ jobs:
           src/cli/runtime/connection/transport-framing.test.ts
           src/main/runtime/rpc/mobile/e2ee/remote-runtime-client-framing.integration.test.ts
           src/main/runtime/rpc/server/pairing/pairing-ticket-exchange.test.ts
+          src/main/runtime/rpc/server/pairing/device-registry-token-hash.test.ts
+          src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
           src/main/runtime/rpc/server/runtime-rpc-team-read-policy.test.ts
           src/renderer/src/workbench/builder-hosts-import.test.ts
           src/shared/remote-runtime/e2ee/mobile-e2ee-v2-framing.test.ts
@@ -121,6 +123,8 @@ jobs:
           src/main/codex-accounts/codex-config-mirror.test.ts
           src/main/codehub/service.test.ts
           src/main/git/command-runner/process-capture/command-exec-file.test.ts
+          src/main/git/command-runner/process-capture/command-exec-file.windows-path.test.ts
+          src/main/antigravity/native-windows-credentials.test.ts
           src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership.test.ts
           src/main/codex-accounts/runtime-home/credentials/runtime-home-system-default-snapshot.test.ts
           src/main/codex-accounts/runtime-home/legacy-host/legacy-shared-auth-migration.test.ts
@@ -155,8 +159,69 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/ai-vault/scanners/dsh/session-scanner-dsh.test.ts
 
-  verify:
-    name: lint, typecheck, tests, build
+  lint:
+    name: Desktop lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install Node dependencies
+        id: install
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          cache-electron-package: 'true'
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run lint
+
+  typecheck:
+    name: Desktop typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install Node dependencies
+        id: install
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          cache-electron-package: 'true'
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run typecheck
+
+      - name: Generate desktop catalogs for sync review
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm run generate:rpc-params-catalog
+          pnpm run sync:localization-catalog
+          pnpm run sync:localization-runtime-catalog
+          pnpm run sync:localization-protected-copy
+          git diff -- src/shared/rpc-contract/rpc-params-catalog.generated.ts src/shared/plugins/languages/protected-copy-keys.json src/renderer/src/i18n/ > catalogs.patch
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        with:
+          name: desktop-catalogs
+          path: catalogs.patch
+          retention-days: 2
+
+  desktop:
+    name: Desktop tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -192,14 +257,6 @@ jobs:
       - name: Test share service
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test "services/bw-share/test/*.test.mjs"
-
-      - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run lint
-
-      - name: Typecheck
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run typecheck
 
       - name: Test share client protocols
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -313,6 +370,18 @@ jobs:
       - name: Build desktop application
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build:desktop:assets
+
+  # Keep the existing required check while independent jobs report failures as they finish.
+  verify:
+    name: lint, typecheck, tests, build
+    needs: [lint, typecheck, desktop]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every desktop check
+        env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: test "$RESULTS" = 'success,success,success'
 
   e2e:
     name: Workbench Electron PR E2E

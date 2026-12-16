@@ -18,7 +18,6 @@ import {
 import { refuseUnknownNamedZone } from './automation-timezone-param'
 import {
   AutomationPrecheck,
-  AutomationId,
   AutomationSchedule,
   AutomationWorkspaceMode,
   Destination,

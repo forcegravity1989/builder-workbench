@@ -49,7 +49,7 @@ export function syncGuestAnnotationViewportBridge({
       label: payloads.length > 1 ? `${index + 1}.${itemIndex + 1}` : String(index + 1),
       kind: 'annotation' as const,
       isFixed: item.target.isFixed === true,
-      selector: browserAnnotationMarkerSelector(item.target.selector),
+      selector: browserAnnotationMarkerSelector(item.target),
       rectPage: item.target.rectPage,
       rectViewport: item.target.rectViewport
     }))
@@ -60,8 +60,8 @@ export function syncGuestAnnotationViewportBridge({
     label: String(index + 1),
     kind: 'selection' as const,
     isFixed: item.target.isFixed === true,
-    selector: browserAnnotationMarkerSelector(item.target.selector),
-      rectPage: item.target.rectPage,
+    selector: browserAnnotationMarkerSelector(item.target),
+    rectPage: item.target.rectPage,
     rectViewport: item.target.rectViewport
   }))
   // One marker over the cap would reject the whole sync, pending card tracking included.

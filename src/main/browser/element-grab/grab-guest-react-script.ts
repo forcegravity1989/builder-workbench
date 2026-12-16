@@ -106,6 +106,16 @@ export const GRAB_GUEST_REACT_SCRIPT = `  function isElementFixed(el) {
     return parts.join('${PATH_SEPARATOR}');
   }
 
+  function selectorIdentifiesTopDocumentElement(el, selector) {
+    if (el.getRootNode() !== document) return false;
+    try {
+      var matches = document.querySelectorAll(selector);
+      return matches.length === 1 && matches[0] === el;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function extractPayload(el) {
     var rect = pickerFrameDom.rect(el, document);
     if (!rect) throw new Error('Element is outside the picker viewport');
@@ -118,6 +128,7 @@ export const GRAB_GUEST_REACT_SCRIPT = `  function isElementFixed(el) {
     var elementPath = (readablePath ? framePath.concat(readablePath) : framePath).join('${PATH_SEPARATOR}');
     var fullPath = (rawFullPath ? framePath.concat(rawFullPath) : framePath).join('${PATH_SEPARATOR}');
     var react = getReactMetadata(el);
+    var selector = buildSelector(el);
     return {
       page: {
         sanitizedUrl: sanitizeUrl(window.location.href),
@@ -131,7 +142,8 @@ export const GRAB_GUEST_REACT_SCRIPT = `  function isElementFixed(el) {
       },
       target: {
         tagName: el.tagName.toLowerCase(),
-        selector: buildSelector(el),
+        selector: selector,
+        selectorIdentifiesTopDocumentElement: selectorIdentifiesTopDocumentElement(el, selector),
         elementPath: clampStr(elementPath, BUDGET.pathMaxLength),
         fullPath: clampStr(fullPath, BUDGET.pathMaxLength),
         cssClasses: containsSecret(el.getAttribute('class') || '')

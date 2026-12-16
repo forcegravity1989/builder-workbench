@@ -1,3 +1,5 @@
+import { WorkbenchPairingProtectionError } from './pairing/workbench-runtime-link-token'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { resolveAdvertisedPairingEndpoint } from './pairing/network/pairing-endpoint'
 import {
   isTestRelayRuntimeDevice,
@@ -11,7 +13,11 @@ import {
 import type { DeviceRegistry } from './pairing/device-registry'
 import type { BotShareDeviceStore } from './pairing/bot-share-device-store'
 import type { DesktopPairingNotification } from '../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
-import type { DeviceScope, RuntimeAccessMode, RuntimeTeamBinding } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type {
+  DeviceScope,
+  RuntimeAccessMode,
+  RuntimeTeamBinding
+} from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { effectiveRuntimeAccessMode, type TokenDeviceEntry } from './pairing/device-entry'
 import type { E2EEKeypair } from './pairing/e2ee-keypair'
 import type { MobileSocketWiring } from '../mobile/mobile-socket-wiring'
@@ -257,9 +263,16 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
       throw new Error('Runtime pairing identity is not ready.')
     }
     const saved = parsed.data
-    const device = this.deviceRegistry?.getDevice(saved.deviceId)
+    const device = isWorkbenchProduct()
+      ? this.deviceRegistry.getWorkbenchRuntimeLink(saved.deviceId)
+      : this.deviceRegistry.getDevice(saved.deviceId)
     const publicKeyB64 = this.getE2EEPublicKey()
-    if (device?.scope !== 'runtime' || !device.token || publicKeyB64 !== saved.publicKeyB64) {
+    if (
+      device?.scope !== 'runtime' ||
+      !device.token ||
+      publicKeyB64 !== saved.publicKeyB64 ||
+      (device.pairingEndpoint !== undefined && device.pairingEndpoint !== saved.endpoint)
+    ) {
       return null
     }
     const resolved = resolveAdvertisedPairingEndpoint('ws://127.0.0.1', saved.endpoint)
@@ -279,7 +292,8 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
             accessMode: 'team-read' as const,
             ...(device.teamBinding ? { teamBinding: device.teamBinding } : {})
           }
-        : {})
+        : {}),
+      ...(device.pairingHostDescriptor ? { hostDescriptor: device.pairingHostDescriptor } : {})
     })
     return {
       pairingUrl,
@@ -294,7 +308,9 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
 
   /** The pairing link of a shared link record, for copying it again; null when it was not recorded. */
   getRuntimeAccessLinkUrl(deviceId: string): string | null {
-    const device = this.deviceRegistry?.getDevice(deviceId)
+    const device = isWorkbenchProduct()
+      ? this.deviceRegistry?.getWorkbenchRuntimeLink(deviceId)
+      : this.deviceRegistry?.getDevice(deviceId)
     const publicKeyB64 = this.getE2EEPublicKey()
     if (
       device?.scope !== 'runtime' ||
@@ -317,7 +333,8 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
             accessMode: 'team-read' as const,
             ...(device.teamBinding ? { teamBinding: device.teamBinding } : {})
           }
-        : {})
+        : {}),
+      ...(device.pairingHostDescriptor ? { hostDescriptor: device.pairingHostDescriptor } : {})
     })
   }
 
@@ -357,6 +374,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
     const deviceName = args.name ?? `CLI ${new Date().toLocaleDateString()}`
     const scope = args.scope ?? 'runtime'
     let device: TokenDeviceEntry
+    let hostDescriptor = this.hostDescriptor ?? undefined
     try {
       const argsList = [
         deviceName,
@@ -366,21 +384,34 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
         {
           offerTtlMs: args.offerTtlMs,
           createdByDeviceId: args.createdByDeviceId,
-        ...(scope === 'runtime' ? { avatar: args.avatar, accessMode: args.accessMode, teamBinding: args.teamBinding } : {}),
+          ...(scope === 'runtime'
+            ? { avatar: args.avatar, accessMode: args.accessMode, teamBinding: args.teamBinding }
+            : {}),
           ...(args.deviceId ? { deviceId: args.deviceId } : {})
         }
       ] as const
       device = args.rotate
         ? deviceRegistry.rotatePendingDevice(...argsList)
         : deviceRegistry.getOrCreatePendingDevice(...argsList)
+      if (scope === 'runtime') {
+        if (isWorkbenchProduct() && device.pairingEndpoint === endpoint) {
+          hostDescriptor = device.pairingHostDescriptor
+        } else if (!deviceRegistry.setPairingEndpoint(device.deviceId, endpoint, hostDescriptor)) {
+          return pairingUnavailable(
+            'device_registry_unavailable',
+            DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE
+          )
+        }
+      }
     } catch (error) {
       console.error('[runtime] Failed to persist pairing credential:', error)
-      return pairingUnavailable('device_registry_unavailable', DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE)
+      return pairingUnavailable(
+        'device_registry_unavailable',
+        error instanceof WorkbenchPairingProtectionError
+          ? error.message
+          : DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE
+      )
     }
-    if (scope === 'runtime') {
-      deviceRegistry.setPairingEndpoint(device.deviceId, endpoint)
-    }
-    const hostDescriptor = this.hostDescriptor
     const pairingUrl = encodePairingOffer({
       v: PAIRING_OFFER_VERSION,
       endpoint,

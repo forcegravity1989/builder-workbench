@@ -1,3 +1,4 @@
+import { RuntimeHostDescriptorSchema } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { DeviceEntry, DeviceOrcaAccount } from './device-entry'
@@ -90,6 +91,12 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     pairingEndpoint:
       typeof device.pairingEndpoint === 'string' && device.pairingEndpoint.length <= 4096
         ? device.pairingEndpoint
+        : undefined,
+    pairingHostDescriptor: RuntimeHostDescriptorSchema.safeParse(device.pairingHostDescriptor).data,
+    sealedWorkbenchPairingToken:
+      typeof device.sealedWorkbenchPairingToken === 'string' &&
+      device.sealedWorkbenchPairingToken.length <= 4096
+        ? device.sealedWorkbenchPairingToken
         : undefined,
     teamBinding:
       isRecord(device.teamBinding) &&

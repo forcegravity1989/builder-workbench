@@ -12,6 +12,7 @@ export {
   BROWSER_GRAB_HOVER_ATTRIBUTE,
   BROWSER_GRAB_SELECTED_ATTRIBUTE,
   GRAB_SELECTED_ELEMENT_LOOKUP_SCRIPT,
+  browserAnnotationMarkerSelector,
   isValidBrowserAnnotationViewportBridgeMarkers,
   isValidBrowserAnnotationViewportBridgeToken,
   type BrowserAnnotationViewportBridgeMarker,
@@ -20,7 +21,7 @@ export {
 } from './browser-annotation-viewport-bridge-contract'
 
 // Why: persisted badges need to follow guest scroll without a React roundtrip;
-// the bridge resolves captured selectors once and paints live element bounds in a closed shadow overlay.
+// the bridge resolves top-document selectors and paints live element bounds in a closed shadow overlay.
 export function buildBrowserAnnotationViewportBridgeScript({
   emitViewport,
   enabled,
@@ -52,6 +53,7 @@ ${BROWSER_PICKER_FRAME_DOM_SCRIPT}
   const cleanup = (state) => {
     if (!state) return;
     state.visibilityObserver?.disconnect();
+    state.markerMutationObserver?.disconnect();
     if (state.raf) {
       cancelAnimationFrame(state.raf);
     }
@@ -160,13 +162,14 @@ ${GRAB_SELECTED_ELEMENT_LOOKUP_SCRIPT}
       state.markerElements = new Map();
       state.markerTargets = new Map();
       state.visibilityObserver?.disconnect();
+      state.markerMutationObserver?.disconnect();
+      state.markerMutationObserver = null;
       state.observedTargets = new Set();
       return;
     }
     const shadowRoot = ensureOverlay(state);
     if (!shadowRoot) return;
     const liveIds = new Set();
-    const liveTargets = new Set();
     if (!state.observedTargets) state.observedTargets = new Set();
     if (!state.targetVisibility) state.targetVisibility = new WeakMap();
     if (!state.visibilityObserver && typeof IntersectionObserver === 'function') {
@@ -211,6 +214,51 @@ ${GRAB_SELECTED_ELEMENT_LOOKUP_SCRIPT}
         state.markerTargets?.delete(id);
       }
     });
+    const needsAnchors = state.markers.some((marker) => marker.selector);
+    if (needsAnchors && !state.markerMutationObserver && typeof MutationObserver === 'function') {
+      state.markerMutationObserver = new MutationObserver(() => {
+        state.markerTargetsDirty = true;
+        state.requestUpdate();
+      });
+      state.markerMutationObserver.observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['id', 'class']
+      });
+    } else if (!needsAnchors && state.markerMutationObserver) {
+      state.markerMutationObserver.disconnect();
+      state.markerMutationObserver = null;
+    }
+    state.markerTargetsDirty = true;
+  };
+
+  const refreshMarkerTargets = (state) => {
+    if (!state.markerTargetsDirty) return;
+    state.markerTargetsDirty = false;
+    const liveTargets = new Set();
+    state.markers.forEach((marker) => {
+      const previous = state.markerTargets.get(marker.id);
+      if (!marker.selector) {
+        state.markerTargets.delete(marker.id);
+        return;
+      }
+      let target = null;
+      try {
+        if (
+          previous?.selector === marker.selector &&
+          previous.target?.getRootNode() === document &&
+          previous.target.matches(marker.selector)
+        ) {
+          target = previous.target;
+        } else {
+          const matches = document.querySelectorAll(marker.selector);
+          if (matches.length === 1) target = matches[0];
+        }
+      } catch (e) {}
+      state.markerTargets.set(marker.id, { selector: marker.selector, target });
+      if (target) liveTargets.add(target);
+    });
     state.observedTargets.forEach((target) => {
       if (!liveTargets.has(target)) {
         state.visibilityObserver?.unobserve(target);
@@ -227,13 +275,14 @@ ${GRAB_SELECTED_ELEMENT_LOOKUP_SCRIPT}
 
   const positionMarkers = (state) => {
     if (!state.markers || state.markers.length === 0) return;
+    refreshMarkerTargets(state);
     const viewport = readViewport();
     const viewportWidth = toNumber(window.innerWidth, 0);
     const viewportHeight = toNumber(window.innerHeight, 0);
     state.markers.forEach((marker) => {
       const element = state.markerElements.get(marker.id);
       if (!element) return;
-      const target = state.markerTargets?.get(marker.id);
+      const target = state.markerTargets.get(marker.id)?.target;
       if (marker.selector && (!target || !target.isConnected || target.getClientRects().length === 0)) {
         element.style.display = 'none';
         return;
@@ -286,6 +335,9 @@ ${GRAB_SELECTED_ELEMENT_LOOKUP_SCRIPT}
     emitViewport,
     host: null,
     markerElements: new Map(),
+    markerTargets: new Map(),
+    markerTargetsDirty: false,
+    markerMutationObserver: null,
     markers: [],
     shadowRoot: null,
     requestUpdate: null,

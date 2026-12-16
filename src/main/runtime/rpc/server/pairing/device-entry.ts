@@ -3,6 +3,7 @@ import type {
   RuntimeAccessMode,
   RuntimeTeamBinding
 } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type { RuntimeHostDescriptor } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -28,6 +29,8 @@ export type DeviceEntry = {
   accessMode?: RuntimeAccessMode
   teamBinding?: RuntimeTeamBinding
   pairingEndpoint?: string
+  pairingHostDescriptor?: RuntimeHostDescriptor
+  sealedWorkbenchPairingToken?: string
   // Legacy plaintext bearer read from older orca-devices.json files; never written back to disk.
   token?: string
   // SHA-256 hex digest of the bearer token; keyed rows have neither token nor tokenHash.
