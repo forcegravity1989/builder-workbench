@@ -24,6 +24,7 @@ const specs = [
     name: 'AI PDU Coding',
     route: 'internal',
     chat: 'f0ee4815-28de-4e1a-971b-7209895d8895',
+    responses: 'd59dcd5f-cbb1-428a-9108-c621b35f6948',
     anthropic: '8394c715-c40d-4464-b0dd-9826089cf90a',
     clusters: ['AI PDU', '内部-黄区']
   },
@@ -32,6 +33,7 @@ const specs = [
     name: 'GTS 专业智能体',
     route: 'gtsllm_agent',
     chat: '7e8cb99d-a34b-4695-a373-c713225f0dd3',
+    responses: '55b3c314-7b39-479c-8e84-89f7c52e6f13',
     anthropic: '430eb898-2ccc-4ddb-9e51-b35c17b3f46e',
     clusters: ['cowork', 'cowork-external']
   }
@@ -85,12 +87,14 @@ export function selectJianmuSlot(data: unknown, name: string, clusters: readonly
 }
 
 function endpointsFor(
-  { route, chat, anthropic }: BuiltIn,
+  { route, chat, responses, anthropic }: BuiltIn,
   catalog: ProviderModel[] = []
 ): ProviderEndpoint[] {
   const root = `https://api.maas.gts.huawei.com/${route}`
+  const openAIBaseUrl = `${root}/v1`
   const endpoints = [
-    { id: chat, protocol: 'openai-chat', baseUrl: `${root}/v1` },
+    { id: chat, protocol: 'openai-chat', baseUrl: openAIBaseUrl },
+    { id: responses, protocol: 'openai-responses', baseUrl: openAIBaseUrl },
     { id: anthropic, protocol: 'anthropic', baseUrl: root }
   ] as const
   return endpoints.map((endpoint) => ({
