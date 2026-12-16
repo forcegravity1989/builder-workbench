@@ -9,6 +9,7 @@ import {
   BotGroupRenameThread,
   BotGroupReorder
 } from '../../../../shared/bots/bot-group'
+import { readBotGroupPeersSnapshot } from '../../../bots/bot-group-peer-directory'
 import { runtimeBotGroups } from '../../../bots/bot-group-runtime'
 import { defineMethod, type RpcContext } from '../core'
 
@@ -34,7 +35,25 @@ function assertRemoteRosterCaller(
   }
 }
 
+/** Only the group's owner host (its creator desktop) may delete the entire group. */
+function assertBotGroupDeleteOwner(context: Pick<RpcContext, 'caller' | 'runtime'>): void {
+  if (context.caller?.kind !== 'desktop') {
+    throw new Error(
+      `Only the host computer (${context.runtime.readMachineName()}) that created this group can delete it.`
+    )
+  }
+}
+
 export const BOT_GROUP_METHODS = [
+  defineMethod({
+    name: 'bots.groups.peers',
+    permission: 'workspace',
+    params: null,
+    handler: async (_params, context) => {
+      assertBotGroupOwner(context)
+      return await readBotGroupPeersSnapshot(context.runtime)
+    }
+  }),
   defineMethod({
     name: 'bots.groups.list',
     permission: 'workspace',
@@ -59,7 +78,6 @@ export const BOT_GROUP_METHODS = [
     params: BotGroupUpdate,
     handler: async (params, context) => {
       assertBotGroupOwner(context)
-      assertRemoteRosterCaller(context, params.remoteBots)
       return { group: await runtimeBotGroups(context.runtime).update(params) }
     }
   }),
@@ -145,6 +163,7 @@ export const BOT_GROUP_METHODS = [
     params: BotGroupDelete,
     handler: async (params, context) => {
       assertBotGroupOwner(context)
+      assertBotGroupDeleteOwner(context)
       await runtimeBotGroups(context.runtime).delete(params.groupId)
       return { deleted: true }
     }

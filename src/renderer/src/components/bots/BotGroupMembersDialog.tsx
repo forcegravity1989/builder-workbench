@@ -2,7 +2,7 @@ import { botErrorText } from './bot-presentation'
 import { translate } from '@/i18n/i18n'
 import { botRefKey } from '@/lib/bot-hosts'
 import { useTranslate } from '@/i18n/use-translate'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,14 +19,23 @@ import { openBotGroup } from '@/lib/bot-group-catalog'
 import { refreshBotGroups } from '@/lib/bot-group-list'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { Bot } from '../../../../shared/bot-types'
-import { planBotGroupSaveTarget } from '../../../../shared/bots/bot-group-cross-host'
+import {
+  canDeleteBotGroup,
+  planBotGroupSaveTarget
+} from '../../../../shared/bots/bot-group-cross-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
 import { useBotPurposes } from './use-bot-purposes'
 import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
 import { BotPickFilter, BotPickRows, FILTER_FROM, filterByName } from './BotPickList'
 import { BotGroupFaceCluster } from './BotGroupFaceCluster'
-import { saveBotGroupMembers } from './bot-group-cross-host-save'
-import { groupMemberKeys, mixable, withUnlistedMembers } from './bot-group-members-dialog-roster'
+import {
+  botCrossHostUnavailabilityReason,
+  mappedGroupMemberKeys,
+  saveBotGroupMembers,
+  withMappedUnlistedMembers
+} from './bot-group-cross-host-save'
+import { useBotGroupCrossHostPerspective } from '@/workbench/bots/use-bot-group-cross-host-perspective'
 import {
   BOT_GROUP_NAME_MAX_LENGTH,
   botGroupMissing,
@@ -48,22 +57,35 @@ export function BotGroupMembersDialog({
   const t = useTranslate()
   const listedBots = useBots()
   // In desktop windows, any group (local or hosted on a paired computer) can mix bots across
-  // this computer and paired computers; a paired web window's bots all live on its one server.
+  // hosts that the group's owner host can route to; a paired web window's bots live on one server.
   const canMix = !isPairedWebClientWindow()
-  // In a room here, a remote member whose computer isn't listed now still shows, so it can be
-  // removed. Elsewhere (another computer's room, a paired web window) the remote roster isn't shown.
+  const isRemoteOwnedGroup = group !== undefined && group.hostId !== LOCAL_EXECUTION_HOST_ID
+  const { loading: perspectiveLoading, perspective } = useBotGroupCrossHostPerspective(
+    group,
+    canMix && isRemoteOwnedGroup
+  )
+  const canDelete = !group || canDeleteBotGroup(group)
   const allBots = useMemo(
-    () => (canMix ? withUnlistedMembers(listedBots, group) : listedBots),
-    [canMix, listedBots, group]
+    () => (canMix ? withMappedUnlistedMembers(listedBots, group, perspective) : listedBots),
+    [canMix, listedBots, group, perspective]
   )
   const manyHosts = useMemo(
     () => !isPairedWebClientWindow() && new Set(allBots.map((bot) => bot.hostId)).size > 1,
     [allBots]
   )
-  const savedKeys = useMemo(() => (group ? groupMemberKeys(group) : []), [group])
+  const savedKeys = useMemo(
+    () => (group ? mappedGroupMemberKeys(group, perspective) : []),
+    [group, perspective]
+  )
   const [name, setName] = useState(group?.name ?? '')
   // In pick order, by host-qualified key: the picture and the suggested name follow it.
   const [selected, setSelected] = useState<string[]>(savedKeys)
+  const [editedSelection, setEditedSelection] = useState(false)
+  useEffect(() => {
+    if (!editedSelection) {
+      setSelected(savedKeys)
+    }
+  }, [editedSelection, savedKeys])
   const [query, setQuery] = useState('')
   const [filterUsed, setFilterUsed] = useState(false)
   const [popped, setPopped] = useState<string | null>(null)
@@ -95,20 +117,26 @@ export function BotGroupMembersDialog({
   const noMatches = shownBots.length === 0 && query.trim() !== ''
   // Keep each row under the same parent when a computer appears or goes offline.
   const shownByHost = group ? null : Map.groupBy(shownBots, (bot) => bot.hostId)
-  // The host a pick is held to: anywhere a mixed room can reach, else the first pick's computer.
+  // The host a pick is held to: anywhere the group's owner host can route, else same host.
   const pickHost = group?.hostId ?? picked[0]?.hostId ?? null
-  const elsewhere = (bot: Bot) =>
-    canMix ? !mixable(bot.hostId) : pickHost !== null && bot.hostId !== pickHost
-  const someElsewhere = shownBots.some(elsewhere)
+  const reasonOf = (bot: Bot) =>
+    botCrossHostUnavailabilityReason({ bot, group, canMix, pickHost, perspective })
+  const unavailableReasons = new Set(shownBots.map(reasonOf).filter((reason) => reason !== null))
+  const someElsewhere = unavailableReasons.size > 0
   const toggle = (bot: Bot) => {
     const key = botRefKey(bot)
     const on = selected.includes(key)
+    setEditedSelection(true)
     setSelected(on ? selected.filter((x) => x !== key) : [...selected, key])
     setPopped(on ? null : key)
   }
   const renderMember = (bot: Bot, hostLabel?: string) => {
     const key = botRefKey(bot)
-    const unavailable = elsewhere(bot)
+    const unavailable = reasonOf(bot) !== null
+    const unlistedLabel = String(bot.hostId).startsWith('owner-remote:')
+      ? group?.remoteMembers?.find((m) => `owner-remote:${m.environmentId}` === String(bot.hostId))
+          ?.computer
+      : undefined
     return (
       <BotGroupMemberRow
         key={key}
@@ -116,43 +144,32 @@ export function BotGroupMembersDialog({
         purpose={purposes.get(key) ?? null}
         on={!unavailable && selected.includes(key)}
         pop={!unavailable && popped === key}
-        disabled={saving || unavailable}
+        disabled={saving || perspectiveLoading || unavailable}
         describedBy={unavailable ? 'bot-group-same-computer' : undefined}
         showHost={group !== undefined && manyHosts}
-        hostLabel={hostLabel}
+        hostLabel={hostLabel ?? unlistedLabel}
         compact={!group}
         onToggle={() => toggle(bot)}
       />
     )
   }
   const save = async () => {
-    if (saving || missing || unchanged) {
+    if (saving || perspectiveLoading || missing || unchanged) {
       return
     }
     setSaving(true)
     try {
-      const {
-        group: saved,
-        openedAsNew,
-        previousDeleteFailed
-      } = await saveBotGroupMembers({
+      const { group: saved, openedAsNew } = await saveBotGroupMembers({
         group,
         name,
         order,
         picked,
         allBots,
-        plan: savePlan
+        plan: savePlan,
+        perspective
       })
       await refreshBotGroups()
       onClose()
-      if (previousDeleteFailed) {
-        toast.warning(
-          t(
-            'bots.groups.crossHostPreviousCleanupFailed',
-            'Created the cross-host group on this computer, but could not remove the old single-host group.'
-          )
-        )
-      }
       if (openedAsNew) {
         openCreatedGroup(saved)
       }
@@ -169,7 +186,7 @@ export function BotGroupMembersDialog({
       <Button
         size="sm"
         onClick={() => void save()}
-        disabled={saving || missing !== null || unchanged}
+        disabled={saving || perspectiveLoading || missing !== null || unchanged}
       >
         {saving
           ? t('bots.groups.saving', 'Saving…')
@@ -291,22 +308,29 @@ export function BotGroupMembersDialog({
                 ))
               : shownBots.map((bot) => renderMember(bot))}
           </BotPickRows>
-          {savePlan.action === 'promote-to-local' ? (
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t(
-                'bots.groups.crossHostPromoteNotice',
-                'Cross-host groups are coordinated on this computer with all selected bots.'
-              )}
-            </p>
-          ) : null}
           {someElsewhere ? (
             <p id="bot-group-same-computer" className="mt-2 text-xs text-muted-foreground">
-              {canMix
+              {unavailableReasons.has('owner-missing-viewer')
                 ? t(
-                    'bots.groups.pairedComputersOnly',
-                    'Groups can add bots only from paired computers.'
+                    'bots.groups.ownerMissingViewer',
+                    '{{host}} is not paired with this computer yet, so bots on this computer cannot join.',
+                    { host: perspective?.ownerMachineName ?? '' }
                   )
-                : t('bots.groups.sameComputer', 'Bots in a group must be on the same computer.')}
+                : unavailableReasons.has('owner-missing-peer')
+                  ? t(
+                      'bots.groups.ownerMissingPeer',
+                      'Only bots on computers paired with {{host}} can be added to this group.',
+                      { host: perspective?.ownerMachineName ?? '' }
+                    )
+                  : canMix && (!isRemoteOwnedGroup || perspective !== null)
+                    ? t(
+                        'bots.groups.pairedComputersOnly',
+                        'Groups can add bots only from paired computers.'
+                      )
+                    : t(
+                        'bots.groups.sameComputer',
+                        'Bots in a group must be on the same computer.'
+                      )}
             </p>
           ) : null}
         </div>
@@ -334,7 +358,15 @@ export function BotGroupMembersDialog({
               variant="ghost-destructive"
               size="sm"
               className="mr-auto"
-              disabled={saving}
+              disabled={saving || !canDelete}
+              title={
+                !canDelete
+                  ? t(
+                      'bots.groups.ownerOnlyDelete',
+                      'Only the computer that created this group can delete it.'
+                    )
+                  : undefined
+              }
               onClick={() =>
                 void deleteGroup(group).then((deleted) => {
                   if (deleted) {

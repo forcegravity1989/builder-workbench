@@ -9,6 +9,7 @@ import { remoteRoomMailArrived } from './bot-group-remote-answers'
 import { BotGroupRuntime } from './bot-group-runtime'
 import { BotChangeNotices } from './bot-change-notices'
 import { stopBotGroup } from './bot-group-stop'
+import { BOT_GROUP_METHODS } from '../runtime/rpc/methods/bot-groups'
 
 const peerMailMock = vi.hoisted(() => ({
   deliverPeerMail: vi.fn(),
@@ -215,5 +216,30 @@ describe('cross-host bot groups without local bots', () => {
     await flushMicrotasks()
     notices.dispose()
     expect(emit).toHaveBeenCalledWith({ kinds: ['groups'], groupIds: ['grp-cross'] })
+  })
+
+  it('allows paired-device callers to update remoteBots in-place but restricts delete to owner desktop', async () => {
+    const { runtime, groups } = makeRuntime()
+    const group = await createBotGroup(groups, {
+      name: 'Owner Hosted',
+      botIds: [],
+      remoteBots: [REMOTE_A]
+    })
+
+    const deleteMethod = BOT_GROUP_METHODS.find((m) => m.name === 'bots.groups.delete')!
+    await expect(
+      deleteMethod.handler({ groupId: group.id }, {
+        runtime,
+        caller: { kind: 'paired-device' }
+      } as never)
+    ).rejects.toThrow(/Only the host computer/i)
+
+    const updateMethod = BOT_GROUP_METHODS.find((m) => m.name === 'bots.groups.update')!
+    const updated = (await updateMethod.handler(
+      { groupId: group.id, revision: group.revision, botIds: [], remoteBots: [REMOTE_A, REMOTE_B] },
+      { runtime, caller: { kind: 'paired-device' } } as never
+    )) as { group: typeof group }
+    expect(updated.group.id).toBe(group.id)
+    expect(updated.group.remoteMembers).toHaveLength(2)
   })
 })
