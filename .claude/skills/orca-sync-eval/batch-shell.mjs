@@ -60,7 +60,7 @@ export async function launchShell({ target, renderer }, id, out, firstRun) {
   const portFile = path.join(profileDir, 'DevToolsActivePort')
   const executable = path.join(target, 'node_modules/electron/dist/electron.exe')
   const { chromium } = createRequire(path.join(target, 'package.json'))('playwright-core')
-  const jobs = windowsJobs()
+  const jobs = windowsJobs(target)
   mkdirSync(profileDir)
   // Native relaunch cases must reconnect on the original port.
   const requestedPort = ['M009', 'M014'].includes(id) ? await availablePort(0) : 0

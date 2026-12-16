@@ -187,7 +187,7 @@ export function review({ root, revision, tool, versions, ids, runs, source }) {
     catalogCount: catalogIds.length,
     fingerprints: Object.fromEntries(writes.map(({ plan }) => [plan.stage, plan.fingerprint])),
     priorityOutsidePilot: checklist ? [...checklist.ids].filter((id) => !caseIds.has(id)) : null,
-    missedByChecklist: checklist ? [...affected].filter((id) => !checklist.ids.has(id)) : [],
+    missedByChecklist: checklist ? [...affected].filter((id) => !checklist.ids.has(id)) : null,
     priority: [...new Set([...(checklist?.ids ?? []), ...affected])]
   }
 }

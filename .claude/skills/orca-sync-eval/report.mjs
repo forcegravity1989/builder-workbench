@@ -281,7 +281,7 @@ function summarize(stage, scope) {
   const baselineUnknown = scope.filter((id) => !['通过', '失败'].includes(runs[id].base?.status))
   const incomparable = scope.filter((id) => classification[id] === '不可比')
   const rate =
-    reviews.priorityOutsidePilot !== null &&
+    hasScope &&
     versions.base &&
     versions[stage] &&
     versions.base !== versions[stage] &&
@@ -314,6 +314,9 @@ function summarize(stage, scope) {
   }
 }
 const reviews = review({ root, revision, tool, versions, ids, runs, source })
+const hasScope =
+  reviews.priorityOutsidePilot !== null ||
+  (reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0)
 const assessments = Object.fromEntries(
   Object.keys(versions).map((stage) => [stage, assessment(reviews, runs, stage)])
 )
@@ -348,8 +351,7 @@ const data = {
   repair: summarize('repair', ids)
 }
 for (const stage of ['first', 'repair']) {
-  const comparable =
-    reviews.priorityOutsidePilot !== null && versions[stage] && versions[stage] !== versions.base
+  const comparable = hasScope && versions[stage] && versions[stage] !== versions.base
   data[stage].verified = retention(assessments, stage, data[stage].classification, comparable)
 }
 writeFileSync(path.join(root, 'summary.json'), JSON.stringify(data, null, 2))

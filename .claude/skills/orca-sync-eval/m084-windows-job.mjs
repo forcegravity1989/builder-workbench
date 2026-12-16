@@ -1,13 +1,14 @@
 import { fork, spawn } from 'node:child_process'
 import { closeSync, openSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { requireFixture, until } from './support.mjs'
 
 const self = import.meta.filename
 
-export function windowsJobs() {
-  const addon = createRequire(import.meta.url)('@vscode/windows-process-tree')
+export function windowsJobs(target) {
+  const addon = createRequire(path.join(target, 'package.json'))('@vscode/windows-process-tree')
   requireFixture(
     ['createKillOnCloseJob', 'assignProcessToJob', 'isProcessInJob', 'terminateJob'].every(
       (name) => typeof addon[name] === 'function'

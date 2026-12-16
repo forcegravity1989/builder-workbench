@@ -17,17 +17,26 @@ export function maskedShot(locator, mask) {
 
 export async function verifyPermissionAudit(ctx, dialog, member, since) {
   const { page } = ctx
+  const heading = dialog.getByRole('heading', { name: auditHeading })
+  await heading.waitFor()
+  const locale = (await heading.innerText()).trim() === '共享主机访问日志' ? 'zh' : 'en'
   let entries = []
   // Audit writes complete asynchronously. Preserve the API order and include changes to any device.
   await until(async () => {
     entries = await page.evaluate(
-      async ({ since, methods }) => {
+      async ({ since, methods, locale }) => {
         const { entries } = await window.api.mobile.listRuntimeAccessAudit({ since })
         return entries
           .filter((entry) => entry.at >= since && methods.includes(entry.method))
-          .map((entry) => ({ ...entry, time: new Date(entry.at).toLocaleString() }))
+          .map((entry) => ({
+            ...entry,
+            // The baseline formats in the system locale, newer shells use the UI language.
+            times: [undefined, locale].map((language) =>
+              new Date(entry.at).toLocaleString(language)
+            )
+          }))
       },
-      { since, methods }
+      { since, methods, locale }
     )
     return entries.length >= expectedChanges.length
   }, 5000).catch((error) => {
@@ -53,9 +62,7 @@ export async function verifyPermissionAudit(ctx, dialog, member, since) {
     actions: entries.map((entry) => entry.method)
   })
 
-  const heading = dialog.getByRole('heading', { name: auditHeading })
   const section = heading.locator('../../..')
-  await heading.waitFor()
   await section
     .getByRole('textbox', { name: /^(搜索设备或操作|Search device or action)$/ })
     .fill(member.name)
@@ -65,7 +72,6 @@ export async function verifyPermissionAudit(ctx, dialog, member, since) {
   await refresh.click()
 
   const rows = section.locator('.max-h-64 > div')
-  const detail = (entry) => `${member.name} · ${entry.time}`
   let matching = []
   await until(async () => {
     const displayed = await rows.evaluateAll((elements) =>
@@ -79,7 +85,7 @@ export async function verifyPermissionAudit(ctx, dialog, member, since) {
     matching = displayed.flatMap((row) => {
       const index = entries.findIndex(
         (entry) =>
-          row.detail === detail(entry) &&
+          entry.times.some((time) => row.detail === `${member.name} · ${time}`) &&
           row.action === expectedChanges.find((change) => change.method === entry.method)?.action
       )
       return index === -1 ? [] : [{ index, ...row }]
@@ -112,7 +118,7 @@ export async function verifyPermissionAudit(ctx, dialog, member, since) {
   for (const [index, { action }] of expectedChanges.entries()) {
     const row = rows
       .filter({ has: page.getByText(action, { exact: true }) })
-      .filter({ has: page.getByText(detail(entries[index]), { exact: true }) })
+      .filter({ has: page.getByText(matching[index].detail, { exact: true }) })
     // Only capture each matched row. Its second line contains the device identity and timestamp.
     await ctx.shot(
       `访问日志第 ${index + 1} 条 · ${action}`,

@@ -265,7 +265,7 @@ async function releasePort(port) {
 async function supervise(configFile, directory) {
   const launch = prepare(configFile, directory)
   const { config, cases, logs, ports, runtimePid, restartPorts } = launch
-  const jobs = windowsJobs()
+  const jobs = windowsJobs(config.target)
   writeFileSync(launch.lock, String(process.pid), { flag: 'wx' })
   const stop = new AbortController()
   const onSignal = () => stop.abort(new Blocked('收到中断'))

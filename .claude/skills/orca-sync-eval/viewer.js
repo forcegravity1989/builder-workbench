@@ -50,7 +50,7 @@
     `含源码快检已判 ${assessment.checked} · 待人工 ${assessment.manual.length}`
   )
   if (data.reviews.priorityOutsidePilot === null) {
-    make('p', bar, '未提供同步清单，本轮只作演练。')
+    make('p', bar, '未取得原始同步清单，清单漏项未知。独立盘点完成后按可比实测样本计算保留率。')
   }
   make('p', bar, '保留率只统计独立复核后的实测样本。源码快检、部分覆盖和人工反馈单列。')
   make(
@@ -69,7 +69,7 @@
     inventory
       ? `增量提交已查 ${inventory.reviewed} / ${inventory.total} · 发现 ${
           findings.length
-        } 项 · 清单外变更 ${data.reviews.missedByChecklist.length}`
+        } 项 · 清单外变更 ${data.reviews.missedByChecklist?.length ?? '未知'}`
       : '增量提交尚未独立盘点'
   )
   if (inventory?.missing.length) {
@@ -82,7 +82,7 @@
       [row.commit.slice(0, 11), row.id || '矩阵未登记', row.reason, row.evidence].join(' · ')
     )
   }
-  if (data.reviews.missedByChecklist.length) {
+  if (data.reviews.missedByChecklist?.length) {
     make('p', progress, `清单外需交叉核对 · ${data.reviews.missedByChecklist.join('、')}`)
   }
   for (const [stage, stats] of Object.entries(data.assessments)) {
