@@ -15,7 +15,8 @@ class RequestDiagnostics:
         self.lock = threading.Lock()
         self.enabled = False
         self.generation = 0
-        self.records = deque(maxlen=1000)
+        self.records = deque()
+        self.size = 0
         self.sequence = 0
 
     def snapshot(self, enabled=None):
@@ -23,7 +24,7 @@ class RequestDiagnostics:
             if enabled is not None and enabled != self.enabled:
                 self.enabled = enabled
                 self.generation += 1
-            return {"enabled": self.enabled, "records": sorted(self.records, key=lambda row: row["id"], reverse=True)}
+            return {"enabled": self.enabled, "records": sorted((row for row, _ in self.records), key=lambda row: row["id"], reverse=True)}
 
     def begin(self, body, headers, route, kind):
         with self.lock:
@@ -71,11 +72,11 @@ class RequestDiagnostics:
         usage = fields.get("upstream_usage")
         error = fields.get("relay_error")
         stop = error if isinstance(error, str) and re.fullmatch(r"overflow_[a-z_]{1,64}", error) else None
-        # The relay records the prepared size before opening the tunnel. A
-        # rejected initial CONNECT sent nothing. A retry after HTTP 400 did.
-        outbound = fields.get("monica_next_hop_bytes")
-        if fields.get("network_failure_phase") == "proxy_connect" and not fields.get("bad_request_retry_count"):
-            outbound = None
+        trace = fields["trace"]
+        outbound = next((step["bytes"] for step in reversed(trace["steps"])
+                         if step["kind"] == "main" and step["stage"] in ("sent", "response")), None)
+        last = trace["steps"][-1] if trace["steps"] else {}
+        record["trace"] = trace
         record.update(
             zstdBytes=(fields.get("transport_wire_bytes") if fields.get("transport_content_encoding") == "zstd" else None),
             outboundBytes=outbound,
@@ -87,10 +88,13 @@ class RequestDiagnostics:
             coveredItems=fields.get("overflow_covered_items"),
             status=fields.get("client_error_status", fields.get("status")),
             state=fields.get("state", "relay_error"),
-            summaryFailed=(str(error).startswith("overflow_compaction_") or
-                           (error == "inspector_proxy_connect_failed" and fields.get("overflow_compaction_calls", 0) > 0)),
+            summaryFailed=(last.get("kind") == "summary" and trace["reason"] not in ("complete", "cancelled")),
             inputTokens=usage.get("input_tokens") if isinstance(usage, dict) else None,
         )
+        size = len(json.dumps(record)) + 2
         with self.lock:
             if self.enabled and generation == self.generation:
-                self.records.append(record)
+                self.records.append((record, size))
+                self.size += size
+                while len(self.records) > 1000 or self.size > 900_000:
+                    self.size -= self.records.popleft()[1]

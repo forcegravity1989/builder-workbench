@@ -77,12 +77,15 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
   if (!target) {
     return notFound('Not found')
   }
-  const [{ getDocPreviewGrant }, { publishDocPreviewFailure }, { readDocPreviewFile }] =
-    await Promise.all([
-      import('./doc-preview-grant-registry'),
-      import('./doc-preview-failure-notice'),
-      import('./doc-preview-file-reader')
-    ])
+  const [
+    { getDocPreviewGrant, prepareHtmlPreviewRequest },
+    { publishDocPreviewFailure },
+    { readDocPreviewFile }
+  ] = await Promise.all([
+    import('./doc-preview-grant-registry'),
+    import('./doc-preview-failure-notice'),
+    import('./doc-preview-file-reader')
+  ])
   const grant = getDocPreviewGrant(target.grantId)
   if (!grant) {
     // Keep missing and revoked grants indistinguishable; tell the shell to replace the error body.
@@ -94,6 +97,10 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
     return notFound('Not found')
   }
   const relativePath = target.relativePath || grant.entryRelativePath
+  if (!prepareHtmlPreviewRequest(grant, relativePath)) {
+    publishDocPreviewFailure({ grantId: grant.id, relativePath, reason: 'unreadable' })
+    return notFound('Not found')
+  }
   const outcome = await readDocPreviewFile(grant, relativePath, {
     firstRead: firstMediaRead(request),
     signal: request.signal
