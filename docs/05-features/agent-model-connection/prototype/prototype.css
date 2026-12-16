@@ -112,10 +112,19 @@ summary {
 }
 .pane-title p,
 .group-title p,
-.row p,
-.agent-meta {
+.row p {
   font-size: 12px;
   margin-top: 3px;
+}
+.agent-meta {
+  display: block;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .group-title,
 .row {
@@ -237,6 +246,94 @@ summary {
   gap: 12px;
   padding: 24px;
   text-align: center;
+}
+.model-option-badge {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding-inline: 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.jianmu-card.jianmu-signed-in {
+  gap: 12px;
+  padding: 0;
+  justify-items: stretch;
+  text-align: left;
+}
+.jianmu-identity,
+.jianmu-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow-xs);
+}
+.jianmu-identity {
+  flex-wrap: wrap;
+}
+.jianmu-identity button {
+  margin-inline-start: auto;
+}
+.jianmu-avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 18px;
+  font-weight: 600;
+}
+.jianmu-avatar::after {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--status-success);
+  content: '';
+}
+.jianmu-signed-in-badge {
+  flex: none;
+  border: 1px solid var(--status-success-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--status-success-background);
+  color: var(--status-success);
+  font-size: 11px;
+}
+.jianmu-shortcut {
+  font: inherit;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.jianmu-shortcut:hover {
+  background: var(--accent);
+}
+.jianmu-shortcut .jianmu-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-md);
+}
+.jianmu-shortcut-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.jianmu-shortcut-copy span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .jianmu-card h3 {
   font-size: 18px;
@@ -538,12 +635,8 @@ select.input {
   padding: 10px 0;
   border-block: 1px solid var(--border);
 }
-.agent-panel > .actions {
-  margin-top: 8px;
-  justify-content: flex-start;
-}
-.agent-panel > p {
-  margin: 4px 0 8px;
+.agent-panel > .fields {
+  margin-top: 12px;
 }
 .notice {
   position: fixed;

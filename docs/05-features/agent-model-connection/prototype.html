@@ -55,8 +55,13 @@
         <details>
           <summary>证据与限制</summary>
           <p>
-            原型注释：新增建木账户、两项内置供应商和空密钥迁移以演示数据呈现，品牌图为按提供图片绘制的原型图。静态表达，待真壳视觉校准。源码基线
-            <code>6cacee1e67</code>。实际加载设计系统和 Workbench 主题 CSS；按
+            原型注释：建木账户、两项内置供应商和空密钥迁移以演示数据呈现。静态表达。源码基线
+            <code>3c0eb9466f</code>；已登录账号与快捷卡参照
+            <a
+              href="../../../src/renderer/src/components/settings/accounts/AccountSignedInCards.tsx"
+              >W3 账号卡片</a
+            >。
+            实际加载设计系统和 Workbench 主题 CSS；按
             <a href="../../../src/renderer/src/components/settings/page/settings-page-renderer.tsx"
               >设置页面</a
             >、<a href="../../../src/renderer/src/components/settings/accounts/AccountsPane.tsx"
@@ -78,7 +83,8 @@
             行为。不检测安装或会话生效，不写文件、不发请求。
           </p>
           <p>
-            建木账户只演示登录等待、取消、结果通知和退出。正式的华为 W3 登录跳转不在此原型中执行。
+            建木账户演示登录等待、取消、结果通知、已登录账号卡、首页快捷卡和退出。模拟的首页窗口不访问官网；正式的华为
+            W3 登录跳转、登录状态校验和取钥须在 Electron 中独立验证。
           </p>
         </details>
         <label
@@ -133,14 +139,14 @@
           aria-controls="accounts"
           aria-current="page"
         >
-          AI 供应商账户
+          AI 提供商账户
         </button>
         <span class="inactive">编排</span>
       </aside>
       <main>
         <div class="settings-header">
           <span
-            >设置 <span aria-hidden="true">›</span> <strong id="crumb">AI 供应商账户</strong></span
+            >设置 <span aria-hidden="true">›</span> <strong id="crumb">AI 提供商账户</strong></span
           >
           <span class="tag">本机</span>
         </div>
@@ -153,7 +159,7 @@
         </section>
         <section id="accounts" class="pane" aria-labelledby="accounts-title">
           <header class="pane-title">
-            <h1 id="accounts-title">AI 供应商账户</h1>
+            <h1 id="accounts-title">AI 提供商账户</h1>
             <p>管理本机模型供应商及原有订阅账户。</p>
           </header>
           <section aria-labelledby="providers-title">
@@ -315,6 +321,16 @@
             模拟登录结果
           </button>
         </div>
+      </div>
+    </dialog>
+    <dialog id="jianmu-home" aria-labelledby="jianmu-home-title">
+      <div class="dialog-frame">
+        <h2 id="jianmu-home-title">建木首页</h2>
+        <p class="config-path">https://ai.maas.gts.huawei.com/axodendron/</p>
+        <p>内置窗口演示，不访问官网或复用真实会话。</p>
+        <form method="dialog" class="actions">
+          <button class="btn btn-secondary" autofocus>关闭</button>
+        </form>
       </div>
     </dialog>
     <dialog id="jianmu-logout" aria-labelledby="jianmu-logout-title">

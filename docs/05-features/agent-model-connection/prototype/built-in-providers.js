@@ -139,28 +139,58 @@ window.amcBuiltIns = (() => {
   function renderJianmu() {
     const card = $('jianmu-card')
     const signedIn = jianmuAccount === 'signed-in'
-    card.replaceChildren(accountIcon(), node('h3', signedIn ? '已登录建木' : '登录建木'))
-    card.append(node('p', signedIn ? '演示用户' : '登录建木以获取内置模型供应商的个人密钥。'))
-    const actions = node('div', '', 'actions')
+    card.classList.toggle('group', !signedIn)
+    card.classList.toggle('jianmu-signed-in', signedIn)
+    card.replaceChildren()
     if (signedIn) {
-      actions.append(button('退出建木', () => $('jianmu-logout').showModal(), 'ghost'))
-    } else {
-      const reuse = node('button', '从系统浏览器复用登录', 'btn btn-primary jianmu-reuse')
-      reuse.type = 'button'
-      reuse.setAttribute('aria-label', reuse.textContent)
-      reuse.setAttribute('aria-disabled', 'true')
-      reuse.setAttribute('aria-describedby', 'jianmu-reuse-reason')
-      const reason = node('span', '建木暂不支持从系统浏览器复用登录。请使用建木官方登录页。', 'tip')
-      reason.id = 'jianmu-reuse-reason'
-      reason.setAttribute('role', 'tooltip')
-      reuse.append(reason)
-      actions.append(reuse)
-      actions.append(
-        $('jianmu-login').open
-          ? button('取消登录', () => finishJianmuLogin('已取消登录。'), 'ghost')
-          : button('打开建木登录页', showJianmuLogin, 'ghost')
+      const identity = node('div', '', 'group jianmu-identity')
+      const avatar = node('span', '演', 'jianmu-avatar')
+      avatar.setAttribute('aria-hidden', 'true')
+      identity.append(
+        avatar,
+        node('strong', '演示用户'),
+        node('span', '✓ 已登录', 'jianmu-signed-in-badge'),
+        button('退出登录', () => $('jianmu-logout').showModal(), 'ghost')
       )
+      const shortcut = button('', () => $('jianmu-home').showModal(), 'ghost')
+      shortcut.className = 'group jianmu-shortcut'
+      const icon = node('span', '', 'jianmu-icon')
+      icon.setAttribute('aria-hidden', 'true')
+      icon.innerHTML =
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>'
+      const copy = node('span', '', 'jianmu-shortcut-copy')
+      copy.append(
+        node('strong', '打开建木首页'),
+        node('span', 'ai.maas.gts.huawei.com · 在内置浏览器中使用此建木会话打开')
+      )
+      const arrow = node('span', '↗')
+      arrow.setAttribute('aria-hidden', 'true')
+      shortcut.append(icon, copy, arrow)
+      card.append(identity, shortcut)
+      return
     }
+
+    card.append(
+      accountIcon(),
+      node('h3', '登录建木'),
+      node('p', '登录建木以获取内置模型供应商的个人密钥。')
+    )
+    const actions = node('div', '', 'actions')
+    const reuse = node('button', '从系统浏览器复用登录', 'btn btn-primary jianmu-reuse')
+    reuse.type = 'button'
+    reuse.setAttribute('aria-label', reuse.textContent)
+    reuse.setAttribute('aria-disabled', 'true')
+    reuse.setAttribute('aria-describedby', 'jianmu-reuse-reason')
+    const reason = node('span', '建木暂不支持从系统浏览器复用登录。请使用建木官方登录页。', 'tip')
+    reason.id = 'jianmu-reuse-reason'
+    reason.setAttribute('role', 'tooltip')
+    reuse.append(reason)
+    actions.append(
+      reuse,
+      $('jianmu-login').open
+        ? button('取消登录', () => finishJianmuLogin('已取消登录。'), 'ghost')
+        : button('打开建木登录页', showJianmuLogin, 'ghost')
+    )
     card.append(actions)
   }
 

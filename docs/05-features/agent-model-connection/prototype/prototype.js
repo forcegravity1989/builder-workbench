@@ -132,7 +132,7 @@ function go(page, focus = true) {
     $(id).hidden = page !== id
     $(`nav-${id}`).removeAttribute('aria-current')
   }
-  $('crumb').textContent = { accounts: 'AI 供应商账户', agents: '代理', jianmu: '建木账户' }[page]
+  $('crumb').textContent = { accounts: 'AI 提供商账户', agents: '代理', jianmu: '建木账户' }[page]
   $(`nav-${page}`).setAttribute('aria-current', 'page')
   if (page === 'accounts') {
     renderProviders()
@@ -550,17 +550,35 @@ function closeEditor(focus = true) {
   }
 }
 
+function providerMetadata(provider) {
+  const enabledModels = new Set()
+  const enabledProtocols = new Set()
+  for (const entry of provider.entries) {
+    if (!normalizedUrl(entry.url)) {
+      continue
+    }
+    for (const model of entry.models) {
+      if (model.enabled !== false) {
+        enabledModels.add(model.id)
+        enabledProtocols.add(entry.protocol)
+      }
+    }
+  }
+  const key = provider.builtIn
+    ? provider.credential === 'ready'
+      ? `demo••••${provider.id === 'ai-pdu-coding' ? 'PDU1' : 'GTS1'}`
+      : credentialLabels[provider.credential]
+    : provider.demoKey
+      ? provider.demoKey.length >= 12
+        ? `${provider.demoKey.slice(0, 4)}••••${provider.demoKey.slice(-4)}`
+        : '••••'
+      : '不托管密钥'
+  return `${key} · ${enabledProtocols.size} 个协议 · ${enabledModels.size} 个模型`
+}
+
 function renderProviders() {
   updateAddProviderSelect()
   $('providers').replaceChildren()
-  if (returnAgent) {
-    const row = node('div', '', 'row')
-    row.append(
-      node('p', '添加后可回到刚才的智能体。'),
-      button('返回模型接入', () => go('agents'))
-    )
-    $('providers').append(row)
-  }
   if (!providers.length && !draft) {
     const empty = node('div', '', 'row')
     empty.append(node('p', '还没有模型供应商。点「+」添加。'))
@@ -570,13 +588,7 @@ function renderProviders() {
     const row = node('div', '', 'row')
     const main = node('div')
     const uses = agents.filter((agent) => activeConnection(agent.id)?.providerId === provider.id)
-    main.append(
-      node('strong', provider.name),
-      node(
-        'p',
-        `${provider.entries.length} 种协议 · ${provider.builtIn ? credentialLabels[provider.credential] : provider.tail ? `密钥尾号 ${provider.tail}` : '不托管密钥'}${uses.length ? ` · 用于 ${uses.map(({ name }) => name).join('、')}` : ''}`
-      )
-    )
+    main.append(node('strong', provider.name), node('p', providerMetadata(provider)))
     const actions = node('div', '', 'actions')
     const edit = button('编辑', () => openEditor(provider), 'secondary')
     edit.id = `edit-provider-${provider.id}`
@@ -702,8 +714,8 @@ function renderAgents() {
     const row = node('details', '', 'agent')
     row.dataset.agent = agent.id
     const summary = node('summary', agent.name)
-    const meta = node('code', agent.cmd, 'agent-meta')
-    summary.append('　', meta)
+    const meta = node('span', agent.cmd, 'agent-meta')
+    summary.append(meta)
     row.append(summary)
     row.open = expanded === agent.id
     summary.addEventListener('click', (event) => {
@@ -732,25 +744,10 @@ function renderAgents() {
     headingActions.append(connectionSwitch)
     heading.append(node('h3', '模型接入'), headingActions)
     panel.append(heading)
-    panel.append(node('p', configPath(agent), 'config-path'))
+    panel.append(node('span', configPath(agent), 'agent-meta'))
     const compatible = listedProviders().filter((p) => compatibleChoices(p, agent).length)
-    const actions = node('div', '', 'actions')
     if (compatible.length) {
       addAgentPicker(panel, compatible, agent, active, unavailable, connectionSwitch)
-    } else {
-      actions.append(
-        button(providers.length ? '去配置模型供应商' : '去添加模型供应商', () => {
-          returnAgent = agent.id
-          go('accounts')
-          renderProviders()
-          if (!providers.length) {
-            openEditor()
-          }
-        })
-      )
-    }
-    if (actions.childElementCount) {
-      panel.append(actions)
     }
     row.append(panel)
     list.append(row)
@@ -773,6 +770,15 @@ function compatibleChoices(provider, agent) {
           }))
       : []
   )
+}
+
+function modelOption(value, name, protocol) {
+  const option = new Option('', value)
+  option.append(node('span', name))
+  if (protocol) {
+    option.append(' ', node('span', protocols[protocol], 'model-option-badge'))
+  }
+  return option
 }
 
 function addAgentPicker(panel, compatible, agent, active, unavailable, connectionSwitch) {
@@ -801,6 +807,7 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
   }
   providerPick.value = compatible.some(({ id }) => id === state.providerId) ? state.providerId : ''
   const modelPick = select({})
+  modelPick.classList.add('amc-provider-select')
   const details = node('details', '', 'connection-details')
   details.open = state.detailsOpen
   const summary = node('summary', '详情设置')
@@ -849,14 +856,16 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
       const value = state.mappings[field.id] ?? '$default'
       const missing = value && value !== '$default' && !ids.includes(value)
       invalidMappings ||= Boolean(missing)
-      const options = {
-        $default: '跟随默认模型',
-        ...Object.fromEntries(ids.map((id) => [id, id]))
-      }
+      const picker = select({})
+      picker.classList.add('amc-provider-select')
+      picker.append(
+        modelOption('$default', '跟随默认模型'),
+        ...ids.map((id) => modelOption(id, id, selected.protocol))
+      )
       if (missing) {
-        options[value] = `${value}（当前协议不可用）`
+        picker.add(new Option(`${value}（当前协议不可用）`, value))
       }
-      const picker = select(options, value)
+      picker.value = value
       picker.dataset.mapping = field.id
       picker.addEventListener('change', () => {
         state.mappings[field.id] = picker.value
@@ -881,10 +890,7 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
     )
     modelPick.replaceChildren(
       new Option('选择默认模型', ''),
-      ...choices.map(
-        (item, index) =>
-          new Option(`${item.model} · ${protocols[item.protocol]} · ${item.url}`, index)
-      )
+      ...choices.map((item, index) => modelOption(index, item.model, item.protocol))
     )
     modelPick.value = match !== -1 ? String(match) : resetModel && choices.length ? '0' : ''
     const selected = modelPick.value ? choices[+modelPick.value] : null
@@ -904,7 +910,7 @@ function addAgentPicker(panel, compatible, agent, active, unavailable, connectio
     applyChange()
   })
   refresh()
-  fields.append(label('供应商', providerPick), label('默认模型及协议地址', modelPick))
+  fields.append(label('供应商', providerPick), label('默认模型', modelPick))
   panel.append(fields)
   if (window.amcPreview.fields(agent.id).length) {
     panel.append(details)
@@ -1030,7 +1036,7 @@ function reset() {
     const provider = {
       id: String(++nextId),
       name: '团队网关',
-      tail: 'DEMO',
+      demoKey: 'fixture-demo-key-DEMO',
       keyVersion: 2,
       entries: [entry, chat]
     }
@@ -1242,7 +1248,6 @@ $('provider-form').onsubmit = (event) => {
       }))
     })),
     demoKey: key,
-    tail: key ? (key.length > 4 ? key.slice(-4) : '••••') : '',
     keyVersion: key
       ? Math.max(1, (previous?.keyVersion ?? 0) + Number(key !== previous?.demoKey))
       : 0
