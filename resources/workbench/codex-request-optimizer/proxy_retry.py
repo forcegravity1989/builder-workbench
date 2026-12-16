@@ -34,14 +34,19 @@ class ActiveRetries:
             phase = "proxy" if key.timeout is not None else activity.phase
             previous = self.active.get(key)
             started = previous[2] if previous and previous[3] == phase else time.monotonic()
-            self.active[key] = (thread, turn, started, phase, activity.count, activity.id)
+            self.active[key] = (thread, turn, started, phase, activity.count, activity.id,
+                                activity.rebuild_reason if phase == "summary" else None, activity.coverage, activity.input_items)
 
-    def snapshot(self):
+    def snapshot(self, *, include_coverage=False, include_history_size=False):
         with self.lock:
             now = time.monotonic()
             return {"active": [{"threadId": thread, "turn": turn, "elapsedMs": int((now - started) * 1000),
-                                 "phase": phase, "completed": count, "attemptId": attempt}
-                               for thread, turn, started, phase, count, attempt in self.active.values()]}
+                                 "phase": phase, "completed": count, "attemptId": attempt,
+                                 **({"rebuildReason": reason} if reason else {}),
+                                 **({"coveredItems": covered, "inputItems": total}
+                                    if include_history_size and phase == "summary" and total is not None
+                                    else {"coveredItems": covered} if reason and include_coverage else {})}
+                               for thread, turn, started, phase, count, attempt, reason, covered, total in self.active.values()]}
 
 
 class ProxyRetry:

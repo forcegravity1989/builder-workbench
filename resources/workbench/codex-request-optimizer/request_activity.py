@@ -38,6 +38,9 @@ class Activity:
         self.phase = None
         self.calls = 0
         self.count = 0
+        self.coverage = 0
+        self.input_items = None
+        self.rebuild_reason = None
         self.trace = None
         self.step = None
         self.upstream = None
@@ -98,7 +101,7 @@ class Activity:
         if self.step is not None and self.step_start is not None:
             self.step["durationMs"] = elapsed(self.step_start)
 
-    def update(self, *, phase=None, valid_count=None, upstream=None, kind=None, size=None,
+    def update(self, *, phase=None, rebuild_reason=None, valid_count=None, upstream=None, kind=None, size=None,
                stage=None, status=None, relayed=False, first=False, finished=False, refused=False, waited=None,
                connect_status=None, stream_error=False, timeout=False, lock_ms=None, cache=None, restore=None, coverage=None, best_bytes=None, candidate_bytes=None):
         if self.watcher is None:
@@ -111,7 +114,13 @@ class Activity:
             check_connected()
         if kind:
             phase = "summary" if kind == "summary" else "forward"
-        if phase or valid_count is not None:
+        if rebuild_reason:
+            self.rebuild_reason = rebuild_reason
+        if restore and "inputItems" in restore:
+            self.input_items = restore["inputItems"]
+        if coverage is not None:
+            self.coverage = coverage
+        if phase or valid_count is not None or coverage is not None:
             if valid_count is not None:
                 self.count = valid_count
             if phase not in (None, "proxy", "resume"):

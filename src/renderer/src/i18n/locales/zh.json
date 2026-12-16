@@ -17,6 +17,7 @@
       "unknown": "发送状态未知",
       "not_needed": "无需摘要",
       "not_found": "未找到摘要",
+      "legacy_mismatch": "升级后无法验证旧版摘要",
       "scope_mismatch": "适用范围不符",
       "out_of_range": "覆盖越界",
       "prefix_mismatch": "历史前缀不符",
@@ -104,6 +105,18 @@
     "tokens": "输入 Token · 本次上游响应"
   },
   "codexRetry": {
+    "missing": "未找到历史摘要",
+    "expired": "历史摘要已过期",
+    "corrupt": "历史摘要损坏",
+    "unmatched": "无法定位摘要覆盖的历史",
+    "legacy": "升级后无法验证旧版摘要",
+    "unavailable": "暂时无法读取摘要缓存",
+    "rebuild": "{{reason}}，正在自动重新整理历史。",
+    "rebuildCoverage": "{{reason}}，正在自动重新整理历史，摘要已覆盖 {{coveredItems}} / {{inputItems}} 项。",
+    "summaryCoverage": "正在整理历史记录，摘要已覆盖 {{coveredItems}} / {{inputItems}} 项。可以继续等待，也可以停止本轮。",
+    "rebuildProgress": "{{reason}}，正在自动重新整理历史，已整理 {{coveredItems}} 项。",
+    "handoff": "停止并在新会话继续",
+    "handoffFailed": "未能在新会话继续。请回到原会话，确认本轮已停止后再手动交接。",
     "proxy": "代理认证失败（407），请求优化正在重试。可以继续等待，也可以停止本轮。若问题持续，请检查代理认证和区域设置。",
     "waiting": "Codex 仍在重试。可以继续等待，也可以停止本轮。",
     "queue": "请求正在排队等待处理。可以继续等待，也可以停止本轮。",
@@ -30172,6 +30185,11 @@
       "sameComputer": "群组中的 bots 必须位于同一台电脑上",
       "pairedComputersOnly": "群组只能添加来自已配对电脑的 bots",
       "needsLocalBot": "此群组至少需要一个位于这台电脑上的 bot",
+      "pickOwnerHostBot": "请选择 {{host}} 上的 bot",
+      "ownerOnlyDelete": "仅创建此群组的主机可删除整个群组",
+      "ownerMissingViewer": "{{host}} 尚未配对这台电脑，暂时无法添加本机 bots",
+      "ownerMissingPeer": "仅可添加已与 {{host}} 配对的电脑上的 bots",
+      "ownerHostUnpairedError": "群组所在主机尚未与所选 bot 所在电脑配对",
       "thisComputer": "这台电脑",
       "remoteNeedsChat": "请先与 {{name}} 打开一次聊天，然后再将它添加到群组",
       "remoteReplied": "已在 {{computer}} 上回复",
@@ -32177,6 +32195,10 @@
   "workbench": {
     "sidebar": {
       "mergeWorkspaceHosts": "合并显示多个主机",
+      "teamFilter": {
+        "all": "全部团队",
+        "label": "团队"
+      },
       "versionDirectory": {
         "title": "显示版本目录",
         "guideHint": "要回看引导，请在「工作区选项」的「筛选条件」中开启「显示版本目录」。"

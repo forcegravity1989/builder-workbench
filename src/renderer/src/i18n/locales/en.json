@@ -17,6 +17,7 @@
       "unknown": "Delivery unknown",
       "not_needed": "No summary needed",
       "not_found": "No saved summary found",
+      "legacy_mismatch": "Previous summary could not be verified after the upgrade",
       "scope_mismatch": "Scope differs",
       "out_of_range": "Coverage out of range",
       "prefix_mismatch": "History prefix differs",
@@ -104,6 +105,18 @@
     "tokens": "Input tokens · upstream response usage"
   },
   "codexRetry": {
+    "missing": "No history summary was found",
+    "expired": "The history summary has expired",
+    "corrupt": "The history summary is damaged",
+    "unmatched": "The summarized history could not be located",
+    "legacy": "The previous summary could not be verified after the upgrade",
+    "unavailable": "The summary cache is temporarily unavailable",
+    "rebuild": "{{reason}}. Rebuilding history automatically.",
+    "rebuildCoverage": "{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.",
+    "summaryCoverage": "The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.",
+    "rebuildProgress": "{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.",
+    "handoff": "Stop and continue in a new chat",
+    "handoffFailed": "Could not continue in a new chat. Check that the original turn has stopped before handing off manually.",
     "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
     "waiting": "Codex is still retrying. You can wait or stop this turn.",
     "queue": "Your request is queued. You can wait or stop this turn.",
@@ -30000,6 +30013,11 @@
       "pairedComputersOnly": "Groups can add bots only from paired computers.",
       "needsLocalBot": "This group needs at least one bot on this computer.",
       "pickLocalBot": "Pick a bot on this computer",
+      "pickOwnerHostBot": "Pick a bot on {{host}}",
+      "ownerOnlyDelete": "Only the computer that created this group can delete it.",
+      "ownerMissingViewer": "{{host}} is not paired with this computer yet, so bots on this computer cannot join.",
+      "ownerMissingPeer": "Only bots on computers paired with {{host}} can be added to this group.",
+      "ownerHostUnpairedError": "The group host is not paired with the selected bot’s computer.",
       "thisComputer": "This computer",
       "remoteNeedsChat": "Open a chat with {{name}} once, then add it to the group.",
       "remoteReplied": "Replied on {{computer}}",
@@ -33019,6 +33037,10 @@
   "workbench": {
     "sidebar": {
       "mergeWorkspaceHosts": "Merge workspaces across hosts",
+      "teamFilter": {
+        "all": "All teams",
+        "label": "Team"
+      },
       "versionDirectory": {
         "title": "Show version directory",
         "guideHint": "To replay this guide, turn on Show version directory under Filters in Workspace options."

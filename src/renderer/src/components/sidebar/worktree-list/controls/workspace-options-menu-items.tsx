@@ -39,6 +39,7 @@ import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 import { trackWorktreeCardStyleChanged } from '../../workspace-card/template/worktree-card-style-telemetry'
+import { setWorkspaceTeam, useWorkspaceTeam } from '@/workbench/workspace-team-filter'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
   getWorkbenchWorkspaceHostGrouping,
@@ -102,6 +103,34 @@ function CardStyleOption({ preserveWorkspaceBoardOpen }: OptionItemProps): JSX.E
         </DropdownMenuRadioGroup>
       </DropdownMenuSubContent>
     </DropdownMenuSub>
+  )
+}
+
+function TeamOptionItem({ preserveWorkspaceBoardOpen }: { preserveWorkspaceBoardOpen: boolean }) {
+  const t = useTranslate()
+  const { teams, selected } = useWorkspaceTeam()
+  if (!teams.length) {
+    return null
+  }
+  return (
+    <OptionChoiceSubmenu
+      label={t('workbench.sidebar.teamFilter.label', 'Team')}
+      choices={[
+        {
+          id: 'all',
+          label: t('workbench.sidebar.teamFilter.all', 'All teams'),
+          description: null
+        },
+        ...teams.map(({ groupId, name }) => ({
+          id: groupId,
+          label: name || groupId,
+          description: null
+        }))
+      ]}
+      value={selected}
+      onChange={setWorkspaceTeam}
+      preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+    />
   )
 }
 
@@ -299,10 +328,16 @@ export function WorkspaceOptionsMenuItems({
           <DropdownMenuSeparator />
         </>
       )}
+      {!sections.some(({ section }) => section === 'show') && (
+        <TeamOptionItem preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen} />
+      )}
       {sections.map(({ section, options }, index) => (
         <Fragment key={section}>
           {index > 0 && <DropdownMenuSeparator />}
           <SectionHeading section={section} />
+          {section === 'show' && (
+            <TeamOptionItem preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen} />
+          )}
           {section === 'filters' && (
             <>
               <MergeWorkspaceHostsOption />

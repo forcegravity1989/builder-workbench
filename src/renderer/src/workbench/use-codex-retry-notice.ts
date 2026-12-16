@@ -1,3 +1,4 @@
+import type { NativeChatHandOff } from '@/components/native-chat/pane/actions/use-native-chat-hand-off'
 import { useEffect, useState } from 'react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import type { NativeChatComposerNotice } from '@/components/native-chat/composer/controls/native-chat-composer-notice'
@@ -95,7 +96,8 @@ function currentRetry(session: Session, items: readonly AgentJournalRenderItem[]
 export function useWorkbenchCodexRetryNotice(
   sessionId: string | null,
   session: Session,
-  items: readonly AgentJournalRenderItem[]
+  items: readonly AgentJournalRenderItem[],
+  handOff: NativeChatHandOff
 ): NativeChatComposerNotice | null {
   const t = useTranslate()
   const current =
@@ -153,18 +155,86 @@ export function useWorkbenchCodexRetryNotice(
         text: t('codexRetry.queue', 'Your request is queued. You can wait or stop this turn.')
       }
     }
+    const { turnId } = session
+    const { rebuildReason, coveredItems, inputItems } = active.row
+    const coverage =
+      coveredItems !== undefined &&
+      inputItems !== undefined &&
+      inputItems > 0 &&
+      coveredItems <= inputItems
+        ? { coveredItems, inputItems }
+        : null
+    if (rebuildReason) {
+      const reason = t(
+        `codexRetry.${rebuildReason}`,
+        {
+          missing: 'No history summary was found',
+          expired: 'The history summary has expired',
+          corrupt: 'The history summary is damaged',
+          unmatched: 'The summarized history could not be located',
+          legacy: 'The previous summary could not be verified after the upgrade',
+          unavailable: 'The summary cache is temporarily unavailable'
+        }[rebuildReason]
+      )
+      const text = coverage
+        ? t(
+            'codexRetry.rebuildCoverage',
+            '{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.',
+            { reason, ...coverage }
+          )
+        : coveredItems
+          ? t(
+              'codexRetry.rebuildProgress',
+              '{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.',
+              { reason, coveredItems }
+            )
+          : t('codexRetry.rebuild', '{{reason}}. Rebuilding history automatically.', { reason })
+      if (!turnId || !handOff.available || !session.canStop) {
+        return { ...notice, text }
+      }
+      return {
+        ...notice,
+        text,
+        action: {
+          label: t('codexRetry.handoff', 'Stop and continue in a new chat'),
+          disabled: handOff.preparing,
+          onClick: () => {
+            const cancel = session.captureTurnCancel(turnId)
+            handOff.stopAndContinue(async () => {
+              const result = await cancel()
+              return (
+                !!result &&
+                typeof result === 'object' &&
+                'cancelled' in result &&
+                result.cancelled === true &&
+                'exitConfirmed' in result &&
+                result.exitConfirmed === true &&
+                'turnId' in result &&
+                result.turnId === turnId
+              )
+            })
+          }
+        }
+      }
+    }
     return {
       ...notice,
-      text: completed
+      text: coverage
         ? t(
-            'codexRetry.progress',
-            'Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn.',
-            { completed }
+            'codexRetry.summaryCoverage',
+            'The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.',
+            coverage
           )
-        : t(
-            'codexRetry.summary',
-            'Summarizing your conversation in sections. You can wait or stop this turn.'
-          )
+        : completed
+          ? t(
+              'codexRetry.progress',
+              'Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn.',
+              { completed }
+            )
+          : t(
+              'codexRetry.summary',
+              'Summarizing your conversation in sections. You can wait or stop this turn.'
+            )
     }
   }
   return key && elapsed === key
