@@ -1,0 +1,21 @@
+.claude/skills/orca-sync-eval/share-annotations.mjs
+  s_19af84af0663e3::t_bfba6f2491f109 20,168,177-182,184,210-211
+.claude/skills/orca-sync-eval/terminal-split.mjs
+  s_19af84af0663e3::t_b2dd94de146db5 26,28,30-42,121-125,128-135,139-143,156-157,160-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "991bc9256b426666029d7dfffb9533a0010d1df5",
+  "prompts": {},
+  "sessions": {
+    "s_19af84af0663e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c61-6445-7632-99dd-af0d5eaeb3dd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
