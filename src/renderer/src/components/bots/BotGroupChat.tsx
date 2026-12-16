@@ -39,6 +39,8 @@ import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
+import { BotGroupChatMembersBar } from '@/workbench/bots/BotGroupChatMembersBar'
+import { pickFreshBotGroup } from '@/workbench/bots/bot-group-member-list'
 import {
   readNativeChatDraftCache,
   writeNativeChatDraftCache
@@ -98,7 +100,7 @@ export function BotGroupChat({
     isVisible,
     setError
   )
-  const group = data?.group ?? found
+  const group = pickFreshBotGroup(found, data?.group)
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
@@ -278,6 +280,14 @@ export function BotGroupChat({
             ))
           : null}
         <NativeChatMentionNamesContext.Provider value={mentionNames}>
+          {group ? (
+            <BotGroupChatMembersBar
+              group={group}
+              roomName={roomName}
+              bots={bots}
+              sessions={sessions}
+            />
+          ) : null}
           <NativeChatTranscriptViewport
             scrollRef={follow.scrollRef}
             scrollerProps={follow.scrollerProps}

@@ -29,6 +29,7 @@ const PRINTABLE_NAME_MESSAGE = 'must not contain control characters'
 export const SharePublishSchema = z
   .object({
     sourceKey: z.string().min(1).max(8192),
+    previewGrantId: z.string().min(1).max(128).optional(),
     content: z.string().min(1),
     fileName: z
       .string()
