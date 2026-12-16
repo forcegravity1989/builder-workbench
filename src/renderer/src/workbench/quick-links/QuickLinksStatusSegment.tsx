@@ -40,6 +40,7 @@ export function QuickLinksStatusSegment({
   const [open, setOpen] = useState(false)
   const [links, setLinks] = useState<QuickLink[]>([])
   const [corrupt, setCorrupt] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [formMode, setFormMode] = useState<FormMode>({ kind: 'list' })
   const [nameDraft, setNameDraft] = useState('')
   const [urlDraft, setUrlDraft] = useState('')
@@ -52,6 +53,7 @@ export function QuickLinksStatusSegment({
     let cancelled = false
     setFormMode({ kind: 'list' })
     setFormError(null)
+    setLoadError(null)
     if (!repoPath) {
       setLinks([])
       setCorrupt(false)
@@ -64,11 +66,13 @@ export function QuickLinksStatusSegment({
         }
         setLinks(result.links)
         setCorrupt(result.corrupt)
+        setLoadError(result.error ?? null)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!cancelled) {
           setLinks([])
           setCorrupt(true)
+          setLoadError(error instanceof Error ? error.message : String(error))
         }
       })
     return () => {
@@ -86,6 +90,7 @@ export function QuickLinksStatusSegment({
       try {
         await saveQuickLinks(repoPath, connectionId, next)
         setCorrupt(false)
+        setLoadError(null)
       } catch (error) {
         toast.error(
           translate('auto.workbench.quickLinks.saveFailed', 'Failed to save quick links'),
@@ -287,12 +292,16 @@ export function QuickLinksStatusSegment({
           </div>
         ) : (
           <div className="max-h-[28rem] overflow-y-auto scrollbar-sleek">
-            {corrupt && (
+            {(corrupt || loadError) && (
               <div className="px-3 py-2 text-[11px] text-muted-foreground">
-                {translate(
-                  'auto.workbench.quickLinks.corrupt',
-                  'Quick links file could not be read; existing file was left untouched.'
-                )}
+                {corrupt
+                  ? translate(
+                      'auto.workbench.quickLinks.corrupt',
+                      'Quick links could not be read. Your saved links were not changed.'
+                    )
+                  : null}
+                {corrupt && loadError ? ' ' : null}
+                {loadError}
               </div>
             )}
             {links.length > 0 ? (

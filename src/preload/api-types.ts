@@ -13,6 +13,7 @@ import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { CodeHubApi } from '../shared/codehub-api'
 import type { AntigravityRequestOptimizerApi } from '../shared/workbench/antigravity-request-optimizer'
 import type { CodexRequestOptimizerApi } from '../shared/workbench/codex-request-optimizer'
+import type { QuickLinksApi } from '../shared/workbench/quick-links'
 import type { MilestoneRecoveryApi } from '../shared/workbench/milestone-recovery'
 import type { TeamCollaborationApi } from './api/team-collaboration-api'
 import type { WelinkProjectBotApi } from './api/welink-project-bot-api'
@@ -121,6 +122,7 @@ export type PreloadApi = {
   workspaceCleanup: WorkspaceCleanupApi
   workspaceSpace: WorkspaceSpaceApi
   workspacePorts: WorkspacePortsApi
+  quickLinks: QuickLinksApi
   linkPreview: LinkPreviewApi
   pty: PtyApi
   feedback: FeedbackApi
