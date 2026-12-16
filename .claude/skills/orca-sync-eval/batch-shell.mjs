@@ -62,8 +62,8 @@ export async function launchShell({ target, renderer }, id, out, firstRun) {
   const { chromium } = createRequire(path.join(target, 'package.json'))('playwright-core')
   const jobs = windowsJobs()
   mkdirSync(profileDir)
-  // The native M009 relaunch must reconnect on the original port.
-  const requestedPort = id === 'M009' ? await availablePort(0) : 0
+  // Native relaunch cases must reconnect on the original port.
+  const requestedPort = ['M009', 'M014'].includes(id) ? await availablePort(0) : 0
   let port = requestedPort
   const owned = await startOwned(
     jobs,
@@ -212,7 +212,7 @@ export async function runCase(shell, file, id, out) {
   )
   try {
     // M010 visits every journey chapter, interacts with native video, and captures seven screenshots.
-    const timeout = id === 'M010' ? 300000 : 140000
+    const timeout = ['M010', 'M014'].includes(id) ? 300000 : 140000
     return await until(() => runner.result, timeout)
   } finally {
     await runner.stop().catch((error) => {

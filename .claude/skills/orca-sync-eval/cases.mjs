@@ -1,3 +1,6 @@
+import { experimentCases } from './experiment-cases.mjs'
+import { knowledgeEdit } from './knowledge-edit.mjs'
+import { appearanceTheme } from './appearance-theme.mjs'
 import { cycleCases } from './cycle-cases.mjs'
 import { helpCases } from './help-group.mjs'
 import { wallCases } from './wall-cases.mjs'
@@ -16,12 +19,15 @@ import { annotate } from './annotate.mjs'
 import { favicon } from './favicon.mjs'
 import { antigravityCases } from './antigravity-cases.mjs'
 export const cases = {
+  ...experimentCases,
   ...helpCases,
   ...wallCases,
   ...sidebarCases,
   ...antigravityCases,
   ...cycleCases,
   M004: versionIdentity,
+  M013: knowledgeEdit,
+  M014: appearanceTheme,
   M016: feedback,
   M139: feedbackNotices,
   M041: sidebar,

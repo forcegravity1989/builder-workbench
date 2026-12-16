@@ -135,28 +135,55 @@ export async function feedbackNotices(ctx) {
         JSON.stringify(names) === JSON.stringify(files.slice(0, 4).map((file) => file.name)),
       names
     )
-    const hit = await page.evaluate(
-      ({ unsupported }) => {
-        const rows = [...document.querySelectorAll('[data-sonner-toast][data-visible="true"]')]
-        return rows
-          .filter(
-            (row) =>
-              row.textContent.includes(unsupported) ||
-              /最多可附加 4 张图片|attach up to 4 images/i.test(row.textContent)
-          )
-          .map((row) => {
-            const rect = row.getBoundingClientRect()
-            const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
-            return { visibleAtCenter: row.contains(top), text: row.textContent }
-          })
-      },
-      { unsupported }
-    )
+    const measure = () =>
+      page.evaluate(
+        ({ unsupported }) => {
+          const rows = [...document.querySelectorAll('[data-sonner-toast][data-visible="true"]')]
+          return rows
+            .filter(
+              (row) =>
+                row.textContent.includes(unsupported) ||
+                /最多可附加 4 张图片|attach up to 4 images/i.test(row.textContent)
+            )
+            .map((row) => {
+              const rect = row.getBoundingClientRect()
+              const top = document.elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2
+              )
+              return { visibleAtCenter: row.contains(top), text: row.textContent }
+            })
+        },
+        { unsupported }
+      )
+    const hit = await measure()
+    await ctx.shot('默认堆叠的附件校验通知与输入')
     ctx.check(
       '两条校验通知各自可见且未被遮挡',
       hit.length === 2 && hit.every((notice) => notice.visibleAtCenter),
       hit
     )
-    await ctx.shot('反馈附件校验通知与保留的输入')
+    if ((await notices.count()) === 2) {
+      await notices.first().locator('..').hover({ timeout: 2500 })
+      await page.evaluate(async () => {
+        const toasts = document.querySelectorAll('[data-sonner-toast]')
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        await Promise.allSettled(
+          [...toasts]
+            .flatMap((el) => el.getAnimations())
+            .filter((a) => a.effect.getComputedTiming().endTime < 1500)
+            .map((a) => a.finished)
+        )
+      })
+      const expanded = await measure()
+      await ctx.shot('指针移入通知区域后两条提示的显示状态')
+      ctx.check(
+        '指针移入后两条提示均可见',
+        expanded.length === 2 && expanded.every((row) => row.visibleAtCenter),
+        expanded
+      )
+    } else {
+      ctx.issue('悬停展开', new Blocked('截图期间通知已消失'))
+    }
   })
 }

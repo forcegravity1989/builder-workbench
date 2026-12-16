@@ -172,7 +172,9 @@ export const cycleCases = {
         .locator('[data-native-chat-composer-scope] [contenteditable=true]:visible')
         .last()
       const take = async (target, name, worktree) => {
+        ctx.step(`${name}：点击板面入口`)
         await button(page, name).click()
+        ctx.step(`${name}：等待原生输入区`)
         await composer.waitFor({ timeout: 10000 })
         const expectedSkill = {
           plan: 'week-planning',
@@ -185,6 +187,7 @@ export const cycleCases = {
           })
           .last()
         const read = () => match.innerText()
+        ctx.step(`${name}：等待 ${expectedSkill} 草稿`)
         await match.waitFor({ timeout: 30000 })
         const draft = await read()
         assert.ok(draft.includes(`${expectedSkill}/SKILL.md`))

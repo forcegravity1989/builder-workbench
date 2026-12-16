@@ -51,6 +51,8 @@ const fixture = (out, forDrafts) => {
     ],
     tasks: []
   }
+  // The first-entry card requires an empty plan, including the absence of minutes.
+  const emptyPlan = { ...doc, goals: [] }
   doc.minutes = {
     consensus: ['本地固定纪要'],
     followups: [],
@@ -74,10 +76,7 @@ const fixture = (out, forDrafts) => {
     )}\n`
   )
   const raw = `${JSON.stringify(doc, null, 2)}\n`
-  writeFileSync(
-    path.join(w, rel, 'data.json'),
-    forDrafts ? JSON.stringify({ ...doc, goals: [] }) : raw
-  )
+  writeFileSync(path.join(w, rel, 'data.json'), forDrafts ? JSON.stringify(emptyPlan) : raw)
   git(w, 'add', '-A')
   git(w, 'commit', '-m', 'Add isolated plan material')
   const rev = git(w, 'rev-parse', 'HEAD')

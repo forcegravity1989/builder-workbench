@@ -12,6 +12,8 @@ const supported = [
   ...sidebar,
   ...help,
   'M004',
+  'M013',
+  'M014',
   'M016',
   'M051',
   'M052',
@@ -20,6 +22,8 @@ const supported = [
   'M061',
   'M103',
   'M139',
+  'M150',
+  'M151',
   'M181',
   'M183',
   'M185'
@@ -72,18 +76,21 @@ function prepare(file, requested) {
   return { ids, settings: { ...raw, environment, target, output }, M003 }
 }
 
-async function prepareScroll(page, out) {
-  const repos = [createFixture(out), createFixture(out)]
+async function prepareActiveRepo(page, out, count) {
+  const repos = Array.from({ length: count }, () => createFixture(out))
   for (const repo of repos) {
     await page.evaluate((location) => window.__store.getState().addRepoPath(location), repo)
   }
   const worktree = await until(() =>
-    page.evaluate((location) => {
-      const normalize = (value) => value.replaceAll(String.fromCharCode(92), '/').toLowerCase()
-      const trees = Object.values(window.__store.getState().worktreesByRepo).flat()
-      const match = trees.find((tree) => normalize(tree.path) === normalize(location))
-      return trees.length >= 2 && match && CSS.escape(match.id)
-    }, repos[0])
+    page.evaluate(
+      ({ location, expectedCount }) => {
+        const normalize = (value) => value.replaceAll(String.fromCharCode(92), '/').toLowerCase()
+        const trees = Object.values(window.__store.getState().worktreesByRepo).flat()
+        const match = trees.find((tree) => normalize(tree.path) === normalize(location))
+        return trees.length >= expectedCount && match && CSS.escape(match.id)
+      },
+      { location: repos[0], expectedCount: count }
+    )
   )
   await page.locator(`[role="option"][data-worktree-id=${worktree}]:visible`).click()
   return { repo: repos[0] }
@@ -144,8 +151,8 @@ async function main() {
       if (id === 'M058') {
         config.M058 = { userData: shell.profileDir }
       }
-      if (id === 'M103') {
-        config.M103 = await prepareScroll(shell.page, out)
+      if (id === 'M013' || id === 'M103') {
+        config[id] = await prepareActiveRepo(shell.page, out, id === 'M013' ? 1 : 2)
       }
       const configFile = path.join(out, 'runner.json')
       writeFileSync(configFile, JSON.stringify(config, null, 2), { flag: 'wx' })
@@ -163,10 +170,14 @@ async function main() {
           outcome.code === (result.status === '通过' ? 0 : 2),
         'runner 退出码与正式结果不符'
       )
-      if (id === 'M009' && result.status === '通过') {
-        const restarted = result.instances.at(-1)?.pid
+      if (id === 'M009' || id === 'M014') {
+        const restarts = result.instances.slice(1)
+        const expected = id === 'M014' ? 2 : 1
         requireFixture(
-          restarted && restarted !== shell.pid && shell.owns(restarted),
+          (restarts.length === expected ||
+            (result.status !== '通过' && result.block !== '部分步骤或取证未完成')) &&
+            new Set(result.instances.map(({ pid }) => pid)).size === result.instances.length &&
+            (!restarts.length || shell.owns(restarts.at(-1).pid)),
           '重启后的 Electron 未确认属于本轮 Job'
         )
       }
