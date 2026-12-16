@@ -1,0 +1,84 @@
+docs/04-design-system/guidance.md
+  s_7360390005b1dd::t_8950be2fc6d96d 86
+docs/05-features/codehub/spec.md
+  s_7360390005b1dd::t_f4fd13bf3f5cc4 13,33-47
+docs/05-features/task-management/spec.md
+  s_7360390005b1dd::t_a0493e9861b059 30-32
+ref/orca-customizations/behaviors.js
+  s_7360390005b1dd::t_b59fdbafa6206a 97
+ref/upstream.md
+  s_7360390005b1dd::t_0a5d92f345178b 267
+src/main/codehub/exec-observability.ts
+  s_2a70e55abc60ba::t_f8a42e32ed295b 22-25
+src/renderer/src/components/task-page/TaskPage.tsx
+  s_7360390005b1dd::t_19f44ac2cdf98c 54-56
+src/renderer/src/components/task-page/codehub/CodeHubTaskPage.tsx
+  s_7360390005b1dd::t_2cf552c3afeb92 138,222-281
+src/renderer/src/components/task-page/codehub/Filters.tsx
+  s_7360390005b1dd::t_281c444543ebd8 209
+src/renderer/src/components/task-page/codehub/ItemList.tsx
+  s_7360390005b1dd::t_a7e0205dbcaf35 58,82,109,166,198,207-422
+src/renderer/src/components/task-page/codehub/load-failure.ts
+  s_2a70e55abc60ba::t_4bc68f21ffb845 1-46
+src/renderer/src/components/task-page/codehub/use-mixed-codehub.ts
+  s_2a70e55abc60ba::t_43efbdb76627bc 1-125
+src/renderer/src/components/task-page/github/listing/List.tsx
+  s_7360390005b1dd::t_f7a2a365de7ddf 1-2,28,222-235,305-308,317-326,330-331
+src/renderer/src/components/task-page/github/listing/ProjectLoadFailures.tsx
+  s_2a70e55abc60ba::t_efa3cb07d3a88b 10,21,62,68-75,83
+src/renderer/src/components/task-page/github/listing/Rows.tsx
+  s_2a70e55abc60ba::t_af7adda8c27286 1,52-53,55,75-80,83-96,98-124,127-161,163-177,179,181,183-215,217-255,257,259-262,271,273-274,278-279,286-296,298-307,309-340,344-347,349,352-357,359-418,420-422
+src/renderer/src/components/task-page/github/listing/WorkbenchGitHubFilters.tsx
+  s_7360390005b1dd::t_2fcf7ccdd6674c 248-254
+src/renderer/src/components/task-page/github/listing/WorkbenchGitHubModeControls.tsx
+  s_7360390005b1dd::t_924da1545f6293 4-7,39-43,95,109
+src/renderer/src/components/task-page/task-page-codehub-routing.test.ts
+  s_7360390005b1dd::t_07b31fe5d8fadc 3,41-46,55,58
+src/renderer/src/components/task-page/task-page-codehub-routing.ts
+  s_7360390005b1dd::t_f0de95d66adb5f 14-15,22,32-41
+src/renderer/src/components/task-page/use-task-page-repo-selection.ts
+  s_7360390005b1dd::t_717914085cdf52 1-2,125,130-144,147-148,241,274
+src/renderer/src/components/use-task-page-codehub-loading.test.tsx
+  s_7360390005b1dd::t_de5459cc077fd5 28,62-87,89
+src/renderer/src/i18n/locales/en.json
+  s_7360390005b1dd::t_dea3e2b652b2a1 5049-5061
+src/renderer/src/i18n/locales/zh.json
+  s_7360390005b1dd::t_5e059c97670326 4098-4110
+src/renderer/src/store/github/github-slice-contract.ts
+  s_7360390005b1dd::t_65db77f641df4f 2
+src/renderer/src/store/github/work-items/work-item-aggregate-actions.ts
+  s_7360390005b1dd::t_85579a56771a30 1-2,66,92,224-226
+src/shared/github/api/github-request-failure.ts
+  s_2a70e55abc60ba::t_001e81d620f893 13-14,29,34,40-42
+src/renderer/src/components/use-task-page-codehub-loading.ts
+  h_d0d195a8c70989 1,57-60,81,84-100,102-136,138-164,166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "8282e941bb094d9b1453cb2ceca80846a8d9342c",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_2a70e55abc60ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27951-7fe1-7842-a3ea-c92458c10a17",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_7360390005b1dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795d-054b-7942-a4c0-7537c66d257f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
