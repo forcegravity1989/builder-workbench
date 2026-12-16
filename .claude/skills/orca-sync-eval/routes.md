@@ -23,3 +23,13 @@
 | M148 托盘折叠保留草稿 · [tray.mjs](tray.mjs)               | 与 M102 相同。                                                                                                                                         | 点选目标、新增本地批注 → 打开托盘编辑未保存正文及提问意图 → 折叠 → 展开。                               | 折叠后托盘变矮且编辑区原位置命中当前网页。展开后正文和意图原样读回。                                                                         | 展开时草稿、折叠时网页和重开后的草稿。                      | 仅操作合成页面的本地草稿。沿用批注夹具的设置和布局恢复。                                       |
 
 分组执行路径见[帮助与引导 7 项](help-routes.md)、[项目墙 7 项](wall-routes.md)、[侧栏 9 项](sidebar-routes.md)。
+
+## Windows 真机批量启动
+
+在已登记的 Windows 测试机和可见桌面上，先构建被测版本，再启动专用回环 renderer。使用独立工具树的 `node .claude/skills/orca-sync-eval/batch.mjs <批量配置.json> [编号 ...]` 顺序运行。省略编号时执行侧栏 9 项、帮助与引导 7 项和 M103。指定编号可只复跑其中几项。
+
+批量配置包含 `environment`（本机登记 JSON）、`target`（被测开发工作树）、`sha`（被测提交）、`catalog`（目录冻结提交）、`stage`（`base`、`first` 或 `repair`）、`renderer`（带端口的 HTTP 回环 origin）和 `output`（证据父目录）。文件中的相对路径按该配置文件所在目录解析。登记须属于本机，包含夹具版本和 `local-default` profile。运行 M003 还须在环境登记中填写预期绝对路径 `M003.workspaceDir` 和 `M003.projectsDir`，运行 M058 须先构建被测 CLI。
+
+登记示例为 `"M003": {"workspaceDir": "D:/expected/worktrees", "projectsDir": "D:/expected/projects"}`，填写该测试机的实际预期值。M058 从被测工作树运行 `pnpm run build:cli`。
+
+先核对环境、源码和 renderer，再依次启动各用例。每项使用独立空白 profile，M009 在本项内沿用 profile 原生重启。结果位于 `<output>/batch-*/<编号>/<stage>/<编号>/result.json`，同批 `batch.json` 汇总执行状态，单项目录保留 Electron 和 runner 日志。失败或阻断时批次退出码非零，Windows Job 回收失败时停止启动后续实例。

@@ -10,12 +10,12 @@ export async function runHelp(ctx, id, checks) {
   const { page, config } = ctx
   const state = await page.evaluate(() => ({
     count: window.__store.getState().repos.length,
-    lang: document.documentElement.lang,
+    lang: document.documentElement.lang || navigator.language,
     visible: !document.hidden
   }))
   requireFixture(
     state.count === 0 && /^zh/i.test(state.lang) && state.visible,
-    '需要中文、空项目列表和可见的专用评测实例'
+    '需要中文、空项目列表和可见的专用评测实例。请检查窗口语言和项目数量'
   )
   let step = id
   let assertionFailed = false

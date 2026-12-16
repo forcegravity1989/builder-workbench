@@ -396,12 +396,27 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
     await snapshot('M039-context')
     await page.keyboard.press('Escape')
     await normal.click(opts)
-    await delay()
     const activeBefore = await store(() => window.__store.getState().activeWorktreeId)
+    assert.equal(activeBefore, id('alpha-normal'))
+    const terminalTabId = await page.evaluate(
+      (worktreeId) =>
+        window.__store.getState().createTab(worktreeId, undefined, undefined, { activate: true })
+          .id,
+      activeBefore
+    )
+    const pty = await page.waitForFunction(
+      (tabId) => window.__store.getState().ptyIdsByTabId[tabId]?.[0],
+      terminalTabId,
+      opts
+    )
+    const ptyId = await pty.jsonValue()
+    const dim = normal.locator('[data-worktree-sleeping-dim]')
+    await dim.waitFor({ state: 'hidden', ...opts })
     const awake = await details()
+    capture({ idle, hover, focus, ctx, activeBefore, terminalTabId, ptyId, awake })
     await mouseOver(normal)
     await normal.getByRole('button', { name: '\u4f11\u7720', exact: true }).click(opts)
-    await delay()
+    await dim.waitFor({ state: 'visible', ...opts })
     const sleeping = await details()
     const gitList = git(fixtures[0].root, 'worktree', 'list', '--porcelain')
     const tree = fixtures[0].trees.find((x) => x.name === 'alpha-normal').path
@@ -414,6 +429,8 @@ export async function checkSidebar(ctx, caseId, setup, initial, boundWorktree, f
       focus,
       ctx,
       activeBefore,
+      terminalTabId,
+      ptyId,
       awake,
       sleeping,
       retained,

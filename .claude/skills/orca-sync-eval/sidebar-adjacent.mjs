@@ -141,6 +141,15 @@ export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
       observe(`readback ${version}`, await stateOf(tree))
     }
     const openGoalDirectory = async (version) => {
+      const control = toggler(version)
+      if ((await control.count()) === 0 && (await more.getAttribute('aria-expanded')) === 'false') {
+        await more.click(options)
+      }
+      await control.waitFor({ state: 'visible', ...options })
+      if ((await control.getAttribute('aria-expanded')) === 'false') {
+        await control.click(options)
+      }
+      observe('opened version', { version, overflow: await more.getAttribute('aria-expanded') })
       const directory = buttons(`${version} G1 目标目录展开或收起`)
       await directory.waitFor({ state: 'visible', ...options })
       if ((await directory.getAttribute('aria-expanded')) === 'false') {
@@ -156,19 +165,12 @@ export async function checkAdjacent(ctx, caseId, projects, fixtures, git) {
     await choose('#wb-bind-goal', /合成版面目标/)
     await ctx.shot('M044-bind')
     await save('v0.989')
-    if ((await toggler('v0.989').getAttribute('aria-expanded')) === 'false') {
-      await toggler('v0.989').click(options)
-    }
     await (await openGoalDirectory('v0.989')).waitFor({ state: 'visible', ...options })
     assert.equal((await stateOf(tree)).tabs, 0)
     await menu('更改版本绑定…')
     await choose('#wb-bind-version', 'v0.986')
     await choose('#wb-bind-goal', /合成版面目标/)
     await save('v0.986')
-    if ((await toggler('v0.986').getAttribute('aria-expanded')) === 'false') {
-      await toggler('v0.986').click(options)
-    }
-    await toggler('v0.986').waitFor({ state: 'visible', ...options })
     const located = await (
       await openGoalDirectory('v0.986')
     ).evaluate(
