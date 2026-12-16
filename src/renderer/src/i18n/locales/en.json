@@ -17,6 +17,7 @@
       "unknown": "Delivery unknown",
       "not_needed": "No summary needed",
       "not_found": "No saved summary found",
+      "legacy_mismatch": "Previous summary could not be verified after the upgrade",
       "scope_mismatch": "Scope differs",
       "out_of_range": "Coverage out of range",
       "prefix_mismatch": "History prefix differs",
@@ -104,6 +105,15 @@
     "tokens": "Input tokens · upstream response usage"
   },
   "codexRetry": {
+    "missing": "No history summary was found",
+    "expired": "The history summary has expired",
+    "corrupt": "The history summary is damaged",
+    "unmatched": "The summarized history could not be located",
+    "legacy": "The previous summary could not be verified after the upgrade",
+    "unavailable": "The summary cache is temporarily unavailable",
+    "rebuild": "{{turns}} turns. {{reason}}. Rebuilding the history. Summaries completed: {{completed}}.",
+    "handoff": "Stop and continue in a new chat",
+    "handoffFailed": "Could not continue in a new chat. Check that the original turn has stopped before handing off manually.",
     "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
     "waiting": "Codex is still retrying. You can wait or stop this turn.",
     "queue": "Your request is queued. You can wait or stop this turn.",

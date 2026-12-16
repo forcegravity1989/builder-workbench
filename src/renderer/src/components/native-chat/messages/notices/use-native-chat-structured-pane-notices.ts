@@ -1,3 +1,4 @@
+import type { NativeChatHandOff } from '../../pane/actions/use-native-chat-hand-off'
 import { useWorkbenchCodexRetryNotice } from '@/workbench/use-codex-retry-notice'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
@@ -33,6 +34,7 @@ import { useTranslate } from '../../../../i18n/use-translate'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 
 export function useNativeChatStructuredPaneNotices({
+  handOff,
   props,
   ownerWorktreeId,
   provisionalLaunch,
@@ -50,6 +52,7 @@ export function useNativeChatStructuredPaneNotices({
   hostNotice,
   kickoffSignIn
 }: {
+  handOff: NativeChatHandOff
   props: Omit<NativeChatStructuredViewProps, 'mode'>
   ownerWorktreeId: string | null
   provisionalLaunch: ReturnType<typeof useNativeChatProvisionalLaunch>
@@ -166,7 +169,9 @@ export function useNativeChatStructuredPaneNotices({
   const retryNotice = useWorkbenchCodexRetryNotice(
     props.agent === 'codex' ? props.sessionId : null,
     controller,
-    structureRows
+    structureRows,
+    props.target,
+    handOff
   )
   if (hostNotice) {
     notices.push(hostNotice)

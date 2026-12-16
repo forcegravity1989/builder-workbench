@@ -74,6 +74,9 @@ const activeRequest = z.union([
   activeTurn.extend({
     attemptId: z.string().regex(/^[a-f0-9]{16}$/),
     phase: z.enum(['queue', 'summary', 'proxy', 'forward']),
+    rebuildReason: z
+      .enum(['missing', 'expired', 'corrupt', 'unmatched', 'legacy', 'unavailable'])
+      .optional(),
     completed: diagnosticCount
   }),
   // Earlier helpers reported only active CONNECT 407 waits.
@@ -81,6 +84,7 @@ const activeRequest = z.union([
     ...row,
     attemptId: undefined,
     phase: 'proxy' as const,
+    rebuildReason: undefined,
     completed: 0
   }))
 ])
@@ -116,6 +120,7 @@ const requestTrace = candidate.extend({
     .enum([
       'not_needed',
       'not_found',
+      'legacy_mismatch',
       'scope_mismatch',
       'out_of_range',
       'prefix_mismatch',
