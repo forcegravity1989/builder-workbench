@@ -1,10 +1,7 @@
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import {
-  AGENT_SETTINGS_TARGET_WAIT_MS,
-  getAgentModelConnectionSettingsId
-} from '@/components/settings/agents/agent-settings-navigation'
+import { getAgentModelConnectionSettingsId } from '@/components/settings/agents/agent-settings-navigation'
 import { useAppStore } from '@/store'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
@@ -52,29 +49,6 @@ export function modelConnectionAgentForSettings(
   }
   const result = ModelConnectionAgentSchema.safeParse(id)
   return result.success ? result.data : null
-}
-
-let providerVisit: { agent: ModelConnectionAgent; expires: number } | null = null
-
-export function openModelProviderSettings(agent: ModelConnectionAgent): void {
-  const target = {
-    pane: 'accounts',
-    repoId: null,
-    hostScope: { kind: 'local' },
-    sectionId: MODEL_PROVIDERS_SECTION_ID
-  } as const
-  providerVisit = { agent, expires: Date.now() + AGENT_SETTINGS_TARGET_WAIT_MS }
-  useAppStore.getState().openSettingsTarget(target)
-}
-
-export function readProviderVisit(): ModelConnectionAgent | null {
-  return providerVisit && providerVisit.expires > Date.now() ? providerVisit.agent : null
-}
-
-export function finishProviderVisit(agent: ModelConnectionAgent): void {
-  if (providerVisit?.agent === agent) {
-    providerVisit = null
-  }
 }
 
 export function openAgentModelConnectionSettings(agent: ModelConnectionAgent): void {

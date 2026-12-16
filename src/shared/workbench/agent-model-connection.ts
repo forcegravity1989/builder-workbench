@@ -161,7 +161,7 @@ export const ProviderSummarySchema = z.object({
   ...ProviderFields,
   id: z.string().uuid(),
   revision: z.number().int().positive(),
-  keyHint: z.string().max(4),
+  keyHint: z.string().max(12),
   keyConfigured: z.boolean().optional(),
   builtIn: z.enum(['signed-out', 'unassigned', 'failed', 'ready']).optional()
 })
@@ -335,7 +335,12 @@ export type JianmuAccountStatus =
   | { kind: 'signed-in'; name: string }
   | { kind: 'signed-out' | 'cancelled' | 'unavailable' }
 
+export type JianmuOpenWebResult =
+  | { ok: true }
+  | { ok: false; reason: 'not-signed-in' | 'open-failed' }
+
 export type ModelConnectionApi = {
+  jianmuOpenWeb(): Promise<ModelConnectionResult<JianmuOpenWebResult>>
   jianmuStatus(): Promise<ModelConnectionResult<JianmuAccountStatus>>
   jianmuSignIn(): Promise<ModelConnectionResult<JianmuAccountStatus>>
   jianmuCancelSignIn(): Promise<ModelConnectionResult<null>>

@@ -7,7 +7,7 @@ import type {
   ModelConnectionMappings
 } from '../../../../shared/workbench/agent-model-connection'
 import { isOpenCodeModelConnectionAgent } from '../../../../shared/workbench/agent-model-connection'
-import { ModelSettingSelect, SettingField } from './model-connection-ui'
+import { ModelSettingSelect, SettingField, type ModelSettingOption } from './model-connection-ui'
 
 export function connectionDetailFields(
   agent: ModelConnectionAgent
@@ -44,7 +44,7 @@ export function AgentConnectionDetails({
 }: {
   agent: ModelConnectionAgent
   mappings: ModelConnectionMappings
-  models: string[]
+  models: ModelSettingOption[]
   open: boolean
   disabled: boolean
   onOpenChange(open: boolean): void
@@ -54,8 +54,9 @@ export function AgentConnectionDetails({
   if (!fields.length) {
     return null
   }
+  const model = (value: string) => models.some((option) => option.value === value)
   const invalid = fields.some(
-    ({ id }) => mappings[id] && mappings[id] !== '$default' && !models.includes(mappings[id]!)
+    ({ id }) => mappings[id] && mappings[id] !== '$default' && !model(mappings[id]!)
   )
   return (
     <Collapsible open={open || invalid} onOpenChange={onOpenChange} className="amc-details">
@@ -76,7 +77,7 @@ export function AgentConnectionDetails({
         <div className="mt-2 space-y-4 rounded-md border border-border/60 bg-muted/20 px-3 py-3">
           {fields.map(({ id, label }) => {
             const value = mappings[id]
-            const missing = value && value !== '$default' && !models.includes(value)
+            const missing = value && value !== '$default' && !model(value)
             return (
               <SettingField key={id} label={label} labelVariant="agent">
                 {(controlId) => (
@@ -86,7 +87,7 @@ export function AgentConnectionDetails({
                     value={value ?? '$default'}
                     options={[
                       { value: '$default', label: '跟随默认模型' },
-                      ...models.map((value) => ({ value, label: value })),
+                      ...models,
                       ...(missing ? [{ value, label: `${value}（当前协议不可用）` }] : [])
                     ]}
                     onChange={(value) => onChange({ ...mappings, [id]: value })}

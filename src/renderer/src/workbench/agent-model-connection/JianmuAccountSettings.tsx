@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  AccountCardShell,
   AccountSignOutDialog,
   AccountWelcomeCard
 } from '@/components/settings/accounts/AccountSessionCards'
-import { Button } from '@/components/ui/button'
+import { AccountSignedInCards } from '@/components/settings/accounts/AccountSignedInCards'
 import type { JianmuAccountStatus } from '../../../../shared/workbench/agent-model-connection'
 import { modelConnectionCall, notifyModelConnectionChange } from './model-connection-data'
 
@@ -105,17 +104,30 @@ export function JianmuAccountSettings(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-[560px] space-y-3 py-4" lang="zh">
       {status?.kind === 'signed-in' ? (
-        <AccountCardShell>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 break-all">
-              <h3 className="text-lg font-semibold">已登录建木</h3>
-              <p className="text-sm text-muted-foreground">{status.name}</p>
-            </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSignOutOpen(true)}>
-              退出建木
-            </Button>
-          </div>
-        </AccountCardShell>
+        <AccountSignedInCards
+          name={status.name}
+          avatarInitial={Array.from(status.name)[0]}
+          badge="已登录"
+          signOut={{ label: '退出登录', run: () => setSignOutOpen(true) }}
+          web={{
+            label: '打开建木首页',
+            description: 'ai.maas.gts.huawei.com · 在内置浏览器中使用此建木会话打开',
+            opened: '已打开建木首页。',
+            failed: '无法打开建木首页，请重试。',
+            open: async () => {
+              const result = await modelConnectionCall((api) => api.jianmuOpenWeb())
+              if (result.ok) {
+                if (result.value.ok) {
+                  return undefined
+                }
+                if (result.value.reason === 'not-signed-in') {
+                  return '建木登录已失效。请重新打开设置并登录。'
+                }
+              }
+              return '无法打开建木首页，请重试。'
+            }
+          }}
+        />
       ) : (
         <AccountWelcomeCard
           title="登录建木"

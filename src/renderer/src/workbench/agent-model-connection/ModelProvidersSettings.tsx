@@ -18,7 +18,9 @@ import { DialogCancel } from '@/components/ui/dialog-parts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   isOpenCodeModelConnectionAgent,
+  isProviderModelEnabled,
   type ModelConnectionAgent,
+  type ProviderProtocol,
   type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import { ModelProviderEditor } from './ModelProviderEditor'
@@ -37,10 +39,8 @@ import {
   type OperationFailure
 } from './model-connection-ui'
 import {
-  finishProviderVisit,
   MODEL_PROVIDERS_SECTION_ID,
-  openAgentModelConnectionSettings,
-  readProviderVisit
+  openAgentModelConnectionSettings
 } from './settings-integration'
 
 type Editor = { provider: ProviderSummary | null }
@@ -55,10 +55,7 @@ export function ModelSubscriptionsHeading(): React.JSX.Element {
 
 export function ModelProvidersSettings(): React.JSX.Element {
   const { data, phase, refresh } = useModelConnectionOverview()
-  const [returnAgent] = useState(readProviderVisit)
-  const [editor, setEditor] = useState<Editor | null>(() =>
-    readProviderVisit() ? { provider: null } : null
-  )
+  const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<ProviderSummary | null>(null)
   const [deleteFailure, setDeleteFailure] = useState<OperationFailure | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
@@ -71,11 +68,6 @@ export function ModelProvidersSettings(): React.JSX.Element {
   const group = useRef<HTMLDivElement>(null)
   const focusOnRead = useRef<string | null>(null)
 
-  useLayoutEffect(() => {
-    if (returnAgent) {
-      finishProviderVisit(returnAgent)
-    }
-  }, [returnAgent])
   useLayoutEffect(() => {
     if (!focusOnRead.current || phase === 'loading') {
       return
@@ -162,19 +154,6 @@ export function ModelProvidersSettings(): React.JSX.Element {
           />
         }
       >
-        {returnAgent && (
-          <div className="amc-provider-row" data-settings-row="">
-            <p className="amc-note">保存后可回到 {AGENT_NAME[returnAgent]} 选择模型。</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => openAgentModelConnectionSettings(returnAgent)}
-            >
-              返回模型接入
-            </Button>
-          </div>
-        )}
         {phase === 'loading' && (
           <div className="amc-provider-row" data-settings-row="" role="status">
             <p className="amc-note">正在读取本机模型供应商…</p>
@@ -230,25 +209,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
                   <ProviderIcon builtIn={!!provider.builtIn} />
                   <div className="amc-provider-meta">
                     <h4 className="amc-heading">{provider.name}</h4>
-                    <p className="amc-note">
-                      {provider.endpoints.length} 种协议 ·{' '}
-                      {provider.builtIn ? (
-                        BUILT_IN_KEY_STATUS[provider.builtIn]
-                      ) : provider.keyConfigured === false ? (
-                        '不托管密钥'
-                      ) : provider.keyHint ? (
-                        <>
-                          密钥尾号 <code className="amc-literal">••••{provider.keyHint}</code>
-                        </>
-                      ) : (
-                        '密钥已保存'
-                      )}
-                    </p>
-                    {users.length > 0 && (
-                      <p className="amc-note">
-                        由 {users.map((agent) => AGENT_NAME[agent]).join('、')} 使用，暂不能删除。
-                      </p>
-                    )}
+                    <ProviderMetadata provider={provider} />
                   </div>
                 </div>
                 <div className="amc-actions">
@@ -356,6 +317,37 @@ export function ModelProvidersSettings(): React.JSX.Element {
         )}
       </Dialog>
     </div>
+  )
+}
+
+function ProviderMetadata({ provider }: { provider: ProviderSummary }): React.JSX.Element {
+  const protocols = new Set<ProviderProtocol>()
+  const models = new Set<string>()
+  for (const endpoint of provider.endpoints) {
+    for (const model of endpoint.models) {
+      if (isProviderModelEnabled(provider, endpoint, model)) {
+        protocols.add(endpoint.protocol)
+        models.add(model)
+      }
+    }
+  }
+
+  return (
+    <p className="amc-note">
+      {provider.keyHint ? (
+        <code className="font-mono" aria-label={`脱敏密钥 ${provider.keyHint}`}>
+          <bdi>{provider.keyHint}</bdi>
+        </code>
+      ) : provider.builtIn ? (
+        BUILT_IN_KEY_STATUS[provider.builtIn]
+      ) : provider.keyConfigured === false ? (
+        '不托管密钥'
+      ) : (
+        '密钥已保存'
+      )}
+      {' · '}
+      {protocols.size} 个协议 · {models.size} 个模型
+    </p>
   )
 }
 

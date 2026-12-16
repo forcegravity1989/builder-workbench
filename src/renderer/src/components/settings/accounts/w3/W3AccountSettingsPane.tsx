@@ -1,15 +1,6 @@
 import { useState } from 'react'
-import {
-  AlertCircle,
-  ArrowUpRight,
-  CheckCircle2,
-  Check,
-  CircleUserRound,
-  Globe,
-  Loader2,
-  LogOut
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { CircleUserRound } from 'lucide-react'
+import { AccountSignedInCards } from '../AccountSignedInCards'
 import {
   AccountCardShell,
   AccountFailureCard,
@@ -165,122 +156,48 @@ function SignedInCard({
     'auto.components.settings.w3Account.signedInNoProfile',
     'Signed in (no profile info)'
   )
-  const [error, setError] = useState<string | null>(null)
-  const [opened, setOpened] = useState(false)
-  const [opening, setOpening] = useState(false)
-
-  const openShortcut = async (): Promise<void> => {
-    if (opening) {
-      return
-    }
-    setOpening(true)
-    setError(null)
-    setOpened(false)
-    try {
-      const result = await onOpenWeb()
-      if (result.ok) {
-        setOpened(true)
-      } else if (result.reason === 'not-signed-in') {
-        setError(
-          translate('auto.components.settings.w3Account.openWebNotSignedIn', 'Sign in to W3 first.')
-        )
-      } else {
-        setError(
-          translate(
-            'auto.components.settings.w3Account.openWebFailed',
-            'Could not open the W3 window.'
-          )
-        )
-      }
-    } catch {
-      setError(
-        translate(
-          'auto.components.settings.w3Account.openWebFailed',
-          'Could not open the W3 window.'
-        )
-      )
-    } finally {
-      setOpening(false)
-    }
-  }
-
-  const name = hasIdentity ? displayName || noProfile : noProfile
+  const failed = translate(
+    'auto.components.settings.w3Account.openWebFailed',
+    'Could not open the W3 window.'
+  )
+  const signOutLabel = translate('auto.components.settings.w3Account.signOut', 'Sign out')
 
   return (
-    <div className="mx-auto w-full max-w-[520px] space-y-3">
-      {/* Identity card */}
-      <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-        <div className="flex items-center gap-4">
-          <div className="relative shrink-0">
-            <div className="grid size-14 place-items-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-lg font-semibold text-primary-foreground shadow-sm">
-              {hasIdentity ? displayName.charAt(0) || '✓' : <Check className="size-5" />}
-            </div>
-            <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-card bg-status-success" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <p className="truncate text-[15px] font-semibold">{name}</p>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-status-success-border bg-status-success-background px-2 py-0.5 text-[11px] font-medium text-status-success">
-                <Check className="size-3" />
-                {translate('auto.components.settings.w3Account.signedInBadge', 'Signed in')}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              {hasIdentity && employeeNo
-                ? `${translate('auto.components.settings.w3Account.employeeNoLabel', 'Employee No.')} ${employeeNo}`
-                : translate(
-                    'auto.components.settings.w3Account.signedInNoProfileDetail',
-                    'W3 sign-in succeeded, but no profile info could be read.'
-                  )}
-            </p>
-          </div>
-          <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={onSignOut}>
-            <LogOut className="size-4" />
-            {translate('auto.components.settings.w3Account.signOut', 'Sign out')}
-          </Button>
-        </div>
-      </div>
-
-      {/* Shortcut card */}
-      <button
-        type="button"
-        onClick={() => void openShortcut()}
-        disabled={opening}
-        className="group flex w-full items-center gap-3.5 rounded-xl border border-border bg-card p-4 text-left shadow-xs transition-colors hover:border-primary/30 hover:bg-accent/60 disabled:opacity-70"
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-          {opening ? <Loader2 className="size-5 animate-spin" /> : <Globe className="size-5" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">
-            {translate('auto.components.settings.w3Account.openW3Home', 'Open W3 home')}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {translate(
-              'auto.components.settings.w3Account.openW3HomeDescription',
-              'w3.huawei.com · Opens in the built-in browser with this W3 session'
-            )}
-          </p>
-        </div>
-        <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
-      </button>
-
-      {error ? (
-        <div
-          className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
-          role="alert"
-        >
-          <AlertCircle className="size-4 shrink-0" />
-          {error}
-        </div>
-      ) : null}
-      {opened ? (
-        <div className="flex items-center gap-2 rounded-lg border border-status-success-border bg-status-success-background px-3 py-2 text-xs text-status-success">
-          <CheckCircle2 className="size-4 shrink-0" />
-          {translate('auto.components.settings.w3Account.openWebOpened', 'W3 window opened.')}
-        </div>
-      ) : null}
-    </div>
+    <AccountSignedInCards
+      name={hasIdentity ? displayName || noProfile : noProfile}
+      avatarInitial={hasIdentity ? displayName.charAt(0) : undefined}
+      detail={
+        hasIdentity && employeeNo
+          ? `${translate('auto.components.settings.w3Account.employeeNoLabel', 'Employee No.')} ${employeeNo}`
+          : translate(
+              'auto.components.settings.w3Account.signedInNoProfileDetail',
+              'W3 sign-in succeeded, but no profile info could be read.'
+            )
+      }
+      badge={translate('auto.components.settings.w3Account.signedInBadge', 'Signed in')}
+      signOut={{ label: signOutLabel, run: onSignOut }}
+      web={{
+        label: translate('auto.components.settings.w3Account.openW3Home', 'Open W3 home'),
+        description: translate(
+          'auto.components.settings.w3Account.openW3HomeDescription',
+          'w3.huawei.com · Opens in the built-in browser with this W3 session'
+        ),
+        opened: translate('auto.components.settings.w3Account.openWebOpened', 'W3 window opened.'),
+        failed,
+        open: async () => {
+          const result = await onOpenWeb()
+          if (result.ok) {
+            return undefined
+          }
+          return result.reason === 'not-signed-in'
+            ? translate(
+                'auto.components.settings.w3Account.openWebNotSignedIn',
+                'Sign in to W3 first.'
+              )
+            : failed
+        }
+      }}
+    />
   )
 }
 

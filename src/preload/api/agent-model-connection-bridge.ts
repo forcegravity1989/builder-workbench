@@ -3,6 +3,7 @@ import type { ModelConnectionApi } from '../../shared/workbench/agent-model-conn
 
 export const agentModelConnectionApi = {
   list: () => ipcRenderer.invoke('workbench:agent-model-connection:list'),
+  jianmuOpenWeb: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-open-web'),
   jianmuStatus: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-status'),
   jianmuSignIn: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-sign-in'),
   jianmuCancelSignIn: () =>

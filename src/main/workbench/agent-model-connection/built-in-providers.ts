@@ -13,6 +13,7 @@ import type { createJianmuAccount } from './jianmu-account'
 import { probeModelEndpoint } from './provider-probe'
 import {
   ProviderStoreError,
+  maskProviderKey,
   type createModelProviderStore,
   type StoredBuiltIn
 } from './provider-store'
@@ -108,7 +109,7 @@ function summarize(spec: BuiltIn, entry: StoredBuiltIn, credential: Credential):
     revision: entry.revision,
     endpoints: endpointsFor(spec, catalog),
     catalog,
-    keyHint: '',
+    keyHint: maskProviderKey(credential.key),
     keyConfigured: credential.key !== null,
     builtIn: credential.status
   }

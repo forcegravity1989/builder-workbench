@@ -49,11 +49,18 @@ export class ProviderStoreError extends Error {
   }
 }
 
+export function maskProviderKey(key: string | null): string {
+  if (key === null) {
+    return ''
+  }
+  return key.length >= 12 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '••••'
+}
+
 function summarize({ key, ...provider }: StoredProvider): ProviderSummary {
   return {
     ...provider,
     keyConfigured: key !== null,
-    keyHint: key && key.length > 4 ? key.slice(-4) : ''
+    keyHint: maskProviderKey(key)
   }
 }
 

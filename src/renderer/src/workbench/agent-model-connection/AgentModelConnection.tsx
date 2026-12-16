@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { AgentRowMeta } from '@/components/settings/agents/launch/AgentRowMeta'
 import { Switch } from '@/components/ui/switch'
 import {
   isOpenCodeModelConnectionAgent,
@@ -23,13 +23,11 @@ import {
 import {
   CONNECTION_ERROR,
   ModelSettingSelect,
-  PROTOCOL_NAME,
   ProviderIcon,
   SettingField,
   type OperationFailure
 } from './model-connection-ui'
 import { ModelConnectionPreviewDialog, type PreviewTarget } from './ModelConnectionPreviewDialog'
-import { openModelProviderSettings } from './settings-integration'
 import { useAgentConnectionDraft, type AgentConnectionDraft } from './agent-connection-draft'
 import {
   AgentConnectionDetails,
@@ -56,7 +54,7 @@ function choices(
             model,
             value: choiceKey(endpoint.id, model),
             label: model,
-            description: `${PROTOCOL_NAME[endpoint.protocol]} · ${endpoint.baseUrl}`
+            protocol: endpoint.protocol
           }))
       : []
   )
@@ -155,16 +153,17 @@ export function AgentModelConnection({
     : []
   const selected = compatible.find(({ provider }) => provider.id === state.providerId)
   const selectedChoice = selected?.available.find(({ value }) => value === state.option)
-  const detailModels = selectedChoice
-    ? selected!.available
-        .filter((item) => item.endpoint.id === selectedChoice.endpoint.id)
-        .map(({ model }) => model)
-    : []
+  const detailModels =
+    selected && selectedChoice
+      ? selected.available
+          .filter(({ endpoint }) => endpoint.id === selectedChoice.endpoint.id)
+          .map(({ model, protocol }) => ({ value: model, label: model, protocol }))
+      : []
   const invalidMappings = connectionDetailFields(agent).some(
     ({ id }) =>
       state.mappings[id] &&
       state.mappings[id] !== '$default' &&
-      !detailModels.includes(state.mappings[id]!)
+      !detailModels.some(({ value }) => value === state.mappings[id])
   )
   const canDisconnect =
     !!ready && phase === 'ready' && issue !== 'unknown' && !readbackFailure && !pathChanged
@@ -276,53 +275,43 @@ export function AgentModelConnection({
 
   return (
     <section lang="zh" className="amc-stack amc-panel" aria-label="模型接入">
-      <div className="amc-panel-heading">
-        <p role="heading" aria-level={4} className="text-xs font-medium leading-none">
-          模型接入
-        </p>
-        <div className="amc-actions ml-auto flex-nowrap">
-          <Switch
-            ref={connectionSwitch}
-            aria-label="模型接入"
-            checked={!!active}
-            disabled={
-              saving ||
-              !!previewTarget ||
-              (active ? !canDisconnect : !canApply || !selectedChoice || invalidMappings)
-            }
-            onCheckedChange={(checked) => {
-              const opener = connectionSwitch.current
-              if (!opener) {
-                return
+      <div className="min-w-0">
+        <div className="amc-panel-heading">
+          <p role="heading" aria-level={4} className="text-xs font-medium leading-none">
+            模型接入
+          </p>
+          <div className="amc-actions ml-auto flex-nowrap">
+            <Switch
+              ref={connectionSwitch}
+              aria-label="模型接入"
+              checked={!!active}
+              disabled={
+                saving ||
+                !!previewTarget ||
+                (active ? !canDisconnect : !canApply || !selectedChoice || invalidMappings)
               }
-              if (checked) {
-                previewApply(opener)
-              } else if (active && canDisconnect) {
-                setPreviewTarget({
-                  input: { agent, action: 'disconnect' },
-                  update: false,
-                  opener
-                })
-              }
-            }}
-          />
+              onCheckedChange={(checked) => {
+                const opener = connectionSwitch.current
+                if (!opener) {
+                  return
+                }
+                if (checked) {
+                  previewApply(opener)
+                } else if (active && canDisconnect) {
+                  setPreviewTarget({
+                    input: { agent, action: 'disconnect' },
+                    update: false,
+                    opener
+                  })
+                }
+              }}
+            />
+          </div>
         </div>
+        {(ready?.path ?? active?.path) && (
+          <AgentRowMeta>{ready?.path ?? active?.path}</AgentRowMeta>
+        )}
       </div>
-      {(ready?.path ?? active?.path) && (
-        <code className="amc-literal">{ready?.path ?? active?.path}</code>
-      )}
-      {ready && !compatible.length && (
-        <div className="amc-actions">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => openModelProviderSettings(agent)}
-          >
-            去配置模型供应商
-          </Button>
-        </div>
-      )}
       {ready && compatible.length > 0 && (
         <div className="amc-fields">
           <SettingField label="供应商" labelVariant="agent">
@@ -350,7 +339,7 @@ export function AgentModelConnection({
               />
             )}
           </SettingField>
-          <SettingField label="默认模型及协议地址" labelVariant="agent">
+          <SettingField label="默认模型" labelVariant="agent">
             {(id) => (
               <ModelSettingSelect
                 id={id}

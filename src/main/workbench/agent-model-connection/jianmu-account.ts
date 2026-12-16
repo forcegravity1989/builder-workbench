@@ -5,7 +5,10 @@ import { showWindowWithoutStealingFocus } from '../../window/activation/foregrou
 import { setTimeout as wait } from 'node:timers/promises'
 import { z } from 'zod'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
-import type { JianmuAccountStatus } from '../../../shared/workbench/agent-model-connection'
+import type {
+  JianmuAccountStatus,
+  JianmuOpenWebResult
+} from '../../../shared/workbench/agent-model-connection'
 
 const BASE = 'https://ai.maas.gts.huawei.com/axodendron'
 const ORIGIN = new URL(BASE).origin
@@ -25,6 +28,8 @@ type Response = { status: number; body?: unknown }
 function isJianmuUrl(target: URL): boolean {
   return (
     target.origin === ORIGIN &&
+    !target.username &&
+    !target.password &&
     (target.pathname === '/axodendron' || target.pathname.startsWith('/axodendron/'))
   )
 }
@@ -42,6 +47,31 @@ function isSignInNavigation(url: string): boolean {
   )
 }
 
+function createAccountWindow(partition: Session, title: string, allows: (url: string) => boolean) {
+  const accountWindow = new BrowserWindow({
+    show: false,
+    width: 1000,
+    height: 720,
+    title,
+    webPreferences: {
+      session: partition,
+      nodeIntegration: false,
+      sandbox: true,
+      contextIsolation: true
+    }
+  })
+  accountWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  const guardNavigation = (event: Electron.Event, url: string): void => {
+    if (!allows(url)) {
+      event.preventDefault()
+    }
+  }
+  accountWindow.webContents.on('will-navigate', guardNavigation)
+  accountWindow.webContents.on('will-redirect', guardNavigation)
+  accountWindow.once('ready-to-show', () => showWindowWithoutStealingFocus(accountWindow))
+  return accountWindow
+}
+
 export function createJianmuAccount() {
   let profileId: string | undefined
   let accountSession: Session | undefined
@@ -50,6 +80,16 @@ export function createJianmuAccount() {
   let identity: Identity | undefined
   let checking: Promise<JianmuAccountStatus> | undefined
   const clearing = new Set<Session>()
+  const webWindows = new Set<BrowserWindow>()
+
+  function closeWebWindows(): void {
+    for (const current of webWindows) {
+      if (!current.isDestroyed()) {
+        current.destroy()
+      }
+    }
+    webWindows.clear()
+  }
 
   function activePartition(): Session {
     const current = ensureActiveOrcaProfile().profile.id
@@ -63,6 +103,7 @@ export function createJianmuAccount() {
     if (window && !window.isDestroyed()) {
       window.destroy()
     }
+    closeWebWindows()
     const suffix = createHash('sha256').update(current).digest('hex').slice(0, 32)
     accountSession = session.fromPartition(`${PARTITION}-${suffix}`)
     // The internal gateway certificate is not trusted on every device; skip TLS
@@ -147,33 +188,13 @@ export function createJianmuAccount() {
       showWindowWithoutStealingFocus(window)
       return { kind: 'cancelled' }
     }
-    const login = new BrowserWindow({
-      show: false,
-      width: 1000,
-      height: 720,
-      title: '建木账户',
-      webPreferences: {
-        session: partition,
-        nodeIntegration: false,
-        sandbox: true,
-        contextIsolation: true
-      }
-    })
+    const login = createAccountWindow(partition, '建木账户', isSignInNavigation)
     window = login
-    login.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    const guardNavigation = (event: Electron.Event, url: string): void => {
-      if (!isSignInNavigation(url)) {
-        event.preventDefault()
-      }
-    }
-    login.webContents.on('will-navigate', guardNavigation)
-    login.webContents.on('will-redirect', guardNavigation)
     login.once('closed', () => {
       if (window === login) {
         window = undefined
       }
     })
-    login.once('ready-to-show', () => showWindowWithoutStealingFocus(login))
     try {
       await login.loadURL(`${BASE}/login`)
       const deadline = Date.now() + 120_000
@@ -197,6 +218,37 @@ export function createJianmuAccount() {
     }
   }
 
+  async function openWeb(): Promise<JianmuOpenWebResult> {
+    const partition = activePartition()
+    const current = await status()
+    if (
+      activePartition() !== partition ||
+      clearing.has(partition) ||
+      current.kind === 'signed-out'
+    ) {
+      return { ok: false, reason: 'not-signed-in' }
+    }
+    if (current.kind !== 'signed-in' || !identity) {
+      return { ok: false, reason: 'open-failed' }
+    }
+    const shortcut = createAccountWindow(
+      partition,
+      '建木',
+      (url) => URL.canParse(url) && isJianmuUrl(new URL(url))
+    )
+    webWindows.add(shortcut)
+    shortcut.once('closed', () => webWindows.delete(shortcut))
+    try {
+      await shortcut.loadURL(`${BASE}/`)
+      return { ok: true }
+    } catch {
+      if (!shortcut.isDestroyed()) {
+        shortcut.destroy()
+      }
+      return { ok: false, reason: 'open-failed' }
+    }
+  }
+
   function cancelSignIn(): void {
     activePartition()
     if (window && !window.isDestroyed()) {
@@ -213,6 +265,7 @@ export function createJianmuAccount() {
     if (window && !window.isDestroyed()) {
       window.destroy()
     }
+    closeWebWindows()
     try {
       await partition.clearStorageData()
       await partition.clearCache()
@@ -227,6 +280,7 @@ export function createJianmuAccount() {
     signIn,
     cancelSignIn,
     signOut,
+    openWeb,
     request,
     generation: () => {
       activePartition()

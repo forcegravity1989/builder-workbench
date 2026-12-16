@@ -35,6 +35,7 @@ import type { AgentPermissionChoiceRow } from '../../../agent/launch-settings/ag
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import type { AgentOpensAs } from '../../../../lib/agent-session/launch/native-chat-provider-choice'
 import { useAgentCatalogRowExpansion } from './agent-catalog-row-expansion'
+import { AgentRowMeta } from './AgentRowMeta'
 import { AgentOpensAsControl } from '../../../agent/launch-settings/AgentChatChoiceControls'
 import { AgentRowDetailsToggle } from './AgentRowDetailsToggle'
 import { getAgentModelConnectionSettingsId } from '../agent-settings-navigation'
@@ -189,12 +190,7 @@ export function AgentCatalogRow({
               />
             )}
           </div>
-          <div
-            className={cn(
-              'mt-1 truncate font-mono text-[11px] text-muted-foreground',
-              !isEnabled && 'opacity-45'
-            )}
-          >
+          <AgentRowMeta className={cn(!isEnabled && 'opacity-45')}>
             {cmdOverride ? (
               <span>
                 <span className="text-muted-foreground/60 line-through">{defaultCmd}</span>
@@ -205,7 +201,7 @@ export function AgentCatalogRow({
             )}
             {launchArgs && <span className="ml-1.5 text-foreground/70">{launchArgs}</span>}
             {envSummary && <span className="ml-1.5 text-foreground/60">{envSummary}</span>}
-          </div>
+          </AgentRowMeta>
         </div>
 
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">

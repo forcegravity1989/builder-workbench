@@ -72,6 +72,7 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
     ])
     return { ...active, ...builtIn, providers: [...builtIn.providers, ...custom] }
   })
+  register('jianmu-open-web', z.undefined(), jianmu.openWeb)
   register('jianmu-status', z.undefined(), jianmu.status)
   register('jianmu-sign-in', z.undefined(), jianmu.signIn)
   register('jianmu-cancel-sign-in', z.undefined(), async () => {

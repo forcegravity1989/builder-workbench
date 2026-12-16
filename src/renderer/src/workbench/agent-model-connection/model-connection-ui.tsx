@@ -1,5 +1,6 @@
 import { Server } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -123,7 +124,7 @@ export function SettingField({
 export type ModelSettingOption = {
   value: string
   label: string
-  description?: string
+  protocol?: ProviderProtocol
   icon?: ReactNode
 }
 
@@ -159,14 +160,16 @@ export function ModelSettingSelect({
       </SelectTrigger>
       <SelectContent position="popper" align="start" data-amc-select="" lang="zh">
         {options.map((option) => (
-          <SelectItem
-            key={option.value}
-            value={option.value}
-            textValue={option.label}
-            description={option.description}
-          >
-            {option.icon}
-            {option.label}
+          <SelectItem key={option.value} value={option.value} textValue={option.label}>
+            <span className="amc-select-option flex min-w-0 items-center gap-2">
+              {option.icon}
+              <span className="min-w-0">{option.label}</span>
+              {option.protocol && (
+                <Badge variant="outline" className="px-1.5 py-0 text-[11px] text-muted-foreground">
+                  {PROTOCOL_NAME[option.protocol]}
+                </Badge>
+              )}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
