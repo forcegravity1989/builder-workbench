@@ -302,7 +302,7 @@ try {
 } catch (error) {
   result.block = diagnostic(error)
   save()
-  if (ctx.page && ['M026', 'M096', 'M099'].includes(id)) {
+  if (ctx.page && ['M014', 'M026', 'M096', 'M099'].includes(id)) {
     await ctx.shot('中断现场').catch(() => {})
   }
 } finally {

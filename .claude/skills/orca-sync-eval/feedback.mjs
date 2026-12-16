@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { Blocked, requireFixture } from './support.mjs'
 
 const message = 'Monica feedback evaluator fixture'
@@ -157,14 +158,27 @@ export async function feedbackNotices(ctx) {
         { unsupported }
       )
     const hit = await measure()
-    await ctx.shot('默认堆叠的附件校验通知与输入')
+    // 短时通知会在 Playwright 等待字体加载期间消失，直接截取当前帧。
+    await ctx.shot('默认堆叠的附件校验通知与输入', {
+      async screenshot({ path }) {
+        const session = await page.context().newCDPSession(page)
+        try {
+          const { data } = await session.send('Page.captureScreenshot', { format: 'png' })
+          const bytes = Buffer.from(data, 'base64')
+          await writeFile(path, bytes)
+          return bytes
+        } finally {
+          await session.detach()
+        }
+      }
+    })
     ctx.check(
       '两条校验通知各自可见且未被遮挡',
       hit.length === 2 && hit.every((notice) => notice.visibleAtCenter),
       hit
     )
     if ((await notices.count()) === 2) {
-      await notices.first().locator('..').hover({ timeout: 2500 })
+      await notices.first().hover({ timeout: 2500 })
       await page.evaluate(async () => {
         const toasts = document.querySelectorAll('[data-sonner-toast]')
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))

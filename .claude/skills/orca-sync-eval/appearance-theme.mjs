@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import { skipOnboarding } from './help-group-shell.mjs'
 import { Blocked, until } from './support.mjs'
 
 function readAppearance(page) {
@@ -24,24 +25,31 @@ async function openAppearance(page) {
     state.openSettingsTarget({ pane: 'appearance', repoId: null })
     state.openSettingsPage()
   })
+  const theme = page.getByRole('radiogroup', { name: /^(主题|Theme)$/ })
+  await theme.waitFor({ state: 'visible' })
+  return theme
 }
 
 export async function appearanceTheme(ctx) {
   ctx.issue('界面与终端分别选主题、预览和实际终端比对', new Blocked('需独立终端配色和渲染证据'))
   ctx.issue('计划、验收和浮层跟随界面主题', new Blocked('需可用的计划、验收及浮层夹具'))
+  ctx.step('处理首次引导')
+  await skipOnboarding(ctx.page)
   const snapshots = []
   for (const [mode, label] of [
     ['dark', /^(深色|Dark)$/],
     ['light', /^(浅色|Light)$/]
   ]) {
-    ctx.step(`切换界面主题并真实重启 ${mode}`)
-    await openAppearance(ctx.page)
-    const button = ctx.page.getByRole('radio', { name: label }).filter({ visible: true })
+    ctx.step(`打开外观设置 ${mode}`)
+    const theme = await openAppearance(ctx.page)
+    ctx.step(`切换界面主题 ${mode}`)
+    const button = theme.getByRole('radio', { name: label })
     await button.click()
     const readMode = async () => {
       const state = await readAppearance(ctx.page)
       return state.mode === mode && state.dark === (mode === 'dark') && state
     }
+    ctx.step(`读回界面主题和令牌 ${mode}`)
     const before = await until(readMode)
     snapshots.push(before)
     ctx.check(
@@ -50,11 +58,12 @@ export async function appearanceTheme(ctx) {
       before
     )
     await ctx.shot(`重启前的设置 ${mode}`)
+    ctx.step(`真实重启并读回界面主题 ${mode}`)
     await ctx.restart()
     const after = await until(readMode)
     ctx.check(`新进程读回同一主题设置和界面令牌 ${mode}`, isDeepStrictEqual(before, after), after)
-    await openAppearance(ctx.page)
-    await ctx.page.getByRole('radio', { name: label }).filter({ visible: true }).waitFor()
+    const restartedTheme = await openAppearance(ctx.page)
+    await restartedTheme.getByRole('radio', { name: label, checked: true }).waitFor()
     await ctx.shot(`重启后的设置 ${mode}`)
   }
   ctx.check(

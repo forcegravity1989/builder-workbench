@@ -48,7 +48,7 @@ export function diagnostic(error) {
   }
   const where =
     error?.stack?.match(
-      /(?:browser|sharing|clone|navigation|annotate|cycle-cases|cycle-fixture|support|run)\.mjs:\d+:\d+/
+      /(?:appearance-theme|feedback|help-group-shell|browser|sharing|clone|navigation|annotate|cycle-cases|cycle-fixture|support|run)\.mjs:\d+:\d+/
     )?.[0] || '执行环境'
   const kind = /closed|disconnected|Target page/i.test(error?.message)
     ? '页面或进程已退出'
