@@ -51,7 +51,9 @@ import { TaskPageSurface } from './Surface'
 export default function TaskPage(): React.JSX.Element {
   const selection = useTaskPageRepoSelection(useTaskPageStoreBindings())
   const { pageData, selectedRepos } = selection
-  const explicitCodeHub = pageData.taskSource === 'codehub' || !!pageData.openCodeHubTask
+  const explicitCodeHub =
+    !!pageData.openCodeHubTask ||
+    (pageData.taskSource === 'codehub' && !!pageData.workbenchTaskScope)
   const implicitCodeHub = isImplicitCodeHubTaskPage({ pageData, selectedRepos })
   return isWorkbenchShell() && (explicitCodeHub || implicitCodeHub) ? (
     <CodeHubTaskPage selection={selection} />

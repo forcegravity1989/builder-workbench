@@ -11,22 +11,15 @@ export type CodeHubTaskPageEntry = {
   openJiraIssue?: unknown
 }
 
-/**
- * Implicit CodeHub entry: no other entry named the page, and every selected repo is CodeHub.
- *
- * Why no CLI preflight (#876): task data is always read by the desktop CLI/account (#641), while
- * the preflight status follows the focused workspace's host. For a team project on a remote
- * runtime that status describes the teammate's machine, so gating on it sent the page into the
- * GitHub channel, where every CodeHub repo failed with "GitHub repository identity is unavailable".
- * A missing local CLI now surfaces as the CodeHub page's own error instead of a wrong provider.
- */
+// A remembered list source cannot override the project's remote. Detail and
+// scoped entries have their own binding. CLI availability never decides routing.
 export function isImplicitCodeHubTaskPage(input: {
   pageData: CodeHubTaskPageEntry
   selectedRepos: readonly Repo[]
 }): boolean {
   const { pageData, selectedRepos } = input
   return (
-    !pageData.taskSource &&
+    (!pageData.taskSource || ['github', 'codehub'].includes(pageData.taskSource)) &&
     !pageData.workbenchTaskScope &&
     !pageData.openGitHubWorkItem &&
     !pageData.openGitLabWorkItem &&
@@ -35,4 +28,14 @@ export function isImplicitCodeHubTaskPage(input: {
     selectedRepos.length > 0 &&
     selectedRepos.every((repo) => isCodeHubGitRemote(repo.gitRemoteIdentity))
   )
+}
+
+export function partitionTaskRepos(repos: Repo[]) {
+  const codehubRepos: Repo[] = []
+  const nativeRepos: Repo[] = []
+  for (const repo of repos) {
+    const group = isCodeHubGitRemote(repo.gitRemoteIdentity) ? codehubRepos : nativeRepos
+    group.push(repo)
+  }
+  return { codehubRepos, nativeRepos }
 }
