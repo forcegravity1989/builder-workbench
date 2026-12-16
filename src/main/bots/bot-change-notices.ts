@@ -38,7 +38,7 @@ export class BotChangeNotices {
   /** A bot, its automations or the work that feeds its Activity may have changed: these bots (all
    *  when unnamed), and this kind of change (any when unnamed). */
   changed(scope: BotChangeScope = {}): void {
-    if (!this.deps.hasBots()) {
+    if (!this.deps.hasBots() && !scope.kinds?.includes('groups')) {
       return
     }
     this.pending ??= pendingBotChanges()

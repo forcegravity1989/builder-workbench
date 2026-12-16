@@ -29263,8 +29263,6 @@
     },
     "groups": {
       "handoffsPaused": "{{count}} devirden sonra duraklatıldı. Devam etmek için yanıtlayın.",
-      "needsLocalBot": "Bu grubun bu bilgisayarda en az bir botu olmalı.",
-      "pickLocalBot": "Bu bilgisayardaki bir botu seçin",
       "newGroup": "Yeni grup",
       "pairedComputersOnly": "Gruplara yalnızca eşlenmiş bilgisayarlardan bot eklenebilir.",
       "remoteAsked": "{{computer}} üzerinde soruldu",

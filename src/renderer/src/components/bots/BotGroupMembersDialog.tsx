@@ -1,7 +1,6 @@
 import { botErrorText } from './bot-presentation'
 import { translate } from '@/i18n/i18n'
 import { botRefKey } from '@/lib/bot-hosts'
-import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { useTranslate } from '@/i18n/use-translate'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -20,18 +19,14 @@ import { openBotGroup } from '@/lib/bot-group-catalog'
 import { refreshBotGroups } from '@/lib/bot-group-list'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { Bot } from '../../../../shared/bot-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { planBotGroupSaveTarget } from '../../../../shared/bots/bot-group-cross-host'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
 import { useBotPurposes } from './use-bot-purposes'
 import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
 import { BotPickFilter, BotPickRows, FILTER_FROM, filterByName } from './BotPickList'
 import { BotGroupFaceCluster } from './BotGroupFaceCluster'
-import {
-  groupMemberKeys,
-  mixable,
-  remoteRoster,
-  withUnlistedMembers
-} from './bot-group-members-dialog-roster'
+import { saveBotGroupMembers } from './bot-group-cross-host-save'
+import { groupMemberKeys, mixable, withUnlistedMembers } from './bot-group-members-dialog-roster'
 import {
   BOT_GROUP_NAME_MAX_LENGTH,
   botGroupMissing,
@@ -52,9 +47,9 @@ export function BotGroupMembersDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const listedBots = useBots()
-  // A room on this computer can also hold bots on paired computers; a paired server's room holds
-  // only that server's bots. A paired web window's bots all live on its one server.
-  const canMix = !isPairedWebClientWindow() && (!group || group.hostId === LOCAL_EXECUTION_HOST_ID)
+  // In desktop windows, any group (local or hosted on a paired computer) can mix bots across
+  // this computer and paired computers; a paired web window's bots all live on its one server.
+  const canMix = !isPairedWebClientWindow()
   // In a room here, a remote member whose computer isn't listed now still shows, so it can be
   // removed. Elsewhere (another computer's room, a paired web window) the remote roster isn't shown.
   const allBots = useMemo(
@@ -84,17 +79,13 @@ export function BotGroupMembersDialog({
   const defaultName = allBots.find((bot) => botRefKey(bot) === defaultKey)?.name
   const order = botGroupPickOrder(savedKeys, selected)
   const picked = order.flatMap((key) => allBots.find((bot) => botRefKey(bot) === key) ?? [])
-  const pickHosts = new Set(picked.map((bot) => bot.hostId))
-  // Bots on several computers make a room here, which needs one of this computer's own.
-  const hostedHere = group ? group.hostId === LOCAL_EXECUTION_HOST_ID : pickHosts.size > 1
-  const needsLocal =
-    canMix && hostedHere && order.length > 0 && !pickHosts.has(LOCAL_EXECUTION_HOST_ID)
+  const savePlan = planBotGroupSaveTarget({
+    group,
+    pickedHostIds: picked.map((bot) => bot.hostId),
+    canMix
+  })
   const suggestion = name ? null : suggestGroupName(picked.map((bot) => bot.name))
-  const missing = needsLocal
-    ? group
-      ? t('bots.groups.needsLocalBot', 'This group needs at least one bot on this computer.')
-      : t('bots.groups.pickLocalBot', 'Pick a bot on this computer')
-    : missingText(botGroupMissing(order.length, name, group !== undefined))
+  const missing = missingText(botGroupMissing(order.length, name, group !== undefined))
   // Editing saves only a real change: a new name, or other members or order.
   const unchanged =
     group !== undefined && botGroupUnchanged({ name: group.name, botIds: savedKeys }, name, order)
@@ -140,28 +131,29 @@ export function BotGroupMembersDialog({
     }
     setSaving(true)
     try {
-      // A group whose bots share a computer lives there; one spanning computers lives here.
-      const spans = pickHosts.size > 1 || (group?.remoteMembers?.length ?? 0) > 0
-      const host = group ?? (spans ? { hostId: LOCAL_EXECUTION_HOST_ID } : picked[0])
-      const local = picked.filter((bot) => bot.hostId === host.hostId)
-      const remoteBots =
-        canMix && host.hostId === LOCAL_EXECUTION_HOST_ID
-          ? remoteRoster(order, allBots, group)
-          : undefined
-      const roster = {
-        name: name.trim(),
-        botIds: local.map((bot) => bot.id),
-        // Sent only where a room spans computers, so a same-computer room's call is as before.
-        ...(spans && remoteBots ? { remoteBots } : {})
-      }
-      const { group: saved } = await callBotGroupRpc<{ group: BotGroup }>(
-        host,
-        group ? 'bots.groups.update' : 'bots.groups.create',
-        group ? { groupId: group.id, revision: group.revision, ...roster } : roster
-      )
+      const {
+        group: saved,
+        openedAsNew,
+        previousDeleteFailed
+      } = await saveBotGroupMembers({
+        group,
+        name,
+        order,
+        picked,
+        allBots,
+        plan: savePlan
+      })
       await refreshBotGroups()
       onClose()
-      if (!group) {
+      if (previousDeleteFailed) {
+        toast.warning(
+          t(
+            'bots.groups.crossHostPreviousCleanupFailed',
+            'Created the cross-host group on this computer, but could not remove the old single-host group.'
+          )
+        )
+      }
+      if (openedAsNew) {
         openCreatedGroup(saved)
       }
     } catch (error) {
@@ -299,6 +291,14 @@ export function BotGroupMembersDialog({
                 ))
               : shownBots.map((bot) => renderMember(bot))}
           </BotPickRows>
+          {savePlan.action === 'promote-to-local' ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t(
+                'bots.groups.crossHostPromoteNotice',
+                'Cross-host groups are coordinated on this computer with all selected bots.'
+              )}
+            </p>
+          ) : null}
           {someElsewhere ? (
             <p id="bot-group-same-computer" className="mt-2 text-xs text-muted-foreground">
               {canMix

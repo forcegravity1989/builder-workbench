@@ -30059,7 +30059,6 @@
       "pickTwo": "Sélectionnez au moins 2 bots",
       "sameComputer": "Les bots d’un groupe doivent être sur le même ordinateur.",
       "pairedComputersOnly": "Les groupes ne peuvent ajouter que des bots provenant d’ordinateurs associés.",
-      "needsLocalBot": "Ce groupe a besoin d’au moins un bot sur cet ordinateur.",
       "thisComputer": "Cet ordinateur",
       "remoteNeedsChat": "Ouvrez une fois un chat avec {{name}}, puis ajoutez-le au groupe.",
       "remoteReplied": "A répondu sur {{computer}}",
@@ -30104,8 +30103,7 @@
       "starting": "Démarrage…",
       "notStarted": "Non démarré",
       "renameThreadNeedsHostUpdate": "Mettez à jour Orca sur {{host}} pour renommer les fils.",
-      "peerReadItems": "{{bot}} a lu une mise à jour de ses éléments",
-      "pickLocalBot": "Choisissez un bot sur cet ordinateur"
+      "peerReadItems": "{{bot}} a lu une mise à jour de ses éléments"
     },
     "import": {
       "nudgeOne": "Nous avons trouvé un bot dans {{app}}.",

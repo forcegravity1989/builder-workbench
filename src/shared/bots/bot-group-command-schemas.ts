@@ -14,11 +14,20 @@ const Room = lazyZodSchema(() => GroupId.extend({ threadId: z.string().min(1).op
 const Revision = lazyZodSchema(() => GroupId.extend({ revision: z.number().int().positive() }))
 
 export const BotGroupCreate = lazyZodSchema(() =>
-  z.object({
-    name: BotNameSchema,
-    botIds: z.array(z.string().min(1)).min(1).max(32),
-    remoteBots: RemoteBots.optional()
-  })
+  z
+    .object({
+      name: BotNameSchema,
+      botIds: z.array(z.string().min(1)).max(32),
+      remoteBots: RemoteBots.optional()
+    })
+    .refine(
+      (value) => value.botIds.length + (value.remoteBots?.length ?? 0) >= 1,
+      'Pick at least one bot.'
+    )
+    .refine(
+      (value) => value.botIds.length + (value.remoteBots?.length ?? 0) <= 32,
+      'A group can hold at most 32 bots.'
+    )
 )
 
 export const BotGroupRead = lazyZodSchema(() =>
@@ -30,7 +39,7 @@ export const BotGroupRead = lazyZodSchema(() =>
 export const BotGroupUpdate = lazyZodSchema(() =>
   Revision.extend({
     name: BotNameSchema.optional(),
-    botIds: z.array(z.string().min(1)).min(1).max(32).optional(),
+    botIds: z.array(z.string().min(1)).max(32).optional(),
     /** The whole remote roster when present; absent keeps it. */
     remoteBots: RemoteBots.optional(),
     replyMode: BotGroupReplyMode.optional()

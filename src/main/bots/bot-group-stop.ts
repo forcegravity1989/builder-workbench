@@ -46,9 +46,13 @@ export function stopBotGroup(
         : { members })
     })
     groups.changed(group.id)
+    const localToStop = previous.members.filter(stopping)
+    if (localToStop.length === 0) {
+      return []
+    }
     const host = await requireStructuredHost(groups.runtime)
     return Promise.all(
-      previous.members.filter(stopping).map(({ sessionId }) =>
+      localToStop.map(({ sessionId }) =>
         host.cancel(
           { callerKey: `bot-group-stop:${groupId}` },
           {

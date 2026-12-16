@@ -30510,8 +30510,6 @@
       "pickTwo": "Elige 2 o más bots",
       "sameComputer": "Los bots de un grupo deben estar en el mismo equipo.",
       "pairedComputersOnly": "Los grupos solo pueden añadir bots de ordenadores emparejados.",
-      "needsLocalBot": "Este grupo necesita al menos un bot en este ordenador.",
-      "pickLocalBot": "Elige un bot de este equipo",
       "thisComputer": "Este ordenador",
       "remoteNeedsChat": "Abre un chat con {{name}} una vez y luego añádelo al grupo.",
       "remoteReplied": "Respondió en {{computer}}",

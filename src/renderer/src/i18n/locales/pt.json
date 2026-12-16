@@ -30225,8 +30225,6 @@
     },
     "groups": {
       "handoffsPaused": "Pausado após {{count}} repasses. Responda para continuar.",
-      "needsLocalBot": "Este grupo precisa de pelo menos um bot neste computador.",
-      "pickLocalBot": "Escolha um bot neste computador",
       "newGroup": "Novo grupo",
       "peerReadItems": "{{bot}} leu uma atualização dos itens dele",
       "pairedComputersOnly": "Os grupos só podem adicionar bots de computadores pareados.",
