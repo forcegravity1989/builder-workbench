@@ -149,8 +149,6 @@
         "labelCount_other": "{{count}} labels",
         "memberCount_one": "{{count}} member",
         "memberCount_other": "{{count}} members",
-        "projectsFailedToLoad_one": "{{failed}} of {{count}} project failed to load",
-        "projectsFailedToLoad_other": "{{failed}} of {{count}} projects failed to load",
         "shownCount_one": "{{count}} shown",
         "shownCount_other": "{{count}} shown"
       },
@@ -2628,6 +2626,14 @@
     "overflow_unknown_thread": "Missing session identifier",
     "overflow_unsupported_input": "A full input list is required",
     "overflow_wire_budget": "The request still exceeds the upload limit"
+  },
+  "codexRetry": {
+    "corrupt": "The history summary is damaged",
+    "expired": "The history summary has expired",
+    "legacy": "The previous summary could not be verified after the upgrade",
+    "missing": "No history summary was found",
+    "unavailable": "The summary cache is temporarily unavailable",
+    "unmatched": "The summarized history could not be located"
   },
   "components": {
     "RepositoryBrowserProfileSection": {

@@ -226,10 +226,9 @@ function setOptions(select, all, items) {
 
 function drawViews() {
   const teamOptions = bound.map((id) => [id, groupById(id).name])
-  for (const select of [$('#wall-team'), $('#workspace-team')]) {
-    setOptions(select, '全部团队', teamOptions)
-    select.disabled = !bound.length
-  }
+  const workspaceTeam = $('#workspace-team')
+  setOptions(workspaceTeam, '全部团队', teamOptions)
+  workspaceTeam.disabled = !bound.length
   const accessible = visibleSources('')
   const hosts = [...new Set(accessible.map(hostLabel))]
   setOptions(
@@ -245,15 +244,14 @@ function drawViews() {
 
 function drawWall() {
   const query = $('#project-search').value.trim().toLowerCase()
-  const team = $('#wall-team').value
-  const sources = visibleSources(team).filter(
+  const sources = visibleSources('').filter(
     (project) =>
       project.name.toLowerCase().includes(query) &&
       (source === 'all' || project.source === source) &&
       (type === 'all' || project.type === type)
   )
   const status = $('#wall-directory-status')
-  const unreadCount = team ? Number(unread.has(team)) : unread.size
+  const unreadCount = unread.size
   status.hidden = unreadCount === 0
   status.textContent = unreadCount ? `${unreadCount} 个团队目录暂不可读。` : ''
   $('#count').textContent = `${new Set(sources.map(repoKey)).size} 个项目`
@@ -275,7 +273,7 @@ function drawWall() {
       <div class="wall-grid">${entries.map(card).join('')}</div>
     </section>`
   }
-  const readable = bound.filter((id) => !unread.has(id) && (!team || id === team))
+  const readable = bound.filter((id) => !unread.has(id))
   const teamSources = sources.filter((project) => project.type === 'team')
   $('#projects').innerHTML =
     readable
@@ -286,19 +284,16 @@ function drawWall() {
         )
       )
       .join('') +
-      (team
-        ? ''
-        : section(
-            '未登记的本机团队项目',
-            teamSources.filter(
-              (project) =>
-                project.source === 'local' && !bound.some((id) => sharedInGroup(project, id))
-            )
-          ) +
-          section(
-            '个人项目',
-            sources.filter((project) => project.type === 'personal')
-          )) || '<p class="empty">没有符合条件的项目。</p>'
+      section(
+        '未登记的本机团队项目',
+        teamSources.filter(
+          (project) => project.source === 'local' && !bound.some((id) => sharedInGroup(project, id))
+        )
+      ) +
+      section(
+        '个人项目',
+        sources.filter((project) => project.type === 'personal')
+      ) || '<p class="empty">没有符合条件的项目。</p>'
 }
 
 function card([project, ...otherSources]) {
@@ -703,7 +698,7 @@ function startScene(scene, trigger) {
         ? [...defaults.bound, '310112']
         : [...defaults.bound, ...unread]
   active = bound[0] ?? null
-  for (const id of ['wall-team', 'workspace-team', 'workspace-host', 'workspace-project']) {
+  for (const id of ['workspace-team', 'workspace-host', 'workspace-project']) {
     $(`#${id}`).value = ''
   }
   switchPage(scene === 'workspace')
@@ -794,7 +789,6 @@ teamButton.onclick = () => {
 }
 $('#close-dialog').onclick = cancelPanel
 $('#project-search').oninput = drawWall
-$('#wall-team').onchange = drawWall
 $('#open-wall').onclick = () => switchPage(false)
 $('#open-workspace').onclick = () => switchPage(true)
 $('#workspace-options-button').onclick = () =>

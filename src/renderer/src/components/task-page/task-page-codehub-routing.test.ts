@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { isImplicitCodeHubTaskPage } from './task-page-codehub-routing'
+import { partitionTaskRepos, isImplicitCodeHubTaskPage } from './task-page-codehub-routing'
 
 function repo(id: string, remoteUrl?: string, canonicalKey?: string): Repo {
   return {
@@ -38,7 +38,12 @@ describe('isImplicitCodeHubTaskPage', () => {
     expect(isImplicitCodeHubTaskPage({ pageData: {}, selectedRepos: [gitHubRepo] })).toBe(false)
   })
 
-  it('does not hijack a mixed selection', () => {
+  it('routes each project once in a mixed selection', () => {
+    const remote = repo('remote', undefined, codeHubCanonical)
+    expect(partitionTaskRepos([remote, gitHubRepo])).toEqual({
+      nativeRepos: [gitHubRepo],
+      codehubRepos: [remote]
+    })
     expect(
       isImplicitCodeHubTaskPage({
         pageData: {},
@@ -47,10 +52,10 @@ describe('isImplicitCodeHubTaskPage', () => {
     ).toBe(false)
   })
 
-  it('does not hijack an explicit task source or detail entry', () => {
+  it('ignores remembered GitHub for CodeHub lists but respects bound entries', () => {
     const selectedRepos = [repo('remote', codeHubRemote)]
     expect(isImplicitCodeHubTaskPage({ pageData: { taskSource: 'github' }, selectedRepos })).toBe(
-      false
+      true
     )
     for (const entry of [
       { openGitHubWorkItem: {} },
