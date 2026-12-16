@@ -7,11 +7,11 @@ const TEAM_SPACE_STORAGE_KEY = 'bw:team-space-id'
 const TEAM_NAME_STORAGE_KEY = 'bw:team-name'
 const TEAM_BINDINGS_STORAGE_KEY = 'bw:team-bindings'
 
-let teamDirectoryRevision = 0
+let directoryRevision = 0
 const teamDirectoryListeners = new Set<() => void>()
 
 export function notifyTeamDirectoryChanged(): void {
-  teamDirectoryRevision += 1
+  directoryRevision += 1
   teamDirectoryListeners.forEach((listener) => listener())
 }
 
@@ -20,8 +20,12 @@ function subscribeTeamDirectory(listener: () => void): () => void {
   return () => teamDirectoryListeners.delete(listener)
 }
 
+export function teamDirectoryRevision(): number {
+  return directoryRevision
+}
+
 export function useTeamDirectoryRevision(): number {
-  return useSyncExternalStore(subscribeTeamDirectory, () => teamDirectoryRevision)
+  return useSyncExternalStore(subscribeTeamDirectory, teamDirectoryRevision)
 }
 
 export type TeamBinding = { groupId: string; spaceId: string; name: string }
