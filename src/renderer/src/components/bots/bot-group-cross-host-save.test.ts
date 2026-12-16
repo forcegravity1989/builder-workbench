@@ -16,7 +16,7 @@ import {
   buildOwnerRemoteRoster,
   mappedGroupMemberKeys,
   withMappedUnlistedMembers
-} from './bot-group-cross-host-save'
+} from '@/workbench/bots/bot-group-cross-host-save'
 
 function makeBot(id: string, name: string, hostId: ExecutionHostId): Bot {
   return stampBotHost(hostId, {
