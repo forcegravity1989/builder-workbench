@@ -19,7 +19,7 @@ const created = {
   id: 'share-a',
   url: `${SERVER_URL}/s/share-a`,
   editToken: 'edit-a',
-  expiresAt: '2026-12-16T00:00:00.000Z'
+  expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
 }
 
 describe('createShareService', () => {
