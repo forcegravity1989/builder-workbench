@@ -1,0 +1,19 @@
+.claude/skills/orca-sync-eval/feedback.mjs
+  s_691eed081f1aae::t_2ec9433c5170f2 13,58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "efb5cca669e1936cdc27c3ff53ced956f16ca46e",
+  "prompts": {},
+  "sessions": {
+    "s_691eed081f1aae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cb2-cfef-7850-9031-e23bbbc3b0f5",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
