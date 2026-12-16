@@ -234,31 +234,37 @@ export async function survey(ctx, caseId, extended) {
         ...(item.kind === 'git' ? { externalWorktreeVisibility: 'show' } : {})
       })
       await state().fetchWorktrees(added.id, { requireAuthoritative: true })
-      const worktrees = state().worktreesByRepo[added.id] ?? []
       list.push({
         id: added.id,
         name: added.displayName,
-        trees: worktrees.map(({ id, displayName, path }) => ({ id, displayName, path }))
+        expectedTrees: item.trees.map(({ name }) => name)
       })
     }
     return list
   }, fixtures)
   await page.waitForFunction(
-    () =>
-      Array.from(document.querySelectorAll('[data-worktree-id]')).some((el) =>
-        el.dataset.worktreeId.endsWith('/alpha-bound')
-      ),
-    null,
+    (list) => {
+      const { worktreesByRepo } = window.__store.getState()
+      return list.every(({ id, expectedTrees }) =>
+        expectedTrees.every((name) =>
+          worktreesByRepo[id]?.some(({ path }) => path.replaceAll('\\', '/').endsWith(`/${name}`))
+        )
+      )
+    },
+    setup,
     { timeout: 10000 }
   )
   const bound = await page.evaluate(
-    async ({ list, extended }) => {
-      for (const entry of list) {
-        entry.trees = Array.from(document.querySelectorAll('[role=option][data-worktree-id]'))
-          .map((el) => el.dataset.worktreeId)
-          .filter((id) => id.startsWith(`${entry.id}::`))
-          .map((id) => ({ id, path: id.split('::')[1] }))
-      }
+    async ({ projects, extended }) => {
+      const { worktreesByRepo } = window.__store.getState()
+      const list = projects.map(({ id, name }) => ({
+        id,
+        name,
+        trees: (worktreesByRepo[id] ?? []).map(({ id, path }) => ({
+          id,
+          path: path.replaceAll('\\', '/')
+        }))
+      }))
       const id = list[0].trees.find((tree) => tree.path.endsWith('/alpha-bound'))?.id
       const worktree = await window.api.worktrees.updateMeta({
         worktreeId: id,
@@ -288,7 +294,7 @@ export async function survey(ctx, caseId, extended) {
       await window.__store.getState().fetchWorktrees(list[0].id, { requireAuthoritative: true })
       return { list, worktree, extras }
     },
-    { list: setup, extended }
+    { projects: setup, extended }
   )
   await ctx.shot('合成项目与版本目录')
   return { bound, fixtures, git }

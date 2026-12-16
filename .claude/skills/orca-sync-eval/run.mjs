@@ -98,7 +98,7 @@ async function connect(endpoint = config, restarting = false) {
   const { chromium } = createRequire(path.resolve(target, 'package.json'))('playwright-core')
   const cdpOrigin = `http://127.0.0.1:${endpoint.port}`
   let websocket
-  if (id === 'M084' && restartMode === 'supervised') {
+  if (id === 'M058' || (id === 'M084' && restartMode === 'supervised')) {
     const response = await fetch(`${cdpOrigin}/json/version`, { signal: AbortSignal.timeout(4000) })
     requireFixture(response.ok, '无法读取 CDP 端点')
     websocket = (await response.json()).webSocketDebuggerUrl

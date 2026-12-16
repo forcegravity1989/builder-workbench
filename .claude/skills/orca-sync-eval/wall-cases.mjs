@@ -1,3 +1,4 @@
+import { wallPicker } from './wall-picker.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -92,9 +93,9 @@ async function survey(ctx, selected) {
       return
     }
     ctx.step(scope)
-    await exercise((label, details) => ctx.event(label, details))
+    const coverageGap = await exercise((label, details) => ctx.event(label, details))
     ctx.check('Local scope assertions passed', true)
-    throw new Blocked(remaining[id])
+    throw new Blocked(coverageGap ?? remaining[id])
   }
   const openWall = async () => {
     if (!(await wallScreen.isVisible())) {
@@ -102,52 +103,7 @@ async function survey(ctx, selected) {
     }
     await ready(wallScreen)
   }
-  const localPick = async (name) => {
-    await page.waitForFunction(
-      () => window.__store.getState().activeModal === 'add-repo',
-      null,
-      options
-    )
-    const before = await page.evaluate((root) => {
-      const s = window.__store.getState()
-      const modal = s.modalData
-      window.__store.setState({
-        modalData: {
-          ...modal,
-          entryRequest: {
-            id: Date.now(),
-            kind: 'picked-local-paths',
-            hostId: 'local',
-            paths: [root]
-          }
-        }
-      })
-      return {
-        stayOnProjectWall: modal.stayOnProjectWall ?? false,
-        groupTarget: modal.repoGroupTarget?.label ?? null,
-        groupHost: modal.repoGroupTarget?.hostId ?? null
-      }
-    }, rootFor(name))
-    return before
-  }
-  const waitRegistered = async (name) => {
-    const root = rootFor(name)
-    await page.waitForFunction(
-      (root) =>
-        window.__store
-          .getState()
-          .repos.some(
-            (row) =>
-              row.path.replaceAll('\\', '/').toLowerCase() ===
-              root.replaceAll('\\', '/').toLowerCase()
-          ),
-      root,
-      options
-    )
-    return (await getState()).repos.find(
-      (row) => path.resolve(row.path).toLowerCase() === path.resolve(root).toLowerCase()
-    )
-  }
+  const { localPick, waitRegistered } = wallPicker(page, rootFor, getState, options)
   const settings = async (id) => {
     await openWall()
     await cardOf(id).locator('[data-workbench-edit-charter]').click(options)
@@ -408,7 +364,13 @@ async function survey(ctx, selected) {
       await openWall()
       const add = async (name) => {
         await page.locator('[data-workbench-onboard]').click(options)
-        log(`${name} native add entry`, await localPick(name))
+        const expectedStayOnWall = name === 'picked-git'
+        const picker = await localPick(name, expectedStayOnWall)
+        log(`${name} native add entry`, picker)
+        if (!picker.injected) {
+          ctx.check('Native add entry uses expected project wall mode', false, picker)
+          assert.equal(picker.stayOnProjectWall, expectedStayOnWall)
+        }
         if (name === 'picked-folder') {
           await page.waitForFunction(
             (root) => {
@@ -459,11 +421,36 @@ async function survey(ctx, selected) {
         )
         return snapshot()
       }
-      log('before add', await snapshot())
+      const before = await snapshot()
+      log('before add', before)
       const project = await add('picked-git')
-      log('after Git registration', await waitOpen(project.id))
+      await page.waitForFunction(
+        () => window.__store.getState().activeModal === 'none',
+        null,
+        options
+      )
+      const registered = await snapshot()
+      const projectCardVisible = await cardOf(project.id)
+        .waitFor({ state: 'visible', ...options })
+        .then(
+          () => true,
+          () => false
+        )
+      log('first Git registration stayed on wall', { ...registered, project, projectCardVisible })
       await h.shot('M024-git-registered')
-      await openWall()
+      const stayed =
+        registered.wall &&
+        projectCardVisible &&
+        registered.active === before.active &&
+        JSON.stringify(registered.tabs) === JSON.stringify(before.tabs) &&
+        project.kind === 'git' &&
+        (project.executionHostId ?? 'local') === 'local' &&
+        (project.runtimeEnvironmentId ?? null) === null
+      ctx.check('First Git registration stays on the wall without opening a preset shell', stayed)
+      assert.ok(stayed)
+      if (config.M024?.allowShellActivation !== true) {
+        return `${remaining.M024} Folder admission, settings and card navigation require explicit isolated shell opt-in (M024.allowShellActivation).`
+      }
       const folder = await add('picked-folder')
       const openedFolder = await waitOpen(folder.id)
       log('after folder registration', openedFolder)
@@ -475,12 +462,9 @@ async function survey(ctx, selected) {
         gitText: await cardOf(project.id).innerText(options),
         folderText: await cardOf(folder.id).innerText(options)
       })
-      assert.equal(project.kind, 'git')
       assert.equal(folder.kind, 'folder')
-      for (const entry of [project, folder]) {
-        assert.equal(entry.executionHostId ?? 'local', 'local')
-        assert.equal(entry.runtimeEnvironmentId ?? null, null)
-      }
+      assert.equal(folder.executionHostId ?? 'local', 'local')
+      assert.equal(folder.runtimeEnvironmentId ?? null, null)
       const folderCard = cardOf(folder.id)
       assert(await folderCard.locator('[data-workbench-open-overview]').isDisabled())
       const charterAction = folderCard.locator('[data-workbench-edit-charter]')

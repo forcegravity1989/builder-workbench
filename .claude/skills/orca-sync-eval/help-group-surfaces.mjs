@@ -55,7 +55,7 @@ async function alignedTip(guide, target) {
 }
 
 export const guidedSurfaces = (ctx) =>
-  runHelp(ctx, 'M157', async ({ page, out, shot, record, setStep }) => {
+  runHelp(ctx, 'M157', async ({ page, out, shot, record, reportAssertion, setStep }) => {
     await skipOnboarding(page)
     const fixture = path.join(out, 'm157-tour-fixture')
     mkdirSync(fixture)
@@ -106,11 +106,8 @@ export const guidedSurfaces = (ctx) =>
       try {
         await check()
       } catch (error) {
+        reportAssertion(error)
         failures.push(name)
-        record(`${name} error`, {
-          message: error.message,
-          view: await page.evaluate(() => window.__store.getState().activeView)
-        })
         await shot(body, `failure-${failures.length}`).catch(() => {})
       } finally {
         await dismiss(
@@ -248,18 +245,13 @@ export const guidedSurfaces = (ctx) =>
             return 'dismissed on pane switch'
           }
           return (await alignedTip(guide, anchor)) || false
-        }, 3200).catch(async () => ({
-          alignment: 'did not settle',
-          panel: await rectangle(guide),
-          target: await rectangle(anchor)
-        }))
+        }, 3200)
         record('Browser guide after pane switch settled', tracking)
-        if (tracking === 'dismissed on pane switch' || tracking.alignment) {
+        if (tracking === 'dismissed on pane switch') {
           await dismiss(guide)
           await browser(panes[1]).getByRole('button', { name: '浏览器帮助', exact: true }).click()
         }
         await collect(panes[1], '02-right-browser-help')
-        assert.ok(!tracking.alignment, 'Browser guide did not follow the focused pane while open')
       } finally {
         record('Fixture page requests', [...requests])
         await page.evaluate(

@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import { requireFixture } from './support.mjs'
-import { runHelp, showWall, skipOnboarding, until } from './help-group-shell.mjs'
+import { runHelp, samePath, showWall, skipOnboarding, until } from './help-group-shell.mjs'
 
 const version = 'v0.990'
 const label = '验收权限夹具'
@@ -69,14 +76,39 @@ const fixture = (out) => {
   return { w, rev, doc, raw, bare }
 }
 
+function isolatedUserData(config, websocket) {
+  const { userData } = config.M058 ?? {}
+  const expected = path.resolve(config.output, 'profile')
+  requireFixture(
+    typeof userData === 'string' && path.isAbsolute(userData) && samePath(userData, expected),
+    'M058.userData 必须是本轮证据目录下的 profile'
+  )
+  const portFile = path.join(expected, 'DevToolsActivePort')
+  const profile = lstatSync(expected, { throwIfNoEntry: false })
+  const portRecord = lstatSync(portFile, { throwIfNoEntry: false })
+  requireFixture(
+    profile?.isDirectory() &&
+      !profile.isSymbolicLink() &&
+      portRecord?.isFile() &&
+      !portRecord.isSymbolicLink() &&
+      portRecord.nlink === 1 &&
+      samePath(realpathSync.native(portFile), portFile),
+    'M058 需要实际的隔离 profile 目录及端口记录，路径不得经由链接'
+  )
+  const [port, socketPath] = readFileSync(portFile, 'utf8').trimEnd().split(/\r?\n/)
+  requireFixture(
+    port === String(config.port) &&
+      socketPath?.startsWith('/devtools/browser/') &&
+      websocket === `ws://127.0.0.1:${config.port}${socketPath}`,
+    'M058 的隔离 profile 端口记录与本轮浏览器连接不符'
+  )
+  return expected
+}
+
 export const acceptancePermissions = (ctx) =>
   runHelp(ctx, 'M058', async ({ page, out, record, shot, setStep, config }) => {
-    const { userData } = config.M058 ?? {}
+    const userData = isolatedUserData(config, ctx.host.websocket)
     const cliPath = path.join(config.target, 'out/cli/index.js')
-    requireFixture(
-      userData && path.isAbsolute(userData) && existsSync(userData),
-      '配置 M058.userData 为本轮空白隔离实例实际使用的用户数据目录'
-    )
     requireFixture(existsSync(cliPath), '先为被测源码构建 CLI')
     const f = fixture(out)
     setStep('登记隔离项目并初始化流程工作树')

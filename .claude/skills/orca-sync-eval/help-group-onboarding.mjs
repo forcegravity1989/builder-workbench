@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
+import { requireFixture } from './support.mjs'
 import {
   helpItem,
   runHelp,
@@ -23,12 +24,12 @@ export const onboardingCase = (selected) => (ctx) =>
           async () => (await window.api.settings.get()).workspaceDir
         )
         const { workspaceDir: expectedWorkspace, projectsDir } = config.M003 ?? {}
-        assert.ok(
-          expectedWorkspace && path.win32.isAbsolute(expectedWorkspace),
+        requireFixture(
+          typeof expectedWorkspace === 'string' && path.win32.isAbsolute(expectedWorkspace),
           '请配置本机预期默认工作区路径 M003.workspaceDir'
         )
-        assert.ok(
-          projectsDir && path.win32.isAbsolute(projectsDir),
+        requireFixture(
+          typeof projectsDir === 'string' && path.win32.isAbsolute(projectsDir),
           '请配置本机预期默认项目父目录 M003.projectsDir'
         )
         assert.ok(samePath(workspaceDir, expectedWorkspace), workspaceDir)
@@ -37,7 +38,7 @@ export const onboardingCase = (selected) => (ctx) =>
       const initial = await page.evaluate(() => window.api.onboarding.get())
       record('新配置的入门状态', initial)
       if (selected !== 'M012') {
-        assert.equal(initial.closedAt, null, '需要从未完成首次引导的专用配置')
+        requireFixture(initial.closedAt === null, '需要从未完成首次引导的专用配置')
       }
       if (!initial.closedAt) {
         await shot(page.locator('[data-onboarding-modal]'), '01-first-onboarding')
@@ -96,9 +97,8 @@ export const onboardingCase = (selected) => (ctx) =>
               ? { modal: s.activeModal, view: s.activeView }
               : false
           })
-        }, 10000).catch(() => null)
+        }, 10000)
         await shot(page.locator('body'), '03-after-ask')
-        assert.ok(state, '入口点击后未读到窗口或视图变化')
         record('打开入口后的界面', state)
         return '部分验证：实测打开帮助入口，尚未获得实际 Cursor 排查答复'
       }

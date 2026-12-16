@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert, { AssertionError } from 'node:assert/strict'
 import path from 'node:path'
 import { until, requireFixture } from './support.mjs'
 
@@ -17,25 +17,46 @@ export async function runHelp(ctx, id, checks) {
     state.count === 0 && /^zh/i.test(state.lang) && state.visible,
     '需要中文、空项目列表和可见的专用评测实例'
   )
-  const status = await checks({
-    page,
-    config,
-    launch: () => ctx.restart(),
-    out: path.resolve(config.output, config.stage, id),
-    shot: (locator, label) => ctx.shot(label, locator),
-    record: (label, actual) => ctx.event(label, actual),
-    setStep: (label) => ctx.step(label)
-  })
-  ctx.check('已执行实测断言', true)
-  if (status !== '通过') {
-    ctx.issue('覆盖缺口', status)
+  let step = id
+  let assertionFailed = false
+  const reportAssertion = (error) => {
+    if (!(error instanceof AssertionError)) {
+      throw error
+    }
+    assertionFailed = true
+    const location = error.stack?.match(/help-group[\w-]*\.mjs:\d+:\d+/)?.[0]
+    ctx.check(step, false, location)
+  }
+  try {
+    const status = await checks({
+      page,
+      config,
+      launch: () => ctx.restart(),
+      out: path.resolve(config.output, config.stage, id),
+      shot: (locator, label) => ctx.shot(label, locator),
+      record: (label, actual) => ctx.event(label, actual),
+      reportAssertion,
+      setStep: (label) => {
+        step = label
+        ctx.step(label)
+      }
+    })
+    if (!assertionFailed) {
+      ctx.check('已执行实测断言', true)
+    }
+    if (status !== '通过') {
+      ctx.issue('覆盖缺口', status)
+    }
+  } catch (error) {
+    reportAssertion(error)
+    await ctx.shot(`${step} · 断言失败`)
   }
 }
 
 export async function skipOnboarding(page, confirmRequired = false) {
   const state = await page.evaluate(() => window.api.onboarding.get())
   if (state.closedAt !== null) {
-    assert.ok(!confirmRequired, '初次实例没有资格自动显示首次引导')
+    requireFixture(!confirmRequired, '初次实例没有资格自动显示首次引导')
     return null
   }
   const modal = page.locator('[data-onboarding-modal]')
