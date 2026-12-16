@@ -179,21 +179,7 @@ jobs:
           cache-electron-package: 'true'
 
       - name: Check generated declarative plugin bundles
-        id: plugin-bundles
-        run: |
-          pnpm run generate:plugin-declarative-runtime
-          git diff --exit-code --stat -- resources/plugins/declarative
-
-      - name: Upload regenerated plugin bundles on mismatch
-        if: ${{ failure() && steps.plugin-bundles.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: declarative-plugin-bundles
-          path: resources/plugins/declarative/*.mjs
-
-      - name: Restore checked-in plugin bundles
-        if: ${{ failure() && steps.plugin-bundles.outcome == 'failure' }}
-        run: git restore -- resources/plugins/declarative
+        run: pnpm run generate:plugin-declarative-runtime --check
 
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
