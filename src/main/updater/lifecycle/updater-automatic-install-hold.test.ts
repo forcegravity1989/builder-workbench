@@ -150,9 +150,27 @@ describe('automatic install held for live sessions', () => {
     })
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
 
+    // A window opened while another checkpoint is pending must join a fresh attempt.
+    const lateWindow = testContents()
+    const retry = Promise.withResolvers<() => void>()
+    prepareRendererForUpdate.mockReturnValueOnce(retry.promise)
+    expect(updater.quitAndInstall('manual', undefined, sender)).toEqual({ accepted: true })
+    await vi.advanceTimersByTimeAsync(1000)
+    fullAppWindows.mockReturnValue(
+      [sender, savedWindow, failingWindow, lateWindow].map((webContents) => ({
+        window: { webContents }
+      }))
+    )
+    const releaseRetry = vi.fn()
+    retry.resolve(releaseRetry)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(releaseRetry).toHaveBeenCalledOnce()
+    expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+
     expect(updater.quitAndInstall('manual', undefined, sender)).toEqual({ accepted: true })
     await vi.advanceTimersByTimeAsync(1000)
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledOnce()
+    expect(prepareRendererForUpdate).toHaveBeenCalledWith(lateWindow)
   })
 })
 

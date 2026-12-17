@@ -248,7 +248,9 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     )
     // The requesting renderer already completed its own checkpoint or explicitly discarded its draft.
     const outcomes = await Promise.allSettled(
-      windows.filter((contents) => contents !== sender).map(prepareRendererForUpdate)
+      windows
+        .filter((contents) => contents !== sender)
+        .map((contents) => prepareRendererForUpdate(contents))
     )
     const cancel = () => {
       for (const document of documents.values()) {
