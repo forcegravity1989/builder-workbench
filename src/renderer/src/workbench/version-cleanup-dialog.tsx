@@ -1,3 +1,4 @@
+import { useShallow } from '@/store/shallow'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
@@ -102,9 +103,8 @@ export function VersionCleanupDialog({
   onClose(): void
 }): React.JSX.Element {
   const repos = useAppStore((s) => s.repos)
-  const registered = useAppStore((s) => s.worktreesByRepo)
+  const registered = useAppStore(selectWorktreesByRepo)
   const deleteStateByWorktreeId = useAppStore((s) => s.deleteStateByWorktreeId)
-  const gitStatusByWorktree = useAppStore((s) => s.gitStatusByWorktree)
   const gitStatusReadErrorByWorktree = useAppStore((s) => s.gitStatusReadErrorByWorktree)
   const repoMap = useMemo(
     () => new Map(repos.map((repo) => [repo.id, repo] as [string, Repo])),
@@ -155,6 +155,11 @@ export function VersionCleanupDialog({
   const deleteTargets = useMemo(
     () => rows.filter((row) => row.tree !== null).map((row) => row.tree as Worktree),
     [rows]
+  )
+  const gitStatusByWorktree = useAppStore(
+    useShallow((state) =>
+      Object.fromEntries(deleteTargets.map(({ id }) => [id, state.gitStatusByWorktree[id]]))
+    )
   )
   // 预检状态与原生删除确认单同一来源（同一 hydration 钩子），不另算一套。
   const gitStatusByWorktreeIdentity = useDeleteWorktreeStatusHydration({

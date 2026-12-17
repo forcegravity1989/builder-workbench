@@ -1,5 +1,5 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
-import { getTrustedUIRendererWebContents } from '../ipc/ui'
+import { mainWindowWebContents } from '../window/app-window-registry'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import {
@@ -10,10 +10,7 @@ import {
 } from './local-skills'
 
 function authorize(event: IpcMainInvokeEvent): void {
-  if (
-    event.sender !== getTrustedUIRendererWebContents() ||
-    event.senderFrame !== event.sender.mainFrame
-  ) {
+  if (event.sender !== mainWindowWebContents() || event.senderFrame !== event.sender.mainFrame) {
     throw new Error('仅限本机 Monica 主窗口')
   }
 }

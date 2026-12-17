@@ -1,12 +1,15 @@
 import { expect, type CDPSession, type Page, type TestInfo } from '@stablyai/playwright-test'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
 import {
-  focusActiveTerminalInput,
-  getTerminalContent,
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
+import {
   sendToTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
 import {
   attachTerminalImeBoundaryEvidence,
   disposeTerminalImeBoundaryProbe,

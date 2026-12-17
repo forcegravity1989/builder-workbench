@@ -69,6 +69,8 @@ function Harness({ grantId }: { grantId: string | null }): null {
     containerRef: containerRef as never,
     toolsReady: true,
     isActive: true,
+    browserWorkspaceId: 'browser-workspace',
+    chromeShortcutScope: 'focused',
     documentGeneration: 0
   })
   return null

@@ -109,7 +109,7 @@ export async function networkLocalSkills(): Promise<LocalSkill[]> {
 
 async function scan(refresh = false) {
   const [native, network] = await Promise.all([
-    discoverSkills({ ...(await options()), refresh }),
+    options().then((nativeOptions) => discoverSkills({ ...nativeOptions, refresh })),
     networkLocalSkills()
   ])
   const roots = new Map(native.sources.map((root) => [root.path, root]))

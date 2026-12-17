@@ -22,7 +22,7 @@ export function UpdateCardStateContent({
   errorCard,
   linuxPackageRecovery,
   isLocalBuild,
-  hasStartedDownload,
+  installAfterDownload,
   prefersReducedMotion,
   mediaFailed,
   mediaLoaded,
@@ -41,7 +41,7 @@ export function UpdateCardStateContent({
     diagnostic: string
   } | null
   isLocalBuild: boolean
-  hasStartedDownload: boolean
+  installAfterDownload: boolean
   prefersReducedMotion: boolean
   mediaFailed: boolean
   mediaLoaded: boolean
@@ -125,7 +125,7 @@ export function UpdateCardStateContent({
         />
       )
     }
-    return hasStartedDownload && !status.automaticDownload && !status.requiredByTeam ? (
+    return installAfterDownload && !status.automaticDownload && !status.requiredByTeam ? (
       <div className="p-4">
         <p className="text-sm">{t('auto.components.UpdateCard.09a55c39b5', 'Installing...')}</p>
       </div>
@@ -134,6 +134,7 @@ export function UpdateCardStateContent({
         version={status.version}
         requiredByTeam={status.requiredByTeam}
         requiredByOrca={status.requiredByOrca}
+        automaticInstallHeld={status.automaticInstallHeld}
         onRestart={onInstallRetry}
         onClose={onCollapse}
       />

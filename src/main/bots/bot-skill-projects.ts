@@ -236,14 +236,14 @@ async function scanSelectedSkills(
 /** Projects and individually selected skills share one folder and the same turn notification. */
 async function scanLinkedProjects(
   bot: BotSkillSelection,
-  repos: readonly Repo[]
+  repos: readonly Repo[],
+  disabledSkills?: ReadonlySet<string>
 ): Promise<SkillGroup[]> {
   const scanned = await Promise.all(
     localSkillProjects(bot.skillProjects ?? [], repos).map(async (repo) => {
       const project = await scanSkillProject(repo.path)
-      return project
-        ? [{ name: repo.displayName, repoPath: repo.path, skills: project.skills }]
-        : []
+      const skills = project?.skills.filter((skill) => !disabledSkills?.has(skill.name)) ?? []
+      return skills.length > 0 ? [{ name: repo.displayName, repoPath: repo.path, skills }] : []
     })
   )
   const projects: SkillGroup[] = scanned.flat()
@@ -257,9 +257,10 @@ async function scanLinkedProjects(
 /** These linked projects' skills, read in place for a running chat's list; no folder is touched. */
 export async function linkedSkillListing(
   bot: BotSkillSelection,
-  repos: readonly Repo[]
+  repos: readonly Repo[],
+  disabledSkills?: ReadonlySet<string>
 ): Promise<LinkedSkillListing[]> {
-  return (await scanLinkedProjects(bot, repos)).map(({ skills, ...group }) => ({
+  return (await scanLinkedProjects(bot, repos, disabledSkills)).map(({ skills, ...group }) => ({
     ...group,
     skills: skills.map(({ folder: _folder, ...skill }) => skill)
   }))
@@ -275,11 +276,12 @@ export async function linkedSkillListing(
 export async function linkedSkillProjects(
   bot: BotSkillSelection,
   repos: readonly Repo[],
-  folder: string
+  folder: string,
+  disabledSkills?: ReadonlySet<string>
 ): Promise<LinkedSkills> {
   // Rejects when the folder can't be brought up to date, so no caller takes a partial list.
   const scanned = await serialized(folder, async () => {
-    const projects = await scanLinkedProjects(bot, repos)
+    const projects = await scanLinkedProjects(bot, repos, disabledSkills)
     const links = skillLinks(projects.flatMap((project) => project.skills))
     await syncLinks(join(folder, 'skills'), links)
     await syncLinks(join(folder, '.claude', 'skills'), links)
@@ -298,9 +300,10 @@ export async function linkedSkillProjects(
  *  chats' and item comments' `/` menus reread them. */
 export function relinkBotSkills(
   bot: Pick<Bot, 'id' | 'folderWorkspaceId'> & BotSkillSelection,
-  repos: readonly Repo[]
+  repos: readonly Repo[],
+  disabledSkills?: ReadonlySet<string>
 ): Promise<void> {
-  return linkedSkillProjects(bot, repos, botLinkedSkillsFolder(bot.id))
+  return linkedSkillProjects(bot, repos, botLinkedSkillsFolder(bot.id), disabledSkills)
     .then(
       () => {},
       (error: unknown) => {

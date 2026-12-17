@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createFakeWindowsSecurity } from '../../shared/secure-storage/windows-security-addon.test-fixture'
@@ -10,10 +10,9 @@ import {
 import {
   createAntigravityWindowsCredentialBackend,
   hasAntigravityWindowsCredential,
-  readAntigravityWindowsCredential,
-  readAntigravityWindowsCredentialContents,
-  writeAntigravityWindowsCredential
+  readAntigravityWindowsCredential
 } from './native-windows-credentials'
+import { antigravityUnifiedSessionFlagPath, writeUnifiedSessionFlag } from './native-credential-slot'
 
 const UNIFIED_TARGET = 'gemini:antigravity-unified'
 const LEGACY_TARGET = 'gemini:antigravity'
@@ -51,31 +50,33 @@ function credReadError(win32Code: number): Error & { syscall: string; win32Code:
 }
 
 let dir: string
+const unifiedFlag = () => antigravityUnifiedSessionFlagPath({ userHome: dir, keyringBypassed: false })
 
 beforeEach(() => {
+  vi.stubEnv('AGY_UNIFIED_LOGIN', '1')
   dir = mkdtempSync(join(tmpdir(), 'orca-agy-win-cred-test-'))
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   resetWindowsSecurityLoadForTests()
   rmSync(dir, { recursive: true, force: true })
 })
 
 describe('Windows Antigravity credential target compatibility', () => {
-  it('detects, reads, and writes gemini:antigravity-unified when only the unified target exists', async () => {
+  it('detects and updates the selected unified target using the previous bytes as its CAS baseline', async () => {
     const fake = createFakeWindowsSecurity()
-    const writeSpy = vi.spyOn(fake, 'writeGenericCredential')
+    const compare = vi.spyOn(fake, 'compareAndWriteGenericCredential')
     setWindowsSecurityForTests(fake)
 
     const initial = unifiedPayload('access-unified-1')
     const updated = unifiedPayload('access-unified-2')
     fake.writeGenericCredential(UNIFIED_TARGET, 'antigravity-unified', Buffer.from(initial))
-    writeSpy.mockClear()
+    await writeUnifiedSessionFlag(unifiedFlag())
 
-    expect(await hasAntigravityWindowsCredential()).toBe(true)
-    expect(await readAntigravityWindowsCredentialContents()).toBe(initial)
-    expect(await readAntigravityWindowsCredential()).toMatchObject({
+    expect(await hasAntigravityWindowsCredential(UNIFIED_TARGET)).toBe(true)
+    expect(await readAntigravityWindowsCredential(UNIFIED_TARGET)).toMatchObject({
       contents: initial,
       authMethod: 'consumer',
       accessToken: 'access-unified-1',
@@ -83,114 +84,80 @@ describe('Windows Antigravity credential target compatibility', () => {
     })
 
     const backend = createAntigravityWindowsCredentialBackend(dir, () => false)
-    expect(await backend.read()).toMatchObject({
-      contents: initial,
-      accessToken: 'access-unified-1'
-    })
-
+    expect(await backend.read()).toMatchObject({ contents: initial })
     await backend.write(updated, initial)
-    expect(writeSpy).toHaveBeenCalledWith(
+    expect(compare).toHaveBeenCalledWith(
       UNIFIED_TARGET,
       'antigravity-unified',
-      Buffer.from(updated, 'utf8')
+      Buffer.from(updated),
+      Buffer.from(initial)
     )
-    expect(new TextDecoder().decode(fake.readGenericCredential(UNIFIED_TARGET)!)).toBe(updated)
+    expect(fake.readGenericCredential(UNIFIED_TARGET)).toEqual(Buffer.from(updated))
     expect(fake.readGenericCredential(LEGACY_TARGET)).toBeNull()
   })
 
-  it('falls back to legacy gemini:antigravity for detection, reads, and account-switch writes', async () => {
+  it('falls back to legacy for detection and refuses to overwrite a credential changed during CAS', async () => {
     const fake = createFakeWindowsSecurity()
-    const writeSpy = vi.spyOn(fake, 'writeGenericCredential')
     setWindowsSecurityForTests(fake)
 
     const initial = legacyPayload('access-legacy-1')
-    const updated = legacyPayload('access-legacy-2')
+    const refreshed = legacyPayload('access-legacy-refresh')
     fake.writeGenericCredential(LEGACY_TARGET, 'antigravity', Buffer.from(initial))
-    writeSpy.mockClear()
 
     expect(await hasAntigravityWindowsCredential()).toBe(true)
-    expect(await readAntigravityWindowsCredentialContents()).toBe(initial)
-    expect(await readAntigravityWindowsCredential()).toMatchObject({
-      contents: initial,
-      accessToken: 'access-legacy-1'
-    })
+    expect(await readAntigravityWindowsCredential()).toMatchObject({ contents: initial })
 
     const backend = createAntigravityWindowsCredentialBackend(dir, () => false)
-    expect(await backend.read()).toMatchObject({
-      contents: initial,
-      accessToken: 'access-legacy-1'
-    })
-
-    await backend.write(updated, initial)
-    expect(writeSpy).toHaveBeenCalledWith(
-      LEGACY_TARGET,
-      'antigravity',
-      Buffer.from(updated, 'utf8')
-    )
-    expect(new TextDecoder().decode(fake.readGenericCredential(LEGACY_TARGET)!)).toBe(updated)
+    expect(await backend.read()).toMatchObject({ contents: initial })
+    await expect(
+      backend.write(legacyPayload('access-legacy-2'), initial, () => {
+        fake.writeGenericCredential(LEGACY_TARGET, 'antigravity', Buffer.from(refreshed))
+      })
+    ).rejects.toThrow('credential changed during selection')
+    expect(fake.readGenericCredential(LEGACY_TARGET)).toEqual(Buffer.from(refreshed))
     expect(fake.readGenericCredential(UNIFIED_TARGET)).toBeNull()
   })
 
-  it('prefers gemini:antigravity-unified when both targets exist, and falls back to legacy if unified is unreadable', async () => {
+  it('follows the active slot when both Windows credential targets are populated', async () => {
     const fake = createFakeWindowsSecurity()
-    const writeSpy = vi.spyOn(fake, 'writeGenericCredential')
     setWindowsSecurityForTests(fake)
 
     const unified = unifiedPayload('access-unified')
     const legacy = legacyPayload('access-legacy')
-    const nextUnified = unifiedPayload('access-unified-next')
+    const nextLegacy = legacyPayload('access-legacy-next')
     fake.writeGenericCredential(UNIFIED_TARGET, 'antigravity-unified', Buffer.from(unified))
     fake.writeGenericCredential(LEGACY_TARGET, 'antigravity', Buffer.from(legacy))
-    writeSpy.mockClear()
-
-    expect(await hasAntigravityWindowsCredential()).toBe(true)
-    expect(await readAntigravityWindowsCredential()).toMatchObject({
-      contents: unified,
-      accessToken: 'access-unified'
-    })
+    await writeUnifiedSessionFlag(unifiedFlag())
 
     const backend = createAntigravityWindowsCredentialBackend(dir, () => false)
-    expect(await backend.read()).toMatchObject({ contents: unified, accessToken: 'access-unified' })
+    expect(await backend.read()).toMatchObject({ contents: unified })
+    await backend.write(nextLegacy, unified)
+    expect(existsSync(unifiedFlag())).toBe(false)
+    expect(await backend.read()).toMatchObject({ contents: nextLegacy })
+    expect(await readAntigravityWindowsCredential(UNIFIED_TARGET)).toMatchObject({ contents: unified })
+    expect(await readAntigravityWindowsCredential(LEGACY_TARGET)).toMatchObject({
+      contents: nextLegacy
+    })
 
-    await backend.write(nextUnified, unified)
-    expect(writeSpy).toHaveBeenCalledWith(
-      UNIFIED_TARGET,
-      'antigravity-unified',
-      Buffer.from(nextUnified, 'utf8')
-    )
-    expect(new TextDecoder().decode(fake.readGenericCredential(UNIFIED_TARGET)!)).toBe(nextUnified)
-    expect(new TextDecoder().decode(fake.readGenericCredential(LEGACY_TARGET)!)).toBe(legacy)
-
-    // Undecodable unified blob falls back to valid legacy credential.
     fake.writeGenericCredential(UNIFIED_TARGET, 'antigravity-unified', Buffer.from('not-json'))
-    expect(await backend.read()).toMatchObject({ contents: legacy, accessToken: 'access-legacy' })
+    expect(await readAntigravityWindowsCredential()).toMatchObject({ contents: nextLegacy })
   })
 
-  it('reports absent when neither target exists and creates gemini:antigravity-unified on fresh write', async () => {
+  it('publishes the unified flag after staging a fresh login without an existing keyring slot', async () => {
     const fake = createFakeWindowsSecurity()
-    const writeSpy = vi.spyOn(fake, 'writeGenericCredential')
+    const blindWrite = vi.spyOn(fake, 'writeGenericCredential')
     setWindowsSecurityForTests(fake)
 
     expect(await hasAntigravityWindowsCredential()).toBe(false)
-    expect(await readAntigravityWindowsCredentialContents()).toBeNull()
     expect(await readAntigravityWindowsCredential()).toBeNull()
 
     const backend = createAntigravityWindowsCredentialBackend(dir, () => false)
     expect(await backend.read()).toBeNull()
-
     const fresh = unifiedPayload('access-fresh')
     await backend.write(fresh, null)
-    expect(writeSpy).toHaveBeenCalledWith(
-      UNIFIED_TARGET,
-      'antigravity-unified',
-      Buffer.from(fresh, 'utf8')
-    )
-    expect(new TextDecoder().decode(fake.readGenericCredential(UNIFIED_TARGET)!)).toBe(fresh)
-    expect(fake.readGenericCredential(LEGACY_TARGET)).toBeNull()
-
-    const direct = unifiedPayload('access-direct')
-    await writeAntigravityWindowsCredential(direct)
-    expect(new TextDecoder().decode(fake.readGenericCredential(UNIFIED_TARGET)!)).toBe(direct)
+    expect(blindWrite).not.toHaveBeenCalled()
+    expect(existsSync(unifiedFlag())).toBe(true)
+    expect(await backend.read()).toMatchObject({ contents: fresh })
   })
 
   it('treats CredReadW 1168 as absent and propagates non-1168 read errors when no fallback exists', async () => {
@@ -204,8 +171,8 @@ describe('Windows Antigravity credential target compatibility', () => {
       }
       return Buffer.from(legacyPayload('access-after-1168'))
     })
-    expect(await hasAntigravityWindowsCredential()).toBe(true)
-    expect(await readAntigravityWindowsCredential()).toMatchObject({
+    expect(await hasAntigravityWindowsCredential(UNIFIED_TARGET)).toBe(false)
+    expect(await readAntigravityWindowsCredential(LEGACY_TARGET)).toMatchObject({
       accessToken: 'access-after-1168'
     })
 
@@ -215,9 +182,10 @@ describe('Windows Antigravity credential target compatibility', () => {
       }
       return null
     })
-    await expect(hasAntigravityWindowsCredential()).rejects.toThrow(
+    await expect(hasAntigravityWindowsCredential(UNIFIED_TARGET)).rejects.toThrow(
       'The Antigravity Windows credential store could not be read.'
     )
+    await writeUnifiedSessionFlag(unifiedFlag())
     const backend = createAntigravityWindowsCredentialBackend(dir, () => false)
     await expect(backend.read()).rejects.toThrow(
       'The Antigravity Windows credential store could not be read.'

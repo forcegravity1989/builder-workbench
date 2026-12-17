@@ -259,3 +259,14 @@ export async function readPrivateWindowsCredentialFile(
   }
   return Buffer.from(file.data)
 }
+
+export async function assertPrivateWindowsCredentialDirectory(path: string): Promise<void> {
+  const security = await loadWindowsSecurityAsync()
+  if ('error' in security) {
+    throw new Error('Private Windows credential-file protection is unavailable.')
+  }
+  const dacl = await fileOperation(security, 'getDaclAces', toNamespacedPath(path))
+  if (findPrivateDaclViolation(dacl, security.userSid)) {
+    throw new Error('The Windows credential directory permits access by another user.')
+  }
+}

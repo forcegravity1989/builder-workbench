@@ -1,8 +1,8 @@
-import { getDefaultWorkspaceSession } from '../../src/shared/constants'
+import { getDefaultWorkspaceSession } from '../../src/shared/orca-profiles/constants'
 import type { AppState } from '../../src/renderer/src/store/types'
 import { getRemovedWorktreeIdsAfterAuthoritativeScan } from '../../src/renderer/src/store/slices/worktrees/listing/worktree-host-ownership'
-import { mergeWorktree } from '../../src/main/ipc/worktree-metadata-merge'
-import { createFolderWorktree } from '../../src/main/repo-worktrees'
+import { mergeWorktree } from '../../src/main/ipc/worktrees/metadata/worktree-metadata-merge'
+import { createFolderWorktree } from '../../src/main/workspaces/catalog/repo-worktrees'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,9 +12,9 @@ import {
   makeRepo,
   makeTerminalTab,
   testState
-} from '../../src/main/persistence-test-harness'
+} from '../../src/main/persistence/persistence-test-harness'
 import { buildDetectedGitWorktrees } from '../../src/main/ipc/worktrees/listing/ssh-worktree-fallback'
-import { resolveRepoWorktreeRows } from '../../src/main/runtime/repo-worktree-row-resolution'
+import { resolveRepoWorktreeRows } from '../../src/main/runtime/workspaces/catalog/repo-worktree-row-resolution'
 
 beforeEach(() => {
   testState.dir = mkdtempSync(join(tmpdir(), 'orca-folder-upgrade-store-'))

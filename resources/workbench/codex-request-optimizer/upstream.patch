@@ -1325,3 +1325,30 @@ index 7e1dfec..55b74de 100644
  
      def test_http_native_compaction_uses_small_pre_summary_and_validates_both_uploads(self):
          contexts = [native_context(1, "codex_apps_open_page"), native_context(2, "future_agent_context_v9")]
+diff --git a/packet_inspector/sharing.py b/packet_inspector/sharing.py
+--- a/packet_inspector/sharing.py
++++ b/packet_inspector/sharing.py
+@@ -473,3 +473,3 @@
+ 
+-    def ensure_service(self, address=None, port=None):
++    def ensure_service(self, address=None, port=None, *, expected=None):
+         with self.guard:
+@@ -496,2 +496,5 @@
+                 context, fingerprint = tls_context(address, self.vault)
++                if expected is not None and (fingerprint != expected["fingerprint"] or
++                        hashlib.sha256(credentials["identity"].encode()).hexdigest() != expected["identity_hash"]):
++                    raise SharingError("共享身份已变化，请重新确认共享。")
+                 listener = LANServer((address, port), self, context)
+diff --git a/packet_inspector/shared_egress.py b/packet_inspector/shared_egress.py
+--- a/packet_inspector/shared_egress.py
++++ b/packet_inspector/shared_egress.py
+@@ -161,3 +161,3 @@
+ 
+-    def ensure_service(self, address=None, port=None):
++    def ensure_service(self, address=None, port=None, *, expected=None):
+         with self.guard:
+@@ -173,2 +173,4 @@
+             context, fingerprint = tls_context(address, self.vault, "exit")
++            if expected is not None and fingerprint != expected["fingerprint"]:
++                raise SharingError("共享身份已变化，请重新确认共享。")
+             try:
