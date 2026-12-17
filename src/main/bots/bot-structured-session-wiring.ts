@@ -109,11 +109,11 @@ export function botStructuredSessionWiring(deps: {
     string,
     { selection: BotSkillSelection | null; disabled?: ReadonlySet<string> }
   >()
-  const selection = (bot?: Bot): BotSkillSelection | null => {
+  const selection = (bot: Bot | undefined, store = deps.store()): BotSkillSelection | null => {
     if (!bot) {
       return null
     }
-    const skillProjects = mergeBotEffectiveSkillRepoIds(bot, deps.store())
+    const skillProjects = mergeBotEffectiveSkillRepoIds(bot, store)
     return skillProjects.length || bot.skillProjects || bot.localSkillIds
       ? { skillProjects, localSkillIds: bot.localSkillIds, agent: bot.agent }
       : null
@@ -184,15 +184,16 @@ export function botStructuredSessionWiring(deps: {
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
   const syncLinkedSkills = async (bot: Bot) => {
     const store = deps.store()
-    const ids = mergeBotEffectiveSkillRepoIds(bot, store)
+    // Project membership may change while scanning. Record exactly what the agent loaded.
+    const scanned = selection(bot, store)
     const disabled = getBotProjectDisabledSkills(bot, store)
     const linked = await linkedSkillProjects(
-      { ...bot, skillProjects: ids },
+      scanned ?? {},
       store.getRepos(),
       botLinkedSkillsFolder(bot.id),
       disabled
     )
-    return { linked, ids, disabled }
+    return { linked, scanned, disabled }
   }
   const mentions = createBotSessionMentions({
     botById,
@@ -283,8 +284,8 @@ export function botStructuredSessionWiring(deps: {
         return NO_LINKED_SKILLS
       }
       try {
-        const { linked, disabled } = await syncLinkedSkills(bot)
-        launchScans.set(record.sessionId, { selection: selection(bot), disabled })
+        const { linked, scanned, disabled } = await syncLinkedSkills(bot)
+        launchScans.set(record.sessionId, { selection: scanned, disabled })
         if (LIVE_SKILLS_PROVIDERS.has(record.provider)) {
           liveSkills.add(record.sessionId)
         } else {
