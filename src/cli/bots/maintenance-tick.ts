@@ -1,3 +1,4 @@
+import { isRepoOnCatalogHost } from '../../shared/execution-host/execution-host'
 import { deliverMaintenanceResult } from './maintenance-result'
 import { randomUUID } from 'node:crypto'
 import type { WorkerShowResult } from '../orchestration/workers/worker-view-results'
@@ -33,7 +34,7 @@ const tick: CommandHandler = async (ctx) => {
   const repoId = getRequiredStringFlag(ctx.flags, 'repo')
   const { repos } = (await ctx.client.call<RuntimeRepoList>('repo.list', {})).result
   const repo = repos.find((entry) => entry.id === repoId)
-  if (!repo || repo.connectionId || (repo.executionHostId && repo.executionHostId !== 'local')) {
+  if (!repo || !isRepoOnCatalogHost(repo)) {
     throw new Error('请从执行机上选择该机已登记的项目 ID。')
   }
   const call = async <T>(method: string, args: Record<string, unknown>) =>

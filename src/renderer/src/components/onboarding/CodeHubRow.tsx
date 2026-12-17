@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { useState } from 'react'
 import { Loader2, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,7 @@ function getCodeHubSetupState(
 export function CodeHubRow(): React.JSX.Element {
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
-  const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
+  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const { installing, startInstall } = useCliInstall('codehub')
   const isLocalScope = useIsLocalCliScope()
 

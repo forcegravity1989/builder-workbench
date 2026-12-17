@@ -24,6 +24,7 @@ export type PreflightStatus = BwCliPreflightFields & {
     authenticated: boolean
     account: string | null
     baseUrl: string | null
+    baseUrlFromEnv?: boolean
     tokenConfigured: boolean
   }
 }
@@ -65,6 +66,7 @@ export type PreflightApi = {
       enabledOnly?: boolean
       wakeWslDistro?: boolean
       userInitiated?: boolean
+      backgroundPreviousAgents?: readonly string[]
     }
   ) => Promise<RefreshAgentsResult>
   detectRemoteAgents: (args: { connectionId: string }) => Promise<string[]>

@@ -21,9 +21,9 @@ export async function readWorkflowComments(
   params: WorkflowCommentsRequest
 ): Promise<WorkflowCommentsResult> {
   const context = overviewProviderContext(runtime, params)
-  const { repo, local, remote } = context
+  const { connectionId, local, remote } = context
   if (params.pr.provider === 'codehub' && remote) {
-    if (repo.connectionId) {
+    if (connectionId) {
       throw new Error('此 CodeHub 项目的 SSH 评论读取尚未接入，请使用项目所属 runtime')
     }
     const identity = await resolveCodeHubRepositoryIdentity(remote, params.pr.repository, local)

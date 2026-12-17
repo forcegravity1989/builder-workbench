@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import {
   agentMenuRowReady,
   agentMenuRowSupportsChat
@@ -131,9 +132,9 @@ export function useHelpMenuController(
       )
   )
   const supportAgent = ready.find((agent) => agent === preferred) ?? ready[0]
-  const openModal = useAppStore((s) => s.openModal)
-  const openSettingsPage = useAppStore((s) => s.openSettingsPage)
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
+  const openModal = appStoreActions.openModal
+  const openSettingsPage = appStoreActions.openSettingsPage
+  const openSettingsTarget = appStoreActions.openSettingsTarget
   const updateStatus = useAppStore((s) => s.updateStatus)
   const [isRestartingOrca, setIsRestartingOrca] = useState(false)
   const lastShowOnboardingAtRef = React.useRef(0)

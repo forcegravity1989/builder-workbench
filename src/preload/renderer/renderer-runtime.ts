@@ -2,6 +2,7 @@ import { ipcRenderer } from 'electron'
 import { createBrowserClientPageRendererRequests } from './browser-pages/browser-client-page-renderer-requests'
 import { createBrowserFindSubscriptions } from './browser-pages/browser-find-subscriptions'
 import {
+  isUpdaterInstallInFlight,
   prepareAndInvokeAppRestart,
   registerRendererRestartIpcRelays
 } from './restart/renderer-restart-wiring'
@@ -74,6 +75,24 @@ const nativeUnloadRequests = new Set<string>()
 let preparedNativeUnload: string | undefined
 let updateInputHold: { requestId: string; release: () => void } | undefined
 
+const manualUpdateRequestId = 'manual'
+
+export function isNativeUpdatePreparationHeld(): boolean {
+  return updateInputHold !== undefined && updateInputHold.requestId !== manualUpdateRequestId
+}
+
+export function holdManualUpdateInput(): void {
+  if (!updateInputHold) {
+    holdUpdateInput(manualUpdateRequestId)
+  }
+}
+
+export function releaseManualUpdateInput(): void {
+  releaseUpdateInput(manualUpdateRequestId)
+}
+
+window.addEventListener(ORCA_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT, releaseManualUpdateInput)
+
 function holdUpdateInput(requestId: string): void {
   const body = document.body
   if (body) {
@@ -104,6 +123,8 @@ ipcRenderer.on('app:prepare-native-unload', (_event, requestId: unknown, purpose
   ipcRenderer.send('app:native-unload-received', requestId)
   if (purpose === 'update') {
     if (
+      isUpdaterInstallInFlight(window) ||
+      updateInputHold?.requestId === manualUpdateRequestId ||
       !window.dispatchEvent(new Event(ORCA_AUTOMATIC_UPDATE_PREPARE_EVENT, { cancelable: true }))
     ) {
       ipcRenderer.send('app:native-unload-prepared', { requestId, ok: false })
