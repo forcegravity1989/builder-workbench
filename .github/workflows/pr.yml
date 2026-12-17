@@ -90,6 +90,7 @@ jobs:
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/shared/browser-annotation-viewport-bridge.test.ts
+          src/main/runtime/browser/commands/browser-profile-cookie-import.test.ts
           src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-shortcut.test.ts
           src/main/browser/client-hosts/lifecycle/paired-runtime-browser-client-host-registry.test.ts
           src/renderer/src/components/browser-pane/assemble-chrome/BrowserPane.render-ipc.test.ts

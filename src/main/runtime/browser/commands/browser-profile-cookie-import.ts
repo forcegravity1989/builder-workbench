@@ -24,7 +24,7 @@ export async function importCookiesIntoRuntimeProfile(
   runtimeId: string
 ): Promise<BrowserProfileImportFromBrowserResult> {
   const profile = browserSessionRegistry.getProfile(params.profileId)
-  if (!profile) {
+  if (!profile || profile.internal) {
     return browserCookieImportFailure('profileNotFound')
   }
   const sites = parseCookieImportSites(params.sites)
