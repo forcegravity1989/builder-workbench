@@ -15,6 +15,7 @@ export type DshSessionHeader = {
 
 export type DshDecodedTranscriptEvent =
   | { kind: 'header'; header: DshSessionHeader }
+  | { kind: 'model'; model: string | null; timestamp: number | null }
   | { kind: 'title'; title: string; isFallback: boolean; timestamp: number | null }
   | {
       kind: 'user'
@@ -190,6 +191,10 @@ export function decodeDshTranscriptEvent(
   }
   const timestamp = finiteNumber(record.time)
 
+  if (type === 'model/selection' || type === 'request/context') {
+    return { kind: 'model', model: extractString(data.model), timestamp }
+  }
+
   if (type === 'session/title') {
     const title = extractString(data.title)
     if (!title) {
@@ -303,6 +308,7 @@ export function decodeDshTranscriptLine(
   if (
     !event ||
     event.kind === 'header' ||
+    event.kind === 'model' ||
     event.kind === 'title' ||
     event.message.blocks.length === 0
   ) {

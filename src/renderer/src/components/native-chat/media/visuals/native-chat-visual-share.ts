@@ -1,5 +1,7 @@
 // A shared visual must stand alone: its local images go in as data: URLs, read and checked on its host.
 
+import { SHARE_MAX_CONTENT_BYTES } from '../../../../../../shared/workbench/share'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { translate } from '@/i18n/i18n'
 import { chatScratchFileAddress } from '@/runtime/files/addressing/runtime-chat-scratch-file-address'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -37,8 +39,9 @@ export async function withSharedVisualImages(
   if (request.contentType !== 'text/html' || !address || /[\\/]/.test(address.relativePath)) {
     return request
   }
-  const room =
-    ARTIFACT_MAX_CONTENT_BYTES - artifactContentByteLength(request.content) - PLACEHOLDER_ROOM_BYTES
+  // Match the publishing service. The chat reader still enforces its image and page limits.
+  const limit = isWorkbenchShell() ? SHARE_MAX_CONTENT_BYTES : ARTIFACT_MAX_CONTENT_BYTES
+  const room = limit - artifactContentByteLength(request.content) - PLACEHOLDER_ROOM_BYTES
   const images = await readNativeChatVisualImages({
     html: request.content,
     // Only the chat's own files go into a published copy, whatever the page names.

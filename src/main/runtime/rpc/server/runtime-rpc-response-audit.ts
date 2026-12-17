@@ -1,3 +1,4 @@
+import { isRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import type { RuntimeAccessAudit } from '../../../observability/runtime-access-audit'
 import type { RuntimeAccessAuditResult } from '../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import type { RuntimeAccessMode } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -27,12 +28,12 @@ export function observeRuntimeRpcAccess(
     let errorMessage: string | undefined
     if (response.ok) {
       result = 'allowed'
-      if (request.method === 'workbench.worktreeCopy.export') {
-        const details = response.result as { sourceWorkspace?: unknown; failure?: unknown } | null
-        if (typeof details?.sourceWorkspace === 'string') {
+      if (request.method === 'workbench.worktreeCopy.export' && isRecord(response.result)) {
+        const details = response.result
+        if (typeof details.sourceWorkspace === 'string') {
           sourceWorkspace = details.sourceWorkspace.slice(0, 160)
         }
-        if (typeof details?.failure === 'string') {
+        if (typeof details.failure === 'string') {
           result = 'error'
           errorMessage = details.failure.slice(0, 200)
         }

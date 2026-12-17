@@ -68,6 +68,10 @@ function probeWindowsRegistryModule(req, moduleName = '@orca/windows-registry') 
   const registry = req(moduleName)
   // Why: the package defers loading its .node addon until the first registry call.
   registry.getRegistryKey(registry.HK.CU, 'Environment')
+  // An older loadable addon can still mistake a missing user environment key for an unreadable key.
+  if (!registry.getRegistryKey(registry.HK.CU, 'Environment\\OrcaNativeRuntimeProbe', true)) {
+    throw new Error('Stale @orca/windows-registry addon without missing-key support. Rebuild it.')
+  }
   assertWindowsRegistryAddonBinary({
     packageDir: dirname(req.resolve(`${moduleName}/package.json`))
   })

@@ -124,6 +124,11 @@ describe('DSH session scanner and journal import', () => {
           delegationDepth: 0
         }),
         JSON.stringify({
+          type: 'model/selection',
+          time: 1780000010500,
+          data: { model: 'deepseek-v4-flash' }
+        }),
+        JSON.stringify({
           type: 'user/message',
           seq: 1,
           time: 1780000011000,
@@ -189,8 +194,23 @@ describe('DSH session scanner and journal import', () => {
     })
 
     const parsedFork = await parseDshSessionFile(fileAt(forkFile, 1780000011000))
-    expect(parsedFork?.sessionId).toBe('sess-fork')
-    expect(parsedFork?.messageCount).toBe(1)
+    expect(parsedFork).toMatchObject({
+      sessionId: 'sess-fork',
+      model: 'deepseek-v4-flash',
+      messageCount: 1
+    })
+    await appendFile(
+      forkFile,
+      `${JSON.stringify({
+        type: 'request/context',
+        time: 1780000012000,
+        data: { model: 'deepseek-v4-pro' }
+      })}\n`
+    )
+    await expect(parseDshSessionFile(fileAt(forkFile, 1780000012000))).resolves.toMatchObject({
+      model: 'deepseek-v4-pro',
+      messageCount: 1
+    })
 
     await expect(parseDshSessionFile(fileAt(subagentFile, 1780000021000))).resolves.toBeNull()
     await expect(parseDshSessionFile(fileAt(futureFile, 1780000030000))).resolves.toBeNull()
@@ -558,6 +578,16 @@ describe('DSH session scanner and journal import', () => {
       expect(repaired.read('/s/other.jsonl.zstd')?.session?.sessionId).toBe('sess-ok')
     } finally {
       repaired.close()
+    }
+    const previous = new SyncDatabase(cachePath)
+    previous.prepare("DELETE FROM meta WHERE key = 'dsh_model_context_rows_version'").run()
+    previous.close()
+    const refreshed = new SessionParseCacheDatabase(cachePath)
+    try {
+      expect(refreshed.read('/s/other.jsonl.zstd')).toBeUndefined()
+      expect(refreshed.read('/c/rollout.jsonl.zst')?.session).toBeNull()
+    } finally {
+      refreshed.close()
     }
   })
 })

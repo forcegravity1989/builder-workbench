@@ -20,6 +20,7 @@ import { indexExecutionHostsById } from '../../../../shared/execution-host/manag
 import { filterBotSidebarEntriesByHost } from '../../../../shared/bots/bot-sidebar-host-filter'
 import {
   isSharedBotHost,
+  useSharedBotRequests,
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { translateHostDisplayLabel } from '@/runtime/hosts/display/execution-host-label'
@@ -41,7 +42,6 @@ import { readBotHostIds, subscribeToBotChanges } from '@/lib/bot-catalog-snapsho
 import { BotSidebarDragFrame, BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
 import { BotGroupRow } from './BotGroupRow'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
-import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BotSidebarSectionHeader } from './BotSidebarSectionHeader'
