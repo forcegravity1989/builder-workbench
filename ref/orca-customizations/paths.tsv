@@ -1068,3 +1068,5 @@ src/renderer/src/components/browser-pane/workspace-doc/doc-preview-artifact-shar
 src/renderer/src/lib/files/artifacts/file-artifact-source-key.ts	自管产物分享与链接批注	共同祖先无同路径	远程预览资源内联	https://github.com/forcegravity1989/builder-workbench/issues/1103	confirmed_product_change	远程 HTML 分享按预览授权读取资源	已有场景	见 A19。
 src/shared/artifacts/artifacts.ts	自管产物分享与链接批注	共同祖先无同路径	远程预览资源内联	https://github.com/forcegravity1989/builder-workbench/issues/1103	confirmed_product_change	远程 HTML 分享按预览授权读取资源	已有场景	见 A19。
 src/shared/workbench/share.ts	自管产物分享与链接批注	共同祖先无同路径	远程预览资源内联	https://github.com/forcegravity1989/builder-workbench/issues/1103	confirmed_product_change	远程 HTML 分享按预览授权读取资源	已有场景	见 A19。
+config/nsis/orca-process-check.nsh	应用更新入口与会话保存	本次新增定制	已定位原始补丁	https://github.com/forcegravity1989/builder-workbench/issues/1137	patch_traced	Monica 下载完成后等待确认重启，安装器自动清理进程。	已有场景	核对更新卡片与手动覆盖安装。
+src/renderer/src/components/maintenance/update-card/UpdateCard.test.tsx	应用更新入口与会话保存	本次新增定制	已定位原始补丁	https://github.com/forcegravity1989/builder-workbench/issues/1137	patch_traced	Monica 下载完成后等待确认重启，安装器自动清理进程。	已有场景	核对更新卡片与手动覆盖安装。

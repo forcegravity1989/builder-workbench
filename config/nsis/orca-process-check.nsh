@@ -10,8 +10,7 @@
 ; An update gives the quitting app ORCA_UPDATE_EXIT_GRACE_MS to exit on its own (Orca's exit
 ; watchdog fires first: WINDOWS_UPDATE_INSTALL_EXIT_TIMEOUT_MS, update-install-exit-watchdog.ts;
 ; older releases allowed themselves 20 s, so the grace outlasts that too);
-; a manual install asks first, then stops it at once. What still runs 2 s after that gets "cannot
-; be closed", whose silent default quits before any file has been changed.
+; Monica installers retry automatically before failing without a modal dialog.
 ; A process this non-elevated installer cannot open (UAC-elevated, or another user's) is skipped,
 ; as the stock check skipped one whose path it could not read; the uninstaller's rollback still
 ; guards the files it holds.
@@ -20,6 +19,14 @@
 ; PROCESSENTRY32W below is laid out for the 32-bit installer electron-builder builds.
 !if ${NSIS_PTR_SIZE} != 4
   !error "orca-process-check.nsh assumes a 32-bit NSIS (PROCESSENTRY32W is 556 bytes)"
+!endif
+
+!ifndef BUILD_UNINSTALLER
+  !if "${PRODUCT_NAME}" == "Monica"
+    !define MONICA_INSTALL_CLOSE
+  !else if "${PRODUCT_NAME}" == "Workbench"
+    !define MONICA_INSTALL_CLOSE
+  !endif
 !endif
 
 !macro customCheckAppRunning
@@ -74,29 +81,40 @@
           System::Call "kernel32::OpenProcess(i 0x1000, i 0, i R3) p .R4"
           ${If} $R4 != 0
             System::Call "kernel32::QueryFullProcessImageNameW(p R4, i 0, w .R5, *i ${NSIS_MAX_STRLEN}) i .R6"
-            System::Call "kernel32::CloseHandle(p R4)"
             ${If} $R6 != 0
               ; StrCmp is case-insensitive; the separator keeps a sibling like "Orca-old" out.
+              !ifdef MONICA_INSTALL_CLOSE
+                ; A custom destination may contain unrelated programs.
+                ${IfNot} ${FileExists} "$INSTDIR\Workbench.exe"
+                ${OrIfNot} ${FileExists} "$INSTDIR\resources\app.asar"
+                  StrCpy $R5 ""
+                ${ElseIf} $R5 != "$INSTDIR\Workbench.exe"
+                  StrLen $R6 "$INSTDIR\resources\"
+                  StrCpy $R5 $R5 $R6
+                  ${If} $R5 != "$INSTDIR\resources\"
+                    StrCpy $R5 ""
+                  ${EndIf}
+                ${EndIf}
+              !endif
               StrLen $R6 "$INSTDIR\"
               StrCpy $R5 $R5 $R6
               ${If} $R5 == "$INSTDIR\"
                 IntOp $R7 $R7 + 1
-                ; $0 is set only after a pass that found something (and, on a manual install,
-                ; after the user agreed), so nothing is terminated before that.
                 ${If} $1 >= 0
                 ${AndIf} $0 != ""
                   ${If} $2 == ""
                     StrCpy $2 $3
                   ${EndIf}
-                  ; PROCESS_TERMINATE
-                  System::Call "kernel32::OpenProcess(i 1, i 0, i R3) p .R4"
-                  ${If} $R4 != 0
-                    System::Call "kernel32::TerminateProcess(p R4, i 1)"
-                    System::Call "kernel32::CloseHandle(p R4)"
+                  ; Keep the query handle open until termination to pin the process ID.
+                  System::Call "kernel32::OpenProcess(i 1, i 0, i R3) p .R6"
+                  ${If} $R6 != 0
+                    System::Call "kernel32::TerminateProcess(p R6, i 1)"
+                    System::Call "kernel32::CloseHandle(p R6)"
                   ${EndIf}
                 ${EndIf}
               ${EndIf}
             ${EndIf}
+            System::Call "kernel32::CloseHandle(p R4)"
           ${EndIf}
         ${EndIf}
         System::Call "kernel32::Process32NextW(p R0, p R1) i .R2"
@@ -116,29 +134,45 @@
     ${If} $0 == ""
       StrCpy $0 "running"
       ${IfNot} ${isUpdated}
-        ${If} ${Cmd} `MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDCANCEL`
-          Quit
-        ${EndIf}
+        !ifndef MONICA_INSTALL_CLOSE
+          ${If} ${Cmd} `MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDCANCEL`
+            Quit
+          ${EndIf}
+        !endif
         System::Call "kernel32::GetTickCount() i .R8"
       ${EndIf}
       DetailPrint "$(appClosing)"
     ${ElseIf} $2 != ""
-      ; A fresh scan 2 s after the first termination still finds something: TerminateProcess was
+      ; A fresh scan after the first termination still finds something: TerminateProcess was
       ; refused or the app keeps starting again.
       IntOp $4 $3 - $2
+      !ifdef MONICA_INSTALL_CLOSE
+      ${If} $4 >= 15000
+      !else
       ${If} $4 >= 2000
-        ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDCANCEL`
+      !endif
+        !ifndef MONICA_INSTALL_CLOSE
+          ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDCANCEL`
+            Quit
+          ${EndIf}
+        !else
+          SetErrorLevel 2
           Quit
-        ${EndIf}
+        !endif
         System::Call "kernel32::GetTickCount() i .R8"
         StrCpy $2 ""
       ${EndIf}
     ${ElseIf} $R0 = -1
     ${AndIf} $1 >= 2000
       ; The process list cannot be read at all.
-      ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDCANCEL`
+      !ifndef MONICA_INSTALL_CLOSE
+        ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDCANCEL`
+          Quit
+        ${EndIf}
+      !else
+        SetErrorLevel 2
         Quit
-      ${EndIf}
+      !endif
       System::Call "kernel32::GetTickCount() i .R8"
     ${EndIf}
 
