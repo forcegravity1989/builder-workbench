@@ -5,6 +5,7 @@ import {
   runtimeTargetEnvironmentId
 } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import {
@@ -211,8 +212,12 @@ export async function resolveHostWorkspaceFile(
     const openTarget = resolved.openTarget
     if (openTarget?.kind === 'absolute-file') {
       const readOnly = openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
-      // A junction can resolve back into this workspace. The host classifies the canonical
-      // path as a workspace file on the next read, so an absolute grant cannot be renewed.
+      // Why: a junction back into this workspace cannot renew its absolute grant. Use the
+      // workspace only if the editor and runtime agree on the exact relative file name.
+      const insidePath = getRelativePathInsideWorktree(
+        context.worktreePath,
+        openTarget.absolutePath
+      )
       if (
         !readOnly &&
         !source.existenceOnly &&
@@ -220,7 +225,8 @@ export async function resolveHostWorkspaceFile(
         resolved.worktree === context.worktreeId &&
         resolved.absolutePath === openTarget.absolutePath &&
         context.worktreePath &&
-        getRelativePathInsideWorktree(context.worktreePath, openTarget.absolutePath)
+        insidePath &&
+        insidePath === toWorktreeRelativePath(openTarget.absolutePath, context.worktreePath)
       ) {
         return {
           kind: 'host',
