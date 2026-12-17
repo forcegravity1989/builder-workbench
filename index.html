@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>团队设置 WeLink 慢加载动效与交互体验 — 真机验证报告</title>
+    <style>
+      :root {
+        --bg: #faf9f5;
+        --card: #fefdfa;
+        --border: #ebe7e1;
+        --text: #1f1e1d;
+        --muted: #75716a;
+        --accent: #d97757;
+        --success-bg: #dcf7e1;
+        --success-fg: #286037;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px 28px;
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 650;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--success-bg);
+        color: var(--success-fg);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      figure {
+        margin: 0;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      figcaption {
+        padding: 16px 20px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      figcaption h2 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      figcaption p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #f0eee6;
+      }
+      .summary {
+        margin-top: 28px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px 24px;
+        font-size: 13px;
+      }
+      .summary h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        background: #f6f3ef;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>项目墙「团队设置」WeLink 慢加载动效与交互体验 — 真机多状态验证报告</h1>
+        <div class="meta">
+          <span class="pill">PASS · 10 项状态实机通过</span>
+          <span>运行环境：Windows 11 · 真实 Electron Workbench 壳（隔离隐藏桌面 <code>hidden_desktop_run.py cdp</code>）</span>
+          <span>前景泄露：<code>leaked_to_default_desktop: []</code></span>
+          <span>分支：<code>forcegravity1989/team-settings-loading-ux</code></span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <figure>
+          <figcaption>
+            <h2>1. 首次无缓存冷打开（0–2s）：结构对齐暖色微光骨架屏 + WeLink 外部归因</h2>
+            <p>顶部立即展示已知团队群名与 ID，正文按真实布局渲染圆形头像、成员名称、地址输入框、团队项目与底部操作区微光骨架；顶部极细流光进度条 +「正在连接 WeLink 拉取团队数据…」提示；右上角关闭按钮全程可用不阻塞。</p>
+          </figcaption>
+          <img src="./01-cold-skeleton-fast.jpg" alt="首次无缓存骨架屏与快速阶段提示" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>2. 慢响应阶段（2–6s）：暖琥珀安抚提示</h2>
+            <p>WeLink 响应超过 2 秒后，状态条平滑切换为暖琥珀色调，明确归因外部服务：「WeLink 响应较慢，正在拉取群成员与群空间配置…」。</p>
+          </figcaption>
+          <img src="./02-cold-skeleton-slow.jpg" alt="慢响应阶段提示" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>3. 超慢响应阶段（&gt;6s）：实时计时 + 可随时关闭安抚</h2>
+            <p>等待超过 6 秒后实时更新耗时：「仍在等待 WeLink 返回（已等待 10s），可随时关闭弹窗…」，明确告知用户不是 Monica 卡死，且实测点击右上角 × 可立即关闭弹窗。</p>
+          </figcaption>
+          <img src="./03-cold-skeleton-very-slow.jpg" alt="超慢响应阶段提示" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>4. 数据就绪与淡入呈现（真实 WeLink 群数据）</h2>
+            <p>真实 WeLink 目录返回后内容平滑淡入，与骨架布局严密对齐无跳动（CLS=0），并自动写入本地 SWR 缓存。</p>
+          </figcaption>
+          <img src="./04-loaded-directory.jpg" alt="加载完成态" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>5. 有缓存秒开 + 后台静默刷新（Stale-While-Revalidate）</h2>
+            <p>关闭弹窗后再次打开，缓存的成员与主机列表瞬间呈现、零白屏；顶部 2px 极细流光进度条 +「正在从 WeLink 同步最新成员与空间配置…」+ 刷新按钮旋转同步，完全不阻塞浏览与关闭。</p>
+          </figcaption>
+          <img src="./05-swr-cached-revalidating.jpg" alt="有缓存后台刷新态" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>6. 后台同步完成微反馈</h2>
+            <p>WeLink 后台同步完成后平滑过渡为柔和绿色微反馈「✓ 已与 WeLink 同步」，约 2.4 秒后自动淡出。</p>
+          </figcaption>
+          <img src="./06-synced-complete.jpg" alt="同步完成微反馈" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>7. 「修改团队」群列表加载骨架屏与 WeLink 归因</h2>
+            <p>点击「修改团队」并打开 WeLink 群选择器时，不再是干转圈，而是呈现 4 行暖色骨架与阶段化 WeLink 提示（如「WeLink 响应较慢，正在拉取可见群空间列表…」）。</p>
+          </figcaption>
+          <img src="./07-switch-team-group-list.jpg" alt="修改团队群列表骨架屏" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>8. 有缓存时后台同步失败：保留缓存内容 + 一键重试</h2>
+            <p>若后台刷新遭遇 WeLink 异常，不清空已展示的缓存列表，仅在顶部展示清晰归因条「WeLink 同步失败，当前展示上次缓存数据」并提供一键「重试」。</p>
+          </figcaption>
+          <img src="./08-swr-sync-failure-keeps-cache.jpg" alt="后台同步失败保留缓存" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>9. 「保存到群空间」写入中：内联 Spinner + 阶段化提示</h2>
+            <p>提交保存时，主按钮切换为内联旋转图标 +「正在写入 WeLink 群空间…」，顶部流光条与状态条同步显示写入进度与慢响应安抚。</p>
+          </figcaption>
+          <img src="./09-saving-inflight.jpg" alt="保存到群空间写入中" />
+        </figure>
+
+        <figure>
+          <figcaption>
+            <h2>10. 「保存到群空间」失败：保留用户输入 + 一键重试</h2>
+            <p>WeLink 群空间写入失败时，完整保留用户刚编辑的地址草稿（<code>orca://pair?code=edited-preserved-draft</code>），清晰提示「WeLink 群空间写入失败，你的修改已保留」并支持一键重试。</p>
+          </figcaption>
+          <img src="./10-save-failure-retry.jpg" alt="保存失败保留输入与一键重试" />
+        </figure>
+      </section>
+
+      <section class="summary">
+        <h3>自动化与门禁核验</h3>
+        <ul>
+          <li><code>npx vitest run --config config/vitest.config.ts src/shared/team-settings-loading.test.ts src/shared/team-host-refresh.test.ts src/shared/team-host-address.test.ts</code> — 3 个文件 8 例全绿</li>
+          <li><code>pnpm run typecheck</code> — 5 个 tsconfig 工程 0 错误</li>
+          <li><code>npx oxlint</code>（全部变更 TS/TSX 文件）— 0 errors, 0 warnings</li>
+          <li><code>pnpm run check:max-lines-ratchet</code> &amp; <code>pnpm run check:dead-classes</code> — 通过</li>
+          <li><code>hidden_desktop_run.py cdp</code> 实机多状态验证 — <code>ok: true</code>，<code>leaked_to_default_desktop: []</code>，真实群配置零写入污染（<code>realEndpointIntact: true</code>）</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>
