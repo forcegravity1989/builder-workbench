@@ -21,6 +21,8 @@ import {
   IntegrationCardPresentationProvider
 } from '@/components/integrations/presentation/integration-card-presentation'
 import { useIntegrationProviderStatusRefresh } from '@/runtime/hosts/observations/use-integration-provider-status-refresh'
+import { DesktopIntegrationPreflightProvider } from '@/components/integrations/source-control/desktop-integration-preflight'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { IntegrationStep } from './connect-integration-step'
 import {
   deriveIntegrationFlowState,
@@ -51,12 +53,28 @@ function TaskSourceNameList(props: { names: readonly string[] }): React.JSX.Elem
 
 // Recommend review before tasks without gating either; completion follows real provider status.
 export function ConnectIntegrationsList(): React.JSX.Element {
-  return isWorkbenchShell() ? <BwConnectIntegrationsList /> : <OrcaConnectIntegrationsList />
+  if (!isWorkbenchShell()) {
+    return <OrcaConnectIntegrationsList />
+  }
+  // Why (BW #836): a desktop card must describe its own CLIs, never another host's — the store
+  // preflight follows the focused workspace owner, so it can leak a remote host's auth into a card
+  // that otherwise reads "Account scope: Local Windows". A hosted web client keeps its server's store.
+  return isWebClientLocation() ? (
+    <HostedBwConnectIntegrationsList />
+  ) : (
+    <DesktopIntegrationPreflightProvider>
+      <BwConnectIntegrationsList />
+    </DesktopIntegrationPreflightProvider>
+  )
+}
+
+function HostedBwConnectIntegrationsList(): React.JSX.Element {
+  useIntegrationProviderStatusRefresh()
+  return <BwConnectIntegrationsList />
 }
 
 function BwConnectIntegrationsList(): React.JSX.Element {
   const t = useTranslate()
-  useIntegrationProviderStatusRefresh()
   return (
     <IntegrationCardPresentationProvider value="setup-guide">
       <div className="space-y-5">
