@@ -93,7 +93,7 @@ export function UpdateCard(): React.JSX.Element | null {
           if (target) {
             setInstallFailure({
               target,
-              message: error instanceof Error ? error.message : String(error)
+              message: readIpcErrorDetail(error) ?? String(error)
             })
           }
         })

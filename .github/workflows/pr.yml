@@ -330,6 +330,9 @@ jobs:
           src/main/updater/releases/updater-release-feed-fetch.test.ts
           src/main/updater/releases/remote-server-release-policy.test.ts
           src/main/updater/resumable-update-download.test.ts
+          src/main/updater/lifecycle/updater-off-and-rollout.test.ts
+          src/renderer/src/components/maintenance/update-card/UpdateCard.install-error.test.tsx
+          src/renderer/src/components/maintenance/update-card/UpdateCard.test.tsx
           src/renderer/src/components/automations/AutomationsPage.editor-request.test.tsx
           src/renderer/src/store/slices/ui-automation-editor.test.ts
           src/shared/automation-run-prompt.test.ts
