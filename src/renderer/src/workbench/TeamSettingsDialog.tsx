@@ -6,6 +6,7 @@ import { teamDirectorySwrCache, type WelinkOperation } from '../../../shared/tea
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { useAppStore } from '@/store'
+import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
 import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsMembers } from './TeamSettingsMembers'
 import { TeamSettingsIdentity } from './TeamSettingsIdentity'
@@ -28,8 +29,10 @@ import {
   notifyTeamDirectoryChanged,
   rememberAdditionalTeamBinding,
   rememberedTeamBinding,
+  rememberedTeamBindingName,
   rememberedTeamBindings,
   rememberTeamBinding,
+  rememberTeamBindingName,
   syncTeamHosts,
   type TeamBinding
 } from './team-hosts'
@@ -168,6 +171,21 @@ export function TeamSettingsDialog({
     }
   }
 
+  const writeDirectoryCache = (
+    nextDirectory: TeamDirectory,
+    fileId: string | null,
+    memberId: string | null,
+    groupId = nextDirectory.team_group_id,
+    spaceId = nextDirectory.team_space_id
+  ): void => {
+    teamDirectorySwrCache.write(
+      groupId,
+      spaceId,
+      { directory: nextDirectory, fileId, currentMemberId: memberId },
+      { storage }
+    )
+  }
+
   const refreshDirectory = (): void => {
     if (busy || !directory) {
       return
@@ -239,34 +257,46 @@ export function TeamSettingsDialog({
       ) {
         throw new Error('此 WeLink 群已绑定。')
       }
+      const existingName =
+        name ?? (rememberedTeamBindingName(nextGroupId, nextSpaceId) || savedBinding?.name || '')
       const result = await window.api.teamCollaboration.readDirectory({
         groupId: nextGroupId,
         spaceId: nextSpaceId,
         ...(isolated ? { preview: true } : {}),
-        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' })
+        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' }),
+        resolveName: isPlaceholderTeamName(existingName, nextGroupId)
       })
-      teamDirectorySwrCache.write(
+      const resolvedName =
+        normalizeTeamName(name, nextGroupId) ||
+        normalizeTeamName(result.groupName, nextGroupId) ||
+        normalizeTeamName(existingName, nextGroupId)
+      writeDirectoryCache(
+        result.directory,
+        result.fileId,
+        result.currentMemberId,
         nextGroupId,
-        nextSpaceId,
-        {
-          directory: result.directory,
-          fileId: result.fileId,
-          currentMemberId: result.currentMemberId
-        },
-        { storage }
+        nextSpaceId
       )
       if (isBindingChange) {
-        const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: name ?? '' }
+        const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: resolvedName }
         if (isolated) {
           rememberAdditionalTeamBinding(next, savedBinding ?? undefined)
         } else {
-          rememberTeamBinding(nextGroupId, nextSpaceId, name)
+          rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
         if (operation === 'bind') {
           return true
         }
         if (mountedRef.current) {
           setSavedBinding(next)
+        }
+      } else if (resolvedName && rememberTeamBindingName(nextGroupId, nextSpaceId, resolvedName)) {
+        if (mountedRef.current) {
+          setSavedBinding((current) =>
+            current?.groupId === nextGroupId && current.spaceId === nextSpaceId
+              ? { ...current, name: resolvedName }
+              : current
+          )
         }
       }
       if (!mountedRef.current) {
@@ -350,16 +380,7 @@ export function TeamSettingsDialog({
         directoryFileIdRef.current
       )
       directoryFileIdRef.current = written.fileId
-      teamDirectorySwrCache.write(
-        directory.team_group_id,
-        directory.team_space_id,
-        {
-          directory,
-          fileId: written.fileId,
-          currentMemberId
-        },
-        { storage }
-      )
+      writeDirectoryCache(directory, written.fileId, currentMemberId)
       if (mountedRef.current) {
         setDirectoryBase(JSON.stringify(directory))
         justSavedNotice.flash(true, 2_600)
@@ -383,6 +404,19 @@ export function TeamSettingsDialog({
     }
   }
 
+  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void => {
+    setDirectory((current) =>
+      current
+        ? {
+            ...current,
+            hosts: current.hosts.map((host) =>
+              host.member_id === memberId ? { ...host, ...patch } : host
+            )
+          }
+        : current
+    )
+  }
+
   const generateHostAddress = async (memberId: string): Promise<void> => {
     const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
     if (!directory?.team_group_id || currentMemberId !== memberId || !host) {
@@ -391,18 +425,7 @@ export function TeamSettingsDialog({
     setGeneratingHostId(memberId)
     try {
       const result = await mintTeamHostPairingLink(directory, host, memberId)
-      setDirectory((current) =>
-        current
-          ? {
-              ...current,
-              hosts: current.hosts.map((candidate) =>
-                candidate.member_id === memberId
-                  ? { ...candidate, host_id: result.deviceId, orca_endpoint: result.pairingUrl }
-                  : candidate
-              )
-            }
-          : current
-      )
+      patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
     } catch (cause) {
       notifyWorkbenchError(
         'Orca 共享地址生成失败',
@@ -431,16 +454,7 @@ export function TeamSettingsDialog({
     try {
       const confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, selected)
       directoryFileIdRef.current = confirmed.fileId
-      teamDirectorySwrCache.write(
-        confirmed.directory.team_group_id,
-        confirmed.directory.team_space_id,
-        {
-          directory: confirmed.directory,
-          fileId: confirmed.fileId,
-          currentMemberId
-        },
-        { storage }
-      )
+      writeDirectoryCache(confirmed.directory, confirmed.fileId, currentMemberId)
       setDirectory(confirmed.directory)
       setDirectoryBase(JSON.stringify(confirmed.directory))
       notifyTeamDirectoryChanged()
@@ -551,18 +565,7 @@ export function TeamSettingsDialog({
                 onEndpointChange={(memberId, endpoint) => {
                   setSaveErrorNotice(null)
                   justSavedNotice.clear()
-                  setDirectory((current) =>
-                    current
-                      ? {
-                          ...current,
-                          hosts: current.hosts.map((candidate) =>
-                            candidate.member_id === memberId
-                              ? { ...candidate, orca_endpoint: endpoint || undefined }
-                              : candidate
-                          )
-                        }
-                      : current
-                  )
+                  patchHost(memberId, { orca_endpoint: endpoint || undefined })
                 }}
                 onGenerateHostAddress={(memberId) => void generateHostAddress(memberId)}
               />

@@ -91,7 +91,7 @@ type OneboxSession = { partition: string; csrf: string }
 export type TeamSpacePage = { options: TeamGroupSpaceOption[]; rawCount: number }
 
 export type TeamGroupIdParse =
-  | { kind: 'group'; groupId: string }
+  | { kind: 'group'; groupId: string; name?: string }
   | { kind: 'no-group' }
   | { kind: 'invalid' }
 
@@ -162,6 +162,10 @@ export function parseTeamSpacePage(body: string): TeamSpacePage | null {
   return { options, rawCount: content.length }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
 /**
  * Pull the WeLink group-chat id out of an `openGetTeamInfo` payload. `no-group`
  * means OneBox answered fine but the space has no `customId` — an eMeeting
@@ -174,24 +178,24 @@ export function parseTeamGroupId(body: string): TeamGroupIdParse {
   } catch {
     return { kind: 'invalid' }
   }
-  const data = (payload as { data?: unknown } | null)?.data
-  if (!data || typeof data !== 'object') {
+  const data = isRecord(payload) ? payload.data : undefined
+  if (!isRecord(data)) {
     return { kind: 'invalid' }
   }
-  const attributes = (data as { extendedAttributes?: unknown }).extendedAttributes
+  const parsedName = toText(data.name) || toText(data.teamName)
+  const name = parsedName && !isMeetingSpaceName(parsedName) ? parsedName : undefined
+  const attributes = data.extendedAttributes
   if (!Array.isArray(attributes)) {
     return { kind: 'no-group' }
   }
   for (const raw of attributes) {
-    if (!raw || typeof raw !== 'object') {
+    if (!isRecord(raw) || raw.name !== 'customId') {
       continue
     }
-    const attribute = raw as Record<string, unknown>
-    if (attribute.name !== 'customId') {
-      continue
-    }
-    const groupId = toNumericId(attribute.value)
-    return groupId === null ? { kind: 'no-group' } : { kind: 'group', groupId }
+    const groupId = toNumericId(raw.value)
+    return groupId === null
+      ? { kind: 'no-group' }
+      : { kind: 'group', groupId, ...(name ? { name } : {}) }
   }
   return { kind: 'no-group' }
 }
@@ -340,5 +344,10 @@ export async function resolveTeamGroupId(
   if (parsed.kind === 'no-group') {
     return { ok: false, reason: 'not-a-group-space' }
   }
-  return { ok: true, spaceId: normalized, groupId: parsed.groupId }
+  return {
+    ok: true,
+    spaceId: normalized,
+    groupId: parsed.groupId,
+    ...(parsed.name ? { name: parsed.name } : {})
+  }
 }
