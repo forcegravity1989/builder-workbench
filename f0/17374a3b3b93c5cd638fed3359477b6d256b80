@@ -2,10 +2,13 @@ ref/orca-customizations/paths.tsv
   s_842904af263c1b::t_877a6fc3418597 847
 src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
   s_842904af263c1b::t_877a6fc3418597 45,47,78,243,254-259,265
+  s_842904af263c1b::t_78dd16c920c3af 45,47,78,243,254-259,265
 ref/orca-customizations/behaviors.js
   s_842904af263c1b::t_877a6fc3418597 57
 src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.test.ts
   s_842904af263c1b::t_877a6fc3418597 74,87-90
+  s_842904af263c1b::t_78dd16c920c3af 74,87
+  s_842904af263c1b::t_848069c4004430 88-90
 ---
 {
   "schema_version": "authorship/3.0.0",
