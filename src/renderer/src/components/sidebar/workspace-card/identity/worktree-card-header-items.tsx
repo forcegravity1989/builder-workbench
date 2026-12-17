@@ -15,6 +15,7 @@ import { ProjectPeekPopover } from '@/components/repo/project-peek/ProjectPeekPo
 import { RepoMark } from '@/components/repo/RepoMark'
 import { DetachedHeadBadge } from '@/components/source-control/DetachedHeadBadge'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -329,20 +330,21 @@ export function WorktreeCardDeleteQuickAction({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost-destructive"
+          size="icon-xs"
           data-workspace-board-preserve-open=""
           onPointerDown={onPointerDown}
           onClick={onClick}
           className={cn(
-            'inline-flex size-4 items-center justify-center rounded bg-transparent opacity-0 transition-colors transition-opacity',
-            'group-hover/worktree-card:opacity-100 group-focus-within/worktree-card:opacity-100 focus-visible:opacity-100',
-            'text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive'
+            'size-5 shrink-0 text-muted-foreground opacity-0 transition-opacity',
+            'group-hover/worktree-card:opacity-100 group-focus-within/worktree-card:opacity-100 focus-visible:opacity-100'
           )}
           aria-label={t('auto.components.sidebar.WorktreeCard.6f09f58541', 'Delete workspace')}
         >
           <Trash2 className="size-3.5" />
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>
         {t('auto.components.sidebar.WorktreeCard.6f09f58541', 'Delete workspace')}
@@ -369,21 +371,18 @@ function QuickAction({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant={destructive ? 'ghost-destructive' : 'ghost-on-accent'}
+          size="icon-xs"
           data-workspace-board-preserve-open=""
           onPointerDown={onPointerDown}
           onClick={onClick}
-          className={cn(
-            'inline-flex size-4 items-center justify-center rounded bg-transparent text-muted-foreground transition-colors',
-            destructive
-              ? 'hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive'
-              : 'hover:bg-worktree-sidebar-foreground/10 hover:text-foreground focus-visible:bg-worktree-sidebar-foreground/10 focus-visible:text-foreground'
-          )}
+          className="size-5 shrink-0 text-muted-foreground"
           aria-label={label}
         >
           {children}
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={8} className="max-w-[200px] text-pretty">
         {tooltip}
