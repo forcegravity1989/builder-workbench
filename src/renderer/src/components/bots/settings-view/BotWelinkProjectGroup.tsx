@@ -386,11 +386,6 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
       <SettingsInsetRow
         icon={<Users />}
         title={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
-        detail={t(
-          'bots.settingsView.welink.groupParallelDetail',
-          'Each sender talks in their own conversation. Switching either way starts everyone over on their next message.'
-        )}
-        wrapDetail
         end={
           <Switch
             size="compact"
