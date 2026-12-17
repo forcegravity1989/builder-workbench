@@ -2,6 +2,7 @@ import {
   getWorkbenchWorkspaceHostGrouping,
   showsWorkbenchVersionDirectory
 } from '@/workbench/sidebar-preferences'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { getVersionSidebarProjection } from '@/workbench/version-sidebar-state'
 import {
   collectVersionDirectoryHiddenScope,
@@ -101,9 +102,12 @@ export function computeRenderedSidebarRows(
   const worktreeMap = getIndexedWorktreeMap(worktreesByRepo)
   const detectedWorktreesByRepo = selectDetectedWorktreesByRepo(state)
   // #1134: a hidden directory still hides its bound trees; derive the scope from bindings.
+  // Non-Workbench shells have no directory or switch to recover it: keep native listing.
   const versions = showsWorkbenchVersionDirectory(state.settings)
     ? getVersionSidebarProjection()
-    : collectVersionDirectoryHiddenScope(visibleWorktrees, detectedWorktreesByRepo)
+    : isWorkbenchShell()
+      ? collectVersionDirectoryHiddenScope(visibleWorktrees, detectedWorktreesByRepo)
+      : undefined
   const scoped = scopeWorktreesForVersionSidebar({
     versions,
     filteredWorktrees: visibleWorktrees,

@@ -1,5 +1,6 @@
 import { useVersionSidebarProjection } from '@/workbench/version-sidebar-state'
 import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
@@ -79,11 +80,14 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   const detectedWorktreesInput = args.detectedWorktreesByRepo
   // #1134: hiding the directory hides its bound trees too; the projection unmounts with the
   // directory, so the hidden scope comes from the bindings on the tree records instead.
+  // Non-Workbench shells have no directory or switch to recover it: keep native listing.
   const versions = useMemo(
     () =>
       showVersions
         ? projection
-        : collectVersionDirectoryHiddenScope(filteredWorktrees, detectedWorktreesInput),
+        : isWorkbenchShell()
+          ? collectVersionDirectoryHiddenScope(filteredWorktrees, detectedWorktreesInput)
+          : undefined,
     [showVersions, projection, filteredWorktrees, detectedWorktreesInput]
   )
   const { visibleWorktrees, pinnedOnlyIdentities } = useVersionScopedWorktrees({
@@ -102,8 +106,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     botListedWorktreeIdentities
   })
   const detectedWorktreesByRepo = useMemo(
-    () => scopeDetectedWorktreesForVersionSidebar(args.detectedWorktreesByRepo, versions),
-    [args.detectedWorktreesByRepo, versions]
+    () => scopeDetectedWorktreesForVersionSidebar(detectedWorktreesInput, versions),
+    [detectedWorktreesInput, versions]
   )
   const externalWorktreeCards = useSidebarExternalWorktreeCards({
     repos,
