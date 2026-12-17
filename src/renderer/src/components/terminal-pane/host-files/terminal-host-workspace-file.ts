@@ -7,7 +7,10 @@ import {
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
-import { isRemoteRuntimeFileOperation } from '@/runtime/files/runtime-file-routing'
+import {
+  getRelativePathInsideWorktree,
+  isRemoteRuntimeFileOperation
+} from '@/runtime/files/runtime-file-routing'
 import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -207,13 +210,34 @@ export async function resolveHostWorkspaceFile(
   if (relativePath === null || !resolved.absolutePath) {
     const openTarget = resolved.openTarget
     if (openTarget?.kind === 'absolute-file') {
+      const readOnly = openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+      // A junction can resolve back into this workspace. The host classifies the canonical
+      // path as a workspace file on the next read, so an absolute grant cannot be renewed.
+      if (
+        !readOnly &&
+        !source.existenceOnly &&
+        !source.openWithSystemDefault &&
+        resolved.worktree === context.worktreeId &&
+        resolved.absolutePath === openTarget.absolutePath &&
+        context.worktreePath &&
+        getRelativePathInsideWorktree(context.worktreePath, openTarget.absolutePath)
+      ) {
+        return {
+          kind: 'host',
+          absolutePath: openTarget.absolutePath,
+          worktreeId: context.worktreeId,
+          worktreePath: context.worktreePath,
+          executionHostId: toRuntimeExecutionHostId(environmentId),
+          isDirectory: false
+        }
+      }
       // Why: a host grant means the host owns the path; it never becomes a read of this computer.
       return {
         kind: 'grant',
         absolutePath: openTarget.absolutePath,
         grantId: openTarget.grantId,
         isDirectory: false,
-        readOnly: openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+        readOnly
       }
     }
     if (resolved.exists) {
