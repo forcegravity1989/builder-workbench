@@ -87,9 +87,11 @@ export function createModelConnections({
     }
   }
 
-  async function list(): Promise<Omit<ModelConnectionOverview, 'providers' | 'missingBuiltIns'>> {
+  async function list(
+    recoverPending = true
+  ): Promise<Omit<ModelConnectionOverview, 'providers' | 'missingBuiltIns'>> {
     let state = await journal.read()
-    if (state.pending || state.retired?.length) {
+    if (recoverPending && (state.pending || state.retired?.length)) {
       state = await transaction(async () => recoverConnection(journal, await journal.read())).catch(
         () => journal.read()
       )

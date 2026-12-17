@@ -7,7 +7,7 @@
 // is not guaranteed (observed lowercase "orca" on a dev box), so the exe is
 // located by search, never by a hard-coded path.
 
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -103,14 +103,14 @@ export function silentInstall(
     const found = locateInstalledExe(installDir)
     throw new Error(
       `Installed ${EXE_NAME} exists at ${found} but its version ` +
-        `(${getExeVersion(found)}) never matched the installer's (${targetVersion}) within ${timeoutMs}ms`
+        `(${getInstalledAppVersion(found)}) never matched the installer's (${targetVersion}) within ${timeoutMs}ms`
     )
   }
   if (!exePath) {
     const where = installDir ?? programsRoot()
     throw new Error(`Installed ${EXE_NAME} did not appear under ${where} within ${timeoutMs}ms`)
   }
-  return { exePath, version: getExeVersion(exePath) }
+  return { exePath, version: getInstalledAppVersion(exePath) }
 }
 
 // ProductVersion formats differ between the two artifacts: the NSIS setup exe
@@ -131,9 +131,8 @@ function waitForInstalledExe(timeoutMs, installDir = null, expectedVersion = nul
   const expected = normalizeExeVersion(expectedVersion)
   while (Date.now() < deadline) {
     const exe = locateInstalledExe(installDir)
-    // An unparseable version on either side skips the gate (presence-only wait)
-    // rather than spinning until timeout on a comparison that can never succeed.
-    if (exe && (!expected || normalizeExeVersion(getExeVersion(exe)) === expected)) {
+    // Skip unparseable version gates rather than wait forever; retain presence check.
+    if (exe && (!expected || normalizeExeVersion(getInstalledAppVersion(exe)) === expected)) {
       return exe
     }
     sleepSync(1000)
@@ -168,6 +167,29 @@ export function locateInstalledExe(installDir = null) {
 export function getExeVersion(exePath) {
   const { stdout } = runCommandSync(`(Get-Item '${exePath}').VersionInfo.ProductVersion`)
   return stdout.trim() || null
+}
+
+/**
+ * Read the full installed app version from the unpacked CLI package metadata (which carries the
+ * exact patch version even when Orca.exe's PE FileVersion/ProductVersion is pinned to major.minor).
+ */
+export function getInstalledAppVersion(exePath) {
+  const metadataPath = path.join(
+    path.dirname(exePath),
+    'resources',
+    'app.asar.unpacked',
+    'out',
+    'package.json'
+  )
+  try {
+    const parsed = JSON.parse(readFileSync(metadataPath, 'utf8'))
+    if (typeof parsed?.version === 'string' && parsed.version.trim().length > 0) {
+      return parsed.version.trim()
+    }
+  } catch {
+    // Fall back to the PE version resource for older installs without unpacked metadata.
+  }
+  return getExeVersion(exePath)
 }
 
 /**

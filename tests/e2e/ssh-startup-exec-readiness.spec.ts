@@ -1,24 +1,28 @@
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   connectDockerSshRelayTarget,
   reconnectDockerSshRelayTarget
-} from './helpers/docker-ssh-relay-connection'
+} from './app-fixtures/docker-ssh-relay-connection'
 import {
   cleanupDockerSshRelayTarget,
   execDockerSshRelayTargetControlCommand,
   startDockerSshRelayTarget,
   type DockerSshRelayTarget,
   writeDockerSshRelayTargetFile
-} from './helpers/docker-ssh-relay-target'
+} from './app-fixtures/docker-ssh-relay-target'
 import {
   bashExecProfileContents,
   closeStartupExecTerminal,
   createStartupExecTerminal,
   expectStartupCommandQueuedByCompatibilityFallback,
   expectStartupExecRecovery
-} from './helpers/startup-exec-readiness-oracle'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { waitForActiveTerminalManager } from './helpers/terminal'
+} from './app-fixtures/startup-exec-readiness-oracle'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 
 const RUN_DOCKER_SSH = process.env.ORCA_E2E_SSH_DOCKER === '1'
 
@@ -29,6 +33,7 @@ test.describe('startup exec readiness over live SSH', () => {
   test('survives an SSH reconnect while the replacement shell is not ready @headful', async ({
     orcaPage
   }, testInfo) => {
+    // Remote provisioning, shell boot and the terminal marker share this budget.
     test.setTimeout(150_000)
     const runId = `ssh_${Date.now()}`
     const startedPath = `/tmp/sta4067-${runId}.started`

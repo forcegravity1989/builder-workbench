@@ -2,6 +2,8 @@ import type { useFavorites } from '@/workbench/local-skills/catalog'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { keyTokenFromInput } from '../../../../../shared/keybindings/input-key-identities'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { DiscoveredSkill } from '../../../../../shared/skills/discovery/skills'
 import { skillAgentLabel } from './skill-agent-filter'
@@ -35,6 +37,7 @@ export function SkillsList({
   local,
   ownerHostId,
   agentByRootPath,
+  sourceLabels,
   selectedIds,
   favorites,
   showOwners,
@@ -52,6 +55,7 @@ export function SkillsList({
   /** Host the listed skill files live on. */
   ownerHostId: ExecutionHostId
   agentByRootPath: ReadonlyMap<string, string>
+  sourceLabels: ReadonlyMap<string, string>
   selectedIds: ReadonlySet<string>
   showOwners?: boolean
   favorites?: ReturnType<typeof useFavorites>
@@ -80,7 +84,7 @@ export function SkillsList({
   const selectedNames = selectedShareSkillNameKeys(allSkills, selectedIds)
   const focusTargetId = skills.some((skill) => skill.id === focusedId) ? focusedId : skills[0]?.id
 
-  const isMac = navigator.userAgent.includes('Mac')
+  const platform = getShortcutPlatform()
 
   const deleteReasonFor = (skill: DiscoveredSkill): string | null =>
     deleteSupported ? skillDeleteEligibilityReason(skill, t) : deleteUnsupportedReason
@@ -113,8 +117,9 @@ export function SkillsList({
       focusEdgeOption(listRef.current, 'last')
     } else if (
       selectionMode &&
-      event.key.toLowerCase() === 'a' &&
-      (isMac ? event.metaKey : event.ctrlKey)
+      (platform === 'darwin' ? event.metaKey : event.ctrlKey) &&
+      !event.altKey &&
+      keyTokenFromInput(event, platform) === 'A'
     ) {
       event.preventDefault()
       onSelectResults(skills)
@@ -126,6 +131,7 @@ export function SkillsList({
       <SkillDetailDialog
         skill={detailSkill}
         agentByRootPath={agentByRootPath}
+        sourceLabels={sourceLabels}
         ownerHostId={ownerHostId}
         shareable={detailSkill ? isSkillShareEligible(detailSkill, local) : false}
         deletable={detailSkill ? deleteSupported && isSkillDeleteEligible(detailSkill) : false}

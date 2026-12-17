@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   prioritizeAutoModels,
   ProviderSaveSchema,
@@ -38,17 +39,19 @@ const specs = [
     clusters: ['cowork', 'cowork-external']
   }
 ] as const
-const safeId = z.string().regex(/^[a-z0-9_-]{1,128}$/iu)
-const Slot = z.object({ id: safeId, credential_api_cluster: z.string() })
-const Listing = z.object({ channels: z.array(z.unknown()) })
-const Key = z.object({ plaintext: ProviderSaveSchema.shape.key })
+const safeId = lazyZodSchema(() => z.string().regex(/^[a-z0-9_-]{1,128}$/iu))
+const Slot = lazyZodSchema(() => z.object({ id: safeId, credential_api_cluster: z.string() }))
+const Listing = lazyZodSchema(() => z.object({ channels: z.array(z.unknown()) }))
+const Key = lazyZodSchema(() => z.object({ plaintext: ProviderSaveSchema.shape.key }))
 type BuiltIn = (typeof specs)[number]
-const Channel = z.object({
-  channel_id: safeId,
-  channel_name: z.string(),
-  provisioned_keys: z.array(Slot).optional()
-})
-const ChannelName = Channel.pick({ channel_name: true })
+const Channel = lazyZodSchema(() =>
+  z.object({
+    channel_id: safeId,
+    channel_name: z.string(),
+    provisioned_keys: z.array(Slot).optional()
+  })
+)
+const ChannelName = lazyZodSchema(() => Channel.pick({ channel_name: true }))
 type Status = NonNullable<ProviderSummary['builtIn']>
 type Credential = { status: Status; key: string | null }
 const noKey = (status: Exclude<Status, 'ready'>): Credential => ({ status, key: null })
@@ -246,9 +249,9 @@ export function createBuiltInProviders(
   return {
     has: (id: string) => find(id) !== undefined,
     invalidate,
-    async list() {
+    async list(initializeCatalog = true) {
       await refreshCredentials()
-      const entries = await initialize()
+      const entries = await (initializeCatalog ? initialize() : store.listBuiltIns())
       return {
         providers: specs.flatMap((spec) => {
           const entry = entries.find(({ id }) => id === spec.id)

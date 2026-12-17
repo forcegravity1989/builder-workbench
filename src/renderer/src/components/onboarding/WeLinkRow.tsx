@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { useState } from 'react'
 import { Loader2, MessageSquare, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -41,7 +42,7 @@ function getWeLinkSetupState(
 export function WeLinkRow(): React.JSX.Element {
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
-  const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
+  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const { installing, startInstall } = useCliInstall('welink')
   const isLocalScope = useIsLocalCliScope()
 

@@ -1,4 +1,3 @@
-import { ipcMain } from 'electron'
 import { isWorkbenchProduct } from '../../startup/workbench-product'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { appStarSourceSchema } from '../../../shared/github/repositories/gh-star-source'
@@ -24,10 +23,7 @@ import {
   type GitHubRepoScopedArgs
 } from './github-repo-routing'
 
-export function registerGitHubAccountHandlers(
-  store: Store,
-  ipc: IpcHandleRegistrar = ipcMain
-): void {
+export function registerGitHubAccountHandlers(store: Store, ipc: IpcHandleRegistrar): void {
   ipc.handle('gh:viewer', () => getAuthenticatedViewer())
   ipc.handle('gh:repoViewer', (_event, args: GitHubRepoScopedArgs) => {
     const repo = assertRegisteredGitHubRepo(args, store)

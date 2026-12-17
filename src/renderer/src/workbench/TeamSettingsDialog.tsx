@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Plus, Save, UsersRound, X } from 'lucide-react'
 import type { TeamDirectory } from '../../../shared/team-directory'
@@ -285,6 +286,19 @@ export function TeamSettingsDialog({
     }
   }
 
+  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void => {
+    setDirectory((current) =>
+      current
+        ? {
+            ...current,
+            hosts: current.hosts.map((host) =>
+              host.member_id === memberId ? { ...host, ...patch } : host
+            )
+          }
+        : current
+    )
+  }
+
   const generateHostAddress = async (memberId: string): Promise<void> => {
     const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
     if (!directory?.team_group_id || currentMemberId !== memberId || !host) {
@@ -321,18 +335,7 @@ export function TeamSettingsDialog({
           deviceId: result.deviceId
         })
       }
-      setDirectory((current) =>
-        current
-          ? {
-              ...current,
-              hosts: current.hosts.map((host) =>
-                host.member_id === memberId
-                  ? { ...host, host_id: result.deviceId, orca_endpoint: result.pairingUrl }
-                  : host
-              )
-            }
-          : current
-      )
+      patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
     } catch (cause) {
       notifyWorkbenchError(
         'Orca 共享地址生成失败',
@@ -366,9 +369,11 @@ export function TeamSettingsDialog({
       notifyTeamDirectoryChanged()
       for (const repo of selected) {
         if (repo.projectVisibility !== 'team') {
-          const updated = await useAppStore
-            .getState()
-            .updateRepo(repo.id, { projectVisibility: 'team' }, { hostId: 'local' })
+          const updated = await appStoreActions.updateRepo(
+            repo.id,
+            { projectVisibility: 'team' },
+            { hostId: 'local' }
+          )
           if (!updated) {
             throw new Error('群目录已保存，但本机项目类型未更新。')
           }
@@ -458,20 +463,9 @@ export function TeamSettingsDialog({
                 disabled={busy}
                 generatingHostId={generatingHostId}
                 onRefresh={refreshDirectory}
-                onEndpointChange={(memberId, endpoint) => {
-                  setDirectory((current) =>
-                    current
-                      ? {
-                          ...current,
-                          hosts: current.hosts.map((candidate) =>
-                            candidate.member_id === memberId
-                              ? { ...candidate, orca_endpoint: endpoint || undefined }
-                              : candidate
-                          )
-                        }
-                      : current
-                  )
-                }}
+                onEndpointChange={(memberId, endpoint) =>
+                  patchHost(memberId, { orca_endpoint: endpoint || undefined })
+                }
                 onGenerateHostAddress={(memberId) => void generateHostAddress(memberId)}
               />
               <section className="space-y-1.5">

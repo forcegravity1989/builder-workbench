@@ -91,6 +91,6 @@ export function BotSettingsSubpage({
         />
       )
     case 'sharing':
-      return isWorkbenchShell() ? null : <BotSharingPage bot={bot} />
+      return isWorkbenchShell() ? null : <BotSharingPage key={bot.id} bot={bot} />
   }
 }

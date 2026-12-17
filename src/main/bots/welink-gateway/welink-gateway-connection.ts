@@ -165,15 +165,16 @@ export class WelinkGatewayConnection {
 
   private startHeartbeat(): void {
     this.stopHeartbeat()
-    this.heartbeatTimer = setInterval(
-      () => this.sendRaw(buildHeartbeat()),
-      this.options.heartbeatIntervalMs ?? 30_000
-    )
+    const delay = this.options.heartbeatIntervalMs ?? 30_000
+    const heartbeat = () => {
+      this.heartbeatTimer = this.sendRaw(buildHeartbeat()) ? setTimeout(heartbeat, delay) : null
+    }
+    this.heartbeatTimer = setTimeout(heartbeat, delay)
   }
 
   private stopHeartbeat(): void {
     if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer)
+      clearTimeout(this.heartbeatTimer)
       this.heartbeatTimer = null
     }
   }

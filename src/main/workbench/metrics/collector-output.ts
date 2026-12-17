@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import type {
   MetricDefinition,
@@ -7,24 +8,28 @@ import type {
 import { MetricReadingEvidenceSchema } from '../../../shared/workbench/version-material'
 import { isoWeekStart, metricBucketWindow } from '../../../shared/workbench/metric-windows'
 
-const Value = z.union([z.number().finite(), z.string().trim().min(1)])
-const Point = z.object({
-  value: Value,
-  week: z.string().optional(),
-  day: z.string().optional(),
-  sub: z.string().trim().min(1).optional(),
-  detail: z.string().trim().min(1).optional(),
-  coverage: z
-    .object({
-      start: z.iso.datetime({ offset: true }),
-      end: z.iso.datetime({ offset: true })
-    })
-    .optional()
-})
-const HistoryOutput = z.object({
-  points: z.array(Point),
-  note: z.string().trim().min(1).optional()
-})
+const Value = lazyZodSchema(() => z.union([z.number().finite(), z.string().trim().min(1)]))
+const Point = lazyZodSchema(() =>
+  z.object({
+    value: Value,
+    week: z.string().optional(),
+    day: z.string().optional(),
+    sub: z.string().trim().min(1).optional(),
+    detail: z.string().trim().min(1).optional(),
+    coverage: z
+      .object({
+        start: z.iso.datetime({ offset: true }),
+        end: z.iso.datetime({ offset: true })
+      })
+      .optional()
+  })
+)
+const HistoryOutput = lazyZodSchema(() =>
+  z.object({
+    points: z.array(Point),
+    note: z.string().trim().min(1).optional()
+  })
+)
 
 export class MetricCollectorError extends Error {
   constructor(

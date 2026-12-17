@@ -1,14 +1,14 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const ProviderProtocolSchema = z.enum([
-  'openai-chat',
-  'openai-responses',
-  'anthropic',
-  'gemini'
-])
+export const ProviderProtocolSchema = lazyZodSchema(() =>
+  z.enum(['openai-chat', 'openai-responses', 'anthropic', 'gemini'])
+)
 export type ProviderProtocol = z.infer<typeof ProviderProtocolSchema>
 
-export const ModelConnectionAgentSchema = z.enum(['claude', 'opencode', 'opencode2', 'dsh'])
+export const ModelConnectionAgentSchema = lazyZodSchema(() =>
+  z.enum(['claude', 'opencode', 'opencode2', 'dsh'])
+)
 export type ModelConnectionAgent = z.infer<typeof ModelConnectionAgentSchema>
 
 export function isOpenCodeModelConnectionAgent(agent: ModelConnectionAgent): boolean {
@@ -24,12 +24,14 @@ export function prioritizeAutoModels<T>(items: readonly T[], id: (item: T) => st
   return auto.concat(remaining)
 }
 
-export const ModelIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(256)
-  .refine((id) => !/\p{Cc}/u.test(id), 'Model IDs cannot contain control characters.')
+export const ModelIdSchema = lazyZodSchema(() =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(256)
+    .refine((id) => !/\p{Cc}/u.test(id), 'Model IDs cannot contain control characters.')
+)
 
 export function isOpenCodeModelConnectionId(id: string): boolean {
   // OpenCode uses # for variants and expands brace expressions in JSON config.
@@ -40,46 +42,52 @@ export function isOpenCodeModelConnectionId(id: string): boolean {
   )
 }
 
-const BaseUrlSchema = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine((value) => {
-    try {
-      const url = new URL(value)
-      return (
-        ['https:', 'http:'].includes(url.protocol) &&
-        !url.username &&
-        !url.password &&
-        !url.search &&
-        !url.hash
-      )
-    } catch {
-      return false
-    }
-  }, 'Use an HTTP or HTTPS endpoint address without credentials, a query, or a fragment.')
+const BaseUrlSchema = lazyZodSchema(() =>
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((value) => {
+      try {
+        const url = new URL(value)
+        return (
+          ['https:', 'http:'].includes(url.protocol) &&
+          !url.username &&
+          !url.password &&
+          !url.search &&
+          !url.hash
+        )
+      } catch {
+        return false
+      }
+    }, 'Use an HTTP or HTTPS endpoint address without credentials, a query, or a fragment.')
+)
 
-export const ProviderEndpointSchema = z.object({
-  id: z.string().uuid(),
-  protocol: ProviderProtocolSchema,
-  baseUrl: BaseUrlSchema,
-  models: z.array(ModelIdSchema).max(500)
-})
+export const ProviderEndpointSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().uuid(),
+    protocol: ProviderProtocolSchema,
+    baseUrl: BaseUrlSchema,
+    models: z.array(ModelIdSchema).max(500)
+  })
+)
 export type ProviderEndpoint = z.infer<typeof ProviderEndpointSchema>
 
-export const ProviderModelSchema = z.object({
-  id: ModelIdSchema,
-  protocols: z
-    .array(
-      z.object({
-        protocol: ProviderProtocolSchema,
-        source: z.enum(['list', 'test', 'manual']),
-        enabled: z.boolean()
-      })
-    )
-    .min(1)
-    .max(4)
-})
+export const ProviderModelSchema = lazyZodSchema(() =>
+  z.object({
+    id: ModelIdSchema,
+    protocols: z
+      .array(
+        z.object({
+          protocol: ProviderProtocolSchema,
+          source: z.enum(['list', 'test', 'manual']),
+          enabled: z.boolean()
+        })
+      )
+      .min(1)
+      .max(4)
+  })
+)
 export type ProviderModel = z.infer<typeof ProviderModelSchema>
 
 export function isProviderModelEnabled(
@@ -93,99 +101,114 @@ export function isProviderModelEnabled(
   return source?.enabled ?? provider.catalog === undefined
 }
 
-export const ProviderCatalogSchema = z
-  .array(ProviderModelSchema)
-  .max(500)
-  .refine(
-    (catalog) =>
-      new Set(catalog.map(({ id }) => id)).size === catalog.length &&
-      catalog.every(
-        ({ protocols }) =>
-          new Set(protocols.map(({ protocol }) => protocol)).size === protocols.length
-      ),
-    'Model identifiers and their protocol sources must be unique.'
-  )
+export const ProviderCatalogSchema = lazyZodSchema(() =>
+  z
+    .array(ProviderModelSchema)
+    .max(500)
+    .refine(
+      (catalog) =>
+        new Set(catalog.map(({ id }) => id)).size === catalog.length &&
+        catalog.every(
+          ({ protocols }) =>
+            new Set(protocols.map(({ protocol }) => protocol)).size === protocols.length
+        ),
+      'Model identifiers and their protocol sources must be unique.'
+    )
+)
 
-const ProviderFields = {
+const providerFields = () => ({
   name: z.string().trim().min(1).max(120),
   endpoints: z.array(ProviderEndpointSchema).min(1).max(12),
   catalog: ProviderCatalogSchema.optional()
-}
+})
 
-const ProviderKeySchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(8192)
-  .refine(
-    (key) => /^[\x21-\x7e]+$/u.test(key),
-    'API keys cannot contain spaces, non-ASCII, or control characters.'
-  )
+const ProviderKeySchema = lazyZodSchema(() =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(8192)
+    .refine(
+      (key) => /^[\x21-\x7e]+$/u.test(key),
+      'API keys cannot contain spaces, non-ASCII, or control characters.'
+    )
+)
 
-export const ProviderSaveSchema = z
-  .object({
-    ...ProviderFields,
-    id: z.string().uuid().optional(),
-    expectedRevision: z.number().int().positive().optional(),
-    key: ProviderKeySchema.nullable().optional()
-  })
-  .refine(
-    ({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length,
-    'Endpoint identifiers must be unique.'
-  )
-  .refine(
-    ({ endpoints }) => new Set(endpoints.map(({ protocol }) => protocol)).size === endpoints.length,
-    'Configure at most one address for each protocol.'
-  )
-  .refine(
-    ({ endpoints }) => endpoints.every(({ models }) => models.length > 0),
-    'Custom provider endpoints need at least one model source.'
-  )
-  .refine(
-    ({ catalog, endpoints }) =>
-      !catalog ||
-      endpoints.every((endpoint) =>
-        endpoint.models.every((id) =>
-          catalog.some(
-            (model) =>
-              model.id === id &&
-              model.protocols.some(({ protocol }) => protocol === endpoint.protocol)
+export const ProviderSaveSchema = lazyZodSchema(() =>
+  z
+    .object({
+      ...providerFields(),
+      id: z.string().uuid().optional(),
+      expectedRevision: z.number().int().positive().optional(),
+      key: ProviderKeySchema.nullable().optional()
+    })
+    .refine(
+      ({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length,
+      'Endpoint identifiers must be unique.'
+    )
+    .refine(
+      ({ endpoints }) =>
+        new Set(endpoints.map(({ protocol }) => protocol)).size === endpoints.length,
+      'Configure at most one address for each protocol.'
+    )
+    .refine(
+      ({ endpoints }) => endpoints.every(({ models }) => models.length > 0),
+      'Custom provider endpoints need at least one model source.'
+    )
+    .refine(
+      ({ catalog, endpoints }) =>
+        !catalog ||
+        endpoints.every((endpoint) =>
+          endpoint.models.every((id) =>
+            catalog.some(
+              (model) =>
+                model.id === id &&
+                model.protocols.some(({ protocol }) => protocol === endpoint.protocol)
+            )
           )
-        )
-      ),
-    'Model protocol provenance must match the configured endpoints.'
-  )
+        ),
+      'Model protocol provenance must match the configured endpoints.'
+    )
+)
 export type ProviderSave = z.infer<typeof ProviderSaveSchema>
 
-export const ProviderSummarySchema = z.object({
-  ...ProviderFields,
-  id: z.string().uuid(),
-  revision: z.number().int().positive(),
-  keyHint: z.string().max(12),
-  keyConfigured: z.boolean().optional(),
-  builtIn: z.enum(['signed-out', 'unassigned', 'failed', 'ready']).optional()
-})
+export const ProviderSummarySchema = lazyZodSchema(() =>
+  z.object({
+    ...providerFields(),
+    id: z.string().uuid(),
+    revision: z.number().int().positive(),
+    keyHint: z.string().max(12),
+    keyConfigured: z.boolean().optional(),
+    builtIn: z.enum(['signed-out', 'unassigned', 'failed', 'ready']).optional()
+  })
+)
 export type ProviderSummary = z.infer<typeof ProviderSummarySchema>
 
-export const ProviderRevisionSchema = z.object({
-  id: z.string().uuid(),
-  expectedRevision: z.number().int().positive()
-})
+export const ProviderRevisionSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().uuid(),
+    expectedRevision: z.number().int().positive()
+  })
+)
 export const ProviderDeleteSchema = ProviderRevisionSchema
-export const BuiltInProviderSaveSchema = ProviderRevisionSchema.extend({
-  catalog: ProviderCatalogSchema
-}).strict()
+export const BuiltInProviderSaveSchema = lazyZodSchema(() =>
+  ProviderRevisionSchema.extend({
+    catalog: ProviderCatalogSchema
+  }).strict()
+)
 export type BuiltInProviderSave = z.infer<typeof BuiltInProviderSaveSchema>
 export type BuiltInProviderOption = Pick<ProviderSummary, 'id' | 'name'>
 
-export const ProviderProbeSchema = z.object({
-  providerId: z.string().uuid().optional(),
-  expectedRevision: z.number().int().positive().optional(),
-  protocol: ProviderProtocolSchema,
-  baseUrl: BaseUrlSchema,
-  key: ProviderKeySchema.nullable().optional(),
-  model: ModelIdSchema.optional()
-})
+export const ProviderProbeSchema = lazyZodSchema(() =>
+  z.object({
+    providerId: z.string().uuid().optional(),
+    expectedRevision: z.number().int().positive().optional(),
+    protocol: ProviderProtocolSchema,
+    baseUrl: BaseUrlSchema,
+    key: ProviderKeySchema.nullable().optional(),
+    model: ModelIdSchema.optional()
+  })
+)
 export type ProviderProbe = z.infer<typeof ProviderProbeSchema>
 
 export type ProviderProbeResult =
@@ -202,51 +225,61 @@ export type ProviderProbeResult =
         | 'invalid-response'
     }
 
-export const ModelConnectionMappingsSchema = z
-  .object({
-    haiku: ModelIdSchema.optional(),
-    sonnet: ModelIdSchema.optional(),
-    opus: ModelIdSchema.optional(),
-    fable: ModelIdSchema.optional(),
-    small: ModelIdSchema.optional()
-  })
-  .strict()
+export const ModelConnectionMappingsSchema = lazyZodSchema(() =>
+  z
+    .object({
+      haiku: ModelIdSchema.optional(),
+      sonnet: ModelIdSchema.optional(),
+      opus: ModelIdSchema.optional(),
+      fable: ModelIdSchema.optional(),
+      small: ModelIdSchema.optional()
+    })
+    .strict()
+)
 export type ModelConnectionMappings = z.infer<typeof ModelConnectionMappingsSchema>
 
-export const ModelConnectionSelectionSchema = z.object({
-  providerId: z.string().uuid(),
-  endpointId: z.string().uuid(),
-  model: ModelIdSchema,
-  mappings: ModelConnectionMappingsSchema.optional()
-})
+export const ModelConnectionSelectionSchema = lazyZodSchema(() =>
+  z.object({
+    providerId: z.string().uuid(),
+    endpointId: z.string().uuid(),
+    model: ModelIdSchema,
+    mappings: ModelConnectionMappingsSchema.optional()
+  })
+)
 export type ModelConnectionSelection = z.infer<typeof ModelConnectionSelectionSchema>
 
-export const ModelConnectionPreviewInputSchema = z.discriminatedUnion('action', [
-  z.object({
-    agent: ModelConnectionAgentSchema,
-    action: z.literal('apply'),
-    automatic: z.literal(true).optional(),
-    selection: ModelConnectionSelectionSchema
-  }),
-  z.object({ agent: ModelConnectionAgentSchema, action: z.literal('disconnect') })
-])
+export const ModelConnectionPreviewInputSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('action', [
+    z.object({
+      agent: ModelConnectionAgentSchema,
+      action: z.literal('apply'),
+      automatic: z.literal(true).optional(),
+      selection: ModelConnectionSelectionSchema
+    }),
+    z.object({ agent: ModelConnectionAgentSchema, action: z.literal('disconnect') })
+  ])
+)
 export type ModelConnectionPreviewInput = z.infer<typeof ModelConnectionPreviewInputSchema>
-export const ModelConnectionCommitSchema = z
-  .object({
-    token: z.string().uuid()
-  })
-  .strict()
+export const ModelConnectionCommitSchema = lazyZodSchema(() =>
+  z
+    .object({
+      token: z.string().uuid()
+    })
+    .strict()
+)
 export type ModelConnectionCommitInput = z.infer<typeof ModelConnectionCommitSchema>
 
-export const ModelConnectionSummarySchema = ModelConnectionSelectionSchema.extend({
-  agent: ModelConnectionAgentSchema,
-  providerName: z.string(),
-  baseUrl: BaseUrlSchema,
-  protocol: ProviderProtocolSchema,
-  appliedRevision: z.number().int().positive(),
-  managesKey: z.boolean().optional(),
-  path: z.string().min(1)
-})
+export const ModelConnectionSummarySchema = lazyZodSchema(() =>
+  ModelConnectionSelectionSchema.extend({
+    agent: ModelConnectionAgentSchema,
+    providerName: z.string(),
+    baseUrl: BaseUrlSchema,
+    protocol: ProviderProtocolSchema,
+    appliedRevision: z.number().int().positive(),
+    managesKey: z.boolean().optional(),
+    path: z.string().min(1)
+  })
+)
 export type ModelConnectionSummary = z.infer<typeof ModelConnectionSummarySchema>
 
 export type NativeUnavailableReason =

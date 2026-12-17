@@ -1,14 +1,17 @@
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
 
-const ReceiptSchema = z.object({
-  spaceId: z.string().regex(/^\d{1,20}$/),
-  fileId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
-  route: z.object({ wslDistro: z.string().min(1).max(256).optional() })
-})
+const ReceiptSchema = lazyZodSchema(() =>
+  z.object({
+    spaceId: z.string().regex(/^\d{1,20}$/),
+    fileId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    route: z.object({ wslDistro: z.string().min(1).max(256).optional() })
+  })
+)
 
 export type DiagnosticUploadReceipt = z.infer<typeof ReceiptSchema>
 

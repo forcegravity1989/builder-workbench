@@ -1,3 +1,4 @@
+import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { MonitorSmartphone, Server } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,6 +13,7 @@ import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/v
 import { useAppStore } from '../../../store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
 import {
   isOwnedSshTargetId,
@@ -44,8 +46,9 @@ import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/
 import { isConnectedRuntimeHostState } from '../../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
 import { RuntimeRepairDialog } from '../../runtime-access/RuntimeRepairDialog'
 import type { SshConnectionStatus } from '../../../../../shared/remote-runtime/ssh/ssh-types'
+import { appStoreActions } from '@/store/actions'
 
-export function SshStatusSegment({
+export const SshStatusSegment = React.memo(function SshStatusSegment({
   variant = 'status-bar'
 }: { variant?: 'status-bar' | 'rail' } = {}): React.JSX.Element | null {
   const rail = variant === 'rail'
@@ -56,13 +59,15 @@ export function SshStatusSegment({
   const settings = useAppStore((s) => s.settings)
   const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
   const runtimeStatusByEnvironmentId = useRuntimeStatusByEnvironmentId()
-  const readRuntimeHostStatusSnapshots = useAppStore((s) => s.readRuntimeHostStatusSnapshots)
-  const hydrateRuntimeEnvironmentStatuses = useAppStore((s) => s.hydrateRuntimeEnvironmentStatuses)
-  const setActiveView = useAppStore((s) => s.setActiveView)
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
-  const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
+  const readRuntimeHostStatusSnapshots = appStoreActions.readRuntimeHostStatusSnapshots
+  const hydrateRuntimeEnvironmentStatuses = appStoreActions.hydrateRuntimeEnvironmentStatuses
+  const setActiveView = appStoreActions.setActiveView
+  const openSettingsTarget = appStoreActions.openSettingsTarget
+  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const [menuOpen, setMenuOpen] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
+  const hasOpenedMenu = useLatchedOpen(menuOpen)
+  const hasOpenedFind = useLatchedOpen(findOpen)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [repairTarget, setRepairTarget] = useState<{ id: string; label: string } | null>(null)
 
@@ -71,83 +76,122 @@ export function SshStatusSegment({
     [repos]
   )
   const hostLabelOverrides = useMemo(() => getHostDisplayLabelOverrides(settings), [settings])
-  const userManagedEnvironments = runtimeEnvironments.filter(isListedRemoteServer)
+  const userManagedEnvironments = useMemo(
+    () => runtimeEnvironments.filter(isListedRemoteServer),
+    [runtimeEnvironments]
+  )
   // Why the registry: a managed server and its SSH host are one machine, shown on its active route.
-  const visibleHosts = new Map(
-    pickerExecutionHosts(
-      buildExecutionHostRegistry({
-        repos: [],
-        settings,
-        hostSource: 'configured-only',
-        sshTargetLabels,
-        sshConnectionStates,
-        runtimeEnvironments: userManagedEnvironments,
-        runtimeStatusByEnvironmentId,
-        hostLabelOverrides
-      })
-    ).map((host) => [host.id, host])
+  const visibleHosts = useMemo(
+    () =>
+      new Map(
+        pickerExecutionHosts(
+          buildExecutionHostRegistry({
+            repos: [],
+            settings,
+            hostSource: 'configured-only',
+            sshTargetLabels,
+            sshConnectionStates,
+            runtimeEnvironments: userManagedEnvironments,
+            runtimeStatusByEnvironmentId,
+            hostLabelOverrides
+          })
+        ).map((host) => [host.id, host])
+      ),
+    [
+      hostLabelOverrides,
+      runtimeStatusByEnvironmentId,
+      settings,
+      sshConnectionStates,
+      sshTargetLabels,
+      userManagedEnvironments
+    ]
   )
-  const targets = Array.from(sshTargetLabels.entries())
-    // Hide runtime-owned per-workspace SSH targets from the user-managed host list.
-    .filter(([id]) => !isOwnedSshTargetId(id) && visibleHosts.has(toSshExecutionHostId(id)))
-    .map(([id, label]) => {
-      const state = sshConnectionStates.get(id)
-      return {
-        id,
-        label: visibleHosts.get(toSshExecutionHostId(id))?.label || label,
-        status: state?.status ?? ('disconnected' satisfies SshConnectionStatus)
-      }
-    })
-  const runtimeHosts = userManagedEnvironments
-    .filter((environment) => visibleHosts.has(toRuntimeExecutionHostId(environment.id)))
-    .map((environment) => {
-      const statusEntry = runtimeStatusByEnvironmentId.get(environment.id)
-      const registryHost = visibleHosts.get(toRuntimeExecutionHostId(environment.id))
-      // Why the registry's verdict: it is the same blocked reason the sidebar and Settings show.
-      const blockedReason =
-        registryHost?.health === 'blocked' ? registryHost.blockedReason : undefined
-      const repairRoute = runtimePairingRepairRoute(environment)
-      return {
-        id: environment.id,
-        label: registryHost?.label || environment.name || environment.id,
-        blockedReason,
-        blocked: blockedReason
-          ? {
-              ...runtimeHostBlockedCopy(blockedReason, registryHost?.compatibility, repairRoute, t),
-              recovery: runtimeHostBlockedRecovery(blockedReason, repairRoute)
-            }
-          : null,
-        snapshot: statusEntry?.snapshot,
-        status: statusEntry?.status ?? null,
-        active: settings?.activeRuntimeEnvironmentId === environment.id,
-        remoteControl: statusEntry?.remoteControl ?? statusEntry?.status?.remoteControl ?? null,
-        heldDisconnected: environment.reconnectOnLaunch === false
-      }
-    })
-  const runtimeHostRows = runtimeHosts.map((host) => {
-    const entry = runtimeStatusByEnvironmentId.get(host.id)
-    const notAttempted =
-      host.heldDisconnected &&
-      !entry?.status &&
-      entry?.snapshot?.transport !== 'connecting' &&
-      entry?.snapshot?.transport !== 'ready'
-    return {
-      ...host,
-      state: notAttempted ? ('disconnected' as const) : runtimeHostConnectionStateForEntry(entry)
-    }
-  })
+  const targets = useMemo(
+    () =>
+      Array.from(sshTargetLabels.entries())
+        // Hide runtime-owned per-workspace SSH targets from the user-managed host list.
+        .filter(([id]) => !isOwnedSshTargetId(id) && visibleHosts.has(toSshExecutionHostId(id)))
+        .map(([id, label]) => {
+          const state = sshConnectionStates.get(id)
+          return {
+            id,
+            label: visibleHosts.get(toSshExecutionHostId(id))?.label || label,
+            status: state?.status ?? ('disconnected' satisfies SshConnectionStatus)
+          }
+        }),
+    [sshConnectionStates, sshTargetLabels, visibleHosts]
+  )
+  const activeRuntimeEnvironmentId = settings?.activeRuntimeEnvironmentId
+  const runtimeHostRows = useMemo(
+    () =>
+      userManagedEnvironments
+        .filter((environment) => visibleHosts.has(toRuntimeExecutionHostId(environment.id)))
+        .map((environment) => {
+          const statusEntry = runtimeStatusByEnvironmentId.get(environment.id)
+          const registryHost = visibleHosts.get(toRuntimeExecutionHostId(environment.id))
+          // Why the registry's verdict: it is the same blocked reason the sidebar and Settings show.
+          const blockedReason =
+            registryHost?.health === 'blocked' ? registryHost.blockedReason : undefined
+          const repairRoute = runtimePairingRepairRoute(environment)
+          return {
+            id: environment.id,
+            label: registryHost?.label || environment.name || environment.id,
+            blockedReason,
+            blocked: blockedReason
+              ? {
+                  ...runtimeHostBlockedCopy(
+                    blockedReason,
+                    registryHost?.compatibility,
+                    repairRoute,
+                    t
+                  ),
+                  recovery: runtimeHostBlockedRecovery(blockedReason, repairRoute)
+                }
+              : null,
+            snapshot: statusEntry?.snapshot,
+            status: statusEntry?.status ?? null,
+            active: activeRuntimeEnvironmentId === environment.id,
+            remoteControl: statusEntry?.remoteControl ?? statusEntry?.status?.remoteControl ?? null,
+            state: environment.reconnectOnLaunch === false &&
+              !statusEntry?.status &&
+              statusEntry?.snapshot?.transport !== 'connecting' &&
+              statusEntry?.snapshot?.transport !== 'ready'
+              ? ('disconnected' as const)
+              : runtimeHostConnectionStateForEntry(statusEntry)
+          }
+        }),
+    [
+      activeRuntimeEnvironmentId,
+      runtimeStatusByEnvironmentId,
+      t,
+      userManagedEnvironments,
+      visibleHosts
+    ]
+  )
   // Host health is independent of active runtime selection; available remote servers remain online.
-  const connectedRuntimeHosts = runtimeHostRows.filter((host) =>
-    isConnectedRuntimeHostState(host.state)
-  )
-  const inactiveRuntimeHosts = runtimeHostRows.filter(
-    (host) => !isConnectedRuntimeHostState(host.state)
-  )
-  const {
-    connected: connectedTargets,
-    inactive: disconnectedTargets,
-    hiddenIdleCount
-  } = splitSshStatusMenuRows(targets, { projectHostIds })
+  const menuRows = useMemo(() => {
+    if (!hasOpenedMenu) {
+      return null
+    }
+    const connectedRuntimeHosts = runtimeHostRows.filter((host) =>
+      isConnectedRuntimeHostState(host.state)
+    )
+    const inactiveRuntimeHosts = runtimeHostRows.filter(
+      (host) => !isConnectedRuntimeHostState(host.state)
+    )
+    const {
+      connected: connectedTargets,
+      inactive: disconnectedTargets,
+      hiddenIdleCount
+    } = splitSshStatusMenuRows(targets, { projectHostIds })
+    return {
+      connectedRuntimeHosts,
+      inactiveRuntimeHosts,
+      connectedTargets,
+      disconnectedTargets,
+      hiddenIdleCount
+    }
+  }, [hasOpenedMenu, projectHostIds, runtimeHostRows, targets])
   const connectRuntimeHost = useCallback(
     async (environmentId: string): Promise<void> => {
       if (await connectRuntimeHostAndReloadProjects(environmentId)) {
@@ -164,29 +208,36 @@ export function SshStatusSegment({
         recordFeatureInteraction('ssh')
       } catch (err) {
         toast.error(
-          err instanceof Error
-            ? err.message
-            : translate(
-                'auto.components.status.bar.SshStatusSegment.runtime_disconnect_failed',
-                'Disconnect failed'
-              )
+          readIpcErrorDetail(err) ??
+            translate(
+              'auto.components.status.bar.SshStatusSegment.runtime_disconnect_failed',
+              'Disconnect failed'
+            )
         )
       }
     },
     [recordFeatureInteraction, readRuntimeHostStatusSnapshots]
   )
 
-  if (!rail && targets.length === 0 && runtimeHosts.length === 0) {
+  if (!rail && targets.length === 0 && runtimeHostRows.length === 0) {
     return null
   }
 
-  const statuses = [
-    ...targets.map((target) => sshStatusForOverall(target.status)),
-    ...runtimeHostRows.map((host) => runtimeHostStatusForOverall(host.state, host.blockedReason))
-  ]
-  const connectedHostCount = statuses.filter((status) => status === 'connected').length
-  const hasBlockedHost = statuses.includes('blocked')
-  const hasConnectingHost = statuses.includes('connecting')
+  let connectedHostCount = 0
+  for (const target of targets) {
+    if (sshStatusForOverall(target.status) === 'connected') {
+      connectedHostCount += 1
+    }
+  }
+  for (const host of runtimeHostRows) {
+    if (runtimeHostStatusForOverall(host.state, host.blockedReason) === 'connected') {
+      connectedHostCount += 1
+    }
+  }
+  const hasBlockedHost = runtimeHostRows.some((host) => runtimeHostStatusForOverall(host.state, host.blockedReason) === 'blocked')
+  const hasConnectingHost =
+    targets.some((target) => sshStatusForOverall(target.status) === 'connecting') ||
+    runtimeHostRows.some((host) => runtimeHostStatusForOverall(host.state, host.blockedReason) === 'connecting')
   const openRecovery = (host: {
     id: string
     label: string
@@ -254,87 +305,91 @@ export function SshStatusSegment({
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side={rail ? 'right' : 'top'}
-        align="start"
-        sideOffset={8}
-        className="w-[min(20rem,calc(100vw-1rem))]"
-        onCloseAutoFocus={(event) => {
-          // Why: the host search takes focus as the menu closes; the trigger must not take it back.
-          if (findOpen) {
-            event.preventDefault()
-          }
-        }}
-      >
-        <div className="px-2 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-          {t('auto.components.status.bar.SshStatusSegment.6e8a9a4242', 'Remote Hosts')}
-        </div>
-        {connectedRuntimeHosts.map((host) => (
-          <RuntimeHostStatusRow
-            key={host.id}
-            label={host.label}
-            state={host.state}
-            detail={runtimeHostConnectionDetail(host.remoteControl, t)}
-            diagnostics={host.remoteControl}
-            blocked={host.blocked}
-            onConnect={() => connectRuntimeHost(host.id)}
-            onDisconnect={() => disconnectRuntimeHost(host.id)}
-            onRecover={() => openRecovery(host)}
-          />
-        ))}
-        {connectedTargets.map((target) => (
-          <SshTargetStatusRow
-            key={target.id}
-            targetId={target.id}
-            label={target.label}
-            status={target.status}
-          />
-        ))}
-        {inactiveRuntimeHosts.map((host) => (
-          <RuntimeHostStatusRow
-            key={host.id}
-            label={host.label}
-            state={host.state}
-            detail={runtimeHostConnectionDetail(host.remoteControl, t)}
-            diagnostics={host.remoteControl}
-            blocked={host.blocked}
-            onConnect={() => connectRuntimeHost(host.id)}
-            onDisconnect={() => disconnectRuntimeHost(host.id)}
-            onRecover={() => openRecovery(host)}
-          />
-        ))}
-        {disconnectedTargets.map((target) => (
-          <SshTargetStatusRow
-            key={target.id}
-            targetId={target.id}
-            label={target.label}
-            status={target.status}
-          />
-        ))}
-        {hiddenIdleCount > 0 ? (
-          // Why a search and not a Settings link: web clients connect hosts here but have no SSH pane.
-          <DropdownMenuItem onSelect={() => setFindOpen(true)}>
-            {moreSshHostsLabel(hiddenIdleCount, t)}
-          </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuSeparator />
-        <TeamHostRefreshMenuItem />
-        <DropdownMenuItem
-          onSelect={() => {
-            recordFeatureInteraction('ssh')
-            openSettingsTarget({ pane: 'servers', repoId: null })
-            setActiveView('settings')
+      {menuRows ? (
+        <DropdownMenuContent
+          side={rail ? 'right' : 'top'}
+          align="start"
+          sideOffset={8}
+          className="w-[min(20rem,calc(100vw-1rem))]"
+          onCloseAutoFocus={(event) => {
+            // Why: the host search takes focus as the menu closes; the trigger must not take it back.
+            if (findOpen) {
+              event.preventDefault()
+            }
           }}
         >
-          {t('auto.components.status.bar.SshStatusSegment.3ad70e0365', 'Manage Remote Hosts…')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-      <SshHostFindPopover
-        open={findOpen}
-        onOpenChange={setFindOpen}
-        targets={targets}
-        anchorRef={triggerRef}
-      />
+          <div className="px-2 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            {t('auto.components.status.bar.SshStatusSegment.6e8a9a4242', 'Remote Hosts')}
+          </div>
+          <TeamHostRefreshMenuItem />
+          {menuRows.connectedRuntimeHosts.map((host) => (
+            <RuntimeHostStatusRow
+              key={host.id}
+              label={host.label}
+              state={host.state}
+              detail={runtimeHostConnectionDetail(host.remoteControl, t)}
+              diagnostics={host.remoteControl}
+              blocked={host.blocked}
+              onConnect={() => connectRuntimeHost(host.id)}
+              onDisconnect={() => disconnectRuntimeHost(host.id)}
+              onRecover={() => openRecovery(host)}
+            />
+          ))}
+          {menuRows.connectedTargets.map((target) => (
+            <SshTargetStatusRow
+              key={target.id}
+              targetId={target.id}
+              label={target.label}
+              status={target.status}
+            />
+          ))}
+          {menuRows.inactiveRuntimeHosts.map((host) => (
+            <RuntimeHostStatusRow
+              key={host.id}
+              label={host.label}
+              state={host.state}
+              detail={runtimeHostConnectionDetail(host.remoteControl, t)}
+              diagnostics={host.remoteControl}
+              blocked={host.blocked}
+              onConnect={() => connectRuntimeHost(host.id)}
+              onDisconnect={() => disconnectRuntimeHost(host.id)}
+              onRecover={() => openRecovery(host)}
+            />
+          ))}
+          {menuRows.disconnectedTargets.map((target) => (
+            <SshTargetStatusRow
+              key={target.id}
+              targetId={target.id}
+              label={target.label}
+              status={target.status}
+            />
+          ))}
+          {menuRows.hiddenIdleCount > 0 ? (
+            // Why a search and not a Settings link: web clients connect hosts here but have no SSH pane.
+            <DropdownMenuItem onSelect={() => setFindOpen(true)}>
+              {moreSshHostsLabel(menuRows.hiddenIdleCount, t)}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onSelect={() => {
+              recordFeatureInteraction('ssh')
+              openSettingsTarget({ pane: 'servers', repoId: null })
+              setActiveView('settings')
+            }}
+          >
+            {t('auto.components.status.bar.SshStatusSegment.3ad70e0365', 'Manage Remote Hosts…')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      ) : null}
+      {hasOpenedFind ? (
+        <SshHostFindPopover
+          open={findOpen}
+          onOpenChange={setFindOpen}
+          targets={targets}
+          anchorRef={triggerRef}
+        />
+      ) : null}
       {repairTarget && (
         <RuntimeRepairDialog
           open
@@ -345,4 +400,4 @@ export function SshStatusSegment({
       )}
     </DropdownMenu>
   )
-}
+})

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { setProjectsHiddenHosts } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
   buildSidebarProjectFilterOptions,
@@ -59,6 +60,20 @@ describe('buildSidebarProjectFilterOptions', () => {
     })
 
     expect(options.map((option) => option.displayName)).toEqual(['Local Personal', 'Shared Team'])
+
+    // Activity can include manually hidden projects, never the host behind a shared agent.
+    setProjectsHiddenHosts(new Set(['runtime:env-1']))
+    try {
+      const activity = buildSidebarProjectFilterOptions({
+        repos: [{ ...localPersonal, hiddenAt: 1 }, remoteTeam],
+        includeHidden: true,
+        visibleHostIdSet: null,
+        defaultHostId: LOCAL_EXECUTION_HOST_ID
+      })
+      expect(activity.map((option) => option.displayName)).toEqual(['Local Personal'])
+    } finally {
+      setProjectsHiddenHosts(new Set())
+    }
   })
 
   it('links project options with visibleWorkspaceHostIds', () => {

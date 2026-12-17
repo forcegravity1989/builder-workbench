@@ -3,6 +3,8 @@ import { ACCOUNT_COMMAND_SPECS } from './account'
 import { AUTH_COMMAND_SPECS } from './auth'
 import { BROWSER_ADVANCED_COMMAND_SPECS } from './browser-advanced'
 import { BROWSER_BASIC_COMMAND_SPECS } from './browser-basic'
+import { BROWSER_MOUSE_COMMAND_SPECS } from './browser-mouse'
+import { BROWSER_TAB_PROFILE_COMMAND_SPECS } from './browser-tab-profile'
 import { AUTOMATION_COMMAND_SPECS } from './automations'
 import { CORE_COMMAND_SPECS } from './core'
 import { CHAT_COMMAND_SPECS } from './chat'
@@ -49,6 +51,7 @@ import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
 import { WORKBENCH_MATERIAL_COMMAND_SPECS } from './workbench-materials'
 import { WORKBENCH_MEETING_COMMAND_SPECS } from './workbench-meeting'
 import { MCP_COMMAND_SPECS } from './mcp'
+import { WINDOW_COMMAND_SPECS } from './window'
 
 export const COMMAND_SPECS: CommandSpec[] = [
   ...WORKBENCH_MATERIAL_COMMAND_SPECS,
@@ -63,7 +66,9 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...AUTOMATION_COMMAND_SPECS,
   ...WORKSPACE_CLEANUP_COMMAND_SPECS,
   ...BROWSER_BASIC_COMMAND_SPECS,
+  ...BROWSER_TAB_PROFILE_COMMAND_SPECS,
   ...BROWSER_ADVANCED_COMMAND_SPECS,
+  ...BROWSER_MOUSE_COMMAND_SPECS,
   ...ORCHESTRATION_COMMAND_SPECS.map(withFullRecordFlag),
   ...COMPUTER_COMMAND_SPECS,
   ...AGENT_HOOK_COMMAND_SPECS,
@@ -100,5 +105,6 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...PLUGIN_RUNTIME_COMMAND_SPECS,
   ...PLUGIN_VIEW_COMMAND_SPECS,
   ...PLUGIN_INSTALL_COMMAND_SPECS,
-  ...PAIR_COMMAND_SPECS
+  ...PAIR_COMMAND_SPECS,
+  ...WINDOW_COMMAND_SPECS
 ]

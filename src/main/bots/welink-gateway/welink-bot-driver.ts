@@ -361,26 +361,40 @@ export class WelinkBotDriver {
   private async followTurn(turn: ChatTurn, send: BotRunSend, turnDone: () => void): Promise<void> {
     let settled = false
     let stoppedForAsk = false
-    const askFallback = setInterval(() => {
+    let askFallback: NodeJS.Timeout | undefined
+    let pollDelay = ASK_FALLBACK_POLL_MS
+    const scheduleAskFallback = () => {
       if (settled || stoppedForAsk || this.disposed) {
         return
       }
+      const timer = setTimeout(() => {
+        this.inFlightTimers.delete(timer)
+        askFallback = undefined
+        void pollForAsk().finally(scheduleAskFallback)
+      }, pollDelay)
+      askFallback = timer
+      this.inFlightTimers.add(timer)
+    }
+    const pollForAsk = async () => {
       const host = this.deps.sessionHost()
       if (!host) {
+        pollDelay = Math.min(pollDelay * 2, ASK_FALLBACK_POLL_MS * 8)
         return
       }
-      void peekRunTurn(host, send)
-        .then(async ({ end, asking }) => {
-          if (!asking || end || settled || stoppedForAsk || this.disposed) {
-            return
-          }
-          stoppedForAsk = true
-          const accepted = await this.deps.stopTurn(send.sessionId).catch(() => false)
-          this.pushText(turn, accepted ? COPY.askStopped : COPY.cancelFailed)
-        })
-        .catch(() => {})
-    }, ASK_FALLBACK_POLL_MS)
-    this.inFlightTimers.add(askFallback)
+      try {
+        const { end, asking } = await peekRunTurn(host, send)
+        pollDelay = ASK_FALLBACK_POLL_MS
+        if (!asking || end || settled || stoppedForAsk || this.disposed) {
+          return
+        }
+        stoppedForAsk = true
+        const accepted = await this.deps.stopTurn(send.sessionId).catch(() => false)
+        this.pushText(turn, accepted ? COPY.askStopped : COPY.cancelFailed)
+      } catch {
+        pollDelay = Math.min(pollDelay * 2, ASK_FALLBACK_POLL_MS * 8)
+      }
+    }
+    scheduleAskFallback()
 
     // A watch is single-use: its next() ends by disposing the subscription the watch shares, and its
     // one wake slot serves one wait. Every turn makes its own, as every other caller does.
@@ -420,8 +434,10 @@ export class WelinkBotDriver {
         this.pushText(turn, `${COPY.failedPrefix}${errorMessage(error)}`)
       }
     } finally {
-      clearInterval(askFallback)
-      this.inFlightTimers.delete(askFallback)
+      if (askFallback) {
+        clearTimeout(askFallback)
+        this.inFlightTimers.delete(askFallback)
+      }
       if (watch) {
         this.watches.delete(watch)
         watch.dispose()
@@ -541,7 +557,7 @@ export class WelinkBotDriver {
     this.disposed = true
     this.turnsAbort.abort()
     for (const timer of this.inFlightTimers) {
-      clearInterval(timer)
+      clearTimeout(timer)
     }
     this.inFlightTimers.clear()
     for (const watch of this.watches) {

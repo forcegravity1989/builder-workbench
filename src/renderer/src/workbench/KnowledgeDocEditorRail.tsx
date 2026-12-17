@@ -1,6 +1,6 @@
 import React from 'react'
 import { KB_NOTE_KINDS, type KbNote, type KbNoteKind } from './knowledge-demo-data'
-import { gapsOfDoc, noteKindName, notesOfDoc, openGapsOfDoc } from './knowledge-gap-utils'
+import { gapsOfDoc, noteKindName, notesOfDoc, openGapsOfDoc } from './knowledge-gap-model'
 
 type Side = 'gap' | 'note'
 

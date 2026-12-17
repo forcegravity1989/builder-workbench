@@ -314,7 +314,7 @@ export function AgentModelConnection({
       </div>
       {ready && compatible.length > 0 && (
         <div className="amc-fields">
-          <SettingField label="供应商" labelVariant="agent">
+          <SettingField label="提供商" labelVariant="agent">
             {(id) => (
               <ModelSettingSelect
                 id={id}
@@ -325,11 +325,11 @@ export function AgentModelConnection({
                     icon: <ProviderIcon builtIn={!!provider.builtIn} />
                   })),
                   ...(state.providerId && !selected
-                    ? [{ value: state.providerId, label: '原供应商当前不可用' }]
+                    ? [{ value: state.providerId, label: '原提供商当前不可用' }]
                     : [])
                 ]}
                 value={state.providerId}
-                placeholder="选择供应商"
+                placeholder="选择提供商"
                 disabled={!canApply || saving}
                 onChange={(providerId) => {
                   const first = compatible.find(({ provider }) => provider.id === providerId)

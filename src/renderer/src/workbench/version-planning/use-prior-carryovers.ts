@@ -1,3 +1,7 @@
+import {
+  selectDetectedWorktreesByRepo,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 import { useEffect, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { collectVersionCatalogWorkspaces } from '../../../../shared/workbench/version-catalog'
@@ -167,8 +171,8 @@ export function usePriorCarryovers(
   refreshToken?: number,
   version?: string | null
 ): { state: PriorReviewState } {
-  const worktreesByRepo = useAppStore((state) => state.worktreesByRepo)
-  const detectedWorktreesByRepo = useAppStore((state) => state.detectedWorktreesByRepo)
+  const worktreesByRepo = useAppStore(selectWorktreesByRepo)
+  const detectedWorktreesByRepo = useAppStore(selectDetectedWorktreesByRepo)
   const knownVersions =
     scope && !source
       ? collectVersionCatalogWorkspaces(

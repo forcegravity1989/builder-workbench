@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { formatTeamDisplayName } from '../../../shared/team-name'
+import { formatTeamDisplayName, normalizeTeamName } from '../../../shared/team-name'
 import { TeamSettingsDialog } from './TeamSettingsDialog'
 import { useTeamBindings, type TeamBinding } from './team-hosts'
 import { WorkbenchIconButton } from './WorkbenchIconButton'
@@ -39,11 +39,26 @@ export function ProjectWallTeamSettings({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {teams.map((team) => (
-              <DropdownMenuItem key={team.groupId} onSelect={() => showSettings(team)}>
-                <span className="max-w-64 truncate">{formatTeamDisplayName(team)}</span>
-              </DropdownMenuItem>
-            ))}
+            {teams.map((team) => {
+              const normalizedName = normalizeTeamName(team.name, team.groupId)
+              const duplicateName =
+                normalizedName &&
+                teams.some(
+                  (other) =>
+                    other !== team &&
+                    normalizeTeamName(other.name, other.groupId) === normalizedName
+                )
+              return (
+                <DropdownMenuItem key={team.groupId} onSelect={() => showSettings(team)}>
+                  <span className="max-w-64 truncate">{formatTeamDisplayName(team)}</span>
+                  {duplicateName && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      群 ID {team.groupId}
+                    </span>
+                  )}
+                </DropdownMenuItem>
+              )
+            })}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => showSettings(null)}>
               <Plus /> 添加团队
