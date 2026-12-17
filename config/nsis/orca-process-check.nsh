@@ -7,7 +7,7 @@
 ; outside $INSTDIR, so terminals survive; never fall back to matching Orca.exe by name, which would
 ; also stop that copy. A daemon that could not be relocated runs from $INSTDIR and is stopped like
 ; any other process: it holds the files being replaced, so sparing it would fail the update.
-; An update gives the quitting app ORCA_UPDATE_EXIT_GRACE_MS to exit on its own (Orca's exit
+; Only the upstream updater gives the quitting app ORCA_UPDATE_EXIT_GRACE_MS to exit on its own (Orca's exit
 ; watchdog fires first: WINDOWS_UPDATE_INSTALL_EXIT_TIMEOUT_MS, update-install-exit-watchdog.ts;
 ; older releases allowed themselves 20 s, so the grace outlasts that too);
 ; Monica installers retry automatically before failing without a modal dialog.
@@ -48,8 +48,13 @@
   System::Call "kernel32::GetCurrentProcessId() i .R9"
   ; $R8 is the tick count after which processes still running are terminated.
   System::Call "kernel32::GetTickCount() i .R8"
-  IntOp $R8 $R8 + ${ORCA_UPDATE_EXIT_GRACE_MS}
-  StrCpy $0 ""
+  !ifdef MONICA_INSTALL_CLOSE
+    ; Both entry points terminate matching processes on the first scan.
+    StrCpy $0 "running"
+  !else
+    IntOp $R8 $R8 + ${ORCA_UPDATE_EXIT_GRACE_MS}
+    StrCpy $0 ""
+  !endif
   ; $2 is the tick count of the first pass that terminated something.
   StrCpy $2 ""
 
