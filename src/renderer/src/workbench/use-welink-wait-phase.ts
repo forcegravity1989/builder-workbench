@@ -25,22 +25,26 @@ export function useWelinkWaitPhase(
     const startedAt = Date.now()
     setElapsedMs(0)
 
-    let intervalId: number | undefined
+    let tickTimer: number | undefined
+    const scheduleTick = (): void => {
+      tickTimer = window.setTimeout(() => {
+        setElapsedMs(Date.now() - startedAt)
+        scheduleTick()
+      }, 1_000)
+    }
     const slowTimer = window.setTimeout(() => {
       setElapsedMs(Date.now() - startedAt)
     }, WELINK_SLOW_THRESHOLD_MS)
     const verySlowTimer = window.setTimeout(() => {
       setElapsedMs(Date.now() - startedAt)
-      intervalId = window.setInterval(() => {
-        setElapsedMs(Date.now() - startedAt)
-      }, 1_000)
+      scheduleTick()
     }, WELINK_VERY_SLOW_THRESHOLD_MS)
 
     return () => {
       window.clearTimeout(slowTimer)
       window.clearTimeout(verySlowTimer)
-      if (intervalId !== undefined) {
-        window.clearInterval(intervalId)
+      if (tickTimer !== undefined) {
+        window.clearTimeout(tickTimer)
       }
     }
   }, [active, operation])
