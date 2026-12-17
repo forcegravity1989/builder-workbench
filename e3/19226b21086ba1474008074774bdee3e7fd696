@@ -1,0 +1,51 @@
+src/renderer/src/app-shell/AppRootSurfaces.tsx
+  s_474ae207a2034f::t_3f060b07dc44ff 386
+src/renderer/src/app-shell/startup/use-onboarding-and-feature-tips.ts
+  s_474ae207a2034f::t_cb97467410ab33 24-39,43,74-78,84-86,225,231
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_474ae207a2034f::t_9bf2c2ee0752e3 34-39,41,47,56-58,64-65,67-68,72-76,85,216,218,220,270-293,295-360,362-369,373-377,379-382,386
+src/renderer/src/components/onboarding/OnboardingStepper.tsx
+  s_474ae207a2034f::t_206eeef408d31f 10-13,37
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  s_474ae207a2034f::t_77d737aa791ce5 304-307
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_474ae207a2034f::t_003a82d30fdb9c 1-383
+src/renderer/src/workbench/first-launch/HistoryPicker.tsx
+  s_474ae207a2034f::t_48ef021c74f287 1-191
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_474ae207a2034f::t_4d8058f4c3fbdb 1-208
+src/renderer/src/workbench/first-launch/Workspace.tsx
+  s_474ae207a2034f::t_69e0d590dc10c6 1-234
+src/renderer/src/workbench/first-launch/first-launch.css
+  s_474ae207a2034f::t_1beae40f8acf1a 1-191
+src/renderer/src/workbench/first-launch/history-target.ts
+  s_474ae207a2034f::t_cfe581402c56e2 1-59
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_16338ed118b67b::t_ea3098353486a8 1-133
+src/renderer/src/workbench/first-launch/worktree.ts
+  s_474ae207a2034f::t_499d74f0010772 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "e319226b21086ba1474008074774bdee3e7fd696",
+  "prompts": {},
+  "sessions": {
+    "s_16338ed118b67b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283b1-d28d-7c70-85e4-23251fbd9494",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
