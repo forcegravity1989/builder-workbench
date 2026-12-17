@@ -171,6 +171,21 @@ export function TeamSettingsDialog({
     }
   }
 
+  const writeDirectoryCache = (
+    nextDirectory: TeamDirectory,
+    fileId: string | null,
+    memberId: string | null,
+    groupId = nextDirectory.team_group_id,
+    spaceId = nextDirectory.team_space_id
+  ): void => {
+    teamDirectorySwrCache.write(
+      groupId,
+      spaceId,
+      { directory: nextDirectory, fileId, currentMemberId: memberId },
+      { storage }
+    )
+  }
+
   const refreshDirectory = (): void => {
     if (busy || !directory) {
       return
@@ -255,15 +270,12 @@ export function TeamSettingsDialog({
         normalizeTeamName(name, nextGroupId) ||
         normalizeTeamName(result.groupName, nextGroupId) ||
         normalizeTeamName(existingName, nextGroupId)
-      teamDirectorySwrCache.write(
+      writeDirectoryCache(
+        result.directory,
+        result.fileId,
+        result.currentMemberId,
         nextGroupId,
-        nextSpaceId,
-        {
-          directory: result.directory,
-          fileId: result.fileId,
-          currentMemberId: result.currentMemberId
-        },
-        { storage }
+        nextSpaceId
       )
       if (isBindingChange) {
         const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: resolvedName }
@@ -368,16 +380,7 @@ export function TeamSettingsDialog({
         directoryFileIdRef.current
       )
       directoryFileIdRef.current = written.fileId
-      teamDirectorySwrCache.write(
-        directory.team_group_id,
-        directory.team_space_id,
-        {
-          directory,
-          fileId: written.fileId,
-          currentMemberId
-        },
-        { storage }
-      )
+      writeDirectoryCache(directory, written.fileId, currentMemberId)
       if (mountedRef.current) {
         setDirectoryBase(JSON.stringify(directory))
         justSavedNotice.flash(true, 2_600)
@@ -451,16 +454,7 @@ export function TeamSettingsDialog({
     try {
       const confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, selected)
       directoryFileIdRef.current = confirmed.fileId
-      teamDirectorySwrCache.write(
-        confirmed.directory.team_group_id,
-        confirmed.directory.team_space_id,
-        {
-          directory: confirmed.directory,
-          fileId: confirmed.fileId,
-          currentMemberId
-        },
-        { storage }
-      )
+      writeDirectoryCache(confirmed.directory, confirmed.fileId, currentMemberId)
       setDirectory(confirmed.directory)
       setDirectoryBase(JSON.stringify(confirmed.directory))
       notifyTeamDirectoryChanged()
