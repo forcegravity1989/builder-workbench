@@ -12,6 +12,10 @@ const ActiveSettingsSectionContext = createContext<string | null>(null)
 
 export const ActiveSettingsSectionProvider = ActiveSettingsSectionContext.Provider
 
+export function useActiveSettingsSection(): string | null {
+  return useContext(ActiveSettingsSectionContext)
+}
+
 type SettingsSectionProps = {
   id: string
   title: React.ReactNode
@@ -55,7 +59,7 @@ export function SettingsSection({
   onTitleClick
 }: SettingsSectionProps): React.JSX.Element | null {
   const query = useAppStore((state) => state.settingsSearchQuery)
-  const activeFromContext = useContext(ActiveSettingsSectionContext)
+  const activeFromContext = useActiveSettingsSection()
   const sectionIsActive = isActive ?? activeFromContext === id
   const hasQuery = query.trim() !== ''
   const matchesQuery = !searchEntries || matchesSettingsSearch(query, searchEntries)

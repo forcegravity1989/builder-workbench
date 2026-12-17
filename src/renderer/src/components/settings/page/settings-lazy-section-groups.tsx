@@ -34,6 +34,7 @@ const CAPABILITY_SECTIONS = new Set([
 const SETUP_WORKFLOW_SECTIONS = new Set([
   'orca-account',
   'w3-account',
+  'jianmu-account',
   'setup-guide',
   'general',
   'integrations',
@@ -91,6 +92,7 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
         <>
           {m.renderOrcaAccountSettingsSection(context, t)}
           {m.renderW3AccountSettingsSection(context, t)}
+          {m.renderJianmuAccountSettingsSection(context)}
           {m.renderSetupGuideSettingsSection(context, t)}
           {m.renderGeneralSettingsSection(context, t)}
           {m.renderWorkspaceCleanupSettingsSection(context, t)}

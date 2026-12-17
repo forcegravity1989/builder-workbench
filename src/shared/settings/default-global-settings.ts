@@ -150,7 +150,6 @@ export function buildDefaultSettings(args: {
     electronHttp1CompatibilityMode: false,
     ...DEFAULT_LINK_OPENING_SETTINGS,
     openLinksAndPreviewsInSideTab: false,
-    browserStandaloneAnnotateButton: true,
     browserExtensionsEnabled: true,
     agentDefaultSurface: 'terminal',
     ...getDefaultNativeChatSettings(),

@@ -2,6 +2,7 @@ import type { MutableRefObject } from 'react'
 import {
   AGENT_SETTINGS_TARGET_WAIT_MS,
   agentSettingsInventoryState,
+  isAgentModelConnectionSettingsId,
   isAgentSettingsLayoutPending,
   isAgentSettingsRowId
 } from '../agents/agent-settings-navigation'
@@ -52,6 +53,7 @@ export function watchAgentsSettingsDeepLinkTarget(args: {
     focusRevealedTarget
   } = args
   const isAgentRow = isAgentSettingsRowId(scrollTargetId)
+  const opensModelConnection = isAgentModelConnectionSettingsId(scrollTargetId)
   const root = container ?? document.body
   if (agentTargetDeadlineRef.current?.id !== scrollTargetId) {
     agentTargetDeadlineRef.current = {
@@ -94,14 +96,32 @@ export function watchAgentsSettingsDeepLinkTarget(args: {
     cancelOnWheel: true,
     waitForLayout: true,
     observeAttributes: true,
-    isTargetPresent: () =>
-      isAgentRow
-        ? agentSettingsInventoryState(root) !== 'failed' &&
-          getSettingsScrollTarget(scrollTargetId, container) !== null
-        : !isAgentSettingsLayoutPending(root) &&
-          getSettingsScrollTarget(scrollTargetId, container) !== null,
+    isTargetPresent: () => {
+      const target = getSettingsScrollTarget(scrollTargetId, container)
+      if (!target) {
+        return false
+      }
+      if (!isAgentRow) {
+        return !isAgentSettingsLayoutPending(root)
+      }
+      if (agentSettingsInventoryState(root) === 'failed') {
+        return false
+      }
+      if (opensModelConnection && target.closest('[hidden]')) {
+        requestSettingsTargetReveal(target)
+        return false
+      }
+      return true
+    },
     isTargetUnavailable: isAgentRow
-      ? () => agentSettingsInventoryState(root) !== 'pending'
+      ? () => {
+          const inventory = agentSettingsInventoryState(root)
+          return (
+            inventory === 'failed' ||
+            (inventory === 'ready' &&
+              (!opensModelConnection || !getSettingsScrollTarget(scrollTargetId, container)))
+          )
+        }
       : undefined,
     onTargetPresent: revealAndScroll,
     onTimeout: () => {

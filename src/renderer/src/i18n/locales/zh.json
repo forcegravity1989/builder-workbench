@@ -8110,7 +8110,7 @@
           "updateFirstTextKept": "下次发送反馈时，你输入的内容仍会保留。",
           "withoutGitHubIdentity": "反馈中不会附带 GitHub 账号信息。",
           "omitGitHubIdentity": "不附带 GitHub 账号信息",
-          "workbenchDescription": "分享使用体验、遇到的问题或对 Workbench 的建议。反馈会使用你当前的 WeLink 账号上传到 WeLink 反馈群空间。"
+          "workbenchDescription": "分享使用体验、遇到的问题或对 Monica 的建议。反馈会使用你当前的 WeLink 账号上传到 WeLink 反馈群空间。"
         },
         "SidebarFilter": {
           "e3b3898218": "添加项目",
@@ -35792,20 +35792,23 @@
     }
   },
   "codexRetry": {
-    "proxy": "代理认证失败（407），请求优化正在重试。可以继续等待，也可以停止本轮。若问题持续，请检查代理认证和区域设置。",
-    "waiting": "Codex 仍在重试。可以继续等待，也可以停止本轮。",
-    "summary": "正在分段整理历史。可以继续等待，也可以停止本轮。",
-    "queue": "请求正在排队等待处理。可以继续等待，也可以停止本轮。",
-    "progress": "正在分段整理历史，已完成 {{completed}} 次摘要。可以继续等待，也可以停止本轮。",
     "missing": "未找到历史摘要",
     "expired": "历史摘要已过期",
     "corrupt": "历史摘要损坏",
     "unmatched": "无法定位摘要覆盖的历史",
     "legacy": "升级后无法验证旧版摘要",
     "unavailable": "暂时无法读取摘要缓存",
-    "rebuild": "共 {{turns}} 轮。{{reason}}，正在重新整理历史，已完成 {{completed}} 次摘要。",
+    "rebuild": "{{reason}}，正在自动重新整理历史。",
+    "rebuildCoverage": "{{reason}}，正在自动重新整理历史，摘要已覆盖 {{coveredItems}} / {{inputItems}} 项。",
+    "summaryCoverage": "正在整理历史记录，摘要已覆盖 {{coveredItems}} / {{inputItems}} 项。可以继续等待，也可以停止本轮。",
+    "rebuildProgress": "{{reason}}，正在自动重新整理历史，已整理 {{coveredItems}} 项。",
     "handoff": "停止并在新会话继续",
-    "handoffFailed": "未能在新会话继续。请回到原会话，确认本轮已停止后再手动交接。"
+    "handoffFailed": "未能在新会话继续。请回到原会话，确认本轮已停止后再手动交接。",
+    "proxy": "代理认证失败（407），请求优化正在重试。可以继续等待，也可以停止本轮。若问题持续，请检查代理认证和区域设置。",
+    "waiting": "Codex 仍在重试。可以继续等待，也可以停止本轮。",
+    "queue": "请求正在排队等待处理。可以继续等待，也可以停止本轮。",
+    "summary": "正在分段整理历史。可以继续等待，也可以停止本轮。",
+    "progress": "正在分段整理历史，已完成 {{completed}} 次摘要。可以继续等待，也可以停止本轮。"
   },
   "codexSharing": {
     "title": "局域网共享",

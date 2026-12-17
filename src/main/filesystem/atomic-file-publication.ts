@@ -70,7 +70,7 @@ export function writeFileAtomicallyIfUnchanged(
   targetPath: string,
   expectedContents: string | null,
   contents: string,
-  options?: GuardedFileOptions
+  options?: GuardedFileOptions & { stagedPath?: string }
 ): boolean {
   // Guarded recovery moves files through a held name; keep those passes eligible for retry.
   invalidateFileObservation(targetPath)
@@ -96,14 +96,17 @@ export function writeFileAtomicallyIfUnchanged(
 export function removeFileAtomicallyIfUnchanged(
   targetPath: string,
   expectedContents: string,
-  options?: GuardedFileOptions
+  options?: GuardedFileOptions & { retainForRecovery?: boolean }
 ): boolean {
   invalidateFileObservation(targetPath)
   const heldPath = getGuardedOperationHeldPath(targetPath)
   const keep = !options?.credential
   restoreMovedFileWithoutOverwrite(heldPath, targetPath, true, keep)
   try {
-    assertHardLinkPublicationSupported(targetPath, targetPath)
+    lstatSync(targetPath)
+    // Linking the original for this probe could leave real config or key bytes
+    // under an untracked name after a crash, breaking single-link readback.
+    assertHardLinkPublicationSupported(null, targetPath)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return false
@@ -123,6 +126,11 @@ export function removeFileAtomicallyIfUnchanged(
   try {
     matched = nodeFileContentsEqualSync(heldPath, expectedContents)
     if (matched) {
+      if (options?.retainForRecovery) {
+        // The caller records the removal before it lets recovery discard the old file.
+        removed = !existsSync(targetPath)
+        return removed
+      }
       rmSync(heldPath, { force: true })
       removed = true
     }
@@ -138,10 +146,27 @@ export function removeFileAtomicallyIfUnchanged(
 
 export function recoverInterruptedGuardedFileOperation(
   targetPath: string,
-  options?: GuardedFileOptions
+  options?: GuardedFileOptions & { finalizeRemoval?: boolean }
 ): void {
   const heldPath = getGuardedOperationHeldPath(targetPath)
-  restoreMovedFileWithoutOverwrite(heldPath, targetPath, true, !options?.credential)
+  if (options?.finalizeRemoval) {
+    try {
+      lstatSync(targetPath)
+    } catch (error) {
+      if (!isDefinitiveAbsence(error)) {
+        throw error
+      }
+      rmSync(heldPath, { force: true })
+      return
+    }
+  }
+  // A subsequent edit can be removed while we keep the old bytes; don't reopen a confirmed removal.
+  restoreMovedFileWithoutOverwrite(
+    heldPath,
+    targetPath,
+    !options?.finalizeRemoval,
+    !options?.credential
+  )
 }
 
 /**
@@ -230,22 +255,34 @@ function attemptGuardedAtomicWrite(
   targetPath: string,
   expectedContents: string | null,
   contents: string,
-  options?: GuardedFileOptions
+  options?: GuardedFileOptions & { stagedPath?: string }
 ): boolean {
   const keep = !options?.credential
-  const tmpPath = `${targetPath}.${process.pid}.${randomUUID()}.tmp`
+  // A caller can supply a preflushed, private sibling; it owns that file's cleanup.
+  const stage = options?.stagedPath
+  const tmpPath = stage ?? `${targetPath}.${process.pid}.${randomUUID()}.tmp`
+  const publish = () =>
+    stage ? publishFileWithoutOverwrite(stage, targetPath) : publishHeldFile(tmpPath, targetPath)
   const heldPath = getGuardedOperationHeldPath(targetPath)
   restoreMovedFileWithoutOverwrite(heldPath, targetPath, true, keep)
   let superseded = false
   // How the held file goes back once this attempt ends; null when nothing was held.
   let restoreHeld: boolean | null = null
   try {
-    writeFileSync(tmpPath, contents, { encoding: 'utf-8', mode: options?.mode })
+    if (stage) {
+      if (!nodeFileContentsEqualSync(stage, contents)) {
+        return false
+      }
+    } else {
+      writeFileSync(tmpPath, contents, { encoding: 'utf-8', mode: options?.mode })
+    }
     if (expectedContents === null) {
-      return publishHeldFile(tmpPath, targetPath)
+      return publish()
     }
     try {
-      assertHardLinkPublicationSupported(tmpPath, targetPath)
+      if (!stage) {
+        assertHardLinkPublicationSupported(tmpPath, targetPath)
+      }
     } catch (error) {
       // Why: \\wsl$ shares and FAT/exFAT have no hard links, so they go on to the rename path below.
       if (!isHardLinkUnsupported(error)) {
@@ -264,7 +301,7 @@ function attemptGuardedAtomicWrite(
       restoreHeld = true
       return false
     }
-    if (!publishHeldFile(tmpPath, targetPath)) {
+    if (!publish()) {
       // Another writer's file supersedes the held one, even if it is deleted again meanwhile.
       superseded = true
       restoreHeld = false
@@ -281,19 +318,35 @@ function attemptGuardedAtomicWrite(
         restoreMovedFileWithoutOverwrite(heldPath, targetPath, restoreHeld, keep)
       }
     } finally {
-      rmSync(tmpPath, { force: true })
+      if (!stage) {
+        rmSync(tmpPath, { force: true })
+      }
     }
   }
 }
 
-function assertHardLinkPublicationSupported(sourcePath: string, targetPath: string): void {
+function assertHardLinkPublicationSupported(sourcePath: string | null, targetPath: string): void {
   const probePath = `${targetPath}.${process.pid}.${randomUUID()}.link-probe`
+  const source = sourcePath ?? `${probePath}.scratch`
+  if (sourcePath === null) {
+    writeFileSync(source, '', { flag: 'wx', mode: 0o600 })
+  }
+  let linked = false
   try {
-    if (!publishFileWithoutOverwrite(sourcePath, probePath)) {
+    linked = publishFileWithoutOverwrite(source, probePath)
+    if (!linked) {
       throw new Error(`Guarded file publication probe already exists: ${probePath}`)
     }
   } finally {
-    rmSync(probePath, { force: true })
+    try {
+      if (linked) {
+        rmSync(probePath, { force: true })
+      }
+    } finally {
+      if (sourcePath === null) {
+        rmSync(source, { force: true })
+      }
+    }
   }
 }
 

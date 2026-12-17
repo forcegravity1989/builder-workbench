@@ -88,7 +88,8 @@ function App(): React.JSX.Element {
     (s) =>
       !isWorkbenchShell() &&
       (isManagedAuthBlocked(s.orcaProfileAuthStatus) ||
-        (window.api.orcaProfiles?.initialManagedDevice === true && s.orcaProfileAuthStatus === null))
+        (window.api.orcaProfiles?.initialManagedDevice === true &&
+          s.orcaProfileAuthStatus === null))
   )
   const nativeControls = useWindowControlsOverlay()
   // A native overlay was fixed at window creation; tiling's close-only chrome applies to frameless windows only.
@@ -188,7 +189,11 @@ function App(): React.JSX.Element {
           </>
         )}
         {createPortal(
-          <Toaster closeButton toastOptions={{ className: 'font-sans text-sm' }} />,
+          <Toaster
+            closeButton
+            expand={isWorkbenchShell()}
+            toastOptions={{ className: 'font-sans text-sm' }}
+          />,
           document.body
         )}
       </TooltipProvider>

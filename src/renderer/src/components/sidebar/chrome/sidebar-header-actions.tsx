@@ -128,15 +128,11 @@ export function SidebarHeaderActions({
 }): React.JSX.Element {
   const hideAddProject = projectScoped || windowScoped
   const openMenusRef = useRef({ options: false, addProject: false })
-  const [optionsOpen, setOptionsOpen] = useState(false)
   const [addProjectOpen, setAddProjectOpen] = useState(false)
-  const keptHintOpen = useAppStore((s) => s.worktreeCardsIntroKeptHintOpen)
   const updateMenuOpen = useCallback(
     (menu: 'options' | 'addProject', open: boolean) => {
       openMenusRef.current[menu] = open
-      if (menu === 'options') {
-        setOptionsOpen(open)
-      } else {
+      if (menu === 'addProject') {
         setAddProjectOpen(open)
       }
       onWorkspaceBoardMenuOpenChange(
@@ -154,12 +150,7 @@ export function SidebarHeaderActions({
         className={
           inboxShowing
             ? 'flex h-6 shrink-0 items-center gap-1'
-            : cn(
-                'flex size-6 shrink-0 items-center',
-                SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
-                // The kept-cards hint points at this button, so it stays shown while the hint is up.
-                (optionsOpen || keptHintOpen) && 'can-hover:opacity-100'
-              )
+            : 'flex size-6 shrink-0 items-center'
         }
       >
         {agentsViewActive ? null : (

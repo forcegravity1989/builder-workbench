@@ -9258,7 +9258,7 @@
           "updateFirstTextKept": "Your text will be back the next time you send feedback.",
           "withoutGitHubIdentity": "Your feedback will not include GitHub account information.",
           "omitGitHubIdentity": "Do not include GitHub account information",
-          "workbenchDescription": "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account."
+          "workbenchDescription": "Share what's working, what's broken, or what Monica should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account."
         },
         "SidebarFilter": {
           "e3b3898218": "Add project",
@@ -35947,20 +35947,23 @@
     }
   },
   "codexRetry": {
-    "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
-    "waiting": "Codex is still retrying. You can wait or stop this turn.",
-    "summary": "Summarizing your conversation in sections. You can wait or stop this turn.",
-    "queue": "Your request is queued. You can wait or stop this turn.",
-    "progress": "Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn.",
     "missing": "No history summary was found",
     "expired": "The history summary has expired",
     "corrupt": "The history summary is damaged",
     "unmatched": "The summarized history could not be located",
     "legacy": "The previous summary could not be verified after the upgrade",
     "unavailable": "The summary cache is temporarily unavailable",
-    "rebuild": "{{turns}} turns. {{reason}}. Rebuilding the history. Summaries completed: {{completed}}.",
+    "rebuild": "{{reason}}. Rebuilding history automatically.",
+    "rebuildCoverage": "{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.",
+    "summaryCoverage": "The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.",
+    "rebuildProgress": "{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.",
     "handoff": "Stop and continue in a new chat",
-    "handoffFailed": "Could not continue in a new chat. Check that the original turn has stopped before handing off manually."
+    "handoffFailed": "Could not continue in a new chat. Check that the original turn has stopped before handing off manually.",
+    "proxy": "Proxy authentication failed (407). Request optimization is retrying. You can wait or stop this turn. If this persists, check your proxy credentials and region.",
+    "waiting": "Codex is still retrying. You can wait or stop this turn.",
+    "queue": "Your request is queued. You can wait or stop this turn.",
+    "summary": "Summarizing your conversation in sections. You can wait or stop this turn.",
+    "progress": "Summarizing your conversation in sections. Summaries completed so far: {{completed}}. You can wait or stop this turn."
   },
   "codexSharing": {
     "title": "LAN sharing",

@@ -46,6 +46,7 @@ jobs:
           src/main/runtime/rpc/server/pairing/device-registry-token-hash.test.ts
           src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
           src/main/runtime/rpc/server/runtime-rpc-team-read-policy.test.ts
+          src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
           src/renderer/src/workbench/builder-hosts-import.test.ts
           src/shared/remote-runtime/e2ee/mobile-e2ee-v2-framing.test.ts
           src/shared/remote-runtime/e2ee/node/mobile-e2ee-v2-node-key-schedule.test.ts
@@ -88,6 +89,7 @@ jobs:
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/shared/browser-annotation-viewport-bridge.test.ts
+          src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-shortcut.test.ts
           src/main/browser/client-hosts/lifecycle/paired-runtime-browser-client-host-registry.test.ts
           src/renderer/src/components/browser-pane/assemble-chrome/BrowserPane.render-ipc.test.ts
           src/renderer/src/components/browser-pane/host-guest/browser-page-annotation-retention.test.ts

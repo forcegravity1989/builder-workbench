@@ -13,6 +13,12 @@ import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { SettingsSetupGuidePane } from '../setup-guide/SettingsSetupGuidePane'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { JianmuAccountSettings } from '@/workbench/agent-model-connection/JianmuAccountSettings'
+import {
+  JIANMU_ACCOUNT_DESCRIPTION,
+  JIANMU_ACCOUNT_TITLE,
+  showLocalModelConnections
+} from '@/workbench/agent-model-connection/settings-integration'
 import {
   ShareSkillsSettingsPane,
   WorkbenchSkillsSettingsPane
@@ -62,6 +68,25 @@ export function renderOrcaAccountSettingsSection(
       )}
     </SettingsSection>
   ) : null
+}
+
+export function renderJianmuAccountSettingsSection(
+  context: SettingsRenderContext
+): React.JSX.Element | null {
+  const { navigation, view } = context
+  if (!showLocalModelConnections()) {
+    return null
+  }
+  return (
+    <SettingsSection
+      id="jianmu-account"
+      title={JIANMU_ACCOUNT_TITLE}
+      description={JIANMU_ACCOUNT_DESCRIPTION}
+      searchEntries={navigation.getSectionSearchEntries('jianmu-account')}
+    >
+      {view.isSectionMounted('jianmu-account') ? <JianmuAccountSettings /> : null}
+    </SettingsSection>
+  )
 }
 
 export function renderW3AccountSettingsSection(

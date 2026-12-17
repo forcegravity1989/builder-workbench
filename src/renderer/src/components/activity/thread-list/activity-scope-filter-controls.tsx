@@ -9,6 +9,8 @@ import {
   shouldShowHostScopeControls
 } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
 import { useSidebarHostScopeOptions } from '@/components/sidebar/worktree-list/controls/use-sidebar-host-scope-options'
+import { isProjectFilterOptionSelected } from '@/components/sidebar/worktree-list/controls/sidebar-project-filter-options'
+import { useSidebarProjectFilterOptions } from '@/components/sidebar/worktree-list/controls/use-sidebar-project-filter-options'
 import { appStoreActions } from '@/store/actions'
 
 /** Persisted Agents scope is separate from workspace navigation filters; the parent owns the Filters label/separator. */
@@ -106,14 +108,22 @@ export function ActivityScopeFilterMenuItems(): React.JSX.Element {
   )
 }
 
-/** Count persisted filters, including stale repo IDs, so hidden agents stay discoverable and resettable. */
 export function useActivityScopeFilterCount(): number {
-  return useAppStore(
+  const visibleHostIds = useAppStore((state) => state.agentsVisibleHostIds)
+  const repoIds = useAppStore((state) => state.agentsFilterRepoIds)
+  const options = useSidebarProjectFilterOptions({ includeHidden: true, visibleHostIds })
+  const selectedRepoIds = new Set(repoIds)
+  const selectedProjects = options.filter((option) =>
+    isProjectFilterOptionSelected(option, selectedRepoIds)
+  ).length
+  const projectCount = Math.max(selectedProjects, Number(repoIds.length > 0))
+
+  const otherFilters = useAppStore(
     (state) =>
       (state.agentsVisibleHostIds !== null ? 1 : 0) +
-      state.agentsFilterRepoIds.length +
       (state.agentsHideWorkspacesFromOtherDevices ? 1 : 0) +
       (state.agentsHideAutomationGeneratedWorkspaces ? 1 : 0) +
       (state.agentsHideCliCreatedWorkspaces ? 1 : 0)
   )
+  return projectCount + otherFilters
 }

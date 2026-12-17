@@ -38,6 +38,8 @@ class Activity:
         self.phase = None
         self.calls = 0
         self.count = 0
+        self.coverage = 0
+        self.input_items = None
         self.rebuild_reason = None
         self.trace = None
         self.step = None
@@ -114,7 +116,11 @@ class Activity:
             phase = "summary" if kind == "summary" else "forward"
         if rebuild_reason:
             self.rebuild_reason = rebuild_reason
-        if phase or valid_count is not None:
+        if restore and "inputItems" in restore:
+            self.input_items = restore["inputItems"]
+        if coverage is not None:
+            self.coverage = coverage
+        if phase or valid_count is not None or coverage is not None:
             if valid_count is not None:
                 self.count = valid_count
             if phase not in (None, "proxy", "resume"):

@@ -1,4 +1,9 @@
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  JIANMU_ACCOUNT_DESCRIPTION,
+  JIANMU_ACCOUNT_SEARCH,
+  JIANMU_ACCOUNT_TITLE
+} from '@/workbench/agent-model-connection/settings-integration'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
@@ -187,6 +192,20 @@ export function buildSetupSettingsSections(
             ),
             icon: CircleUserRound,
             searchEntries: getW3AccountSettingsSearchEntries(),
+            group: 'setup' as const
+          },
+          {
+            id: 'jianmu-account',
+            title: JIANMU_ACCOUNT_TITLE,
+            description: JIANMU_ACCOUNT_DESCRIPTION,
+            icon: CircleUserRound,
+            searchEntries: [
+              {
+                title: JIANMU_ACCOUNT_TITLE,
+                description: JIANMU_ACCOUNT_DESCRIPTION,
+                keywords: JIANMU_ACCOUNT_SEARCH
+              }
+            ],
             group: 'setup' as const
           }
         ]
