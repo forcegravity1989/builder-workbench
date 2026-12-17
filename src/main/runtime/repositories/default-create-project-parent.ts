@@ -37,7 +37,9 @@ export function getDefaultCreateProjectParent(
       normalizeRuntimePathForComparison(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR)
   ) {
     const projects = win32.join(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR, '..', 'projects')
-    if (!isPathInsideInstallDir(projects, installDir)) return projects
+    if (!isPathInsideInstallDir(projects, installDir)) {
+      return projects
+    }
     configured = ''
   }
   const isUntouchedDefault =
