@@ -1,15 +1,15 @@
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { test as baseTest, expect } from '../../helpers/workbench-app'
+import { test as baseTest, expect } from '../../app-fixtures/workbench-app'
 import type { Page } from '@playwright/test'
 import type { Automation } from '../../../../src/shared/automations/automation-definition'
 import type { RuntimeRpcResponse } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
 import {
   configureGoldenStubAgent,
   getGoldenStubAgentLaunchEnv
-} from '../../helpers/golden-stub-agent'
-import { recordWorkspaceInventory } from '../../helpers/workbench-fixed-workspace-readback'
-import { verifyWorkflowDraft } from '../../helpers/workbench-workflow-draft'
+} from '../../app-fixtures/golden-stub-agent'
+import { recordWorkspaceInventory } from '../../app-fixtures/workbench-fixed-workspace-readback'
+import { verifyWorkflowDraft } from '../../app-fixtures/workbench-workflow-draft'
 
 const test = baseTest.extend({ launchEnv: getGoldenStubAgentLaunchEnv() })
 

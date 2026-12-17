@@ -252,12 +252,13 @@ export function useTaskPageGitHubWorkbenchScope(model: TaskPageJiraCreationMetad
   useEffect(() => {
     setGoalPage(0)
   }, [entryKey, appliedTaskSearch, selectedScopeRepoIds])
+  const { setTasksFiltering, setTasksRefreshing } = model
   useEffect(() => {
     if (goal && !workbenchScopeLoading) {
-      model.setTasksFiltering(false)
-      model.setTasksRefreshing(false)
+      setTasksFiltering(false)
+      setTasksRefreshing(false)
     }
-  }, [goal, model.setTasksFiltering, model.setTasksRefreshing, refreshKey, workbenchScopeLoading])
+  }, [goal, setTasksFiltering, setTasksRefreshing, refreshKey, workbenchScopeLoading])
 
   function setScope(next: WorkbenchTaskScope | null): void {
     useAppStore.setState((state) => ({

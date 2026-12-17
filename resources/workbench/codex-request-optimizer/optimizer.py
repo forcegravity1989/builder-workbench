@@ -46,6 +46,8 @@ class Retiring(RuntimeError):
 def control(state, op, patch=None, *, relaunch=False, with_build=False):
     nonce = secrets.token_hex(16)
     item = {"op": op, "patch": patch, "relaunch": relaunch, "timestamp": time.time()}
+    if op == "sharing":
+        item["request"] = {"action": "read"}
     if op == "apply" and os.environ.get("CODEX_CLI_PATH"):
         item["cli"] = os.environ["CODEX_CLI_PATH"]
     body = json.dumps(item).encode()
@@ -54,7 +56,7 @@ def control(state, op, patch=None, *, relaunch=False, with_build=False):
         connection.request("POST", "/monica-control", body=body, headers={
             "X-Monica-Nonce": nonce, "X-Monica-Mac": signature(state["key"], nonce, body)})
         response = connection.getresponse()
-        payload = response.read(8192)
+        payload = response.read(1_048_576 if op == "sharing" else 8192)
         if response.status != 200 or not hmac.compare_digest(
                 signature(state["key"], nonce + "-reply", payload), response.getheader("X-Monica-Mac", "")):
             raise RuntimeError("优化器入口被其他服务占用。")
@@ -150,7 +152,7 @@ def preferences(directory):
             "isolatedVision": saved.get("monica_vision_preference", True)}
 
 
-def restore_offline(directory, config):
+def restore_offline(directory, config, *, clear_choices=False):
     from contextlib import nullcontext
     from packet_inspector.config_link import ConfigLink
     from packet_inspector.image_config import ImageToolConfig
@@ -166,10 +168,29 @@ def restore_offline(directory, config):
     settings = directory / "settings.json"
     if settings.exists():
         value = json.loads(settings.read_text(encoding="utf8"))
+        if clear_choices:
+            value["monica_sharing"] = {}
         value.update(auto_detect_providers=False, image_analysis_mode="native", image_isolation_enabled=False)
         atomic_json(settings, value)
     run_at_login(directory, None, False)
     return preferences(directory)
+
+
+def stage_sharing(directory, state):
+    # Only a running legacy build knows which saved credentials were selected.
+    path = directory / "sharing-upgrade.json"
+    path.unlink(missing_ok=True)
+    settings = json.loads((directory / "settings.json").read_text(encoding="utf8"))
+    if "monica_sharing" in settings:
+        return
+    try:
+        status = control(state, "sharing")
+    except (RuntimeError, OSError, http.client.HTTPException):
+        return  # Builds predating LAN sharing have no such operation.
+    # Legacy status cannot prove which account authorized publishing a link.
+    active = status.get("active") if isinstance(status, dict) else None
+    if isinstance(active, dict):
+        atomic_json(path, {kind: active.get(kind) for kind in ("quota", "exit")})
 
 
 def controller(args):
@@ -211,7 +232,7 @@ def controller(args):
         if patch == {"enabled": False}:
             try:
                 with file_lock(directory / "running.lock", blocking=False):
-                    return restore_offline(directory, config)
+                    return restore_offline(directory, config, clear_choices=True)
             except BlockingIOError:
                 pass  # Our live service still owns the files; let its control lock serialize the edit.
         if patch.get("enabled") is True:
@@ -241,7 +262,13 @@ def controller(args):
             staged = directory / "next-program.new"
             staged.write_text(str(executable), encoding="utf8")
             staged.replace(directory / "next-program")
-            control(state, "retire", relaunch=True)
+            if previous["enabled"]:
+                stage_sharing(directory, state)
+            try:
+                control(state, "retire", relaunch=True)
+            except Exception:
+                (directory / "sharing-upgrade.json").unlink(missing_ok=True)
+                raise
             if args.command != "get":
                 raise RuntimeError("优化器正在完成已有请求并升级，请稍后重试。")
         if args.command == "get":

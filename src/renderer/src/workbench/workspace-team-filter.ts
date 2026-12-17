@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import {
+  getRepoExecutionHostId,
   getWorktreeExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
+import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import { getProjectGroupExecutionHostIdForRows } from '../../../shared/sidebar-list/hosts/host-filtering'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isWorkbenchShell } from './is-workbench-shell'
@@ -46,6 +49,33 @@ export function readWorkspaceTeamSources(repos: readonly Repo[]): Set<string> | 
     lastSnapshot.binding.spaceId === binding.spaceId
     ? matchTeamProjectSources(lastSnapshot, repos)
     : new Set()
+}
+
+export function projectGroupsForWorkspaceTeam(
+  groups: readonly ProjectGroup[],
+  repos: readonly Repo[],
+  defaultHostId: ExecutionHostId
+): ProjectGroup[] {
+  const groupsByKey = new Map(
+    groups.map((group) => [
+      teamProjectSourceKey(getProjectGroupExecutionHostIdForRows(group, defaultHostId), group.id),
+      group
+    ])
+  )
+  const visible = new Set<ProjectGroup>()
+  for (const repo of repos) {
+    const hostId = getRepoExecutionHostId(repo)
+    let groupId = repo.projectGroupId
+    while (groupId) {
+      const group = groupsByKey.get(teamProjectSourceKey(hostId, groupId))
+      if (!group || visible.has(group)) {
+        break
+      }
+      visible.add(group)
+      groupId = group.parentGroupId
+    }
+  }
+  return groups.filter((group) => visible.has(group))
 }
 
 export function worktreeMatchesWorkspaceTeam(

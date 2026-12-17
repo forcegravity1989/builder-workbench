@@ -1,6 +1,8 @@
 /** Pairing offers requested by this host's owner: the desktop's Settings and `orca pair` mint the same offers. */
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
+import type { PairingAdminRpcContext } from '../../core'
+import type { DesktopPairingNotification } from '../../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type {
   PairingCreateOfferParams,
   PairingCreateOfferResult
@@ -114,6 +116,9 @@ export async function requestMobilePairingOffer(
   const offer = await server.createMobilePairingOffer({
     address: ip,
     connectionMode: args.connectionMode,
+    // A Relay offer with no direct candidate advertises nothing a phone could dial, so it never
+    // widens the listener beyond loopback for it, now or at a later launch (#36632, #53751).
+    ...(ip ? {} : { exposure: 'as-bound' as const, reach: 'relay' as const }),
     rotate: args.rotate,
     name: `Mobile ${new Date().toLocaleDateString()}`,
     offerTtlMs: args.offerTtlMs,
@@ -134,6 +139,7 @@ import type {
 export async function requestRuntimePairingOffer(
   server: PairingOfferServer,
   args: {
+    headlessOffer?: boolean
     address?: string
     rotate?: boolean
     reach?: RuntimePairingReach
@@ -171,6 +177,7 @@ export async function requestRuntimePairingOffer(
   }
   // Web/desktop runtime clients need full access instead of the phone allow-list.
   return server.createPairingOffer({
+    ...(args.headlessOffer ? { headlessOffer: true } : {}),
     address: ip,
     rotate: args.rotate,
     name: args.name ?? `Runtime ${new Date().toLocaleDateString()}`,
@@ -228,7 +235,9 @@ export async function createOwnerPairingOffer(
       return {
         available: false,
         reason: offer.reason,
-        guidance: ownerRelayGuidance(offer.relayFailure, isLoopbackPinned(server)) ?? offer.guidance
+        guidance:
+          ownerRelayGuidance(offer.relayFailure, isLoopbackPinned(server)) ?? offer.guidance,
+        ...(offer.relayFailure ? { relayFailure: offer.relayFailure } : {})
       }
     }
     return {
@@ -245,6 +254,7 @@ export async function createOwnerPairingOffer(
   const offer = await requestRuntimePairingOffer(
     server,
     {
+      headlessOffer: true,
       address: params.address,
       rotate: params.rotate,
       grants: params.grantDesktopControl ? ['desktop-control'] : [],
@@ -264,5 +274,33 @@ export async function createOwnerPairingOffer(
     webClientUrl: offer.webClientUrl,
     connectionMode: null,
     qr: null
+  }
+}
+
+export function createOwnerPairingAdminContext(args: {
+  server: PairingOfferServer
+  listDevices: PairingAdminRpcContext['listDevices']
+  revokeDevice: PairingAdminRpcContext['revokeDevice']
+  setOriginClientInstance: (deviceId: string, clientInstanceId: string) => void
+  onOfferCreated: (notification: DesktopPairingNotification) => void
+}): PairingAdminRpcContext {
+  return {
+    listDevices: args.listDevices,
+    revokeDevice: args.revokeDevice,
+    create: async (params, createdByDeviceId, createdByClientInstanceId) => {
+      const offer = await createOwnerPairingOffer(args.server, params, undefined, createdByDeviceId)
+      if (offer.available) {
+        if (createdByClientInstanceId) {
+          args.setOriginClientInstance(offer.deviceId, createdByClientInstanceId)
+        }
+        args.onOfferCreated({
+          kind: 'cli-offer-created',
+          deviceId: offer.deviceId,
+          scope: offer.scope,
+          createdAt: Date.now()
+        })
+      }
+      return offer
+    }
   }
 }

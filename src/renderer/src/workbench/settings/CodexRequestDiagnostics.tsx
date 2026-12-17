@@ -1,3 +1,5 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { uiDateTimeFormat, uiNumberFormat } from '@/i18n/ui-intl-formatters'
 import { ChevronRight, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { groupedBy } from '../../../../shared/collections/grouped-by'
@@ -58,11 +60,13 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
         pending = false
       }
     }
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 1500)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void refresh(),
+      intervalMs: 1500
+    })
     return () => {
       closed = true
-      window.clearInterval(timer)
+      stopPolling()
     }
   }, [open])
 
@@ -226,8 +230,8 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
   )
 }
 
-const numberFormat = new Intl.NumberFormat()
-const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
+const NUMBER_OPTIONS: Intl.NumberFormatOptions = {}
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = { timeStyle: 'medium' }
 
 function DiagnosticSession({
   label,
@@ -335,7 +339,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
             ? t('codexDiagnostics.direct', 'Forwarded')
             : '—'
   const display = (value: number | null): string =>
-    value === null ? '—' : numberFormat.format(value)
+    value === null ? '—' : uiNumberFormat(NUMBER_OPTIONS).format(value)
   return (
     <>
       <tr>
@@ -351,7 +355,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
               ? `${t('codexDiagnostics.turn', 'Turn')} ${record.turn.slice(-8)}`
               : `#${record.id}`}
             <span className="block text-xs text-muted-foreground">
-              {timeFormat.format(record.time)}
+              {uiDateTimeFormat(TIME_OPTIONS).format(record.time)}
             </span>
           </button>
         </td>

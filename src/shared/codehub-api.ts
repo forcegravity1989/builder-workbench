@@ -8,47 +8,57 @@ import type {
   CodeHubTaskDetail,
   CodeHubTaskItem
 } from './codehub-tasks'
+import { lazyZodSchema } from './schema/lazy-zod-schema'
 
-const Repo = z.object({
-  repoPath: z.string().min(1),
-  repoId: z.string().nullish(),
-  remoteUrl: z.string().min(1).max(2048).optional()
-})
-const Iid = z.number().int().positive()
-const Kind = z.enum(['issue', 'mr'])
+const Repo = lazyZodSchema(() =>
+  z.object({
+    repoPath: z.string().min(1),
+    repoId: z.string().nullish(),
+    remoteUrl: z.string().min(1).max(2048).optional()
+  })
+)
+const Iid = lazyZodSchema(() => z.number().int().positive())
+const Kind = lazyZodSchema(() => z.enum(['issue', 'mr']))
 export type CodeHubRepoArgs = z.infer<typeof Repo>
 
 export const CodeHubListTasks = Repo.extend({
   kind: Kind,
-  state: z.enum(['opened', 'closed', 'merged', 'all']),
-  limit: z.number().int().positive().optional(),
-  labels: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .regex(/^[^,]+$/, 'CodeHub label names cannot contain commas')
-    )
-    .optional(),
-  scope: z.enum(['created_by_me', 'assigned_to_me', 'need_my_review']).optional(),
-  search: z.string().optional(),
-  author: z.string().optional(),
-  assignee: z.string().optional()
+  state: lazyZodSchema(() => z.enum(['opened', 'closed', 'merged', 'all'])),
+  limit: lazyZodSchema(() => z.number().int().positive().optional()),
+  labels: lazyZodSchema(() =>
+    z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .regex(/^[^,]+$/, 'CodeHub label names cannot contain commas')
+      )
+      .optional()
+  ),
+  scope: lazyZodSchema(() =>
+    z.enum(['created_by_me', 'assigned_to_me', 'need_my_review']).optional()
+  ),
+  search: lazyZodSchema(() => z.string().optional()),
+  author: lazyZodSchema(() => z.string().optional()),
+  assignee: lazyZodSchema(() => z.string().optional())
 })
 export const CodeHubCreateIssue = Repo.extend({
-  title: z.string().trim().min(1),
-  description: z.string().optional(),
-  assignee: z.string().optional()
+  title: lazyZodSchema(() => z.string().trim().min(1)),
+  description: lazyZodSchema(() => z.string().optional()),
+  assignee: lazyZodSchema(() => z.string().optional())
 })
-export const CodeHubUpdateIssueTitle = Repo.extend({ iid: Iid, title: z.string().trim().min(1) })
+export const CodeHubUpdateIssueTitle = Repo.extend({
+  iid: Iid,
+  title: lazyZodSchema(() => z.string().trim().min(1))
+})
 // Labels are replace-semantics (`issue update --labels a,b,c`) unless
 // `append` is set. Append uses the issue API `add_labels` field, so names
 // already on the issue stay. Names not yet in the project are auto-created.
 export const CodeHubUpdateIssueLabels = Repo.extend({
   iid: Iid,
-  labels: z.array(z.string().trim().min(1)),
-  append: z.boolean().optional()
+  labels: lazyZodSchema(() => z.array(z.string().trim().min(1))),
+  append: lazyZodSchema(() => z.boolean().optional())
 })
 // Project label names for the issue-detail picker (`project label list`).
 export const CodeHubListLabels = Repo
@@ -68,45 +78,56 @@ export const CodeHubViewer = Repo
 export type CodeHubViewerIdentity = { id: number; username: string; name: string; state: string }
 export const CodeHubSetIssueState = Repo.extend({
   iid: Iid,
-  state: z.enum(['open', 'closed']),
-  stateReason: z.enum(['completed', 'not_planned', 'duplicate']).nullish(),
+  state: lazyZodSchema(() => z.enum(['open', 'closed'])),
+  stateReason: lazyZodSchema(() => z.enum(['completed', 'not_planned', 'duplicate']).nullish()),
   duplicateOf: Iid.nullish()
 })
 export const CodeHubCloseMr = Repo.extend({ iid: Iid })
-export const CodeHubAssignIssue = Repo.extend({ iid: Iid, assignee: z.string() })
-export const CodeHubMergeMr = Repo.extend({ iid: Iid, auto: z.boolean().optional() })
-export const CodeHubSetReviewers = Repo.extend({ iid: Iid, reviewers: z.array(z.string()) })
+export const CodeHubAssignIssue = Repo.extend({
+  iid: Iid,
+  assignee: lazyZodSchema(() => z.string())
+})
+export const CodeHubMergeMr = Repo.extend({
+  iid: Iid,
+  auto: lazyZodSchema(() => z.boolean().optional())
+})
+export const CodeHubSetReviewers = Repo.extend({
+  iid: Iid,
+  reviewers: lazyZodSchema(() => z.array(z.string()))
+})
 export const CodeHubListPipelines = Repo.extend({ iid: Iid })
 export const CodeHubMrChecks = Repo.extend({ iid: Iid })
-export const CodeHubMrForBranch = Repo.extend({ sourceBranch: z.string().trim().min(1) })
+export const CodeHubMrForBranch = Repo.extend({
+  sourceBranch: lazyZodSchema(() => z.string().trim().min(1))
+})
 export const CodeHubMrChanges = Repo.extend({ iid: Iid })
 export const CodeHubViewTask = Repo.extend({
   kind: Kind,
   iid: Iid,
-  expectedUrl: z.string().url().max(8192).optional()
+  expectedUrl: lazyZodSchema(() => z.string().url().max(8192).optional())
 })
 export const CodeHubListComments = Repo.extend({
   kind: Kind,
   iid: Iid,
-  requireComplete: z.boolean().optional(),
-  requireCompleteThreads: z.boolean().optional()
+  requireComplete: lazyZodSchema(() => z.boolean().optional()),
+  requireCompleteThreads: lazyZodSchema(() => z.boolean().optional())
 })
 export const CodeHubCreateComment = Repo.extend({
   kind: Kind,
   iid: Iid,
-  body: z.string(),
-  discussionId: z.string().min(1).nullish(),
+  body: lazyZodSchema(() => z.string()),
+  discussionId: lazyZodSchema(() => z.string().min(1).nullish()),
   // MR only: with path + line the note becomes a line-anchored DiffNote
   // (`mr review create --path --line`); startLine anchors a multi-line range.
-  path: z.string().min(1).nullish(),
-  line: z.number().int().positive().nullish(),
-  startLine: z.number().int().positive().nullish()
+  path: lazyZodSchema(() => z.string().min(1).nullish()),
+  line: lazyZodSchema(() => z.number().int().positive().nullish()),
+  startLine: lazyZodSchema(() => z.number().int().positive().nullish())
 })
 export const CodeHubDeleteComment = Repo.extend({
   kind: Kind,
   iid: Iid,
-  commentId: z.string().min(1),
-  discussionId: z.string().min(1).nullish()
+  commentId: lazyZodSchema(() => z.string().min(1)),
+  discussionId: lazyZodSchema(() => z.string().min(1).nullish())
 })
 
 export const CODEHUB_REQUEST_SCHEMAS = {

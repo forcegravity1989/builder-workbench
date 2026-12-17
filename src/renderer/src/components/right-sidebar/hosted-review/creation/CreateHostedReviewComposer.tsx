@@ -27,7 +27,11 @@ import {
   hostedReviewProviderSupportsDraft,
   type HostedReviewProvider
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
-import { normalizeHostedReviewBaseRef as stripBaseRef } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
+import {
+  hostedReviewBaseLabel,
+  hostedReviewBaseMatchesHead,
+  normalizeHostedReviewHeadRef
+} from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
 import type { HostedReviewStackParent } from '../provider-actions/useHostedReviewStackParent'
 import type {
   DropdownActionKind,
@@ -134,7 +138,7 @@ export function CreateHostedReviewComposer({
   const effectiveDraft = supportsDraft && draft
   const ReviewIcon = provider === 'gitlab' ? GitMerge : GitPullRequestArrow
   const stackedModeAvailable = provider === 'github' && stackedCreationSupported
-  const normalizedBase = stripBaseRef(base)
+  const normalizedBase = hostedReviewBaseLabel(base)
   const stackSelectionKey = stackParentReview
     ? `${normalizedBase}:${stackParentReview.number}`
     : null
@@ -147,9 +151,8 @@ export function CreateHostedReviewComposer({
   const setStacked = (enabled: boolean): void => {
     setStackSelection({ key: stackSelectionKey ?? '', enabled })
   }
-  const strippedBranch = stripBaseRef(branch)
-  const baseSameAsBranch =
-    !crossRepository && normalizedBase.toLowerCase() === strippedBranch.toLowerCase()
+  const strippedBranch = normalizeHostedReviewHeadRef(branch)
+  const baseSameAsBranch = !crossRepository && hostedReviewBaseMatchesHead(base, branch)
   const createDisabled =
     imageUploadPending ||
     primaryAction.disabled ||
@@ -184,6 +187,8 @@ export function CreateHostedReviewComposer({
 
   // Lock fields during generation to preserve the untouched revisions required for safe hydration.
   const fieldsLocked = generating
+  // Generate-before-create holds isCreating through generation; show Creating only once the request runs.
+  const showCreatingProgress = isCreating && !generating
   const generateDetailsLabel = t(
     'auto.components.right.sidebar.SourceControl.02d8c04339',
     'Generate {{value0}} details with AI',
@@ -198,17 +203,22 @@ export function CreateHostedReviewComposer({
     ? stopGeneratingDetailsLabel
     : (generateDisabledReason ?? generateDetailsLabel)
   const generateButton = generating ? (
+    // The field skeletons carry progress, so Stop stays quiet instead of adding a second spinner.
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="xs"
       onClick={() => onCancelGenerate()}
       className="text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
       aria-label={stopGeneratingDetailsLabel}
     >
-      <RefreshCw className="size-3 animate-spin" />
-      <span>{t('auto.components.right.sidebar.SourceControl.e868cec4e1', 'Generating…')}</span>
       <Square className="size-2.5 fill-current" />
+      <span>
+        {t(
+          'auto.components.right.sidebar.CreateHostedReviewComposer.stopGeneratingDetails',
+          'Stop'
+        )}
+      </span>
     </Button>
   ) : (
     <Button
@@ -299,7 +309,7 @@ export function CreateHostedReviewComposer({
             )}
             title={createDisabledReason ?? primaryAction.title}
           >
-            {isCreating ? (
+            {showCreatingProgress ? (
               <RefreshCw className="size-3.5 animate-spin" />
             ) : (
               <ReviewIcon className="size-3.5" />
@@ -307,7 +317,7 @@ export function CreateHostedReviewComposer({
             <span className={RIGHT_SIDEBAR_PRIMARY_BUTTON_LABEL_CLASS}>
               {getCreateButtonLabel(
                 {
-                  isCreating,
+                  isCreating: showCreatingProgress,
                   pushBeforeCreate,
                   draft: effectiveDraft,
                   stacked: effectiveStacked,

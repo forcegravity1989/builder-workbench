@@ -32,17 +32,22 @@ const created = {
   id: 'share-a',
   url: `${SERVER_URL}/s/share-a`,
   editToken: 'edit-a',
-  expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+  get expiresAt() {
+    return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+  }
 }
 
 describe('inlineLocalHtmlAssets', () => {
   let root: string
 
   beforeEach(async () => {
+    // Keep the clock inside the fixture's enrollment and expiry window without faking I/O timers.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T00:00:00Z') })
     root = await mkdtemp(join(tmpdir(), 'bw-share-inline-'))
   })
 
   afterEach(async () => {
+    vi.useRealTimers()
     await rm(root, { recursive: true, force: true })
   })
 

@@ -1,7 +1,16 @@
 /** Share pty:terminalViewAttributes and xterm XParseColor grammar so main’s hidden-PTY replies match renderer replies. */
 import type { TerminalOscColorQueryReplyColors } from './terminal-osc-color-reply'
+import type { TerminalOscSpecialColorSlot } from './terminal-osc-appearance-query'
 
 export type TerminalViewRgb = [number, number, number]
+
+/** OSC 4/10/11/12 state since the last theme push: an rgb is a set, null a reset; absent slots are unknown. */
+export type TerminalColorState = {
+  /** An OSC 104 without indexes ran before every `ansi` entry. */
+  ansiReset: boolean
+  ansi: [number, TerminalViewRgb | null][]
+  special: [TerminalOscSpecialColorSlot, TerminalViewRgb | null][]
+}
 
 export const TERMINAL_VIEW_ANSI_COLOR_COUNT = 256
 
@@ -47,7 +56,7 @@ export function parseXColorSpec(spec: string): TerminalViewRgb | null {
   }
   if (low.startsWith('#')) {
     low = low.slice(1)
-    if (X_HASH_SPEC_RE.exec(low) && [3, 6, 9, 12].includes(low.length)) {
+    if (X_HASH_SPEC_RE.test(low) && [3, 6, 9, 12].includes(low.length)) {
       const adv = low.length / 3
       const result: TerminalViewRgb = [0, 0, 0]
       for (let i = 0; i < 3; ++i) {

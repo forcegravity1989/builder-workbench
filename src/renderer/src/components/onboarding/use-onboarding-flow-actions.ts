@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { translate } from '@/i18n/i18n'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { useAppStore } from '@/store/index'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
@@ -146,7 +147,7 @@ export function useOnboardingFlowActions({
                   'Could not save progress'
                 ),
                 {
-                  description: err instanceof Error ? err.message : String(err)
+                  description: readIpcErrorDetail(err) ?? String(err)
                 }
               )
             }

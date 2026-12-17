@@ -15,7 +15,7 @@ node .claude/skills/workbench-start/scripts/run-bw-verification.mjs dev --root $
 
 wrapper 会保持前台进程直到 dev 退出，因此需要把它放在单独终端或由宿主后台启动；不要把命令返回当成 Electron 已就绪。runner 会自动探测并打印 Remote debugging on ...；如显式指定端口，先查归属，端口被占用时为并行实例选择其他端口。可见 dev 和后台 CDP dev 沿用已确认的 profile；若并行时遇到 Electron 单实例或 profile 锁，按宿主实际支持的独立 profile/端口运行。内部机器若资源足够可并行两个或更多实例，具体数量只由宿主观察记录决定。
 
-需要一次性隔离或自动回归时，用 `tests/e2e/helpers/workbench-app.ts` 管理真实 Electron、HOME/profile、测试仓及清理。沿用已有用例；临时场景放 `.bw/runtime/verification/<issue>/`，引用该 fixture 与现有 global-setup/global-teardown，不复制启动实现：
+需要一次性隔离或自动回归时，用 `tests/e2e/app-fixtures/workbench-app.ts` 管理真实 Electron、HOME/profile、测试仓及清理。沿用已有用例；临时场景放 `.bw/runtime/verification/<issue>/`，引用该 fixture 与现有 global-setup/global-teardown，不复制启动实现：
 
 ```powershell
 # 已有冒烟只证明其原判据；Issue 用本次标准路径和断言替换 grep/config。

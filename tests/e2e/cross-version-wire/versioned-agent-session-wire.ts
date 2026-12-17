@@ -2,7 +2,7 @@ import {
   importReleaseCheckoutModule,
   materializeReleaseCheckout,
   type ReleaseCheckout
-} from './release-checkout'
+} from './release-checkouts/release-checkout'
 
 /**
  * The two things that decide whether a structured agent session exists for a given
@@ -16,7 +16,7 @@ export const WORKING_TREE = 'working-tree' as const
 /** Each build owns its own copy of the module-level host slot, so a host installed
  *  in current source is invisible to a release checkout's dispatcher. */
 const STRUCTURED_HOST_REGISTRY =
-  '/src/main/native-chat/agent-session-wire/structured-agent-session-registry.ts'
+  '/src/main/native-chat/agent-session-wire/host/structured-agent-session-registry.ts'
 
 export type RpcReply = {
   id: string
@@ -96,9 +96,9 @@ function capabilityStrings(module: Record<string, unknown>): readonly string[] {
 
 async function loadWorkingTreeBuild(): Promise<AgentSessionWireBuild> {
   const [protocol, dispatcher, methodRegistry] = await Promise.all([
-    import('../../../src/shared/protocol-version'),
+    import('../../../src/shared/remote-runtime/protocol/protocol-version'),
     import('../../../src/main/runtime/rpc/dispatcher'),
-    import('../../../src/main/runtime/rpc/methods')
+    import('../../../src/main/runtime/rpc/methods/rpc-method-registry')
   ])
   const module = dispatcher as unknown as DispatcherModule
   const methods = methodRegistry.ALL_RPC_METHODS as unknown[]
@@ -115,7 +115,7 @@ async function loadWorkingTreeBuild(): Promise<AgentSessionWireBuild> {
       }),
     installStructuredHost: async (host) => {
       const registry =
-        await import('../../../src/main/native-chat/agent-session-wire/structured-agent-session-registry')
+        await import('../../../src/main/native-chat/agent-session-wire/host/structured-agent-session-registry')
       applyStructuredHost(registry as unknown as Record<string, unknown>, WORKING_TREE, host)
     }
   }
@@ -123,9 +123,9 @@ async function loadWorkingTreeBuild(): Promise<AgentSessionWireBuild> {
 
 async function loadReleaseBuild(checkout: ReleaseCheckout): Promise<AgentSessionWireBuild> {
   const [protocol, dispatcher, methodRegistry] = await Promise.all([
-    importReleaseCheckoutModule(checkout, '/src/shared/protocol-version.ts'),
+    importReleaseCheckoutModule(checkout, '/src/shared/remote-runtime/protocol/protocol-version.ts'),
     importReleaseCheckoutModule(checkout, '/src/main/runtime/rpc/dispatcher.ts'),
-    importReleaseCheckoutModule(checkout, '/src/main/runtime/rpc/methods/index.ts')
+    importReleaseCheckoutModule(checkout, '/src/main/runtime/rpc/methods/rpc-method-registry.ts')
   ])
   const module = dispatcher as unknown as DispatcherModule
   const methods = methodRegistry.ALL_RPC_METHODS as unknown[]
