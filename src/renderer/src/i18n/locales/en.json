@@ -113,6 +113,7 @@
     "unavailable": "The summary cache is temporarily unavailable",
     "rebuild": "{{reason}}. Rebuilding history automatically.",
     "rebuildCoverage": "{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.",
+    "summaryWaiting": "Waiting for a summary progress update…",
     "summaryCoverage": "The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.",
     "rebuildProgress": "{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.",
     "handoff": "Stop and continue in a new chat",
