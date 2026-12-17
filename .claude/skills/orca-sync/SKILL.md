@@ -54,6 +54,8 @@ node .claude/skills/orca-sync/scripts/inventory.mjs <N> <F或R> <N> > next.json
 node .claude/skills/orca-sync/scripts/check-index.mjs next.json
 ```
 
+主干在评测期间再前进时，先逐笔核对新增行为和冲突，再重算两份路径清单。不要直接拼接主干新增的索引行。只把各自清单中 modifiedOriginal 为真的路径列入对应索引，自研新增测试作为行为依据保留。
+
 调查清单按树对象和文件模式比较。第一份用同步前的 paths.tsv，第二份用更新后的工作树索引。检查漏记、重复、已退出以及社区没动却被候选改变的路径（含候选独有改动）。`upstreamExceptions` 列出纯上游或双方一致但未原样带入的路径，对照采用范围核实遗漏和有意排除。保留原输出。调查时逐项核对两个列表。即使退出码为 0，也可能有 upstreamExceptions。changedWithoutUpstream 中的矩阵补录等预期改动会使退出码为 1，须说明依据。两个列表有未解释项就暂停交付。两份清单的 duplicates、missing、retired 都应为空，接续清单还须通过检查并以 0 退出。共同祖先相同只说明净差异，不能推断意图。
 
 独立检视者从合并结果反查用户旅程，覆盖冲突、自动合并、双方同改、单方删除、旧上游对象、旧补丁与共享依赖。逐项确认 `candidateResult` 为何沿用原版、接受社区、适配或移除。看似完整保留也可能漏掉新修复。单独检查品牌、账号、反馈出口、重启、定时及重连。用真实入口反证作者判断，记录发现与复核结果。
