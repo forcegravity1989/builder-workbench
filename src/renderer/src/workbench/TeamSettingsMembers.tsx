@@ -10,6 +10,8 @@ type TeamSettingsMembersProps = {
   currentMemberId: string | null
   loading: boolean
   disabled: boolean
+  refreshDisabled?: boolean
+  refreshTooltip?: string
   generatingHostId: string | null
   onRefresh: () => void
   onEndpointChange: (memberId: string, endpoint: string) => void
@@ -45,6 +47,8 @@ export function TeamSettingsMembers({
   currentMemberId,
   loading,
   disabled,
+  refreshDisabled,
+  refreshTooltip,
   generatingHostId,
   onRefresh,
   onEndpointChange,
@@ -53,6 +57,9 @@ export function TeamSettingsMembers({
   const orderedHosts = [...hosts].sort(
     (a, b) => Number(isLeaderMember(b)) - Number(isLeaderMember(a))
   )
+  const isRefreshDisabled = refreshDisabled ?? disabled
+  const tooltipText =
+    refreshTooltip ?? (loading ? '正在从 WeLink 同步团队目录…' : '从 WeLink 刷新团队目录')
   return (
     <section className="space-y-1.5">
       <div className="flex items-center justify-between">
@@ -64,14 +71,15 @@ export function TeamSettingsMembers({
               variant="ghost"
               size="icon-sm"
               onClick={onRefresh}
-              disabled={disabled}
-              aria-label="刷新当前团队目录"
+              disabled={isRefreshDisabled}
+              aria-label={tooltipText}
+              aria-busy={loading}
             >
               <RefreshCw className={loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>
-            刷新当前团队目录
+            {tooltipText}
           </TooltipContent>
         </Tooltip>
       </div>
