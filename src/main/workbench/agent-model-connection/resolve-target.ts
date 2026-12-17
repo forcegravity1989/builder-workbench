@@ -62,7 +62,7 @@ export async function resolveModelConnectionTarget(
   }
   if (settings.agentCmdOverrides?.[agent] || settings.agentLaunchChoices?.[agent]?.model) {
     warn(
-      '代理启动设置',
+      '智能体启动设置',
       '已设置启动命令或模型覆盖。本次不改启动设置，默认文件已保存不代表会话使用它。'
     )
   }

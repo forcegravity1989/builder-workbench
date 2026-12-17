@@ -70,7 +70,7 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   conflict: '接入相关的配置存在冲突，未覆盖现有内容。核对相关字段后重新读取。',
   'missing-key': '缺少 API 密钥。若要在新地址测试，请输入 API 密钥。',
   unknown: '无法确认操作结果。重新读取后再试。',
-  'in-use': '此供应商仍被智能体使用。先解除接入或更换供应商。',
+  'in-use': '此提供商仍被智能体使用。先解除接入或更换提供商。',
   incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览。',
   unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取。',
   'stale-preview': '预览已失效。重新读取配置并核对新的预览。',
@@ -87,7 +87,7 @@ export const PROBE_ERROR: Record<
   string
 > = {
   'missing-key': CONNECTION_ERROR['missing-key'],
-  'provider-changed': '供应商已在其他窗口更改。重新打开编辑后再测试。',
+  'provider-changed': '提供商已在其他窗口更改。重新打开编辑后再测试。',
   auth: '密钥未通过认证。核对 API 密钥后重试。',
   'no-list': '此端点未提供可用的模型列表。可手填模型 ID。',
   'rate-limit': '端点暂时限制请求。稍后重试。',

@@ -7077,7 +7077,7 @@
           "trackingSince": "自 {{value0}} 起跟踪"
         },
         "UsageOverviewPane": {
-          "33f7b043d2": "供应商",
+          "33f7b043d2": "提供商",
           "70f36452d4": "缓存共享",
           "327603fe8b": "活跃天数",
           "0eaf937335": "预计成本",
@@ -24889,7 +24889,7 @@
         "composerMarkdownCopy": "在消息框中以样式显示粗体、列表、标题和代码块。智能体收到的仍是你输入的原始 Markdown。",
         "composerMarkdownSearchMarkdown": "markdown",
         "composerMarkdownSearchRichText": "富文本",
-        "claudeArtifactToolCopy": "允许 Claude 从聊天中将页面发布到 claude.ai。该工具会为每次请求增加上下文，并计入你的 Claude 用量。将在下次启动聊天代理时生效。",
+        "claudeArtifactToolCopy": "允许 Claude 从聊天中将页面发布到 claude.ai。该工具会为每次请求增加上下文，并计入你的 Claude 用量。将在下次启动聊天智能体时生效。",
         "claudeArtifactToolSearchArtifacts": "制品",
         "claudeArtifactToolSearchPublish": "发布",
         "claudeArtifactToolSearchTokens": "令牌",
@@ -26282,8 +26282,8 @@
         "googleCookiesSkipped": "未导入 Google Cookie。请打开一个通过 {{host}} 浏览的页面，然后登录 Google"
       },
       "agentPrompt": {
-        "titleSingle": "代理请求使用你的 {{site}} 登录状态",
-        "titleMany": "代理请求使用 {{count}} 个网站的登录状态",
+        "titleSingle": "智能体请求使用你的 {{site}} 登录状态",
+        "titleMany": "智能体请求使用 {{count}} 个网站的登录状态",
         "importSingle": "从 {{source}} 导入 {{site}} 的 Cookie 到此配置文件。不会影响其他网站。",
         "importMany": "从 {{source}} 导入 {{sites}} 的 Cookie 到此配置文件。不会影响其他网站。",
         "refreshSingle": "从 {{source}} 刷新此配置文件中 {{site}} 的 Cookie。不会影响其他网站。",

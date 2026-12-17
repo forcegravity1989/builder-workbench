@@ -59,7 +59,7 @@ export function nativeEnvironmentNotices(input: NativeTargetInput): ModelConnect
   if (/--(?:model|settings|config|provider)(?:[=\s]|$)/u.test(input.args)) {
     notices.push({
       kind: 'runtime',
-      source: '代理启动参数',
+      source: '智能体启动参数',
       message: '启动参数可能覆盖本机默认模型。本次不修改启动设置。'
     })
   }
