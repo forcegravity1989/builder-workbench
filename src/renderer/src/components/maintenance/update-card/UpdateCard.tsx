@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import type { RetainedUpdateTarget } from '../../../store/slices/ui/retained-update-target'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
@@ -25,7 +26,7 @@ export function UpdateCard(): React.JSX.Element | null {
   const setCollapsed = appStoreActions.setUpdateCardCollapsed
   const reassuranceSeen = useAppStore((state) => state.updateReassuranceSeen)
   const markReassuranceSeen = appStoreActions.markUpdateReassuranceSeen
-  const hasStartedDownload = useRef(false)
+  const installAfterDownload = useRef(false)
   const dismissAnimationTimerRef = useRef<number | null>(null)
   const collapseAnimationTimerRef = useRef<number | null>(null)
   const [mediaFailed, setMediaFailed] = useState(false)
@@ -54,7 +55,7 @@ export function UpdateCard(): React.JSX.Element | null {
   const prevVersionRef = useRef<string | null>(null)
   if (status.state === 'available' && status.version !== prevVersionRef.current) {
     prevVersionRef.current = status.version
-    hasStartedDownload.current = false
+    installAfterDownload.current = false
     setMediaFailed(false)
     setMediaLoaded(false)
   }
@@ -103,10 +104,10 @@ export function UpdateCard(): React.JSX.Element | null {
     []
   )
   useEffect(() => {
-    if (status.state !== 'downloaded' || !hasStartedDownload.current) {
+    if (status.state !== 'downloaded' || !installAfterDownload.current) {
       return
     }
-    hasStartedDownload.current = false
+    installAfterDownload.current = false
     if (!status.installing && !status.automaticDownload && !status.requiredByTeam) {
       requestInstall(installTarget)
     }
@@ -146,7 +147,8 @@ export function UpdateCard(): React.JSX.Element | null {
   }
 
   const handleUpdate = (): void => {
-    hasStartedDownload.current = true
+    // Monica waits for an explicit restart from the ready card.
+    installAfterDownload.current = !isWorkbenchShell()
     if (!reassuranceSeen) {
       markReassuranceSeen()
     }
@@ -253,7 +255,7 @@ export function UpdateCard(): React.JSX.Element | null {
       errorCard={errorCard}
       linuxPackageRecovery={linuxPackageRecovery}
       isLocalBuild={isLocalBuild}
-      hasStartedDownload={hasStartedDownload.current}
+      installAfterDownload={installAfterDownload.current}
       prefersReducedMotion={prefersReducedMotion}
       mediaFailed={mediaFailed}
       mediaLoaded={mediaLoaded}
