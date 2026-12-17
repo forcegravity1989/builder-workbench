@@ -1,0 +1,48 @@
+config/nsis/orca-process-check.nsh
+  s_8eaf5cc393f78b::t_76887559f1b407 10,51-57
+src/main/updater/lifecycle/updater-install-execution.ts
+  s_86308579a6d3c2::t_85b41686254354 11,163-166
+src/renderer/src/components/maintenance/update-card/UpdateCard.test.tsx
+  s_87e2db5dbaff78::t_28aa2e25680863 8-11,37-40,42-43
+src/renderer/src/i18n/locales/zh.json
+  s_86308579a6d3c2::t_243cfe143c6719 4250,4254,4260
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "c1f986a42e9455d6e9b810c321f96fbe8e86772d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_86308579a6d3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26f47fa3-0b12-4fe8-9f18-ae295acf798e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_87e2db5dbaff78": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281cc-4c64-7423-891b-75749ea461cc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_8eaf5cc393f78b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281ce-12f6-7a70-801a-50a7c54a70cd",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
