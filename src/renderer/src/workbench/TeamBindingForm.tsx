@@ -1,7 +1,9 @@
 import { LoaderCircle, Pencil, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TeamGroupSpaceCombobox } from './TeamGroupSpaceCombobox'
+import { WelinkSyncBanner } from './TeamSettingsSkeleton'
 import { useTeamGroupPicker, type TeamBindingSelection } from './use-team-group-picker'
+import { useWelinkWaitPhase } from './use-welink-wait-phase'
 
 export function TeamDirectoryReadFailure({
   switchButtonRef,
@@ -15,7 +17,7 @@ export function TeamDirectoryReadFailure({
   return (
     <div className="space-y-3">
       <p className="text-sm text-destructive" role="alert">
-        团队目录读取失败。已保留当前团队绑定。
+        WeLink 团队目录读取失败，已保留当前团队绑定。请检查 WeLink 连接或稍后重试。
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button ref={switchButtonRef} type="button" variant="ghost" onClick={onSwitch}>
@@ -62,6 +64,7 @@ export function TeamBindingForm({
   const picker = useTeamGroupPicker((next) => {
     onSelectionChange(next ? (multiple ? [...selections, next] : [next]) : [])
   }, multiple)
+  const submitWaitState = useWelinkWaitPhase(loading, switching ? 'switch' : 'bind')
   const canSubmit = selections.length > 0 && !loading && !picker.resolving
   const action = switching ? '确认修改' : '绑定团队'
   return (
@@ -112,14 +115,19 @@ export function TeamBindingForm({
         </p>
       )}
       {switching && editedLocally && <p className="text-sm">修改团队后将丢弃未保存的内容。</p>}
+      {submitWaitState && (
+        <WelinkSyncBanner waitState={submitWaitState} syncedNotice={null} errorNotice={null} />
+      )}
       {failed && (
         <p className="text-sm text-destructive" role="alert">
-          {switching ? '未能读取新团队，当前团队保持不变。' : '所选群中有团队未能绑定，请重试。'}
+          {switching
+            ? 'WeLink 未能读取新团队目录，当前团队保持不变。'
+            : 'WeLink 未能完成部分团队绑定，请重试。'}
         </p>
       )}
       <div className="flex justify-end gap-2">
         {switching && (
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={loading}>
+          <Button type="button" variant="ghost" onClick={onCancel}>
             取消
           </Button>
         )}
@@ -129,7 +137,7 @@ export function TeamBindingForm({
           ) : !switching ? (
             <UsersRound />
           ) : null}
-          {loading && switching ? '正在读取团队…' : action}
+          {loading ? (switching ? '正在从 WeLink 读取…' : '正在连接 WeLink…') : action}
         </Button>
       </div>
     </form>
