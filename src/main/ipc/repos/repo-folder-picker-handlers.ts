@@ -7,6 +7,7 @@ import {
   chooseProjectPickerStart,
   packagedWindowsInstallDir
 } from '../../runtime/repositories/install-dir-project-location'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { Store } from '../../persistence/loading-store/store'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
@@ -40,9 +41,11 @@ function ensurePickerDirectory(dir: string): string | undefined {
   }
 }
 
-function projectPickerDefaultPath(
-  store: Pick<Store, 'getRepos' | 'getSettings'>
-): string | undefined {
+type ProjectPickerStore = Pick<Store, 'getRepos'> & {
+  getSettings: () => Pick<GlobalSettings, 'hostSettingOverrides'> & { workspaceDir?: string }
+}
+
+function projectPickerDefaultPath(store: ProjectPickerStore): string | undefined {
   const installDir = packagedWindowsInstallDir()
   const newest = newestLocalProjectParent(store)
   const suggested = getDefaultCreateProjectParent(store.getSettings())
@@ -55,7 +58,7 @@ function projectPickerDefaultPath(
 
 export function registerRepoFolderPickerHandlers(
   mainWindow: BrowserWindow,
-  store: Pick<Store, 'getRepos' | 'getSettings'>,
+  store: ProjectPickerStore,
   ipc: Pick<typeof ipcMain, 'handle'> = ipcMain
 ): void {
   const projectPickerOptions = (

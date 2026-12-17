@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { clearHostSettingOverride } from '../../../shared/execution-host/host-setting-overrides'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { getDefaultWorkspaceDir } from '../../../shared/orca-profiles/constants'
@@ -13,6 +13,25 @@ import {
 } from '../../startup/workbench-product'
 
 const require = createRequire(import.meta.url)
+
+function packagedElectronExePath(loaded: unknown): string | null {
+  if (typeof loaded !== 'object' || loaded === null || !('app' in loaded)) {
+    return null
+  }
+  const app: unknown = loaded.app
+  if (
+    typeof app !== 'object' ||
+    app === null ||
+    !('isPackaged' in app) ||
+    !('getPath' in app) ||
+    app.isPackaged !== true ||
+    typeof app.getPath !== 'function'
+  ) {
+    return null
+  }
+  const exePath: unknown = app.getPath('exe')
+  return typeof exePath === 'string' && exePath ? exePath : null
+}
 
 type WorkspaceSettings = {
   workspaceDir: string
@@ -25,13 +44,7 @@ export function packagedWindowsInstallDir(): string | null {
     return null
   }
   try {
-    const electron = require('electron') as
-      | string
-      | { app?: { isPackaged?: boolean; getPath?: (name: string) => string } }
-    if (typeof electron === 'string' || !electron.app?.isPackaged || !electron.app.getPath) {
-      return null
-    }
-    const exePath = electron.app.getPath('exe')
+    const exePath = packagedElectronExePath(require('electron'))
     if (!exePath) {
       return null
     }
@@ -82,8 +95,11 @@ export function relocateWorkspaceSettingsOutOfInstall(
     settings.workspaceDir = defaultWorkspaceDirOutsideInstall(installDir, windowsDriveReady)
     changed = true
   }
-  const hostIds = Object.keys(settings.hostSettingOverrides ?? {}) as ExecutionHostId[]
-  for (const hostId of hostIds) {
+  for (const key of Object.keys(settings.hostSettingOverrides ?? {})) {
+    const hostId = parseExecutionHostId(key)?.id
+    if (!hostId) {
+      continue
+    }
     const location = settings.hostSettingOverrides?.[hostId]?.defaultWorktreeLocation
     if (!location || !isPathInsideInstallDir(location, installDir)) {
       continue
