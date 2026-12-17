@@ -7,18 +7,23 @@ import {
   type VersionGoal
 } from './version-material'
 import { VersionMaterialScopeSchema } from './version-material-request'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const VersionMigrationReadSchema = VersionMaterialScopeSchema.extend({
-  workflow: z.literal('plan'),
-  version: MaterialVersion,
-  cycleId: z.string().trim().min(1),
-  sourceRevision: MaterialRevision.optional()
-})
-export const VersionMigrationApplySchema = VersionMigrationReadSchema.omit({
-  sourceRevision: true
-}).extend({
-  expectedRevision: MaterialRevision
-})
+export const VersionMigrationReadSchema = lazyZodSchema(() =>
+  VersionMaterialScopeSchema.extend({
+    workflow: z.literal('plan'),
+    version: MaterialVersion,
+    cycleId: z.string().trim().min(1),
+    sourceRevision: MaterialRevision.optional()
+  })
+)
+export const VersionMigrationApplySchema = lazyZodSchema(() =>
+  VersionMigrationReadSchema.omit({
+    sourceRevision: true
+  }).extend({
+    expectedRevision: MaterialRevision
+  })
+)
 export type VersionMigrationRead = z.infer<typeof VersionMigrationReadSchema>
 export type VersionMigrationApply = z.infer<typeof VersionMigrationApplySchema>
 export type LegacyResultDraft = {

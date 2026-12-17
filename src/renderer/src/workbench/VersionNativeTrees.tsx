@@ -1,3 +1,7 @@
+import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
+import { useShallow } from '@/store/shallow'
+import { appStoreActions } from '@/store/actions'
+import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import React, { createContext, useContext, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { useRepoMap } from '@/store/repos/use-repository-catalog'
@@ -80,6 +84,7 @@ export function VersionNativeTrees({
   const worktreeMap = useWorktreeMap()
   const repos = useAppStore((state) => state.repos)
   const settings = useAppStore((state) => state.settings)
+  const ownershipIndex = useWindowOwnershipIndex()
   const nativeDisplay = useContext(VersionTreeDisplayContext)
   if (!nativeDisplay) {
     throw new Error('VersionNativeTrees requires the native sidebar display context')
@@ -106,13 +111,24 @@ export function VersionNativeTrees({
       )
   }, [nativeDisplay, trees, settings, lineage, worktreeMap])
   const collapsedGroups = useAppStore((state) => state.collapsedGroups)
-  const toggleGroup = useAppStore((state) => state.toggleCollapsedGroup)
+  const toggleGroup = appStoreActions.toggleCollapsedGroup
   const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
   const activeHostId = useAppStore((state) => state.activeWorkspaceExecutionHostId)
   const sshTargetLabels = useAppStore((state) => state.sshTargetLabels)
   const sshConnectionStates = useAppStore((state) => state.sshConnectionStates)
   const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
-  const runtimeStatusByEnvironmentId = useAppStore((state) => state.runtimeStatusByEnvironmentId)
+  const runtimeStatusByEnvironmentId = useAppStore(
+    useShallow((state) => {
+      const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
+      for (const environment of runtimeEnvironments) {
+        const status = state.runtimeStatusByEnvironmentId.get(environment.id)
+        if (status) {
+          byEnvironmentId.set(environment.id, status)
+        }
+      }
+      return byEnvironmentId
+    })
+  )
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
   const hostLabels = useMemo(
     () =>
@@ -181,6 +197,8 @@ export function VersionNativeTrees({
 
   const context: WorktreeItemRowContext = {
     settings,
+    defaultHostId,
+    ownershipIndex,
     groupBy: 'repo',
     groupKeyByRowKey: EMPTY_MAP,
     groupIndexByRowKey: EMPTY_MAP,

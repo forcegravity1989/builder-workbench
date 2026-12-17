@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useState } from 'react'
 import { FolderGit2, RadioTower, Save, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -97,9 +98,11 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   }, [bot.id])
 
   useEffect(() => {
-    void refreshStatus()
-    const timer = setInterval(() => void refreshStatus(), STATUS_POLL_MS)
-    return () => clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void refreshStatus(),
+      intervalMs: STATUS_POLL_MS
+    })
+    return stopPolling
   }, [refreshStatus])
 
   useEffect(() => {
@@ -129,11 +132,13 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           .catch(() => {})
       }
     }
-    loadSetup()
-    const timer = setInterval(loadSetup, STATUS_POLL_MS)
+    const stopPolling = installWindowVisibilityInterval({
+      run: loadSetup,
+      intervalMs: STATUS_POLL_MS
+    })
     return () => {
       active = false
-      clearInterval(timer)
+      stopPolling()
     }
   }, [bot.id, sealed, binding, isProjectBot])
 
@@ -152,9 +157,11 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
     if (parallel !== null) {
       return
     }
-    void readMode()
-    const timer = setInterval(() => void readMode(), STATUS_POLL_MS)
-    return () => clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void readMode(),
+      intervalMs: STATUS_POLL_MS
+    })
+    return stopPolling
   }, [readMode, parallel])
 
   const sealedAk = sealed?.ak ?? ''

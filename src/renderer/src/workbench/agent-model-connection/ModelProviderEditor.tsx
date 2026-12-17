@@ -250,7 +250,7 @@ export function ModelProviderEditor({
       new Set(existing.endpoints.map(({ protocol }) => protocol)).size !== existing.endpoints.length
     ) {
       setValidation(
-        '原供应商同一协议有多个地址。为避免静默丢失原端点，本次未保存；先处理重复地址后再编辑。'
+        '原提供商同一协议有多个地址。为避免静默丢失原端点，本次未保存；先处理重复地址后再编辑。'
       )
       return
     }
@@ -280,7 +280,7 @@ export function ModelProviderEditor({
       key: apiKey.trim() || null
     })
     if (!parsed.success) {
-      setValidation('核对供应商名称、密钥和协议地址格式后重试。')
+      setValidation('核对提供商名称、密钥和协议地址格式后重试。')
       return
     }
     await persist((api) => api.save(parsed.data))
@@ -317,9 +317,9 @@ export function ModelProviderEditor({
         void save()
       }}
     >
-      <h4 className="amc-heading">{existing ? '编辑模型供应商' : '添加模型供应商'}</h4>
+      <h4 className="amc-heading">{existing ? '编辑模型提供商' : '添加模型提供商'}</h4>
       <div className="amc-fields">
-        <SettingField label="供应商名称">
+        <SettingField label="提供商名称">
           {(id) => (
             <Input
               ref={nameInput}
@@ -347,7 +347,7 @@ export function ModelProviderEditor({
                   builtIn
                     ? BUILT_IN_KEY_STATUS[builtIn]
                     : keyReady
-                      ? '可留空；不托管代理密钥'
+                      ? '留空则由智能体自行管理认证'
                       : '正在读取 API 密钥…'
                 }
                 value={apiKey}
@@ -385,7 +385,7 @@ export function ModelProviderEditor({
           <>
             <div className="amc-protocol-tabs scrollbar-sleek">
               <SettingsSegmentedControl
-                ariaLabel="供应商 API 协议"
+                ariaLabel="提供商 API 协议"
                 value={activeProtocol}
                 onChange={setActiveProtocol}
                 equalWidth
@@ -424,7 +424,7 @@ export function ModelProviderEditor({
         )}
       </SettingField>
       <div className="amc-provider-row">
-        <h4 className="amc-heading">供应商模型</h4>
+        <h4 className="amc-heading">提供商模型</h4>
         <div className="amc-actions">
           <Button
             type="button"
@@ -455,7 +455,7 @@ export function ModelProviderEditor({
           </p>
         ))}
       {!draft.catalog.length && (
-        <p className="amc-note">获取供应商模型列表，或手填模型 ID 后启用协议。</p>
+        <p className="amc-note">获取提供商模型列表，或手填模型 ID 后启用协议。</p>
       )}
       {draft.catalog.map((model) => (
         <ProviderModelRow
@@ -529,7 +529,7 @@ export function ModelProviderEditor({
           取消
         </Button>
         <Button type="submit" size="sm" disabled={busy !== null || !ready || !keyReady}>
-          {busy === 'save' ? '正在保存…' : '保存供应商'}
+          {busy === 'save' ? '正在保存…' : '保存提供商'}
         </Button>
       </div>
     </form>
@@ -538,7 +538,7 @@ export function ModelProviderEditor({
   function addModel(): void {
     const parsed = ModelIdSchema.safeParse(manual)
     if (!parsed.success || draft.catalog.length >= 500) {
-      setValidation('输入有效的模型 ID；供应商最多保留 500 个模型。')
+      setValidation('输入有效的模型 ID；提供商最多保留 500 个模型。')
       return
     }
     if (!draft.catalog.some((item) => item.id === parsed.data)) {

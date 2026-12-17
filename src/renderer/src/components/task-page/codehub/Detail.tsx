@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useCodeHubDetail, type CodeHubDetailModel } from './use-codehub-detail'
 import { attachedCodeHubDetailWorkspace } from '@/workbench/scoped-task-workspace'
 import { CodeHubChecksTab } from './ChecksTab'
@@ -68,7 +69,7 @@ export function TaskPageCodeHubDetail({
 }): React.JSX.Element | null {
   const repoId = model.codehubDetailItem?.repoId ?? null
   const repoWorktrees = useAppStore((state) =>
-    repoId ? (state.worktreesByRepo[repoId] ?? NO_WORKTREES) : NO_WORKTREES
+    repoId ? (selectWorktreesByRepo(state)[repoId] ?? NO_WORKTREES) : NO_WORKTREES
   )
   // G2（P4 详情往返携带范围）：范围态归属呈现与任务屏行/板面箭头同一解析核。
   const workbenchTaskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)

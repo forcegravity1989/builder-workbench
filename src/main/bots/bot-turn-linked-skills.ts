@@ -16,6 +16,8 @@ export type BotTurnLinkedSkills = {
   projects: (botId: string) => BotSkillSelection | null
   launchScanned: (sessionId: string) => BotSkillSelection | null
   listed: (botId: string, projects: BotSkillSelection, sessionId: string) => Promise<string | null>
+  disabledSkills?: (botId: string) => ReadonlySet<string> | undefined
+  launchDisabledSkills?: (sessionId: string) => ReadonlySet<string> | undefined
 }
 
 export const NO_BOT_TURN_LINKED_SKILLS: BotTurnLinkedSkills = {
@@ -34,7 +36,10 @@ export type BotTurnSkills = {
   skillProjects: string | null
 }
 
-export function linkedProjectsKey(selection: BotSkillSelection | null): string | null {
+export function linkedProjectsKey(
+  selection: BotSkillSelection | null,
+  disabledSkills?: ReadonlySet<string>
+): string | null {
   if (!selection) {
     return null
   }
@@ -42,7 +47,8 @@ export function linkedProjectsKey(selection: BotSkillSelection | null): string |
   return JSON.stringify([
     [...(skillProjects ?? [])].sort(),
     [...(localSkillIds ?? [])].sort(),
-    localSkillIds?.length ? agent : null
+    localSkillIds?.length ? agent : null,
+    [...(disabledSkills ?? [])].sort()
   ])
 }
 
@@ -67,7 +73,7 @@ export async function relinkedSkills(
   entry: BotTurnSkills
 ): Promise<Pick<BotTurnSkills, 'skillProjects' | 'skillsNow'> | null> {
   const ids = linkedSkills.projects(entry.botId)
-  const skillProjects = linkedProjectsKey(ids)
+  const skillProjects = linkedProjectsKey(ids, linkedSkills.disabledSkills?.(entry.botId))
   if (skillProjects === entry.skillProjects) {
     return null
   }

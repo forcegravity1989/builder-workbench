@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
 vi.mock('../../../store/index', () => ({
   useAppStore: (select: (value: typeof state) => unknown) => select(state)
 }))
+vi.mock('@/store/actions', () => ({ appStoreActions: state }))
 vi.mock('@/workbench/is-workbench-shell', () => ({ isWorkbenchShell: () => true }))
 vi.mock('@/hooks/theme/usePrefersReducedMotion', () => ({ usePrefersReducedMotion: () => true }))
 vi.mock('@/i18n/use-translate', () => ({

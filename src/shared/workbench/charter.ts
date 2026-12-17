@@ -1,25 +1,30 @@
 import { z } from 'zod'
 import { MetricScopeSchema } from './metrics'
 import type { ProjectCharter } from './project-charter'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 /** 名片 RPC 契约:scope 复用 BW runtime 通用工作树 scope。 */
 export const CharterScopeSchema = MetricScopeSchema
 export type CharterScope = z.infer<typeof CharterScopeSchema>
 
-export const CharterIntentSchema = z.strictObject({
-  name: z.string(),
-  owner: z.string().optional(),
-  kind: z.string(),
-  brief: z.string(),
-  benchmark: z.string(),
-  opportunity: z.string(),
-  groupId: z.string().optional()
-})
+export const CharterIntentSchema = lazyZodSchema(() =>
+  z.strictObject({
+    name: z.string(),
+    owner: z.string().optional(),
+    kind: z.string(),
+    brief: z.string(),
+    benchmark: z.string(),
+    opportunity: z.string(),
+    groupId: z.string().optional()
+  })
+)
 export type CharterIntent = z.infer<typeof CharterIntentSchema>
 
-export const CharterProbeRequestSchema = z.strictObject({
-  url: z.string().min(1)
-})
+export const CharterProbeRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    url: z.string().min(1)
+  })
+)
 export type CharterProbeRequest = z.infer<typeof CharterProbeRequestSchema>
 
 /**
@@ -35,14 +40,16 @@ export type CharterRemoteProbe =
   /** CLI 缺失 / 未登录 / 网络 / 分支名不匹配等——探测没成功,不代表仓里没有名片。 */
   | { kind: 'failed'; error: string }
 
-export const CharterSubmitRequestSchema = z.strictObject({
-  scope: CharterScopeSchema,
-  intent: CharterIntentSchema,
-  /** true=接入首建(PR 标题「项目约定」);false=编辑名片(「项目信息改动」)。 */
-  firstTime: z.boolean(),
-  reviewConfirmation: z.string().optional(),
-  edit: z.optional(z.strictObject({ expectedRaw: z.string().nullable() }))
-})
+export const CharterSubmitRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: CharterScopeSchema,
+    intent: CharterIntentSchema,
+    /** true=接入首建(PR 标题「项目约定」);false=编辑名片(「项目信息改动」)。 */
+    firstTime: z.boolean(),
+    reviewConfirmation: z.string().optional(),
+    edit: z.optional(z.strictObject({ expectedRaw: z.string().nullable() }))
+  })
+)
 export type CharterSubmitRequest = z.infer<typeof CharterSubmitRequestSchema>
 
 export type CharterPrRef = {
@@ -66,10 +73,12 @@ export type CharterSubmitOutcome =
       filled: string[]
     }
 
-export const CharterStatusRequestSchema = z.strictObject({
-  repoId: z.string().min(1),
-  hostId: z.string().min(1)
-})
+export const CharterStatusRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    repoId: z.string().min(1),
+    hostId: z.string().min(1)
+  })
+)
 export type CharterStatusRequest = z.infer<typeof CharterStatusRequestSchema>
 
 /**
@@ -78,10 +87,12 @@ export type CharterStatusRequest = z.infer<typeof CharterStatusRequestSchema>
  * repoId 在 owner runtime 的注册表里解析,hostId 供 owner 侧校验路由,
  * 不由调用方指路径。
  */
-export const CharterReadRequestSchema = z.strictObject({
-  repoId: z.string().min(1),
-  hostId: z.string().min(1)
-})
+export const CharterReadRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    repoId: z.string().min(1),
+    hostId: z.string().min(1)
+  })
+)
 export type CharterReadRequest = z.infer<typeof CharterReadRequestSchema>
 
 /**

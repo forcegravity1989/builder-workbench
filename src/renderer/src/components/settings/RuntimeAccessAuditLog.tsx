@@ -10,7 +10,7 @@ import {
   runtimeAccessAuditActionKey,
   runtimeAccessAuditActionLabel
 } from '../../../../shared/runtime-access-audit-labels'
-import { translate } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 
 type RuntimeAccessAuditLogProps = {
   entries: RuntimeAccessAuditEntry[]
@@ -212,7 +212,8 @@ export function RuntimeAccessAuditLog({
                   {entry.sourceWorkspace ? ` · ${entry.sourceWorkspace}` : ''}
                 </div>
                 <div className="text-muted-foreground truncate">
-                  {entry.deviceName ?? entry.deviceId} · {new Date(entry.at).toLocaleString()}
+                  {entry.deviceName ?? entry.deviceId} ·{' '}
+                  {new Date(entry.at).toLocaleString(getIntlLocale())}
                   {runtimeAccessAuditActionKey(entry.method) === entry.method
                     ? ''
                     : ` · ${entry.method}`}

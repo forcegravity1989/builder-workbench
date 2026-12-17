@@ -1,18 +1,18 @@
 import type { Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   cleanupDockerSshRelayTarget,
   startDockerSshRelayTarget,
   type DockerSshRelayTarget
-} from './helpers/docker-ssh-relay-target'
-import { connectDockerSshRelayTarget } from './helpers/docker-ssh-relay-connection'
+} from './app-fixtures/docker-ssh-relay-target'
+import { connectDockerSshRelayTarget } from './app-fixtures/docker-ssh-relay-connection'
 import {
   createRuntimeDesktopPairingOffer,
   launchPairedElectronClient,
   type PairedElectronClient
-} from './helpers/paired-electron-client'
-import { assertInteractiveTerminal } from './helpers/nested-runtime-ssh-client-route'
-import { readOwnedPageUrls } from './helpers/client-hosted-browser-observer'
+} from './remote/paired-runtime/client-hosts/paired-electron-client'
+import { assertInteractiveTerminal } from './remote/paired-runtime/ssh-routing/nested-runtime-ssh-client-route'
+import { readOwnedPageUrls } from './app-fixtures/client-hosted-browser-observer'
 import {
   killSshRelayTargetTransport,
   readSshRemoteOnlyRequests,
@@ -20,7 +20,7 @@ import {
   SSH_REMOTE_ONLY_COOKIE_NAME,
   SSH_REMOTE_ONLY_COOKIE_VALUE,
   SSH_REMOTE_ONLY_ORIGIN
-} from './helpers/ssh-remote-only-browser-fixture'
+} from './app-fixtures/ssh-remote-only-browser-fixture'
 
 /**
  * A client-hosted browser page whose egress runs through a nested SSH execution host, across a

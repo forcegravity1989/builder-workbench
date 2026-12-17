@@ -10,6 +10,7 @@ import { dispatchAutomationReread } from '../hosts/automation-row-action-dispatc
 import { listAutomationsForTarget } from '../hosts/automation-host-client'
 import { automationCreateHostFor } from './automation-create-destination'
 import type { AutomationDraft } from './AutomationEditorDialog'
+import { preloadAutomationsEditorDialog } from '../LazyAutomationsPageEditorDialog'
 import type { AutomationListRow } from '../listing/automation-list-row-identity'
 import type { AutomationsPageDestinationState } from './use-automations-page-destination-state'
 import type { AutomationsPageDestinationFormState } from './use-automations-page-destination-form'
@@ -52,6 +53,7 @@ export function useAutomationEditorActions({
     template?: AutomationTemplate,
     request?: Extract<AutomationEditorRequest, { kind: 'create' }>
   ): void => {
+    preloadAutomationsEditorDialog()
     editRequestRef.current += 1
     const target = request?.draft ?? getDefaultTarget()
     local.setCreateHostStableKey(request ? hostStableKey(request.host) : null)
@@ -105,6 +107,9 @@ export function useAutomationEditorActions({
     row: AutomationListRow,
     { headless = false }: { headless?: boolean } = {}
   ): Promise<boolean> => {
+    if (!headless) {
+      preloadAutomationsEditorDialog()
+    }
     local.setCreateHostStableKey(null)
     const requestId = (editRequestRef.current += 1)
     const automationId = row.automation.id

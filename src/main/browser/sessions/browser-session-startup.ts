@@ -11,8 +11,11 @@ import { configureBrowserExtensionProfileDataDirectory } from '../extensions/pro
 import { configurePairedRuntimeBrowserClientHostsForOrcaProfile } from '../client-hosts/lifecycle/paired-runtime-browser-client-host-state'
 import { configureBrowserPasswordVaults } from '../../browser-passwords/browser-password-vault-directory'
 import { configureBrowserSessionCookieSnapshots } from '../cookies/session-restore/browser-session-cookie-snapshot-file'
+import { configureBrowserSignInImportMemory } from '../cookies/sign-in-import/browser-sign-in-import-memory'
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import { listenForBrowserPasskeyRequests } from '../webauthn/browser-passkey-requests'
+import { cancelBrowserWebAuthnAccountRequests } from '../webauthn/browser-webauthn-account-picker'
+import { browserManager } from '../guest-lifecycle/manager/browser-manager'
 import { listenForBrowserSystemDialogs } from '../guest-lifecycle/prompts/browser-system-dialogs'
 import { listenForBrowserGuestPageVisibility } from '../guest-lifecycle/visibility/browser-guest-page-visibility'
 import { ensureLocalBrowserWebRtcGuard } from '../network/egress/local-browser-webrtc-policy'
@@ -28,18 +31,24 @@ export async function initializeBrowserSessionsForApp(
   if (initialized) {
     return
   }
-  listenForBrowserPasskeyRequests()
+  listenForBrowserPasskeyRequests({
+    resolveRendererContext: (guestId) => browserManager.getRendererContextForGuest(guestId),
+    onCancelPage: cancelBrowserWebAuthnAccountRequests
+  })
   listenForBrowserSystemDialogs()
   listenForBrowserGuestPageVisibility()
   ensureLocalBrowserWebRtcGuard()
 
+  const configuredMeta = activeProfile
+    ? browserSessionRegistry.configureForOrcaProfile(activeProfile)
+    : undefined
   if (activeProfile) {
-    browserSessionRegistry.configureForOrcaProfile(activeProfile)
     configureBrowserSitePermissionStore(activeProfile.profileDirectory)
     configureBrowserSiteDisplayStore(activeProfile.profileDirectory)
     configureBrowserExtensionProfileDataDirectory(activeProfile.profileDirectory)
     configureBrowserPasswordVaults(activeProfile.profileDirectory)
     configureBrowserSessionCookieSnapshots(activeProfile.profileDirectory)
+    configureBrowserSignInImportMemory(activeProfile.profileDirectory)
     configureBrowserRoutePartitionBindingsForOrcaProfile({
       orcaProfileId: activeProfile.orcaProfileId,
       profileDirectory: activeProfile.profileDirectory
@@ -57,7 +66,7 @@ export async function initializeBrowserSessionsForApp(
   }
 
   // Replay cookies before Chromium opens the live DB via session.fromPartition.
-  await browserSessionRegistry.applyPendingCookieImport()
+  await browserSessionRegistry.applyPendingCookieImport(configuredMeta)
   profilesRead = browserSessionRegistry.initializeBrowserSessionsFromPersistedState()
   setBrowserSessionClassifier(
     (candidate) =>

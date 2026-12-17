@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useVersionCatalogForRepo } from './use-version-catalog'
 import { useMemo, type JSX } from 'react'
 import { useAppStore } from '@/store'
@@ -25,7 +26,7 @@ import './workbench-overview.css'
 export function MetricsWorkspaceBoard(): JSX.Element {
   const activeRepoId = useAppStore((state) => state.activeRepoId ?? state.repos[0]?.id ?? null)
   const repoWorktrees = useAppStore((state) =>
-    activeRepoId ? state.worktreesByRepo[activeRepoId] : undefined
+    activeRepoId ? selectWorktreesByRepo(state)[activeRepoId] : undefined
   )
   const activeRepo = useAppStore(
     (state) => state.repos.find((repo) => repo.id === activeRepoId) ?? state.repos[0]

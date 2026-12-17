@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   ProviderCatalogSchema,
   ProviderSaveSchema,
@@ -10,32 +11,38 @@ import {
 import { inCredentialFileOrder } from '../../credentials/credential-file-io'
 import { readModelConnectionFile, writeModelConnectionFile } from './model-connection-files'
 
-const StoredProviderSchema = ProviderSummarySchema.omit({
-  keyHint: true,
-  keyConfigured: true,
-  builtIn: true
-})
-  .extend({ key: ProviderSaveSchema.shape.key.unwrap() })
-  .strict()
-  .refine(({ endpoints }) => endpoints.every(({ models }) => models.length > 0))
-  .refine(({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length)
-const StoredBuiltInSchema = z
-  .object({
-    id: z.string().uuid(),
-    revision: z.number().int().positive(),
-    catalog: ProviderCatalogSchema.nullable()
+const StoredProviderSchema = lazyZodSchema(() =>
+  ProviderSummarySchema.omit({
+    keyHint: true,
+    keyConfigured: true,
+    builtIn: true
   })
-  .strict()
-const StoreSchema = z.object({
-  version: z.literal(1),
-  providers: z
-    .array(StoredProviderSchema)
-    .refine((providers) => new Set(providers.map(({ id }) => id)).size === providers.length),
-  builtIns: z
-    .array(StoredBuiltInSchema)
-    .refine((entries) => new Set(entries.map(({ id }) => id)).size === entries.length)
-    .optional()
-})
+    .extend({ key: ProviderSaveSchema.shape.key.unwrap() })
+    .strict()
+    .refine(({ endpoints }) => endpoints.every(({ models }) => models.length > 0))
+    .refine(({ endpoints }) => new Set(endpoints.map(({ id }) => id)).size === endpoints.length)
+)
+const StoredBuiltInSchema = lazyZodSchema(() =>
+  z
+    .object({
+      id: z.string().uuid(),
+      revision: z.number().int().positive(),
+      catalog: ProviderCatalogSchema.nullable()
+    })
+    .strict()
+)
+const StoreSchema = lazyZodSchema(() =>
+  z.object({
+    version: z.literal(1),
+    providers: z
+      .array(StoredProviderSchema)
+      .refine((providers) => new Set(providers.map(({ id }) => id)).size === providers.length),
+    builtIns: z
+      .array(StoredBuiltInSchema)
+      .refine((entries) => new Set(entries.map(({ id }) => id)).size === entries.length)
+      .optional()
+  })
+)
 
 export type StoredBuiltIn = z.infer<typeof StoredBuiltInSchema>
 
