@@ -1,0 +1,46 @@
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 175
+src/main/bots/bot-change-notices.ts
+  h_d0d195a8c70989 41
+src/main/bots/bot-group-cross-host.test.ts
+  h_d0d195a8c70989 1-219
+src/main/bots/bot-group-delivery.ts
+  h_d0d195a8c70989 9,62
+src/main/bots/bot-group-membership.ts
+  h_d0d195a8c70989 12-18,51-57,62-65,74,103-109,186
+src/main/bots/bot-group-stop.ts
+  h_d0d195a8c70989 49-52,55
+src/renderer/src/components/bots/BotGroupMembersDialog.tsx
+  h_d0d195a8c70989 22,28-29,50-52,82-86,88,134-145,148-156,294-301
+src/renderer/src/components/bots/bot-group-cross-host-save.ts
+  h_d0d195a8c70989 1-67
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 29934-29935
+src/renderer/src/i18n/locales/fr.json
+  h_d0d195a8c70989 30106
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 30106-30107,30151
+src/shared/bots/bot-group-command-schemas.ts
+  h_d0d195a8c70989 17-30,42
+src/shared/bots/bot-group-cross-host.test.ts
+  h_d0d195a8c70989 1-170
+src/shared/bots/bot-group-cross-host.ts
+  h_d0d195a8c70989 1-103
+src/shared/bots/bot-group-record-schema.ts
+  h_d0d195a8c70989 58
+src/shared/bots/bot-group-transcript.ts
+  h_d0d195a8c70989 54-57
+src/shared/bots/bot-sidebar-entries.ts
+  h_d0d195a8c70989 41,45-48,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0cfaf63c3d6eef86d548144aad115e2c43e1a625",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

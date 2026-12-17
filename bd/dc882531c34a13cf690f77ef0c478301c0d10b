@@ -1,0 +1,35 @@
+src/renderer/src/components/task-page/source-selection/task-project-source-combobox.fixture.tsx
+  s_34237431bb6ae3::t_a84fbcb2823fc8 1-7,9-45,47-81
+  s_34237431bb6ae3::t_8094dbaa5faf13 46
+  s_34237431bb6ae3::t_35988d1c721a30 8
+src/renderer/src/components/task-page/github/listing/ModeControls.tsx
+  s_34237431bb6ae3::t_3756fd32ba8fb6 89-90
+src/shared/work-items/task-repo-selection.ts
+  s_34237431bb6ae3::t_8908642fcb1feb 172
+  s_34237431bb6ae3::t_19e69fcec904f6 3,6,12-13
+  s_34237431bb6ae3::t_c9e6f7044fe7bd 26-27
+  s_34237431bb6ae3::t_4588ec042560fb 123-124
+  s_34237431bb6ae3::t_7af44279077ef5 75-77,80-122,125-171,173-182
+src/renderer/src/components/task-page/codehub/Filters.tsx
+  s_34237431bb6ae3::t_329675db3fc75e 143-144
+src/shared/work-items/task-repo-selection.test.ts
+  s_34237431bb6ae3::t_98bbb407e285b0 1-141
+  s_34237431bb6ae3::t_6b89357faa9cf8 142-144
+  s_34237431bb6ae3::t_8b84692facb139 145-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "bddc882531c34a13cf690f77ef0c478301c0d10b",
+  "prompts": {},
+  "sessions": {
+    "s_34237431bb6ae3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f7ac5cc-a45a-4bc9-ba0b-7e40c0af1780",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

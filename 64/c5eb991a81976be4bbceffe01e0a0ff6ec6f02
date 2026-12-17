@@ -1,0 +1,55 @@
+src/renderer/src/lib/browser/navigation/http-link-destinations.ts
+  s_6aaa6e11f13f35::t_fe17c5e035864f 66-67,72-74
+  s_6aaa6e11f13f35::t_70b0aae34e3c11 10,75-76
+  s_6aaa6e11f13f35::t_b303398fc59127 128-129,144
+src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts
+  s_6aaa6e11f13f35::t_b9df5f435b1202 111
+src/renderer/src/components/terminal-pane/links/gestures/terminal-link-activation.ts
+  s_6aaa6e11f13f35::t_8578d5cb39e068 45-62
+src/renderer/src/components/link-actions/link-action-popover.fixture.tsx
+  s_6aaa6e11f13f35::t_91e6939221ad07 7
+  s_6aaa6e11f13f35::t_692b194b7b28d9 28
+  s_6aaa6e11f13f35::t_b900be39c58df9 1-6,8-27,29-60
+src/renderer/src/components/terminal-pane/links/terminal-osc-link-routing.ts
+  s_6aaa6e11f13f35::t_fb344eeb4cd48f 10-13
+  s_6aaa6e11f13f35::t_026d6f72a62382 50-51
+src/renderer/src/components/terminal-pane/links/gestures/terminal-link-pty-mouse-suppression.ts
+  s_6aaa6e11f13f35::t_c6113e7c7a8a83 79-84,90-97
+  s_6aaa6e11f13f35::t_6c65460cd0f4ab 4
+  s_6aaa6e11f13f35::t_b6b9ccfd8ac91d 27-29
+src/renderer/src/components/native-chat/links/actions/native-chat-web-link-actions.ts
+  s_6aaa6e11f13f35::t_dac943165959a1 91
+src/renderer/src/components/terminal-pane/links/http/terminal-url-link-hit-testing.ts
+  s_6aaa6e11f13f35::t_1c8451bbfd3fdf 162
+  s_6aaa6e11f13f35::t_bce8da362c6667 4,29-31,74-76,96-98,123-125,152-154,163-164,168-169,180-182,195-197
+  s_6aaa6e11f13f35::t_1209f2ab2e2ab1 27-28
+  s_6aaa6e11f13f35::t_2bee763057c9b4 72-73
+  s_6aaa6e11f13f35::t_4e600036d4cf7b 122
+  s_6aaa6e11f13f35::t_6a1195eb048d28 151,165,175-179,194
+src/renderer/src/components/dashboard/terminal-preview/links/dashboard-preview-http-actions.ts
+  s_6aaa6e11f13f35::t_f29a5fea9879e0 91
+  s_6aaa6e11f13f35::t_60eec4d21bd431 140
+  s_6aaa6e11f13f35::t_a28c434719f6ec 36
+src/renderer/src/components/link-actions/LinkActionPopover.tsx
+  s_6aaa6e11f13f35::t_436304eaf9ed65 31-32,34-35,39
+src/renderer/src/components/terminal-pane/links/http/alt-click-task-link.test.ts
+  s_6aaa6e11f13f35::t_7ce05ff9b6259c 25
+  s_6aaa6e11f13f35::t_8eb3ed7742745e 82-124
+  s_6aaa6e11f13f35::t_d4f1f182e3c57c 1-24,26-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "64c5eb991a81976be4bbceffe01e0a0ff6ec6f02",
+  "prompts": {},
+  "sessions": {
+    "s_6aaa6e11f13f35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "02d2bb54-96ea-466c-b564-ccf80e013390",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

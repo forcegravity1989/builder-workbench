@@ -1,0 +1,33 @@
+src/renderer/src/components/browser-pane/assemble-chrome/profile-routing/BrowserImportHintButton.tsx
+  s_d27d259495d338::t_728bcf75c02d2e 203
+src/renderer/src/i18n/locales/en.json
+  s_d27d259495d338::t_39929ebf503897 19003
+  s_d27d259495d338::t_34e3553e7760e4 19141
+  s_d27d259495d338::t_4ff9f9bacf12b8 19002
+src/renderer/src/i18n/locales/zh.json
+  s_d27d259495d338::t_8055e124fe7e7f 18182
+  s_d27d259495d338::t_a866596036c031 18044
+  s_d27d259495d338::t_6aa6e8368041b7 18043
+src/renderer/src/components/contextual-tours/contextual-tour-step-copy.ts
+  s_d27d259495d338::t_c28fc045681e39 113
+  s_d27d259495d338::t_b15ec8e0743897 117
+src/shared/feature-education/contextual-tours/contextual-tours.ts
+  s_d27d259495d338::t_9b1472ebe16df7 155
+  s_d27d259495d338::t_3bc865b8f13fe6 156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "fc5efd9d5e1791cc0cbc7aaefe16e3f95c6bca2e",
+  "prompts": {},
+  "sessions": {
+    "s_d27d259495d338": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03656f5c-d3d4-4925-ba5c-149be787ff3d",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": null
+    }
+  }
+}
