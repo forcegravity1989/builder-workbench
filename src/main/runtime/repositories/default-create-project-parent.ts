@@ -36,13 +36,23 @@ export function getDefaultCreateProjectParent(
     normalizeRuntimePathForComparison(configured) ===
       normalizeRuntimePathForComparison(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR)
   ) {
-    return win32.join(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR, '..', 'projects')
+    const projects = win32.join(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR, '..', 'projects')
+    if (!isPathInsideInstallDir(projects, installDir)) return projects
+    configured = ''
   }
   const isUntouchedDefault =
     normalizeRuntimePathForComparison(configured) ===
     normalizeRuntimePathForComparison(getDefaultWorkspaceDir(home))
-  if (configured && isAbsolute(configured) && !isUntouchedDefault) {
+  if (
+    configured &&
+    (installDir ? win32.isAbsolute(configured) : isAbsolute(configured)) &&
+    !isUntouchedDefault
+  ) {
     return configured
   }
-  return join(home, 'orca', 'projects')
+  return (
+    [join(home, 'orca', 'projects'), join(home, 'Documents', 'monica-projects')].find(
+      (candidate) => !isPathInsideInstallDir(candidate, installDir)
+    ) ?? ''
+  )
 }

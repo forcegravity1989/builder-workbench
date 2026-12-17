@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { join, win32 } from 'node:path'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { clearHostSettingOverride } from '../../../shared/execution-host/host-setting-overrides'
-import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
+import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
 import { getDefaultWorkspaceDir } from '../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import {
@@ -48,8 +48,7 @@ export function packagedWindowsInstallDir(): string | null {
     if (!exePath) {
       return null
     }
-    const separator = Math.max(exePath.lastIndexOf('\\'), exePath.lastIndexOf('/'))
-    return separator <= 0 ? null : exePath.slice(0, separator)
+    return win32.dirname(exePath)
   } catch {
     return null
   }
@@ -59,12 +58,7 @@ export function isPathInsideInstallDir(candidate: string, installDir: string | n
   if (!installDir || !candidate.trim()) {
     return false
   }
-  const root = normalizeRuntimePathForComparison(installDir)
-  const path = normalizeRuntimePathForComparison(candidate)
-  if (!root || !path) {
-    return false
-  }
-  return path === root || path.startsWith(`${root}/`)
+  return isPathInsideOrEqual(win32.normalize(installDir), win32.normalize(candidate))
 }
 
 export function defaultWorkspaceDirOutsideInstall(
@@ -76,12 +70,10 @@ export function defaultWorkspaceDirOutsideInstall(
     getDefaultWorkspaceDir(homedir()),
     join(homedir(), 'Documents', 'monica-workspaces')
   ].filter((candidate): candidate is string => candidate !== null)
-  return (
-    candidates.find((candidate) => !isPathInsideInstallDir(candidate, installDir)) ?? candidates[0]
-  )
+  return candidates.find((candidate) => !isPathInsideInstallDir(candidate, installDir)) ?? ''
 }
 
-/** A saved workspace or per-host worktree root inside the install directory is replaced before the next worktree is created there. */
+/** A saved workspace or local worktree root inside the install directory is replaced before the next worktree is created there. */
 export function relocateWorkspaceSettingsOutOfInstall(
   settings: WorkspaceSettings,
   installDir: string | null,
@@ -95,15 +87,9 @@ export function relocateWorkspaceSettingsOutOfInstall(
     settings.workspaceDir = defaultWorkspaceDirOutsideInstall(installDir, windowsDriveReady)
     changed = true
   }
-  for (const key of Object.keys(settings.hostSettingOverrides ?? {})) {
-    const hostId = parseExecutionHostId(key)?.id
-    if (!hostId) {
-      continue
-    }
-    const location = settings.hostSettingOverrides?.[hostId]?.defaultWorktreeLocation
-    if (!location || !isPathInsideInstallDir(location, installDir)) {
-      continue
-    }
+  const hostId = LOCAL_EXECUTION_HOST_ID
+  const location = settings.hostSettingOverrides?.[hostId]?.defaultWorktreeLocation
+  if (location && isPathInsideInstallDir(location, installDir)) {
     settings.hostSettingOverrides = clearHostSettingOverride(
       settings,
       hostId,
@@ -123,5 +109,5 @@ export function chooseProjectPickerStart(
   if (newestParent && !isPathInsideInstallDir(newestParent, installDir)) {
     return newestParent
   }
-  return suggestedParent
+  return isPathInsideInstallDir(suggestedParent, installDir) ? '' : suggestedParent
 }

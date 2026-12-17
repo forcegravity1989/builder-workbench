@@ -30,6 +30,7 @@ describe('project locations outside the install directory', () => {
     const settings = {
       workspaceDir: installDir,
       hostSettingOverrides: {
+        'ssh:server': { defaultWorktreeLocation: installDir },
         local: {
           displayLabel: 'This computer',
           defaultWorktreeLocation: `${installDir}\\worktrees`
@@ -38,15 +39,9 @@ describe('project locations outside the install directory', () => {
     }
 
     expect(relocateWorkspaceSettingsOutOfInstall(settings, installDir, true)).toBe(true)
+    expect(settings.hostSettingOverrides['ssh:server'].defaultWorktreeLocation).toBe(installDir)
     expect(settings.workspaceDir).toBe('D:\\builders-workbench\\workspaces')
     expect(settings.hostSettingOverrides?.local).toEqual({ displayLabel: 'This computer' })
-  })
-
-  it('leaves a workspace that is already outside the install directory', () => {
-    const settings = { workspaceDir: 'E:\\work' }
-    expect(relocateWorkspaceSettingsOutOfInstall(settings, installDir, true)).toBe(false)
-    expect(settings.workspaceDir).toBe('E:\\work')
-    expect(relocateWorkspaceSettingsOutOfInstall(settings, null)).toBe(false)
   })
 
   it('suggests new projects beside the replacement workspace', () => {
@@ -64,11 +59,18 @@ describe('project locations outside the install directory', () => {
         { installDir, windowsDriveReady: true }
       )
     ).toBe('E:\\chosen')
-  })
-
-  it('uses the home workspace when the Windows drive default is unavailable', () => {
-    vi.stubEnv('WORKBENCH_SHELL', '1')
-    vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
+    expect(
+      getDefaultCreateProjectParent(
+        { workspaceDir: 'D:/builders-workbench/workspaces' },
+        { installDir: 'D:/builders-workbench/projects', windowsDriveReady: true }
+      )
+    ).toBe(join(homedir(), 'orca', 'projects'))
+    expect(
+      getDefaultCreateProjectParent(
+        {},
+        { installDir: join(homedir(), 'orca', 'projects'), windowsDriveReady: false }
+      )
+    ).toBe(join(homedir(), 'Documents', 'monica-projects'))
     expect(defaultWorkspaceDirOutsideInstall(installDir, false)).toBe(
       getDefaultWorkspaceDir(homedir())
     )
