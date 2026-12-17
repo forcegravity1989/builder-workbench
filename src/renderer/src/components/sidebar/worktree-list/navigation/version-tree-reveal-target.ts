@@ -42,6 +42,28 @@ export function getVersionTreeRevealTarget(
   return { rowKey, version: binding.version, worktreeIdentity }
 }
 
+/**
+ * A bound, unpinned tree has no row anywhere while the directory is hidden (#1134). The reveal
+ * confirmation counts the switch as one of the filters hiding it and re-enables it on confirm.
+ */
+export function isHiddenByVersionDirectory(
+  worktree: Worktree,
+  worktrees: readonly Worktree[],
+  lineage: Readonly<Record<string, WorktreeLineage>>,
+  worktreeMap: ReadonlyMap<string, Worktree>
+): boolean {
+  if (showsWorkbenchVersionDirectory(useAppStore.getState().settings)) {
+    return false
+  }
+  if (
+    worktree.isArchived ||
+    !normalizeStoredWorkbenchVersionBinding(worktree.workbenchVersionBinding)
+  ) {
+    return false
+  }
+  return !isPinnedSectionWorktree(worktree, worktrees, lineage, worktreeMap)
+}
+
 // Adjusting Orca's filters can mount a project before its catalog assigns a version row.
 // Preserve native fallback while waiting, and give subsequent input priority over scrolling.
 export function watchAdjustedVersionReveal(

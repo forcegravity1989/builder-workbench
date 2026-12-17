@@ -8,6 +8,7 @@ import { useSidebarWorktreeSortOrder } from './use-sort-order'
 import { useOrderHeldWhileEngaged } from './use-order-hold'
 import { useVisibleSidebarWorktrees } from './use-visible-worktrees'
 import {
+  collectVersionDirectoryHiddenScope,
   scopeDetectedWorktreesForVersionSidebar,
   useVersionScopedWorktrees
 } from './use-version-scoped-worktrees'
@@ -75,7 +76,16 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   }, [args.projectGroups, teamRepos, teamSources])
   const projection = useVersionSidebarProjection()
   const showVersions = showsWorkbenchVersionDirectory(args.settings)
-  const versions = showVersions ? projection : undefined
+  const detectedWorktreesInput = args.detectedWorktreesByRepo
+  // #1134: hiding the directory hides its bound trees too; the projection unmounts with the
+  // directory, so the hidden scope comes from the bindings on the tree records instead.
+  const versions = useMemo(
+    () =>
+      showVersions
+        ? projection
+        : collectVersionDirectoryHiddenScope(filteredWorktrees, detectedWorktreesInput),
+    [showVersions, projection, filteredWorktrees, detectedWorktreesInput]
+  )
   const { visibleWorktrees, pinnedOnlyIdentities } = useVersionScopedWorktrees({
     versions,
     filteredWorktrees,
