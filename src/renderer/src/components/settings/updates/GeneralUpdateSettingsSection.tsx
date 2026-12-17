@@ -54,6 +54,7 @@ export function GeneralUpdateSettingsSection({
   }
 
   const [appVersion, setAppVersion] = useState<string | null>(null)
+  const [upstreamVersion, setUpstreamVersion] = useState<string | null>(null)
   const installTarget = useAppStore((s) => s.retainedUpdateTarget)
   const appIcon = useAppStore((s) => s.settings?.appIcon)
   const automaticUpdateMode = useAppStore((s) => resolveAutomaticUpdateMode(s.settings))
@@ -87,7 +88,12 @@ export function GeneralUpdateSettingsSection({
   useEffect(() => {
     let cancelled = false
     const readVersion = workbench
-      ? window.api.updater.getVersionInfo().then((version) => version.productVersion)
+      ? window.api.updater.getVersionInfo().then((version) => {
+          if (!cancelled) {
+            setUpstreamVersion(version.upstreamVersion ?? '—')
+          }
+          return version.productVersion
+        })
       : window.api.updater.getVersion()
     void readVersion
       .then((version) => {
@@ -175,6 +181,7 @@ export function GeneralUpdateSettingsSection({
           model={model}
           status={updateStatus}
           appVersion={appVersion}
+          upstreamVersion={workbench ? upstreamVersion : null}
           iconUrl={getBuiltInAppIconUrl(appIcon)}
           onDownload={handleDownload}
           onRestart={handleRestartToUpdate}

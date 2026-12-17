@@ -26,7 +26,7 @@ import {
   waitForInstallDirAclVerdict
 } from '../windows-install-permissions/windows-install-dir-acl-recovery'
 import { mainProcessState as state, gpuFallbackEnvironment } from '../main-process-state'
-import { isWorkbenchProduct } from '../workbench-product'
+import { getAppVersionInfo } from '../../updater/lifecycle/app-version-info'
 import { mainWindow } from '../../window/app-window-registry'
 import { noteGpuInfoUpdate } from '../../diagnostics/gpu-process-activity'
 import { createGpuAccelerationAboutPanelOptions } from '../../menu/gpu-acceleration-about-panel'
@@ -85,10 +85,14 @@ export function createGpuCrashDiagnosticsRecorder(): LazyGpuCrashDiagnosticsReco
 }
 
 export function updateGpuAccelerationAboutPanel(): void {
+  const { product, productVersion, upstreamVersion } = getAppVersionInfo()
+  const monica = product === 'monica'
   app.setAboutPanelOptions(
     createGpuAccelerationAboutPanelOptions({
-      appName: isWorkbenchProduct() ? MONICA_DISPLAY_NAME : app.name,
-      appVersion: app.getVersion(),
+      appName: monica ? MONICA_DISPLAY_NAME : app.name,
+      appVersion: monica
+        ? `${productVersion ?? '—'} · Orca ${upstreamVersion ?? '—'}`
+        : app.getVersion(),
       platform: process.platform,
       gpuFallbackActive: state.gpuFallbackActiveThisLaunch,
       gpuFeatureStatus: state.gpuFeatureStatus

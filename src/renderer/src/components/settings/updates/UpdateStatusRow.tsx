@@ -32,6 +32,7 @@ type UpdateStatusRowProps = {
   model: UpdateStatusRowModel
   status: UpdateStatus
   appVersion: string | null
+  upstreamVersion?: string | null
   iconUrl: string
   onDownload: () => void
   onRestart: () => void
@@ -131,6 +132,7 @@ export function UpdateStatusRow({
   model,
   status,
   appVersion,
+  upstreamVersion,
   iconUrl,
   onDownload,
   onRestart
@@ -181,6 +183,9 @@ export function UpdateStatusRow({
             wideStatus && '@max-xs/about-status:col-end-4'
           )}
         >
+          {upstreamVersion ? (
+            <div className="text-xs text-muted-foreground">Orca {upstreamVersion}</div>
+          ) : null}
           {/* The live region stays mounted, empty when idle, so state changes are announced. */}
           <div className="flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground">
             <span
