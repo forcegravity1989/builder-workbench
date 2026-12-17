@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>验证报告：修复项目墙与团队下拉菜单显示原始数字群 ID</title>
+    <style>
+      :root {
+        --bg: #f8f7f4;
+        --card: #ffffff;
+        --border: #e5e2dc;
+        --text: #1f1e1c;
+        --muted: #66635e;
+        --ok: #15803d;
+        --ok-bg: #dcfce7;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 20px 64px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .wrap { max-width: 1080px; margin: 0 auto; }
+      h1 { font-size: 24px; margin: 0 0 8px; }
+      .meta { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+      .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--ok-bg);
+        color: var(--ok);
+        font-weight: 600;
+        font-size: 12px;
+        margin-right: 8px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+      }
+      h2 { font-size: 17px; margin: 0 0 12px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th { color: var(--muted); font-weight: 600; width: 220px; }
+      .shot {
+        margin-top: 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .shot img { display: block; width: 100%; height: auto; }
+      .shot figcaption {
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+        background: #faf9f6;
+      }
+      .crop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 12px;
+      }
+      code {
+        background: #f1efe9;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 12.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>验证报告：修复项目墙分组标题与团队下拉菜单显示原始数字群 ID</h1>
+      <div class="meta">
+        <span class="badge">真壳验证通过</span>
+        分支：<code>forcegravity1989/fix-team-group-name-display</code> · 提交：<code>eaf2e5b09e</code> · 隔离隐藏桌面 CDP 实测（<code>leaked_to_default_desktop: []</code>）
+      </div>
+
+      <section class="card">
+        <h2>1. 根因与修复摘要</h2>
+        <ul>
+          <li><strong>根因</strong>：早期单团队绑定仅写入 <code>bw:team-group-id</code> 与 <code>bw:team-space-id</code>，<code>bw:team-name</code> 为空（或占位 <code>群 &lt;id&gt;</code>）；旧版名称恢复仅挂在 <code>TeamSettingsIdentity</code> 弹窗里且只处理主团队、只查 OneBox 列表，导致项目墙与右上角团队下拉菜单长期停留在 <code>群 938583054774198541</code>，侧栏团队筛选还使用不一致的裸 ID 兜底。</li>
+          <li><strong>根因修复</strong>：
+            <ul>
+              <li>新增共享纯函数模块 <code>src/shared/team-name.ts</code>，统一占位名判定、名称归一化、展示口径（<code>formatTeamDisplayName</code>）以及 <code>welink-cli im query-recent-conversation</code> 群名解析与本地存储回填。</li>
+              <li>主进程在 <code>readDirectory</code> / <code>syncHosts</code> 按需解析缺名团队（优先 <code>welink-cli im query-recent-conversation</code> 带去重与 TTL 缓存，未命中再回退 OneBox <code>openGetTeamInfo</code> / <code>teamSpaceList</code>），离线或限流时优雅降级且不缓存失败，后续刷新可自动回填。</li>
+              <li>渲染端在项目墙目录加载、主机同步与团队设置弹窗打开时自动回填并持久化到 <code>bw:team-name</code> / <code>bw:team-bindings</code>，项目墙分组标题、右上角团队下拉菜单、团队设置弹窗与侧栏团队筛选全部口径一致。</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>2. 真壳实测验收矩阵（Windows 隔离隐藏桌面 + 真实 welink-cli）</h2>
+        <table>
+          <tr><th>测试起点</th><td>隔离 AppData 配置中预置与线上一致的存量缺名主团队（<code>groupId=938583054774198541</code>、<code>spaceId=20065474</code>、<code>bw:team-name=""</code>）+ 第二个已命名团队（<code>保密项目：复读鸡</code>）。</td></tr>
+          <tr><th>自动解析并持久化</th><td>打开项目墙后自动经真实 <code>welink-cli</code> 解析并回填 <code>bw:team-name = "神盾局（大模型应用优化组）"</code>；刷新页面后持久化仍为 <code>神盾局（大模型应用优化组）</code>。</td></tr>
+          <tr><th>项目墙分组标题</th><td>显示 <strong>神盾局（大模型应用优化组） 1</strong>，不再出现 <code>群 938583054774198541</code>。</td></tr>
+          <tr><th>右上角团队下拉菜单</th><td>菜单项依次显示 <strong>神盾局（大模型应用优化组）</strong>、<strong>保密项目：复读鸡</strong>、<strong>+ 添加团队</strong>，不再出现 <code>群 938583054774198541</code>。</td></tr>
+          <tr><th>团队设置弹窗</th><td>身份栏显示 <strong>神盾局（大模型应用优化组）</strong> 与 <code>团队群 ID 938583054774198541</code>、<code>群空间 ID 20065474</code>。</td></tr>
+          <tr><th>窗口隔离断言</th><td><code>leaked_to_default_desktop: []</code>（全程零前景弹窗、零焦点抢占）。</td></tr>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>3. 关键区域特写</h2>
+        <div class="crop-grid">
+          <figure class="shot">
+            <img src="crop-wall-header.png" alt="项目墙分组标题已显示真实团队名" />
+            <figcaption>项目墙分组标题：自动回填为「神盾局（大模型应用优化组）」</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="crop-dropdown.png" alt="右上角团队下拉菜单已显示真实团队名" />
+            <figcaption>右上角团队下拉菜单：「神盾局（大模型应用优化组）」与「保密项目：复读鸡」并列显示</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="crop-dialog-header.png" alt="团队设置弹窗身份栏已显示真实团队名" />
+            <figcaption>团队设置弹窗身份栏：显示真实群名与群 ID / 群空间 ID</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. 完整真壳截图</h2>
+        <figure class="shot">
+          <img src="01-wall-group-header.png" alt="项目墙整屏截图" />
+          <figcaption>图 1：项目墙整屏——存量缺名团队打开项目墙后自动回填并渲染「神盾局（大模型应用优化组） 1」</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="02-team-dropdown-open.png" alt="右上角团队下拉菜单整屏截图" />
+          <figcaption>图 2：右上角团队下拉菜单展开状态——显示真实中文团队名「神盾局（大模型应用优化组）」与「保密项目：复读鸡」</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="03-team-settings-identity.png" alt="团队设置弹窗身份栏截图" />
+          <figcaption>图 3：团队设置弹窗顶部身份栏——展示真实群名「神盾局（大模型应用优化组）」、团队群 ID 与群空间 ID（已裁去成员配对链接）</figcaption>
+        </figure>
+      </section>
+
+      <section class="card">
+        <h2>5. 静态与单测检查</h2>
+        <ul>
+          <li><code>pnpm exec vitest run --config config/vitest.config.ts src/shared/team-name.test.ts src/shared/team-host-address.test.ts src/shared/team-host-refresh.test.ts src/renderer/src/workbench/workbench-wall-projects.test.ts</code>：4 files / 15 tests 全部通过。</li>
+          <li><code>pnpm run typecheck</code>：5 个 tsconfig 项目全部 0 错误。</li>
+          <li><code>pnpm exec oxlint</code>（全部 15 个改动文件）与 pre-commit（<code>oxlint</code> / <code>ast-grep</code> / <code>react-doctor</code> / <code>oxfmt</code>）全部 0 警告 0 错误。</li>
+          <li><code>pnpm run check:max-lines-ratchet</code>：通过。</li>
+        </ul>
+      </section>
+    </div>
+  </body>
+</html>

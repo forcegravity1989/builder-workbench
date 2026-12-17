@@ -1,0 +1,28 @@
+{
+  "startedAt": "2026-12-17T02:25:58.763Z",
+  "steps": [
+    "Added builder-workbench repo (visibility=team) and seeded legacy empty bw:team-name for 938583054774198541 + named second team",
+    "Opened Project Wall",
+    "Auto-backfilled bw:team-name => 神盾局（大模型应用优化组）",
+    "Captured 01-wall-group-header.png",
+    "Captured 02-team-dropdown-open.png",
+    "Captured 03-team-settings-dialog.png"
+  ],
+  "assertions": {
+    "backfilledStorageName": "神盾局（大模型应用优化组）",
+    "wallShowsRealName": true,
+    "wallHidesRawGroupId": true,
+    "dropdownItems": [
+      "神盾局（大模型应用优化组）",
+      "保密项目：复读鸡",
+      "添加团队"
+    ],
+    "dropdownShowsRealName": true,
+    "dropdownHidesRawGroupId": true,
+    "dropdownShowsSecondTeam": true,
+    "dialogShowsRealName": true,
+    "dialogShowsGroupId": true,
+    "persistedAfterReload": true
+  },
+  "ok": true
+}
