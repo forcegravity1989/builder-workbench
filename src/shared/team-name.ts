@@ -120,31 +120,39 @@ function toNumericGroupId(value: unknown): string | null {
   return null
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
 function extractConversationList(payload: unknown): unknown[] {
   if (Array.isArray(payload)) {
     return payload
   }
-  if (!payload || typeof payload !== 'object') {
+  if (!isRecord(payload)) {
     return []
   }
-  const record = payload as Record<string, unknown>
   for (const key of ['conversation_info', 'conversations', 'data', 'respData']) {
-    if (Array.isArray(record[key])) {
-      return record[key] as unknown[]
+    const candidate = payload[key]
+    if (Array.isArray(candidate)) {
+      return candidate
     }
   }
   return []
 }
 
+function parseJsonValue(text: string): unknown {
+  return JSON.parse(text)
+}
+
 function parseJsonLoose(stdout: string): unknown {
   try {
-    return JSON.parse(stdout) as unknown
+    return parseJsonValue(stdout)
   } catch {
     const start = stdout.indexOf('{')
     const end = stdout.lastIndexOf('}')
     if (start !== -1 && end > start) {
       try {
-        return JSON.parse(stdout.slice(start, end + 1)) as unknown
+        return parseJsonValue(stdout.slice(start, end + 1))
       } catch {
         // Fall through to array extraction.
       }
@@ -153,7 +161,7 @@ function parseJsonLoose(stdout: string): unknown {
     const arrayEnd = stdout.lastIndexOf(']')
     if (arrayStart !== -1 && arrayEnd > arrayStart) {
       try {
-        return JSON.parse(stdout.slice(arrayStart, arrayEnd + 1)) as unknown
+        return parseJsonValue(stdout.slice(arrayStart, arrayEnd + 1))
       } catch {
         return null
       }
@@ -166,19 +174,18 @@ export function parseRecentConversationGroupNames(stdout: string): Map<string, s
   const names = new Map<string, string>()
   const items = extractConversationList(parseJsonLoose(stdout))
   for (const raw of items) {
-    if (!raw || typeof raw !== 'object') {
+    if (!isRecord(raw)) {
       continue
     }
-    const item = raw as Record<string, unknown>
-    const groupId = toNumericGroupId(item.group_id ?? item.groupId)
+    const groupId = toNumericGroupId(raw.group_id ?? raw.groupId)
     if (!groupId) {
       continue
     }
     const rawName =
-      typeof item.group_name === 'string'
-        ? item.group_name
-        : typeof item.groupName === 'string'
-          ? item.groupName
+      typeof raw.group_name === 'string'
+        ? raw.group_name
+        : typeof raw.groupName === 'string'
+          ? raw.groupName
           : ''
     const normalized = normalizeTeamName(rawName, groupId)
     if (normalized) {
