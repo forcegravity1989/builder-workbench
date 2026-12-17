@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo } from 'react'
 import { metricProblemText, type MetricCatalog } from '../../../shared/workbench/metrics'
 import { nativeMetricsPort } from './metrics-port'
@@ -205,8 +206,11 @@ export function useOverviewMetricCollection(args: {
           // The board keeps the last catalog; the next tick tries again.
         })
     }
-    const timer = window.setInterval(tick, 2000)
-    return () => window.clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: tick,
+      intervalMs: 2000
+    })
+    return stopPolling
   }, [watch, baseScope, baseWorktreeId, entry, load])
   const reading = snapshot.readings[granularity]
   const failures: MetricCollectionFailure[] = Object.entries(reading?.map ?? {}).flatMap(

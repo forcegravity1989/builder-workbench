@@ -1,6 +1,8 @@
 import { splitOpenCodeSqliteCandidate } from '../lifecycle/provider-handles/opencode-sqlite-session-path'
 import { IS_WORKBENCH_BUILD } from '../../updater/release-channel'
 import { buildBoundedSessionTranscript } from './agent-session-fork-context'
+import { normalizeAgentSessionConversationName } from '../conversation-naming/agent-session-conversation-name'
+import { defaultAgentChatLabel } from '../conversation-naming/agent-session-chat-label'
 import type { LaunchSource } from '../../telemetry/schemas/telemetry-property-schemas'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
@@ -27,8 +29,22 @@ export type AgentSessionContinuationRequest = {
   initialCwd?: string | null
   launchSource: LaunchSource
   avoidSourceAgent?: boolean
+  /** Live session being handed off, so a bot Home Chat can adopt the continuation as its new Home. */
+  replacedSessionId?: string
 }
 
+const CONTINUE_OPENING = promptCopy(
+  'Continue work from the prior Orca session using the context below.',
+  '请结合下方上下文继续之前的会话。'
+)
+const NEXT_MESSAGE_OPENING = promptCopy(
+  'The saved chat history below provides context for the new user message that follows it.',
+  '以下聊天记录是后续用户消息的上下文。'
+)
+const READ_ONLY_LINE = 'Treat the saved history as read-only context.'
+const AGENT_LABEL = promptCopy('Original agent: ', '原始智能体：')
+const TITLE_LABEL = promptCopy('Session: ', '会话：')
+const OPENING_NAME_SEED = 'Orca'
 function promptCopy(english: string, chinese: string): string {
   return IS_WORKBENCH_BUILD ? chinese : english
 }
@@ -155,6 +171,28 @@ export function buildAgentSessionContinuationPrompt(
           '请简要说明上一会话停在哪一步。如果还有未完成的工作，请继续。如果看起来先前任务已经完成，请说明并等待我的下一条指令。只有会话上下文和工作区都无法提供继续所需的信息时，才向我提问。'
         )
   ].join('\n')
+}
+
+/** The source title recorded in a buildAgentSessionContinuationPrompt prompt; null otherwise. */
+export function readAgentSessionContinuationSourceTitle(prompt: string): string | null {
+  const lines = prompt.split(/\r?\n/, 5)
+  if (
+    (lines[0] !== CONTINUE_OPENING && lines[0] !== NEXT_MESSAGE_OPENING) ||
+    lines[1] !== READ_ONLY_LINE ||
+    lines[2] !== ''
+  ) {
+    return null
+  }
+  const agent = lines[3]?.startsWith(AGENT_LABEL) ? lines[3].slice(AGENT_LABEL.length) : null
+  const line = agent === null ? lines[3] : lines[4]
+  const title = line?.startsWith(TITLE_LABEL)
+    ? normalizeAgentSessionConversationName(line.slice(TITLE_LABEL.length))
+    : null
+  // A source chat handed off before it was named carries the opening line's seed as its title; that
+  // is no name, so a later hand-off must seed from its own prompt rather than repeat the boilerplate.
+  return title && title !== defaultAgentChatLabel(agent) && title !== OPENING_NAME_SEED
+    ? title
+    : null
 }
 
 function buildContextSection(args: {

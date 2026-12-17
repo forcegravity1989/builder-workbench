@@ -5,7 +5,8 @@ import { browserSessionProfileLabel } from '../../../../../shared/browser/profil
 /** Display-time label for a browser session profile, including Default and internal W3 Account. */
 export function translateBrowserSessionProfileLabel(
   label: string | null | undefined,
-  profileId?: string | null
+  profileId?: string | null,
+  t = translate
 ): string {
   if (!label?.trim() && profileId) {
     const w3Default = getW3LocalBrowserDefault()
@@ -16,6 +17,6 @@ export function translateBrowserSessionProfileLabel(
   return browserSessionProfileLabel(
     label,
     profileId,
-    translate('auto.components.settings.BrowserPane.4399c77caa', 'Default')
+    t('auto.components.settings.BrowserPane.4399c77caa', 'Default')
   )
 }

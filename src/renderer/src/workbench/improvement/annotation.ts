@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { toast } from 'sonner'
 import { openImprovementAssistant } from './open-assistant'
 import type { ReactGrabAPI } from 'react-grab'
@@ -165,7 +166,7 @@ function attachHandoff(api: ReactGrabAPI): void {
       toast.error(error instanceof Error ? error.message : '交接失败，请稍后重试。')
     }
   }
-  const attach = (): void => {
+  const attach = (): boolean => {
     const root = document.querySelector('[data-react-grab]')?.shadowRoot
     if (root && !observedRoots.has(root)) {
       observer.observe(root, { childList: true, subtree: true })
@@ -173,7 +174,7 @@ function attachHandoff(api: ReactGrabAPI): void {
     }
     const toolbar = root?.querySelector('[data-react-grab-toolbar]')
     if (!root || !toolbar || button?.isConnected) {
-      return
+      return button?.isConnected === true
     }
     button = document.createElement('button')
     button.type = 'button'
@@ -202,17 +203,21 @@ function attachHandoff(api: ReactGrabAPI): void {
     }
     toolbar.appendChild(button)
     positionButton()
+    return true
   }
   // React Grab exposes selection hooks, but no toolbar slot or aggregate-copy API.
   const observer = new MutationObserver(attach)
   observer.observe(document.body, { childList: true })
   api.onToolbarStateChange(() => requestAnimationFrame(positionButton))
   window.addEventListener('resize', positionButton)
-  attach()
-  const timer = window.setInterval(() => {
-    attach()
-    if (button?.isConnected) {
-      window.clearInterval(timer)
-    }
-  }, 100)
+  if (!attach()) {
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => {
+        if (attach()) {
+          queueMicrotask(() => stopPolling())
+        }
+      },
+      intervalMs: 100
+    })
+  }
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { Folder, Info, LoaderCircle, Plus, Server, Trash2 } from 'lucide-react'
 import { canPickBotLocalSkills } from '@/workbench/local-skills/can-pick-bot-local-skills'
 import { BotLocalSkills } from '@/workbench/local-skills/LocalSkillPicker'
@@ -336,7 +337,7 @@ export function BotSkillsSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const repos = useAppStore((state) => state.repos)
+  const repos = useUserManagedRepos()
   const linked = bot.skillProjects ?? []
   const views = useBotSkillProjects(bot, linked)
   const own = useBotOwnSkills(bot)

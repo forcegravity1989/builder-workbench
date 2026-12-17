@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { OrchestrationDb } from '../../../src/main/runtime/orchestration/db/orchestration-db'
-import { importReleaseCheckoutModule, materializeReleaseCheckout } from './release-checkout'
+import { importReleaseCheckoutModule, materializeReleaseCheckout } from './release-checkouts/release-checkout'
 
 // Pin the last pre-v41 implementation: this contract specifically exercises status-only readers.
 const PRE_V41 = 'aac38d698ff75ac4c8658addab48ef5a83617619'

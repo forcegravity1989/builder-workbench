@@ -1,11 +1,20 @@
 import { useCallback } from 'react'
 import {
+  canHidePoppedOut,
+  isProjectWindow,
+  isSingleWorkspaceWindow,
+  isTabWindow
+} from '@/lib/workspace/ownership/window-ownership-client'
+import { getWorkspaceMarkerWindowKey } from '@/lib/workspace/ownership/window-ownership-index'
+import {
   readWorkspaceTeamSources,
   setWorkspaceTeam,
   useWorkspaceTeam,
   worktreeMatchesWorkspaceTeam
 } from '@/workbench/workspace-team-filter'
 import { useAppStore } from '@/store'
+import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
+import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import {
   selectSidebarFilterState,
   sidebarHasActiveFilters,
@@ -160,39 +169,64 @@ function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo |
 }
 
 export function useSidebarWorktreeFilters() {
+  const tabWindow = isTabWindow()
+  const projectScoped = isProjectWindow() || isSingleWorkspaceWindow()
+  const ignorePoppedOut = !canHidePoppedOut()
   const filterState = useAppStore(selectSidebarFilterState)
   const { selected } = useWorkspaceTeam()
 
-  const revealWorkspaceFilters = useCallback((worktree: Worktree) => {
-    const state = useAppStore.getState()
-    const repo = state.repos.find((candidate) => candidate.id === worktree.repoId)
-    if (
-      !worktreeMatchesWorkspaceTeam(
+  const revealWorkspaceFilters = useCallback(
+    (worktree: Worktree) => {
+      const state = useAppStore.getState()
+      const repo = createHostScopedRepoOf(state.repos, getIndexedRepoMap(state.repos))(worktree)
+      if (
+        !projectScoped &&
+        !worktreeMatchesWorkspaceTeam(
+          worktree,
+          repo,
+          getSettingsFocusedExecutionHostId(state.settings),
+          readWorkspaceTeamSources(state.repos)
+        )
+      ) {
+        setWorkspaceTeam('all')
+      }
+      const targetHostId = getRevealTargetHostId(state, worktree, repo)
+      const context = {
+        state,
+        statuses: readRuntimeStatuses(),
         worktree,
         repo,
-        getSettingsFocusedExecutionHostId(state.settings),
-        readWorkspaceTeamSources(state.repos)
-      )
-    ) {
-      setWorkspaceTeam('all')
-    }
-    const context = {
-      state,
-      statuses: readRuntimeStatuses(),
-      worktree,
-      repo,
-      targetHostId: getRevealTargetHostId(state, worktree, repo)
-    }
-    for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state))) {
-      REVEAL_WORKSPACE[key](context)
-    }
-  }, [])
+        targetHostId
+      }
+      for (const key of activeWorkspaceRowFilterKeys(
+        sidebarWorkspaceRowFilters(state, { ignoreProjectAndHost: projectScoped })
+      )) {
+        REVEAL_WORKSPACE[key](context)
+      }
+      if (
+        !ignorePoppedOut &&
+        state.hidePoppedOutWorkspaces &&
+        getWorkspaceMarkerWindowKey(worktree.id, targetHostId) !== null
+      ) {
+        state.setHidePoppedOutWorkspaces(false)
+      }
+    },
+    [ignorePoppedOut, projectScoped]
+  )
 
   return {
     filterState,
-    hasFilters: selected !== 'all' || sidebarHasActiveFilters(filterState),
+    hasFilters: tabWindow
+      ? false
+      : (!projectScoped && selected !== 'all') ||
+        sidebarHasActiveFilters(filterState, {
+          ignoreProjectAndHost: projectScoped,
+          ignorePoppedOut
+        }),
     clearFilters: () => {
-      setWorkspaceTeam('all')
+      if (!projectScoped) {
+        setWorkspaceTeam('all')
+      }
       clearSidebarFiltersKeepingActiveRow()
     },
     revealWorkspaceFilters

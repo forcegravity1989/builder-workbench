@@ -10,6 +10,7 @@ import type {
   PreflightIntegrationStatuses,
   PreflightRefreshProvider
 } from './integrations-pane-status'
+import { appStoreActions } from '@/store/actions'
 
 type CliStatus = {
   installed?: boolean
@@ -65,7 +66,7 @@ export function usePreflightCardStatuses(
   const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
   const preflightStatusError = useAppStore((s) => s.preflightStatusError)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
-  const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
+  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const preflightStatusHost = useAppStore((s) => s.preflightStatusHost)
   const expectedPreflightContextKey = useAppStore((s) =>
     localPreflightContextKey(getLocalPreflightContext(s))

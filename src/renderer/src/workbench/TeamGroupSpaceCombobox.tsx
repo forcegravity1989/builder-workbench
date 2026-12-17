@@ -123,6 +123,12 @@ function ListBody({
           const isSelected = selections.some((selection) => selection.spaceId === space.spaceId)
           const alreadyAdded = excludedSpaceIds.includes(space.spaceId)
           const detail = teamGroupSpaceDetail(space)
+          const indistinguishable = listState.spaces.some(
+            (other) =>
+              other.spaceId !== space.spaceId &&
+              other.name === space.name &&
+              teamGroupSpaceDetail(other) === detail
+          )
           return (
             <CommandItem
               key={space.spaceId}
@@ -137,6 +143,11 @@ function ListBody({
                 {detail ? (
                   <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
                     {detail}
+                  </span>
+                ) : null}
+                {indistinguishable ? (
+                  <span className="mt-0.5 block break-all text-[10px] text-muted-foreground">
+                    群空间 ID {space.spaceId}
                   </span>
                 ) : null}
               </span>

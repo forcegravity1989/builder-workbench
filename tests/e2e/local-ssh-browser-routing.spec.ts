@@ -1,15 +1,15 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { waitForSessionReady } from './helpers/store'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   blockDockerSshRelayTargetTcpForwarding,
   cleanupDockerSshRelayTarget,
   startDockerSshRelayTarget,
   type DockerSshRelayTarget
-} from './helpers/docker-ssh-relay-target'
-import { connectDockerSshRelayTarget } from './helpers/docker-ssh-relay-connection'
+} from './app-fixtures/docker-ssh-relay-target'
+import { connectDockerSshRelayTarget } from './app-fixtures/docker-ssh-relay-connection'
 import {
   killSshRelayTargetTransport,
   readSshRemoteOnlyRequests,
@@ -17,12 +17,12 @@ import {
   SSH_REMOTE_ONLY_COOKIE_NAME,
   SSH_REMOTE_ONLY_COOKIE_VALUE,
   SSH_REMOTE_ONLY_ORIGIN
-} from './helpers/ssh-remote-only-browser-fixture'
+} from './app-fixtures/ssh-remote-only-browser-fixture'
 import {
   installBrowserPaneMountCensus,
   readBrowserPaneMountCensus,
   type BrowserPaneMountCensusEntry
-} from './helpers/browser-pane-mount-census'
+} from './app-fixtures/browser-pane-mount-census'
 
 /**
  * Browser pages in a workspace whose execution host is the app's OWN directly-connected SSH

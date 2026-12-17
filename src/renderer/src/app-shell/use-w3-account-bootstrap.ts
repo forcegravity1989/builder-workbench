@@ -1,3 +1,4 @@
+import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
@@ -92,7 +93,7 @@ function closeW3BrowserTabs(profile: W3LocalBrowserDefault | null): void {
   }
   const state = useAppStore.getState()
   const tabIds: string[] = []
-  for (const [worktreeId, tabs] of Object.entries(state.browserTabsByWorktree ?? {})) {
+  for (const [worktreeId, tabs] of ownWorkspaceEntries(state.browserTabsByWorktree ?? {})) {
     if (getResourceExecutionHostIdForWorktree(state, worktreeId) !== LOCAL_EXECUTION_HOST_ID) {
       continue
     }

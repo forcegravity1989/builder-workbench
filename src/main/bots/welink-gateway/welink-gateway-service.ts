@@ -1,6 +1,4 @@
-import { rmSync } from 'node:fs'
 import { hostname } from 'node:os'
-import { join } from 'node:path'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { botTurns, runtimeBotAutomationSessions } from '../bot-automation-sessions'
@@ -11,7 +9,6 @@ import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
 import { readWelinkCredentials } from './welink-credentials'
 import { WelinkGatewayConnection, type WelinkGatewayStatus } from './welink-gateway-connection'
-import { welinkGatewayFolder } from './welink-gateway-paths'
 import { createWelinkPushServer } from './welink-push-server'
 
 type GatewayInstance = {
@@ -27,14 +24,6 @@ export type WelinkGatewayService = {
   stopBot(botId: string): void
   statusFor(botId: string): WelinkGatewayStatus
   statuses(): Record<string, WelinkGatewayStatus>
-}
-
-/** Everything a deleted bot leaves here: its sealed pair, its conversation map and its group mode. */
-export function forgetWelinkGatewayState(botId: string): void {
-  const folder = welinkGatewayFolder()
-  rmSync(join(folder, `${botId}.welink-credentials.json`), { force: true })
-  rmSync(join(folder, `${botId}.conversations.json`), { force: true })
-  rmSync(join(folder, `${botId}.group-mode.json`), { force: true })
 }
 
 export function createWelinkGatewayService(
@@ -152,22 +141,4 @@ export function createWelinkGatewayService(
       return statuses
     }
   }
-}
-
-let active: WelinkGatewayService | null = null
-
-/** The one gateway service of this Workbench process; started with the main window's services. */
-export function startWelinkGatewayService(
-  runtime: OrcaRuntimeService,
-  toolVersion: string
-): WelinkGatewayService {
-  if (!active) {
-    active = createWelinkGatewayService(runtime, toolVersion)
-  }
-  void active.start()
-  return active
-}
-
-export function welinkGatewayService(): WelinkGatewayService | null {
-  return active
 }
