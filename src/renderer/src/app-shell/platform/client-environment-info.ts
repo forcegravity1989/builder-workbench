@@ -3,11 +3,13 @@ import {
   type ClientEnvironmentInfo
 } from '../../../../shared/feedback/client-environment-info'
 import { getRendererAppPlatform } from './renderer-app-platform'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 export async function resolveClientEnvironmentInfo(): Promise<ClientEnvironmentInfo> {
   const platformInfo = resolvePlatformInfo()
   const appVersion = await resolveAppVersion()
   return {
+    ...(isWorkbenchShell() ? { productName: 'Monica' } : {}),
     appVersion,
     platform: platformInfo?.platform ?? resolveFallbackPlatform(),
     osRelease: platformInfo?.osRelease ?? '',

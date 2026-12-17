@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { materialObject } from './version-material-common'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 /**
  * SOP stage track for the plan/acceptance cycle screens. The session model
@@ -22,9 +23,9 @@ export type AcceptanceWorkflowStage = (typeof ACCEPTANCE_WORKFLOW_STAGES)[number
 
 /** PR/MR reference recorded by the model when the archive stage opens a review. */
 export const WorkflowArchivePrSchema = materialObject({
-  provider: z.string().min(1),
-  repository: z.string().min(1),
-  number: z.number().int().positive()
+  provider: lazyZodSchema(() => z.string().min(1)),
+  repository: lazyZodSchema(() => z.string().min(1)),
+  number: lazyZodSchema(() => z.number().int().positive())
 })
 export type WorkflowArchivePr = z.infer<typeof WorkflowArchivePrSchema>
 
@@ -35,14 +36,14 @@ export type WorkflowArchivePr = z.infer<typeof WorkflowArchivePrSchema>
  * Git tag and the provider Release page stay the source of truth.
  */
 export const WorkflowReleaseRefSchema = materialObject({
-  tag: z.string().min(1)
+  tag: lazyZodSchema(() => z.string().min(1))
 })
 export type WorkflowReleaseRef = z.infer<typeof WorkflowReleaseRefSchema>
 
 export const PlanWorkflowStateSchema = materialObject({
-  stage: z.enum(PLAN_WORKFLOW_STAGES),
-  updatedAt: z.iso.datetime({ offset: true }),
-  archivePr: WorkflowArchivePrSchema.optional()
+  stage: lazyZodSchema(() => z.enum(PLAN_WORKFLOW_STAGES)),
+  updatedAt: lazyZodSchema(() => z.iso.datetime({ offset: true })),
+  archivePr: lazyZodSchema(() => WorkflowArchivePrSchema.optional())
 }).superRefine((workflow, context) => {
   if (Object.hasOwn(workflow, 'release')) {
     context.addIssue({
@@ -53,10 +54,10 @@ export const PlanWorkflowStateSchema = materialObject({
   }
 })
 export const AcceptanceWorkflowStateSchema = materialObject({
-  stage: z.enum(ACCEPTANCE_WORKFLOW_STAGES),
-  updatedAt: z.iso.datetime({ offset: true }),
-  archivePr: WorkflowArchivePrSchema.optional(),
-  release: WorkflowReleaseRefSchema.optional()
+  stage: lazyZodSchema(() => z.enum(ACCEPTANCE_WORKFLOW_STAGES)),
+  updatedAt: lazyZodSchema(() => z.iso.datetime({ offset: true })),
+  archivePr: lazyZodSchema(() => WorkflowArchivePrSchema.optional()),
+  release: lazyZodSchema(() => WorkflowReleaseRefSchema.optional())
 })
 export type PlanWorkflowState = z.infer<typeof PlanWorkflowStateSchema>
 export type AcceptanceWorkflowState = z.infer<typeof AcceptanceWorkflowStateSchema>

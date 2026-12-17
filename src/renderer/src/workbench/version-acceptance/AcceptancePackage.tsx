@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { ErrorDetails } from '../error-feedback'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, Plus } from 'lucide-react'
@@ -155,8 +156,11 @@ export function AcceptancePackage({
     if (!pipeline) {
       return
     }
-    const timer = window.setInterval(() => void pollLatest(), AUTO_REFRESH_MS)
-    return () => window.clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void pollLatest(),
+      intervalMs: AUTO_REFRESH_MS
+    })
+    return stopPolling
   }, [pipeline, pollLatest])
 
   const runAction = async (kind: BusyKind, action: () => Promise<void>): Promise<void> => {

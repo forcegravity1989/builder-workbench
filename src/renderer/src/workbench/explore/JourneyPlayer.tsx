@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
   useEffect,
   useLayoutEffect,
@@ -38,13 +39,19 @@ export function JourneyPlayer({ steps }: { steps: readonly JourneyStep[] }) {
     }
     let last = performance.now()
     // Electron can throttle paint callbacks even while the help window is visible.
-    const timer = window.setInterval(() => {
-      const now = performance.now()
-      const elapsed = now - last
-      last = now
-      setTime((value) => Math.min(value + elapsed, duration))
-    }, 32)
-    return () => window.clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => {
+        const now = performance.now()
+        const elapsed = now - last
+        last = now
+        setTime((value) => Math.min(value + elapsed, duration))
+      },
+      runOnVisible: () => {
+        last = performance.now()
+      },
+      intervalMs: 32
+    })
+    return stopPolling
   }, [duration, playing])
 
   useEffect(() => {

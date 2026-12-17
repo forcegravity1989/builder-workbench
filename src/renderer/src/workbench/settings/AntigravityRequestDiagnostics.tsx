@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -65,11 +66,14 @@ export function AntigravityRequestDiagnostics({
       }
       await refresh(force)
     }
-    void poll(true)
-    const timer = window.setInterval(() => void poll(false), 1500)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void poll(false),
+      runOnVisible: () => void poll(true),
+      intervalMs: 1500
+    })
     return () => {
       closed = true
-      window.clearInterval(timer)
+      stopPolling()
     }
   }, [open, refresh])
 

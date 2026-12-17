@@ -1,8 +1,5 @@
+import { deleteEnvKeys } from '../../shared/runtime/install-sibling-require'
 import { removeAppImageRuntimeEnv } from '../pty/shell-startup/appimage-terminal-env'
-import {
-  deleteEnvironmentVariables,
-  overlayWindowsEnvironment
-} from '../../shared/shell/launch/environment-overlay'
 
 export type ProviderProcessLaunch = {
   command: string
@@ -19,11 +16,13 @@ export function resolveProviderChildEnv(
   launch: Pick<ProviderProcessLaunch, 'env' | 'envToDelete'>,
   baseEnv: NodeJS.ProcessEnv
 ): NodeJS.ProcessEnv {
-  const childEnv =
-    process.platform === 'win32'
-      ? overlayWindowsEnvironment(baseEnv, launch.env)
-      : { ...baseEnv, ...launch.env }
+  const childEnv: NodeJS.ProcessEnv = { ...baseEnv }
+  // Windows children keep only the first sorted alias, so an inherited `PATH` would shadow an overlaid `Path`.
+  deleteEnvKeys(childEnv, [...Object.keys(launch.env ?? {}), ...(launch.envToDelete ?? [])])
+  Object.assign(childEnv, launch.env)
   removeAppImageRuntimeEnv(childEnv)
-  deleteEnvironmentVariables(childEnv, launch.envToDelete ?? [])
+  for (const key of launch.envToDelete ?? []) {
+    delete childEnv[key]
+  }
   return childEnv
 }

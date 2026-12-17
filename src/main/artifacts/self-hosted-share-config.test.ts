@@ -12,8 +12,7 @@ import {
 vi.mock('../../shared/secure-storage/secure-path-windows-acl', () => ({
   restrictWindowsFile: vi.fn(async () => true),
   restrictWindowsPathSync: vi.fn(() => true),
-  restrictWindowsDirectory: vi.fn(async () => true),
-  resetSecureFileWindowsUserSidForTests: vi.fn()
+  restrictWindowsDirectory: vi.fn(async () => true)
 }))
 
 describe('share deployment constants', () => {

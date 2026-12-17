@@ -2,22 +2,28 @@ import { z } from 'zod'
 import type { Worktree } from '../worktree/types'
 import { Id, MaterialVersion } from './version-material-common'
 import { versionFlowBranch, versionFlowTreeName } from './version-workspace-prepare'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const FixedWorkspaceEnsureSchema = z
-  .strictObject({
-    repoId: Id,
-    hostId: Id,
-    kind: z.enum(['project', 'metrics', 'plan', 'acceptance']),
-    version: MaterialVersion.optional(),
-    setupDecision: z.enum(['skip', 'inherit']).default('inherit')
-  })
-  .superRefine((request, ctx) => {
-    if (request.version && (request.kind === 'project' || request.kind === 'metrics')) {
-      ctx.addIssue({ code: 'custom', message: 'Project and metrics workspaces have no version' })
-    } else if (!request.version && (request.kind === 'plan' || request.kind === 'acceptance')) {
-      ctx.addIssue({ code: 'custom', message: 'Plan and acceptance workspaces require a version' })
-    }
-  })
+export const FixedWorkspaceEnsureSchema = lazyZodSchema(() =>
+  z
+    .strictObject({
+      repoId: Id,
+      hostId: Id,
+      kind: z.enum(['project', 'metrics', 'plan', 'acceptance']),
+      version: MaterialVersion.optional(),
+      setupDecision: z.enum(['skip', 'inherit']).default('inherit')
+    })
+    .superRefine((request, ctx) => {
+      if (request.version && (request.kind === 'project' || request.kind === 'metrics')) {
+        ctx.addIssue({ code: 'custom', message: 'Project and metrics workspaces have no version' })
+      } else if (!request.version && (request.kind === 'plan' || request.kind === 'acceptance')) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Plan and acceptance workspaces require a version'
+        })
+      }
+    })
+)
 
 export type FixedWorkspaceEnsureRequest = z.input<typeof FixedWorkspaceEnsureSchema>
 export type FixedWorkspaceEnsureResult = { worktree: Worktree; state: 'created' | 'existing' }

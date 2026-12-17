@@ -1,4 +1,5 @@
-import { getOwnerRepo } from '../github/repositories/github-owner-repo-selection'
+import { getRepoDialableSshTargetId } from '../../shared/execution-host/execution-host'
+import { getIssueGitHubApiRepository } from '../github/repositories/github-api-repository'
 import { getGitHubApiRepositoryForRemote } from '../github/repositories/github-api-repository-remote-probe'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import { resolveProjectReviewRemotes } from './project-review-remotes'
@@ -165,9 +166,10 @@ export async function readArchivePrStatus(
     worktreeId: params.worktreeId,
     hostId: params.hostId
   })
-  const localGitOptions = repo.connectionId ? {} : resolveWorkbenchGitExecOptions(runtime, repo)
+  const connectionId = getRepoDialableSshTargetId(repo)
+  const localGitOptions = connectionId ? {} : resolveWorkbenchGitExecOptions(runtime, repo)
   let route: Awaited<ReturnType<typeof resolveProjectReviewRemotes>> = null
-  if (!repo.connectionId) {
+  if (!connectionId) {
     try {
       route = await resolveProjectReviewRemotes((argv) =>
         gitExecFileAsync(argv, { ...localGitOptions, cwd: repo.path, timeout: 30_000 })
@@ -183,7 +185,7 @@ export async function readArchivePrStatus(
         parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey))
       : null
   if (params.pr.provider === 'codehub' && codeHubRemote) {
-    if (repo.connectionId) {
+    if (connectionId) {
       return { state: 'unknown', reason: 'CodeHub 归档 MR 读取尚不支持 SSH 宿主' }
     }
     const execOptions = { ...localGitOptions, cwd: repo.path }
@@ -215,13 +217,8 @@ export async function readArchivePrStatus(
     return { state: 'unknown', reason: '此来源的 PR 状态暂无法读回' }
   }
   const ownerRepo = route
-    ? await getGitHubApiRepositoryForRemote(
-        repo.path,
-        route.target,
-        repo.connectionId,
-        localGitOptions
-      )
-    : await getOwnerRepo(repo.path, repo.connectionId, localGitOptions)
+    ? await getGitHubApiRepositoryForRemote(repo.path, route.target, connectionId, localGitOptions)
+    : await getIssueGitHubApiRepository(repo.path, connectionId, localGitOptions)
   if (!ownerRepo) {
     return { state: 'unknown', reason: '未解析项目的 GitHub 来源，无法读取 PR 状态' }
   }
@@ -229,7 +226,7 @@ export async function readArchivePrStatus(
     return { state: 'unknown', reason: 'PR 引用与项目真实 GitHub 来源不一致' }
   }
   const ghOptions = {
-    ...ghRepoExecOptions(githubRepoContext(repo.path, repo.connectionId, localGitOptions)),
+    ...ghRepoExecOptions(githubRepoContext(repo.path, connectionId, localGitOptions)),
     ...githubHostExecOptions(ownerRepo)
   }
   if (repositoryRateLimitGuard(ownerRepo, 'core', ghOptions).blocked) {
