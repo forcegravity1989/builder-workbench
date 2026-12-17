@@ -184,7 +184,11 @@ export function UpdateStatusRow({
           )}
         >
           {upstreamVersion ? (
-            <div className="text-xs text-muted-foreground">Orca {upstreamVersion}</div>
+            <div className="text-xs text-muted-foreground">
+              {t('settings.general.about.version', 'Orca {{version}}', {
+                version: upstreamVersion
+              })}
+            </div>
           ) : null}
           {/* The live region stays mounted, empty when idle, so state changes are announced. */}
           <div className="flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground">

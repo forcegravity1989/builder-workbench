@@ -8,6 +8,7 @@ import {
 import { projectAgentLaunchProfile } from '../../../shared/agent-launch/choices/agent-launch-profile'
 import { nativeChatPreferenceFor } from '../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
+import { isRepoOnCatalogHost } from '../../../shared/execution-host/execution-host'
 import { normalizeGlobalWindowsRuntimeDefault } from '../../../shared/execution-host/project-runtime-preference'
 import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../shared/execution-host/project-runtime-legacy-migration'
 import type {
@@ -106,7 +107,7 @@ export async function resolveModelConnectionTarget(
         home,
         ...store
           .getRepos()
-          .filter((repo) => !repo.connectionId)
+          .filter(isRepoOnCatalogHost)
           .map((repo) => repo.path)
       ])
     ]
