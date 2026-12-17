@@ -13,17 +13,20 @@ export type TeamCollaborationApi = {
     switching?: boolean
     refresh?: boolean
     preview?: boolean
+    resolveName?: boolean
   }) => Promise<{
     directory: TeamDirectory
     fileId: string | null
     currentMemberId: string | null
     environmentIdsByMember?: Record<string, string[]>
+    groupName?: string
   }>
   syncHosts: (args: {
     groupId: string
     spaceId: string
     refresh?: boolean
     additionalTeams?: { groupId: string; spaceId: string }[]
+    missingNameGroupIds?: string[]
   }) => Promise<TeamHostSyncResult>
   writeDirectory: (
     directory: TeamDirectory,

@@ -1,8 +1,16 @@
 import { useEffect, useState, type Ref } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import type { TeamDirectory } from '../../../shared/team-directory'
-import { rememberedTeamBinding, rememberTeamBinding } from './team-hosts'
+import { normalizeTeamName } from '../../../shared/team-name'
+import { rememberedTeamBindings, rememberTeamBindingName } from './team-hosts'
 
 type TeamSettingsIdentityProps = {
   binding: { groupId: string; spaceId: string; name: string }
@@ -21,13 +29,18 @@ export function TeamSettingsIdentity({
 }: TeamSettingsIdentityProps): React.JSX.Element {
   const { team_group_id: groupId, team_space_id: spaceId } = directory
   const matchingBinding = binding.groupId === groupId && binding.spaceId === spaceId
-  const remembered = rememberedTeamBinding()
-  const rememberedName =
-    remembered.groupId === groupId && remembered.spaceId === spaceId ? remembered.name : ''
+  const remembered = rememberedTeamBindings().find(
+    (team) => team.groupId === groupId && team.spaceId === spaceId
+  )
+  const rememberedName = normalizeTeamName(remembered?.name, groupId)
   const [recovered, setRecovered] = useState<TeamSettingsIdentityProps['binding'] | null>(null)
   const recoveredName =
-    recovered?.groupId === groupId && recovered.spaceId === spaceId ? recovered.name : ''
-  const name = matchingBinding ? binding.name || rememberedName || recoveredName : ''
+    recovered?.groupId === groupId && recovered.spaceId === spaceId
+      ? normalizeTeamName(recovered.name, groupId)
+      : ''
+  const name = matchingBinding
+    ? normalizeTeamName(binding.name, groupId) || rememberedName || recoveredName
+    : ''
 
   useEffect(() => {
     if (!matchingBinding || name) {
@@ -35,26 +48,27 @@ export function TeamSettingsIdentity({
     }
     let active = true
     async function recoverGroupName(): Promise<void> {
-      const result = await window.api.teamCollaboration.listGroupSpaces()
-      const space = result.ok ? result.spaces.find((option) => option.spaceId === spaceId) : null
-      if (!active || !space) {
-        return
-      }
       const resolved = await window.api.teamCollaboration.resolveGroupSpace({ spaceId })
-      const current = rememberedTeamBinding()
-      if (
-        !active ||
-        !resolved.ok ||
-        resolved.spaceId !== spaceId ||
-        resolved.groupId !== groupId ||
-        current.groupId !== groupId ||
-        current.spaceId !== spaceId ||
-        current.name
-      ) {
+      if (!active || !resolved.ok || resolved.spaceId !== spaceId || resolved.groupId !== groupId) {
         return
       }
-      rememberTeamBinding(groupId, spaceId, space.name)
-      setRecovered({ groupId, spaceId, name: space.name })
+      let nextName = normalizeTeamName(resolved.name, groupId)
+      if (!nextName) {
+        const result = await window.api.teamCollaboration.listGroupSpaces()
+        const space = result.ok ? result.spaces.find((option) => option.spaceId === spaceId) : null
+        nextName = normalizeTeamName(space?.name, groupId)
+      }
+      if (!active || !nextName) {
+        return
+      }
+      const current = rememberedTeamBindings().find(
+        (team) => team.groupId === groupId && team.spaceId === spaceId
+      )
+      if (!current || normalizeTeamName(current.name, groupId)) {
+        return
+      }
+      rememberTeamBindingName(groupId, spaceId, nextName)
+      setRecovered({ groupId, spaceId, name: nextName })
     }
     // Older bindings only stored IDs. A failed name lookup leaves those IDs visible.
     void recoverGroupName().catch(() => {})
@@ -91,5 +105,31 @@ export function TeamSettingsIdentity({
         修改团队
       </Button>
     </div>
+  )
+}
+
+export function TeamDirectoryFilePreviewDialog({
+  open,
+  onOpenChange,
+  directory
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  directory: TeamDirectory
+}): React.JSX.Element {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>团队目录文件</DialogTitle>
+          <DialogDescription className="sr-only">
+            当前团队目录将写入群空间的内容。
+          </DialogDescription>
+        </DialogHeader>
+        <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
+          {JSON.stringify(directory, null, 2)}
+        </pre>
+      </DialogContent>
+    </Dialog>
   )
 }

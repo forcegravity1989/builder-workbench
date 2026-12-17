@@ -54,6 +54,7 @@ import {
 import { saveWorktreeCardStyle } from '../../workspace-card/template/save-worktree-card-style'
 import { useWorktreeCardStyleLabels } from '../../workspace-card/template/use-worktree-card-style-labels'
 import { setWorkspaceTeam, useWorkspaceTeam } from '@/workbench/workspace-team-filter'
+import { formatTeamDisplayName } from '@/workbench/team-hosts'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
   getWorkbenchWorkspaceHostGrouping,
@@ -121,9 +122,9 @@ function TeamOptionItem({ preserveWorkspaceBoardOpen }: { preserveWorkspaceBoard
           label: t('workbench.sidebar.teamFilter.all', 'All teams'),
           description: null
         },
-        ...teams.map(({ groupId, name }) => ({
-          id: groupId,
-          label: name || groupId,
+        ...teams.map((team) => ({
+          id: team.groupId,
+          label: formatTeamDisplayName(team),
           description: null
         }))
       ]}
