@@ -122,6 +122,29 @@ describe('existing-profile default cohorts', () => {
     expect(reopened.getSettings().terminalMacOptionAsAlt).toBe('true')
   })
 
+  it('moves the legacy Bot host scope to the current field and keeps an explicit reset', async () => {
+    const legacy = legacyProfile({})
+    const botSidebarView = { hidePausedBots: true, visibleHostIds: ['local', 'local'] }
+    writeDataFile({ ...legacy, ui: { botSidebarView } })
+    const store = createStore()
+    expect(store.getUI().botsVisibleHostIds).toEqual(['local'])
+    expect(store.getUI().botSidebarView).toMatchObject({ hidePausedBots: true })
+    expect(store.getUI().botSidebarView).not.toHaveProperty('visibleHostIds')
+    await store.flushAsync()
+    await closeTestStores()
+
+    const persisted = readPersistedState().ui
+    expect(persisted.botsVisibleHostIds).toEqual(['local'])
+    expect(persisted.botSidebarView).not.toHaveProperty('visibleHostIds')
+    const reopened = createStore()
+    expect(reopened.getUI().botsVisibleHostIds).toEqual(['local'])
+    expect(reopened.getUI().botSidebarView).toMatchObject({ hidePausedBots: true })
+    await closeTestStores()
+
+    writeDataFile({ ...legacy, ui: { botSidebarView, botsVisibleHostIds: null } })
+    expect(createStore().getUI().botsVisibleHostIds).toBeNull()
+  })
+
   it('keeps Activity Center coupled to App rail on settings updates', () => {
     const store = createStore()
     store.updateSettings({ experimentalAppRail: false })

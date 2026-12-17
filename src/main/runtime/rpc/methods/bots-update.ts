@@ -101,7 +101,12 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   if (params.updates.permissionMode !== undefined) {
     await syncBotHomePermission(context.runtime, bot.id)
   }
-  if (u.skillProjects !== undefined || u.localSkillIds !== undefined || u.projectId !== undefined) {
+  if (
+    u.skillProjects !== undefined ||
+    u.localSkillIds !== undefined ||
+    u.projectId !== undefined ||
+    (u.agent !== undefined && bot.localSkillIds?.length)
+  ) {
     // Replies after the links and caches change, so a `/` menu opened next lists them.
     const repos = context.runtime.listRepos()
     const projectStore = {

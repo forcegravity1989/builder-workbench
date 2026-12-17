@@ -3,7 +3,10 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
+import {
+  userManagedRepos,
+  withoutHiddenRepos
+} from '../../../../../../shared/project/catalog/hidden-projects'
 import {
   getProjectIdentityKey,
   isHostLocalProjectId
@@ -92,7 +95,7 @@ export function buildSidebarProjectFilterOptions({
   defaultHostId,
   environmentIds = null
 }: BuildSidebarProjectFilterOptionsArgs): SidebarProjectFilterOption[] {
-  const unhidden = includeHidden ? repos : withoutHiddenRepos(repos)
+  const unhidden = includeHidden ? userManagedRepos(repos) : withoutHiddenRepos(repos)
   const hosts = environmentIds ? { environmentIds } : null
 
   const seenRowKeys = new Set<string>()

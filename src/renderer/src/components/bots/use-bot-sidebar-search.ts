@@ -48,6 +48,7 @@ function focusIsNowhere(): boolean {
 export function useBotSidebarSearch({
   listRef,
   savedEntries,
+  searchEntries,
   onOpenBot,
   enabled = true
 }: {
@@ -56,6 +57,7 @@ export function useBotSidebarSearch({
     | { kind: 'bot'; home: { id: string }; id: string }
     | { kind: 'group'; id: string }
   )[]
+  searchEntries: readonly { kind: 'bot' | 'group' }[]
   onOpenBot: () => void
   enabled?: boolean
 }): BotSidebarSearchState {
@@ -71,8 +73,11 @@ export function useBotSidebarSearch({
   }, [])
   useEffect(() => () => void endSession(), [endSession])
 
-  const hasEntries = savedEntries.length > 0
-  const hasBots = useMemo(() => savedEntries.some((entry) => entry.kind === 'bot'), [savedEntries])
+  const hasEntries = searchEntries.length > 0
+  const hasBots = useMemo(
+    () => searchEntries.some((entry) => entry.kind === 'bot'),
+    [searchEntries]
+  )
   const [hadEntries, setHadEntries] = useState(hasEntries)
   const [hadBots, setHadBots] = useState(hasBots)
   if (hadEntries !== hasEntries || hadBots !== hasBots) {

@@ -16,11 +16,12 @@ import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-owners
 import { useKnownNoBot } from '@/lib/bot-known-no-bot'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
+import { indexExecutionHostsById } from '../../../../shared/execution-host/managed-orcad-execution-host'
+import { filterBotSidebarEntriesByHost } from '../../../../shared/bots/bot-sidebar-host-filter'
 import {
-  indexExecutionHostsById,
-  widenSavedExecutionHostIds
-} from '../../../../shared/execution-host/managed-orcad-execution-host'
-import { isBotSidebarHostVisible } from '../../../../shared/bots/bot-sidebar-view'
+  isSharedBotHost,
+  useSharedBotHosts
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { translateHostDisplayLabel } from '@/runtime/hosts/display/execution-host-label'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
@@ -129,15 +130,25 @@ export function SidebarBotsSection({
   const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
   const [pendingRenameKey, setPendingRenameKey] = useState<string | null>(null)
   // Bots and groups share one list and one order; the folded header shows bots only.
-  const allSavedEntries = useMemo(
+  const savedEntries = useMemo(
     () => getHostKeyedBotSidebarEntries(bots, groups, folderWorkspaces),
     [bots, groups, folderWorkspaces]
   )
   const unresolvedClaims = useMemo(
-    () => (windowScoped ? collectUnresolvedBotWindowClaims(windowClaims, bots, allSavedEntries) : []),
-    [windowScoped, windowClaims, bots, allSavedEntries]
+    () => (windowScoped ? collectUnresolvedBotWindowClaims(windowClaims, bots, savedEntries) : []),
+    [windowScoped, windowClaims, bots, savedEntries]
   )
-  const visibleHostIds = useAppStore((s) => s.botSidebarView.visibleHostIds ?? null)
+  const visibleHostIds = useAppStore((s) => s.botsVisibleHostIds)
+  const sharedBotHosts = useSharedBotHosts()
+  const hostFilteredEntries = useMemo(
+    () =>
+      filterBotSidebarEntriesByHost(
+        savedEntries,
+        tabScoped ? null : visibleHostIds,
+        (hostId) => sharedBotHosts.length > 0 && isSharedBotHost(hostId)
+      ),
+    [savedEntries, sharedBotHosts, tabScoped, visibleHostIds]
+  )
   const { hostOptions } = useSidebarHostScopeOptions()
   const botHostIds = useSyncExternalStore(subscribeToBotChanges, readBotHostIds, readBotHostIds)
   const botHostOptions = useMemo(() => {
@@ -146,30 +157,8 @@ export function SidebarBotsSection({
       (host) => botHosts.has(host.id) || host.aliasHostIds?.some((id) => botHosts.has(id))
     )
   }, [botHostIds, hostOptions])
-  const widerHostIds = useMemo(
-    () => widenSavedExecutionHostIds(botHostOptions, visibleHostIds),
-    [botHostOptions, visibleHostIds]
-  )
-  useEffect(() => {
-    const state = useAppStore.getState()
-    if (widerHostIds && state.botSidebarView.visibleHostIds === visibleHostIds) {
-      state.setBotSidebarView({ visibleHostIds: widerHostIds })
-    }
-  }, [visibleHostIds, widerHostIds])
   const botHostsById = useMemo(() => indexExecutionHostsById(botHostOptions), [botHostOptions])
   const showHostNames = new Set(botHostIds.map((id) => botHostsById.get(id)?.id ?? id)).size > 1
-  const effectiveHostIds = widerHostIds ?? visibleHostIds
-  const savedEntries = useMemo(() => {
-    if (windowScoped || !effectiveHostIds) {
-      return allSavedEntries
-    }
-    return allSavedEntries.filter((entry) =>
-      isBotSidebarHostVisible(
-        (entry.kind === 'bot' ? entry.bot : entry.group).hostId,
-        effectiveHostIds
-      )
-    )
-  }, [effectiveHostIds, allSavedEntries, windowScoped])
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
   const poppedOutEntryKeys = useMemo(
@@ -246,18 +235,25 @@ export function SidebarBotsSection({
     pruneBotSidebarCompactFold(new Set(entries.map((entry) => entry.id)))
   }, [entries])
   const listRef = useRef<HTMLDivElement>(null)
-  const hasEntries = savedEntries.length > 0
+  const hasEntries = hostFilteredEntries.length > 0
   const showSectionBar = !tabScoped
-  const showSearch = tabScoped ? false : windowScoped ? savedEntries.length >= 2 : hasEntries
+  const showSearch = tabScoped ? false : windowScoped ? hostFilteredEntries.length >= 2 : hasEntries
   // Search shows the list in place and nothing drags while it is open. Its toggle lives only in the
   // unfolded header, so a search always starts unfolded.
-  const search = useBotSidebarSearch({ listRef, savedEntries, onOpenBot, enabled: showSearch })
+  const search = useBotSidebarSearch({
+    listRef,
+    savedEntries,
+    searchEntries: hostFilteredEntries,
+    onOpenBot,
+    enabled: showSearch
+  })
   const { open: searchOpen, endForReveal } = search
   // Only the saved order can be dragged, as for workspaces.
-  const draggable = useAppStore((s) => s.botSidebarView.sortBy === 'manual') && !searchOpen && !effectiveHostIds
+  const draggable =
+    useAppStore((s) => s.botSidebarView.sortBy === 'manual') && !searchOpen && !visibleHostIds
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
   // with no bot: a list loading or kept from before, a failed read or a homeless bot never offers it.
-  const knownNoBot = useKnownNoBot(!windowScoped && allSavedEntries.length === 0)
+  const knownNoBot = useKnownNoBot(!windowScoped && savedEntries.length === 0)
   const rows = useMemo(
     () => entries.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
     [entries]
@@ -352,8 +348,8 @@ export function SidebarBotsSection({
           facts={facts}
           onOpenBot={onOpenBot}
           onRenameBot={handleRenameEntry}
-          hasEntries={allSavedEntries.length > 0 || Boolean(visibleHostIds)}
-          savedEntries={allSavedEntries}
+          hasEntries={savedEntries.length > 0 || Boolean(visibleHostIds)}
+          savedEntries={savedEntries}
           searchButtonRef={search.buttonRef}
           onToggleSearch={search.toggleOpen}
           showSearch={showSearch}
@@ -371,7 +367,7 @@ export function SidebarBotsSection({
         fillHeight={windowScoped}
         panel={{
           entries,
-          allEntries: savedEntries,
+          allEntries: hostFilteredEntries,
           bots,
           onRenameEntry: handleRenameEntry,
           onManageGroupMembers: setEditingGroup
@@ -392,7 +388,7 @@ export function SidebarBotsSection({
             {/* Shares offered to this account sit first, where each agent will join the list. */}
             {collapsed || windowScoped ? null : <SharedBotRequestRows />}
             {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
-            {!windowScoped && visibleHostIds && savedEntries.length === 0 && !collapsed ? (
+            {!windowScoped && visibleHostIds && hostFilteredEntries.length === 0 && !collapsed ? (
               <div className="px-4 text-xs text-muted-foreground">
                 {t('bots.options.noBotsOnSelectedHosts', 'No bots on the selected hosts.')}
               </div>

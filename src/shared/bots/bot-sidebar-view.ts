@@ -1,7 +1,3 @@
-import {
-  normalizeVisibleExecutionHostIds,
-  type ExecutionHostId
-} from '../execution-host/execution-host'
 import type { WorkspaceViewChoice } from '../workspace-view/workspace-view-options'
 import { botPreviewSignalPriority, type BotPreviewSignal } from './bot-collapsed-preview'
 
@@ -31,7 +27,6 @@ export type BotSidebarView = {
   hidePoppedOutBots: boolean
   /** A bot's worker lines with nothing running drop off, as the projects' Hide sleeping. */
   hideSleepingWorkers: boolean
-  visibleHostIds?: ExecutionHostId[] | null
 }
 
 export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
@@ -40,8 +35,7 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
   hideSleepingBots: false,
   hideSharedBots: false,
   hidePoppedOutBots: false,
-  hideSleepingWorkers: false,
-  visibleHostIds: null
+  hideSleepingWorkers: false
 }
 
 /** Saved or relayed options, any missing or unknown field at its default. */
@@ -55,12 +49,7 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
     hideSleepingBots: saved.hideSleepingBots === true,
     hideSharedBots: saved.hideSharedBots === true,
     hidePoppedOutBots: saved.hidePoppedOutBots === true,
-    hideSleepingWorkers: saved.hideSleepingWorkers === true,
-    visibleHostIds: normalizeVisibleExecutionHostIds(
-      Array.isArray(saved.visibleHostIds)
-        ? saved.visibleHostIds.filter((id): id is string => typeof id === 'string')
-        : null
-    )
+    hideSleepingWorkers: saved.hideSleepingWorkers === true
   }
 }
 
@@ -71,7 +60,7 @@ export function countActiveBotSidebarFilters(view: BotSidebarView): number {
     Number(view.hideSleepingBots) +
     Number(view.hideSharedBots) +
     Number(view.hidePoppedOutBots) +
-    Number(view.hideSleepingWorkers) + Number(Boolean(view.visibleHostIds))
+    Number(view.hideSleepingWorkers)
   )
 }
 
@@ -93,13 +82,6 @@ export function withoutPoppedOutBots<E extends { kind: 'bot' | 'group' }>(
   isPoppedOut: (entry: E) => boolean
 ): readonly E[] {
   return view.hidePoppedOutBots ? entries.filter((entry) => !isPoppedOut(entry)) : entries
-}
-
-export function isBotSidebarHostVisible(
-  hostId: ExecutionHostId,
-  visibleHostIds: BotSidebarView['visibleHostIds']
-): boolean {
-  return visibleHostIds == null || visibleHostIds.includes(hostId)
 }
 
 type ArrangedEntry =

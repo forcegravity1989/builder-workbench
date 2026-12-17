@@ -8,6 +8,7 @@ import { teammateTabListKey } from '../../../bots/team-share/teammate-rules'
 import { composioSetupHomes } from '../../../composio/composio-setup-homes'
 import { googleSetupRuns } from '../../../google/google-setup-runs'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { workspaceConversationKeys } from '../../agent-session/records/agent-session-conversation-key-index'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { readAgentSessionRecordStore } from '../../orchestration/addressing/session-lineage/structured-session-lineage'
@@ -138,13 +139,17 @@ export async function deleteBotHandler(
   const sessionIds = bot ? collectBotSessionIds(bot) : []
   if (bot) {
     refuseUnsavedFolderDrafts(runtime.requireStore(), bot.folderWorkspaceId)
-    await composioBotsOf(runtime).willDelete(bot.id)
+    if (!isWorkbenchProduct()) {
+      await composioBotsOf(runtime).willDelete(bot.id)
+    }
     await forgetDeletedBotTools(runtime, bot)
   }
   const deleted = await runtime.bots.delete(params)
   if (bot) {
     releaseDeletedBotLinks(runtime, bot)
-    await composioBotsOf(runtime).forget(bot.id)
+    if (!isWorkbenchProduct()) {
+      await composioBotsOf(runtime).forget(bot.id)
+    }
   }
   await dropUnreadBotRequests(runtime, params.botId, 'deleted')
   await cleanupDeletedBotOrchestration(runtime, params.botId, sessionIds)

@@ -14,6 +14,7 @@ import {
 } from './pairing/device-principal'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { RpcContext, RpcRequest } from '../core'
+import { observeRuntimeRpcAccess } from './runtime-rpc-response-audit'
 import type { DeviceEntry } from './pairing/device-entry'
 import type { WebSocketTransport } from '../transports/websocket/ws-transport'
 import { RuntimeRpcDeviceDispatch } from './runtime-rpc-device-dispatch'
@@ -209,7 +210,8 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       return
     }
     const principal = devicePrincipalOf(device, token ?? authenticatedSocket?.device.deviceToken)
-    const accessMode = effectiveRuntimeAccessMode(device)
+    const accessMode =
+      this.deviceRegistry?.getAccessMode(device.deviceId) ?? effectiveRuntimeAccessMode(device)
     // The owner's own device naming a teammate's workspace acts there as his window's view does.
     const route = routeOwnerDeviceViewRequest(
       request,
@@ -343,13 +345,22 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         principal,
         callerScope,
         stager: admitted.stager,
+        observeResponse:
+          device.scope === 'runtime'
+            ? observeRuntimeRpcAccess(
+                () => this.getRuntimeAccessAudit(),
+                device,
+                accessMode,
+                request
+              )
+            : undefined,
         connectionCapabilities: runtimeClientRelayCapabilities(
           device,
           authenticatedSocket,
           this.mobileDesktopRelay
         )
       },
-      this.pairedDeviceContext(device, authenticatedSocket, ws)
+      this.pairedDeviceContext(device, accessMode, authenticatedSocket, ws)
     )
   }
 

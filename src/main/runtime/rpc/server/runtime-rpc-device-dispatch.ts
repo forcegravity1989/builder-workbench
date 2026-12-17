@@ -1,11 +1,13 @@
-import { effectiveRuntimeAccessMode } from './pairing/device-entry'
 import { teamReadTerminalStreamHandler } from './runtime-rpc-team-read-policy'
 // One authenticated device's call, once its message is parsed and routed: shared by full pairings and
 // teammates' share devices, which get only what `dispatchForDevice` gives every device.
 import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import { randomUUID } from 'node:crypto'
 import type { WebSocket } from 'ws'
-import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type {
+  DeviceScope,
+  RuntimeAccessMode
+} from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import type { PersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 import { homeAnswerToView } from '../../../bots/team-share/teammate-view-caller'
@@ -86,10 +88,10 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   /** What only a full pairing gets: its own credential and account, its phones, its peers. */
   protected pairedDeviceContext(
     device: DeviceEntry,
+    accessMode: RuntimeAccessMode,
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
     ws: WebSocket | undefined
   ): PairedDeviceContext {
-    const accessMode = effectiveRuntimeAccessMode(device)
     const identity = { pairedDeviceName: device.name, accessMode, teamBinding: device.teamBinding }
     if (accessMode === 'team-read') {
       return identity
@@ -106,12 +108,27 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       deviceSelf:
         authenticatedSocket && this.deviceRegistry
           ? {
-              registerDeviceKey: (params) =>
-                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
-                  this.announcePairedDevicesChanged()
-                ),
-              exchangePairingTicket: (params) =>
-                exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
+              registerDeviceKey: (params) => {
+                if (device.teamBinding) {
+                  throw new Error('device_key_registration_unavailable')
+                }
+                return registerSocketDeviceKey(
+                  this.deviceRegistry!,
+                  authenticatedSocket,
+                  params,
+                  () => this.announcePairedDevicesChanged()
+                )
+              },
+              exchangePairingTicket: (params) => {
+                if (device.teamBinding) {
+                  throw new Error('pairing_ticket_exchange_unavailable')
+                }
+                return exchangeSocketPairingTicket(
+                  this.deviceRegistry!,
+                  authenticatedSocket,
+                  params
+                )
+              },
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
             }
           : undefined,
@@ -168,6 +185,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       stager?: AdmittedRpcRequest['stager']
       /** Stamped on this connection's status.get, beside the runtime's own capabilities. */
       connectionCapabilities?: readonly string[]
+      observeResponse?: (response: RpcResponse) => void
     },
     paired: Partial<PairedDeviceContext> = {}
   ): Promise<void> {
@@ -217,6 +235,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     // ends it there too), the client closes the channel, or the socket closes. A subscribe handler
     // returns once it registers, so its return is not the stream's end.
     const sendReply = (answer: RpcResponse): void => {
+      device.observeResponse?.(answer)
       const response =
         device.view && answer.ok
           ? { ...answer, result: homeAnswerToView(answer.result, device.view) }

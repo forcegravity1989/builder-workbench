@@ -1,3 +1,5 @@
+import { normalizeBotSidebarView } from '../../../../shared/bots/bot-sidebar-view'
+import { normalizeVisibleExecutionHostIds } from '../../../../shared/execution-host/execution-host'
 import { applyDefaultOnStatusBarItems } from '../../../../shared/status-bar/status-bar-defaults'
 import { withoutTeammateViewActivityMarkSeeds } from '../../../../shared/agent-status/activity-marks/activity-mark-seeds'
 import { normalizeGitGraphFilters } from '../../../../shared/git/history/git-graph-filters'
@@ -215,12 +217,36 @@ export function normalizeLoadedUiState(
   if (cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds) {
     markNeedsSave()
   }
+  const savedBotSidebarView = parsed.ui?.botSidebarView
+  const legacyBotHostIds =
+    savedBotSidebarView &&
+    typeof savedBotSidebarView === 'object' &&
+    'visibleHostIds' in savedBotSidebarView
+      ? savedBotSidebarView.visibleHostIds
+      : undefined
+  const migrateBotHostFilter = legacyBotHostIds !== undefined
+  if (migrateBotHostFilter) {
+    markNeedsSave()
+  }
   return {
     ...defaults.ui,
     worktreeCardProperties: getWorktreeCardModeProperties(
       loadedCompactWorktreeCards ? 'Compact' : 'Default'
     ),
     ...stripMainOwnedTelemetryMarkerFromUI(parsed.ui),
+    ...(migrateBotHostFilter
+      ? {
+          botSidebarView: normalizeBotSidebarView(savedBotSidebarView),
+          botsVisibleHostIds:
+            parsed.ui?.botsVisibleHostIds !== undefined
+              ? parsed.ui.botsVisibleHostIds
+              : normalizeVisibleExecutionHostIds(
+                  Array.isArray(legacyBotHostIds)
+                    ? legacyBotHostIds.filter((id): id is string => typeof id === 'string')
+                    : null
+                )
+        }
+      : {}),
     ...(cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds && cleanedActivityMarkSeeds
       ? { activityMarkSeeds: [...cleanedActivityMarkSeeds] }
       : {}),

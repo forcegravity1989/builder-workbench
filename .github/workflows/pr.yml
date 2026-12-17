@@ -359,6 +359,9 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
+          src/main/persistence/existing-profile-default-cohorts.test.ts
+          src/renderer/src/components/bots/use-bot-sidebar-arrangement.test.tsx
+          src/shared/bots/bot-sidebar-shared-filter.test.ts
           src/renderer/src/components/bots/bot-group-member-list.test.ts
           src/main/bots/bot-home.test.ts
           src/main/bots/bot-request-settlement.test.ts
