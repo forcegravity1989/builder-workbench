@@ -13,7 +13,7 @@ Windows x64 制品从 [codex-request-optimizer d9fa3ad908a28727676c43525bcb9d6c9
 | 独立读图                  | image_isolation.py、image_config.py、image_tool_install.py、image_upload.py，以及此目录内原样保存的 isolated_image_tool.ps1、compress_image.ps1 | 通过上游 MCP 注册、仅文字回传与图片请求保护。关闭时按字段保留用户原值及外部修改；保留仍被自定义 MCP 引用的工具脚本。构建检查两个本地脚本与固定提交一致。                                                                                                                                                                                                                                                      |
 | 启停、发布与界面          | Monica 自有 optimizer.py、optimizer_windows.py、optimizer_service.py                                                                            | Electron 调用短时 get/apply 控制命令。后台使用组件数据目录中的版本拷贝，按用户登录启动。登录启动或 Monica 读回时，发现自己的服务已退出且端口被占用就恢复仍归 Monica 管理的配置。共享 Codex 客户端的 HTTP 回环连接没有服务端身份校验；在恢复前或旧客户端仍持有旧地址时存在端口被冒用的窗口。控制入口和带随机能力路径的 provider 转发绑定回环地址，控制请求与回应签名。独立版的管理界面、托盘和更新入口不开放。 |
 
-更新来源时同时检查构建差异断言、许可与 packaged smoke。smoke.py 在 Windows CI 使用临时配置和模拟上游验证打包文件。真实企业出口与 Codex App / CLI 交互由内网验收补充。
+更新来源时同时检查构建差异断言、许可与 packaged smoke。smoke.py 在 Windows CI 使用临时配置和模拟上游验证打包文件。真实企业出口与 Codex App / CLI 交互由内网验收补充。在 Windows 使用与 build.py 一致的 Python 环境，将 PYTHONPATH 指向已应用补丁和构建适配的上游源码根目录，运行 python sharing_smoke.py，以两个临时配置验证共享的升级交接、离线恢复、卸载后重新启用和主动撤销。
 
 upstream.patch 在 network_diagnostics.py 与 server.py 处理 HTTP 代理拒绝建立 HTTPS 隧道的情况。普通请求、Codex 原生压缩和接力摘要仅在确认代理对 CONNECT 返回 407 且正文尚未发送时，由 Monica 的 proxy_retry.py 依次等待 5、10、20、40 秒，此后每隔 60 秒重连。同一次转发的摘要和原请求共用从首次拒绝起算的 300 秒窗口，剩余时间不足时等到截止即返回。签名控制入口按请求返回当前会话、回合、尝试标识、所处阶段、阶段时长和有效摘要数，摘要阶段按客户端请求返回已覆盖项数与原始输入总项数，小上限下从头整理时还返回原因，无需开启诊断。使用 smoke.py --long 可额外验证三条路径的持续拒绝。客户端断开时结束等待。持续失败向客户端返回 407 和代理认证提示。正文送达后收到的 HTTP 407 不触发重发。
 
@@ -27,4 +27,4 @@ checkpoint_history.py 在 SQLite mappings 表内按完整线程标识和普通�
 
 请求诊断通过现有签名控制入口按需开关，默认关闭。构建时在上游请求转发路径接入元数据采样，保持上游正文采集关闭。服务在内存中最多保留 1,000 条记录，序列化上限 900,000 字节，先淘汰旧记录。每次入站分配随机短标识，仅保留最近 64 步与省略数。可核对缓存判断、摘要覆盖和大小变化、排队及逐步耗时、首次读取正文的耗时、发送阶段、CONNECT 拒绝与退避、上游响应、停因及真实输入用量。时间线不记录正文、凭据或原始异常。发往独立本地转发器时，界面标明这个大小来自当前转发段。
 
-局域网共享复用锁版社区源码中的 Sharing、SharedEgress、SharedProvider 和 CredentialVault。Monica 的签发、启用及撤销操作使用回环签名控制入口。启用提供服务后，独立的局域网监听通过社区实现的 TLS 与凭据验证处理设备之间的借用流量。
+局域网共享复用锁版社区源码中的 Sharing、SharedEgress、SharedProvider 和 CredentialVault。Monica 的签发、启用及撤销操作使用回环签名控制入口。启用提供服务后，独立的局域网监听通过社区实现的 TLS 与凭据验证处理设备之间的借用流量。Monica 在 settings.json 的 monica_sharing 中记录所选凭据 ID 和对外监听的原地址、端口、证书指纹及额度账号身份哈希。升级交接时从仍在运行的旧服务读取当前选择。启动从原凭据库恢复路由与监听，首次请求或界面查询状态时才建立到对端的固定证书连接。
