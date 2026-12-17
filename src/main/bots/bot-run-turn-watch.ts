@@ -91,7 +91,7 @@ const JOURNAL_WAKE = { flushMs: 300, maxWaitMs: 2_000 }
 const unavailable = (reason: BotRunUnavailable): BotTurnEnd => ({ unavailable: reason })
 
 export async function peekRunTurn(host: BotTurnHost, send: BotRunSend): Promise<RunTurnState> {
-  return readRunTurnState(host, send, true)
+  return readRunTurnState(host, send, true, true)
 }
 
 type RunTurnState = { end: BotTurnEnd | null; asking: boolean; waitingBackground?: boolean }
@@ -102,6 +102,7 @@ async function readRunTurnState(
   host: BotTurnHost,
   send: BotRunSend,
   ownTurnOnly: boolean,
+  peek: boolean,
   signal?: AbortSignal,
   waitForBackground = false,
   capExpired = false
@@ -143,7 +144,9 @@ async function readRunTurnState(
   const shared = placed.kind === 'shared'
   const outcome = readAgentJournalTurnOutcome(sent.turn)
   // A turn that stops on a question for the user has not finished yet; a failure still ends it.
-  const asking = (await observed.asking(sent.itemId)) !== null
+  // Only the live WeLink preview needs to surface questions before the turn settles.
+  const checkPrompt = sent.turn.state === 'running' ? peek : outcome === 'success'
+  const asking = checkPrompt && (await observed.asking(sent.itemId)) !== null
   if (sent.turn.state === 'running' || (outcome === 'success' && asking)) {
     return turnState(null, asking)
   }
@@ -323,6 +326,7 @@ export function watchBotTurnEnds(
             host,
             send,
             options?.ownTurnOnly === true,
+            false,
             abort.signal,
             waitForBackground,
             bgWait.expired()

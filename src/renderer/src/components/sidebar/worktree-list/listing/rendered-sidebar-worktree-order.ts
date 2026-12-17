@@ -170,6 +170,7 @@ export function computeRenderedSidebarRows(
     visibilityDefaultsByHost: state.worktreeVisibilityDefaultsByHost
   }
   const plan = planSidebarRows({
+    repoOfWorktree: repoOf,
     groupBy: state.groupBy,
     sortBy: state.sortBy,
     worktrees: scoped.visibleWorktrees,

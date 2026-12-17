@@ -1,3 +1,4 @@
+import { effectiveRuntimeAccessMode } from './pairing/device-entry'
 import { teamReadTerminalStreamHandler } from './runtime-rpc-team-read-policy'
 // One authenticated device's call, once its message is parsed and routed: shared by full pairings and
 // teammates' share devices, which get only what `dispatchForDevice` gives every device.
@@ -85,12 +86,17 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     return undefined
   }
 
+  protected pairedAccessMode(device: DeviceEntry): RuntimeAccessMode {
+    // A delegated phone follows its parent's current grant, even on an open socket.
+    return this.deviceRegistry?.getAccessMode(device.deviceId) ?? effectiveRuntimeAccessMode(device)
+  }
+
   /** What only a full pairing gets: its own credential and account, its phones, its peers. */
   protected pairedDeviceContext(
     device: DeviceEntry,
-    accessMode: RuntimeAccessMode,
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
-    ws: WebSocket | undefined
+    ws: WebSocket | undefined,
+    accessMode = this.pairedAccessMode(device)
   ): PairedDeviceContext {
     const identity = { pairedDeviceName: device.name, accessMode, teamBinding: device.teamBinding }
     if (accessMode === 'team-read') {

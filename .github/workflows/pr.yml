@@ -46,6 +46,7 @@ jobs:
           src/main/runtime/rpc/server/pairing/device-registry-token-hash.test.ts
           src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
           src/main/runtime/rpc/server/runtime-rpc-team-read-policy.test.ts
+          src/main/runtime/rpc/server/delegated-runtime-devices.test.ts
           src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
           src/renderer/src/workbench/builder-hosts-import.test.ts
           src/shared/remote-runtime/e2ee/mobile-e2ee-v2-framing.test.ts
@@ -363,6 +364,7 @@ jobs:
           src/renderer/src/components/bots/use-bot-sidebar-arrangement.test.tsx
           src/shared/bots/bot-sidebar-shared-filter.test.ts
           src/renderer/src/components/bots/bot-group-member-list.test.ts
+          src/main/bots/bot-run-turn-watch.test.ts
           src/main/bots/bot-home.test.ts
           src/main/bots/bot-request-settlement.test.ts
           src/main/bots/bot-group-follow-up-mail.test.ts

@@ -44,14 +44,23 @@ function wslHost() {
 
 describe('a relayed desktop/web client on the WSL host', () => {
   it('is a runtime child of the desktop pairing, with none of its grants', () => {
-    const { registry, windows, sync } = wslHost()
+    const { server, registry, windows, sync } = wslHost()
     const { devices } = sync(windows.deviceId, [phone, client])
     const child = registry.getDevice(devices[1]!.deviceId)!
     expect(child).toMatchObject({
       scope: 'runtime',
       parentDeviceId: windows.deviceId
     })
-    expect(registry.getDevice(devices[0]!.deviceId)?.scope).toBe('mobile')
+    const delegatedPhone = registry.getDevice(devices[0]!.deviceId)!
+    expect(delegatedPhone.scope).toBe('mobile')
+    expect(registry.setAccessMode(windows.deviceId, 'team-read')).toBe(true)
+    const restricted = server['pairedDeviceContext'](delegatedPhone, undefined, undefined)
+    expect(restricted.accessMode).toBe('team-read')
+    expect(restricted.delegatedMobileDevices).toBeUndefined()
+    expect(registry.setAccessMode(windows.deviceId, 'full')).toBe(true)
+    expect(server['pairedDeviceContext'](delegatedPhone, undefined, undefined).accessMode).toBe(
+      'full'
+    )
     expect(registry.validateToken(devices[1]!.token)?.deviceId).toBe(child.deviceId)
     // No pairing-admin or desktop-control reaches it.
     expect(callerScopeOf(child)).toEqual({

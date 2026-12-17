@@ -1,4 +1,3 @@
-import { effectiveRuntimeAccessMode } from './pairing/device-entry'
 import {
   isQuietTeamReadDenial,
   teamReadDenialReason,
@@ -210,8 +209,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       return
     }
     const principal = devicePrincipalOf(device, token ?? authenticatedSocket?.device.deviceToken)
-    const accessMode =
-      this.deviceRegistry?.getAccessMode(device.deviceId) ?? effectiveRuntimeAccessMode(device)
+    const accessMode = this.pairedAccessMode(device)
     // The owner's own device naming a teammate's workspace acts there as his window's view does.
     const route = routeOwnerDeviceViewRequest(
       request,
@@ -360,7 +358,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
           this.mobileDesktopRelay
         )
       },
-      this.pairedDeviceContext(device, accessMode, authenticatedSocket, ws)
+      this.pairedDeviceContext(device, authenticatedSocket, ws, accessMode)
     )
   }
 
