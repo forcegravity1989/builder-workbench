@@ -7,7 +7,7 @@ import {
 } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-group.test-fixture'
 import { openDetectedFilePath } from './terminal-file-open-routing'
-import { openLinkedFile } from './terminal-file-link-editor-open'
+import { openLinkedFileInEditor } from './terminal-file-link-editor-open'
 import type * as EditorOpenModule from './terminal-file-link-editor-open'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
 import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
@@ -43,7 +43,11 @@ vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
 }))
 vi.mock('./terminal-file-link-editor-open', async (original) => ({
   ...(await original<typeof EditorOpenModule>()),
-  openLinkedFile: vi.fn(() => true)
+  openLinkedFileInEditor: vi.fn(() => ({
+    fileId: 'notes',
+    viewStateId: 'notes-view',
+    groupId: 'source'
+  }))
 }))
 vi.mock('./terminal-file-link-browser-open', () => ({
   openTerminalHtmlFileInBrowser: vi.fn(() => true)
@@ -101,11 +105,11 @@ it.each([
       ...(html ? { browserDestination: 'orca' as const } : {})
     })
     await vi.waitFor(() =>
-      expect(html ? openTerminalHtmlFileInBrowser : openLinkedFile).toHaveBeenCalledOnce()
+      expect(html ? openTerminalHtmlFileInBrowser : openLinkedFileInEditor).toHaveBeenCalledOnce()
     )
     const intent = html
       ? vi.mocked(openTerminalHtmlFileInBrowser).mock.calls[0]![0].linkContext!.linkIntent!
-      : vi.mocked(openLinkedFile).mock.calls[0]![1]!
+      : vi.mocked(openLinkedFileInEditor).mock.calls[0]![1]!
     expect(intent.sourceTabId).toBe('chat')
     expect(intent.targetGroupId).toBe(side ? undefined : 'source')
     expect(
@@ -118,7 +122,7 @@ it.each([
           }
         : { kind: 'group', groupId: 'source' }
     )
-    expect(html ? openLinkedFile : openTerminalHtmlFileInBrowser).not.toHaveBeenCalled()
+    expect(html ? openLinkedFileInEditor : openTerminalHtmlFileInBrowser).not.toHaveBeenCalled()
   }
 )
 
@@ -163,11 +167,11 @@ it('a superseded default-current-group chat click never opens an old target', as
   openDetectedFilePath('/repo/old.md', null, null, deps)
   await vi.waitFor(() => expect(resolveOld).toBeTypeOf('function'))
   openDetectedFilePath('/repo/new.md', null, null, deps)
-  await vi.waitFor(() => expect(openLinkedFile).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(openLinkedFileInEditor).toHaveBeenCalledOnce())
   resolveOld({ isDirectory: false, escapesWorktree: false })
   await Promise.resolve()
-  expect(openLinkedFile).toHaveBeenCalledOnce()
-  expect(vi.mocked(openLinkedFile).mock.calls[0]![0].filePath).toBe('/repo/new.md')
+  expect(openLinkedFileInEditor).toHaveBeenCalledOnce()
+  expect(vi.mocked(openLinkedFileInEditor).mock.calls[0]![0].filePath).toBe('/repo/new.md')
 })
 
 it('chat HTML offers the built-in Orca browser first, terminal keeps the system browser first', () => {

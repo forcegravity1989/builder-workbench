@@ -20,11 +20,13 @@ export const AGENT_KIND_VALUES = [
   'opencode',
   'opencode2',
   'mimo-code',
+  'minimax-code',
   'pi',
   'omp',
   'prime-agent',
   'qoder',
   'qoder-cn',
+  'gemini',
   'antigravity',
   'aider',
   'goose',
@@ -54,6 +56,7 @@ export const AGENT_KIND_VALUES = [
   'trae',
   'muse',
   'dsh',
+  'reasonix',
   'zcode',
   'other'
 ] as const
@@ -211,10 +214,10 @@ export const SETTINGS_CHANGED_WHITELIST = [
   'experimentalActivity',
   'experimentalActivityCenter',
   'experimentalAgentDashboardPopout',
-  'experimentalTerminalAttention',
   'experimentalAgentHibernation',
   'experimentalEphemeralVms',
-  'botsEnabled'
+  'botsEnabled',
+  'geminiCliOAuthEnabled'
 ] as const satisfies readonly BooleanGlobalSettingsKey[]
 export const settingsChangedKeySchema = lazyZodSchema(() => z.enum(SETTINGS_CHANGED_WHITELIST))
 export type SettingsChangedKey = z.infer<typeof settingsChangedKeySchema>

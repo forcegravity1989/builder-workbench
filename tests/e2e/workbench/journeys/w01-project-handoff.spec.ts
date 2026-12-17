@@ -1,13 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { readDirectionResult, runDirectionJourney } from '../../helpers/workbench-direction'
-import { test as baseTest, expect } from '../../helpers/workbench-app'
-import { getGoldenStubAgentLaunchEnv } from '../../helpers/golden-stub-agent'
-import { emitCodexHookStatus, readHookEndpoint } from '../../helpers/agent-hook-endpoint'
-import { ensureTerminalVisible } from '../../helpers/store'
-import { waitForActivePaneHookDescriptor } from '../../helpers/terminal'
-import { writeWindowsCliLaunchers } from '../../helpers/windows-cli-launchers'
+import { readDirectionResult, runDirectionJourney } from '../../app-fixtures/workbench-direction'
+import { test as baseTest, expect } from '../../app-fixtures/workbench-app'
+import { getGoldenStubAgentLaunchEnv } from '../../app-fixtures/golden-stub-agent'
+import { emitCodexHookStatus, readHookEndpoint } from '../../app-fixtures/agent-hook-endpoint'
+import { ensureTerminalVisible } from '../../desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from '../../terminal/input/terminal-active-pane'
+import { writeWindowsCliLaunchers } from '../../app-fixtures/windows-cli-launchers'
 
 const test = baseTest.extend({
   launchEnv: async ({ launchEnv }, provide, testInfo) => {

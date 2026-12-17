@@ -18,7 +18,6 @@ import {
 import { refuseUnknownNamedZone } from './automation-timezone-param'
 import {
   AutomationPrecheck,
-  AutomationId,
   AutomationSchedule,
   AutomationWorkspaceMode,
   Destination,
@@ -31,17 +30,6 @@ import {
 } from './automation-selector-params'
 
 export * from './automation-selector-params'
-
-export const MAX_AUTOMATION_ONE_SHOT_PROMPT_CHARS = 32_000
-
-export const AutomationRunNow = lazyZodSchema(() =>
-  AutomationId.extend({
-    oneShotPrompt: OptionalPlainString.refine(
-      (value) => value === undefined || value.length <= MAX_AUTOMATION_ONE_SHOT_PROMPT_CHARS,
-      { message: 'One-shot prompt is too large' }
-    )
-  })
-)
 
 // Why strict: null or a non-string must fail rather than fall back to "omitted", which preserves.
 const ExtraAgentArgs = lazyZodSchema(() =>

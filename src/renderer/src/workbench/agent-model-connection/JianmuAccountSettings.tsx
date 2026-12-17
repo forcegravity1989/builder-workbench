@@ -90,7 +90,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
       setStatus(result.value)
       toast.success('已退出建木。', {
         id,
-        description: '已接入的代理未改动，可到代理页解除或重新接入。'
+        description: '已接入的智能体未改动，可到「智能体」页解除或重新接入。'
       })
     } else {
       toast.error('未能退出建木。', { id, description: '请重试。' })
@@ -131,7 +131,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
       ) : (
         <AccountWelcomeCard
           title="登录建木"
-          body="登录建木后，Monica 可为内置模型供应商读取你的个人 API 密钥。"
+          body="登录建木后，Monica 可为内置模型提供商读取你的个人 API 密钥。"
           reuse={{ label: '从系统浏览器复用登录' }}
           reuseTooltip="建木暂不支持从系统浏览器复用登录。请使用建木官方登录页。"
           manual={
@@ -146,7 +146,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
         busy={signingOut}
         onOpenChange={setSignOutOpen}
         title="退出建木登录？"
-        description="只退出当前 Monica 档案中的建木账户，不会修改已接入的代理。"
+        description="只退出当前 Monica 档案中的建木账户，不会修改已接入的智能体。"
         cancel="取消"
         confirm={{ label: '退出登录', run: () => void signOut() }}
       />

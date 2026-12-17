@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -60,7 +61,7 @@ export function OverviewPage(): React.JSX.Element {
   const activeRepoId = activeRepo?.id ?? null
   const hostId = activeRepo ? getRepoExecutionHostId(activeRepo) : null
   const registeredWorktrees = useAppStore((s) =>
-    activeRepoId ? s.worktreesByRepo[activeRepoId] : undefined
+    activeRepoId ? selectWorktreesByRepo(s)[activeRepoId] : undefined
   )
   const repoWorktrees = useMemo(() => {
     if (!activeRepoId || !hostId) {

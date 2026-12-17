@@ -15,9 +15,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useBots } from '@/lib/bot-catalog'
-import { openBotGroup } from '@/lib/bot-group-catalog'
 import { refreshBotGroups } from '@/lib/bot-group-list'
+import { openCreatedBotGroup } from './bot-create-open'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
 import type { Bot } from '../../../../shared/bot-types'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
 import { useBotPurposes } from './use-bot-purposes'
@@ -33,18 +34,21 @@ import {
   botGroupUnchanged
 } from '../../../../shared/bots/bot-group-pick'
 import { useBotGroupDelete } from './use-bot-group-delete'
-import { toast } from 'sonner'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 
 export function BotGroupMembersDialog({
   group,
+  availableBots,
   onClose
 }: {
   group?: BotGroup
+  /** Scopes selectable bots to one window when creating a group inside a popped-out bot window. */
+  availableBots?: readonly Bot[]
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const listedBots = useBots()
+  const allListedBots = useBots()
+  const listedBots = availableBots ?? allListedBots
   const crossHost = useBotGroupMembersCrossHost(listedBots, group)
   const { allBots, savedKeys, selected, perspectiveLoading } = crossHost
   const manyHosts = useMemo(
@@ -116,7 +120,7 @@ export function BotGroupMembersDialog({
       await refreshBotGroups()
       onClose()
       if (openedAsNew) {
-        openCreatedGroup(saved)
+        openCreatedBotGroup(saved)
       }
     } catch (error) {
       setError(botErrorText(error))
@@ -310,28 +314,6 @@ export function BotGroupMembersDialog({
   )
 }
 
-/** Opens a group just made. It exists now, so a failed open is a toast with Retry: pressing
- *  Create again would make a second group. */
-function openCreatedGroup(group: BotGroup): void {
-  void openBotGroup(group).catch((error: unknown) =>
-    toast.error(
-      translate('bots.groups.createdNotOpened', 'Created “{{name}}”, but couldn’t open it.', {
-        name: group.name
-      }),
-      {
-        id: `bot-group-open:${group.id}`,
-        description: botErrorText(error),
-        // Time to read which computer and reach Retry.
-        duration: 10000,
-        action: {
-          label: translate('bots.groups.retryOpen', 'Retry'),
-          onClick: () => openCreatedGroup(group)
-        }
-      }
-    )
-  )
-}
-
 /** The shared suggestion, in this client's words. */
 export function suggestGroupName(names: readonly string[]): string | null {
   const suggestion = botGroupNameSuggestion(names)
@@ -344,7 +326,7 @@ export function suggestGroupName(names: readonly string[]): string | null {
       : suggestion.key === 'suggestThree'
         ? translate('bots.groups.suggestThree', '{{a}}, {{b}} & {{c}}', suggestion.values)
         : translate('bots.groups.suggestMore', '{{a}}, {{b}} & {{count}} more', suggestion.values)
-  return text.slice(0, BOT_GROUP_NAME_MAX_LENGTH)
+  return sliceAtCodeUnitLimit(text, BOT_GROUP_NAME_MAX_LENGTH)
 }
 
 function missingText(missing: ReturnType<typeof botGroupMissing>): string | null {

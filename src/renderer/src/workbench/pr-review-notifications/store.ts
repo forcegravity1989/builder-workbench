@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { notifyWorkbenchError } from '../error-feedback'
 import { useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
@@ -258,12 +259,14 @@ export function installReviewNotificationListeners(
       reading = false
     }
   }
-  void sync()
-  const timer = window.setInterval(() => void sync(), 5000)
+  const stopPolling = installWindowVisibilityInterval({
+    run: () => void sync(),
+    intervalMs: 5000
+  })
   window.addEventListener('focus', sync)
   return () => {
     stopped = true
-    window.clearInterval(timer)
+    stopPolling()
     window.removeEventListener('focus', sync)
   }
 }

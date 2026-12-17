@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -8,7 +9,7 @@ import {
   type PrototypeReviewAnnotation
 } from '../../shared/workbench/prototype-review-annotation'
 
-const AnnotationListSchema = z.array(PrototypeReviewAnnotationSchema)
+const AnnotationListSchema = lazyZodSchema(() => z.array(PrototypeReviewAnnotationSchema))
 // Why: any connected member may submit, so one document's notes are bounded.
 const MAX_ANNOTATIONS_PER_DOCUMENT = 200
 // Why: a member can name any document, so the number of documents holding notes is bounded too.

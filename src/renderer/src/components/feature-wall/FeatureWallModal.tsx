@@ -11,13 +11,14 @@ import { useAppStore } from '@/store/index'
 import { FeatureWallTourSurface } from './FeatureWallTourSurface'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
 
 export default function FeatureWallModal(): JSX.Element | null {
   const t = useTranslate()
   const workbenchCatalog = isWorkbenchShell()
   const activeModal = useAppStore((s) => s.activeModal)
   const modalData = useAppStore((s) => s.modalData)
-  const closeModal = useAppStore((s) => s.closeModal)
+  const closeModal = appStoreActions.closeModal
   const isOpen = activeModal === 'feature-wall'
   const source = getFeatureWallOpenSource(modalData)
 

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 /**
  * The self-hosted service's per-share cap (`BW_SHARE_MAX_BYTES`, default in
@@ -6,9 +7,11 @@ import { z } from 'zod'
  */
 export const SHARE_MAX_CONTENT_BYTES = 200 * 1024 * 1024
 
-export const ShareSourceSchema = z.object({ sourceKey: z.string().min(1).max(8192) }).strict()
+export const ShareSourceSchema = lazyZodSchema(() =>
+  z.object({ sourceKey: z.string().min(1).max(8192) }).strict()
+)
 
-export const ShareListSchema = z.object({}).strict()
+export const ShareListSchema = lazyZodSchema(() => z.object({}).strict())
 
 /**
  * The service answers 400 when a name carries a control character (`services/bw-share/src/payload.mjs`),
@@ -26,23 +29,25 @@ function hasControlCharacter(value: string): boolean {
 
 const PRINTABLE_NAME_MESSAGE = 'must not contain control characters'
 
-export const SharePublishSchema = z
-  .object({
-    sourceKey: z.string().min(1).max(8192),
-    previewGrantId: z.string().min(1).max(128).optional(),
-    content: z.string().min(1),
-    fileName: z
-      .string()
-      .min(1)
-      .max(255)
-      .refine((value) => !hasControlCharacter(value), `fileName ${PRINTABLE_NAME_MESSAGE}`),
-    title: z
-      .string()
-      .max(200)
-      .refine((value) => !hasControlCharacter(value), `title ${PRINTABLE_NAME_MESSAGE}`)
-      .optional()
-  })
-  .strict()
+export const SharePublishSchema = lazyZodSchema(() =>
+  z
+    .object({
+      sourceKey: z.string().min(1).max(8192),
+      previewGrantId: z.string().min(1).max(128).optional(),
+      content: z.string().min(1),
+      fileName: z
+        .string()
+        .min(1)
+        .max(255)
+        .refine((value) => !hasControlCharacter(value), `fileName ${PRINTABLE_NAME_MESSAGE}`),
+      title: z
+        .string()
+        .max(200)
+        .refine((value) => !hasControlCharacter(value), `title ${PRINTABLE_NAME_MESSAGE}`)
+        .optional()
+    })
+    .strict()
+)
 
 export type ShareRecordView = {
   id: string

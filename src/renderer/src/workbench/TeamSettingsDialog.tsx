@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Plus, Save, UsersRound, X } from 'lucide-react'
 import type { TeamDirectory } from '../../../shared/team-directory'
@@ -350,9 +351,11 @@ export function TeamSettingsDialog({
       notifyTeamDirectoryChanged()
       for (const repo of selected) {
         if (repo.projectVisibility !== 'team') {
-          const updated = await useAppStore
-            .getState()
-            .updateRepo(repo.id, { projectVisibility: 'team' }, { hostId: 'local' })
+          const updated = await appStoreActions.updateRepo(
+            repo.id,
+            { projectVisibility: 'team' },
+            { hostId: 'local' }
+          )
           if (!updated) {
             throw new Error('群目录已保存，但本机项目类型未更新。')
           }

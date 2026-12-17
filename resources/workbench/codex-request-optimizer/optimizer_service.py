@@ -19,6 +19,7 @@ from request_activity import Activity
 from proxy_retry import ActiveRetries, ProxyRetry
 from request_diagnostics import RequestDiagnostics
 from optimizer_sharing import sharing_control
+from sharing_resume import restore_choices
 from optimizer_windows import run_at_login, uninstall_requested
 from packet_inspector.analyzer import MAX_BODY
 from packet_inspector.provider_defaults import native_upstream, provider_auth
@@ -66,6 +67,9 @@ class MonicaServer(InspectorServer):
         self.control_lock = threading.Lock()
         super().__init__(address, directory, config, periodic_update_checks=False)
         self.RequestHandlerClass = MonicaHandler
+        self.sharing_errors = set()
+        if not uninstall_requested():
+            restore_choices(self)
 
     def service_actions(self):
         # Upstream service_actions marks ConnectionResume ready and would run a
@@ -77,7 +81,7 @@ class MonicaServer(InspectorServer):
         if uninstall_requested():
             with self.control_lock:
                 try:
-                    self.apply({"enabled": False})
+                    self.apply({"enabled": False}, uninstall=True)
                     run_at_login(self.data_dir, None, False)
                 except (OSError, ValueError, RuntimeError):
                     return  # A shared config may be in use; retry restoration before retiring.
@@ -152,7 +156,7 @@ class MonicaServer(InspectorServer):
             self.link.restore()
             raise
 
-    def apply(self, patch):
+    def apply(self, patch, *, uninstall=False):
         previous = self.snapshot()
         target = {**previous, **patch}
         if (set(target) != set(DEFAULTS) or type(target["enabled"]) is not bool
@@ -180,6 +184,7 @@ class MonicaServer(InspectorServer):
                 with change:
                     self.save_settings({
                         **self.settings, "auto_detect_providers": on,
+                        **({} if on or uninstall else {"monica_sharing": {}}),
                         "budget_bytes": target["budgetBytes"],
                         "packet_size_protection_enabled": on,
                         "auto_zstd_level_enabled": on, "auto_image_zstd_level_enabled": on,
@@ -196,7 +201,10 @@ class MonicaServer(InspectorServer):
                 self.save_settings(old_settings)
                 raise
         if not on:
+            self.sharing_errors.clear()
             self.request_diagnostics.snapshot(False)
+        elif newly_connected:
+            restore_choices(self)
         return self.snapshot()
 
 
@@ -265,6 +273,8 @@ class MonicaHandler(Handler):
                     except OSError:
                         pass  # The 508 was already sent; the peer can stop uploading.
             return
+        if self.server.sharing_errors:
+            return self._json(503, {"error": "sharing_restore_failed"})
         prefix = urlsplit(self.server.endpoint).path
         path = urlsplit(self.path).path
         sharing_prefix = urlsplit(self.server.sharing.client_endpoint).path

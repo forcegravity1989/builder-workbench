@@ -74,6 +74,7 @@ export function useNativeChatSelectedHistory({
         release.current = null
         owesTrim.current = false
       },
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- Changing the source or its owner releases the previous retention.
       [retainHistory, sourceKey]
     )
   )
