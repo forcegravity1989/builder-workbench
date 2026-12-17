@@ -52,6 +52,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
       return this.canProceedWithInstall(pendingVersion, trigger)
     }
     if (this.deferHeadlessServeInstall('install', pendingVersion)) {
+      this.resetQuitForUpdateState()
       return
     }
     const linuxPackageType = getLinuxPackageType()
@@ -61,6 +62,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         version: pendingVersion || null
       })
       // The preload prepares renderer state before invoking; explicitly release it when main refuses.
+      this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
       return
     }
@@ -71,6 +73,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         { level: 'warn', message: 'Linux package marker is unusable; native install blocked' }
       )
       // The preload prepares renderer state before invoking; release it when the marker is unknown.
+      this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
       this.sendInstallFailureStatus({
         state: 'error',
@@ -114,7 +117,15 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         await this.runBeforeUpdateQuitCleanup()
         preparingProfile = false
         span.addEvent('pre_quit_cleanup_done')
-        if (trigger !== 'manual' && !(await this.prepareRendererForInstall(pendingVersion))) {
+        if (!canProceed()) {
+          return
+        }
+        const windowsStillPrepared = await this.prepareRenderersForInstall(trigger)
+        if (!this.quitAndInstallInProgress) {
+          return
+        }
+        if (!windowsStillPrepared) {
+          this.reportInstallCheckpointFailure(pendingVersion)
           return
         }
         if (!canProceed()) {
@@ -123,14 +134,15 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         await commitServeSupervisorPark(() => getMacUpdateRunningInstances())
         // Deferred staging begins inside the native install call below.
         await (this.isMacStagingDeferredToInstall() ? prepareThisProcessShipItStaging() : null)
-        recordUpdaterLifecycle('quit_and_install_invoking_native', {
-          version: pendingVersion || null
-        })
         // Recovery may have cleared the handoff; never invoke installation afterward.
         if (!this.quitAndInstallInProgress) {
           return
         }
         if (!canProceed()) {
+          return
+        }
+        if (!windowsStillPrepared()) {
+          this.reportInstallCheckpointFailure(pendingVersion)
           return
         }
         if (
@@ -154,6 +166,9 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
           return
         }
 
+        recordUpdaterLifecycle('quit_and_install_invoking_native', {
+          version: pendingVersion || null
+        })
         // Mark before native invoke so synchronous errors can recover; pre-native errors cannot.
         setMacInstallPreflightInProgress(false)
         this.quitAndInstallNativeInvoked = true

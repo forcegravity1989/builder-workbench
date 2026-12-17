@@ -1,3 +1,4 @@
+import { fullAppWindows } from '../../window/app-window-registry'
 import { app } from 'electron'
 import { loadElectronAutoUpdater, type ElectronAutoUpdater } from '../electron-updater-loader'
 import { statusesEqual } from '../releases/updater-fallback'
@@ -278,7 +279,7 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
       // Deliver forced status before a queued check starts the next cycle.
       if (options?.force) {
         this.currentStatus = decoratedStatus
-        this.sendToMainWindow('updater:status', decoratedStatus)
+        this.sendStatusToWindows(decoratedStatus)
       }
       this.launchPendingUserInitiatedCheckAfterInFlight(pendingUserInitiatedCheckOptions)
       return
@@ -287,7 +288,21 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
       return
     }
     this.currentStatus = decoratedStatus
-    this.sendToMainWindow('updater:status', decoratedStatus)
+    this.sendStatusToWindows(decoratedStatus)
+  }
+
+  private sendStatusToWindows(status: UpdateStatus): void {
+    const main = this.getMainWindow()
+    this.sendToMainWindow('updater:status', status)
+    for (const { window } of fullAppWindows()) {
+      if (window !== main) {
+        try {
+          window.webContents.send('updater:status', status)
+        } catch {
+          // Renderer teardown may race delivery.
+        }
+      }
+    }
   }
 
   protected abstract finishActiveUpdateCheckAttempt(): void

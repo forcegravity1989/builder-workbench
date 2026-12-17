@@ -331,6 +331,13 @@ jobs:
           src/main/updater/releases/remote-server-release-policy.test.ts
           src/main/updater/resumable-update-download.test.ts
           src/main/updater/lifecycle/updater-off-and-rollout.test.ts
+          src/main/ipc/renderer-shutdown-checkpoint.test.ts
+          src/main/window/app-window-registry.test.ts
+          src/main/updater/lifecycle/updater-automatic-install-hold.test.ts
+          src/main/updater/lifecycle/main-window-updater.test.ts
+          src/preload/renderer/restart/renderer-restart-wiring.test.ts
+          src/main/window/ownership/secondary-full-window-opener.test.ts
+          src/shared/sidebar-list/project-window-scope.test.ts
           src/renderer/src/components/maintenance/update-card/UpdateCard.install-error.test.tsx
           src/renderer/src/components/maintenance/update-card/UpdateCard.test.tsx
           src/renderer/src/components/automations/AutomationsPage.editor-request.test.tsx

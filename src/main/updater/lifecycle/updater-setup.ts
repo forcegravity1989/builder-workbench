@@ -1,5 +1,4 @@
-import { app } from 'electron'
-import type { BrowserWindow } from 'electron'
+import { app, type BrowserWindow, type WebContents } from 'electron'
 import {
   MAIN_RELEASE_REPO,
   type ReleaseBuild,
@@ -98,9 +97,10 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
   override quitAndInstall(
     trigger: UpdateInstallTrigger,
-    isCurrentTeamRestart?: () => boolean
+    isCurrentTeamRestart?: () => boolean,
+    sender?: WebContents
   ): QuitAndInstallAdmission {
-    return super.quitAndInstall(trigger, isCurrentTeamRestart)
+    return super.quitAndInstall(trigger, isCurrentTeamRestart, sender)
   }
 
   isQuittingForUpdate(): boolean {
@@ -233,7 +233,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
       autoUpdater.setFeedURL(
-        getGenericUpdateFeedOptions(`https://github.com/${MAIN_RELEASE_REPO}/releases/latest/download`)
+        getGenericUpdateFeedOptions(
+          `https://github.com/${MAIN_RELEASE_REPO}/releases/latest/download`
+        )
       )
     }
     if (this.autoUpdaterInitialized) {

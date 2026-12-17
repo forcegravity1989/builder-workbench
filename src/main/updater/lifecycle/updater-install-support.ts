@@ -1,7 +1,8 @@
 import { hasAutomaticInstallBlockingWork } from './automatic-install-blocking-work'
 import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
-import { app } from 'electron'
+import { app, type WebContents } from 'electron'
+import { fullAppWindows } from '../../window/app-window-registry'
 import {
   updaterCodedMessage,
   type UpdaterCodedMessage
@@ -195,23 +196,90 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
 
   protected abstract isRequiredTeamUpdate(version: string): boolean
 
-  protected async prepareRendererForInstall(version: string): Promise<boolean> {
-    const window = this.getMainWindow()
-    if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
-      this.cancelRendererInstallPreparation = await prepareRendererForUpdate(window.webContents)
-      if (!this.cancelRendererInstallPreparation) {
-        this.resetQuitForUpdateState()
-        this.sendInstallFailureStatus({
-          state: 'error',
-          version,
-          retryAction: 'install',
-          ...(this.canInstallOnNormalQuit(version) ? { installOnQuit: true } : {}),
-          ...updaterCodedMessage('automaticInstallCheckpointFailed')
-        })
-        return false
+  protected trackInstallDocument(contents: WebContents): {
+    isValid: () => boolean
+    dispose: () => void
+  } {
+    let valid = true
+    const invalidate = (): void => {
+      valid = false
+    }
+    const onNavigate = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
+      if (details.isMainFrame && !details.isSameDocument) {
+        invalidate()
       }
     }
-    return true
+    contents.on('did-start-navigation', onNavigate)
+    contents.on('render-process-gone', invalidate)
+    return {
+      isValid: () => valid,
+      dispose: () => {
+        contents.off('did-start-navigation', onNavigate)
+        contents.off('render-process-gone', invalidate)
+      }
+    }
+  }
+
+  protected async prepareRenderersForInstall(
+    trigger: UpdateInstallTrigger
+  ): Promise<(() => boolean) | null> {
+    const sender = trigger === 'manual' ? this.manualInstallSender : undefined
+    const currentWindows = () => {
+      const windows = fullAppWindows().map(({ window }) => window.webContents)
+      const main = this.getMainWindow()
+      if (
+        main &&
+        !main.isDestroyed() &&
+        !main.webContents.isDestroyed() &&
+        !windows.includes(main.webContents)
+      ) {
+        windows.push(main.webContents)
+      }
+      return windows
+    }
+    const windows = currentWindows()
+    const documents = new Map(
+      windows.map((contents) => [
+        contents,
+        contents === sender && this.manualInstallDocument
+          ? this.manualInstallDocument
+          : this.trackInstallDocument(contents)
+      ])
+    )
+    // The requesting renderer already completed its own checkpoint or explicitly discarded its draft.
+    const outcomes = await Promise.allSettled(
+      windows.filter((contents) => contents !== sender).map(prepareRendererForUpdate)
+    )
+    const cancel = () => {
+      for (const document of documents.values()) {
+        document.dispose()
+      }
+      for (const outcome of outcomes) {
+        if (outcome.status === 'fulfilled') {
+          outcome.value?.()
+        }
+      }
+    }
+    if (
+      !this.quitAndInstallInProgress ||
+      outcomes.some((outcome) => outcome.status === 'rejected' || !outcome.value)
+    ) {
+      cancel()
+      return null
+    }
+    this.cancelRendererInstallPreparation = cancel
+    return () => currentWindows().every((contents) => documents.get(contents)?.isValid())
+  }
+
+  protected reportInstallCheckpointFailure(version: string): void {
+    this.resetQuitForUpdateState()
+    this.sendInstallFailureStatus({
+      state: 'error',
+      version,
+      retryAction: 'install',
+      ...(this.canInstallOnNormalQuit(version) ? { installOnQuit: true } : {}),
+      ...updaterCodedMessage('automaticInstallCheckpointFailed')
+    })
   }
 
   protected cancelAutomaticInstall(version: string): void {
@@ -220,6 +288,17 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   protected resetQuitForUpdateState(): void {
+    const sender = this.manualInstallSender
+    this.manualInstallSender = undefined
+    this.manualInstallDocument?.dispose()
+    this.manualInstallDocument = undefined
+    if (sender && !sender.isDestroyed()) {
+      try {
+        sender.send('updater:quitAndInstallAborted')
+      } catch {
+        // The requesting renderer may disappear during recovery.
+      }
+    }
     this.cancelRendererInstallPreparation?.()
     this.cancelRendererInstallPreparation = null
     this.quitAndInstallInProgress = false

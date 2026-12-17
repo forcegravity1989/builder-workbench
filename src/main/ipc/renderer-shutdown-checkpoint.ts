@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, type WebContents, type WebFrameMain } from 'electron'
 import { MAIN_WINDOW_KEY } from '../../shared/window-ownership/window-claims'
 import type { WindowWriteAttribution } from '../observability/window-write-attribution'
 import { hasFullTrustWindow, windowOfSender } from '../window/app-window-registry'
@@ -13,9 +13,19 @@ export function registerRendererShutdownCheckpointHandler(
   checkpoints: RendererShutdownCheckpointService
 ): void {
   // beforeunload cannot await; sync reply confirms staging while navigation paths separately join durability.
-  let pendingCheckpoint: Promise<ShutdownCheckpointResult> = Promise.resolve({ ok: true })
+  // Windows stage concurrently during installation. A later save in another window
+  // must never stand in for this document's durability result.
+  const pending = new WeakMap<
+    WebContents,
+    { frame: WebFrameMain; durable: Promise<ShutdownCheckpointResult> }
+  >()
 
   ipcMain.on('app:stage-before-unload-sync', (event, args: RendererShutdownCapture) => {
+    const frame = event.senderFrame
+    if (!frame || frame !== event.sender.mainFrame) {
+      event.returnValue = { ok: false, error: 'Unauthorized shutdown checkpoint frame' }
+      return
+    }
     const sender = windowOfSender(event.sender)
     const writer: WindowWriteAttribution | null = sender
       ? sender.trust === 'full'
@@ -36,7 +46,7 @@ export function registerRendererShutdownCheckpointHandler(
       staged = { ok: false, error: 'Unauthorized shutdown checkpoint sender' }
     } else {
       const result = checkpoints.stage(args, writer.windowKey, writer)
-      pendingCheckpoint = result.durable
+      pending.set(event.sender, { frame, durable: result.durable })
       staged = result.staged
     }
     event.returnValue = staged
@@ -44,6 +54,17 @@ export function registerRendererShutdownCheckpointHandler(
 
   ipcMain.handle(
     'app:await-before-unload-checkpoint',
-    (): Promise<ShutdownCheckpointResult> => pendingCheckpoint
+    async (event): Promise<ShutdownCheckpointResult> => {
+      const frame = event.senderFrame
+      if (!frame || frame !== event.sender.mainFrame) {
+        return { ok: false }
+      }
+      const stage = pending.get(event.sender)
+      // A fresh window can close before the persistence listener has mounted.
+      if (!stage) {
+        return { ok: true }
+      }
+      return stage.frame === frame ? stage.durable : { ok: false }
+    }
   )
 }

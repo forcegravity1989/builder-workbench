@@ -30,6 +30,7 @@ import {
   resolveInitialSecondaryWindowChromeUI
 } from './secondary-window-initial-bounds'
 import { seedMovedBotsFoldState } from './bot-fold-carryover-sync'
+import { installNativeUnloadCoordinator } from '../renderer-relays/native-unload-coordinator'
 import { installSecondaryWindowQuitCloseLifecycle } from './secondary-window-quit-close'
 
 export function seedAndResolveNewSecondaryWindowBounds(params: {
@@ -121,6 +122,7 @@ export function createSecondaryFullWindowOpener(deps: {
       return
     }
     wiredCloseWindows.add(window)
+    installNativeUnloadCoordinator(window)
     const quitClose = installSecondaryWindowQuitCloseLifecycle({
       window,
       isQuitting,

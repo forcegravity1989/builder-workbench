@@ -249,9 +249,9 @@ export function createBuiltInProviders(
   return {
     has: (id: string) => find(id) !== undefined,
     invalidate,
-    async list() {
+    async list(initializeCatalog = true) {
       await refreshCredentials()
-      const entries = await initialize()
+      const entries = await (initializeCatalog ? initialize() : store.listBuiltIns())
       return {
         providers: specs.flatMap((spec) => {
           const entry = entries.find(({ id }) => id === spec.id)

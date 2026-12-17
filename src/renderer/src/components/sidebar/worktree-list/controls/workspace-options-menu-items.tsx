@@ -353,7 +353,7 @@ export function WorkspaceOptionsMenuItems({
           {section === 'filters' && (
             <>
               <MergeWorkspaceHostsOption />
-              <VersionDirectoryOption />
+              {!projectScoped && <VersionDirectoryOption />}
             </>
           )}
           {options.map((option) => {

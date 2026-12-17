@@ -5,7 +5,7 @@ import type {
   UpdateCheckOptions
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
-import { isFullTrustUIRenderer } from '../../ipc/ui'
+import { isFullTrustUIRenderer, isFullTrustUIRendererMainFrame } from '../../ipc/ui'
 import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
@@ -41,9 +41,13 @@ export function registerUpdaterHandlers(): void {
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
   })
   ipcMain.handle('updater:download', async () => (await loadUpdaterService()).downloadUpdate())
-  ipcMain.handle('updater:quitAndInstall', async () =>
-    (await loadUpdaterService()).quitAndInstall()
-  )
+  ipcMain.handle('updater:quitAndInstall', async (event) => {
+    const service = await loadUpdaterService()
+    if (!isFullTrustUIRendererMainFrame(event)) {
+      throw new Error('Unauthorized updater install sender')
+    }
+    return service.quitAndInstall(event.sender)
+  })
   ipcMain.handle('updater:getInstallReadiness', async (_event, expectedVersion?: unknown) =>
     (await loadUpdaterService()).getInstallReadiness(
       typeof expectedVersion === 'string' ? expectedVersion : undefined

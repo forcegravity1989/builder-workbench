@@ -58,6 +58,10 @@ export function registerRendererRestartIpcRelays(
 // caller, so reopening Settings or clicking another surface can't start a second preparation.
 const updaterInstallsInFlight = new WeakMap<EventTarget, Promise<QuitAndInstallAdmission>>()
 
+export function isUpdaterInstallInFlight(eventTarget: EventTarget): boolean {
+  return updaterInstallsInFlight.has(eventTarget)
+}
+
 export function prepareAndInvokeUpdaterInstall(
   eventTarget: EventTarget,
   relay: Pick<UpdaterQuitAbortRelay, 'markPrepared' | 'abort'>,

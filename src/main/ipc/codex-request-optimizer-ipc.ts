@@ -16,10 +16,10 @@ import {
   readCodexOptimizerDiagnostics,
   readCodexOptimizerRetries
 } from './codex-optimizer-diagnostics'
-import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
+import { isAppWindowTopFrame } from './renderer-requests/main-renderer-sender-trust'
 
-function assertMainWindow(event: IpcMainInvokeEvent): void {
-  if (!isTrustedBrowserRenderer(event.sender) || event.senderFrame !== event.sender.mainFrame) {
+function assertWindow(event: IpcMainInvokeEvent, scope: 'main' | 'full' = 'main'): void {
+  if (!isAppWindowTopFrame(event, scope)) {
     throw new Error('请在 Monica 主窗口中管理请求优化。')
   }
 }
@@ -93,7 +93,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
     )
   }
   ipcMain.handle('workbench:codex-optimizer:retries', async (event) => {
-    assertMainWindow(event)
+    assertWindow(event, 'full')
     try {
       return await readCodexOptimizerRetries(optimizerDataDirectory())
     } catch {
@@ -102,7 +102,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
     }
   })
   ipcMain.handle('workbench:codex-optimizer:diagnostics', async (event, enabled: unknown) => {
-    assertMainWindow(event)
+    assertWindow(event)
     if (enabled !== undefined && typeof enabled !== 'boolean') {
       throw new Error('无效的请求诊断设置。')
     }
@@ -112,15 +112,19 @@ export function registerCodexRequestOptimizerHandlers(): void {
       throw new Error('无法连接请求优化服务，请稍后重试。')
     }
   })
+  // The CLI get operation can restore the native config or upgrade the relay.
   ipcMain.handle('workbench:codex-optimizer:read', (event) => {
-    assertMainWindow(event)
+    assertWindow(event)
     return optimizerCommand('get')
   })
   ipcMain.handle('workbench:codex-optimizer:sharing', async (event, input: unknown) => {
-    assertMainWindow(event)
+    assertWindow(event, 'full')
     const parsed = CodexOptimizerSharingRequestSchema.safeParse(input)
     if (!parsed.success) {
       throw new Error('Invalid LAN sharing request.')
+    }
+    if (parsed.data.action !== 'read') {
+      assertWindow(event)
     }
     try {
       const result = await callCodexOptimizer(
@@ -134,7 +138,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
     }
   })
   ipcMain.handle('workbench:codex-optimizer:apply', async (event, input: unknown) => {
-    assertMainWindow(event)
+    assertWindow(event)
     const patch = CodexRequestOptimizerPatchSchema.parse(input)
     const flags: string[] = []
     if (patch.enabled !== undefined) {

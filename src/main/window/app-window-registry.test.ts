@@ -27,12 +27,17 @@ import {
   type AppWindowKind,
   type AppWindowsChangeEvent
 } from './app-window-registry'
-import { isFullTrustRendererSender } from '../ipc/renderer-requests/main-renderer-sender-trust'
+import {
+  isAppWindowTopFrame,
+  isFullTrustRendererSender,
+  isPrimaryWindowRendererSender
+} from '../ipc/renderer-requests/main-renderer-sender-trust'
 
 let nextWebContentsId = 1
 
 class FakeWebContents extends EventEmitter {
   readonly id = nextWebContentsId++
+  readonly mainFrame = {}
   destroyed = false
   crashed = false
   type: ReturnType<WebContents['getType']> = 'window'
@@ -194,8 +199,9 @@ describe('app window registry', () => {
     expect(appWindowByKey('main')).toBeNull()
   })
 
-  it('grants full trust only to full windows, never to companions, guests or closed windows', () => {
+  it('limits primary trust to the main window and full trust to app windows', () => {
     const main = open('main')
+    const project = open('project')
     const workspace = open('workspace')
     const dashboard = open('dashboard')
     const guest = new FakeWebContents()
@@ -205,11 +211,30 @@ describe('app window registry', () => {
     expect(isFullTrustRendererSender(workspace.webContents)).toBe(true)
     expect(isFullTrustRendererSender(dashboard.webContents)).toBe(false)
     expect(isFullTrustRendererSender(guest)).toBe(false)
+    expect(isFullTrustRendererSender(project.webContents)).toBe(true)
+    expect(isPrimaryWindowRendererSender(main.webContents)).toBe(true)
+    expect(isPrimaryWindowRendererSender(project.webContents)).toBe(false)
+    expect(isPrimaryWindowRendererSender(workspace.webContents)).toBe(false)
+    expect(isPrimaryWindowRendererSender(dashboard.webContents)).toBe(false)
+    expect(isPrimaryWindowRendererSender(guest)).toBe(false)
+
+    const mainTopFrame = { sender: main.webContents, senderFrame: main.webContents.mainFrame }
+    const projectTopFrame = {
+      sender: project.webContents,
+      senderFrame: project.webContents.mainFrame
+    }
+    expect(isAppWindowTopFrame(mainTopFrame, 'main')).toBe(true)
+    expect(isAppWindowTopFrame(projectTopFrame, 'main')).toBe(false)
+    expect(isAppWindowTopFrame(projectTopFrame, 'full')).toBe(true)
+    expect(isAppWindowTopFrame({ ...mainTopFrame, senderFrame: {} }, 'main')).toBe(false)
+    expect(isAppWindowTopFrame({ ...projectTopFrame, senderFrame: null }, 'full')).toBe(false)
 
     main.close()
     workspace.close()
+    project.close()
     // Packaged builds trust nothing once no full window is registered.
     expect(isFullTrustRendererSender(main.webContents)).toBe(false)
+    expect(isPrimaryWindowRendererSender(main.webContents)).toBe(false)
     expect(isFullTrustRendererSender(dashboard.webContents)).toBe(false)
   })
 
@@ -222,6 +247,7 @@ describe('app window registry', () => {
 
     expect(isFullTrustRendererSender(dashboard.webContents)).toBe(false)
     expect(isFullTrustRendererSender(unregistered)).toBe(true)
+    expect(isPrimaryWindowRendererSender(unregistered)).toBe(false)
   })
 
   it('rejects duplicate or empty window keys and isolates throwing change listeners', () => {

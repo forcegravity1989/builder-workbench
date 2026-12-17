@@ -1,4 +1,4 @@
-import type { BrowserWindow } from 'electron'
+import type { BrowserWindow, WebContents } from 'electron'
 import type {
   InstallReadiness,
   LinuxPackageInstallInstructions,
@@ -79,8 +79,8 @@ export function downloadUpdate(): void {
   updater.downloadUpdate()
 }
 
-export function quitAndInstall(): QuitAndInstallAdmission {
-  return updater.quitAndInstall('manual')
+export function quitAndInstall(sender?: WebContents): QuitAndInstallAdmission {
+  return updater.quitAndInstall('manual', undefined, sender)
 }
 
 export function getInstallReadiness(expectedVersion?: string): InstallReadiness {

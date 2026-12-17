@@ -1,4 +1,6 @@
+import type * as AppWindowRegistry from '../../window/app-window-registry'
 import { EventEmitter } from 'node:events'
+import type { WebContents } from 'electron'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type * as PrereleaseFeed from '../releases/updater-prerelease-feed'
 import { UpdaterSetup } from './updater-setup'
@@ -38,8 +40,16 @@ vi.mock('../releases/updater-prerelease-feed', async (original) => ({
 }))
 vi.mock('./automatic-install-blocking-work', () => ({ hasAutomaticInstallBlockingWork }))
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
+const { fullAppWindows, prepareRendererForUpdate } = vi.hoisted(() => ({
+  fullAppWindows: vi.fn<() => { window: { webContents: WebContents } }[]>(),
+  prepareRendererForUpdate: vi.fn<(contents: WebContents) => Promise<(() => void) | null>>()
+}))
+vi.mock('../../window/app-window-registry', async (original) => ({
+  ...(await original<typeof AppWindowRegistry>()),
+  fullAppWindows
+}))
 vi.mock('../../window/renderer-relays/native-unload-coordinator', () => ({
-  prepareRendererForUpdate: async () => () => {}
+  prepareRendererForUpdate
 }))
 vi.mock('./serve-supervisor-install-park', () => ({
   commitServeSupervisorPark: async () => {},
@@ -58,6 +68,8 @@ describe('automatic install held for live sessions', () => {
     autoUpdater.removeAllListeners()
     nativeUpdater.removeAllListeners()
     autoUpdater.quitAndInstall.mockClear()
+    fullAppWindows.mockReset().mockReturnValue([])
+    prepareRendererForUpdate.mockReset().mockResolvedValue(() => {})
     hasAutomaticInstallBlockingWork.mockReset().mockReturnValue(true)
     autoUpdater.checkForUpdates.mockImplementation(async () => {
       autoUpdater.emit('checking-for-update')
@@ -87,9 +99,60 @@ describe('automatic install held for live sessions', () => {
     })
     expect(held).not.toHaveProperty('installing')
 
+    const secondary = testContents()
+    fullAppWindows.mockReturnValue([{ window: { webContents: secondary } }])
     hasAutomaticInstallBlockingWork.mockReturnValue(false)
     await downloadAutomatically(updater)
+    expect(prepareRendererForUpdate).toHaveBeenCalledWith(secondary)
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledTimes(1)
+  })
+
+  it('aborts a manual install when another window fails to save, then allows a retry', async () => {
+    const updater = new UpdaterSetup()
+    updater.setupAutoUpdater(null, {
+      getAutomaticUpdateMode: () => 'auto',
+      getLastUpdateCheckAt: Date.now
+    })
+    await downloadAutomatically(updater)
+
+    const sender = testContents()
+    const savedWindow = testContents()
+    const failingWindow = testContents()
+    fullAppWindows.mockReturnValue(
+      [sender, savedWindow, failingWindow].map((webContents) => ({ window: { webContents } }))
+    )
+    const cancelSavedWindow = vi.fn()
+    const checkpoint = Promise.withResolvers<null>()
+    prepareRendererForUpdate
+      .mockResolvedValueOnce(cancelSavedWindow)
+      .mockReturnValueOnce(checkpoint.promise)
+
+    expect(updater.quitAndInstall('manual', undefined, sender)).toEqual({ accepted: true })
+    expect(updater.quitAndInstall('manual', undefined, savedWindow)).toEqual({
+      accepted: false,
+      reason: 'busy'
+    })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(prepareRendererForUpdate.mock.calls).toEqual([[savedWindow], [failingWindow]])
+    expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+
+    checkpoint.resolve(null)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cancelSavedWindow).toHaveBeenCalledOnce()
+    expect(sender.send).toHaveBeenCalledWith('updater:quitAndInstallAborted')
+    expect(sender.send).toHaveBeenCalledWith(
+      'updater:status',
+      expect.objectContaining({ state: 'error', retryAction: 'install' })
+    )
+    expect(updater.getUpdateStatus()).toMatchObject({
+      state: 'error',
+      retryAction: 'install'
+    })
+    expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+
+    expect(updater.quitAndInstall('manual', undefined, sender)).toEqual({ accepted: true })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(autoUpdater.quitAndInstall).toHaveBeenCalledOnce()
   })
 })
 
@@ -98,4 +161,12 @@ async function downloadAutomatically(updater: UpdaterSetup): Promise<void> {
   await vi.advanceTimersByTimeAsync(0)
   autoUpdater.emit('update-downloaded', { version: '1.1.0', files: [] })
   await vi.advanceTimersByTimeAsync(1000)
+}
+
+function testContents(): WebContents {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only abort delivery is exercised on these stubs.
+  return Object.assign(new EventEmitter(), {
+    isDestroyed: () => false,
+    send: vi.fn()
+  }) as unknown as WebContents
 }

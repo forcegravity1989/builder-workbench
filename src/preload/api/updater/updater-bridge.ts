@@ -5,7 +5,13 @@ import type {
 } from '../../../shared/updater/update-status-types'
 import type { UpdaterQuitAndInstallOptions } from './updater-api'
 import { prepareAndInvokeUpdaterInstall } from '../../renderer/restart/renderer-restart-wiring'
-import { awaitBeforeUnloadCheckpoint, updaterQuitAbortRelay } from '../../renderer/renderer-runtime'
+import {
+  awaitBeforeUnloadCheckpoint,
+  holdManualUpdateInput,
+  isNativeUpdatePreparationHeld,
+  releaseManualUpdateInput,
+  updaterQuitAbortRelay
+} from '../../renderer/renderer-runtime'
 import type { PreloadApi } from '../../api-types'
 
 export const updaterApi = {
@@ -21,14 +27,22 @@ export const updaterApi = {
     ipcRenderer.invoke('updater:getLinuxPackageInstallInstructions'),
   showLinuxPackage: () => ipcRenderer.invoke('updater:showLinuxPackage'),
   listBuilds: (channel, options) => ipcRenderer.invoke('updater:listBuilds', channel, options),
-  quitAndInstall: (options?: UpdaterQuitAndInstallOptions): Promise<QuitAndInstallAdmission> =>
-    prepareAndInvokeUpdaterInstall(
+  quitAndInstall: (options?: UpdaterQuitAndInstallOptions): Promise<QuitAndInstallAdmission> => {
+    if (isNativeUpdatePreparationHeld()) {
+      return Promise.resolve({ accepted: false, reason: 'busy' })
+    }
+    holdManualUpdateInput()
+    return prepareAndInvokeUpdaterInstall(
       window,
       updaterQuitAbortRelay,
       () => ipcRenderer.invoke('updater:quitAndInstall'),
       awaitBeforeUnloadCheckpoint,
       options
-    ),
+    ).catch((error: unknown) => {
+      releaseManualUpdateInput()
+      throw error
+    })
+  },
   getInstallReadiness: (expectedVersion) =>
     ipcRenderer.invoke('updater:getInstallReadiness', expectedVersion),
 

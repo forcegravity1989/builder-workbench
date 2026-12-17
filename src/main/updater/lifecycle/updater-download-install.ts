@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, type WebContents } from 'electron'
 import {
   beginMacUpdateDownload,
   deferMacQuitUntilInstallerReady,
@@ -26,13 +26,17 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
 
   protected quitAndInstall(
     trigger: UpdateInstallTrigger,
-    isCurrentTeamRestart?: () => boolean
+    isCurrentTeamRestart?: () => boolean,
+    sender?: WebContents
   ): QuitAndInstallAdmission {
     if (this.isBuildSelectionInProgress()) {
       return { accepted: false, reason: 'busy' }
     }
     // The earlier admitted install owns the restart; refusing would abort its renderer preparation.
     if (this.isInstallAlreadyAdmitted()) {
+      if (sender && sender !== this.manualInstallSender) {
+        return { accepted: false, reason: 'busy' }
+      }
       return { accepted: true, deferred: true }
     }
     // A background check can turn a downloaded offer back into `available` or clear it entirely.
@@ -48,6 +52,8 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
     if (this.deferHeadlessServeInstall('install', version)) {
       return { accepted: false, reason: 'unsupported-install' }
     }
+    this.manualInstallSender = sender
+    this.manualInstallDocument = sender ? this.trackInstallDocument(sender) : undefined
     // A queued check must not repoint the feed while native staging or installation is pending.
     this.finishActiveUpdateCheckAttempt()
     this.clearBackgroundCheckLaunchPending()
