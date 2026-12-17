@@ -91,7 +91,7 @@ type OneboxSession = { partition: string; csrf: string }
 export type TeamSpacePage = { options: TeamGroupSpaceOption[]; rawCount: number }
 
 export type TeamGroupIdParse =
-  | { kind: 'group'; groupId: string }
+  | { kind: 'group'; groupId: string; name?: string }
   | { kind: 'no-group' }
   | { kind: 'invalid' }
 
@@ -178,7 +178,10 @@ export function parseTeamGroupId(body: string): TeamGroupIdParse {
   if (!data || typeof data !== 'object') {
     return { kind: 'invalid' }
   }
-  const attributes = (data as { extendedAttributes?: unknown }).extendedAttributes
+  const dataRecord = data as Record<string, unknown>
+  const parsedName = toText(dataRecord.name) || toText(dataRecord.teamName)
+  const name = parsedName && !isMeetingSpaceName(parsedName) ? parsedName : undefined
+  const attributes = dataRecord.extendedAttributes
   if (!Array.isArray(attributes)) {
     return { kind: 'no-group' }
   }
@@ -191,7 +194,9 @@ export function parseTeamGroupId(body: string): TeamGroupIdParse {
       continue
     }
     const groupId = toNumericId(attribute.value)
-    return groupId === null ? { kind: 'no-group' } : { kind: 'group', groupId }
+    return groupId === null
+      ? { kind: 'no-group' }
+      : { kind: 'group', groupId, ...(name ? { name } : {}) }
   }
   return { kind: 'no-group' }
 }
@@ -340,5 +345,10 @@ export async function resolveTeamGroupId(
   if (parsed.kind === 'no-group') {
     return { ok: false, reason: 'not-a-group-space' }
   }
-  return { ok: true, spaceId: normalized, groupId: parsed.groupId }
+  return {
+    ok: true,
+    spaceId: normalized,
+    groupId: parsed.groupId,
+    ...(parsed.name ? { name: parsed.name } : {})
+  }
 }

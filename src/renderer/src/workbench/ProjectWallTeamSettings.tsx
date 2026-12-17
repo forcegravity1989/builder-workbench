@@ -7,6 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { formatTeamDisplayName } from '../../../shared/team-name'
 import { TeamSettingsDialog } from './TeamSettingsDialog'
 import { useTeamBindings, type TeamBinding } from './team-hosts'
 import { WorkbenchIconButton } from './WorkbenchIconButton'
@@ -40,7 +41,7 @@ export function ProjectWallTeamSettings({
           <DropdownMenuContent align="end">
             {teams.map((team) => (
               <DropdownMenuItem key={team.groupId} onSelect={() => showSettings(team)}>
-                <span className="max-w-64 truncate">{team.name || `群 ${team.groupId}`}</span>
+                <span className="max-w-64 truncate">{formatTeamDisplayName(team)}</span>
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />

@@ -13,17 +13,20 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { useAppStore } from '@/store'
 import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-pairing-link-state'
 import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
+import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
 import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsMembers } from './TeamSettingsMembers'
-import { TeamSettingsIdentity } from './TeamSettingsIdentity'
+import { TeamDirectoryFilePreviewDialog, TeamSettingsIdentity } from './TeamSettingsIdentity'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
 import {
   hasTeamBinding,
   notifyTeamDirectoryChanged,
   rememberAdditionalTeamBinding,
   rememberedTeamBinding,
+  rememberedTeamBindingName,
   rememberedTeamBindings,
   rememberTeamBinding,
+  rememberTeamBindingName,
   syncTeamHosts,
   type TeamBinding
 } from './team-hosts'
@@ -187,23 +190,36 @@ export function TeamSettingsDialog({
       ) {
         throw new Error('此 WeLink 群已绑定。')
       }
+      const existingName =
+        name ?? (rememberedTeamBindingName(nextGroupId, nextSpaceId) || savedBinding?.name || '')
       const result = await window.api.teamCollaboration.readDirectory({
         groupId: nextGroupId,
         spaceId: nextSpaceId,
         ...(isolated ? { preview: true } : {}),
-        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' })
+        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' }),
+        resolveName: isPlaceholderTeamName(existingName, nextGroupId)
       })
+      const resolvedName =
+        normalizeTeamName(name, nextGroupId) ||
+        normalizeTeamName(result.groupName, nextGroupId) ||
+        normalizeTeamName(existingName, nextGroupId)
       if (isBindingChange) {
-        const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: name ?? '' }
+        const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: resolvedName }
         if (isolated) {
           rememberAdditionalTeamBinding(next, savedBinding ?? undefined)
         } else {
-          rememberTeamBinding(nextGroupId, nextSpaceId, name)
+          rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
         if (operation === 'bind') {
           return true
         }
         setSavedBinding(next)
+      } else if (resolvedName && rememberTeamBindingName(nextGroupId, nextSpaceId, resolvedName)) {
+        setSavedBinding((current) =>
+          current?.groupId === nextGroupId && current.spaceId === nextSpaceId
+            ? { ...current, name: resolvedName }
+            : current
+        )
       }
       setDirectory(result.directory)
       setDirectoryBase(JSON.stringify(result.directory))
@@ -587,19 +603,11 @@ export function TeamSettingsDialog({
                 保存到群空间
               </Button>
             </div>
-            <Dialog open={filePreviewOpen} onOpenChange={setFilePreviewOpen}>
-              <DialogContent className="sm:max-w-[560px]">
-                <DialogHeader>
-                  <DialogTitle>团队目录文件</DialogTitle>
-                  <DialogDescription className="sr-only">
-                    当前团队目录将写入群空间的内容。
-                  </DialogDescription>
-                </DialogHeader>
-                <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
-                  {JSON.stringify(directory, null, 2)}
-                </pre>
-              </DialogContent>
-            </Dialog>
+            <TeamDirectoryFilePreviewDialog
+              open={filePreviewOpen}
+              onOpenChange={setFilePreviewOpen}
+              directory={directory}
+            />
           </>
         )}
         <Button
