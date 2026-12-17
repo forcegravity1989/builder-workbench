@@ -1,19 +1,19 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { launchHeadlessPairedRuntimeHost } from './helpers/headless-paired-runtime-host'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { launchHeadlessPairedRuntimeHost } from './app-fixtures/headless-paired-runtime-host'
 import {
   createRuntimeDesktopPairingOffer,
   launchPairedWebClient
-} from './helpers/paired-electron-client'
+} from './remote/paired-runtime/client-hosts/paired-electron-client'
 import {
   callStartupExecRuntime,
   closeStartupExecTerminal,
   createStartupExecTerminal,
   expectStartupExecRecovery,
   installZshExecProfile
-} from './helpers/startup-exec-readiness-oracle'
+} from './app-fixtures/startup-exec-readiness-oracle'
 
 test.skip(process.platform === 'win32', 'Paired startup-exec readiness uses POSIX shells.')
 

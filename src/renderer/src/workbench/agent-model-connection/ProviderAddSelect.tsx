@@ -53,7 +53,7 @@ export function ProviderAddSelect({
         ref={triggerRef}
         size="xs"
         className="amc-add-provider"
-        aria-label="添加模型供应商"
+        aria-label="添加模型提供商"
       >
         <Plus aria-hidden="true" />
       </SelectTrigger>
@@ -82,9 +82,9 @@ export function ProviderAddSelect({
             <SelectSeparator />
           </>
         )}
-        <SelectItem value="custom" textValue="添加自定义供应商">
+        <SelectItem value="custom" textValue="添加自定义提供商">
           <ProviderIcon builtIn={false} />
-          添加自定义供应商
+          添加自定义提供商
         </SelectItem>
       </SelectContent>
     </Select>

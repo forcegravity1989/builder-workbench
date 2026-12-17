@@ -9,6 +9,7 @@ import { cn } from '@/lib/class-names'
 import { OnboardingInlineCommandTerminal } from './OnboardingInlineCommandTerminal'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { appStoreActions } from '@/store/actions'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { CodeHubRow } from './CodeHubRow'
 import { WeLinkRow } from './WeLinkRow'
@@ -32,7 +33,7 @@ export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element 
   const { compact = false } = props
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
-  const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
+  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
 
   const state: GitHubSetupState = preflightStatusLoading
     ? 'checking'
@@ -136,7 +137,7 @@ export function LinearRow(props: { compact?: boolean } = {}): React.JSX.Element 
   const t = useTranslate()
   const { compact = false } = props
   const linearStatus = useAppStore((s) => s.linearStatus)
-  const checkLinearConnection = useAppStore((s) => s.checkLinearConnection)
+  const checkLinearConnection = appStoreActions.checkLinearConnection
 
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -260,7 +261,7 @@ const WORKBENCH_CAPABILITIES = [
 
 export function IntegrationsStep(): React.JSX.Element {
   const t = useTranslate()
-  const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
+  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const workbenchShell = isWorkbenchShell()
   const capabilities = workbenchShell ? WORKBENCH_CAPABILITIES : CAPABILITIES
 

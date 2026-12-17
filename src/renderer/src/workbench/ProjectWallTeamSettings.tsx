@@ -38,11 +38,20 @@ export function ProjectWallTeamSettings({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {teams.map((team) => (
-              <DropdownMenuItem key={team.groupId} onSelect={() => showSettings(team)}>
-                <span className="max-w-64 truncate">{team.name || `群 ${team.groupId}`}</span>
-              </DropdownMenuItem>
-            ))}
+            {teams.map((team) => {
+              const duplicateName =
+                team.name && teams.some((other) => other !== team && other.name === team.name)
+              return (
+                <DropdownMenuItem key={team.groupId} onSelect={() => showSettings(team)}>
+                  <span className="max-w-64 truncate">{team.name || `群 ${team.groupId}`}</span>
+                  {duplicateName && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      群 ID {team.groupId}
+                    </span>
+                  )}
+                </DropdownMenuItem>
+              )
+            })}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => showSettings(null)}>
               <Plus /> 添加团队

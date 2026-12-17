@@ -4,9 +4,15 @@ import { readKeychainPassword } from '../macos-keychain/generic-password'
 import { readCursorDesktopProfile } from '../foreign-sqlite-readers/foreign-sqlite-reader-spawn'
 
 const { files } = vi.hoisted(() => ({ files: new Map<string, string>() }))
-vi.mock('node:fs', () => ({
-  existsSync: (path: string) => files.has(path),
-  readFileSync: (path: string) => files.get(path)
+vi.mock('node:fs/promises', () => ({
+  stat: async () => ({ mtimeMs: 0 }),
+  readFile: async (path: string) => {
+    const contents = files.get(path)
+    if (contents === undefined) {
+      throw Object.assign(new Error('Missing fixture'), { code: 'ENOENT' })
+    }
+    return contents
+  }
 }))
 vi.mock('../macos-keychain/generic-password', () => ({ readKeychainPassword: vi.fn() }))
 vi.mock('../foreign-sqlite-readers/foreign-sqlite-reader-spawn', () => ({

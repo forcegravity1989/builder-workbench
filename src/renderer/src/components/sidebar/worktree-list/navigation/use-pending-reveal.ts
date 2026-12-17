@@ -1,3 +1,4 @@
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { toastSidebarRowRevealMissing } from './sidebar-row-reveal-missing'
@@ -23,9 +24,10 @@ import {
   resolvePendingWorktreeRevealTarget,
   type PendingSidebarRevealArgs
 } from './pending-reveal-inputs'
+import { appStoreActions } from '@/store/actions'
 
 export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
-  const setRenamingWorktreeId = useAppStore((s) => s.setRenamingWorktreeId)
+  const setRenamingWorktreeId = appStoreActions.setRenamingWorktreeId
   const [pendingRevealRetryTick, setPendingRevealRetryTick] = useState(0)
   const pendingRevealRetryRef = useRef<{
     request: NonNullable<PendingSidebarRevealArgs['pendingRevealWorktree']>
@@ -35,6 +37,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
     request: NonNullable<PendingSidebarRevealArgs['pendingRevealSidebarRow']>
     count: number
   } | null>(null)
+  const folderWorkspaces = selectFolderWorkspaces(args)
   const argsRef = useRef(args)
   useLayoutEffect(() => {
     argsRef.current = args
@@ -90,7 +93,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
       const target = getKnownSidebarWorktreeById(
         pendingRevealWorktree.worktreeId,
         current.worktreeMap,
-        current.folderWorkspaces,
+        selectFolderWorkspaces(current),
         current.worktrees,
         pendingRevealWorktree.executionHostId
       )
@@ -205,7 +208,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
     args.agentSendTargetWorktreeId,
     args.groupBy,
     args.worktrees,
-    args.folderWorkspaces,
+    folderWorkspaces,
     args.repoMap,
     args.prCache,
     args.worktreeLineageById,

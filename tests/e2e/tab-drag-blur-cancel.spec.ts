@@ -1,4 +1,4 @@
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 
 for (const theme of ['dark', 'light'] as const) {
   test(`tab drag stays cancelled after blur and a later drag still splits (${theme})`, async ({

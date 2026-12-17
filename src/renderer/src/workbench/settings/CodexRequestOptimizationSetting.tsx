@@ -39,22 +39,23 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
 
   useEffect(() => {
     const id = ++request.current
+    let active = true
     void window.api.codexRequestOptimizer.read().then(
       (state) => {
-        if (id === request.current) {
+        if (active && id === request.current) {
           setError(null)
           setValue(state)
         }
       },
       (cause: unknown) => {
-        if (id === request.current) {
+        if (active && id === request.current) {
           setValue(null)
           setError(readIpcErrorMessage(cause) ?? unknownError)
         }
       }
     )
     return () => {
-      request.current++
+      active = false
     }
   }, [revision, unknownError])
 

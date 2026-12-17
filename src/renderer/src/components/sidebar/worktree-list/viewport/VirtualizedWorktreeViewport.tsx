@@ -1,3 +1,4 @@
+import { useRuntimeProjectViewport } from '@/hooks/ipc-events/workspace-catalog/runtime-project-viewport'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
@@ -34,10 +35,10 @@ import { useWorktreeSidebarScrollSuppression } from './use-scroll-suppression'
 import { EMPTY_PROJECT_GROUPS, type VirtualizedWorktreeViewportProps } from './viewport-props'
 import { useWorktreeDropCommitContext } from '../drag/use-drop-commit-context'
 import { buildWorktreeVirtualRowContext } from './virtual-row-context'
-import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actions'
-import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
+import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
-import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
+import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
+import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { buildRenderableRows } from '../listing/renderable-rows'
 import { AfterPinnedScrollProvider, type AfterPinnedScrollApi } from './after-pinned-scroll-context'
 import { getVirtualRowTransform } from './virtual-rows'
@@ -75,7 +76,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   // Why: callback-ref only mutates scrollRef; state re-runs the scroll-to-top listener attach.
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null)
   const settings = useAppStore((s) => s.settings)
-  const worktreeVisibilityDefaultsByHost = useAppStore((s) => s.worktreeVisibilityDefaultsByHost)
+  const ownershipIndex = useWindowOwnershipIndex()
   const lineageParentIdentities = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
   const projectHeaderHostContexts = useProjectHeaderHostContexts({
     rows,
@@ -84,41 +85,10 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     repoMap,
     projectGrouping: props.projectGrouping
   })
-  const newCardStyle = useAppStore(selectDrawsNewWorktreeCards)
-  const {
-    handleOpenRepoSettings,
-    handleOpenWorktreeVisibility,
-    handleCreateGroupFromRepo,
-    handleMoveProjectToGroup,
-    handleRemoveProjectFromGroup,
-    handleRemoveProject,
-    handleCreateForRepo
-  } = props
-  // Why stable: a new object re-renders every project header's menu tree on each workspace switch.
-  const projectActions = useMemo<RepoHeaderProjectActions>(
-    () => ({
-      getWorktreeVisibilityDefaults: (repo) =>
-        getRepoOwnerWorktreeVisibilityDefaults(repo, settings, worktreeVisibilityDefaultsByHost),
-      onOpenRepoSettings: handleOpenRepoSettings,
-      onOpenWorktreeVisibility: handleOpenWorktreeVisibility,
-      onCreateGroupFromRepo: handleCreateGroupFromRepo,
-      onMoveProjectToGroup: handleMoveProjectToGroup,
-      onRemoveProjectFromGroup: handleRemoveProjectFromGroup,
-      onRemoveProject: handleRemoveProject,
-      onCreateForRepo: handleCreateForRepo
-    }),
-    [
-      settings,
-      worktreeVisibilityDefaultsByHost,
-      handleOpenRepoSettings,
-      handleOpenWorktreeVisibility,
-      handleCreateGroupFromRepo,
-      handleMoveProjectToGroup,
-      handleRemoveProjectFromGroup,
-      handleRemoveProject,
-      handleCreateForRepo
-    ]
-  )
+  const cardStyle = useAppStore(selectDrawnWorktreeCardStyle)
+  const newCardStyle = cardStyle !== 'classic'
+  const newCardStyleV2 = cardStyle === 'v2'
+  const projectActions = useRepoHeaderProjectActions(props, settings)
 
   const reveal = useSidebarRevealHighlight()
   const scrollSuppression = useWorktreeSidebarScrollSuppression(scrollRef)
@@ -144,7 +114,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const { projection, activeFamilyRoots, firstHeaderIndex } = useLineageRowProjection({
     ...rowProps,
     rows: renderRows,
-    newCardStyle
+    newCardStyle,
+    newCardStyleV2
   })
 
   const headerDrag = useWorktreeSidebarHeaderDrag({
@@ -201,8 +172,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     worktreeMap,
     worktreeLineageById,
     getWorktreeDragGroups: session.getWorktreeDragGroups,
-    keepsFolderParent: rowGeometry.keepsFolderParent,
-    captureFolderRetention: rowGeometry.captureFolderRetention
+    keepsParent: rowGeometry.keepsParent,
+    captureParentRetention: rowGeometry.captureParentRetention
   })
   const runtime = useWorktreeDragRuntime({
     worktreeDragSessionRef: session.worktreeDragSessionRef,
@@ -271,6 +242,12 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     shouldSkipScrollAnchorRestore: scrollSuppression.shouldSkipScrollAnchorRestore
   })
 
+  useRuntimeProjectViewport(
+    renderRows,
+    virtualization.virtualizer.range,
+    virtualization.activeStickyRef.current.groupIndex
+  )
+
   const { toggleGroupWithScrollAnchor, getLineageToggleHandler } = useGroupToggleWithScrollAnchor({
     scrollRef,
     toggleGroup
@@ -329,6 +306,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     worktreeMap,
     groupBy,
     newCardStyle,
+    newCardStyleV2,
     renderRows,
     virtualItems,
     scrollRef
@@ -371,12 +349,12 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     [markDirectScrollInput]
   )
 
-  const draggingIdentity = runtime.worktreeDragState.draggingWorktreeId
-  const hiddenDragRanges = useDraggedSubtreeRanges(projection, draggingIdentity)
+  const draggingWorktreeId = runtime.worktreeDragState.draggingWorktreeId
+  const hiddenDragRanges = useDraggedSubtreeRanges(projection, draggingWorktreeId)
   const rowContext = buildWorktreeVirtualRowContext({
     dragUnitsByRow:
       runtime.worktreeDragState.previewOffsetsByWorktreeId.size > 0
-        ? rowGeometry.getRanges().byRow
+        ? rowGeometry.getRanges(draggingWorktreeId).byRow
         : EMPTY_DRAG_UNITS_BY_ROW,
     hiddenDragRanges,
     props: rowProps,
@@ -387,8 +365,10 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     virtualization,
     measureVirtualRowElement,
     settings,
+    ownershipIndex,
     projectActions,
     newCardStyle,
+    newCardStyleV2,
     projectGroups,
     session,
     runtime,

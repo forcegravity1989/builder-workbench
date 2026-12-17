@@ -46,6 +46,9 @@ type AgentStepProps = {
   onYoloPermissionsChange?: (enabled: boolean) => void
 }
 
+const agentGridClass =
+  'grid gap-2.5 @min-[290px]/agent-grid:grid-cols-2 @min-[520px]/agent-grid:grid-cols-3'
+
 export function AgentStep({
   agentSurface,
   onAgentSurfaceChange,
@@ -209,14 +212,14 @@ export function AgentStep({
         ref={gridFades.ref}
         data-agent-grid-scroll
         className={cn(
-          'scrollbar-sleek space-y-5 overflow-y-auto pr-1',
+          '@container/agent-grid scrollbar-sleek space-y-5 overflow-y-auto pr-1',
           // Floor keeps ~2 tile rows visible; the outer scroller absorbs short bodies.
           showSkeleton ? 'shrink-0' : 'min-h-[7.5rem]',
           gridFades.className
         )}
       >
         {showSkeleton ? (
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3" aria-busy="true">
+          <div className={agentGridClass} aria-busy="true">
             {[0, 1, 2].map((key) => (
               <div
                 key={key}
@@ -239,7 +242,7 @@ export function AgentStep({
                   }
                   count={primary.length}
                 />
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                <div className={agentGridClass}>
                   {primary.map((agent) => renderTile(agent, false))}
                 </div>
               </div>
@@ -254,7 +257,7 @@ export function AgentStep({
                   }
                   count={chatSection.length}
                 />
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                <div className={agentGridClass}>
                   {chatSection.map((agent) => renderTile(agent, false))}
                 </div>
               </div>
@@ -272,13 +275,13 @@ export function AgentStep({
                   )}
                   count={terminalSection.length}
                 />
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                <div className={agentGridClass}>
                   {terminalSection.map((agent) => renderTile(agent, false))}
                 </div>
               </div>
             )}
             {fallbackRest.length > 0 && !fallbackRestFolds && (
-              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+              <div className={agentGridClass}>
                 {fallbackRest.map((agent) => renderTile(agent, false))}
               </div>
             )}
@@ -288,7 +291,7 @@ export function AgentStep({
                   {fallbackRestLabel}
                 </CollapsibleTrigger>
                 <CollapsibleContent className="collapsible-height-content">
-                  <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                  <div className={agentGridClass}>
                     {fallbackRest.map((agent) => renderTile(agent, true))}
                   </div>
                 </CollapsibleContent>

@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import React from 'react'
 import {
   BookOpen,
@@ -83,10 +84,10 @@ export function WorkbenchRail(): React.JSX.Element | null {
   const showTasks = useAppStore((state) => state.settings?.showTasksButton !== false)
   const showAutomations = useAppStore((state) => state.settings?.showAutomationsButton !== false)
   const taskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)
-  const openAutomationsPage = useAppStore((s) => s.openAutomationsPage)
-  const setActiveView = useAppStore((s) => s.setActiveView)
-  const setSidebarBody = useAppStore((s) => s.setSidebarBody)
-  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen)
+  const openAutomationsPage = appStoreActions.openAutomationsPage
+  const setActiveView = appStoreActions.setActiveView
+  const setSidebarBody = appStoreActions.setSidebarBody
+  const setSidebarOpen = appStoreActions.setSidebarOpen
   const projectPage = useProjectPage()
   const objectContext = useWorkbenchObjectContext()
 
