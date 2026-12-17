@@ -9,18 +9,28 @@ import {
   isWorkbenchProduct,
   WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
 } from '../../startup/workbench-product'
+import {
+  defaultWorkspaceDirOutsideInstall,
+  isPathInsideInstallDir,
+  packagedWindowsInstallDir
+} from './install-dir-project-location'
 
 /** Where Create project suggests new projects on this host. Ignores the seeded workspaceDir (treating it as user intent nests projects inside the worktree root) and repo-relative ones like .orca/worktrees, which name no folder until there is a repo. */
 export function getDefaultCreateProjectParent(
-  settings: Pick<GlobalSettings, 'hostSettingOverrides'> & { workspaceDir?: string }
+  settings: Pick<GlobalSettings, 'hostSettingOverrides'> & { workspaceDir?: string },
+  context?: { installDir: string | null; windowsDriveReady?: boolean }
 ): string {
   const home = homedir()
-  const configured = getEffectiveHostSetting(
+  const installDir = context ? context.installDir : packagedWindowsInstallDir()
+  let configured = getEffectiveHostSetting(
     settings,
     LOCAL_EXECUTION_HOST_ID,
     'defaultWorktreeLocation',
     settings.workspaceDir ?? ''
   ).trim()
+  if (isPathInsideInstallDir(configured, installDir)) {
+    configured = defaultWorkspaceDirOutsideInstall(installDir, context?.windowsDriveReady)
+  }
   if (
     isWorkbenchProduct() &&
     normalizeRuntimePathForComparison(configured) ===
