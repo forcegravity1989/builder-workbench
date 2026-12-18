@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { toast } from 'sonner'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CHARTER_BRANCH } from '../../../shared/workbench/project-charter'
@@ -183,7 +184,10 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
         checking = false
       }
     }
-    const timer = setInterval(() => void check(), 5000)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void check(),
+      intervalMs: 5000
+    })
     const focus = () => {
       if (!operations.has(key) && !sessions.get(key)?.saving) {
         void reload(false, true)
@@ -192,7 +196,7 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
     window.addEventListener('focus', focus)
     return () => {
       disposed = true
-      clearInterval(timer)
+      stopPolling()
       window.removeEventListener('focus', focus)
     }
   }, [key, projectId, reload])

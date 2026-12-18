@@ -138,18 +138,37 @@ export function createUsageTransport(enabled: () => boolean): TelemetryTransport
       await rm(path, { force: true })
     }
   }
+  let retryTimer: NodeJS.Timeout | undefined
+  let retryDelay = 60_000
+  let drainRequested = false
   function schedule() {
-    if (!sending && !stopped) {
+    drainRequested = true
+    if (!sending && !stopped && !retryTimer) {
+      drainRequested = false
       sending = drain()
-        .catch(() => console.warn('[telemetry] deferred usage upload'))
+        .then(() => {
+          retryDelay = 60_000
+        })
+        .catch(() => {
+          console.warn('[telemetry] deferred usage upload')
+          if (!stopped && enabled()) {
+            retryTimer = setTimeout(() => {
+              retryTimer = undefined
+              schedule()
+            }, retryDelay)
+            retryTimer.unref()
+            retryDelay = Math.min(retryDelay * 2, 15 * 60_000)
+          }
+        })
         .finally(() => {
           sending = undefined
+          if (drainRequested && !retryTimer) {
+            schedule()
+          }
         })
     }
   }
   schedule()
-  const timer = setInterval(schedule, 60_000)
-  timer.unref()
   return {
     async fetch(url, options) {
       if (!url.includes('/batch') || options.method !== 'POST' || !enabled()) {
@@ -175,7 +194,7 @@ export function createUsageTransport(enabled: () => boolean): TelemetryTransport
     },
     async shutdown(remainingMs) {
       stopped = true
-      clearInterval(timer)
+      clearTimeout(retryTimer)
       if (!remainingMs) {
         return
       }

@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import { runtimeCompatibility } from '../../shared/execution-host/runtime-execution-host-health'
 import { getPreferredPairedRuntimeConnection } from '../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -8,14 +9,16 @@ import { ReviewRequestSchema } from '../../shared/workbench/pr-review-request'
 import { PrototypeReviewRequestSchema } from '../../shared/workbench/prototype-review-request'
 import { canSendDirectReview } from '../../shared/workbench/review-delivery'
 
-const deliverySchema = z.strictObject({
-  environmentId: z.string().min(1),
-  pairingRevision: z.number().int().nonnegative(),
-  request: z.union([
-    ReviewRequestSchema.strict(),
-    PrototypeReviewRequestSchema.extend({ purpose: z.literal('invite') }).strict()
-  ])
-})
+const deliverySchema = lazyZodSchema(() =>
+  z.strictObject({
+    environmentId: z.string().min(1),
+    pairingRevision: z.number().int().nonnegative(),
+    request: z.union([
+      ReviewRequestSchema.strict(),
+      PrototypeReviewRequestSchema.extend({ purpose: z.literal('invite') }).strict()
+    ])
+  })
+)
 
 export async function sendDirectReview(
   userDataPath: string,

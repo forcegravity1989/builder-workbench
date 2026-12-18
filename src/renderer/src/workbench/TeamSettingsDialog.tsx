@@ -1,34 +1,44 @@
+import { appStoreActions } from '@/store/actions'
 import { useEffect, useRef, useState } from 'react'
-import { LoaderCircle, Plus, Save, UsersRound, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import type { TeamDirectory } from '../../../shared/team-directory'
+import { teamDirectorySwrCache, type WelinkOperation } from '../../../shared/team-settings-loading'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { useAppStore } from '@/store'
-import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-pairing-link-state'
-import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
+import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
 import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsMembers } from './TeamSettingsMembers'
 import { TeamSettingsIdentity } from './TeamSettingsIdentity'
+import {
+  mintTeamHostPairingLink,
+  TeamDirectoryFilePreviewDialog,
+  TeamSettingsDialogHeader,
+  TeamSettingsFooter,
+  TeamSettingsProjectsSection
+} from './TeamSettingsProjectsSection'
+import {
+  TeamSettingsSkeleton,
+  WelinkSyncBanner,
+  WelinkTopProgressBar
+} from './TeamSettingsSkeleton'
+import { useTimedNotice, useWelinkWaitPhase } from './use-welink-wait-phase'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
 import {
   hasTeamBinding,
   notifyTeamDirectoryChanged,
   rememberAdditionalTeamBinding,
   rememberedTeamBinding,
+  rememberedTeamBindingName,
   rememberedTeamBindings,
   rememberTeamBinding,
+  rememberTeamBindingName,
   syncTeamHosts,
   type TeamBinding
 } from './team-hosts'
 import { availableTeamProjects, writeTeamProjectRegistrations } from './team-project-registration'
 import type { TeamBindingSelection } from './use-team-group-picker'
+import './team-settings-loading.css'
 
 type TeamSettingsDialogProps = {
   open: boolean
@@ -41,17 +51,35 @@ export function TeamSettingsDialog({
   binding,
   onOpenChange
 }: TeamSettingsDialogProps): React.JSX.Element {
+  const storage = typeof window !== 'undefined' ? window.localStorage : null
+  const initialCachedRef = useRef(
+    binding ? teamDirectorySwrCache.read(binding.groupId, binding.spaceId, { storage }) : null
+  )
   // The group the binding form is offering to switch to; both IDs come from the
   // picker rather than from two hand-typed fields.
   const [pendingSelections, setPendingSelections] = useState<TeamBindingSelection[]>([])
   const [savedBinding, setSavedBinding] = useState(binding)
   const [multiple] = useState(() => !hasTeamBinding())
   const [bindingTeams, setBindingTeams] = useState(false)
-  const [directory, setDirectory] = useState<TeamDirectory | null>(null)
-  const [directoryBase, setDirectoryBase] = useState<string | null>(null)
-  const [currentMemberId, setCurrentMemberId] = useState<string | null>(null)
+  const [directory, setDirectory] = useState<TeamDirectory | null>(
+    () => initialCachedRef.current?.directory ?? null
+  )
+  const [directoryBase, setDirectoryBase] = useState<string | null>(() =>
+    initialCachedRef.current ? JSON.stringify(initialCachedRef.current.directory) : null
+  )
+  const [currentMemberId, setCurrentMemberId] = useState<string | null>(
+    () => initialCachedRef.current?.currentMemberId ?? null
+  )
   const [loading, setLoading] = useState(false)
+  const [loadOperation, setLoadOperation] = useState<WelinkOperation>(() =>
+    initialCachedRef.current ? 'revalidate' : 'initial-load'
+  )
   const [saving, setSaving] = useState(false)
+  const justSavedNotice = useTimedNotice(false)
+  const syncedNotice = useTimedNotice<string | null>(null)
+  const [syncErrorNotice, setSyncErrorNotice] = useState<string | null>(null)
+  const [saveErrorNotice, setSaveErrorNotice] = useState<string | null>(null)
+  const [fadeDirectoryIn, setFadeDirectoryIn] = useState(false)
   const [generatingHostId, setGeneratingHostId] = useState<string | null>(null)
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
   const [projectRegisterOpen, setProjectRegisterOpen] = useState(false)
@@ -60,14 +88,30 @@ export function TeamSettingsDialog({
   const [switchingTeam, setSwitchingTeam] = useState(false)
   const [switchFailed, setSwitchFailed] = useState(false)
   const reading = useRef(false)
+  const mountedRef = useRef(true)
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
   const repos = useAppStore((state) => state.repos)
-  // The team.json the visible draft was read from; saving refuses to overwrite a newer one.
-  const directoryFileIdRef = useRef<string | null | undefined>(undefined)
+  const directoryFileIdRef = useRef<string | null | undefined>(
+    initialCachedRef.current ? initialCachedRef.current.fileId : undefined
+  )
+  const directoryRef = useRef<TeamDirectory | null>(directory)
+  directoryRef.current = directory
   const editedLocally = Boolean(directory && JSON.stringify(directory) !== directoryBase)
+  const editedLocallyRef = useRef(editedLocally)
+  editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
-  const busy = loading || saving || bindingTeams || generatingHostId !== null
+  const mutating = saving || bindingTeams || generatingHostId !== null
+  const busy = loading || mutating
+  const readWaitState = useWelinkWaitPhase(loading, loadOperation)
+  const saveWaitState = useWelinkWaitPhase(saving, 'save')
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!switchingTeam && restoreSwitchFocus.current) {
@@ -120,14 +164,26 @@ export function TeamSettingsDialog({
   }
 
   const closeDialog = (): void => {
-    if (busy || reading.current) {
-      return
-    }
     if (switchingTeam) {
       cancelSwitch()
     } else {
       onOpenChange(false)
     }
+  }
+
+  const writeDirectoryCache = (
+    nextDirectory: TeamDirectory,
+    fileId: string | null,
+    memberId: string | null,
+    groupId = nextDirectory.team_group_id,
+    spaceId = nextDirectory.team_space_id
+  ): void => {
+    teamDirectorySwrCache.write(
+      groupId,
+      spaceId,
+      { directory: nextDirectory, fileId, currentMemberId: memberId },
+      { storage }
+    )
   }
 
   const refreshDirectory = (): void => {
@@ -168,9 +224,23 @@ export function TeamSettingsDialog({
       return false
     }
     reading.current = true
+    const hadVisibleDirectory = Boolean(directoryRef.current)
+    const nextOp: WelinkOperation =
+      operation === 'refresh'
+        ? 'refresh'
+        : operation === 'switch'
+          ? 'switch'
+          : operation === 'bind'
+            ? 'bind'
+            : hadVisibleDirectory
+              ? 'revalidate'
+              : 'initial-load'
+    setLoadOperation(nextOp)
     setLoading(true)
     setLoadFailed(false)
     setSwitchFailed(false)
+    setSyncErrorNotice(null)
+    syncedNotice.clear()
     try {
       const existingPrimary = rememberedTeamBinding()
       const isolated = savedBinding
@@ -187,39 +257,86 @@ export function TeamSettingsDialog({
       ) {
         throw new Error('此 WeLink 群已绑定。')
       }
+      const existingName =
+        name ?? (rememberedTeamBindingName(nextGroupId, nextSpaceId) || savedBinding?.name || '')
       const result = await window.api.teamCollaboration.readDirectory({
         groupId: nextGroupId,
         spaceId: nextSpaceId,
         ...(isolated ? { preview: true } : {}),
-        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' })
+        ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' }),
+        resolveName: isPlaceholderTeamName(existingName, nextGroupId)
       })
+      const resolvedName =
+        normalizeTeamName(name, nextGroupId) ||
+        normalizeTeamName(result.groupName, nextGroupId) ||
+        normalizeTeamName(existingName, nextGroupId)
+      writeDirectoryCache(
+        result.directory,
+        result.fileId,
+        result.currentMemberId,
+        nextGroupId,
+        nextSpaceId
+      )
       if (isBindingChange) {
-        const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: name ?? '' }
+        const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: resolvedName }
         if (isolated) {
           rememberAdditionalTeamBinding(next, savedBinding ?? undefined)
         } else {
-          rememberTeamBinding(nextGroupId, nextSpaceId, name)
+          rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
         if (operation === 'bind') {
           return true
         }
-        setSavedBinding(next)
+        if (mountedRef.current) {
+          setSavedBinding(next)
+        }
+      } else if (resolvedName && rememberTeamBindingName(nextGroupId, nextSpaceId, resolvedName)) {
+        if (mountedRef.current) {
+          setSavedBinding((current) =>
+            current?.groupId === nextGroupId && current.spaceId === nextSpaceId
+              ? { ...current, name: resolvedName }
+              : current
+          )
+        }
       }
-      setDirectory(result.directory)
-      setDirectoryBase(JSON.stringify(result.directory))
-      directoryFileIdRef.current = result.fileId
-      setCurrentMemberId(result.currentMemberId)
+      if (!mountedRef.current) {
+        return true
+      }
+      // Preserve an active local draft if background SWR revalidation finishes while user is typing.
+      if (!(operation === 'read' && hadVisibleDirectory && editedLocallyRef.current)) {
+        if (!hadVisibleDirectory) {
+          setFadeDirectoryIn(true)
+        }
+        setDirectory(result.directory)
+        setDirectoryBase(JSON.stringify(result.directory))
+        directoryFileIdRef.current = result.fileId
+        setCurrentMemberId(result.currentMemberId)
+      }
       if (operation === 'switch') {
         setSelectedProjectIds([])
         setProjectRegisterOpen(false)
         cancelSwitch()
       }
+      if (hadVisibleDirectory || operation === 'refresh') {
+        syncedNotice.flash('已与 WeLink 同步', 2_400)
+      }
       return true
     } catch (cause) {
+      if (!mountedRef.current) {
+        return false
+      }
       if (operation === 'switch') {
         logWorkbenchError('团队切换读取失败', cause)
         setLoadFailed(true)
         setSwitchFailed(true)
+        return false
+      }
+      if (hadVisibleDirectory && directoryRef.current) {
+        logWorkbenchError('团队目录后台同步失败', cause)
+        setSyncErrorNotice('WeLink 同步失败，当前展示上次缓存数据')
+        if (operation === 'refresh') {
+          notifyWorkbenchError('WeLink 刷新失败', cause, '已保留当前页面数据，可稍后重试。')
+        }
         return false
       }
       setLoadFailed(true)
@@ -231,7 +348,9 @@ export function TeamSettingsDialog({
       return false
     } finally {
       reading.current = false
-      setLoading(false)
+      if (mountedRef.current) {
+        setLoading(false)
+      }
     }
   }
 
@@ -253,20 +372,49 @@ export function TeamSettingsDialog({
       return
     }
     setSaving(true)
+    setSaveErrorNotice(null)
+    justSavedNotice.clear()
     try {
       const written = await window.api.teamCollaboration.writeDirectory(
         directory,
         directoryFileIdRef.current
       )
       directoryFileIdRef.current = written.fileId
-      setDirectoryBase(JSON.stringify(directory))
+      writeDirectoryCache(directory, written.fileId, currentMemberId)
+      if (mountedRef.current) {
+        setDirectoryBase(JSON.stringify(directory))
+        justSavedNotice.flash(true, 2_600)
+        syncedNotice.flash('已保存到 WeLink 群空间', 2_600)
+      }
       notifyTeamDirectoryChanged()
       void syncLoadedTeamHosts(true)
     } catch (cause) {
-      notifyWorkbenchError('团队目录未保存', cause, '修改已保留；若接口限流，稍后再保存。')
+      if (mountedRef.current) {
+        setSaveErrorNotice('WeLink 群空间写入失败，你的修改已保留')
+      }
+      notifyWorkbenchError(
+        'WeLink 群空间写入失败',
+        cause,
+        '修改已保留；若接口限流，稍后可重试保存。'
+      )
     } finally {
-      setSaving(false)
+      if (mountedRef.current) {
+        setSaving(false)
+      }
     }
+  }
+
+  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void => {
+    setDirectory((current) =>
+      current
+        ? {
+            ...current,
+            hosts: current.hosts.map((host) =>
+              host.member_id === memberId ? { ...host, ...patch } : host
+            )
+          }
+        : current
+    )
   }
 
   const generateHostAddress = async (memberId: string): Promise<void> => {
@@ -276,47 +424,8 @@ export function TeamSettingsDialog({
     }
     setGeneratingHostId(memberId)
     try {
-      const result = await window.api.mobile.getRuntimePairingUrl({
-        // A fresh team-read link is the only link this host can safely mint.
-        // The link is written to the team directory; this host must never
-        // verify its own pairing code as a remote environment.
-        rotate: false,
-        reach: 'network',
-        accessMode: 'team-read',
-        teamBinding: {
-          teamGroupId: rememberedTeamBinding().groupId || directory.team_group_id,
-          memberId
-        },
-        // Members connect under their own names; this name only labels the link until they do.
-        name: `${host.name ?? memberId}的团队共享链接`,
-        ...(host.avatar ? { avatar: host.avatar } : {})
-      })
-      if (!result.available) {
-        throw new Error(result.guidance ?? '当前主机无法生成 Orca 共享地址。')
-      }
-      // The “共享此主机” page recalls the link from this reference, so the full link stays visible.
-      const offer = parsePairingCode(result.pairingUrl)
-      if (offer) {
-        cacheGeneratedRuntimePairingLink({
-          address: offer.endpoint,
-          intent: 'another',
-          pairingUrl: result.pairingUrl,
-          webClientUrl: result.webClientUrl,
-          deviceId: result.deviceId
-        })
-      }
-      setDirectory((current) =>
-        current
-          ? {
-              ...current,
-              hosts: current.hosts.map((host) =>
-                host.member_id === memberId
-                  ? { ...host, host_id: result.deviceId, orca_endpoint: result.pairingUrl }
-                  : host
-              )
-            }
-          : current
-      )
+      const result = await mintTeamHostPairingLink(directory, host, memberId)
+      patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
     } catch (cause) {
       notifyWorkbenchError(
         'Orca 共享地址生成失败',
@@ -345,14 +454,17 @@ export function TeamSettingsDialog({
     try {
       const confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, selected)
       directoryFileIdRef.current = confirmed.fileId
+      writeDirectoryCache(confirmed.directory, confirmed.fileId, currentMemberId)
       setDirectory(confirmed.directory)
       setDirectoryBase(JSON.stringify(confirmed.directory))
       notifyTeamDirectoryChanged()
       for (const repo of selected) {
         if (repo.projectVisibility !== 'team') {
-          const updated = await useAppStore
-            .getState()
-            .updateRepo(repo.id, { projectVisibility: 'team' }, { hostId: 'local' })
+          const updated = await appStoreActions.updateRepo(
+            repo.id,
+            { projectVisibility: 'team' },
+            { hostId: 'local' }
+          )
           if (!updated) {
             throw new Error('群目录已保存，但本机项目类型未更新。')
           }
@@ -370,38 +482,34 @@ export function TeamSettingsDialog({
   const hasSavedBinding = Boolean(savedBinding)
   const checkingBinding = !directory && !loadFailed && hasSavedBinding
   const savedDirectoryFailed = !directory && loadFailed && hasSavedBinding && !switchingTeam
-  const showSpinner = !directory && Boolean(savedBinding) && (loading || checkingBinding)
+  const showSkeleton = !directory && Boolean(savedBinding) && (loading || checkingBinding)
   const showDirectoryChrome =
     !switchingTeam && (Boolean(directory) || checkingBinding || savedDirectoryFailed)
+  const activeBannerWaitState = saving ? saveWaitState : readWaitState
+  const activeErrorNotice = saveErrorNotice ?? syncErrorNotice
+  const handleBannerRetry = saveErrorNotice
+    ? () => void saveDirectory()
+    : syncErrorNotice && directory
+      ? () => void loadDirectory(directory.team_group_id, directory.team_space_id, 'refresh')
+      : undefined
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
       <DialogContent
         showCloseButton={false}
-        className={showDirectoryChrome ? 'gap-3 sm:max-w-[920px]' : 'sm:max-w-[520px]'}
+        className={
+          showDirectoryChrome
+            ? 'gap-3 overflow-hidden sm:max-w-[920px]'
+            : 'overflow-hidden sm:max-w-[520px]'
+        }
+        aria-busy={loading || saving || bindingTeams}
       >
-        {showDirectoryChrome ? (
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UsersRound className="size-4" /> 团队设置
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              团队成员、主机和项目，来自 WeLink 群目录。
-            </DialogDescription>
-          </DialogHeader>
-        ) : (
-          <DialogHeader>
-            <DialogTitle>{switchingTeam ? '修改团队' : '连接团队'}</DialogTitle>
-            <DialogDescription className="sr-only">
-              {switchingTeam
-                ? '按名称选择新的 WeLink 群。'
-                : '按名称选择 WeLink 群绑定团队，群 ID 与群空间 ID 自动获取。'}
-            </DialogDescription>
-          </DialogHeader>
-        )}
-        {showSpinner ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <LoaderCircle className="size-5 animate-spin" aria-label="正在读取团队目录" />
-          </div>
+        <WelinkTopProgressBar active={loading || saving || bindingTeams} />
+        <TeamSettingsDialogHeader
+          showDirectoryChrome={showDirectoryChrome}
+          switchingTeam={switchingTeam}
+        />
+        {showSkeleton ? (
+          <TeamSettingsSkeleton binding={savedBinding} waitState={readWaitState} />
         ) : savedDirectoryFailed && savedBinding ? (
           <TeamDirectoryReadFailure
             switchButtonRef={switchButton}
@@ -426,181 +534,76 @@ export function TeamSettingsDialog({
             onSubmit={() => void enterTeam()}
           />
         ) : (
-          <>
+          <div className={fadeDirectoryIn ? 'wb-team-fade-in space-y-3' : 'space-y-3'}>
             <TeamSettingsIdentity
               binding={savedBinding ?? primary}
               directory={directory}
               editButtonRef={switchButton}
-              busy={busy}
+              busy={mutating}
               onEdit={beginSwitch}
+            />
+            <WelinkSyncBanner
+              waitState={activeBannerWaitState}
+              syncedNotice={syncedNotice.value}
+              errorNotice={activeErrorNotice}
+              onRetry={handleBannerRetry}
             />
             <div className="max-h-[58vh] space-y-3 overflow-y-auto scrollbar-sleek px-0.5">
               <TeamSettingsMembers
                 hosts={directory.hosts}
                 currentMemberId={currentMemberId}
                 loading={loading}
-                disabled={busy}
+                disabled={mutating}
+                refreshDisabled={busy}
+                refreshTooltip={
+                  loading
+                    ? (readWaitState?.message ?? '正在从 WeLink 同步团队目录…')
+                    : '从 WeLink 刷新团队目录'
+                }
                 generatingHostId={generatingHostId}
                 onRefresh={refreshDirectory}
                 onEndpointChange={(memberId, endpoint) => {
-                  setDirectory((current) =>
-                    current
-                      ? {
-                          ...current,
-                          hosts: current.hosts.map((candidate) =>
-                            candidate.member_id === memberId
-                              ? { ...candidate, orca_endpoint: endpoint || undefined }
-                              : candidate
-                          )
-                        }
-                      : current
-                  )
+                  setSaveErrorNotice(null)
+                  justSavedNotice.clear()
+                  patchHost(memberId, { orca_endpoint: endpoint || undefined })
                 }}
                 onGenerateHostAddress={(memberId) => void generateHostAddress(memberId)}
               />
-              <section className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-medium">团队项目</h3>
-                  <div className="flex items-center gap-2">
-                    {projectRegisterOpen ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedProjectIds([])
-                            setProjectRegisterOpen(false)
-                          }}
-                          disabled={busy}
-                        >
-                          取消
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => void registerProjects()}
-                          disabled={
-                            busy ||
-                            editedLocally ||
-                            !availableProjects.some((repo) => selectedProjectIds.includes(repo.id))
-                          }
-                        >
-                          {saving ? (
-                            <LoaderCircle className="size-3.5 animate-spin" />
-                          ) : (
-                            <Plus className="size-3.5" />
-                          )}
-                          添加{selectedProjectIds.length ? `（${selectedProjectIds.length}）` : ''}
-                        </Button>
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setProjectRegisterOpen(true)}
-                        disabled={busy || !currentMemberId || loadFailed || editedLocally}
-                      >
-                        <Plus className="size-3.5" />
-                        登记项目
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {projectRegisterOpen && (
-                  <fieldset
-                    className="max-h-48 space-y-2 overflow-y-auto scrollbar-sleek rounded-md border p-3"
-                    disabled={busy}
-                  >
-                    <legend className="px-1 text-sm">选择本机项目</legend>
-                    {availableProjects.length === 0 && (
-                      <p className="text-sm text-muted-foreground">没有可登记的本机 Git 项目。</p>
-                    )}
-                    {availableProjects.map((repo) => (
-                      <label key={repo.id} className="flex items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={selectedProjectIds.includes(repo.id)}
-                          disabled={busy}
-                          onCheckedChange={(checked) =>
-                            setSelectedProjectIds((current) =>
-                              checked
-                                ? [...current, repo.id]
-                                : current.filter((id) => id !== repo.id)
-                            )
-                          }
-                        />
-                        <span className="truncate">{repo.displayName}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-                {directory.projects.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">群空间还没有登记团队项目。</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full table-fixed text-sm" aria-label="团队项目目录">
-                      <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                        <tr>
-                          <th className="px-2 py-2 font-medium">团队项目</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {directory.projects.map((project) => (
-                          <tr
-                            key={project.source ? JSON.stringify(project.source) : project.repo_id}
-                            className="border-b border-border/60 last:border-b-0"
-                          >
-                            <td className="px-2 py-2.5">
-                              <div className="text-[13px] font-semibold">
-                                {project.name ?? project.repo_id}
-                              </div>
-                              <div className="mt-0.5 break-all text-xs text-muted-foreground">
-                                {project.repository ?? project.repo_id}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
+              <TeamSettingsProjectsSection
+                projects={directory.projects}
+                availableProjects={availableProjects}
+                selectedProjectIds={selectedProjectIds}
+                projectRegisterOpen={projectRegisterOpen}
+                busy={busy}
+                saving={saving}
+                editedLocally={editedLocally}
+                canRegister={!busy && Boolean(currentMemberId) && !loadFailed && !editedLocally}
+                onOpenRegister={() => setProjectRegisterOpen(true)}
+                onCancelRegister={() => {
+                  setSelectedProjectIds([])
+                  setProjectRegisterOpen(false)
+                }}
+                onToggleProject={(repoId, checked) =>
+                  setSelectedProjectIds((current) =>
+                    checked ? [...current, repoId] : current.filter((id) => id !== repoId)
+                  )
+                }
+                onRegisterProjects={() => void registerProjects()}
+              />
             </div>
-            <div className="flex items-center justify-between border-t border-border pt-2">
-              <div className="flex items-center gap-1">
-                <Button type="button" variant="ghost" onClick={() => setFilePreviewOpen(true)}>
-                  查看群空间文件
-                </Button>
-              </div>
-              <Button
-                type="button"
-                onClick={() => void saveDirectory()}
-                disabled={busy || loadFailed || !currentMemberId}
-              >
-                {saving ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <Save className="size-3.5" />
-                )}
-                保存到群空间
-              </Button>
-            </div>
-            <Dialog open={filePreviewOpen} onOpenChange={setFilePreviewOpen}>
-              <DialogContent className="sm:max-w-[560px]">
-                <DialogHeader>
-                  <DialogTitle>团队目录文件</DialogTitle>
-                  <DialogDescription className="sr-only">
-                    当前团队目录将写入群空间的内容。
-                  </DialogDescription>
-                </DialogHeader>
-                <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
-                  {JSON.stringify(directory, null, 2)}
-                </pre>
-              </DialogContent>
-            </Dialog>
-          </>
+            <TeamSettingsFooter
+              saving={saving}
+              justSaved={justSavedNotice.value}
+              disabled={busy || loadFailed || !currentMemberId}
+              onPreviewFile={() => setFilePreviewOpen(true)}
+              onSave={() => void saveDirectory()}
+            />
+            <TeamDirectoryFilePreviewDialog
+              open={filePreviewOpen}
+              directory={directory}
+              onOpenChange={setFilePreviewOpen}
+            />
+          </div>
         )}
         <Button
           type="button"
@@ -608,7 +611,6 @@ export function TeamSettingsDialog({
           size="icon-sm"
           className="absolute top-4 right-4"
           onClick={closeDialog}
-          disabled={busy}
           aria-label={switchingTeam ? '取消修改团队' : '关闭团队设置'}
         >
           <X className="size-4" />

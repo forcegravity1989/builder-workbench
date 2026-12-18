@@ -1,41 +1,50 @@
 import { z } from 'zod'
 import type { Repo } from '../repository/repo-types'
 import { splitGitRemoteKey } from '../git/remotes/git-remote-identity'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const ReviewRepoSchema = z.object({
-  host: z.string().trim().min(1).max(200),
-  path: z.string().trim().min(1).max(500)
-})
+export const ReviewRepoSchema = lazyZodSchema(() =>
+  z.object({
+    host: z.string().trim().min(1).max(200),
+    path: z.string().trim().min(1).max(500)
+  })
+)
 export type ReviewRepoIdentity = z.infer<typeof ReviewRepoSchema>
 
-export const ReviewRequestSchema = z.object({
-  repo: ReviewRepoSchema,
-  prNumber: z.number().int().positive(),
-  title: z.string().trim().min(1).max(500),
-  sourceBranch: z.string().trim().min(1).max(300),
-  targetBranch: z.string().trim().min(1).max(300),
-  sender: z.string().trim().min(1).max(100),
-  cycleId: z.string().uuid(),
-  cycleStartedAt: z.string().datetime(),
-  round: z.number().int().positive(),
-  sentAt: z.string().datetime()
-})
+export const ReviewRequestSchema = lazyZodSchema(() =>
+  z.object({
+    repo: ReviewRepoSchema,
+    prNumber: z.number().int().positive(),
+    title: z.string().trim().min(1).max(500),
+    sourceBranch: z.string().trim().min(1).max(300),
+    targetBranch: z.string().trim().min(1).max(300),
+    sender: z.string().trim().min(1).max(100),
+    cycleId: z.string().uuid(),
+    cycleStartedAt: z.string().datetime(),
+    round: z.number().int().positive(),
+    sentAt: z.string().datetime()
+  })
+)
 export type ReviewRequestPayload = z.infer<typeof ReviewRequestSchema>
 export type ReviewSendInput = Omit<
   ReviewRequestPayload,
   'sender' | 'sentAt' | 'cycleId' | 'cycleStartedAt' | 'round'
 >
-export const ReviewIncomingSchema = ReviewRequestSchema.extend({
-  receivedAt: z.string().datetime(),
-  senderId: z.string().min(1)
-})
+export const ReviewIncomingSchema = lazyZodSchema(() =>
+  ReviewRequestSchema.extend({
+    receivedAt: z.string().datetime(),
+    senderId: z.string().min(1)
+  })
+)
 export type ReviewIncomingRequest = z.infer<typeof ReviewIncomingSchema>
 
-export const ReviewDismissSchema = z.object({
-  repo: ReviewRepoSchema,
-  prNumber: z.number().int().positive(),
-  seenReceivedAt: z.string().datetime()
-})
+export const ReviewDismissSchema = lazyZodSchema(() =>
+  z.object({
+    repo: ReviewRepoSchema,
+    prNumber: z.number().int().positive(),
+    seenReceivedAt: z.string().datetime()
+  })
+)
 
 export type ReviewPeerTarget = {
   environmentId: string

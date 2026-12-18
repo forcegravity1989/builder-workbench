@@ -11,7 +11,7 @@ import {
   readWelinkCredentials,
   saveWelinkCredentials
 } from '../bots/welink-gateway/welink-credentials'
-import { welinkGatewayService } from '../bots/welink-gateway/welink-gateway-service'
+import { welinkGatewayService } from '../bots/welink-gateway/welink-gateway-lifecycle'
 import {
   readWelinkGroupParallel,
   writeWelinkGroupParallel

@@ -1,6 +1,10 @@
+import { getRepoDialableSshTargetId } from '../../shared/execution-host/execution-host'
 import { parseWslPath } from '../wsl/filesystem/unc-path-access'
 import { acquire, release } from '../github/execution/github-operation-slots'
-import { ghRepoExecOptions, githubRepoContext } from '../github/repositories/github-repository-identity'
+import {
+  ghRepoExecOptions,
+  githubRepoContext
+} from '../github/repositories/github-repository-identity'
 import { resolveGitHubApiRepositoryCandidates } from '../github/repositories/github-api-repository'
 import { githubHostExecOptions } from '../github/repositories/github-repository-host'
 import { isCodeHubGitRemote, parseCodeHubRemote } from '../../shared/codehub'
@@ -24,14 +28,16 @@ export function overviewProviderContext(
   const { repo } = createWorkbenchRepoResolver(nativeWorkbenchWorkspaceHost(runtime)).resolveRepo(
     params
   )
+  const connectionId = getRepoDialableSshTargetId(repo)
   const gitOptions =
-    !repo.connectionId && parseWslPath(repo.path)?.distro
+    !connectionId && parseWslPath(repo.path)?.distro
       ? { wslDistro: parseWslPath(repo.path)!.distro }
       : {}
   return {
     repo,
+    connectionId,
     gitOptions,
-    local: repo.connectionId ? {} : { cwd: repo.path, ...gitOptions },
+    local: connectionId ? {} : { cwd: repo.path, ...gitOptions },
     remote: isCodeHubGitRemote(repo.gitRemoteIdentity)
       ? (parseCodeHubRemote(repo.gitRemoteIdentity?.remoteUrl) ??
         parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey))
@@ -43,13 +49,13 @@ export async function overviewGitHubContext(
   context: ReturnType<typeof overviewProviderContext>,
   params: WorkflowCommentsRequest
 ) {
-  const { repo, gitOptions, remote } = context
+  const { repo, connectionId, gitOptions, remote } = context
   if (params.pr.provider !== 'github' || remote) {
     throw new Error('此来源尚不可通过 GitHub 读取')
   }
   const { candidates } = await resolveGitHubApiRepositoryCandidates(
     repo.path,
-    repo.connectionId,
+    connectionId,
     gitOptions
   )
   const owner = candidates.find((candidate) =>
@@ -61,7 +67,7 @@ export async function overviewGitHubContext(
   return {
     owner,
     options: {
-      ...ghRepoExecOptions(githubRepoContext(repo.path, repo.connectionId, gitOptions)),
+      ...ghRepoExecOptions(githubRepoContext(repo.path, connectionId, gitOptions)),
       ...githubHostExecOptions(owner)
     }
   }

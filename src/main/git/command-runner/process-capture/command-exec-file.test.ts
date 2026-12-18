@@ -1,151 +1,153 @@
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import type { Repo } from '../../../../shared/repository/repo-types'
-import { createCodeHubService } from '../../../codehub/service'
-import { getSystem32ExePath } from '../../../windows/windows-command-paths'
+import type * as WindowsPathExecutableModule from '@orca/process-host/windows-path-executable'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { commandExecFileAsync } from './command-exec-file'
-import { isMissingCommandBinaryError } from './exec-error'
 
-const describeOnWindows = process.platform === 'win32' ? describe : describe.skip
+const mocks = vi.hoisted(() => ({
+  resolveCommand: vi.fn(),
+  resolveWindowsPathExecutableIfPresent: vi.fn<(...args: unknown[]) => string | null>(() => null),
+  execFileCapture: vi.fn(),
+  spawnCommandCapture: vi.fn()
+}))
 
-describeOnWindows('commandExecFileAsync Windows PATH resolution', () => {
-  const tempDirs: string[] = []
+vi.mock('../host-routing/wsl-command-resolution', () => ({
+  resolveCommand: mocks.resolveCommand
+}))
 
-  function makeTempDir(prefix: string): string {
-    const dir = mkdtempSync(join(tmpdir(), prefix))
-    tempDirs.push(dir)
-    return dir
+vi.mock('@orca/process-host/windows-path-executable', async (importOriginal) => {
+  const actual = await importOriginal<typeof WindowsPathExecutableModule>()
+  return {
+    ...actual,
+    resolveWindowsPathExecutableIfPresent: mocks.resolveWindowsPathExecutableIfPresent
   }
+})
 
-  function envWithPath(pathValue: string): NodeJS.ProcessEnv {
-    const env: NodeJS.ProcessEnv = {}
-    for (const [key, value] of Object.entries(process.env)) {
-      if (key.toLowerCase() !== 'path') {
-        env[key] = value
-      }
-    }
-    env.PATH = pathValue
-    return env
-  }
+vi.mock('./exec-file-capture', () => ({
+  execFileCapture: mocks.execFileCapture
+}))
 
-  afterEach(() => {
-    for (const dir of tempDirs.splice(0)) {
-      rmSync(dir, { recursive: true, force: true })
-    }
-  })
+vi.mock('./spawn-command-capture', () => ({
+  spawnCommandCapture: mocks.spawnCommandCapture
+}))
 
-  it('resolves .cmd and .bat shims from absolute PATH while ignoring cwd decoys', async () => {
-    const binDir = makeTempDir('bw-cmd-only-bin-')
-    const decoyCwd = makeTempDir('bw-cmd-only-cwd-')
-    writeFileSync(join(binDir, 'fake-cli'), '#!/bin/sh\necho posix\n')
-    writeFileSync(join(binDir, 'fake-cli.cmd'), '@echo off\r\necho from-cmd %*\r\n')
-    writeFileSync(join(binDir, 'fake-bat.bat'), '@echo off\r\necho from-bat %*\r\n')
-    writeFileSync(join(decoyCwd, 'fake-cli.cmd'), '@echo off\r\necho from-cwd-decoy\r\n')
+const originalPlatform = process.platform
 
-    const env = envWithPath(`.;"${binDir}"`)
-    const cmdResult = await commandExecFileAsync('fake-cli', ['--version'], {
-      cwd: decoyCwd,
-      env,
-      timeout: 5_000
+afterEach(() => {
+  Object.defineProperty(process, 'platform', { value: originalPlatform })
+  vi.clearAllMocks()
+})
+
+describe('commandExecFileAsync', () => {
+  it('forwards options.env to resolveCommand and resolves bare .cmd shims via real resolveWindowsCommand on win32', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const customEnv = { path: '.;"C:\\Program Files\\nodejs"', SystemRoot: 'C:\\Windows' }
+    mocks.resolveCommand.mockReturnValue({
+      binary: 'C:\\Windows\\System32\\npm',
+      command: 'npm',
+      args: ['--version'],
+      cwd: 'C:\\repo',
+      wsl: null,
+      wslMode: null
     })
-    expect(cmdResult.stdout.trim()).toBe('from-cmd --version')
-
-    const batResult = await commandExecFileAsync('fake-bat', ['ok'], {
-      cwd: decoyCwd,
-      env,
-      timeout: 5_000
-    })
-    expect(batResult.stdout.trim()).toBe('from-bat ok')
-  })
-
-  it('executes native .exe binaries when only .exe exists on PATH', async () => {
-    const binDir = makeTempDir('bw-exe-only-bin-')
-    copyFileSync(getSystem32ExePath('cmd.exe'), join(binDir, 'fake-exe-tool.exe'))
-
-    const result = await commandExecFileAsync('fake-exe-tool', ['/d', '/c', 'echo', 'from-exe'], {
-      env: envWithPath(binDir),
-      timeout: 5_000
-    })
-    expect(result.stdout.trim()).toBe('from-exe')
-  })
-
-  it('prefers native .exe over .cmd shim when both exist on PATH', async () => {
-    const binDir = makeTempDir('bw-both-bin-')
-    copyFileSync(getSystem32ExePath('cmd.exe'), join(binDir, 'fake-both-tool.exe'))
-    writeFileSync(join(binDir, 'fake-both-tool.cmd'), '@echo off\r\necho from-cmd\r\n')
-
-    const result = await commandExecFileAsync('fake-both-tool', ['/d', '/c', 'echo', 'from-exe'], {
-      env: envWithPath(binDir),
-      timeout: 5_000
-    })
-    expect(result.stdout.trim()).toBe('from-exe')
-  })
-
-  it('rejects missing commands with ENOENT without executing cwd decoys', async () => {
-    const emptyBinDir = makeTempDir('bw-missing-bin-')
-    const decoyCwd = makeTempDir('bw-missing-cwd-')
-    writeFileSync(join(decoyCwd, 'absent-tool.cmd'), '@echo off\r\necho hijacked-cmd\r\n')
-    copyFileSync(getSystem32ExePath('cmd.exe'), join(decoyCwd, 'absent-tool.exe'))
-
-    const error = await commandExecFileAsync('absent-tool', ['--version'], {
-      cwd: decoyCwd,
-      env: envWithPath(`.;${emptyBinDir}`),
-      timeout: 5_000
-    }).catch((caught: unknown) => caught)
-
-    expect(isMissingCommandBinaryError(error)).toBe(true)
-  })
-
-  it('runs CodeHub viewTask end-to-end when codehub-cli is only a .cmd shim on PATH', async () => {
-    const binDir = makeTempDir('bw-codehub-cmd-bin-')
-    const repoDir = makeTempDir('bw-codehub-repo-')
-    writeFileSync(
-      join(binDir, 'codehub-cli.cmd'),
-      '@echo off\r\necho {"iid":1102,"title":"CodeHub cmd shim issue","state":"opened","web_url":"https://codehub-g.huawei.com/team/project/issues/1102"}\r\n'
+    mocks.resolveWindowsPathExecutableIfPresent.mockImplementation((program) =>
+      program === 'npm.cmd' ? 'C:\\Program Files\\nodejs\\npm.cmd' : null
     )
+    mocks.spawnCommandCapture.mockResolvedValue({ stdout: '10.0.0\n', stderr: '' })
 
-    const originalPathEntries = Object.entries(process.env).filter(
-      ([key]) => key.toLowerCase() === 'path'
+    const result = await commandExecFileAsync('npm', ['--version'], {
+      cwd: 'C:\\repo',
+      env: customEnv
+    })
+
+    expect(result.stdout).toBe('10.0.0\n')
+    expect(mocks.resolveCommand).toHaveBeenCalledWith('npm', ['--version'], 'C:\\repo', undefined, {
+      env: customEnv
+    })
+    expect(mocks.resolveWindowsPathExecutableIfPresent).toHaveBeenCalledWith(
+      'npm',
+      customEnv,
+      'win32',
+      undefined
     )
-    for (const [key] of originalPathEntries) {
-      delete process.env[key]
-    }
-    process.env.PATH = binDir
+    expect(mocks.resolveWindowsPathExecutableIfPresent).toHaveBeenCalledWith(
+      'npm.cmd',
+      customEnv,
+      'win32',
+      undefined
+    )
+    expect(mocks.spawnCommandCapture).toHaveBeenCalledWith(
+      'C:\\Program Files\\nodejs\\npm.cmd',
+      ['--version'],
+      expect.objectContaining({ cwd: 'C:\\repo', env: customEnv })
+    )
+    expect(mocks.execFileCapture).not.toHaveBeenCalled()
+  })
 
-    try {
-      const repo = {
-        id: 'repo-1102',
-        path: repoDir,
-        gitRemoteIdentity: {
-          remoteName: 'origin',
-          remoteUrl: 'https://codehub-g.huawei.com/team/project.git',
-          canonicalKey: 'codehub-g.huawei.com/team/project'
-        }
-      } as Repo
-      const service = createCodeHubService({
-        resolveRepo: async () => repo,
-        localGitOptions: () => ({})
+  it('retries ENOENT against a non-bare .cmd shim path resolved from the original bare command', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const customEnv = { PATH: 'C:\\tools', SystemRoot: 'C:\\Windows' }
+    mocks.resolveCommand.mockReturnValue({
+      binary: 'C:\\Windows\\System32\\mycli',
+      command: 'mycli',
+      args: ['status'],
+      cwd: 'C:\\repo',
+      wsl: null,
+      wslMode: null
+    })
+    // The native binary resolves first, so the shim is never probed; it then vanishes before the spawn.
+    mocks.resolveWindowsPathExecutableIfPresent.mockImplementation((program) =>
+      program === 'mycli' ? 'C:\\tools\\mycli.exe' : 'C:\\tools\\mycli.cmd'
+    )
+    mocks.execFileCapture.mockRejectedValue(
+      Object.assign(new Error('spawn C:\\tools\\mycli.exe ENOENT'), {
+        code: 'ENOENT',
+        syscall: 'spawn C:\\tools\\mycli.exe'
       })
-      const detail = await service.viewTask({
-        repoId: repo.id,
-        repoPath: repo.path,
-        kind: 'issue',
-        iid: 1102
-      })
-      expect(detail).toMatchObject({
-        iid: 1102,
-        title: 'CodeHub cmd shim issue',
-        url: 'https://codehub-g.huawei.com/team/project/issues/1102'
-      })
-    } finally {
-      delete process.env.PATH
-      for (const [key, value] of originalPathEntries) {
-        if (value !== undefined) {
-          process.env[key] = value
-        }
-      }
-    }
+    )
+    mocks.spawnCommandCapture.mockResolvedValue({ stdout: 'ok', stderr: '' })
+
+    const result = await commandExecFileAsync('mycli', ['status'], {
+      cwd: 'C:\\repo',
+      env: customEnv
+    })
+
+    expect(result.stdout).toBe('ok')
+    expect(mocks.execFileCapture).toHaveBeenCalledWith(
+      'C:\\tools\\mycli.exe',
+      ['status'],
+      expect.objectContaining({ cwd: 'C:\\repo', env: customEnv })
+    )
+    expect(mocks.spawnCommandCapture).toHaveBeenCalledWith(
+      'C:\\tools\\mycli.cmd',
+      ['status'],
+      expect.objectContaining({ cwd: 'C:\\repo', env: customEnv })
+    )
+  })
+
+  it('rethrows the original ENOENT instead of running cmd.exe on a shim that does not exist', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    mocks.resolveCommand.mockReturnValue({
+      binary: 'C:\\Windows\\System32\\mycli',
+      command: 'mycli',
+      args: ['status'],
+      cwd: 'C:\\repo',
+      wsl: null,
+      wslMode: null
+    })
+    mocks.resolveWindowsPathExecutableIfPresent.mockReturnValue(null)
+    const missing = Object.assign(new Error('spawn C:\\Windows\\System32\\mycli ENOENT'), {
+      code: 'ENOENT',
+      syscall: 'spawn C:\\Windows\\System32\\mycli'
+    })
+    mocks.execFileCapture.mockRejectedValue(missing)
+
+    await expect(commandExecFileAsync('mycli', ['status'], { cwd: 'C:\\repo' })).rejects.toBe(
+      missing
+    )
+    expect(mocks.execFileCapture).toHaveBeenCalledWith(
+      'C:\\Windows\\System32\\mycli',
+      ['status'],
+      expect.objectContaining({ cwd: 'C:\\repo' })
+    )
+    expect(mocks.spawnCommandCapture).not.toHaveBeenCalled()
   })
 })

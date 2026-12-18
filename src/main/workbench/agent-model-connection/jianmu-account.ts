@@ -4,6 +4,7 @@ import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store
 import { showWindowWithoutStealingFocus } from '../../window/activation/foreground-activation-policy'
 import { setTimeout as wait } from 'node:timers/promises'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import type {
   JianmuAccountStatus,
@@ -15,13 +16,15 @@ const ORIGIN = new URL(BASE).origin
 const HOST = new URL(BASE).hostname
 const PARTITION = 'persist:monica-jianmu-account'
 const W3_SIGN_IN_ORIGINS = new Set(['https://uniportal.huawei.com', 'https://login.huawei.com'])
-const IdentitySchema = z.object({
-  user: z.object({
-    id: z.string().min(1),
-    username: z.string().min(1),
-    display_name: z.string().optional()
+const IdentitySchema = lazyZodSchema(() =>
+  z.object({
+    user: z.object({
+      id: z.string().min(1),
+      username: z.string().min(1),
+      display_name: z.string().optional()
+    })
   })
-})
+)
 type Identity = z.infer<typeof IdentitySchema>['user']
 type Response = { status: number; body?: unknown }
 

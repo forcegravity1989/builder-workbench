@@ -17,6 +17,8 @@ import type {
 import { teamGroupSpaceDetail } from './team-group-search'
 import { openW3AccountSettings } from './open-w3-account-settings'
 import type { TeamBindingSelection, TeamGroupListState } from './use-team-group-picker'
+import { useWelinkWaitPhase } from './use-welink-wait-phase'
+import './team-settings-loading.css'
 
 type TeamGroupSpaceComboboxProps = {
   listState: TeamGroupListState
@@ -94,6 +96,13 @@ function FailureBlock({
   )
 }
 
+const GROUP_LIST_SKELETON_ROWS = [
+  { titleWidth: 'w-44', subWidth: 'w-24' },
+  { titleWidth: 'w-56', subWidth: 'w-20' },
+  { titleWidth: 'w-36', subWidth: 'w-28' },
+  { titleWidth: 'w-48', subWidth: 'w-20' }
+] as const
+
 function ListBody({
   listState,
   options,
@@ -104,11 +113,31 @@ function ListBody({
   TeamGroupSpaceComboboxProps,
   'listState' | 'options' | 'excludedSpaceIds' | 'selections' | 'onChoose'
 >): React.JSX.Element | null {
-  if (listState.phase === 'idle' || listState.phase === 'loading') {
+  const isLoading = listState.phase === 'idle' || listState.phase === 'loading'
+  const waitState = useWelinkWaitPhase(isLoading, 'group-list')
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
-        <LoaderCircle className="size-3.5 animate-spin" aria-label="正在读取群列表" />
-        正在读取 W3 账户可见的群…
+      <div className="space-y-2 p-2.5" aria-busy="true">
+        <div
+          className="flex items-center gap-2 px-1 text-xs text-muted-foreground"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            className="wb-team-pulse-dot"
+            data-tone={waitState?.tone ?? 'neutral'}
+            aria-hidden="true"
+          />
+          <span className="truncate">{waitState?.message ?? '正在从 WeLink 拉取可见群列表…'}</span>
+        </div>
+        <div className="space-y-1.5" aria-hidden="true">
+          {GROUP_LIST_SKELETON_ROWS.map((row, index) => (
+            <div key={index} className="space-y-1 rounded px-2 py-1.5">
+              <div className={`wb-team-shimmer h-3 rounded ${row.titleWidth}`} />
+              <div className={`wb-team-shimmer h-2.5 rounded ${row.subWidth}`} />
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
@@ -123,6 +152,12 @@ function ListBody({
           const isSelected = selections.some((selection) => selection.spaceId === space.spaceId)
           const alreadyAdded = excludedSpaceIds.includes(space.spaceId)
           const detail = teamGroupSpaceDetail(space)
+          const indistinguishable = listState.spaces.some(
+            (other) =>
+              other.spaceId !== space.spaceId &&
+              other.name === space.name &&
+              teamGroupSpaceDetail(other) === detail
+          )
           return (
             <CommandItem
               key={space.spaceId}
@@ -137,6 +172,11 @@ function ListBody({
                 {detail ? (
                   <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
                     {detail}
+                  </span>
+                ) : null}
+                {indistinguishable ? (
+                  <span className="mt-0.5 block break-all text-[10px] text-muted-foreground">
+                    群空间 ID {space.spaceId}
                   </span>
                 ) : null}
               </span>
@@ -174,6 +214,7 @@ export function TeamGroupSpaceCombobox({
   onRetry
 }: TeamGroupSpaceComboboxProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
+  const resolveWaitState = useWelinkWaitPhase(resolving, 'group-resolve')
   const listFailure = listState.phase === 'failed' ? listState.reason : null
   const failure = listFailure ?? resolveFailure
 
@@ -218,7 +259,9 @@ export function TeamGroupSpaceCombobox({
             {resolving ? (
               <span className="inline-flex min-w-0 items-center gap-2 text-muted-foreground">
                 <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
-                <span className="truncate">正在获取群 ID…</span>
+                <span className="truncate">
+                  {resolveWaitState?.message ?? '正在从 WeLink 获取群空间信息…'}
+                </span>
               </span>
             ) : selections.length ? (
               <span className="min-w-0 truncate">

@@ -16,6 +16,11 @@ export function kiroV3TranscriptPathForManifest(filePath: string): string {
     : ''
 }
 
+/** Legacy Grok rows are sessions/<group>/<id>/summary.json; agent-host rows are their own .jsonl. */
+export function isGrokLegacySummaryPath(filePath: string): boolean {
+  return getRuntimePathBasename(filePath) === 'summary.json'
+}
+
 export function grokTranscriptPathForMetadata(filePath: string): string {
   return replaceSessionFileName(filePath, 'chat_history.jsonl')
 }
@@ -46,6 +51,7 @@ const logFileResolvers = {
   omp: jsonlLog,
   'prime-agent': jsonlLog,
   cursor: jsonlLog,
+  gemini: (filePath) => jsonLog(filePath) ?? jsonlLog(filePath),
   antigravity: jsonlLog,
   rovo: (filePath) =>
     getRuntimePathBasename(filePath) === 'metadata.json'
@@ -56,9 +62,9 @@ const logFileResolvers = {
   opencode2: () => null,
   zcode: () => null,
   grok: (filePath) =>
-    getRuntimePathBasename(filePath) === 'summary.json'
+    isGrokLegacySummaryPath(filePath)
       ? grokTranscriptPathForMetadata(filePath)
-      : null,
+      : jsonlLog(filePath),
   openclaw: jsonlLog,
   devin: jsonLog,
   droid: jsonlLog,
@@ -69,8 +75,8 @@ const logFileResolvers = {
   jcode: jsonLog,
   kiro: (filePath) =>
     kiroV3TranscriptPathForManifest(filePath) || kiroTranscriptPathForMetadata(filePath) || null,
-  // The session log is a Zstandard container, not a text resource the viewer can open.
-  dsh: () => null
+  // Compressed .jsonl.zstd DSH logs cannot open as plain text in Monaco; match Codex's .jsonl-only policy.
+  dsh: jsonlLog
 } satisfies Record<AiVaultAgent, LogFileResolver>
 
 export function aiVaultSessionLogFilePath(

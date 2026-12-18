@@ -85,6 +85,10 @@ export function SidebarProjectFilterPanel({
   const [query, setQuery] = useState('')
   const [highlightedOptionKey, setHighlightedOptionKey] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const searchLabel =
+    selectedOptions.length > 0
+      ? t('auto.components.sidebar.SidebarRepositoryFilterSection.5a273fbfce', 'Add project...')
+      : t('auto.components.sidebar.SidebarRepositoryFilterSection.83a820fa71', 'Filter projects...')
 
   // Defer focus one frame until Radix’s root trap yields to the submenu; commit-time autofocus gets pulled back.
   useEffect(() => {
@@ -157,17 +161,7 @@ export function SidebarProjectFilterPanel({
       <SelectedProjectPills selectedOptions={selectedOptions} onRemoveOption={onRemoveOption} />
       <CommandInput
         ref={inputRef}
-        placeholder={
-          selectedOptions.length > 0
-            ? t(
-                'auto.components.sidebar.SidebarRepositoryFilterSection.5a273fbfce',
-                'Add project...'
-              )
-            : t(
-                'auto.components.sidebar.SidebarRepositoryFilterSection.83a820fa71',
-                'Filter projects...'
-              )
-        }
+        placeholder={searchLabel}
         value={query}
         onValueChange={setQuery}
         onKeyDown={handleInputKeyDown}

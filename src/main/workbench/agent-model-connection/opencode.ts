@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path'
 import type { AgentStartupShell } from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { isOpenCodeModelConnectionId } from '../../../shared/workbench/agent-model-connection'
-import { probeOpenCodeLaunchCapabilities } from '../../opencode/model-launch/opencode-launch-capabilities'
+import { probeOpenCodeCliVersion } from '../../opencode/model-launch/opencode-cli-version'
 import type {
   NativeAvailability,
   NativeField,
@@ -105,31 +105,26 @@ export async function resolveOpenCodeTarget(
       process.platform === 'win32'
         ? await resolveWindowsOpenCodeLaunch(configured, options)
         : await resolvePosixNativeLaunch(configured, options)
-    let name = configured
     if (
       command.kind === 'not-installed' &&
       input.agent === 'opencode2' &&
       configured !== 'opencode'
     ) {
-      name = 'opencode'
       command =
         process.platform === 'win32'
-          ? await resolveWindowsOpenCodeLaunch(name, options)
-          : await resolvePosixNativeLaunch(name, options)
+          ? await resolveWindowsOpenCodeLaunch('opencode', options)
+          : await resolvePosixNativeLaunch('opencode', options)
     }
     if (command.kind !== 'ready') {
       return { kind: 'unavailable', reason: command.kind }
     }
-    const executable = command.executable
-    const found = await probeOpenCodeLaunchCapabilities({
-      agent: input.agent,
-      command: name,
+    const found = await probeOpenCodeCliVersion({
+      executablePath: command.executable,
       env,
-      cwd: input.home,
-      resolveExecutable: async () => executable
+      cwd: input.home
     })
     if (
-      !found?.version ||
+      !found.version ||
       found.pluginApi === 'unknown' ||
       (input.agent === 'opencode2') !== (found.pluginApi === 'v2')
     ) {

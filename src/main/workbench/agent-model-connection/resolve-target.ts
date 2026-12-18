@@ -8,6 +8,7 @@ import {
 import { projectAgentLaunchProfile } from '../../../shared/agent-launch/choices/agent-launch-profile'
 import { nativeChatPreferenceFor } from '../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
+import { isRepoOnCatalogHost } from '../../../shared/execution-host/execution-host'
 import { normalizeGlobalWindowsRuntimeDefault } from '../../../shared/execution-host/project-runtime-preference'
 import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../shared/execution-host/project-runtime-legacy-migration'
 import type {
@@ -61,7 +62,7 @@ export async function resolveModelConnectionTarget(
   }
   if (settings.agentCmdOverrides?.[agent] || settings.agentLaunchChoices?.[agent]?.model) {
     warn(
-      '代理启动设置',
+      '智能体启动设置',
       '已设置启动命令或模型覆盖。本次不改启动设置，默认文件已保存不代表会话使用它。'
     )
   }
@@ -106,7 +107,7 @@ export async function resolveModelConnectionTarget(
         home,
         ...store
           .getRepos()
-          .filter((repo) => !repo.connectionId)
+          .filter(isRepoOnCatalogHost)
           .map((repo) => repo.path)
       ])
     ]

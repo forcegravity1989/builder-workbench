@@ -111,7 +111,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
     if (result.ok) {
       setDeleting(null)
       notifyModelConnectionChange()
-      toast.success('供应商已删除。')
+      toast.success('提供商已删除。')
     } else {
       setDeleteFailure(result)
     }
@@ -129,7 +129,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
     if (result.ok) {
       focusOnRead.current = result.value.id
       notifyModelConnectionChange()
-      toast.success('供应商已添加。')
+      toast.success('提供商已添加。')
     } else {
       void refresh()
       toast.error(CONNECTION_ERROR[result.code])
@@ -142,8 +142,8 @@ export function ModelProvidersSettings(): React.JSX.Element {
     <div lang="zh" id={MODEL_PROVIDERS_SECTION_ID}>
       <SettingsGroup
         bodyRef={group}
-        title="模型供应商"
-        description="同一把 API 密钥可以用于这个供应商的多种协议。订阅账户另行管理。"
+        title="模型提供商"
+        description="同一把 API 密钥可以用于这个提供商的多种协议。订阅账户另行管理。"
         action={
           <ProviderAddSelect
             triggerRef={addButton}
@@ -156,13 +156,13 @@ export function ModelProvidersSettings(): React.JSX.Element {
       >
         {phase === 'loading' && (
           <div className="amc-provider-row" data-settings-row="" role="status">
-            <p className="amc-note">正在读取本机模型供应商…</p>
+            <p className="amc-note">正在读取本机模型提供商…</p>
           </div>
         )}
         {phase === 'unknown' && (
           <div className="amc-provider-row" data-settings-row="">
             <p className="amc-error" role="alert">
-              无法读取本机模型供应商。下方如有记录，为上次读取的结果。
+              无法读取本机模型提供商。下方如有记录，为上次读取的结果。
             </p>
             <Button type="button" size="sm" variant="outline" onClick={() => void refresh()}>
               重新读取
@@ -179,18 +179,18 @@ export function ModelProvidersSettings(): React.JSX.Element {
               focusOnRead.current = provider.id
               setEditor(null)
               notifyModelConnectionChange()
-              toast.success('供应商已保存。到「智能体」选择模型并接入。')
+              toast.success('提供商已保存。到「智能体」选择模型并接入。')
             }}
           />
         )}
         {phase === 'ready' && !data?.providers.length && !editor && (
           <div className="amc-provider-row" data-settings-row="">
-            <p className="amc-note">还没有模型供应商。点「＋」添加。</p>
+            <p className="amc-note">还没有模型提供商。点「＋」添加。</p>
           </div>
         )}
         {addingBuiltIn && (
           <div className="amc-provider-row" data-settings-row="" role="status">
-            <p className="amc-note">正在添加内置供应商并获取模型…</p>
+            <p className="amc-note">正在添加内置提供商并获取模型…</p>
           </div>
         )}
         {data?.providers
@@ -279,7 +279,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
             }}
           >
             <DialogHeader>
-              <DialogTitle>删除供应商</DialogTitle>
+              <DialogTitle>删除提供商</DialogTitle>
               <DialogDescription>
                 {deleting.builtIn
                   ? '删除会清除本机模型设置。之后可从加号重新添加，不会找回旧编辑。'
@@ -310,7 +310,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
                 disabled={deletingBusy || deleteFailure !== null}
                 onClick={() => void remove()}
               >
-                {deletingBusy ? '正在删除…' : '删除供应商'}
+                {deletingBusy ? '正在删除…' : '删除提供商'}
               </Button>
             </DialogFooter>
           </DialogContent>
