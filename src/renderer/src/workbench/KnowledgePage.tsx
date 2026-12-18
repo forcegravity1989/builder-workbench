@@ -15,7 +15,6 @@ import {
   KB_AUDIT,
   KB_BIGFILES,
   KB_GAPS,
-  KB_INITIAL_NOTES,
   KB_TABS,
   KB_VIEWS,
   kbDocById,
@@ -52,8 +51,8 @@ export function KnowledgePage(): React.JSX.Element {
   const [docId, setDocId] = useState<string | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [notes, setNotes] = useState<KbNote[]>([...KB_INITIAL_NOTES])
-  const [noteSeq, setNoteSeq] = useState(KB_INITIAL_NOTES.length)
+  const [notes, setNotes] = useState<KbNote[]>([])
+  const [noteSeq, setNoteSeq] = useState(0)
 
   const audienceGroups = useMemo(() => kbGroupsForAudience(audience), [audience])
   const mains = useMemo(() => audienceGroups.filter((g) => g.role === 'main'), [audienceGroups])
@@ -295,10 +294,6 @@ export function KnowledgePage(): React.JSX.Element {
             <div className="wb-card kb-graph">
               <span className="card-kicker">架构全景</span>
               <span className="card-title">Kruchten 4+1 · 尚未交付</span>
-              <p className="kb-doc-lede">
-                03 主张由负责架构的 AI
-                对照代码更新；人读「相对上次变了什么、哪笔债进下一次迭代」。今天没有这份正本，五格全是未知，不装绿。
-              </p>
               <div className="kb-views">
                 {KB_VIEWS.map((v) => (
                   <div key={v.name} className="kb-view">

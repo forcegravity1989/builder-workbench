@@ -5,7 +5,7 @@
   "scopeNote": "按目标主干 main（原 bw-orca，2026-09-30 扶正）实际目录生成只读全景；BW 产品知识、按需 Orca 工程参考、本仓开发方法分列。standard 属于产品分发资产，本 profile 不扫描。退役目录不是必须恢复的清单；结构字段仅作候选提示。",
   "suggestedSessions": [
     "核对目标树与方法版本，用实际维护任务检查入口。",
-    "实际带入一个特性时按原则 02 补六环，不预填历史绿灯。",
+    "实际带入一个特性时按受影响环节补齐特性制品与证据，不预填历史绿灯。",
     "读回合入与验证结果，将真实偏差修回对应原件。"
   ],
   "contractSource": "../document-contracts.md",
@@ -100,10 +100,6 @@
     {
       "pattern": "^docs/05-features/",
       "type": "特性变更材料"
-    },
-    {
-      "pattern": "^docs/architecture\\.md$",
-      "type": "整体架构"
     },
     {
       "pattern": "^docs/06-module/",

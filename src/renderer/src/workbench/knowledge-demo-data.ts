@@ -1,6 +1,6 @@
 /** 对账/代码页演示数据；文档清单与正文改从仓库加载（见 knowledge-repo-loader）。 */
 
-import type { KbGap, KbNote, KbNoteKind } from './knowledge-doc-registry'
+import type { KbGap, KbNoteKind } from './knowledge-doc-registry'
 
 export type {
   KbAudience,
@@ -44,14 +44,6 @@ export const KB_GAPS: KbGap[] = [
     impl: '上一轮仍是文档 / 代码图 / 资产，与 V7 原型不一致。'
   },
   {
-    id: 'g-41',
-    docId: 'architecture',
-    state: 'unknown',
-    ask: 'wait',
-    design: '架构全景 Kruchten 4+1，对照代码更新；人读相对上次变了什么。',
-    impl: '正本未建。没数据，不装绿。'
-  },
-  {
     id: 'g-adr6',
     docId: 'adr6',
     state: 'ok',
@@ -79,15 +71,6 @@ export const KB_NOTE_KINDS: { key: KbNoteKind; name: string }[] = [
   { key: 'verbose', name: '不够简洁' },
   { key: 'role', name: '定位不一致' },
   { key: 'other', name: '其他' }
-]
-
-export const KB_INITIAL_NOTES: KbNote[] = [
-  {
-    id: 'n-arch-1',
-    docId: 'architecture',
-    kind: 'verbose',
-    body: '整体旅程和模块心智叠在一篇里，段落过长，读不出「先看哪一节」。'
-  }
 ]
 
 export const KB_VIEWS = [

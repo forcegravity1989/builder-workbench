@@ -1,6 +1,6 @@
 # 总览指标实现设计
 
-> **维护约定**：给实现与技术评审者读取。本文只管指标数据流、采集、缓存与边界，不写排期或运行流水。行为见 [spec](spec.md)，计划侧接缝见 [计划设计](../version-planning/design.md#模块边界)，证据与缺口见 [STATUS](STATUS.md)。架构定位见 [architecture](../../architecture.md)。
+> **维护约定**：给实现与技术评审者读取。本文只管指标数据流、采集、缓存与边界，不写排期或运行流水。行为见 [spec](spec.md)，计划侧接缝见 [计划设计](../version-planning/design.md#模块边界)，证据与缺口见 [STATUS](STATUS.md)。
 >
 > 本文描述当前实现约束，运行状态与未验证边界见 [STATUS](STATUS.md)。
 
@@ -16,13 +16,13 @@ BW 自用指标脚本按已合入来源读取计划活动、Issue 和其他事�
 
 ## 责任与接口
 
-| 层                            | 责任                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| shared/workbench metrics 契约 | MetricDefinition、MetricRef、MetricReading、窗口/错误模型与可比较性                        |
-| BW 主进程指标服务             | 可信项目定位、业务定义/脚本读取与执行、任务去重、输出校验、证据/缓存 |
-| renderer/workbench           | 记分牌消费 MetricsPort：场景分组、结果/引领配对、从当前版本计划推出聚焦与完成线，并按完成线判定输赢 |
-| 计划 / 验收                   | 保存选定 metricRef 和版本目标 / 引用真实 readingRef；不另跑脚本、不保存一份手填实际数      |
-| Orca                          | 项目/宿主身份、权限与通用进程/文件基础设施；不装 BW 指标业务                               |
+| 层                            | 责任                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| shared/workbench metrics 契约 | MetricDefinition、MetricRef、MetricReading、窗口/错误模型与可比较性                                 |
+| BW 主进程指标服务             | 可信项目定位、业务定义/脚本读取与执行、任务去重、输出校验、证据/缓存                                |
+| renderer/workbench            | 记分牌消费 MetricsPort：场景分组、结果/引领配对、从当前版本计划推出聚焦与完成线，并按完成线判定输赢 |
+| 计划 / 验收                   | 保存选定 metricRef 和版本目标 / 引用真实 readingRef；不另跑脚本、不保存一份手填实际数               |
+| Orca                          | 项目/宿主身份、权限与通用进程/文件基础设施；不装 BW 指标业务                                        |
 
 复用 MetricsPort.list(project)、read(ref,window)、refresh(ref,window)；刷新返回可追溯 run/状态，读取返回 value 或 Unknown 及原因，不能仅用 null 吞掉失败。MetricRef 包含项目、指标名称与定义指纹，名称不唯一须先消歧；leads 是声明关系，不自动证明因果。
 

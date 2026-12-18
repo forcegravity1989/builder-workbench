@@ -7,7 +7,7 @@
 > - **记录方式**：当前快照覆盖同一组字段，不追加月报。每次核对更新版本/日期/范围；历史由 Git 追溯。无法核对的字段写 `Unknown`，不能用旧基线冒充当前版本。
 > - **更新触发**：上游基线或公开版本变化、BW 增删影响同步的钩子、稳定目录边界变化、或同步取舍改变时更新；普通 BW 功能开发不更新本篇。
 >
-> 本篇的“当前”只表示最近一次有来源的核对，不代表仓库已经跟随该版本。BW 当前产品行为读 [architecture](../docs/architecture.md)，叠层运行入口读 [SYNC](../src/renderer/src/workbench/SYNC.md)。
+> 本篇的“当前”只表示最近一次有来源的核对，不代表仓库已经跟随该版本。BW 当前产品行为读 [特性矩阵](../docs/05-features/README.md)，叠层运行入口读 [SYNC](../src/renderer/src/workbench/SYNC.md)。
 
 ## 0. 30 秒快照
 
@@ -154,7 +154,7 @@ git rev-parse 'v1.4.310^{commit}'
 | 宿主适配与运行时组合 | `src/main/workbench/`、原生 RPC/CLI 注册入口                                | 材料由所属本机或配对 runtime 处理。普通 SSH 工作区沿原生通道               |
 | 产品分发规范         | `standard/`                                                                 | 是给被管项目的规范正源，不与 `.claude/skills/` 或 Orca 根级 Skill 目录合并 |
 
-实现位置和运行入口的细节见 [SYNC](../src/renderer/src/workbench/SYNC.md)；当前产品能力见 [architecture](../docs/architecture.md)。
+实现位置和运行入口的细节见 [SYNC](../src/renderer/src/workbench/SYNC.md)；当前产品能力见 [特性矩阵](../docs/05-features/README.md)。
 
 ### 2.3 需要在同步时保留的稳定扩点
 
@@ -242,7 +242,7 @@ git rev-parse 'v1.4.310^{commit}'
 - 产品使用数据保留原生客户端的 transport 注入以及退出排空协议，由 Monica 的工件传输接收；诊断与反馈各自沿用 WeLink。
 - 工作区无法定位时，BW 保留原生 `selector_not_found` 错误契约，并由 `main/runtime/workspaces/worktree-selector-diagnostics.ts` 记录已有仓库、宿主、元数据和本机路径证据。只有唯一的本机 owner、所属元数据缺失且本机目录不存在时，才向 BW 材料入口附带 `worktreeGoneEvidence`；远端或证据不足不得判断已删除。诊断失败不改变原错误。
 
-相关行为正本分别在 `docs/05-features/`、`docs/architecture.md` 和源码契约中；本篇只保留同步时必须知道的取舍。
+相关行为正本分别在 特性规格、模块说明和源码契约中；本篇只保留同步时必须知道的取舍。
 
 - **设置、帮助与宿主帐户入口**。BW 的设置和帮助集中在最左侧导航，工作区列表底部保留定位当前工作区与工作区看板。宿主选择用于按主机生效的原生设置。BW 日常设置显示 W3 帐户，Bot 的[连接器入口](../src/renderer/src/components/settings/bots/BotConnectorsSection.tsx)打开执行机的集成设置，云登录与重连策略见下表。检查 [工作区工具栏](../src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx) 和 [设置导航](../src/renderer/src/components/settings/navigation/use-settings-navigation-model.ts)，在本机及配对宿主之间切换后核对左侧菜单。
 
@@ -351,6 +351,6 @@ BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListC
 ## 4. 关联正本
 
 - [AGENTS.md](../AGENTS.md)：本仓开发规范、任务读取路径和验证/交付规则。
-- [docs/architecture.md](../docs/architecture.md)：BW 当前产品旅程、能力归属和 Electron 数据流。
+- [模块说明](../docs/06-module/README.md)记录当前实现边界与取舍。
 - [SYNC.md](../src/renderer/src/workbench/SYNC.md)：叠层代码边界、运行入口和调试方式。
 - [docs/05-features/](../docs/05-features/README.md)：特性定义、状态和验证证据。

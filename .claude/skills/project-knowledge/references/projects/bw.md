@@ -40,7 +40,7 @@
 | 当前验证             | 同平台/版本/环境的用例与执行证据    | 未运行环节、其他版本或价值效果通过 |
 | 历史证据             | 固定来源分支/提交、旧报告及当时平台 | Electron 已通过；旧目录必须带回    |
 
-迁移中的旅程、边界、验收取舍和开发前对齐按 [原则 02](../../../../../docs/01-principles/02-working-backwards.md) 执行，工作步骤由 [workbench-start](../../../workbench-start/SKILL.md) 展开；知识整理只同步已确定部分，不提前启动迁移实现。周一屏旧 HTML 方案仅按需追溯 [历史参考](../../../workbench-start/references/week-screen-v04.md)，不能覆盖当前原生三屏。
+迁移中的旅程、边界、验收取舍和开发前对齐按 [workbench-start](../../../workbench-start/SKILL.md) 执行；知识整理只同步已确定部分，不提前启动迁移实现。周一屏旧 HTML 方案仅按需追溯 [历史参考](../../../workbench-start/references/week-screen-v04.md)，不能覆盖当前原生三屏。
 
 ## 扫描与交接
 

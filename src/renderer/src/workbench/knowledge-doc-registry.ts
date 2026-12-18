@@ -174,13 +174,6 @@ export const KB_REGISTRY_DOCS: Omit<KbDoc, 'body'>[] = [
     lede: '整仓知识怎么分层。'
   },
   {
-    id: 'architecture',
-    group: 'eng-contract',
-    name: 'architecture.md',
-    path: 'docs/architecture.md',
-    lede: '整体旅程 + 逻辑模块。'
-  },
-  {
     id: 'styleguide',
     group: 'eng-contract',
     name: 'STYLEGUIDE.md',
