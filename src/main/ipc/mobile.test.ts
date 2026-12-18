@@ -8,6 +8,7 @@ vi.mock('electron', () => ({
   shell: { openExternal: vi.fn() }
 }))
 
+import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { registerMobileHandlers } from './mobile'
 
 describe('shared host access', () => {
@@ -83,5 +84,62 @@ describe('shared host access', () => {
       accessMode: 'team-read'
     })
     expect(record).not.toHaveBeenCalled()
+  })
+
+  it('lists team members and root links while excluding relayed devices', () => {
+    const teamBinding = { teamGroupId: 'team-1', memberId: 'member-1' }
+    const rows = [
+      { deviceId: 'team-link', name: 'Team Link', teamBinding },
+      {
+        deviceId: 'member',
+        name: 'Read Member',
+        parentDeviceId: 'team-link',
+        teamBinding,
+        accessMode: 'team-read'
+      },
+      {
+        deviceId: 'full-member',
+        name: 'Full Member',
+        parentDeviceId: 'team-link',
+        teamBinding: { ...teamBinding, memberId: 'member-2' },
+        accessMode: 'full'
+      },
+      { deviceId: 'desktop', name: 'Desktop Link' },
+      {
+        deviceId: 'browser',
+        name: 'Relayed Browser',
+        parentDeviceId: 'desktop',
+        delegatedBrowser: true,
+        phoneKey: 'browser-key'
+      },
+      {
+        deviceId: 'phone',
+        scope: 'mobile',
+        name: 'Relayed Phone',
+        parentDeviceId: 'desktop',
+        phoneKey: 'phone-key'
+      }
+    ].map((row) => ({ scope: 'runtime', pairedAt: 1, lastSeenAt: 1, ...row }))
+    registerMobileHandlers({
+      getDeviceRegistry: () => ({ listDevices: () => rows }),
+      getMobileSocketWiring: () => ({ isDeviceConnected: (id: string) => id === 'full-member' })
+    } as never)
+    const listGrants = handlers.get('mobile:listRuntimeAccessGrants')!
+    const { grants } = listGrants() as { grants: RuntimeAccessGrant[] }
+    expect(grants.find((grant) => grant.deviceId === 'member')).toMatchObject({
+      accessMode: 'team-read',
+      connected: false
+    })
+    expect(grants.find((grant) => grant.deviceId === 'full-member')).toMatchObject({
+      accessMode: 'full',
+      connected: true
+    })
+    expect(grants.filter((grant) => grant.parentDeviceId === undefined)).toHaveLength(2)
+    expect(grants.map((grant) => grant.deviceId)).toEqual([
+      'team-link',
+      'member',
+      'full-member',
+      'desktop'
+    ])
   })
 })
