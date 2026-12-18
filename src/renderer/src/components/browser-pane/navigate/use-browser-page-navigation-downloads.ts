@@ -10,6 +10,8 @@ import {
   type MutableRefObject,
   type SetStateAction
 } from 'react'
+import { useAppStore } from '@/store'
+import { routeW3InitialAddressSubmission } from '@/store/slices/browser/profiles/browser-w3-initial-navigation'
 import { translate } from '@/i18n/i18n'
 import { convertBrowserPageToWorkspaceDoc } from '@/lib/browser/documents/file-preview-page-conversion'
 import { routeWorkspaceDocAddressSubmission } from './workspace-doc-address-submission'
@@ -63,6 +65,7 @@ export function useBrowserPageNavigationDownloads({
   addressBarValue: string
   setAddressBarValue: Dispatch<SetStateAction<string>>
   submitAddressBar: () => void
+  navigateFromAddressBar: (url: string) => void
   navigateToUrl: (url: string) => void
   visibleDownloads: BrowserDownloadState[]
   dismissBrowserDownload: (downloadId: string) => void
@@ -92,8 +95,9 @@ export function useBrowserPageNavigationDownloads({
   }, [addressBarValue, addressBarValueRef])
 
   const navigateToUrl = useCallback(
-    (url: string): void => {
+    (url: string, sessionPartition?: string): void => {
       navigateBrowserPageToUrl({
+        sessionPartition,
         url,
         browserTabId,
         worktreeId,
@@ -122,6 +126,47 @@ export function useBrowserPageNavigationDownloads({
     ]
   )
 
+  const navigateFromAddressBar = (url: string): void => {
+    if (
+      !routeW3InitialAddressSubmission(
+        useAppStore.getState,
+        browserTabId,
+        url,
+        (partition) => navigateToUrl(url, partition),
+        (reason) => {
+          switch (reason) {
+            case 'switching':
+              setResourceNotice(
+                translate(
+                  'auto.browser.w3ProfileSwitching',
+                  'Switching to the W3 browser profile. Please wait.'
+                )
+              )
+              break
+            case 'failed':
+              setResourceNotice(
+                translate(
+                  'auto.browser.w3ProfileSwitchFailed',
+                  'Could not open the page in the W3 browser profile. Try again.'
+                )
+              )
+              break
+            case 'superseded':
+              setResourceNotice(
+                translate(
+                  'auto.browser.w3ProfileSwitchSuperseded',
+                  'Opening the page was canceled when you selected another browser profile.'
+                )
+              )
+              break
+          }
+        }
+      )
+    ) {
+      navigateToUrl(url)
+    }
+  }
+
   const submitAddressBar = (): void => {
     keepAddressBarFocusRef.current = false
     const consumedAsWorkspaceDoc = routeWorkspaceDocAddressSubmission({
@@ -140,7 +185,7 @@ export function useBrowserPageNavigationDownloads({
       onUpdatePageStateRef.current(browserTabId, { loadError: submission.loadError })
       return
     }
-    navigateToUrl(submission.url)
+    navigateFromAddressBar(submission.url)
   }
 
   const handleInternalFileDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -244,6 +289,7 @@ export function useBrowserPageNavigationDownloads({
     addressBarValue,
     setAddressBarValue,
     submitAddressBar,
+    navigateFromAddressBar,
     navigateToUrl,
     visibleDownloads,
     dismissBrowserDownload,

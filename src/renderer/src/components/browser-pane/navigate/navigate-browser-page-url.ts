@@ -30,6 +30,7 @@ import { requireRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-
 
 export type NavigateBrowserPageToUrlArgs = {
   url: string
+  sessionPartition?: string
   browserTabId: string
   worktreeId: string
   activeLoadFailureRef: MutableRefObject<BrowserLoadError | null>
@@ -45,6 +46,7 @@ export type NavigateBrowserPageToUrlArgs = {
 
 export function navigateBrowserPageToUrl({
   url,
+  sessionPartition,
   browserTabId,
   worktreeId,
   activeLoadFailureRef,
@@ -75,7 +77,8 @@ export function navigateBrowserPageToUrl({
     setResourceNotice(null)
 
     const webview = webviewRef.current
-    if (!webview) {
+    // After a profile change the replacement guest reads the model URL on attach.
+    if (!webview || (sessionPartition && webview.getAttribute('partition') !== sessionPartition)) {
       return
     }
     lastKnownWebviewUrlRef.current = normalizedBrowserModelUrl
