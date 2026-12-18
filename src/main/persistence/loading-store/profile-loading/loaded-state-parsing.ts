@@ -12,6 +12,10 @@ import { pruneWorkspaceSessionBrowserHistory } from '../../../../shared/workspac
 import { clearMissingProjectGroupMemberships } from '../../../../shared/project/groups/project-groups'
 import { migrateWorkspaceSessionTerminalScrollbackSnapshots } from '../../../pty/scrollback/terminal-scrollback-snapshots'
 import {
+  packagedWindowsInstallDir,
+  relocateWorkspaceSettingsOutOfInstall
+} from '../../../runtime/repositories/install-dir-project-location'
+import {
   isWorkbenchProduct,
   WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
 } from '../../../startup/workbench-product'
@@ -238,6 +242,10 @@ export class LoadedStateParsingOperations {
           this.runtime.loadNeedsSave = true
         }
       }
+    }
+
+    if (relocateWorkspaceSettingsOutOfInstall(result.settings, packagedWindowsInstallDir())) {
+      this.runtime.loadNeedsSave = true
     }
 
     const workspaceSession = pruneWorkspaceSessionBrowserHistory(

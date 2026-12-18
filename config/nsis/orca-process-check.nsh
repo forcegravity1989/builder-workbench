@@ -325,4 +325,6 @@
   Pop $2
   Pop $1
   Pop $0
+  ; After this scan has stopped install-directory processes. A directory still in use cannot be renamed aside.
+  !insertmacro ORCA_PRESERVE_INSTALL_USER_CONTENT
 !macroend
