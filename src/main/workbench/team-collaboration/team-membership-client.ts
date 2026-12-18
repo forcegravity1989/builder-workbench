@@ -10,6 +10,7 @@ import {
   type WelinkRoute
 } from '../reporting/welink-onebox-client'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
+import { parseRecentConversationGroupNames } from '../../../shared/team-name'
 
 export async function queryGroupMembers(
   route: WelinkRoute,
@@ -282,4 +283,54 @@ export async function queryCurrentMemberId(route: WelinkRoute): Promise<string |
 export function invalidateCurrentMemberCache(): void {
   authStatusEpoch += 1
   authStatusCache = null
+}
+
+const RECENT_GROUP_NAMES_TTL_MS = 5 * 60_000
+const RECENT_CONVERSATION_QUERY_COUNT = '50'
+let recentGroupNamesCache: {
+  names: Map<string, string>
+  expiresAt: number
+  wslDistro?: string
+} | null = null
+let recentGroupNamesInFlight: {
+  wslDistro?: string
+  promise: Promise<Map<string, string>>
+} | null = null
+
+export async function queryRecentGroupNames(route: WelinkRoute): Promise<Map<string, string>> {
+  const now = Date.now()
+  if (
+    recentGroupNamesCache &&
+    recentGroupNamesCache.wslDistro === route.wslDistro &&
+    recentGroupNamesCache.expiresAt > now
+  ) {
+    return recentGroupNamesCache.names
+  }
+  if (recentGroupNamesInFlight && recentGroupNamesInFlight.wslDistro === route.wslDistro) {
+    return recentGroupNamesInFlight.promise
+  }
+  const promise = runWelinkCliWithRetry(
+    route,
+    ['im', 'query-recent-conversation', '--count', RECENT_CONVERSATION_QUERY_COUNT],
+    30_000
+  )
+    .then(({ stdout }) => {
+      const names = parseRecentConversationGroupNames(stdout)
+      if (names.size > 0) {
+        recentGroupNamesCache = {
+          names,
+          expiresAt: Date.now() + RECENT_GROUP_NAMES_TTL_MS,
+          wslDistro: route.wslDistro
+        }
+      }
+      return names
+    })
+    .catch(() => new Map<string, string>())
+    .finally(() => {
+      if (recentGroupNamesInFlight?.promise === promise) {
+        recentGroupNamesInFlight = null
+      }
+    })
+  recentGroupNamesInFlight = { wslDistro: route.wslDistro, promise }
+  return promise
 }

@@ -4,7 +4,11 @@ import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-
 import { isPinnedSectionWorktree } from '../../../../../../shared/sidebar-list/lineage/pinned-section-worktrees'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../../../../shared/workbench/version-binding'
 import { useAppStore } from '@/store'
-import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
+import {
+  canHideWorkbenchVersionBoundTrees,
+  showsWorkbenchVersionDirectory
+} from '@/workbench/sidebar-preferences'
+import { currentWindowProjectScope } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   getVersionSidebarProjection,
   getVersionTreeOwner,
@@ -40,6 +44,33 @@ export function getVersionTreeRevealTarget(
     return null
   }
   return { rowKey, version: binding.version, worktreeIdentity }
+}
+
+/**
+ * A bound, unpinned tree has no row anywhere while the directory is hidden (#1134). The reveal
+ * confirmation counts the switch as one of the filters hiding it and re-enables it on confirm.
+ */
+export function isHiddenByVersionDirectory(
+  worktree: Worktree,
+  worktrees: readonly Worktree[],
+  lineage: Readonly<Record<string, WorktreeLineage>>,
+  worktreeMap: ReadonlyMap<string, Worktree>
+): boolean {
+  // Only a window that renders the switch can hide by it, so only there may the confirmation
+  // promise to re-enable it (#1134).
+  if (!canHideWorkbenchVersionBoundTrees(Boolean(currentWindowProjectScope()))) {
+    return false
+  }
+  if (showsWorkbenchVersionDirectory(useAppStore.getState().settings)) {
+    return false
+  }
+  if (
+    worktree.isArchived ||
+    !normalizeStoredWorkbenchVersionBinding(worktree.workbenchVersionBinding)
+  ) {
+    return false
+  }
+  return !isPinnedSectionWorktree(worktree, worktrees, lineage, worktreeMap)
 }
 
 // Adjusting Orca's filters can mount a project before its catalog assigns a version row.

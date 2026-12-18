@@ -40,7 +40,7 @@ Monica 的 Windows 更新沿用发布流程提供的 `latest.yml` 和 `latest-ar
 
 v1.4.272 同步时的验证提交、CI 与双机验收范围见 [#785 验证记录](https://github.com/forcegravity1989/builder-workbench/pull/785#issuecomment-7134631514)。
 
-配对协作以 Orca 共享地址为入口，材料由工作树所属的本机或配对宿主读写。旧直连 SSH 项目的材料通道与尚未上线的旧团队只读邀请无需迁移。Orca 原生普通 SSH 工作区仍沿上游入口。
+配对协作以 Orca 共享地址为入口，材料由工作树所属的本机或配对宿主读写。从终端打开配对主机文件时，若主机返回的可写文件真实路径落在当前工作树内，编辑器按该工作树的相对路径读写。外部文件和只读授权仍沿用主机的临时授权。旧直连 SSH 项目的材料通道与尚未上线的旧团队只读邀请无需迁移。Orca 原生普通 SSH 工作区仍沿上游入口。
 
 BW 主干的团队主机同步、成员只读访问、权限调整和访问日志沿现有实现接入新版宿主接口。团队身份由带团队访问标记的链接传递。只读设备仅从团队项目清单取得对应图标，不能单独读取宿主图标，也不能清理宿主记录、修改账号和授权或执行 CLI 升级。升级旧配置时，[团队主机同步](../src/main/workbench/team-collaboration/team-host-sync.ts)须按目录中的团队链接补齐自动登记主机缺失的访问类型；即使地址和令牌相同，也要让已有连接以成员身份重新认证。手工配对沿原入口，共享设置继续挂载 BW 原组件。
 
@@ -160,6 +160,7 @@ git rev-parse 'v1.4.310^{commit}'
 
 - **Monica 产品显示名**。[文案键表](../src/shared/i18n/monica-product-copy.json)只登记确认用于产品自称的文案。产品界面的 Workbench、Builders’ Workbench、BW、WB 等旧称统一显示 Monica。上游产品和对接对象沿用 Orca 名称。[渲染进程](../src/renderer/src/i18n/i18n.ts)和[主进程](../src/main/i18n/main-i18n.ts)通过现有产品分支加载 Monica 文案。窗口、系统菜单、关于和更新提示沿用[共享显示名](../src/shared/i18n/monica-display-name.ts)。升级 Orca 时检查键是否迁移、是否出现新的品牌入口。CLI 与配对地址保留 orca / orca://；保留 .bw、现有 Electron 应用 ID、用户目录、启动文件名，以及 workbench.* 宿主接口。Windows 安装器、开始菜单与卸载入口显示 Monica。更新仍使用现有 GitHub 发布仓库，新清单指向 `monica-windows-setup.exe`，旧名发布资产兼容既有下载链接。
 
+- **Windows 覆盖安装与本机目录**。同步 electron-builder 时核对[安装钩子](../config/nsis/orca-install-user-content.nsh)与旧卸载程序选择安装路径的顺序，保留旧安装位置的用户目录。本机工作区和项目默认位置避开安装目录，验收见[行为矩阵](orca-customizations/behaviors.js) M002、M003。
 - **产品版本与上游版本**。根 `package.json.version` 保留已采用的 Orca 基线，构建时固化为独立上游版本；正式 Monica 产品版本取安装包实际 `app.getVersion()`，继续用于发布与更新比较。开发壳使用显式产品构建输入或独立本地发布基线，并标注开发运行，不从远端最新发布或上游数字推断产品版本。设置页和原生关于分别显示 Monica 产品版与 Orca 上游版；插件 `engines.orca` 检查使用上游版及既有 schema 门槛。缺失版本显示未知，不借另一版本域填补；上游版本未知时暂停插件初始化，不阻断桌面启动；原生 Orca 保留单产品展示。同步时保留 [构建版本来源](../config/scripts/build-identity/build-versions.mjs)与 [版本信息协议](../src/shared/app-lifecycle/identity/app-version-info.ts)，不全局改写 CLI、远端 runtime 或配置迁移的版本语义。
 
 | 品牌入口                                                                                 | 同步时的验收依据                                                                                                                                                                            |
@@ -182,7 +183,7 @@ git rev-parse 'v1.4.310^{commit}'
 
 - **批注交接与任务开工**。BW 批注复用原生 React Grab、浮动终端和草稿投递，改进 Skill 只由本机桌面准备。选中的批注带入浮窗中的未发送草稿，失败时重试同一个会话。GitHub、CodeHub 任务链接继续提供「在任务中打开」，BW 浮窗中的本仓 GitHub Issue 另有「开始修复」，沿原生工作区创建器选中实际宿主并预填草稿。升级时沿 [批注快捷键](../src/renderer/src/hooks/app-commands/use-global-keybindings.ts)、[助手入口](../src/renderer/src/workbench/improvement/open-assistant.ts)和[链接动作](../src/renderer/src/lib/browser/navigation/http-link-destinations.ts)核对。用户路径及证据见 [贡献 BW 规格](../docs/05-features/bw-contribution/spec.md)。
 
-- **左侧导航与工作区侧栏**。BW 壳由 [AppWorkspaceShell](../src/renderer/src/app-shell/AppWorkspaceShell.tsx) 挂载 [WorkbenchRail](../src/renderer/src/workbench/WorkbenchRail.tsx)，保留 BW 图标、导航和主机状态入口。工作区标题、项目行和操作沿 Orca 原生侧栏呈现。[WorktreeList](../src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx) 复用原生列表，在「工作区选项」的「筛选条件」中开启「显示版本目录」时于已固定之后、项目工作区之前插入 BW 版本区；关闭时沿原生列表显示绑定树。同一组的「合并显示多个主机」开关复用原生项目筛选、主机筛选及分组，默认共用各工作区分组，关闭后使用原生主机分段。上游升级时按「Bots → 已固定 → 版本 → 项目」核对顺序，同时确认空主机状态下图标和入口仍可见，以及版本区下的新建、计划和验收入口仍可用。版本行为见 [版本工作区设计](../docs/05-features/version-workspace/design.md)。
+- **左侧导航与工作区侧栏**。BW 壳由 [AppWorkspaceShell](../src/renderer/src/app-shell/AppWorkspaceShell.tsx) 挂载 [WorkbenchRail](../src/renderer/src/workbench/WorkbenchRail.tsx)，保留 BW 图标、导航和主机状态入口。工作区标题、项目行和操作沿 Orca 原生侧栏呈现。[WorktreeList](../src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx) 复用原生列表，在「工作区选项」的「筛选条件」中开启「显示版本目录」时于已固定之后、项目工作区之前插入 BW 版本区；关闭时版本区与绑定树一并隐藏、不回落原生列表，隐藏范围按登记上的有效绑定现算，已固定绑定树保留，「显示当前项」经确认弹窗重开目录后定位（#1134）。独立项目窗不渲染该开关（#1115），该窗内绑定树照常列在原生列表——无开关可恢复处不隐藏。同一组的「合并显示多个主机」开关复用原生项目筛选、主机筛选及分组，默认共用各工作区分组，关闭后使用原生主机分段。上游升级时按「Bots → 已固定 → 版本 → 项目」核对顺序，同时确认空主机状态下图标和入口仍可见，以及版本区下的新建、计划和验收入口仍可用。版本行为见 [版本工作区设计](../docs/05-features/version-workspace/design.md)。
 - **BW 侧栏筛选与项目移除**。工作区选项常驻列顶。Activity 的项目筛选按当前主机范围内可见的项目分组计数，跨主机同来源只计一次。团队菜单和候选详情同名且不可区分时补充对应标识。项目墙组卡标题预选该组成员仓，成员入口只预选所点仓库。工作区沿用 Orca 项目筛选及清除动作，版本区跟随筛选。侧栏、项目墙、设置和主工作树的「移除项目」沿所选宿主的登记打开确认，核对宿主、路径和登记身份后只移除该登记。配对同名项目须核对工作树的逻辑宿主。见 [筛选入口](../src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx)、[设置入口](../src/renderer/src/components/settings/page/settings-project-section-renderer.tsx)和[主工作树移除](../src/renderer/src/components/sidebar/workspace-actions/deletion/delete-worktree-flow.ts)。
 - **BW 的 W3 账户与浏览器会话**。设置提供 W3 登录，GitHub 继续使用现有集成。W3 专用浏览器配置可作为本机普通网页新标签和从本机工作区终端或 Chat 打开的普通链接的默认配置，优先尊重显式选择和已有项目配置。文档预览、配对和 SSH 工作区继续使用各自的原生路由。同步原生浏览器配置、标签创建和持久化时保留专用配置的隔离、公开列表过滤及退出清理。Monica 宿主停用 Orca Cloud 登录以及 Bot 外部连接和重连，保留旧配置、历史与待发记录。Monica 的 Bots 沿用执行机的现有集成，会议模板用 WeLink 预订并读回。见 [W3 规格](../docs/05-features/w3-account/spec.md)、[浏览器配置解析](../src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.ts)、[工作区链接入口](../src/renderer/src/lib/browser/workspace/workspace-browser-link-open.ts)和 [W3 宿主入口](../src/main/ipc/w3-account-ipc.ts)。
 
