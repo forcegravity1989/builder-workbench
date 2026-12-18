@@ -37,6 +37,7 @@ const result = await build({
         }
         if (id.endsWith('/locales/zh.json')) {
           const z = JSON.parse(readFileSync(id))
+          delete z.bots
           for (const branch of [z, z.auto]) {
             const group = branch.components
             for (const key in group) {
@@ -74,6 +75,10 @@ const result = await build({
   }
 })
 const js = result.output.find((x) => x.type === 'chunk').code
+// The preview has no live terminal and uses no Nerd Font glyphs.
+function previewStyles(css) {
+  return css.replace(/@font-face\s*\{[^}]*Orca Nerd Font Symbols[^}]*\}/g, '')
+}
 const css = result.output
   .filter((x) => x.fileName.endsWith('.css'))
   .map((x) => x.source)
@@ -81,6 +86,6 @@ const css = result.output
 writeFileSync(
   revision ? 'review.html' : next ? 'next.html' : 'index.html',
   (revision ? menu : next ? review : (html) => html)(readFileSync('shell.html', 'utf8'))
-    .replace('/*css*/', () => css)
+    .replace('/*css*/', () => previewStyles(css))
     .replace('/*demo*/', () => js.replaceAll('\n  \n', '\n\n').replaceAll('</script', '<\\/script'))
 )
