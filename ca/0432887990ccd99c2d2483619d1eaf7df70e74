@@ -1,0 +1,29 @@
+ref/orca-customizations/behaviors.js
+  s_526229203bd186::t_f572f4b96cd1e8 305-351,527-530
+  s_526229203bd186::t_e19b2edbad1f0a 531-532
+  s_019eab411b02b3::t_466108db4c10ff 553-554
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ca0432887990ccd99c2d2483619d1eaf7df70e74",
+  "prompts": {},
+  "sessions": {
+    "s_019eab411b02b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2873f-e731-7ab2-b18d-c1fedc3da8ec",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_526229203bd186": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28726-dbdc-7812-86fd-ed3ac8c96246",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
