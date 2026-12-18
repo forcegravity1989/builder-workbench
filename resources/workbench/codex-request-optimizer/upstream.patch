@@ -614,7 +614,7 @@ index 167c0f5..7d7b796 100644
 +            checking = time.monotonic()
 +            scope = digest(["messages-v1", native])
 +            cuts = safe_cuts(items)
-+            index = history.History(value, cuts)
++            index = history.History(value, cuts, key=key)
 +            nodes, status, row = self._read(key)
 +            migrated = []
 +            old = False

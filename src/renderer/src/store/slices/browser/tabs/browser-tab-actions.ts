@@ -12,6 +12,7 @@ import {
   buildWorkspaceFromPage
 } from '../pages/browser-page-records'
 import { getBrowserSessionProfileHostId } from '../hosts/browser-host-state'
+import { allowW3InitialNavigation } from '../profiles/browser-w3-initial-navigation'
 import { resolveNewBrowserTabProfile } from '../profiles/browser-new-tab-profile'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { admitBrowserPageMount } from '@/components/browser-pane/host-guest/retention/browser-page-mount-admission'
@@ -232,12 +233,15 @@ export function createBrowserTabActions(
         }
         throw new Error('The paired runtime could not create a managed browser tab.')
       }
-      get().createBrowserTab(worktreeId, defaultUrl, {
+      const tab = get().createBrowserTab(worktreeId, defaultUrl, {
         title: translate('auto.store.slices.browser.d175274b6d', 'New Browser Tab'),
         focusAddressBar: true,
         browserRuntimeEnvironmentId: null,
         ...(split ? { split } : { targetGroupId: target.groupId })
       })
+      if (tab.activePageId) {
+        allowW3InitialNavigation(get(), worktreeId, tab.activePageId, defaultUrl)
+      }
       get().recordFeatureInteraction('browser-tab-created')
     },
 

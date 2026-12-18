@@ -17,7 +17,7 @@ export function sendBrowserLayoutCommand(
   get: BrowserSliceGet,
   worktreeId: string,
   command: BrowserLayoutCommand,
-  write: { here: () => void; shown?: () => void }
+  write: { here: () => void; shown?: () => void; refused?: () => void }
 ): boolean {
   const browserTabId =
     command.type === 'replaceTabContent' ? command.replacement.browserTabId : command.browserTabId
@@ -44,7 +44,10 @@ export function sendBrowserLayoutCommand(
         settle(browserTabId)
       }
     },
-    refused: () => settle(null)
+    refused: () => {
+      settle(null)
+      write.refused?.()
+    }
   })
   if (!sent) {
     settle(null)
