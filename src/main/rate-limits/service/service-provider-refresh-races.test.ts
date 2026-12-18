@@ -12,8 +12,10 @@ import { fetchAntigravityRateLimits } from '../providers/antigravity/antigravity
 import { fetchInactiveClaudeAccountUsage } from '../providers/claude/claude-managed-account-usage'
 import { fetchCodexRateLimits } from '../providers/codex/codex-fetcher'
 import { fetchCopilotRateLimits } from '../providers/copilot/copilot-fetcher'
+import { cursorSessionProvenance } from '../cursor-usage-account-policy'
 import { fetchCursorRateLimits } from '../providers/cursor/cursor-fetcher'
 import { readCursorAuthSession, type CursorAuthReadResult } from '../providers/cursor/cursor-auth'
+import { cursorAuthFixture } from '../providers/cursor/cursor-auth.test-fixture'
 import { fetchGrokRateLimits } from '../providers/grok/grok-fetcher'
 import { readGrokAuthSession } from '../providers/grok/grok-auth'
 import { fetchKimiRateLimits } from '../providers/kimi/kimi-fetcher'
@@ -150,10 +152,14 @@ describe('RateLimitService provider refresh races', () => {
       .mockReset()
       .mockImplementation(async () => okReading('grok', 66))
     vi.mocked(readGrokAuthSession).mockReset().mockReturnValue({ status: 'missing' })
+    const cursorAuth = cursorAuthFixture('A')
     vi.mocked(fetchCursorRateLimits)
       .mockReset()
-      .mockImplementation(async () => okReading('cursor', 77))
-    vi.mocked(readCursorAuthSession).mockReset().mockResolvedValue({ status: 'missing' })
+      .mockImplementation(async () => ({
+        ...okReading('cursor', 77),
+        usageMetadata: { authProvenance: cursorSessionProvenance(cursorAuth.session) }
+      }))
+    vi.mocked(readCursorAuthSession).mockReset().mockResolvedValue(cursorAuth)
     vi.mocked(fetchZcodeRateLimits)
       .mockReset()
       .mockImplementation(async () => okReading('zcode', 88))
@@ -174,7 +180,7 @@ describe('RateLimitService provider refresh races', () => {
   })
 
   it.each(['B', 'signed out'])(
-    'selects the current account after Cursor consent while switching to %s',
+    'selects current Cursor credentials after consent and rejects a late response when switching to %s',
     async (target) => {
       vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
       const service = new RateLimitService()
@@ -190,23 +196,16 @@ describe('RateLimitService provider refresh races', () => {
         if (selected === 'signed out') {
           return { status: 'missing' }
         }
-        return {
-          status: 'ok',
-          session: {
-            source: 'desktop',
-            token: { raw: selected, subject: selected, expiresAtMs: null },
-            email: null,
-            displayName: null,
-            membershipType: null,
-            subscriptionStatus: null
-          }
-        }
+        return cursorAuthFixture(selected)
       })
       vi.mocked(fetchCursorRateLimits).mockImplementation(async ({ authReadResult } = {}) => {
         if (authReadResult?.status !== 'ok') {
           return { ...okReading('cursor'), status: 'unavailable', session: null }
         }
-        return okReading('cursor', authReadResult.session.token.subject === 'B' ? 22 : 11)
+        return {
+          ...okReading('cursor', authReadResult.session.token.subject === 'B' ? 22 : 11),
+          usageMetadata: { authProvenance: cursorSessionProvenance(authReadResult.session) }
+        }
       })
       const first = service.refreshCursor({ desktopPrompt: true })
       await started.promise
@@ -220,6 +219,23 @@ describe('RateLimitService provider refresh races', () => {
         expect(state.cursorAuthConfigured).toBe(target === 'B')
       }
       expect(fetchCursorRateLimits).toHaveBeenCalledOnce()
+
+      account = 'A'
+      expect((await service.refreshCursor()).cursor?.session?.usedPercent).toBe(11)
+      const fetchStarted = Promise.withResolvers<void>()
+      const lateUsage = Promise.withResolvers<ProviderRateLimits>()
+      vi.mocked(fetchCursorRateLimits).mockImplementationOnce(() => {
+        fetchStarted.resolve()
+        return lateUsage.promise
+      })
+      const pending = service.refreshCursor({ desktopPrompt: false })
+      await fetchStarted.promise
+      account = target
+      lateUsage.resolve({
+        ...okReading('cursor', 91),
+        usageMetadata: { authProvenance: cursorSessionProvenance(cursorAuthFixture('A').session) }
+      })
+      expect((await pending).cursor?.session).toBeNull()
     }
   )
 

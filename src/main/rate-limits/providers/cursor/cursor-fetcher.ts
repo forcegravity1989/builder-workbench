@@ -23,7 +23,7 @@ import { CURSOR_ON_DEMAND_BUCKET_NAME } from '../../../../shared/agent-usage/rat
 import {
   CURSOR_DASHBOARD_ORIGIN,
   CURSOR_EXPIRED_MESSAGE,
-  CURSOR_SIGNED_OUT_MESSAGE,
+  cursorAuthUnavailable,
   cursorAccountFingerprint,
   cursorUsageSource,
   fetchCursorDashboardJson,
@@ -90,17 +90,7 @@ async function fetchCurrentPeriodUsage(
     : { kind: 'summary' }
 }
 
-function credentialFailure(readResult: CursorAuthReadResult): ProviderRateLimits | null {
-  if (readResult.status === 'missing') {
-    return makeCursorRateLimitResult('unavailable', CURSOR_SIGNED_OUT_MESSAGE, {
-      usageMetadata: { failureKind: 'missing-credentials' }
-    })
-  }
-  if (readResult.status === 'error') {
-    return makeCursorRateLimitResult('error', readResult.error, {
-      usageMetadata: { failureKind: readResult.failureKind ?? 'missing-credentials' }
-    })
-  }
+function credentialFailure(readResult: { session: CursorAuthSession }): ProviderRateLimits | null {
   // Orca reads tokens only; report expiry (or cached 401 rejection) and let cursor-agent or Cursor IDE refresh.
   if (
     isCursorSessionTokenExpired(readResult.session.token) ||
@@ -198,9 +188,12 @@ export async function fetchCursorRateLimits(
   const readResult =
     options.authReadResult ??
     (await readCursorAuthSession({ retryLinuxKeyringError: options.retryLinuxKeyringError }))
+  if (readResult.status !== 'ok') {
+    return cursorAuthUnavailable(readResult)
+  }
   const failure = credentialFailure(readResult)
-  if (failure || readResult.status !== 'ok') {
-    return failure ?? makeCursorRateLimitResult('unavailable', CURSOR_SIGNED_OUT_MESSAGE)
+  if (failure) {
+    return failure
   }
 
   const sessionRef = { current: readResult.session }

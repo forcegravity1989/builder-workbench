@@ -1,7 +1,6 @@
 import { RateLimitServiceFullCyclePreparation } from './service-full-cycle-preparation'
 import { isZcodeUsageCredentialCurrent } from '../providers/zcode/zcode-usage-credentials'
 import { settleSiblingProviderResult } from './service-sibling-provider-result'
-import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy'
 import { resolveMuseCycleState, startMuseUsageFetch } from './service-muse-usage-fetch'
 import { resolveDeepSeekCycleState, startDeepSeekUsageFetch } from './service-deepseek-usage-fetch'
 import { startCopilotUsageFetch } from './service-copilot-usage-fetch'
@@ -219,29 +218,11 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       return
     }
     const shouldApplyGemini = !prepared.geminiDisabled && isCurrent('gemini')
-    const shouldApplyCursor = latestCursorAuth !== undefined && isCurrent('cursor')
     const shouldApplyZcode =
       !prepared.zcodeSkipped &&
       isCurrent('zcode') &&
       prepared.zcodeGeneration === this.zcodeFetchGeneration
     const gemini = settleSiblingProviderResult('gemini', geminiSettled)
-    let cursor = settleSiblingProviderResult('cursor', cursorSettled)
-    if (shouldApplyCursor && latestCursorAuth) {
-      this.cursorAuthConfigured = latestCursorAuth.status === 'ok'
-      if (
-        cursorAuthProvenance(latestCursorAuth) !== (cursor.usageMetadata?.authProvenance ?? null)
-      ) {
-        cursor = {
-          provider: 'cursor',
-          session: null,
-          weekly: null,
-          updatedAt: Date.now(),
-          status: 'error',
-          error: 'Cursor sign-in changed — refresh usage',
-          usageMetadata: { failureKind: 'usage-unavailable' }
-        }
-      }
-    }
     const settledZcode = settleSiblingProviderResult('zcode', zcodeSettled)
     const zcode =
       shouldApplyZcode && !isZcodeUsageCredentialCurrent(settledZcode)
@@ -254,19 +235,12 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
             error: 'ZCode Coding Plan account changed during refresh'
           }
         : settledZcode
-    const priorCursorReading =
-      cursor.usageMetadata?.failureKind === 'stale-token'
-        ? null
-        : previousCursorUsageForAccount(cursor.usageMetadata?.authProvenance, previousState.cursor)
     const previousZcodeAccount = previousState.zcode?.usageMetadata?.authProvenance
     const sameZcodeAccount =
       previousZcodeAccount !== undefined &&
       previousZcodeAccount === zcode.usageMetadata?.authProvenance
     if (shouldApplyGemini) {
       this.trackActiveFailureStreak('gemini', gemini)
-    }
-    if (shouldApplyCursor) {
-      this.trackActiveFailureStreak('cursor', cursor)
     }
     if (shouldApplyZcode) {
       this.trackActiveFailureStreak('zcode', zcode)
@@ -276,9 +250,14 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       gemini: shouldApplyGemini
         ? this.applyStalePolicy(gemini, previousState.gemini)
         : this.state.gemini,
-      cursor: shouldApplyCursor
-        ? this.applyStalePolicy(cursor, priorCursorReading)
-        : this.state.cursor,
+      cursor:
+        latestCursorAuth && isCurrent('cursor')
+          ? this.settleCursorUsage(
+              latestCursorAuth,
+              settleSiblingProviderResult('cursor', cursorSettled),
+              previousState.cursor
+            )
+          : this.state.cursor,
       zcode: !shouldApplyZcode
         ? this.state.zcode
         : prepared.zcodeConfigChanged

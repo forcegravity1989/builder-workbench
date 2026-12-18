@@ -12,6 +12,12 @@ import {
   isClaudeUsageWaitingForClaude,
   isCodexUsageWaitingForCodex
 } from '../../../shared/agent-usage/status-copy/usage-waiting-for-cli'
+import type { CursorAuthReadResult } from '../providers/cursor/cursor-auth'
+import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy'
+import {
+  cursorAuthUnavailable,
+  makeCursorRateLimitResult
+} from '../providers/cursor/cursor-request-session'
 import { RateLimitServiceFetchControl } from './service-fetch-control'
 import { isClaudeNonSubscriptionUsage } from '../providers/claude/claude-usage-result'
 import {
@@ -108,6 +114,29 @@ export abstract class RateLimitServiceResultPolicy extends RateLimitServiceFetch
     previous: ProviderRateLimits | null
   ): ProviderRateLimits {
     return withSignOutVerdict(this.mergeWithPrevious(fresh, previous), fresh, previous)
+  }
+
+  protected settleCursorUsage(
+    auth: CursorAuthReadResult,
+    fresh: ProviderRateLimits,
+    previous: ProviderRateLimits | null
+  ): ProviderRateLimits {
+    this.cursorAuthConfigured = auth.status === 'ok'
+    const provenance = cursorAuthProvenance(auth)
+    const result =
+      auth.status !== 'ok'
+        ? cursorAuthUnavailable(auth)
+        : provenance === fresh.usageMetadata?.authProvenance
+          ? fresh
+          : makeCursorRateLimitResult('error', 'Cursor sign-in changed — refresh usage', {
+              usageMetadata: { failureKind: 'usage-unavailable' }
+            })
+    this.trackActiveFailureStreak('cursor', result)
+    const prior =
+      result.usageMetadata?.failureKind === 'stale-token'
+        ? null
+        : previousCursorUsageForAccount(result.usageMetadata?.authProvenance, previous)
+    return this.applyStalePolicy(result, prior)
   }
 
   private applyingApiSpend = false

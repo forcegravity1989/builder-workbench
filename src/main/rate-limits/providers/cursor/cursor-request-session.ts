@@ -9,7 +9,7 @@ import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-s
 import { getMainHttpClient } from '../../../network/http-client'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import { parseUsageRetryAfterMs } from '../usage-retry-after'
-import type { CursorAuthSession } from './cursor-auth'
+import type { CursorAuthReadResult, CursorAuthSession } from './cursor-auth'
 import {
   cursorSessionCookie,
   cursorSessionCookieValue,
@@ -194,6 +194,18 @@ export function makeCursorRateLimitResult(
     status,
     ...extra
   }
+}
+
+export function cursorAuthUnavailable(
+  auth: Exclude<CursorAuthReadResult, { status: 'ok' }>
+): ProviderRateLimits {
+  return auth.status === 'missing'
+    ? makeCursorRateLimitResult('unavailable', CURSOR_SIGNED_OUT_MESSAGE, {
+        usageMetadata: { failureKind: 'missing-credentials' }
+      })
+    : makeCursorRateLimitResult('error', auth.error, {
+        usageMetadata: { failureKind: auth.failureKind ?? 'missing-credentials' }
+      })
 }
 
 export type CursorDashboardJsonOutcome =
