@@ -1,6 +1,9 @@
 import { selectDetectedWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useVersionSidebarProjection } from '@/workbench/version-sidebar-state'
-import { showsWorkbenchVersionDirectory } from '@/workbench/sidebar-preferences'
+import {
+  canHideWorkbenchVersionBoundTrees,
+  showsWorkbenchVersionDirectory
+} from '@/workbench/sidebar-preferences'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
 import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
@@ -19,6 +22,7 @@ import { useSidebarWorktreeSortOrder } from './use-sort-order'
 import { useOrderHeldWhileEngaged } from './use-order-hold'
 import { useVisibleSidebarWorktrees } from './use-visible-worktrees'
 import {
+  collectVersionDirectoryHiddenScope,
   scopeDetectedWorktreesForVersionSidebar,
   useVersionScopedWorktrees
 } from './use-version-scoped-worktrees'
@@ -155,15 +159,32 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   const isSingleWorkspaceScope =
     projectWindowScope?.kind === 'workspace' || projectWindowScope?.kind === 'tab'
   const projection = useVersionSidebarProjection()
-  const versions =
-    !projectWindowScope && showsWorkbenchVersionDirectory(args.settings) ? projection : undefined
+  const projectScopedWindow = Boolean(projectWindowScope)
+  const directoryVisible = !projectScopedWindow && showsWorkbenchVersionDirectory(args.settings)
+  const availableDetectedWorktrees = selectDetectedWorktreesByRepo(args)
+  // #1134: hiding the directory hides its bound trees too; the projection unmounts with the
+  // directory, so the hidden scope comes from the bindings on the tree records instead.
+  const versions = useMemo(
+    () =>
+      directoryVisible
+        ? projection
+        : canHideWorkbenchVersionBoundTrees(projectScopedWindow)
+          ? collectVersionDirectoryHiddenScope(filteredWorktrees, availableDetectedWorktrees)
+          : undefined,
+    [
+      directoryVisible,
+      projectScopedWindow,
+      projection,
+      filteredWorktrees,
+      availableDetectedWorktrees
+    ]
+  )
   const { visibleWorktrees, pinnedOnlyIdentities } = useVersionScopedWorktrees({
     versions,
     filteredWorktrees,
     worktreeLineageById: args.worktreeLineageById,
     worktreeMap: args.worktreeMap
   })
-  const availableDetectedWorktrees = selectDetectedWorktreesByRepo(args)
   const detectedWorktreesByRepo = useMemo(
     () => scopeDetectedWorktreesForVersionSidebar(availableDetectedWorktrees, versions),
     [availableDetectedWorktrees, versions]
@@ -222,7 +243,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   )
   return {
     visibleWorktrees,
-    versionWorktrees: versions ? filteredWorktrees : undefined,
+    versionWorktrees: directoryVisible ? filteredWorktrees : undefined,
     visibleScope,
     externalWorktreeCards,
     rowModel
