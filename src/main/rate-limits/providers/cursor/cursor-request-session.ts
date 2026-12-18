@@ -13,6 +13,8 @@ import type { CursorAuthReadResult, CursorAuthSession } from './cursor-auth'
 import {
   cursorSessionCookie,
   cursorSessionCookieValue,
+  isCursorSessionTokenExpired,
+  isCursorTokenRejected,
   type CursorSessionToken
 } from './cursor-session-token'
 
@@ -206,6 +208,21 @@ export function cursorAuthUnavailable(
     : makeCursorRateLimitResult('error', auth.error, {
         usageMetadata: { failureKind: auth.failureKind ?? 'missing-credentials' }
       })
+}
+
+export function cursorCredentialFailure(session: CursorAuthSession): ProviderRateLimits | null {
+  // Orca reads tokens only; report expiry (or cached 401 rejection) and let cursor-agent or Cursor IDE refresh.
+  if (isCursorSessionTokenExpired(session.token) || isCursorTokenRejected(session.token.raw)) {
+    return makeCursorRateLimitResult('error', CURSOR_EXPIRED_MESSAGE, {
+      usageMetadata: {
+        source: cursorUsageSource(session),
+        credentialSource: session.source,
+        authProvenance: cursorAccountFingerprint(session),
+        failureKind: 'stale-token'
+      }
+    })
+  }
+  return null
 }
 
 export type CursorDashboardJsonOutcome =

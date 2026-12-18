@@ -14,6 +14,10 @@ import { fetchCodexRateLimits } from '../providers/codex/codex-fetcher'
 import { fetchCopilotRateLimits } from '../providers/copilot/copilot-fetcher'
 import { cursorSessionProvenance } from '../cursor-usage-account-policy'
 import { fetchCursorRateLimits } from '../providers/cursor/cursor-fetcher'
+import {
+  forgetRejectedCursorToken,
+  rememberRejectedCursorToken
+} from '../providers/cursor/cursor-session-token'
 import { readCursorAuthSession, type CursorAuthReadResult } from '../providers/cursor/cursor-auth'
 import { cursorAuthFixture } from '../providers/cursor/cursor-auth.test-fixture'
 import { fetchGrokRateLimits } from '../providers/grok/grok-fetcher'
@@ -289,6 +293,61 @@ describe('RateLimitService provider refresh races', () => {
     expect((await service.refreshCursor()).cursor?.error).toBe('denied')
     expect(denied).toHaveBeenCalledOnce()
     expect(fetchCursorRateLimits).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([
+    ['all providers', 'expired'],
+    ['all providers', 'rejected'],
+    ['all providers', 'read error'],
+    ['Cursor only', 'expired'],
+    ['Cursor only', 'rejected'],
+    ['Cursor only', 'read error']
+  ])('settles %s without Cursor usage when the final credential is %s', async (route, reason) => {
+    const service = new RateLimitService()
+    service.setProviderUsagePolicyResolver((provider) =>
+      provider === 'cursor' ? 'enabled' : 'disabled'
+    )
+    const refresh = () => (route === 'Cursor only' ? service.refreshCursor() : service.refresh())
+    const auth = cursorAuthFixture('A')
+    const fetching = Promise.withResolvers<void>()
+    const usage = Promise.withResolvers<ProviderRateLimits>()
+    vi.mocked(fetchCursorRateLimits).mockImplementationOnce(async () => {
+      if (reason === 'expired') {
+        vi.mocked(readCursorAuthSession).mockResolvedValueOnce({
+          ...auth,
+          session: { ...auth.session, token: { ...auth.session.token, expiresAtMs: 1 } }
+        })
+      } else if (reason === 'rejected') {
+        rememberRejectedCursorToken(auth.session.token.raw)
+      } else {
+        vi.mocked(readCursorAuthSession).mockRejectedValueOnce(new Error('credential read failed'))
+      }
+      fetching.resolve()
+      return usage.promise
+    })
+    try {
+      const pending = refresh()
+      await fetching.promise
+      if (route === 'Cursor only') {
+        expect((await service.getState()).cursor?.status).toBe('fetching')
+      }
+      usage.resolve({
+        ...okReading('cursor', 91),
+        planType: 'Pro',
+        usageMetadata: { authProvenance: cursorSessionProvenance(auth.session) }
+      })
+      const { cursor } = await pending
+      expect(cursor).toMatchObject({
+        status: 'error',
+        session: null,
+        usageMetadata: {
+          failureKind: reason === 'read error' ? 'missing-credentials' : 'stale-token'
+        }
+      })
+      expect(cursor?.planType).toBeUndefined()
+    } finally {
+      forgetRejectedCursorToken(auth.session.token.raw)
+    }
   })
 
   it('clears live subscription windows once Claude switches to API-key billing', async () => {

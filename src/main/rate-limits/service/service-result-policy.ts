@@ -12,10 +12,11 @@ import {
   isClaudeUsageWaitingForClaude,
   isCodexUsageWaitingForCodex
 } from '../../../shared/agent-usage/status-copy/usage-waiting-for-cli'
-import type { CursorAuthReadResult } from '../providers/cursor/cursor-auth'
+import type { CursorAuthReadOptions, CursorAuthReadResult } from '../providers/cursor/cursor-auth'
 import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy'
 import {
   cursorAuthUnavailable,
+  cursorCredentialFailure,
   makeCursorRateLimitResult
 } from '../providers/cursor/cursor-request-session'
 import { RateLimitServiceFetchControl } from './service-fetch-control'
@@ -116,6 +117,17 @@ export abstract class RateLimitServiceResultPolicy extends RateLimitServiceFetch
     return withSignOutVerdict(this.mergeWithPrevious(fresh, previous), fresh, previous)
   }
 
+  protected async readCursorUsageAuth(
+    options?: CursorAuthReadOptions
+  ): Promise<CursorAuthReadResult> {
+    try {
+      const { readCursorAuthSession } = await import('../providers/cursor/cursor-auth')
+      return await readCursorAuthSession(options)
+    } catch {
+      return { status: 'error', error: 'Could not read Cursor sign-in' }
+    }
+  }
+
   protected settleCursorUsage(
     auth: CursorAuthReadResult,
     fresh: ProviderRateLimits,
@@ -126,11 +138,12 @@ export abstract class RateLimitServiceResultPolicy extends RateLimitServiceFetch
     const result =
       auth.status !== 'ok'
         ? cursorAuthUnavailable(auth)
-        : provenance === fresh.usageMetadata?.authProvenance
-          ? fresh
-          : makeCursorRateLimitResult('error', 'Cursor sign-in changed — refresh usage', {
-              usageMetadata: { failureKind: 'usage-unavailable' }
-            })
+        : (cursorCredentialFailure(auth.session) ??
+          (provenance === fresh.usageMetadata?.authProvenance
+            ? fresh
+            : makeCursorRateLimitResult('error', 'Cursor sign-in changed — refresh usage', {
+                usageMetadata: { failureKind: 'usage-unavailable' }
+              })))
     this.trackActiveFailureStreak('cursor', result)
     const prior =
       result.usageMetadata?.failureKind === 'stale-token'

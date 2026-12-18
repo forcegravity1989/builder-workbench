@@ -209,12 +209,9 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       return
     }
     const latestCursorAuth =
-      !prepared.cursorDisabled && isCurrent('cursor')
-        ? await import('../providers/cursor/cursor-auth').then(({ readCursorAuthSession }) =>
-            readCursorAuthSession()
-          )
-        : undefined
+      !prepared.cursorDisabled && isCurrent('cursor') ? await this.readCursorUsageAuth() : undefined
     if (signal.aborted) {
+      deepseekTask.restoreIfAborted()
       return
     }
     const shouldApplyGemini = !prepared.geminiDisabled && isCurrent('gemini')

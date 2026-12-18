@@ -24,6 +24,7 @@ import {
   CURSOR_DASHBOARD_ORIGIN,
   CURSOR_EXPIRED_MESSAGE,
   cursorAuthUnavailable,
+  cursorCredentialFailure,
   cursorAccountFingerprint,
   cursorUsageSource,
   fetchCursorDashboardJson,
@@ -88,24 +89,6 @@ async function fetchCurrentPeriodUsage(
     (unified || usage.periodMinutes < SUB_MONTHLY_PERIOD_MINUTES || hasNonZeroUsage(usage))
     ? { kind: 'usage', usage }
     : { kind: 'summary' }
-}
-
-function credentialFailure(readResult: { session: CursorAuthSession }): ProviderRateLimits | null {
-  // Orca reads tokens only; report expiry (or cached 401 rejection) and let cursor-agent or Cursor IDE refresh.
-  if (
-    isCursorSessionTokenExpired(readResult.session.token) ||
-    isCursorTokenRejected(readResult.session.token.raw)
-  ) {
-    return makeCursorRateLimitResult('error', CURSOR_EXPIRED_MESSAGE, {
-      usageMetadata: {
-        source: cursorUsageSource(readResult.session),
-        credentialSource: readResult.session.source,
-        authProvenance: cursorAccountFingerprint(readResult.session),
-        failureKind: 'stale-token'
-      }
-    })
-  }
-  return null
 }
 
 async function fetchSummaryWithAuthFallback(
@@ -191,7 +174,7 @@ export async function fetchCursorRateLimits(
   if (readResult.status !== 'ok') {
     return cursorAuthUnavailable(readResult)
   }
-  const failure = credentialFailure(readResult)
+  const failure = cursorCredentialFailure(readResult.session)
   if (failure) {
     return failure
   }

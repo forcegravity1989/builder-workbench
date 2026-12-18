@@ -4,7 +4,10 @@ import { RateLimitServiceProviderCycles } from './service-provider-cycles'
 import { runCopilotOnlyUsageCycle } from './service-copilot-usage-fetch'
 import { applyOpenCodeGoApiKeyErrorFallback } from './opencode-go-credential-fallback'
 import { fetchDeepSeekFromConfig, hashDeepSeekConfig } from './service-deepseek-usage-fetch'
-import { settleSiblingProviderResult } from './service-sibling-provider-result'
+import {
+  settleSiblingProviderFetch,
+  settleSiblingProviderResult
+} from './service-sibling-provider-result'
 import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy'
 
 /** Dedicated single-provider explicit refreshes (used by Settings > Accounts) that bypass hidden-surface gating when forced. */
@@ -23,15 +26,7 @@ export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitSe
     const cursorSignal = options?.force ? signal : AbortSignal.any([signal, cursorProviderSignal])
     const isCurrent = () =>
       !cursorSignal.aborted && (options?.force || this.isProviderUsageEnabled('cursor'))
-    const [{ readCursorAuthSession }, { fetchCursorRateLimits }] = await Promise.all([
-      import('../providers/cursor/cursor-auth'),
-      import('../providers/cursor/cursor-fetcher')
-    ])
-    if (!isCurrent()) {
-      return
-    }
-
-    const authReadResult = await readCursorAuthSession({
+    const authReadResult = await this.readCursorUsageAuth({
       retryLinuxKeyringError: options?.force === true
     })
     if (!isCurrent()) {
@@ -44,29 +39,30 @@ export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitSe
     this.cursorAuthConfigured = authReadResult.status === 'ok'
     this.updateState({ ...this.state, cursor: this.withFetchingStatus(previous, 'cursor') })
 
-    const cursor = await fetchCursorRateLimits({
-      signal: cursorSignal,
-      authReadResult,
-      networkProxySettings: this.networkProxySettingsResolver?.(),
-      retryLinuxKeyringError: options?.force === true
-    }).catch((err): ProviderRateLimits => ({
-      provider: 'cursor',
-      session: null,
-      weekly: null,
-      updatedAt: Date.now(),
-      error: err instanceof Error ? err.message : 'Unknown error',
-      status: 'error'
-    }))
+    const cursor = await settleSiblingProviderFetch(
+      import('../providers/cursor/cursor-fetcher').then(({ fetchCursorRateLimits }) =>
+        fetchCursorRateLimits({
+          signal: cursorSignal,
+          authReadResult,
+          networkProxySettings: this.networkProxySettingsResolver?.(),
+          retryLinuxKeyringError: options?.force === true
+        })
+      )
+    )
 
     if (!isCurrent()) {
       return
     }
     // The fetcher may have selected a different credential after an HTTP 401.
-    const latestAuth = await readCursorAuthSession()
+    const latestAuth = await this.readCursorUsageAuth()
     if (!isCurrent()) {
       return
     }
-    const settled = this.settleCursorUsage(latestAuth, cursor, previous)
+    const settled = this.settleCursorUsage(
+      latestAuth,
+      settleSiblingProviderResult('cursor', cursor),
+      previous
+    )
     this.updateState({ ...this.state, cursor: settled })
   }
 
