@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   resolveWelinkWaitState,
@@ -25,27 +26,17 @@ export function useWelinkWaitPhase(
     const startedAt = Date.now()
     setElapsedMs(0)
 
-    let tickTimer: number | undefined
-    const scheduleTick = (): void => {
-      tickTimer = window.setTimeout(() => {
-        setElapsedMs(Date.now() - startedAt)
-        scheduleTick()
-      }, 1_000)
-    }
-    const slowTimer = window.setTimeout(() => {
-      setElapsedMs(Date.now() - startedAt)
-    }, WELINK_SLOW_THRESHOLD_MS)
+    const updateElapsed = (): void => setElapsedMs(Date.now() - startedAt)
+    let stopTicking: (() => void) | undefined
+    const slowTimer = window.setTimeout(updateElapsed, WELINK_SLOW_THRESHOLD_MS)
     const verySlowTimer = window.setTimeout(() => {
-      setElapsedMs(Date.now() - startedAt)
-      scheduleTick()
+      stopTicking = installWindowVisibilityInterval({ run: updateElapsed, intervalMs: 1_000 })
     }, WELINK_VERY_SLOW_THRESHOLD_MS)
 
     return () => {
       window.clearTimeout(slowTimer)
       window.clearTimeout(verySlowTimer)
-      if (tickTimer !== undefined) {
-        window.clearTimeout(tickTimer)
-      }
+      stopTicking?.()
     }
   }, [active, operation])
 
