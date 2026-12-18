@@ -225,7 +225,7 @@ export function createJianmuAccount(
       generation++
     }
     publishStatus(next)
-    if (previous && previous.id !== current?.id) {
+    if (previous?.id !== current?.id) {
       closeWebWindows()
       onIdentityInvalidated?.()
     }
