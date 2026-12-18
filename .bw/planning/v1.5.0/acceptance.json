@@ -631,6 +631,11 @@
   },
   "workflow": {
     "stage": "archive",
-    "updatedAt": "2026-12-18T10:39:04.0664422Z"
+    "updatedAt": "2026-12-18T10:42:55.2061122Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 1188
+    }
   }
 }
