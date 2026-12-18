@@ -8,6 +8,7 @@ import threading
 import time
 
 from packet_inspector.analyzer import decode_body, thread_identity
+from history_difference import Samples
 
 
 class RequestDiagnostics:
@@ -18,19 +19,29 @@ class RequestDiagnostics:
         self.records = deque()
         self.size = 0
         self.sequence = 0
+        self.samples = None
 
-    def snapshot(self, enabled=None):
+    def snapshot(self, enabled=None, *, include_difference=False):
         with self.lock:
             if enabled is not None and enabled != self.enabled:
                 self.enabled = enabled
                 self.generation += 1
-            return {"enabled": self.enabled, "records": sorted((row for row, _ in self.records), key=lambda row: row["id"], reverse=True)}
+                if self.samples is not None:
+                    self.samples.close()
+                self.samples = Samples() if enabled else None
+            rows = sorted((row for row, _ in self.records), key=lambda row: row["id"], reverse=True)
+            # Installed clients validate records strictly.
+            if not include_difference:
+                rows = [{k: v for k, v in row.items() if k != "difference"}
+                        if "difference" in row else row for row in rows]
+            return {"enabled": self.enabled, "records": rows}
 
     def begin(self, body, headers, route, kind):
         with self.lock:
             if not self.enabled:
                 return None
             generation = self.generation
+            samples = self.samples
             self.sequence += 1
             sequence = self.sequence
         value = {}
@@ -63,16 +74,18 @@ class RequestDiagnostics:
             "id": sequence, "session": session, "kind": kind, "turn": turn, "threadId": thread_id,
             "time": int(time.time() * 1000), "rawBytes": raw_bytes,
             "inputItems": len(items) if isinstance(items, list) else None,
-        }
+        }, samples
 
     def finish(self, entry, fields):
         if entry is None:
             return
-        generation, record = entry
+        generation, record, _ = entry
         usage = fields.get("upstream_usage")
         error = fields.get("relay_error")
         stop = error if isinstance(error, str) and re.fullmatch(r"overflow_[a-z_]{1,64}", error) else None
         trace = fields["trace"]
+        if trace.get("match") not in ("fallback", "rebuild"):
+            record.pop("difference", None)
         outbound = next((step["bytes"] for step in reversed(trace["steps"])
                          if step["kind"] == "main" and step["stage"] in ("sent", "response")), None)
         last = trace["steps"][-1] if trace["steps"] else {}

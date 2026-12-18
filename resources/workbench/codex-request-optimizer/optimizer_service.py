@@ -241,6 +241,7 @@ class MonicaHandler(Handler):
         except Exception:
             self.diagnostic_entry = None
 
+        self.activity.entry = self.diagnostic_entry
         self.activity.start(self.diagnostic_entry is not None, len(body), budget)
 
     def update_monica_diagnostics(self, fields):
@@ -331,7 +332,8 @@ class MonicaHandler(Handler):
                     if enabled is not None and (type(enabled) is not bool or
                                                 enabled and not self.server.snapshot()["enabled"]):
                         raise ValueError("invalid diagnostics setting")
-                    result = self.server.request_diagnostics.snapshot(enabled)
+                    result = self.server.request_diagnostics.snapshot(
+                        enabled, include_difference=item.get("includeDifference") is True)
                 elif item["op"] == "get":
                     result = self.server.snapshot()
                 elif item["op"] == "sharing":
