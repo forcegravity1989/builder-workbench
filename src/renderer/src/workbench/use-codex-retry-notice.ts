@@ -14,18 +14,18 @@ type Session = ReturnType<typeof useStructuredAgentSession>
 const noticeDelay = 60_000
 const pollInterval = 2_000
 const staleAfter = 4_000
+const waitingLimit = 10_000
 
 function useActiveRequest(
   sessionId: string | null,
   turnId: string | null,
   startedAt: number | null,
-  latestRetry?: AgentJournalRenderItem
+  progressId?: string
 ) {
-  const key =
-    sessionId &&
-    turnId &&
-    JSON.stringify([sessionId, turnId, startedAt, latestRetry?.itemId, latestRetry?.observedAt])
-  const [snapshot, setSnapshot] = useState<{ key: string; row: CodexOptimizerRetry } | null>(null)
+  const key = sessionId && turnId && JSON.stringify([sessionId, turnId, startedAt, progressId])
+  const [snapshot, setSnapshot] = useState<{ key: string; row: CodexOptimizerRetry | null } | null>(
+    null
+  )
   useEffect(() => {
     setSnapshot(null)
     if (!key || isPairedWebClientWindow() || window.api.platform.get().platform !== 'win32') {
@@ -33,22 +33,48 @@ function useActiveRequest(
     }
     let cancelled = false
     let expiry: number | undefined
-    // A session or SDK retry change needs a new signed snapshot, even for the same turn.
+    let waitingExpiry: number | undefined
+    const loseProgress = () => {
+      setSnapshot((previous) =>
+        previous?.key === key &&
+        previous.row?.phase === 'summary' &&
+        previous.row.elapsedMs >= noticeDelay
+          ? { key, row: null }
+          : previous?.row
+            ? null
+            : previous
+      )
+    }
+    // A retry may replace the attempt between polls. Keep the clock, never stale progress.
+    let summaryStart: number | undefined
     const check = async () => {
       const sent = performance.now()
       const active = await window.api.codexRequestOptimizer.retries().catch(() => [])
       if (cancelled) {
         return
       }
-      window.clearTimeout(expiry)
       const matches = active.filter((row) => row.sessionId === sessionId && row.turn === turnId)
       const row = matches.length === 1 ? matches[0] : undefined
       const remaining = sent + staleAfter - performance.now()
       if (row && remaining > 0) {
-        setSnapshot({ key, row })
-        expiry = window.setTimeout(() => setSnapshot(null), remaining)
+        window.clearTimeout(expiry)
+        window.clearTimeout(waitingExpiry)
+        if (row.phase === 'summary') {
+          summaryStart = Math.min(summaryStart ?? Infinity, sent - row.elapsedMs)
+          waitingExpiry = window.setTimeout(
+            () => setSnapshot(null),
+            remaining + waitingLimit - staleAfter
+          )
+          setSnapshot({ key, row: { ...row, elapsedMs: sent - summaryStart } })
+        } else {
+          if (row.phase === 'forward') {
+            summaryStart = undefined
+          }
+          setSnapshot({ key, row })
+        }
+        expiry = window.setTimeout(loseProgress, remaining)
       } else {
-        setSnapshot(null)
+        loseProgress()
       }
       timer = window.setTimeout(check, pollInterval)
     }
@@ -57,6 +83,7 @@ function useActiveRequest(
       cancelled = true
       window.clearTimeout(timer)
       window.clearTimeout(expiry)
+      window.clearTimeout(waitingExpiry)
     }
   }, [sessionId, turnId, key, startedAt])
   return snapshot?.key === key ? snapshot : null
@@ -69,7 +96,7 @@ function currentRetry(session: Session, items: readonly AgentJournalRenderItem[]
   }
   // The transcript folds attempts. Keep the first timestamp until the root agent makes progress.
   let first: AgentJournalRenderItem | undefined
-  let latest: AgentJournalRenderItem | undefined
+  let progressId: string | undefined
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i]!
     if (item.itemId === scope.turnItemId) {
@@ -84,13 +111,13 @@ function currentRetry(session: Session, items: readonly AgentJournalRenderItem[]
     }
     const { body } = item
     if (body.kind === 'status' && body.failure?.kind === 'providerRetrying') {
-      latest ??= item
       first = item
     } else if (body.kind !== 'status' || !body.providerFrame || body.text || body.failure) {
+      progressId = item.itemId
       break
     }
   }
-  return { first, latest }
+  return { first, progressId }
 }
 
 export function useWorkbenchCodexRetryNotice(
@@ -113,7 +140,7 @@ export function useWorkbenchCodexRetryNotice(
     current ? sessionId : null,
     session.turnId,
     session.workingStartedAt,
-    retry?.latest
+    retry?.progressId
   )
   const first = retry?.first
   const key = first
@@ -129,14 +156,22 @@ export function useWorkbenchCodexRetryNotice(
     return () => window.clearTimeout(timer)
   }, [due, key, elapsed])
 
-  if (active) {
+  if (active && !active.row) {
+    return {
+      key: active.key,
+      kind: 'host',
+      tone: 'muted',
+      text: t('codexRetry.summaryWaiting', 'Waiting for a summary progress update…')
+    }
+  }
+  if (active?.row) {
     const { phase, completed, elapsedMs, attemptId } = active.row
     // The SDK retry in the transcript predates this live attempt.
     if (phase === 'forward' || elapsedMs < noticeDelay) {
       return null
     }
     const notice = {
-      key: JSON.stringify([active.key, attemptId, phase]),
+      key: phase === 'summary' ? active.key : JSON.stringify([active.key, attemptId, phase]),
       kind: 'host',
       tone: 'muted'
     } as const
@@ -164,6 +199,7 @@ export function useWorkbenchCodexRetryNotice(
       coveredItems <= inputItems
         ? { coveredItems, inputItems }
         : null
+    let text: string
     if (rebuildReason) {
       const reason = t(
         `codexRetry.${rebuildReason}`,
@@ -176,7 +212,7 @@ export function useWorkbenchCodexRetryNotice(
           unavailable: 'The summary cache is temporarily unavailable'
         }[rebuildReason]
       )
-      const text = coverage
+      text = coverage
         ? t(
             'codexRetry.rebuildCoverage',
             '{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.',
@@ -189,37 +225,8 @@ export function useWorkbenchCodexRetryNotice(
               { reason, coveredItems }
             )
           : t('codexRetry.rebuild', '{{reason}}. Rebuilding history automatically.', { reason })
-      if (!turnId || !handOff.available || !session.canStop) {
-        return { ...notice, text }
-      }
-      return {
-        ...notice,
-        text,
-        action: {
-          label: t('codexRetry.handoff', 'Stop and continue in a new chat'),
-          disabled: handOff.preparing,
-          onClick: () => {
-            const cancel = session.captureTurnCancel(turnId)
-            handOff.stopAndContinue(async () => {
-              const result = await cancel()
-              return (
-                !!result &&
-                typeof result === 'object' &&
-                'cancelled' in result &&
-                result.cancelled === true &&
-                'exitConfirmed' in result &&
-                result.exitConfirmed === true &&
-                'turnId' in result &&
-                result.turnId === turnId
-              )
-            })
-          }
-        }
-      }
-    }
-    return {
-      ...notice,
-      text: coverage
+    } else {
+      text = coverage
         ? t(
             'codexRetry.summaryCoverage',
             'The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.',
@@ -235,6 +242,33 @@ export function useWorkbenchCodexRetryNotice(
               'codexRetry.summary',
               'Summarizing your conversation in sections. You can wait or stop this turn.'
             )
+    }
+    if (!turnId || !handOff.available || !session.canStop) {
+      return { ...notice, text }
+    }
+    return {
+      ...notice,
+      text,
+      action: {
+        label: t('codexRetry.handoff', 'Stop and continue in a new chat'),
+        disabled: handOff.preparing,
+        onClick: () => {
+          const cancel = session.captureTurnCancel(turnId)
+          handOff.stopAndContinue(async () => {
+            const result = await cancel()
+            return (
+              !!result &&
+              typeof result === 'object' &&
+              'cancelled' in result &&
+              result.cancelled === true &&
+              'exitConfirmed' in result &&
+              result.exitConfirmed === true &&
+              'turnId' in result &&
+              result.turnId === turnId
+            )
+          })
+        }
+      }
     }
   }
   return key && elapsed === key
