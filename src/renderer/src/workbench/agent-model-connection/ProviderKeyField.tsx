@@ -26,20 +26,21 @@ export function ProviderFieldAction({
 }): React.JSX.Element {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-xs"
-          className="amc-input-action shadow-none"
-          disabled={disabled}
-          aria-label={label}
-          aria-pressed={pressed}
-          onClick={onClick}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
+      <span className="amc-input-action">
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            disabled={disabled}
+            aria-label={label}
+            aria-pressed={pressed}
+            onClick={onClick}
+          >
+            {children}
+          </Button>
+        </TooltipTrigger>
+      </span>
       <TooltipContent lang="zh">{label}</TooltipContent>
     </Tooltip>
   )
@@ -112,7 +113,6 @@ export function ProviderKeyField({
         >
           <Input
             id={fieldId}
-            className="amc-key-input"
             type={builtIn || revealed ? 'text' : 'password'}
             autoComplete="new-password"
             spellCheck={false}

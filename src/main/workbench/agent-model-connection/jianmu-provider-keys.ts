@@ -201,7 +201,7 @@ export function createJianmuProviderKeys(
     current,
     prepared,
     prepare,
-    settle: (id: string) => pending.get(id),
+    settle: (id: string) => pending.get(id) ?? Promise.resolve(),
     invalidate() {
       records.clear()
       pending.clear()

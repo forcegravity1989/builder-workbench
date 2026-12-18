@@ -559,7 +559,7 @@ export function ModelProviderEditor({
             {failure && <FailureDetails failure={failure} />}
           </div>
           <DialogFooter
-            className="amc-editor-footer"
+            className="flex-none"
             start={
               onRemove ? (
                 <ProviderRemoveButton
