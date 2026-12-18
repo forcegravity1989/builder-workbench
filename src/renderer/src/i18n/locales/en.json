@@ -23219,6 +23219,11 @@
         "trigger": "Quick Links, {{count}}",
         "tooltip": "Quick Links — {{count}}"
       }
+    },
+    "browser": {
+      "w3ProfileSwitching": "Switching to the W3 browser profile. Please wait.",
+      "w3ProfileSwitchFailed": "Could not open the page in the W3 browser profile. Try again.",
+      "w3ProfileSwitchSuperseded": "Opening the page was canceled when you selected another browser profile."
     }
   },
   "components": {

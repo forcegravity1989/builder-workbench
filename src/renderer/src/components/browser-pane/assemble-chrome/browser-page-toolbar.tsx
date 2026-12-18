@@ -73,6 +73,7 @@ export function BrowserPageToolbar({
   addressBarValue,
   setAddressBarValue,
   submitAddressBar,
+  navigateFromAddressBar,
   navigateToUrl,
   addressBarInputRef,
   dismissAddressBarSuggestionsRef,
@@ -113,6 +114,7 @@ export function BrowserPageToolbar({
   addressBarValue: string
   setAddressBarValue: Dispatch<SetStateAction<string>>
   submitAddressBar: () => void
+  navigateFromAddressBar: (url: string) => void
   navigateToUrl: (url: string) => void
   addressBarInputRef: RefObject<HTMLInputElement | null>
   dismissAddressBarSuggestionsRef: RefObject<(() => void) | null>
@@ -192,6 +194,7 @@ export function BrowserPageToolbar({
           value={addressBarValue}
           onChange={setAddressBarValue}
           onSubmit={submitAddressBar}
+          onNavigateSuggestion={navigateFromAddressBar}
           onNavigate={navigateToUrl}
           onOpenWorkspaceDoc={(docLocation) =>
             convertBrowserPageToWorkspaceDoc(browserPageId, docLocation)

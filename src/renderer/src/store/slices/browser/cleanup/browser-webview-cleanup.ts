@@ -1,3 +1,4 @@
+import { discardW3InitialNavigation } from '../profiles/browser-w3-initial-navigation'
 import { discardKagiPrivateInitialNavigation } from '@/lib/kagi-private-initial-navigation'
 import type {
   BrowserPage,
@@ -8,6 +9,7 @@ import { releaseBrowserPageMount } from '../../../../components/browser-pane/hos
 
 // Release admission with guest destruction on close, purge, conversion or eviction.
 export function destroyRemovedBrowserWebview(browserPageId: string): void {
+  discardW3InitialNavigation(browserPageId)
   discardKagiPrivateInitialNavigation(browserPageId)
   releaseBrowserPageMount(browserPageId)
   void closePersistentBrowserPage(browserPageId)
