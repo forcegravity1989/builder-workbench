@@ -1,0 +1,21 @@
+src/renderer/src/components/browser-pane/workspace-doc/use-doc-preview-guest-tools.test.ts
+  s_b049bca5587d8f::t_6c873a0a6f8433 67-69
+  s_b049bca5587d8f::t_7d9a4897a5b331 11-21,42,47,63-65,106,119
+  s_b049bca5587d8f::t_8cbf0777a7bbdb 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4931000aa5af119de62c871b36f8e280c37aafdb",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
