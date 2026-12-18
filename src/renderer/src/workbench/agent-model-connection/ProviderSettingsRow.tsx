@@ -1,3 +1,4 @@
+import { Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { SettingsNavigationChevron } from '@/components/settings/form-controls/SettingsNavigationRow'
 import { SETTINGS_GROUP_ROW_BLEED_CLASS } from '@/components/settings/section-layout/SettingsGroup'
@@ -23,6 +24,7 @@ export function ProviderSettingsRow({
   inUse,
   identity,
   shortcuts,
+  onReadKey,
   onEdit,
   onDelete
 }: {
@@ -32,6 +34,7 @@ export function ProviderSettingsRow({
   inUse: boolean
   identity: ReactNode
   shortcuts?: ReactNode
+  onReadKey?(): void
   onEdit(): void
   onDelete(): void
 }): React.JSX.Element {
@@ -39,7 +42,7 @@ export function ProviderSettingsRow({
   const openingDialog = useRef(false)
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild disabled={disabled}>
+      <ContextMenuTrigger asChild disabled={disabled && !onReadKey}>
         <div className="amc-provider-list-row border-t border-border">
           <button
             ref={editButton}
@@ -87,6 +90,12 @@ export function ProviderSettingsRow({
           openingDialog.current = false
         }}
       >
+        {onReadKey && (
+          <ContextMenuItem aria-label="重新读取 API 密钥" onSelect={onReadKey}>
+            <RefreshCw aria-hidden="true" />
+            重新读取
+          </ContextMenuItem>
+        )}
         <ContextMenuItem
           disabled={disabled}
           onSelect={() => {
@@ -94,6 +103,7 @@ export function ProviderSettingsRow({
             onEdit()
           }}
         >
+          <Pencil aria-hidden="true" />
           编辑
         </ContextMenuItem>
         <ContextMenuItem
@@ -104,6 +114,7 @@ export function ProviderSettingsRow({
             onDelete()
           }}
         >
+          <Trash2 aria-hidden="true" />
           {inUse ? '删除（仍被智能体使用）' : '删除'}
         </ContextMenuItem>
       </ContextMenuContent>

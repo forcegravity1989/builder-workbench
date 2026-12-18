@@ -22,7 +22,9 @@ import maasMark from './maas-mark.svg'
 import './agent-model-connection.css'
 
 export const BUILT_IN_KEY_STATUS: Record<NonNullable<ProviderSummary['builtIn']>, string> = {
+  pending: '正在读取 API 密钥…',
   'signed-out': '未登录建木',
+  expired: '建木登录已过期，请重新登录',
   unassigned: '当前账号未分配密钥',
   failed: '无法获取密钥',
   ready: 'API 密钥不可用'
@@ -86,6 +88,7 @@ export const PROBE_ERROR: Record<
   Exclude<ProviderProbeResult['kind'], 'model-list' | 'model-response'>,
   string
 > = {
+  cancelled: '已停止测试。',
   'missing-key': CONNECTION_ERROR['missing-key'],
   'provider-changed': '提供商已在其他窗口更改。重新打开编辑后再测试。',
   auth: '密钥未通过认证。核对 API 密钥后重试。',

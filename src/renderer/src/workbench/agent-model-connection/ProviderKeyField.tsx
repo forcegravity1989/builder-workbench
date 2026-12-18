@@ -1,12 +1,14 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-identity'
-import type { ProviderSummary } from '../../../../shared/workbench/agent-model-connection'
-import { modelConnectionCall } from './model-connection-data'
+import type {
+  PreparedProviderKey,
+  ProviderSummary
+} from '../../../../shared/workbench/agent-model-connection'
+import type { ProviderKeyHint } from '../../../../shared/workbench/provider-key-mask'
+import { MaskedProviderKey } from './MaskedProviderKey'
 import { BUILT_IN_KEY_STATUS, SettingField } from './model-connection-ui'
 
 export function ProviderFieldAction({
@@ -45,116 +47,111 @@ export function ProviderFieldAction({
 
 export function ProviderKeyField({
   builtIn,
-  available,
+  prepared,
+  refreshing,
   busy,
+  lockEditing,
   customKey,
-  customReady,
+  customHint,
   onChange
 }: {
   builtIn: ProviderSummary | undefined
-  available: boolean
+  prepared: PreparedProviderKey | null
+  refreshing?: 'cached'
   busy: boolean
+  lockEditing?: boolean
   customKey: string
-  customReady: boolean
+  customHint: ProviderKeyHint | null
   onChange(value: string): void
 }): React.JSX.Element {
   const [visible, setVisible] = useState(false)
-  const [builtInKey, setBuiltInKey] = useState<{ key: string; keyHint: string } | null>(null)
-  const [loading, setLoading] = useState(false)
-  const id = builtIn?.id
-  const revision = builtIn?.revision
-  const mask = builtIn?.keyHint
+  const [editing, setEditing] = useState(false)
+  const overlay = useRef<HTMLSpanElement>(null)
   const status = builtIn?.builtIn
-  const canRead = isMainWindow() && available && status === 'ready' && !!mask
+  const builtInValue = status === 'ready' ? prepared?.key : undefined
+  const canShow = builtIn
+    ? Boolean(builtInValue || (status === 'ready' && refreshing === 'cached'))
+    : !!customKey
+  const revealed = visible && canShow
 
   useLayoutEffect(() => {
-    if (!id) {
+    if (!canShow) {
+      setVisible(false)
+    }
+  }, [canShow])
+
+  const isBuiltIn = builtIn !== undefined
+  useLayoutEffect(() => {
+    if (!isBuiltIn) {
       return
     }
-    let generation = 0
-    let started = false
-    function clear(): void {
-      generation++
-      started = false
-      setBuiltInKey(null)
-      setVisible(false)
-      setLoading(false)
-    }
-    function read(): void {
-      if (!canRead || !id || revision === undefined || started) {
-        return
-      }
-      started = true
-      const current = ++generation
-      setLoading(true)
-      void modelConnectionCall((api) =>
-        api.readProviderKey({ id, expectedRevision: revision })
-      ).then((result) => {
-        if (current !== generation) {
-          return
-        }
-        setLoading(false)
-        if (result.ok && result.value.key) {
-          setBuiltInKey(result.value)
-        } else {
-          toast.error('无法读取 API 密钥', {
-            description:
-              !result.ok && result.code === 'conflict'
-                ? '提供商已变更，请重新打开编辑弹窗。'
-                : '核对建木登录后重试。'
-          })
-        }
-      })
-    }
-    clear()
-    if (document.hasFocus()) {
-      read()
-    }
-    window.addEventListener('blur', clear)
-    window.addEventListener('focus', read)
-    return () => {
-      generation++
-      window.removeEventListener('blur', clear)
-      window.removeEventListener('focus', read)
-    }
-  }, [id, revision, canRead, mask])
+    const hide = (): void => setVisible(false)
+    window.addEventListener('blur', hide)
+    return () => window.removeEventListener('blur', hide)
+  }, [isBuiltIn])
 
-  const builtInDisplay =
-    visible && canRead && builtInKey ? builtInKey.key : (builtInKey?.keyHint ?? mask ?? '')
-  const label = visible ? '隐藏 API 密钥' : '显示 API 密钥'
+  const hint = builtIn
+    ? status === 'ready' && (!builtInValue || !revealed)
+      ? (prepared?.keyHint ?? builtIn.keyHint)
+      : null
+    : !revealed && (!editing || lockEditing)
+      ? customHint
+      : null
+  const label = revealed ? '隐藏 API 密钥' : '显示 API 密钥'
 
   return (
     <SettingField label="API 密钥">
       {(fieldId) => (
-        <div className="amc-input-with-action">
+        <div
+          className="amc-input-with-action"
+          onWheel={(event) => {
+            if (overlay.current) {
+              overlay.current.scrollLeft += event.deltaX || (event.shiftKey ? event.deltaY : 0)
+            }
+          }}
+        >
           <Input
             id={fieldId}
-            type={builtIn || visible ? 'text' : 'password'}
+            className="amc-key-input"
+            type={builtIn || revealed ? 'text' : 'password'}
             autoComplete="new-password"
             spellCheck={false}
             maxLength={8192}
-            readOnly={!!builtIn}
-            disabled={!builtIn && (busy || !customReady)}
-            aria-busy={loading || undefined}
-            placeholder={
-              loading
-                ? '正在读取 API 密钥…'
-                : status
-                  ? BUILT_IN_KEY_STATUS[status]
-                  : customReady
-                    ? '留空则由智能体自行管理认证'
-                    : '正在读取 API 密钥…'
-            }
-            value={builtIn ? builtInDisplay : customKey}
+            readOnly={!!builtIn || lockEditing}
+            disabled={!builtIn && busy}
+            aria-describedby={hint ? `${fieldId}-mask` : undefined}
+            data-masked={hint ? '' : undefined}
+            placeholder={status ? BUILT_IN_KEY_STATUS[status] : '留空则由智能体自行管理认证'}
+            onKeyDown={(event) => {
+              if (!builtIn || !overlay.current) {
+                return
+              }
+              const viewport = overlay.current
+              if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault()
+                viewport.scrollLeft += event.key === 'ArrowRight' ? 32 : -32
+              } else if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault()
+                viewport.scrollLeft = event.key === 'Home' ? 0 : viewport.scrollWidth
+              }
+            }}
+            value={builtIn ? (revealed ? (builtInValue ?? '') : '') : customKey}
             onChange={builtIn ? undefined : (event) => onChange(event.currentTarget.value)}
+            onFocus={builtIn ? undefined : () => setEditing(true)}
+            onBlur={builtIn ? undefined : () => setEditing(false)}
           />
+          {hint && (
+            <span ref={overlay} id={`${fieldId}-mask`} className="amc-key-overlay">
+              <MaskedProviderKey hint={hint} />
+            </span>
+          )}
           <ProviderFieldAction
             label={label}
-            pressed={visible}
-            disabled={busy || (builtIn ? !canRead || !builtInKey : !customReady)}
-            onClick={() => setVisible(!visible)}
+            pressed={revealed}
+            disabled={busy || !canShow}
+            onClick={() => setVisible(!revealed)}
           >
-            {visible ? <EyeOff /> : <Eye />}
+            {revealed ? <EyeOff /> : <Eye />}
           </ProviderFieldAction>
         </div>
       )}

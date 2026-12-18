@@ -16,21 +16,24 @@
       <div class="review-line">
         <strong>智能体模型接入</strong>
         <span>设置 › 初始设置 / AI 能力 › 本机</span>
-        <span class="tag">建木登录与供应商管理 · 已确认</span>
+        <span class="tag">API 密钥显示 · 已确认</span>
         <span>演示数据 · 不发网络请求，不写文件</span>
         <a href="intent.md">意图</a><a href="spec.md">规格</a><a href="STATUS.md">状态</a>
       </div>
       <div class="review-line">
         <details>
-          <summary>旅程说明</summary>
+          <summary>怎么体验</summary>
           <p>
-            编辑内置模型或从加号菜单重新添加供应商 → 到代理选择默认模型 →
-            确认接入。另可从建木账户试走登录、失败恢复和退出。
+            「API
+            密钥显示」使用已登录的演示账号。打开任一就绪的提供商，试用眼睛；也可编辑团队网关的密钥。
+            在「模拟状态」选择 GTS
+            密钥慢读或失败，其他两家仍可编辑。就绪后切页不重读；切出窗口再回来，内置密钥仍默认为隐藏。内置项右键第一项「重新读取」只更新该项。
           </p>
         </details>
         <label
           >场景
           <select id="scenario">
+            <option value="provider-keys">API 密钥显示</option>
             <option value="built-in">内置供应商与建木账户</option>
             <option value="empty">添加自定义供应商</option>
             <option value="existing">已有接入和供应商更新</option>
@@ -45,7 +48,8 @@
             <a
               href="https://github.com/yetone/magpie/blob/e51d58630ac19620f415a8c851a6a2c2ce76ca06/docs/reference.md#L3669-L3708"
               >Magpie 管理流程</a
-            >；Monica 布局见证据与限制。
+            >；Monica 布局见证据与限制。流动方块参照本地 axodendron 的密钥展示组件；原型按 Monica
+            的输入框和明暗配色表达。
           </p>
         </details>
         <button id="theme" class="btn btn-ghost" type="button" aria-pressed="false">
@@ -88,11 +92,13 @@
           </p>
         </details>
         <label
-          >模拟失败
+          >模拟状态
           <select id="fault">
             <option value="">无</option>
+            <option value="jianmu-unavailable">启动时无法确认建木登录</option>
             <option value="jianmu-login">建木登录失败</option>
             <option value="jianmu-no-slot">建木未给 GTS 专业智能体分配密钥</option>
+            <option value="jianmu-key-slow">GTS 专业智能体的密钥尚在读取</option>
             <option value="jianmu-key">无法读取 GTS 专业智能体的密钥</option>
             <option value="jianmu-expired">建木登录已过期</option>
             <option value="provider-loading">首次读取模型提供商</option>
@@ -204,25 +210,88 @@
               role="menu"
               aria-label="提供商操作"
             >
+              <button
+                id="menu-read-provider-key"
+                type="button"
+                class="btn btn-ghost"
+                role="menuitem"
+                aria-label="重新读取 API 密钥"
+                hidden
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M20 7v5h-5M4 17v-5h5m-4-3a8 8 0 0 1 13-2l2 5M4 12l2 5a8 8 0 0 0 13-2" />
+                </svg>
+                重新读取
+              </button>
               <button id="menu-edit-provider" type="button" class="btn btn-ghost" role="menuitem">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M14 6l4 4M4 20l4-1L20 7l-4-4L4 15z" />
+                </svg>
                 编辑
               </button>
               <button id="menu-delete-provider" type="button" class="btn btn-ghost" role="menuitem">
-                删除
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18m-3 0v14H6V6m3 0V3h6v3m-5 4v6m4-6v6" />
+                </svg>
+                <span id="menu-delete-label">删除</span>
               </button>
             </div>
             <dialog id="provider-editor" aria-labelledby="provider-form-title">
+              <div
+                id="provider-test-progress"
+                role="progressbar"
+                aria-label="模型测试进度"
+                aria-valuemin="0"
+                hidden
+              >
+                <span></span>
+              </div>
               <form id="provider-form" class="editor">
                 <header><h2 id="provider-form-title" tabindex="-1">添加模型提供商</h2></header>
                 <div class="editor-body">
                   <div class="fields">
                     <label class="field"
-                      >供应商名称 <input class="input" id="provider-name" required
+                      >提供商名称 <input class="input" id="provider-name" required
                     /></label>
                     <label class="field"
                       >API 密钥
                       <span class="editor-input-action">
-                        <input class="input" id="provider-key" type="password" autocomplete="off" />
+                        <input
+                          class="input provider-key-text"
+                          id="provider-key"
+                          type="password"
+                          autocomplete="new-password"
+                          spellcheck="false"
+                        />
+                        <span
+                          class="provider-key-overlay provider-key-text"
+                          id="provider-key-mask"
+                          hidden
+                        ></span>
                         <button
                           id="toggle-provider-key"
                           class="btn btn-secondary btn-icon"
@@ -278,8 +347,12 @@
                         </button>
                       </div>
                     </div>
-                    <p id="provider-model-feedback" class="feedback" role="status" hidden></p>
-                    <div id="provider-models"></div>
+                    <div
+                      id="provider-models"
+                      role="region"
+                      aria-label="模型列表"
+                      tabindex="0"
+                    ></div>
                     <hr class="manual-model-divider" />
                     <div class="editor-input-action">
                       <input
@@ -322,7 +395,7 @@
                     移除
                   </button>
                   <button id="cancel-provider" class="btn btn-secondary" type="button">取消</button>
-                  <button class="btn btn-primary" type="submit">保存</button>
+                  <button id="save-provider" class="btn btn-primary" type="submit">保存</button>
                 </footer>
               </form>
             </dialog>

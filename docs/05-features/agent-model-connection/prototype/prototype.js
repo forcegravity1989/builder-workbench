@@ -81,10 +81,13 @@ let agentDrafts = {}
 let expanded = ''
 let returnAgent = ''
 let draft = null
+let activeModelTest = null
 let confirmation = null
 let nextId = 0
 let nextEndpointId = 0
 let noticeTimer
+let pendingGtsRead
+const pendingManualKeys = new Map()
 
 function node(tag, text = '', className = '') {
   const result = document.createElement(tag)
@@ -157,8 +160,7 @@ function endpoint() {
     protocol: 'anthropic',
     url: '',
     models: [],
-    selected: '',
-    listFeedback: ''
+    selected: ''
   }
 }
 
@@ -234,14 +236,40 @@ function supplierModels() {
   return autoFirst([...items.values()])
 }
 
-function testModelProtocols(id) {
+function stopModelTest(render = true) {
+  clearTimeout(activeModelTest?.timer)
+  activeModelTest = null
+  if (draft && render) {
+    renderProviderModels()
+  }
+}
+
+function toggleModelTest(singleModel) {
+  if (activeModelTest) {
+    if (activeModelTest.singleModel === singleModel) {
+      stopModelTest()
+    }
+    return
+  }
   const configured = draft.entries.filter((entry) => normalizedUrl(entry.url))
   const definition = builtInDefinitions.find(({ id }) => id === draft.existing?.id)
   const hasKey = definition
     ? builtInCredential(definition.id) === 'ready'
     : Boolean($('provider-key').value.trim())
-  const results = new Map()
-  configured.forEach((entry, index) => {
+  const models = singleModel ? [singleModel] : supplierModels().map(({ id }) => id)
+  const tasks = configured.flatMap((entry, index) => models.map((id) => ({ entry, index, id })))
+  if (!tasks.length) {
+    return
+  }
+  const run = { singleModel, targets: new Set(models), total: tasks.length, completed: 0 }
+  activeModelTest = run
+  showMessage($('provider-error'), '')
+  renderProviderModels()
+  function next() {
+    if (activeModelTest !== run) {
+      return
+    }
+    const { entry, index, id } = tasks[run.completed]
     const failed =
       !hasKey || $('fault').value === 'auth' || ($('fault').value === 'partial-auth' && index > 0)
     const message = !hasKey
@@ -260,11 +288,18 @@ function testModelProtocols(id) {
         model.enabled = true
       }
     }
+    const results = draft.testResults.get(id) ?? new Map()
     results.set(entry.protocol, { kind: failed ? 'failure' : 'success', message, url: entry.url })
-  })
-  draft.testResults.set(id, results)
-  showMessage($('provider-error'), '')
-  renderProviderModels()
+    draft.testResults.set(id, results)
+    run.completed++
+    if (run.completed === run.total) {
+      stopModelTest()
+    } else {
+      renderProviderModels()
+      run.timer = setTimeout(next, 400)
+    }
+  }
+  run.timer = setTimeout(next, 400)
 }
 
 function hideProtocolTooltips() {
@@ -301,15 +336,33 @@ function repositionProtocolTooltips() {
 
 function renderProviderModels() {
   hideProtocolTooltips()
-  $('provider-models').replaceChildren()
-  const feedback = draft.entries
-    .filter((entry) => entry.listFeedback)
-    .map((entry) => `${protocols[entry.protocol]}：${entry.listFeedback}`)
-    .join('；')
-  showMessage($('provider-model-feedback'), feedback)
+  const list = $('provider-models')
+  const focused = list.contains(document.activeElement) ? document.activeElement.id : ''
+  const scroll = list.scrollTop
+  list.replaceChildren()
   const items = supplierModels()
-  $('test-provider-models').disabled =
-    !items.length || !draft.entries.some((entry) => normalizedUrl(entry.url))
+  const running = activeModelTest
+  const batch = running && !running.singleModel
+  const testAll = $('test-provider-models')
+  testAll.textContent = batch ? '停止测试' : '测试模型'
+  testAll.disabled =
+    !batch &&
+    Boolean(running || !items.length || !draft.entries.some((entry) => normalizedUrl(entry.url)))
+  $('fetch-provider-models').disabled = Boolean(running)
+  $('protocol-base-url').disabled = Boolean(draft.existing?.builtIn || running)
+  $('provider-key').readOnly = Boolean(draft.existing?.builtIn || running)
+  $('save-provider').disabled = Boolean(running)
+  $('remove-provider-from-editor').disabled = Boolean(
+    running || (draft.existing && providerInUse(draft.existing.id))
+  )
+  const progress = $('provider-test-progress')
+  progress.hidden = !running
+  if (running) {
+    progress.setAttribute('aria-valuenow', String(running.completed))
+    progress.setAttribute('aria-valuemax', String(running.total))
+    progress.firstElementChild.style.transform = `scaleX(${running.completed / running.total})`
+  }
+  list.dataset.empty = String(!items.length)
   if (!items.length) {
     $('provider-models').append(
       node('p', '尚无模型。获取供应商模型列表，或手填模型 ID 后启用协议。')
@@ -370,7 +423,7 @@ function renderProviderModels() {
       dot.dataset.status = configured ? status || 'unknown' : 'unconfigured'
       dot.setAttribute('aria-hidden', 'true')
       badge.prepend(dot)
-      badge.disabled = !configured
+      badge.disabled = !configured || Boolean(running?.targets.has(item.id))
       const tooltip = node(
         'span',
         `${protocols[entry.protocol]}\n${response}\n${enabled ? '已启用' : '未启用'}\n来源：${source?.source ?? '尚未记录'}${entry.url.trim() ? `\n地址：${entry.url}` : ''}`,
@@ -409,13 +462,16 @@ function renderProviderModels() {
     }
     info.append(associations)
     const actions = node('div', '', 'actions')
-    const test = button('测试模型', () => {
-      testModelProtocols(item.id)
+    const testingModel = running?.singleModel === item.id
+    const text = testingModel ? '停止测试' : '测试模型'
+    const test = button(text, () => {
+      toggleModelTest(item.id)
       $(`test-model-${items.indexOf(item)}`)?.focus()
     })
     test.id = `test-model-${items.indexOf(item)}`
-    test.disabled = !draft.entries.some((entry) => normalizedUrl(entry.url))
-    test.setAttribute('aria-label', `测试模型 ${item.id}`)
+    test.disabled =
+      !testingModel && Boolean(running || !draft.entries.some((entry) => normalizedUrl(entry.url)))
+    test.setAttribute('aria-label', `${text} ${item.id}`)
     const remove = button(
       '移除模型',
       () => {
@@ -430,34 +486,35 @@ function renderProviderModels() {
       'secondary'
     )
     remove.setAttribute('aria-label', `移除模型 ${item.id}`)
+    remove.disabled = Boolean(running?.targets.has(item.id))
     actions.append(test, remove)
     heading.append(actions)
     row.append(info)
-    $('provider-models').append(row)
+    list.append(row)
+  }
+  list.scrollTop = scroll
+  if (focused) {
+    $(focused)?.focus({ preventScroll: true })
   }
 }
 
 function fetchSupplierModels() {
-  const configured = draft.entries.filter((entry) => entry.url.trim())
-  if (!configured.length) {
-    showMessage($('provider-model-feedback'), '先填写至少一种协议的 Base URL，再获取模型。')
+  if (activeModelTest) {
     return
   }
+  const configured = draft.entries.filter((entry) => normalizedUrl(entry.url))
+  if (!configured.length) {
+    showMessage($('provider-error'), '先填写至少一种协议的有效 Base URL，再获取模型。')
+    return
+  }
+  const failures = []
   const definition = builtInDefinitions.find(({ id }) => id === draft.existing?.id)
   configured.forEach((entry, index) => {
     const failed =
       $('fault').value === 'models' || ($('fault').value === 'partial-models' && index > 0)
-    const anonymous = definition
-      ? builtInCredential(definition.id) !== 'ready'
-      : !$('provider-key').value.trim()
-    entry.listFeedback = !normalizedUrl(entry.url)
-      ? '填写有效协议地址后重试'
-      : failed
-        ? '未获取到模型，保留已有结果，可手填或重试'
-        : anonymous
-          ? '已无密钥获取目录，模型响应尚未验证'
-          : '已获取列表，模型响应尚未验证'
-    if (normalizedUrl(entry.url) && !failed) {
+    if (failed) {
+      failures.push(protocols[entry.protocol])
+    } else {
       const models = definition
         ? fixtureBuiltInModels(definition, entry.protocol)
         : [{ id: demoIds[entry.protocol], source: '获取', check: '', enabled: false }]
@@ -471,35 +528,97 @@ function fetchSupplierModels() {
       }
     }
   })
+  if (failures.length) {
+    notify(`未能获取模型列表：${failures.join('、')}。可重试或手填模型 ID。`)
+  }
   renderProviderModels()
 }
 
 function demoBuiltInKey(id) {
-  return `demo-built-in-key-${id === 'ai-pdu-coding' ? 'PDU1' : 'GTS1'}`
+  return id === 'ai-pdu-coding' ? 'sk-ax-p35G-demo-only-JsDw' : 'sk-ax-GTS1-demo-only-Gts2'
 }
 
-function maskDemoKey(key) {
-  return key.length >= 12 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '••••'
+function maskedProviderKey(key) {
+  const scheme = key.match(/^sk-(?:[^-]+-)?/i)?.[0] ?? ''
+  const body = key.slice(scheme.length)
+  const prefix = body ? scheme : ''
+  const head = body.length >= 12 ? body.slice(0, 4) : ''
+  const tail = body.length >= 12 ? body.slice(-4) : ''
+  const hiddenCount = !body ? key.length : body.length - head.length - tail.length
+  const value = node('span', '', 'provider-key-mask provider-key-text')
+  value.setAttribute('role', 'img')
+  value.setAttribute(
+    'aria-label',
+    `脱敏密钥 ${prefix}${head}，已隐藏 ${hiddenCount} 个字符${tail ? `，末尾 ${tail}` : ''}`
+  )
+  const mosaic = node('span', '', 'provider-key-mosaic')
+  mosaic.dataset.hiddenCount = String(hiddenCount)
+  mosaic.style.inlineSize = `${hiddenCount}ch`
+  mosaic.setAttribute('aria-hidden', 'true')
+  value.append(
+    node('span', `${prefix}${head}`, 'provider-key-prefix'),
+    mosaic,
+    node('span', tail, 'provider-key-tail')
+  )
+  return value
 }
 
 function providerKeyVisibility(visible) {
   const input = $('provider-key')
-  if (draft?.existing?.builtIn) {
-    const key = draft.builtInKey
-    input.value = key
-      ? visible
-        ? key
-        : maskDemoKey(key)
-      : draft.existing.credential === 'ready'
-        ? maskDemoKey(demoBuiltInKey(draft.existing.id))
-        : ''
-    input.type = 'text'
-  } else {
-    input.type = visible ? 'text' : 'password'
+  const overlay = $('provider-key-mask')
+  const eye = $('toggle-provider-key')
+  const builtIn = draft?.existing?.builtIn
+  const value = builtIn ? draft.builtInKey : input.value
+  const masked = builtIn
+    ? draft.existing.credential === 'ready' && !visible
+      ? demoBuiltInKey(draft.existing.id)
+      : ''
+    : !visible && (document.activeElement !== input || activeModelTest)
+      ? value
+      : ''
+  if (builtIn) {
+    input.value = visible ? value : ''
   }
-  $('toggle-provider-key').setAttribute('aria-pressed', String(visible))
-  $('toggle-provider-key').setAttribute('aria-label', visible ? '隐藏 API 密钥' : '显示 API 密钥')
-  $('toggle-provider-key').querySelector('.eye-slash').toggleAttribute('hidden', !visible)
+  input.type = builtIn || visible ? 'text' : 'password'
+  input.placeholder = builtIn
+    ? credentialLabels[draft.existing.credential]
+    : '留空则由智能体自行管理认证'
+  input.toggleAttribute('data-mosaic', Boolean(masked))
+  overlay.hidden = !masked
+  overlay.replaceChildren(...(masked ? [maskedProviderKey(masked)] : []))
+  if (masked) {
+    input.setAttribute('aria-describedby', overlay.id)
+  } else {
+    input.removeAttribute('aria-describedby')
+  }
+  eye.disabled = !value
+  eye.setAttribute('aria-pressed', String(visible))
+  eye.setAttribute('aria-label', visible ? '隐藏 API 密钥' : '显示 API 密钥')
+  eye.querySelector('.eye-slash').toggleAttribute('hidden', !visible)
+}
+
+function providerKeyIsVisible() {
+  return $('toggle-provider-key').getAttribute('aria-pressed') === 'true'
+}
+
+function readDemoGtsKey(delay, shouldRestoreFocus = false) {
+  const request = Symbol()
+  pendingGtsRead = request
+  renderProviders()
+  setTimeout(() => {
+    if (pendingGtsRead !== request) {
+      return
+    }
+    pendingGtsRead = undefined
+    if (['jianmu-key-slow', 'jianmu-key'].includes($('fault').value)) {
+      const restoreFocus = shouldRestoreFocus && document.activeElement === document.body
+      $('fault').value = ''
+      renderProviders()
+      if (restoreFocus) {
+        $('edit-provider-gts-agent')?.focus()
+      }
+    }
+  }, delay)
 }
 
 function openEditor(existing = null) {
@@ -538,18 +657,13 @@ function openEditor(existing = null) {
   }
   $('provider-form-title').textContent = existing ? '编辑模型提供商' : '添加模型提供商'
   $('provider-name').value = existing?.name ?? ''
-  $('provider-key').value =
-    existing && !existing.builtIn ? (existing.demoKey ?? 'fixture-demo-key-DEMO') : ''
+  $('provider-key').value = existing?.builtIn ? '' : (existing?.demoKey ?? '')
   $('provider-key').readOnly = Boolean(existing?.builtIn)
-  $('toggle-provider-key').disabled = Boolean(existing?.builtIn && !draft.builtInKey)
   const remove = $('remove-provider-from-editor')
   remove.hidden = !existing
   remove.disabled = Boolean(existing && providerInUse(existing.id))
   remove.title = remove.disabled ? '先解除智能体接入或更换提供商' : ''
   providerKeyVisibility(false)
-  $('provider-key').placeholder = existing?.builtIn
-    ? credentialLabels[existing.credential]
-    : '可留空；不托管代理密钥'
   for (const control of ['provider-name', 'protocol-base-url']) {
     $(control).disabled = Boolean(existing?.builtIn)
   }
@@ -563,6 +677,7 @@ function openEditor(existing = null) {
 }
 
 function closeEditor(focus = true) {
+  stopModelTest(false)
   const previous = draft?.existing?.id
   draft = null
   $('provider-key').value = ''
@@ -588,16 +703,21 @@ function providerMetadata(provider) {
       }
     }
   }
+  const metadata = node('small')
   const key = provider.builtIn
     ? provider.credential === 'ready'
-      ? `demo••••${provider.id === 'ai-pdu-coding' ? 'PDU1' : 'GTS1'}`
-      : credentialLabels[provider.credential]
+      ? demoBuiltInKey(provider.id)
+      : ''
     : provider.demoKey
-      ? provider.demoKey.length >= 12
-        ? `${provider.demoKey.slice(0, 4)}••••${provider.demoKey.slice(-4)}`
-        : '••••'
-      : '不托管密钥'
-  return `${key} · ${enabledProtocols.size} 个协议 · ${enabledModels.size} 个模型`
+  const keyStatus = provider.builtIn ? credentialLabels[provider.credential] : '不托管密钥'
+  const counts = ` · ${enabledProtocols.size} 个协议 · ${enabledModels.size} 个模型`
+  if (key) {
+    metadata.className = 'provider-key-summary'
+    metadata.append(maskedProviderKey(key), node('span', counts))
+  } else {
+    metadata.textContent = keyStatus + counts
+  }
+  return metadata
 }
 
 function providerInUse(id) {
@@ -611,22 +731,38 @@ function openProviderMenu(event, provider, anchor) {
   event.preventDefault()
   const bounds = anchor.getBoundingClientRect()
   const menu = $('provider-menu')
+  const readKey = $('menu-read-provider-key')
   const edit = $('menu-edit-provider')
   const remove = $('menu-delete-provider')
+  readKey.hidden = !provider.builtIn
+  readKey.onclick = () => {
+    menu.hidePopover()
+    const request = Symbol()
+    pendingManualKeys.set(provider.id, request)
+    renderProviders()
+    setTimeout(() => {
+      if (pendingManualKeys.get(provider.id) !== request) {
+        return
+      }
+      pendingManualKeys.delete(provider.id)
+      renderProviders()
+      $(`edit-provider-${provider.id}`)?.focus()
+    }, 650)
+  }
   menu.style.left = `${Math.min(event.clientX || bounds.left, innerWidth - 170)}px`
-  menu.style.top = `${Math.min(event.clientY || bounds.bottom, innerHeight - 84)}px`
+  menu.style.top = `${Math.min(event.clientY || bounds.bottom, innerHeight - (provider.builtIn ? 112 : 84))}px`
   edit.onclick = () => {
     menu.hidePopover()
     openEditor(provider)
   }
   remove.disabled = providerInUse(provider.id)
-  remove.textContent = remove.disabled ? '删除（仍被智能体使用）' : '删除'
+  $('menu-delete-label').textContent = remove.disabled ? '删除（仍被智能体使用）' : '删除'
   remove.onclick = () => {
     menu.hidePopover()
     openConfirm({ type: 'delete', provider })
   }
   menu.showPopover()
-  edit.focus()
+  ;(provider.builtIn ? readKey : edit).focus()
 }
 
 function skeleton(label) {
@@ -660,13 +796,18 @@ function renderProviders() {
     const row = node('div', '', 'row prototype-provider-row')
     const main = node('span')
     const uses = agents.filter((agent) => activeConnection(agent.id)?.providerId === provider.id)
-    main.append(node('strong', provider.name), node('small', providerMetadata(provider)))
+    main.append(node('strong', provider.name), providerMetadata(provider))
     const actions = node('div', '', 'actions')
     const edit = button('', () => openEditor(provider), 'ghost')
     edit.className = 'prototype-provider-hit'
     edit.id = `edit-provider-${provider.id}`
     edit.setAttribute('aria-label', `编辑 ${provider.name}`)
-    edit.disabled = readFailed
+    edit.disabled = readFailed || ['pending', 'failed'].includes(provider.credential)
+    if (provider.credential === 'failed' && !readFailed) {
+      const retry = button('重试', () => readDemoGtsKey(600, true))
+      retry.setAttribute('aria-label', `重新读取 ${provider.name} 的 API 密钥`)
+      actions.append(retry)
+    }
     row.oncontextmenu = (event) => openProviderMenu(event, provider, edit)
     edit.onkeydown = (event) => {
       if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
@@ -1095,13 +1236,16 @@ function reset() {
     $('confirm').close()
   }
   $('fault').value = ''
+  pendingManualKeys.clear()
+  pendingGtsRead = undefined
+  const keyScenario = $('scenario').value === 'provider-keys'
   if ($('jianmu-login').open) {
     $('jianmu-login').close()
   }
   if ($('jianmu-logout').open) {
     $('jianmu-logout').close()
   }
-  jianmuAccount = 'signed-out'
+  jianmuAccount = keyScenario ? 'signed-in' : 'signed-out'
   providers = builtInDefinitions.map(defaultBuiltIn)
   connections = {}
   nativeDocuments = {}
@@ -1130,7 +1274,7 @@ function reset() {
     const provider = {
       id: String(++nextId),
       name: '团队网关',
-      demoKey: 'fixture-demo-key-DEMO',
+      demoKey: keyScenario ? `sk-team-1234-${'demo-only-'.repeat(9)}0987` : 'fixture-demo-key-DEMO',
       keyVersion: 2,
       entries: [entry, chat]
     }
@@ -1156,7 +1300,7 @@ function reset() {
         path: agents[0].path
       }
       expanded = 'claude'
-    } else {
+    } else if (!keyScenario) {
       connections.opencode = {
         providerId: provider.id,
         providerName: provider.name,
@@ -1184,7 +1328,7 @@ function reset() {
       )
     }
   }
-  go(existingScenario ? 'agents' : 'accounts', false)
+  go(existingScenario && !keyScenario ? 'agents' : 'accounts', false)
   showMessage($('notice'), '')
 }
 
@@ -1203,6 +1347,9 @@ $('complete-jianmu-login').onclick = () => {
     return
   }
   jianmuAccount = 'signed-in'
+  if ($('fault').value === 'jianmu-key-slow') {
+    readDemoGtsKey(4500)
+  }
   if ($('fault').value === 'jianmu-expired') {
     $('fault').value = ''
   }
@@ -1211,6 +1358,7 @@ $('complete-jianmu-login').onclick = () => {
 $('cancel-jianmu-logout').onclick = () => $('jianmu-logout').close()
 $('complete-jianmu-logout').onclick = () => {
   jianmuAccount = 'signed-out'
+  pendingGtsRead = undefined
   $('jianmu-logout').close()
   renderJianmu()
   $('jianmu-card').querySelector('button:not([aria-disabled])')?.focus()
@@ -1235,7 +1383,6 @@ $('protocol-base-url').oninput = () => {
   const entry = draft.entries.find((item) => item.protocol === draft.activeProtocol)
   entry.url = $('protocol-base-url').value
   showMessage($('provider-error'), '')
-  entry.listFeedback = ''
   for (const results of draft.testResults.values()) {
     results.delete(entry.protocol)
   }
@@ -1245,15 +1392,12 @@ $('protocol-base-url').oninput = () => {
   $(`protocol-tab-${entry.protocol}`).dataset.configured = String(Boolean(entry.url.trim()))
   renderProviderModels()
 }
-$('test-provider-models').onclick = () =>
-  supplierModels()
-    .map(({ id }) => id)
-    .forEach(testModelProtocols)
+$('test-provider-models').onclick = () => toggleModelTest()
 $('fetch-provider-models').onclick = fetchSupplierModels
 $('add-manual-model').onclick = () => {
   const id = $('manual-model').value.trim()
   if (!id || /\p{Cc}/u.test(id)) {
-    showMessage($('provider-model-feedback'), '填写有效模型 ID。')
+    showMessage($('provider-error'), '填写有效模型 ID。')
     $('manual-model').focus()
     return
   }
@@ -1282,22 +1426,41 @@ $('provider-editor').oncancel = (event) => {
 window.addEventListener('blur', () => {
   if (draft?.existing?.builtIn) {
     draft.builtInKey = ''
-    $('toggle-provider-key').disabled = true
     providerKeyVisibility(false)
   }
 })
 window.addEventListener('focus', () => {
-  if (draft?.existing?.builtIn && draft.existing.credential === 'ready' && !draft.builtInKey) {
-    draft.builtInKey = demoBuiltInKey(draft.existing.id)
-    $('toggle-provider-key').disabled = false
+  if (!draft?.existing?.builtIn || draft.builtInKey) {
+    return
   }
+  const { id } = draft.existing
+  const credential = builtInCredential(id)
+  draft.existing.credential = credential
+  draft.builtInKey = credential === 'ready' ? demoBuiltInKey(id) : ''
+  providerKeyVisibility(false)
 })
-$('toggle-provider-key').onclick = () =>
-  providerKeyVisibility($('toggle-provider-key').getAttribute('aria-pressed') !== 'true')
+$('toggle-provider-key').onclick = () => providerKeyVisibility(!providerKeyIsVisible())
+$('provider-key').onfocus = $('provider-key').onblur = () => {
+  if (draft && !draft.existing?.builtIn && !providerKeyIsVisible()) {
+    providerKeyVisibility(false)
+  }
+}
+$('provider-key').parentElement.onwheel = (event) => {
+  $('provider-key-mask').scrollLeft += event.deltaX || (event.shiftKey ? event.deltaY : 0)
+}
+$('provider-key').onkeydown = (event) => {
+  if (!draft?.existing?.builtIn || $('provider-key-mask').hidden) {
+    return
+  }
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    $('provider-key-mask').scrollLeft += event.key === 'ArrowRight' ? 32 : -32
+  }
+}
 $('provider-key').oninput = () => {
+  providerKeyVisibility(providerKeyIsVisible() && Boolean($('provider-key').value))
   draft.testResults.clear()
   draft.entries.forEach((entry) => {
-    entry.listFeedback = ''
     entry.models.forEach((model) => {
       model.check = ''
     })
@@ -1306,6 +1469,9 @@ $('provider-key').oninput = () => {
 }
 $('provider-form').onsubmit = (event) => {
   event.preventDefault()
+  if (activeModelTest) {
+    return
+  }
   const name = $('provider-name').value.trim()
   const key = draft.existing?.builtIn ? '' : $('provider-key').value.trim()
   if (!name) {
@@ -1341,13 +1507,12 @@ $('provider-form').onsubmit = (event) => {
     return
   }
   const previous = draft.existing
-  const entries = configured.map(({ id, protocol, url, models, selected, listFeedback }) => ({
+  const entries = configured.map(({ id, protocol, url, models, selected }) => ({
     id,
     protocol,
     url: normalizedUrl(url),
     models,
-    selected,
-    listFeedback
+    selected
   }))
   const saved = {
     id: previous?.id ?? String(++nextId),
@@ -1469,6 +1634,10 @@ $('retry-provider-read').onclick = () => {
   }, 450)
 }
 $('fault').onchange = () => {
+  pendingGtsRead = undefined
+  if ($('fault').value === 'jianmu-key-slow' && jianmuAccount === 'signed-in') {
+    readDemoGtsKey(4500)
+  }
   if ($('fault').value === 'provider-read' && !$('accounts').hidden) {
     notify('无法读取本机模型提供商，请重新读取。')
   }

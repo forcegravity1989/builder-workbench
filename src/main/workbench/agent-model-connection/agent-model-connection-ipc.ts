@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app, ipcMain, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { z, type ZodType } from 'zod'
 import {
@@ -14,18 +14,20 @@ import {
 } from '../../../shared/workbench/agent-model-connection'
 import { isAppWindowTopFrame } from '../../ipc/renderer-requests/main-renderer-sender-trust'
 import type { Store } from '../../persistence/loading-store/store'
+import { mainWindowWebContents } from '../../window/app-window-registry'
 import { createModelConnections } from './connections'
 import { createBuiltInProviders } from './built-in-providers'
 import { createJianmuAccount } from './jianmu-account'
 import { ModelConnectionFailure } from './native-transaction'
-import { createModelProviderStore, maskProviderKey, ProviderStoreError } from './provider-store'
+import { createModelProviderStore, ProviderStoreError } from './provider-store'
 import { probeModelProvider } from './provider-probe'
+import { createProviderTestRuns } from './provider-test-runs'
 import { resolveModelConnectionTarget } from './resolve-target'
 
 function register<T, R>(
   action: string,
   schema: ZodType<T>,
-  run: (input: T, mainWindow: boolean) => Promise<R>,
+  run: (input: T, mainWindow: boolean, sender: WebContents) => Promise<R>,
   scope: 'main' | 'full' = 'main'
 ): void {
   ipcMain.handle(
@@ -39,7 +41,10 @@ function register<T, R>(
         return { ok: false, code: 'invalid-input' }
       }
       try {
-        return { ok: true, value: await run(parsed.data, isAppWindowTopFrame(event, 'main')) }
+        return {
+          ok: true,
+          value: await run(parsed.data, isAppWindowTopFrame(event, 'main'), event.sender)
+        }
       } catch (error) {
         if (error instanceof ModelConnectionFailure) {
           return { ok: false, code: error.code, ...error.detail }
@@ -57,8 +62,24 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
-  const jianmu = createJianmuAccount()
-  const builtIns = createBuiltInProviders(jianmu, providers)
+  let invalidateProviderKeys: (() => void) | undefined
+  const jianmu = createJianmuAccount(
+    () => invalidateProviderKeys?.(),
+    (status) =>
+      mainWindowWebContents()?.send(
+        'workbench:agent-model-connection:jianmu-status-changed',
+        status
+      )
+  )
+  const builtIns = createBuiltInProviders(jianmu, providers, (id) => {
+    mainWindowWebContents()?.send('workbench:agent-model-connection:provider-keys-changed', id)
+  })
+  invalidateProviderKeys = () => {
+    builtIns.invalidate()
+    if (jianmu.snapshot().kind === 'signed-in') {
+      void builtIns.warm(true).catch(() => undefined)
+    }
+  }
   const connections = createModelConnections({
     file: join(root, 'connections.json'),
     resolveNativeTarget: (agent) => resolveModelConnectionTarget(store, agent),
@@ -67,47 +88,57 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   })
   register(
     'list',
-    z.undefined(),
-    async (_input, mainWindow) => {
-      const [active, builtIn, custom] = await Promise.all([
+    z.enum(['providers', 'refresh-providers']).optional(),
+    async (scope, mainWindow) => {
+      const custom = await (scope === 'providers' ? providers.listPrepared() : providers.list())
+      const [active, builtIn] = await Promise.all([
         connections.list(mainWindow),
-        builtIns.list(mainWindow),
-        providers.list()
+        builtIns.list(mainWindow, mainWindow && scope !== undefined, custom.length > 0)
       ])
       return { ...active, ...builtIn, providers: [...builtIn.providers, ...custom] }
     },
     'full'
   )
   register('jianmu-open-web', z.undefined(), jianmu.openWeb)
-  register('jianmu-status', z.undefined(), jianmu.status, 'full')
-  register('jianmu-sign-in', z.undefined(), jianmu.signIn)
+  register('jianmu-status', z.undefined(), async () => jianmu.snapshot(), 'full')
+  register('jianmu-refresh', z.undefined(), async () => {
+    const result = await jianmu.status()
+    if (result.kind === 'signed-in') {
+      builtIns.invalidate()
+      void builtIns.warm(true).catch(() => undefined)
+    }
+    return result
+  })
+  register('jianmu-sign-in', z.undefined(), async () => {
+    const result = await jianmu.signIn()
+    if (result.kind === 'signed-in') {
+      builtIns.invalidate()
+      void builtIns.warm(true).catch(() => undefined)
+    }
+    return result
+  })
   register('jianmu-cancel-sign-in', z.undefined(), async () => {
     jianmu.cancelSignIn()
     return null
   })
-  register('jianmu-sign-out', z.undefined(), () =>
-    connections.transaction(async () => {
-      try {
-        return await jianmu.signOut()
-      } finally {
-        builtIns.invalidate()
-      }
-    })
-  )
+  register('jianmu-sign-out', z.undefined(), () => connections.transaction(jianmu.signOut))
+  register('retry-provider-key', z.string().uuid(), async (id) => {
+    await builtIns.retryKey(id)
+    return null
+  })
   register('add-built-in', z.string().uuid(), builtIns.add)
   register('save-built-in', BuiltInProviderSaveSchema, (input) =>
     connections.transaction(() => builtIns.save(input))
   )
   register('read-provider-key', ProviderRevisionSchema, async ({ id, expectedRevision }) => {
     if (builtIns.has(id)) {
-      const key = await builtIns.revealKey(id, expectedRevision)
-      return { key, keyHint: maskProviderKey(key || null) }
+      return builtIns.revealKey(id, expectedRevision)
     }
     const provider = await providers.read(id)
     if (!provider || provider.revision !== expectedRevision) {
       throw new ProviderStoreError('conflict')
     }
-    return { key: provider.key ?? '', keyHint: maskProviderKey(provider.key) }
+    return { key: provider.key ?? '', keyHint: provider.keyHint }
   })
   register('save', ProviderSaveSchema, (input) =>
     connections.transaction(() => providers.save(input))
@@ -120,13 +151,30 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
       return null
     })
   )
-  register('probe', ProviderProbeSchema, (input) =>
-    input.providerId && builtIns.has(input.providerId)
-      ? builtIns.probe(input)
-      : probeModelProvider(input, providers)
+  const testRuns = createProviderTestRuns()
+  register('start-provider-test', z.undefined(), async (_input, _mainWindow, sender) =>
+    testRuns.start(sender)
   )
+  register('stop-provider-test', z.string().uuid(), async (id, _mainWindow, sender) => {
+    testRuns.stop(sender, id)
+    return null
+  })
+  register('probe', ProviderProbeSchema, async (input, _mainWindow, sender) => {
+    const signal = input.testRunId ? testRuns.signalFor(sender, input.testRunId) : undefined
+    if (input.testRunId && !input.model) {
+      throw new ModelConnectionFailure('invalid-input')
+    }
+    if (input.testRunId && !signal) {
+      return { kind: 'cancelled' } as const
+    }
+    return input.providerId && builtIns.has(input.providerId)
+      ? builtIns.probe(input, signal)
+      : probeModelProvider(input, providers, signal)
+  })
   register('inspect', ModelConnectionAgentSchema, connections.inspect, 'full')
   register('preview', ModelConnectionPreviewInputSchema, connections.preview)
   register('commit', ModelConnectionCommitSchema, connections.commit)
+  void providers.list().catch(() => undefined)
+  void builtIns.warm().catch(() => undefined)
   void connections.recover().catch(() => undefined)
 }

@@ -167,8 +167,12 @@ function failure(status: number, model: string | undefined): ProviderProbeResult
 
 export async function probeModelProvider(
   input: ProviderProbe,
-  store: Pick<ReturnType<typeof createModelProviderStore>, 'read'>
+  store: Pick<ReturnType<typeof createModelProviderStore>, 'read'>,
+  cancellation?: AbortSignal
 ): Promise<ProviderProbeResult> {
+  if (cancellation?.aborted) {
+    return { kind: 'cancelled' }
+  }
   const parsed = ProviderProbeSchema.safeParse(input)
   if (!parsed.success) {
     return { kind: 'invalid-response' }
@@ -186,33 +190,46 @@ export async function probeModelProvider(
       key = saved.key
     }
   }
-  return probeModelEndpoint(probe, key ?? null)
+  return probeModelEndpoint(probe, key ?? null, cancellation)
 }
 
 export async function probeModelEndpoint(
   probe: ProviderProbe,
-  key: string | null
+  key: string | null,
+  cancellation?: AbortSignal
 ): Promise<ProviderProbeResult> {
-  const first = await sendProbe(probe, key)
-  if (probe.model || key === null || first.kind === 'model-list') {
+  const first = await sendProbe(probe, key, cancellation)
+  if (probe.model || key === null || first.kind === 'model-list' || first.kind === 'cancelled') {
     return first
   }
-  const fallback = await sendProbe(probe, null)
+  const fallback = await sendProbe(probe, null, cancellation)
   if (fallback.kind === 'model-list') {
     return { ...fallback, models: fallback.models.filter((model) => !model.includes(key)) }
   }
   return first
 }
 
-async function sendProbe(probe: ProviderProbe, key: string | null): Promise<ProviderProbeResult> {
+async function sendProbe(
+  probe: ProviderProbe,
+  key: string | null,
+  cancellation?: AbortSignal
+): Promise<ProviderProbeResult> {
+  if (cancellation?.aborted) {
+    return { kind: 'cancelled' }
+  }
   const url = new URL(probe.baseUrl)
-  const signal = AbortSignal.timeout(PROBE_TIMEOUT_MS)
+  const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS)
+  const signal = cancellation ? AbortSignal.any([timeout, cancellation]) : timeout
   let response: Response
   try {
     const request = requestForProbe(url, probe, key)
     response = await getMainHttpClient().fetch(url.href, { ...request, signal })
   } catch {
-    return { kind: 'unavailable' }
+    return { kind: cancellation?.aborted ? 'cancelled' : 'unavailable' }
+  }
+  if (cancellation?.aborted) {
+    await response.body?.cancel().catch(() => {})
+    return { kind: 'cancelled' }
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => {})
@@ -220,6 +237,9 @@ async function sendProbe(probe: ProviderProbe, key: string | null): Promise<Prov
   }
   try {
     const data = await readFetchResponseJsonWithinLimit<unknown>(response, RESPONSE_MAX_BYTES)
+    if (cancellation?.aborted) {
+      return { kind: 'cancelled' }
+    }
     if (!isRecord(data) || data.error != null) {
       return { kind: 'invalid-response' }
     }
@@ -228,6 +248,9 @@ async function sendProbe(probe: ProviderProbe, key: string | null): Promise<Prov
     }
     return { kind: hasModelResponse(probe.protocol, data) ? 'model-response' : 'invalid-response' }
   } catch {
+    if (cancellation?.aborted) {
+      return { kind: 'cancelled' }
+    }
     return { kind: signal.aborted ? 'unavailable' : 'invalid-response' }
   }
 }

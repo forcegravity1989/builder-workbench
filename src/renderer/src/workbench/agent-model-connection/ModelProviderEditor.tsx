@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsFormControls'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,14 +15,17 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import {
   ModelIdSchema,
-  prioritizeAutoModels,
   ProviderSaveSchema,
   ProviderProbeSchema,
   type ModelConnectionApi,
   type ModelConnectionResult,
+  type PreparedProviderKey,
+  type ProviderProbe,
+  type ProviderProbeResult,
   type ProviderProtocol,
   type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
+import { maskProviderKey } from '../../../../shared/workbench/provider-key-mask'
 import { modelConnectionCall } from './model-connection-data'
 import {
   CONNECTION_ERROR,
@@ -31,7 +35,8 @@ import {
   SettingField,
   type OperationFailure
 } from './model-connection-ui'
-import { endpointModels, providerDraft } from './provider-model-draft'
+import { endpointModels, mergeDiscoveredModels, providerDraft } from './provider-model-draft'
+import { useProviderModelTests, type ModelTestRequest } from './use-provider-model-tests'
 import { ProviderFieldAction, ProviderKeyField } from './ProviderKeyField'
 import { ProviderModelRow, type ModelProtocolFeedback } from './ProviderModelRow'
 import { ProviderRemoveButton } from './ProviderSettingsRow'
@@ -39,8 +44,9 @@ import { ProviderRemoveButton } from './ProviderSettingsRow'
 export function ModelProviderEditor({
   existing,
   builtInSummary,
+  preparedKey,
+  keyRefreshing,
   ready,
-  onRefresh,
   onCancel,
   onSaved,
   onCloseAutoFocus,
@@ -49,8 +55,9 @@ export function ModelProviderEditor({
 }: {
   existing: ProviderSummary | null
   builtInSummary: ProviderSummary | undefined
+  preparedKey: PreparedProviderKey | null
+  keyRefreshing?: 'cached'
   ready: boolean
-  onRefresh(): void
   onCancel(): void
   onSaved(provider: ProviderSummary): void
   onCloseAutoFocus(event: Event): void
@@ -59,15 +66,14 @@ export function ModelProviderEditor({
 }): React.JSX.Element {
   const builtIn = existing?.builtIn
   const [name, setName] = useState(existing?.name ?? '')
-  const [apiKey, setApiKey] = useState('')
-  const [keyReady, setKeyReady] = useState(!existing || !!builtIn)
+  const [apiKey, setApiKey] = useState(() => (builtIn ? '' : (preparedKey?.key ?? '')))
   const [draft, setDraft] = useState(() => providerDraft(existing))
   const [activeProtocol, setActiveProtocol] = useState<ProviderProtocol>(
     existing?.endpoints[0]?.protocol ?? 'anthropic'
   )
   const [manual, setManual] = useState('')
   const [feedback, setFeedback] = useState<Record<string, ModelProtocolFeedback>>({})
-  const [listFeedback, setListFeedback] = useState<Record<string, string>>({})
+  const tests = useProviderModelTests()
   const [busy, setBusy] = useState<'probe' | 'save' | null>(null)
   const [validation, setValidation] = useState('')
   const [failure, setFailure] = useState<OperationFailure | null>(null)
@@ -75,31 +81,7 @@ export function ModelProviderEditor({
   const title = useRef<HTMLHeadingElement>(null)
   const operation = useRef(false)
   const saved = useRef(false)
-  const providerId = existing?.id
-  const providerRevision = existing?.revision
-  useEffect(() => {
-    if (builtIn || !providerId || !providerRevision) {
-      return
-    }
-    let cancelled = false
-    setKeyReady(false)
-    void modelConnectionCall((api) =>
-      api.readProviderKey({ id: providerId, expectedRevision: providerRevision })
-    ).then((result) => {
-      if (cancelled) {
-        return
-      }
-      if (result.ok) {
-        setApiKey(result.value.key)
-        setKeyReady(true)
-      } else {
-        setFailure(result)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [builtIn, providerId, providerRevision])
+  const currentBuiltIn = ready && builtInSummary?.revision === existing?.revision
 
   function toggleModel(id: string, protocol: ProviderProtocol): void {
     setDraft((previous) => ({
@@ -122,123 +104,134 @@ export function ModelProviderEditor({
     setValidation('')
   }
 
-  async function probe(models?: string[]): Promise<void> {
-    if (operation.current || !keyReady || models?.length === 0) {
-      return
-    }
-    const configured = draft.endpoints.filter(
+  function probeInputs(models: (string | undefined)[]): ProviderProbe[] | null {
+    const endpoints = draft.endpoints.filter(
       (endpoint) => ProviderProbeSchema.shape.baseUrl.safeParse(endpoint.baseUrl).success
     )
-    if (!configured.length) {
+    if (!endpoints.length) {
       setValidation('先填写至少一种协议的有效 Base URL。')
+      return null
+    }
+    const inputs = endpoints.flatMap(({ protocol, baseUrl }) =>
+      models.map((model) =>
+        ProviderProbeSchema.safeParse({
+          providerId: existing?.id,
+          expectedRevision: existing?.revision,
+          protocol,
+          baseUrl,
+          key: builtIn ? undefined : apiKey.trim() || null,
+          model
+        })
+      )
+    )
+    if (inputs.some((input) => !input.success)) {
+      setValidation('核对 API 密钥和协议地址格式后重试。')
+      return null
+    }
+    setValidation('')
+    return inputs.flatMap((input) => (input.success ? [input.data] : []))
+  }
+
+  function probeFailure(result: ModelConnectionResult<ProviderProbeResult>): string {
+    if (!result.ok) {
+      return CONNECTION_ERROR[result.code]
+    }
+    const { kind } = result.value
+    if (kind === 'model-response') {
+      return '模型已响应'
+    }
+    if (kind === 'model-list') {
+      return '端点返回模型列表。'
+    }
+    if (builtIn && kind === 'missing-key') {
+      return '测试需要建木 API 密钥。先在「建木账户」确认登录。'
+    }
+    if (builtIn && kind === 'auth') {
+      return '模型认证失败。在提供商列表右键选择「重新读取」，更新密钥后再试。'
+    }
+    return PROBE_ERROR[kind]
+  }
+
+  function applyTest(
+    { model, protocol }: ModelTestRequest,
+    result: ModelConnectionResult<ProviderProbeResult>
+  ): void {
+    const success = result.ok && result.value.kind === 'model-response'
+    setFeedback((previous) => ({
+      ...previous,
+      [`${model}:${protocol}`]: { success, message: probeFailure(result) }
+    }))
+    if (success) {
+      setDraft((previous) => ({
+        ...previous,
+        catalog: previous.catalog.map((item) => {
+          if (item.id !== model) {
+            return item
+          }
+          const protocols = item.protocols.some((source) => source.protocol === protocol)
+            ? item.protocols.map((source) =>
+                source.protocol === protocol ? { ...source, enabled: true } : source
+              )
+            : [...item.protocols, { protocol, source: 'test' as const, enabled: true }]
+          return { ...item, protocols }
+        })
+      }))
+    }
+  }
+
+  function testModels(singleModel?: string): void {
+    if (operation.current || tests.isRunning() || !draft.catalog.length) {
+      return
+    }
+    const inputs = probeInputs(singleModel ? [singleModel] : draft.catalog.map(({ id }) => id))
+    if (inputs) {
+      const requests = inputs.filter(
+        (input): input is ModelTestRequest => input.model !== undefined
+      )
+      void tests.start(requests, singleModel, applyTest, () =>
+        toast.error('无法开始模型测试，请重试。')
+      )
+    }
+  }
+
+  async function discoverModels(): Promise<void> {
+    if (operation.current || tests.isRunning()) {
+      return
+    }
+    const inputs = probeInputs([undefined])
+    if (!inputs) {
       return
     }
     operation.current = true
     setBusy('probe')
-    const next = structuredClone(draft)
-    const checks = { ...feedback }
-    const messages = { ...listFeedback }
-    const discoveredOrder = new Set<string>()
-    let refreshCredential = false
-    const queue = configured.flatMap((endpoint) =>
-      (models ?? [undefined]).map((model) => ({ endpoint, model }))
-    )
     try {
-      for (let start = 0; start < queue.length; start += 4) {
-        const batch = await Promise.all(
-          queue.slice(start, start + 4).map(async ({ endpoint, model }) => {
-            const parsed = ProviderProbeSchema.safeParse({
-              providerId: existing?.id,
-              expectedRevision: existing?.revision,
-              protocol: endpoint.protocol,
-              baseUrl: endpoint.baseUrl,
-              key: builtIn ? undefined : apiKey.trim() || null,
-              model
-            })
-            return parsed.success
-              ? {
-                  endpoint,
-                  model,
-                  result: await modelConnectionCall((api) => api.probe(parsed.data))
-                }
-              : null
-          })
+      const results = await Promise.all(
+        inputs.map(async (input) => ({
+          protocol: input.protocol,
+          result: await modelConnectionCall((api) => api.probe(input))
+        }))
+      )
+      const discoveries = results.flatMap(({ protocol, result }) =>
+        result.ok && result.value.kind === 'model-list'
+          ? [{ protocol, models: result.value.models }]
+          : []
+      )
+      setDraft((previous) => ({
+        ...previous,
+        catalog: mergeDiscoveredModels(previous.catalog, discoveries)
+      }))
+      const failures = results.filter(
+        ({ result }) => !result.ok || result.value.kind !== 'model-list'
+      )
+      if (failures.length) {
+        toast.error(
+          failures.length === results.length ? '未能获取模型列表' : '部分模型列表未获取',
+          {
+            description: failures
+              .map(({ protocol, result }) => `${PROTOCOL_NAME[protocol]}：${probeFailure(result)}`)
+              .join('；')
+          }
         )
-        for (const item of batch) {
-          if (!item) {
-            setValidation('核对 API 密钥和协议地址格式后重试。')
-            continue
-          }
-          const { endpoint, model, result } = item
-          const value = result.ok ? result.value : null
-          if (builtIn && (value?.kind === 'missing-key' || value?.kind === 'auth')) {
-            refreshCredential = true
-          }
-          const message = !result.ok
-            ? CONNECTION_ERROR[result.code]
-            : value?.kind === 'model-response'
-              ? '模型已响应'
-              : value?.kind === 'model-list'
-                ? value.models.length
-                  ? '已获取列表，模型响应尚未验证'
-                  : '列表为空，可手填模型 ID'
-                : builtIn && value?.kind === 'missing-key'
-                  ? '测试需要建木 API 密钥。请在「初始设置 → 建木账户」确认登录后重试。'
-                  : value
-                    ? PROBE_ERROR[value.kind]
-                    : '无法确认响应'
-          if (model) {
-            const success = value?.kind === 'model-response'
-            checks[`${model}:${endpoint.protocol}`] = { success, message }
-            if (success) {
-              const item = next.catalog.find((item) => item.id === model)!
-              const source = item.protocols.find((source) => source.protocol === endpoint.protocol)
-              if (source) {
-                source.enabled = true
-              } else {
-                item.protocols.push({ protocol: endpoint.protocol, source: 'test', enabled: true })
-              }
-            }
-          } else {
-            messages[endpoint.protocol] = message
-            if (value?.kind === 'model-list') {
-              for (const id of value.models) {
-                discoveredOrder.add(id)
-                let item = next.catalog.find((item) => item.id === id)
-                if (!item && next.catalog.length < 500) {
-                  item = { id, protocols: [] }
-                  next.catalog.push(item)
-                }
-                if (
-                  item &&
-                  !item.protocols.some((source) => source.protocol === endpoint.protocol)
-                ) {
-                  item.protocols.push({
-                    protocol: endpoint.protocol,
-                    source: 'list',
-                    enabled: false
-                  })
-                }
-              }
-            }
-          }
-        }
-      }
-      if (!models) {
-        const byId = new Map(next.catalog.map((entry) => [entry.id, entry]))
-        next.catalog = prioritizeAutoModels(
-          [...new Set([...discoveredOrder, ...byId.keys()])].flatMap((id) => {
-            const entry = byId.get(id)
-            return entry ? [entry] : []
-          }),
-          ({ id }) => id
-        )
-      }
-      setDraft(next)
-      setFeedback(checks)
-      setListFeedback(messages)
-      if (refreshCredential) {
-        onRefresh()
       }
     } finally {
       operation.current = false
@@ -247,7 +240,7 @@ export function ModelProviderEditor({
   }
 
   async function save(): Promise<void> {
-    if (operation.current || !ready || !keyReady) {
+    if (operation.current || tests.isRunning() || !ready) {
       return
     }
     setValidation('')
@@ -328,9 +321,18 @@ export function ModelProviderEditor({
   }
 
   const activeEndpoint = draft.endpoints.find(({ protocol }) => protocol === activeProtocol)!
+  const testing = tests.progress
+  const batchTesting = testing !== null && testing.singleModel === undefined
+
+  function cancelEditor(): void {
+    if (!operation.current) {
+      tests.stop()
+      onCancel()
+    }
+  }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !operation.current && onCancel()}>
+    <Dialog open onOpenChange={(open) => !open && cancelEditor()}>
       <DialogContent
         size="form"
         lang="zh"
@@ -353,6 +355,19 @@ export function ModelProviderEditor({
           }
         }}
       >
+        {testing && (
+          <div
+            className="amc-test-progress"
+            role="progressbar"
+            aria-label="模型测试进度"
+            aria-valuemin={0}
+            aria-valuenow={testing.completed}
+            aria-valuemax={testing.total}
+            aria-valuetext={`${testing.completed} / ${testing.total} 项已完成`}
+          >
+            <span style={{ transform: `scaleX(${testing.completed / testing.total})` }} />
+          </div>
+        )}
         <form
           className="amc-editor-form"
           aria-busy={busy !== null}
@@ -366,7 +381,7 @@ export function ModelProviderEditor({
               {existing ? '编辑模型提供商' : '添加模型提供商'}
             </DialogTitle>
           </DialogHeader>
-          <div className="amc-editor-body amc-stack scrollbar-sleek">
+          <div className="amc-editor-body scrollbar-sleek">
             <div className="amc-fields">
               <SettingField label="提供商名称">
                 {(id) => (
@@ -383,14 +398,17 @@ export function ModelProviderEditor({
               </SettingField>
               <ProviderKeyField
                 builtIn={builtIn ? (builtInSummary ?? existing ?? undefined) : undefined}
-                available={ready && builtInSummary?.revision === providerRevision}
+                prepared={builtIn && !currentBuiltIn ? null : preparedKey}
+                refreshing={currentBuiltIn ? keyRefreshing : undefined}
                 busy={busy !== null}
+                lockEditing={testing !== null}
                 customKey={apiKey}
-                customReady={keyReady}
+                customHint={
+                  preparedKey?.key === apiKey ? preparedKey.keyHint : maskProviderKey(apiKey.trim())
+                }
                 onChange={(value) => {
                   setApiKey(value)
                   setFeedback({})
-                  setListFeedback({})
                 }}
               />
             </div>
@@ -414,7 +432,7 @@ export function ModelProviderEditor({
                     id={id}
                     type="url"
                     maxLength={2048}
-                    disabled={busy !== null || !!builtIn}
+                    disabled={busy !== null || testing !== null || !!builtIn}
                     placeholder="留空表示未配置此协议"
                     value={activeEndpoint.baseUrl}
                     onChange={(event) => {
@@ -432,7 +450,6 @@ export function ModelProviderEditor({
                           )
                         )
                       )
-                      setListFeedback((previous) => ({ ...previous, [activeProtocol]: '' }))
                       setValidation('')
                     }}
                   />
@@ -446,58 +463,69 @@ export function ModelProviderEditor({
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={busy !== null || !keyReady || !draft.catalog.length}
-                  onClick={() => void probe(draft.catalog.map(({ id }) => id))}
+                  disabled={
+                    !batchTesting && (busy !== null || testing !== null || !draft.catalog.length)
+                  }
+                  onClick={() => (batchTesting ? tests.stop() : testModels())}
                 >
-                  测试模型
+                  {batchTesting ? '停止测试' : '测试模型'}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={busy !== null || !keyReady}
-                  onClick={() => void probe()}
+                  disabled={busy !== null || testing !== null}
+                  onClick={() => void discoverModels()}
                 >
                   获取模型
                 </Button>
               </div>
             </div>
-            {Object.entries(listFeedback)
-              .filter(([, message]) => message)
-              .map(([protocol, message]) => (
-                <p key={protocol} className="amc-note" role="status">
-                  {PROTOCOL_NAME[protocol as ProviderProtocol]}：{message}
-                </p>
-              ))}
             {!draft.catalog.length && (
               <p className="amc-note">获取提供商模型列表，或手填模型 ID 后启用协议。</p>
             )}
-            {draft.catalog.map((model) => (
-              <ProviderModelRow
-                key={model.id}
-                model={model}
-                endpoints={draft.endpoints}
-                feedback={feedback}
-                busy={busy !== null || !keyReady}
-                onToggle={(protocol) => toggleModel(model.id, protocol)}
-                onTest={() => void probe([model.id])}
-                onRemove={() => {
-                  setDraft((previous) => ({
-                    ...previous,
-                    catalog: previous.catalog.filter((item) => item.id !== model.id)
-                  }))
-                  setFeedback((previous) =>
-                    Object.fromEntries(
-                      Object.entries(previous).filter(
-                        ([key]) =>
-                          !draft.endpoints.some(({ protocol }) => key === `${model.id}:${protocol}`)
+            {draft.catalog.length > 0 && (
+              <div
+                role="region"
+                aria-label="模型列表"
+                tabIndex={0}
+                className="amc-model-list scrollbar-sleek"
+              >
+                {draft.catalog.map((model) => (
+                  <ProviderModelRow
+                    key={model.id}
+                    model={model}
+                    endpoints={draft.endpoints}
+                    feedback={feedback}
+                    busy={busy !== null}
+                    testing={testing !== null}
+                    testActive={testing?.singleModel === model.id}
+                    modelLocked={testing?.targets.has(model.id) ?? false}
+                    onToggle={(protocol) => toggleModel(model.id, protocol)}
+                    onTest={() =>
+                      testing?.singleModel === model.id ? tests.stop() : testModels(model.id)
+                    }
+                    onRemove={() => {
+                      setDraft((previous) => ({
+                        ...previous,
+                        catalog: previous.catalog.filter((item) => item.id !== model.id)
+                      }))
+                      setFeedback((previous) =>
+                        Object.fromEntries(
+                          Object.entries(previous).filter(
+                            ([key]) =>
+                              !draft.endpoints.some(
+                                ({ protocol }) => key === `${model.id}:${protocol}`
+                              )
+                          )
+                        )
                       )
-                    )
-                  )
-                  setValidation('')
-                }}
-              />
-            ))}
+                      setValidation('')
+                    }}
+                  />
+                ))}
+              </div>
+            )}
             <Separator />
             <div className="amc-input-with-action">
               <Input
@@ -536,14 +564,14 @@ export function ModelProviderEditor({
               onRemove ? (
                 <ProviderRemoveButton
                   inUse={removeBlocked}
-                  disabled={busy !== null || !ready}
+                  disabled={busy !== null || testing !== null || !ready}
                   onRemove={onRemove}
                 />
               ) : undefined
             }
           >
             <DialogCancel>取消</DialogCancel>
-            <Button type="submit" size="sm" disabled={busy !== null || !ready || !keyReady}>
+            <Button type="submit" size="sm" disabled={busy !== null || testing !== null || !ready}>
               {busy === 'save' ? '正在保存…' : '保存'}
             </Button>
           </DialogFooter>

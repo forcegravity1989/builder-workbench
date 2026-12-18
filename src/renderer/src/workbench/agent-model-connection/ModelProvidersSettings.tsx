@@ -25,6 +25,8 @@ import {
   type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import { ModelProviderEditor } from './ModelProviderEditor'
+import { MaskedProviderKey } from './MaskedProviderKey'
+import { useModelProviderEditor } from './use-model-provider-editor'
 import { ProviderAddSelect } from './ProviderAddSelect'
 import { ProviderListSkeleton } from './ModelConnectionSkeletons'
 import { ProviderSettingsRow } from './ProviderSettingsRow'
@@ -47,8 +49,6 @@ import {
   openAgentModelConnectionSettings
 } from './settings-integration'
 
-type Editor = { provider: ProviderSummary | null }
-
 export function ModelSubscriptionsHeading({ runtime }: { runtime: ReactNode }): React.JSX.Element {
   return (
     <SettingsGroupHeader
@@ -61,10 +61,16 @@ export function ModelSubscriptionsHeading({ runtime }: { runtime: ReactNode }): 
 }
 
 export function ModelProvidersSettings(): React.JSX.Element {
-  const { data, phase, refresh } = useModelConnectionOverview()
+  const { data, phase, refresh, refreshQuietly } = useModelConnectionOverview('providers')
+  const {
+    editor,
+    rowReads,
+    open,
+    retry,
+    close: closeEditor
+  } = useModelProviderEditor(refreshQuietly)
   useProviderListToasts(phase)
   const addProgress = useAddProviderToast()
-  const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<ProviderSummary | null>(null)
   const [deleteFailure, setDeleteFailure] = useState<OperationFailure | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
@@ -125,7 +131,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
     if (result.ok) {
       focusOnRead.current = deleting.id
       setDeleting(null)
-      setEditor(null)
+      closeEditor()
       notifyModelConnectionChange()
       toast.success('提供商已删除。')
     } else {
@@ -167,7 +173,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
             triggerRef={addButton}
             missing={data?.missingBuiltIns ?? []}
             disabled={disabled}
-            onCustom={() => setEditor({ provider: null })}
+            onCustom={() => void open(null)}
             onBuiltIn={(id) => void addBuiltIn(id)}
           />
         }
@@ -193,6 +199,11 @@ export function ModelProvidersSettings(): React.JSX.Element {
           </div>
         )}
         {data?.providers.map((provider) => {
+          const keyRead =
+            rowReads[provider.id] ??
+            (provider.builtIn === 'pending' || provider.builtIn === 'failed'
+              ? provider.builtIn
+              : undefined)
           const users = data.connections
             .filter((connection) => connection.providerId === provider.id)
             .flatMap((connection) =>
@@ -205,22 +216,41 @@ export function ModelProvidersSettings(): React.JSX.Element {
               key={provider.id}
               id={provider.id}
               name={provider.name}
-              disabled={disabled}
+              disabled={disabled || keyRead !== undefined}
               inUse={users.length > 0}
-              onEdit={() => setEditor({ provider })}
+              onReadKey={
+                provider.builtIn && !disabled && keyRead !== 'pending'
+                  ? () => void retry(provider)
+                  : undefined
+              }
+              onEdit={() => void open(provider)}
               onDelete={() => startDelete(provider)}
               identity={
                 <span className="amc-provider-identity">
                   <ProviderIcon builtIn={!!provider.builtIn} />
                   <span className="amc-provider-meta">
                     <span className="amc-heading block leading-5">{provider.name}</span>
-                    <ProviderMetadata provider={provider} />
+                    <ProviderMetadata provider={provider} keyRead={keyRead} />
                   </span>
                 </span>
               }
               shortcuts={
-                users.length > 0 ? (
-                  <AgentConnectionLinks agents={users} disabled={disabled} />
+                users.length > 0 || keyRead === 'failed' ? (
+                  <>
+                    {keyRead === 'failed' && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={disabled}
+                        aria-label={`重新读取 ${provider.name} 的 API 密钥`}
+                        onClick={() => void retry(provider)}
+                      >
+                        重试
+                      </Button>
+                    )}
+                    <AgentConnectionLinks agents={users} disabled={disabled} />
+                  </>
                 ) : undefined
               }
             />
@@ -231,6 +261,8 @@ export function ModelProvidersSettings(): React.JSX.Element {
         <ModelProviderEditor
           key={editor.provider?.id ?? 'new'}
           existing={editor.provider}
+          preparedKey={editor.key}
+          keyRefreshing={editor.refreshing}
           builtInSummary={
             editor.provider?.builtIn
               ? data?.providers.find(({ id }) => id === editor.provider?.id)
@@ -245,8 +277,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
               ? (opener) => editor.provider && startDelete(editor.provider, opener)
               : undefined
           }
-          onRefresh={() => void refresh()}
-          onCancel={() => setEditor(null)}
+          onCancel={closeEditor}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             if (!focusOnRead.current) {
@@ -255,7 +286,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
           }}
           onSaved={(provider) => {
             focusOnRead.current = provider.id
-            setEditor(null)
+            closeEditor()
             notifyModelConnectionChange()
             toast.success('提供商已保存。到「智能体」选择模型并接入。')
           }}
@@ -311,7 +342,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
                     onNavigate={() => {
                       navigating.current = true
                       setDeleting(null)
-                      setEditor(null)
+                      closeEditor()
                     }}
                   />
                 ) : null}
@@ -336,7 +367,13 @@ export function ModelProvidersSettings(): React.JSX.Element {
   )
 }
 
-function ProviderMetadata({ provider }: { provider: ProviderSummary }): React.JSX.Element {
+function ProviderMetadata({
+  provider,
+  keyRead
+}: {
+  provider: ProviderSummary
+  keyRead?: 'pending' | 'failed'
+}): React.JSX.Element {
   const protocols = new Set<ProviderProtocol>()
   const models = new Set<string>()
   for (const endpoint of provider.endpoints) {
@@ -348,21 +385,27 @@ function ProviderMetadata({ provider }: { provider: ProviderSummary }): React.JS
     }
   }
 
+  const counts = `${protocols.size} 个协议 · ${models.size} 个模型`
+  if (!keyRead && provider.keyHint) {
+    return (
+      <span className="amc-note flex min-w-0 items-baseline gap-1 leading-4">
+        <MaskedProviderKey hint={provider.keyHint} />
+        <span className="shrink-0 whitespace-nowrap">· {counts}</span>
+      </span>
+    )
+  }
+
   return (
     <span className="amc-note block leading-4">
-      {provider.keyHint ? (
-        <code className="font-mono" aria-label={`脱敏密钥 ${provider.keyHint}`}>
-          <bdi>{provider.keyHint}</bdi>
-        </code>
-      ) : provider.builtIn ? (
-        BUILT_IN_KEY_STATUS[provider.builtIn]
-      ) : provider.keyConfigured === false ? (
-        '不托管密钥'
-      ) : (
-        '密钥已保存'
-      )}
+      {keyRead
+        ? BUILT_IN_KEY_STATUS[keyRead]
+        : provider.builtIn
+          ? BUILT_IN_KEY_STATUS[provider.builtIn]
+          : provider.keyConfigured === false
+            ? '不托管密钥'
+            : '密钥已保存'}
       {' · '}
-      {protocols.size} 个协议 · {models.size} 个模型
+      {counts}
     </span>
   )
 }

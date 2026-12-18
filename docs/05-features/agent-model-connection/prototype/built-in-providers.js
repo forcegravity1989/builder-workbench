@@ -13,6 +13,7 @@ window.amcBuiltIns = (() => {
     'signed-out': '登录建木可自动获取密钥',
     expired: '建木登录已过期',
     unassigned: '当前账号未分配密钥',
+    pending: '正在读取 API 密钥…',
     failed: '无法获取密钥',
     ready: 'API 密钥不可用'
   }
@@ -23,8 +24,17 @@ window.amcBuiltIns = (() => {
   }
 
   function builtInCredential(id) {
+    if ($('fault').value === 'jianmu-unavailable') {
+      return 'failed'
+    }
+    if (pendingManualKeys.has(id)) {
+      return 'pending'
+    }
     if (jianmuAccount !== 'signed-in') {
       return jianmuAccount === 'expired' ? 'expired' : 'signed-out'
+    }
+    if (id === 'gts-agent' && pendingGtsRead) {
+      return 'pending'
     }
     if (id === 'gts-agent' && $('fault').value === 'jianmu-no-slot') {
       return 'unassigned'
@@ -139,7 +149,8 @@ window.amcBuiltIns = (() => {
 
   function renderJianmu() {
     const card = $('jianmu-card')
-    const signedIn = jianmuAccount === 'signed-in'
+    const unconfirmed = $('fault').value === 'jianmu-unavailable'
+    const signedIn = jianmuAccount === 'signed-in' && !unconfirmed
     card.classList.toggle('group', !signedIn)
     card.classList.toggle('jianmu-signed-in', signedIn)
     card.replaceChildren()
@@ -173,7 +184,7 @@ window.amcBuiltIns = (() => {
 
     card.append(
       accountIcon(),
-      node('h3', '登录建木'),
+      node('h3', unconfirmed ? '建木登录暂未确认' : '登录建木'),
       node('p', '登录建木以获取内置模型供应商的个人密钥。')
     )
     const actions = node('div', '', 'actions')
@@ -192,6 +203,15 @@ window.amcBuiltIns = (() => {
         ? button('取消登录', () => finishJianmuLogin('已取消登录。'), 'ghost')
         : button('打开建木登录页', showJianmuLogin, 'ghost')
     )
+    if (unconfirmed) {
+      actions.append(
+        button('重试', () => {
+          $('fault').value = ''
+          jianmuAccount = 'signed-in'
+          renderJianmu()
+        })
+      )
+    }
     card.append(actions)
   }
 
