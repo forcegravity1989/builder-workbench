@@ -3,9 +3,11 @@ import {
   TEAM_DIRECTORY_MEMBER_NOT_MATCHED,
   type TeamDirectory
 } from '../../../shared/team-directory'
+import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
 import { createSnapshotCache, useSnapshotCache } from './snapshot-cache'
 import {
   rememberedTeamBindings,
+  rememberTeamBindingName,
   teamDirectoryRevision,
   useTeamBindings,
   type TeamBinding
@@ -23,6 +25,7 @@ const NO_TEAMS: TeamDirectorySnapshot[] = []
 const snapshots = createSnapshotCache<TeamDirectorySnapshot[] | undefined>(() => undefined)('teams')
 let currentRead: { revision: number; background: boolean } | undefined
 let lastRefresh = 0
+let lastNameBackfillRevision = -1
 
 async function readSnapshot(
   binding: TeamBinding,
@@ -31,10 +34,17 @@ async function readSnapshot(
 ): Promise<TeamDirectorySnapshot> {
   const { groupId, spaceId } = binding
   try {
-    const { directory, currentMemberId, environmentIdsByMember } =
-      await window.api.teamCollaboration.readDirectory({ groupId, spaceId, preview: true, refresh })
+    const { directory, currentMemberId, environmentIdsByMember, groupName } =
+      await window.api.teamCollaboration.readDirectory({
+        groupId,
+        spaceId,
+        preview: true,
+        refresh,
+        resolveName: isPlaceholderTeamName(binding.name, groupId)
+      })
+    const resolvedName = normalizeTeamName(groupName, groupId)
     return {
-      binding,
+      binding: resolvedName ? { ...binding, name: resolvedName } : binding,
       directory: { projects: directory.projects },
       currentMemberId,
       environmentIdsByMember,
@@ -68,6 +78,9 @@ async function readSnapshot(
 export function preloadTeamDirectories(refreshRevision?: number): void {
   const revision = teamDirectoryRevision()
   const refresh = refreshRevision !== undefined && refreshRevision > lastRefresh
+  if (!refresh && revision === lastNameBackfillRevision) {
+    return
+  }
   if (currentRead?.revision === revision && !refresh) {
     if (refreshRevision !== undefined) {
       currentRead.background = false
@@ -92,6 +105,20 @@ export function preloadTeamDirectories(refreshRevision?: number): void {
       const publish = isCurrent() && (!read.background || results.some((team) => team.directory))
       currentRead = undefined
       if (publish) {
+        let backfilled = false
+        for (let index = 0; index < results.length; index += 1) {
+          const nextBinding = results[index].binding
+          if (nextBinding.name && nextBinding.name !== bindings[index]?.name) {
+            if (
+              rememberTeamBindingName(nextBinding.groupId, nextBinding.spaceId, nextBinding.name)
+            ) {
+              backfilled = true
+            }
+          }
+        }
+        if (backfilled) {
+          lastNameBackfillRevision = teamDirectoryRevision()
+        }
         snapshots.publish(results)
       }
     }

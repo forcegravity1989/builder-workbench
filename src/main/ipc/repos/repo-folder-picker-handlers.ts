@@ -1,6 +1,13 @@
 import type { BrowserWindow, OpenDialogOptions } from 'electron'
 import { ipcMain } from 'electron'
+import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { getDefaultCreateProjectParent } from '../../runtime/repositories/default-create-project-parent'
+import {
+  chooseProjectPickerStart,
+  packagedWindowsInstallDir
+} from '../../runtime/repositories/install-dir-project-location'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { Store } from '../../persistence/loading-store/store'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
@@ -25,14 +32,38 @@ function newestLocalProjectParent(store: Pick<Store, 'getRepos'>): string | unde
   return newest ? dirname(newest.path) : undefined
 }
 
+function ensurePickerDirectory(dir: string): string | undefined {
+  try {
+    mkdirSync(dir, { recursive: true })
+    return dir
+  } catch {
+    return undefined
+  }
+}
+
+type ProjectPickerStore = Pick<Store, 'getRepos'> & {
+  getSettings: () => Pick<GlobalSettings, 'hostSettingOverrides'> & { workspaceDir?: string }
+}
+
+function projectPickerDefaultPath(store: ProjectPickerStore): string | undefined {
+  const installDir = packagedWindowsInstallDir()
+  const newest = newestLocalProjectParent(store)
+  const suggested = getDefaultCreateProjectParent(store.getSettings())
+  const start = chooseProjectPickerStart(newest, suggested, installDir)
+  if (newest && start === newest) {
+    return newest
+  }
+  return ensurePickerDirectory(start)
+}
+
 export function registerRepoFolderPickerHandlers(
   mainWindow: BrowserWindow,
-  store: Pick<Store, 'getRepos'>,
+  store: ProjectPickerStore,
   ipc: Pick<typeof ipcMain, 'handle'> = ipcMain
 ): void {
   const projectPickerOptions = (
     properties: OpenDialogOptions['properties']
-  ): OpenDialogOptions => ({ defaultPath: newestLocalProjectParent(store), properties })
+  ): OpenDialogOptions => ({ defaultPath: projectPickerDefaultPath(store), properties })
 
   ipc.handle('repos:pickFolder', async (event) => {
     const parentWindow = resolveSenderWindow(event.sender) ?? mainWindow
