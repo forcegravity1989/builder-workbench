@@ -21,7 +21,7 @@
 ### 特性、设计与引导
 
 - **特性级变更**从[特性矩阵](docs/05-features/README.md)定位旅程，按[特性制品约定](docs/01-principles/01-document-organization.md#42-目录与-gate少而硬)维护 intent、spec 与原型。由人确认意图与规格，小特性可合并送评。最终对齐及仓外实现 plan 按 [workbench-start](.claude/skills/workbench-start/SKILL.md)执行。
-- **小 bug、文案或无新增用户价值的整理**沿用所属特性。依据齐备时挂 Issue 直接修、验证并通过 commit/PR 留痕。缺少本次依赖的定义时，先补齐并由人确认，再改依赖代码。特性粒度见[原则 01](docs/01-principles/01-document-organization.md#41-粒度硬规矩)。
+- **小 bug、文案或无新增用户价值的整理**沿用所属特性。依据齐备且确认由本仓修复时，挂 Issue 修复、验证并通过 commit/PR 留痕。缺少本次依赖的定义时，先补齐并由人确认，再改依赖代码。特性粒度见[原则 01](docs/01-principles/01-document-organization.md#41-粒度硬规矩)。
 - **做或改原型**前，完整读取 [HTML 原型规范](docs/04-design-system/guidelines.md#html-原型与文档页)，从特性矩阵或对应 spec 确认当前入口与归属。视觉协同读[设计系统](docs/04-design-system/README.md)。采用 Recent Design 时按 [recent-design](.claude/skills/recent-design/SKILL.md)和[技能清单](.bw/skills/recent-design/README.md)选取并完整读取正文，优先遵循 BW 设计系统、特性依据和开发规范。
 - **新增或改变用户可见入口、操作路径或结果，以及走查旅程、调整引导、制作指南或传播素材**前，读取[引导与旅程规范](docs/04-design-system/guidance.md)的通用规则、受影响的行和复用项，按[验收依据](docs/development.md#验收依据)处理引导。逐条整改使用 [journey-review](.claude/skills/journey-review/SKILL.md)。
 - **设计 Monica 新功能或调整功能动作**前，读[产品使用遥测](docs/06-module/产品使用遥测.md)。复用已有动作，出现值得独立衡量的用户结果时，在特性对齐中询问是否纳入统计。
