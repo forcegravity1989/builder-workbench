@@ -2,6 +2,7 @@ import type { BrowserSlice, BrowserSliceGet, BrowserSliceSet } from '../browser-
 
 import { findWorkspace } from '../pages/browser-page-records'
 import { sendBrowserLayoutCommand } from '../tabs/browser-layout-owner-commands'
+import { supersedeW3InitialNavigation } from './browser-w3-initial-navigation'
 import { reconcileBrowserProfileGuests } from './browser-profile-guest-reconciliation'
 
 export function createBrowserProfileSwitchActions(
@@ -9,7 +10,16 @@ export function createBrowserProfileSwitchActions(
   get: BrowserSliceGet
 ): Pick<BrowserSlice, 'switchBrowserTabProfile'> {
   return {
-    switchBrowserTabProfile: (workspaceId, profileId, sessionPartition) => {
+    switchBrowserTabProfile: (workspaceId, profileId, sessionPartition, onSettled) => {
+      if (!onSettled) {
+        for (const page of get().browserPagesByWorkspace[workspaceId] ?? []) {
+          supersedeW3InitialNavigation(page.id)
+        }
+      }
+      const finishSwitch = (): void => {
+        reconcileBrowserProfileGuests(get, workspaceId)
+        onSettled?.(true)
+      }
       const switchHere = (): void => {
         set((s) => {
           for (const [worktreeId, tabs] of Object.entries(s.browserTabsByWorktree)) {
@@ -31,7 +41,7 @@ export function createBrowserProfileSwitchActions(
           }
           return s
         })
-        reconcileBrowserProfileGuests(get, workspaceId)
+        finishSwitch()
       }
       // Main switches the tab's profile; its frame shows the change.
       const tab = findWorkspace(get().browserTabsByWorktree, workspaceId)
@@ -46,7 +56,7 @@ export function createBrowserProfileSwitchActions(
             profileId,
             sessionPartition: sessionPartition ?? null
           },
-          { here: switchHere, shown: () => reconcileBrowserProfileGuests(get, workspaceId) }
+          { here: switchHere, shown: finishSwitch, refused: () => onSettled?.(false) }
         )
       ) {
         return

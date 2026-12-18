@@ -383,6 +383,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
               >
                 {languageReady ? (
                   <OnboardingFlow
+                    firstLaunch={!onboardingGate.reopened}
                     onboarding={onboardingGate.onboarding}
                     onOnboardingChange={onboardingGate.setOnboarding}
                   />

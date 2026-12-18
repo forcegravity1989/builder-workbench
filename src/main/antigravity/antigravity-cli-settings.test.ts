@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { acpStructuredLaunchPart } from '../acp/launch/acp-structured-launch-resolution'
 import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
@@ -191,7 +191,7 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
       agent: 'antigravity' as const,
       providerHandle: null
     }
-    const hostEnv = { HOME: home, USERPROFILE: home, PATH: '' }
+    const hostEnv = { HOME: home, USERPROFILE: home, PATH: '', MONICA_ANTIGRAVITY_GZIP_RELAY: '1' }
     const resolveLaunch = async (
       accountHome: AgentSessionAccountHome,
       launchArgs: string[],
@@ -225,9 +225,17 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
         permissionMode: 'own',
         ...overrides
       }
-      return (await part(basis, identity)).launch
+      const { launch } = await part(basis, identity)
+      onTestFinished(async () => {
+        await launch.release?.()
+      })
+      return launch
     }
 
+    const relayArgs = [
+      '--cloud_code_endpoint',
+      expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+$/)
+    ]
     const hostOwn = await resolveLaunch(antigravityHostAccountHome(home), [
       '--mode',
       'auto',
@@ -235,14 +243,20 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
       '/extra'
     ])
     expect(hostOwn.fullAccess).toBe(true)
-    expect(hostOwn.args).toEqual(['acp', '--dangerously-skip-permissions', '--add-dir', '/extra'])
+    expect(hostOwn.args).toEqual([
+      'acp',
+      '--dangerously-skip-permissions',
+      '--add-dir',
+      '/extra',
+      ...relayArgs
+    ])
 
     // Explicit `ask` must never escalate to --dangerously-skip-permissions from host settings.json.
     const hostAsk = await resolveLaunch(antigravityHostAccountHome(home), ['--add-dir', '/extra'], {
       permissionMode: 'ask'
     })
     expect(hostAsk.fullAccess).toBe(false)
-    expect(hostAsk.args).toEqual(['acp', '--add-dir', '/extra'])
+    expect(hostAsk.args).toEqual(['acp', '--add-dir', '/extra', ...relayArgs])
 
     // Orca-owned home (API key / Enterprise / Agent Platform) also honors host toolPermission and --add-dir.
     const orcaOwn = await resolveLaunch(
@@ -259,7 +273,8 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
       '--app-data-dir',
       'antigravity-acp',
       '--add-dir',
-      '/extra'
+      '/extra',
+      ...relayArgs
     ])
 
     // Read-only and tool-free runs withhold both own full-access and user launch args.
@@ -279,7 +294,14 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
         visuals: async () => visuals
       }
     )
-    expect(hostVisuals.args).toEqual(['acp', '--add-dir', scratchDir, '--add-dir', '/extra'])
+    expect(hostVisuals.args).toEqual([
+      'acp',
+      '--add-dir',
+      scratchDir,
+      '--add-dir',
+      '/extra',
+      ...relayArgs
+    ])
     expect(hostVisuals.additionalDirectories).toEqual([scratchDir])
 
     const orcaVisuals = await resolveLaunch(antigravityAgyOrcaAccountHome(stateDir), [], {
@@ -294,7 +316,8 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
       '--gemini-dir',
       join(stateDir, ANTIGRAVITY_AGY_CHAT_HOME_FOLDER),
       '--app-data-dir',
-      'antigravity-acp'
+      'antigravity-acp',
+      ...relayArgs
     ])
     expect(orcaVisuals.additionalDirectories).toEqual([scratchDir])
 
@@ -305,7 +328,7 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
       { permissionMode: 'ask', visuals: async () => visuals },
       { ...ANTIGRAVITY_LAUNCH_SPEC, hostBackend: undefined, sharedServer: true }
     )
-    expect(sharedLaunch.args).toEqual(['acp'])
+    expect(sharedLaunch.args).toEqual(['acp', ...relayArgs])
     expect(sharedLaunch.additionalDirectories).toEqual([scratchDir])
 
     for (const guarded of [
@@ -317,7 +340,7 @@ describe('Antigravity CLI settings and ACP user launch args', () => {
         ...guarded
       })
       expect(res.fullAccess).toBe(false)
-      expect(res.args).toEqual(['acp'])
+      expect(res.args).toEqual(['acp', ...relayArgs])
       expect(res.additionalDirectories).toBeUndefined()
     }
   })

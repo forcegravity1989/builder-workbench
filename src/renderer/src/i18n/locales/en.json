@@ -23219,6 +23219,11 @@
         "trigger": "Quick Links, {{count}}",
         "tooltip": "Quick Links — {{count}}"
       }
+    },
+    "browser": {
+      "w3ProfileSwitching": "Switching to the W3 browser profile. Please wait.",
+      "w3ProfileSwitchFailed": "Could not open the page in the W3 browser profile. Try again.",
+      "w3ProfileSwitchSuperseded": "Opening the page was canceled when you selected another browser profile."
     }
   },
   "components": {
@@ -29022,7 +29027,7 @@
     "failure": {
       "automaticInstallTerminalBusy": "Some terminals would end on restart. Orca will try again on a later update check.",
       "macStagingTimeout": "macOS is still preparing the update. If this persists, quit and reopen Orca.",
-      "automaticInstallCheckpointFailed": "Orca could not save the current window before restarting. Try installing the update again.",
+      "automaticInstallCheckpointFailed": "Orca could not finish preparing all windows for restart. Try installing the update again.",
       "releaseNotReady": "A newer release isn't available for this device yet. Check again later.",
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes.",
       "daemonProtocolDowngrade": "This build may run an older terminal service than this copy of Orca, so installing it here could cut off your open terminals and chats. To use it anyway, close your terminals and chats, quit Orca, and install it manually from its release page.",
@@ -35954,6 +35959,7 @@
     "unavailable": "The summary cache is temporarily unavailable",
     "rebuild": "{{reason}}. Rebuilding history automatically.",
     "rebuildCoverage": "{{reason}}. Rebuilding history automatically. The summary covers {{coveredItems}} / {{inputItems}} history items.",
+    "summaryWaiting": "Waiting for a summary progress update…",
     "summaryCoverage": "The summary covers {{coveredItems}} / {{inputItems}} history items. You can wait or stop this turn.",
     "rebuildProgress": "{{reason}}. Rebuilding history automatically. Items processed: {{coveredItems}}.",
     "handoff": "Stop and continue in a new chat",

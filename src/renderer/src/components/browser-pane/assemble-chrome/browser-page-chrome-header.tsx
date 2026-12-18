@@ -98,6 +98,7 @@ export function BrowserPageChromeHeader({
         addressBarValue={nav.addressBarValue}
         setAddressBarValue={nav.setAddressBarValue}
         submitAddressBar={nav.submitAddressBar}
+        navigateFromAddressBar={nav.navigateFromAddressBar}
         navigateToUrl={nav.navigateToUrl}
         addressBarInputRef={addressBarInputRef}
         dismissAddressBarSuggestionsRef={dismissAddressBarSuggestionsRef}

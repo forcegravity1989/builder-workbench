@@ -6,11 +6,13 @@ import {
 import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import { repoTeamSourceKey } from '@/workbench/team-project-sources'
 import {
+  canHideWorkbenchVersionBoundTrees,
   getWorkbenchWorkspaceHostGrouping,
   showsWorkbenchVersionDirectory
 } from '@/workbench/sidebar-preferences'
 import { getVersionSidebarProjection } from '@/workbench/version-sidebar-state'
 import {
+  collectVersionDirectoryHiddenScope,
   scopeWorktreesForVersionSidebar,
   scopeDetectedWorktreesForVersionSidebar
 } from './use-version-scoped-worktrees'
@@ -143,10 +145,15 @@ export function computeRenderedSidebarRows(
         )
       : hostVisibleRepos
   const worktreeMap = getIndexedWorktreeMap(worktreesByRepo)
+  const detectedWorktreesByRepo = selectDetectedWorktreesByRepo(state)
+  const projectScopedWindow = Boolean(projectWindowScope)
+  // #1134: a hidden directory still hides its bound trees; derive the scope from bindings.
   const versions =
-    !projectWindowScope && showsWorkbenchVersionDirectory(state.settings)
+    !projectScopedWindow && showsWorkbenchVersionDirectory(state.settings)
       ? getVersionSidebarProjection()
-      : undefined
+      : canHideWorkbenchVersionBoundTrees(projectScopedWindow)
+        ? collectVersionDirectoryHiddenScope(visibleWorktrees, detectedWorktreesByRepo)
+        : undefined
   const repoOf = createHostScopedRepoOf(state.repos, repoMap)
   const scoped = scopeWorktreesForVersionSidebar({
     versions,
@@ -162,7 +169,7 @@ export function computeRenderedSidebarRows(
   const noticeInputs = {
     repos: visibleRepos,
     detectedWorktreesByRepo: scopeDetectedWorktreesForVersionSidebar(
-      selectDetectedWorktreesByRepo(state),
+      detectedWorktreesByRepo,
       versions
     ),
     filterRepoIds: getExternalWorktreeNoticeFilterRepoIds(effectiveFilterRepoIds, effectiveRepos),

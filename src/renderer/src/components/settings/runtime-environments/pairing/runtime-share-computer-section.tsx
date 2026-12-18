@@ -88,7 +88,8 @@ export function RuntimeShareComputerSection({
     void loadRuntimeAccessGrants()
   }
 
-  const activeLinkCount = runtimeAccessGrants?.length ?? null
+  const activeLinkCount =
+    runtimeAccessGrants?.filter((grant) => grant.parentDeviceId === undefined).length ?? null
   const activeLinksLabel = !activeLinkCount
     ? null
     : activeLinkCount === 1

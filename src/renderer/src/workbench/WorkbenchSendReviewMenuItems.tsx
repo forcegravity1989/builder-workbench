@@ -36,8 +36,10 @@ import type { AppState } from '@/store/types'
 import { getReadonlyWorkspaceAttachments } from '../../../shared/workspace-attachments/workspace-attachments'
 import {
   getWorkspaceReferenceRequest,
+  matchWorkspaceReferenceReview,
   matchesWorkspaceReferenceUrl
 } from '@/components/sidebar/workspace-card/review/workspace-reference-details'
+import { isWorkspaceRepositoryAttachment } from '@/components/sidebar/workspace-card/metadata/worktree-attachment-editing'
 import { canReadWorkspaceReferenceReview } from '@/components/sidebar/workspace-card/review/workspace-reference-review-source'
 
 type ReviewTarget = {
@@ -66,16 +68,41 @@ function cachedGitHubReviewTarget(
   branch: string,
   hosted: AppState['hostedReviewCache'][string] | undefined,
   github: AppState['prCache'][string] | undefined,
-  exact?: AppState['hostedReviewCache'][string]
+  exact: AppState['hostedReviewCache'][string] | undefined,
+  matchesAttachment: (review: HostedReviewInfo | PRInfo) => boolean
 ): TargetState | 'conflict' | undefined {
-  if (!branch || hosted?.stale) {
+  if (!branch) {
     return
   }
-  const newest = hosted && (!github || hosted.fetchedAt >= github.fetchedAt) ? hosted : github
-  if (!isFreshHostedReview<HostedReviewInfo | PRInfo>(newest)) {
+  const linked = worktree.linkedWorkItem
+  const explicit = linked?.provider === 'github' && linked.type === 'pr' && linked.url
+  const card = hosted && (!github || hosted.fetchedAt >= github.fetchedAt) ? hosted : github
+  // Hover resolves attachments independently of the branch lookup. An unrelated
+  // attachment must never choose the send target for an unlinked worktree.
+  if (
+    !explicit &&
+    worktree.linkedPR != null &&
+    [hosted, github].some(
+      (entry) =>
+        entry?.data &&
+        entry.data.number !== worktree.linkedPR &&
+        isFreshHostedReview<HostedReviewInfo | PRInfo>(entry)
+    )
+  ) {
+    return 'conflict'
+  }
+  const useExact =
+    exact?.data &&
+    !exact.stale &&
+    (explicit || worktree.linkedPR === exact.data.number) &&
+    matchesAttachment(exact.data) &&
+    (!card || exact.fetchedAt >= card.fetchedAt)
+  const newest = useExact ? exact : card
+  if ((!useExact && hosted?.stale) || !isFreshHostedReview<HostedReviewInfo | PRInfo>(newest)) {
     return
   }
   const review =
+    !useExact &&
     hosted?.data &&
     github?.data &&
     hosted.fetchedAt === github.fetchedAt &&
@@ -90,9 +117,8 @@ function cachedGitHubReviewTarget(
   if (actual?.type !== 'pr' || !actual.slug.host || actual.number !== review.number) {
     return
   }
-  const linked = worktree.linkedWorkItem
-  if (linked?.provider === 'github' && linked.type === 'pr' && linked.url) {
-    const expected = parseGitHubIssueOrPRLink(linked.url)
+  if (explicit) {
+    const expected = parseGitHubIssueOrPRLink(explicit)
     if (
       expected?.type !== 'pr' ||
       expected.number !== linked.number ||
@@ -101,17 +127,24 @@ function cachedGitHubReviewTarget(
     ) {
       return
     }
-  } else if (
-    hosted?.branchLookupGitHubPRNumber !== actual.number ||
-    hosted.data?.url !== review.url ||
-    (worktree.linkedPR != null && worktree.linkedPR !== actual.number) ||
-    !worktree.head ||
-    (review.headSha !== worktree.head &&
-      review.confirmedContainedHeadOid !== worktree.head &&
-      (review !== github?.data || github?.fetchedHeadOid !== worktree.head)) ||
-    (review.headRefName && review.headRefName !== branch)
-  ) {
-    return
+  } else {
+    const fromBranch =
+      hosted?.branchLookupGitHubPRNumber === actual.number && hosted.data?.url === review.url
+    const fromAttachment =
+      worktree.linkedPR === actual.number &&
+      review.headRefName === branch &&
+      matchesAttachment(review)
+    if (
+      (!fromBranch && !fromAttachment) ||
+      (worktree.linkedPR != null && worktree.linkedPR !== actual.number) ||
+      !worktree.head ||
+      (review.headSha !== worktree.head &&
+        review.confirmedContainedHeadOid !== worktree.head &&
+        (review !== github?.data || github?.fetchedHeadOid !== worktree.head)) ||
+      (review.headRefName && review.headRefName !== branch)
+    ) {
+      return
+    }
   }
   const terminal = review.state === 'merged' || review.state === 'closed'
   for (const entry of [hosted, github, exact]) {
@@ -136,9 +169,7 @@ function cachedGitHubReviewTarget(
   if (terminal) {
     return { status: 'blocked', reason: review.state === 'merged' ? 'PR 已合入' : 'PR 已关闭' }
   }
-  const sourceBranch =
-    review.headRefName ??
-    (linked?.provider === 'github' && linked.type === 'pr' && linked.url ? undefined : branch)
+  const sourceBranch = review.headRefName ?? (explicit ? undefined : branch)
   if (
     (review.state !== 'open' && review.state !== 'draft') ||
     !review.title ||
@@ -302,25 +333,31 @@ export function WorkbenchSendReviewMenuItems({
     hostedReview && (!githubReview || hostedReview.fetchedAt >= githubReview.fetchedAt)
       ? hostedReview.data
       : githubReview?.data
-  const exactKey = useMemo(() => {
-    if (!repo || codeHub || !cardReview) {
+  const reference = useMemo(() => {
+    if (!repo || codeHub) {
       return
     }
-    const item = getReadonlyWorkspaceAttachments(worktree).find(
+    const linked =
+      linkedWorkItem?.provider === 'github' && linkedWorkItem.type === 'pr' && linkedWorkItem.url
+        ? linkedWorkItem
+        : null
+    const number = linked?.number ?? linkedPR ?? cardReview?.number
+    const url = linked?.url ?? (cardReview?.number === number ? cardReview?.url : undefined)
+    const candidates = getReadonlyWorkspaceAttachments(worktree).filter(
       (candidate) =>
         candidate.provider === 'github' &&
         candidate.type === 'pr' &&
-        candidate.number === cardReview.number &&
-        matchesWorkspaceReferenceUrl(candidate, cardReview.url)
+        candidate.number === number &&
+        (!url || matchesWorkspaceReferenceUrl(candidate, url))
     )
-    if (!item) {
+    if (candidates.length !== 1) {
       return
     }
-    const request = getWorkspaceReferenceRequest(item, worktree, repo)
-    return canReadWorkspaceReferenceReview(request, 'github') ? request.key : undefined
-  }, [repo, codeHub, cardReview, worktree])
+    const request = getWorkspaceReferenceRequest(candidates[0], worktree, repo)
+    return canReadWorkspaceReferenceReview(request, 'github') ? request : undefined
+  }, [repo, codeHub, cardReview, worktree, linkedPR, linkedWorkItem])
   const exactReview = useAppStore((state) =>
-    exactKey ? state.hostedReviewCache[exactKey] : undefined
+    reference ? state.hostedReviewCache[reference.key] : undefined
   )
   const cachedTarget = useMemo(() => {
     if (!repo || !reviewRepoIdentity(repo) || codeHub) {
@@ -331,7 +368,11 @@ export function WorkbenchSendReviewMenuItems({
       branch,
       hostedReview,
       githubReview,
-      exactReview
+      exactReview,
+      (review) =>
+        !!reference &&
+        matchWorkspaceReferenceReview(reference.item, { provider: 'github', ...review }) &&
+        isWorkspaceRepositoryAttachment({ ...reference.item, url: review.url }, repo)
     )
     // A new observation during a conflict supersedes the previous confirmation.
     return target === 'conflict' ? { status: 'conflict' as const } : target
@@ -344,7 +385,8 @@ export function WorkbenchSendReviewMenuItems({
     branch,
     hostedReview,
     githubReview,
-    exactReview
+    exactReview,
+    reference
   ])
   const lookup = useMemo(
     () =>

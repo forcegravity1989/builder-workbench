@@ -24,25 +24,25 @@ aside{position:sticky;top:95px;align-self:start;max-height:calc(100vh - 116px);o
 .section-head{justify-content:space-between;margin-bottom:13px;flex-wrap:wrap}.muted,small{color:var(--mid);font-size:13px}
 #result{font-weight:650}h2{font-size:18px;font-weight:650;margin:0;display:flex;align-items:center;gap:10px}h2:before{content:"";width:4px;height:18px;border-radius:3px;background:#30856c}h2 small{font-weight:400}
 section{margin-bottom:26px}article{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
-.row{display:grid;grid-template-columns:minmax(155px,22%) minmax(180px,33%) 1fr;gap:20px;padding:17px 20px;align-items:start;overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1.85fr);gap:10px 20px;padding:17px 20px;align-items:start;overflow-wrap:anywhere}
 .row+.row{border-top:1px solid #e5ebe7}.row.labels{background:#eef2ee;color:var(--mid);font-size:13px;padding-block:9px}
 .row.flag{background:#fffbf3;box-shadow:inset 3px 0 #cf8730}.row:hover:not(.labels,.flag){background:#fbfdfa}
 h3{font-size:15px;font-weight:650;line-height:1.45;margin:0 0 7px}
 .meta{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.pill{font-size:12px;line-height:1.7;color:#416057;background:#eff3f0;padding:0 7px;border-radius:5px;white-space:nowrap}
 .pill.gap{color:var(--amber);background:#ffebca}.pill.special{background:#e9effb;color:#3c5683}
-code{font-size:12px;letter-spacing:.02em;color:var(--mid)}.action{color:#3e534c}
+code{font-size:12px;letter-spacing:.02em;color:var(--mid)}.intent{color:#3e534c}.acceptance-details{grid-column:2/-1}.acceptance-details summary{margin-top:0}
 summary{font-size:13px;color:var(--jade);width:fit-content;margin-top:6px}.refs{flex-wrap:wrap;font-size:13px;gap:4px 10px;margin-top:6px}
-details p{margin:5px 0;font-size:13px;color:var(--mid)}.blank{padding:36px;text-align:center;border:1px dashed #baccc1;border-radius:12px}
+.operation,details p{margin:5px 0;font-size:13px;color:var(--mid)}.blank{padding:36px;text-align:center;border:1px dashed #baccc1;border-radius:12px}
 footer{margin:0 auto 40px;border-top:1px solid var(--line);padding-top:15px;font-size:13px;color:var(--mid)}
 @media(max-width:980px){.layout{grid-template-columns:1fr;gap:12px}aside{display:flex;position:static;overflow:auto;padding-bottom:6px}.category{width:auto;flex:none;white-space:nowrap}.numbers{gap:5px}.tools{position:static}}
-@media(max-width:720px){.row{grid-template-columns:1fr;gap:10px;padding:16px}.row.labels{display:none}.action:before,.expected:before{font-size:12px;display:block;color:var(--mid)}.action:before{content:"操作"}.expected:before{content:"预期结果"}.tools input.input{flex-basis:100%}.hero{gap:18px}.tools{gap:8px}.layout{margin-top:6px}.numbers b{font-size:24px}}
+@media(max-width:720px){.row{grid-template-columns:1fr;gap:10px;padding:16px}.row.labels{display:none}.intent:before,.points:before{font-size:12px;display:block;color:var(--mid)}.intent:before{content:"意图与差异"}.points:before{content:"验收点"}.acceptance-details{grid-column:auto}.tools input.input{flex-basis:100%}.hero{gap:18px}.tools{gap:8px}.layout{margin-top:6px}.numbers b{font-size:24px}}
 @media print{aside,.tools,summary,.section-head .muted{display:none}.layout{display:block}.row{break-inside:avoid;font-size:11px;padding:9px}.wrap{width:100%}h2{break-after:avoid}header,header p,.brand span,.numbers small,.numbers div:last-child b{background:white;color:black}.row.labels{display:grid}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
 <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#c4ebda"/><path fill="none" d="M7 23V10l9 10 9-10v13" stroke="#14493e" stroke-linejoin="round" stroke-width="3.4"/></svg>Monica <span>Orca 升级复验</span></div>
-<div class="hero"><div><h1>产品行为矩阵</h1><p>每一项说明怎样操作、应该看到什么。实际验证结果和截图见当次同步 PR。</p></div>
+<div class="hero"><div><h1>产品行为矩阵</h1><p>逐项核对 Monica 与 Orca 的差异和应看到的结果。实际验证结果和截图见当次同步 PR。</p></div>
 <div class="numbers"><div><b id="groups">–</b><small>功能分组</small></div><div><b id="total">–</b><small>验收点</small></div><div><b id="gaps">–</b><small>已知待恢复</small></div></div></div></div></header>
 <main class="wrap">
 <div class="tools">
@@ -56,14 +56,18 @@ footer{margin:0 auto 40px;border-top:1px solid var(--line);padding-top:15px;font
 <div id="content"><div class="blank">请确认 behaviors.js 与此页面在同一目录，并在浏览器中启用 JavaScript。</div></div></div>
 </div>
 </main>
-<footer class="wrap">编号用于跨版本追踪同一体验。展开「查看依据」可查 Orca 基线、来源及关联场景。验证条件标出常见环境，涉及写入时请使用获授权的测试数据。</footer>
+<footer class="wrap">编号用于跨版本追踪同一体验。展开「完整预期与依据」可查 Orca 基线、来源及关联场景。验证条件标出常见环境，涉及写入时请使用获授权的测试数据。</footer>
 <script src="behaviors.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 const escapeHtml=s=>s.replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
+const display=globalThis.monicaBehaviorDisplay
 const entries=globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line=>{
  const [id,group,title,action,expect,env,gap,sources,scenes,orca]=line.split('\t')
- return {id,group,title,action,expect,env,gap,sources,scenes,orca,text:line.toLowerCase()}
+ const item=display[id]
+ const intent=item?.intent??orca
+ const points=item?.points??expect
+ return {id,group,title,action,expect,env,gap,sources,scenes,orca,intent,points,organized:Boolean(item),text:[line,intent,points].join(' ').toLowerCase()}
 })
 const groups=[...new Set(entries.map(x=>x.group))]
 const envs=[...new Set(entries.flatMap(x=>x.env.split(' / ')))]
@@ -83,7 +87,14 @@ function sourceLinks(s){
 }
 function row(r){
  const e=escapeHtml
- return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'"><div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code><span class="pill'+(r.env==='桌面'?'':' special')+'">'+e(r.env)+'</span>'+(r.gap?'<span class="pill gap">'+e(r.gap)+'</span>':'')+'</div></div><div class="action">'+e(r.action)+'</div><div class="expected">'+e(r.expect)+'<details><summary>查看依据</summary><p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p><p>关联场景 · '+e(r.scenes)+'</p><div class="refs">来源 '+sourceLinks(r.sources)+'</div></details></div></div>'
+ const identity='<div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code><span class="pill'+(r.env==='桌面'?'':' special')+'">'+e(r.env)+'</span>'+(r.gap?'<span class="pill gap">'+e(r.gap)+'</span>':'')+(!r.organized?'<span class="pill">未整理</span>':'')+'</div></div>'
+ const intent='<div class="intent">'+e(r.intent)+'</div>'
+ const acceptance='<div class="expected"><div class="points">'+e(r.points)+'</div><p class="operation">操作 · '+e(r.action)+'</p></div>'
+ const details='<details class="acceptance-details"><summary>完整预期与依据</summary>'
+  +'<p><strong>完整预期</strong> '+e(r.expect)+'</p>'
+  +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p><p>关联场景 · '+e(r.scenes)+'</p>'
+  +'<div class="refs">来源 '+sourceLinks(r.sources)+'</div></details>'
+ return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'">'+identity+intent+acceptance+details+'</div>'
 }
 function render(){
  const query=$('q').value.trim().toLowerCase(),env=$('environment').value
@@ -98,7 +109,7 @@ function render(){
  $('nav').innerHTML=['',...groups].map((name,i)=>'<button class="category" data-index="'+i+'" aria-pressed="'+(name===selected)+'">'+escapeHtml(name||'全部体验')+'<small>'+(name?byGroup.get(name).length:found.length)+'</small></button>').join('')
  const total=selected?byGroup.get(selected).length:found.length
  $('result').textContent=(selected||'全部体验')+' · '+total+' 项'
- $('content').innerHTML=[...byGroup].filter(([g,rows])=>rows.length&&(!selected||selected===g)).map(([name,rows])=>'<section><h2>'+escapeHtml(name)+' <small>'+rows.length+' 项</small></h2><article><div class="row labels"><div>体验与条件</div><div>怎样操作</div><div>预期结果</div></div>'+rows.map(row).join('')+'</article></section>').join('')||'<div class="blank">没有匹配的验收点，请更换关键词或清空筛选。</div>'
+ $('content').innerHTML=[...byGroup].filter(([g,rows])=>rows.length&&(!selected||selected===g)).map(([name,rows])=>'<section><h2>'+escapeHtml(name)+' <small>'+rows.length+' 项</small></h2><article><div class="row labels"><div>体验与条件</div><div>意图与差异</div><div>验收点</div></div>'+rows.map(row).join('')+'</article></section>').join('')||'<div class="blank">没有匹配的验收点，请更换关键词或清空筛选。</div>'
 }
 function refresh(){render();window.scrollTo(0,0)}
 $('nav').onclick=e=>{const btn=e.target.closest('button');if(btn){selected=groups[Number(btn.dataset.index)-1]||'';refresh();$('nav').children[Number(btn.dataset.index)].focus({preventScroll:true})}}
