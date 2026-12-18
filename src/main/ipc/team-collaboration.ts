@@ -1,5 +1,6 @@
 import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
+import { normalizeTeamName } from '../../shared/team-name'
 import { sendDirectReview } from '../workbench/review-delivery'
 import { BrowserWindow, app, ipcMain, session } from 'electron'
 import {
@@ -10,6 +11,8 @@ import type { Store } from '../persistence/loading-store/store'
 import { retireRemovedRuntimeEnvironment } from './runtime-environments/catalog/runtime-environment-removal-cleanup'
 import { runBeforeRuntimeEnvironmentRemoval } from './runtime-environments/catalog/runtime-environment-removal-hooks'
 import { resolveWelinkRoute } from '../workbench/reporting/report-submission'
+import type { WelinkRoute } from '../workbench/reporting/welink-onebox-client'
+import { queryRecentGroupNames } from '../workbench/team-collaboration/team-membership-client'
 import {
   CSRF_COOKIE_NAME,
   ONEBOX_ENTRY_URL,
@@ -165,6 +168,41 @@ const oneboxDeps: OneboxGroupSpaceDeps = {
   }
 }
 
+async function resolveMissingTeamGroupName(
+  route: WelinkRoute,
+  groupId: string,
+  spaceId: string
+): Promise<string | undefined> {
+  try {
+    const recentNames = await queryRecentGroupNames(route)
+    const fromRecent = normalizeTeamName(recentNames.get(groupId), groupId)
+    if (fromRecent) {
+      return fromRecent
+    }
+  } catch {
+    // Fall through to OneBox metadata lookup.
+  }
+  try {
+    const resolved = await resolveTeamGroupId(oneboxDeps, spaceId)
+    if (!resolved.ok || resolved.spaceId !== spaceId || resolved.groupId !== groupId) {
+      return undefined
+    }
+    const fromResolve = normalizeTeamName(resolved.name, groupId)
+    if (fromResolve) {
+      return fromResolve
+    }
+    const listed = await listTeamGroupSpaces(oneboxDeps)
+    if (!listed.ok) {
+      return undefined
+    }
+    const matched = listed.spaces.find((option) => option.spaceId === spaceId)
+    const fromList = normalizeTeamName(matched?.name, groupId)
+    return fromList || undefined
+  } catch {
+    return undefined
+  }
+}
+
 function requireId(value: unknown, name: string): string {
   if (typeof value !== 'string' || !NUMERIC_ID.test(value)) {
     throw new Error(`${name} must be a numeric WeLink ID.`)
@@ -270,14 +308,16 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         switching?: boolean
         refresh?: boolean
         preview?: boolean
+        resolveName?: boolean
       }
     ) => {
       const groupId = requireId(args?.groupId, 'groupId')
       const spaceId = requireId(args?.spaceId, 'spaceId')
       const switching = args.switching === true
       const previousBinding = activeBinding
+      const route = await resolveWelinkRoute()
       const result = await readTeamDirectory({
-        route: await resolveWelinkRoute(),
+        route,
         groupId,
         spaceId,
         // An explicit bind/switch validates the signed-in member against the
@@ -293,8 +333,13 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         if (!result.directory.hosts.some((host) => host.member_id === result.currentMemberId)) {
           throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
         }
+        const groupName =
+          args.resolveName === true
+            ? await resolveMissingTeamGroupName(route, groupId, spaceId)
+            : undefined
         return {
           ...result,
+          ...(groupName ? { groupName } : {}),
           environmentIdsByMember: readTeamHostEnvironmentIds(
             result.directory.hosts,
             await listEnvironments(userDataPath)
@@ -321,7 +366,14 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         activeBinding = { groupId, spaceId, initializedByRead: !switching && !previousBinding }
       }
       rememberTeamIdentity(userDataPath, result.directory.hosts, result.currentMemberId)
-      return result
+      const groupName =
+        args.resolveName === true
+          ? await resolveMissingTeamGroupName(route, groupId, spaceId)
+          : undefined
+      return {
+        ...result,
+        ...(groupName ? { groupName } : {})
+      }
     }
   )
 
@@ -334,6 +386,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         spaceId: string
         refresh?: boolean
         additionalTeams?: { groupId: string; spaceId: string }[]
+        missingNameGroupIds?: string[]
       }
     ) => {
       const groupId = requireId(args?.groupId, 'groupId')
@@ -421,9 +474,31 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           return true
         }
       })
+      const missingNameSet = new Set(
+        Array.isArray(args.missingNameGroupIds)
+          ? args.missingNameGroupIds.filter(
+              (id): id is string => typeof id === 'string' && NUMERIC_ID.test(id)
+            )
+          : []
+      )
+      const resolvedNames: Record<string, string> = {}
+      if (missingNameSet.size > 0) {
+        await Promise.all(
+          teams.map(async (team, index) => {
+            if (!missingNameSet.has(team.groupId) || results[index]?.status !== 'fulfilled') {
+              return
+            }
+            const resolved = await resolveMissingTeamGroupName(route, team.groupId, team.spaceId)
+            if (resolved) {
+              resolvedNames[team.groupId] = resolved
+            }
+          })
+        )
+      }
       return {
         ...synced,
-        failed: synced.failed + results.filter(({ status }) => status === 'rejected').length
+        failed: synced.failed + results.filter(({ status }) => status === 'rejected').length,
+        ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
       }
     }
   )
