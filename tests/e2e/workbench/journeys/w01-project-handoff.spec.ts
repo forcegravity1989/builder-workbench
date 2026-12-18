@@ -65,6 +65,7 @@ test.describe('BW first-run project handoff', () => {
     seededRepoPath,
     workbenchPage
   }, testInfo) => {
+    // Why: one Electron session covers first launch, Git checkout, direction setup and milestone review on CI.
     test.setTimeout(300_000)
     const onboarding = workbenchPage.locator('[data-onboarding-modal]')
     const title = onboarding.getByRole('heading', { level: 1 })
