@@ -102,6 +102,10 @@ test.describe('BW first-run project handoff', () => {
     await onboarding.getByRole('button', { name: /^(Set up later|稍后设置)$/ }).click()
     await expect(onboarding).toBeHidden()
 
+    await expect(
+      workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
+    ).toBeVisible()
+    await workbenchPage.getByRole('button', { name: '项目墙', exact: true }).click()
     const wall = workbenchPage.locator('[data-screen="wall"]')
     const dialog = workbenchPage.getByRole('dialog', { name: /^(Add a project|添加项目)$/ })
     await expect(dialog).toBeHidden()
