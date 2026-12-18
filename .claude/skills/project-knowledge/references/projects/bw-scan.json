@@ -110,7 +110,7 @@
       "type": "模块实现心智"
     },
     {
-      "pattern": "^docs/(04-design-system|hifi)/",
+      "pattern": "^docs/04-design-system/",
       "type": "视觉与交互"
     },
     {

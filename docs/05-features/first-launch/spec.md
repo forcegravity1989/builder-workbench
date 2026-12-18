@@ -4,7 +4,7 @@
 
 ## 象牙色首装引导
 
-[从头体验](prototype/review.html) · [设置代理](prototype/review.html?step=2) · [连接团队](prototype/review.html?step=7) · [添加项目](prototype/review.html?step=8) · [打开工作区](prototype/review.html?step=9)
+在 `docs/05-features/first-launch/prototype` 执行 `node build.mjs --review`，再打开本地生成的 `review.html`。设置代理、连接团队、添加项目和打开工作区可分别用 `?step=2`、`?step=7`、`?step=8`、`?step=9` 直达。
 
 本稿用 Windows 九步向导演示以下交互。左上角「原型说明」可切换场景或对照上一版。评审稿不代表桌面端已交付，不涉及帮助菜单中的「Monica 入门」。
 
@@ -13,11 +13,11 @@
 3. 选单个仓库得到独立项目卡。选父目录得到一个可展开的群组，整体确认目录下的仓库。选择项目后进入工作区。
 4. 在左侧切换项目和主工作树，在中间创建工作树，或从右侧搜索并恢复会话。工作树缺失时需再次确认重建。
 
-直达工作区预置已配置的 Claude 和示例群组。安装、登录、团队、文件及会话操作均为模拟，刷新重置。在原型目录执行 `node build.mjs --review` 生成评审稿。
+直达工作区预置已配置的 Claude 和示例群组。安装、登录、团队、文件及会话操作均为模拟，刷新重置。
 
-## 现状原型
+## 改版前原型
 
-[打开可交互原型](prototype/index.html) · [检测到 Claude](prototype/index.html?installed) · [实验首屏](prototype/index.html?compact)
+旧稿的 `index.html` 曾用 `?installed` 对照已检测到 Claude 的场景，用 `?compact` 体验实验首屏。当前的向导依赖已变化，现有模拟宿主缺少新依赖需要的导出，默认构建无法生成此稿。
 
 基线为 main 的 `63d4679957`，采用 Windows 简体中文环境。默认场景模拟未发现本地代理、未安装 GitHub CLI 和 CodeHub CLI、尚未选择项目。左上角「原型说明」可切换场景，刷新可重置。原型用于核对改版前的界面和步骤，尚待同尺寸 Electron 截图校准。
 
@@ -32,17 +32,17 @@
 
 原型直接使用 [OnboardingFlow](../../../src/renderer/src/components/onboarding/OnboardingFlow.tsx) 及其页面组件。检测、窗口背景及宿主交互由浏览器模拟。主题仅在预览内切换，系统配色和字体可能与桌面端不同。语言选择、安装、登录、外部链接、测试通知和添加项目不连接真实服务。不会保存偏好或改动本机配置。
 
-可直接用浏览器打开本地 HTML。要从同一基线重新生成，使用已安装仓库依赖的环境，将原型源文件放在上述基线的 `prototype` 目录执行 `node build.mjs`。生成文件内联脚本、样式和资源，修改时维护源文件。
+旧稿按当时的依赖和组件构建，生成的 HTML 内联脚本、样式和资源。 [初版原型源码](https://github.com/forcegravity1989/builder-workbench/tree/b1eced59f4e942221671e1ce3adee51751e987d7/docs/05-features/first-launch/prototype)
 
 ## 上一版原型
 
-[从首次启动开始体验](prototype/next.html)。沿用现状稿的 Windows 环境、向导外框和中间步骤。可从左上角「原型说明」直达以下场景。
+旧稿沿用改版前的 Windows 环境、向导外框和中间步骤。当时用 `node build.mjs --next` 生成 `next.html`，可从左上角「原型说明」直达以下场景。当前的向导步骤结构已变化，此命令无法生成旧稿。
 
-1. [设置代理](prototype/next.html?step=2)。未检测到 Claude Code 时可下载安装，再登录建木。登录后选择模型、预览脱敏配置，首次确认接入后才应用并测试。可检查安装失败重试、未分配密钥和已有配置的路径。
-2. [添加项目](prototype/next.html?step=7)。先单独添加 monica-web，再按目录添加 Projects 群组。确认群组名和成员后，已有仓库移入群组，不重复登记。没有逐项导入入口。改选 Documents 可查看空目录提示。选择下一步要打开的项目。
-3. [进入工作区](prototype/next.html?step=8)。从已有分支创建工作树，核对分支名和路径，已接入 Claude 时同步启动会话，跳过配置时仅创建工作树。也可[从会话历史恢复](prototype/next.html?step=8&history)，按标题或分支搜索。选择「补全深色主题的对比度测试」体验工作树缺失、原分支仍在时的重建确认。重建无法找回未提交的改动。
+1. 设置代理（`?step=2`）。未检测到 Claude Code 时可下载安装，再登录建木。登录后选择模型、预览脱敏配置，首次确认接入后才应用并测试。可检查安装失败重试、未分配密钥和已有配置的路径。
+2. 添加项目（`?step=7`）。先单独添加 monica-web，再按目录添加 Projects 群组。确认群组名和成员后，已有仓库移入群组，不重复登记。没有逐项导入入口。改选 Documents 可查看空目录提示。选择下一步要打开的项目。
+3. 进入工作区（`?step=8`）。从已有分支创建工作树，核对分支名和路径，已接入 Claude 时同步启动会话，跳过配置时仅创建工作树。也可从会话历史恢复（`?step=8&history`），按标题或分支搜索。选择「补全深色主题的对比度测试」体验工作树缺失、原分支仍在时的重建确认。重建无法找回未提交的改动。
 
-直达工作区时已预置代理和示例项目。下载、建木授权、配置写入与测试、目录扫描、Git 操作及会话恢复均为模拟。仅原分支可用且能够关联回原会话时允许重建。改版稿在同一目录执行 `node build.mjs --next` 生成。
+直达工作区时已预置代理和示例项目。下载、建木授权、配置写入与测试、目录扫描、Git 操作及会话恢复均为模拟。仅原分支可用且能够关联回原会话时允许重建。
 
 ## 桌面端验收边界
 

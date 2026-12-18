@@ -69,7 +69,7 @@ Builder Workbench 的版本交付入口，一条技能覆盖四件事：**出包
 - `.github/workflows/bw-package.yml`：试用包流水线（ADHOC prerelease，验收屏出包区块用），与正式发布无关。
 - [版本描述规范](references/release-notes-spec.md) + [骨架模板](assets/release-notes-template.md)：Release 正文写法。
 - [验收报告规范](references/acceptance-report-spec.md) + [骨架模板](assets/acceptance-report-template.html)：版本收尾报告写法（给领导看的人话；结构可参考 `docs/05-features/version-acceptance/showcase-v0.5-g1.html`，但不沿用其编号与六环矩阵）。
-- `docs/05-features/README.md`：特性矩阵正本（7 特性 × 六环）——**作者取材与查漏用**，确保按功能讲全；矩阵格值与编号不进正文。
+- `docs/05-features/README.md`：用特性矩阵查归属和入口，再从本版计划、验收及对应特性读回实际交付。
 - `config/electron-builder.config.cjs`：产物名（`monica-windows-setup.${ext}`）。`src/renderer/src/workbench/SYNC.md`：打包环境与边界。
 
 ## 6. error_handling

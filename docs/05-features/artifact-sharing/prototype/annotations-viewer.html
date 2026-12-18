@@ -9,7 +9,7 @@
   行为正本 ../spec.md「分享页批注」，价值 ../intent.md，链状态 ../STATUS.md，Issue #760。
   视觉规格对齐 Orca 原生界面：产品画布（查看页骨架、批注悬浮托盘、批注小窗）用 Workbench 暖色皮肤
   的 token（src/renderer/src/workbench/workbench-tokens.css：暖白底 + 陶土强调色 #d97757）
-  与 primitives.css 的 Button/Input/Badge 规格；批注小窗对齐 Orca 原生对象批注对话框
+  与组件源码 src/renderer/src/components/ui/ 中的 Button、Input、Badge 规格；批注小窗对齐 Orca 原生对象批注对话框
   （元素文本标题、等宽 selector、大输入框、取消 / 添加、Ctrl+Enter）。
   服务端 CSP 只允许内联样式，落地时把所需 token 值内联同款。评审工具条（demo-bar）用
   styles.css 的文档控件词汇，不属产品 UI。
@@ -147,7 +147,7 @@
         --warning-text: oklch(87.9% 0.169 91.605);
       }
 
-      /* ── 产品画布控件：规格 = primitives.css Button/Input（size sm 32px） ── */
+      /* 产品画布控件沿用 Button、Input 和设计指南的 32px 小档。 */
       .vw-btn {
         display: inline-flex;
         flex-shrink: 0;
@@ -737,7 +737,9 @@
       <button class="btn btn-secondary" id="peer-note-btn" type="button">
         模拟他人批注（演示轮询可见）
       </button>
-      <label class="demo-note"><input type="checkbox" id="demo-edit-rejected" /> 模拟保存被拒</label>
+      <label class="demo-note"
+        ><input type="checkbox" id="demo-edit-rejected" /> 模拟保存被拒</label
+      >
       <span class="demo-note"
         >业界参考：批注托盘对齐 Orca 原生
         BrowserPageAnnotationTray（右下角悬浮、可折叠、零批注收成迷你按钮）；点击内容定位批注参考
@@ -1165,9 +1167,9 @@
         save.className = 'vw-btn vw-btn-primary'
         save.textContent = '保存'
         buttons.append(cancel, save)
-        const status = document.createElement("div")
-        status.setAttribute("role", "status")
-        status.style.color = "var(--destructive)"
+        const status = document.createElement('div')
+        status.setAttribute('role', 'status')
+        status.style.color = 'var(--destructive)'
         editor.append(input, buttons, status)
         editor.addEventListener('click', (event) => event.stopPropagation())
         cancel.addEventListener('click', renderList)
@@ -1178,8 +1180,8 @@
           event.preventDefault()
           const text = input.value.trim()
           if (!text) return
-          if (document.getElementById("demo-edit-rejected").checked) {
-            status.textContent = "无法保存：此浏览器的批注权限已失效"
+          if (document.getElementById('demo-edit-rejected').checked) {
+            status.textContent = '无法保存：此浏览器的批注权限已失效'
             input.focus()
             return
           }
@@ -1239,11 +1241,14 @@
             pencil.type = 'button'
             pencil.title = '编辑我的批注'
             pencil.setAttribute('aria-label', pencil.title)
-            pencil.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21.17 8.83a2.83 2.83 0 0 0-4-4L4 18l-1 4 4-1Z M15 7l4 4" /></svg>'
+            pencil.innerHTML =
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21.17 8.83a2.83 2.83 0 0 0-4-4L4 18l-1 4 4-1Z M15 7l4 4" /></svg>'
             pencil.addEventListener('click', (event) => {
               event.stopPropagation()
               renderList()
-              const row = Array.from(list.children).find((child) => child.dataset.id === String(note.id))
+              const row = Array.from(list.children).find(
+                (child) => child.dataset.id === String(note.id)
+              )
               editNote(note, row.querySelector('.main'))
             })
             titleRow.appendChild(pencil)
