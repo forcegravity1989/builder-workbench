@@ -75,15 +75,45 @@ function createAccountWindow(partition: Session, title: string, allows: (url: st
   return accountWindow
 }
 
-export function createJianmuAccount() {
+export function createJianmuAccount(
+  onIdentityInvalidated?: () => void,
+  onStatusChanged?: (status: JianmuAccountStatus) => void
+) {
   let profileId: string | undefined
   let accountSession: Session | undefined
   let window: BrowserWindow | undefined
   let generation = 0
   let identity: Identity | undefined
+  let lastStatus: JianmuAccountStatus = { kind: 'unavailable' }
+  let expired = false
   let checking: Promise<JianmuAccountStatus> | undefined
   const clearing = new Set<Session>()
   const webWindows = new Set<BrowserWindow>()
+
+  function publishStatus(value: JianmuAccountStatus): void {
+    if (JSON.stringify(value) !== JSON.stringify(lastStatus)) {
+      lastStatus = value
+      onStatusChanged?.(value)
+    }
+  }
+
+  function snapshot(): JianmuAccountStatus {
+    activePartition()
+    return lastStatus
+  }
+
+  function markExpired(owner: number): void {
+    activePartition()
+    if (owner !== generation) {
+      return
+    }
+    expired = true
+    identity = undefined
+    generation++
+    publishStatus({ kind: 'signed-out', expired: true })
+    closeWebWindows()
+    onIdentityInvalidated?.()
+  }
 
   function closeWebWindows(): void {
     for (const current of webWindows) {
@@ -99,9 +129,11 @@ export function createJianmuAccount() {
     if (accountSession && current === profileId) {
       return accountSession
     }
+    const previousSession = accountSession
     generation++
     profileId = current
     identity = undefined
+    expired = false
     checking = undefined
     if (window && !window.isDestroyed()) {
       window.destroy()
@@ -118,6 +150,10 @@ export function createJianmuAccount() {
       callback(false)
     )
     accountSession.setPermissionCheckHandler(() => false)
+    if (previousSession) {
+      publishStatus({ kind: 'unavailable' })
+      onIdentityInvalidated?.()
+    }
     return accountSession
   }
 
@@ -173,13 +209,27 @@ export function createJianmuAccount() {
     }
     const parsed = response.status === 200 ? IdentitySchema.safeParse(response.body) : null
     const current = parsed?.success ? parsed.data.user : undefined
-    if (identity?.id !== current?.id) {
+    if (!current && response.status !== 401) {
+      if (!identity) {
+        publishStatus({ kind: 'unavailable' })
+      }
+      return { kind: 'unavailable' }
+    }
+    const previous = identity
+    identity = current
+    expired = !current && (expired || !!previous)
+    const next: JianmuAccountStatus = current
+      ? { kind: 'signed-in', name: current.display_name || current.username }
+      : { kind: 'signed-out', ...(expired ? { expired: true } : {}) }
+    if (previous?.id !== current?.id) {
       generation++
     }
-    identity = current
-    return current
-      ? { kind: 'signed-in', name: current.display_name || current.username }
-      : { kind: response.status === 401 ? 'signed-out' : 'unavailable' }
+    publishStatus(next)
+    if (previous?.id !== current?.id) {
+      closeWebWindows()
+      onIdentityInvalidated?.()
+    }
+    return next
   }
 
   async function signIn(): Promise<JianmuAccountStatus> {
@@ -265,6 +315,9 @@ export function createJianmuAccount() {
     generation++
     checking = undefined
     identity = undefined
+    expired = false
+    publishStatus({ kind: 'signed-out' })
+    onIdentityInvalidated?.()
     if (window && !window.isDestroyed()) {
       window.destroy()
     }
@@ -280,6 +333,8 @@ export function createJianmuAccount() {
 
   return {
     status,
+    snapshot,
+    markExpired,
     signIn,
     cancelSignIn,
     signOut,

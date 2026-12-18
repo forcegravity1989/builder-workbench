@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { ProviderKeyHintSchema, type ProviderKeyHint } from './provider-key-mask'
 
 export const ProviderProtocolSchema = lazyZodSchema(() =>
   z.enum(['openai-chat', 'openai-responses', 'anthropic', 'gemini'])
@@ -177,9 +178,11 @@ export const ProviderSummarySchema = lazyZodSchema(() =>
     ...providerFields(),
     id: z.string().uuid(),
     revision: z.number().int().positive(),
-    keyHint: z.string().max(12),
+    keyHint: ProviderKeyHintSchema.nullable(),
     keyConfigured: z.boolean().optional(),
-    builtIn: z.enum(['signed-out', 'unassigned', 'failed', 'ready']).optional()
+    builtIn: z
+      .enum(['pending', 'signed-out', 'expired', 'unassigned', 'failed', 'ready'])
+      .optional()
   })
 )
 export type ProviderSummary = z.infer<typeof ProviderSummarySchema>
@@ -206,7 +209,8 @@ export const ProviderProbeSchema = lazyZodSchema(() =>
     protocol: ProviderProtocolSchema,
     baseUrl: BaseUrlSchema,
     key: ProviderKeySchema.nullable().optional(),
-    model: ModelIdSchema.optional()
+    model: ModelIdSchema.optional(),
+    testRunId: z.string().uuid().optional()
   })
 )
 export type ProviderProbe = z.infer<typeof ProviderProbeSchema>
@@ -216,6 +220,7 @@ export type ProviderProbeResult =
   | { kind: 'model-response' }
   | {
       kind:
+        | 'cancelled'
         | 'missing-key'
         | 'provider-changed'
         | 'auth'
@@ -366,26 +371,40 @@ export type ModelConnectionOverview = {
 
 export type JianmuAccountStatus =
   | { kind: 'signed-in'; name: string }
-  | { kind: 'signed-out' | 'cancelled' | 'unavailable' }
+  | { kind: 'signed-out'; expired?: true }
+  | { kind: 'cancelled' | 'unavailable' }
 
 export type JianmuOpenWebResult =
   | { ok: true }
   | { ok: false; reason: 'not-signed-in' | 'open-failed' }
 
+export type PreparedProviderKey = {
+  key: string
+  keyHint: ProviderKeyHint | null
+}
+
 export type ModelConnectionApi = {
   jianmuOpenWeb(): Promise<ModelConnectionResult<JianmuOpenWebResult>>
   jianmuStatus(): Promise<ModelConnectionResult<JianmuAccountStatus>>
+  jianmuRefresh(): Promise<ModelConnectionResult<JianmuAccountStatus>>
+  onJianmuStatusChanged(listener: (status: JianmuAccountStatus) => void): () => void
   jianmuSignIn(): Promise<ModelConnectionResult<JianmuAccountStatus>>
   jianmuCancelSignIn(): Promise<ModelConnectionResult<null>>
   jianmuSignOut(): Promise<ModelConnectionResult<JianmuAccountStatus>>
   addBuiltIn(id: string): Promise<ModelConnectionResult<ProviderSummary>>
   saveBuiltIn(input: BuiltInProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
-  list(): Promise<ModelConnectionResult<ModelConnectionOverview>>
+  list(
+    scope?: 'providers' | 'refresh-providers'
+  ): Promise<ModelConnectionResult<ModelConnectionOverview>>
+  retryProviderKey(id: string): Promise<ModelConnectionResult<null>>
+  onProviderKeysChanged(listener: (id: string | null) => void): () => void
   readProviderKey(
     input: z.infer<typeof ProviderRevisionSchema>
-  ): Promise<ModelConnectionResult<string>>
+  ): Promise<ModelConnectionResult<PreparedProviderKey>>
   save(input: ProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
   removeProvider(input: z.infer<typeof ProviderDeleteSchema>): Promise<ModelConnectionResult<null>>
+  startProviderTest(): Promise<ModelConnectionResult<string>>
+  stopProviderTest(id: string): Promise<ModelConnectionResult<null>>
   probe(input: ProviderProbe): Promise<ModelConnectionResult<ProviderProbeResult>>
   inspect(agent: ModelConnectionAgent): Promise<ModelConnectionResult<ModelConnectionInspection>>
   preview(

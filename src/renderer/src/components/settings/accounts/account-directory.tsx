@@ -17,7 +17,7 @@ import { AccountRowActionButton } from './provider-account-list'
 import { appStoreActions } from '@/store/actions'
 import { HostAccountSignInPrompt } from './sign-in/HostAccountSignInPrompt'
 import { CodexLoginLinkNotice } from './codex/CodexLoginLinkNotice'
-import type { AccountsPaneSectionModel } from './accounts-pane-types'
+import type { AccountsPaneProps, AccountsPaneSectionModel } from './accounts-pane-types'
 
 export function remoteAccountScopeNotice(
   isRemoteAccountScope: boolean,
@@ -66,11 +66,13 @@ function revealHeader(group: HTMLElement | null, focus: boolean) {
 export function AccountDirectory({
   model,
   children,
+  header: Header,
   location,
   automaticSwitching
 }: {
   model: AccountsPaneSectionModel
   children: ReactNode
+  header?: AccountsPaneProps['directoryHeader']
   location?: ReactNode
   automaticSwitching: ReturnType<typeof useAutomaticAccountSwitching>
 }) {
@@ -135,6 +137,11 @@ export function AccountDirectory({
   }
   const usage = model.usageActions
   const label = t('accounts.directory.search', 'Search all providers and accounts')
+  const runtime = (
+    <span className="block min-w-0 truncate text-settings-detail text-muted-foreground">
+      {model.accountRuntime.label}
+    </span>
+  )
   return (
     <div
       ref={root}
@@ -142,14 +149,16 @@ export function AccountDirectory({
       role="group"
       aria-label={t('accounts.directory.selected', 'Current accounts')}
     >
-      <div className="flex flex-wrap items-center gap-3 pb-2">
-        <h2 className="mr-auto text-2xl font-semibold leading-tight">
-          {t('auto.components.settings.AccountsPane.94d351af4a', 'AI Accounts')}
-        </h2>
-        <span className="min-w-0 truncate text-settings-detail text-muted-foreground">
-          {model.accountRuntime.label}
-        </span>
-      </div>
+      {Header ? (
+        <Header runtime={runtime} />
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 pb-2">
+          <h2 className="mr-auto text-2xl font-semibold leading-tight">
+            {t('auto.components.settings.AccountsPane.94d351af4a', 'AI Accounts')}
+          </h2>
+          {runtime}
+        </div>
+      )}
       {location}
       <AccountSwitchingBehavior model={model} automaticSwitching={automaticSwitching} />
       {model.remoteAccountScopeNotice}
