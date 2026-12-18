@@ -1,0 +1,641 @@
+{
+  "schema_version": 3,
+  "version": "v1.5.0",
+  "cycleId": "831094be-167b-4109-99a6-af60f94a7e7b",
+  "planRef": {
+    "kind": "committed",
+    "version": "v1.5.0",
+    "cycleId": "00a4feba-a053-4864-b4e5-b70d5bfdf5ba",
+    "revision": "sha256:b37af54dc26c8fe8eed0a85f97e7427f525dae9f688a0832a7301c439b0d13d8",
+    "sourceCommit": "4b77ce9f975cafe37e38e73a79c560457c21232b"
+  },
+  "preparedArtifacts": [],
+  "taskSnapshot": [
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 977,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 977,
+      "title": "【v1.5.0|G5】【通知】工作树右键「发送评审…」每次打开都要等数秒确认关联 PR 后才可点",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/977",
+      "labels": ["bug", "bw:plan:v1.4.0", "bw:plan:v1.5.0"],
+      "assignee": "yuzhup",
+      "readAt": "2026-12-18T10:27:54.099Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 982,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 982,
+      "title": "【v1.5.0|G5】【版本会话管理】计划屏收起会话后再从菜单收起侧边栏，菜单按钮无法恢复侧边栏",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/982",
+      "labels": ["bug", "bw:improve-workbench", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:54.114Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1017,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1017,
+      "title": "【v1.5.0|G5】【内部集成】内网可用的 bot PR 评审模板：右键交评、WeLink 群 @ 评审、定时扫描未评审 PR",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1017",
+      "labels": ["Feature", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:56.583Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1022,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1022,
+      "title": "【v1.5.0|G5】【产品基础】Codex 请求遇到 413 后重试丢失摘要进度，诊断缺少停止原因",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1022",
+      "labels": ["bug", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:54.132Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1023,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1023,
+      "title": "【v1.5.0|G5】【产品基础】Monica Windows 安装包安装耗时约两三分钟，进度条安装中跳动而非逐渐推进",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1023",
+      "labels": ["bug", "bw:improve-workbench", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:55.372Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1026,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1026,
+      "title": "【v1.5.0|G5】【产品基础】Cursor 等 ACP agent 网络中断被当作正常回复返回，BW 不识别失败也不重发，内网 bots 频繁中断",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1026",
+      "labels": ["Feature", "bw:improve-workbench", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:55.414Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1065,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1065,
+      "title": "【v1.5.0|G5】【产物分享】共享工件支持连续批注和四种批注意图，交互与 Orca 浏览器对齐",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1065",
+      "labels": ["Feature", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:56.384Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1073,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1073,
+      "title": "【v1.5.0|G5】【团队多人协作】远程主机文件切屏回来后报「The host no longer grants」无法加载，重试无效须重新打开",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1073",
+      "labels": ["bug", "bw:improve-workbench", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:57.341Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1077,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1077,
+      "title": "【v1.5.0|G5】【通知】支持在未连接评审人主机时直接发起 PR 评审",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1077",
+      "labels": ["Feature", "bw:plan:v1.5.0"],
+      "assignee": "yuzhup",
+      "readAt": "2026-12-18T10:27:56.678Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1079,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1079,
+      "title": "【v1.5.0|G5】【产品基础】降低内网 Codex 代理 407 频率并自动恢复会话",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1079",
+      "labels": ["bw:plan:v1.5.0"],
+      "assignee": "yuzhup",
+      "readAt": "2026-12-18T10:27:57.625Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1081,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1081,
+      "title": "【v1.5.0|G5】【产品基础】支持 Bot 选用本机技能和 Claude 技能一键共享给 Codex",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1081",
+      "labels": ["bw:plan:v1.5.0"],
+      "assignee": "yuzhup",
+      "readAt": "2026-12-18T10:27:57.822Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1101,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1101,
+      "title": "【v1.5.0|G5】【任务管理】任务屏「N 个项目中有 N 个加载失败」横幅吞掉真实报错：不显示失败项目与原因",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1101",
+      "labels": ["bug", "bw:improve-workbench", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:58.779Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1103,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1103,
+      "title": "【v1.5.0|G5】【通知】远程主机 HTML 预览反复要点「允许访问文件夹」，且分享出去缺样式与图片",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1103",
+      "labels": ["Feature", "bw:improve-workbench", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:58.570Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1110,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1110,
+      "title": "【v1.5.0|G5】【版本会话管理】Monica 侧栏多个临时工作树同名，用户难以辨认来源和判断何时能安全清理",
+      "state": "closed",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1110",
+      "labels": ["bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:58.846Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1149,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1149,
+      "title": "【v1.5.0|G5】【产品基础】覆盖安装会删掉放在安装目录里的项目和工作区",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1149",
+      "labels": ["bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:59.047Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1167,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1167,
+      "title": "【v1.5.0|G5】【版本会话管理】调整侧栏项目与对话的字号和缩进",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1167",
+      "labels": ["Feature", "bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:27:59.784Z"
+    },
+    {
+      "kind": "ready",
+      "reference": {
+        "provider": "github",
+        "repository": "github.com/forcegravity1989/builder-workbench",
+        "number": 1170,
+        "goalId": "G5"
+      },
+      "source": {
+        "kind": "task-source",
+        "provider": "github",
+        "projectId": "github:forcegravity1989/builder-workbench",
+        "hostId": "local",
+        "projectHostSetupId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "repoId": "8c5a677a-36b7-42d6-b075-c1c680eea6c0",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "forcegravity1989",
+          "repo": "builder-workbench"
+        },
+        "accountLabel": null,
+        "localTaskAccount": true
+      },
+      "iid": 1170,
+      "title": "【v1.5.0|G5】【研发保障】处理 Issue 时识别 Orca 上游缺陷，避免重复修复",
+      "state": "open",
+      "url": "https://github.com/forcegravity1989/builder-workbench/issues/1170",
+      "labels": ["bw:plan:v1.5.0"],
+      "readAt": "2026-12-18T10:28:00.005Z"
+    }
+  ],
+  "results": [
+    {
+      "goalId": "G1",
+      "readings": [],
+      "decision": {
+        "outcome": "not-met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-18T09:13:39.703Z",
+        "materialRevision": "sha256:c384697e381692aa55b543a59f35f8a60a11c420be8d076b73b754dbdfbb36ee",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G2",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-18T08:43:00.668Z",
+        "materialRevision": "sha256:5830cb949e02941e6058e598674210d9097669f26577cb4e1d20294fe02ad5dc",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G3",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-18T09:13:35.563Z",
+        "materialRevision": "sha256:5ca99fc22976d736d78f446258086a80ca515207f2d87bde05cf4c136b63d09f",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G4",
+      "readings": [],
+      "decision": {
+        "outcome": "not-met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-18T10:30:08.467Z",
+        "materialRevision": "sha256:8c623cc1230da126b7b35130bd9dc996090d7b3999aac0850f11b830143c3996",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    },
+    {
+      "goalId": "G5",
+      "readings": [],
+      "decision": {
+        "outcome": "met",
+        "source": "验收界面人工确认",
+        "recordedAt": "2026-12-18T10:30:05.864Z",
+        "materialRevision": "sha256:ecf1eca7d426562ca9375042e2b7205b5855a9d714e3ccef33d8766d122b9b01",
+        "reason": ""
+      },
+      "note": "",
+      "nextStep": ""
+    }
+  ],
+  "minutes": {
+    "consensus": [
+      "G2 · 按同群成员在同一网络内协作验收，取消两台主机协作和隐藏 Bot 的要求。",
+      "G3 · 安装 Monica 即可用模型，后续明确 Auto 用法和额度。",
+      "G5 · 关注使用人数、同步与评测后的自研功能保留率、workbench-start 指标。",
+      "G5 · 复盘同步工程、AI Workflow 自动处理工程，以及内网集成与多人协作的实际工作模式。",
+      "G1 · 月底完成工程能力交付 和 实战优化过程与最终指标到100%",
+      "G4 · PR已就绪，合入评审中，下周合入"
+    ],
+    "followups": [
+      {
+        "id": "knowledge-matrix",
+        "text": "G1 · #1180、#1169、#1170"
+      },
+      {
+        "id": "team-bot-order",
+        "text": "G2 · 先试手动排序，再看是否需要收藏或置顶。"
+      },
+      {
+        "id": "welink-member-name",
+        "text": "G2 · #1181"
+      },
+      {
+        "id": "model-ui",
+        "text": "G3 · #1182、#1183"
+      },
+      {
+        "id": "lock-layout-feedback",
+        "text": "G5 · #1186"
+      }
+    ],
+    "confirmed": true,
+    "confirmedAt": "2026-12-18T10:36:00.793Z",
+    "sources": "v1.5.0 验收会议 10 条批注及会后确认",
+    "updatedAt": "2026-12-18T10:35:54.718Z"
+  },
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-12-18T10:42:55.2061122Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 1188
+    }
+  }
+}
