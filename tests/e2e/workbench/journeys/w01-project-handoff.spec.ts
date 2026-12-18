@@ -69,9 +69,6 @@ test.describe('BW first-run project handoff', () => {
     const onboarding = workbenchPage.locator('[data-onboarding-modal]')
     const title = onboarding.getByRole('heading', { level: 1 })
     const next = onboarding.locator('footer').getByRole('button', { name: /^(Continue|继续)/ })
-    const addFirstProject = onboarding.locator('footer').getByRole('button', {
-      name: /^(Add your first project|添加第一个项目)/
-    })
     await expect(title).toHaveText(/How do you want to work with agents|如何.*智能体/)
     await electronApp.evaluate(({ ipcMain }) => {
       // Adding a second handler would throw. Check registration without invoking GitHub.
@@ -86,24 +83,28 @@ test.describe('BW first-run project handoff', () => {
     })
     await onboarding.getByRole('radio', { name: /^(Terminal|终端)(?:\s|$)/ }).click()
     await next.click()
-    await expect(title).toHaveText(/Pick your default agent|选择默认代理/)
-    for (let step = 0; step < 4 && !(await addFirstProject.isVisible()); step++) {
+    await expect(title).toHaveText('设置代理')
+    // Integration and Windows terminal setup depend on the host.
+    for (let step = 0; step < 5 && (await title.innerText()) !== '连接团队'; step++) {
       const previousTitle = await title.innerText()
       await next.click()
       await expect(title).not.toHaveText(previousTitle)
     }
-    await addFirstProject.click()
+    await expect(title).toHaveText('连接团队')
+    await onboarding
+      .locator('footer')
+      .getByRole('button', { name: /^暂时跳过/ })
+      .click()
+    await expect(title).toHaveText('添加项目')
+    await expect(onboarding.getByRole('button', { name: /添加单个项目/ })).toBeVisible()
+    await expect(onboarding.getByRole('button', { name: /按目录添加群组/ })).toBeVisible()
+    await onboarding.getByRole('button', { name: /^(Set up later|稍后设置)$/ }).click()
+    await expect(onboarding).toBeHidden()
 
     const wall = workbenchPage.locator('[data-screen="wall"]')
     const dialog = workbenchPage.getByRole('dialog', { name: /^(Add a project|添加项目)$/ })
-    await expect(dialog).toBeVisible()
-    await expect(wall.getByText('从一个项目开始', { exact: true })).toBeVisible()
-    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-add-project.png') })
-
-    await workbenchPage.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(wall.getByRole('heading', { name: '从一个项目开始' })).toBeVisible()
-    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-cancel-add.png') })
 
     const wallGuide = workbenchPage.locator('[data-contextual-tour-panel]')
     const wallHelp = wall.getByRole('button', { name: '项目墙帮助', exact: true })
@@ -120,6 +121,16 @@ test.describe('BW first-run project handoff', () => {
     await wallHelp.click()
     await expect(wallGuide.getByText('找到项目', { exact: true })).toBeVisible()
     await wallGuide.locator('[data-contextual-tour-skip]').click()
+
+    await wall.locator('.empty-center').getByRole('button', { name: '添加项目' }).click()
+    await expect(dialog).toBeVisible()
+    await expect(wall.getByText('从一个项目开始', { exact: true })).toBeVisible()
+    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-add-project.png') })
+
+    await workbenchPage.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(wall.getByRole('heading', { name: '从一个项目开始' })).toBeVisible()
+    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-cancel-add.png') })
 
     // Visit the two formerly auto-probing renderer surfaces after first-run setup.
     const starCopy =
