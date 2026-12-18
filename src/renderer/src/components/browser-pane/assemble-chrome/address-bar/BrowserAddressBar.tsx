@@ -41,6 +41,7 @@ type BrowserAddressBarProps = {
   onLeave?: () => void
   onChange: (value: string) => void
   onSubmit: () => void
+  onNavigateSuggestion?: (url: string) => void
   onNavigate: (url: string) => void
   /** Selecting a previewed-document suggestion; without it those rows fall back to onNavigate. */
   onOpenWorkspaceDoc?: (docLocation: BrowserPageDocLocation) => void
@@ -63,6 +64,7 @@ export default function BrowserAddressBar({
   onLeave,
   onChange,
   onSubmit,
+  onNavigateSuggestion,
   onNavigate,
   onOpenWorkspaceDoc,
   inputRef,
@@ -225,7 +227,7 @@ export default function BrowserAddressBar({
       if (docLocation && onOpenWorkspaceDoc) {
         onOpenWorkspaceDoc(docLocation)
       } else {
-        onNavigate(url)
+        ;(onNavigateSuggestion ?? onNavigate)(url)
       }
       clearTimerRef(closingResetTimerRef)
       closingResetTimerRef.current = window.setTimeout(() => {
@@ -233,7 +235,14 @@ export default function BrowserAddressBar({
         closingRef.current = false
       }, 100)
     },
-    [clearSuggestionPreview, noteTyped, onNavigate, onOpenWorkspaceDoc, suggestions]
+    [
+      clearSuggestionPreview,
+      noteTyped,
+      onNavigate,
+      onNavigateSuggestion,
+      onOpenWorkspaceDoc,
+      suggestions
+    ]
   )
 
   const submitTypedValue = useCallback((): void => {

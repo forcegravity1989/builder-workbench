@@ -30,6 +30,11 @@ def observe(**values):
         activity.update(**values)
 
 
+def diagnostic_entry():
+    activity = _current.get()
+    return activity.entry if activity else None
+
+
 class Activity:
     def __init__(self, retry):
         self.retry = retry
@@ -42,6 +47,7 @@ class Activity:
         self.input_items = None
         self.rebuild_reason = None
         self.trace = None
+        self.entry = None
         self.step = None
         self.upstream = None
         self.done = threading.Event()
