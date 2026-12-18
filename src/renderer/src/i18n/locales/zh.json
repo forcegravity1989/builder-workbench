@@ -35799,6 +35799,7 @@
     "unavailable": "暂时无法读取摘要缓存",
     "rebuild": "{{reason}}，正在自动重新整理历史。",
     "rebuildCoverage": "{{reason}}，正在自动重新整理历史，摘要已覆盖 {{coveredItems}} / {{inputItems}} 项。",
+    "summaryWaiting": "正在等待历史整理进度更新…",
     "summaryCoverage": "正在整理历史记录，摘要已覆盖 {{coveredItems}} / {{inputItems}} 项。可以继续等待，也可以停止本轮。",
     "rebuildProgress": "{{reason}}，正在自动重新整理历史，已整理 {{coveredItems}} 项。",
     "handoff": "停止并在新会话继续",
