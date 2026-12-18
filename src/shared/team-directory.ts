@@ -1,4 +1,9 @@
-export type TeamHostSyncResult = { added: number; updated: number; failed: number }
+export type TeamHostSyncResult = {
+  added: number
+  updated: number
+  failed: number
+  resolvedNames?: Record<string, string>
+}
 
 export const TEAM_DIRECTORY_MEMBER_NOT_MATCHED = 'TEAM_DIRECTORY_MEMBER_NOT_MATCHED'
 

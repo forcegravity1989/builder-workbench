@@ -4,7 +4,37 @@ import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { getPinnedSectionWorktrees } from '../../../../../../shared/sidebar-list/lineage/pinned-section-worktrees'
+import { normalizeStoredWorkbenchVersionBinding } from '../../../../../../shared/workbench/version-binding'
 type VersionSidebarScope = Pick<VersionSidebarProjection, 'worktreeIdentities'>
+
+/**
+ * With the directory hidden the version nav unmounts and unpublishes its projection (#1134),
+ * so the hidden scope derives from the bindings on the tree records — the sole source of
+ * version ownership — mirroring what the mounted catalog would publish for live bindings.
+ */
+export function collectVersionBoundIdentities(trees: Iterable<Worktree>): Set<string> {
+  const identities = new Set<string>()
+  for (const tree of trees) {
+    if (tree.isArchived || !normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)) {
+      continue
+    }
+    identities.add(getWorktreeHostIdentity(tree))
+  }
+  return identities
+}
+
+export function collectVersionDirectoryHiddenScope(
+  trees: Iterable<Worktree>,
+  detectedByRepo: Record<string, { worktrees: readonly Worktree[] }>
+): VersionSidebarScope {
+  const identities = collectVersionBoundIdentities(trees)
+  for (const detected of Object.values(detectedByRepo)) {
+    for (const identity of collectVersionBoundIdentities(detected.worktrees)) {
+      identities.add(identity)
+    }
+  }
+  return { worktreeIdentities: identities }
+}
 type VersionScopedWorktreesArgs = {
   versions?: VersionSidebarScope
   filteredWorktrees: readonly Worktree[]
