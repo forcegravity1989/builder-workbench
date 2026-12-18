@@ -5,9 +5,9 @@ import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-// Ratchet gate for the BW-overlay vitest case count (AGENTS 提交前门禁 / 02 环 4).
+// Ratchet gate for the BW-overlay vitest case count (docs/development.md).
 //
-// 环 4 keeps only two kinds of unit tests: core-algorithm pure derivations and
+// The test policy keeps only two kinds of unit tests: core-algorithm pure derivations and
 // E2E-critical data protocols. The overlay suite's TOTAL executed case count is
 // frozen in config/vitest-count-baseline.txt and may only shrink. Adding a case
 // requires offsetting deletion(s) in the same delivery — the count never grows.
@@ -40,10 +40,10 @@ export function parseBaseline(text) {
 
 export function baselineText(count) {
   const header = [
-    '# BW 叠层 vitest 总执行例数 ratchet（环 4：全局一个数，只减不增，新增先对冲）。',
+    '# BW 叠层 vitest 总执行例数 ratchet（全局一个数，只减不增，新增先对冲）。',
     '# 范围：src/{main,relay,renderer/src,shared}/workbench 套件实际执行例数（含 it.each 展开与 skip/todo）。',
     '# 核对：pnpm check:vitest-count-ratchet　收紧（只降不升）：--prune　初始化：--init',
-    '# 依据：AGENTS.md 提交前门禁、docs/01-principles/02-working-backwards.md 环 4（2026-09-30 拍板）。',
+    '# 依据：AGENTS.md 提交前门禁、docs/development.md「数量控制与存量维护」。',
     ''
   ].join('\n')
   return `${header}workbench ${count}\n`
@@ -158,7 +158,7 @@ function printOverFailure(s, baseline) {
   console.error('╰────────────────────────────────────────────────────────────────────────────╯')
   console.error('')
   console.error(`  当前 ${s.total} 例 > 基线 ${baseline} 例（+${s.total - baseline}）。`)
-  console.error('  环 4：单测只立两类看护（核心算法推导 / E2E 强相关数据协议）；')
+  console.error('  单测只立两类看护（核心算法推导 / E2E 强相关数据协议）；')
   console.error('  总量只减不增。新增用例必须在同一交付内删掉至少同数量的存量用例（对冲），')
   console.error('  并在 PR 正文说明新增属于正清单哪一类、对冲删了哪些。')
   console.error('')

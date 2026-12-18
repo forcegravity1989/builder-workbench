@@ -20,7 +20,7 @@ describe('classifyKbDocGroup', () => {
     expect(classifyKbDocGroup('.bw/project.toml')).toBe('eng-bw')
     expect(classifyKbDocGroup('docs/01-principles/vision.md')).toBe('eng-principles')
     expect(classifyKbDocGroup('docs/05-features/foo/intent.md')).toBe('eng-features')
-    expect(classifyKbDocGroup('docs/architecture.md')).toBe('eng-contract')
+    expect(classifyKbDocGroup('docs/service-architecture.md')).toBe('eng-contract')
     expect(classifyKbDocGroup('src/main/index.ts')).toBeNull()
     expect(classifyKbDocGroup('tests/AGENTS.md')).toBeNull()
     expect(classifyKbDocGroup('docs/site/README.md')).toBeNull()

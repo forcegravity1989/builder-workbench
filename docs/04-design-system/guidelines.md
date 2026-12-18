@@ -1,6 +1,6 @@
 # Workbench 设计规范
 
-> **本篇维护约定**：给写界面、做原型、改样式的人和任何 code agent（Claude Code、Codex 等）读取。只写视觉与交互规则、token 怎么用、组件怎么选；具体取值看 [tokens.json](tokens.json)，单个原语的细节看 [primitives/](primitives/)。结构：总则 → 文案 → 颜色 → 字体 → 间距/圆角/层级 → 组件选型 → 按钮与新增入口 → 图标 → 交互 → 平台 → 叠层对齐 → 中文排版 → HTML 原型。Orca 来源规则在 [ref/STYLEGUIDE.md](../../ref/STYLEGUIDE.md)；本篇规定 BW 当前采用的规则，不能用上游描述覆盖已采用的 BW 界面。规则、实际组件或主题变化时同步本篇。
+> **本篇维护约定**：给写界面、做原型、改样式的人和任何 code agent（Claude Code、Codex 等）读取。只写视觉与交互规则、token 怎么用、组件怎么选；具体取值看 [tokens.json](tokens.json)，组件接口及实际状态看 [React 组件源码](../../src/renderer/src/components/ui/)。结构：总则 → 文案 → 颜色 → 字体 → 间距/圆角/层级 → 组件选型 → 按钮与新增入口 → 图标 → 交互 → 平台 → 叠层对齐 → 中文排版 → HTML 原型。Orca 来源规则在 [ref/STYLEGUIDE.md](../../ref/STYLEGUIDE.md)；本篇规定 BW 当前采用的规则，不能用上游描述覆盖已采用的 BW 界面。规则、实际组件或主题变化时同步本篇。
 
 **以当前仓内 BW/Orca 的真实界面为统一基线。** 产品组件复用 `src/renderer/src/components/ui/`，基础 token 来自 `main.css`，BW 运行时主题还叠加 `workbench-tokens.css`，实际启用条件由 `WorkbenchShellBootstrap.tsx` 决定。当前 BW 浅色使用暖色背景和陶土色主动作，不能把 Orca 基础单色 token 当作 BW 的最终显示值。界面应安静地承载终端、编辑器与内容，避免装饰性强调；新增设计只呈现明确评审的差异，不借原型治理更换产品皮肤。
 
@@ -45,7 +45,7 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 - `git-decoration-*`、`diff-*`、`git-graph-*` 只用于 git 状态，沿用 VS Code 配色。
 - 图表用 `chart-1`…`chart-5`，一个蓝色按明度排开。
 - `warning` / `warning-background` / `warning-text`、`destructive-background` 是 **Workbench 增补**（`tokens.json` 里 usage 以 Addition 开头）：Orca 没有警告色，叠层的状态标签需要。产品代码要用，先把它们加进 `main.css` 两套主题并在 `@theme inline` 暴露。
-- 状态永远配文字或图标，不靠颜色单独区分。
+- 状态永远配文字或图标，不靠颜色单独区分。独立显示的状态徽标使用能直接读懂的状态文字。
 
 **列表行**（工作树、命令面板、设置导航）：静止透明；悬停 `accent`（工作树侧栏里用 `sidebar-accent`）；键盘选中不要只铺 `accent`——浅色浮层上它几乎看不见，用 jump-palette 配方（`foreground` 12% 混入 `background` + 1px 内描边）；持续的「当前」行同样 `accent`，再加 `data-current="true"`。
 
@@ -85,6 +85,13 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 | 瞬时确认（已保存、已复制）     | sonner toast             | Dialog、横幅          |
 | 持续的行内状态（3 个错误）     | 行内文字 + `Badge`       | toast                 |
 
+- 表单里尚待提交的选择用 Checkbox，立即生效的二态设置用 Switch。整行就是交互控件时，用不交互的 `SwitchIndicator` 显示开关状态，焦点和开关语义由整行控件提供。
+- 字段标签放在控件上方，说明和错误放在对应控件附近。相关选项共用分组名称。标签需关联控件，错误同时提供文字及可访问的关联和无效状态。
+- 下划线 Tabs 用于页面内容切换，紧凑的分段 Tabs 用于同一视图内的局部模式。选型先核对所在界面的现有用法。
+- 菜单按常用动作优先排序。仅展示实际可用的快捷键。命令列表的已选项与键盘移动中的高亮需要能分别辨认。
+- 重复条目、工具面板和设置分组可用 Card。Card 之间保持并列，普通正文直接排版或使用整宽区块。深色主题保留卡片边框。
+- Tooltip 延时沿用根级 Provider，复用同一个可聚焦的触发控件。提示应能通过键盘看到。完成操作所需的说明和错误消息放在可见界面。详见 [Orca Tooltip 规则](../../ref/STYLEGUIDE.md#tooltips)。
+
 原语保留根节点的 `data-slot`；类合并用 `cn()`，调用方 `className` 放最后；多变体用 CVA。不重写无头行为，扩展现有封装。
 
 ## 按钮与新增入口
@@ -113,11 +120,11 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 
 ## 图标
 
-只用 **lucide-react**（0.577），不引第二套。默认 16px（`Button` 自动套用）；元信息与密集行 12–14px；空态主图标 28px 起。线宽保持 2px。颜色继承文字色（`muted-foreground`、`destructive`…），不单独给 SVG 上色。加载图标统一 `loader-circle` 旋转；超过 3 秒的多步工作用阶段文字代替无标签转圈。示例见 `foundations/icons.html`。
+只用 **lucide-react**（0.577），不引第二套。默认 16px（`Button` 自动套用）；元信息与密集行 12–14px；空态主图标 28px 起。线宽保持 2px。颜色继承文字色（`muted-foreground`、`destructive`…），不单独给 SVG 上色。加载图标统一 `loader-circle` 旋转；超过 3 秒的多步工作用阶段文字代替无标签转圈。
 
 通用操作图标固定映射：刷新 `RefreshCw`、导入 `FileInput`（文件形状）、新增 `Plus`、关闭 `X`、打开总览 `ExternalLink`、配置 `SlidersHorizontal`。是否同时显示动作文字见[按钮与新增入口](#按钮与新增入口)。Builder 摘要采用「状态点 + Builder 名称」，设备详情放配置内；健康无数据时为未知，不装绿。
 
-快捷键只用 `ShortcutKeyCombo`：Mac 显示 `⌘ ⇧` 字形相邻无分隔，Windows/Linux 显示 `Ctrl+Shift+`。标签必须与该平台的真实绑定一致；取消、关闭和 link 动作上不放快捷键。
+快捷键使用 [ShortcutKeyCombo](../../src/renderer/src/components/ui/ShortcutKeyCombo.tsx)：Mac 显示 `⌘ ⇧` 字形相邻无分隔，Windows/Linux 显示 `Ctrl+Shift+`。标签必须与该平台的真实绑定一致；取消、关闭和 link 动作上不放快捷键。
 
 滚动条三种：`.scrollbar-sleek`（默认）、`.scrollbar-editor`（编辑器相邻面）、`.worktree-sidebar-scrollbar`（仅工作树侧栏）。不写第四种。
 
@@ -133,7 +140,7 @@ Token 成对使用：一个面 + 一个在其上达标的前景。
 - 先预留之后要占的空间（用 `width` 不用 `min-width`），控件不在动作中改变大小。
 - 本地快、远程（SSH）慢的动作：禁用立即绑定，可见加载态延后约 200ms。
 - 按动作后果区分退出与破坏：仅取消当前操作、关闭弹窗用 ghost 等次要样式，不加危险色或快捷键；会删除、覆盖或丢弃已有内容的确认使用 destructive，并说明后果，不能仅凭按钮叫「丢弃」或「取消」判断。
-- 弹窗、浮层、命令面：默认焦点落在最可能用的输入或主动作上，回车触发主动作，Esc 退出。
+- 弹窗、浮层、命令面：默认焦点落在最可能用的输入或主动作上，回车触发主动作，Esc 退出。危险确认避免让默认焦点导致误提交。退出后焦点回到可用的触发控件。
 - 高频动作放在最顺手的位置，低频动作收进菜单或高级区；常见流程 1–2 步完成。
 - 动画只用来交代展开/收起的连续性，尊重「减少动态效果」。
 - 相邻组件读起来是一个设计：同图标、同快捷键约定、同提交语义。
@@ -159,7 +166,7 @@ macOS、Windows、Linux 三端，明暗两套主题都要成立。修饰键按�
   - 强调用 600 字重，不用斜体（汉字没有斜体）；
   - 最小标签从 10px 升到 11px，汉字不低于 11px；
   - 中西文间距与标点挤压交给 `text-autospace` / `text-spacing-trim`（浏览器支持时）。
-- 字重：苹方原生有 500 / 600；微软雅黑映射为粗体，可以接受。示例见 `foundations/cjk.html`。
+- 字重：苹方原生有 500 / 600；微软雅黑映射为粗体，可以接受。可打开[中西文混排示例](foundations/cjk.html)核对文档样式。
 
 ## HTML 原型与文档页
 
@@ -167,7 +174,7 @@ macOS、Windows、Linux 三端，明暗两套主题都要成立。修饰键按�
 
 ### 原型入口与正本
 
-从[特性矩阵](../05-features/README.md)和对应规格确认唯一当前稿、操作对象和评审范围，沿代码核对实际入口。三者不一致时先说明差异。原型归属、源码与历史稿处理见[原则 02 §3.2](../01-principles/02-working-backwards.md#32-spec-结构用户怎样完成怎样验收)。
+从[特性矩阵](../05-features/README.md)和对应规格确认唯一当前稿、操作对象和评审范围，沿代码核对实际入口。三者不一致时先说明差异。
 
 ### 当前 BW 外壳
 
@@ -179,7 +186,7 @@ macOS、Windows、Linux 三端，明暗两套主题都要成立。修饰键按�
 
 在画布外简述入口、现有行为和待评审变化。涉及多个页面时，从各自真实入口操作，引用或嵌入其他特性的当前稿，共用外壳和评审工具通过引用或构建复用。
 
-评审工具按需提供，说明可折叠。场景切换、失败模拟和重置放在画布外，明确标识当前场景。产品内的筛选只改变对应结果，不能借筛选切换评审页面。文档页与评审区使用 `styles.css` 和[组件示例](components/buttons.html)，产品画布沿用实际控件与文案。
+评审工具按需提供，说明可折叠。场景切换、失败模拟和重置放在画布外，明确标识当前场景。产品内的筛选只改变对应结果，不能借筛选切换评审页面。文档页与评审区使用 `styles.css`，可参考[文档按钮示例](components/buttons.html)。产品画布沿用实际控件与文案。照片和截图保留原色与对比度，文档里按需用细线和圆角区分图像边缘。
 
 ### 交互完成度
 
