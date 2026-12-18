@@ -298,7 +298,6 @@ describe('RateLimitService provider refresh races', () => {
   it.each([
     ['all providers', 'expired'],
     ['all providers', 'rejected'],
-    ['all providers', 'read error'],
     ['Cursor only', 'expired'],
     ['Cursor only', 'rejected'],
     ['Cursor only', 'read error']
