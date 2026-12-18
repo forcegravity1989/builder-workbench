@@ -45,6 +45,7 @@ const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   'i18next',
   'jsonc-parser',
   'node-pty',
+  'proper-lockfile',
   'smol-toml',
   'ssh2',
   'tweetnacl',
