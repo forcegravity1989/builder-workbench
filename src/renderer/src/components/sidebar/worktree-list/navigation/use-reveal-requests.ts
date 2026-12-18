@@ -20,6 +20,7 @@ import { readSidebarRevealTarget } from '../../sidebar-reveal-target-state'
 import { requestVersionTreeWorktreeReveal } from '@/workbench/version-sidebar-state'
 import {
   getVersionTreeRevealTarget,
+  isHiddenByVersionDirectory,
   watchAdjustedVersionReveal
 } from './version-tree-reveal-target'
 import { runWithFinally } from '@/lib/run-with-finally'
@@ -165,10 +166,14 @@ export function useSidebarRevealRequests(args: {
       const versionTarget = beginRename
         ? null
         : getVersionTreeRevealTarget(activeWorktree, worktrees, worktreeLineageById, worktreeMap)
+      const directoryHidden =
+        !versionTarget &&
+        !beginRename &&
+        isHiddenByVersionDirectory(activeWorktree, worktrees, worktreeLineageById, worktreeMap)
       const initialVisible = versionTarget ? filteredWorktrees : visibleWorktrees
       // Collapsed groups hide rows without excluding their workspaces from the filter results.
       if (
-        hasFilters &&
+        (hasFilters || directoryHidden) &&
         !workspacePassesFilters(activeWorktree, initialVisible, visibleFolderWorkspaces)
       ) {
         if (confirmationPending.current) {
@@ -201,6 +206,17 @@ export function useSidebarRevealRequests(args: {
         ) {
           return
         }
+        if (directoryHidden) {
+          // The switch is one of the filters hiding the tree; the dialog promised to adjust it.
+          // Re-enabling remounts the directory, and the watch lands the reveal once the
+          // catalog assigns the version row (#1134).
+          await getAppStoreState().updateSettings({ workbenchShowVersionDirectory: true })
+          stopAdjustedReveal.current = watchAdjustedVersionReveal(
+            activeWorktree,
+            detail?.highlight !== false,
+            latestArgs
+          )
+        }
         if (
           latest.hasFilters &&
           !workspacePassesFilters(
@@ -209,7 +225,7 @@ export function useSidebarRevealRequests(args: {
             latest.visibleFolderWorkspaces
           )
         ) {
-          if (!versionTarget && !beginRename) {
+          if (!versionTarget && !beginRename && !directoryHidden) {
             stopAdjustedReveal.current = watchAdjustedVersionReveal(
               activeWorktree,
               detail?.highlight !== false,
@@ -219,12 +235,14 @@ export function useSidebarRevealRequests(args: {
           revealWorkspaceFilters(activeWorktree)
         }
       }
-      if (versionTarget) {
+      if (versionTarget || directoryHidden) {
         setSidebarBody('workspaces')
-        requestVersionTreeWorktreeReveal({
-          ...versionTarget,
-          highlight: detail?.highlight !== false
-        })
+        if (versionTarget) {
+          requestVersionTreeWorktreeReveal({
+            ...versionTarget,
+            highlight: detail?.highlight !== false
+          })
+        }
         return
       }
       revealWorktreeInSidebar(currentSidebarWorktreeId, {

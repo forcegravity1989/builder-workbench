@@ -5,9 +5,13 @@ import {
   runtimeTargetEnvironmentId
 } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
-import { isRemoteRuntimeFileOperation } from '@/runtime/files/runtime-file-routing'
+import {
+  getRelativePathInsideWorktree,
+  isRemoteRuntimeFileOperation
+} from '@/runtime/files/runtime-file-routing'
 import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -215,13 +219,39 @@ export async function resolveHostWorkspaceFile(
   if (relativePath === null || !resolved.absolutePath) {
     const openTarget = resolved.openTarget
     if (openTarget?.kind === 'absolute-file') {
+      const readOnly = openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+      // Why: a junction back into this workspace cannot renew its absolute grant. Use the
+      // workspace only if the editor and runtime agree on the exact relative file name.
+      const insidePath = getRelativePathInsideWorktree(
+        context.worktreePath,
+        openTarget.absolutePath
+      )
+      if (
+        !readOnly &&
+        !source.existenceOnly &&
+        !source.openWithSystemDefault &&
+        resolved.worktree === context.worktreeId &&
+        resolved.absolutePath === openTarget.absolutePath &&
+        context.worktreePath &&
+        insidePath &&
+        insidePath === toWorktreeRelativePath(openTarget.absolutePath, context.worktreePath)
+      ) {
+        return {
+          kind: 'host',
+          absolutePath: openTarget.absolutePath,
+          worktreeId: context.worktreeId,
+          worktreePath: context.worktreePath,
+          executionHostId: toRuntimeExecutionHostId(environmentId),
+          isDirectory: false
+        }
+      }
       // Why: a host grant means the host owns the path; it never becomes a read of this computer.
       return {
         kind: 'grant',
         absolutePath: openTarget.absolutePath,
         grantId: openTarget.grantId,
         isDirectory: false,
-        readOnly: openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+        readOnly
       }
     }
     if (resolved.exists) {

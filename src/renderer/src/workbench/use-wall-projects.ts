@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { formatTeamDisplayName } from '../../../shared/team-name'
 import {
   buildWallProjects,
   isWallRowVisible,
@@ -38,7 +39,7 @@ export function useWallProjects(
       const id = binding.groupId
       return {
         id,
-        label: binding.name || `群 ${id}`,
+        label: formatTeamDisplayName(binding),
         projects:
           type === 'personal'
             ? []

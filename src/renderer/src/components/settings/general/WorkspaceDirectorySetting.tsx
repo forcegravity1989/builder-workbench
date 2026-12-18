@@ -131,7 +131,9 @@ export function WorkspaceDirectorySetting({
 
   const handleBrowse = async (): Promise<void> => {
     try {
-      const path = await window.api.shell.pickDirectory({})
+      const path = await window.api.shell.pickDirectory({
+        defaultPath: draftValueRef.current.trim() || undefined
+      })
       if (path) {
         setDraft(path)
         writeValue(path)
