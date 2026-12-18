@@ -1,0 +1,23 @@
+package.json
+  s_0832a1ac036758::t_d21eb39c05f90e 257
+config/packaged-runtime-node-modules.cjs
+  s_0832a1ac036758::t_d21eb39c05f90e 48
+pnpm-lock.yaml
+  s_0832a1ac036758::t_4160916f45cb2d 259-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f7ffaca46f410fb1f16f7ed99c77e1b48f405a09",
+  "prompts": {},
+  "sessions": {
+    "s_0832a1ac036758": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263f7-d80f-7b71-9a83-89686f664e90",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
