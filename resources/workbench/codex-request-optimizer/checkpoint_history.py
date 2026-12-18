@@ -4,7 +4,7 @@ import json
 import math
 import time
 
-from request_activity import check_connected
+from request_activity import ClientGone, check_connected, diagnostic_entry
 
 VERSION = 3
 MAX_NODES = 8
@@ -105,8 +105,10 @@ def rebuild_reason(cache, old):
 class History:
     """One incremental hash per history, snapshots only at candidate cuts."""
 
-    def __init__(self, value, cuts, *, legacy=False):
+    def __init__(self, value, cuts, *, legacy=False, key=None):
         self.legacy = legacy
+        self.key = key
+        self.entry = diagnostic_entry() if key is not None else None
         self.items = value["input"]
         self.cuts = set(cuts)
         self.positions = []
@@ -121,6 +123,18 @@ class History:
         self.index = 0
         self.snapshots = {}
         self.matches = []
+
+    def diagnose(self, nodes, count, fingerprint):
+        if self.entry is None:
+            return
+        _, record, samples = self.entry
+        try:
+            samples.observe(self, nodes, count, fingerprint, record)
+        except ClientGone:
+            raise
+        except Exception:
+            # An optional measurement must never change checkpoint selection or saving.
+            pass
 
     def advance(self, boundary):
         if boundary < self.index:
@@ -144,6 +158,7 @@ class History:
         if covered not in self.snapshots:
             self.advance(covered)
         fingerprint, catalog = self.snapshots[covered]
+        self.diagnose((), self.counts[covered], fingerprint)
         return dict(scope=scope, covered=covered, count=self.counts[covered],
                     fingerprint=fingerprint, catalog=catalog, summary=summary)
 
@@ -165,6 +180,10 @@ class History:
                 reason = "prefix_mismatch"
                 continue
             matches.append((boundary, node, catalog == node["catalog"]))
+        selected = matches[-1][1] if matches else None
+        if nodes:
+            self.diagnose(nodes, selected["count"] if selected else 0,
+                          selected["fingerprint"] if selected else None)
         if not matches:
             return 0, None, reason, "rebuild"
         boundary, node, exact = matches[-1]
