@@ -8,7 +8,6 @@ vi.mock('electron', () => ({
   shell: { openExternal: vi.fn() }
 }))
 
-import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { registerMobileHandlers } from './mobile'
 
 describe('shared host access', () => {
@@ -120,26 +119,33 @@ describe('shared host access', () => {
         phoneKey: 'phone-key'
       }
     ].map((row) => ({ scope: 'runtime', pairedAt: 1, lastSeenAt: 1, ...row }))
-    registerMobileHandlers({
+    const server = {
       getDeviceRegistry: () => ({ listDevices: () => rows }),
       getMobileSocketWiring: () => ({ isDeviceConnected: (id: string) => id === 'full-member' })
-    } as never)
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the list handler runs and it reads just the registry and socket wiring above.
+    registerMobileHandlers(server as never)
     const listGrants = handlers.get('mobile:listRuntimeAccessGrants')!
-    const { grants } = listGrants() as { grants: RuntimeAccessGrant[] }
-    expect(grants.find((grant) => grant.deviceId === 'member')).toMatchObject({
-      accessMode: 'team-read',
-      connected: false
+    const result = listGrants()
+    expect(result).not.toHaveProperty('grants.0.parentDeviceId')
+    expect(result).not.toHaveProperty('grants.3.parentDeviceId')
+    expect(result).toMatchObject({
+      grants: [
+        { deviceId: 'team-link' },
+        {
+          deviceId: 'member',
+          parentDeviceId: 'team-link',
+          accessMode: 'team-read',
+          connected: false
+        },
+        {
+          deviceId: 'full-member',
+          parentDeviceId: 'team-link',
+          accessMode: 'full',
+          connected: true
+        },
+        { deviceId: 'desktop' }
+      ]
     })
-    expect(grants.find((grant) => grant.deviceId === 'full-member')).toMatchObject({
-      accessMode: 'full',
-      connected: true
-    })
-    expect(grants.filter((grant) => grant.parentDeviceId === undefined)).toHaveLength(2)
-    expect(grants.map((grant) => grant.deviceId)).toEqual([
-      'team-link',
-      'member',
-      'full-member',
-      'desktop'
-    ])
   })
 })
