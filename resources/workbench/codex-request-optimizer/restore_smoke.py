@@ -128,6 +128,17 @@ def exercise(program, before, root, origin, upgrade=None, short=False):
         elapsed = round((time.monotonic() - start) * 1000, 2)
         assert result == (200, origin.diagnostic_result), result
         row = latest(directory, count + 1)
+        if not before and scenario != "G-cold":
+            assert "difference" not in row
+            detail = diagnostics(directory, includeDifference=True)["records"][0]
+            if scenario == "E-edit":
+                # Original input includes one catalog entry excluded from history.
+                assert detail.get("difference") == dict(
+                    reason="changed", checkpointItems=stored - 1, item=stored - 1,
+                    inputItem=stored, previousType="message", currentType="message",
+                    fields=["content"]), detail
+            else:
+                assert "difference" not in detail, detail
         *summaries, final = origin.sent
         assert not final[0] and all(s[0] for s in summaries)
         assert all(len(s[2]) <= BUDGET for s in origin.sent)

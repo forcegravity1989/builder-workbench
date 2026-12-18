@@ -258,7 +258,8 @@ export type BrowserSlice = {
   switchBrowserTabProfile: (
     workspaceId: string,
     profileId: string | null,
-    sessionPartition?: string | null
+    sessionPartition?: string | null,
+    onSettled?: (applied: boolean) => void
   ) => void
   browserSessionProfiles: BrowserSessionProfile[]
   browserSessionProfilesByHostId: Partial<Record<ExecutionHostId, BrowserSessionProfile[]>>
