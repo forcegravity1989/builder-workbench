@@ -29149,7 +29149,7 @@
     "failure": {
       "automaticInstallTerminalBusy": "Alguns terminais seriam encerrados durante a reinicialização. O Orca tentará novamente em uma verificação posterior.",
       "macStagingTimeout": "O macOS ainda está preparando a atualização. Se isso persistir, encerre e reabra o Orca.",
-      "automaticInstallCheckpointFailed": "O Orca não conseguiu salvar a janela atual antes de reiniciar. Tente instalar a atualização novamente.",
+      "automaticInstallCheckpointFailed": "O Orca não conseguiu terminar de preparar todas as janelas para a reinicialização. Tente instalar a atualização novamente.",
       "releaseNotReady": "Uma versão mais recente ainda não está disponível para este dispositivo. Verifique novamente mais tarde.",
       "updateServerUnreachable": "Não foi possível acessar o servidor de atualização. Tente novamente em alguns minutos.",
       "daemonProtocolDowngrade": "Esta versão pode usar um serviço de terminal mais antigo que esta cópia do Orca, então instalá-la aqui pode interromper seus terminais e chats abertos. Para usá-la mesmo assim, feche seus terminais e chats, encerre o Orca e instale-a manualmente pela página da versão.",

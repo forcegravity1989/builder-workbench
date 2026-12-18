@@ -42,7 +42,7 @@ v1.4.272 同步时的验证提交、CI 与双机验收范围见 [#785 验证记�
 
 配对协作以 Orca 共享地址为入口，材料由工作树所属的本机或配对宿主读写。从终端打开配对主机文件时，若主机返回的可写文件真实路径落在当前工作树内，编辑器按该工作树的相对路径读写。外部文件和只读授权仍沿用主机的临时授权。旧直连 SSH 项目的材料通道与尚未上线的旧团队只读邀请无需迁移。Orca 原生普通 SSH 工作区仍沿上游入口。
 
-BW 主干的团队主机同步、成员只读访问、权限调整和访问日志沿现有实现接入新版宿主接口。团队身份由带团队访问标记的链接传递。只读设备仅从团队项目清单取得对应图标，不能单独读取宿主图标，也不能清理宿主记录、修改账号和授权或执行 CLI 升级。升级旧配置时，[团队主机同步](../src/main/workbench/team-collaboration/team-host-sync.ts)须按目录中的团队链接补齐自动登记主机缺失的访问类型；即使地址和令牌相同，也要让已有连接以成员身份重新认证。手工配对沿原入口，共享设置继续挂载 BW 原组件。
+BW 主干的团队主机同步、成员只读访问、权限调整和访问日志沿现有实现接入新版宿主接口。团队身份由带团队访问标记的链接传递。列出授权时保留带团队绑定的成员，隐藏中继子设备。撤销链接后在同一弹窗重新读取成员，其他链接的成员仍可见。只读设备仅从团队项目清单取得对应图标，不能单独读取宿主图标，也不能清理宿主记录、修改账号和授权或执行 CLI 升级。升级旧配置时，[团队主机同步](../src/main/workbench/team-collaboration/team-host-sync.ts)须按目录中的团队链接补齐自动登记主机缺失的访问类型；即使地址和令牌相同，也要让已有连接以成员身份重新认证。手工配对沿原入口，共享设置继续挂载 BW 原组件。
 
 Agent Dashboard 随新版采用原生会话看板。旧独立窗口地图的右键启动入口随新版移除，Agent 从所属工作区启动。
 
@@ -224,7 +224,7 @@ git rev-parse 'v1.4.310^{commit}'
 - **退出安装前的会话保护（#798）**。同步时在[更新卡](../src/renderer/src/components/maintenance/update-card/UpdateCard.tsx)、[preload 更新桥接](../src/preload/api/updater/updater-bridge.ts)、[重启接线](../src/preload/renderer/restart/renderer-restart-wiring.ts)、[退出保存](../src/renderer/src/app-shell/updates/updater-beforeunload.ts)与[主进程安装入口](../src/main/updater/lifecycle/updater-install-execution.ts)核对正常安装和显式放弃保存两个入口。多窗口升级需逐窗等待编辑内容落盘，任一失败就中止并恢复输入。强制重启只跳过发起窗自己的保存。复验用含此逻辑的已安装 Windows BW 和可用的更高版本更新包，保留可辨认的测试会话，走应用内下载、重启更新。在可控的保存失败场景确认旧版仍可打开；恢复保存条件后点「重试并重启更新」，确认旧错误清除、重新保存、安装后版本正确且会话恢复。另用可丢弃的测试会话复现失败，检查风险提示并点「强制重启升级」，确认可跳过本次保存完成安装。完整行为见[客户端更新](../docs/06-module/客户端更新.md)；上述安装包路径是复验方法，本次 CI 记录未覆盖该实机旅程。
 - 原生 provider 标签和身份抽取保持单一实现；不要把已经去重的实现合回来。
 - 原生内置浏览器对普通 HTTPS 域名的 `ERR_CERT_AUTHORITY_INVALID` 也提供现有“仍然继续”入口（`browser-certificate-trust-controller.ts`），不恢复 localhost／回环地址限制。默认仍拒绝；沿用原生 renderer 按钮与 agent RPC `browser.certificate.proceed` 两条显式继续入口（RPC 不另设人工确认）。授权是会话级例外（Chrome SSL exception 语义）：同一应用会话内按端点＋叶子证书指纹放行全部标签页，跨域提交（如 SSO 往返）不吊销；不落盘，重启应用或端点换叶子证书都要重新确认，且换证书时拒绝并不再提供“继续”入口（fail closed）。其他证书错误、子帧与非 HTTPS 首次请求不扩大授权。上游同步时保留这项入口范围与会话级信任语义。
-- BW Skill 分发登记保持一致：`resources/skills/current-manifest.json` 与 `snapshot-registry.json` 必须继续登记 `bw-knowledge-docs`、`metrics-refresh`、`version-acceptance`、`week-planning`。manifest/registry 由 `config/scripts/generate-skill-bundle-manifest.mjs` 从根级 `skills/` 生成；三个产品流程的正文正源仍是 `standard/skills/`，运行时指南由 `config/scripts/generate-bundled-skill-guides.mjs` 生成，不手改生成物。
+- BW Skill 分发登记保持一致：`resources/skills/current-manifest.json` 与 `snapshot-registry.json` 必须继续登记 `bw-knowledge-docs`、`metrics-refresh`、`version-acceptance`、`week-planning`。manifest/registry 由 `config/scripts/skills/bundle-generation/generate-skill-bundle-manifest.mjs` 从根级 `skills/` 生成；三个产品流程的正文正源仍是 `standard/skills/`，运行时指南由 `config/scripts/skills/bundle-generation/generate-bundled-skill-guides.mjs` 生成，不手改生成物。
 - **共享工作树复制并继续（[#994](https://github.com/forcegravity1989/builder-workbench/issues/994)）**。保留 Monica 的只读导出与审计，以及在 Orca 原生创建流程注册前落入副本的扩点。复验完整复制及仅交接会话两条后台路径，包含目标端开新会话和 Bot 接管，沿用原生交接与 Bot 工作区归属。Monica 在[原生交接提示词生成器](../src/shared/agent-session/conversation-context/agent-session-continuation.ts)中默认使用中文，方便接手方阅读交接指令。同步后复验复制、原生交接、AI Vault 及聊天会话替换生成的说明，并核对原始记录与快照引用。见[团队协作规格](../docs/05-features/team-collaboration/spec.md#复制并继续)与[逐路径入口](orca-customizations/README.md#跨主机复制并继续)。
 
 - 跨主机项目墙（G3）依赖原生 runtime 配对链：BW「导入 Builder 主机」批量壳只调用 `runtimeEnvironments.verifyAndAddFromPairingCode`（与原生 AddRemoteHostDialog 同一 IPC）与环境列表/状态快照，不建平行配对存储。同主机公钥经验证后原位更新凭据并保留 id、名称与历史；名称按原生去空白、外层引号及大小写归一后检测冲突，不按名称跳过重新配对。上游合并需保留该链的 renderer API。

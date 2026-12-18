@@ -4,7 +4,7 @@ export const UPDATER_FAILURE_COPY = {
     'Some terminals would end on restart. Orca will try again on a later update check.',
   macStagingTimeout: 'macOS is still preparing the update. If this persists, quit and reopen Orca.',
   automaticInstallCheckpointFailed:
-    'Orca could not save the current window before restarting. Try installing the update again.',
+    'Orca could not finish preparing all windows for restart. Try installing the update again.',
   restartToInstallFailedMac:
     'Could not restart to install the update. Quit and reopen Orca, then try again.',
   installerStartFailed: 'Could not start the update installer. Orca remains open.',

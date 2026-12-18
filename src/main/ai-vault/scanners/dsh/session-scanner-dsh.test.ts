@@ -11,7 +11,7 @@ import {
   createSessionParseStats,
   parseAgentSessionFileCached
 } from '../../parse-cache/session-scanner-parse-cache'
-import { parseDshSessionFile } from './session-scanner-dsh-parser'
+import { createDshSessionResumeState, parseDshSessionFile } from './session-scanner-dsh-parser'
 import { prepareDshImport } from '../../../native-chat/agent-session-journal/history-import/journal-dsh-import'
 import {
   LEGACY_IMPORT_BLOCK_LIMITS,
@@ -538,6 +538,107 @@ describe('DSH session scanner and journal import', () => {
       MAX_LEGACY_IMPORT_RETAINED_BYTES
     )
     expect(corrupt.ok).toBe(false)
+  })
+
+  it('uses the native Windows header for resume identity while preserving late headers and WSL', async () => {
+    const root = await makeTempDir()
+    const path = join(root, 'session.v4.jsonl')
+    const cwd = 'C:\\work trees\\monica'
+    const file = { path, mtimeMs: 1, modifiedAt: new Date(1).toISOString() }
+    const header = { type: 'session', version: 4, id: 'session with spaces', cwd }
+    for (const fields of [
+      { id: undefined },
+      { id: 42 },
+      { id: '-other' },
+      { cwd: undefined },
+      { cwd: 'relative/repo' },
+      { cwd: '/home/test/repo' },
+      { cwd: 'C:repo' },
+      { cwd: '\\\\server' },
+      { cwd: '\\\\server\\' },
+      { cwd: '//' },
+      { cwd: '\\\\wsl.localhost\\Ubuntu\\home\\test\\repo' }
+    ]) {
+      await writeFile(path, `${JSON.stringify({ ...header, ...fields })}\n`)
+      await expect(parseDshSessionFile(file, 'win32')).resolves.toBeNull()
+    }
+
+    const existingId = 'Session_123.v4-legacy'
+    for (const absoluteCwd of ['C:\\', '\\\\server\\share', '//server/share/repo']) {
+      await writeFile(path, `${JSON.stringify({ ...header, id: existingId, cwd: absoluteCwd })}\n`)
+      await expect(parseDshSessionFile(file, 'win32')).resolves.toMatchObject({
+        sessionId: existingId,
+        cwd: absoluteCwd
+      })
+    }
+
+    await writeFile(
+      path,
+      `${JSON.stringify({ type: 'model/selection', data: { model: 'test' } })}\n${JSON.stringify(
+        header
+      )}\n`
+    )
+    await expect(parseDshSessionFile(file, 'win32')).resolves.toMatchObject({
+      sessionId: header.id,
+      cwd,
+      resumeCommand: expect.stringContaining('--resume ""session with spaces""')
+    })
+    const state = createDshSessionResumeState(file)
+    state.consumeLine(JSON.stringify(header))
+    const continued = state.clone()
+    continued.consumeLine(JSON.stringify({ ...header, id: 'another-session' }))
+    expect(continued.finalize('win32')).toBeNull()
+    expect(state.clone().finalize('win32')).toMatchObject({ sessionId: header.id, cwd })
+
+    const wsl = createDshSessionResumeState({
+      ...file,
+      path: '\\\\wsl.localhost\\Ubuntu\\home\\test\\.dsh\\sessions\\repo\\s1\\session.v4.jsonl'
+    })
+    wsl.consumeLine(JSON.stringify({ ...header, id: undefined, cwd: '/home/test/repo' }))
+    expect(wsl.clone().finalize('win32')).toMatchObject({ sessionId: 's1', cwd: '/home/test/repo' })
+  })
+
+  it('reparses old Windows DSH history after the cache is reopened on upgrade', async () => {
+    const root = await makeTempDir()
+    const path = join(root, 'directory-id', 'session.v4.jsonl')
+    await mkdir(dirname(path))
+    const file = { path, mtimeMs: 1, sizeBytes: 1, modifiedAt: new Date(1).toISOString() }
+    await writeFile(path, `${JSON.stringify({ type: 'session', version: 4, cwd: 'C:\\repo' })}\n`)
+    // Use the fallback still accepted by the non-Windows scanner to seed the pre-upgrade row.
+    const session = await parseDshSessionFile(file, 'linux')
+    expect(session?.sessionId).toBe('directory-id')
+
+    const cachePath = join(root, 'parse-cache.sqlite')
+    const oldCache = new SessionParseCacheDatabase(cachePath)
+    oldCache.write(
+      [
+        [path, { ...file, platform: 'win32', session }],
+        ['linux-control', { ...file, platform: 'linux', session }]
+      ],
+      1
+    )
+    oldCache.close()
+    const raw = new SyncDatabase(cachePath)
+    raw.prepare("DELETE FROM meta WHERE key = 'dsh_native_windows_header_rows_version'").run()
+    raw.close()
+
+    const upgraded = new SessionParseCacheDatabase(cachePath)
+    try {
+      expect(upgraded.read(path)).toBeUndefined()
+      expect(upgraded.read('linux-control')?.session?.sessionId).toBe('directory-id')
+      const reparsed = await parseDshSessionFile(file, 'win32')
+      expect(reparsed).toBeNull()
+      upgraded.write([[path, { ...file, platform: 'win32', session: reparsed }]], 2)
+    } finally {
+      upgraded.close()
+    }
+
+    const reopened = new SessionParseCacheDatabase(cachePath)
+    try {
+      expect(reopened.read(path)?.session).toBeNull()
+    } finally {
+      reopened.close()
+    }
   })
 
   it('drops cached null DSH rows once on upgrade so salvaged logs reparse', async () => {
