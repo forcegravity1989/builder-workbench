@@ -2421,6 +2421,11 @@
     "loadingResults": "正在加载搜索结果"
   },
   "auto": {
+    "browser": {
+      "w3ProfileSwitching": "正在切换到 W3 浏览器配置，请稍候。",
+      "w3ProfileSwitchFailed": "无法使用 W3 浏览器配置打开页面，请重试。",
+      "w3ProfileSwitchSuperseded": "已选择其他浏览器配置，本次打开已取消。"
+    },
     "App": {
       "221a95ba38": "重试入门引导，或关闭后继续使用应用",
       "f02d37278a": "入门引导遇到错误",
