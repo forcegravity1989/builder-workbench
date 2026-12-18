@@ -281,14 +281,13 @@ export default function OnboardingFlow({
               {launch.page === 'team' ? (
                 <Team onResolving={launch.setResolvingTeam} run={launch.run} busy={!!busyLabel} />
               ) : launch.page === 'projects' ? (
-                <fieldset className="bw-launch proposal" disabled={!!busyLabel}>
-                  <Projects
-                    selected={launch.selected}
-                    select={launch.select}
-                    run={launch.run}
-                    onReview={launch.onReview}
-                  />
-                </fieldset>
+                <Projects
+                  busy={!!busyLabel}
+                  selected={launch.selected}
+                  select={launch.select}
+                  run={launch.run}
+                  onReview={launch.onReview}
+                />
               ) : launch.page === 'workspace' && launch.selected ? (
                 <Workspace
                   key={launch.selected}

@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { normalizeRuntimePathForComparison as pathKey } from '../../../../shared/file-access/cross-platform-path'
 import { LaunchError } from './use-first-launch'
 import { useState } from 'react'
@@ -24,19 +25,24 @@ export function isLocalGit(repo: Repo) {
   )
 }
 export type LaunchTask = (label: string, action: () => Promise<void>) => Promise<void>
-export function Projects({
-  selected,
-  select,
-  run,
-  onReview
-}: {
+type ProjectProps = {
   selected: string | null
   select: (id: string) => void
   run: LaunchTask
   onReview: (open: boolean) => void
-}) {
+}
+
+export function Projects({ busy, ...props }: ProjectProps & { busy: boolean }) {
+  return (
+    <fieldset className="bw-launch proposal" disabled={busy}>
+      <ProjectList {...props} />
+    </fieldset>
+  )
+}
+
+function ProjectList({ selected, select, run, onReview }: ProjectProps) {
   const repos = useAppStore((s) => s.repos).filter(isLocalGit)
-  const trees = useAppStore((s) => s.worktreesByRepo)
+  const trees = useAppStore(selectWorktreesByRepo)
   const groups = useAppStore((s) => s.projectGroups)
   const [review, setReview] = useState<{ scan: NestedRepoScanResult; scanId: string } | null>(null)
   const [name, setName] = useState('')

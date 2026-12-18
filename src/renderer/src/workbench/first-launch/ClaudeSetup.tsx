@@ -300,7 +300,7 @@ export function ClaudeSetup({
                 }}
               >
                 {options.map((x, i) => (
-                  <option key={i} value={i}>
+                  <option key={JSON.stringify([x.provider.id, x.endpoint.id, x.model])} value={i}>
                     {x.provider.name} / {x.model}
                   </option>
                 ))}

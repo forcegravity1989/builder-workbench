@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useState, useEffect } from 'react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -50,7 +51,7 @@ export function useHistoryPicker({
   run: LaunchTask
   finish: () => Promise<void>
 }) {
-  const trees = useAppStore((s) => (main ? s.worktreesByRepo[main.repoId] : undefined))
+  const trees = useAppStore((s) => (main ? selectWorktreesByRepo(s)[main.repoId] : undefined))
   const [rows, setRows] = useState<AiVaultSession[]>()
   const [branches, setBranches] = useState<string[]>([])
   const [query, search] = useState('')
@@ -96,7 +97,7 @@ export function useHistoryPicker({
     const refs = await readBranches(main)
     let target = historyTarget(
       session,
-      useAppStore.getState().worktreesByRepo[main.repoId] ?? [],
+      selectWorktreesByRepo(useAppStore.getState())[main.repoId] ?? [],
       parent,
       refs.branches
     )

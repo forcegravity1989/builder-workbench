@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useEffect, useState } from 'react'
 import { BaseRefPicker } from '@/components/source-control/BaseRefPicker'
 import { branchRefLabel } from '../../../../shared/git/refs/branch-ref-label'
@@ -36,7 +37,7 @@ export function Workspace({
   const repo = useAppStore((s) => s.repos.find((r) => r.id === repoId && isLocalGit(r)))
   const settings = useAppStore((s) => s.settings)
   const repos = useAppStore((s) => s.repos)
-  const trees = useAppStore((s) => s.worktreesByRepo[repoId])
+  const trees = useAppStore((s) => selectWorktreesByRepo(s)[repoId])
   const main = trees?.find((t) => t.isMainWorktree)
   const [showMain, setMain] = useState(false)
 

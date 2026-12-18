@@ -2,6 +2,12 @@ import { useState, useLayoutEffect } from 'react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Button } from '@/components/ui/button'
 import {
+  Users,
+  Monitor,
+  Plus,
+  ChevronDown,
+  Layers,
+  Folder,
   FolderGit2,
   Folders,
   FolderOpen,
@@ -18,7 +24,6 @@ import {
 import './proposal.css'
 import './revision.css'
 import { YoloPermissionsControl } from '@/components/onboarding/YoloPermissionsControl'
-import { Users, Monitor, Plus, ChevronDown, Layers, Folder } from 'lucide-react'
 const params = new URLSearchParams(location.search)
 const start = Number(params.get('step'))
 const seeded = start === 9
