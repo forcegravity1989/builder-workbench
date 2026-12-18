@@ -131,6 +131,10 @@ export function createJianmuProviderKeys(
     const response = await account.request(
       `/api/workspace/byok/${selected.channel}/plaintext?slot_id=${selected.slot}`
     )
+    if (response.status === 401) {
+      account.markExpired(snapshot.owner)
+      return noKey('expired')
+    }
     const parsed = Key.safeParse(response.body)
     const key = response.status === 200 && parsed.success ? parsed.data.plaintext : null
     return key ? { status: 'ready', key, keyHint: maskProviderKey(key) } : noKey('failed')
