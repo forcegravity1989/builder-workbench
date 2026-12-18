@@ -1,0 +1,63 @@
+src/renderer/src/i18n/locales/zh.json
+  s_4ecb3d5975250b::t_63a59f72864a22 2424-2428
+src/renderer/src/store/slices/browser/pages/browser-page-state-actions.ts
+  s_4ecb3d5975250b::t_b15ac13be9569c 11-14,210-211
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-chrome-header.tsx
+  s_4ecb3d5975250b::t_56c99f573809a1 101
+ref/upstream.md
+  s_4ecb3d5975250b::t_51949abdf2dbb1 187
+src/renderer/src/i18n/locales/en.json
+  s_4ecb3d5975250b::t_d7464502a0d461 23222-23226
+src/renderer/src/store/slices/browser/tabs/browser-layout-owner-commands.ts
+  s_4ecb3d5975250b::t_836db203f634d3 20,47-50
+src/renderer/src/store/slices/browser/tabs/browser-tab-actions.ts
+  s_4ecb3d5975250b::t_836db203f634d3 15,236
+  s_4ecb3d5975250b::t_56c99f573809a1 242-244
+src/renderer/src/store/slices/browser/profiles/browser-profile-switch-actions.ts
+  s_4ecb3d5975250b::t_836db203f634d3 13-15,17-22,44,59
+  s_4ecb3d5975250b::t_ca03834646fb39 5,16
+ref/orca-customizations/behaviors.js
+  s_4ecb3d5975250b::t_86783aa72437be 37
+ref/orca-customizations/README.md
+  s_4ecb3d5975250b::t_51949abdf2dbb1 58
+src/renderer/src/components/browser-pane/navigate/use-browser-page-navigation-downloads.ts
+  s_4ecb3d5975250b::t_e7c5c3f26613c3 131-135
+  s_4ecb3d5975250b::t_836db203f634d3 13-14,98,100
+  s_4ecb3d5975250b::t_56c99f573809a1 68,129-130,164-169,188,292
+  s_4ecb3d5975250b::t_71fe42b8f74430 136-140,144-148,152-163
+  s_4ecb3d5975250b::t_202a048dd8e477 141-143,149-151
+src/renderer/src/store/slices/browser/cleanup/browser-webview-cleanup.ts
+  s_4ecb3d5975250b::t_836db203f634d3 1,12
+docs/05-features/w3-account/spec.md
+  s_4ecb3d5975250b::t_745fc6e154cb78 107
+src/renderer/src/store/slices/browser/profiles/browser-w3-initial-navigation.ts
+  s_4ecb3d5975250b::t_ca03834646fb39 14,35,43-48,60,90
+  s_4ecb3d5975250b::t_56c99f573809a1 1,75,115
+  s_4ecb3d5975250b::t_836db203f634d3 2-13,15-34,36-42,49-52,55-59,62-74,76-80,82-86,88,92-106,108-114
+  s_4ecb3d5975250b::t_e7c5c3f26613c3 53,61,87,89,91,107
+  s_4ecb3d5975250b::t_71fe42b8f74430 54,81
+src/renderer/src/components/browser-pane/assemble-chrome/address-bar/BrowserAddressBar.tsx
+  s_4ecb3d5975250b::t_b15ac13be9569c 44,67,230,238-245
+src/renderer/src/components/browser-pane/navigate/navigate-browser-page-url.ts
+  s_4ecb3d5975250b::t_836db203f634d3 33,49,80-81
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx
+  s_4ecb3d5975250b::t_56c99f573809a1 76,117,197
+src/renderer/src/store/slices/browser/browser-slice-contract.ts
+  s_4ecb3d5975250b::t_836db203f634d3 261-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3c6bda78d53a1d84c45468eaf9da9e16a8743c3e",
+  "prompts": {},
+  "sessions": {
+    "s_4ecb3d5975250b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28402-649e-71b3-927f-33a63ab3b722",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
