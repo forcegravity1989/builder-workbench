@@ -145,7 +145,8 @@ export function buildLineageRowProjection(
           isWorkspace &&
           (row.type === 'folder-workspace' || isProjectSectionGroupKey(row.sectionKey))
     if (projectChild && parent === null) {
-      contentIndent += 6
+      // Align the default status dot with the project label across the 2px title gap.
+      contentIndent += LEGACY_STATUS_LANE_CENTER + 2
     }
     frames.push({
       projectChild,
