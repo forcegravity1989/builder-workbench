@@ -383,7 +383,7 @@ export type ModelConnectionApi = {
   list(): Promise<ModelConnectionResult<ModelConnectionOverview>>
   readProviderKey(
     input: z.infer<typeof ProviderRevisionSchema>
-  ): Promise<ModelConnectionResult<string>>
+  ): Promise<ModelConnectionResult<{ key: string; keyHint: string }>>
   save(input: ProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
   removeProvider(input: z.infer<typeof ProviderDeleteSchema>): Promise<ModelConnectionResult<null>>
   probe(input: ProviderProbe): Promise<ModelConnectionResult<ProviderProbeResult>>

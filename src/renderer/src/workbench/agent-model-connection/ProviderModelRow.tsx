@@ -30,7 +30,7 @@ export function ProviderModelRow({
   return (
     <div className="amc-stack amc-model-row" data-model={model.id}>
       <div className="amc-model-heading">
-        <strong className="amc-literal">{model.id}</strong>
+        <strong className="amc-model-id amc-literal">{model.id}</strong>
         <div className="amc-actions">
           <Button
             type="button"

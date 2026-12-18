@@ -474,8 +474,29 @@ function fetchSupplierModels() {
   renderProviderModels()
 }
 
+function demoBuiltInKey(id) {
+  return `demo-built-in-key-${id === 'ai-pdu-coding' ? 'PDU1' : 'GTS1'}`
+}
+
+function maskDemoKey(key) {
+  return key.length >= 12 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '••••'
+}
+
 function providerKeyVisibility(visible) {
-  $('provider-key').type = visible ? 'text' : 'password'
+  const input = $('provider-key')
+  if (draft?.existing?.builtIn) {
+    const key = draft.builtInKey
+    input.value = key
+      ? visible
+        ? key
+        : maskDemoKey(key)
+      : draft.existing.credential === 'ready'
+        ? maskDemoKey(demoBuiltInKey(draft.existing.id))
+        : ''
+    input.type = 'text'
+  } else {
+    input.type = visible ? 'text' : 'password'
+  }
   $('toggle-provider-key').setAttribute('aria-pressed', String(visible))
   $('toggle-provider-key').setAttribute('aria-label', visible ? '隐藏 API 密钥' : '显示 API 密钥')
   $('toggle-provider-key').querySelector('.eye-slash').toggleAttribute('hidden', !visible)
@@ -508,42 +529,45 @@ function openEditor(existing = null) {
   ]
   draft = {
     existing,
+    builtInKey:
+      existing?.builtIn && existing.credential === 'ready' ? demoBuiltInKey(existing.id) : '',
     entries,
     modelIds,
     testResults: new Map(),
     activeProtocol: previous[0]?.protocol ?? 'anthropic'
   }
-  $('provider-form-title').textContent = existing ? '编辑模型供应商' : '添加模型供应商'
+  $('provider-form-title').textContent = existing ? '编辑模型提供商' : '添加模型提供商'
   $('provider-name').value = existing?.name ?? ''
   $('provider-key').value =
     existing && !existing.builtIn ? (existing.demoKey ?? 'fixture-demo-key-DEMO') : ''
+  $('provider-key').readOnly = Boolean(existing?.builtIn)
+  $('toggle-provider-key').disabled = Boolean(existing?.builtIn && !draft.builtInKey)
+  const remove = $('remove-provider-from-editor')
+  remove.hidden = !existing
+  remove.disabled = Boolean(existing && providerInUse(existing.id))
+  remove.title = remove.disabled ? '先解除智能体接入或更换提供商' : ''
   providerKeyVisibility(false)
   $('provider-key').placeholder = existing?.builtIn
     ? credentialLabels[existing.credential]
     : '可留空；不托管代理密钥'
-  for (const control of [
-    'provider-name',
-    'provider-key',
-    'toggle-provider-key',
-    'protocol-base-url'
-  ]) {
+  for (const control of ['provider-name', 'protocol-base-url']) {
     $(control).disabled = Boolean(existing?.builtIn)
   }
-  $('provider-form').hidden = false
+  $('provider-editor').showModal()
   renderProviders()
   showMessage($('provider-error'), '')
   renderProtocolTabs()
   renderProviderModels()
   $('manual-model').value = ''
-  $(existing?.builtIn ? 'fetch-provider-models' : 'provider-name').focus()
+  $(existing?.builtIn ? 'provider-form-title' : 'provider-name').focus()
 }
 
 function closeEditor(focus = true) {
   const previous = draft?.existing?.id
+  draft = null
   $('provider-key').value = ''
   providerKeyVisibility(false)
-  draft = null
-  $('provider-form').hidden = true
+  $('provider-editor').close()
   renderProviders()
   if (focus) {
     ;(previous ? $(`edit-provider-${previous}`) : $('add-provider'))?.focus()
@@ -576,31 +600,90 @@ function providerMetadata(provider) {
   return `${key} · ${enabledProtocols.size} 个协议 · ${enabledModels.size} 个模型`
 }
 
+function providerInUse(id) {
+  return agents.some((agent) => activeConnection(agent.id)?.providerId === id)
+}
+
+function openProviderMenu(event, provider, anchor) {
+  if (anchor.disabled) {
+    return
+  }
+  event.preventDefault()
+  const bounds = anchor.getBoundingClientRect()
+  const menu = $('provider-menu')
+  const edit = $('menu-edit-provider')
+  const remove = $('menu-delete-provider')
+  menu.style.left = `${Math.min(event.clientX || bounds.left, innerWidth - 170)}px`
+  menu.style.top = `${Math.min(event.clientY || bounds.bottom, innerHeight - 84)}px`
+  edit.onclick = () => {
+    menu.hidePopover()
+    openEditor(provider)
+  }
+  remove.disabled = providerInUse(provider.id)
+  remove.textContent = remove.disabled ? '删除（仍被智能体使用）' : '删除'
+  remove.onclick = () => {
+    menu.hidePopover()
+    openConfirm({ type: 'delete', provider })
+  }
+  menu.showPopover()
+  edit.focus()
+}
+
+function skeleton(label) {
+  const placeholder = node('div', '', 'read-skeleton')
+  placeholder.setAttribute('role', 'status')
+  placeholder.setAttribute('aria-label', label)
+  placeholder.append(node('span'), node('span'))
+  return placeholder
+}
+
 function renderProviders() {
+  const loading = $('fault').value === 'provider-loading'
+  const readFailed = $('fault').value === 'provider-read'
+  $('provider-read-recovery').hidden = !readFailed
+  $('provider-results-stale').hidden = !providers.length
   updateAddProviderSelect()
+  if (readFailed || loading) {
+    $('add-provider').disabled = true
+  }
   $('providers').replaceChildren()
-  if (!providers.length && !draft) {
+  if (loading) {
+    $('providers').append(skeleton('正在读取本机模型提供商'))
+    return
+  }
+  if (!providers.length) {
     const empty = node('div', '', 'row')
     empty.append(node('p', '还没有模型供应商。点「+」添加。'))
     $('providers').append(empty)
   }
-  for (const provider of listedProviders().filter((item) => item.id !== draft?.existing?.id)) {
-    const row = node('div', '', 'row')
-    const main = node('div')
+  for (const provider of listedProviders()) {
+    const row = node('div', '', 'row prototype-provider-row')
+    const main = node('span')
     const uses = agents.filter((agent) => activeConnection(agent.id)?.providerId === provider.id)
-    main.append(node('strong', provider.name), node('p', providerMetadata(provider)))
+    main.append(node('strong', provider.name), node('small', providerMetadata(provider)))
     const actions = node('div', '', 'actions')
-    const edit = button('编辑', () => openEditor(provider), 'secondary')
+    const edit = button('', () => openEditor(provider), 'ghost')
+    edit.className = 'prototype-provider-hit'
     edit.id = `edit-provider-${provider.id}`
     edit.setAttribute('aria-label', `编辑 ${provider.name}`)
-    actions.append(edit)
+    edit.disabled = readFailed
+    row.oncontextmenu = (event) => openProviderMenu(event, provider, edit)
+    edit.onkeydown = (event) => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        openProviderMenu(event, provider, edit)
+      }
+    }
     if (uses.length) {
       for (const agent of uses) {
-        const shortcut = button('', () => {
-          expanded = agent.id
-          returnAgent = expanded
-          go('agents')
-        })
+        const shortcut = button(
+          '',
+          () => {
+            expanded = agent.id
+            returnAgent = expanded
+            go('agents')
+          },
+          'ghost'
+        )
         shortcut.classList.add('agent-shortcut')
         shortcut.setAttribute('aria-label', `查看 ${agent.name} 接入`)
         const icon = node('span')
@@ -620,14 +703,18 @@ function renderProviders() {
         shortcut.append(icon, node('span', `查看 ${agent.name} 接入`, 'tip'))
         actions.append(shortcut)
       }
-    } else {
-      const remove = button('删除', () => openConfirm({ type: 'delete', provider }), 'secondary')
-      remove.setAttribute('aria-label', `删除 ${provider.name}`)
-      actions.append(remove)
     }
-    const identity = node('div', '', 'provider-identity')
+    const identity = node('span', '', 'provider-identity')
     identity.append(providerIcon(provider.builtIn), main)
-    row.append(identity, actions)
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    chevron.setAttribute('aria-hidden', 'true')
+    chevron.setAttribute('width', '16')
+    chevron.setAttribute('height', '16')
+    chevron.setAttribute('viewBox', '0 0 24 24')
+    chevron.innerHTML =
+      '<path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />'
+    edit.append(identity, chevron)
+    row.append(edit, actions)
     $('providers').append(row)
   }
 }
@@ -744,6 +831,13 @@ function renderAgents() {
     headingActions.append(connectionSwitch)
     heading.append(node('h3', '模型接入'), headingActions)
     panel.append(heading)
+    if ($('fault').value === 'connection-loading') {
+      connectionSwitch.hidden = true
+      panel.append(skeleton('正在读取模型接入'))
+      row.append(panel)
+      list.append(row)
+      continue
+    }
     panel.append(node('span', configPath(agent), 'agent-meta'))
     const compatible = listedProviders().filter((p) => compatibleChoices(p, agent).length)
     if (compatible.length) {
@@ -1175,9 +1269,31 @@ $('manual-model').onkeydown = (event) => {
     $('add-manual-model').click()
   }
 }
+$('remove-provider-from-editor').onclick = () => {
+  if (draft?.existing && !providerInUse(draft.existing.id)) {
+    openConfirm({ type: 'delete', provider: draft.existing })
+  }
+}
 $('cancel-provider').onclick = () => closeEditor()
+$('provider-editor').oncancel = (event) => {
+  event.preventDefault()
+  closeEditor()
+}
+window.addEventListener('blur', () => {
+  if (draft?.existing?.builtIn) {
+    draft.builtInKey = ''
+    $('toggle-provider-key').disabled = true
+    providerKeyVisibility(false)
+  }
+})
+window.addEventListener('focus', () => {
+  if (draft?.existing?.builtIn && draft.existing.credential === 'ready' && !draft.builtInKey) {
+    draft.builtInKey = demoBuiltInKey(draft.existing.id)
+    $('toggle-provider-key').disabled = false
+  }
+})
 $('toggle-provider-key').onclick = () =>
-  providerKeyVisibility($('provider-key').type === 'password')
+  providerKeyVisibility($('toggle-provider-key').getAttribute('aria-pressed') !== 'true')
 $('provider-key').oninput = () => {
   draft.testResults.clear()
   draft.entries.forEach((entry) => {
@@ -1191,7 +1307,7 @@ $('provider-key').oninput = () => {
 $('provider-form').onsubmit = (event) => {
   event.preventDefault()
   const name = $('provider-name').value.trim()
-  const key = $('provider-key').value.trim()
+  const key = draft.existing?.builtIn ? '' : $('provider-key').value.trim()
   if (!name) {
     showMessage($('provider-error'), '填写供应商名称。')
     return
@@ -1325,6 +1441,9 @@ $('apply-confirm').onclick = () => {
     providers = providers.filter((p) => p.id !== provider.id)
   }
   $('confirm').close()
+  if (type === 'delete' && draft?.existing?.id === provider.id) {
+    closeEditor(false)
+  }
   renderProviders()
   if (agent) {
     renderAgents()
@@ -1339,7 +1458,20 @@ $('theme').onclick = () => {
   $('theme').setAttribute('aria-pressed', String(dark))
   $('theme').textContent = dark ? '切换浅色' : '切换深色'
 }
+$('retry-provider-read').onclick = () => {
+  const retry = $('retry-provider-read')
+  retry.disabled = true
+  notify('正在读取本机模型提供商…', 0)
+  setTimeout(() => {
+    retry.disabled = false
+    renderProviders()
+    notify($('fault').value === 'provider-read' ? '无法读取本机模型提供商，请重新读取。' : '')
+  }, 450)
+}
 $('fault').onchange = () => {
+  if ($('fault').value === 'provider-read' && !$('accounts').hidden) {
+    notify('无法读取本机模型提供商，请重新读取。')
+  }
   if ($('fault').value === 'jianmu-expired' && jianmuAccount === 'signed-in') {
     jianmuAccount = 'expired'
     if (!$('jianmu').hidden) {

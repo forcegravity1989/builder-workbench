@@ -1,9 +1,17 @@
-import { Eye, EyeOff } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsFormControls'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { DialogCancel } from '@/components/ui/dialog-parts'
 import { Input } from '@/components/ui/input'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Separator } from '@/components/ui/separator'
 import {
   ModelIdSchema,
   prioritizeAutoModels,
@@ -16,7 +24,6 @@ import {
 } from '../../../../shared/workbench/agent-model-connection'
 import { modelConnectionCall } from './model-connection-data'
 import {
-  BUILT_IN_KEY_STATUS,
   CONNECTION_ERROR,
   FailureDetails,
   PROBE_ERROR,
@@ -25,24 +32,35 @@ import {
   type OperationFailure
 } from './model-connection-ui'
 import { endpointModels, providerDraft } from './provider-model-draft'
+import { ProviderFieldAction, ProviderKeyField } from './ProviderKeyField'
 import { ProviderModelRow, type ModelProtocolFeedback } from './ProviderModelRow'
+import { ProviderRemoveButton } from './ProviderSettingsRow'
 
 export function ModelProviderEditor({
   existing,
+  builtInSummary,
   ready,
+  onRefresh,
   onCancel,
-  onSaved
+  onSaved,
+  onCloseAutoFocus,
+  onRemove,
+  removeBlocked
 }: {
   existing: ProviderSummary | null
+  builtInSummary: ProviderSummary | undefined
   ready: boolean
+  onRefresh(): void
   onCancel(): void
   onSaved(provider: ProviderSummary): void
+  onCloseAutoFocus(event: Event): void
+  onRemove?(opener: HTMLButtonElement): void
+  removeBlocked?: boolean
 }): React.JSX.Element {
   const builtIn = existing?.builtIn
   const [name, setName] = useState(existing?.name ?? '')
   const [apiKey, setApiKey] = useState('')
   const [keyReady, setKeyReady] = useState(!existing || !!builtIn)
-  const [keyVisible, setKeyVisible] = useState(false)
   const [draft, setDraft] = useState(() => providerDraft(existing))
   const [activeProtocol, setActiveProtocol] = useState<ProviderProtocol>(
     existing?.endpoints[0]?.protocol ?? 'anthropic'
@@ -54,8 +72,9 @@ export function ModelProviderEditor({
   const [validation, setValidation] = useState('')
   const [failure, setFailure] = useState<OperationFailure | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
-  const fetchButton = useRef<HTMLButtonElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   const operation = useRef(false)
+  const saved = useRef(false)
   const providerId = existing?.id
   const providerRevision = existing?.revision
   useEffect(() => {
@@ -64,7 +83,6 @@ export function ModelProviderEditor({
     }
     let cancelled = false
     setKeyReady(false)
-    setKeyVisible(false)
     void modelConnectionCall((api) =>
       api.readProviderKey({ id: providerId, expectedRevision: providerRevision })
     ).then((result) => {
@@ -72,7 +90,7 @@ export function ModelProviderEditor({
         return
       }
       if (result.ok) {
-        setApiKey(result.value)
+        setApiKey(result.value.key)
         setKeyReady(true)
       } else {
         setFailure(result)
@@ -82,10 +100,6 @@ export function ModelProviderEditor({
       cancelled = true
     }
   }, [builtIn, providerId, providerRevision])
-  useLayoutEffect(() => {
-    const firstControl = builtIn ? fetchButton.current : nameInput.current
-    firstControl?.focus()
-  }, [builtIn])
 
   function toggleModel(id: string, protocol: ProviderProtocol): void {
     setDraft((previous) => ({
@@ -125,6 +139,7 @@ export function ModelProviderEditor({
     const checks = { ...feedback }
     const messages = { ...listFeedback }
     const discoveredOrder = new Set<string>()
+    let refreshCredential = false
     const queue = configured.flatMap((endpoint) =>
       (models ?? [undefined]).map((model) => ({ endpoint, model }))
     )
@@ -156,6 +171,9 @@ export function ModelProviderEditor({
           }
           const { endpoint, model, result } = item
           const value = result.ok ? result.value : null
+          if (builtIn && (value?.kind === 'missing-key' || value?.kind === 'auth')) {
+            refreshCredential = true
+          }
           const message = !result.ok
             ? CONNECTION_ERROR[result.code]
             : value?.kind === 'model-response'
@@ -219,6 +237,9 @@ export function ModelProviderEditor({
       setDraft(next)
       setFeedback(checks)
       setListFeedback(messages)
+      if (refreshCredential) {
+        onRefresh()
+      }
     } finally {
       operation.current = false
       setBusy(null)
@@ -294,6 +315,7 @@ export function ModelProviderEditor({
     try {
       const result = await modelConnectionCall(run)
       if (result.ok) {
+        saved.current = true
         setApiKey('')
         onSaved(result.value)
       } else {
@@ -308,231 +330,226 @@ export function ModelProviderEditor({
   const activeEndpoint = draft.endpoints.find(({ protocol }) => protocol === activeProtocol)!
 
   return (
-    <form
-      data-settings-row=""
-      className="amc-stack amc-form"
-      aria-busy={busy !== null}
-      onSubmit={(event) => {
-        event.preventDefault()
-        void save()
-      }}
-    >
-      <h4 className="amc-heading">{existing ? '编辑模型提供商' : '添加模型提供商'}</h4>
-      <div className="amc-fields">
-        <SettingField label="提供商名称">
-          {(id) => (
-            <Input
-              ref={nameInput}
-              id={id}
-              required
-              maxLength={120}
-              disabled={busy !== null || !!builtIn}
-              value={name}
-              onChange={(event) => setName(event.currentTarget.value)}
-            />
-          )}
-        </SettingField>
-        <SettingField label="API 密钥">
-          {(id) => (
-            <div className="amc-secret-field">
-              <Input
-                id={id}
-                type={keyVisible ? 'text' : 'password'}
-                adornment="trailing"
-                autoComplete="new-password"
-                spellCheck={false}
-                maxLength={8192}
-                disabled={busy !== null || !keyReady || !!builtIn}
-                placeholder={
-                  builtIn
-                    ? BUILT_IN_KEY_STATUS[builtIn]
-                    : keyReady
-                      ? '留空则由智能体自行管理认证'
-                      : '正在读取 API 密钥…'
-                }
-                value={apiKey}
-                onChange={(event) => {
-                  setApiKey(event.currentTarget.value)
+    <Dialog open onOpenChange={(open) => !open && !operation.current && onCancel()}>
+      <DialogContent
+        size="form"
+        lang="zh"
+        aria-describedby={undefined}
+        busy={busy !== null}
+        className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-[640px]"
+        onInteractOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          if (saved.current) {
+            event.preventDefault()
+          } else {
+            onCloseAutoFocus(event)
+          }
+        }}
+        onOpenAutoFocus={(event) => {
+          const first = builtIn ? title.current : nameInput.current
+          if (first) {
+            event.preventDefault()
+            first.focus({ preventScroll: true })
+          }
+        }}
+      >
+        <form
+          className="amc-editor-form"
+          aria-busy={busy !== null}
+          onSubmit={(event) => {
+            event.preventDefault()
+            void save()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle ref={title} tabIndex={-1}>
+              {existing ? '编辑模型提供商' : '添加模型提供商'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="amc-editor-body amc-stack scrollbar-sleek">
+            <div className="amc-fields">
+              <SettingField label="提供商名称">
+                {(id) => (
+                  <Input
+                    ref={nameInput}
+                    id={id}
+                    required
+                    maxLength={120}
+                    disabled={busy !== null || !!builtIn}
+                    value={name}
+                    onChange={(event) => setName(event.currentTarget.value)}
+                  />
+                )}
+              </SettingField>
+              <ProviderKeyField
+                builtIn={builtIn ? (builtInSummary ?? existing ?? undefined) : undefined}
+                available={ready && builtInSummary?.revision === providerRevision}
+                busy={busy !== null}
+                customKey={apiKey}
+                customReady={keyReady}
+                onChange={(value) => {
+                  setApiKey(value)
                   setFeedback({})
                   setListFeedback({})
                 }}
               />
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-xs"
-                    className="amc-secret-toggle"
-                    disabled={busy !== null || !keyReady || !!builtIn}
-                    aria-label={keyVisible ? '隐藏 API 密钥' : '显示 API 密钥'}
-                    aria-pressed={keyVisible}
-                    onClick={() => setKeyVisible((visible) => !visible)}
-                  >
-                    {keyVisible ? <EyeOff /> : <Eye />}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent lang="zh">
-                  {keyVisible ? '隐藏 API 密钥' : '显示 API 密钥'}
-                </TooltipContent>
-              </Tooltip>
             </div>
-          )}
-        </SettingField>
-      </div>
-      <SettingField label="Base URL">
-        {(id) => (
-          <>
-            <div className="amc-protocol-tabs scrollbar-sleek">
-              <SettingsSegmentedControl
-                ariaLabel="提供商 API 协议"
-                value={activeProtocol}
-                onChange={setActiveProtocol}
-                equalWidth
-                options={draft.endpoints.map(({ protocol }) => ({
-                  value: protocol,
-                  label: PROTOCOL_NAME[protocol],
-                  disabled: busy !== null
-                }))}
+            <SettingField label="Base URL">
+              {(id) => (
+                <>
+                  <div className="amc-protocol-tabs scrollbar-sleek">
+                    <SettingsSegmentedControl
+                      ariaLabel="提供商 API 协议"
+                      value={activeProtocol}
+                      onChange={setActiveProtocol}
+                      equalWidth
+                      options={draft.endpoints.map(({ protocol }) => ({
+                        value: protocol,
+                        label: PROTOCOL_NAME[protocol],
+                        disabled: busy !== null
+                      }))}
+                    />
+                  </div>
+                  <Input
+                    id={id}
+                    type="url"
+                    maxLength={2048}
+                    disabled={busy !== null || !!builtIn}
+                    placeholder="留空表示未配置此协议"
+                    value={activeEndpoint.baseUrl}
+                    onChange={(event) => {
+                      const baseUrl = event.currentTarget.value
+                      setDraft((previous) => ({
+                        ...previous,
+                        endpoints: previous.endpoints.map((item) =>
+                          item.id === activeEndpoint.id ? { ...item, baseUrl } : item
+                        )
+                      }))
+                      setFeedback((previous) =>
+                        Object.fromEntries(
+                          Object.entries(previous).filter(
+                            ([key]) => !key.endsWith(`:${activeProtocol}`)
+                          )
+                        )
+                      )
+                      setListFeedback((previous) => ({ ...previous, [activeProtocol]: '' }))
+                      setValidation('')
+                    }}
+                  />
+                </>
+              )}
+            </SettingField>
+            <div className="amc-provider-row">
+              <h4 className="amc-heading">提供商模型</h4>
+              <div className="amc-actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy !== null || !keyReady || !draft.catalog.length}
+                  onClick={() => void probe(draft.catalog.map(({ id }) => id))}
+                >
+                  测试模型
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy !== null || !keyReady}
+                  onClick={() => void probe()}
+                >
+                  获取模型
+                </Button>
+              </div>
+            </div>
+            {Object.entries(listFeedback)
+              .filter(([, message]) => message)
+              .map(([protocol, message]) => (
+                <p key={protocol} className="amc-note" role="status">
+                  {PROTOCOL_NAME[protocol as ProviderProtocol]}：{message}
+                </p>
+              ))}
+            {!draft.catalog.length && (
+              <p className="amc-note">获取提供商模型列表，或手填模型 ID 后启用协议。</p>
+            )}
+            {draft.catalog.map((model) => (
+              <ProviderModelRow
+                key={model.id}
+                model={model}
+                endpoints={draft.endpoints}
+                feedback={feedback}
+                busy={busy !== null || !keyReady}
+                onToggle={(protocol) => toggleModel(model.id, protocol)}
+                onTest={() => void probe([model.id])}
+                onRemove={() => {
+                  setDraft((previous) => ({
+                    ...previous,
+                    catalog: previous.catalog.filter((item) => item.id !== model.id)
+                  }))
+                  setFeedback((previous) =>
+                    Object.fromEntries(
+                      Object.entries(previous).filter(
+                        ([key]) =>
+                          !draft.endpoints.some(({ protocol }) => key === `${model.id}:${protocol}`)
+                      )
+                    )
+                  )
+                  setValidation('')
+                }}
               />
+            ))}
+            <Separator />
+            <div className="amc-input-with-action">
+              <Input
+                aria-label="模型 ID"
+                variant="code"
+                placeholder="手动输入模型 ID"
+                maxLength={256}
+                disabled={busy !== null}
+                value={manual}
+                onChange={(event) => setManual(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    addModel()
+                  }
+                }}
+              />
+              <ProviderFieldAction
+                label="添加模型"
+                disabled={busy !== null || draft.catalog.length >= 500}
+                onClick={addModel}
+              >
+                <Plus />
+              </ProviderFieldAction>
             </div>
-            <Input
-              id={id}
-              type="url"
-              maxLength={2048}
-              disabled={busy !== null || !!builtIn}
-              placeholder="留空表示未配置此协议"
-              value={activeEndpoint.baseUrl}
-              onChange={(event) => {
-                const baseUrl = event.currentTarget.value
-                setDraft((previous) => ({
-                  ...previous,
-                  endpoints: previous.endpoints.map((item) =>
-                    item.id === activeEndpoint.id ? { ...item, baseUrl } : item
-                  )
-                }))
-                setFeedback((previous) =>
-                  Object.fromEntries(
-                    Object.entries(previous).filter(([key]) => !key.endsWith(`:${activeProtocol}`))
-                  )
-                )
-                setListFeedback((previous) => ({ ...previous, [activeProtocol]: '' }))
-                setValidation('')
-              }}
-            />
-          </>
-        )}
-      </SettingField>
-      <div className="amc-provider-row">
-        <h4 className="amc-heading">提供商模型</h4>
-        <div className="amc-actions">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy !== null || !keyReady || !draft.catalog.length}
-            onClick={() => void probe(draft.catalog.map(({ id }) => id))}
-          >
-            测试模型
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy !== null || !keyReady}
-            ref={fetchButton}
-            onClick={() => void probe()}
-          >
-            获取模型
-          </Button>
-        </div>
-      </div>
-      {Object.entries(listFeedback)
-        .filter(([, message]) => message)
-        .map(([protocol, message]) => (
-          <p key={protocol} className="amc-note" role="status">
-            {PROTOCOL_NAME[protocol as ProviderProtocol]}：{message}
-          </p>
-        ))}
-      {!draft.catalog.length && (
-        <p className="amc-note">获取提供商模型列表，或手填模型 ID 后启用协议。</p>
-      )}
-      {draft.catalog.map((model) => (
-        <ProviderModelRow
-          key={model.id}
-          model={model}
-          endpoints={draft.endpoints}
-          feedback={feedback}
-          busy={busy !== null || !keyReady}
-          onToggle={(protocol) => toggleModel(model.id, protocol)}
-          onTest={() => void probe([model.id])}
-          onRemove={() => {
-            setDraft((previous) => ({
-              ...previous,
-              catalog: previous.catalog.filter((item) => item.id !== model.id)
-            }))
-            setFeedback((previous) =>
-              Object.fromEntries(
-                Object.entries(previous).filter(
-                  ([key]) =>
-                    !draft.endpoints.some(({ protocol }) => key === `${model.id}:${protocol}`)
-                )
-              )
-            )
-            setValidation('')
-          }}
-        />
-      ))}
-      <SettingField label="模型 ID">
-        {(id) => (
-          <div className="amc-model-entry">
-            <Input
-              id={id}
-              placeholder="手填模型 ID"
-              maxLength={256}
-              disabled={busy !== null}
-              value={manual}
-              onChange={(event) => setManual(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                  addModel()
-                }
-              }}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy !== null || draft.catalog.length >= 500}
-              onClick={addModel}
-            >
-              添加模型
-            </Button>
+            {validation && (
+              <p role="alert" className="amc-error">
+                {validation}
+              </p>
+            )}
+            {failure && <FailureDetails failure={failure} />}
           </div>
-        )}
-      </SettingField>
-      {validation && (
-        <p role="alert" className="amc-error">
-          {validation}
-        </p>
-      )}
-      {failure && <FailureDetails failure={failure} />}
-      <div className="amc-actions amc-form-actions">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy !== null}
-          onClick={onCancel}
-        >
-          取消
-        </Button>
-        <Button type="submit" size="sm" disabled={busy !== null || !ready || !keyReady}>
-          {busy === 'save' ? '正在保存…' : '保存提供商'}
-        </Button>
-      </div>
-    </form>
+          <DialogFooter
+            className="amc-editor-footer"
+            start={
+              onRemove ? (
+                <ProviderRemoveButton
+                  inUse={removeBlocked}
+                  disabled={busy !== null || !ready}
+                  onRemove={onRemove}
+                />
+              ) : undefined
+            }
+          >
+            <DialogCancel>取消</DialogCancel>
+            <Button type="submit" size="sm" disabled={busy !== null || !ready || !keyReady}>
+              {busy === 'save' ? '正在保存…' : '保存'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 
   function addModel(): void {

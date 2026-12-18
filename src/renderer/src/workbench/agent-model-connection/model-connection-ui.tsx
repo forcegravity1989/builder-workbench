@@ -25,7 +25,7 @@ export const BUILT_IN_KEY_STATUS: Record<NonNullable<ProviderSummary['builtIn']>
   'signed-out': '未登录建木',
   unassigned: '当前账号未分配密钥',
   failed: '无法获取密钥',
-  ready: '已从建木取得密钥'
+  ready: 'API 密钥不可用'
 }
 
 export function ProviderIcon({ builtIn }: { builtIn: boolean }): React.JSX.Element {

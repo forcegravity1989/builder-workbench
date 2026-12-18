@@ -1,5 +1,12 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import { ChevronDown, UsersRound } from 'lucide-react'
+import { UsersRound } from 'lucide-react'
+import { cn } from '@/lib/class-names'
+import { SettingsNavigationChevron } from '../form-controls/SettingsNavigationRow'
+import {
+  SETTINGS_PROVIDER_ROW_ACTION_GAP_CLASS,
+  SETTINGS_PROVIDER_ROW_CHEVRON_INSET_CLASS,
+  SETTINGS_PROVIDER_ROW_HEIGHT_CLASS
+} from '../section-layout/settings-provider-row-layout'
 import { useTranslate } from '@/i18n/use-translate'
 import { Collapse } from '../../ui/collapse'
 import { Collapsible, CollapsibleTrigger } from '../../ui/collapsible'
@@ -102,9 +109,17 @@ export function AccountProvider({
           <AccountUsageSummary limits={limits} />
         </span>
       )}
-      <span className="col-start-2 row-start-1 flex w-24 justify-end justify-self-end pr-1.5 @max-[250px]/providers:-mr-3 @min-[596px]/providers:col-start-4">
+      <span
+        className={cn(
+          'col-start-2 row-start-1 flex w-24 justify-end justify-self-end @min-[596px]/providers:col-start-4',
+          SETTINGS_PROVIDER_ROW_CHEVRON_INSET_CLASS
+        )}
+      >
         {!searching && (
-          <ChevronDown className="size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180" />
+          <SettingsNavigationChevron
+            direction="down"
+            className="motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180"
+          />
         )}
       </span>
     </span>
@@ -125,13 +140,17 @@ export function AccountProvider({
           <div className="border-t border-border">
             <div className="group/provider relative">
               {searching ? (
-                <h3 className="flex min-h-14 items-center gap-2 py-2">{header}</h3>
+                <h3
+                  className={cn('flex items-center gap-2 py-2', SETTINGS_PROVIDER_ROW_HEIGHT_CLASS)}
+                >
+                  {header}
+                </h3>
               ) : (
                 <div className={SETTINGS_GROUP_BLEED_CLASS}>
                   <CollapsibleTrigger
                     variant="full-bleed-row"
                     aria-controls={panelId}
-                    className="min-h-14"
+                    className={SETTINGS_PROVIDER_ROW_HEIGHT_CLASS}
                   >
                     <span className="flex min-w-0 flex-1 px-5">{header}</span>
                   </CollapsibleTrigger>
@@ -139,7 +158,10 @@ export function AccountProvider({
               )}
               <div
                 data-provider-actions
-                className="absolute right-8 top-3 flex items-center gap-1 @max-[250px]/providers:right-5 @max-[250px]/providers:gap-0 empty:hidden @min-[596px]/providers:top-1/2 @min-[596px]/providers:-translate-y-1/2"
+                className={cn(
+                  'absolute right-8 top-3 flex items-center @max-[250px]/providers:right-5 empty:hidden @min-[596px]/providers:top-1/2 @min-[596px]/providers:-translate-y-1/2',
+                  SETTINGS_PROVIDER_ROW_ACTION_GAP_CLASS
+                )}
               >
                 {headerAction}
                 {directory.controls(id)}

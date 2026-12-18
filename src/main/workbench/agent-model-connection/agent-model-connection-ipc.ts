@@ -18,7 +18,7 @@ import { createModelConnections } from './connections'
 import { createBuiltInProviders } from './built-in-providers'
 import { createJianmuAccount } from './jianmu-account'
 import { ModelConnectionFailure } from './native-transaction'
-import { createModelProviderStore, ProviderStoreError } from './provider-store'
+import { createModelProviderStore, maskProviderKey, ProviderStoreError } from './provider-store'
 import { probeModelProvider } from './provider-probe'
 import { resolveModelConnectionTarget } from './resolve-target'
 
@@ -99,11 +99,15 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
     connections.transaction(() => builtIns.save(input))
   )
   register('read-provider-key', ProviderRevisionSchema, async ({ id, expectedRevision }) => {
+    if (builtIns.has(id)) {
+      const key = await builtIns.revealKey(id, expectedRevision)
+      return { key, keyHint: maskProviderKey(key || null) }
+    }
     const provider = await providers.read(id)
     if (!provider || provider.revision !== expectedRevision) {
       throw new ProviderStoreError('conflict')
     }
-    return provider.key ?? ''
+    return { key: provider.key ?? '', keyHint: maskProviderKey(provider.key) }
   })
   register('save', ProviderSaveSchema, (input) =>
     connections.transaction(() => providers.save(input))

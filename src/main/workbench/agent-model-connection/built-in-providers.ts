@@ -263,6 +263,18 @@ export function createBuiltInProviders(
       }
     },
     read,
+    async revealKey(id: string, revision: number): Promise<string> {
+      const owner = account.generation()
+      if ((await account.status()).kind !== 'signed-in' || owner !== account.generation()) {
+        return ''
+      }
+      await refreshCredentials()
+      const entry = (await store.listBuiltIns()).find((item) => item.id === id)
+      if (!entry?.catalog || entry.revision !== revision) {
+        throw new ProviderStoreError('conflict')
+      }
+      return owner === account.generation() ? (credential(id).key ?? '') : ''
+    },
     async add(id: string) {
       const spec = find(id)
       const entry = spec && (await store.listBuiltIns()).find((item) => item.id === id)

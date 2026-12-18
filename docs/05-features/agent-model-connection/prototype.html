@@ -95,6 +95,9 @@
             <option value="jianmu-no-slot">建木未给 GTS 专业智能体分配密钥</option>
             <option value="jianmu-key">无法读取 GTS 专业智能体的密钥</option>
             <option value="jianmu-expired">建木登录已过期</option>
+            <option value="provider-loading">首次读取模型提供商</option>
+            <option value="connection-loading">首次读取模型接入</option>
+            <option value="provider-read">无法读取本机模型提供商</option>
             <option value="models">没有模型列表</option>
             <option value="partial-models">部分协议获取模型失败</option>
             <option value="auth">模型认证失败</option>
@@ -160,13 +163,12 @@
         <section id="accounts" class="pane" aria-labelledby="accounts-title">
           <header class="pane-title">
             <h1 id="accounts-title">AI 提供商账户</h1>
-            <p>管理本机模型供应商及原有订阅账户。</p>
           </header>
           <section aria-labelledby="providers-title">
             <header class="group-title">
               <div>
-                <h2 id="providers-title">模型供应商</h2>
-                <p>同一把 API 密钥可以用于这个供应商的多种协议。</p>
+                <h2 id="providers-title">模型提供商</h2>
+                <p>配置 API 地址、密钥和可用模型</p>
               </div>
               <select id="add-provider" class="amc-icon-select" aria-label="添加模型供应商">
                 <button type="button">
@@ -188,95 +190,148 @@
                 <option value="custom">添加自定义供应商</option>
               </select>
             </header>
+            <div id="provider-read-recovery" class="actions" hidden>
+              <span id="provider-results-stale" class="tag">上次读取的结果</span>
+              <button id="retry-provider-read" class="btn btn-secondary" type="button">
+                重新读取
+              </button>
+            </div>
             <div id="providers" class="group"></div>
-            <form id="provider-form" class="group editor" hidden>
-              <h3 id="provider-form-title">添加模型供应商</h3>
-              <div class="fields">
-                <label class="field"
-                  >供应商名称 <input class="input" id="provider-name" required
-                /></label>
-                <label class="field"
-                  >API 密钥
-                  <span class="secret-field">
-                    <input class="input" id="provider-key" type="password" autocomplete="off" />
-                    <button
-                      id="toggle-provider-key"
-                      class="btn btn-secondary btn-icon"
-                      type="button"
-                      aria-label="显示 API 密钥"
-                      aria-pressed="false"
-                    >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        aria-hidden="true"
+            <div
+              id="provider-menu"
+              class="provider-menu"
+              popover
+              role="menu"
+              aria-label="提供商操作"
+            >
+              <button id="menu-edit-provider" type="button" class="btn btn-ghost" role="menuitem">
+                编辑
+              </button>
+              <button id="menu-delete-provider" type="button" class="btn btn-ghost" role="menuitem">
+                删除
+              </button>
+            </div>
+            <dialog id="provider-editor" aria-labelledby="provider-form-title">
+              <form id="provider-form" class="editor">
+                <header><h2 id="provider-form-title" tabindex="-1">添加模型提供商</h2></header>
+                <div class="editor-body">
+                  <div class="fields">
+                    <label class="field"
+                      >供应商名称 <input class="input" id="provider-name" required
+                    /></label>
+                    <label class="field"
+                      >API 密钥
+                      <span class="editor-input-action">
+                        <input class="input" id="provider-key" type="password" autocomplete="off" />
+                        <button
+                          id="toggle-provider-key"
+                          class="btn btn-secondary btn-icon"
+                          type="button"
+                          aria-label="显示 API 密钥"
+                          aria-pressed="false"
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                          >
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                            <circle cx="12" cy="12" r="3" />
+                            <path class="eye-slash" d="m3 3 18 18" hidden />
+                          </svg>
+                        </button>
+                      </span>
+                    </label>
+                  </div>
+                  <section class="protocol-config" aria-labelledby="protocol-config-title">
+                    <label id="protocol-config-title" for="protocol-base-url">Base URL</label>
+                    <div
+                      id="protocol-tabs"
+                      class="protocol-tabs"
+                      role="radiogroup"
+                      aria-label="供应商 API 协议"
+                    ></div>
+                    <div id="protocol-panel">
+                      <div class="field">
+                        <input
+                          id="protocol-base-url"
+                          class="input"
+                          type="url"
+                          placeholder="留空表示未配置此协议"
+                        />
+                      </div>
+                    </div>
+                  </section>
+                  <section class="supplier-models" aria-labelledby="supplier-models-title">
+                    <div class="group-title">
+                      <h3 id="supplier-models-title">供应商模型</h3>
+                      <div class="actions">
+                        <button id="test-provider-models" class="btn btn-secondary" type="button">
+                          测试模型
+                        </button>
+                        <button id="fetch-provider-models" class="btn btn-secondary" type="button">
+                          获取模型
+                        </button>
+                      </div>
+                    </div>
+                    <p id="provider-model-feedback" class="feedback" role="status" hidden></p>
+                    <div id="provider-models"></div>
+                    <hr class="manual-model-divider" />
+                    <div class="editor-input-action">
+                      <input
+                        id="manual-model"
+                        class="input model-id-label"
+                        aria-label="模型 ID"
+                        placeholder="手动输入模型 ID"
+                      />
+                      <button
+                        id="add-manual-model"
+                        class="btn btn-secondary btn-icon"
+                        type="button"
+                        aria-label="添加模型"
+                        title="添加模型"
                       >
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                        <circle cx="12" cy="12" r="3" />
-                        <path class="eye-slash" d="m3 3 18 18" hidden />
-                      </svg>
-                    </button>
-                  </span>
-                </label>
-              </div>
-              <section class="protocol-config" aria-labelledby="protocol-config-title">
-                <label id="protocol-config-title" for="protocol-base-url">Base URL</label>
-                <div
-                  id="protocol-tabs"
-                  class="protocol-tabs"
-                  role="radiogroup"
-                  aria-label="供应商 API 协议"
-                ></div>
-                <div id="protocol-panel">
-                  <div class="field">
-                    <input
-                      id="protocol-base-url"
-                      class="input"
-                      type="url"
-                      placeholder="留空表示未配置此协议"
-                    />
-                  </div>
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                        >
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    </div>
+                  </section>
+                  <p id="provider-error" class="error" role="alert" hidden></p>
                 </div>
-              </section>
-              <section class="supplier-models" aria-labelledby="supplier-models-title">
-                <div class="group-title">
-                  <h3 id="supplier-models-title">供应商模型</h3>
-                  <div class="actions">
-                    <button id="test-provider-models" class="btn btn-secondary" type="button">
-                      测试模型
-                    </button>
-                    <button id="fetch-provider-models" class="btn btn-secondary" type="button">
-                      获取模型
-                    </button>
-                  </div>
-                </div>
-                <p id="provider-model-feedback" class="feedback" role="status" hidden></p>
-                <div id="provider-models"></div>
-                <div class="model">
-                  <label class="field"
-                    >模型 ID<input id="manual-model" class="input" placeholder="手填模型 ID"
-                  /></label>
-                  <button id="add-manual-model" class="btn btn-secondary" type="button">
-                    添加模型
+                <footer class="actions">
+                  <button
+                    id="remove-provider-from-editor"
+                    class="btn btn-danger"
+                    type="button"
+                    hidden
+                  >
+                    移除
                   </button>
-                </div>
-              </section>
-              <p id="provider-error" class="error" role="alert" hidden></p>
-              <div class="actions">
-                <button id="cancel-provider" class="btn btn-secondary" type="button">取消</button>
-                <button class="btn btn-primary" type="submit">保存供应商</button>
-              </div>
-            </form>
+                  <button id="cancel-provider" class="btn btn-secondary" type="button">取消</button>
+                  <button class="btn btn-primary" type="submit">保存</button>
+                </footer>
+              </form>
+            </dialog>
           </section>
           <section aria-labelledby="accounts-context">
             <header class="group-title">
               <div>
-                <h2 id="accounts-context">订阅账户</h2>
-                <p>保留已有登录、切换和用量设置。</p>
+                <h2 id="accounts-context">AI 订阅账户</h2>
+                <p>登录或切换账户，查看用量并调整相关设置</p>
               </div>
             </header>
             <ul class="group context-list">

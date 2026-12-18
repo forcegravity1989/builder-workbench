@@ -4,8 +4,7 @@
 }
 
 .amc-panel-heading,
-.amc-model-heading,
-.amc-model-entry {
+.amc-model-heading {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -16,14 +15,18 @@
   justify-content: space-between;
 }
 
-.amc-model-heading > strong,
-.amc-model-entry > input {
+.amc-model-heading > strong {
   flex: 1;
   min-width: 0;
 }
 
+.amc-model-id {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .amc-panel-heading > button,
-.amc-model-entry > button,
 .amc-model-heading > .amc-actions {
   flex-shrink: 0;
 }
@@ -33,16 +36,61 @@
   flex-wrap: nowrap;
 }
 
-.amc-secret-field {
+.amc-input-with-action {
+  --amc-input-inset: 4px;
+  --amc-input-radius: var(--radius-md);
+  --amc-input-action-size: 28px;
   position: relative;
+  display: grid;
   min-width: 0;
 }
 
-.amc-secret-toggle {
+.amc-input-with-action > [data-slot='input'] {
+  padding-inline-end: calc(var(--amc-input-action-size) + 2 * var(--amc-input-inset));
+  border-radius: var(--amc-input-radius);
+}
+
+.amc-input-with-action > .amc-input-action {
   position: absolute;
-  inset-inline-end: 4px;
-  top: 50%;
-  transform: translateY(-50%);
+  inset-inline-end: var(--amc-input-inset);
+  inset-block: 0;
+  margin-block: auto;
+  inline-size: var(--amc-input-action-size);
+  block-size: var(--amc-input-action-size);
+  border-radius: max(0px, calc(var(--amc-input-radius) - var(--amc-input-inset)));
+}
+
+.amc-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+}
+
+.amc-provider-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.amc-provider-hit {
+  display: grid;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  min-width: 0;
+  align-items: center;
+  padding-block: 8px;
+  text-align: start;
+}
+
+.amc-provider-chevron {
+  grid-column: 3;
+}
+
+.amc-provider-links {
+  z-index: 1;
+  grid-area: 1 / 2;
+  display: flex;
+  padding-inline-end: 10px;
 }
 
 .amc-stack,
@@ -146,12 +194,22 @@
   overflow-wrap: anywhere;
 }
 
-.amc-form {
-  padding-block: 12px;
+.amc-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
 }
 
-.amc-form-actions {
-  justify-content: flex-end;
+.amc-editor-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  margin-inline: -4px;
+}
+
+.amc-editor-footer {
+  flex: none;
 }
 
 .amc-endpoint {

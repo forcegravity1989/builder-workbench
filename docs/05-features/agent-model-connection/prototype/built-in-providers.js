@@ -14,7 +14,7 @@ window.amcBuiltIns = (() => {
     expired: '建木登录已过期',
     unassigned: '当前账号未分配密钥',
     failed: '无法获取密钥',
-    ready: '已从建木取得密钥'
+    ready: 'API 密钥不可用'
   }
 
   function autoFirst(models) {
