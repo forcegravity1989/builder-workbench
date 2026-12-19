@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, Server } from 'lucide-react'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { Button } from '../../ui/button'
@@ -49,6 +49,10 @@ export function QuickCommandsToolbar({
     'auto.components.settings.QuickCommandsToolbar.searchLabel',
     'Search commands'
   )
+  // With a single host there is no dropdown, but the storage host still matters — show it so the
+  // "saved on this host" model stays discoverable.
+  const selectedHostOption =
+    hostOptions.find((host) => host.id === selectedHostId) ?? hostOptions[0]
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -97,6 +101,17 @@ export function QuickCommandsToolbar({
             ))}
           </SelectContent>
         </Select>
+      ) : selectedHostOption ? (
+        <div
+          className="flex items-center gap-1 text-xs text-muted-foreground"
+          title={t('auto.components.settings.QuickCommandsPane.89f7e57fcc', 'Saved on')}
+        >
+          <Server className="size-3.5" aria-hidden />
+          <span>{t('auto.components.settings.QuickCommandsPane.89f7e57fcc', 'Saved on')}</span>
+          <span className="max-w-40 truncate font-medium text-foreground">
+            {translateHostDisplayLabel(selectedHostOption)}
+          </span>
+        </div>
       ) : null}
 
       <Button
