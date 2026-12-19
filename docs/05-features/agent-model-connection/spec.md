@@ -47,8 +47,6 @@ Google Gemini 未配置。首次使用默认加入两家预设并尝试分别读
 
 ### 登录、取钥与失败恢复
 
-After this change, the account partition uses a new identifier. Existing sessions are not migrated or cleared; users must sign in again, and the previous partition data remains on disk.
-
 - 从「设置 → 初始设置 → 建木账户」登录。提供商行不重复提供登录按钮，建木账户页不提供「返回模型提供商」。建木复用 W3 的欢迎卡片、已登录账号卡片、网页快捷卡和退出确认，但账号会话彼此独立。已登录卡片展示头像、状态圆点、当前账号、「已登录」徽标和「退出登录」；「打开建木首页」重新确认该档案的登录，使用同一建木分区在内置窗口打开固定首页 `https://ai.maas.gts.huawei.com/axodendron/`。首页窗口限于建木路径，退出或切换档案时关闭；不使用 W3 或系统浏览器会话。「从系统浏览器复用登录」保持不可用；悬停或键盘聚焦时，Tooltip 说明应使用建木官方登录页。不读取 Chrome Cookie，也不把 Monica 的 W3 会话当作建木会话。
 - 「打开建木登录页」在当前档案的独立 Electron 分区访问 `https://ai.maas.gts.huawei.com/axodendron/login`。选择「使用华为 W3 登录」时，经华为官方登录页在原窗口继续，支持建木官方密码入口。窗口只允许建木路径和实际使用的华为 W3 登录来源，不打开弹出窗口，无 Node、应用桥接或表单抓取。密码只交给官方页面。关闭或取消不等于成功，以同一分区的 `GET /api/auth/me` 返回可识别用户为准。完全退出再启动 Monica 时，只在后台确认一次。切换设置页面不重新确认，也不弹进度提示。登录失效可重新登录，不强行续期。内网网关证书不被所有设备默认信任，建木分区的登录与取钥只对 `ai.maas.gts.huawei.com` 跳过 TLS 证书验证；华为 W3 登录及其他主机仍按默认校验。
 - 「建木账户」页显示当前档案在 Monica 主进程中的状态。冷启动确认尚未完成或失败时，显示「建木登录暂未确认」和「重试」，不展示上次的身份。主动登录等待、成功、失败、取消和退出仍用轻量通知；等待时可取消，失败或取消后可重新打开登录页。
