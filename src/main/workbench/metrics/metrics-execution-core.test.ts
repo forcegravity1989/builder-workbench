@@ -224,6 +224,27 @@ it('runs the collector in the fixed checkout with protocol env and discards it',
   })
   const worktrees = git(['worktree', 'list']).toString()
   expect(worktrees).not.toContain('.orca-preparing')
+
+  if (process.platform === 'win32') {
+    write(
+      '.bw/scripts/collect.py',
+      'import json, sys\nprint(json.dumps({"points": [{"day": "2026-09-21", "value": 42}]}))\n'
+    )
+    const pyCommit = commit('python3 collector')
+    const pyOutcome = await executeMetricCollection({
+      repoPath: root,
+      checkoutRoot: computeMetricsCheckoutRoot(root),
+      configurationCommit: pyCommit,
+      run: ['python3', '.bw/scripts/collect.py'],
+      args: ['--since', '2026-09-21', '--until', '2026-09-22', '--granularity', 'day'],
+      env: {},
+      timeoutMs: 60_000
+    })
+    expect(pyOutcome.code).toBe(0)
+    expect(JSON.parse(pyOutcome.stdout)).toEqual({
+      points: [{ day: '2026-09-21', value: 42 }]
+    })
+  }
 }, 60_000)
 
 it('reports a failing collector exit without inventing a reading', async () => {
@@ -256,6 +277,17 @@ it('reports a failing collector exit without inventing a reading', async () => {
   expect(collector?.attributes).not.toHaveProperty('stderr')
   const worktrees = git(['worktree', 'list']).toString()
   expect(worktrees).not.toContain('.orca-preparing')
+
+  const missingOutcome = await executeMetricCollection({
+    repoPath: root,
+    checkoutRoot: computeMetricsCheckoutRoot(root),
+    configurationCommit: failCommit,
+    run: ['bw-nonexistent-interpreter-xyz', '.bw/scripts/fail.js'],
+    args: [],
+    env: {},
+    timeoutMs: 60_000
+  })
+  expect(missingOutcome.code).toBe(process.platform === 'win32' ? 9009 : 127)
 }, 60_000)
 
 it('kills a hung collector at its timeout and still cleans the checkout up', async () => {
