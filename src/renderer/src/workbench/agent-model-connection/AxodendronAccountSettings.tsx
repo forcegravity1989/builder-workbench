@@ -6,14 +6,14 @@ import {
 } from '@/components/settings/accounts/AccountSessionCards'
 import { AccountSignedInCards } from '@/components/settings/accounts/AccountSignedInCards'
 import { Button } from '@/components/ui/button'
-import type { JianmuAccountStatus } from '../../../../shared/workbench/agent-model-connection'
+import type { AxodendronAccountStatus } from '../../../../shared/workbench/agent-model-connection'
 import { modelConnectionCall, notifyModelConnectionChange } from './model-connection-data'
 
-let accountStatus: JianmuAccountStatus | null = null
+let accountStatus: AxodendronAccountStatus | null = null
 let observingAccount = false
 const accountObservers = new Set<() => void>()
 
-function setStatus(value: JianmuAccountStatus): void {
+function setStatus(value: AxodendronAccountStatus): void {
   accountStatus = value
   for (const listener of accountObservers) {
     listener()
@@ -26,11 +26,11 @@ function subscribeToAccount(listener: () => void): () => void {
   if (api && !observingAccount) {
     observingAccount = true
     let receivedUpdate = false
-    api.onJianmuStatusChanged((next) => {
+    api.onAxodendronStatusChanged((next) => {
       receivedUpdate = true
       setStatus(next)
     })
-    void modelConnectionCall((api) => api.jianmuStatus()).then((result) => {
+    void modelConnectionCall((api) => api.axodendronStatus()).then((result) => {
       if (!receivedUpdate) {
         setStatus(result.ok ? result.value : { kind: 'unavailable' })
       }
@@ -41,7 +41,7 @@ function subscribeToAccount(listener: () => void): () => void {
   }
 }
 
-export function JianmuAccountSettings(): React.JSX.Element {
+export function AxodendronAccountSettings(): React.JSX.Element {
   const status = useSyncExternalStore(subscribeToAccount, () => accountStatus)
   const [waiting, setWaiting] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -56,7 +56,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
     }
     operation.current = true
     setRefreshing(true)
-    const result = await modelConnectionCall((api) => api.jianmuRefresh())
+    const result = await modelConnectionCall((api) => api.axodendronRefresh())
     if (result.ok) {
       setStatus(result.value)
     }
@@ -71,7 +71,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
     operation.current = true
     setWaiting(true)
     const id = toast.loading('等待建木确认登录…', { description: '请在建木官方页面完成登录。' })
-    const result = await modelConnectionCall((api) => api.jianmuSignIn())
+    const result = await modelConnectionCall((api) => api.axodendronSignIn())
     const next = result.ok ? result.value : { kind: 'unavailable' as const }
     if (next.kind === 'signed-in') {
       setStatus(next)
@@ -91,7 +91,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
 
   async function cancel(): Promise<void> {
     setCancelling(true)
-    const result = await modelConnectionCall((api) => api.jianmuCancelSignIn())
+    const result = await modelConnectionCall((api) => api.axodendronCancelSignIn())
     if (!result.ok) {
       setCancelling(false)
       toast.error('未能取消建木登录。', { description: '请重试，或关闭建木登录窗口。' })
@@ -105,7 +105,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
     operation.current = true
     setSigningOut(true)
     const id = toast.loading('正在退出建木…')
-    const result = await modelConnectionCall((api) => api.jianmuSignOut())
+    const result = await modelConnectionCall((api) => api.axodendronSignOut())
     if (result.ok) {
       setStatus(result.value)
       toast.success('已退出建木。', {
@@ -137,7 +137,7 @@ export function JianmuAccountSettings(): React.JSX.Element {
             opened: '已打开建木首页。',
             failed: '无法打开建木首页，请重试。',
             open: async () => {
-              const result = await modelConnectionCall((api) => api.jianmuOpenWeb())
+              const result = await modelConnectionCall((api) => api.axodendronOpenWeb())
               if (result.ok) {
                 if (result.value.ok) {
                   return undefined

@@ -101,11 +101,11 @@ export function ClaudeSetup({
     setPreview(undefined)
     setIndex(0)
     setVerified(false)
-    let status = read(await modelConnectionCall((api) => api.jianmuStatus()))
+    let status = read(await modelConnectionCall((api) => api.axodendronStatus()))
     if (status.kind !== 'signed-in') {
       setLogin(true)
       try {
-        status = read(await modelConnectionCall((api) => api.jianmuSignIn()))
+        status = read(await modelConnectionCall((api) => api.axodendronSignIn()))
       } finally {
         setLogin(false)
       }
@@ -273,7 +273,7 @@ export function ClaudeSetup({
           {login ? (
             <Button
               variant="outline"
-              onClick={() => void modelConnectionCall((api) => api.jianmuCancelSignIn())}
+              onClick={() => void modelConnectionCall((api) => api.axodendronCancelSignIn())}
             >
               取消登录
             </Button>

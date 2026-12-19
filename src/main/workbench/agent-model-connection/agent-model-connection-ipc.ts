@@ -17,7 +17,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import { mainWindowWebContents } from '../../window/app-window-registry'
 import { createModelConnections } from './connections'
 import { createBuiltInProviders } from './built-in-providers'
-import { createJianmuAccount } from './jianmu-account'
+import { createAxodendronAccount } from './axodendron-account'
 import { ModelConnectionFailure } from './native-transaction'
 import { createModelProviderStore, ProviderStoreError } from './provider-store'
 import { probeModelProvider } from './provider-probe'
@@ -63,20 +63,20 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
   let invalidateProviderKeys: (() => void) | undefined
-  const jianmu = createJianmuAccount(
+  const axodendron = createAxodendronAccount(
     () => invalidateProviderKeys?.(),
     (status) =>
       mainWindowWebContents()?.send(
-        'workbench:agent-model-connection:jianmu-status-changed',
+        'workbench:agent-model-connection:axodendron-status-changed',
         status
       )
   )
-  const builtIns = createBuiltInProviders(jianmu, providers, (id) => {
+  const builtIns = createBuiltInProviders(axodendron, providers, (id) => {
     mainWindowWebContents()?.send('workbench:agent-model-connection:provider-keys-changed', id)
   })
   invalidateProviderKeys = () => {
     builtIns.invalidate()
-    if (jianmu.snapshot().kind === 'signed-in') {
+    if (axodendron.snapshot().kind === 'signed-in') {
       void builtIns.warm(true).catch(() => undefined)
     }
   }
@@ -99,29 +99,29 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
     },
     'full'
   )
-  register('jianmu-open-web', z.undefined(), jianmu.openWeb)
-  register('jianmu-status', z.undefined(), async () => jianmu.snapshot(), 'full')
-  register('jianmu-refresh', z.undefined(), async () => {
-    const result = await jianmu.status()
+  register('axodendron-open-web', z.undefined(), axodendron.openWeb)
+  register('axodendron-status', z.undefined(), async () => axodendron.snapshot(), 'full')
+  register('axodendron-refresh', z.undefined(), async () => {
+    const result = await axodendron.status()
     if (result.kind === 'signed-in') {
       builtIns.invalidate()
       void builtIns.warm(true).catch(() => undefined)
     }
     return result
   })
-  register('jianmu-sign-in', z.undefined(), async () => {
-    const result = await jianmu.signIn()
+  register('axodendron-sign-in', z.undefined(), async () => {
+    const result = await axodendron.signIn()
     if (result.kind === 'signed-in') {
       builtIns.invalidate()
       void builtIns.warm(true).catch(() => undefined)
     }
     return result
   })
-  register('jianmu-cancel-sign-in', z.undefined(), async () => {
-    jianmu.cancelSignIn()
+  register('axodendron-cancel-sign-in', z.undefined(), async () => {
+    axodendron.cancelSignIn()
     return null
   })
-  register('jianmu-sign-out', z.undefined(), () => connections.transaction(jianmu.signOut))
+  register('axodendron-sign-out', z.undefined(), () => connections.transaction(axodendron.signOut))
   register('retry-provider-key', z.string().uuid(), async (id) => {
     await builtIns.retryKey(id)
     return null

@@ -20,11 +20,11 @@ Windows 隔离 Electron 本次核对了建木账户的共用卡片、在同一�
 
 [#344](https://github.com/forcegravity1989/builder-workbench/issues/344) 的[供应商管理与建木登录规格](spec.md#内置供应商与建木账户)和[增量原型](prototype.html)已由用户确认并落到本地产品代码。内置和自定义供应商共用列表和编辑器；内置项锁定名称、密钥和地址，可保留空目录、主动获取、删除和重新添加。建木从「初始设置」进入，复用 W3 的账户界面但隔离会话；没有受支持的系统浏览器交接，复用入口不可用。
 
-建木 W3 登录在 Windows Electron 中已从同一内置窗口打开华为官方登录表单；未使用真实账号完成认证、回跳或取钥。已核对系统浏览器复用按钮的悬停及键盘 Tooltip、等待与取消 Toast、取消后重试，以及移除「返回模型供应商」。Windows 开发窗口三次重开建木账户，登录状态读回后均无残留的「正在确认建木登录…」Toast。登录成功、退出和打开失败使用受控响应验证；不是实际账号验收。临时证据在 `.bw/runtime/verification/issue-344/jianmu-login/`，未新增常驻 E2E。
+建木 W3 登录在 Windows Electron 中已从同一内置窗口打开华为官方登录表单；未使用真实账号完成认证、回跳或取钥。已核对系统浏览器复用按钮的悬停及键盘 Tooltip、等待与取消 Toast、取消后重试，以及移除「返回模型供应商」。Windows 开发窗口三次重开建木账户，登录状态读回后均无残留的「正在确认建木登录…」Toast。登录成功、退出和打开失败使用受控响应验证；不是实际账号验收。临时证据在 `.bw/runtime/verification/issue-344/axodendron-login/`，未新增常驻 E2E。
 
 此前的供应商管理验证在隔离 Windows Electron 中核对锁定字段、空目录、主动合并、分组 Select 键盘添加、自定义供应商保存，以及代理下拉中的 MaaS／自定义图标。Claude 接入测试目录的首个兼容模型后，独立读回它的本机配置并确认没有写入 API 密钥；仍被引用的内置项不显示删除，直接请求删除也被主进程阻止。内置目录使用测试数据，未实际向模型推理端点发请求。两个独立进程使用同一私有文件核对空目录与删除状态跨重启、按预设重新获取、不恢复旧编辑，以及固定端点与凭据隔离。真实建木访问两次均被 `ERR_CERT_AUTHORITY_INVALID` 拒绝，界面显示证书说明与重试，无绕过入口；未输入或使用真实凭据。证据在 `.bw/runtime/verification/issue-344/provider-management/`。Node 和 renderer 类型检查、改动 lint、国际化、行数门禁、叠层 Vitest（63 个文件、209 例）及 W3／浏览器证书相关 Vitest（8 个文件、13 例）通过，未新增永久用例。受信环境登录、本人取钥和四个真实 CLI 会话仍待验；没有独立检视通过结论。本轮仅本地交付。
 
-此前只读版增量证据可用于比对，不代替当前行为：Windows Electron 读到了 AI PDU Coding 的公开目录，经本机 HTTP 端点核对匿名发现、Auto 置顶、自定义供应商保存和隔离文件读回；另有 Claude 接入和恢复、OpenCode 两版字段生成及带鉴权目录回退协议的隔离证据。旧报告在 `.bw/runtime/verification/issue-344/jianmu/`。
+此前只读版增量证据可用于比对，不代替当前行为：Windows Electron 读到了 AI PDU Coding 的公开目录，经本机 HTTP 端点核对匿名发现、Auto 置顶、自定义供应商保存和隔离文件读回；另有 Claude 接入和恢复、OpenCode 两版字段生成及带鉴权目录回退协议的隔离证据。旧报告在 `.bw/runtime/verification/issue-344/axodendron/`。
 
 用户于 2026-12-14 确认本特性的意图、规格和原型，并完成实施前最终对齐：管理 Monica 的本机原生配置，保存与会话生效分开，覆盖 Claude、两版 OpenCode 和 DeepSeek；安装与版本识别、字段级恢复、共同配置及 DeepSeek 依赖保护保留。交付仅本地，不推送、不修改个人配置、不合入、不关闭 Issue；仓外 plan 不分发为产品文档。
 

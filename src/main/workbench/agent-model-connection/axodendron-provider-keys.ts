@@ -5,7 +5,7 @@ import {
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
 import { maskProviderKey, type ProviderKeyHint } from '../../../shared/workbench/provider-key-mask'
-import type { createJianmuAccount } from './jianmu-account'
+import type { createAxodendronAccount } from './axodendron-account'
 
 const safeId = lazyZodSchema(() => z.string().regex(/^[a-z0-9_-]{1,128}$/iu))
 const Slot = lazyZodSchema(() => z.object({ id: safeId, credential_api_cluster: z.string() }))
@@ -23,12 +23,12 @@ const ChannelName = lazyZodSchema(() => Channel.pick({ channel_name: true }))
 type Status = NonNullable<ProviderSummary['builtIn']>
 type Missing = Exclude<Status, 'ready' | 'pending'>
 type Provider = { id: string; name: string; clusters: readonly string[] }
-export type JianmuProviderKey = {
+export type AxodendronProviderKey = {
   status: Status
   key: string | null
   keyHint: ProviderKeyHint | null
 }
-const noKey = (status: Exclude<Status, 'ready'>): JianmuProviderKey => ({
+const noKey = (status: Exclude<Status, 'ready'>): AxodendronProviderKey => ({
   status,
   key: null,
   keyHint: null
@@ -36,7 +36,7 @@ const noKey = (status: Exclude<Status, 'ready'>): JianmuProviderKey => ({
 
 type ListingSnapshot = { owner: number } & ({ kind: 'listed'; body: unknown } | { kind: Missing })
 
-export function selectJianmuSlot(data: unknown, name: string, clusters: readonly string[]) {
+export function selectAxodendronSlot(data: unknown, name: string, clusters: readonly string[]) {
   const parsed = Listing.safeParse(data)
   if (!parsed.success) {
     return { kind: 'failed' } as const
@@ -69,14 +69,14 @@ export function selectJianmuSlot(data: unknown, name: string, clusters: readonly
   return { kind: 'unassigned' } as const
 }
 
-export function createJianmuProviderKeys(
+export function createAxodendronProviderKeys(
   account: Pick<
-    ReturnType<typeof createJianmuAccount>,
+    ReturnType<typeof createAxodendronAccount>,
     'generation' | 'status' | 'snapshot' | 'request' | 'markExpired'
   >,
   changed: (id: string | null) => void
 ) {
-  const records = new Map<string, { owner: number; value: JianmuProviderKey }>()
+  const records = new Map<string, { owner: number; value: AxodendronProviderKey }>()
   const pending = new Map<string, Promise<void>>()
   let listing: Promise<ListingSnapshot> | undefined
 
@@ -117,14 +117,14 @@ export function createJianmuProviderKeys(
   async function readKey(
     provider: Provider,
     snapshot: ListingSnapshot
-  ): Promise<JianmuProviderKey> {
+  ): Promise<AxodendronProviderKey> {
     if (snapshot.kind !== 'listed') {
       return noKey(snapshot.kind)
     }
     if (snapshot.owner !== account.generation()) {
       return noKey('signed-out')
     }
-    const selected = selectJianmuSlot(snapshot.body, provider.name, provider.clusters)
+    const selected = selectAxodendronSlot(snapshot.body, provider.name, provider.clusters)
     if (selected.kind !== 'ready') {
       return noKey(selected.kind)
     }
@@ -150,7 +150,7 @@ export function createJianmuProviderKeys(
     return undefined
   }
 
-  function current(id: string): JianmuProviderKey {
+  function current(id: string): AxodendronProviderKey {
     const record = prepared(id)
     if (record) {
       return record.value
