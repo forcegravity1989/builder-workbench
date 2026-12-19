@@ -8,8 +8,11 @@ import {
   type ProviderProbeResult,
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
-import type { createJianmuAccount } from './jianmu-account'
-import { createJianmuProviderKeys, type JianmuProviderKey } from './jianmu-provider-keys'
+import type { createAxodendronAccount } from './axodendron-account'
+import {
+  createAxodendronProviderKeys,
+  type AxodendronProviderKey
+} from './axodendron-provider-keys'
 import { probeModelEndpoint } from './provider-probe'
 import {
   ProviderStoreError,
@@ -61,7 +64,7 @@ function endpointsFor(
 function summarize(
   spec: BuiltIn,
   entry: StoredBuiltIn,
-  credential: JianmuProviderKey
+  credential: AxodendronProviderKey
 ): ProviderSummary {
   const catalog = entry.catalog ?? []
   return {
@@ -77,11 +80,11 @@ function summarize(
 }
 
 export function createBuiltInProviders(
-  account: ReturnType<typeof createJianmuAccount>,
+  account: ReturnType<typeof createAxodendronAccount>,
   store: ReturnType<typeof createModelProviderStore>,
   changed: (id: string | null) => void
 ) {
-  const keys = createJianmuProviderKeys(account, changed)
+  const keys = createAxodendronProviderKeys(account, changed)
   let initializing: Promise<StoredBuiltIn[]> | undefined
   const find = (id: string) => specs.find((spec) => spec.id === id)
 

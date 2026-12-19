@@ -95,12 +95,12 @@
           >模拟状态
           <select id="fault">
             <option value="">无</option>
-            <option value="jianmu-unavailable">启动时无法确认建木登录</option>
-            <option value="jianmu-login">建木登录失败</option>
-            <option value="jianmu-no-slot">建木未给 GTS 专业智能体分配密钥</option>
-            <option value="jianmu-key-slow">GTS 专业智能体的密钥尚在读取</option>
-            <option value="jianmu-key">无法读取 GTS 专业智能体的密钥</option>
-            <option value="jianmu-expired">建木登录已过期</option>
+            <option value="axodendron-unavailable">启动时无法确认建木登录</option>
+            <option value="axodendron-login">建木登录失败</option>
+            <option value="axodendron-no-slot">建木未给 GTS 专业智能体分配密钥</option>
+            <option value="axodendron-key-slow">GTS 专业智能体的密钥尚在读取</option>
+            <option value="axodendron-key">无法读取 GTS 专业智能体的密钥</option>
+            <option value="axodendron-expired">建木登录已过期</option>
             <option value="provider-loading">首次读取模型提供商</option>
             <option value="connection-loading">首次读取模型接入</option>
             <option value="provider-read">无法读取本机模型提供商</option>
@@ -133,7 +133,7 @@
         <strong>设置</strong>
         <p>初始设置</p>
         <span class="inactive">W3 账户</span>
-        <button id="nav-jianmu" type="button" class="btn btn-ghost" aria-controls="jianmu">
+        <button id="nav-axodendron" type="button" class="btn btn-ghost" aria-controls="axodendron">
           建木账户
         </button>
         <p>AI 能力</p>
@@ -159,12 +159,12 @@
           >
           <span class="tag">本机</span>
         </div>
-        <section id="jianmu" class="pane" aria-labelledby="jianmu-title" hidden>
+        <section id="axodendron" class="pane" aria-labelledby="axodendron-title" hidden>
           <header class="pane-title">
-            <h1 id="jianmu-title">建木账户</h1>
+            <h1 id="axodendron-title">建木账户</h1>
             <p>登录后自动读取你的内置供应商密钥。</p>
           </header>
-          <div class="group jianmu-card" id="jianmu-card"></div>
+          <div class="group axodendron-card" id="axodendron-card"></div>
         </section>
         <section id="accounts" class="pane" aria-labelledby="accounts-title">
           <header class="pane-title">
@@ -434,26 +434,26 @@
       </main>
     </div>
 
-    <dialog id="jianmu-login" aria-labelledby="jianmu-login-title">
+    <dialog id="axodendron-login" aria-labelledby="axodendron-login-title">
       <div class="dialog-frame">
-        <h2 id="jianmu-login-title">建木网页登录</h2>
+        <h2 id="axodendron-login-title">建木网页登录</h2>
         <p class="config-path">https://ai.maas.gts.huawei.com/axodendron/login</p>
-        <p id="jianmu-login-description">
+        <p id="axodendron-login-description">
           演示窗口不接收账号密码。正式使用时在建木官方页面完成登录。
         </p>
         <div class="actions">
-          <button id="cancel-jianmu-login" class="btn btn-secondary" type="button" autofocus>
+          <button id="cancel-axodendron-login" class="btn btn-secondary" type="button" autofocus>
             取消
           </button>
-          <button id="complete-jianmu-login" class="btn btn-primary" type="button">
+          <button id="complete-axodendron-login" class="btn btn-primary" type="button">
             模拟登录结果
           </button>
         </div>
       </div>
     </dialog>
-    <dialog id="jianmu-home" aria-labelledby="jianmu-home-title">
+    <dialog id="axodendron-home" aria-labelledby="axodendron-home-title">
       <div class="dialog-frame">
-        <h2 id="jianmu-home-title">建木首页</h2>
+        <h2 id="axodendron-home-title">建木首页</h2>
         <p class="config-path">https://ai.maas.gts.huawei.com/axodendron/</p>
         <p>内置窗口演示，不访问官网或复用真实会话。</p>
         <form method="dialog" class="actions">
@@ -461,15 +461,15 @@
         </form>
       </div>
     </dialog>
-    <dialog id="jianmu-logout" aria-labelledby="jianmu-logout-title">
+    <dialog id="axodendron-logout" aria-labelledby="axodendron-logout-title">
       <div class="dialog-frame">
-        <h2 id="jianmu-logout-title">退出建木登录？</h2>
+        <h2 id="axodendron-logout-title">退出建木登录？</h2>
         <p>只退出此 Monica 档案的建木账户，不修改已经接入的代理。</p>
         <div class="actions">
-          <button id="cancel-jianmu-logout" class="btn btn-secondary" type="button" autofocus>
+          <button id="cancel-axodendron-logout" class="btn btn-secondary" type="button" autofocus>
             取消
           </button>
-          <button id="complete-jianmu-logout" class="btn btn-primary" type="button">
+          <button id="complete-axodendron-logout" class="btn btn-primary" type="button">
             退出登录
           </button>
         </div>

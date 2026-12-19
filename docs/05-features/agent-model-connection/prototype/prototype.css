@@ -238,7 +238,7 @@ summary {
     height: 100%;
   }
 }
-.jianmu-card {
+.axodendron-card {
   width: min(100%, 520px);
   margin-inline: auto;
   display: grid;
@@ -256,27 +256,27 @@ summary {
   font-size: 11px;
   white-space: nowrap;
 }
-.jianmu-card.jianmu-signed-in {
+.axodendron-card.axodendron-signed-in {
   gap: 12px;
   padding: 0;
   justify-items: stretch;
   text-align: left;
 }
-.jianmu-identity,
-.jianmu-shortcut {
+.axodendron-identity,
+.axodendron-shortcut {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 16px;
   box-shadow: var(--shadow-xs);
 }
-.jianmu-identity {
+.axodendron-identity {
   flex-wrap: wrap;
 }
-.jianmu-identity button {
+.axodendron-identity button {
   margin-inline-start: auto;
 }
-.jianmu-avatar {
+.axodendron-avatar {
   position: relative;
   display: grid;
   flex: none;
@@ -289,7 +289,7 @@ summary {
   font-size: 18px;
   font-weight: 600;
 }
-.jianmu-avatar::after {
+.axodendron-avatar::after {
   position: absolute;
   inset: auto 0 0 auto;
   width: 14px;
@@ -299,7 +299,7 @@ summary {
   background: var(--status-success);
   content: '';
 }
-.jianmu-signed-in-badge {
+.axodendron-signed-in-badge {
   flex: none;
   border: 1px solid var(--status-success-border);
   border-radius: 999px;
@@ -308,60 +308,60 @@ summary {
   color: var(--status-success);
   font-size: 11px;
 }
-.jianmu-shortcut {
+.axodendron-shortcut {
   font: inherit;
   color: var(--foreground);
   text-align: left;
   cursor: pointer;
 }
-.jianmu-shortcut:hover {
+.axodendron-shortcut:hover {
   background: var(--accent);
 }
-.jianmu-shortcut .jianmu-icon {
+.axodendron-shortcut .axodendron-icon {
   width: 40px;
   height: 40px;
   flex: none;
   border-radius: var(--radius-md);
 }
-.jianmu-shortcut-copy {
+.axodendron-shortcut-copy {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.jianmu-shortcut-copy span {
+.axodendron-shortcut-copy span {
   color: var(--muted-foreground);
   font-size: 12px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.jianmu-card h3 {
+.axodendron-card h3 {
   font-size: 18px;
 }
-.jianmu-card .actions {
+.axodendron-card .actions {
   flex-direction: column;
   justify-content: center;
 }
-.jianmu-reuse[aria-disabled='true'] {
+.axodendron-reuse[aria-disabled='true'] {
   position: relative;
   color: color-mix(in srgb, var(--primary-foreground) 70%, var(--primary));
   cursor: default;
 }
-.jianmu-reuse .tip {
+.axodendron-reuse .tip {
   inset-inline: 0;
   white-space: normal;
 }
-.jianmu-reuse:is(:hover, :focus-visible) .tip {
+.axodendron-reuse:is(:hover, :focus-visible) .tip {
   display: block;
 }
-#jianmu-login {
+#axodendron-login {
   position: fixed;
   inset: 16px 16px auto auto;
   z-index: 1;
   width: min(420px, calc(100% - 32px));
   margin: 0;
 }
-.jianmu-icon {
+.axodendron-icon {
   width: 56px;
   height: 56px;
   display: grid;

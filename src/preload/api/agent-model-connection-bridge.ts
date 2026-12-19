@@ -13,11 +13,13 @@ export const agentModelConnectionApi = {
       ipcRenderer.removeListener(channel, handler)
     }
   },
-  jianmuOpenWeb: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-open-web'),
-  jianmuStatus: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-status'),
-  jianmuRefresh: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-refresh'),
-  onJianmuStatusChanged: (listener) => {
-    const channel = 'workbench:agent-model-connection:jianmu-status-changed'
+  axodendronOpenWeb: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-open-web'),
+  axodendronStatus: () => ipcRenderer.invoke('workbench:agent-model-connection:axodendron-status'),
+  axodendronRefresh: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-refresh'),
+  onAxodendronStatusChanged: (listener) => {
+    const channel = 'workbench:agent-model-connection:axodendron-status-changed'
     const handler = (
       _event: Electron.IpcRendererEvent,
       status: Parameters<typeof listener>[0]
@@ -27,10 +29,11 @@ export const agentModelConnectionApi = {
       ipcRenderer.removeListener(channel, handler)
     }
   },
-  jianmuSignIn: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-sign-in'),
-  jianmuCancelSignIn: () =>
-    ipcRenderer.invoke('workbench:agent-model-connection:jianmu-cancel-sign-in'),
-  jianmuSignOut: () => ipcRenderer.invoke('workbench:agent-model-connection:jianmu-sign-out'),
+  axodendronSignIn: () => ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-in'),
+  axodendronCancelSignIn: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-cancel-sign-in'),
+  axodendronSignOut: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-out'),
   addBuiltIn: (id) => ipcRenderer.invoke('workbench:agent-model-connection:add-built-in', id),
   saveBuiltIn: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:save-built-in', input),

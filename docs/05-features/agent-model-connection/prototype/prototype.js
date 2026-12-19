@@ -6,12 +6,12 @@ const {
   builtInDefinitions,
   credentialLabels,
   defaultBuiltIn,
-  finishJianmuLogin,
+  finishAxodendronLogin,
   fixtureBuiltInModels,
   listedProviders,
   providerIcon,
   providerOption,
-  renderJianmu,
+  renderAxodendron,
   updateAddProviderSelect
 } = window.amcBuiltIns
 
@@ -131,16 +131,18 @@ function notify(text, duration = 2400) {
 }
 
 function go(page, focus = true) {
-  for (const id of ['accounts', 'agents', 'jianmu']) {
+  for (const id of ['accounts', 'agents', 'axodendron']) {
     $(id).hidden = page !== id
     $(`nav-${id}`).removeAttribute('aria-current')
   }
-  $('crumb').textContent = { accounts: 'AI 提供商账户', agents: '代理', jianmu: '建木账户' }[page]
+  $('crumb').textContent = { accounts: 'AI 提供商账户', agents: '代理', axodendron: '建木账户' }[
+    page
+  ]
   $(`nav-${page}`).setAttribute('aria-current', 'page')
   if (page === 'accounts') {
     renderProviders()
-  } else if (page === 'jianmu') {
-    renderJianmu()
+  } else if (page === 'axodendron') {
+    renderAxodendron()
   } else {
     renderAgents()
     if (returnAgent) {
@@ -610,7 +612,7 @@ function readDemoGtsKey(delay, shouldRestoreFocus = false) {
       return
     }
     pendingGtsRead = undefined
-    if (['jianmu-key-slow', 'jianmu-key'].includes($('fault').value)) {
+    if (['axodendron-key-slow', 'axodendron-key'].includes($('fault').value)) {
       const restoreFocus = shouldRestoreFocus && document.activeElement === document.body
       $('fault').value = ''
       renderProviders()
@@ -1239,13 +1241,13 @@ function reset() {
   pendingManualKeys.clear()
   pendingGtsRead = undefined
   const keyScenario = $('scenario').value === 'provider-keys'
-  if ($('jianmu-login').open) {
-    $('jianmu-login').close()
+  if ($('axodendron-login').open) {
+    $('axodendron-login').close()
   }
-  if ($('jianmu-logout').open) {
-    $('jianmu-logout').close()
+  if ($('axodendron-logout').open) {
+    $('axodendron-logout').close()
   }
-  jianmuAccount = keyScenario ? 'signed-in' : 'signed-out'
+  axodendronAccount = keyScenario ? 'signed-in' : 'signed-out'
   providers = builtInDefinitions.map(defaultBuiltIn)
   connections = {}
   nativeDocuments = {}
@@ -1334,34 +1336,34 @@ function reset() {
 
 $('nav-agents').onclick = () => go('agents')
 $('nav-accounts').onclick = () => go('accounts')
-$('nav-jianmu').onclick = () => go('jianmu')
-$('cancel-jianmu-login').onclick = () => finishJianmuLogin('已取消登录。')
-$('jianmu-login').onkeydown = (event) => {
+$('nav-axodendron').onclick = () => go('axodendron')
+$('cancel-axodendron-login').onclick = () => finishAxodendronLogin('已取消登录。')
+$('axodendron-login').onkeydown = (event) => {
   if (event.key === 'Escape') {
-    finishJianmuLogin('已取消登录。')
+    finishAxodendronLogin('已取消登录。')
   }
 }
-$('complete-jianmu-login').onclick = () => {
-  if ($('fault').value === 'jianmu-login') {
-    finishJianmuLogin('未能登录建木。请重新打开建木登录页重试。')
+$('complete-axodendron-login').onclick = () => {
+  if ($('fault').value === 'axodendron-login') {
+    finishAxodendronLogin('未能登录建木。请重新打开建木登录页重试。')
     return
   }
-  jianmuAccount = 'signed-in'
-  if ($('fault').value === 'jianmu-key-slow') {
+  axodendronAccount = 'signed-in'
+  if ($('fault').value === 'axodendron-key-slow') {
     readDemoGtsKey(4500)
   }
-  if ($('fault').value === 'jianmu-expired') {
+  if ($('fault').value === 'axodendron-expired') {
     $('fault').value = ''
   }
-  finishJianmuLogin('已登录建木。')
+  finishAxodendronLogin('已登录建木。')
 }
-$('cancel-jianmu-logout').onclick = () => $('jianmu-logout').close()
-$('complete-jianmu-logout').onclick = () => {
-  jianmuAccount = 'signed-out'
+$('cancel-axodendron-logout').onclick = () => $('axodendron-logout').close()
+$('complete-axodendron-logout').onclick = () => {
+  axodendronAccount = 'signed-out'
   pendingGtsRead = undefined
-  $('jianmu-logout').close()
-  renderJianmu()
-  $('jianmu-card').querySelector('button:not([aria-disabled])')?.focus()
+  $('axodendron-logout').close()
+  renderAxodendron()
+  $('axodendron-card').querySelector('button:not([aria-disabled])')?.focus()
   notify('已退出建木。已接入的代理未改动，可到代理页解除或重新接入。')
 }
 $('add-provider').onchange = () => {
@@ -1635,20 +1637,20 @@ $('retry-provider-read').onclick = () => {
 }
 $('fault').onchange = () => {
   pendingGtsRead = undefined
-  if ($('fault').value === 'jianmu-key-slow' && jianmuAccount === 'signed-in') {
+  if ($('fault').value === 'axodendron-key-slow' && axodendronAccount === 'signed-in') {
     readDemoGtsKey(4500)
   }
   if ($('fault').value === 'provider-read' && !$('accounts').hidden) {
     notify('无法读取本机模型提供商，请重新读取。')
   }
-  if ($('fault').value === 'jianmu-expired' && jianmuAccount === 'signed-in') {
-    jianmuAccount = 'expired'
-    if (!$('jianmu').hidden) {
+  if ($('fault').value === 'axodendron-expired' && axodendronAccount === 'signed-in') {
+    axodendronAccount = 'expired'
+    if (!$('axodendron').hidden) {
       notify('建木登录已过期，请重新登录。')
     }
   }
-  if (!$('jianmu').hidden) {
-    renderJianmu()
+  if (!$('axodendron').hidden) {
+    renderAxodendron()
   }
   renderProviders()
   renderAgents()

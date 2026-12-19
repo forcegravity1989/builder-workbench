@@ -369,12 +369,12 @@ export type ModelConnectionOverview = {
   connectionIssues: Partial<Record<ModelConnectionAgent, 'conflict' | 'credential' | 'unknown'>>
 }
 
-export type JianmuAccountStatus =
+export type AxodendronAccountStatus =
   | { kind: 'signed-in'; name: string }
   | { kind: 'signed-out'; expired?: true }
   | { kind: 'cancelled' | 'unavailable' }
 
-export type JianmuOpenWebResult =
+export type AxodendronOpenWebResult =
   | { ok: true }
   | { ok: false; reason: 'not-signed-in' | 'open-failed' }
 
@@ -384,13 +384,13 @@ export type PreparedProviderKey = {
 }
 
 export type ModelConnectionApi = {
-  jianmuOpenWeb(): Promise<ModelConnectionResult<JianmuOpenWebResult>>
-  jianmuStatus(): Promise<ModelConnectionResult<JianmuAccountStatus>>
-  jianmuRefresh(): Promise<ModelConnectionResult<JianmuAccountStatus>>
-  onJianmuStatusChanged(listener: (status: JianmuAccountStatus) => void): () => void
-  jianmuSignIn(): Promise<ModelConnectionResult<JianmuAccountStatus>>
-  jianmuCancelSignIn(): Promise<ModelConnectionResult<null>>
-  jianmuSignOut(): Promise<ModelConnectionResult<JianmuAccountStatus>>
+  axodendronOpenWeb(): Promise<ModelConnectionResult<AxodendronOpenWebResult>>
+  axodendronStatus(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
+  axodendronRefresh(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
+  onAxodendronStatusChanged(listener: (status: AxodendronAccountStatus) => void): () => void
+  axodendronSignIn(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
+  axodendronCancelSignIn(): Promise<ModelConnectionResult<null>>
+  axodendronSignOut(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   addBuiltIn(id: string): Promise<ModelConnectionResult<ProviderSummary>>
   saveBuiltIn(input: BuiltInProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
   list(

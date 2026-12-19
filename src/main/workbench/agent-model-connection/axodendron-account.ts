@@ -7,14 +7,14 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import type {
-  JianmuAccountStatus,
-  JianmuOpenWebResult
+  AxodendronAccountStatus,
+  AxodendronOpenWebResult
 } from '../../../shared/workbench/agent-model-connection'
 
 const BASE = 'https://ai.maas.gts.huawei.com/axodendron'
 const ORIGIN = new URL(BASE).origin
 const HOST = new URL(BASE).hostname
-const PARTITION = 'persist:monica-jianmu-account'
+const PARTITION = 'persist:monica-axodendron-account'
 const W3_SIGN_IN_ORIGINS = new Set(['https://uniportal.huawei.com', 'https://login.huawei.com'])
 const IdentitySchema = lazyZodSchema(() =>
   z.object({
@@ -28,7 +28,7 @@ const IdentitySchema = lazyZodSchema(() =>
 type Identity = z.infer<typeof IdentitySchema>['user']
 type Response = { status: number; body?: unknown }
 
-function isJianmuUrl(target: URL): boolean {
+function isAxodendronUrl(target: URL): boolean {
   return (
     target.origin === ORIGIN &&
     !target.username &&
@@ -46,7 +46,7 @@ function isSignInNavigation(url: string): boolean {
     target.protocol === 'https:' &&
     !target.username &&
     !target.password &&
-    (isJianmuUrl(target) || W3_SIGN_IN_ORIGINS.has(target.origin))
+    (isAxodendronUrl(target) || W3_SIGN_IN_ORIGINS.has(target.origin))
   )
 }
 
@@ -75,29 +75,29 @@ function createAccountWindow(partition: Session, title: string, allows: (url: st
   return accountWindow
 }
 
-export function createJianmuAccount(
+export function createAxodendronAccount(
   onIdentityInvalidated?: () => void,
-  onStatusChanged?: (status: JianmuAccountStatus) => void
+  onStatusChanged?: (status: AxodendronAccountStatus) => void
 ) {
   let profileId: string | undefined
   let accountSession: Session | undefined
   let window: BrowserWindow | undefined
   let generation = 0
   let identity: Identity | undefined
-  let lastStatus: JianmuAccountStatus = { kind: 'unavailable' }
+  let lastStatus: AxodendronAccountStatus = { kind: 'unavailable' }
   let expired = false
-  let checking: Promise<JianmuAccountStatus> | undefined
+  let checking: Promise<AxodendronAccountStatus> | undefined
   const clearing = new Set<Session>()
   const webWindows = new Set<BrowserWindow>()
 
-  function publishStatus(value: JianmuAccountStatus): void {
+  function publishStatus(value: AxodendronAccountStatus): void {
     if (JSON.stringify(value) !== JSON.stringify(lastStatus)) {
       lastStatus = value
       onStatusChanged?.(value)
     }
   }
 
-  function snapshot(): JianmuAccountStatus {
+  function snapshot(): AxodendronAccountStatus {
     activePartition()
     return lastStatus
   }
@@ -159,7 +159,7 @@ export function createJianmuAccount(
 
   async function request(path: string, partition = activePartition()): Promise<Response> {
     const url = new URL(`${BASE}${path}`)
-    if (!isJianmuUrl(url)) {
+    if (!isAxodendronUrl(url)) {
       return { status: 0 }
     }
     try {
@@ -185,7 +185,7 @@ export function createJianmuAccount(
     }
   }
 
-  function status(): Promise<JianmuAccountStatus> {
+  function status(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
     if (!checking) {
       const pending = readStatus(partition).finally(() => {
@@ -198,7 +198,7 @@ export function createJianmuAccount(
     return checking
   }
 
-  async function readStatus(partition: Session): Promise<JianmuAccountStatus> {
+  async function readStatus(partition: Session): Promise<AxodendronAccountStatus> {
     if (clearing.has(partition)) {
       return { kind: 'signed-out' }
     }
@@ -218,7 +218,7 @@ export function createJianmuAccount(
     const previous = identity
     identity = current
     expired = !current && (expired || !!previous)
-    const next: JianmuAccountStatus = current
+    const next: AxodendronAccountStatus = current
       ? { kind: 'signed-in', name: current.display_name || current.username }
       : { kind: 'signed-out', ...(expired ? { expired: true } : {}) }
     if (previous?.id !== current?.id) {
@@ -232,7 +232,7 @@ export function createJianmuAccount(
     return next
   }
 
-  async function signIn(): Promise<JianmuAccountStatus> {
+  async function signIn(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
     if (clearing.has(partition)) {
       return { kind: 'unavailable' }
@@ -271,7 +271,7 @@ export function createJianmuAccount(
     }
   }
 
-  async function openWeb(): Promise<JianmuOpenWebResult> {
+  async function openWeb(): Promise<AxodendronOpenWebResult> {
     const partition = activePartition()
     const current = await status()
     if (
@@ -287,7 +287,7 @@ export function createJianmuAccount(
     const shortcut = createAccountWindow(
       partition,
       '建木',
-      (url) => URL.canParse(url) && isJianmuUrl(new URL(url))
+      (url) => URL.canParse(url) && isAxodendronUrl(new URL(url))
     )
     webWindows.add(shortcut)
     shortcut.once('closed', () => webWindows.delete(shortcut))
@@ -309,7 +309,7 @@ export function createJianmuAccount(
     }
   }
 
-  async function signOut(): Promise<JianmuAccountStatus> {
+  async function signOut(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
     clearing.add(partition)
     generation++
