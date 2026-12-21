@@ -1,3 +1,4 @@
+import { setTimeout as scheduleTimeout } from 'node:timers'
 import { session } from 'electron'
 import type { InternalAccountLinkStatus } from '../../../shared/workbench/internal-account-link'
 import { prepareW3AccountLink } from '../../ipc/w3-account-ipc'
@@ -48,7 +49,24 @@ export function createInternalAccountLink(
     }
     const run = new AbortController()
     attempt = run
-    const timer = setInterval(refreshOwner, 250)
+    // Why: a profile switch must abort this attempt while it awaits, but the
+    // profile store has no change event. Back off and stop with the attempt.
+    let watchDelay = 250
+    let profileWatch: ReturnType<typeof scheduleTimeout> | undefined
+    const watchProfile = () => {
+      if (run.signal.aborted || attempt !== run) {
+        return
+      }
+      refreshOwner()
+      if (run.signal.aborted) {
+        return
+      }
+      watchDelay = Math.min(watchDelay * 2, 2_000)
+      profileWatch = scheduleTimeout(watchProfile, watchDelay)
+      profileWatch.unref()
+    }
+    profileWatch = scheduleTimeout(watchProfile, watchDelay)
+    profileWatch.unref()
     const isCurrent = () => profile === refreshOwner() && !run.signal.aborted
     const finish = (result: InternalAccountLinkStatus) =>
       profile === refreshOwner() ? publish(run.signal.aborted ? 'cancelled' : result) : 'idle'
@@ -89,7 +107,7 @@ export function createInternalAccountLink(
     } catch {
       return finish(last === 'w3' ? 'w3-failed' : 'jianmu-failed')
     } finally {
-      clearInterval(timer)
+      clearTimeout(profileWatch)
       attempt = undefined
     }
   }
