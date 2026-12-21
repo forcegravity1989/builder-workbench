@@ -35,6 +35,7 @@ export type W3FailureReason =
 export type W3AccountStatus =
   | { state: 'unconfigured' }
   | { state: 'signed-out' }
+  | { state: 'unavailable' }
   | { state: 'login-pending'; sessionProfileId: string }
   | { state: 'sync-pending'; sessionProfileId: string }
   | {
