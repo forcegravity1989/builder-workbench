@@ -33,22 +33,39 @@ export function notifyModelConnectionChange(skip?: RefreshOverview): void {
   overviewChanges.dispatchEvent(new CustomEvent('change', { detail: skip }))
 }
 
-export function useModelConnectionOverview() {
-  const [data, setData] = useState<ModelConnectionOverview | null>(null)
-  const [phase, setPhase] = useState<'loading' | 'ready' | 'unknown'>('loading')
+let providerOverview: ModelConnectionOverview | null = null
+let observingProviderKeys = false
+
+export function useModelConnectionOverview(scope?: 'providers') {
+  const remembered = scope === 'providers' ? providerOverview : null
+  const [data, setData] = useState<ModelConnectionOverview | null>(remembered)
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'unknown'>(
+    remembered ? 'ready' : 'loading'
+  )
   const latest = useRef({ generation: 0 })
-  const refresh = useCallback(async () => {
-    const request = ++latest.current.generation
-    setPhase('loading')
-    const result = await modelConnectionCall((api) => api.list())
-    if (request === latest.current.generation) {
-      if (result.ok) {
-        setData(result.value)
+  const load = useCallback(
+    async (quiet = false, refreshLocalFile = false) => {
+      const request = ++latest.current.generation
+      if (!quiet) {
+        setPhase('loading')
       }
-      setPhase(result.ok ? 'ready' : 'unknown')
-    }
-    return result
-  }, [])
+      const result = await modelConnectionCall((api) =>
+        api.list(scope === 'providers' && refreshLocalFile ? 'refresh-providers' : scope)
+      )
+      if (request === latest.current.generation) {
+        if (scope === 'providers') {
+          providerOverview = result.ok ? result.value : null
+        }
+        if (result.ok) {
+          setData(result.value)
+        }
+        setPhase(result.ok ? 'ready' : 'unknown')
+      }
+      return result
+    },
+    [scope]
+  )
+  const refresh = useCallback(() => load(false, true), [load])
   useEffect(() => {
     const requestState = latest.current
     const read = (event: Event): void => {
@@ -56,12 +73,22 @@ export function useModelConnectionOverview() {
         void refresh()
       }
     }
+    const api = window.api?.agentModelConnection
+    if (scope === 'providers' && !observingProviderKeys && api) {
+      observingProviderKeys = true
+      api.onProviderKeysChanged(() => {
+        providerOverview = null
+      })
+    }
+    const unsubscribe =
+      scope === 'providers' ? api?.onProviderKeysChanged(() => void load(true)) : undefined
     overviewChanges.addEventListener('change', read)
-    void refresh()
+    void load(true)
     return () => {
       requestState.generation++
+      unsubscribe?.()
       overviewChanges.removeEventListener('change', read)
     }
-  }, [refresh])
-  return { data, phase, refresh }
+  }, [load, refresh, scope])
+  return { data, phase, refresh, refreshQuietly: () => load(true) }
 }

@@ -5,7 +5,10 @@ import type {
 } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { withBrowserPaneUiRuntimeRpcSource } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-feature-interaction-source'
-import { createRuntimeRpcAbortError } from './abortable-runtime-environment-call'
+import {
+  createRuntimeRpcAbortError,
+  RuntimeRpcDeadlineError
+} from './abortable-runtime-environment-call'
 import { callRuntimeEnvironmentWithRevision } from './runtime-rpc-environment-call'
 import { RuntimeRpcCallError } from './runtime-rpc-result'
 import {
@@ -188,6 +191,43 @@ function isPersonCall(
   )
 }
 
+function callLocalRuntimeRpcWithTimeout(
+  method: string,
+  params: unknown,
+  options: RuntimeRpcCallOptions
+): Promise<unknown> {
+  const deadlineMs = options.responseTimeoutMs ?? options.timeoutMs
+  const run = (): Promise<unknown> =>
+    options.abortableLocal && options.signal && typeof window.api.runtime.subscribe === 'function'
+      ? callLocalRuntimeRpcAbortable(method, params, options.signal)
+      : window.api.runtime.call({ method, params })
+  if (deadlineMs === undefined) {
+    return run()
+  }
+  return new Promise<unknown>((resolve, reject) => {
+    let settled = false
+    const timer = setTimeout(() => {
+      if (settled) {
+        return
+      }
+      settled = true
+      reject(new RuntimeRpcDeadlineError(method))
+    }, deadlineMs)
+    const finish = (cb: () => void): void => {
+      if (settled) {
+        return
+      }
+      settled = true
+      clearTimeout(timer)
+      cb()
+    }
+    void run().then(
+      (value) => finish(() => resolve(value)),
+      (error) => finish(() => reject(error))
+    )
+  })
+}
+
 async function callRuntimeRpcResponseOnce<TResult>(
   target: RuntimeClientTarget,
   method: string,
@@ -236,11 +276,7 @@ async function callRuntimeRpcResponseOnce<TResult>(
   options.beforeSend?.()
   const response =
     target.kind === 'local'
-      ? options.abortableLocal &&
-        options.signal &&
-        typeof window.api.runtime.subscribe === 'function'
-        ? await callLocalRuntimeRpcAbortable(method, nextParams, options.signal)
-        : await window.api.runtime.call({ method, params: nextParams })
+      ? await callLocalRuntimeRpcWithTimeout(method, nextParams, options)
       : await callRuntimeEnvironmentWithRevision({
           environmentId: target.environmentId,
           method,

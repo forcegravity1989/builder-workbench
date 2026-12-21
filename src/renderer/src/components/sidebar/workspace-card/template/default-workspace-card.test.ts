@@ -71,7 +71,7 @@ describe('default workspace card', () => {
   // The auto-name error lives in the row's hover card, so its mark must sit inside that card's trigger,
   // and a row has one hover card, never two sharing one open state.
   it('puts a failed auto-name inside the one row hover card for every style', () => {
-    for (const style of ['classic', 'compact', 'new']) {
+    for (const style of ['classic', 'compact', 'new', 'v2']) {
       for (const linkCount of [0, 2]) {
         for (const hasRenameError of [false, true]) {
           const facts = {
@@ -84,6 +84,10 @@ describe('default workspace card', () => {
           }
           const drawn = flatten(compiled.render(facts, null).content)
           const where = `${style}, ${linkCount} links, error ${hasRenameError}`
+          expect(
+            drawn.filter(({ node }) => node.el === 'Title'),
+            where
+          ).toHaveLength(1)
           expect(
             drawn.filter(({ node }) => opensHoverCard(node)).length,
             where

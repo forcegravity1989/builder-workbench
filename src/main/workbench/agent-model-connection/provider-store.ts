@@ -8,6 +8,7 @@ import {
   type ProviderSave,
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
+import { maskProviderKey } from '../../../shared/workbench/provider-key-mask'
 import { inCredentialFileOrder } from '../../credentials/credential-file-io'
 import { readModelConnectionFile, writeModelConnectionFile } from './model-connection-files'
 
@@ -47,20 +48,13 @@ const StoreSchema = lazyZodSchema(() =>
 export type StoredBuiltIn = z.infer<typeof StoredBuiltInSchema>
 
 type StoredProvider = z.infer<typeof StoredProviderSchema>
-type ProviderStoreErrorCode = 'conflict' | 'invalid-input' | 'unknown'
+type ProviderStoreErrorCode = 'conflict' | 'invalid-input' | 'credential-unverified' | 'unknown'
 
 export class ProviderStoreError extends Error {
   constructor(readonly code: ProviderStoreErrorCode) {
     super(code)
     this.name = 'ProviderStoreError'
   }
-}
-
-export function maskProviderKey(key: string | null): string {
-  if (key === null) {
-    return ''
-  }
-  return key.length >= 12 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '••••'
 }
 
 function summarize({ key, ...provider }: StoredProvider): ProviderSummary {
@@ -71,7 +65,15 @@ function summarize({ key, ...provider }: StoredProvider): ProviderSummary {
   }
 }
 
+type StoreSnapshot = {
+  raw: Buffer | null
+  state: z.infer<typeof StoreSchema>
+  summaries: Map<string, ProviderSummary>
+}
+
 export function createModelProviderStore(filePath: string) {
+  let snapshot: StoreSnapshot | undefined
+
   function run<T>(operation: () => Promise<T>): Promise<T> {
     return inCredentialFileOrder(filePath, async () => {
       try {
@@ -84,10 +86,19 @@ export function createModelProviderStore(filePath: string) {
 
   async function load() {
     const raw = await readModelConnectionFile(filePath)
+    if (snapshot && (raw === null ? snapshot.raw === null : snapshot.raw?.equals(raw))) {
+      return snapshot
+    }
+    snapshot = undefined
     const state = raw
       ? StoreSchema.parse(JSON.parse(raw.toString('utf8')))
       : { version: 1 as const, providers: [] as StoredProvider[] }
-    return { raw, state }
+    snapshot = {
+      raw,
+      state,
+      summaries: new Map(state.providers.map((provider) => [provider.id, summarize(provider)]))
+    }
+    return snapshot
   }
 
   async function publish(
@@ -101,11 +112,14 @@ export function createModelProviderStore(filePath: string) {
     if (!written) {
       throw new ProviderStoreError('conflict')
     }
+    snapshot = undefined
   }
 
   return {
-    list: () => run(async () => (await load()).state.providers.map(summarize)),
+    list: () => run(async () => [...(await load()).summaries.values()]),
+    listPrepared: () => run(async () => [...(snapshot ?? (await load())).summaries.values()]),
     listBuiltIns: () => run(async () => (await load()).state.builtIns ?? []),
+    listBuiltInsPrepared: () => run(async () => (snapshot ?? (await load())).state.builtIns ?? []),
     initializeBuiltIns: (entries: StoredBuiltIn[]) =>
       run(async () => {
         const { raw, state } = await load()
@@ -132,15 +146,17 @@ export function createModelProviderStore(filePath: string) {
       }),
     read: (id: string) =>
       run(async () => {
-        const provider = (await load()).state.providers.find((entry) => entry.id === id)
-        return provider ? { ...summarize(provider), key: provider.key } : null
+        const { state, summaries } = await load()
+        const provider = state.providers.find((entry) => entry.id === id)
+        const summary = summaries.get(id)
+        return provider && summary ? { ...summary, key: provider.key } : null
       }),
     save: (input: ProviderSave) =>
       run(async () => {
         const { id, expectedRevision, name, endpoints, catalog, key } =
           ProviderSaveSchema.parse(input)
         const { raw, state } = await load()
-        const { providers } = state
+        const providers = [...state.providers]
         const index = id === undefined ? -1 : providers.findIndex((entry) => entry.id === id)
         const previous = providers[index]
         if (
@@ -163,19 +179,19 @@ export function createModelProviderStore(filePath: string) {
         } else {
           providers.push(next)
         }
-        await publish(state, raw)
+        await publish({ ...state, providers }, raw)
         return summarize(next)
       }),
     remove: (id: string, expectedRevision: number) =>
       run(async () => {
         const { raw, state } = await load()
-        const { providers } = state
+        const providers = [...state.providers]
         const index = providers.findIndex((entry) => entry.id === id)
         if (index === -1 || providers[index].revision !== expectedRevision) {
           throw new ProviderStoreError('conflict')
         }
         providers.splice(index, 1)
-        await publish(state, raw)
+        await publish({ ...state, providers }, raw)
       })
   }
 }

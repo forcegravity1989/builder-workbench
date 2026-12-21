@@ -13,10 +13,10 @@ import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { SettingsSetupGuidePane } from '../setup-guide/SettingsSetupGuidePane'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { JianmuAccountSettings } from '@/workbench/agent-model-connection/JianmuAccountSettings'
+import { AxodendronAccountSettings } from '@/workbench/agent-model-connection/AxodendronAccountSettings'
 import {
-  JIANMU_ACCOUNT_DESCRIPTION,
-  JIANMU_ACCOUNT_TITLE,
+  AXODENDRON_ACCOUNT_DESCRIPTION,
+  AXODENDRON_ACCOUNT_TITLE,
   showLocalModelConnections
 } from '@/workbench/agent-model-connection/settings-integration'
 import {
@@ -70,7 +70,7 @@ export function renderOrcaAccountSettingsSection(
   ) : null
 }
 
-export function renderJianmuAccountSettingsSection(
+export function renderAxodendronAccountSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
   const { navigation, view } = context
@@ -79,12 +79,12 @@ export function renderJianmuAccountSettingsSection(
   }
   return (
     <SettingsSection
-      id="jianmu-account"
-      title={JIANMU_ACCOUNT_TITLE}
-      description={JIANMU_ACCOUNT_DESCRIPTION}
-      searchEntries={navigation.getSectionSearchEntries('jianmu-account')}
+      id="axodendron-account"
+      title={AXODENDRON_ACCOUNT_TITLE}
+      description={AXODENDRON_ACCOUNT_DESCRIPTION}
+      searchEntries={navigation.getSectionSearchEntries('axodendron-account')}
     >
-      {view.isSectionMounted('jianmu-account') ? <JianmuAccountSettings /> : null}
+      {view.isSectionMounted('axodendron-account') ? <AxodendronAccountSettings /> : null}
     </SettingsSection>
   )
 }

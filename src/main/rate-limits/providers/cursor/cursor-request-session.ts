@@ -9,10 +9,12 @@ import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-s
 import { getMainHttpClient } from '../../../network/http-client'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import { parseUsageRetryAfterMs } from '../usage-retry-after'
-import type { CursorAuthSession } from './cursor-auth'
+import type { CursorAuthReadResult, CursorAuthSession } from './cursor-auth'
 import {
   cursorSessionCookie,
   cursorSessionCookieValue,
+  isCursorSessionTokenExpired,
+  isCursorTokenRejected,
   type CursorSessionToken
 } from './cursor-session-token'
 
@@ -194,6 +196,33 @@ export function makeCursorRateLimitResult(
     status,
     ...extra
   }
+}
+
+export function cursorAuthUnavailable(
+  auth: Exclude<CursorAuthReadResult, { status: 'ok' }>
+): ProviderRateLimits {
+  return auth.status === 'missing'
+    ? makeCursorRateLimitResult('unavailable', CURSOR_SIGNED_OUT_MESSAGE, {
+        usageMetadata: { failureKind: 'missing-credentials' }
+      })
+    : makeCursorRateLimitResult('error', auth.error, {
+        usageMetadata: { failureKind: auth.failureKind ?? 'missing-credentials' }
+      })
+}
+
+export function cursorCredentialFailure(session: CursorAuthSession): ProviderRateLimits | null {
+  // Orca reads tokens only; report expiry (or cached 401 rejection) and let cursor-agent or Cursor IDE refresh.
+  if (isCursorSessionTokenExpired(session.token) || isCursorTokenRejected(session.token.raw)) {
+    return makeCursorRateLimitResult('error', CURSOR_EXPIRED_MESSAGE, {
+      usageMetadata: {
+        source: cursorUsageSource(session),
+        credentialSource: session.source,
+        authProvenance: cursorAccountFingerprint(session),
+        failureKind: 'stale-token'
+      }
+    })
+  }
+  return null
 }
 
 export type CursorDashboardJsonOutcome =
