@@ -68,12 +68,16 @@ const CONTACT_DETAIL_BATCH = 30
 
 type MemberProfile = { name?: string; avatar?: string }
 
-function parseContactUsers(users: unknown): Record<string, unknown>[] {
-  return Array.isArray(users)
-    ? users.filter((user): user is Record<string, unknown> =>
-        Boolean(user && typeof user === 'object')
-      )
-    : []
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function parseContacts(stdout: string) {
+  const result = parseJsonPayload(stdout)
+  if (!isRecord(result) || !Array.isArray(result.users)) {
+    return { users: [], code: undefined }
+  }
+  return { users: result.users.filter(isRecord), code: result.code }
 }
 
 // A group's W3 account can be absent from contact detail, which takes WeLink IDs.
@@ -85,15 +89,16 @@ async function searchMemberName(route: WelinkRoute, account: string): Promise<st
       ['search', 'person', '--text', account],
       5000
     )
-    const result = (
-      parseJsonPayload(stdout) as { search_cli_person?: { code?: string; data?: unknown } } | null
-    )?.search_cli_person
-    if (result?.code !== '200' || !Array.isArray(result.data)) {
+    const payload = parseJsonPayload(stdout)
+    const result = isRecord(payload) && payload.search_cli_person
+    if (!isRecord(result) || result.code !== '200' || !Array.isArray(result.data)) {
       return undefined
     }
-    const matches = result.data.filter(
-      (user) => typeof user?.w3account === 'string' && user.w3account.toLowerCase() === account
-    )
+    const matches = result.data
+      .filter(isRecord)
+      .filter(
+        (user) => typeof user.w3account === 'string' && user.w3account.toLowerCase() === account
+      )
     const name = matches.length === 1 ? matches[0].chineseName : undefined
     return typeof name === 'string' ? name.trim() || undefined : undefined
   } catch {
@@ -104,12 +109,9 @@ async function searchMemberName(route: WelinkRoute, account: string): Promise<st
 function parseContactProfiles(stdout: string, accounts: string[]) {
   const profiles = new Map<string, MemberProfile>()
   const unmatched: string[] = []
-  const result = parseJsonPayload(stdout) as { code?: string; users?: unknown } | null
-  const users = parseContactUsers(result?.users)
+  const { users, code } = parseContacts(stdout)
   // Partial batches succeed, while a batch with no known IDs returns 47111.
-  const canSearch =
-    Array.isArray(result?.users) &&
-    (result.code === '47111' || (result.code === '0' && users.length > 0))
+  const canSearch = code === '47111' || (code === '0' && users.length > 0)
   for (const account of accounts) {
     const key = account.toLowerCase()
     const matches = users.filter((user) =>
@@ -153,8 +155,7 @@ export async function resolveCurrentTeamMemberId(
     // The roster can expose the W3 account while auth status reports the WeLink account.
     // Confirm that the contact record belongs to this signed-in account before using its alias.
     const { stdout } = await runWelinkCliWithRetry(route, ['contact', 'detail', memberId], 30_000)
-    const result = parseJsonPayload(stdout) as { users?: unknown } | null
-    const contacts = parseContactUsers(result?.users).filter(
+    const contacts = parseContacts(stdout).users.filter(
       (user) =>
         typeof user.personAccount === 'string' && user.personAccount.toLowerCase() === account
     )
