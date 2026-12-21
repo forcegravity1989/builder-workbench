@@ -17,7 +17,6 @@ import { ActivityRailButton } from '@/components/app-rail/ActivityRailButton'
 import { AppRailCustomizeMenu } from '@/components/app-rail/AppRailCustomizeMenu'
 import { RevealCurrentRailButton } from '@/components/app-rail/RevealCurrentRailButton'
 import { WorkspaceBoardRailButton } from '@/components/app-rail/WorkspaceBoardRailButton'
-import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { isWorkspaceBoardAvailable } from '../../../shared/settings/workspace-board-availability'
 import {
   activateListRailItem,
@@ -167,7 +166,7 @@ export function WorkbenchRail({
   const railStyle: React.CSSProperties & Record<'--workbench-rail-width', string> = {
     '--workbench-rail-width': `${APP_RAIL_WIDTH}px`
   }
-  const workspaceToolsShown = docked && listVisible && workspaceListInFront && isMainWindow()
+  const workspaceToolsShown = docked && listVisible && workspaceListInFront
   const tooltipSide = docked ? 'right' : 'top'
   return (
     <TooltipProvider delayDuration={400}>
