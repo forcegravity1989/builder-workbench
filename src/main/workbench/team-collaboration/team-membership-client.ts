@@ -183,14 +183,56 @@ function toDirectAvatarUrl(url: string): string {
 }
 
 const PROFILE_CACHE_TTL_MS = 10 * 60_000
-const profileCache = new Map<string, { profile: MemberProfile; expiresAt: number }>()
+type CachedProfile = {
+  profile: MemberProfile
+  expiresAt: number
+  searchRoute?: WelinkRoute
+  lookup?: Promise<string | undefined>
+}
+const profileCache = new Map<string, CachedProfile>()
+
+// Person search can throttle before the shared CLI budget is exhausted.
+const SEARCH_GAP_MS = 3000
+let nextSearchAt = 0
+let searchQueue = Promise.resolve()
+
+export async function resolveMemberName(memberId: string): Promise<string | undefined> {
+  const account = memberId.toLowerCase()
+  const entry = profileCache.get(account)
+  if (!entry || entry.expiresAt <= Date.now()) {
+    return undefined
+  }
+  const route = entry.searchRoute
+  if (!route || entry.lookup) {
+    return entry.lookup ?? entry.profile.name
+  }
+  entry.lookup = searchQueue.then(async () => {
+    const wait = nextSearchAt - Date.now()
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+    if (profileCache.get(account) !== entry || entry.expiresAt <= Date.now()) {
+      return undefined
+    }
+    const name = await searchMemberName(route, account)
+    nextSearchAt = Date.now() + SEARCH_GAP_MS
+    if (profileCache.get(account) === entry) {
+      profileCache.set(account, {
+        profile: name ? { name } : {},
+        expiresAt: Date.now() + (name ? PROFILE_CACHE_TTL_MS : 60_000)
+      })
+    }
+    return name
+  })
+  searchQueue = entry.lookup.then(() => undefined)
+  return entry.lookup
+}
 
 export async function withMemberProfiles(
   route: WelinkRoute,
   members: TeamDirectoryMember[]
 ): Promise<TeamDirectoryMember[]> {
   const now = Date.now()
-  const pending = new Set<string>()
   const missing = members
     .map((member) => member.member_id)
     .filter((account) => (profileCache.get(account.toLowerCase())?.expiresAt ?? 0) <= now)
@@ -204,25 +246,21 @@ export async function withMemberProfiles(
       )
       const { profiles, unmatched } = parseContactProfiles(stdout, accounts)
       for (const account of unmatched) {
-        pending.add(account)
+        // Another team's read may already have resolved or queued this account.
+        if ((profileCache.get(account)?.expiresAt ?? 0) > Date.now()) {
+          continue
+        }
+        profileCache.set(account, {
+          profile: {},
+          searchRoute: route,
+          expiresAt: now + PROFILE_CACHE_TTL_MS
+        })
       }
       for (const [account, profile] of profiles) {
         profileCache.set(account, { profile, expiresAt: now + PROFILE_CACHE_TTL_MS })
       }
     } catch {
       // Names and avatars are display-only; membership must still load without them.
-    }
-  }
-  // Limit additional lookups when many members are missing. Resolved names
-  // stay cached so a subsequent read can make progress on the remaining IDs.
-  const deadline = Date.now() + 10_000
-  for (const account of pending) {
-    if (Date.now() >= deadline) {
-      break
-    }
-    const name = await searchMemberName(route, account)
-    if (name) {
-      profileCache.set(account, { profile: { name }, expiresAt: now + PROFILE_CACHE_TTL_MS })
     }
   }
   return members.map((member) => {

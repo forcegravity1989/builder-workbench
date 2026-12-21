@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link2, LoaderCircle, RefreshCw } from 'lucide-react'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
 import { Button } from '@/components/ui/button'
@@ -54,6 +54,37 @@ export function TeamSettingsMembers({
   onEndpointChange,
   onGenerateHostAddress
 }: TeamSettingsMembersProps): React.JSX.Element {
+  // Address edits replace hosts. Only roster changes should restart name lookups.
+  const missingIds = hosts
+    .filter(
+      ({ name, member_id }) =>
+        (!name || name.toLowerCase() === member_id.toLowerCase()) && /^[a-z]+\d+$/i.test(member_id)
+    )
+    .map(({ member_id }) => member_id)
+    .join(',')
+  const [names, setNames] = useState<Map<string, string>>(new Map())
+  useEffect(() => {
+    if (loading || !missingIds) {
+      return
+    }
+    let active = true
+    async function fillNames(): Promise<void> {
+      for (const id of missingIds.split(',')) {
+        const name = await window.api.teamCollaboration.resolveMemberName(id).catch(() => undefined)
+        if (!active) {
+          return
+        }
+        if (name) {
+          setNames((previous) => new Map(previous).set(id, name))
+        }
+      }
+    }
+    void fillNames()
+    return () => {
+      active = false
+    }
+  }, [loading, missingIds])
+
   const orderedHosts = [...hosts].sort(
     (a, b) => Number(isLeaderMember(b)) - Number(isLeaderMember(a))
   )
@@ -97,12 +128,15 @@ export function TeamSettingsMembers({
             <tbody>
               {orderedHosts.map((host) => {
                 const isCurrent = currentMemberId === host.member_id
-                const displayName = host.name ?? host.member_id
+                const displayName =
+                  host.name && host.name.toLowerCase() !== host.member_id.toLowerCase()
+                    ? host.name
+                    : (names.get(host.member_id) ?? host.member_id)
                 return (
                   <tr key={host.member_id} className="border-b border-border/60 last:border-b-0">
                     <td className="px-2 py-2.5 align-top">
                       <div className="flex items-center gap-2.5" title={host.member_id}>
-                        <MemberAvatar member={host} />
+                        <MemberAvatar member={{ ...host, name: displayName }} />
                         <div className="min-w-0">
                           <div className="truncate text-[13px] font-semibold">{displayName}</div>
                           <div className="mt-0.5 text-xs text-muted-foreground">
