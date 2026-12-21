@@ -30,6 +30,7 @@ import { MilestoneVersionOrigin } from '../workbench/milestone-version-origin'
 import { TeamHostSyncOnStart } from '../workbench/TeamHostSyncOnStart'
 import { useProjectPage } from '../workbench/project-page-state'
 import { PrReviewNotifications } from '../workbench/pr-review-notifications/PrReviewNotifications'
+import { ReviewJumpTargetOverlay } from '../workbench/pr-review-notifications/ReviewJumpTargetOverlay'
 import { CycleWorkspaceProvider } from '../workbench/version-cycle/CycleWorkspaceProvider'
 import { useCycleWorkspace } from '../workbench/version-cycle/cycle-workspace-context'
 import { usePlanColumnResize } from '../workbench/use-plan-column-resize'
@@ -339,6 +340,7 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
               ) : null}
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
+                {workbenchShell ? <ReviewJumpTargetOverlay /> : null}
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (
                   <div

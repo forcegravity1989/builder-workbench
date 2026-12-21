@@ -33,6 +33,8 @@ import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
+import { useEffect } from 'react'
+import { notifyReviewJumpTargetReady } from '@/workbench/pr-review-notifications/jump-store'
 
 const NO_WORKTREES: readonly Worktree[] = []
 
@@ -86,6 +88,12 @@ export function TaskPageCodeHubDetail({
       : null
   )
   const detailState = useCodeHubDetail(model)
+  const readyCodeHubIid = detailState?.detail ? detailState.item.iid : null
+  useEffect(() => {
+    if (readyCodeHubIid !== null) {
+      notifyReviewJumpTargetReady('codehub', { prNumber: readyCodeHubIid })
+    }
+  }, [readyCodeHubIid])
   if (!detailState) {
     return null
   }
