@@ -63,3 +63,49 @@ describe('a call to a relayed WSL host whose runtime moved', () => {
     expect(sent.map((request) => request.method)).toEqual(['status.get', 'repo.list', 'status.get'])
   })
 })
+
+describe('local runtime RPC timeout', () => {
+  it('rejects with RuntimeRpcDeadlineError when window.api.runtime.call hangs past timeoutMs', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('window', {
+        api: {
+          runtime: {
+            call: () => new Promise(() => {})
+          }
+        }
+      })
+      const pending = callRuntimeRpc(
+        { kind: 'local' },
+        'bots.items.owner.list',
+        { botId: 'b1' },
+        { timeoutMs: 250 }
+      )
+      const expectation = expect(pending).rejects.toMatchObject({
+        name: 'RuntimeRpcDeadlineError'
+      })
+      await vi.advanceTimersByTimeAsync(250)
+      await expectation
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('resolves local window.api.runtime.call when it finishes before timeoutMs', async () => {
+    vi.stubGlobal('window', {
+      api: {
+        runtime: {
+          call: async () => ({ id: '1', ok: true, result: { items: [] } })
+        }
+      }
+    })
+    await expect(
+      callRuntimeRpc(
+        { kind: 'local' },
+        'bots.items.owner.list',
+        { botId: 'b1' },
+        { timeoutMs: 500 }
+      )
+    ).resolves.toEqual({ items: [] })
+  })
+})
