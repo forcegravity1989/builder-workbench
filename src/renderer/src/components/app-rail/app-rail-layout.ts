@@ -1,4 +1,4 @@
-import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { isMainWindow, isSetWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
@@ -6,7 +6,6 @@ import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
 /** Matches the right sidebar's side activity bar. */
 export const APP_RAIL_WIDTH = 40
-export const WORKBENCH_RAIL_WIDTH = 64
 
 /** The workspace list column; rail items that fill it point here with aria-controls. */
 export const WORKSPACE_LIST_REGION_ID = 'workspace-list-region'
@@ -15,9 +14,15 @@ type AppRailSettingsState = {
   settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
 }
 
+function supportsWorkbenchNavigation(): boolean {
+  return isWorkbenchShell() && (isMainWindow() || isSetWindow())
+}
+
 export function selectAppRailVisible(state: AppRailSettingsState): boolean {
-  // Set windows (project and bot) keep a scoped sidebar without the app-wide navigation rail.
-  return isMainWindow() && state.settings?.experimentalAppRail === true
+  return (
+    state.settings?.experimentalAppRail === true &&
+    (isMainWindow() || supportsWorkbenchNavigation())
+  )
 }
 
 /** The rail is on but hidden off the left edge; it floats back over the content on hover or keyboard focus. */
@@ -25,12 +30,16 @@ export function selectAppRailAutoHide(state: AppRailSettingsState): boolean {
   return selectAppRailVisible(state) && state.settings?.appRailAutoHide === true
 }
 
-/** Width the rail takes from the layout: an auto-hidden rail floats over the content and takes none. */
+/** Monica's navigation lives in the list footer when it has no dedicated column. */
+export function selectWorkbenchNavigationInSidebar(state: AppRailSettingsState): boolean {
+  return supportsWorkbenchNavigation() && !selectAppRailVisible(state)
+}
+
+/** Width the rail takes from the layout: an auto-hidden Orca rail floats over the content and takes none. */
 export function selectAppRailWidth(state: AppRailSettingsState): number {
-  if (isWorkbenchShell()) {
-    return WORKBENCH_RAIL_WIDTH
-  }
-  return selectAppRailVisible(state) && !selectAppRailAutoHide(state) ? APP_RAIL_WIDTH : 0
+  return selectAppRailVisible(state) && (isWorkbenchShell() || !selectAppRailAutoHide(state))
+    ? APP_RAIL_WIDTH
+    : 0
 }
 
 /** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
@@ -82,5 +91,7 @@ export const isWorkspaceSidebarVisible = (
   settings: AppRailSettingsState['settings']
 ): boolean =>
   sidebarOpen &&
-  showsWorkspaceSidebarForView(activeView) &&
+  (selectWorkbenchNavigationInSidebar({ settings })
+    ? activeView !== 'settings'
+    : showsWorkspaceSidebarForView(activeView)) &&
   !selectRailPageHidesWorkspaceList({ activeView, settings })

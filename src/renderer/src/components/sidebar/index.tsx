@@ -77,11 +77,13 @@ const MIN_WIDTH = 220
 const MAX_WIDTH = 500
 
 type SidebarProps = {
+  navigationFooter?: React.ReactNode
   worktreeScrollOffsetRef: React.MutableRefObject<number>
   worktreeScrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
 }
 
 function Sidebar({
+  navigationFooter,
   worktreeScrollOffsetRef,
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
@@ -373,18 +375,21 @@ function Sidebar({
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
               </DndContext>
 
-              {/* Popped-out windows omit setup prompts, update pills, and the bottom settings/footer bar. */}
-              {setScoped ? null : (
+              {(!setScoped || navigationFooter) && (
                 <div className="relative mt-auto shrink-0">
-                  <SetupScriptPromptCard />
-                  <SidebarUpdatePillGate />
-
+                  {setScoped ? null : (
+                    <>
+                      <SetupScriptPromptCard />
+                      <SidebarUpdatePillGate />
+                    </>
+                  )}
                   <SidebarToolbar
                     workspaceBoardAvailable={workspaceBoardAvailable}
                     workspaceBoardOpen={workspaceBoardOpen}
                     workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
                     onWorkspaceBoardToggle={toggleWorkspaceBoard}
-                    projectScoped={false}
+                    navigation={navigationFooter}
+                    workspaceToolsShown={!setScoped}
                   />
                 </div>
               )}

@@ -11042,6 +11042,7 @@
           "appRail": {
             "title": "App rail",
             "description": "Icon bar on the left edge for switching between workspaces and other pages.",
+            "workbenchCopy": "Show Monica navigation on the left edge. When off, find it at the bottom of the workspace list.",
             "copy": "Adds an icon bar to the left of the workspace list. Workspaces, Settings, and Help move onto it, and it stays visible when the list is collapsed.",
             "toggleLabel": "Toggle app rail"
           },

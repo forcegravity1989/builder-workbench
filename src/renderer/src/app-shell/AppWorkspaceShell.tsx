@@ -315,7 +315,7 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
               titlebarLeftControls={titlebarLeftControls}
               rail={
                 workbenchShell ? (
-                  <WorkbenchRail />
+                  <WorkbenchRail listVisible={layout.showSidebar && layout.sidebarOpen} />
                 ) : (
                   <AppRail
                     listVisible={layout.showSidebar && layout.sidebarOpen}
@@ -323,7 +323,17 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
                   />
                 )
               }
-              list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              list={
+                <WorktreeSidebar
+                  layout={layout}
+                  scrollRefs={sidebarScrollRefs}
+                  navigationFooter={
+                    layout.workbenchNavigationInSidebar ? (
+                      <WorkbenchRail placement="footer" />
+                    ) : undefined
+                  }
+                />
+              }
             />
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"

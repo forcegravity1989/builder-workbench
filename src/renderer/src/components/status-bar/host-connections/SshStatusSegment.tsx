@@ -9,6 +9,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '../../../store/index'
 import { translate } from '@/i18n/i18n'
@@ -49,8 +51,12 @@ import type { SshConnectionStatus } from '../../../../../shared/remote-runtime/s
 import { appStoreActions } from '@/store/actions'
 
 export const SshStatusSegment = React.memo(function SshStatusSegment({
-  variant = 'status-bar'
-}: { variant?: 'status-bar' | 'rail' } = {}): React.JSX.Element | null {
+  variant = 'status-bar',
+  railTooltipSide = 'right'
+}: {
+  variant?: 'status-bar' | 'rail'
+  railTooltipSide?: 'top' | 'right'
+} = {}): React.JSX.Element | null {
   const rail = variant === 'rail'
   const t = useTranslate()
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
@@ -152,12 +158,13 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
             status: statusEntry?.status ?? null,
             active: activeRuntimeEnvironmentId === environment.id,
             remoteControl: statusEntry?.remoteControl ?? statusEntry?.status?.remoteControl ?? null,
-            state: environment.reconnectOnLaunch === false &&
+            state:
+              environment.reconnectOnLaunch === false &&
               !statusEntry?.status &&
               statusEntry?.snapshot?.transport !== 'connecting' &&
               statusEntry?.snapshot?.transport !== 'ready'
-              ? ('disconnected' as const)
-              : runtimeHostConnectionStateForEntry(statusEntry)
+                ? ('disconnected' as const)
+                : runtimeHostConnectionStateForEntry(statusEntry)
           }
         }),
     [
@@ -234,10 +241,14 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
       connectedHostCount += 1
     }
   }
-  const hasBlockedHost = runtimeHostRows.some((host) => runtimeHostStatusForOverall(host.state, host.blockedReason) === 'blocked')
+  const hasBlockedHost = runtimeHostRows.some(
+    (host) => runtimeHostStatusForOverall(host.state, host.blockedReason) === 'blocked'
+  )
   const hasConnectingHost =
     targets.some((target) => sshStatusForOverall(target.status) === 'connecting') ||
-    runtimeHostRows.some((host) => runtimeHostStatusForOverall(host.state, host.blockedReason) === 'connecting')
+    runtimeHostRows.some(
+      (host) => runtimeHostStatusForOverall(host.state, host.blockedReason) === 'connecting'
+    )
   const openRecovery = (host: {
     id: string
     label: string
@@ -253,6 +264,38 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
     }
     setRepairTarget({ id: host.id, label: host.label })
   }
+  const triggerLabel = t(
+    'auto.components.status.bar.SshStatusSegment.fdc57e9970',
+    'Remote host connection status'
+  )
+  const trigger = rail ? (
+    <Button
+      ref={triggerRef}
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      className="relative text-muted-foreground"
+      aria-label={triggerLabel}
+    >
+      <MonitorSmartphone className="size-3.5" aria-hidden />
+      {hasBlockedHost || hasConnectingHost ? (
+        <span
+          aria-hidden
+          className={`absolute top-0.5 right-0.5 size-1.5 rounded-full ${hasBlockedHost ? 'bg-destructive' : 'bg-amber-500'}`}
+        />
+      ) : null}
+    </Button>
+  ) : (
+    <button
+      ref={triggerRef}
+      type="button"
+      className="inline-flex shrink-0 items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 text-muted-foreground hover:bg-accent/70"
+      aria-label={triggerLabel}
+    >
+      <Server className="size-3" />
+      <span className="text-2xs tabular-nums">{connectedHostCount}</span>
+    </button>
+  )
   return (
     <DropdownMenu
       open={menuOpen}
@@ -265,46 +308,18 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
         }
       }}
     >
-      <DropdownMenuTrigger asChild>
-        <button
-          ref={triggerRef}
-          type="button"
-          className={
-            rail
-              ? 'relative grid size-10 shrink-0 place-items-center rounded-lg text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-accent'
-              : 'inline-flex shrink-0 items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 text-muted-foreground hover:bg-accent/70'
-          }
-          title={
-            rail
-              ? t(
-                  'auto.components.status.bar.SshStatusSegment.fdc57e9970',
-                  'Remote host connection status'
-                )
-              : undefined
-          }
-          aria-label={t(
-            'auto.components.status.bar.SshStatusSegment.fdc57e9970',
-            'Remote host connection status'
-          )}
-        >
-          {rail ? (
-            <>
-              <MonitorSmartphone className="size-4.5" strokeWidth={1.75} />
-              {hasBlockedHost || hasConnectingHost ? (
-                <span
-                  aria-hidden
-                  className={`absolute top-1.5 right-1.5 size-1.5 rounded-full ${hasBlockedHost ? 'bg-destructive' : 'bg-amber-500'}`}
-                />
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Server className="size-3" />
-              <span className="text-2xs tabular-nums">{connectedHostCount}</span>
-            </>
-          )}
-        </button>
-      </DropdownMenuTrigger>
+      {rail ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side={railTooltipSide} sideOffset={6}>
+            {triggerLabel}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      )}
       {menuRows ? (
         <DropdownMenuContent
           side={rail ? 'right' : 'top'}

@@ -17,6 +17,7 @@ import {
   selectAppRailVisible,
   selectAppRailWidth,
   selectRailPageHidesWorkspaceList,
+  selectWorkbenchNavigationInSidebar,
   showsWorkspaceSidebarForView
 } from '../../components/app-rail/app-rail-layout'
 import { isWorkbenchShell } from '../../workbench/is-workbench-shell'
@@ -58,7 +59,8 @@ export function useAppChromeLayout() {
       leftSidebarTintOpacity: s.settings?.leftSidebarTintOpacity
     }))
   )
-  const appRailVisible = (useAppStore(selectAppRailVisible) || workbenchShell) && !workspaceWindowMode
+  const appRailVisible = useAppStore(selectAppRailVisible)
+  const workbenchNavigationInSidebar = useAppStore(selectWorkbenchNavigationInSidebar)
   // Zero while the rail auto-hides: it floats over the content instead of taking a column.
   const rawAppRailWidth = useAppStore(selectAppRailWidth)
   const appRailWidth = workspaceWindowMode ? 0 : rawAppRailWidth
@@ -113,8 +115,10 @@ export function useAppChromeLayout() {
   const creationLayoutActive = useAppStore(selectWorktreeCreationSurfaceShown)
   const workspaceChromeActive =
     activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
-  // Activity/Space own full pages and hide the workspace sidebar; popped-out windows show a scoped sidebar.
-  const showSidebar = workbenchShell ? showWorkbenchObjectPanel : showsWorkspaceSidebarForView(activeView)
+  // Without the Monica rail, the same sidebar toggle recovers footer navigation on full-page destinations.
+  const showSidebar = workbenchShell
+    ? showWorkbenchObjectPanel || (workbenchNavigationInSidebar && activeView !== 'settings')
+    : showsWorkspaceSidebarForView(activeView)
   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
   const stackedSidebarOpen =
     !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen
@@ -205,7 +209,8 @@ export function useAppChromeLayout() {
       terminalWorkbenchVisible: workspaceChromeActive,
       titlebarLeftControlsRef,
       workspaceChromeActive,
-      workspaceWindowMode
+      workspaceWindowMode,
+      workbenchNavigationInSidebar
     }),
     [
       activePendingCreationId,
@@ -235,7 +240,8 @@ export function useAppChromeLayout() {
       stackedSidebarOpen,
       statusBarShown,
       workspaceChromeActive,
-      workspaceWindowMode
+      workspaceWindowMode,
+      workbenchNavigationInSidebar
     ]
   )
 }
