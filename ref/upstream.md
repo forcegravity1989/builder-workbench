@@ -248,7 +248,7 @@ git rev-parse 'v1.4.310^{commit}'
 
 - **工作树右键的版本绑定与发送评审**。原生工作树和版本区的工作树共用 [右键菜单](../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuView.tsx)，单选时挂载 BW 的绑定、更改、解除和发送评审。绑定通过 [版本绑定接口](../src/renderer/src/workbench/version-binding-port.ts) 读写工作树归属宿主，发送评审根据 [所选工作树](../src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx) 解析宿主和代码托管来源。升级时用本机及配对宿主上有版本绑定的工作树核对菜单、读回和评审预填。
 
-- **项目与工作区层级**。按项目分组时，Monica 放大项目群组和项目标题，缩小下属工作区标题，并为工作区内容及会话增加一级缩进。同步时跟进 [Orca #43644](https://github.com/stablyai/orca/issues/43644)。若原生样式已能区分这些层级，复验独立项目、嵌套群组和文件夹工作区后移除本地字号和缩进调整。
+- **项目与工作区层级**。Monica 桌面的「项目层级样式」提供「默认 / 强调」两个选项；[设置入口](../src/renderer/src/components/settings/appearance/AppearanceWindowSidebarSection.tsx)保存本机外观偏好，[工作区列表](../src/renderer/src/components/sidebar/worktree-list/viewport/VirtualizedWorktreeViewport.tsx)仅在按项目分组时应用项目群组、项目和工作区的字号及缩进调整。同步时跟进 [Orca #43644](https://github.com/stablyai/orca/issues/43644)，复验两种样式之间的切换、「强调」下的嵌套群组和文件夹工作区及重启读回。若原生提供等价体验，再评估移除本地偏好和样式调整。
 - **工作树悬停操作与选中状态**。BW 工作树卡片在 [默认卡片模板](../src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json) 中接入固定、休眠和删除快捷操作，沿用既有可见条件、工作树身份和确认流程。核对普通工作树、主工作树及配对宿主上的同名工作树。打开 BW 工件整页时，[工作区列表](../src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx) 清除旧工作树卡片的高亮。
 
 - **知识库与存储检查**。BW 最左导航的[知识库入口](../src/renderer/src/workbench/project-page-state.ts)在主窗口打开 BW 文档树及正文，并保留当前项目来源。Orca 的「空间（测试版）」从[状态栏资源面板](../src/renderer/src/components/status-bar/resources/ResourceUsageStatusSegment.tsx)打开，用于检查工作区磁盘占用。升级时核对[打开动作](../src/renderer/src/store/slices/ui/ui-slice-view-actions.ts)的窗口目标、知识库返回路径和项目数据来源。

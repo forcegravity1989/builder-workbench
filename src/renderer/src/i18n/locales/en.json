@@ -12909,6 +12909,12 @@
               "detailed": "detailed",
               "fc7c945fd9": "Workspace card layout"
             },
+            "projectHierarchy": {
+              "title": "Project hierarchy style",
+              "description": "When grouped by project, Emphasized uses larger project and group titles, smaller workspace titles, and deeper indentation for workspaces and sessions",
+              "default": "Default",
+              "emphasized": "Emphasized"
+            },
             "showPinnedWorktreesInGroups": {
               "title": "Also show pinned worktrees in their original lists",
               "description": "Pinned worktrees stay in Pinned and also appear in All, Project, Status, and PR.",
