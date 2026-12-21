@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewIncomingRequest } from '../../../../shared/workbench/pr-review-request'
+import { parseCodeHubMrState } from './codehub-review'
 import {
   applyIncomingRequest,
   isIncomingReviewCompleted,
@@ -47,5 +48,20 @@ describe('incoming review reconciliation', () => {
     expect(isIncomingReviewCompleted({ ...readback, prState: 'open' })).toBe(false)
     expect(isIncomingReviewCompleted({ ...readback, prState: 'closed' })).toBe(true)
     expect(isIncomingReviewCompleted({ ...readback, merged: true, prState: 'merged' })).toBe(true)
+
+    expect(parseCodeHubMrState({ state: 'opened' })).toBe('open')
+    expect(parseCodeHubMrState({ state: 'open' })).toBe('open')
+    expect(parseCodeHubMrState({ state: 'reopened' })).toBe('open')
+    expect(parseCodeHubMrState({ state: 'locked' })).toBe('locked')
+    expect(parseCodeHubMrState({ state: 'MERGING' })).toBe('locked')
+    expect(parseCodeHubMrState({ state: 'draft' })).toBe('draft')
+    expect(parseCodeHubMrState({ state: 'closed' })).toBe('closed')
+    expect(parseCodeHubMrState({ state: 'merged' })).toBe('merged')
+    expect(() => parseCodeHubMrState({ state: 'unknown' })).toThrow(
+      'CodeHub 未返回可确认的 MR 状态'
+    )
+    expect(() => parseCodeHubMrState({ state: 'weird_state' })).toThrow(
+      'CodeHub 未返回可确认的 MR 状态（weird_state）'
+    )
   })
 })

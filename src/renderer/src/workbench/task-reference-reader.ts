@@ -188,7 +188,13 @@ export function createTaskReferenceReader(deps: TaskPortDeps) {
         const { kind, detail } = await viewCodeHubTaskByIid(deps, repo, reference, () =>
           requireJob(job)
         )
-        if (!/^(open|opened|closed|merged)$/i.test(detail.state)) {
+        const stateRecognized =
+          kind === 'mr'
+            ? /^(open|opened|reopened|locked|merging|draft|closed|merged)$/i.test(
+                detail.state.trim()
+              )
+            : /^(open|opened|reopened|closed|merged)$/i.test(detail.state.trim())
+        if (!stateRecognized) {
           throw new Error(`CodeHub 未返回可识别的任务状态：${detail.state}`)
         }
         const item = codeHubTaskItemFromDetail({ detail, kind, repo })
