@@ -434,7 +434,7 @@ index 167c0f5..7d7b796 100644
                  finally:
                      self.db_lock.release()
          self.reclaimer.run(self.busy, force=force)
-@@ -378,113 +406,153 @@ class OverflowCompactor:
+@@ -378,113 +406,155 @@ class OverflowCompactor:
  
      def _read(self, key):
          if not self.path.exists():
@@ -460,7 +460,7 @@ index 167c0f5..7d7b796 100644
 +            return [], "unavailable", None
 +        return [], "not_found", None
 +
-+    def _save(self, key, fields, migrated=(), source=None):
++    def _save(self, key, fields, migrated=(), source=None, replaced=None):
          try:
 -            output = json.loads(row[3])
 -            if row[1] <= 0 or not isinstance(output, list) or not output or not all(isinstance(i, dict) for i in output):
@@ -487,6 +487,8 @@ index 167c0f5..7d7b796 100644
 +                db.execute("BEGIN IMMEDIATE")
 +                row = db.execute("SELECT scope,covered,fingerprint,output,updated FROM mappings WHERE key=?", (key,)).fetchone()
 +                nodes = history.unpack(key, row, time.time() - self.ttl_seconds)[0] if row else []
++                if replaced:
++                    nodes = [n for n in nodes if n["checksum"] != replaced]
 +                packed = history.pack(key, nodes or list(migrated), fields)
 +                if not packed:
 +                    return "skipped"
@@ -612,13 +614,13 @@ index 167c0f5..7d7b796 100644
 -                    covered, replacement = 0, []
 -                    metrics.update(overflow_cache_hit=False, overflow_cache_reset=True)
 +            checking = time.monotonic()
-+            scope = digest(["messages-v1", native])
++            scope = digest(["messages-v2", native])
 +            cuts = safe_cuts(items)
 +            index = history.History(value, cuts, key=key)
 +            nodes, status, row = self._read(key)
 +            migrated = []
 +            old = False
-+            covered, summary, cache, match = index.select(nodes)
++            covered, summary, cache, match = index.select(nodes, digest(["messages-v1", native]))
 +            if not nodes:
 +                cache = status
 +            if not summary and legacy_id is not None:
@@ -655,12 +657,12 @@ index 167c0f5..7d7b796 100644
 +            summaries = [summary] if native and summary else []
 +            reused = covered
 +            action = "preserved"
-+            if summary and (match == "legacy" or row[4] < time.time() - min(3600, self.ttl_seconds / 4)):
++            if summary and (index.replaced or match == "legacy" or row[4] < time.time() - min(3600, self.ttl_seconds / 4)):
 +                check_connected()
 +                source = None
 +                if old and (status == "legacy" or len(migrated) + 1 == len(nodes)):
 +                    source = (old_key, row[4], row[3])
-+                action = self._save(key, index.node(scope, covered, summary), migrated, source)
++                action = self._save(key, index.node(scope, covered, summary), migrated, source, index.replaced)
 +            observe(cache=cache, coverage=covered, restore=dict(
 +                inputItems=len(items), storedItems=max((n["covered"] for n in nodes),
 +                    default=row[1] if status == "legacy" else 0),
@@ -669,7 +671,7 @@ index 167c0f5..7d7b796 100644
              current = replacement + items[covered:]
              span = JsonBytes(decoded).spans["/input"]
  
-@@ -498,18 +566,31 @@ class OverflowCompactor:
+@@ -498,18 +568,31 @@ class OverflowCompactor:
                  return prepared.body, prepared.encoding
  
              def checkpoint(prefix):
@@ -704,7 +706,7 @@ index 167c0f5..7d7b796 100644
                  context = [item for item in items[:covered] if protected(item)]
                  estimate, headroom = self._native_allowance(plan_scope, budget)
                  metrics.update(overflow_strategy="native_minimal_prefix", overflow_summary_estimate_bytes=estimate,
-@@ -522,7 +603,7 @@ class OverflowCompactor:
+@@ -522,7 +605,7 @@ class OverflowCompactor:
                      if len(request_wire) > budget:
                          hi = mid - 1
                          continue
@@ -713,7 +715,7 @@ index 167c0f5..7d7b796 100644
                      empty_wire, _ = wire(empty)
                      plan = cut, request_wire, request_encoding, len(empty_wire)
                      if largest is None or cut > largest[0]:
-@@ -535,18 +616,20 @@ class OverflowCompactor:
+@@ -535,18 +618,20 @@ class OverflowCompactor:
                  # Very large histories need several independent fragments before the final native request fits.
                  return smallest or largest
  
@@ -740,7 +742,7 @@ index 167c0f5..7d7b796 100644
                      # Generation fallback still maximizes reusable coverage.
                      lo, hi, plan = 0, len(cuts) - 1, None
                      while lo <= hi:
-@@ -558,34 +641,54 @@ class OverflowCompactor:
+@@ -558,34 +643,54 @@ class OverflowCompactor:
                              lo = mid + 1
                          else:
                              hi = mid - 1
@@ -804,7 +806,7 @@ index 167c0f5..7d7b796 100644
              metrics.update(overflow_covered_items=covered, overflow_final_wire_bytes=len(result),
                             overflow_compaction_ms=round((time.monotonic() - started) * 1000, 1))
              return result, encoding, metrics
-@@ -594,7 +697,7 @@ class OverflowCompactor:
+@@ -594,7 +699,7 @@ class OverflowCompactor:
      def _checkpoint_request(original, prefix, key):
          # Follow native protocol additions by inheriting the whole request.
          # Change only fields tied to the summary's input, output or execution.
@@ -1047,10 +1049,38 @@ index 7e1dfec..55b74de 100644
                                         encode_changed, rebuild_prefix, safe_cuts, truncate_user_parts)
  from packet_inspector.server import InspectorServer
  from packet_inspector.transport import prepare_request
-@@ -98,6 +99,74 @@ class OverflowTests(unittest.TestCase):
+@@ -98,6 +99,102 @@ class OverflowTests(unittest.TestCase):
          with closing(sqlite3.connect(self.compactor.path)) as db:
              return db.execute("SELECT key,scope,covered,fingerprint,output FROM mappings ORDER BY key").fetchall()
  
++    def test_reasoning_resume_and_upgrade(self):
++        reasoning = dict(type="reasoning", summary=[], encrypted_content="kept", content=None)
++        items = [reasoning, *self.items]
++        self.run_prepare(make_body(items))
++        key, scope, count, fingerprint, raw = self.rows()[0]
++        summary = json.loads(raw)["nodes"][-1]["summary"]
++        self.assertIn("content", self.calls[0]["input"][0])
++        old = history.History({"input": items}, [], fields=history.message_fields_v1)
++        fields = old.node(digest(["messages-v1", False]), count, summary)
++        self.assertNotEqual(fields["fingerprint"], fingerprint)
++        with closing(sqlite3.connect(self.compactor.path)) as db, db:
++            db.execute("UPDATE mappings SET scope=?,fingerprint=?,output=?,updated=?",
++                       (fields["scope"], fields["fingerprint"], *history.pack(key, [], fields)))
++        self.calls.clear()
++        self.run_prepare(make_body(items))
++        self.assertEqual(self.rows()[0][1:4], (scope, count, fingerprint))
++        self.assertEqual(len(json.loads(self.rows()[0][4])["nodes"]), 1)
++        del reasoning["content"]
++        self.run_prepare(make_body(items), compactor=OverflowCompactor(self.root))
++        self.assertFalse(self.calls)
++        for change in (dict(content=[]), dict(content=["new"]), dict(encrypted_content="new"),
++                       dict(summary=None), dict(type="other", content=None)):
++            changed = [dict(reasoning, **change), *self.items]
++            node = history.History({"input": changed}, []).node(scope, count, summary)
++            self.assertNotEqual(node["fingerprint"], fingerprint)
++        self.run_prepare(make_body([dict(reasoning, content=[]), *self.items]))
++        self.assertTrue(self.calls)
++
 +    def test_migrate_only_verified_legacy_prefix(self):
 +        items = [message(42, 50, "user"), *self.items]
 +        body = make_body(items)
@@ -1122,7 +1152,7 @@ index 7e1dfec..55b74de 100644
      def test_under_budget_preserves_wire_and_creates_no_cache(self):
          raw = make_body([message(1, 30)])
          wire, encoding, meta = self.run_prepare(raw)
-@@ -193,7 +262,7 @@ class OverflowTests(unittest.TestCase):
+@@ -193,7 +290,7 @@ class OverflowTests(unittest.TestCase):
              self.compact(body, encoding)
              cut = len(self.calls[-1]["input"]) - 1
              items = json.loads(raw)["input"]
@@ -1131,7 +1161,7 @@ index 7e1dfec..55b74de 100644
              empty = raw[:span[0]] + encode(candidate) + raw[span[1]:]
              return "s" * (wanted - len(empty))
  
-@@ -236,13 +305,80 @@ class OverflowTests(unittest.TestCase):
+@@ -236,13 +333,80 @@ class OverflowTests(unittest.TestCase):
          self.assertIn(output, self.calls[0]["input"])
          self.assertLessEqual(len(wire), self.budget)
  
@@ -1218,7 +1248,7 @@ index 7e1dfec..55b74de 100644
  
      def test_native_size_experience_is_small_bounded_and_does_not_reserve_15_percent(self):
          estimate, headroom = self.compactor._native_allowance("cold", 1_000_000)
-@@ -327,31 +463,51 @@ class OverflowTests(unittest.TestCase):
+@@ -327,31 +491,51 @@ class OverflowTests(unittest.TestCase):
          self.assertTrue(again["overflow_cache_hit"])
          self.assertEqual(again["overflow_compaction_calls"], 0)
  
@@ -1280,7 +1310,7 @@ index 7e1dfec..55b74de 100644
  
      def test_catalog_and_developer_instructions_are_preserved(self):
          pinned = [{"type": "additional_tools", "role": "developer", "tools": [{"name": "keep_catalog"}]},
-@@ -503,7 +659,7 @@ class OverflowTests(unittest.TestCase):
+@@ -503,7 +687,7 @@ class OverflowTests(unittest.TestCase):
          self.calls.clear()
          wire, _, meta = self.run_prepare(make_body(extended))
          self.assertFalse(meta["overflow_cache_hit"])
@@ -1289,7 +1319,7 @@ index 7e1dfec..55b74de 100644
          expected = [original[1], original[2], notification]
          for items in [request["input"] for request in self.calls] + [json.loads(wire)["input"]]:
              matching = [item for item in items if item.get("call_id") == "a"]
-@@ -576,14 +732,15 @@ class OverflowTests(unittest.TestCase):
+@@ -576,14 +760,15 @@ class OverflowTests(unittest.TestCase):
              db.execute("UPDATE mappings SET scope=?", (old_scope,))
          _, _, meta = self.run_prepare()
          self.assertFalse(meta["overflow_cache_hit"])
@@ -1307,7 +1337,7 @@ index 7e1dfec..55b74de 100644
          self.assertFalse(self.compactor.path.exists())
  
  
-@@ -763,7 +920,7 @@ class OverflowRelayTests(unittest.TestCase):
+@@ -763,7 +948,7 @@ class OverflowRelayTests(unittest.TestCase):
          self.assertTrue(any(compact for _, compact, _ in self.up.requests))
          self.assertTrue(all(size <= 4000 for size, _, _ in self.up.requests))
  
@@ -1316,7 +1346,7 @@ index 7e1dfec..55b74de 100644
          items = [message(i) for i in range(14)]
          for sample in (items, items + [message("new", 80)], [message("native-compact", 30)]):
              status, body = self.post(sample)
-@@ -774,7 +931,7 @@ class OverflowRelayTests(unittest.TestCase):
+@@ -774,7 +959,7 @@ class OverflowRelayTests(unittest.TestCase):
          self.assertTrue(all(size <= 4000 for size, _, _ in self.up.requests))
          self.assertEqual(self.config.read_bytes(), self.original_config)
          with closing(sqlite3.connect(self.server.overflow.path)) as db:
