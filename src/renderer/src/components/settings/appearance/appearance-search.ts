@@ -1,6 +1,10 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { getTerminalAppearanceSearchEntries } from '../terminal/terminal-search'
-import { getSidebarEntries, getWorkspaceCardLayoutEntry } from './appearance-sidebar-search'
+import {
+  getSidebarEntries,
+  getWorkbenchProjectHierarchyEntry,
+  getWorkspaceCardLayoutEntry
+} from './appearance-sidebar-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { translate } from '@/i18n/i18n'
@@ -282,6 +286,7 @@ type AppearancePaneSearchOptions = {
 export function getAppearancePaneSearchEntries(
   options: AppearancePaneSearchOptions = {}
 ): SettingsSearchEntry[] {
+  const projectHierarchyEntry = getWorkbenchProjectHierarchyEntry()
   return [
     ...getAppearanceSectionEntries(),
     ...getThemeEntries(),
@@ -298,6 +303,7 @@ export function getAppearancePaneSearchEntries(
     ...getReduceVisualEffectsEntries(),
     ...getStatusBarEntries(),
     ...getSidebarEntries(),
+    ...(projectHierarchyEntry ? [projectHierarchyEntry] : []),
     ...(options.showWorkspaceCardLayout ? [getWorkspaceCardLayoutEntry()] : []),
     ...getAppIconEntries(),
     ...getSystemTrayEntries(options),

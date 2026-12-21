@@ -56,6 +56,7 @@ export function renderWorktreeSectionHeaderRow(
     ctx: SectionHeaderRowContext
     row: GroupHeaderRow
     vItem: VirtualItem
+    emphasizeProjectHierarchy?: boolean
     isActiveStickyHeader: boolean
     hasStickyHost: boolean
     stickyPush: StickyPushRange | null
@@ -349,7 +350,9 @@ export function renderWorktreeSectionHeaderRow(
                   <div
                     className={cn(
                       'min-w-0 truncate leading-4',
-                      isRepoHeader || isProjectGroupHeader ? 'text-[14px]' : 'text-[13px]',
+                      args.emphasizeProjectHierarchy && (isRepoHeader || isProjectGroupHeader)
+                        ? 'text-[14px]'
+                        : 'text-[13px]',
                       headerTitleTone
                     )}
                   >
