@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>评审通知 PR 评审与跳转动效 — 实机多状态验证报告</title>
+    <style>
+      :root {
+        --bg: #f8f6f2;
+        --card: #ffffff;
+        --border: #e5dfd5;
+        --text: #221f1c;
+        --muted: #6c655d;
+        --accent: #b86830;
+        --accent-soft: #f5ebe2;
+        --success: #2f7d4c;
+        --success-soft: #e7f4ec;
+        --warn: #b46918;
+        --warn-soft: #fbf2e3;
+        --danger: #b54537;
+        --danger-soft: #fbeae7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px 28px;
+        margin-bottom: 24px;
+        box-shadow: 0 2px 10px rgba(34, 31, 28, 0.04);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 650;
+      }
+      .subtitle {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 550;
+        border: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .badge.ok {
+        background: var(--success-soft);
+        border-color: #b7dfc5;
+        color: var(--success);
+      }
+      .badge.accent {
+        background: var(--accent-soft);
+        border-color: #e6c5ac;
+        color: var(--accent);
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px 26px;
+        margin-bottom: 20px;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 17px;
+        font-weight: 650;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .flow-step {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: var(--bg);
+      }
+      .flow-step .step-tag {
+        font-size: 11px;
+        font-weight: 650;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .flow-step h3 {
+        margin: 4px 0 6px;
+        font-size: 14px;
+      }
+      .flow-step p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .shots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+        gap: 18px;
+      }
+      .shot-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+      }
+      .shot-card img {
+        width: 100%;
+        display: block;
+        border-bottom: 1px solid var(--border);
+        background: #fff;
+      }
+      .shot-meta {
+        padding: 12px 14px;
+      }
+      .shot-meta h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+      }
+      .shot-meta p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        background: var(--bg);
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        background: var(--bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>「评审通知」PR 评审与跳转动效 — 隔离隐藏桌面实机验证报告</h1>
+        <p class="subtitle">
+          针对用户反馈「PR 评审和跳转要有动效，否则都不知道跳过去没，是卡了还是慢了」，补齐端到端「触发 → 过渡 → 加载 → 到达 → 异常兜底」清晰动效与外部归因反馈，保留现有全部链接打开与跳转路由策略不变。
+        </p>
+        <div class="badges">
+          <span class="badge ok">✓ 7 项多状态实机截图全通过</span>
+          <span class="badge ok">✓ 前景桌面零泄露 (leaked_to_default_desktop: [])</span>
+          <span class="badge accent">真实 Electron + CDP 驱动</span>
+          <span class="badge">分支：forcegravity1989/pr-review-jump-motion</span>
+        </div>
+      </header>
+
+      <section>
+        <h2>端到端动效状态链（触发 → 过渡 → 加载 → 到达）</h2>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="step-tag">Stage 1 · Launching</div>
+            <h3>即时点击反馈 &amp; 防连点</h3>
+            <p>点击 PR/MR 或原型卡片瞬间不再立刻关闭弹窗：卡片高亮边框、顶部 2px 暖色流光进度条、右上角跳转图标切为旋转 Spinner、内联状态「正在打开 PR #1188…」，同条防重复连点。</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-tag">Stage 2 · Attribution</div>
+            <h3>慢响应外部归因（&gt;2s / &gt;6s）</h3>
+            <p>外部 GitHub / CodeHub 响应超 2s 时流光条与状态条转为暖琥珀色调，明确提示「GitHub 响应较慢，仍在获取 PR #1188… · 外部服务加载中，应用未卡顿」；超 6s 递增等待秒数。</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-tag">Stage 3 · Navigating</div>
+            <h3>目标区流光进度 &amp; 平滑切换</h3>
+            <p>打开指令就绪后弹窗平滑收起，主视图顶部持续显示 2px 流光进度条与非阻塞胶囊提示，浮动触发按钮同步呈现脉动环与加载图标，等待详情或页面渲染完成。</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-tag">Stage 4 · Arrived / Failed</div>
+            <h3>到达高亮脉冲 &amp; 失败重试</h3>
+            <p>目标详情就绪时主视图边缘呈现 1.15s 暖色高亮脉冲环与绿色「✓ 已跳转到 PR #1188」确认；若打开失败或超时，保持上下文、温和提示原因并恢复一键「重试」。</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>实机多状态截图（Windows 11 隔离隐藏桌面 · 真实 Electron）</h2>
+        <div class="shots-grid">
+          <article class="shot-card">
+            <img src="./01-popover-idle.jpg" alt="点击前：评审通知弹窗" />
+            <div class="shot-meta">
+              <h3>1. 点击前：评审通知弹窗</h3>
+              <p>右侧展示 PR #1188（GitHub）与 MR #45（CodeHub）卡片，支持平滑 hover 态与 Tab 切换。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <img src="./02-card-launching-fast.jpg" alt="点击瞬间：卡片加载态与主视图连接提示" />
+            <div class="shot-meta">
+              <h3>2. 点击瞬间（0–2s）：即时确认反馈</h3>
+              <p>PR #1188 卡片高亮、顶部 2px 流光条、跳转图标切为 Spinner、内联「正在打开 PR #1188…」，主视图同步提示「正在打开 PR #1188，连接 GitHub…」。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <img src="./03-card-launching-slow.jpg" alt="慢响应外部归因" />
+            <div class="shot-meta">
+              <h3>3. 慢响应归因（&gt;2s）：暖琥珀安抚</h3>
+              <p>流光条与主视图胶囊转为暖琥珀色调，明确区分「GitHub 响应较慢，仍在获取 PR #1188… · 外部服务加载中，应用未卡顿」。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <img src="./04-target-navigating.jpg" alt="切换至主视图详情加载态" />
+            <div class="shot-meta">
+              <h3>4. 目标区加载（navigating）</h3>
+              <p>弹窗平滑收起，右下角浮动按钮呈现脉动环+Spinner，主视图顶部持续流光进度条与详情加载提示，告别干等白屏或静态灰条。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <img src="./05-target-arrived-highlight.jpg" alt="跳转完成到达高亮" />
+            <div class="shot-meta">
+              <h3>5. 到达高亮（arrived）</h3>
+              <p>详情加载完成后触发主视图边缘暖色高亮脉冲环与绿色「✓ 已跳转到 PR #1188」，1.5s 后自动淡出收起。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <img src="./06-launch-failed-retry.jpg" alt="异常失败兜底与重试" />
+            <div class="shot-meta">
+              <h3>6. 异常 / 超时兜底与一键重试</h3>
+              <p>模拟 MR #45 打开失败：弹窗保持打开，卡片与主视图同步呈现温和报错原因与「重试」按钮，立即恢复可点击状态，永不卡死在 loading。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <img src="./07-prototype-tab-launching.jpg" alt="原型评审 Tab 切换与加载态" />
+            <div class="shot-meta">
+              <h3>7. 原型评审 Tab 顺滑切换与加载反馈</h3>
+              <p>切换至「原型评审」Tab 带 170ms 柔和淡入，点击原型卡片同样具备高亮、流光条、Spinner 与主视图加载提示。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>质量门禁与自动化检查</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>检查项</th>
+              <th>命令</th>
+              <th>结果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>状态机单元测试</td>
+              <td><code>npx vitest run --config config/vitest.config.ts src/shared/pr-review-jump-motion.test.ts src/renderer/src/workbench/pr-review-notifications/model.test.ts</code></td>
+              <td>6 / 6 passed（覆盖防连点、跳转状态机、慢响应分段归因、失败重试、原型路径匹配）</td>
+            </tr>
+            <tr>
+              <td>全量 TypeScript 类型检查</td>
+              <td><code>pnpm run typecheck</code></td>
+              <td>5 / 5 tsconfig projects passed (0 errors)</td>
+            </tr>
+            <tr>
+              <td>变更代码质量与设计系统门禁</td>
+              <td><code>pnpm run check:code-quality:changed</code></td>
+              <td>0 findings across 12 changed files（含 React Doctor、design-system、ast-grep）</td>
+            </tr>
+            <tr>
+              <td>文件行数与单测计数 Ratchet</td>
+              <td><code>pnpm run check:max-lines-ratchet</code></td>
+              <td>OK（vitest-count 维持基线 209，无新增 raw <code>setInterval</code>）</td>
+            </tr>
+            <tr>
+              <td>隔离隐藏桌面真机 Electron CDP 验证</td>
+              <td><code>hidden_desktop_run.py cdp</code></td>
+              <td><code>ok: true</code>，<code>leaked_to_default_desktop: []</code>，7 项多态断言全部通过</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </body>
+</html>
