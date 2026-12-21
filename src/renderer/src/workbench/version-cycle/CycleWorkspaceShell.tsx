@@ -3,10 +3,28 @@ import { useCycleWorkspace } from './cycle-workspace-context'
 import { PlanningBoard } from '../version-planning/PlanningBoard'
 import { AcceptancePage } from '../version-acceptance/AcceptancePage'
 import { VersionReadonlyMaterialView } from './VersionReadonlyMaterialView'
+import { CyclePrReviewView } from './CyclePrReviewView'
+import { useCyclePrReview } from '../cycle-view-state'
 import { usePackagePipelineWarmup } from '../version-acceptance/use-package-pipeline-warmup'
 export function CycleWorkspaceShell() {
   const workspace = useCycleWorkspace()
+  const prReview = useCyclePrReview()
   usePackagePipelineWarmup(workspace?.context)
+  if (prReview) {
+    return (
+      <section
+        className="vc-board-col"
+        aria-label={prReview.target.workflow === 'plan' ? '计划 PR 评审' : '验收 PR 评审'}
+      >
+        <div className="vc-board-content">
+          <CyclePrReviewView
+            key={`${prReview.provider}:${prReview.identity.host}/${prReview.identity.path}#${prReview.prNumber}`}
+            session={prReview}
+          />
+        </div>
+      </section>
+    )
+  }
   if (!workspace) {
     return null
   }
