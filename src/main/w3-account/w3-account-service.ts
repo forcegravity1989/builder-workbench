@@ -19,7 +19,7 @@ import type {
   W3Scheduler
 } from './w3-account-deps'
 import { checkW3AccountIdentity } from './w3-account-identity'
-import { canRetryAccountLink } from './w3-account-link-retry'
+import { canRetryLink } from './w3-account-link-retry'
 import { signedInStatus, W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
 import { confirmW3SessionBridge } from './w3-session-bridge-identity'
 
@@ -294,9 +294,7 @@ export class W3AccountService {
     if (linked.aborted || owner !== this.deps.getActiveProfileId()) {
       return { state: 'unavailable' }
     }
-    const started = canRetryAccountLink(before)
-      ? await this.startSystemBridge(true, linked)
-      : before
+    const started = canRetryLink(before) ? await this.startSystemBridge(true, linked) : before
 
     if (started.state !== 'sync-pending') {
       return started

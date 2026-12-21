@@ -5,7 +5,7 @@ import type { W3AccountStatus } from '../../shared/w3-account'
  * the next status check answers unavailable. An explicit one-click may retry
  * both; sign-out and configuration failures keep their own recovery actions.
  */
-export function canRetryAccountLink(status: W3AccountStatus): boolean {
+export function canRetryLink(status: W3AccountStatus): boolean {
   return (
     status.state === 'signed-out' ||
     status.state === 'unavailable' ||

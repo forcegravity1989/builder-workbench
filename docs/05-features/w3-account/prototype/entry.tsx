@@ -75,6 +75,9 @@ const groups = [
   }
 ]
 const sections = groups.flatMap((group) => group.sections)
+function isScenarioId(value: string): value is ScenarioId {
+  return Object.hasOwn(scenarios, value)
+}
 const searchCandidates = buildSettingsSearchResults([accountSection], (_section, entry) =>
   entry.title === 'W3 账户'
     ? 'w3-account'
@@ -266,10 +269,10 @@ function Review() {
             <Select
               value={scenario}
               onValueChange={(next) => {
-                if (!Object.hasOwn(scenarios, next)) {
+                if (!isScenarioId(next)) {
                   return
                 }
-                setScenario(next as ScenarioId)
+                setScenario(next)
                 resetScenario()
               }}
             >
@@ -277,11 +280,13 @@ function Review() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(scenarios) as ScenarioId[]).map((id) => (
-                  <SelectItem key={id} value={id}>
-                    {scenarios[id].title}
-                  </SelectItem>
-                ))}
+                {Object.keys(scenarios)
+                  .filter(isScenarioId)
+                  .map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {scenarios[id].title}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
             <Button size="sm" variant="outline" onClick={resetScenario}>

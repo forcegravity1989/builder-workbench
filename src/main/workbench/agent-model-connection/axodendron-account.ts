@@ -1,5 +1,4 @@
-import type { BrowserWindow } from 'electron'
-import { session, type Session } from 'electron'
+import { session, type BrowserWindow, type Session } from 'electron'
 import { createHash } from 'node:crypto'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import { showWindowWithoutStealingFocus } from '../../window/activation/foreground-activation-policy'
