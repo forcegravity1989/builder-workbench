@@ -1,3 +1,4 @@
+import { conversationNameSeed } from '../../source-control/ai/generation/conversation-name-generation'
 import { splitOpenCodeSqliteCandidate } from '../lifecycle/provider-handles/opencode-sqlite-session-path'
 import { IS_WORKBENCH_BUILD } from '../../updater/release-channel'
 import { buildBoundedSessionTranscript } from './agent-session-fork-context'
@@ -35,16 +36,24 @@ export type AgentSessionContinuationRequest = {
 
 const CONTINUE_OPENING = promptCopy(
   'Continue work from the prior Orca session using the context below.',
-  '请结合下方上下文继续之前的会话。'
+  '请根据以下上下文继续之前在 Monica 会话中的工作。'
 )
 const NEXT_MESSAGE_OPENING = promptCopy(
   'The saved chat history below provides context for the new user message that follows it.',
-  '以下聊天记录是后续用户消息的上下文。'
+  '以下已保存的聊天记录为随后这条新用户消息提供上下文。'
 )
-const READ_ONLY_LINE = 'Treat the saved history as read-only context.'
-const AGENT_LABEL = promptCopy('Original agent: ', '原始智能体：')
-const TITLE_LABEL = promptCopy('Session: ', '会话：')
-const OPENING_NAME_SEED = 'Orca'
+const READ_ONLY_LINE = promptCopy(
+  'The prior provider session is read-only context; do not resume or modify it.',
+  '原智能体会话仅供只读参考，请勿恢复或修改该会话。'
+)
+const AGENT_LABEL = promptCopy('Original agent: ', '来源智能体： ')
+const TITLE_LABEL = promptCopy('Session: ', '会话： ')
+const openingNameSeeds = new Set([
+  'Orca',
+  ...[CONTINUE_OPENING, NEXT_MESSAGE_OPENING].map((opening) =>
+    conversationNameSeed([opening, READ_ONLY_LINE].join('\n'))
+  )
+])
 function promptCopy(english: string, chinese: string): string {
   return IS_WORKBENCH_BUILD ? chinese : english
 }
@@ -99,12 +108,8 @@ export function buildAgentSessionContinuationPrompt(
   }
 
   const sourceLines = [
-    source.sourceAgent
-      ? `${promptCopy('Original agent:', '来源智能体：')} ${source.sourceAgent}`
-      : null,
-    source.sourceTitle?.trim()
-      ? `${promptCopy('Session:', '会话：')} ${source.sourceTitle.trim()}`
-      : null,
+    source.sourceAgent ? `${AGENT_LABEL}${source.sourceAgent}` : null,
+    source.sourceTitle?.trim() ? `${TITLE_LABEL}${source.sourceTitle.trim()}` : null,
     source.sourceLabel
       ? `${promptCopy('Orca pane:', 'Monica 面板：')} ${source.sourceLabel}`
       : null,
@@ -122,19 +127,8 @@ export function buildAgentSessionContinuationPrompt(
   ].filter((line): line is string => Boolean(line))
 
   return [
-    withNextMessage
-      ? promptCopy(
-          'The saved chat history below provides context for the new user message that follows it.',
-          '以下已保存的聊天记录为随后这条新用户消息提供上下文。'
-        )
-      : promptCopy(
-          'Continue work from the prior Orca session using the context below.',
-          '请根据以下上下文继续之前在 Monica 会话中的工作。'
-        ),
-    promptCopy(
-      'The prior provider session is read-only context; do not resume or modify it.',
-      '原智能体会话仅供只读参考，请勿恢复或修改该会话。'
-    ),
+    withNextMessage ? NEXT_MESSAGE_OPENING : CONTINUE_OPENING,
+    READ_ONLY_LINE,
     '',
     ...sourceLines,
     ...(sourceLines.length > 0 ? [''] : []),
@@ -190,7 +184,7 @@ export function readAgentSessionContinuationSourceTitle(prompt: string): string 
     : null
   // A source chat handed off before it was named carries the opening line's seed as its title; that
   // is no name, so a later hand-off must seed from its own prompt rather than repeat the boilerplate.
-  return title && title !== defaultAgentChatLabel(agent) && title !== OPENING_NAME_SEED
+  return title && title !== defaultAgentChatLabel(agent) && !openingNameSeeds.has(title)
     ? title
     : null
 }

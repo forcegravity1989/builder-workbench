@@ -28759,7 +28759,7 @@
     "failure": {
       "automaticInstallTerminalBusy": "再起動すると一部のターミナルが終了します。Orca は次回以降のアップデート確認時に再試行します。",
       "macStagingTimeout": "macOS がアップデートを準備しています。この状態が続く場合は、Orca を終了して開き直してください。",
-      "automaticInstallCheckpointFailed": "再起動前に現在のウィンドウを保存できませんでした。アップデートのインストールをやり直してください。",
+      "automaticInstallCheckpointFailed": "Orca はすべてのウィンドウの再起動準備を完了できませんでした。アップデートのインストールをやり直してください。",
       "releaseNotReady": "このデバイス向けの新しいリリースはまだ利用できません。後でもう一度確認してください。",
       "updateServerUnreachable": "更新サーバーに接続できませんでした。数分後にもう一度お試しください。",
       "daemonProtocolDowngrade": "このバージョンは、この Orca より古いターミナルサービスを使用する可能性があるため、ここでインストールすると開いているターミナルとチャットが切断されるおそれがあります。それでも使用する場合は、ターミナルとチャットを閉じて Orca を終了してから、リリースページから手動でインストールしてください。",

@@ -13,6 +13,8 @@ export function useBotHostReadState(
 ): {
   state: BotHostReadState
   refreshFailed: boolean
+  /** The latest read failure was a client timeout. */
+  timedOut: boolean
   /** A read landed since this surface opened: the value isn't only the kept one. */
   landed: boolean
   /** A read is due or running, or one a hidden window deferred is owed: the value may be behind. */
@@ -37,6 +39,8 @@ export function useBotHostReadState(
     [read, key]
   )
   const refreshFailed = useSyncExternalStore(subscribe, getRefreshFailed, getRefreshFailed)
+  const getTimedOut = useCallback((): boolean => (key ? read.timedOut(key) : false), [read, key])
+  const timedOut = useSyncExternalStore(subscribe, getTimedOut, getTimedOut)
   const getLanded = useCallback((): boolean => (key ? read.landed(key) : false), [read, key])
   const landed = useSyncExternalStore(subscribe, getLanded, getLanded)
   const getPending = useCallback((): boolean => (key ? read.pending(key) : false), [read, key])
@@ -46,5 +50,5 @@ export function useBotHostReadState(
       read.request({ hostId, id: botId })
     }
   }, [read, botId, hostId])
-  return { state, refreshFailed, landed, pending, retry }
+  return { state, refreshFailed, timedOut, landed, pending, retry }
 }

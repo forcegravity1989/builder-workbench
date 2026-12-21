@@ -7,7 +7,10 @@ import type { STEPS } from './use-onboarding-flow-types'
 
 type OnboardingStepperProps = {
   /** The reachable steps, with each one's index in STEPS. */
-  progressSteps: readonly { step: (typeof STEPS)[number]; index: number }[]
+  progressSteps: readonly {
+    step: (typeof STEPS)[number] | { id: string; label: string }
+    index: number
+  }[]
   stepIndex: number
   progressStepIndex: number
   /** The treatment's Chat or Terminal page: bars only, with no tooltips or count. */
@@ -31,7 +34,7 @@ export function OnboardingStepper({
       {progressSteps.map(({ step, index: realStepIndex }, progressIdx) => {
         const isActive = realStepIndex === stepIndex
         const isDone = realStepIndex < stepIndex
-        const stepTooltipLabel = stepTooltipLabels[step.id].value
+        const stepTooltipLabel = 'label' in step ? step.label : stepTooltipLabels[step.id].value
         // One shape on every page: swapping in a bare button would remount the focused bar.
         return (
           <Tooltip

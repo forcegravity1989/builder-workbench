@@ -41,6 +41,9 @@ export const KEPT_ITEM_LISTS = 20
 /** Rows need no description, done means or close note: the opened item reads its own. */
 const SUMMARY = { summary: true }
 
+/** Client deadline for a single `bots.items.owner.list` page so a hung host/IPC never traps the UI in skeleton. */
+export const BOT_ITEMS_LIST_TIMEOUT_MS = 12_000
+
 /** The list call for a bot (or some of its chats, or one person's), every read a summary. */
 function listCall(
   bot: BotRef,
@@ -48,13 +51,18 @@ function listCall(
   whose: BotItemsWhose
 ): BotItemsListCall {
   return (params) =>
-    callBotRpc<BotItemsRead>(bot, 'bots.items.owner.list', {
-      botId: bot.id,
-      ...chatScope(chatIds),
-      ...botItemsWhoseParams(whose),
-      ...SUMMARY,
-      ...params
-    })
+    callBotRpc<BotItemsRead>(
+      bot,
+      'bots.items.owner.list',
+      {
+        botId: bot.id,
+        ...chatScope(chatIds),
+        ...botItemsWhoseParams(whose),
+        ...SUMMARY,
+        ...params
+      },
+      { timeoutMs: BOT_ITEMS_LIST_TIMEOUT_MS, responseTimeoutMs: BOT_ITEMS_LIST_TIMEOUT_MS }
+    )
 }
 
 const itemsRead: BotHostRead<BotItemsRead> = createBotHostRead<BotItemsRead>(
@@ -96,6 +104,8 @@ export function useBotItems(
   state: BotHostReadState
   /** The latest re-read failed; `read` is the last good one. */
   refreshFailed: boolean
+  /** The latest read failure was a client timeout. */
+  timedOut: boolean
   /** A read landed since this tab opened; until then `read` may be the bot's kept list. */
   landed: boolean
   /** A re-read is due, running, or deferred while hidden: `read` may be behind. */
@@ -175,8 +185,10 @@ export function useBotChatItems(
 ): {
   read: BotItemsRead | null
   failed: boolean
+  timedOut: boolean
   /** A read of this scope landed since it was asked for here; until then `read` may be a kept list. */
   landed: boolean
+  pending: boolean
   retry: () => void
   /** Their next Closed page; the list as it lands, or null when that read failed. */
   readMore: () => Promise<BotItemsRead | null>
@@ -184,10 +196,13 @@ export function useBotChatItems(
   const { hostId, id } = bot
   const chats = useStableBotItemChats(chatIds)
   type Scoped = { chats: readonly string[] | null; whose: BotItemsWhose; value: BotItemsRead }
+  const scopeKey = scopedReadKey({ hostId, id }, chats, whose)
   const [read, setRead] = useState<Scoped | null>(null)
   // Keyed by scope, like `landed`: a failure is the scope's that failed, never the next pick's.
   const [failedKey, setFailedKey] = useState<string | null>(null)
+  const [timedOutKey, setTimedOutKey] = useState<string | null>(null)
   const [landedKey, setLandedKey] = useState<string | null>(null)
+  const [pendingKey, setPendingKey] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const moreRef = useRef<() => Promise<BotItemsRead | null>>(async () => null)
   // The last read of this scope outlives a Retry, so it keeps its loaded Closed depth.
@@ -216,6 +231,9 @@ export function useBotChatItems(
         return
       }
       reading = true
+      setPendingKey(key)
+      setFailedKey((failed) => (failed === key ? null : failed))
+      setTimedOutKey((timedOut) => (timedOut === key ? null : timedOut))
       // After a failed read, what it missed is unknown: the next reads whole.
       const ask = botReadLoadAsk(waiting, more.length > 0, Boolean(last && !missed))
       const tell = more
@@ -238,6 +256,7 @@ export function useBotChatItems(
             setLandedKey(key)
             missed = false
             setFailedKey((failed) => (failed === key ? null : failed))
+            setTimedOutKey((timedOut) => (timedOut === key ? null : timedOut))
           }
         })
         .catch((error: unknown) => {
@@ -248,11 +267,15 @@ export function useBotChatItems(
               land(error.landed)
               missed = false
               setFailedKey((failed) => (failed === key ? null : failed))
+              setTimedOutKey((timedOut) => (timedOut === key ? null : timedOut))
             }
           } else if (ask.whole || ask.parts.length > 0) {
             missed = true
             if (live) {
               setFailedKey(key)
+              setTimedOutKey(
+                error instanceof Error && error.name === 'RuntimeRpcDeadlineError' ? key : null
+              )
             }
           }
         })
@@ -260,7 +283,11 @@ export function useBotChatItems(
           tell.forEach((told) => told(landed))
           reading = false
           if (live) {
-            start()
+            if (waiting || more.length > 0) {
+              start()
+            } else {
+              setPendingKey((pending) => (pending === key ? null : pending))
+            }
           }
         })
     }
@@ -287,12 +314,26 @@ export function useBotChatItems(
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
   const readMore = useCallback(() => moreRef.current(), [])
   if (chats !== null && chats.length === 0) {
-    return { read: EMPTY_SCOPED_READ, failed: false, landed: true, retry, readMore }
+    return {
+      read: EMPTY_SCOPED_READ,
+      failed: false,
+      timedOut: false,
+      landed: true,
+      pending: false,
+      retry,
+      readMore
+    }
   }
+  const activeRead =
+    read && read.chats === chats && read.whose === whose
+      ? read.value
+      : (keptScopedReads.get(scopeKey) ?? null)
   return {
-    read: read && read.chats === chats && read.whose === whose ? read.value : null,
-    failed: failedKey === scopedReadKey({ hostId, id }, chats, whose),
-    landed: landedKey === scopedReadKey({ hostId, id }, chats, whose),
+    read: activeRead,
+    failed: failedKey === scopeKey,
+    timedOut: timedOutKey === scopeKey,
+    landed: landedKey === scopeKey,
+    pending: pendingKey === scopeKey,
     retry,
     readMore
   }

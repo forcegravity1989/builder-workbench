@@ -1,20 +1,21 @@
-import { z } from 'zod'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   prioritizeAutoModels,
-  ProviderSaveSchema,
   type BuiltInProviderSave,
+  type PreparedProviderKey,
   type ProviderEndpoint,
   type ProviderModel,
   type ProviderProbe,
   type ProviderProbeResult,
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
-import type { createJianmuAccount } from './jianmu-account'
+import type { createAxodendronAccount } from './axodendron-account'
+import {
+  createAxodendronProviderKeys,
+  type AxodendronProviderKey
+} from './axodendron-provider-keys'
 import { probeModelEndpoint } from './provider-probe'
 import {
   ProviderStoreError,
-  maskProviderKey,
   type createModelProviderStore,
   type StoredBuiltIn
 } from './provider-store'
@@ -39,55 +40,7 @@ const specs = [
     clusters: ['cowork', 'cowork-external']
   }
 ] as const
-const safeId = lazyZodSchema(() => z.string().regex(/^[a-z0-9_-]{1,128}$/iu))
-const Slot = lazyZodSchema(() => z.object({ id: safeId, credential_api_cluster: z.string() }))
-const Listing = lazyZodSchema(() => z.object({ channels: z.array(z.unknown()) }))
-const Key = lazyZodSchema(() => z.object({ plaintext: ProviderSaveSchema.shape.key }))
 type BuiltIn = (typeof specs)[number]
-const Channel = lazyZodSchema(() =>
-  z.object({
-    channel_id: safeId,
-    channel_name: z.string(),
-    provisioned_keys: z.array(Slot).optional()
-  })
-)
-const ChannelName = lazyZodSchema(() => Channel.pick({ channel_name: true }))
-type Status = NonNullable<ProviderSummary['builtIn']>
-type Credential = { status: Status; key: string | null }
-const noKey = (status: Exclude<Status, 'ready'>): Credential => ({ status, key: null })
-
-export function selectJianmuSlot(data: unknown, name: string, clusters: readonly string[]) {
-  const parsed = Listing.safeParse(data)
-  if (!parsed.success) {
-    return { kind: 'failed' } as const
-  }
-  const channels = parsed.data.channels.filter((channel) => {
-    const candidate = ChannelName.safeParse(channel)
-    return candidate.success && candidate.data.channel_name === name
-  })
-  if (channels.length > 1) {
-    return { kind: 'failed' } as const
-  }
-  if (!channels.length) {
-    return { kind: 'unassigned' } as const
-  }
-  const matched = Channel.safeParse(channels[0])
-  if (!matched.success) {
-    return { kind: 'failed' } as const
-  }
-  const channel = matched.data
-  for (const cluster of clusters) {
-    const slots =
-      channel.provisioned_keys?.filter((slot) => slot.credential_api_cluster === cluster) ?? []
-    if (slots.length > 1) {
-      return { kind: 'failed' } as const
-    }
-    if (slots.length === 1) {
-      return { kind: 'ready', channel: channel.channel_id, slot: slots[0].id } as const
-    }
-  }
-  return { kind: 'unassigned' } as const
-}
 
 function endpointsFor(
   { route, chat, responses, anthropic }: BuiltIn,
@@ -108,7 +61,11 @@ function endpointsFor(
   }))
 }
 
-function summarize(spec: BuiltIn, entry: StoredBuiltIn, credential: Credential): ProviderSummary {
+function summarize(
+  spec: BuiltIn,
+  entry: StoredBuiltIn,
+  credential: AxodendronProviderKey
+): ProviderSummary {
   const catalog = entry.catalog ?? []
   return {
     id: spec.id,
@@ -116,83 +73,28 @@ function summarize(spec: BuiltIn, entry: StoredBuiltIn, credential: Credential):
     revision: entry.revision,
     endpoints: endpointsFor(spec, catalog),
     catalog,
-    keyHint: maskProviderKey(credential.key),
+    keyHint: credential.keyHint,
     keyConfigured: credential.key !== null,
     builtIn: credential.status
   }
 }
 
 export function createBuiltInProviders(
-  account: ReturnType<typeof createJianmuAccount>,
-  store: ReturnType<typeof createModelProviderStore>
+  account: ReturnType<typeof createAxodendronAccount>,
+  store: ReturnType<typeof createModelProviderStore>,
+  changed: (id: string | null) => void
 ) {
-  let cached: { owner: number; readAt: number; values: Map<string, Credential> } | undefined
-  let refreshing: Promise<void> | undefined
+  const keys = createAxodendronProviderKeys(account, changed)
   let initializing: Promise<StoredBuiltIn[]> | undefined
   const find = (id: string) => specs.find((spec) => spec.id === id)
 
-  function invalidate(): void {
-    if (cached?.owner !== account.generation()) {
-      cached = undefined
-    }
-  }
-
-  function credential(id: string): Credential {
-    invalidate()
-    return cached?.values.get(id) ?? noKey('signed-out')
-  }
-
-  async function refreshCredentialsNow() {
-    const status = await account.status()
-    const owner = account.generation()
-    const listing =
-      status.kind === 'signed-in' ? await account.request('/api/workspace/byok') : null
-    const values = await Promise.all(
-      specs.map(async (spec): Promise<Credential> => {
-        if (listing?.status !== 200) {
-          return noKey(
-            status.kind === 'signed-out' || listing?.status === 401 ? 'signed-out' : 'failed'
-          )
-        }
-        const selected = selectJianmuSlot(listing.body, spec.name, spec.clusters)
-        if (selected.kind !== 'ready') {
-          return noKey(selected.kind)
-        }
-        if (owner !== account.generation()) {
-          return noKey('signed-out')
-        }
-        const response = await account.request(
-          `/api/workspace/byok/${selected.channel}/plaintext?slot_id=${selected.slot}`
-        )
-        const parsed = Key.safeParse(response.body)
-        return response.status === 200 && parsed.success && parsed.data.plaintext
-          ? { status: 'ready', key: parsed.data.plaintext }
-          : noKey(response.status === 401 ? 'signed-out' : 'failed')
-      })
-    )
-    if (owner === account.generation()) {
-      cached = {
-        owner,
-        readAt: Date.now(),
-        values: new Map(specs.map(({ id }, index) => [id, values[index]]))
-      }
-    }
-    invalidate()
-  }
-
-  async function refreshCredentials() {
-    invalidate()
-    if (cached && Date.now() - cached.readAt < 15000) {
-      return
-    }
-    refreshing ??= refreshCredentialsNow().finally(() => {
-      refreshing = undefined
-    })
-    await refreshing
+  async function warm(knownIdentity = false): Promise<void> {
+    await Promise.all(specs.map((spec) => keys.prepare(spec, false, knownIdentity)))
   }
 
   async function discover(spec: BuiltIn): Promise<ProviderModel[]> {
-    const key = credential(spec.id).key
+    await keys.settle(spec.id)
+    const key = keys.current(spec.id).key
     const results = await Promise.all(
       endpointsFor(spec).map(async ({ protocol, baseUrl }) => ({
         protocol,
@@ -225,6 +127,10 @@ export function createBuiltInProviders(
       }))
     )
       .then(store.initializeBuiltIns)
+      .then((entries) => {
+        changed(specs[0].id)
+        return entries
+      })
       .finally(() => {
         initializing = undefined
       })
@@ -238,24 +144,41 @@ export function createBuiltInProviders(
       return null
     }
     // Reconfirm a cached authenticated identity before using its credential in a native plan or probe.
-    if (credential(id).key) {
-      await account.status()
+    if (keys.current(id).key && (await account.status()).kind !== 'signed-in') {
+      const current = keys.current(id)
+      if (current.key) {
+        throw new ProviderStoreError('credential-unverified')
+      }
+      return { ...summarize(spec, entry, current), key: null }
     }
-    await refreshCredentials()
-    const current = credential(id)
+    await keys.settle(spec.id)
+    const current = keys.current(id)
     return { ...summarize(spec, entry, current), key: current.key }
   }
 
   return {
     has: (id: string) => find(id) !== undefined,
-    invalidate,
-    async list(initializeCatalog = true) {
-      await refreshCredentials()
-      const entries = await (initializeCatalog ? initialize() : store.listBuiltIns())
+    invalidate: keys.invalidate,
+    warm,
+    async list(initializeCatalog = true, incremental = false, hasCustomProviders = false) {
+      let entries: StoredBuiltIn[]
+      if (incremental) {
+        entries = await store.listBuiltInsPrepared()
+        if (initializeCatalog && !entries.length) {
+          if (hasCustomProviders) {
+            void initialize().catch(() => undefined)
+          } else {
+            entries = await initialize()
+          }
+        }
+      } else {
+        await Promise.all(specs.map(({ id }) => keys.settle(id)))
+        entries = await (initializeCatalog ? initialize() : store.listBuiltIns())
+      }
       return {
         providers: specs.flatMap((spec) => {
           const entry = entries.find(({ id }) => id === spec.id)
-          return entry?.catalog ? [summarize(spec, entry, credential(spec.id))] : []
+          return entry?.catalog ? [summarize(spec, entry, keys.current(spec.id))] : []
         }),
         missingBuiltIns: specs.flatMap(({ id, name }) =>
           entries.find((entry) => entry.id === id)?.catalog === null ? [{ id, name }] : []
@@ -263,16 +186,42 @@ export function createBuiltInProviders(
       }
     },
     read,
+    async retryKey(id: string): Promise<void> {
+      const spec = find(id)
+      const entry = spec && (await store.listBuiltIns()).find((item) => item.id === id)
+      if (!entry?.catalog || !spec) {
+        throw new ProviderStoreError('conflict')
+      }
+      await keys.prepare(spec, true)
+    },
+    async revealKey(id: string, revision: number): Promise<PreparedProviderKey> {
+      const spec = find(id)
+      if (!spec) {
+        throw new ProviderStoreError('conflict')
+      }
+      const owner = account.generation()
+      const entry = (await store.listBuiltIns()).find((item) => item.id === id)
+      if (!entry?.catalog || entry.revision !== revision || owner !== account.generation()) {
+        throw new ProviderStoreError('conflict')
+      }
+      const prepared = keys.prepared(id)
+      if (prepared?.value.status !== 'ready' || !prepared.value.key) {
+        throw new ProviderStoreError('credential-unverified')
+      }
+      return {
+        key: prepared.value.key,
+        keyHint: prepared.value.keyHint
+      }
+    },
     async add(id: string) {
       const spec = find(id)
       const entry = spec && (await store.listBuiltIns()).find((item) => item.id === id)
       if (!entry || entry.catalog !== null || !spec) {
         throw new ProviderStoreError('conflict')
       }
-      await refreshCredentials()
       const catalog = await discover(spec)
       const next = await store.updateBuiltIn(id, entry.revision, catalog)
-      return summarize(spec, next, credential(id))
+      return summarize(spec, next, keys.current(id))
     },
     async save({ id, expectedRevision, catalog }: BuiltInProviderSave) {
       const spec = find(id)
@@ -291,7 +240,7 @@ export function createBuiltInProviders(
         throw new ProviderStoreError('invalid-input')
       }
       const next = await store.updateBuiltIn(id, expectedRevision, catalog)
-      return summarize(spec, next, credential(id))
+      return summarize(spec, next, keys.current(id))
     },
     async remove(id: string, expectedRevision: number) {
       const current = (await store.listBuiltIns()).find((entry) => entry.id === id)
@@ -300,8 +249,14 @@ export function createBuiltInProviders(
       }
       await store.updateBuiltIn(id, expectedRevision, null)
     },
-    async probe(input: ProviderProbe): Promise<ProviderProbeResult> {
+    async probe(input: ProviderProbe, cancellation?: AbortSignal): Promise<ProviderProbeResult> {
+      if (cancellation?.aborted) {
+        return { kind: 'cancelled' }
+      }
       const provider = input.providerId ? await read(input.providerId) : null
+      if (cancellation?.aborted) {
+        return { kind: 'cancelled' }
+      }
       if (!provider || provider.revision !== input.expectedRevision) {
         return { kind: 'provider-changed' }
       }
@@ -313,7 +268,14 @@ export function createBuiltInProviders(
         return { kind: 'missing-key' }
       }
       const owner = account.generation()
-      const result = await probeModelEndpoint({ ...endpoint, model: input.model }, provider.key)
+      const result = await probeModelEndpoint(
+        { ...endpoint, model: input.model },
+        provider.key,
+        cancellation
+      )
+      if (result.kind === 'cancelled') {
+        return result
+      }
       return owner === account.generation() ? result : { kind: 'provider-changed' }
     },
     async verify(id: string, revision: number, key: string | undefined) {
@@ -321,8 +283,12 @@ export function createBuiltInProviders(
         return true
       }
       const entry = (await store.listBuiltIns()).find((item) => item.id === id)
+      const current = keys.current(id)
       return (
-        !!entry?.catalog && entry.revision === revision && (credential(id).key ?? undefined) === key
+        !!entry?.catalog &&
+        entry.revision === revision &&
+        current.status !== 'pending' &&
+        (current.key ?? undefined) === key
       )
     }
   }

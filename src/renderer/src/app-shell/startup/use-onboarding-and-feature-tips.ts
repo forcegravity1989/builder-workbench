@@ -21,9 +21,26 @@ import { appStoreActions } from '@/store/actions'
 
 export type OnboardingGate = ReturnType<typeof useOnboardingAndFeatureTips>
 
+// Manual reopening clears closedAt, so keep the entry point across an interrupted walkthrough.
+const manualKey = 'workbench.onboarding.manual'
+function manualEntry(value?: boolean) {
+  try {
+    if (value === true) {
+      localStorage.setItem(manualKey, '1')
+    }
+    if (value === false) {
+      localStorage.removeItem(manualKey)
+    }
+    return localStorage.getItem(manualKey) === '1'
+  } catch {
+    return value ?? false
+  }
+}
+
 /** Keep feature-tip education suppressed until onboarding state is known. */
 export function useOnboardingAndFeatureTips() {
   const [onboarding, setOnboarding] = useState<OnboardingState | null>(null)
+  const [reopened, setReopened] = useState(() => manualEntry())
   const [onboardingLoaded, setOnboardingLoaded] = useState(false)
   const [featureTipCliInstalled, setFeatureTipCliInstalled] = useState<boolean | null>(null)
   const [chatUiHereCornerCardOpen, setChatUiHereCornerCardOpen] = useState(false)
@@ -54,12 +71,19 @@ export function useOnboardingAndFeatureTips() {
   }, [])
 
   useEffect(() => {
-    return onOnboardingReopened(setOnboarding)
+    return onOnboardingReopened((state) => {
+      manualEntry(true)
+      setReopened(true)
+      setOnboarding(state)
+    })
   }, [])
 
   useEffect(() => {
     // Suppress tours during unknown onboarding so first-run users cannot consume them before onboarding.
     const suppressTours = !onboardingLoaded || shouldShowOnboarding(onboarding)
+    if (!suppressTours) {
+      manualEntry(false)
+    }
     actions.setContextualToursOnboardingVisible(suppressTours)
   }, [actions, onboarding, onboardingLoaded])
 
@@ -198,11 +222,12 @@ export function useOnboardingAndFeatureTips() {
     () => ({
       applyStartupOnboardingState,
       onboarding,
+      reopened,
       setOnboarding,
       shouldRender,
       chatUiHereCornerCardOpen,
       setChatUiHereCornerCardOpen
     }),
-    [applyStartupOnboardingState, onboarding, shouldRender, chatUiHereCornerCardOpen]
+    [reopened, applyStartupOnboardingState, onboarding, shouldRender, chatUiHereCornerCardOpen]
   )
 }

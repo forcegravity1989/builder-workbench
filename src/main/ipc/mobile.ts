@@ -256,8 +256,11 @@ export function registerMobileHandlers(
     const all = registry.listDevices({ fresh: true })
     return {
       grants: all
-        // A relayed client's child is its desktop's to manage, and goes with that desktop's grant.
-        .filter((d) => d.scope === 'runtime' && d.parentDeviceId === undefined)
+        // Team members retain their binding after promotion to full access. Relayed children have none.
+        .filter(
+          (d) =>
+            d.scope === 'runtime' && (d.parentDeviceId === undefined || d.teamBinding !== undefined)
+        )
         .sort((a, b) => b.pairedAt - a.pairedAt)
         .map((device) => ({
           ...toRuntimeAccessGrant(device, all),

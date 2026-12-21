@@ -31,17 +31,17 @@ const SidebarToolbar = React.memo(function SidebarToolbar({
 }: SidebarToolbarProps) {
   // Subscribe across this memo boundary so asynchronously applied locale changes relabel the toolbar and its children.
   useTranslation()
-  // The rail owns Settings, Help, Reveal current and the Workspace board toggle when it is on,
-  // so the footer row has nothing left (and no empty bordered strip).
+  const workbenchShell = isWorkbenchShell()
   const appRailVisible = useAppStore(selectAppRailVisible)
-  if (appRailVisible) {
+  // Monica's rail leaves Reveal current and the Workspace board in the footer.
+  if (appRailVisible && !workbenchShell) {
     return null
   }
   return (
     <div className="mt-auto shrink-0">
       <div className="flex items-center justify-between border-t border-worktree-sidebar-border px-2 py-1.5">
         <div className="flex min-w-0 items-center gap-1">
-          {isWorkbenchShell() ? null : <SidebarSettingsHelpMenu projectScoped={projectScoped} />}
+          {workbenchShell ? null : <SidebarSettingsHelpMenu projectScoped={projectScoped} />}
         </div>
         <div className="flex items-center gap-1">
           <ScrollToCurrentWorkspaceToolbarButton />

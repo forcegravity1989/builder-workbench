@@ -60,7 +60,7 @@ function renderSettingsHeaderHostPicker(context: SettingsRenderContext): React.R
   if (
     isBotsSettingsSection(model.activeSectionId) ||
     model.activeSectionId === 'w3-account' ||
-    model.activeSectionId === 'jianmu-account' ||
+    model.activeSectionId === 'axodendron-account' ||
     model.activeSectionId === PROJECT_SETTINGS_SECTION_ID
   ) {
     return null

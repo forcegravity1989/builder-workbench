@@ -59,6 +59,10 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
     'tool_result_title_rows_version',
     `((instr(rows.session, '"agent":"claude"') > 0 OR instr(rows.session, '"agent":"qoder"') > 0) AND instr(rows.session, '"titleKind":"fallback"') > 0) OR instr(rows.session, '"agent":"droid"') > 0 OR instr(rows.session, '"agent":"jcode"') > 0`
   ],
+  [
+    'dsh_native_windows_header_rows_version',
+    `rows.platform = 'win32' AND instr(rows.session, '"agent":"dsh"') > 0`
+  ],
   // Earlier scans skipped model/selection and request/context in otherwise valid DSH logs.
   ['dsh_model_context_rows_version', `instr(rows.session, '"agent":"dsh"') > 0`],
   ['dsh_salvaged_prefix_rows_version', "rows.session = 'null' AND rows.path GLOB '*.jsonl.zstd'"],
