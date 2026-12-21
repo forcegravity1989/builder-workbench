@@ -222,6 +222,18 @@ it('preserves verified W3 and discards an unconfirmed bridge cancelled by the li
   expect(harness.broadcasts.map(({ state }) => state)).toEqual(['sync-pending', 'failed'])
 })
 
+it('retries the W3 bridge when one-click login starts from an unconfirmed status', async () => {
+  const harness = createHarness()
+  harness.setUnavailable(true)
+  expect(await harness.service.getStatus('settings')).toEqual({ state: 'unavailable' })
+  const attempts = harness.bridgeCalls()
+
+  const result = await harness.service.confirmForAccountLink(new AbortController().signal)
+
+  expect(harness.bridgeCalls()).toBe(attempts + 1)
+  expect(result.state).toBe('unavailable')
+})
+
 it('re-bridges ahead of expiry and stays silent when nothing changed', async () => {
   const harness = createHarness()
   expect((await harness.service.getStatus()).state).toBe('signed-in')
