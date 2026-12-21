@@ -1,0 +1,20 @@
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_6251b143d95854::t_c9f4b57128f83d 97-101
+  s_6251b143d95854::t_66e17d646722cb 71-80,92-94,112,114,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d8f7297803785aca73cd3429bad3742ed4b45e4f",
+  "prompts": {},
+  "sessions": {
+    "s_6251b143d95854": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29863-d566-78a1-901e-ee2c933a878c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
