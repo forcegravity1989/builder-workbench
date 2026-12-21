@@ -1,0 +1,108 @@
+﻿<!doctype html>
+<html lang="zh-CN" data-theme="light" data-platform="windows">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monica · 项目共享评审</title>
+<link rel="stylesheet" href="../../04-design-system/styles.css">
+<link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css">
+<style>
+body{margin:5vh auto;padding:0 18px;max-width:850px;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:#242932;background:#f5f6f8}
+main,dialog{background:white;border:1px solid #dce0e6;border-radius:12px;padding:24px;color:inherit}
+header,section,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{margin:14px 0}
+h1{font-size:21px;margin:0} h2{font-size:16px;margin:0}
+p,small,aside{color:#596271;font-size:13px}small{display:block}
+section{border-top:1px solid #e5e7eb;padding:16px 0}
+div{flex:1;min-width:165px}
+select,button{border-radius:6px;border:1px solid #cfd4dc;background:white;color:inherit;padding:6px 10px;font:inherit}
+button{cursor:pointer}button:hover{background:#eef3fb}button:disabled{opacity:.5;cursor:default}
+.primary{background:#2258bd;color:white;border-color:#2258bd}.primary:hover{background:#194393}
+.danger{color:#b42626}
+output{display:block;color:#135c47;margin:12px 0}
+dialog{width:min(420px,90vw)}dialog::backdrop{background:#11182755}
+footer{justify-content:flex-end}aside{margin:14px 0}
+</style>
+<header><div><b>团队多人协作 / Windows 项目共享</b><small>局部交互草案 · 演示数据</small></div>
+<label>评审场景 <select id="scenario"><option>可共享</option><option>隔离不可用</option><option>外置 Git 目录</option></select></label>
+<button onclick="location.reload()">重置</button></header>
+<aside>现行入口按整机授权。试着共享一个项目，再为同一成员切换项目检查权限。</aside>
+<main>
+<small>设置　/　远程访问</small>
+<header><h1>共享此主机</h1></header>
+<p>旧的整机访问已暂停。请为每个项目重新选择成员和权限。</p>
+<section><div><h2>项目共享</h2><small id="path"></small></div>
+<label>本机项目 <select id="project"><option>atlas</option><option>notes</option></select></label>
+<button class="primary" id="add">共享项目</button></section>
+<p id="reason" class="danger"></p>
+<div id="list"></div>
+<output aria-live="polite" id="status"></output>
+</main>
+<aside>参照 <a href="../../../src/renderer/src/components/settings/RuntimeAccessGrantList.tsx">Orca 共享成员列表</a>，复用主题文件，省略侧栏、配对和日志。场景切换清空演示授权。未连接真实主机。<a href="prototype.html">返回团队旅程</a></aside>
+<dialog id="editor">
+<form id="form">
+<h2 id="heading"></h2>
+<p id="warning"></p>
+<label>已核实的设备 <select id="member"><option>林岚 · PC-02</option><option>陈远 · PC-03</option></select></label>
+<p><label>权限 <select id="mode"><option>只读</option><option>完全访问</option></select></label></p>
+<p id="hint"></p>
+<footer><button type="button" onclick="editor.close()">取消</button><button class="primary">确认共享</button></footer>
+</form></dialog>
+<script>
+const el=id=>document.getElementById(id)
+const project=el('project'),scenario=el('scenario'),member=el('member'),mode=el('mode'),editor=el('editor')
+const grants=new Map()
+const path=()=> 'D:\\Projects\\'+project.value
+function draw(message=''){
+  const rows=grants.get(project.value) || new Map()
+  el('path').textContent=path()
+  el('reason').textContent=['','当前 Windows 无法启动项目隔离。请更新系统后重试，本地项目仍可使用。','Git 数据位于项目外。请选择包含完整 Git 数据的独立副本。'][scenario.selectedIndex]
+  el('add').disabled=!!scenario.selectedIndex || rows.size===2
+  el('add').textContent=rows.size?'添加成员':'共享项目'
+  const list=el('list')
+  list.replaceChildren()
+  if(!rows.size) list.textContent='尚未共享'
+  for(const [name,access] of rows){
+    const row=document.createElement('section')
+    row.innerHTML='<div><b></b><small></small></div><button>修改权限</button><button class="danger">移除</button>'
+    row.querySelector('b').textContent=name
+    row.querySelector('small').textContent=access
+    row.querySelector('button').onclick=()=>edit(name)
+    row.lastChild.onclick=()=>{rows.delete(name);draw(name+' 已断开，原有文件改动保留。')}
+    list.append(row)
+  }
+  if(rows.size){
+    const stop=document.createElement('button')
+    stop.className='danger'
+    stop.textContent='停止共享此项目'
+    stop.onclick=()=>{grants.delete(project.value);draw('项目已停止共享，所有成员已断开。文件改动保留。')}
+    list.append(stop)
+  }
+  el('status').textContent=message
+}
+function edit(name){
+  const rows=grants.get(project.value) || new Map()
+  for(const option of member.options) option.disabled=!name && rows.has(option.value)
+  member.disabled=!!name
+  member.value=name || [...member.options].find(o=>!o.disabled).value
+  mode.value=rows.get(name)||'只读'
+  el('heading').textContent=(name?'修改权限 · ':'共享 · ')+path()
+  el('warning').textContent='成员可以读取目录内所有文件，包括隐藏文件。请先移出密钥和私人资料。'
+  mode.onchange=()=>el('hint').textContent=mode.selectedIndex?'成员可直接修改本机文件、使用终端和智能体。运行改过的脚本前请先检查。':'只能查看和搜索文件。改回只读将终止该成员在此项目中的运行会话。'
+  mode.onchange()
+  editor.showModal()
+}
+el('form').onsubmit=e=>{
+  e.preventDefault()
+  const rows=grants.get(project.value)||new Map()
+  const reduced=rows.get(member.value)==='完全访问' && !mode.selectedIndex
+  rows.set(member.value,mode.value)
+  grants.set(project.value,rows)
+  editor.close()
+  draw(member.value+' · '+mode.value+(reduced?'，运行会话已终止。':'，已生效。'))
+}
+el('add').onclick=()=>edit()
+project.onchange=()=>draw()
+scenario.onchange=()=>{grants.clear();draw()}
+draw()
+</script>
+</html>
