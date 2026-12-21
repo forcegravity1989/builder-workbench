@@ -41,7 +41,7 @@ export function runTaskPageGitHubLandingRefresh(model: TaskPageGitHubLandingRefr
     setTasksFiltering,
     setGithubListRevalidating,
     setTasksError,
-    setFailedCount,
+    setLoadFailures,
     setGithubUnavailable,
     taskRefreshNonce,
     lastFetchedNonceRef,
@@ -165,7 +165,7 @@ export function runTaskPageGitHubLandingRefresh(model: TaskPageGitHubLandingRefr
   }
   setProvenPageLimit(null)
   setTasksError(null)
-  setFailedCount(0) // reset so a prior failure banner doesn't linger
+  setLoadFailures([]) // reset so a prior failure banner doesn't linger
   setGithubUnavailable(false)
   const landingNeedsNetwork = targetPage > 0 ? cachedTargetPage === null : anyUncached
   setTasksLoading(landingNeedsNetwork)
@@ -373,7 +373,7 @@ export function runTaskPageGitHubLandingRefresh(model: TaskPageGitHubLandingRefr
         currentPageRef.current = 0
         setCurrentPage(0)
       }
-      setFailedCount(failed)
+      setLoadFailures(result.failures ?? [])
       setGithubUnavailable(unavailable)
       if (targetPage === 0 || cachedTargetPage) {
         setTasksLoading(false)
@@ -396,7 +396,7 @@ export function runTaskPageGitHubLandingRefresh(model: TaskPageGitHubLandingRefr
               'Failed to load GitHub work.'
             )
       )
-      setFailedCount(0) // the per-repo banner would be misleading next to tasksError
+      setLoadFailures([]) // the per-repo banner would be misleading next to tasksError
       setGithubUnavailable(false)
       if (targetPage === 0 || cachedTargetPage) {
         setTasksLoading(false)

@@ -13,7 +13,7 @@ import {
   type MetricRun,
   type MetricReadRequest
 } from '../../../shared/workbench/metrics'
-import { decodeMetricOutput, MetricCollectorError } from './collector-output'
+import { decodeMetricResult, MetricCollectorError } from './collector-output'
 import { withPhaseSpan } from '../workbench-phase-observability'
 
 export type MetricCollectorContext = {
@@ -141,7 +141,7 @@ export function createMetricsService(
               )
               run.finishedAt = clock()
               mark('decode')
-              const readings = decodeMetricOutput({
+              const { readings, note } = decodeMetricResult({
                 stdout: output.stdout,
                 definition: context.definition,
                 window: request.window,
@@ -153,7 +153,10 @@ export function createMetricsService(
                 ? { status: 'ready', readings, run }
                 : {
                     status: 'unknown',
-                    reason: { code: 'no-data', message: '来源没有返回本窗口的适用数据' },
+                    reason: {
+                      code: 'no-data',
+                      message: note ?? '来源没有返回本窗口的适用数据'
+                    },
                     previous: oldEvidence,
                     run
                   }

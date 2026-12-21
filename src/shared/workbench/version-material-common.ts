@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { TaskSourceContextSchema } from '../work-items/task-source-context-schema'
 import { normalizeExecutionHostId } from '../execution-host/execution-host'
 import { validatePlanningVersion } from './version-document'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 type MaterialSchemaFields = Record<string, z.ZodTypeAny>
 
@@ -9,16 +10,18 @@ type MaterialSchemaFields = Record<string, z.ZodTypeAny>
 export const materialObject = <T extends MaterialSchemaFields>(materialFields: T) =>
   z.object(materialFields).passthrough() as z.ZodObject<T>
 
-export const Id = z.string().trim().min(1)
-export const MaterialVersion = z.string().superRefine((value, context) => {
-  try {
-    validatePlanningVersion(value)
-  } catch {
-    context.addIssue({ code: 'custom', message: 'Choose a valid version first' })
-  }
-})
-export const MaterialRevision = z.string().regex(/^sha256:[a-f0-9]{64}$/)
-export const SourceCommit = z.string().regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
+export const Id = lazyZodSchema(() => z.string().trim().min(1))
+export const MaterialVersion = lazyZodSchema(() =>
+  z.string().superRefine((value, context) => {
+    try {
+      validatePlanningVersion(value)
+    } catch {
+      context.addIssue({ code: 'custom', message: 'Choose a valid version first' })
+    }
+  })
+)
+export const MaterialRevision = lazyZodSchema(() => z.string().regex(/^sha256:[a-f0-9]{64}$/))
+export const SourceCommit = lazyZodSchema(() => z.string().regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/))
 
 export const MetricReferenceSchema = materialObject({
   name: Id,
@@ -28,108 +31,120 @@ export const MetricReferenceSchema = materialObject({
 
 export const MetricReadingEvidenceSchema = materialObject({
   ref: MetricReferenceSchema,
-  value: z.union([z.number().finite(), z.string()]),
-  unit: z.string(),
-  collectedAt: z.iso.datetime({ offset: true }),
+  value: lazyZodSchema(() => z.union([z.number().finite(), z.string()])),
+  unit: lazyZodSchema(() => z.string()),
+  sub: lazyZodSchema(() => z.string().optional()),
+  detail: lazyZodSchema(() => z.string().optional()),
+  collectedAt: lazyZodSchema(() => z.iso.datetime({ offset: true })),
   source: Id,
   collectorRevision: Id,
-  observation: z.discriminatedUnion('kind', [
-    materialObject({ kind: z.literal('instant'), observedAt: z.iso.datetime({ offset: true }) }),
-    materialObject({
+  observation: lazyZodSchema(() =>
+    z.discriminatedUnion('kind', [
+      materialObject({ kind: z.literal('instant'), observedAt: z.iso.datetime({ offset: true }) }),
+      materialObject({
         kind: z.literal('window'),
         start: z.iso.datetime({ offset: true }),
         end: z.iso.datetime({ offset: true }),
         granularity: z.enum(['day', 'week']),
         timezone: Id
-      })
-      .refine((window) => Date.parse(window.end) > Date.parse(window.start), 'Invalid time window')
-  ])
+      }).refine(
+        (window) => Date.parse(window.end) > Date.parse(window.start),
+        'Invalid time window'
+      )
+    ])
+  )
 })
 
 export const VersionGoalSchema = materialObject({
   goalId: Id,
-  title: z.string(),
-  deliverable: z.string().optional(),
-  acceptance: z.string().optional(),
-  deadline: z.string().optional(),
-  owner: z.string().optional(),
-  metricTargets: z.array(
-    materialObject({
-      ref: MetricReferenceSchema,
-      target: z.string(),
-      baseline: MetricReadingEvidenceSchema.optional()
-    })
+  title: lazyZodSchema(() => z.string()),
+  deliverable: lazyZodSchema(() => z.string().optional()),
+  acceptance: lazyZodSchema(() => z.string().optional()),
+  deadline: lazyZodSchema(() => z.string().optional()),
+  owner: lazyZodSchema(() => z.string().optional()),
+  metricTargets: lazyZodSchema(() =>
+    z.array(
+      materialObject({
+        ref: MetricReferenceSchema,
+        target: z.string(),
+        baseline: MetricReadingEvidenceSchema.optional()
+      })
+    )
   )
 })
 
 export const VersionTaskReferenceSchema = materialObject({
-    provider: Id,
-    repository: Id,
-    number: z.number().int().positive(),
-    goalId: Id.optional()
-  })
+  provider: Id,
+  repository: Id,
+  number: lazyZodSchema(() => z.number().int().positive()),
+  goalId: Id.optional()
+})
 
 // Require an explicit host before native normalization; absence is not the local host.
-const TaskSnapshotSource = z
-  .object({
-    kind: z.literal('task-source'),
-    provider: z.enum(['github', 'gitlab', 'codehub', 'linear', 'jira']),
-    projectId: Id,
-    hostId: Id.refine((value) => normalizeExecutionHostId(value) !== null)
-  })
-  .passthrough()
-  .transform((value, context) => {
-    const result = TaskSourceContextSchema.safeParse(value)
-    if (result.success) {
-      return { ...value, ...result.data }
-    }
-    for (const issue of result.error.issues) {
-      context.addIssue({ ...issue })
-    }
-    return z.NEVER
-  })
-
-export const VersionTaskSnapshotSchema = z
-  .discriminatedUnion('kind', [
-    materialObject({
-      kind: z.literal('ready'),
-      reference: VersionTaskReferenceSchema,
-      source: TaskSnapshotSource,
-      iid: z.number().int().positive(),
-      title: z.string(),
-      state: Id,
-      url: Id,
-      labels: z.array(z.string()).optional(),
-      assignee: z.string().optional(),
-      readAt: z.iso.datetime({ offset: true })
-    }),
-    materialObject({
-      kind: z.literal('unavailable'),
-      reference: VersionTaskReferenceSchema,
-      source: TaskSnapshotSource.optional(),
-      readAt: z.iso.datetime({ offset: true }),
-      error: Id
+const TaskSnapshotSource = lazyZodSchema(() =>
+  z
+    .object({
+      kind: z.literal('task-source'),
+      provider: z.enum(['github', 'gitlab', 'codehub', 'linear', 'jira']),
+      projectId: Id,
+      hostId: Id.refine((value) => normalizeExecutionHostId(value) !== null)
     })
-  ])
-  .superRefine((snapshot, context) => {
-    if (snapshot.source && snapshot.source.provider !== snapshot.reference.provider) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Task source provider differs from reference',
-        path: ['source']
+    .passthrough()
+    .transform((value, context) => {
+      const result = TaskSourceContextSchema.safeParse(value)
+      if (result.success) {
+        return { ...value, ...result.data }
+      }
+      for (const issue of result.error.issues) {
+        context.addIssue({ ...issue })
+      }
+      return z.NEVER
+    })
+)
+
+export const VersionTaskSnapshotSchema = lazyZodSchema(() =>
+  z
+    .discriminatedUnion('kind', [
+      materialObject({
+        kind: z.literal('ready'),
+        reference: VersionTaskReferenceSchema,
+        source: TaskSnapshotSource,
+        iid: z.number().int().positive(),
+        title: z.string(),
+        state: Id,
+        url: Id,
+        labels: z.array(z.string()).optional(),
+        assignee: z.string().optional(),
+        readAt: z.iso.datetime({ offset: true })
+      }),
+      materialObject({
+        kind: z.literal('unavailable'),
+        reference: VersionTaskReferenceSchema,
+        source: TaskSnapshotSource.optional(),
+        readAt: z.iso.datetime({ offset: true }),
+        error: Id
       })
-    }
-    if (snapshot.kind === 'ready' && snapshot.iid !== snapshot.reference.number) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Task number differs from reference',
-        path: ['iid']
-      })
-    }
-  })
+    ])
+    .superRefine((snapshot, context) => {
+      if (snapshot.source && snapshot.source.provider !== snapshot.reference.provider) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Task source provider differs from reference',
+          path: ['source']
+        })
+      }
+      if (snapshot.kind === 'ready' && snapshot.iid !== snapshot.reference.number) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Task number differs from reference',
+          path: ['iid']
+        })
+      }
+    })
+)
 
 export const Identity = {
-  schema_version: z.literal(3),
+  schema_version: lazyZodSchema(() => z.literal(3)),
   version: MaterialVersion,
   cycleId: Id
 }
@@ -143,23 +158,25 @@ export const PlanningProgressSourceSchema = materialObject({
 })
 export type PlanningProgressSource = z.infer<typeof PlanningProgressSourceSchema>
 
-export const PlanReferenceSchema = z.discriminatedUnion('kind', [
-  materialObject({
-    kind: z.literal('committed'),
-    version: MaterialVersion,
-    cycleId: Id,
-    revision: MaterialRevision,
-    sourceCommit: SourceCommit
-  }),
-  materialObject({
-    kind: z.literal('draft'),
-    version: MaterialVersion,
-    cycleId: Id,
-    revision: MaterialRevision,
-    sourceWorktreeId: Id,
-    sourceHostId: Id
-  })
-])
+export const PlanReferenceSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('kind', [
+    materialObject({
+      kind: z.literal('committed'),
+      version: MaterialVersion,
+      cycleId: Id,
+      revision: MaterialRevision,
+      sourceCommit: SourceCommit
+    }),
+    materialObject({
+      kind: z.literal('draft'),
+      version: MaterialVersion,
+      cycleId: Id,
+      revision: MaterialRevision,
+      sourceWorktreeId: Id,
+      sourceHostId: Id
+    })
+  ])
+)
 
 export const CandidateReferenceSchema = materialObject({
   repository: Id,
@@ -169,22 +186,22 @@ export const CandidateReferenceSchema = materialObject({
 
 export const Artifact = materialObject({
   artifactId: Id,
-  kind: z.enum(['delivery', 'package', 'verification', 'showcase']),
+  kind: lazyZodSchema(() => z.enum(['delivery', 'package', 'verification', 'showcase'])),
   location: Id,
   candidateRef: CandidateReferenceSchema,
-  generatedAt: z.iso.datetime({ offset: true }),
-  command: z.string().optional(),
-  executionRoot: z.string().optional(),
-  checksum: z.string().optional()
+  generatedAt: lazyZodSchema(() => z.iso.datetime({ offset: true })),
+  command: lazyZodSchema(() => z.string().optional()),
+  executionRoot: lazyZodSchema(() => z.string().optional()),
+  checksum: lazyZodSchema(() => z.string().optional())
 })
 
 /** A cited human decision is evidence to verify, not permission for an agent to mark work Done. */
 export const HumanDecision = materialObject({
-  outcome: z.enum(['met', 'not-met', 'pending']),
+  outcome: lazyZodSchema(() => z.enum(['met', 'not-met', 'pending'])),
   source: Id,
-  recordedAt: z.iso.datetime({ offset: true }),
+  recordedAt: lazyZodSchema(() => z.iso.datetime({ offset: true })),
   materialRevision: MaterialRevision,
-  reason: z.string()
+  reason: lazyZodSchema(() => z.string())
 })
 
 /**
@@ -194,8 +211,8 @@ export const HumanDecision = materialObject({
  * still parses and can be shown read-only. Nothing may set it again.
  */
 export const AcceptanceIssueMarksSchema = materialObject({
-  carry: z.boolean().optional(),
-  risk: z.boolean().optional()
+  carry: lazyZodSchema(() => z.boolean().optional()),
+  risk: lazyZodSchema(() => z.boolean().optional())
 })
 
 /** Shared http(s)-only guard for material links and the demo environment URL. */
@@ -219,56 +236,59 @@ export const safeMaterialUrl = (value: string): boolean => {
  */
 
 export const AcceptanceMaterialLinkSchema = materialObject({
-  label: z.string(),
-  url: z.string().trim().min(1).refine(safeMaterialUrl, 'Material links must use http(s)')
+  label: lazyZodSchema(() => z.string()),
+  url: lazyZodSchema(() =>
+    z.string().trim().min(1).refine(safeMaterialUrl, 'Material links must use http(s)')
+  )
 })
 
 const LegacyRoundGoalSnapshotSchema = materialObject({
   goalId: Id,
-  decision: z.string(),
-  progress: z.string(),
-  next: z.string().optional()
+  decision: lazyZodSchema(() => z.string()),
+  progress: lazyZodSchema(() => z.string()),
+  next: lazyZodSchema(() => z.string().optional())
 })
 
 const LegacyRoundSnapshotSchema = materialObject({
-  goals: z.array(LegacyRoundGoalSnapshotSchema),
-  issueMarks: z.record(z.string(), AcceptanceIssueMarksSchema),
-  issueNotes: z.record(z.string(), z.string())
+  goals: lazyZodSchema(() => z.array(LegacyRoundGoalSnapshotSchema)),
+  issueMarks: lazyZodSchema(() => z.record(z.string(), AcceptanceIssueMarksSchema)),
+  issueNotes: lazyZodSchema(() => z.record(z.string(), z.string()))
 })
 
 export const LegacyAcceptanceRoundSchema = materialObject({
-    id: Id,
-    week: Id,
-    kind: z.enum(['progress', 'final']),
-    closedAt: z.iso.datetime({ offset: true }).optional(),
-    sourceCommit: SourceCommit.optional(),
-    sourceRevision: MaterialRevision.optional(),
-    snapshot: LegacyRoundSnapshotSchema
-  })
-  .superRefine((round, context) => {
-    if (Boolean(round.sourceCommit) !== Boolean(round.sourceRevision)) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Round source commit and revision must be paired'
-      })
-    }
-    if (round.sourceCommit && !round.closedAt) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Only a closed round can reference frozen material'
-      })
-    }
-  })
+  id: Id,
+  week: Id,
+  kind: lazyZodSchema(() => z.enum(['progress', 'final'])),
+  closedAt: lazyZodSchema(() => z.iso.datetime({ offset: true }).optional()),
+  sourceCommit: SourceCommit.optional(),
+  sourceRevision: MaterialRevision.optional(),
+  snapshot: LegacyRoundSnapshotSchema
+}).superRefine((round, context) => {
+  if (Boolean(round.sourceCommit) !== Boolean(round.sourceRevision)) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Round source commit and revision must be paired'
+    })
+  }
+  if (round.sourceCommit && !round.closedAt) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Only a closed round can reference frozen material'
+    })
+  }
+})
 
 export const LegacyAcceptanceDirectiveSchema = materialObject({
   id: Id,
-  text: z.string(),
-  tag: z.enum(['resolved-this-acceptance', 'next-week-plan', 'record-remaining']),
+  text: lazyZodSchema(() => z.string()),
+  tag: lazyZodSchema(() =>
+    z.enum(['resolved-this-acceptance', 'next-week-plan', 'record-remaining'])
+  ),
   goalId: Id.optional(),
-  status: z.enum(['pending', 'confirmed']),
-  source: z.enum(['transcript-summary', 'manual']),
-  sourceRef: z.string().optional(),
-  confirmedAt: z.iso.datetime({ offset: true }).optional()
+  status: lazyZodSchema(() => z.enum(['pending', 'confirmed'])),
+  source: lazyZodSchema(() => z.enum(['transcript-summary', 'manual'])),
+  sourceRef: lazyZodSchema(() => z.string().optional()),
+  confirmedAt: lazyZodSchema(() => z.iso.datetime({ offset: true }).optional())
 })
 
 export type VersionGoal = z.infer<typeof VersionGoalSchema>

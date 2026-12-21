@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { BrowserAnnotationPayload } from '../browser/element-grab/browser-grab-types'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 // A reviewer annotates a copy of the prototype in their own browser tab. Submitting hands those
 // notes to the document's owner; the owner's host keeps them per document until the owner has
@@ -39,40 +40,50 @@ function isAnnotationPayload(value: unknown): value is BrowserAnnotationPayload 
   )
 }
 
-const AnnotationPayloadSchema = z.custom<BrowserAnnotationPayload>(isAnnotationPayload, {
-  message: 'Invalid annotation payload'
-})
+const AnnotationPayloadSchema = lazyZodSchema(() =>
+  z.custom<BrowserAnnotationPayload>(isAnnotationPayload, {
+    message: 'Invalid annotation payload'
+  })
+)
 
 const AnnotationFields = {
-  documentKey: z.string().min(1).max(2000),
-  comment: z.string().trim().min(1).max(4000),
-  intent: z.enum(['fix', 'change', 'question', 'approve']),
-  priority: z.enum(['blocking', 'important', 'suggestion']),
+  documentKey: lazyZodSchema(() => z.string().min(1).max(2000)),
+  comment: lazyZodSchema(() => z.string().trim().min(1).max(4000)),
+  intent: lazyZodSchema(() => z.enum(['fix', 'change', 'question', 'approve'])),
+  priority: lazyZodSchema(() => z.enum(['blocking', 'important', 'suggestion'])),
   payload: AnnotationPayloadSchema
 }
 
-export const PrototypeReviewAnnotationSchema = z.object({
-  id: z.string().min(1).max(200),
-  ...AnnotationFields,
-  author: z.string().min(1).max(100),
-  host: z.string().min(1).max(200),
-  createdAt: z.string().datetime()
-})
+export const PrototypeReviewAnnotationSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().min(1).max(200),
+    ...AnnotationFields,
+    author: z.string().min(1).max(100),
+    host: z.string().min(1).max(200),
+    createdAt: z.string().datetime()
+  })
+)
 export type PrototypeReviewAnnotation = z.infer<typeof PrototypeReviewAnnotationSchema>
 
-export const PrototypeReviewAnnotationListSchema = z.object({
-  documentKey: AnnotationFields.documentKey
-})
+export const PrototypeReviewAnnotationListSchema = lazyZodSchema(() =>
+  z.object({
+    documentKey: AnnotationFields.documentKey
+  })
+)
 
-export const PrototypeReviewAnnotationAddSchema = z.object({
-  id: z.string().min(1).max(200),
-  ...AnnotationFields,
-  hostName: z.string().trim().min(1).max(200).optional(),
-  /** Honoured only for the host's own app; a remote member is always named by the host. */
-  author: z.string().trim().min(1).max(100).optional()
-})
+export const PrototypeReviewAnnotationAddSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().min(1).max(200),
+    ...AnnotationFields,
+    hostName: z.string().trim().min(1).max(200).optional(),
+    /** Honoured only for the host's own app; a remote member is always named by the host. */
+    author: z.string().trim().min(1).max(100).optional()
+  })
+)
 
-export const PrototypeReviewAnnotationDeleteSchema = z.object({
-  documentKey: AnnotationFields.documentKey,
-  annotationId: z.string().min(1)
-})
+export const PrototypeReviewAnnotationDeleteSchema = lazyZodSchema(() =>
+  z.object({
+    documentKey: AnnotationFields.documentKey,
+    annotationId: z.string().min(1)
+  })
+)

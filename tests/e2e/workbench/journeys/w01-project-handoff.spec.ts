@@ -1,12 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { readDirectionResult, runDirectionJourney } from '../../helpers/workbench-direction'
-import { test as baseTest, expect } from '../../helpers/workbench-app'
-import { getGoldenStubAgentLaunchEnv } from '../../helpers/golden-stub-agent'
-import { emitCodexHookStatus, readHookEndpoint } from '../../helpers/agent-hook-endpoint'
-import { ensureTerminalVisible } from '../../helpers/store'
-import { waitForActivePaneHookDescriptor } from '../../helpers/terminal'
+import { readDirectionResult, runDirectionJourney } from '../../app-fixtures/workbench-direction'
+import { test as baseTest, expect } from '../../app-fixtures/workbench-app'
+import { getGoldenStubAgentLaunchEnv } from '../../app-fixtures/golden-stub-agent'
+import { emitCodexHookStatus, readHookEndpoint } from '../../app-fixtures/agent-hook-endpoint'
+import { ensureTerminalVisible } from '../../desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from '../../terminal/input/terminal-active-pane'
+import { writeWindowsCliLaunchers } from '../../app-fixtures/windows-cli-launchers'
 
 const test = baseTest.extend({
   launchEnv: async ({ launchEnv }, provide, testInfo) => {
@@ -33,8 +34,8 @@ if (args[0] === '--version') {
 process.exit(1)
 `
     if (process.platform === 'win32') {
-      writeFileSync(path.join(bin, 'gh.cmd'), '@echo off\r\nnode "%~dp0gh.cjs" %*\r\n')
-      writeFileSync(path.join(bin, 'gh.cjs'), stub)
+      writeFileSync(path.join(bin, 'gh-fixture.cjs'), stub)
+      writeWindowsCliLaunchers(bin, ['gh'])
     } else {
       writeFileSync(path.join(bin, 'gh'), stub, { mode: 0o755 })
     }
@@ -64,13 +65,11 @@ test.describe('BW first-run project handoff', () => {
     seededRepoPath,
     workbenchPage
   }, testInfo) => {
+    // Why: one Electron session covers first launch, Git checkout, direction setup and milestone review on CI.
     test.setTimeout(300_000)
     const onboarding = workbenchPage.locator('[data-onboarding-modal]')
     const title = onboarding.getByRole('heading', { level: 1 })
     const next = onboarding.locator('footer').getByRole('button', { name: /^(Continue|继续)/ })
-    const addFirstProject = onboarding.locator('footer').getByRole('button', {
-      name: /^(Add your first project|添加第一个项目)/
-    })
     await expect(title).toHaveText(/How do you want to work with agents|如何.*智能体/)
     await electronApp.evaluate(({ ipcMain }) => {
       // Adding a second handler would throw. Check registration without invoking GitHub.
@@ -83,26 +82,34 @@ test.describe('BW first-run project handoff', () => {
         ipcMain.removeHandler(channel)
       }
     })
-    await onboarding.getByRole('radio', { name: /Terminal|终端/ }).click()
+    await onboarding.getByRole('radio', { name: /^(Terminal|终端)(?:\s|$)/ }).click()
     await next.click()
-    await expect(title).toHaveText(/Pick your default agent|选择默认智能体/)
-    for (let step = 0; step < 4 && !(await addFirstProject.isVisible()); step++) {
+    await expect(title).toHaveText('设置代理')
+    // Integration and Windows terminal setup depend on the host.
+    for (let step = 0; step < 5 && (await title.innerText()) !== '连接团队'; step++) {
       const previousTitle = await title.innerText()
       await next.click()
       await expect(title).not.toHaveText(previousTitle)
     }
-    await addFirstProject.click()
+    await expect(title).toHaveText('连接团队')
+    await onboarding
+      .locator('footer')
+      .getByRole('button', { name: /^暂时跳过/ })
+      .click()
+    await expect(title).toHaveText('添加项目')
+    await expect(onboarding.getByRole('button', { name: /添加单个项目/ })).toBeVisible()
+    await expect(onboarding.getByRole('button', { name: /按目录添加群组/ })).toBeVisible()
+    await onboarding.getByRole('button', { name: /^(Set up later|稍后设置)$/ }).click()
+    await expect(onboarding).toBeHidden()
 
+    await expect(
+      workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
+    ).toBeVisible()
+    await workbenchPage.getByRole('button', { name: '项目墙', exact: true }).click()
     const wall = workbenchPage.locator('[data-screen="wall"]')
     const dialog = workbenchPage.getByRole('dialog', { name: /^(Add a project|添加项目)$/ })
-    await expect(dialog).toBeVisible()
-    await expect(wall.getByText('从一个项目开始', { exact: true })).toBeVisible()
-    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-add-project.png') })
-
-    await workbenchPage.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(wall.getByRole('heading', { name: '从一个项目开始' })).toBeVisible()
-    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-cancel-add.png') })
 
     const wallGuide = workbenchPage.locator('[data-contextual-tour-panel]')
     const wallHelp = wall.getByRole('button', { name: '项目墙帮助', exact: true })
@@ -119,6 +126,16 @@ test.describe('BW first-run project handoff', () => {
     await wallHelp.click()
     await expect(wallGuide.getByText('找到项目', { exact: true })).toBeVisible()
     await wallGuide.locator('[data-contextual-tour-skip]').click()
+
+    await wall.locator('.empty-center').getByRole('button', { name: '添加项目' }).click()
+    await expect(dialog).toBeVisible()
+    await expect(wall.getByText('从一个项目开始', { exact: true })).toBeVisible()
+    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-add-project.png') })
+
+    await workbenchPage.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(wall.getByRole('heading', { name: '从一个项目开始' })).toBeVisible()
+    await workbenchPage.screenshot({ path: testInfo.outputPath('bw-first-run-cancel-add.png') })
 
     // Visit the two formerly auto-probing renderer surfaces after first-run setup.
     const starCopy =
@@ -145,6 +162,7 @@ test.describe('BW first-run project handoff', () => {
     await workbenchPage.getByRole('button', { name: '项目墙', exact: true }).click()
     await expect(wall).toBeVisible()
 
+    await expect(dialog).toBeHidden()
     await electronApp.evaluate(({ dialog: nativeDialog, ipcMain }, folderPath) => {
       nativeDialog.showOpenDialog = async () => ({
         canceled: false,
@@ -203,8 +221,9 @@ test.describe('BW first-run project handoff', () => {
       .toBe(true)
 
     const total = await workbenchPage.evaluate(async () => {
-      // This probe does not cover the persistent Codex migration notice.
+      // This probe does not cover Codex migration notices.
       window.__store?.getState().markCodexTerminalServerIsolationNoticeSeen()
+      window.__store?.getState().markCodexSharedSettingsNoticeSeen()
       const { totalAgentsSpawned } = await window.api.stats.getSummary()
       await window.api.ui.setWithAck({
         starNagBaselineAgents: totalAgentsSpawned,

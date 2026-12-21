@@ -149,14 +149,18 @@ describe('self-hosted share client status mapping', () => {
     await expect(codeFor(fetchImpl)).resolves.toBe('network')
   })
 
-  it('keeps the edit token out of update and delete requests', async () => {
+  it('keeps the edit token out of update and delete requests', async ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T00:00:00Z') })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const fetchImpl = vi.fn(
       async () =>
         new Response(
           JSON.stringify({
             id: 'share-a',
             url: 'http://share.example.com/s/share-a',
-            expiresAt: '2026-12-16T00:00:00.000Z',
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
             updatedAt: '2026-11-16T00:00:00.000Z'
           }),
           { status: 200, headers: { 'content-type': 'application/json' } }

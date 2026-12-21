@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh" data-skin="ds" data-theme="claude">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>智能体模型接入 · Monica 原型</title>
+    <link rel="stylesheet" href="../../04-design-system/styles.css" />
+    <link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css" />
+    <link rel="stylesheet" href="prototype/prototype.css" />
+    <script defer src="prototype/connection-preview.js"></script>
+    <script defer src="prototype/built-in-providers.js"></script>
+    <script defer src="prototype/prototype.js"></script>
+  </head>
+  <body>
+    <header class="review">
+      <div class="review-line">
+        <strong>智能体模型接入</strong>
+        <span>设置 › 初始设置 / AI 能力 › 本机</span>
+        <span class="tag">API 密钥显示 · 已确认</span>
+        <span>演示数据 · 不发网络请求，不写文件</span>
+        <a href="intent.md">意图</a><a href="spec.md">规格</a><a href="STATUS.md">状态</a>
+      </div>
+      <div class="review-line">
+        <details>
+          <summary>怎么体验</summary>
+          <p>
+            「API
+            密钥显示」使用已登录的演示账号。打开任一就绪的提供商，试用眼睛；也可编辑团队网关的密钥。
+            在「模拟状态」选择 GTS
+            密钥慢读或失败，其他两家仍可编辑。就绪后切页不重读；切出窗口再回来，内置密钥仍默认为隐藏。内置项右键第一项「重新读取」只更新该项。
+          </p>
+        </details>
+        <label
+          >场景
+          <select id="scenario">
+            <option value="provider-keys">API 密钥显示</option>
+            <option value="built-in">内置供应商与建木账户</option>
+            <option value="empty">添加自定义供应商</option>
+            <option value="existing">已有接入和供应商更新</option>
+            <option value="details">Claude 模型映射与 diff</option>
+            <option value="shared">OpenCode 两版共用接入</option>
+            <option value="json-only">OpenCode 只有 JSON 配置</option>
+          </select></label
+        >
+        <details>
+          <summary>参考来源</summary>
+          <p>
+            <a
+              href="https://github.com/yetone/magpie/blob/e51d58630ac19620f415a8c851a6a2c2ce76ca06/docs/reference.md#L3669-L3708"
+              >Magpie 管理流程</a
+            >；Monica 布局见证据与限制。流动方块参照本地 axodendron 的密钥展示组件；原型按 Monica
+            的输入框和明暗配色表达。
+          </p>
+        </details>
+        <button id="theme" class="btn btn-ghost" type="button" aria-pressed="false">
+          切换深色
+        </button>
+        <button id="reset" class="btn btn-ghost" type="button">重置场景</button>
+        <details>
+          <summary>证据与限制</summary>
+          <p>
+            原型注释：建木账户、两项内置供应商和空密钥迁移以演示数据呈现。静态表达。源码基线
+            <code>3c0eb9466f</code>；已登录账号与快捷卡参照
+            <a
+              href="../../../src/renderer/src/components/settings/accounts/AccountSignedInCards.tsx"
+              >W3 账号卡片</a
+            >。
+            实际加载设计系统和 Workbench 主题 CSS；按
+            <a href="../../../src/renderer/src/components/settings/page/settings-page-renderer.tsx"
+              >设置页面</a
+            >、<a href="../../../src/renderer/src/components/settings/accounts/AccountsPane.tsx"
+              >账户区</a
+            >和
+            <a
+              href="../../../src/renderer/src/components/settings/agents/launch/AgentCatalogRow.tsx"
+              >智能体行</a
+            >静态表达，未加载产品 React
+            控件。只呈现相关设置区域，左侧其他入口、账户与启动控件仅定位；不模拟外层窗口。
+          </p>
+          <p>
+            原型可走通供应商单列全宽编辑、协议 Tabs 与空地址未配置、协议 Badge
+            与全协议测试、统一获取与部分失败恢复、默认折叠的 Claude 映射和 OpenCode
+            小模型、标题行的接入开关与 diff
+            确认、有效选项自动更新、已安装标题统一刷新、代理图标快捷入口及解除、普通覆盖提示和原生选择保护。
+            diff 使用内存中的脱敏字段投影；未加载产品 Switch、Tabs、Tooltip、Collapsible 或 diff
+            React 组件，不证明真实 JSONC/YAML 原文比对、凭据事务或 Electron/CLI
+            行为。不检测安装或会话生效，不写文件、不发请求。
+          </p>
+          <p>
+            建木账户演示登录等待、取消、结果通知、已登录账号卡、首页快捷卡和退出。模拟的首页窗口不访问官网；正式的华为
+            W3 登录跳转、登录状态校验和取钥须在 Electron 中独立验证。
+          </p>
+        </details>
+        <label
+          >模拟状态
+          <select id="fault">
+            <option value="">无</option>
+            <option value="axodendron-unavailable">启动时无法确认建木登录</option>
+            <option value="axodendron-login">建木登录失败</option>
+            <option value="axodendron-no-slot">建木未给 GTS 专业智能体分配密钥</option>
+            <option value="axodendron-key-slow">GTS 专业智能体的密钥尚在读取</option>
+            <option value="axodendron-key">无法读取 GTS 专业智能体的密钥</option>
+            <option value="axodendron-expired">建木登录已过期</option>
+            <option value="provider-loading">首次读取模型提供商</option>
+            <option value="connection-loading">首次读取模型接入</option>
+            <option value="provider-read">无法读取本机模型提供商</option>
+            <option value="models">没有模型列表</option>
+            <option value="partial-models">部分协议获取模型失败</option>
+            <option value="auth">模型认证失败</option>
+            <option value="partial-auth">部分协议模型测试失败</option>
+            <option value="storage">无法写入本机记录</option>
+            <option value="conflict">外部配置冲突</option>
+            <option value="transient-conflict">外部配置冲突，重读时已解决</option>
+            <option value="write">配置写入失败</option>
+            <option value="unreadable">无法读取原生配置</option>
+            <option value="scope">NODE_OPTIONS 可能影响会话</option>
+            <option value="shell">Shell 初始化可能覆盖配置</option>
+            <option value="plugin">插件可能影响模型</option>
+            <option value="project">项目模型覆盖默认值</option>
+            <option value="route-risk">已知地址与凭据混用风险</option>
+            <option value="not-installed">CLI 未安装</option>
+            <option value="unknown-version">CLI 版本无法识别</option>
+            <option value="dsh-saved-model">DeepSeek 原生选择优先生效</option>
+            <option value="dsh-choice-unknown">无法确认 DeepSeek Harness 的原生选择</option>
+            <option value="dsh-saved-dependency">改动会使 DeepSeek Harness 的原生选择失效</option>
+          </select></label
+        >
+      </div>
+    </header>
+
+    <div class="settings">
+      <aside class="settings-nav" aria-label="设置导航">
+        <strong>设置</strong>
+        <p>初始设置</p>
+        <span class="inactive">W3 账户</span>
+        <button id="nav-axodendron" type="button" class="btn btn-ghost" aria-controls="axodendron">
+          建木账户
+        </button>
+        <p>AI 能力</p>
+        <button id="nav-agents" type="button" class="btn btn-ghost" aria-controls="agents">
+          代理
+        </button>
+        <span class="inactive">MCP 服务器</span>
+        <button
+          id="nav-accounts"
+          type="button"
+          class="btn btn-ghost"
+          aria-controls="accounts"
+          aria-current="page"
+        >
+          AI 提供商账户
+        </button>
+        <span class="inactive">编排</span>
+      </aside>
+      <main>
+        <div class="settings-header">
+          <span
+            >设置 <span aria-hidden="true">›</span> <strong id="crumb">AI 提供商账户</strong></span
+          >
+          <span class="tag">本机</span>
+        </div>
+        <section id="axodendron" class="pane" aria-labelledby="axodendron-title" hidden>
+          <header class="pane-title">
+            <h1 id="axodendron-title">建木账户</h1>
+            <p>登录后自动读取你的内置供应商密钥。</p>
+          </header>
+          <div class="group axodendron-card" id="axodendron-card"></div>
+        </section>
+        <section id="accounts" class="pane" aria-labelledby="accounts-title">
+          <header class="pane-title">
+            <h1 id="accounts-title">AI 提供商账户</h1>
+          </header>
+          <section aria-labelledby="providers-title">
+            <header class="group-title">
+              <div>
+                <h2 id="providers-title">模型提供商</h2>
+                <p>配置 API 地址、密钥和可用模型</p>
+              </div>
+              <select id="add-provider" class="amc-icon-select" aria-label="添加模型供应商">
+                <button type="button">
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+                <option value="" disabled hidden selected>添加模型供应商</option>
+                <optgroup id="add-built-ins" label="内置" hidden></optgroup>
+                <option value="custom">添加自定义供应商</option>
+              </select>
+            </header>
+            <div id="provider-read-recovery" class="actions" hidden>
+              <span id="provider-results-stale" class="tag">上次读取的结果</span>
+              <button id="retry-provider-read" class="btn btn-secondary" type="button">
+                重新读取
+              </button>
+            </div>
+            <div id="providers" class="group"></div>
+            <div
+              id="provider-menu"
+              class="provider-menu"
+              popover
+              role="menu"
+              aria-label="提供商操作"
+            >
+              <button
+                id="menu-read-provider-key"
+                type="button"
+                class="btn btn-ghost"
+                role="menuitem"
+                aria-label="重新读取 API 密钥"
+                hidden
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M20 7v5h-5M4 17v-5h5m-4-3a8 8 0 0 1 13-2l2 5M4 12l2 5a8 8 0 0 0 13-2" />
+                </svg>
+                重新读取
+              </button>
+              <button id="menu-edit-provider" type="button" class="btn btn-ghost" role="menuitem">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M14 6l4 4M4 20l4-1L20 7l-4-4L4 15z" />
+                </svg>
+                编辑
+              </button>
+              <button id="menu-delete-provider" type="button" class="btn btn-ghost" role="menuitem">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18m-3 0v14H6V6m3 0V3h6v3m-5 4v6m4-6v6" />
+                </svg>
+                <span id="menu-delete-label">删除</span>
+              </button>
+            </div>
+            <dialog id="provider-editor" aria-labelledby="provider-form-title">
+              <div
+                id="provider-test-progress"
+                role="progressbar"
+                aria-label="模型测试进度"
+                aria-valuemin="0"
+                hidden
+              >
+                <span></span>
+              </div>
+              <form id="provider-form" class="editor">
+                <header><h2 id="provider-form-title" tabindex="-1">添加模型提供商</h2></header>
+                <div class="editor-body">
+                  <div class="fields">
+                    <label class="field"
+                      >提供商名称 <input class="input" id="provider-name" required
+                    /></label>
+                    <label class="field"
+                      >API 密钥
+                      <span class="editor-input-action">
+                        <input
+                          class="input provider-key-text"
+                          id="provider-key"
+                          type="password"
+                          autocomplete="new-password"
+                          spellcheck="false"
+                        />
+                        <span
+                          class="provider-key-overlay provider-key-text"
+                          id="provider-key-mask"
+                          hidden
+                        ></span>
+                        <button
+                          id="toggle-provider-key"
+                          class="btn btn-secondary btn-icon"
+                          type="button"
+                          aria-label="显示 API 密钥"
+                          aria-pressed="false"
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                          >
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                            <circle cx="12" cy="12" r="3" />
+                            <path class="eye-slash" d="m3 3 18 18" hidden />
+                          </svg>
+                        </button>
+                      </span>
+                    </label>
+                  </div>
+                  <section class="protocol-config" aria-labelledby="protocol-config-title">
+                    <label id="protocol-config-title" for="protocol-base-url">Base URL</label>
+                    <div
+                      id="protocol-tabs"
+                      class="protocol-tabs"
+                      role="radiogroup"
+                      aria-label="供应商 API 协议"
+                    ></div>
+                    <div id="protocol-panel">
+                      <div class="field">
+                        <input
+                          id="protocol-base-url"
+                          class="input"
+                          type="url"
+                          placeholder="留空表示未配置此协议"
+                        />
+                      </div>
+                    </div>
+                  </section>
+                  <section class="supplier-models" aria-labelledby="supplier-models-title">
+                    <div class="group-title">
+                      <h3 id="supplier-models-title">供应商模型</h3>
+                      <div class="actions">
+                        <button id="test-provider-models" class="btn btn-secondary" type="button">
+                          测试模型
+                        </button>
+                        <button id="fetch-provider-models" class="btn btn-secondary" type="button">
+                          获取模型
+                        </button>
+                      </div>
+                    </div>
+                    <div
+                      id="provider-models"
+                      role="region"
+                      aria-label="模型列表"
+                      tabindex="0"
+                    ></div>
+                    <hr class="manual-model-divider" />
+                    <div class="editor-input-action">
+                      <input
+                        id="manual-model"
+                        class="input model-id-label"
+                        aria-label="模型 ID"
+                        placeholder="手动输入模型 ID"
+                      />
+                      <button
+                        id="add-manual-model"
+                        class="btn btn-secondary btn-icon"
+                        type="button"
+                        aria-label="添加模型"
+                        title="添加模型"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                        >
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    </div>
+                  </section>
+                  <p id="provider-error" class="error" role="alert" hidden></p>
+                </div>
+                <footer class="actions">
+                  <button
+                    id="remove-provider-from-editor"
+                    class="btn btn-danger"
+                    type="button"
+                    hidden
+                  >
+                    移除
+                  </button>
+                  <button id="cancel-provider" class="btn btn-secondary" type="button">取消</button>
+                  <button id="save-provider" class="btn btn-primary" type="submit">保存</button>
+                </footer>
+              </form>
+            </dialog>
+          </section>
+          <section aria-labelledby="accounts-context">
+            <header class="group-title">
+              <div>
+                <h2 id="accounts-context">AI 订阅账户</h2>
+                <p>登录或切换账户，查看用量并调整相关设置</p>
+              </div>
+            </header>
+            <ul class="group context-list">
+              <li>Claude Code · 系统默认账户</li>
+              <li>Codex · 系统默认账户</li>
+              <li>OpenCode Go · 账户与用量</li>
+            </ul>
+          </section>
+        </section>
+        <section id="agents" class="pane" aria-labelledby="agents-title" hidden>
+          <header class="pane-title">
+            <h1 id="agents-title">代理</h1>
+            <p>管理本机智能体、默认启动方式和命令。</p>
+          </header>
+          <section aria-labelledby="launch-title">
+            <header class="group-title">
+              <div>
+                <h2 id="launch-title">已安装</h2>
+                <p>展开已安装的智能体查看模型接入。</p>
+              </div>
+              <button id="refresh-agents" class="btn btn-ghost" type="button">刷新</button>
+            </header>
+            <div id="agent-list" class="group"></div>
+          </section>
+        </section>
+        <p id="notice" class="notice" role="status" hidden></p>
+      </main>
+    </div>
+
+    <dialog id="axodendron-login" aria-labelledby="axodendron-login-title">
+      <div class="dialog-frame">
+        <h2 id="axodendron-login-title">建木网页登录</h2>
+        <p class="config-path">https://ai.maas.gts.huawei.com/axodendron/login</p>
+        <p id="axodendron-login-description">
+          演示窗口不接收账号密码。正式使用时在建木官方页面完成登录。
+        </p>
+        <div class="actions">
+          <button id="cancel-axodendron-login" class="btn btn-secondary" type="button" autofocus>
+            取消
+          </button>
+          <button id="complete-axodendron-login" class="btn btn-primary" type="button">
+            模拟登录结果
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="axodendron-home" aria-labelledby="axodendron-home-title">
+      <div class="dialog-frame">
+        <h2 id="axodendron-home-title">建木首页</h2>
+        <p class="config-path">https://ai.maas.gts.huawei.com/axodendron/</p>
+        <p>内置窗口演示，不访问官网或复用真实会话。</p>
+        <form method="dialog" class="actions">
+          <button class="btn btn-secondary" autofocus>关闭</button>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="axodendron-logout" aria-labelledby="axodendron-logout-title">
+      <div class="dialog-frame">
+        <h2 id="axodendron-logout-title">退出建木登录？</h2>
+        <p>只退出此 Monica 档案的建木账户，不修改已经接入的代理。</p>
+        <div class="actions">
+          <button id="cancel-axodendron-logout" class="btn btn-secondary" type="button" autofocus>
+            取消
+          </button>
+          <button id="complete-axodendron-logout" class="btn btn-primary" type="button">
+            退出登录
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <div class="dialog-frame">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-copy"></p>
+        <dl id="preview"></dl>
+        <section id="diff-preview" aria-labelledby="diff-title" hidden>
+          <h3 id="diff-title">配置差异</h3>
+          <code id="diff-scope" class="config-path"></code>
+          <div
+            class="config-diff"
+            id="config-diff"
+            role="region"
+            aria-label="原生配置差异"
+            tabindex="0"
+          ></div>
+        </section>
+        <button id="refresh-preview" class="btn btn-secondary" type="button" hidden>
+          重新读取配置
+        </button>
+        <div class="actions">
+          <button id="cancel-confirm" class="btn btn-secondary" type="button" autofocus>
+            取消
+          </button>
+          <button id="apply-confirm" class="btn btn-primary" type="button"></button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

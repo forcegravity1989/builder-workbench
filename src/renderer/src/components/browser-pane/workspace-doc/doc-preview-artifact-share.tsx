@@ -3,6 +3,7 @@ import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/e
 import type { DocPreviewGrantOwner } from '../../../../../preload/api/document-preview/doc-preview-api'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
 import { ArtifactPublishPreparationError } from '@/components/artifacts/artifact-publish-flow'
+import { withSharedVisualImages } from '@/components/native-chat/media/visuals/native-chat-visual-share'
 import { isShareableHtmlPath } from '@/components/editor/panel/editor-artifact-upload'
 import type { DocPreviewGrantLocation } from '@/lib/browser/documents/doc-preview-grants'
 import {
@@ -83,7 +84,8 @@ async function readDocPreviewGrantFile(
 async function readDocPreviewArtifactRequest(
   location: DocPreviewGrantLocation,
   filePath: string,
-  sourceKey: string
+  sourceKey: string,
+  previewGrantId?: string
 ): Promise<ArtifactWriteRequest> {
   let result: RuntimeFilePreviewResult
   try {
@@ -96,6 +98,7 @@ async function readDocPreviewArtifactRequest(
   }
   return {
     sourceKey,
+    previewGrantId,
     content: result.content,
     contentType: 'text/html',
     fileName: basename(filePath)
@@ -105,7 +108,8 @@ async function readDocPreviewArtifactRequest(
 /** The toolbar's Share button for an HTML preview with a live grant; undefined for anything else. */
 export function buildDocPreviewShareControl(
   filePath: string,
-  location: DocPreviewGrantLocation | null
+  location: DocPreviewGrantLocation | null,
+  previewGrantId?: string
 ): React.ReactNode {
   if (!location || !isShareableHtmlPath(filePath)) {
     return undefined
@@ -116,7 +120,15 @@ export function buildDocPreviewShareControl(
       sourceKey={sourceKey}
       size="icon-xs"
       variant="muted-field-icon"
-      createRequest={() => readDocPreviewArtifactRequest(location, filePath, sourceKey)}
+      createRequest={async () =>
+        withSharedVisualImages(
+          await readDocPreviewArtifactRequest(location, filePath, sourceKey, previewGrantId),
+          {
+            target: { kind: 'environment', environmentId: location.owner.environmentId },
+            path: filePath
+          }
+        )
+      }
     />
   )
 }

@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { notifyWorkbenchError } from '../error-feedback'
 import { useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
@@ -129,7 +130,7 @@ export async function sendReviewRequest(
       notifyWorkbenchError(
         `评审请求送达 ${delivered}/${result.results.length} 台主机`,
         failed.map((entry) => `${entry.name}：${entry.error}`).join('\n'),
-        '检查未送达主机的连接后重试。'
+        '请确认对方 Monica 正在运行后重试。'
       )
     } else {
       toast.success(`评审请求已送达 ${delivered} 台主机`)
@@ -258,12 +259,14 @@ export function installReviewNotificationListeners(
       reading = false
     }
   }
-  void sync()
-  const timer = window.setInterval(() => void sync(), 5000)
+  const stopPolling = installWindowVisibilityInterval({
+    run: () => void sync(),
+    intervalMs: 5000
+  })
   window.addEventListener('focus', sync)
   return () => {
     stopped = true
-    window.clearInterval(timer)
+    stopPolling()
     window.removeEventListener('focus', sync)
   }
 }

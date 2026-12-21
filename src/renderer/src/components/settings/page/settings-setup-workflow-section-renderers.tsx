@@ -3,6 +3,7 @@ import { SharedLinksSettingsPane } from '../bots/SharedLinksSettingsPane'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
 import { AutomationsSettingsPane } from '../automations/AutomationsSettingsPane'
+import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { IntegrationsPane } from '../integrations/IntegrationsPane'
 import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
@@ -12,6 +13,12 @@ import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { SettingsSetupGuidePane } from '../setup-guide/SettingsSetupGuidePane'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { AxodendronAccountSettings } from '@/workbench/agent-model-connection/AxodendronAccountSettings'
+import {
+  AXODENDRON_ACCOUNT_DESCRIPTION,
+  AXODENDRON_ACCOUNT_TITLE,
+  showLocalModelConnections
+} from '@/workbench/agent-model-connection/settings-integration'
 import {
   ShareSkillsSettingsPane,
   WorkbenchSkillsSettingsPane
@@ -63,6 +70,25 @@ export function renderOrcaAccountSettingsSection(
   ) : null
 }
 
+export function renderAxodendronAccountSettingsSection(
+  context: SettingsRenderContext
+): React.JSX.Element | null {
+  const { navigation, view } = context
+  if (!showLocalModelConnections()) {
+    return null
+  }
+  return (
+    <SettingsSection
+      id="axodendron-account"
+      title={AXODENDRON_ACCOUNT_TITLE}
+      description={AXODENDRON_ACCOUNT_DESCRIPTION}
+      searchEntries={navigation.getSectionSearchEntries('axodendron-account')}
+    >
+      {view.isSectionMounted('axodendron-account') ? <AxodendronAccountSettings /> : null}
+    </SettingsSection>
+  )
+}
+
 export function renderW3AccountSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
@@ -111,16 +137,21 @@ export function renderGeneralSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { model, interactions, navigation, terminal, view } = context
+  const { model, interactions, navigation, terminal, view, actions } = context
+  const subPage = model.settingsSearchQuery.trim() ? null : model.generalSubPage
+  const general = t('auto.components.settings.Settings.7807c11c4d', 'General')
   return (
     <SettingsSection
       id="general"
-      hideHeader
-      title={t('auto.components.settings.Settings.7807c11c4d', 'General')}
-      description={t(
-        'auto.components.settings.Settings.f9b77539fd',
-        'Workspace defaults, app setup, and maintenance.'
-      )}
+      back={
+        subPage
+          ? {
+              label: t('settings.breadcrumb.back', 'Back to {{label}}', { label: general }),
+              onBack: () => void actions.scrollToSection('general')
+            }
+          : undefined
+      }
+      title={subPage ? getGeneralSubPageTitle(subPage, t) : general}
       searchEntries={navigation.getSectionSearchEntries('general')}
     >
       {view.isSectionMounted('general') ? (
@@ -140,7 +171,6 @@ export function renderGeneralSettingsSection(
           }}
           settings={model.settings}
           updateSettings={model.updateSettings}
-          updateSettingsOrThrow={model.updateSettingsOrThrow}
           hostScope={model.settingsHostScope}
           fontSuggestions={model.terminalFontSuggestions}
           onRequestFontSuggestions={interactions.requestFontSuggestions}
@@ -158,7 +188,7 @@ export function renderIntegrationsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { navigation, view } = context
+  const { model, navigation, view } = context
   return (
     <SettingsSection
       id="integrations"
@@ -176,7 +206,9 @@ export function renderIntegrationsSettingsSection(
       }
       searchEntries={navigation.getSectionSearchEntries('integrations')}
     >
-      {view.isSectionMounted('integrations') ? <IntegrationsPane /> : null}
+      {view.isSectionMounted('integrations') ? (
+        <IntegrationsPane hostScope={model.settingsHostScope} />
+      ) : null}
     </SettingsSection>
   )
 }
@@ -186,18 +218,29 @@ export function renderMobileSettingsSection(
   t: Translate = translate
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
+  const serverName = getSettingsHostServerName(model, t)
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="mobile"
       title={t('auto.components.settings.Settings.c40dadaac8', 'Mobile')}
       badge="Beta"
-      description={t(
-        'auto.components.settings.Settings.c6c01ac209',
-        'Control terminals and agents from your phone.'
-      )}
+      description={
+        serverName === null
+          ? t(
+              'auto.components.settings.Settings.c6c01ac209',
+              'Control terminals and agents from your phone.'
+            )
+          : t(
+              'components.settings.mobile.remoteHostDescription',
+              'Control terminals and agents on {{host}} from your phone.',
+              { host: serverName }
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('mobile')}
     >
-      {view.isSectionMounted('mobile') ? <MobileSettingsPane /> : null}
+      {view.isSectionMounted('mobile') ? (
+        <MobileSettingsPane hostScope={model.settingsHostScope} />
+      ) : null}
     </SettingsSection>
   ) : null
 }
@@ -241,7 +284,11 @@ export function renderArtifactsSettingsSection(
       searchEntries={navigation.getSectionSearchEntries('artifacts')}
     >
       {view.isSectionMounted('artifacts') ? (
-        <ArtifactsSettingsPane settings={model.settings} updateSettings={model.updateSettings} />
+        <ArtifactsSettingsPane
+          hostScope={model.settingsHostScope}
+          settings={model.settings}
+          updateSettings={model.updateSettings}
+        />
       ) : null}
     </SettingsSection>
   )
@@ -276,7 +323,7 @@ export function renderShareSkillsSettingsSection(
         workbenchShell ? (
           <WorkbenchSkillsSettingsPane />
         ) : (
-          <ShareSkillsSettingsPane />
+          <ShareSkillsSettingsPane hostScope={context.model.settingsHostScope} />
         )
       ) : null}
     </SettingsSection>

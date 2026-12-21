@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { toast } from 'sonner'
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -50,7 +52,7 @@ export function useAddRepoCloneFlow({
   cloneDestination: string
   cloneError: string | null
   cloneFolder: CloneFolderOverride | null
-  cloneProgress: { phase: string; percent: number } | null
+  cloneProgress: RepoCloneProgress | null
   isCloning: boolean
   changeCloneUrl: (url: string) => void
   changeCloneDestination: (destination: string) => void
@@ -69,10 +71,7 @@ export function useAddRepoCloneFlow({
   const [cloneError, setCloneError] = useState<string | null>(null)
   const { cloneFolder, cloneArgs, setCloneFolderName, resetCloneFolder, checkCloneFolderTaken } =
     useCloneFolderOverride(cloneUrl, cloneDestination)
-  const [cloneProgress, setCloneProgress] = useState<{
-    phase: string
-    percent: number
-  } | null>(null)
+  const [cloneProgress, setCloneProgress] = useState<RepoCloneProgress | null>(null)
   const hostToken = activeRuntimeEnvironmentId?.trim() ?? ''
   const hostTokenRef = useRef(hostToken)
   hostTokenRef.current = hostToken
@@ -80,13 +79,6 @@ export function useAddRepoCloneFlow({
   const cloneGenRef = useRef(0)
   // Allow late settings hydration to fill the default once per clone-step entry.
   const [cloneStepAutoFilled, setCloneStepAutoFilled] = useState(false)
-
-  useEffect(() => {
-    if (!isCloning) {
-      return
-    }
-    return window.api.repos.onCloneProgress(setCloneProgress)
-  }, [isCloning])
 
   const cloneDestinationAutoFill = getCloneDestinationAutoFill({
     step,
@@ -171,16 +163,32 @@ export function useAddRepoCloneFlow({
       if (await checkCloneFolderTaken(target, isCurrent)) {
         return
       }
-      const repo =
-        target.kind === 'environment'
-          ? // Cloning is the user's act: it may wake an idle-stopped WSL host (#46567).
-            (
-              await callRuntimeRpc<{ repo: Repo }>(target, 'repo.clone', cloneArgs, {
-                timeoutMs: 10 * 60_000,
-                wake: true
-              })
-            ).repo
-          : await window.api.repos.clone(cloneArgs)
+      let repo: Repo
+      if (target.kind === 'environment') {
+        // Cloning is the user's act: it may wake an idle-stopped WSL host (#46567).
+        repo = (
+          await callRuntimeRpc<{ repo: Repo }>(target, 'repo.clone', cloneArgs, {
+            timeoutMs: 10 * 60_000,
+            wake: true
+          })
+        ).repo
+      } else {
+        const progressId = createNonSecureContextUuid()
+        const unsubscribe = window.api.repos.onCloneProgress((progress) => {
+          if (isCurrent() && progress.progressId === progressId) {
+            setCloneProgress(progress)
+          }
+        })
+        try {
+          repo = await window.api.repos.clone({ ...cloneArgs, progressId })
+          // Reusing an existing checkout skips Git and goes straight to workspace preparation.
+          if (isCurrent()) {
+            setCloneProgress({ progressId, phase: 'importing', percent: null })
+          }
+        } finally {
+          unsubscribe()
+        }
+      }
       if (!isCurrent()) {
         return
       }

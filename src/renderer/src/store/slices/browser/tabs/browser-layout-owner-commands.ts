@@ -17,14 +17,17 @@ export function sendBrowserLayoutCommand(
   get: BrowserSliceGet,
   worktreeId: string,
   command: BrowserLayoutCommand,
-  write: { here: () => void; shown?: () => void }
+  write: { here: () => void; shown?: () => void; refused?: () => void }
 ): boolean {
   const browserTabId =
     command.type === 'replaceTabContent' ? command.replacement.browserTabId : command.browserTabId
   // A page being added is pending on its tab: a caller acting on the tab's pages waits for it.
+  // A page being closed is pending too, so a reply to its close can wait for main's answer.
   const settle =
-    command.type === 'openBrowserPage'
-      ? beginPendingTab(command.pageId, worktreeId, command.browserTabId, { kind: 'open' })
+    command.type === 'openBrowserPage' || command.type === 'closeBrowserPage'
+      ? beginPendingTab(command.pageId, worktreeId, command.browserTabId, {
+          kind: command.type === 'openBrowserPage' ? 'open' : 'close'
+        })
       : () => {}
   const sent = sendLayoutApply(get(), worktreeId, command, {
     apply: () => {
@@ -41,7 +44,10 @@ export function sendBrowserLayoutCommand(
         settle(browserTabId)
       }
     },
-    refused: () => settle(null)
+    refused: () => {
+      settle(null)
+      write.refused?.()
+    }
   })
   if (!sent) {
     settle(null)

@@ -1,40 +1,27 @@
-import type { Dirent } from 'node:fs'
+import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
+import {
+  isDshSessionLogPath,
+  selectDshCanonicalGenerationFiles
+} from '../../../../shared/dsh-session-log'
 import { getDshHome } from '../../../dsh/hook-settings'
-import { isWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import type { AiVaultAgentSource } from '../../discovery/session-scanner-agent-sources'
 
-const DSH_SESSION_LOG_NAME = /^session\.v(\d{1,8})\.jsonl(\.zstd)?$/
-
-/** Higher format generations win; the compressed copy wins a same-generation tie. */
-function selectDshSessionLog(entries: readonly Dirent[]): string | undefined {
-  let selected: string | undefined
-  let highestRank = -1
-  for (const entry of entries) {
-    const match = entry.isFile() ? DSH_SESSION_LOG_NAME.exec(entry.name) : null
-    if (!match) {
-      continue
-    }
-    const rank = Number(match[1]) * 2 + (match[2] ? 1 : 0)
-    if (rank > highestRank) {
-      highestRank = rank
-      selected = entry.name
-    }
-  }
-  return selected
-}
-
 export const DSH_AGENT_SOURCE: AiVaultAgentSource = {
-  rootDirs: (options) => {
+  rootDirs: (options, wslHomeDirs) => {
+    if (options.excludeLocalDsh) {
+      return []
+    }
     const path = options.dshSessionsDir ?? join(getDshHome(), 'sessions')
-    return !options.excludeLocalDsh &&
-      (options.platform ?? process.platform) === 'win32' &&
-      isAbsolute(path) &&
-      !isWslUncPath(path)
-      ? [path]
-      : []
+    const defaultPath = join(homedir(), '.dsh', 'sessions')
+    const roots = isAbsolute(path) ? [path] : []
+    if (!options.dshSessionsDir && path !== defaultPath) {
+      roots.push(defaultPath)
+    }
+    return [...roots, ...wslHomeDirs.map((home) => join(home, '.dsh', 'sessions'))]
   },
-  extensions: ['.zstd', '.jsonl'],
-  directoryPredicate: (_name, depth) => depth < 2,
-  selectDirectoryFile: selectDshSessionLog
+  extensions: ['.jsonl', '.zstd'],
+  filePredicate: isDshSessionLogPath,
+  selectFiles: selectDshCanonicalGenerationFiles,
+  dedupeRealRootDirs: true
 }

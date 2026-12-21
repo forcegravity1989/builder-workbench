@@ -1,0 +1,180 @@
+import { app, ipcMain, type WebContents } from 'electron'
+import { join } from 'node:path'
+import { z, type ZodType } from 'zod'
+import {
+  BuiltInProviderSaveSchema,
+  ModelConnectionAgentSchema,
+  ModelConnectionCommitSchema,
+  ModelConnectionPreviewInputSchema,
+  ProviderDeleteSchema,
+  ProviderProbeSchema,
+  ProviderRevisionSchema,
+  ProviderSaveSchema,
+  type ModelConnectionResult
+} from '../../../shared/workbench/agent-model-connection'
+import { isAppWindowTopFrame } from '../../ipc/renderer-requests/main-renderer-sender-trust'
+import type { Store } from '../../persistence/loading-store/store'
+import { mainWindowWebContents } from '../../window/app-window-registry'
+import { createModelConnections } from './connections'
+import { createBuiltInProviders } from './built-in-providers'
+import { createAxodendronAccount } from './axodendron-account'
+import { ModelConnectionFailure } from './native-transaction'
+import { createModelProviderStore, ProviderStoreError } from './provider-store'
+import { probeModelProvider } from './provider-probe'
+import { createProviderTestRuns } from './provider-test-runs'
+import { resolveModelConnectionTarget } from './resolve-target'
+
+function register<T, R>(
+  action: string,
+  schema: ZodType<T>,
+  run: (input: T, mainWindow: boolean, sender: WebContents) => Promise<R>,
+  scope: 'main' | 'full' = 'main'
+): void {
+  ipcMain.handle(
+    `workbench:agent-model-connection:${action}`,
+    async (event, raw: unknown): Promise<ModelConnectionResult<R>> => {
+      if (!isAppWindowTopFrame(event, scope)) {
+        return { ok: false, code: 'unavailable' }
+      }
+      const parsed = schema.safeParse(raw)
+      if (!parsed.success) {
+        return { ok: false, code: 'invalid-input' }
+      }
+      try {
+        return {
+          ok: true,
+          value: await run(parsed.data, isAppWindowTopFrame(event, 'main'), event.sender)
+        }
+      } catch (error) {
+        if (error instanceof ModelConnectionFailure) {
+          return { ok: false, code: error.code, ...error.detail }
+        }
+        if (error instanceof ProviderStoreError) {
+          return { ok: false, code: error.code }
+        }
+        return { ok: false, code: 'unknown' }
+      }
+    }
+  )
+}
+
+export function registerAgentModelConnectionHandlers(store: Store): void {
+  // The native config is shared by all profiles, so its ownership journal must be shared too.
+  const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
+  const providers = createModelProviderStore(join(root, 'providers.json'))
+  let invalidateProviderKeys: (() => void) | undefined
+  const axodendron = createAxodendronAccount(
+    () => invalidateProviderKeys?.(),
+    (status) =>
+      mainWindowWebContents()?.send(
+        'workbench:agent-model-connection:axodendron-status-changed',
+        status
+      )
+  )
+  const builtIns = createBuiltInProviders(axodendron, providers, (id) => {
+    mainWindowWebContents()?.send('workbench:agent-model-connection:provider-keys-changed', id)
+  })
+  invalidateProviderKeys = () => {
+    builtIns.invalidate()
+    if (axodendron.snapshot().kind === 'signed-in') {
+      void builtIns.warm(true).catch(() => undefined)
+    }
+  }
+  const connections = createModelConnections({
+    file: join(root, 'connections.json'),
+    resolveNativeTarget: (agent) => resolveModelConnectionTarget(store, agent),
+    getProvider: (id) => (builtIns.has(id) ? builtIns.read(id) : providers.read(id)),
+    verifyProvider: builtIns.verify
+  })
+  register(
+    'list',
+    z.enum(['providers', 'refresh-providers']).optional(),
+    async (scope, mainWindow) => {
+      const custom = await (scope === 'providers' ? providers.listPrepared() : providers.list())
+      const [active, builtIn] = await Promise.all([
+        connections.list(mainWindow),
+        builtIns.list(mainWindow, mainWindow && scope !== undefined, custom.length > 0)
+      ])
+      return { ...active, ...builtIn, providers: [...builtIn.providers, ...custom] }
+    },
+    'full'
+  )
+  register('axodendron-open-web', z.undefined(), axodendron.openWeb)
+  register('axodendron-status', z.undefined(), async () => axodendron.snapshot(), 'full')
+  register('axodendron-refresh', z.undefined(), async () => {
+    const result = await axodendron.status()
+    if (result.kind === 'signed-in') {
+      builtIns.invalidate()
+      void builtIns.warm(true).catch(() => undefined)
+    }
+    return result
+  })
+  register('axodendron-sign-in', z.undefined(), async () => {
+    const result = await axodendron.signIn()
+    if (result.kind === 'signed-in') {
+      builtIns.invalidate()
+      void builtIns.warm(true).catch(() => undefined)
+    }
+    return result
+  })
+  register('axodendron-cancel-sign-in', z.undefined(), async () => {
+    axodendron.cancelSignIn()
+    return null
+  })
+  register('axodendron-sign-out', z.undefined(), () => connections.transaction(axodendron.signOut))
+  register('retry-provider-key', z.string().uuid(), async (id) => {
+    await builtIns.retryKey(id)
+    return null
+  })
+  register('add-built-in', z.string().uuid(), builtIns.add)
+  register('save-built-in', BuiltInProviderSaveSchema, (input) =>
+    connections.transaction(() => builtIns.save(input))
+  )
+  register('read-provider-key', ProviderRevisionSchema, async ({ id, expectedRevision }) => {
+    if (builtIns.has(id)) {
+      return builtIns.revealKey(id, expectedRevision)
+    }
+    const provider = await providers.read(id)
+    if (!provider || provider.revision !== expectedRevision) {
+      throw new ProviderStoreError('conflict')
+    }
+    return { key: provider.key ?? '', keyHint: provider.keyHint }
+  })
+  register('save', ProviderSaveSchema, (input) =>
+    connections.transaction(() => providers.save(input))
+  )
+  register('remove-provider', ProviderDeleteSchema, (input) =>
+    connections.transaction(async () => {
+      await connections.assertProviderUnused(input.id)
+      const remove = builtIns.has(input.id) ? builtIns.remove : providers.remove
+      await remove(input.id, input.expectedRevision)
+      return null
+    })
+  )
+  const testRuns = createProviderTestRuns()
+  register('start-provider-test', z.undefined(), async (_input, _mainWindow, sender) =>
+    testRuns.start(sender)
+  )
+  register('stop-provider-test', z.string().uuid(), async (id, _mainWindow, sender) => {
+    testRuns.stop(sender, id)
+    return null
+  })
+  register('probe', ProviderProbeSchema, async (input, _mainWindow, sender) => {
+    const signal = input.testRunId ? testRuns.signalFor(sender, input.testRunId) : undefined
+    if (input.testRunId && !input.model) {
+      throw new ModelConnectionFailure('invalid-input')
+    }
+    if (input.testRunId && !signal) {
+      return { kind: 'cancelled' } as const
+    }
+    return input.providerId && builtIns.has(input.providerId)
+      ? builtIns.probe(input, signal)
+      : probeModelProvider(input, providers, signal)
+  })
+  register('inspect', ModelConnectionAgentSchema, connections.inspect, 'full')
+  register('preview', ModelConnectionPreviewInputSchema, connections.preview)
+  register('commit', ModelConnectionCommitSchema, connections.commit)
+  void providers.list().catch(() => undefined)
+  void builtIns.warm().catch(() => undefined)
+  void connections.recover().catch(() => undefined)
+}

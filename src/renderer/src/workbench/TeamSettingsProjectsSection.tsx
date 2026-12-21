@@ -1,0 +1,272 @@
+import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
+import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
+import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-pairing-link-state'
+import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { rememberedTeamBinding } from './team-hosts'
+
+export function TeamSettingsDialogHeader({
+  showDirectoryChrome,
+  switchingTeam
+}: {
+  showDirectoryChrome: boolean
+  switchingTeam: boolean
+}): React.JSX.Element {
+  if (showDirectoryChrome) {
+    return (
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <UsersRound className="size-4" /> 团队设置
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          团队成员、主机和项目，来自 WeLink 群目录。
+        </DialogDescription>
+      </DialogHeader>
+    )
+  }
+  return (
+    <DialogHeader>
+      <DialogTitle>{switchingTeam ? '修改团队' : '连接团队'}</DialogTitle>
+      <DialogDescription className="sr-only">
+        {switchingTeam
+          ? '按名称选择新的 WeLink 群。'
+          : '按名称选择 WeLink 群绑定团队，群 ID 与群空间 ID 自动获取。'}
+      </DialogDescription>
+    </DialogHeader>
+  )
+}
+
+export async function mintTeamHostPairingLink(
+  directory: TeamDirectory,
+  host: TeamDirectoryMember,
+  memberId: string
+): Promise<{ deviceId: string; pairingUrl: string }> {
+  const result = await window.api.mobile.getRuntimePairingUrl({
+    // A fresh team-read link is the only link this host can safely mint.
+    rotate: false,
+    reach: 'network',
+    accessMode: 'team-read',
+    teamBinding: {
+      teamGroupId: rememberedTeamBinding().groupId || directory.team_group_id,
+      memberId
+    },
+    name: `${host.name ?? memberId}的团队共享链接`,
+    ...(host.avatar ? { avatar: host.avatar } : {})
+  })
+  if (!result.available) {
+    throw new Error(result.guidance ?? '当前主机无法生成 Orca 共享地址。')
+  }
+  const offer = parsePairingCode(result.pairingUrl)
+  if (offer) {
+    cacheGeneratedRuntimePairingLink({
+      address: offer.endpoint,
+      intent: 'another',
+      pairingUrl: result.pairingUrl,
+      webClientUrl: result.webClientUrl,
+      deviceId: result.deviceId
+    })
+  }
+  return { deviceId: result.deviceId, pairingUrl: result.pairingUrl }
+}
+
+export function TeamSettingsFooter({
+  saving,
+  justSaved,
+  disabled,
+  onPreviewFile,
+  onSave
+}: {
+  saving: boolean
+  justSaved: boolean
+  disabled: boolean
+  onPreviewFile: () => void
+  onSave: () => void
+}): React.JSX.Element {
+  return (
+    <div className="flex items-center justify-between border-t border-border pt-2">
+      <div className="flex items-center gap-1">
+        <Button type="button" variant="ghost" onClick={onPreviewFile}>
+          查看群空间文件
+        </Button>
+      </div>
+      <Button type="button" onClick={onSave} disabled={disabled}>
+        {saving ? (
+          <LoaderCircle className="size-3.5 animate-spin" />
+        ) : justSaved ? (
+          <Check className="size-3.5" />
+        ) : (
+          <Save className="size-3.5" />
+        )}
+        {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : '保存到群空间'}
+      </Button>
+    </div>
+  )
+}
+
+type TeamSettingsProjectsSectionProps = {
+  projects: TeamDirectory['projects']
+  availableProjects: Repo[]
+  selectedProjectIds: string[]
+  projectRegisterOpen: boolean
+  busy: boolean
+  saving: boolean
+  editedLocally: boolean
+  canRegister: boolean
+  onOpenRegister: () => void
+  onCancelRegister: () => void
+  onToggleProject: (repoId: string, checked: boolean) => void
+  onRegisterProjects: () => void
+}
+
+export function TeamSettingsProjectsSection({
+  projects,
+  availableProjects,
+  selectedProjectIds,
+  projectRegisterOpen,
+  busy,
+  saving,
+  editedLocally,
+  canRegister,
+  onOpenRegister,
+  onCancelRegister,
+  onToggleProject,
+  onRegisterProjects
+}: TeamSettingsProjectsSectionProps): React.JSX.Element {
+  return (
+    <section className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">团队项目</h3>
+        <div className="flex items-center gap-2">
+          {projectRegisterOpen ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onCancelRegister}
+                disabled={busy}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onRegisterProjects}
+                disabled={
+                  busy ||
+                  editedLocally ||
+                  !availableProjects.some((repo) => selectedProjectIds.includes(repo.id))
+                }
+              >
+                {saving ? (
+                  <LoaderCircle className="size-3.5 animate-spin" />
+                ) : (
+                  <Plus className="size-3.5" />
+                )}
+                添加{selectedProjectIds.length ? `（${selectedProjectIds.length}）` : ''}
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onOpenRegister}
+              disabled={!canRegister}
+            >
+              <Plus className="size-3.5" />
+              登记项目
+            </Button>
+          )}
+        </div>
+      </div>
+      {projectRegisterOpen && (
+        <fieldset
+          className="max-h-48 space-y-2 overflow-y-auto scrollbar-sleek rounded-md border p-3"
+          disabled={busy}
+        >
+          <legend className="px-1 text-sm">选择本机项目</legend>
+          {availableProjects.length === 0 && (
+            <p className="text-sm text-muted-foreground">没有可登记的本机 Git 项目。</p>
+          )}
+          {availableProjects.map((repo) => (
+            <label key={repo.id} className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={selectedProjectIds.includes(repo.id)}
+                disabled={busy}
+                onCheckedChange={(checked) => onToggleProject(repo.id, Boolean(checked))}
+              />
+              <span className="truncate">{repo.displayName}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {projects.length === 0 ? (
+        <p className="text-sm text-muted-foreground">群空间还没有登记团队项目。</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full table-fixed text-sm" aria-label="团队项目目录">
+            <thead className="border-b border-border text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-2 py-2 font-medium">团队项目</th>
+              </tr>
+            </thead>
+            <tbody>
+              {projects.map((project) => (
+                <tr
+                  key={project.source ? JSON.stringify(project.source) : project.repo_id}
+                  className="border-b border-border/60 last:border-b-0"
+                >
+                  <td className="px-2 py-2.5">
+                    <div className="text-[13px] font-semibold">
+                      {project.name ?? project.repo_id}
+                    </div>
+                    <div className="mt-0.5 break-all text-xs text-muted-foreground">
+                      {project.repository ?? project.repo_id}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function TeamDirectoryFilePreviewDialog({
+  open,
+  directory,
+  onOpenChange
+}: {
+  open: boolean
+  directory: TeamDirectory
+  onOpenChange: (open: boolean) => void
+}): React.JSX.Element {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>团队目录文件</DialogTitle>
+          <DialogDescription className="sr-only">
+            当前团队目录将写入群空间的内容。
+          </DialogDescription>
+        </DialogHeader>
+        <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
+          {JSON.stringify(directory, null, 2)}
+        </pre>
+      </DialogContent>
+    </Dialog>
+  )
+}

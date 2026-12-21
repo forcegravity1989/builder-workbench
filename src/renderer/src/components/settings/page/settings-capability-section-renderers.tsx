@@ -8,6 +8,11 @@ import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
+import {
+  ModelProvidersSettings,
+  ModelSubscriptionsHeading
+} from '@/workbench/agent-model-connection/ModelProvidersSettings'
+import { showLocalModelConnections } from '@/workbench/agent-model-connection/settings-integration'
 import { McpServersSettings } from '../mcp-servers/McpServersSettings'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
@@ -32,7 +37,7 @@ export function renderAgentsSettingsSection(
       searchEntries={navigation.getSectionSearchEntries('agents')}
     >
       {view.isSectionMounted('agents') ? (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {/* A web page's server is set from a desktop; its caption names "this computer". */}
           {model.showDesktopOnlySettings || model.settingsHostScope.target.kind === 'local' ? (
             <AgentDefaultSurfaceSection
@@ -62,17 +67,26 @@ export function renderMcpServersSettingsSection(
   t: Translate = translate
 ): React.JSX.Element {
   const { model, navigation, view } = context
+  const unavailablePage = !model.settingsHostScope.available ? model.mcpServerSubPage : null
   return (
     <SettingsSection
       id="mcp-servers"
-      title={t('settings.mcpServers.title', 'MCP servers')}
+      title={unavailablePage?.title ?? t('settings.mcpServers.title', 'MCP servers')}
+      back={
+        unavailablePage
+          ? {
+              label: t('settings.mcpServers.backToList', 'Back to MCP servers'),
+              onBack: () => model.setMcpServerSubPage(null)
+            }
+          : undefined
+      }
       description={t(
         'settings.mcpServers.description',
         'Servers your agents can use. Changes apply to new sessions.'
       )}
       searchEntries={navigation.getSectionSearchEntries('mcp-servers')}
       // A server's page draws its own header: its logo, name and address.
-      hideHeader={model.mcpServerSubPage !== null}
+      hideHeader={model.settingsHostScope.available && model.mcpServerSubPage !== null}
     >
       {!view.isSectionMounted('mcp-servers') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />
@@ -97,14 +111,21 @@ export function renderAccountsSettingsSection(
     model.settingsHostScope.target,
     model.runtimeEnvironments
   )
+  const withModelProviders =
+    !wslHostDistro && model.settingsHostScope.target.kind === 'local' && showLocalModelConnections()
   return (
     <SettingsSection
       id="accounts"
+      hideHeader={model.settingsHostScope.available && !withModelProviders}
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
-      description={t(
-        'auto.components.settings.Settings.21f09426ea',
-        'Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.'
-      )}
+      description={
+        model.settingsHostScope.available && withModelProviders
+          ? undefined
+          : t(
+              'auto.components.settings.Settings.21f09426ea',
+              'Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.'
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('accounts')}
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
@@ -126,20 +147,24 @@ export function renderAccountsSettingsSection(
           wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
         />
       ) : (
-        <AccountsPane
-          key={wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)}
-          nativeAccounts={model.nativeAccounts}
-          onAccountLocationChange={model.releaseNativeAccounts}
-          settings={model.settings}
-          updateSettings={model.updateSettings}
-          updateSettingsOrThrow={model.updateSettingsOrThrow}
-          hostScope={model.settingsHostScope}
-          wslSupportedPlatform={terminal.runtimeWslSupportedPlatform}
-          wslAvailable={terminal.windowsTerminalCapabilities.wslAvailable}
-          wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
-          wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
-          accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
-        />
+        <>
+          {withModelProviders && <ModelProvidersSettings />}
+          <AccountsPane
+            key={getProviderAccountsOwnerKey(model.settingsHostScope.target)}
+            directoryHeader={withModelProviders ? ModelSubscriptionsHeading : undefined}
+            nativeAccounts={model.nativeAccounts}
+            onAccountLocationChange={model.releaseNativeAccounts}
+            settings={model.settings}
+            updateSettings={model.updateSettings}
+            updateSettingsOrThrow={model.updateSettingsOrThrow}
+            hostScope={model.settingsHostScope}
+            wslSupportedPlatform={terminal.runtimeWslSupportedPlatform}
+            wslAvailable={terminal.windowsTerminalCapabilities.wslAvailable}
+            wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
+            wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
+            accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
+          />
+        </>
       )}
     </SettingsSection>
   )
@@ -161,7 +186,11 @@ export function renderOrchestrationSettingsSection(
       searchEntries={navigation.getSectionSearchEntries('orchestration')}
     >
       {view.isSectionMounted('orchestration') ? (
-        <OrchestrationPane settings={model.settings} updateSettings={model.updateSettings} />
+        <OrchestrationPane
+          hostScope={model.settingsHostScope}
+          settings={model.settings}
+          updateSettings={model.updateSettings}
+        />
       ) : null}
     </SettingsSection>
   )

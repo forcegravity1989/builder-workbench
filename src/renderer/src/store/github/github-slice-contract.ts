@@ -1,3 +1,9 @@
+export type WorkItemLoadFailure = {
+  path: string
+  repoId: string
+  detail: string
+  cached: boolean
+}
 import type { GitHubSourceCollections } from './sources/source-collections'
 import type { GitHubTaskRecordCache } from './task-records/task-record-cache'
 import type { ClassifiedError } from '../../../../shared/errors/classified-error'
@@ -202,7 +208,7 @@ export type GitHubSlice = {
     query: string,
     repoPath?: string
   ) => { sources: WorkItemsCacheSources | null; error: WorkItemsCacheError | null }
-  /** Sources are query-independent: fall back to sibling repoPath cache entries until primary populates. Return one stable reference; replaced entries preserve equality across unchanged writes. */
+  /** Sources are query-independent: fall back to this repo row's other reads (any query or limit, same binding, own cache scopes) until primary populates. Return one stable reference; replaced entries preserve equality across unchanged writes. */
   getWorkItemsAnySourcesForRepo: (
     repoId: string,
     limit: number,
@@ -227,6 +233,7 @@ export type GitHubSlice = {
         items: GitHubWorkItem[]
         failedCount: number
         githubUnavailable: boolean
+        failures?: WorkItemLoadFailure[]
         requestFailureCount?: number
       }
     | undefined
@@ -260,7 +267,7 @@ export type GitHubSlice = {
     repoPath: string,
     limit?: number,
     query?: string,
-    options?: { sourceContext?: TaskSourceContext | null }
+    options?: Pick<FetchOptions, 'sourceContext' | 'wakeWslDistro'>
   ) => void
   patchWorkItem: (
     itemId: string,

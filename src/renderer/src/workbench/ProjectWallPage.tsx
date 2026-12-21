@@ -1,6 +1,8 @@
+import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
+import { useShallow } from '@/store/shallow'
 import { notifyWorkbenchError } from './error-feedback'
 import { toast } from 'sonner'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getVisibleOverlays } from '@/lib/overlay-interaction/visible-overlay'
 import {
   isOverlayFocusSourceDismissed,
@@ -8,10 +10,11 @@ import {
 } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import {
   getRepoExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID
+  LOCAL_EXECUTION_HOST_ID,
+  parseExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { createCloneEntryRequest } from '@/components/sidebar/project-admission/menu/launch-add-project-menu-action'
-import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, UsersRound, X } from 'lucide-react'
+import { List, LoaderCircle, PanelsTopLeft, Plus, RefreshCw, X } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -24,14 +27,15 @@ import { charterSourceKey } from './charter-snapshot'
 import { useAppStore } from '@/store'
 import { closeProjectPage, openAddProject } from './project-page-state'
 import { continueProjectWork } from './continue-project-work'
-import { isWallRowVisible, wallProjectVisibility } from './workbench-wall-projects'
+import { isWallRowVisible } from './workbench-wall-projects'
 import { buildWallHostFact } from './wall-host-facts'
 import { useWallCharters } from './use-wall-charters'
 import { useTeamMemberAvatars } from './use-team-member-avatars'
-import { TeamSettingsDialog } from './TeamSettingsDialog'
+import { ProjectWallTeamSettings } from './ProjectWallTeamSettings'
 import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { useWallProjects } from './use-wall-projects'
+import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
 import { refreshProjectWall, useWallRefresh } from './wall-refresh'
 import { useWallNativeProjectActions } from './wall-native-project-actions'
 import './workbench-wall.css'
@@ -41,7 +45,6 @@ export function ProjectWallPage() {
   useWorkbenchScreenUsage('workbench-wall', true)
   const repos = useAppStore((s) => s.repos)
   const environments = useAppStore((s) => s.runtimeEnvironments)
-  const statuses = useAppStore((s) => s.runtimeStatusByEnvironmentId)
   const sshLabels = useAppStore((s) => s.sshTargetLabels)
   const refresh = useWallRefresh()
   const { refreshing, partialRefresh, updatedAt } = refresh
@@ -58,7 +61,26 @@ export function ProjectWallPage() {
   const discard = useRef<(() => void) | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const hasProjects = repos.some(isWallRowVisible)
-  const projects = useWallProjects({ location, type })
+  const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
+  const sections = useWallProjects({ location, type }, teams)
+  const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
+  const statuses = useAppStore(
+    useShallow((state) => {
+      const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
+      for (const project of projects) {
+        for (const hostId of project.hostIds) {
+          const host = parseExecutionHostId(hostId)
+          if (host?.kind === 'runtime') {
+            const status = state.runtimeStatusByEnvironmentId.get(host.environmentId)
+            if (status) {
+              byEnvironmentId.set(host.environmentId, status)
+            }
+          }
+        }
+      }
+      return byEnvironmentId
+    })
+  )
   const charters = useWallCharters(projects, refresh)
   // Wall refresh re-reads the directory per spec; avatars follow the same reload key
   // so a throttled mount read can recover on the next manual refresh.
@@ -185,9 +207,7 @@ export function ProjectWallPage() {
         <main className="wb-wall">
           <header className="page-head">
             <div>
-              <h1>
-                项目墙 <small>{cards.length} 个项目</small>
-              </h1>
+              <h1>项目墙 {teams && <small>{cards.length} 个项目</small>}</h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
               <WorkbenchWallGuide enabled={!selectedCard && !teamSettingsOpen && !leaveAction} />
@@ -199,12 +219,7 @@ export function ProjectWallPage() {
                 onClick={() => void refreshProjectWall()}
                 data-workbench-refresh
               />
-              <WorkbenchIconButton
-                label="团队设置"
-                icon={UsersRound}
-                onClick={() => setTeamSettingsOpen(true)}
-                data-workbench-team-settings
-              />
+              <ProjectWallTeamSettings open={teamSettingsOpen} onOpenChange={setTeamSettingsOpen} />
               <WorkbenchIconButton
                 label="添加项目"
                 icon={Plus}
@@ -277,6 +292,7 @@ export function ProjectWallPage() {
                   onClick={() => setCardMode('detail')}
                 />
               </div>
+              {teams?.some(({ failed }) => failed) && <span role="status">部分团队目录未更新</span>}
               <span
                 title={
                   partialRefresh
@@ -308,6 +324,10 @@ export function ProjectWallPage() {
                 添加项目
               </Button>
             </div>
+          ) : !teams ? (
+            <div className="empty-center" role="status">
+              正在读取团队项目…
+            </div>
           ) : !filtered.length ? (
             <div className="empty-center">
               <p>{hasFilters ? '没有匹配的项目' : '暂未读到项目，请刷新项目墙'}</p>
@@ -329,15 +349,14 @@ export function ProjectWallPage() {
               )}
             </div>
           ) : (
-            (['team', 'personal'] as const).map((category) => {
-              const items = filtered.filter(
-                (card) => wallProjectVisibility(card.project) === category
-              )
+            sections.map(({ id, label, projects: sectionProjects }) => {
+              const keys = new Set(sectionProjects.map((project) => project.key))
+              const items = filtered.filter((card) => keys.has(card.project.key))
               return (
                 items.length > 0 && (
-                  <section className="wall-group" key={category}>
+                  <section className="wall-group" key={id}>
                     <h2>
-                      {category === 'team' ? '团队项目' : '个人项目'} <small>{items.length}</small>
+                      {label} <small>{items.length}</small>
                     </h2>
                     <div className="wall-grid">
                       {items.map((card) => (
@@ -417,7 +436,6 @@ export function ProjectWallPage() {
           />
         )}
         {native.dialogs}
-        <TeamSettingsDialog open={teamSettingsOpen} onOpenChange={setTeamSettingsOpen} />
         <Dialog
           open={leaveAction !== null}
           onOpenChange={(open) => {

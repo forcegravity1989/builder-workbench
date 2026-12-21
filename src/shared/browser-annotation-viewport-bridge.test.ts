@@ -9,6 +9,7 @@ import {
 type BridgeState = {
   requestUpdate: EventListener
   markerElements: Map<string, HTMLElement>
+  markerMutationObserver?: MutationObserver
   visibilityObserver?: IntersectionObserver
 }
 type BridgeGlobal = { __orcaBrowserAnnotationViewportBridge?: BridgeState }
@@ -16,6 +17,7 @@ type BridgeGlobal = { __orcaBrowserAnnotationViewportBridge?: BridgeState }
 afterEach(() => {
   const state = (globalThis as BridgeGlobal).__orcaBrowserAnnotationViewportBridge
   if (state?.requestUpdate) {
+    state.markerMutationObserver?.disconnect()
     state.visibilityObserver?.disconnect()
     window.removeEventListener('scroll', state.requestUpdate, true)
     document.removeEventListener('scroll', state.requestUpdate, true)
@@ -131,15 +133,41 @@ describe('annotation guest marker protocol', () => {
         }
       ])
     ).toBe(false)
+    // An iframe can have the same selector as a different top-document element.
+    expect(browserAnnotationMarkerSelector({ selector: '#valid' })).toBeUndefined()
+    expect(
+      browserAnnotationMarkerSelector({
+        selector: '#valid',
+        selectorIdentifiesTopDocumentElement: true
+      })
+    ).toBe('#valid')
     const nativeTruncatedSelector = `${'x'.repeat(700)} (truncated)`
     const marker = { id: 'note', index: 0, isFixed: false, rectPage: rect, rectViewport: rect }
     // An unusable display selector must not reject this note or the rest of the batch.
     expect(
       isValidBrowserAnnotationViewportBridgeMarkers([
-        { ...marker, selector: browserAnnotationMarkerSelector(nativeTruncatedSelector) },
-        { ...marker, id: 'other', selector: browserAnnotationMarkerSelector('#valid') }
+        {
+          ...marker,
+          selector: browserAnnotationMarkerSelector({
+            selector: nativeTruncatedSelector,
+            selectorIdentifiesTopDocumentElement: true
+          })
+        },
+        {
+          ...marker,
+          id: 'other',
+          selector: browserAnnotationMarkerSelector({
+            selector: '#valid',
+            selectorIdentifiesTopDocumentElement: true
+          })
+        }
       ])
     ).toBe(true)
-    expect(browserAnnotationMarkerSelector(nativeTruncatedSelector)).toBeUndefined()
+    expect(
+      browserAnnotationMarkerSelector({
+        selector: nativeTruncatedSelector,
+        selectorIdentifiesTopDocumentElement: true
+      })
+    ).toBeUndefined()
   })
 })

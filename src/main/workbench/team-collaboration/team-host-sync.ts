@@ -15,6 +15,7 @@ import { writePluginFileAtomically } from '../../plugins/installation/plugin-ato
 
 export type TeamHostSyncDeps = {
   userDataPath: string
+  preserveOtherHosts?: boolean
   isCurrentBinding?: () => boolean
   /** Keeps a freshly saved host disconnected until the user connects it. */
   holdDisconnected: (environmentId: string) => void
@@ -141,11 +142,25 @@ async function syncTeamHostsOnce(
 ): Promise<TeamHostSyncResult> {
   let managed = readManagedHosts(deps.userDataPath)
   const result: TeamHostSyncResult = { added: 0, updated: 0, failed: 0 }
-  const published = hosts.flatMap((host) => {
+  const offers = hosts.flatMap((host) => {
     const pairingCode = host.orca_endpoint
     const offer = pairingCode ? parsePairingCode(pairingCode) : null
     return pairingCode && offer ? [{ host, pairingCode, offer }] : []
   })
+  // Binding order is stable. Use the first offer for each device and member, even if
+  // another group still has an older token. Keep different members for conflict checks.
+  const published = deps.preserveOtherHosts
+    ? offers.filter(
+        ({ host, offer }, index) =>
+          !offers
+            .slice(0, index)
+            .some(
+              (previous) =>
+                previous.host.member_id.toLowerCase() === host.member_id.toLowerCase() &&
+                sameHostKeyB64(previous.offer.publicKeyB64, offer.publicKeyB64)
+            )
+      )
+    : offers
   for (const { host, pairingCode, offer } of published) {
     if (deps.isCurrentBinding?.() === false) {
       break
@@ -172,7 +187,8 @@ async function syncTeamHostsOnce(
           (other) =>
             other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
             sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
-        )
+        ),
+        deps.preserveOtherHosts
       )
       if (plan.action === 'conflict') {
         result.failed += 1
@@ -263,20 +279,19 @@ async function saveHost(
   host: TeamDirectoryMember,
   pairingCode: string
 ): ReturnType<typeof addEnvironmentFromPairingCode> {
-  try {
-    return await addEnvironmentFromPairingCode(deps.userDataPath, {
-      name,
-      pairingCode,
-      reconnectOnLaunch: false
-    })
-  } catch (error) {
-    if (!isNameTaken(error)) {
-      throw error
+  for (let attempt = 0; ; attempt += 1) {
+    const candidate =
+      attempt === 0 ? name : `${name} (${host.member_id}${attempt === 1 ? '' : `, ${attempt}`})`
+    try {
+      return await addEnvironmentFromPairingCode(deps.userDataPath, {
+        name: candidate,
+        pairingCode,
+        reconnectOnLaunch: false
+      })
+    } catch (error) {
+      if (!isNameTaken(error)) {
+        throw error
+      }
     }
-    return addEnvironmentFromPairingCode(deps.userDataPath, {
-      name: `${name}（${host.member_id}）`,
-      pairingCode,
-      reconnectOnLaunch: false
-    })
   }
 }

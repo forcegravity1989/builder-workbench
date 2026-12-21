@@ -43,7 +43,11 @@ jobs:
           src/cli/runtime/connection/transport-framing.test.ts
           src/main/runtime/rpc/mobile/e2ee/remote-runtime-client-framing.integration.test.ts
           src/main/runtime/rpc/server/pairing/pairing-ticket-exchange.test.ts
+          src/main/runtime/rpc/server/pairing/device-registry-token-hash.test.ts
+          src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
           src/main/runtime/rpc/server/runtime-rpc-team-read-policy.test.ts
+          src/main/runtime/rpc/server/delegated-runtime-devices.test.ts
+          src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
           src/renderer/src/workbench/builder-hosts-import.test.ts
           src/shared/remote-runtime/e2ee/mobile-e2ee-v2-framing.test.ts
           src/shared/remote-runtime/e2ee/node/mobile-e2ee-v2-node-key-schedule.test.ts
@@ -86,6 +90,8 @@ jobs:
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/shared/browser-annotation-viewport-bridge.test.ts
+          src/main/runtime/browser/commands/browser-profile-cookie-import.test.ts
+          src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-shortcut.test.ts
           src/main/browser/client-hosts/lifecycle/paired-runtime-browser-client-host-registry.test.ts
           src/renderer/src/components/browser-pane/assemble-chrome/BrowserPane.render-ipc.test.ts
           src/renderer/src/components/browser-pane/host-guest/browser-page-annotation-retention.test.ts
@@ -120,6 +126,9 @@ jobs:
           src/main/codex/codex-daemon-socket-path-guard.test.ts
           src/main/codex-accounts/codex-config-mirror.test.ts
           src/main/codehub/service.test.ts
+          src/main/git/command-runner/process-capture/command-exec-file.test.ts
+          src/main/git/command-runner/process-capture/command-exec-file.windows-path.test.ts
+          src/main/antigravity/native-windows-credentials.test.ts
           src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership.test.ts
           src/main/codex-accounts/runtime-home/credentials/runtime-home-system-default-snapshot.test.ts
           src/main/codex-accounts/runtime-home/legacy-host/legacy-shared-auth-migration.test.ts
@@ -154,8 +163,57 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/ai-vault/scanners/dsh/session-scanner-dsh.test.ts
 
-  verify:
-    name: lint, typecheck, tests, build
+  lint:
+    name: Desktop lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install Node dependencies
+        id: install
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          cache-electron-package: 'true'
+
+      - name: Check generated declarative plugin bundles
+        run: pnpm run generate:plugin-declarative-runtime --check
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run lint
+
+  typecheck:
+    name: Desktop typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install Node dependencies
+        id: install
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          cache-electron-package: 'true'
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run typecheck
+
+  desktop:
+    name: Desktop tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -192,27 +250,22 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test "services/bw-share/test/*.test.mjs"
 
-      - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run lint
-
-      - name: Typecheck
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run typecheck
-
       - name: Test share client protocols
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/main/artifacts/share-html-inline.test.ts
           src/main/artifacts/self-hosted-share-service.test.ts
+          src/main/artifacts/self-hosted-share-records.test.ts
 
       - name: Test chat file and HTML link placement
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
           src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
-          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-markdown-preview.test.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-browser-open.test.ts
+          src/renderer/src/components/terminal-pane/links/files/terminal-file-link-editor-placement.test.ts
+          src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.test.ts
 
       - name: Test Workbench contracts and count ratchet
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -236,6 +289,7 @@ jobs:
           src/main/w3-account/w3-account-session-store.test.ts
           src/main/w3-account/w3-session-bridge.test.ts
           src/renderer/src/components/settings/navigation/settings-navigation-w3-account.test.ts
+          src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.test.ts
           src/main/codehub/comments.test.ts
           src/main/codehub/issue-state.test.ts
           src/main/codehub/mr-reads.test.ts
@@ -275,7 +329,19 @@ jobs:
           src/shared/app-lifecycle/identity/build-versions.test.ts
           src/main/updater/recoverable-update-feed.test.ts
           src/main/updater/releases/updater-release-policy.test.ts
+          src/main/updater/releases/updater-release-feed-fetch.test.ts
+          src/main/updater/releases/remote-server-release-policy.test.ts
           src/main/updater/resumable-update-download.test.ts
+          src/main/updater/lifecycle/updater-off-and-rollout.test.ts
+          src/main/ipc/renderer-shutdown-checkpoint.test.ts
+          src/main/window/app-window-registry.test.ts
+          src/main/updater/lifecycle/updater-automatic-install-hold.test.ts
+          src/main/updater/lifecycle/main-window-updater.test.ts
+          src/preload/renderer/restart/renderer-restart-wiring.test.ts
+          src/main/window/ownership/secondary-full-window-opener.test.ts
+          src/shared/sidebar-list/project-window-scope.test.ts
+          src/renderer/src/components/maintenance/update-card/UpdateCard.install-error.test.tsx
+          src/renderer/src/components/maintenance/update-card/UpdateCard.test.tsx
           src/renderer/src/components/automations/AutomationsPage.editor-request.test.tsx
           src/renderer/src/store/slices/ui-automation-editor.test.ts
           src/shared/automation-run-prompt.test.ts
@@ -295,9 +361,16 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           pnpm exec vitest run --config config/vitest.config.ts
+          src/main/persistence/existing-profile-default-cohorts.test.ts
+          src/renderer/src/components/bots/use-bot-sidebar-arrangement.test.tsx
+          src/shared/bots/bot-sidebar-shared-filter.test.ts
+          src/renderer/src/components/bots/bot-group-member-list.test.ts
+          src/main/bots/bot-run-turn-watch.test.ts
           src/main/bots/bot-home.test.ts
           src/main/bots/bot-request-settlement.test.ts
           src/main/bots/bot-group-follow-up-mail.test.ts
+          src/main/bots/bot-group-cross-host.test.ts
+          src/shared/bots/bot-group-cross-host.test.ts
           src/main/bots/tool-oauth/bot-tool-oauth.test.ts
           src/main/bots/welink-gateway/welink-gateway.test.ts
           src/main/runtime/rpc/methods/bots-items-worker-origin.test.ts
@@ -305,12 +378,25 @@ jobs:
           src/main/runtime/rpc/methods/orchestration/federation/paired-server-asks.test.ts
           src/main/automations/bot-trigger-people.test.ts
           src/main/google/google-trigger-checker.test.ts
+          src/renderer/src/components/native-chat/paired-server-asks/sender-chat-paired-server-asks.test.tsx
           src/renderer/src/components/bots/paired-server-asks.test.tsx
           src/renderer/src/components/bots/items/use-bot-item-question-steps.test.tsx
 
       - name: Build desktop application
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build:desktop:assets
+
+  # Keep the existing required check while independent jobs report failures as they finish.
+  verify:
+    name: lint, typecheck, tests, build
+    needs: [lint, typecheck, desktop]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every desktop check
+        env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: test "$RESULTS" = 'success,success,success'
 
   e2e:
     name: Workbench Electron PR E2E

@@ -4,44 +4,57 @@ import { MetricScopeSchema } from './metrics'
 import { MaterialVersion } from './version-material-common'
 import { VersionTimeWindowSchema } from './version-time-window'
 import type { CharterStatus, CharterSubmitOutcome } from './charter'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const MILESTONES_PATH = '.bw/milestones.json'
-const Id = z.string().trim().min(1).max(160)
+const Id = lazyZodSchema(() => z.string().trim().min(1).max(160))
 export const MilestonePhases = ['Plan', 'Design', 'Build', 'Test', 'Deploy', 'Maintain'] as const
 // Civil time in the project's calendar (Asia/Shanghai), with an exclusive end.
-const PlannedTime = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/)
-  .refine((value) => z.iso.date().safeParse(value.slice(0, 10)).success, '阶段日期无效')
+const PlannedTime = lazyZodSchema(() =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/)
+    .refine((value) => z.iso.date().safeParse(value.slice(0, 10)).success, '阶段日期无效')
+)
 export const MilestonePlanPhases = ['Build', 'Maintain'] as const
-export const MilestoneDeliverySchema = z.strictObject({
-  id: Id,
-  phase: z.enum(MilestonePlanPhases),
-  timeWindow: z.strictObject({ start: PlannedTime, end: PlannedTime }).optional()
-})
-export const MilestoneFeatureSchema = z.strictObject({
-  id: Id,
-  title: z.string().trim().min(1).max(200),
-  owner: z.string().trim().max(100),
-  deliveries: z.array(MilestoneDeliverySchema).max(100)
-})
-export const ScheduledVersionSchema = z.strictObject({
-  version: MaterialVersion,
-  cycleId: Id,
-  timeWindow: VersionTimeWindowSchema.optional()
-})
-const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-export const MilestoneNodeSchema = z
-  .strictObject({
+export const MilestoneDeliverySchema = lazyZodSchema(() =>
+  z.strictObject({
     id: Id,
-    date: z.iso.date().optional(),
-    month: Month.optional(),
-    outcome: z.string()
+    phase: z.enum(MilestonePlanPhases),
+    timeWindow: z.strictObject({ start: PlannedTime, end: PlannedTime }).optional()
   })
-  .refine((node) => Boolean(node.date) !== Boolean(node.month), '节点必须有日期或原月份')
+)
+export const MilestoneFeatureSchema = lazyZodSchema(() =>
+  z.strictObject({
+    id: Id,
+    title: z.string().trim().min(1).max(200),
+    owner: z.string().trim().max(100),
+    deliveries: z.array(MilestoneDeliverySchema).max(100)
+  })
+)
+export const ScheduledVersionSchema = lazyZodSchema(() =>
+  z.strictObject({
+    version: MaterialVersion,
+    cycleId: Id,
+    timeWindow: VersionTimeWindowSchema.optional()
+  })
+)
+const Month = lazyZodSchema(() => z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/))
+export const MilestoneNodeSchema = lazyZodSchema(() =>
+  z
+    .strictObject({
+      id: Id,
+      date: z.iso.date().optional(),
+      month: Month.optional(),
+      outcome: z.string()
+    })
+    .refine((node) => Boolean(node.date) !== Boolean(node.month), '节点必须有日期或原月份')
+)
 export type MilestoneNode = z.infer<typeof MilestoneNodeSchema>
 
-const LegacyMonths = z.array(z.strictObject({ month: Month, outcome: z.string() })).max(240)
+const LegacyMonths = lazyZodSchema(() =>
+  z.array(z.strictObject({ month: Month, outcome: z.string() })).max(240)
+)
 function upgradeMonths(input: unknown): unknown {
   if (
     !input ||
@@ -141,41 +154,45 @@ export function upgradeMilestoneMaterial(value: unknown): unknown {
     }))
   }
 }
-export const MilestoneWorkingMaterialSchema = z.strictObject({
-  schema_version: z.literal(4),
-  milestones: z.array(MilestoneNodeSchema).max(2000),
-  features: z
-    .array(MilestoneFeatureSchema.extend({ title: z.string(), owner: z.string() }))
-    .max(2000),
-  versionPlans: z
-    .array(ScheduledVersionSchema.extend({ version: z.string() }))
-    .max(2000)
-    .optional()
-})
-export const MilestoneMaterialSchema = MilestoneWorkingMaterialSchema.extend({
-  features: z.array(MilestoneFeatureSchema).max(2000),
-  versionPlans: z.array(ScheduledVersionSchema).max(2000).optional()
-}).superRefine((value, context) => {
-  if (
-    new Set(value.milestones.map((m) => m.id)).size !== value.milestones.length ||
-    new Set(value.features.map((f) => f.id)).size !== value.features.length
-  ) {
-    context.addIssue({ code: 'custom', message: '里程碑或特性身份重复' })
-  }
-  if (value.milestones.some((m) => !m.outcome.trim())) {
-    context.addIssue({ code: 'custom', message: '请补全里程碑成果' })
-  }
-  if (value.milestones.some((m) => m.outcome.trim().length > 200)) {
-    context.addIssue({ code: 'custom', message: '里程碑成果最多 200 字' })
-  }
-  const versions = value.versionPlans ?? []
-  if (
-    new Set(versions.map((v) => v.cycleId)).size !== versions.length ||
-    new Set(versions.map((v) => v.version.toLowerCase())).size !== versions.length
-  ) {
-    context.addIssue({ code: 'custom', message: '版本名称或身份不能重复' })
-  }
-})
+export const MilestoneWorkingMaterialSchema = lazyZodSchema(() =>
+  z.strictObject({
+    schema_version: z.literal(4),
+    milestones: z.array(MilestoneNodeSchema).max(2000),
+    features: z
+      .array(MilestoneFeatureSchema.extend({ title: z.string(), owner: z.string() }))
+      .max(2000),
+    versionPlans: z
+      .array(ScheduledVersionSchema.extend({ version: z.string() }))
+      .max(2000)
+      .optional()
+  })
+)
+export const MilestoneMaterialSchema = lazyZodSchema(() =>
+  MilestoneWorkingMaterialSchema.extend({
+    features: z.array(MilestoneFeatureSchema).max(2000),
+    versionPlans: z.array(ScheduledVersionSchema).max(2000).optional()
+  }).superRefine((value, context) => {
+    if (
+      new Set(value.milestones.map((m) => m.id)).size !== value.milestones.length ||
+      new Set(value.features.map((f) => f.id)).size !== value.features.length
+    ) {
+      context.addIssue({ code: 'custom', message: '里程碑或特性身份重复' })
+    }
+    if (value.milestones.some((m) => !m.outcome.trim())) {
+      context.addIssue({ code: 'custom', message: '请补全里程碑成果' })
+    }
+    if (value.milestones.some((m) => m.outcome.trim().length > 200)) {
+      context.addIssue({ code: 'custom', message: '里程碑成果最多 200 字' })
+    }
+    const versions = value.versionPlans ?? []
+    if (
+      new Set(versions.map((v) => v.cycleId)).size !== versions.length ||
+      new Set(versions.map((v) => v.version.toLowerCase())).size !== versions.length
+    ) {
+      context.addIssue({ code: 'custom', message: '版本名称或身份不能重复' })
+    }
+  })
+)
 export type ScheduledVersion = z.infer<typeof ScheduledVersionSchema>
 export type MilestoneFeature = z.infer<typeof MilestoneFeatureSchema>
 export type MilestoneDelivery = z.infer<typeof MilestoneDeliverySchema>
@@ -210,24 +227,34 @@ export type MilestoneWorkingFile = {
   revision: string | null
   material: MilestoneMaterial | null
 }
-export const MilestoneReadRequestSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  includeProject: z.boolean().optional()
-})
-export const MilestoneWorkingRequestSchema = z.strictObject({ scope: MetricScopeSchema })
-export const MilestoneSaveRequestSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  expectedRevision: z.string().nullable(),
-  material: MilestoneWorkingMaterialSchema
-})
-export const MilestoneSubmitRequestSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  expectedRevision: z.string(),
-  reviewConfirmation: z.string().optional()
-})
-export const MilestoneDiscardRequestSchema = MilestoneSubmitRequestSchema.extend({
-  expectedRevision: z.string().nullable()
-})
+export const MilestoneReadRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    includeProject: z.boolean().optional()
+  })
+)
+export const MilestoneWorkingRequestSchema = lazyZodSchema(() =>
+  z.strictObject({ scope: MetricScopeSchema })
+)
+export const MilestoneSaveRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    expectedRevision: z.string().nullable(),
+    material: MilestoneWorkingMaterialSchema
+  })
+)
+export const MilestoneSubmitRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    expectedRevision: z.string(),
+    reviewConfirmation: z.string().optional()
+  })
+)
+export const MilestoneDiscardRequestSchema = lazyZodSchema(() =>
+  MilestoneSubmitRequestSchema.extend({
+    expectedRevision: z.string().nullable()
+  })
+)
 export type MilestoneSave = z.infer<typeof MilestoneSaveRequestSchema>
 export type MilestoneSubmit = z.infer<typeof MilestoneSubmitRequestSchema>
 export type MilestoneDiscard = z.infer<typeof MilestoneDiscardRequestSchema>

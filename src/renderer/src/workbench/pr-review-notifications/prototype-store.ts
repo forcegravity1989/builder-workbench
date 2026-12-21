@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { notifyWorkbenchError } from '../error-feedback'
@@ -90,30 +91,41 @@ export async function sendPrototypeReview(
   }
   sending.add(id)
   try {
-    const { sender } = await readPrototypeReviewSender()
-    const enrichedPage = await enrichPrototypeReviewPage(page)
-    const sentAt = new Date().toISOString()
-    const previous = state.outgoing.find(
-      (note) =>
-        note.purpose === options.purpose &&
-        note.page.sourceEnvironmentId === page.sourceEnvironmentId &&
-        note.page.documentKey === page.documentKey
-    )
-    const request = PrototypeReviewRequestSchema.parse({
-      event: 'prototype-review',
-      purpose: options.purpose,
-      ...(options.purpose === 'submitted' ? { annotationCount: options.annotationCount } : {}),
-      page: { ...draft.page, ...enrichedPage },
-      sender,
-      sentAt,
-      cycleId: previous?.cycleId ?? crypto.randomUUID(),
-      cycleStartedAt: previous?.cycleStartedAt ?? sentAt,
-      round: (previous?.round ?? 0) + 1
-    })
+    const matchesInvite = (attempt: PrototypeReviewState['pending'][number]): boolean =>
+      options.purpose === 'invite' &&
+      attempt.request.purpose === 'invite' &&
+      attempt.request.page.sourceEnvironmentId === page.sourceEnvironmentId &&
+      attempt.request.page.documentKey === page.documentKey
+    let request = state.pending.find(matchesInvite)?.request
+    if (!request) {
+      const { sender } = await readPrototypeReviewSender()
+      const enrichedPage = await enrichPrototypeReviewPage(page)
+      const sentAt = new Date().toISOString()
+      const previous = state.outgoing.find(
+        (note) =>
+          note.purpose === options.purpose &&
+          note.page.sourceEnvironmentId === page.sourceEnvironmentId &&
+          note.page.documentKey === page.documentKey
+      )
+      request = PrototypeReviewRequestSchema.parse({
+        event: 'prototype-review',
+        purpose: options.purpose,
+        ...(options.purpose === 'submitted' ? { annotationCount: options.annotationCount } : {}),
+        page: { ...draft.page, ...enrichedPage },
+        sender,
+        sentAt,
+        cycleId: previous?.cycleId ?? crypto.randomUUID(),
+        cycleStartedAt: previous?.cycleStartedAt ?? sentAt,
+        round: (previous?.round ?? 0) + 1
+      })
+    }
     setState(
       {
         ...state,
-        pending: [{ request, targets }, ...state.pending]
+        pending: [
+          { request, targets },
+          ...state.pending.filter((attempt) => !matchesInvite(attempt))
+        ]
       },
       true
     )
@@ -126,7 +138,7 @@ export async function sendPrototypeReview(
       notifyWorkbenchError(
         `原型评审通知送达 ${result.results.length - failed.length}/${result.results.length} 台主机`,
         failed.map((entry) => `${entry.name}：${entry.error}`).join('\n'),
-        '检查未送达主机的连接后重试。'
+        '请确认对方 Monica 正在运行后重试。'
       )
     } else {
       toast.success(
@@ -185,12 +197,14 @@ export function installPrototypeReviewNotificationListeners(
       reading = false
     }
   }
-  void sync()
-  const timer = window.setInterval(() => void sync(), 5000)
+  const stopPolling = installWindowVisibilityInterval({
+    run: () => void sync(),
+    intervalMs: 5000
+  })
   window.addEventListener('focus', sync)
   return () => {
     stopped = true
-    window.clearInterval(timer)
+    stopPolling()
     window.removeEventListener('focus', sync)
   }
 }

@@ -95,7 +95,8 @@ export async function createGitHubPullRequest(
         return {
           ok: false,
           code: 'validation',
-          error: 'Create PR failed: base branch and title are required.'
+          error: 'Create PR failed: base branch and title are required.',
+          reason: 'base_and_title_required'
         }
       }
       const crossRepository =
@@ -110,7 +111,7 @@ export async function createGitHubPullRequest(
           error: 'Create PR failed: select a source branch on the same GitHub host.'
         }
       }
-      if (!crossRepository && head && head.toLowerCase() === base.toLowerCase()) {
+      if (!crossRepository && head && head === base) {
         return {
           ok: false,
           code: 'validation',

@@ -1,3 +1,4 @@
+import type { DirectReviewDelivery } from '../../shared/workbench/review-delivery'
 import type { TeamDirectory, TeamHostSyncResult } from '../../shared/team-directory'
 import type {
   TeamGroupSpaceListResult,
@@ -5,20 +6,27 @@ import type {
 } from '../../shared/team-group-discovery'
 
 export type TeamCollaborationApi = {
+  sendReview: (args: DirectReviewDelivery) => Promise<{ accepted: boolean; error?: string }>
   readDirectory: (args: {
     groupId: string
     spaceId: string
     switching?: boolean
     refresh?: boolean
+    preview?: boolean
+    resolveName?: boolean
   }) => Promise<{
     directory: TeamDirectory
     fileId: string | null
     currentMemberId: string | null
+    environmentIdsByMember?: Record<string, string[]>
+    groupName?: string
   }>
   syncHosts: (args: {
     groupId: string
     spaceId: string
     refresh?: boolean
+    additionalTeams?: { groupId: string; spaceId: string }[]
+    missingNameGroupIds?: string[]
   }) => Promise<TeamHostSyncResult>
   writeDirectory: (
     directory: TeamDirectory,

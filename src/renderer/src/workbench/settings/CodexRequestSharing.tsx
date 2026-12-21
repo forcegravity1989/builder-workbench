@@ -1,4 +1,5 @@
-﻿import { useEffect, useId, useRef, useState } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { useEffect, useId, useRef, useState } from 'react'
 import type {
   CodexOptimizerSharingRequest,
   CodexOptimizerSharingState
@@ -51,11 +52,13 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
         reading.current = false
       }
     }
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 6000)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void refresh(),
+      intervalMs: 6000
+    })
     return () => {
       mounted = false
-      window.clearInterval(timer)
+      stopPolling()
     }
   }, [open, disabled])
 
