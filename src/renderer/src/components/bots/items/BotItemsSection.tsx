@@ -57,7 +57,7 @@ export function BotItemsSection({
   focusUid: string | null
   onOpen: (item: BotItem) => void
   /** The bot's own item read. */
-  botRead: { state: BotHostReadState; retry: () => void }
+  botRead: { state: BotHostReadState; timedOut?: boolean; retry: () => void }
   /** Orca's asks; they lead Needs you whatever the item read says. */
   asks: BotNeedsYouAsks
   offline: boolean
@@ -80,7 +80,7 @@ export function BotItemsSection({
   const itemsNote = (): React.ReactNode => {
     if (!read) {
       return botRead.state === 'failed' ? (
-        <BotItemsReadFailed onRetry={botRead.retry} />
+        <BotItemsReadFailed timedOut={botRead.timedOut} onRetry={botRead.retry} />
       ) : (
         // Needs you shows only for counted asks; runs a sign-in stopped, alone, leave it out.
         <BotItemsLoading afterAsks={asks.needs.length > 0} />

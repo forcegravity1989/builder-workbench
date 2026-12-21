@@ -34131,8 +34131,11 @@
         "loading": "Loading item…"
       },
       "loading": "Loading items…",
+      "refreshing": "Refreshing items…",
       "readFailed": "Couldn't read items.",
       "readFailedStale": "Couldn't refresh items. Showing the last read.",
+      "readTimedOut": "Loading items timed out.",
+      "readTimedOutStale": "Refreshing items timed out. Showing the last read.",
       "retry": "Retry",
       "readFailedClosedPage": "Couldn't read more closed items.",
       "snooze": {
