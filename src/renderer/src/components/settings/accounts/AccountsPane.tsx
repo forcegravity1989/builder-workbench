@@ -63,7 +63,8 @@ export function AccountsPane({
   wslDistros = EMPTY_WSL_DISTROS,
   wslCapabilitiesLoading = false,
   accountOwnerPlatform = null,
-  wslHostDistro = null
+  wslHostDistro = null,
+  directoryHeader
 }: AccountsPaneProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -398,6 +399,7 @@ export function AccountsPane({
       <AccountDirectory
         key={`${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
         model={model}
+        header={directoryHeader}
         location={location}
         automaticSwitching={automaticSwitching}
       >

@@ -118,7 +118,7 @@ describe('automatic naming of a hand-off chat', () => {
     const title = 'Session: `code` 日本語 🚀'
     const prompts = [
       handOff({ sourceTitle: `  ${title}  ` }),
-      handOff({ sourceTitle: title }, true),
+      handOff({ sourceTitle: title, sourceAgent: null }, true),
       handOff({ sourceTitle: title, capturedText: 'x'.repeat(20_000) }),
       handOff({ sourceTitle: title }).replaceAll('\n', '\r\n'),
       historyHandOff(title)
@@ -150,7 +150,7 @@ describe('automatic naming of a hand-off chat', () => {
   it('seeds any other first message from its own words', async () => {
     expect((await autoName('Plan the release')).name).toBe('Plan the release')
     const lookalike = handOff({ sourceTitle: 'Not a hand-off' }).replace('\n', '\nextra\n')
-    expect((await autoName(lookalike)).name).toMatch(/^Continue work from the prior/)
+    expect((await autoName(lookalike)).name).toBe(conversationNameSeed(lookalike))
   })
 
   it('keeps the seed when regeneration overtakes automatic preparation', async () => {
@@ -220,15 +220,16 @@ describe('automatic naming of a hand-off chat', () => {
     expect(generatedFrom).toEqual([submitted])
   })
 
-  it('seeds a hand-off whose source chat was itself named with the opening seed', async () => {
-    // Chaining hand-offs: the source chat's stored title is the seed, not a real name. A next-message
-    // hand-off opens differently, so inheriting that title would leak the earlier boilerplate.
-    const seed = conversationNameSeed(
-      'Continue work from the prior Orca session using the context below.'
-    )!
-    const prompt = handOff({ sourceTitle: seed }, true)
-    expect((await autoName(prompt)).name).toBe(conversationNameSeed(prompt.slice(0, 4000)))
-    expect((await autoName(prompt)).name).not.toBe(seed)
+  it('seeds a chained hand-off from its own prompt instead of inheriting boilerplate', async () => {
+    for (const withNext of [true, false]) {
+      const seed = conversationNameSeed(handOff({}, !withNext))!
+      for (const sourceTitle of [seed, 'Orca']) {
+        const prompt = handOff({ sourceTitle }, withNext)
+        const { name } = await autoName(prompt)
+        expect(name).toBe(conversationNameSeed(prompt.slice(0, 4000)))
+        expect(name).not.toBe(sourceTitle)
+      }
+    }
   })
 
   it('keeps automatic generation for a configured conversation-name recipe', async () => {

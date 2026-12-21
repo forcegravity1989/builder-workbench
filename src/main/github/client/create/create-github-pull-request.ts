@@ -111,7 +111,7 @@ export async function createGitHubPullRequest(
           error: 'Create PR failed: select a source branch on the same GitHub host.'
         }
       }
-      if (!crossRepository && head && head.toLowerCase() === base.toLowerCase()) {
+      if (!crossRepository && head && head === base) {
         return {
           ok: false,
           code: 'validation',

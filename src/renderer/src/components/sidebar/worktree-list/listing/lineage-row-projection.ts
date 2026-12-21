@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { useAppStore } from '@/store'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { buildRenderRowKeyIndex, type RenderRow } from './render-row'
@@ -23,6 +24,7 @@ import {
 } from '../rows/indentation'
 
 export type LineageRowFrame = {
+  projectChild: boolean
   parent: number | null
   root: number
   end: number
@@ -135,7 +137,19 @@ export function buildLineageRowProjection(
         )
       }
     }
+    // Monica: folder lanes use a different section key. Inherit the root style and indent once.
+    const projectChild =
+      parent !== null
+        ? frames[parent].projectChild
+        : groupBy === 'repo' &&
+          isWorkspace &&
+          (row.type === 'folder-workspace' || isProjectSectionGroupKey(row.sectionKey))
+    if (projectChild && parent === null) {
+      // Align the default status dot with the project label across the 2px title gap.
+      contentIndent += LEGACY_STATUS_LANE_CENTER + 2
+    }
     frames.push({
+      projectChild,
       parent,
       root: parent === null ? index : frames[parent].root,
       end: index,

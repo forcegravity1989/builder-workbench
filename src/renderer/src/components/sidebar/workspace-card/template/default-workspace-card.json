@@ -42,9 +42,9 @@
     "hoverTitle": "len(vars.title) > 0 && vars.title != vars.hoverBranch ? vars.title : null",
     "hoverDetails": "!vars.hasWindowMarker && (ws.hasRenameError || (!vars.v2 && (place.compactLine || (!vars.classic && (links.count > 0 || links.issue || links.linearIssue || links.jiraIssue || review != null || vars.hasComment || (options.show.automation && provenance.automation) || (options.show.cli && provenance.cli) || provenance.bot || ports.count > 0 || vars.hoverTitle != null || vars.hoverBranch != null)))))",
     "singleLine": "vars.hasWindowMarker ? true : !(vars.hasMetaRow || git.remoteBranchConflict != null || (vars.v2 && ws.removalError != null) || lineage.toggleable || (vars.inlineAgents && (!vars.v2 || (agents != null && agents.count > 0))))",
-    "quickActions": "place.workbenchShell && !place.affiliateList && !ws.isDeleting && !ws.isRenaming",
+    "quickActions": "!vars.hasWindowMarker && place.workbenchShell && !place.affiliateList && !ws.isDeleting && !ws.isRenaming",
     "nativeDeleteQuickAction": "!place.workbenchShell && place.deleteQuickAction",
-    "headerActions": "vars.star || vars.quickActions || vars.nativeDeleteQuickAction"
+    "headerActions": "vars.star || vars.quickActions"
   },
   "frame": {
     "singleLine": "=vars.singleLine",
@@ -75,7 +75,7 @@
                 "grow": true,
                 "align": "center",
                 "gap": "md",
-                "marker": "=!place.deleteQuickAction ? null : vars.newStyle ? 'delete-covers-status' : 'delete-covers-end'"
+                "marker": "=!vars.nativeDeleteQuickAction ? null : vars.newStyle ? 'delete-covers-status' : 'delete-covers-end'"
               },
               "children": [
                 {
@@ -240,7 +240,7 @@
             },
             {
               "el": "Row",
-              "when": "vars.star",
+              "when": "vars.headerActions",
               "props": {
                 "push": true,
                 "keep": true,
@@ -251,13 +251,18 @@
               },
               "children": [
                 {
-                  "el": "PrimaryStar"
+                  "el": "PrimaryStar",
+                  "when": "vars.star"
+                },
+                {
+                  "el": "QuickActions",
+                  "when": "vars.quickActions"
                 }
               ]
             },
             {
               "el": "DeleteQuickAction",
-              "when": "place.deleteQuickAction"
+              "when": "vars.nativeDeleteQuickAction"
             }
           ]
         },
@@ -365,184 +370,6 @@
                   "props": {
                     "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming"
                   }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "el": "Row",
-          "props": {
-            "align": "center",
-            "justify": "between",
-            "gap": "lg"
-          },
-          "children": [
-            {
-              "el": "Row",
-              "props": {
-                "grow": true,
-                "align": "center",
-                "gap": "md"
-              },
-              "children": [
-                {
-                  "el": "RepoChip",
-                  "when": "vars.pinnedRepo || vars.inlineRepo",
-                  "props": {
-                    "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming"
-                  }
-                },
-                {
-                  "el": "SshControl",
-                  "when": "host.kind == 'ssh'",
-                  "props": {
-                    "iconOnly": "=!vars.classic"
-                  }
-                },
-                {
-                  "el": "RuntimeHostMark",
-                  "when": "host.kind == 'runtime' && place.lineHostLabel == null"
-                },
-                {
-                  "el": "LineAgents",
-                  "when": "place.compactLine"
-                },
-                {
-                  "el": "LineAgentMore",
-                  "when": "place.compactLine"
-                },
-                {
-                  "el": "Title",
-                  "props": {
-                    "dimWhenRead": "=vars.newStyle",
-                    "tooltip": "=!vars.hoverDetails"
-                  }
-                },
-                {
-                  "el": "RenameError",
-                  "when": "ws.hasRenameError && !ws.isRenaming"
-                },
-                {
-                  "el": "HostBadge",
-                  "when": "place.lineHostLabel != null",
-                  "props": {
-                    "label": "=place.lineHostLabel"
-                  }
-                },
-                {
-                  "el": "PrimaryBadge",
-                  "when": "!vars.compact && ws.isMain && !vars.folder",
-                  "props": {
-                    "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming"
-                  }
-                },
-                {
-                  "el": "SparseBadge",
-                  "when": "ws.isSparse",
-                  "props": {
-                    "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming"
-                  }
-                },
-                {
-                  "el": "DetachedHead",
-                  "when": "vars.newStyle && !vars.folder && ws.detachedHead",
-                  "props": {
-                    "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming"
-                  }
-                },
-                {
-                  "el": "NotificationsMuted"
-                },
-                {
-                  "el": "HostBadge",
-                  "when": "vars.newStyle && !vars.metaRow && vars.hostBadge",
-                  "props": {
-                    "label": "=vars.hostLabel"
-                  }
-                },
-                {
-                  "el": "Row",
-                  "when": "vars.titleIndicators || vars.lineRepo || vars.newStyle",
-                  "props": {
-                    "push": true,
-                    "keep": true,
-                    "align": "center",
-                    "gap": "sm"
-                  },
-                  "children": [
-                    {
-                      "el": "Row",
-                      "when": "vars.titleIndicators",
-                      "props": {
-                        "keep": true,
-                        "align": "center",
-                        "gap": "sm",
-                        "inset": "=vars.newStyle ? 'hair' : 'end'"
-                      },
-                      "children": [
-                        {
-                          "el": "Indicators"
-                        }
-                      ]
-                    },
-                    {
-                      "el": "Row",
-                      "when": "vars.lineRepo",
-                      "props": {
-                        "keep": true
-                      },
-                      "children": [
-                        {
-                          "el": "RepoChip",
-                          "props": {
-                            "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "el": "Row",
-                      "when": "vars.newStyle",
-                      "props": {
-                        "keep": true,
-                        "align": "center",
-                        "gap": "sm",
-                        "inset": "end"
-                      },
-                      "children": [
-                        {
-                          "el": "TitleStatus"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "el": "Row",
-              "when": "vars.headerActions",
-              "props": {
-                "push": true,
-                "keep": true,
-                "align": "center",
-                "justify": "center",
-                "gap": "sm",
-                "inset": "end"
-              },
-              "children": [
-                {
-                  "el": "PrimaryStar",
-                  "when": "vars.star"
-                },
-                {
-                  "el": "DeleteQuickAction",
-                  "when": "vars.nativeDeleteQuickAction"
-                },
-                {
-                  "el": "QuickActions",
-                  "when": "vars.quickActions"
                 }
               ]
             }

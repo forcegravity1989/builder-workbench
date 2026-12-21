@@ -1,7 +1,9 @@
 import {
+  prioritizeAutoModels,
   ProviderProtocolSchema,
   type ProviderEndpoint,
   type ProviderModel,
+  type ProviderProtocol,
   type ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 
@@ -27,6 +29,32 @@ export function providerDraft(existing: ProviderSummary | null): {
         .map(({ protocol }) => ({ protocol, source: 'manual' as const, enabled: true }))
     }))
   return structuredClone({ endpoints, catalog })
+}
+
+export function mergeDiscoveredModels(
+  catalog: ProviderModel[],
+  discoveries: readonly { protocol: ProviderProtocol; models: string[] }[]
+): ProviderModel[] {
+  const order = new Set<string>()
+  const byId = new Map(catalog.map((model) => [model.id, model]))
+  for (const { protocol, models } of discoveries) {
+    for (const id of models) {
+      const model = byId.get(id)
+      if (!model && byId.size >= 500) {
+        continue
+      }
+      order.add(id)
+      if (!model?.protocols.some((source) => source.protocol === protocol)) {
+        byId.set(id, {
+          id,
+          protocols: [...(model?.protocols ?? []), { protocol, source: 'list', enabled: false }]
+        })
+      }
+    }
+  }
+  return prioritizeAutoModels([...new Set([...order, ...byId.keys()])], (id) => id).map((id) =>
+    byId.get(id)!
+  )
 }
 
 export function endpointModels(

@@ -8,6 +8,7 @@ vi.mock('./cli', () => ({
   runCodeHubCli: runCodeHubCliMock
 }))
 
+import { normalizeCodeHubMrState } from '../../shared/codehub-tasks'
 import {
   addCodeHubIssueLabels,
   assignCodeHubIssue,
@@ -320,5 +321,18 @@ describe('codehub mutations', () => {
       { cwd: '/repo' }
     )
     expect(pipelines).toEqual([{ id: '9', status: 'success', url: null, ref: 'abc' }])
+  })
+
+  it('normalizes CodeHub MR states including transitional locked/merging and reopened states', () => {
+    expect(normalizeCodeHubMrState('opened')).toBe('open')
+    expect(normalizeCodeHubMrState(' Open ')).toBe('open')
+    expect(normalizeCodeHubMrState('reopened')).toBe('open')
+    expect(normalizeCodeHubMrState('locked')).toBe('locked')
+    expect(normalizeCodeHubMrState('merging')).toBe('locked')
+    expect(normalizeCodeHubMrState('draft')).toBe('draft')
+    expect(normalizeCodeHubMrState('closed')).toBe('closed')
+    expect(normalizeCodeHubMrState('merged')).toBe('merged')
+    expect(normalizeCodeHubMrState('unknown')).toBeNull()
+    expect(normalizeCodeHubMrState('')).toBeNull()
   })
 })

@@ -1,8 +1,8 @@
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
-  JIANMU_ACCOUNT_DESCRIPTION,
-  JIANMU_ACCOUNT_SEARCH,
-  JIANMU_ACCOUNT_TITLE
+  AXODENDRON_ACCOUNT_DESCRIPTION,
+  AXODENDRON_ACCOUNT_SEARCH,
+  AXODENDRON_ACCOUNT_TITLE
 } from '@/workbench/agent-model-connection/settings-integration'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
@@ -195,15 +195,15 @@ export function buildSetupSettingsSections(
             group: 'setup' as const
           },
           {
-            id: 'jianmu-account',
-            title: JIANMU_ACCOUNT_TITLE,
-            description: JIANMU_ACCOUNT_DESCRIPTION,
+            id: 'axodendron-account',
+            title: AXODENDRON_ACCOUNT_TITLE,
+            description: AXODENDRON_ACCOUNT_DESCRIPTION,
             icon: CircleUserRound,
             searchEntries: [
               {
-                title: JIANMU_ACCOUNT_TITLE,
-                description: JIANMU_ACCOUNT_DESCRIPTION,
-                keywords: JIANMU_ACCOUNT_SEARCH
+                title: AXODENDRON_ACCOUNT_TITLE,
+                description: AXODENDRON_ACCOUNT_DESCRIPTION,
+                keywords: AXODENDRON_ACCOUNT_SEARCH
               }
             ],
             group: 'setup' as const

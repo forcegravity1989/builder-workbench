@@ -28973,7 +28973,7 @@
     "failure": {
       "automaticInstallTerminalBusy": "重启会结束部分终端会话。Orca 会在之后检查更新时重试",
       "macStagingTimeout": "macOS 仍在准备更新。如果长时间停留在此状态，请退出并重新打开 Orca",
-      "automaticInstallCheckpointFailed": "Orca 无法在重启前保存当前窗口。请重试安装更新",
+      "automaticInstallCheckpointFailed": "Orca 未能完成所有窗口的重启准备。请重试安装更新。",
       "releaseNotReady": "此设备暂时还无法获取更新的版本。请稍后再检查",
       "updateServerUnreachable": "无法连接更新服务器。请几分钟后重试",
       "daemonProtocolDowngrade": "此版本使用的终端服务可能比当前 Orca 更旧，在此安装可能会中断已打开的终端和聊天。如仍要使用，请关闭终端和聊天，退出 Orca，然后从其版本发布页面手动安装",
@@ -32114,8 +32114,11 @@
       },
       "tab": "主页",
       "loading": "正在加载事项…",
+      "refreshing": "正在刷新事项…",
       "readFailed": "无法读取事项",
       "readFailedStale": "无法刷新事项。正在显示上次读取的内容",
+      "readTimedOut": "加载事项超时。",
+      "readTimedOutStale": "刷新事项超时，当前显示上次缓存内容。",
       "retry": "重试",
       "readFailedClosedPage": "无法读取更多已关闭的事项",
       "snooze": {
