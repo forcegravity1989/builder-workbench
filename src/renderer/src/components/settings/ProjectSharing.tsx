@@ -371,6 +371,10 @@ function send(
     { kind: 'environment', environmentId },
     'project.share',
     { ...params, code },
-    { skipCompatibilityCheck: true, timeoutMs: 25000 }
+    {
+      skipCompatibilityCheck: true,
+      timeoutMs: 25000,
+      ...(params.action === 'open' ? { responseTimeoutMs: 90000 } : {})
+    }
   )
 }

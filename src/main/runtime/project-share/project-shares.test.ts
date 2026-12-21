@@ -56,6 +56,14 @@ it.runIf(process.platform === 'win32')(
             release = resolve
           })
       )
+      let resume!: () => void
+      vi.mocked(ProjectSandbox.check).mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resume = resolve
+          })
+      )
+      const reconnect = service.request('b', 'link', { action: 'open', code: reader.code })
       const downgrade = grant('a', 'read')
       await expect(service.request('a', 'link', start)).rejects.toThrow()
       await expect(
@@ -63,6 +71,8 @@ it.runIf(process.platform === 'win32')(
       ).resolves.toEqual({ text: 'ok' })
       release()
       await downgrade
+      resume()
+      await expect(reconnect).resolves.toMatchObject({ mode: 'read' })
       expect(stop).toHaveBeenCalledTimes(1)
       await expect(service.request('a', 'link', start)).rejects.toThrow()
       expect(readFileSync(join(data, 'project-shares.json'), 'utf8')).not.toContain(reader.code)

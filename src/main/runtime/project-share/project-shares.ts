@@ -33,6 +33,7 @@ export class ProjectShares {
   }
   private loaded = false
   private revision = 0
+  private generation = 0
   constructor(private readonly data: string) {
     this.file = join(data, 'project-shares.json')
   }
@@ -78,6 +79,7 @@ export class ProjectShares {
     }
   }
   stop(): void {
+    this.generation++
     this.revision++
     for (const [id, box] of this.running) {
       this.retire(
@@ -158,18 +160,21 @@ export class ProjectShares {
       throw new Error('项目操作被拒绝')
     }
     const { root, mode, id } = grant
+    const previous = this.running.get(id)
     try {
       if (validateRoot(root, this.data).identity !== grant.identity) {
         throw new Error('项目操作被拒绝')
       }
       if (p.action === 'open') {
-        const revision = this.revision
+        const generation = this.generation
         if (this.closing.has(this.key(grant))) {
           throw new Error('正在清理')
         }
         await ProjectSandbox.check(root, mode)
         if (
-          revision !== this.revision ||
+          generation !== this.generation ||
+          !this.grants.includes(grant) ||
+          this.closing.has(this.key(grant)) ||
           validateRoot(root, this.data).identity !== grant.identity
         ) {
           throw new Error('授权已变化')
@@ -186,11 +191,10 @@ export class ProjectShares {
         return { name: basename(root), mode, sessions: box.resumable() }
       }
     } catch {
-      const failed = this.running.get(id)
-      if (failed) {
-        this.retire(failed, grant)
+      if (previous && previous === this.running.get(id)) {
+        this.running.delete(id)
+        this.retire(previous, grant)
       }
-      this.running.delete(id)
       throw new Error('项目操作被拒绝')
     }
     if (this.closing.has(this.key(grant))) {
