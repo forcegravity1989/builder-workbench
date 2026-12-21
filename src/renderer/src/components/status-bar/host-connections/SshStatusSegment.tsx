@@ -272,16 +272,16 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
     <Button
       ref={triggerRef}
       type="button"
-      variant="ghost"
+      variant="ghost-muted"
       size="icon-xs"
-      className="relative text-muted-foreground"
+      className="relative"
       aria-label={triggerLabel}
     >
       <MonitorSmartphone className="size-3.5" aria-hidden />
       {hasBlockedHost || hasConnectingHost ? (
         <span
           aria-hidden
-          className={`absolute top-0.5 right-0.5 size-1.5 rounded-full ${hasBlockedHost ? 'bg-destructive' : 'bg-amber-500'}`}
+          className={`absolute top-0.5 right-0.5 size-1.5 rounded-full ${hasBlockedHost ? 'bg-destructive' : 'bg-status-warning'}`}
         />
       ) : null}
     </Button>

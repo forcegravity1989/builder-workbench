@@ -22,17 +22,11 @@ export function WorkbenchNavigationButton({
         <Button
           {...props}
           type="button"
-          variant="ghost"
+          variant="rail-nav"
           size="icon-xs"
           aria-label={label}
           aria-current={active ? 'page' : undefined}
-          className={cn(
-            'relative',
-            active
-              ? 'bg-worktree-sidebar-foreground/10 text-worktree-sidebar-foreground'
-              : 'text-muted-foreground',
-            className
-          )}
+          className={cn('relative', className)}
         >
           {children}
         </Button>
