@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
+import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-group.test-fixture'
 import { fixtureCos } from '@/component-fixtures/fixture-bot-panel'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { revealInFileManager } from '@/lib/files/os-open/reveal-in-file-manager'
@@ -286,5 +287,58 @@ describe('handleBotItemFileLinkClick invariants', () => {
       expect.objectContaining({ worktreeId: 'folder:fw-other', worktreePath: '/bots/design' }),
       '/bots/design/mock.html'
     )
+  })
+
+  it('opens bot item files in the source group for tab placement and splits for split placement', async () => {
+    vi.mocked(statUserOpenedPath).mockResolvedValue({ isDirectory: false, escapesWorktree: false })
+    useAppStore.setState({
+      unifiedTabsByWorktree: {
+        'folder:fw-cos': [
+          makeStructuredChatTab({
+            id: 'tab-cos',
+            entityId: 'tab-cos',
+            worktreeId: 'folder:fw-cos',
+            groupId: 'group-cos',
+            executionHostId: 'local'
+          })
+        ]
+      },
+      groupsByWorktree: {
+        'folder:fw-cos': [
+          makeTabGroup({
+            id: 'group-cos',
+            worktreeId: 'folder:fw-cos',
+            activeTabId: 'tab-cos',
+            tabOrder: ['tab-cos']
+          })
+        ]
+      },
+      layoutByWorktree: {
+        'folder:fw-cos': { type: 'leaf', groupId: 'group-cos' }
+      }
+    })
+
+    useAppStore.setState({
+      settings: {
+        ...useAppStore.getState().settings!,
+        openLinksInAppPlacement: 'tab',
+        openLinksAndPreviewsInSideTab: false
+      }
+    })
+    handleBotItemFileLinkClick('notes.md', LOCAL_CTX, makeClickEvent({ metaKey: true }), null)
+    await flush()
+    expect(vi.mocked(openLinkedFileInEditor).mock.calls[0]?.[1]?.targetGroupId).toBe('group-cos')
+
+    vi.mocked(openLinkedFileInEditor).mockClear()
+    useAppStore.setState({
+      settings: {
+        ...useAppStore.getState().settings!,
+        openLinksInAppPlacement: 'split',
+        openLinksAndPreviewsInSideTab: true
+      }
+    })
+    handleBotItemFileLinkClick('notes.md', LOCAL_CTX, makeClickEvent({ metaKey: true }), null)
+    await flush()
+    expect(vi.mocked(openLinkedFileInEditor).mock.calls[0]?.[1]?.targetGroupId).toBeUndefined()
   })
 })

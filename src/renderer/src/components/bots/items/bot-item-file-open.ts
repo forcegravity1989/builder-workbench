@@ -29,6 +29,7 @@ import type { NativeChatFileLinkContext } from '../../native-chat/links/actions/
 import { nativeChatPlainLinkClickBehavior } from '../../native-chat/links/actions/native-chat-link-click-behavior'
 import type { NativeChatLinkActionRequestHost } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { resolveNativeChatHttpLinkSourceOwner } from '../../native-chat/links/actions/native-chat-http-link-source-owner'
+import { fileLinkEntryPlacement } from '@/workbench/browser/open-entry-placement'
 
 export type BotItemFileContext = {
   fileLinkContext: NativeChatFileLinkContext
@@ -116,6 +117,7 @@ export function handleBotItemFileLinkClick(
     confineToWorktree: true,
     sourceTabId:
       selectFocusedTab(state, resolved.worktreeId)?.id ?? context.fileLinkContext.sourceTabId,
+    ...fileLinkEntryPlacement(state.settings),
     onContainmentRefused: (reason) =>
       reason === 'is-directory' ? refuseFolder(path) : refuse(path),
     onOpenFailure: (failure) => showFileLinkOpenFailureToast(path, failure)
