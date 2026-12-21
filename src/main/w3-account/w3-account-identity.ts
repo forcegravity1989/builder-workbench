@@ -53,30 +53,45 @@ export async function checkW3AccountIdentity(
   timeoutMs: number,
   signal?: AbortSignal
 ): Promise<W3AccountPollResult> {
-  if (signal?.aborted) {
-    return { state: 'unavailable' }
-  }
   const controller = new AbortController()
-  // Why a latch next to abort(): abort() alone does not reliably interrupt
-  // an already-started body read, so the timeout needs its own resolution.
-  let fireTimeoutLatch: (() => void) | null = null
-  const timeoutLatch = new Promise<null>((resolve) => {
-    fireTimeoutLatch = () => resolve(null)
+  // Why: abort() alone does not reliably interrupt an already-started request
+  // or body read, so both timeout and caller cancellation resolve this latch.
+  let finishRequestLatch: (() => void) | null = null
+  const finishRequest = new Promise<null>((resolve) => {
+    finishRequestLatch = () => resolve(null)
   })
-  const stop = () => {
+
+  const abortRequest = () => {
     controller.abort()
-    fireTimeoutLatch?.()
+    finishRequestLatch?.()
   }
-  signal?.addEventListener('abort', stop, { once: true })
-  const timer = setTimeout(stop, timeoutMs)
+  const onAbort = () => abortRequest()
+  if (signal) {
+    if (signal.aborted) {
+      abortRequest()
+    } else {
+      signal.addEventListener('abort', onAbort, { once: true })
+    }
+  }
+  const timer = setTimeout(abortRequest, timeoutMs)
   try {
+    if (controller.signal.aborted) {
+      return { state: 'unavailable' }
+    }
     let response: W3FetchResponse
     try {
-      response = await fetch(partition, config.accountApiUrl, {
-        redirect: 'manual',
-        credentials: 'include',
-        signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal
-      })
+      const result = await Promise.race([
+        fetch(partition, config.accountApiUrl, {
+          redirect: 'manual',
+          credentials: 'include',
+          signal: controller.signal
+        }),
+        finishRequest
+      ])
+      if (result === null) {
+        return { state: 'unavailable' }
+      }
+      response = result
     } catch {
       return { state: 'unavailable' }
     }
@@ -98,7 +113,7 @@ export async function checkW3AccountIdentity(
     }
     let body = ''
     try {
-      const raced = await Promise.race([response.text(), timeoutLatch])
+      const raced = await Promise.race([response.text(), finishRequest])
       if (raced === null) {
         return { state: 'unavailable' }
       }
@@ -108,8 +123,8 @@ export async function checkW3AccountIdentity(
     }
     return parseW3AccountResponse(response.status, body)
   } finally {
-    signal?.removeEventListener('abort', stop)
     clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
   }
 }
 

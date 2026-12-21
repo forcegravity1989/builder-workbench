@@ -3,6 +3,7 @@ import type { W3AccountStatus } from '../../shared/w3-account'
 import type { W3AccountConfigResult } from './w3-account-config'
 import type { W3Scheduler } from './w3-account-deps'
 import type { W3FetchInit, W3FetchResponse } from './w3-account-identity'
+import { canRetryLink } from './w3-account-link-retry'
 import { W3AccountService } from './w3-account-service'
 
 const CONFIG: W3AccountConfigResult = {
@@ -222,6 +223,50 @@ it('preserves verified W3 and discards an unconfirmed bridge cancelled by the li
   expect(harness.broadcasts.map(({ state }) => state)).toEqual(['sync-pending', 'failed'])
 })
 
+it('cancels a linked bridge while W3 identity confirmation is still pending', async () => {
+  const harness = createHarness()
+  harness.setUnavailable(true)
+  const bridge = Promise.withResolvers<void>()
+  const identity = Promise.withResolvers<void>()
+  harness.holdBridge(bridge.promise)
+  const run = new AbortController()
+  const pending = harness.service.confirmForAccountLink(run.signal)
+
+  await flush()
+  expect(harness.bridgeCalls()).toBe(1)
+  harness.setUnavailable(false)
+  harness.renew()
+  harness.holdNextIdentity(identity.promise)
+  bridge.resolve()
+  await flush()
+
+  run.abort()
+  expect(await pending).toEqual({ state: 'unavailable' })
+  await flush()
+  expect(harness.rolledBackAttempts()).toBe(1)
+
+  identity.resolve()
+  await flush()
+})
+
+it('does not keep linked cancellation waiting on an unrelated W3 bridge', async () => {
+  const harness = createHarness()
+  const bridge = Promise.withResolvers<void>()
+  harness.holdBridge(bridge.promise)
+
+  expect((await harness.service.syncFromSystemBrowser()).state).toBe('sync-pending')
+  const run = new AbortController()
+  const pending = harness.service.confirmForAccountLink(run.signal)
+  await flush()
+
+  run.abort()
+  expect(await pending).toEqual({ state: 'unavailable' })
+
+  bridge.resolve()
+  await flush()
+  expect((await harness.service.getStatus('settings')).state).toBe('signed-in')
+})
+
 it('retries the W3 bridge when one-click login starts from an unconfirmed status', async () => {
   const harness = createHarness()
   harness.setUnavailable(true)
@@ -234,22 +279,10 @@ it('retries the W3 bridge when one-click login starts from an unconfirmed status
   expect(result.state).toBe('unavailable')
 })
 
-it('stops waiting for an unrelated bridge when the link is cancelled', async () => {
-  const harness = createHarness()
-  const run = new AbortController()
-  harness.expire()
-  const bridge = Promise.withResolvers<void>()
-  harness.holdBridge(bridge.promise)
-  expect((await harness.service.syncFromSystemBrowser()).state).toBe('sync-pending')
-  await flush()
-
-  const pending = harness.service.confirmForAccountLink(run.signal)
-  await flush()
-  run.abort()
-
-  expect((await pending).state).toBe('unavailable')
-  bridge.resolve()
-  await flush()
+it('keeps retry enabled for a failed W3 bridge', () => {
+  expect(canRetryLink({ state: 'failed', reason: 'sync-failed' })).toBe(true)
+  expect(canRetryLink({ state: 'failed', reason: 'sign-out-failed' })).toBe(false)
+  expect(canRetryLink({ state: 'failed', reason: 'not-configured' })).toBe(false)
 })
 
 it('re-bridges ahead of expiry and stays silent when nothing changed', async () => {

@@ -9,7 +9,7 @@
 // was started for. After any await we re-check the binding, so a superseded
 // request (cancel / retry / sign-out / profile switch / dispose) can never
 // resurrect a signed-in identity or hijack a newer poller.
-import type { W3AccountStatus, W3FailureReason, W3StartLoginResult } from '../../shared/w3-account'
+import type { W3AccountStatus, W3StartLoginResult } from '../../shared/w3-account'
 import { isAllowedW3ShortcutUrl, type W3AccountConfig } from './w3-account-config'
 import type {
   W3AccountServiceDeps,
@@ -19,7 +19,9 @@ import type {
   W3Scheduler
 } from './w3-account-deps'
 import { checkW3AccountIdentity } from './w3-account-identity'
-import { canRetryLink, waitForSyncOrAbort } from './w3-account-link-retry'
+import { canRetryLink } from './w3-account-link-retry'
+import { waitForLinkedSync } from './w3-account-link-wait'
+import { failedW3Status } from './w3-account-status'
 import { signedInStatus, W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
 import { confirmW3SessionBridge } from './w3-session-bridge-identity'
 
@@ -34,10 +36,6 @@ type Sync = {
 
 const DEFAULT_INTERVAL_MS = 2000
 const DEFAULT_FETCH_TIMEOUT_MS = 8000
-
-function failure(reason: W3FailureReason): W3AccountStatus {
-  return { state: 'failed', reason }
-}
 
 export class W3AccountService {
   private readonly deps: W3AccountServiceDeps
@@ -219,7 +217,7 @@ export class W3AccountService {
     }
     const orcaProfileId = this.deps.getActiveProfileId()
     if (!this.resumeAutomaticBridge(orcaProfileId)) {
-      return { status: failure('open-failed') }
+      return { status: failedW3Status('open-failed') }
     }
     if (this.poller) {
       if (this.poller.orcaProfileId !== orcaProfileId) {
@@ -247,7 +245,7 @@ export class W3AccountService {
     try {
       handle = await this.prepareUserFlow(generation, orcaProfileId)
     } catch {
-      return { status: failure('open-failed') }
+      return { status: failedW3Status('open-failed') }
     }
     if (!handle || !this.isCurrent(generation, orcaProfileId)) {
       return { status: this.statusNow(this.deps.getActiveProfileId()) }
@@ -258,7 +256,7 @@ export class W3AccountService {
       // reads from, otherwise its cookies are invisible to the account-API poll.
       window = this.deps.openLoginWindow(config, handle.partition)
     } catch {
-      return { status: failure('open-failed') }
+      return { status: failedW3Status('open-failed') }
     }
     this.poller = {
       running: true,
@@ -299,10 +297,10 @@ export class W3AccountService {
     if (started.state !== 'sync-pending') {
       return started
     }
-    const done = await waitForSyncOrAbort(this.syncCompletion, linked, this.sync?.linked === linked)
-    return done && !linked.aborted && owner === this.deps.getActiveProfileId()
-      ? this.getStatus('settings')
-      : { state: 'unavailable' }
+    await waitForLinkedSync(this.syncCompletion, linked, this.sync?.linked === linked)
+    return linked.aborted || owner !== this.deps.getActiveProfileId()
+      ? { state: 'unavailable' }
+      : this.getStatus('settings')
   }
 
   private async startSystemBridge(manual: boolean, linked?: AbortSignal): Promise<W3AccountStatus> {
@@ -315,7 +313,7 @@ export class W3AccountService {
     }
     const orcaProfileId = this.deps.getActiveProfileId()
     if (manual && !this.resumeAutomaticBridge(orcaProfileId)) {
-      return failure('sync-failed')
+      return failedW3Status('sync-failed')
     }
     if (this.poller) {
       if (this.poller.orcaProfileId !== orcaProfileId) {
@@ -343,7 +341,7 @@ export class W3AccountService {
     } catch {
       // Why sync-failed, not open-failed: the bridge path never opens a
       // login window, so "cannot open the W3 login window" would mislead.
-      return failure('sync-failed')
+      return failedW3Status('sync-failed')
     }
     if (linked?.aborted || !handle || !this.isCurrent(generation, orcaProfileId)) {
       return this.statusNow(this.deps.getActiveProfileId())
@@ -409,7 +407,7 @@ export class W3AccountService {
       this.deps.broadcast(signedInStatus(this.signedIn))
       return
     }
-    this.deps.broadcast(failure(outcome.state === 'cancelled' ? 'cancelled' : 'sync-failed'))
+    this.deps.broadcast(failedW3Status(outcome.state === 'cancelled' ? 'cancelled' : 'sync-failed'))
   }
 
   private cancelSync(): void {
@@ -450,11 +448,11 @@ export class W3AccountService {
       // An aborted bridge may still be completing a cookie write.
       await Promise.all([this.autoSession.cancel(), this.syncCompletion])
       if (!this.isCurrent(generation, orcaProfileId)) {
-        return failure('sign-out-failed')
+        return failedW3Status('sign-out-failed')
       }
       const { partition } = await this.deps.ensureSessionProfile(orcaProfileId)
       if (!this.isCurrent(generation, orcaProfileId)) {
-        return failure('sign-out-failed')
+        return failedW3Status('sign-out-failed')
       }
       const wasSuppressed = this.deps.isAutoBridgeSuppressed(orcaProfileId)
       this.deps.setAutoBridgeSuppressed(orcaProfileId, true)
@@ -468,7 +466,7 @@ export class W3AccountService {
       }
       return { state: 'signed-out' }
     } catch {
-      return failure('sign-out-failed')
+      return failedW3Status('sign-out-failed')
     }
   }
 
@@ -537,13 +535,13 @@ export class W3AccountService {
     if (poller.window.isWindowClosed()) {
       this.cancelPoller()
       this.generation += 1
-      this.deps.broadcast(failure('cancelled'))
+      this.deps.broadcast(failedW3Status('cancelled'))
       return
     }
     if (this.now() - poller.startedAt >= poller.timeoutMs) {
       this.cancelPoller()
       this.generation += 1
-      this.deps.broadcast(failure('timeout'))
+      this.deps.broadcast(failedW3Status('timeout'))
       return
     }
     const result = await checkW3AccountIdentity(
@@ -574,7 +572,7 @@ export class W3AccountService {
       this.cancelPoller()
       this.generation += 1
       this.deps.broadcast(
-        failure(result.state === 'parse-failed' ? 'account-parse-failed' : 'login-failed')
+        failedW3Status(result.state === 'parse-failed' ? 'account-parse-failed' : 'login-failed')
       )
       return
     }
