@@ -10,6 +10,8 @@ import { setSpeechServiceFactoriesLoader } from '../speech/speech-runtime-servic
 import { setWorktreeWatcherRemoval } from '../workspaces/removal/worktree-watcher-removal'
 import { desktopWorktreeWatcherRemoval } from '../ipc/filesystem/watchers/filesystem-watcher'
 import { setDefaultProxySessionResolver } from '../network/electron-default-proxy-session'
+import { registerDefaultAntigravityImageTranscoder } from '../antigravity/antigravity-image-payload-optimizer'
+import { electronAntigravityImageTranscoder } from './electron-antigravity-image-transcoder'
 import {
   installElectronHeavyWorkerHost,
   installElectronJournalReaderHost
@@ -38,6 +40,7 @@ export function installElectronNativeServices(): void {
     import('./electron-speech-services').then((module) => module.electronSpeechServiceFactories)
   )
   setWorktreeWatcherRemoval(desktopWorktreeWatcherRemoval)
+  registerDefaultAntigravityImageTranscoder(electronAntigravityImageTranscoder)
   installElectronJournalReaderHost()
   installElectronHeavyWorkerHost()
 }
