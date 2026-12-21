@@ -54,7 +54,7 @@ const SETTINGS_NAV_TARGETS = [
   'bots',
   'orca-account',
   'w3-account',
-  'jianmu-account',
+  'axodendron-account',
   'linear',
   'setup-guide',
   'servers',

@@ -301,6 +301,10 @@ export function useOnboardingFlow(
   })
 
   return {
+    refreshDetectedAgents,
+    closeWith,
+    persistCurrentStep,
+    trackCurrentStepCompleted,
     settings,
     isTreatment,
     waitingForSettings,

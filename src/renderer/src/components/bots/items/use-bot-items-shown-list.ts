@@ -131,25 +131,34 @@ export type BotItemsShownReadState = {
   state: BotHostReadState
   /** The latest re-read failed; the list shows the last good one. */
   refreshFailed: boolean
+  /** The latest read failure was a client timeout. */
+  timedOut?: boolean
   /** A read of it landed since the tab opened; until then `read` may be a kept list. */
   landed: boolean
+  /** Showing a kept list while a background refresh is in flight. */
+  refreshing?: boolean
   retry: () => void
 }
 
 export function botItemsShownReadState(
   list: Pick<BotItemsShownList, 'scoped' | 'read'> & {
-    chatRead: Pick<BotItemsShownList['chatRead'], 'failed' | 'retry' | 'landed'>
+    chatRead: Pick<BotItemsShownList['chatRead'], 'failed' | 'retry' | 'landed'> & {
+      timedOut?: boolean
+      pending?: boolean
+    }
   },
   bot: BotItemsShownReadState
 ): BotItemsShownReadState {
   if (!list.scoped) {
     return bot
   }
-  const { failed, retry, landed } = list.chatRead
+  const { failed, timedOut, retry, landed, pending } = list.chatRead
   return {
     landed,
     state: list.read ? 'ready' : failed ? 'failed' : 'loading',
     refreshFailed: failed && list.read !== null,
+    timedOut: Boolean(timedOut),
+    refreshing: Boolean(list.read && !landed && pending),
     retry
   }
 }

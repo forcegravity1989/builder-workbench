@@ -336,7 +336,7 @@ export async function getHostedReviewCreationEligibility(
       nextAction: null
     }
   }
-  if (!fork && baseBranch && branch.toLowerCase() === baseBranch.toLowerCase()) {
+  if (!fork && baseBranch && branch === baseBranch) {
     return { ...baseResult, canCreate: false, blockedReason: 'default_branch', nextAction: null }
   }
   if (args.hasUncommittedChanges) {

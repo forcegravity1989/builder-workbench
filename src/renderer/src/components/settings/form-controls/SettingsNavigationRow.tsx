@@ -1,6 +1,22 @@
 import { cn } from '@/lib/class-names'
 import type React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+
+export function SettingsNavigationChevron({
+  direction = 'right',
+  className
+}: {
+  direction?: 'down' | 'right'
+  className?: string
+} = {}): React.JSX.Element {
+  const Chevron = direction === 'down' ? ChevronDown : ChevronRight
+  return (
+    <Chevron
+      aria-hidden="true"
+      className={cn('size-4 shrink-0 text-muted-foreground', className)}
+    />
+  )
+}
 
 export function SettingsNavigationRow({
   icon,
@@ -63,7 +79,7 @@ export function SettingsNavigationRow({
           </span>
         ) : null}
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      <SettingsNavigationChevron />
     </button>
   )
 }

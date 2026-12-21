@@ -231,6 +231,7 @@ export function renderWorktreeVirtualRow(
       data-workspace-status={itemWorkspaceStatus ?? undefined}
       className={cn(
         'absolute left-0 right-0 top-0',
+        frame.projectChild && '[&_[data-worktree-title-inline-rename]]:text-[12px]',
         activeFamily && frame.root === vItem.index && 'worktree-sidebar-family-root',
         ctx.worktreeDragState.draggingWorktreeId !== null &&
           'transition-transform duration-150 ease-out will-change-transform'

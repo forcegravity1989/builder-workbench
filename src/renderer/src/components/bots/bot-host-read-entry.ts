@@ -6,8 +6,8 @@ import type { BotSettledWaiter } from './bot-read-settled'
 export type BotReadEntry<T> = {
   bot: BotRef
   value: T | null
-  /** The last read failed. */
-  failure: 'failed' | null
+  /** The last read failed or timed out. */
+  failure: 'failed' | 'timeout' | null
   listeners: Set<() => void>
   /** Only the latest read lands, so an older one finishing late cannot overwrite it. */
   latest: number

@@ -15,7 +15,9 @@ import { fetchInactiveClaudeAccountUsage } from '../providers/claude/claude-mana
 import { fetchCodexRateLimits } from '../providers/codex/codex-fetcher'
 import { fetchCopilotRateLimits } from '../providers/copilot/copilot-fetcher'
 import { fetchCursorRateLimits } from '../providers/cursor/cursor-fetcher'
+import { cursorSessionProvenance } from '../cursor-usage-account-policy'
 import { readCursorAuthSession } from '../providers/cursor/cursor-auth'
+import { cursorAuthFixture } from '../providers/cursor/cursor-auth.test-fixture'
 import { fetchGrokRateLimits } from '../providers/grok/grok-fetcher'
 import { readGrokAuthSession } from '../providers/grok/grok-auth'
 import { fetchKimiRateLimits } from '../providers/kimi/kimi-fetcher'
@@ -541,6 +543,12 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
 
     try {
       // Visible desktop Cursor IDE usage still fetches when cursor CLI is disabled.
+      const desktopAuth = cursorAuthFixture('cursor-desktop')
+      vi.mocked(readCursorAuthSession).mockResolvedValue(desktopAuth)
+      vi.mocked(fetchCursorRateLimits).mockImplementation(async () => ({
+        ...okReading('cursor', 77),
+        usageMetadata: { authProvenance: cursorSessionProvenance(desktopAuth.session) }
+      }))
       const kimiGate = Promise.withResolvers<ProviderRateLimits>()
       vi.mocked(fetchKimiRateLimits).mockImplementationOnce(() => kimiGate.promise)
       const inFlight = service.refresh()
@@ -635,16 +643,21 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
     wirePolicy(service, policyState)
 
     try {
+      const accountA = cursorAuthFixture('cursor-acct-a')
+      const accountB = cursorAuthFixture('cursor-acct-b')
+
       // Dedicated explicit refreshes work for disabled+hidden Cursor and OpenCode Go while global refresh skips them.
+      vi.mocked(readCursorAuthSession).mockResolvedValue(accountA)
       vi.mocked(fetchCursorRateLimits).mockResolvedValueOnce({
         ...okReading('cursor', 77),
-        usageMetadata: { authProvenance: 'cursor-acct-a' }
+        usageMetadata: { authProvenance: cursorSessionProvenance(accountA.session) }
       })
       const cursorState = await service.refreshCursor()
       expect(cursorState.cursor?.session?.usedPercent).toBe(77)
       expect(fetchCursorRateLimits).toHaveBeenCalledTimes(1)
 
       // Switching Cursor accounts when the new account fails must not keep the previous account's windows.
+      vi.mocked(readCursorAuthSession).mockResolvedValue(accountB)
       vi.mocked(fetchCursorRateLimits).mockResolvedValueOnce({
         provider: 'cursor',
         session: null,
@@ -652,7 +665,7 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
         updatedAt: Date.now(),
         error: '429',
         status: 'error',
-        usageMetadata: { authProvenance: 'cursor-acct-b' }
+        usageMetadata: { authProvenance: cursorSessionProvenance(accountB.session) }
       })
       const cursorSwitched = await service.refreshCursor()
       expect(cursorSwitched.cursor?.status).toBe('error')

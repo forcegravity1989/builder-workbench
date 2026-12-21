@@ -46,6 +46,8 @@ export type BotHostRead<T> = {
   state: (key: string) => BotHostReadState
   /** A value landed, but the latest read of it failed: what's shown is the last good one. */
   refreshFailed: (key: string) => boolean
+  /** The latest read failure was a client timeout. */
+  timedOut: (key: string) => boolean
   /** A read of the bot landed since its surfaces opened it (a kept value alone doesn't count). */
   landed: (key: string) => boolean
   /** A read of the bot is scheduled or in flight. */
@@ -120,11 +122,16 @@ export function createBotHostRead<T>(
     entry.startedAt = Date.now()
     // Parts only onto a good value: after a failed read, what it missed is unknown.
     const previous = entry.value
+    const hadFailure = entry.failure !== null
     const ask = botReadLoadAsk(
       whole ? 'whole' : entry.parts,
       entry.more.length > 0,
-      Boolean(previous && !entry.failure)
+      Boolean(previous && !hadFailure)
     )
+    if (hadFailure) {
+      entry.failure = null
+      entry.listeners.forEach((listener) => listener())
+    }
     const waiters = entry.more
     entry.parts = null
     entry.more = []
@@ -196,8 +203,10 @@ export function createBotHostRead<T>(
       }
       // A failed read of only more fails just that ask (its caller says so); the list stands.
       const onlyMore = (!ask.whole && ask.parts.length === 0) || error instanceof BotReadMoreFailed
-      if (!onlyMore && live() && entry.failure !== 'failed') {
-        entry.failure = 'failed'
+      const nextFailure =
+        error instanceof Error && error.name === 'RuntimeRpcDeadlineError' ? 'timeout' : 'failed'
+      if (!onlyMore && live() && entry.failure !== nextFailure) {
+        entry.failure = nextFailure
         changed = true
       }
       // Any failed read is uncertain to a settled ask, a partial value landed or not.
@@ -336,14 +345,15 @@ export function createBotHostRead<T>(
       if (!entry) {
         return lastValues.has(key) ? 'ready' : 'loading'
       }
-      return entry.value ? 'ready' : (entry.failure ?? 'loading')
+      return entry.value ? 'ready' : entry.failure ? 'failed' : 'loading'
     },
     landed: (key) => entries.get(key)?.landed ?? false,
     reading: (key) => Boolean(entries.get(key)?.inFlight || entries.get(key)?.scheduled),
     ...botReadPendingApi(entries, pendingListeners),
     refreshFailed: (key) => {
       const entry = entries.get(key)
-      return Boolean(entry?.value) && entry?.failure === 'failed'
-    }
+      return Boolean(entry?.value) && entry?.failure !== null
+    },
+    timedOut: (key) => entries.get(key)?.failure === 'timeout'
   }
 }

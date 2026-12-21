@@ -1,5 +1,5 @@
 import type { ObservedAccountUsage } from '@/lib/provider-accounts/observed-account-plans'
-import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { ComponentType, Dispatch, ReactNode, SetStateAction } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type {
   ClaudeAccountSelectResult,
@@ -49,6 +49,7 @@ export type AccountsPaneProps = {
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void> | void
   updateSettingsOrThrow: (updates: Partial<GlobalSettings>) => Promise<void> | void
   hostScope: SettingsHostScope
+  directoryHeader?: ComponentType<{ runtime: ReactNode }>
   nativeAccounts?: boolean
   onAccountLocationChange?: () => void
   wslSupportedPlatform?: boolean
