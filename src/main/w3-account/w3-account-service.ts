@@ -19,7 +19,7 @@ import type {
   W3Scheduler
 } from './w3-account-deps'
 import { checkW3AccountIdentity } from './w3-account-identity'
-import { canRetryLink } from './w3-account-link-retry'
+import { canRetryLink, waitForSyncOrAbort } from './w3-account-link-retry'
 import { signedInStatus, W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
 import { confirmW3SessionBridge } from './w3-session-bridge-identity'
 
@@ -299,10 +299,10 @@ export class W3AccountService {
     if (started.state !== 'sync-pending') {
       return started
     }
-    await this.syncCompletion
-    return linked.aborted || owner !== this.deps.getActiveProfileId()
-      ? { state: 'unavailable' }
-      : this.getStatus('settings')
+    const done = await waitForSyncOrAbort(this.syncCompletion, linked, this.sync?.linked === linked)
+    return done && !linked.aborted && owner === this.deps.getActiveProfileId()
+      ? this.getStatus('settings')
+      : { state: 'unavailable' }
   }
 
   private async startSystemBridge(manual: boolean, linked?: AbortSignal): Promise<W3AccountStatus> {

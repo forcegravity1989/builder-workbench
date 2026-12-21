@@ -50,8 +50,12 @@ export async function checkW3AccountIdentity(
   fetch: (partition: string, url: string, init: W3FetchInit) => Promise<W3FetchResponse>,
   config: W3AccountConfig,
   partition: string,
-  timeoutMs: number
+  timeoutMs: number,
+  signal?: AbortSignal
 ): Promise<W3AccountPollResult> {
+  if (signal?.aborted) {
+    return { state: 'unavailable' }
+  }
   const controller = new AbortController()
   // Why a latch next to abort(): abort() alone does not reliably interrupt
   // an already-started body read, so the timeout needs its own resolution.
@@ -59,17 +63,19 @@ export async function checkW3AccountIdentity(
   const timeoutLatch = new Promise<null>((resolve) => {
     fireTimeoutLatch = () => resolve(null)
   })
-  const timer = setTimeout(() => {
+  const stop = () => {
     controller.abort()
     fireTimeoutLatch?.()
-  }, timeoutMs)
+  }
+  signal?.addEventListener('abort', stop, { once: true })
+  const timer = setTimeout(stop, timeoutMs)
   try {
     let response: W3FetchResponse
     try {
       response = await fetch(partition, config.accountApiUrl, {
         redirect: 'manual',
         credentials: 'include',
-        signal: controller.signal
+        signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal
       })
     } catch {
       return { state: 'unavailable' }
@@ -102,6 +108,7 @@ export async function checkW3AccountIdentity(
     }
     return parseW3AccountResponse(response.status, body)
   } finally {
+    signal?.removeEventListener('abort', stop)
     clearTimeout(timer)
   }
 }

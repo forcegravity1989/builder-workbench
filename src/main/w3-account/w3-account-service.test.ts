@@ -234,6 +234,24 @@ it('retries the W3 bridge when one-click login starts from an unconfirmed status
   expect(result.state).toBe('unavailable')
 })
 
+it('stops waiting for an unrelated bridge when the link is cancelled', async () => {
+  const harness = createHarness()
+  const run = new AbortController()
+  harness.expire()
+  const bridge = Promise.withResolvers<void>()
+  harness.holdBridge(bridge.promise)
+  expect((await harness.service.syncFromSystemBrowser()).state).toBe('sync-pending')
+  await flush()
+
+  const pending = harness.service.confirmForAccountLink(run.signal)
+  await flush()
+  run.abort()
+
+  expect((await pending).state).toBe('unavailable')
+  bridge.resolve()
+  await flush()
+})
+
 it('re-bridges ahead of expiry and stays silent when nothing changed', async () => {
   const harness = createHarness()
   expect((await harness.service.getStatus()).state).toBe('signed-in')

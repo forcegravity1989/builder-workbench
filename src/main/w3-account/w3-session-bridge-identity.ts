@@ -28,7 +28,7 @@ export async function confirmW3SessionBridge(options: {
   }
   const identity =
     result.ok && !signal.aborted && isCurrent()
-      ? await checkW3AccountIdentity(deps.fetch, config, partition, timeoutMs)
+      ? await checkW3AccountIdentity(deps.fetch, config, partition, timeoutMs, signal)
       : null
   if (!signal.aborted && isCurrent() && identity?.state === 'authenticated') {
     return { state: 'confirmed', identity: identity.identity }
