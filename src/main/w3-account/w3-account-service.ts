@@ -20,7 +20,7 @@ import type {
 } from './w3-account-deps'
 import { checkW3AccountIdentity } from './w3-account-identity'
 import { signedInStatus, W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
-import type { W3SessionBridgeResult } from './w3-session-bridge'
+import { confirmW3SessionBridge } from './w3-session-bridge-identity'
 
 type Sync = {
   generation: number
@@ -28,6 +28,7 @@ type Sync = {
   sessionProfileId: string
   partition: string
   abort: AbortController
+  linked?: AbortSignal
 }
 
 const DEFAULT_INTERVAL_MS = 2000
@@ -84,10 +85,9 @@ export class W3AccountService {
 
   /** Snapshot for product usage attribution. Reading it must never start a login or renewal. */
   getSignedInDisplayName(): string | undefined {
-    if (this.signingOut || this.poller || this.sync) {
-      return undefined
-    }
-    return this.autoSession.attributionName(this.signedIn)
+    return this.signingOut || this.poller || this.sync
+      ? undefined
+      : this.autoSession.attributionName(this.signedIn)
   }
 
   /** Logical status from in-memory state only — never resurrects a stale identity. */
@@ -115,9 +115,9 @@ export class W3AccountService {
    * the dedicated session. 200 + parseable identity = signed-in; 421 or any
    * other answer = signed-out. Never infers identity from a page or cookie.
    */
-  async getStatus(forRenderer = false): Promise<W3AccountStatus> {
+  async getStatus(source: boolean | 'settings' = false): Promise<W3AccountStatus> {
     if (this.signingOut || this.preparingGeneration === this.generation) {
-      return { state: 'signed-out' }
+      return { state: source === 'settings' ? 'unavailable' : 'signed-out' }
     }
     const config = this.deps.getConfig()
     if (!config.configured) {
@@ -157,7 +157,9 @@ export class W3AccountService {
         this.autoSession.clearRecovery()
         this.signedIn = null
       }
-      return this.statusNow(this.deps.getActiveProfileId())
+      return source === 'settings'
+        ? { state: 'unavailable' }
+        : this.statusNow(this.deps.getActiveProfileId())
     }
     if (!this.isCurrent(generation, orcaProfileId)) {
       return this.statusNow(this.deps.getActiveProfileId())
@@ -181,9 +183,9 @@ export class W3AccountService {
       this.autoSession.confirm(this.signedIn)
       return signedInStatus(this.signedIn)
     }
-    this.autoSession.failedStatus(result.state, this.signedIn, orcaProfileId, handle, forRenderer)
+    const confirmed = this.signedIn
     this.signedIn = null
-    return { state: 'signed-out' }
+    return this.autoSession.failedStatus(result.state, confirmed, orcaProfileId, handle, source)
   }
 
   async resolveOpenWebTarget(url?: string): Promise<W3OpenWebTarget> {
@@ -285,8 +287,25 @@ export class W3AccountService {
     return this.startSystemBridge(true)
   }
 
-  private async startSystemBridge(manual: boolean): Promise<W3AccountStatus> {
-    if (this.signingOut) {
+  async confirmForAccountLink(linked: AbortSignal): Promise<W3AccountStatus> {
+    const owner = this.deps.getActiveProfileId()
+    const before = await this.getStatus('settings')
+    if (linked.aborted || owner !== this.deps.getActiveProfileId()) {
+      return { state: 'unavailable' }
+    }
+    const started =
+      before.state === 'signed-out' ? await this.startSystemBridge(true, linked) : before
+    if (started.state !== 'sync-pending') {
+      return started
+    }
+    await this.syncCompletion
+    return linked.aborted || owner !== this.deps.getActiveProfileId()
+      ? { state: 'unavailable' }
+      : this.getStatus('settings')
+  }
+
+  private async startSystemBridge(manual: boolean, linked?: AbortSignal): Promise<W3AccountStatus> {
+    if (this.signingOut || linked?.aborted) {
       return { state: 'signed-out' }
     }
     const config = this.deps.getConfig()
@@ -325,7 +344,7 @@ export class W3AccountService {
       // login window, so "cannot open the W3 login window" would mislead.
       return failure('sync-failed')
     }
-    if (!handle || !this.isCurrent(generation, orcaProfileId)) {
+    if (linked?.aborted || !handle || !this.isCurrent(generation, orcaProfileId)) {
       return this.statusNow(this.deps.getActiveProfileId())
     }
     const sync: Sync = {
@@ -333,7 +352,8 @@ export class W3AccountService {
       orcaProfileId,
       sessionProfileId: handle.profileId,
       partition: handle.partition,
-      abort: new AbortController()
+      abort: new AbortController(),
+      linked
     }
     this.sync = sync
     const status: W3AccountStatus = { state: 'sync-pending', sessionProfileId: handle.profileId }
@@ -360,58 +380,35 @@ export class W3AccountService {
   }
 
   private async runSync(config: W3AccountConfig, sync: Sync): Promise<void> {
-    let result: W3SessionBridgeResult
-    try {
-      result = await this.deps.syncSession(sync.partition, sync.abort.signal)
-    } catch {
-      result = { ok: false, reason: 'cookie-read-failed' }
-    }
-    if (this.sync !== sync || !this.isCurrent(sync.generation, sync.orcaProfileId)) {
-      // Why clear: a superseded sync must not leave this.sync dangling —
-      // every later status answer would otherwise report sync-pending.
-      if (this.sync === sync) {
-        this.sync = null
-      }
-      return
-    }
-    if (!result.ok) {
-      this.sync = null
-      this.generation += 1
-      // Why one line: the six harvest failure modes collapse into
-      // sync-failed for the UI, so this is the only place field diagnosis
-      // can start from. Never logs cookie values — reason codes only.
-      console.warn(`[w3-account] session bridge failed: ${result.reason}`)
-      this.deps.broadcast(failure('sync-failed'))
-      return
-    }
-    // Why the account API after the transplant: cookie presence never counts
-    // as a login — the bridge only moves a session, the trusted API confirms it.
-    const identity = await checkW3AccountIdentity(
-      this.deps.fetch,
+    const outcome = await confirmW3SessionBridge({
+      deps: this.deps,
       config,
-      sync.partition,
-      this.fetchTimeoutMs
-    )
-    if (this.sync !== sync || !this.isCurrent(sync.generation, sync.orcaProfileId)) {
-      if (this.sync === sync) {
-        this.sync = null
-      }
+      partition: sync.partition,
+      timeoutMs: this.fetchTimeoutMs,
+      abort: sync.abort.signal,
+      linked: sync.linked,
+      isCurrent: () => this.sync === sync && this.isCurrent(sync.generation, sync.orcaProfileId)
+    })
+    if (this.sync !== sync) {
       return
     }
     this.sync = null
+    if (!this.isCurrent(sync.generation, sync.orcaProfileId)) {
+      return
+    }
     this.generation += 1
-    if (identity.state === 'authenticated') {
+    if (outcome.state === 'confirmed') {
       this.signedIn = {
         orcaProfileId: sync.orcaProfileId,
         sessionProfileId: sync.sessionProfileId,
         partition: sync.partition,
-        identity: identity.identity
+        identity: outcome.identity
       }
       this.autoSession.confirm(this.signedIn, true)
       this.deps.broadcast(signedInStatus(this.signedIn))
       return
     }
-    this.deps.broadcast(failure('sync-failed'))
+    this.deps.broadcast(failure(outcome.state === 'cancelled' ? 'cancelled' : 'sync-failed'))
   }
 
   private cancelSync(): void {

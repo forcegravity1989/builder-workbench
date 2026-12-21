@@ -3,8 +3,8 @@
 //   - HTTP 421 ("No login user found.") = not logged in yet → keep waiting;
 //   - HTTP 200 + parseable employeeNumber/uid = a real W3 session;
 //   - anything else = failure. Page load / URL / cookie presence never counts.
-// Only `displayName` and `employeeNumber` are surfaced; uid, profile,
-// ihrManager and the raw JSON never cross to the renderer or the logs.
+// Only displayName and employeeNumber are surfaced outside the service; uid is
+// for main-process account comparison, never renderer payloads or logs.
 import type { W3Identity } from '../../shared/w3-account'
 import type { W3AccountConfig } from './w3-account-config'
 
@@ -15,7 +15,7 @@ const MAX_BODY_LENGTH = 64 * 1024
 export const W3_NOT_LOGGED_IN_STATUS = 421
 
 export type W3AccountPollResult =
-  | { state: 'authenticated'; identity: W3Identity | null }
+  | { state: 'authenticated'; identity: W3Identity | null; subject?: string }
   | { state: 'unauthenticated' }
   | { state: 'unavailable' }
   | { state: 'login-failed' }
@@ -172,8 +172,6 @@ export function parseW3AccountResponse(status: number, bodyText: string): W3Acco
     return { state: 'parse-failed' }
   }
   const displayName = normalizeW3DisplayName(record)
-  if (!displayName && !employeeNo) {
-    return { state: 'authenticated', identity: null }
-  }
-  return { state: 'authenticated', identity: { displayName, employeeNo } }
+  const identity = displayName || employeeNo ? { displayName, employeeNo } : null
+  return { state: 'authenticated', identity, ...(uid ? { subject: uid } : {}) }
 }

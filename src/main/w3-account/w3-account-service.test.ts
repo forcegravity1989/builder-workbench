@@ -41,6 +41,7 @@ type Harness = {
   switchProfile: () => void
   setDisplayName: (value: string) => void
   storageClears: () => number
+  rolledBackAttempts: () => number
 }
 
 /** `shared` lets a second harness model an app restart over the same persisted state. */
@@ -85,6 +86,7 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
   let pendingBridge: Promise<void> | undefined
   let pendingIdentity: Promise<void> | undefined
   let clearCount = 0
+  let rollbackCount = 0
   const broadcasts: W3AccountStatus[] = []
 
   const fetchImpl = async (
@@ -120,10 +122,20 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
       sessionValid = false
     },
     openLoginWindow: () => ({ isWindowClosed: () => false, closeWindow: () => {} }),
-    syncSession: async () => {
+    syncSession: async (_partition, _signal, trackAttempt) => {
       bridgeCount += 1
       await pendingBridge
-      return { ok: true, imported: 3, failed: 0 }
+      return {
+        ok: true,
+        imported: 3,
+        failed: 0,
+        rollback: trackAttempt
+          ? async () => {
+              rollbackCount += 1
+              sessionValid = false
+            }
+          : undefined
+      }
     },
     broadcast: (status) => {
       broadcasts.push(status)
@@ -159,6 +171,7 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
       displayName = value
     },
     storageClears: () => clearCount,
+    rolledBackAttempts: () => rollbackCount,
     holdBridge: (pending) => {
       pendingBridge = pending
     },
@@ -174,6 +187,40 @@ function createHarness(shared?: { suppressed: Set<string>; failWrite?: () => boo
     }
   }
 }
+
+it('distinguishes an unconfirmed session from sign-out when Settings reads W3', async () => {
+  const harness = createHarness()
+  expect((await harness.service.getStatus('settings')).state).toBe('signed-in')
+  harness.setUnavailable(true)
+  expect(await harness.service.getStatus('settings')).toEqual({ state: 'unavailable' })
+  expect(await harness.service.getStatus(true)).toEqual({ state: 'signed-out' })
+  harness.setUnavailable(false)
+  harness.expire()
+  expect(await harness.service.getStatus('settings')).toEqual({ state: 'signed-out' })
+})
+
+it('preserves verified W3 and discards an unconfirmed bridge cancelled by the linked login', async () => {
+  const harness = createHarness()
+  const run = new AbortController()
+  expect((await harness.service.confirmForAccountLink(run.signal)).state).toBe('signed-in')
+  expect(harness.bridgeCalls()).toBe(0)
+
+  harness.expire()
+  const bridge = Promise.withResolvers<void>()
+  harness.holdBridge(bridge.promise)
+  const pending = harness.service.confirmForAccountLink(run.signal)
+  await flush()
+  expect(harness.bridgeCalls()).toBe(1)
+  harness.renew()
+  run.abort()
+  bridge.resolve()
+
+  expect((await pending).state).toBe('unavailable')
+  expect(harness.rolledBackAttempts()).toBe(1)
+  expect(harness.storageClears()).toBe(0)
+  expect((await harness.service.getStatus('settings')).state).toBe('signed-out')
+  expect(harness.broadcasts.map(({ state }) => state)).toEqual(['sync-pending', 'failed'])
+})
 
 it('re-bridges ahead of expiry and stays silent when nothing changed', async () => {
   const harness = createHarness()
