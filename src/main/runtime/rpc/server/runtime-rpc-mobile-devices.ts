@@ -174,6 +174,11 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     registry.removeDevices(revokedIds)
     for (const deviceId of revokedIds) {
       this.mobileSocketWiring?.terminateDeviceConnections(deviceId)
+      try {
+        this.projectShares.revoke(deviceId)
+      } catch {
+        console.warn('Project grant cleanup failed for revoked device')
+      }
     }
     for (const device of plan) {
       const { deviceId } = device
@@ -259,7 +264,12 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
         : this.declaredDesktopClients.instanceOf(caller.connectionId))
     const registry = this.deviceRegistry
     const parent = registry?.getDevice(parentDeviceId)
-    if (!registry || !parent || !mayMintDelegatedDevices(parent) || registry.getAccessMode(parentDeviceId) === 'team-read') {
+    if (
+      !registry ||
+      !parent ||
+      !mayMintDelegatedDevices(parent) ||
+      registry.getAccessMode(parentDeviceId) === 'team-read'
+    ) {
       throw new Error('delegated_device_parent_unavailable')
     }
     // Runtime children only on a desktop's own WSL orcad; elsewhere they are dropped, never minted.

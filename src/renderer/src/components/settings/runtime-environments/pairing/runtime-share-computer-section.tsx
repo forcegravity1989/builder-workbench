@@ -164,7 +164,11 @@ export function RuntimeShareComputerSection({
           <p className="text-xs text-muted-foreground">{activeLinksLabel}</p>
         ) : null}
         {isWorkbenchShell() ? (
-          <WorkbenchRuntimePairingUrlGenerator framed={false} showHeader={false} />
+          <WorkbenchRuntimePairingUrlGenerator
+            showGeneratorForm={false}
+            framed={false}
+            showHeader={false}
+          />
         ) : (
           <RuntimePairingUrlGenerator
             framed={false}

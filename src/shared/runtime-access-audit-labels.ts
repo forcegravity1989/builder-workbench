@@ -1,4 +1,5 @@
 const EXACT_LABELS: Record<string, string> = {
+  'project.share': '访问共享项目',
   'connection.open': '建立共享连接',
   'connection.close': '断开共享连接',
   'connection.auth': '共享连接凭据无效',

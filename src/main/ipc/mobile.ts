@@ -1,3 +1,4 @@
+import type { ProjectEdit } from '../../shared/project-share'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
@@ -61,6 +62,9 @@ function toRuntimeAccessGrant(
     ...(effectiveRuntimeAccessMode(device) === 'team-read'
       ? { accessMode: 'team-read' as const }
       : { accessMode: 'full' as const }),
+    ...(device.projectDeviceHash
+      ? { projectFingerprint: device.projectDeviceHash.slice(0, 12) }
+      : {}),
     ...(device.teamBinding ? { teamBinding: device.teamBinding } : {}),
     ...(device.parentDeviceId !== undefined ? { parentDeviceId: device.parentDeviceId } : {}),
     ...(device.pairingEndpoint && device.parentDeviceId === undefined ? { canCopyLink: true } : {})
@@ -246,6 +250,14 @@ export function registerMobileHandlers(
     }
   })
 
+  ipc.handle('mobile:projectShare', (_event, edit: ProjectEdit) =>
+    rpcServer.projectShares.edit(edit, (id) => {
+      const row = rpcServer.getDeviceRegistry()?.getDevice(id)
+      return row?.teamBinding && row.projectDeviceHash && row.scope === 'runtime'
+        ? row.parentDeviceId
+        : undefined
+    })
+  )
   ipc.handle('mobile:listRuntimeAccessGrants', () => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
@@ -269,54 +281,8 @@ export function registerMobileHandlers(
     }
   })
 
-  // Switches one member between read-only and full access. The change applies to their next request
-  // and to terminals they already have open.
-  ipc.handle(
-    'mobile:setRuntimeAccessMode',
-    (_event, args: { deviceId: string; accessMode: RuntimeAccessMode }) => {
-      const registry = rpcServer.getDeviceRegistry()
-      const device = registry?.getDevice(args?.deviceId)
-      if (
-        !registry ||
-        !device ||
-        device.scope !== 'runtime' ||
-        (args.accessMode !== 'full' && args.accessMode !== 'team-read')
-      ) {
-        return { accessMode: null }
-      }
-      const current = effectiveRuntimeAccessMode(device)
-      if (current === args.accessMode) {
-        return { accessMode: current }
-      }
-      // Full access is only given to someone who is connected right now, so the host sees who it is
-      // handing it to; going back to read-only needs a team record to return to.
-      const changed =
-        args.accessMode === 'full'
-          ? device.parentDeviceId !== undefined &&
-            rpcServer.getMobileSocketWiring?.()?.isDeviceConnected(device.deviceId) === true &&
-            registry.setAccessMode(device.deviceId, 'full')
-          : device.teamBinding !== undefined &&
-            registry.setAccessMode(device.deviceId, 'team-read', device.teamBinding)
-      if (!changed) {
-        return { accessMode: current }
-      }
-      rpcServer.getRuntimeAccessAudit?.()?.record({
-        at: Date.now(),
-        deviceId: device.deviceId,
-        deviceName: device.name,
-        accessMode: args.accessMode,
-        ...(device.teamBinding
-          ? {
-              teamGroupId: device.teamBinding.teamGroupId,
-              memberId: device.teamBinding.memberId
-            }
-          : undefined),
-        method: args.accessMode === 'full' ? 'access.grant.full' : 'access.restore.readonly',
-        result: 'allowed'
-      })
-      return { accessMode: args.accessMode }
-    }
-  )
+  // Legacy clients must never restore team-wide host access.
+  ipc.handle('mobile:setRuntimeAccessMode', () => ({ accessMode: null }))
 
   ipc.handle(
     'mobile:listRuntimeAccessAudit',

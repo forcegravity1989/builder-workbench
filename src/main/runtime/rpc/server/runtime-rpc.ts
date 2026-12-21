@@ -88,6 +88,7 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   }
 
   async stop(): Promise<void> {
+    this.projectShares.stop()
     this.stopFollowingSharing()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true

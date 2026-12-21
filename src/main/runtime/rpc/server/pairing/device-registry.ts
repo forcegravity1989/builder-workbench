@@ -6,7 +6,7 @@ import type {
 } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeHostDescriptor } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { RemoteRuntimeCallerIdentity } from '../../../../../shared/remote-runtime-caller-identity'
-import { stripPlaintextTokensForDisk } from './device-token-hash'
+import { hashPairingToken, stripPlaintextTokensForDisk } from './device-token-hash'
 import { mintTokenDevice } from './device-credential'
 import { planDeviceKeyFork } from './device-key-fork'
 import {
@@ -256,12 +256,16 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     }
     const teamGroupId = parent.teamBinding.teamGroupId
     const memberId = identity.memberId.toLowerCase()
+    const projectDeviceHash = identity.projectDeviceToken
+      ? hashPairingToken(identity.projectDeviceToken)
+      : undefined
     try {
       this.adoptExternalEdits({ fresh: true })
       const existing = this.devices.find(
         (row) =>
           row.scope === 'runtime' &&
-          row.parentDeviceId !== undefined &&
+          row.parentDeviceId === parent.deviceId &&
+          row.projectDeviceHash === projectDeviceHash &&
           row.teamBinding?.teamGroupId === teamGroupId &&
           row.teamBinding.memberId.toLowerCase() === memberId
       )
@@ -295,7 +299,12 @@ export class DeviceRegistry extends DeviceRegistrySightings {
           avatar: identity.avatar
         }
       )
-      const member = { ...entry, parentDeviceId: parent.deviceId, lastSeenAt: Date.now() }
+      const member = {
+        ...entry,
+        projectDeviceHash,
+        parentDeviceId: parent.deviceId,
+        lastSeenAt: Date.now()
+      }
       this.devices = this.save([...this.devices, member])
       return this.getDevice(member.deviceId) ?? parent
     } catch {

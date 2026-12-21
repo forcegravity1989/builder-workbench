@@ -157,7 +157,7 @@ function createLegacyHandshake(args: PairedE2EEClientHandshakeArgs): PairedE2EEC
         serializeJson({
           type: 'e2ee_auth',
           deviceToken: credential.deviceToken,
-          ...(credential.teamLink ? remoteRuntimeAuthCallerFields() : {}),
+          ...(credential.teamLink ? remoteRuntimeAuthCallerFields(args.hostPublicKeyB64) : {}),
           ...(options?.clientCapabilities ? { clientCapabilities: options.clientCapabilities } : {})
         })
       )
@@ -209,7 +209,9 @@ function createV2Handshake(args: PairedE2EEClientHandshakeArgs): PairedE2EEClien
     return session.sealText(
       serializeJson({
         ...pairedE2EEV2TokenAuth(transcriptHashB64, credential.deviceToken),
-        ...(credential.teamLink && args.v2TokenCapabilities ? remoteRuntimeAuthCallerFields() : {}),
+        ...(credential.teamLink && args.v2TokenCapabilities
+          ? remoteRuntimeAuthCallerFields(args.hostPublicKeyB64)
+          : {}),
         ...(capabilities && { clientCapabilities: capabilities }),
         ...(credential.teammateView && { teammateView: credential.teammateView })
       })

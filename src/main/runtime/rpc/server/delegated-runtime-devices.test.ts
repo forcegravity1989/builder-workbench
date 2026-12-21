@@ -5,7 +5,8 @@ import '../dispatch/testing/unused-default-rpc-methods.test-fixture'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { onTestFinished, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { callerScopeOf } from './pairing/device-principal'
 import { droppedDelegatedPhones } from './pairing/delegated-mobile-devices'
@@ -28,8 +29,12 @@ const client = {
 const phone = { phoneKey: 'phone-on-windows', name: 'Pixel via Windows' }
 
 function wslHost() {
+  const runtime = new OrcaRuntimeService()
+  const db = new OrchestrationDb(':memory:')
+  runtime.setOrchestrationDb(db)
+  onTestFinished(() => db.close())
   const server = new OrcaRuntimeRpcServer({
-    runtime: new OrcaRuntimeService(),
+    runtime,
     methods: [],
     userDataPath: mkdtempSync(join(tmpdir(), 'delegated-runtime-devices-'))
   })
@@ -157,4 +162,21 @@ describe('a relayed desktop/web client on the WSL host', () => {
     ).toEqual([tab.deviceId])
     expect(registry.listDevices().filter((d) => d.parentDeviceId !== undefined)).toEqual([])
   })
+})
+
+it('keeps distinct devices separate even when they declare the same member on a team link', () => {
+  const { registry } = wslHost()
+  const link = registry.addDevice('team', 'runtime', 'network', [], {
+    accessMode: 'team-read',
+    teamBinding: { teamGroupId: 'g', memberId: 'owner' }
+  })
+  const member = { name: 'Alice', memberId: 'a' }
+  const alice = { ...member, projectDeviceToken: 'a'.repeat(64) }
+  const granted = registry.resolveMemberDevice(link, alice)
+  expect(granted.projectDeviceHash).toHaveLength(64)
+  expect(registry.resolveMemberDevice(link, alice).deviceId).toBe(granted.deviceId)
+  expect(registry.resolveMemberDevice(link, member).deviceId).not.toBe(granted.deviceId)
+  expect(
+    registry.resolveMemberDevice(link, { ...member, projectDeviceToken: 'b'.repeat(64) }).deviceId
+  ).not.toBe(granted.deviceId)
 })

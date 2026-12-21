@@ -62,7 +62,9 @@ import { AuthenticatedSourceRecorder } from './network-source-policy-store'
 import type { ServeNetworkSourceOptions } from './serve-network-source-policy'
 import type { WebSocketSourceGuard } from '../transports/websocket/source-admission/ws-network-source-guard'
 
+import { ProjectShares } from '../../project-share/project-shares'
 export class RuntimeRpcState {
+  readonly projectShares: ProjectShares
   private readonly runtimeAccessAudit: RuntimeAccessAudit
 
   getRuntimeAccessAudit(): RuntimeAccessAudit {
@@ -200,6 +202,7 @@ export class RuntimeRpcState {
       ...lazyGroups.flatMap((group) => group.streamingNames ?? [])
     ])
     this.userDataPath = userDataPath
+    this.projectShares = new ProjectShares(userDataPath)
     this.runtimeAccessAudit = new RuntimeAccessAudit(userDataPath)
     this.pid = pid
     this.platform = platform

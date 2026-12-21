@@ -9,6 +9,7 @@ import type {
 } from '../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { useRuntimePairingLinkRecall } from './use-runtime-pairing-link-recall'
 import { Label } from '../ui/label'
+import { ProjectSharing } from './ProjectSharing'
 import { RuntimeAccessGrantList } from './RuntimeAccessGrantList'
 import { RuntimeAccessAuditLog } from './RuntimeAccessAuditLog'
 import { translate } from '@/i18n/i18n'
@@ -53,7 +54,6 @@ export function RuntimePairingUrlGenerator({
   const [isLoadingAccessGrants, setIsLoadingAccessGrants] = useState(false)
   const [refreshingNetworkInterfaces, setRefreshingNetworkInterfaces] = useState(false)
   const [revokingGrantId, setRevokingGrantId] = useState<string | null>(null)
-  const [changingAccessGrantId, setChangingAccessGrantId] = useState<string | null>(null)
   const [runtimeAccessAudit, setRuntimeAccessAudit] = useState<RuntimeAccessAuditEntry[]>([])
   const [isLoadingAudit, setIsLoadingAudit] = useState(false)
   const [auditResult, setAuditResult] = useState<RuntimeAccessAuditResult | 'all'>('all')
@@ -384,57 +384,6 @@ export function RuntimePairingUrlGenerator({
     }
   }
 
-  const changeRuntimeAccessMode = async (
-    grant: RuntimeAccessGrant,
-    accessMode: 'team-read' | 'full'
-  ): Promise<void> => {
-    setChangingAccessGrantId(grant.deviceId)
-    try {
-      const result = await window.api.mobile.setRuntimeAccessMode({
-        deviceId: grant.deviceId,
-        accessMode
-      })
-      await loadRuntimeAccessGrants()
-      if (!mountedRef.current) {
-        return
-      }
-      if (result.accessMode !== accessMode) {
-        toast.error(
-          translate(
-            'auto.components.settings.RuntimePairingUrlGenerator.accessModeChangeFailed',
-            'Failed to change access.'
-          )
-        )
-        return
-      }
-      toast.success(
-        accessMode === 'full'
-          ? translate(
-              'auto.components.settings.RuntimePairingUrlGenerator.fullAccessGranted',
-              'Full access granted.'
-            )
-          : translate(
-              'auto.components.settings.RuntimePairingUrlGenerator.readOnlyRestored',
-              'Read-only access restored.'
-            )
-      )
-    } catch (error) {
-      if (mountedRef.current) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : translate(
-                'auto.components.settings.RuntimePairingUrlGenerator.accessModeChangeFailed',
-                'Failed to change access.'
-              )
-        )
-      }
-    } finally {
-      if (mountedRef.current) {
-        setChangingAccessGrantId(null)
-      }
-    }
-  }
   const copyGeneratedUrl = async (target: 'web' | 'pairing', value: string): Promise<void> => {
     try {
       await window.api.ui.writeClipboardText(value)
@@ -578,17 +527,16 @@ export function RuntimePairingUrlGenerator({
         />
       ) : null}
 
+      <ProjectSharing grants={runtimeAccessGrants} />
       <RuntimeAccessGrantList
         className={sharedAccessClassName}
         grants={runtimeAccessGrants}
         currentGrantId={runtimePairingDeviceId}
         isLoading={isLoadingAccessGrants}
         revokingGrantId={revokingGrantId}
-        changingAccessGrantId={changingAccessGrantId}
         onRefresh={() => void loadRuntimeAccessGrants({ showToastOnError: true })}
         onRevoke={(grant) => void revokeRuntimeAccess(grant)}
         onCopyLink={(grant) => void copyGrantLink(grant)}
-        onChangeAccessMode={(grant, accessMode) => void changeRuntimeAccessMode(grant, accessMode)}
       />
       <RuntimeAccessAuditLog
         entries={runtimeAccessAudit}
