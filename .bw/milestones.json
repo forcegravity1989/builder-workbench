@@ -20,9 +20,116 @@
       "id": "74a8bc5e-298c-40c8-b050-3ebad98ddd9e",
       "date": "2026-11-30",
       "outcome": "在向外扩散之前，完成组内全员边用边修复的赋能"
+    },
+    {
+      "id": "4d31b80c-917e-44d6-bf9e-b99b8f0ec89a",
+      "date": "2026-12-19",
+      "outcome": "完成部门南京地域全员覆盖"
+    },
+    {
+      "id": "51fa48c6-73d6-4deb-97c5-4452b3d3f5be",
+      "date": "2026-12-27",
+      "outcome": "完成社区代码同步与评测工程能力构建"
+    },
+    {
+      "id": "76a8e976-c337-488b-842e-f4934ec71af6",
+      "date": "2026-12-30",
+      "outcome": "完成内源的推广计划制定与初步推广\n引新10人+"
     }
   ],
   "features": [
+    {
+      "id": "f21b53ac-43e1-4833-b480-884e55c5eaee",
+      "title": "Monica安全加强",
+      "owner": "",
+      "deliveries": [
+        {
+          "id": "32fc1253-e980-44c2-b45e-44c69a783924",
+          "phase": "Build",
+          "timeWindow": {
+            "start": "2026-12-21T00:00",
+            "end": "2026-12-27T00:00"
+          }
+        },
+        {
+          "id": "19ecf0eb-f36b-4e01-a59d-e71eebc1a422",
+          "phase": "Maintain",
+          "timeWindow": {
+            "start": "2026-12-28T00:00",
+            "end": "2027-01-02T00:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "85b39af4-107e-41b3-b18c-9816cf6d0974",
+      "title": "知识工程",
+      "owner": "cfdcfd;yinli",
+      "deliveries": [
+        {
+          "id": "a8e23697-28b2-4943-a091-ccaf678a5381",
+          "phase": "Build",
+          "timeWindow": {
+            "start": "2026-12-14T00:00",
+            "end": "2026-12-27T00:00"
+          }
+        },
+        {
+          "id": "7b63d3e1-2266-4351-b310-ea5188865898",
+          "phase": "Maintain",
+          "timeWindow": {
+            "start": "2026-12-28T00:00",
+            "end": "2027-01-02T00:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "9a58f4ee-ab74-4ab6-af13-a523e0a5fa72",
+      "title": "社区代码同步与评测工程",
+      "owner": "yuzhup",
+      "deliveries": [
+        {
+          "id": "9057d01d-b706-4a08-81cd-d7e3d874396d",
+          "phase": "Build",
+          "timeWindow": {
+            "start": "2026-12-14T00:00",
+            "end": "2026-12-27T00:00"
+          }
+        },
+        {
+          "id": "2626fc17-aee9-4492-bb38-6a8f9c8e45ba",
+          "phase": "Maintain",
+          "timeWindow": {
+            "start": "2026-12-28T00:00",
+            "end": "2027-01-02T00:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "07ed331b-6a5e-4727-a963-21788c45ea7b",
+      "title": "遥测与运营",
+      "owner": "yuzhup",
+      "deliveries": [
+        {
+          "id": "a5dbfb07-8871-443b-af7a-dd07ff55a255",
+          "phase": "Build",
+          "timeWindow": {
+            "start": "2026-11-30T00:00",
+            "end": "2026-12-05T00:00"
+          }
+        },
+        {
+          "id": "b8684bb0-f8a4-4383-8f93-984dff80f94d",
+          "phase": "Maintain",
+          "timeWindow": {
+            "start": "2026-12-07T00:00",
+            "end": "2026-12-27T00:00"
+          }
+        }
+      ]
+    },
     {
       "id": "0f97af1f-b228-4d78-9744-5f22c313e504",
       "title": "团队多人协作",
@@ -289,8 +396,36 @@
       }
     },
     {
+      "version": "v1.4.0",
+      "cycleId": "8beed59b-d55d-4a87-84b3-c224a5d4e24c",
+      "timeWindow": {
+        "start": "2026-12-07",
+        "end": "2026-12-11"
+      }
+    },
+    {
+      "version": "v1.5.0",
+      "cycleId": "00a4feba-a053-4864-b4e5-b70d5bfdf5ba",
+      "timeWindow": {
+        "start": "2026-12-14",
+        "end": "2026-12-18"
+      }
+    },
+    {
       "version": "v1.6.0",
-      "cycleId": "613a7e38-eae6-42c4-b7cb-315944afabce"
+      "cycleId": "613a7e38-eae6-42c4-b7cb-315944afabce",
+      "timeWindow": {
+        "start": "2026-12-21",
+        "end": "2026-12-26"
+      }
+    },
+    {
+      "version": "v1.7.0",
+      "cycleId": "13f2805c-0a7b-456c-a968-b28d00aa2226",
+      "timeWindow": {
+        "start": "2026-12-28",
+        "end": "2027-01-01"
+      }
     },
     {
       "version": "v0.4",
