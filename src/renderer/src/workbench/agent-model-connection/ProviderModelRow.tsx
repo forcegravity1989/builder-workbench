@@ -15,6 +15,9 @@ export function ProviderModelRow({
   endpoints,
   feedback,
   busy,
+  testing,
+  testActive,
+  modelLocked,
   onToggle,
   onTest,
   onRemove
@@ -23,6 +26,9 @@ export function ProviderModelRow({
   endpoints: ProviderEndpoint[]
   feedback: Record<string, ModelProtocolFeedback>
   busy: boolean
+  testing: boolean
+  testActive: boolean
+  modelLocked: boolean
   onToggle(protocol: ProviderProtocol): void
   onTest(): void
   onRemove(): void
@@ -30,28 +36,31 @@ export function ProviderModelRow({
   return (
     <div className="amc-stack amc-model-row" data-model={model.id}>
       <div className="amc-model-heading">
-        <strong className="amc-literal">{model.id}</strong>
+        <strong className="amc-model-id amc-literal">{model.id}</strong>
         <div className="amc-actions">
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={
-              busy ||
-              !endpoints.some(
-                (endpoint) => ProviderProbeSchema.shape.baseUrl.safeParse(endpoint.baseUrl).success
-              )
+              !testActive &&
+              (busy ||
+                testing ||
+                !endpoints.some(
+                  (endpoint) =>
+                    ProviderProbeSchema.shape.baseUrl.safeParse(endpoint.baseUrl).success
+                ))
             }
-            aria-label={`测试模型 ${model.id}`}
+            aria-label={`${testActive ? '停止测试' : '测试模型'} ${model.id}`}
             onClick={onTest}
           >
-            测试模型
+            {testActive ? '停止测试' : '测试模型'}
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            disabled={busy}
+            disabled={busy || modelLocked}
             aria-label={`移除模型 ${model.id}`}
             onClick={onRemove}
           >
@@ -89,7 +98,7 @@ export function ProviderModelRow({
                     data-enabled={enabled}
                     aria-pressed={enabled}
                     aria-label={`${PROTOCOL_NAME[endpoint.protocol]}，${enabled ? '已启用' : '未启用'}，${status}`}
-                    disabled={busy || !configured}
+                    disabled={busy || modelLocked || !configured}
                     onClick={() => onToggle(endpoint.protocol)}
                   >
                     <span

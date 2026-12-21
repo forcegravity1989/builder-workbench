@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useAppStore } from '@/store'
 import { botRefKey } from '@/lib/bot-hosts'
@@ -300,7 +301,15 @@ function BotActivityTab({
           <BotItemsFilterChips filter={filter} onFilter={setFilter} people={personPick} />
         ) : null}
         {list.read && shownRead.refreshFailed ? (
-          <BotItemsReadFailed stale onRetry={shownRead.retry} />
+          <BotItemsReadFailed stale timedOut={shownRead.timedOut} onRetry={shownRead.retry} />
+        ) : list.read && (list.scoped ? shownRead.refreshing : !items.landed && items.pending) ? (
+          <div
+            data-bot-items-refreshing=""
+            className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground"
+          >
+            <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden />
+            <span>{t('bots.items.refreshing', 'Refreshing items…')}</span>
+          </div>
         ) : null}
         {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
         <BotItemsSection

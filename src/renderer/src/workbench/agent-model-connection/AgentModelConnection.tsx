@@ -27,6 +27,7 @@ import {
   SettingField,
   type OperationFailure
 } from './model-connection-ui'
+import { ModelConnectionSkeleton } from './ModelConnectionSkeletons'
 import { ModelConnectionPreviewDialog, type PreviewTarget } from './ModelConnectionPreviewDialog'
 import { useAgentConnectionDraft, type AgentConnectionDraft } from './agent-connection-draft'
 import {
@@ -73,6 +74,7 @@ export function AgentModelConnection({
   const connectionSwitch = useRef<HTMLButtonElement>(null)
   const automaticWrite = useRef(false)
   const [saving, setSaving] = useState(false)
+  const [checkingInspection, setCheckingInspection] = useState(true)
   const [inspectionRead, setInspectionRead] = useState<{
     settings: GlobalSettings
     result: ModelConnectionInspection
@@ -87,13 +89,14 @@ export function AgentModelConnection({
   const clearNativeFailure = useCallback(() => setReadbackFailure(null), [])
   const readInspection = useCallback(async () => {
     const request = ++generation.current.value
-    setInspectionRead(null)
+    setCheckingInspection(true)
     const result = await modelConnectionCall((api) => api.inspect(agent))
     if (request === generation.current.value) {
       setInspectionRead({
         settings,
         result: result.ok ? result.value : { kind: 'unavailable', reason: 'unknown' }
       })
+      setCheckingInspection(false)
     }
   }, [agent, settings])
   const reread = useCallback(async (): Promise<void> => {
@@ -118,7 +121,9 @@ export function AgentModelConnection({
       stop()
     }
   }, [readInspection, reread])
-  const inspection = inspectionRead?.settings === settings ? inspectionRead.result : null
+  const inspectionLoading = checkingInspection || inspectionRead?.settings !== settings
+  const inspection = inspectionRead?.result ?? null
+  const showSkeleton = (phase === 'loading' && !data) || (inspectionLoading && !inspection)
   const ready = inspection?.kind === 'ready' ? inspection : null
   const active = data?.connections.find(
     (item) =>
@@ -131,6 +136,7 @@ export function AgentModelConnection({
   const pathChanged = Boolean(ready && active && active.path !== ready.path)
   const canApply =
     !!ready &&
+    !inspectionLoading &&
     phase === 'ready' &&
     (!issue || issue === 'credential') &&
     !readbackFailure &&
@@ -166,7 +172,12 @@ export function AgentModelConnection({
       !detailModels.some(({ value }) => value === state.mappings[id])
   )
   const canDisconnect =
-    !!ready && phase === 'ready' && issue !== 'unknown' && !readbackFailure && !pathChanged
+    !!ready &&
+    !inspectionLoading &&
+    phase === 'ready' &&
+    issue !== 'unknown' &&
+    !readbackFailure &&
+    !pathChanged
 
   function previewApply(opener: HTMLButtonElement): void {
     if (!selected || !selectedChoice || !canApply || invalidMappings) {
@@ -281,38 +292,43 @@ export function AgentModelConnection({
             模型接入
           </p>
           <div className="amc-actions ml-auto flex-nowrap">
-            <Switch
-              ref={connectionSwitch}
-              aria-label="模型接入"
-              checked={!!active}
-              disabled={
-                saving ||
-                !!previewTarget ||
-                (active ? !canDisconnect : !canApply || !selectedChoice || invalidMappings)
-              }
-              onCheckedChange={(checked) => {
-                const opener = connectionSwitch.current
-                if (!opener) {
-                  return
+            {showSkeleton ? (
+              <span aria-hidden="true" className="amc-skeleton h-4 w-7" />
+            ) : (
+              <Switch
+                ref={connectionSwitch}
+                aria-label="模型接入"
+                checked={!!active}
+                disabled={
+                  saving ||
+                  !!previewTarget ||
+                  (active ? !canDisconnect : !canApply || !selectedChoice || invalidMappings)
                 }
-                if (checked) {
-                  previewApply(opener)
-                } else if (active && canDisconnect) {
-                  setPreviewTarget({
-                    input: { agent, action: 'disconnect' },
-                    update: false,
-                    opener
-                  })
-                }
-              }}
-            />
+                onCheckedChange={(checked) => {
+                  const opener = connectionSwitch.current
+                  if (!opener) {
+                    return
+                  }
+                  if (checked) {
+                    previewApply(opener)
+                  } else if (active && canDisconnect) {
+                    setPreviewTarget({
+                      input: { agent, action: 'disconnect' },
+                      update: false,
+                      opener
+                    })
+                  }
+                }}
+              />
+            )}
           </div>
         </div>
-        {(ready?.path ?? active?.path) && (
+        {!showSkeleton && (ready?.path ?? active?.path) && (
           <AgentRowMeta>{ready?.path ?? active?.path}</AgentRowMeta>
         )}
       </div>
-      {ready && compatible.length > 0 && (
+      {showSkeleton && <ModelConnectionSkeleton />}
+      {!showSkeleton && ready && compatible.length > 0 && (
         <div className="amc-fields">
           <SettingField label="提供商" labelVariant="agent">
             {(id) => (
@@ -370,7 +386,7 @@ export function AgentModelConnection({
       {previewTarget && (
         <ModelConnectionPreviewDialog
           target={previewTarget}
-          allowApply={!!ready && !pathChanged}
+          allowApply={!!ready && !inspectionLoading && phase === 'ready' && !pathChanged}
           onClose={() => {
             if (previewTarget.update) {
               cache.update(null)

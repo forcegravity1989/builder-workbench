@@ -1,7 +1,7 @@
 'use strict'
 
 // Shared with prototype.js through the global lexical scope of classic scripts.
-let jianmuAccount = 'signed-out'
+let axodendronAccount = 'signed-out'
 
 window.amcBuiltIns = (() => {
   const builtInDefinitions = [
@@ -13,8 +13,9 @@ window.amcBuiltIns = (() => {
     'signed-out': '登录建木可自动获取密钥',
     expired: '建木登录已过期',
     unassigned: '当前账号未分配密钥',
+    pending: '正在读取 API 密钥…',
     failed: '无法获取密钥',
-    ready: '已从建木取得密钥'
+    ready: 'API 密钥不可用'
   }
 
   function autoFirst(models) {
@@ -23,13 +24,22 @@ window.amcBuiltIns = (() => {
   }
 
   function builtInCredential(id) {
-    if (jianmuAccount !== 'signed-in') {
-      return jianmuAccount === 'expired' ? 'expired' : 'signed-out'
+    if ($('fault').value === 'axodendron-unavailable') {
+      return 'failed'
     }
-    if (id === 'gts-agent' && $('fault').value === 'jianmu-no-slot') {
+    if (pendingManualKeys.has(id)) {
+      return 'pending'
+    }
+    if (axodendronAccount !== 'signed-in') {
+      return axodendronAccount === 'expired' ? 'expired' : 'signed-out'
+    }
+    if (id === 'gts-agent' && pendingGtsRead) {
+      return 'pending'
+    }
+    if (id === 'gts-agent' && $('fault').value === 'axodendron-no-slot') {
       return 'unassigned'
     }
-    if (id === 'gts-agent' && $('fault').value === 'jianmu-key') {
+    if (id === 'gts-agent' && $('fault').value === 'axodendron-key') {
       return 'failed'
     }
     return 'ready'
@@ -116,50 +126,51 @@ window.amcBuiltIns = (() => {
   }
 
   function accountIcon() {
-    const icon = node('span', '', 'jianmu-icon')
+    const icon = node('span', '', 'axodendron-icon')
     icon.setAttribute('aria-hidden', 'true')
     icon.innerHTML =
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5l8-3 8 3z"/><path d="m9 12 2 2 4-4"/></svg>'
     return icon
   }
 
-  function showJianmuLogin() {
-    $('jianmu-login').show()
+  function showAxodendronLogin() {
+    $('axodendron-login').show()
     notify('等待建木确认登录… 请在建木官方页面完成登录。', 0)
-    renderJianmu()
-    $('complete-jianmu-login').focus()
+    renderAxodendron()
+    $('complete-axodendron-login').focus()
   }
 
-  function finishJianmuLogin(message) {
-    $('jianmu-login').close()
-    renderJianmu()
-    $('jianmu-card').querySelector('button:not([aria-disabled])')?.focus()
+  function finishAxodendronLogin(message) {
+    $('axodendron-login').close()
+    renderAxodendron()
+    $('axodendron-card').querySelector('button:not([aria-disabled])')?.focus()
     notify(message)
   }
 
-  function renderJianmu() {
-    const card = $('jianmu-card')
-    const signedIn = jianmuAccount === 'signed-in'
+  function renderAxodendron() {
+    const card = $('axodendron-card')
+    const unconfirmed = $('fault').value === 'axodendron-unavailable'
+    const signedIn = axodendronAccount === 'signed-in' && !unconfirmed
     card.classList.toggle('group', !signedIn)
-    card.classList.toggle('jianmu-signed-in', signedIn)
+    card.classList.toggle('axodendron-signed-in', signedIn)
     card.replaceChildren()
     if (signedIn) {
-      const identity = node('div', '', 'group jianmu-identity')
-      const avatar = node('span', '演', 'jianmu-avatar')
+      const identity = node('div', '', 'group axodendron-identity')
+      const avatar = node('span', '演', 'axodendron-avatar')
       avatar.setAttribute('aria-hidden', 'true')
       identity.append(
         avatar,
         node('strong', '演示用户'),
-        node('span', '✓ 已登录', 'jianmu-signed-in-badge'),
-        button('退出登录', () => $('jianmu-logout').showModal(), 'ghost')
+        node('span', '✓ 已登录', 'axodendron-signed-in-badge'),
+        button('退出登录', () => $('axodendron-logout').showModal(), 'ghost')
       )
-      const shortcut = button('', () => $('jianmu-home').showModal(), 'ghost')
-      shortcut.className = 'group jianmu-shortcut'
-      const icon = node('span', '', 'jianmu-icon')
+      const shortcut = button('', () => $('axodendron-home').showModal(), 'ghost')
+      shortcut.className = 'group axodendron-shortcut'
+      const icon = node('span', '', 'axodendron-icon')
       icon.setAttribute('aria-hidden', 'true')
       icon.innerHTML =
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>'
-      const copy = node('span', '', 'jianmu-shortcut-copy')
+      const copy = node('span', '', 'axodendron-shortcut-copy')
       copy.append(
         node('strong', '打开建木首页'),
         node('span', 'ai.maas.gts.huawei.com · 在内置浏览器中使用此建木会话打开')
@@ -173,25 +184,34 @@ window.amcBuiltIns = (() => {
 
     card.append(
       accountIcon(),
-      node('h3', '登录建木'),
+      node('h3', unconfirmed ? '建木登录暂未确认' : '登录建木'),
       node('p', '登录建木以获取内置模型供应商的个人密钥。')
     )
     const actions = node('div', '', 'actions')
-    const reuse = node('button', '从系统浏览器复用登录', 'btn btn-primary jianmu-reuse')
+    const reuse = node('button', '从系统浏览器复用登录', 'btn btn-primary axodendron-reuse')
     reuse.type = 'button'
     reuse.setAttribute('aria-label', reuse.textContent)
     reuse.setAttribute('aria-disabled', 'true')
-    reuse.setAttribute('aria-describedby', 'jianmu-reuse-reason')
+    reuse.setAttribute('aria-describedby', 'axodendron-reuse-reason')
     const reason = node('span', '建木暂不支持从系统浏览器复用登录。请使用建木官方登录页。', 'tip')
-    reason.id = 'jianmu-reuse-reason'
+    reason.id = 'axodendron-reuse-reason'
     reason.setAttribute('role', 'tooltip')
     reuse.append(reason)
     actions.append(
       reuse,
-      $('jianmu-login').open
-        ? button('取消登录', () => finishJianmuLogin('已取消登录。'), 'ghost')
-        : button('打开建木登录页', showJianmuLogin, 'ghost')
+      $('axodendron-login').open
+        ? button('取消登录', () => finishAxodendronLogin('已取消登录。'), 'ghost')
+        : button('打开建木登录页', showAxodendronLogin, 'ghost')
     )
+    if (unconfirmed) {
+      actions.append(
+        button('重试', () => {
+          $('fault').value = ''
+          axodendronAccount = 'signed-in'
+          renderAxodendron()
+        })
+      )
+    }
     card.append(actions)
   }
 
@@ -201,12 +221,12 @@ window.amcBuiltIns = (() => {
     builtInDefinitions,
     credentialLabels,
     defaultBuiltIn,
-    finishJianmuLogin,
+    finishAxodendronLogin,
     fixtureBuiltInModels,
     listedProviders,
     providerIcon,
     providerOption,
-    renderJianmu,
+    renderAxodendron,
     updateAddProviderSelect
   }
 })()

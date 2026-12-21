@@ -18,6 +18,7 @@ import {
 } from '../../shared/bots/bot-items'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { IssueInfo, PRInfo } from '../../shared/github/pull-requests/pull-request-types'
+import { withTimeout, withTimeoutResult } from '../../shared/concurrency/promise-timeout-fallback'
 import type { BotItemLinkRecord } from './bot-items-schema'
 import type { BotWorkWorker } from './bot-work-types'
 import { workspaceReader, type BotWorkRuntime } from './bot-work-runtime'
@@ -61,6 +62,10 @@ const issuesByUrl = urlIndex<IssueInfo>((url) => url.toLowerCase())
 export type WorkerRead = LinkedWorkerState & { pr: BotItemPullRequest | null }
 
 const MAX_STALE_RETRIES = 2
+/** Bounds linked-worker state reads so slow/hung orchestration probes never stall bot item lists. */
+export const LINKED_WORKER_STATES_TIMEOUT_MS = 8_000
+/** Bounds per-worker PR lookup so a hung worktree/git probe degrades to null PR instead of stalling. */
+export const WORKER_PR_READ_TIMEOUT_MS = 2_000
 
 export class BotItemLinkJoin {
   private readonly states: LinkedWorkerStates
@@ -93,7 +98,15 @@ export class BotItemLinkJoin {
     let keep: () => void
     let stale: () => Promise<boolean>
     try {
-      ;({ states, keep, stale } = await this.states.readStates(unique, includeReports))
+      const statesResult = await withTimeoutResult(
+        this.states.readStates(unique, includeReports),
+        LINKED_WORKER_STATES_TIMEOUT_MS
+      )
+      if (!statesResult.ok) {
+        console.warn('[bots] items: could not read linked workers (failed or timed out)')
+        return reads
+      }
+      ;({ states, keep, stale } = statesResult.value)
     } catch (error) {
       // Orchestration unreadable: every link reads `unknown`, never success or failure.
       console.warn('[bots] items: could not read linked workers', error)
@@ -125,7 +138,10 @@ export class BotItemLinkJoin {
         reads.set(ref, { ...state, pr: await pr })
       })
     )
-    if ((await stale()) && attempt < MAX_STALE_RETRIES) {
+    if (
+      (await withTimeout(stale(), LINKED_WORKER_STATES_TIMEOUT_MS, false)) &&
+      attempt < MAX_STALE_RETRIES
+    ) {
       return this.readLinkedWorkers(refs, { pullRequests, openPrOnly, includeReports }, attempt + 1)
     }
     setImmediate(keep)
@@ -157,11 +173,15 @@ export class BotItemLinkJoin {
     if (worker.host !== 'local') {
       return { shown: false, reason: 'server' }
     }
-    const workspace = await readWorkspace(worker, {
-      prOnly: true,
-      openPrOnly,
-      skipGoneCheck: true
-    }).catch(() => null)
+    const workspace = await withTimeout(
+      readWorkspace(worker, {
+        prOnly: true,
+        openPrOnly,
+        skipGoneCheck: true
+      }),
+      WORKER_PR_READ_TIMEOUT_MS,
+      null
+    )
     const pr = workspace && workspace !== 'gone' ? workspace.pullRequest : null
     if (!pr) {
       return null

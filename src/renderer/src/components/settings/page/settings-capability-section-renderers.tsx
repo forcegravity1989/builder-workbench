@@ -112,16 +112,20 @@ export function renderAccountsSettingsSection(
     model.runtimeEnvironments
   )
   const withModelProviders =
-    model.settingsHostScope.target.kind === 'local' && showLocalModelConnections()
+    !wslHostDistro && model.settingsHostScope.target.kind === 'local' && showLocalModelConnections()
   return (
     <SettingsSection
       id="accounts"
-      hideHeader={model.settingsHostScope.available}
+      hideHeader={model.settingsHostScope.available && !withModelProviders}
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
-      description={t(
-        'auto.components.settings.Settings.21f09426ea',
-        'Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.'
-      )}
+      description={
+        model.settingsHostScope.available && withModelProviders
+          ? undefined
+          : t(
+              'auto.components.settings.Settings.21f09426ea',
+              'Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.'
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('accounts')}
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
@@ -145,9 +149,9 @@ export function renderAccountsSettingsSection(
       ) : (
         <>
           {withModelProviders && <ModelProvidersSettings />}
-          {withModelProviders && <ModelSubscriptionsHeading />}
           <AccountsPane
-            key={wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)}
+            key={getProviderAccountsOwnerKey(model.settingsHostScope.target)}
+            directoryHeader={withModelProviders ? ModelSubscriptionsHeading : undefined}
             nativeAccounts={model.nativeAccounts}
             onAccountLocationChange={model.releaseNativeAccounts}
             settings={model.settings}

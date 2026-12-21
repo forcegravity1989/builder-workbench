@@ -1,5 +1,6 @@
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { dshSessionIdFromFilePath } from '../../../../shared/dsh-session-log'
+import { isWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import { orcaDispatchTaskBodyOffset } from '../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import {
   decodeDshTranscriptEvent,
@@ -45,11 +46,31 @@ function lineBytesNeedDecode(line: Buffer): boolean {
   return RELEVANT_PREFIX_TYPES.some((marker) => head.includes(marker))
 }
 
+function isNativeWindowsDshCwd(cwd: string): boolean {
+  const path = cwd.replace(/\\/g, '/')
+  const normalized = path.replace(/^\/\/\?\/UNC\//i, '//').replace(/^\/\/\?\//, '')
+  if (/^[A-Za-z]:\//.test(normalized)) {
+    return true
+  }
+  // A UNC root needs both the server and share.
+  return /^\/\/[^/:*?"<>|]+\/[^/:*?"<>|]+(?:\/|$)/.test(normalized) && !isWslUncPath(normalized)
+}
+
 function buildDshResumeState(
   accumulator: SessionAccumulator,
-  initial: { sawHeader: boolean; unsupportedOrSubagent: boolean; lineIndex: number }
+  initial: {
+    sawHeader: boolean
+    headerId: string | null
+    headerCwd: string | null
+    conflictingHeader: boolean
+    unsupportedOrSubagent: boolean
+    lineIndex: number
+  }
 ): ResumableSessionParseState {
   let sawHeader = initial.sawHeader
+  let headerId = initial.headerId
+  let headerCwd = initial.headerCwd
+  let conflictingHeader = initial.conflictingHeader
   let unsupportedOrSubagent = initial.unsupportedOrSubagent
   let lineIndex = initial.lineIndex
 
@@ -62,11 +83,16 @@ function buildDshResumeState(
       return
     }
     if (event.kind === 'header') {
+      if (sawHeader && (headerId !== event.header.id || headerCwd !== event.header.cwd)) {
+        conflictingHeader = true
+      }
       sawHeader = true
       if (!isSupportedDshSessionVersion(event.header.version) || event.header.subagent) {
         unsupportedOrSubagent = true
         return
       }
+      headerId = event.header.id
+      headerCwd = event.header.cwd
       if (event.header.id) {
         accumulator.sessionId = event.header.id
       }
@@ -143,6 +169,9 @@ function buildDshResumeState(
     clone: () =>
       buildDshResumeState(cloneSessionAccumulator(accumulator), {
         sawHeader,
+        headerId,
+        headerCwd,
+        conflictingHeader,
         unsupportedOrSubagent,
         lineIndex
       }),
@@ -151,6 +180,17 @@ function buildDshResumeState(
     },
     finalize(platform, options) {
       if (!sawHeader || unsupportedOrSubagent) {
+        return null
+      }
+      if (
+        platform === 'win32' &&
+        !isWslUncPath(accumulator.filePath) &&
+        (conflictingHeader ||
+          !headerId ||
+          !/^[A-Za-z0-9][A-Za-z0-9._-]*(?: +[A-Za-z0-9._-]+)*$/.test(headerId) ||
+          !headerCwd ||
+          !isNativeWindowsDshCwd(headerCwd))
+      ) {
         return null
       }
       return finalizeSession(cloneSessionAccumulator(accumulator), platform, options)
@@ -165,6 +205,9 @@ export function createDshSessionResumeState(
   const sessionId = dshSessionIdFromFilePath(file.path)
   return buildDshResumeState(createAccumulator({ agent: 'dsh', file, sessionId, messages }), {
     sawHeader: false,
+    headerId: null,
+    headerCwd: null,
+    conflictingHeader: false,
     unsupportedOrSubagent: false,
     lineIndex: 0
   })
