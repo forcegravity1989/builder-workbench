@@ -6,7 +6,7 @@ type Push = (
   groupId: string | null,
   text: string,
   atList?: string[]
-) => string | null
+) => string | null | Promise<string | null>
 
 export function createWelinkPushServer(push: Push) {
   return createServer({ requestTimeout: 10000 }, async (req, res) => {
@@ -73,7 +73,7 @@ export function createWelinkPushServer(push: Push) {
       return finish(400, 'INVALID_MENTIONS')
     }
     try {
-      const error = push(assistant, groupId ?? null, text, atList)
+      const error = await push(assistant, groupId ?? null, text, atList)
       return error ? finish(409, error) : finish(200)
     } catch {
       return finish(500, 'SEND_FAILED')

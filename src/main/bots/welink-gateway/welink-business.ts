@@ -8,41 +8,74 @@ export function accounts(value: unknown): string[] | undefined {
   if (
     !Array.isArray(value) ||
     !value.length ||
-    !value.every((v) => typeof v === 'string' && /^[\w.-]{1,128}$/.test(v))
+    !value.every((v) => typeof v === 'string' && /^\w[\w.-]{0,127}$/.test(v))
   ) {
     return
   }
   return [...new Set<string>(value)]
 }
 
-// WeLink routes atList separately and leaves the visible message body unchanged.
-function visibleMentions(text: string, list?: string[]): string {
-  if (!list?.length) {
-    return text
-  }
-  const present = new Set([...text.matchAll(/(?:^|\s)@([\w.-]+)/g)].map((m) => m[1]))
-  const missing = list.filter((id) => !present.has(id))
-  return [...missing.map((id) => `@${id}`), text].join(' ')
-}
+export type Mentions = Map<string, string>
 
-export function outbound(text: string, atList?: string[]) {
-  const messageType = mediaType(text)
-  if (messageType === 'invalid') {
-    return
-  }
-  return {
-    body: messageType ? text : visibleMentions(text, atList),
-    business: { messageType, atList } as const
-  }
-}
-
-export function replyMessage(text: string, atList?: string[]) {
-  return (
-    outbound(text, atList) ?? {
-      body: visibleMentions('附件格式不支持，请将文件、视频分别发送。', atList),
-      business: { atList }
-    }
+export async function resolveMentions(ids: string[]): Promise<Mentions> {
+  const { withMemberProfiles } =
+    await import('../../workbench/team-collaboration/team-membership-client')
+  const members = await withMemberProfiles(
+    {},
+    ids.map((member_id) => ({ member_id, identity_source: 'welink-cli' }))
   )
+  const result: Mentions = new Map()
+  for (const member of members) {
+    const name = member.name?.trim()
+    if (name && name !== member.member_id && !/[\p{Cc}]|\/:um_begin/u.test(name)) {
+      result.set(member.member_id, name)
+    }
+  }
+  return result
+}
+
+// WeLink routes by account but leaves the visible message body unchanged.
+function visibleMentions(text: string, mentions: Mentions): string {
+  const body = text.replace(/(?<![\w.-])@([\w.-]*\w)(?![\w-]|\.\w)/g, (token, id: string) =>
+    mentions.has(id) ? `@${mentions.get(id)}` : token
+  )
+  const missing = [...mentions.values()].filter((name) => {
+    const escaped = name.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
+    return !new RegExp(`(?<![\\w.-])@${escaped}(?![\\w-]|\\.\\w)`).test(body)
+  })
+  return [...missing.map((name) => `@${name}`), body].join(' ')
+}
+
+export function outbound(text: string, mentions?: Mentions) {
+  const messageType = mediaType(text)
+  if (!mentions?.size) {
+    return messageType === 'invalid' ? undefined : { body: text, business: { messageType } }
+  }
+  if (messageType) {
+    const parts = [...text.matchAll(marker)]
+    if (parts.length !== 1 || !parts[0][0].endsWith(complete)) {
+      return
+    }
+    const body = parts[0][0]
+    const item = attachment(parts[0][1])
+    if (!item) {
+      return
+    }
+    const { kind } = item
+    const caption =
+      text.replace(body, '').trim() ||
+      (kind === 'PICTURE_MSG' ? '请查看图片' : kind === 'VIDEO_MSG' ? '请查看视频' : '请查看文件')
+    return {
+      body,
+      business: { messageType: kind },
+      followUp: { body: visibleMentions(caption, mentions), atList: [...mentions.keys()] }
+    }
+  }
+  return { body: visibleMentions(text, mentions), business: { atList: [...mentions.keys()] } }
+}
+
+export function replyMessage(text: string, mentions?: Mentions) {
+  return outbound(text, mentions) ?? outbound('附件格式不支持，请将文件、视频分别发送。', mentions)!
 }
 
 const marker = /\/:um_begin\{([\s\S]*?)(?:\}\/:um_end|$)/g
@@ -73,7 +106,9 @@ function attachment(raw: string) {
   return { link, code, size: Number(size), kind: types[kind] }
 }
 
-export function mediaType(text: string) {
+export function mediaType(
+  text: string
+): (typeof types)[keyof typeof types] | 'IMAGESPAN_MSG' | 'invalid' | undefined {
   const parts = [...text.matchAll(marker)]
   if (!parts.length) {
     return

@@ -18,7 +18,7 @@ metadata:
 
 1. 用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。
 2. 从本条提及账号排除来源行的 `assistantAccount`。归属不确定时，请提问人当次手工 @ 目标，按 group-history 核对该条的 `atAccountList`，用目标回帖的 `sender` 交叉核对。不能根据 creator、工号前缀或同名猜归属。目标退群、不唯一、无法排除自身或来自另一助手时停止转派。
-3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在纯文本中补齐可见的 @账号。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
+3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在正文补齐 @WeLink 显示名。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
 
 ## 附件
 
@@ -33,7 +33,7 @@ $tail = if ($kind -eq 'Video') { '|solidType:0|;;;' } else { '' }
 $message = '/:um_begin{' + $link + '|' + $kind + '|' + $file.Length + '|' + $file.Name + '|' + $seconds + '|' + $width + ';' + $height + ';' + $code + '|isOriginalImg:0;md5:' + $md5 + ';isCrossInstance:0' + $tail + '}/:um_end'
 ```
 
-图片和文件分别发送。需要可见的 @ 时，在说明文字中提及目标，附件标记保持原样。图文混排可以拼接正文和图片标记，但提交后要核对群记录，未出现时报告送达未确认。不要将文件、视频与文字或其他附件混排。接收端能打开才算附件可用。
+图片和文件分别发送。带提及时，把一个附件标记、说明文字和 $mentions 放进同一次请求。网关先发附件，再用本机 WeLink 查询同群刚发的消息 ID，单独发送引用该附件的 @显示名和说明。不要再手动发第二条。旧客户端可能不显示引用。无提及时可拼接正文和图片标记，文件和视频单独发送。接收端能打开才算附件可用。
 
 ## 在运行 Monica 的本机发送
 
@@ -53,6 +53,7 @@ Invoke-RestMethod -Method Post -Uri $uri -ContentType 'application/json; charset
 
 - 仅在返回 `success: true` 后说明已提交给 WeLink 网关及目标，不声称对方已收到。
 - 连接失败检查本机 Monica、端口占用和助手连接。ASSISTANT 错误检查助手名称、启用和在线状态。SESSION_NOT_FOUND 请先在目标会话与助手正常对话。AMBIGUOUS 表示目标不唯一，停止发送。
+- MENTION_NAME_UNKNOWN 表示未查到显示名，核对目标和本机 WeLink 登录状态。MEDIA_PENDING 表示相同附件仍待核对，本次未发，请先查看群记录。MEDIA_SUBMITTED_MENTION_UNCONFIRMED 表示附件已提交，提醒未确认，核对原群记录，勿重发附件。
 - 超时或 SEND_FAILED 时结果不确定，核对目标会话后再决定是否重试。失败时不得自动切换身份。
 
 ## 明确使用个人账号

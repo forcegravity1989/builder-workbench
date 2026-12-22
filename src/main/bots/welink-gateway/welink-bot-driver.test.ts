@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../shared/bot-types'
 import { removeTreeSync } from '../../../shared/file-write/windows-transient-lock-removal'
 import type { WelinkBotDriverDeps } from './welink-bot-driver'
+import { writeWelinkGroupParallel } from './welink-group-mode'
+import { attachmentId } from './welink-attachment-quote'
 import { context, mediaType, readAttachments, releaseAttachments } from './welink-business'
 import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
@@ -46,6 +48,8 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     sent = []
     sessionTexts = []
     deps = {
+      resolveNames: async (ids: string[]) =>
+        new Map(ids.map((id) => [id, id.startsWith('dig_') ? '助手' : '小张'])),
       getBot: () => ({ id: 'bot-1', paused: false }) as unknown as Bot,
       connection: {
         send: (frame: unknown) => sent.push(frame),
@@ -112,13 +116,25 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         '请总结刚才的讨论'
       ).prefix
     ).not.toContain('计划推迟')
-    expect(driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
-    expect(driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
-    expect(driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
-    expect(JSON.stringify(sent)).toContain('"content":"@dig_peer hi"')
+    expect(await driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
+    expect(await driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
+    expect(await driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
+    expect(JSON.stringify(sent)).toContain('"content":"@助手 hi"')
     expect(JSON.stringify(sent)).toContain('"atList":["dig_peer"]')
+    expect(
+      await driver.push('123', 'a@dig_peer.com @dig_peer2 @助手', ['dig_peer', 'a'])
+    ).toBeNull()
+    expect(JSON.stringify(sent)).toContain('"content":"@小张 a@dig_peer.com @dig_peer2 @助手"')
+    const before = sent.length
+    deps.resolveNames = async () => new Map()
+    expect(await driver.push('123', 'hi', ['unknown'])).toBe('MENTION_NAME_UNKNOWN')
+    expect(sent).toHaveLength(before)
+    writeWelinkGroupParallel('bot-1', true, folder)
+    await driver.handleInvoke(chatInvoke('/help', '123#dig_self'))
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('@提问人'))
+    expect(JSON.stringify(sent)).toContain('"atList":["user-1"]')
     await driver.handleInvoke({ ...msg, payload: { ...msg.payload, toolSessionId: 'tool-2' } })
-    expect(driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
+    expect(await driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
   })
 
   it('附件按顺序下载并清理，失败不泄露访问码', async () => {
@@ -134,7 +150,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       'invalid'
     ])
     await driver.handleInvoke(chatInvoke('hello', '123'))
-    expect(driver.push('123', file)).toBeNull()
+    expect(await driver.push('123', file)).toBeNull()
     expect(sent).toMatchObject([
       { event: { protocol: 'cloud', type: 'step.start' }, businessPushType: 'active_push' },
       {
@@ -150,6 +166,71 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       { type: 'tool_done' }
     ])
     const quoteMessageId = '9876543210987654321'
+    const group = '1234567890123456789'
+    const row = JSON.stringify({
+      sender: 'dig_self',
+      content: img,
+      serverSendTime: 100,
+      groupId: 'G',
+      msgId: 'I'
+    })
+      .replace('"G"', group)
+      .replace('"I"', quoteMessageId)
+    const history = (rows: string) =>
+      attachmentId(`{"respData":{"chatInfo":[${rows}]}}`, group, 'dig_self', img, 100)
+    expect(history(row)).toBe(quoteMessageId)
+    expect(history(`${row},${row}`)).toBeNull()
+    expect(history(row.replace(group, '123'))).toBeUndefined()
+    expect(history(row.replace('dig_self', 'dig_other'))).toBeUndefined()
+    expect(history(row.replace(':100,', ':99,'))).toBeUndefined()
+    await driver.handleInvoke(chatInvoke('hello', '123#dig_self'))
+    deps.findAttachment = async () => {
+      expect(await driver.push('123', img)).toBe('MEDIA_PENDING')
+      expect(await driver.push('123', img, ['a'])).toBe('MEDIA_PENDING')
+      return quoteMessageId
+    }
+    sent.length = 0
+    expect(await driver.push('123', `@dig_peer 读图${img}`, ['dig_peer'])).toBeNull()
+    expect(sent[1]).toMatchObject({
+      event: {
+        properties: {
+          content: img,
+          extParameters: { businessExtParam: { messageType: 'PICTURE_MSG' } }
+        }
+      }
+    })
+    expect(JSON.stringify(sent[1])).not.toContain('atList')
+    expect(sent[5]).toMatchObject({
+      event: {
+        properties: {
+          content: '@助手 读图',
+          extParameters: { businessExtParam: { quoteMessageId, atList: ['dig_peer'] } }
+        }
+      }
+    })
+    expect(await driver.push('123', img + file, ['a'])).toBe('INVALID_MEDIA')
+    expect(await driver.push('123', file.slice(0, -1), ['a'])).toBe('INVALID_MEDIA')
+    expect(sent).toHaveLength(8)
+    deps.findAttachment = async () => quoteMessageId
+    expect(await driver.push('123', `${file}请看表格`, ['a'])).toBeNull()
+    expect(sent[9]).toMatchObject({ event: { properties: { content: file } } })
+    expect(sent[13]).toMatchObject({
+      event: {
+        properties: {
+          content: '@小张 请看表格',
+          extParameters: { businessExtParam: { quoteMessageId, atList: ['a'] } }
+        }
+      }
+    })
+    deps.findAttachment = async () => undefined
+    expect(await driver.push('123', file, ['a'])).toBe('MEDIA_SUBMITTED_MENTION_UNCONFIRMED')
+    expect(sent).toHaveLength(20)
+    deps.findAttachment = async () => {
+      await driver.handleInvoke(chatInvoke('switch', '456#dig_self'))
+      return quoteMessageId
+    }
+    expect(await driver.push('123', img, ['a'])).toBe('MEDIA_SUBMITTED_MENTION_UNCONFIRMED')
+    expect(sent).toHaveLength(24)
     const frames = buildReplyFrames('tool-1', 'ok', { quoteMessageId }, 'trace')
     expect(
       frames.every(
@@ -187,6 +268,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     }
     await driver.handleInvoke(chatInvoke(file, '123'))
     expect(path).toBe('')
+    expect(JSON.stringify(sent)).toContain('机器人已暂停')
     deps.getBot = () => ({ ...bot, paused: false })
     let complete: (() => void) | undefined
     deps.watchTurns = async (shared) => ({
@@ -228,7 +310,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
 
   const replies = (): string => sent.map((frame) => JSON.stringify(frame)).join('\n')
 
-  it('升级后旧版已重置的私聊仍阻止误发给另一人', () => {
+  it('升级后旧版已重置的私聊仍阻止误发给另一人', async () => {
     const legacy = new WelinkConversationStore('bot-1', folder)
     const reset = {
       toolSessionId: 'tool-a',
@@ -248,20 +330,20 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       welinkSessionId: 'wl-b',
       serialSessionId: 'orca-b'
     })
-    expect(driver.push(null, 'private')).toBe('SESSION_AMBIGUOUS')
+    expect(await driver.push(null, 'private')).toBe('SESSION_AMBIGUOUS')
     expect(sent).toEqual([])
   })
 
   it('新建待识别会话不参与私聊推送目标选择', async () => {
     await driver.handleInvoke({ action: 'create_session', welinkSessionId: 'pending' })
-    expect(driver.push(null, 'private')).toBe('SESSION_NOT_FOUND')
+    expect(await driver.push(null, 'private')).toBe('SESSION_NOT_FOUND')
     await driver.handleInvoke(chatInvoke('hello'))
-    expect(driver.push(null, 'private')).toBeNull()
+    expect(await driver.push(null, 'private')).toBeNull()
   })
 
   it('重置模型上下文不会将另一条私聊误判为唯一推送目标', async () => {
     await driver.handleInvoke(chatInvoke('hello'))
-    expect(driver.push(null, '通知')).toBeNull()
+    expect(await driver.push(null, '通知')).toBeNull()
     const other = chatInvoke('hello')
     await driver.handleInvoke({
       ...other,
@@ -269,7 +351,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       payload: { ...other.payload, toolSessionId: 'tool-2' }
     })
     await driver.handleInvoke(chatInvoke('/new'))
-    expect(driver.push(null, '通知')).toBe('SESSION_AMBIGUOUS')
+    expect(await driver.push(null, '通知')).toBe('SESSION_AMBIGUOUS')
   })
 
   it('主动推送仅投递已建立的目标群，拒绝网页、空群号和错误目标', async () => {
@@ -307,7 +389,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         event: {
           type: 'text.done',
           properties: {
-            content: '@a @dig_demo hi',
+            content: '@小张 @助手 hi',
             extParameters: { businessExtParam: { atList: ['a', 'dig_demo'] } }
           }
         }

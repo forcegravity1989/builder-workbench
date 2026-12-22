@@ -3,14 +3,16 @@
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
+import { WelinkDelivery } from './welink-delivery'
+import type { findAttachment } from './welink-attachment-quote'
 import { COPY, isCommand, routeCommand } from './welink-commands'
 import {
   accounts,
   context,
-  outbound,
   readAttachments,
   releaseAttachments,
-  replyMessage
+  resolveMentions,
+  type Mentions
 } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
@@ -22,7 +24,7 @@ import type { StructuredAgentSessionHost } from '../../native-chat/agent-session
 import { groupAddress, type WelinkConversationStore } from './welink-conversation-map'
 import type { WelinkGatewayConnection, WelinkInvoke } from './welink-gateway-connection'
 import type { WelinkGroupMode } from './welink-group-mode'
-import { buildReplyFrames, buildSessionCreatedMessage } from './welink-protocol'
+import { buildSessionCreatedMessage } from './welink-protocol'
 
 const ASK_FALLBACK_POLL_MS = 2_000
 
@@ -32,6 +34,8 @@ const ASK_FALLBACK_POLL_MS = 2_000
 export const BOT_TURN_CONCURRENCY = 4
 
 export type WelinkBotDriverDeps = {
+  findAttachment?: typeof findAttachment
+  resolveNames?: typeof resolveMentions
   download?: (args: string[]) => Promise<void>
   quoteReplies?: boolean
   getBot: () => Bot | undefined
@@ -56,7 +60,7 @@ type ChatInput = {
 
 /** A message and the mode it starts in: routing, session titles
  *  and reply naming then agree for the whole turn, even if the owner switches while it runs. */
-export type ChatTurn = ChatInput & { mode: WelinkGroupMode }
+export type ChatTurn = ChatInput & { mode: WelinkGroupMode; names?: Promise<Mentions | undefined> }
 
 /** One sender's questions within one conversation, so two of theirs cannot each open a session.
  *  Commands ride their own lane: a question waiting for a free slot must not hold up the very cancel
@@ -86,7 +90,9 @@ export class WelinkBotDriver {
   private disposed = false
   private readonly attachmentDirs = new Set<string[]>()
 
-  constructor(private readonly deps: WelinkBotDriverDeps) {}
+  constructor(private readonly deps: WelinkBotDriverDeps) {
+    this.delivery = new WelinkDelivery(deps, this.turnsAbort.signal)
+  }
 
   /** Run a lane's work after whatever it already owes, so its sends stay in order. */
   private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -182,8 +188,20 @@ export class WelinkBotDriver {
       return
     }
     const { toolSessionId, welinkSessionId, groupId, sender, text, mode } = turn
+    const initialBot = this.deps.getBot()
+    turn.names = undefined
+    if (
+      initialBot &&
+      !initialBot.paused &&
+      mode.parallel &&
+      groupId &&
+      !sender.startsWith('dig_') &&
+      accounts([sender])
+    ) {
+      turn.names = (this.deps.resolveNames ?? resolveMentions)([sender]).catch(() => undefined)
+    }
     const { parallel } = mode
-    if (!this.deps.getBot()) {
+    if (!initialBot) {
       this.pushText(turn, COPY.unavailable)
       return
     }
@@ -488,32 +506,9 @@ export class WelinkBotDriver {
     }
   }
 
-  push(groupId: string | null, text: string, atList?: string[]): string | null {
-    const bot = this.deps.getBot()
-    if (!bot || bot.paused || this.disposed) {
-      return 'ASSISTANT_UNAVAILABLE'
-    }
-    if (this.deps.connection.currentStatus.state !== 'open') {
-      return 'ASSISTANT_NOT_CONNECTED'
-    }
-    const target = this.deps.conversations.resolvePushTarget(groupId)
-    if (typeof target === 'string') {
-      return target
-    }
-    const mentions = accounts(atList)
-    if (
-      atList &&
-      (!groupId || !mentions || mentions.includes(groupAddress(target.groupId).assistant ?? ''))
-    ) {
-      return 'INVALID_MENTIONS'
-    }
-    const message = outbound(text, mentions)
-    if (!message) {
-      return 'INVALID_MEDIA'
-    }
-    return this.sendText(target.toolSessionId, message.body, message.business)
-      ? null
-      : 'SEND_FAILED'
+  private readonly delivery: WelinkDelivery
+  push(groupId: string | null, text: string, atList?: string[]) {
+    return this.delivery.push(groupId, text, atList)
   }
 
   /** In a parallel group every reply names its sender: the group is one stream carrying several
@@ -523,32 +518,28 @@ export class WelinkBotDriver {
     if (this.disposed) {
       return
     }
-    const named =
-      turn.sender && turn.mode.parallel && turn.groupId && !turn.sender.startsWith('dig_')
-    const { body, business } = replyMessage(text, named ? accounts([turn.sender]) : undefined)
-    this.sendText(
-      turn.toolSessionId,
-      body,
-      {
-        ...business,
-        quoteMessageId: this.deps.quoteReplies ? turn.business.messageId : undefined
-      },
-      turn.traceId
-    )
-  }
-
-  private sendText(
-    toolSessionId: string,
-    text: string,
-    business: Parameters<typeof buildReplyFrames>[2],
-    replyTrace?: string
-  ): boolean {
-    return (
-      !this.disposed &&
-      buildReplyFrames(toolSessionId, text, business, replyTrace).every((frame) =>
-        this.deps.connection.send(frame)
-      )
-    )
+    if (turn.names) {
+      // Keep replies ordered without making cancellation wait for a contact lookup.
+      void this.enqueue(`reply:${laneKey(turn, turn.mode, isCommand(turn.text))}`, async () => {
+        const names = await turn.names
+        const bot = this.deps.getBot()
+        if (
+          this.disposed ||
+          !bot ||
+          bot.paused ||
+          this.deps.conversations.get(turn.toolSessionId)?.groupId !== turn.groupId
+        ) {
+          return
+        }
+        await this.delivery.postReply(
+          turn,
+          text,
+          names?.has(turn.sender) ? names : new Map([[turn.sender, '提问人']])
+        )
+      })
+    } else {
+      void this.delivery.postReply(turn, text)
+    }
   }
 
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */

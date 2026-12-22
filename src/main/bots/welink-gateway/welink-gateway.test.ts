@@ -148,6 +148,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   }
 
   const driver = new WelinkBotDriver({
+    resolveNames: async (ids) => new Map(ids.map((id) => [id, id])),
     getBot: () => bot,
     connection: {
       send: (message) => {
