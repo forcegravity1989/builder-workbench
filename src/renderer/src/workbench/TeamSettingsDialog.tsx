@@ -89,6 +89,7 @@ export function TeamSettingsDialog({
   const [switchFailed, setSwitchFailed] = useState(false)
   const reading = useRef(false)
   const mountedRef = useRef(true)
+  const openGenerationRef = useRef(0)
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
   const repos = useAppStore((state) => state.repos)
@@ -224,6 +225,7 @@ export function TeamSettingsDialog({
       return false
     }
     reading.current = true
+    const generationAtStart = openGenerationRef.current
     const hadVisibleDirectory = Boolean(directoryRef.current)
     const nextOp: WelinkOperation =
       operation === 'refresh'
@@ -299,7 +301,7 @@ export function TeamSettingsDialog({
           )
         }
       }
-      if (!mountedRef.current) {
+      if (!mountedRef.current || openGenerationRef.current !== generationAtStart) {
         return true
       }
       // Preserve an active local draft if background SWR revalidation finishes while user is typing.
@@ -322,7 +324,7 @@ export function TeamSettingsDialog({
       }
       return true
     } catch (cause) {
-      if (!mountedRef.current) {
+      if (!mountedRef.current || openGenerationRef.current !== generationAtStart) {
         return false
       }
       if (operation === 'switch') {
@@ -355,11 +357,14 @@ export function TeamSettingsDialog({
   }
 
   useEffect(() => {
+    openGenerationRef.current += 1
     if (!open) {
       return
     }
     if (binding) {
-      void loadDirectory(binding.groupId, binding.spaceId).then(syncLoadedTeamHosts)
+      // Opening settings only loads the selected team (0ms from Disk SWR when fresh);
+      // full multi-team host sync runs on startup, save, bind/switch, or manual host refresh.
+      void loadDirectory(binding.groupId, binding.spaceId)
     }
     // The loader is intentionally stable for this open-session bootstrap; rerunning
     // it for every renderer callback would issue duplicate OneBox reads.
