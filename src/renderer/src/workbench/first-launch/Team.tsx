@@ -123,6 +123,9 @@ export function Team({
       const sync = await syncTeamHosts().catch(() => {
         throw new LaunchError('团队已绑定，主机同步失败，请重新加载。')
       })
+      if (sync?.failedTeams) {
+        throw new LaunchError('团队已绑定，部分团队目录读取失败，请重新加载。')
+      }
       if (sync?.failed) {
         throw new LaunchError(`团队已绑定，${sync.failed} 台主机同步失败，请重新加载。`)
       }
