@@ -5,8 +5,11 @@ import type React from 'react'
 import { useAppStore } from '@/store'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { joinGitFilePath } from '@/lib/path'
-import { openFilePreviewToSide } from '@/lib/browser/documents/file-preview'
+import { toast } from 'sonner'
+import { openFileInBrowserTab, openFilePreviewToSide } from '@/lib/browser/documents/file-preview'
 import { openMarkdownPreviewToSide } from '@/lib/files/open/markdown-preview-to-side'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { previewOpensInSideTab } from '@/workbench/browser/open-entry-placement'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { GitBranchChangeEntry } from '../../../../../../shared/git/diff/git-diff-compare-types'
@@ -141,24 +144,56 @@ export function useCombinedDiffSectionActions({
       const state = useAppStore.getState()
       const placement = editorViewPlacement(state, file, viewStateScopeId)
       const sourceGroupId = placement.targetGroupId ?? activeGroupId ?? null
+      const openInSideTab = previewOpensInSideTab(state.settings)
       if (target === 'markdown-preview') {
-        openMarkdownPreviewToSide({
+        if (openInSideTab) {
+          openMarkdownPreviewToSide({
+            filePath,
+            relativePath: section.path,
+            worktreeId: file.worktreeId,
+            runtimeEnvironmentId: file.runtimeEnvironmentId,
+            placementWorkspaceId: placement.placementWorkspaceId,
+            sourceGroupId
+          })
+          return
+        }
+        state.openMarkdownPreview(
+          {
+            filePath,
+            relativePath: section.path,
+            worktreeId: file.worktreeId,
+            runtimeEnvironmentId:
+              file.runtimeEnvironmentId !== undefined
+                ? file.runtimeEnvironmentId
+                : runtimeEnvironmentIdOrLocalUnlessTwin(state, file.worktreeId),
+            language: 'markdown'
+          },
+          {
+            ...(sourceGroupId ? { targetGroupId: sourceGroupId } : {}),
+            placementWorkspaceId: placement.placementWorkspaceId
+          }
+        )
+        return
+      }
+      if (openInSideTab) {
+        openFilePreviewToSide({
+          language: detectLanguage(section.path),
           filePath,
-          relativePath: section.path,
           worktreeId: file.worktreeId,
-          runtimeEnvironmentId: file.runtimeEnvironmentId,
           placementWorkspaceId: placement.placementWorkspaceId,
           sourceGroupId
         })
         return
       }
-      openFilePreviewToSide({
-        language: detectLanguage(section.path),
+      const plan = openFileInBrowserTab({
         filePath,
         worktreeId: file.worktreeId,
         placementWorkspaceId: placement.placementWorkspaceId,
-        sourceGroupId
+        ...(sourceGroupId ? { targetGroupId: sourceGroupId } : {})
       })
+      if (plan.status === 'unsupported') {
+        toast.error(plan.message)
+      }
     },
     [activeGroupId, viewStateScopeId, file, canOpenWorkspaceFileBrowserForPath, isCommitMode]
   )

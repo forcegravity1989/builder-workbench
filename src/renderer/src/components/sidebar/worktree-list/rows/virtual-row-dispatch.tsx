@@ -142,6 +142,7 @@ export function renderWorktreeVirtualRow(
         ctx: ctx.header,
         row,
         vItem,
+        emphasizeProjectHierarchy: ctx.projection.emphasizeProjectHierarchy,
         isActiveStickyHeader: ctx.activeStickyRef.current.groupIndex === vItem.index,
         hasStickyHost: ctx.activeStickyRef.current.hostIndex !== null,
         stickyPush: ctx.activeStickyRef.current.groupPush,

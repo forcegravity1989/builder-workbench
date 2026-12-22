@@ -34,6 +34,23 @@ export const agentModelConnectionApi = {
     ipcRenderer.invoke('workbench:agent-model-connection:axodendron-cancel-sign-in'),
   axodendronSignOut: () =>
     ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-out'),
+  internalAccountLinkStatus: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:internal-account-link-status'),
+  internalAccountIdentityConflict: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:internal-account-identity-conflict'),
+  startInternalAccountLink: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:internal-account-link-start'),
+  cancelInternalAccountLink: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:internal-account-link-cancel'),
+  onInternalAccountLinkChanged: (listener) => {
+    const channel = 'workbench:agent-model-connection:internal-account-link-changed'
+    const handler = (_event: Electron.IpcRendererEvent, status: Parameters<typeof listener>[0]) =>
+      listener(status)
+    ipcRenderer.on(channel, handler)
+    return () => {
+      ipcRenderer.removeListener(channel, handler)
+    }
+  },
   addBuiltIn: (id) => ipcRenderer.invoke('workbench:agent-model-connection:add-built-in', id),
   saveBuiltIn: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:save-built-in', input),
