@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Issue #1238 验证报告 — Antigravity 代理瞬时 407 退避重试</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #59636e;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+    --green: #1a7f37;
+    --green-soft: #dafbe1;
+    --red: #cf222e;
+    --red-soft: #ffebe9;
+    --amber: #9a6700;
+    --amber-soft: #fff8c5;
+    --code-bg: #0d1117;
+    --code-text: #e6edf3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 24px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 26px 30px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .badge-green { background: #14532d; color: #86efac; border: 1px solid #22c55e55; }
+  .badge-blue { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f655; }
+  .badge-amber { background: #78350f; color: #fde68a; border: 1px solid #f59e0b55; }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .hero-sub {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 14px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .kpi-value.ok { color: var(--green); }
+  .kpi-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+  .card h2 {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fcfdff;
+    padding: 12px;
+  }
+  .svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .panel {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-head.before { background: var(--red-soft); color: var(--red); border-bottom: 1px solid #ffcecb; }
+  .panel-head.after { background: var(--green-soft); color: var(--green); border-bottom: 1px solid #aceebb; }
+  .panel-body {
+    padding: 14px;
+    background: #ffffff;
+  }
+  pre {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: auto;
+  }
+  .log-ok { color: #7ee787; }
+  .log-warn { color: #f2cc60; }
+  .log-err { color: #ff7b72; }
+  .log-info { color: #79c0ff; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid #eaeef2;
+    vertical-align: top;
+  }
+  th {
+    background: #f6f8fa;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pill-ok { background: var(--green-soft); color: var(--green); }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); }
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: #f0f7ff;
+    padding: 12px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- HERO -->
+  <section class="hero" id="section-overview">
+    <div class="hero-top">
+      <div class="badge-row">
+        <span class="badge badge-blue">Issue #1238</span>
+        <span class="badge badge-green">定向回归 87/87 PASS（4 文件）</span>
+        <span class="badge badge-green">CI 8/8 PASS · CLEAN</span>
+        <span class="badge badge-green">Typecheck 0 错</span>
+        <span class="badge badge-amber">无界面后端 / 协议级修复</span>
+      </div>
+    </div>
+    <h1>Antigravity 内网代理瞬时 407 全链路退避重试 — 方案与实测验证报告</h1>
+    <p class="hero-sub">
+      补齐 <code>AntigravityGzipRelay</code> 业务流上游与 <code>agy.exe</code> 直连代理（OAuth2 token 刷新及辅助域名）的 CONNECT 407 指数退避重试，并在重试耗尽时输出清晰中文错误提示。
+    </p>
+  </section>
+
+  <!-- KPI SUMMARY -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">覆盖链路</div>
+      <div class="kpi-value">2 / 2 全链路</div>
+      <div class="kpi-note">业务流 GzipRelay + OAuth2/辅助域名</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">退避等待（不含单次连接超时）</div>
+      <div class="kpi-value">4 次 · 15s 退避等待</div>
+      <div class="kpi-note">1s → 2s → 4s → 8s 退避间隔（另含单次 15s CONNECT 超时）</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">定向回归单测（4 文件，非全仓）</div>
+      <div class="kpi-value ok">87 / 87 通过</div>
+      <div class="kpi-note">含 12 个新增 407 退避/中止/生命周期用例</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">静态门禁</div>
+      <div class="kpi-value ok">全部通过</div>
+      <div class="kpi-note">0 新增 setInterval · max-lines 合规</div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE SVG -->
+  <section class="card" id="section-architecture">
+    <h2><span class="section-tag">架构总览</span> 双链路 CONNECT 407 退避重试架构（对齐 Codex #1079）</h2>
+    <div class="callout">
+      <strong>核心设计：</strong>抽取共享核心模块 <code>antigravity-proxy-connect-retry.ts</code>（纯 Node.js、无 Python 依赖、无 <code>setInterval</code>），同时服务于 <code>HttpsConnectProxyAgent</code>（业务流）与轻量本地 <code>AntigravityProxyRetryServer</code>（OAuth2 / 辅助域名）；<strong>仅在 CONNECT 隧道建立前重试，绝不重放已发出的业务数据</strong>；关闭 gzip relay（<code>MONICA_ANTIGRAVITY_GZIP_RELAY=0</code>）时仍自动注入 <code>HTTPS_PROXY</code>；<code>AntigravityGzipRelay</code> 保留原始 <code>combinedEnv</code> 直连公司代理，避免双跳循环；日志经 <code>redactProxyUrl</code> 凭据脱敏。
+    </div>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 1040 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Antigravity 双链路 407 退避重试架构图">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a" />
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+          </marker>
+        </defs>
+
+        <!-- Background zones -->
+        <rect x="14" y="14" width="180" height="392" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+        <text x="104" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">agy.exe 子进程 (Go)</text>
+
+        <rect x="218" y="14" width="460" height="392" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-dasharray="4 3"/>
+        <text x="448" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">Workbench Electron Main 进程（本机 127.0.0.1）</text>
+
+        <rect x="702" y="14" width="144" height="392" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-dasharray="4 3"/>
+        <text x="774" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">内网认证代理</text>
+
+        <rect x="868" y="14" width="158" height="392" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-dasharray="4 3"/>
+        <text x="947" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">Google 上游服务</text>
+
+        <!-- agy.exe boxes -->
+        <rect x="28" y="68" width="152" height="86" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+        <text x="104" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">业务流客户端</text>
+        <text x="104" y="112" text-anchor="middle" font-size="11" fill="#475569">--cloud_code_endpoint</text>
+        <text x="104" y="129" text-anchor="middle" font-size="10" fill="#64748b">NO_PROXY 含 127.0.0.1</text>
+
+        <rect x="28" y="218" width="152" height="96" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+        <text x="104" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">oauth2.Transport</text>
+        <text x="104" y="261" text-anchor="middle" font-size="11" fill="#475569">http.DefaultTransport</text>
+        <text x="104" y="279" text-anchor="middle" font-size="10" fill="#2563eb">HTTPS_PROXY=127.0.0.1:P2</text>
+        <text x="104" y="296" text-anchor="middle" font-size="10" fill="#64748b">OAuth2 刷新 / userinfo</text>
+
+        <!-- Path 1: GzipRelay + HttpsConnectProxyAgent -->
+        <rect x="236" y="64" width="194" height="94" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="333" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">AntigravityGzipRelay</text>
+        <text x="333" y="104" text-anchor="middle" font-size="10.5" fill="#475569">127.0.0.1:P1 · 增量 gzip / SSE</text>
+        <text x="333" y="122" text-anchor="middle" font-size="10.5" fill="#1d4ed8">HttpsConnectProxyAgent</text>
+        <text x="333" y="140" text-anchor="middle" font-size="10" fill="#64748b">持有原始 env（单跳不循环）</text>
+
+        <!-- Path 2: AntigravityProxyRetryServer -->
+        <rect x="236" y="218" width="194" height="96" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"/>
+        <text x="333" y="240" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">AntigravityProxyRetryServer</text>
+        <text x="333" y="258" text-anchor="middle" font-size="10.5" fill="#475569">127.0.0.1:P2 · 轻量 CONNECT 代理</text>
+        <text x="333" y="276" text-anchor="middle" font-size="10.5" fill="#166534">端到端 TLS 透传（零 MITM）</text>
+        <text x="333" y="294" text-anchor="middle" font-size="10" fill="#64748b">GzipRelay 关闭时仍自动生效</text>
+
+        <!-- Shared retry engine -->
+        <rect x="466" y="120" width="196" height="148" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="564" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#38bdf8">共享 407 退避重试内核</text>
+        <text x="564" y="163" text-anchor="middle" font-size="10.5" fill="#e2e8f0">openProxyConnectTunnelWithRetry</text>
+        <line x1="482" y1="174" x2="646" y2="174" stroke="#334155"/>
+        <text x="480" y="193" font-size="10.5" fill="#86efac">✓ 仅对 407 退避（403/502 立即透传）</text>
+        <text x="480" y="211" font-size="10.5" fill="#fde68a">✓ 1s → 2s → 4s → 8s（上限 4 次）</text>
+        <text x="480" y="229" font-size="10.5" fill="#93c5fd">✓ AbortSignal 秒级取消定时器</text>
+        <text x="480" y="247" font-size="10.5" fill="#cbd5e1">✓ 脱敏日志 · 无 setInterval</text>
+
+        <!-- Dialect error handler -->
+        <rect x="236" y="336" width="426" height="54" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+        <text x="449" y="357" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b91c1c">antigravity-dialect.ts / antigravity-executor-error.ts（耗尽兜底）</text>
+        <text x="449" y="376" text-anchor="middle" font-size="10.5" fill="#7f1d1d">识别 407 Proxy Authentication Required → 清晰中文提示 + Details 保留原始报错</text>
+
+        <!-- Corp proxy -->
+        <rect x="716" y="146" width="116" height="96" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+        <text x="774" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">公司代理</text>
+        <text x="774" y="191" text-anchor="middle" font-size="10" fill="#78350f">proxyuk.huawei.com</text>
+        <text x="774" y="209" text-anchor="middle" font-size="10" fill="#b45309">netentsec</text>
+        <text x="774" y="227" text-anchor="middle" font-size="10" fill="#dc2626">偶发瞬时 407</text>
+
+        <!-- Google upstreams -->
+        <rect x="880" y="86" width="134" height="72" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+        <text x="947" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">Cloud Code API</text>
+        <text x="947" y="130" text-anchor="middle" font-size="9.5" fill="#475569">daily-cloudcode-pa</text>
+        <text x="947" y="145" text-anchor="middle" font-size="9.5" fill="#475569">.googleapis.com:443</text>
+
+        <rect x="880" y="228" width="134" height="72" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+        <text x="947" y="254" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">OAuth2 / 辅助 API</text>
+        <text x="947" y="272" text-anchor="middle" font-size="9.5" fill="#475569">oauth2.googleapis.com</text>
+        <text x="947" y="287" text-anchor="middle" font-size="9.5" fill="#475569">www.googleapis.com</text>
+
+        <!-- Arrows -->
+        <line x1="180" y1="111" x2="234" y2="111" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+        <line x1="180" y1="266" x2="234" y2="266" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <path d="M 430 111 L 448 111 L 448 164 L 464 164" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+        <path d="M 430 266 L 448 266 L 448 224 L 464 224" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <line x1="662" y1="194" x2="714" y2="194" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+        <path d="M 832 174 L 854 174 L 854 122 L 878 122" fill="none" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+        <path d="M 832 214 L 854 214 L 854 264 L 878 264" fill="none" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+      </svg>
+    </div>
+
+    <h3 style="margin:18px 0 10px; font-size:14px;">与 Codex #1079（PR #1086 / #1126）方案对照</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%">维度</th>
+          <th style="width:41%">Codex（<code>proxy_retry.py</code>）</th>
+          <th style="width:41%">Antigravity（本次 #1238）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>运行形态</strong></td>
+          <td>独立 Python 进程（<code>optimizer_service.py</code>）</td>
+          <td>Electron Main 内置纯 Node.js（零额外进程，随 <code>release()</code> 同步销毁）</td>
+        </tr>
+        <tr>
+          <td><strong>退避策略</strong></td>
+          <td>5s 起步指数翻倍至 60s，总预算 300s（配合前端持续重试提示条）</td>
+          <td>仅在 CONNECT 隧道建立前重试（不重放业务数据）；退避等待 1s → 2s → 4s → 8s（上限 4 次，累计退避等待 15s，<strong>不含每次 15s CONNECT 超时</strong>，不称总恢复预算）</td>
+        </tr>
+        <tr>
+          <td><strong>覆盖范围</strong></td>
+          <td>Codex 请求优化代理出口 CONNECT</td>
+          <td>业务流 <code>HttpsConnectProxyAgent</code> + <code>agy.exe</code> 直连代理（OAuth2 / userinfo）双链路</td>
+        </tr>
+        <tr>
+          <td><strong>取消与资源释放</strong></td>
+          <td><code>select.select</code> 监听下游 socket 关闭</td>
+          <td><code>AbortController</code> 联动 <code>req.destroy()</code> / <code>clientSocket.close</code> / <code>server.close()</code> 立即清定时器</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SEQUENCE SVG -->
+  <section class="card" id="section-sequence">
+    <h2><span class="section-tag">时序流程</span> 407 指数退避重试 vs 持续 407 快速失败时序图</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 1040 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="407 退避重试时序图">
+        <!-- Left half: Transient 407 Recovery -->
+        <rect x="10" y="10" width="500" height="295" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+        <text x="260" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">场景 A：内网代理瞬时 407（前 2 次 407 → 第 3 次 200 自动恢复）</text>
+
+        <rect x="28" y="50" width="94" height="28" rx="6" fill="#ffffff" stroke="#475569"/>
+        <text x="75" y="68" text-anchor="middle" font-size="11" font-weight="600">agy.exe</text>
+        <line x1="75" y1="78" x2="75" y2="288" stroke="#94a3b8" stroke-dasharray="4 3"/>
+
+        <rect x="196" y="50" width="128" height="28" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="260" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">407 重试内核</text>
+        <line x1="260" y1="78" x2="260" y2="288" stroke="#60a5fa" stroke-dasharray="4 3"/>
+
+        <rect x="394" y="50" width="98" height="28" rx="6" fill="#fef3c7" stroke="#d97706"/>
+        <text x="443" y="68" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">公司代理</text>
+        <line x1="443" y1="78" x2="443" y2="288" stroke="#f59e0b" stroke-dasharray="4 3"/>
+
+        <!-- Step 1 -->
+        <line x1="75" y1="100" x2="254" y2="100" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+        <text x="165" y="94" text-anchor="middle" font-size="10" fill="#1e3a8a">CONNECT oauth2:443</text>
+
+        <line x1="260" y1="112" x2="437" y2="112" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="350" y="107" text-anchor="middle" font-size="10" fill="#334155">Attempt 1/5: CONNECT</text>
+
+        <line x1="443" y1="130" x2="266" y2="130" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arrow)"/>
+        <text x="350" y="125" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626">407 Proxy Auth Required</text>
+
+        <rect x="198" y="138" width="124" height="20" rx="4" fill="#fef9c3" stroke="#eab308"/>
+        <text x="260" y="152" text-anchor="middle" font-size="9.5" font-weight="600" fill="#854d0e">退避等待 1s（可中止）</text>
+
+        <!-- Step 2 -->
+        <line x1="260" y1="172" x2="437" y2="172" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="350" y="167" text-anchor="middle" font-size="10" fill="#334155">Attempt 2/5: CONNECT</text>
+
+        <line x1="443" y1="190" x2="266" y2="190" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arrow)"/>
+        <text x="350" y="185" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626">407 Proxy Auth Required</text>
+
+        <rect x="198" y="198" width="124" height="20" rx="4" fill="#fef9c3" stroke="#eab308"/>
+        <text x="260" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#854d0e">退避等待 2s（可中止）</text>
+
+        <!-- Step 3 -->
+        <line x1="260" y1="234" x2="437" y2="234" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+        <text x="350" y="229" text-anchor="middle" font-size="10" font-weight="600" fill="#166534">Attempt 3/5: CONNECT</text>
+
+        <line x1="443" y1="252" x2="266" y2="252" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+        <text x="350" y="247" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">200 Connection Established</text>
+
+        <line x1="260" y1="274" x2="81" y2="274" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <text x="168" y="269" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">200 隧道建立 · 对话无感续跑</text>
+
+        <!-- Right half: Persistent 407 Fast Fail + Non-407 -->
+        <rect x="530" y="10" width="500" height="295" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+        <text x="780" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">场景 B：持续 407 耗尽退避 / 非 407 不误重试 / Abort 秒级释放</text>
+
+        <rect x="550" y="54" width="460" height="106" rx="8" fill="#ffffff" stroke="#fca5a5" stroke-width="1.4"/>
+        <text x="566" y="75" font-size="11.5" font-weight="700" fill="#b91c1c">1. 真实凭据失效（连续 5 次 407，不死循环）</text>
+        <text x="566" y="96" font-size="10.5" fill="#334155">Attempt 1 → 407 (等 1s) → Attempt 2 → 407 (等 2s) → Attempt 3 → 407 (等 4s)</text>
+        <text x="566" y="114" font-size="10.5" fill="#334155">→ Attempt 4 → 407 (等 8s) → Attempt 5/5 耗尽 → 抛出 ProxyConnect407Error</text>
+        <text x="566" y="135" font-size="10.5" font-weight="600" fill="#991b1b">→ Dialect 输出中文提示：「网络代理持续返回 407（需要代理认证），自动重试后仍未恢复…」</text>
+        <text x="566" y="151" font-size="10" fill="#64748b">Details 折叠区完整保留原始报错行，避免误导为本机 127.0.0.1 故障</text>
+
+        <rect x="550" y="172" width="460" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+        <text x="566" y="193" font-size="11.5" font-weight="700" fill="#0f172a">2. 非 407 代理拒绝（如 403 Forbidden / 502 Bad Gateway）</text>
+        <text x="566" y="213" font-size="10.5" fill="#475569">Attempt 1 收到非 407 → 零退避、立即原样返回状态码（attempts = 1，不误重试）</text>
+
+        <rect x="550" y="238" width="460" height="54" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+        <text x="566" y="259" font-size="11.5" font-weight="700" fill="#1e40af">3. 取消 / 断开 / 进程退出（AbortSignal 联动）</text>
+        <text x="566" y="279" font-size="10.5" fill="#475569">退避等待中收到 req.destroy() / clientSocket close / server.close() → 立即 clearTimeout 并释放句柄</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- BEFORE / AFTER REAL LOGS -->
+  <section class="card" id="section-before-after">
+    <h2><span class="section-tag">本地模拟实跑</span> 本地 TCP/HTTP Mock 代理 Before / After 行为与日志对照</h2>
+    <div class="callout">
+      <strong>实验口径说明：</strong>以下对照基于<strong>本地 TCP + HTTP CONNECT mock 代理服务器</strong>实跑，且为便于快速验证<strong>缩短了退避参数</strong>（场景 1/2 使用 <code>50ms / 100ms</code>，场景 3 使用 <code>30ms / 60ms / 120ms / 240ms</code>），<strong>并非公司内网代理（如 <code>proxyuk.huawei.com:8080</code>）生产实测</strong>。
+    </div>
+
+    <h3 style="margin:0 0 10px; font-size:14px;">1) 业务流（<code>daily-cloudcode-pa.googleapis.com:443</code>）命中瞬时 407（前 2 次 407 → 第 3 次 200）</h3>
+    <div class="compare-grid" style="margin-bottom:18px;">
+      <div class="panel">
+        <div class="panel-head before"><span>BEFORE（修复前：无退避重试）</span><span>1 次即中断</span></div>
+        <div class="panel-body">
+<pre><span class="log-err">[FAIL] attempts: 1</span>
+Error: Proxy CONNECT rejected with status 407 (Proxy Authentication Required)
+<span class="log-warn">[antigravity-proxy-retry] CONNECT daily-cloudcode-pa.googleapis.com:443 via http://127.0.0.1:54180 exhausted after 1/1 attempts with status 407</span>
+<span class="log-err">→ 上游直接返回 502，当次 streamGenerateContent 对话中断</span></pre>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head after"><span>AFTER（修复后：指数退避自动恢复）</span><span>第 3 次成功</span></div>
+        <div class="panel-body">
+<pre><span class="log-warn">+2ms [antigravity-proxy-retry] CONNECT daily-cloudcode-pa.googleapis.com:443 via http://127.0.0.1:54182 got 407 (attempt 1/5), retrying in 50ms</span>
+<span class="log-warn">+61ms [antigravity-proxy-retry] CONNECT daily-cloudcode-pa.googleapis.com:443 via http://127.0.0.1:54182 got 407 (attempt 2/5), retrying in 100ms</span>
+<span class="log-ok">+169ms [antigravity-proxy-retry] CONNECT daily-cloudcode-pa.googleapis.com:443 via http://127.0.0.1:54182 recovered on attempt 3/5</span>
+<span class="log-ok">[PASS] tunnel reply: "200 OK | POST /v1internal:streamGenerateContent?alt=sse"</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:0 0 10px; font-size:14px;">2) <code>agy.exe</code> 直连 OAuth2（<code>oauth2.googleapis.com:443</code>）瞬时 407 恢复 vs 持续 407 耗尽提示</h3>
+    <div class="compare-grid">
+      <div class="panel">
+        <div class="panel-head after"><span>OAuth2 瞬时 407 → 自动恢复（AntigravityProxyRetryServer）</span><span>HTTP 200</span></div>
+        <div class="panel-body">
+<pre><span class="log-info">localProxyUrl: http://127.0.0.1:54188 (注入 HTTPS_PROXY / https_proxy)</span>
+<span class="log-warn">+20ms [antigravity-proxy-retry] CONNECT oauth2.googleapis.com:443 via http://127.0.0.1:54187 got 407 (attempt 1/5), retrying in 50ms</span>
+<span class="log-warn">+74ms [antigravity-proxy-retry] CONNECT oauth2.googleapis.com:443 via http://127.0.0.1:54187 got 407 (attempt 2/5), retrying in 100ms</span>
+<span class="log-ok">+181ms [antigravity-proxy-retry] CONNECT oauth2.googleapis.com:443 via http://127.0.0.1:54187 recovered on attempt 3/5</span>
+<span class="log-ok">[PASS] clientStatusCode: 200 | reply: "200 OK | POST /token grant_type=refresh_token"</span></pre>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head before"><span>持续 407 耗尽退避 → 快速失败 + 中文错误提示</span><span>HTTP 407</span></div>
+        <div class="panel-body">
+<pre><span class="log-warn">+3ms   CONNECT oauth2.googleapis.com:443 got 407 (attempt 1/5), retrying in 30ms
++45ms  CONNECT oauth2.googleapis.com:443 got 407 (attempt 2/5), retrying in 60ms
++120ms CONNECT oauth2.googleapis.com:443 got 407 (attempt 3/5), retrying in 120ms
++246ms CONNECT oauth2.googleapis.com:443 got 407 (attempt 4/5), retrying in 240ms</span>
+<span class="log-err">+489ms CONNECT oauth2.googleapis.com:443 exhausted after 5/5 attempts with status 407</span>
+<span class="log-info">Dialect failureDetail:</span>
+<span class="log-ok">网络代理持续返回 407（需要代理认证），自动重试后仍未恢复。请检查系统/网络代理认证状态或稍后重试。</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEST & GATE SUMMARY -->
+  <section class="card" id="section-gates">
+    <h2><span class="section-tag">质量门禁</span> 单元测试与静态校验摘要</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28%">检查项</th>
+          <th style="width:14%">结果</th>
+          <th style="width:58%">实跑证据与覆盖说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>antigravity-proxy-connect-retry.test.ts</code></td>
+          <td><span class="pill pill-ok">12 / 12 PASS</span></td>
+          <td>覆盖瞬时 407 恢复、持续 407 耗尽快速失败、非 407（403）不重试、AbortSignal / <code>req.destroy()</code> / <code>server.close()</code> 秒级释放、GzipRelay 关闭时仍挂接代理重试、SOCKS5 跳过。</td>
+        </tr>
+        <tr>
+          <td><code>antigravity-gzip-relay.test.ts</code></td>
+          <td><span class="pill pill-ok">8 / 8 PASS</span></td>
+          <td>覆盖增量 gzip、SSE 零缓冲流式传输、路由分流、安全头校验、<code>NO_PROXY</code> 注入、图片载荷优化。</td>
+        </tr>
+        <tr>
+          <td><code>antigravity-executor-error.test.ts</code> + <code>antigravity-dialect.test.ts</code></td>
+          <td><span class="pill pill-ok">67 / 67 PASS</span></td>
+          <td>新增 Issue #1238 原报错行与 RPC 407 错误的中文 <code>failureDetail</code> + 原始 <code>failureFrame</code> 回归断言。</td>
+        </tr>
+        <tr>
+          <td><code>pnpm run typecheck</code></td>
+          <td><span class="pill pill-ok">0 ERRORS</span></td>
+          <td>5 个 tsconfig 项目共 57,345 个文件全量类型检查 0 错。</td>
+        </tr>
+        <tr>
+          <td><code>pnpm run check:code-quality:changed</code></td>
+          <td><span class="pill pill-ok">0 FINDINGS</span></td>
+          <td>8 个变更文件通过 ESLint / JS plugins / 类型断言规范 / type-aware / ast-grep 全套检查。</td>
+        </tr>
+        <tr>
+          <td><code>check:max-lines-ratchet</code> &amp; <code>check:recurring-timer-ratchet</code></td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td>单文件行数全部合规；未引入任何新 <code>setInterval</code>（grandfathered 92 不变）。</td>
+        </tr>
+        <tr>
+          <td><code>GitHub PR #1239 CI（head e4d3601d79）</code></td>
+          <td><span class="pill pill-ok">8 / 8 PASS</span></td>
+          <td>8 项检查全部通过且 <code>mergeStateStatus=CLEAN</code>。其中 <code>Workbench Electron PR E2E</code> 首跑（job <code>157550602667</code>）在 <code>w01-project-handoff.spec.ts:107</code> 等待空项目提示（<code>Add a project to get started</code> / <code>添加一个项目即可开始</code>）10 秒超时（3 测 2 过 1 败），仅对失败项执行一次 <code>--failed</code> 复跑后通过（job <code>157555137731</code>，2m57s）；<strong>未对照同版本 <code>main</code> 基线证明该超时与本 PR 无关</strong>。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:16px; margin-bottom:0; border-left-color:#9a6700; background:#fff8c5;">
+      <strong>未覆盖边界与证据范围声明：</strong>
+      1) <code>87/87</code> 为上述 4 个相关测试文件的<strong>定向回归</strong>，非全仓单测（全仓单测由 CI <code>Desktop tests and build</code> 执行）；
+      2) Before / After 对照使用本地 mock 代理与缩短退避参数，<strong>不是公司代理生产实测</strong>；
+      3) <strong>真实 <code>agy.exe</code> 进程 OAuth2 端到端链路</strong>与<strong>真实公司代理偶发 407 恢复</strong>尚未实测覆盖；
+      4) <code>1+2+4+8=15s</code> 仅为退避等待时长，不含每次 <code>connectTimeoutMs=15s</code> 的连接超时；
+      5) E2E 首跑空项目提示 10s 超时仅靠一次 <code>--failed</code> 复跑通过，无 <code>main</code> 基线对照证明无关。
+    </div>
+  </section>
+
+  <div class="footer">
+    Issue #1238 · 分支 <code>forcegravity1989/fix-issue-1238-agy-proxy-407-retry</code> · 离线单文件 HTML 验证报告（无外部资源依赖）
+  </div>
+</div>
+</body>
+</html>
