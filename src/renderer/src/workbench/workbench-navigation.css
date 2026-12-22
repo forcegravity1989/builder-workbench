@@ -13,13 +13,44 @@
   box-shadow: inset -1px 0 var(--worktree-sidebar-border);
 }
 
+.workbench-footer-viewport {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.workbench-footer-viewport[data-fade-left],
+.workbench-footer-viewport[data-fade-right] {
+  mask-image: linear-gradient(
+    to right,
+    var(--footer-left-edge, black),
+    black var(--footer-fade-width),
+    black calc(100% - var(--footer-fade-width)),
+    var(--footer-right-edge, black)
+  );
+}
+
+.workbench-footer-viewport[data-fade-left] {
+  --footer-left-edge: transparent;
+}
+
+.workbench-footer-viewport[data-fade-right] {
+  --footer-right-edge: transparent;
+}
+
 .workbench-navigation--footer {
   display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-wrap: wrap;
+  width: max-content;
   align-items: center;
   gap: 2px;
+  padding: 2px;
+}
+
+[data-workbench-rail-next-to-content] [data-workbench-rail] {
+  box-shadow: none;
 }
 
 .workbench-navigation__destinations,

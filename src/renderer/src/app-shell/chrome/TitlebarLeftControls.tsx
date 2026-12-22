@@ -109,6 +109,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
   const ownershipSnapshot = useWindowOwnershipSnapshot()
   const canGoBackWorktree = useAppStore((s) => canGoBackWorktreeHistory(s, ownershipSnapshot))
   const canGoForwardWorktree = useAppStore((s) => canGoForwardWorktreeHistory(s, ownershipSnapshot))
+  const showHistoryControls = useAppStore(shouldShowWorktreeHistoryControls)
   const leftSidebarShortcutLabel = useShortcutLabel('sidebar.left.toggle')
   const historyBackShortcutLabel = useShortcutLabel('worktree.history.back')
   const historyForwardShortcutLabel = useShortcutLabel('worktree.history.forward')
@@ -147,8 +148,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     leftTitlebarChromeLayout,
     isFullScreen,
     showSidebar,
-    showTitlebarAppName,
-    activeView
+    showTitlebarAppName
   } = layout
 
   return (
@@ -260,7 +260,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         )}
       </div>
       {/* Show shared workspace/page history wherever its shortcut is available. */}
-      {shouldShowWorktreeHistoryControls(activeView) && !isTabWindow() && (
+      {showHistoryControls && !isTabWindow() && (
         // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
         <div className="ml-auto mr-3 flex items-center pl-2">
           <Tooltip>

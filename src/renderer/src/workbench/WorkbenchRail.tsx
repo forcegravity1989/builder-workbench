@@ -21,7 +21,8 @@ import { isWorkspaceBoardAvailable } from '../../../shared/settings/workspace-bo
 import {
   activateListRailItem,
   isListRailItemActive,
-  navigateFromRail
+  navigateFromRail,
+  returnToTerminalView
 } from '@/components/app-rail/app-rail-navigation'
 import { setRailDestinationShown } from '@/components/app-rail/app-rail-destinations'
 import { useWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
@@ -36,8 +37,9 @@ import {
   openProjectWall,
   useProjectPage
 } from './project-page-state'
-import { useWorkbenchObjectContext } from './workbench-object-context'
+import { isWorkbenchObjectContext } from './workbench-object-context'
 import { WorkbenchNavigationButton } from './WorkbenchNavigationButton'
+import { WorkbenchFooterNavigation } from './WorkbenchFooterNavigation'
 import './workbench-navigation.css'
 
 type RailEntry = {
@@ -89,11 +91,10 @@ export function WorkbenchRail({
   const showAutomations = useAppStore((state) => state.settings?.showAutomationsButton !== false)
   const taskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)
   const openAutomationsPage = appStoreActions.openAutomationsPage
-  const setActiveView = appStoreActions.setActiveView
   const setSidebarBody = appStoreActions.setSidebarBody
   const setSidebarOpen = appStoreActions.setSidebarOpen
   const projectPage = useProjectPage()
-  const objectContext = useWorkbenchObjectContext()
+  const objectContext = useAppStore(isWorkbenchObjectContext)
 
   const leaveProjectPage =
     (navigate: () => void): (() => void) =>
@@ -103,13 +104,13 @@ export function WorkbenchRail({
     }
 
   const enterObjectContext = (): void => {
-    setSidebarOpen(true)
-    setSidebarBody('workspaces')
-    if (objectContext) {
-      return
-    }
-    closeProjectPage()
-    setActiveView('terminal')
+    navigateFromRail(() => {
+      if (!objectContext) {
+        returnToTerminalView(useAppStore)
+      }
+      setSidebarOpen(true)
+      setSidebarBody('workspaces')
+    })
   }
 
   const entries: RailEntry[] = [
@@ -168,61 +169,64 @@ export function WorkbenchRail({
   }
   const workspaceToolsShown = docked && listVisible && workspaceListInFront
   const tooltipSide = docked ? 'right' : 'top'
+  const navigation = (
+    <nav
+      aria-label="Monica 导航"
+      className={cn('workbench-navigation', `workbench-navigation--${placement}`)}
+      style={docked ? railStyle : undefined}
+      data-workbench-rail={docked ? '' : undefined}
+    >
+      <RailButton
+        tooltipSide={tooltipSide}
+        entry={{
+          id: 'project-wall',
+          label: '项目墙',
+          icon: LayoutGrid,
+          active: projectPage?.kind === 'wall',
+          onSelect: openProjectWall
+        }}
+      />
+      <div className="workbench-navigation__destinations">
+        <RailButton entry={entries[0]} tooltipSide={tooltipSide} />
+        {activityInbox ? (
+          <ActivityRailButton
+            active={activityActive}
+            expanded={activityActive ? sidebarOpen : undefined}
+            controls={activityActive && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined}
+            tabStop
+            onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
+          />
+        ) : null}
+        <RailButton entry={entries[1]} tooltipSide={tooltipSide} />
+        {showTasks ? (
+          <SidebarTaskNavButton
+            variant="workbench-rail"
+            active={activeView === 'tasks' && !taskScope?.version}
+            onBeforeNavigate={closeProjectPage}
+            tooltipSide={tooltipSide}
+          />
+        ) : null}
+        {showAutomations ? <RailButton entry={entries[2]} tooltipSide={tooltipSide} /> : null}
+        <RailButton entry={entries[3]} tooltipSide={tooltipSide} />
+        <AppRailCustomizeMenu rows={customizeRows} tabStop />
+      </div>
+      <div className="workbench-navigation__utilities">
+        {workspaceToolsShown ? (
+          <>
+            <RevealCurrentRailButton tabStop focusFallback={focusFallback} />
+            {workspaceBoardAvailable ? (
+              <WorkspaceBoardRailButton tabStop focusFallback={focusFallback} />
+            ) : null}
+          </>
+        ) : null}
+        <SshStatusSegment variant="rail" railTooltipSide={tooltipSide} />
+        <SidebarSettingsHelpMenu settingsButtonRef={settingsButtonRef} />
+      </div>
+    </nav>
+  )
   return (
     <TooltipProvider delayDuration={400}>
-      <nav
-        aria-label="Monica 导航"
-        className={cn('workbench-navigation', `workbench-navigation--${placement}`)}
-        style={docked ? railStyle : undefined}
-        data-workbench-rail={docked ? '' : undefined}
-      >
-        <RailButton
-          tooltipSide={tooltipSide}
-          entry={{
-            id: 'project-wall',
-            label: '项目墙',
-            icon: LayoutGrid,
-            active: projectPage?.kind === 'wall',
-            onSelect: openProjectWall
-          }}
-        />
-        <div className="workbench-navigation__destinations">
-          <RailButton entry={entries[0]} tooltipSide={tooltipSide} />
-          {activityInbox ? (
-            <ActivityRailButton
-              active={activityActive}
-              expanded={activityActive ? sidebarOpen : undefined}
-              controls={activityActive && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined}
-              tabStop
-              onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
-            />
-          ) : null}
-          <RailButton entry={entries[1]} tooltipSide={tooltipSide} />
-          {showTasks ? (
-            <SidebarTaskNavButton
-              variant="workbench-rail"
-              active={activeView === 'tasks' && !taskScope?.version}
-              onBeforeNavigate={closeProjectPage}
-              tooltipSide={tooltipSide}
-            />
-          ) : null}
-          {showAutomations ? <RailButton entry={entries[2]} tooltipSide={tooltipSide} /> : null}
-          <RailButton entry={entries[3]} tooltipSide={tooltipSide} />
-          <AppRailCustomizeMenu rows={customizeRows} tabStop />
-        </div>
-        <div className="workbench-navigation__utilities">
-          {workspaceToolsShown ? (
-            <>
-              <RevealCurrentRailButton tabStop focusFallback={focusFallback} />
-              {workspaceBoardAvailable ? (
-                <WorkspaceBoardRailButton tabStop focusFallback={focusFallback} />
-              ) : null}
-            </>
-          ) : null}
-          <SshStatusSegment variant="rail" railTooltipSide={tooltipSide} />
-          <SidebarSettingsHelpMenu settingsButtonRef={settingsButtonRef} />
-        </div>
-      </nav>
+      {docked ? navigation : <WorkbenchFooterNavigation>{navigation}</WorkbenchFooterNavigation>}
     </TooltipProvider>
   )
 }

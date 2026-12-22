@@ -1,8 +1,12 @@
 import { isMainWindow, isSetWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
-import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  isWorkbenchGlobalPage,
+  isWorkbenchObjectContext,
+  type WorkbenchViewState
+} from '@/workbench/workbench-object-context'
 
 /** Matches the right sidebar's side activity bar. */
 export const APP_RAIL_WIDTH = 40
@@ -53,19 +57,32 @@ export const APP_RAIL_DESTINATION_IDS = [
 ] as const
 export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
 
-type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
+type AppRailPageState = AppRailSettingsState & WorkbenchViewState
 
-/** A rail destination is open with the rail on: the page fills the width and the workspace list body collapses. */
+/** A rail destination fills the page while the saved workspace list stays collapsed. */
 export function selectRailPageHidesWorkspaceList(state: AppRailPageState): boolean {
   return (
-    !isWorkbenchShell() &&
     selectAppRailVisible(state) &&
-    APP_RAIL_DESTINATION_IDS.some((id) => id === state.activeView)
+    (isWorkbenchShell()
+      ? isWorkbenchGlobalPage(state)
+      : APP_RAIL_DESTINATION_IDS.some((id) => id === state.activeView))
   )
 }
 
-export const showsWorkspaceSidebarForView = (v: TopLevelView): boolean =>
-  v !== 'settings' && v !== 'activity' && v !== 'space'
+export function selectWorkspaceSidebarSupported(state: AppRailPageState): boolean {
+  if (isWorkbenchShell()) {
+    return (
+      isWorkbenchObjectContext(state) ||
+      selectRailPageHidesWorkspaceList(state) ||
+      (selectWorkbenchNavigationInSidebar(state) && state.activeView !== 'settings')
+    )
+  }
+  return (
+    state.activeView !== 'settings' &&
+    state.activeView !== 'activity' &&
+    state.activeView !== 'space'
+  )
+}
 
 /**
  * Whether the workspace list is shown. Only layout reads this; the saved `sidebarOpen` is never written for a rail
@@ -81,17 +98,6 @@ export function selectWorkspaceListOpen(
 export function selectLeftColumnWidth(
   state: AppRailPageState & Pick<UISlice, 'sidebarOpen' | 'sidebarWidth'>
 ): number {
-  const listShown = isWorkspaceSidebarVisible(state.activeView, state.sidebarOpen, state.settings)
+  const listShown = selectWorkspaceSidebarSupported(state) && selectWorkspaceListOpen(state)
   return selectAppRailWidth(state) + (listShown ? state.sidebarWidth : 0)
 }
-
-export const isWorkspaceSidebarVisible = (
-  activeView: TopLevelView,
-  sidebarOpen: boolean,
-  settings: AppRailSettingsState['settings']
-): boolean =>
-  sidebarOpen &&
-  (selectWorkbenchNavigationInSidebar({ settings })
-    ? activeView !== 'settings'
-    : showsWorkspaceSidebarForView(activeView)) &&
-  !selectRailPageHidesWorkspaceList({ activeView, settings })

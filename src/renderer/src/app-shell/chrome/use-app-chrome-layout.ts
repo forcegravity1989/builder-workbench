@@ -18,10 +18,8 @@ import {
   selectAppRailWidth,
   selectRailPageHidesWorkspaceList,
   selectWorkbenchNavigationInSidebar,
-  showsWorkspaceSidebarForView
+  selectWorkspaceSidebarSupported
 } from '../../components/app-rail/app-rail-layout'
-import { isWorkbenchShell } from '../../workbench/is-workbench-shell'
-import { useWorkbenchObjectContext } from '../../workbench/workbench-object-context'
 import {
   hasRequestedBackgroundTerminalWorktreeMount,
   subscribeBackgroundTerminalWorktreeMountRequests
@@ -43,8 +41,7 @@ export function useAppChromeLayout() {
   const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const isFullScreen = useAppStore((s) => s.isFullScreen)
-  const workbenchShell = isWorkbenchShell()
-  const showWorkbenchObjectPanel = useWorkbenchObjectContext()
+  const showSidebar = useAppStore(selectWorkspaceSidebarSupported)
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const {
     showTitlebarAppNameSetting,
@@ -115,10 +112,6 @@ export function useAppChromeLayout() {
   const creationLayoutActive = useAppStore(selectWorktreeCreationSurfaceShown)
   const workspaceChromeActive =
     activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
-  // Without the Monica rail, the same sidebar toggle recovers footer navigation on full-page destinations.
-  const showSidebar = workbenchShell
-    ? showWorkbenchObjectPanel || (workbenchNavigationInSidebar && activeView !== 'settings')
-    : showsWorkspaceSidebarForView(activeView)
   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
   const stackedSidebarOpen =
     !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen

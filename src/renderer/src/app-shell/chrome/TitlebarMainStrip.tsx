@@ -8,6 +8,7 @@ import { RightSidebarToggle } from './RightSidebarToggle'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import { hasCustomTitleBar } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 export function TitlebarMainStrip({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
@@ -25,7 +26,7 @@ export function TitlebarMainStrip({ layout }: { layout: AppChromeLayout }): Reac
 
   return (
     <>
-      {layout.activeView === 'activity' ? (
+      {layout.activeView === 'activity' && !isWorkbenchShell() ? (
         <ActivityTitlebarControls />
       ) : layout.creationLayoutActive ? null : (
         <div

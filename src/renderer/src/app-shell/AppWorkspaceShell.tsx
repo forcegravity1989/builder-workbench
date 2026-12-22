@@ -281,6 +281,11 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
+        data-workbench-rail-next-to-content={
+          workbenchShell && layout.appRailVisible && layout.showSidebar && !layout.sidebarOpen
+            ? ''
+            : undefined
+        }
         data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
         data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
         data-bot-window={layout.botWindowMode ? '' : undefined}
@@ -341,6 +346,15 @@ function AppWorkspaceContent(props: AppWorkspaceShellProps): React.JSX.Element {
               data-shell-card-inset-left={insetCardLeft ? '' : undefined}
               data-shell-card-below-header={cardBelowHeader ? '' : undefined}
               data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
+              data-workspace-board-right-sidebar={
+                workbenchShell &&
+                connectedToRightSidebar &&
+                layout.workspaceChromeActive &&
+                !cycle &&
+                !metricsBoard
+                  ? ''
+                  : undefined
+              }
               data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}

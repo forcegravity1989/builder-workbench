@@ -1,6 +1,10 @@
 import type { CodeHubTaskItem } from '../../../../../shared/codehub-tasks'
-import { type WorkbenchTaskScope, workbenchTaskScopeKey } from '../../../../../shared/workbench/task-scope'
+import {
+  type WorkbenchTaskScope,
+  workbenchTaskScopeKey
+} from '../../../../../shared/workbench/task-scope'
 import type { StateCreator } from 'zustand'
+import type { WorkbenchGlobalPage } from '@/workbench/project-page-location'
 import type { AppState } from '../../types'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { JiraIssue } from '../../../../../shared/jira/jira-types'
@@ -74,6 +78,7 @@ export type WorktreeNavHistoryViewEntry =
   | WorktreeNavHistorySimpleViewEntry
   | WorktreeNavHistoryTaskDetailEntry
   | WorktreeNavHistoryAutomationsPageEntry
+  | { kind: 'workbench-page'; page: WorkbenchGlobalPage }
 export type WorktreeNavHistoryEntry = (string & {}) | WorktreeNavHistoryViewEntry
 
 export type WorktreeNavHistorySlice = {
@@ -128,6 +133,11 @@ function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   if (typeof entry === 'string') {
     return isSimpleViewEntry(entry) ? `view:${entry}` : `worktree:${entry}`
   }
+  if (entry.kind === 'workbench-page') {
+    const { page } = entry
+    const source = page.kind === 'wall' ? null : page.options
+    return `view:workbench-page:${JSON.stringify([page.kind, source?.repoId, source?.hostId])}`
+  }
   if (entry.kind === 'automations-page') {
     return `view:automations-page:${automationsPageLocationKey(entry.location)}`
   }
@@ -135,7 +145,15 @@ function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
     const sourceScope = entry.sourceContext
       ? getTaskSourceCacheScope(entry.sourceContext)
       : 'legacy'
-    return ['view:task-detail:codehub', sourceScope, entry.task.host, entry.task.project, entry.task.repoId, entry.task.type, entry.task.iid].join(':')
+    return [
+      'view:task-detail:codehub',
+      sourceScope,
+      entry.task.host,
+      entry.task.project,
+      entry.task.repoId,
+      entry.task.type,
+      entry.task.iid
+    ].join(':')
   }
   if (entry.source === 'github') {
     const sourceScope =
@@ -143,7 +161,11 @@ function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
         ? getTaskSourceCacheScope(entry.sourceContext)
         : 'legacy'
     const taskScope = entry.workbenchTaskScope
-      ? JSON.stringify([workbenchTaskScopeKey(entry.workbenchTaskScope), entry.scopeRepoId, entry.workbenchTaskScope.homeHostId])
+      ? JSON.stringify([
+          workbenchTaskScopeKey(entry.workbenchTaskScope),
+          entry.scopeRepoId,
+          entry.workbenchTaskScope.homeHostId
+        ])
       : ''
     return `view:task-detail:github:${sourceScope}:${entry.workItem.repoId}:${entry.workItem.type}:${entry.workItem.number}:${entry.initialTab ?? 'conversation'}:${taskScope}`
   }
