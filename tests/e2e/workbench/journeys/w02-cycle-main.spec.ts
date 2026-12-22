@@ -121,6 +121,7 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   workbenchPage,
   seededRepoPath
 }, testInfo) => {
+  // Allow slow CI runners to create the bound worktrees, reload Electron, and read materials back from disk.
   test.setTimeout(900_000)
 
   // The workbench chrome is the readiness signal for the BW shell; the helper
