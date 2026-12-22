@@ -68,12 +68,21 @@ export function buildLineageRowProjection(
   statusLane = newCardStyle,
   // Compact lines (as under a bot) stack flush in normal flow, with no gaps between rows.
   // `v2`: Minimal (v2) cards, which have no leading status lane and wider inner padding.
-  { compactLine = false, v2 = false }: { compactLine?: boolean; v2?: boolean } = {}
+  {
+    compactLine = false,
+    v2 = false,
+    emphasizeProjectHierarchy = false
+  }: {
+    compactLine?: boolean
+    v2?: boolean
+    emphasizeProjectHierarchy?: boolean
+  } = {}
 ) {
   const rowGap = compactLine ? 0 : 6
   const frames: LineageRowFrame[] = []
   const stack: number[] = []
   const isGrouped = groupBy !== 'none'
+  const showProjectHierarchy = groupBy === 'repo' && emphasizeProjectHierarchy
   let hasNestedLineage = false
   let hasCollapsedLineage = false
   for (let index = 0; index < rows.length; index += 1) {
@@ -139,11 +148,11 @@ export function buildLineageRowProjection(
     }
     // Monica: folder lanes use a different section key. Inherit the root style and indent once.
     const projectChild =
-      parent !== null
+      showProjectHierarchy &&
+      (parent !== null
         ? frames[parent].projectChild
-        : groupBy === 'repo' &&
-          isWorkspace &&
-          (row.type === 'folder-workspace' || isProjectSectionGroupKey(row.sectionKey))
+        : isWorkspace &&
+          (row.type === 'folder-workspace' || isProjectSectionGroupKey(row.sectionKey)))
     if (projectChild && parent === null) {
       // Align the default status dot with the project label across the 2px title gap.
       contentIndent += LEGACY_STATUS_LANE_CENTER + 2
@@ -216,6 +225,7 @@ export function buildLineageRowProjection(
   const hasAnyLineageFamily = hasNestedLineage || hasCollapsedLineage
   return {
     frames,
+    emphasizeProjectHierarchy: showProjectHierarchy,
     hasAnyLineageFamily,
     get occurrencesByIdentity(): Map<string, number[]> {
       if (!cachedOccurrencesByIdentity) {
@@ -314,6 +324,7 @@ export function useLineageRowProjection({
   groupBy,
   newCardStyle,
   newCardStyleV2 = false,
+  emphasizeProjectHierarchy = false,
   activeWorktreeId,
   activeWorkspaceExecutionHostId
 }: {
@@ -321,6 +332,7 @@ export function useLineageRowProjection({
   groupBy: WorktreeGroupBy
   newCardStyle: boolean
   newCardStyleV2?: boolean
+  emphasizeProjectHierarchy?: boolean
   activeWorktreeId: string | null
   activeWorkspaceExecutionHostId: ExecutionHostId | null
 }) {
@@ -329,8 +341,11 @@ export function useLineageRowProjection({
   )
   const projection = useMemo(
     () =>
-      buildLineageRowProjection(rows, groupBy, newCardStyle, statusLane, { v2: newCardStyleV2 }),
-    [rows, groupBy, newCardStyle, statusLane, newCardStyleV2]
+      buildLineageRowProjection(rows, groupBy, newCardStyle, statusLane, {
+        v2: newCardStyleV2,
+        emphasizeProjectHierarchy
+      }),
+    [rows, groupBy, newCardStyle, statusLane, newCardStyleV2, emphasizeProjectHierarchy]
   )
   const firstHeaderIndex = useMemo(
     () => rows.findIndex((row) => row.type === 'header' || row.type === 'host-header'),

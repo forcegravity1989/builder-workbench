@@ -31,6 +31,7 @@ import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system
 import {
   getSidebarEntries,
   getLeftSidebarAppearanceEntry,
+  getWorkbenchProjectHierarchyEntry,
   getWorkspaceCardLayoutEntry
 } from './appearance-sidebar-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
@@ -96,6 +97,7 @@ export function AppearancePane({
   const worktreeCardStyleEntry = isWorktreeCardStyleInSettings(settings)
     ? getWorktreeCardStyleEntry()
     : undefined
+  const projectHierarchyEntry = getWorkbenchProjectHierarchyEntry()
   const hasPluginIconThemes = usePluginIconThemeStore((state) => state.entries.length > 0)
 
   useLayoutEffect(() => {
@@ -154,6 +156,7 @@ export function AppearancePane({
     ...(tilingWindowModeEntry ? [tilingWindowModeEntry] : []),
     getLeftSidebarAppearanceEntry(),
     ...(worktreeCardStyleEntry ? [worktreeCardStyleEntry] : []),
+    ...(projectHierarchyEntry ? [projectHierarchyEntry] : []),
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : [])
   ]
 
@@ -208,6 +211,7 @@ export function AppearancePane({
             updateSettings={updateSettings}
             tilingWindowModeEntry={tilingWindowModeEntry}
             worktreeCardStyleEntry={worktreeCardStyleEntry}
+            projectHierarchyEntry={projectHierarchyEntry}
             workspaceCardLayoutEntry={workspaceCardLayoutEntry}
             forceVisiblePrimary={windowLabelMatches}
           />

@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { fileArtifactSourceKey } from '@/lib/files/artifacts/file-artifact-source-key'
 import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
+import { openWorkspaceFilePreviewEntry } from '@/workbench/browser/open-entry-placement'
 import { basename } from '@/lib/path'
 import {
   getRuntimeTargetHostId,
@@ -44,12 +45,19 @@ export function NativeChatVisualUnavailable(): React.JSX.Element {
 /** Opens the visual like any HTML file of the chat's workspace: rendered, its source a click away. */
 function openNativeChatVisualFile(owner: NativeChatVisualOwner, path: string): void {
   const isCurrentRequest = beginLinkOpenRequest()
-  const linkIntent = captureLinkOpenIntent(useAppStore.getState(), owner.worktreeId, owner.tabId)
-  const plan = openFileInBrowserTab({
-    filePath: path,
-    worktreeId: owner.worktreeId,
-    ...(owner.tabId ? { linkContext: { linkIntent, isCurrentRequest } } : {})
-  })
+  const plan = owner.tabId
+    ? openFileInBrowserTab({
+        filePath: path,
+        worktreeId: owner.worktreeId,
+        linkContext: {
+          linkIntent: captureLinkOpenIntent(useAppStore.getState(), owner.worktreeId, owner.tabId),
+          isCurrentRequest
+        }
+      })
+    : openWorkspaceFilePreviewEntry({
+        filePath: path,
+        worktreeId: owner.worktreeId
+      })
   if (plan.status === 'unsupported') {
     toast.error(plan.message)
   }
