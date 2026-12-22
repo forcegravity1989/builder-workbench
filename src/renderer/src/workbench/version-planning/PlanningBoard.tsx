@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { CircleHelp } from 'lucide-react'
 import type { PlanningMaterial } from '../../../../shared/workbench/version-material'
+import type { PlanningMaterialDiff } from '../../../../shared/workbench/cycle-material-diff'
+import { PlanningPrReviewBoard } from './PlanningPrReviewBoard'
 import type { CycleTaskSnapshot } from '../version-cycle/ports'
 import type { VersionCycleContext } from '../version-cycle/cycle-context'
 import type { CycleEntry } from '../version-cycle/cycle-workspace-context'
@@ -48,8 +50,17 @@ type PlanningBoardProps = {
   context: VersionCycleContext
   prepareMetrics(): Promise<void>
   entry: CycleEntry
+  reviewData?: { diff: PlanningMaterialDiff; changedOnly: boolean }
 }
 export function PlanningBoard(props: PlanningBoardProps) {
+  if (props.reviewData) {
+    return (
+      <PlanningPrReviewBoard
+        diff={props.reviewData.diff}
+        changedOnly={props.reviewData.changedOnly}
+      />
+    )
+  }
   const { scope, worktreeId } = props.context
   const identity = JSON.stringify([
     scope && cycleScopeKey(scope),

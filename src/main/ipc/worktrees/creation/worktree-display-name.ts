@@ -62,12 +62,21 @@ export function resolveWorktreeCreateDisplayNameMeta(
   requestedDisplayName: string | undefined,
   branchName: string,
   kind: DisplayNameKind,
-  fallback: { requestedName: string; sanitizedName: string }
+  fallback: { originalName?: string; requestedName: string; sanitizedName: string }
 ): Partial<Pick<WorktreeMeta, 'displayName' | 'displayNameIsPinned'>> {
   if (requestedDisplayName !== undefined) {
     // Generated labels equal to their branch stay automatic; user labels remain fixed even when equal.
     if (kind !== 'user' && requestedDisplayName === branchName) {
       return {}
+    }
+    // A branch prefix or collision suffix must not turn a generated branch seed into a fixed label.
+    if (
+      kind === 'generated' &&
+      (requestedDisplayName === fallback.originalName ||
+        requestedDisplayName === fallback.requestedName ||
+        requestedDisplayName === fallback.sanitizedName)
+    ) {
+      return { displayNameIsPinned: false }
     }
     return { displayName: requestedDisplayName, displayNameIsPinned: true }
   }

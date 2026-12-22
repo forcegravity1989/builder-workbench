@@ -1,0 +1,457 @@
+/* Thin PR review chrome + lightweight diff overlays over real PlanningBoard / AcceptancePage components. */
+.cpr-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.cpr-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  flex-shrink: 0;
+}
+
+.cpr-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 360px;
+}
+
+.cpr-title-line,
+.cpr-meta-line,
+.cpr-branch-flow,
+.cpr-diff-summary,
+.cpr-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cpr-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.cpr-meta-line {
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.cpr-branch-flow code {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.cpr-kind-pill,
+.cpr-state-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cpr-kind-pill--plan {
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+  color: #2563eb;
+}
+.dark .cpr-kind-pill--plan {
+  color: #60a5fa;
+}
+
+.cpr-kind-pill--acceptance {
+  background: color-mix(in srgb, #7c3aed 14%, transparent);
+  color: #7c3aed;
+}
+.dark .cpr-kind-pill--acceptance {
+  color: #a78bfa;
+}
+
+.cpr-version-pill {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+}
+
+.cpr-pr-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.cpr-state-pill--open {
+  background: color-mix(in srgb, #16a34a 14%, transparent);
+  color: #15803d;
+}
+.dark .cpr-state-pill--open {
+  color: #4ade80;
+}
+
+.cpr-state-pill--merged {
+  background: color-mix(in srgb, #7c3aed 14%, transparent);
+  color: #6d28d9;
+}
+.dark .cpr-state-pill--merged {
+  color: #c4b5fd;
+}
+
+.cpr-state-pill--closed {
+  background: color-mix(in srgb, #dc2626 14%, transparent);
+  color: #b91c1c;
+}
+.dark .cpr-state-pill--closed {
+  color: #f87171;
+}
+
+.cpr-state-pill--draft {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.cpr-count-pill,
+.cpr-diff-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.cpr-count-pill {
+  background: var(--muted);
+}
+
+.cpr-count-pill--added,
+.cpr-diff-badge--added {
+  background: color-mix(in srgb, #16a34a 15%, transparent);
+  color: #15803d;
+}
+.dark .cpr-count-pill--added,
+.dark .cpr-diff-badge--added {
+  color: #4ade80;
+}
+
+.cpr-count-pill--modified,
+.cpr-diff-badge--modified {
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  color: #b45309;
+}
+.dark .cpr-count-pill--modified,
+.dark .cpr-diff-badge--modified {
+  color: #fbbf24;
+}
+
+.cpr-count-pill--removed,
+.cpr-diff-badge--removed {
+  background: color-mix(in srgb, #dc2626 15%, transparent);
+  color: #b91c1c;
+}
+.dark .cpr-count-pill--removed,
+.dark .cpr-diff-badge--removed {
+  color: #f87171;
+}
+
+.cpr-filter-group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.cpr-filter-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.cpr-filter-btn.is-active {
+  background: var(--accent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.cpr-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cpr-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cpr-action-btn--approve {
+  background: #16a34a;
+  color: #fff;
+}
+.cpr-action-btn--approve:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.cpr-action-btn--merge {
+  background: #7c3aed;
+  color: #fff;
+}
+.cpr-action-btn--merge:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+.cpr-action-btn--changes {
+  background: transparent;
+  color: #d97706;
+  border-color: color-mix(in srgb, #d97706 45%, var(--border));
+}
+.cpr-action-btn--changes:hover:not(:disabled) {
+  background: color-mix(in srgb, #d97706 10%, transparent);
+}
+
+.cpr-workspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cpr-board-host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cpr-board-host > .vp-board,
+.cpr-board-host > .acc-board {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cpr-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 20px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.cpr-error-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, #dc2626 35%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, #dc2626 6%, var(--card));
+}
+
+.cpr-error-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Lightweight diff modifiers applied directly onto reused PlanningBoard & AcceptanceBoard cards. */
+.cpr-diff-added {
+  border-left: 3px solid #16a34a !important;
+  background: color-mix(in srgb, #16a34a 4%, var(--card)) !important;
+}
+
+.cpr-diff-modified {
+  border-left: 3px solid #d97706 !important;
+  background: color-mix(in srgb, #d97706 4%, var(--card)) !important;
+}
+
+.cpr-diff-removed {
+  border-left: 3px solid #dc2626 !important;
+  background: color-mix(in srgb, #dc2626 4%, var(--card)) !important;
+  opacity: 0.82;
+}
+
+.g3-acceptance.cpr-diff-added,
+.g3-acceptance.cpr-diff-modified,
+.g3-acceptance.cpr-diff-removed {
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.cpr-strike {
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+
+.cpr-before-inline {
+  margin: 4px 0 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border-left: 2px solid #dc2626;
+  background: color-mix(in srgb, #dc2626 8%, transparent);
+  font-size: 12px;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+.cpr-before-label {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #b91c1c;
+  text-decoration: none;
+}
+
+/* Collapsible comments drawer */
+.cpr-comments-pane {
+  width: 312px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cpr-comments-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cpr-comments-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.cpr-comments-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cpr-comments-empty {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.cpr-comment-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--background);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cpr-comment-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.cpr-comment-author {
+  font-weight: 600;
+}
+
+.cpr-comment-time {
+  color: var(--muted-foreground);
+}
+
+.cpr-comment-body {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cpr-composer {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cpr-composer-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+.cpr-composer-input:focus {
+  outline: none;
+  border-color: var(--ring, #2563eb);
+}
+
+.cpr-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
