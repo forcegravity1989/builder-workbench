@@ -179,8 +179,8 @@ export class W3AutoSessionKeeper {
     confirmed: W3SignedInSession | null,
     profileId: string,
     handle: { profileId: string; partition: string },
-    forRenderer: boolean
-  ): void {
+    forRenderer: boolean | 'settings'
+  ): W3AccountStatus {
     const previous = confirmed ?? this.recoveringSession()
     if (
       state === 'unavailable' &&
@@ -200,6 +200,10 @@ export class W3AutoSessionKeeper {
     }
     if (forRenderer) {
       this.rendererSawSignedOut = profileId
+    }
+    return {
+      state:
+        forRenderer === 'settings' && state !== 'unauthenticated' ? 'unavailable' : 'signed-out'
     }
   }
 

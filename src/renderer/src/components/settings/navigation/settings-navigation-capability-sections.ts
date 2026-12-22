@@ -1,9 +1,10 @@
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import {
-  AXODENDRON_ACCOUNT_DESCRIPTION,
-  AXODENDRON_ACCOUNT_SEARCH,
-  AXODENDRON_ACCOUNT_TITLE
-} from '@/workbench/agent-model-connection/settings-integration'
+  INTERNAL_ACCOUNTS_DESCRIPTION,
+  INTERNAL_ACCOUNTS_SECTION_ID,
+  INTERNAL_ACCOUNTS_TITLE,
+  internalAccountSearchEntries
+} from '@/workbench/internal-accounts/internal-account-settings'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
@@ -13,7 +14,6 @@ import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrat
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
 import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
-import { getW3AccountSettingsSearchEntries } from '@/components/settings/accounts/w3/w3-account-settings-search'
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
 import { GeneralHomeIcon } from '@/components/settings/page/general-home-icon'
 import { OrcaLogoSettingsIcon } from '@/components/settings/page/orca-logo-settings-icon'
@@ -184,28 +184,11 @@ export function buildSetupSettingsSections(
     ...(showDesktopOnlySettings && workbench
       ? [
           {
-            id: 'w3-account',
-            title: t('auto.components.settings.w3Account.title', 'W3 Account'),
-            description: t(
-              'auto.components.settings.w3Account.description',
-              'Sign in with your W3 account.'
-            ),
+            id: INTERNAL_ACCOUNTS_SECTION_ID,
+            title: INTERNAL_ACCOUNTS_TITLE,
+            description: INTERNAL_ACCOUNTS_DESCRIPTION,
             icon: CircleUserRound,
-            searchEntries: getW3AccountSettingsSearchEntries(),
-            group: 'setup' as const
-          },
-          {
-            id: 'axodendron-account',
-            title: AXODENDRON_ACCOUNT_TITLE,
-            description: AXODENDRON_ACCOUNT_DESCRIPTION,
-            icon: CircleUserRound,
-            searchEntries: [
-              {
-                title: AXODENDRON_ACCOUNT_TITLE,
-                description: AXODENDRON_ACCOUNT_DESCRIPTION,
-                keywords: AXODENDRON_ACCOUNT_SEARCH
-              }
-            ],
+            searchEntries: internalAccountSearchEntries,
             group: 'setup' as const
           }
         ]

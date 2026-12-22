@@ -7,6 +7,7 @@ import type {
 
 export type TeamCollaborationApi = {
   sendReview: (args: DirectReviewDelivery) => Promise<{ accepted: boolean; error?: string }>
+  resolveMemberName: (memberId: string) => Promise<string | undefined>
   readDirectory: (args: {
     groupId: string
     spaceId: string

@@ -8,7 +8,7 @@ import {
 } from '../../shared/w3-account'
 
 export type W3AccountApi = {
-  status: () => Promise<W3AccountStatus>
+  status: (scope?: 'settings') => Promise<W3AccountStatus>
   start: () => Promise<W3StartLoginResult>
   /** Harvest a passwordless SSO session from the system browser into the W3 partition. */
   sync: () => Promise<W3AccountStatus>
@@ -27,7 +27,7 @@ export type W3AccountApi = {
 }
 
 export const w3AccountApi = {
-  status: () => ipcRenderer.invoke('w3Account:status'),
+  status: (scope?: 'settings') => ipcRenderer.invoke('w3Account:status', scope),
   start: () => ipcRenderer.invoke('w3Account:start'),
   sync: () => ipcRenderer.invoke('w3Account:sync'),
   autoBridge: (shouldBridge) => ipcRenderer.invoke('w3Account:autoBridge', shouldBridge),

@@ -1,6 +1,11 @@
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { HostGrouping } from '../../../shared/sidebar-list/hosts/host-section-rows'
 import { isWorkbenchShell } from './is-workbench-shell'
+
+export function supportsWorkbenchProjectHierarchyPreference(): boolean {
+  return isWorkbenchShell() && !isWebClientLocation()
+}
 
 export function showsWorkbenchVersionDirectory(settings: GlobalSettings | null): boolean {
   return isWorkbenchShell() && settings?.workbenchShowVersionDirectory !== false

@@ -126,16 +126,22 @@ async function lookupNotifiedGitHubPr(
   return item
 }
 
-export async function openReviewPr(identity: ReviewRepoIdentity, prNumber: number): Promise<void> {
+export type OpenReviewResult = { ok: true } | { ok: false; error: string }
+
+export async function openReviewPr(
+  identity: ReviewRepoIdentity,
+  prNumber: number
+): Promise<OpenReviewResult> {
   const repo = findRegisteredReviewRepo(identity)
   if (!repo) {
-    toast.error(`暂时无法访问项目 ${identity.path}，请检查项目接入或主机连接`)
-    return
+    const message = `暂时无法访问项目 ${identity.path}，请检查项目接入或主机连接`
+    toast.error(message)
+    return { ok: false, error: message }
   }
   try {
     if (isCodeHubGitRemote(repo.gitRemoteIdentity)) {
       await openCodeHubReview(repo, prNumber)
-      return
+      return { ok: true }
     }
     const source = getTaskPageRepoSourceContext(repo, 'github')
     if (!source) {
@@ -157,7 +163,9 @@ export async function openReviewPr(identity: ReviewRepoIdentity, prNumber: numbe
       },
       { recordTasksInteraction: false, returnToPreviousView: true }
     )
+    return { ok: true }
   } catch (error) {
     notifyWorkbenchError('无法打开评审', error, '检查项目和主机连接后重试。')
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
