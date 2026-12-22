@@ -1,0 +1,42 @@
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 3,14-15,171-205,311,318,320,336-339,342,369-376,389,477-497,500-501
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  h_d0d195a8c70989 94,181-184,197-199,348-353
+src/main/workbench/team-collaboration/team-membership-client.ts
+  h_d0d195a8c70989 13,287-336
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 16,22,29
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  h_d0d195a8c70989 43,125-127
+src/renderer/src/workbench/ProjectWallTeamSettings.tsx
+  h_d0d195a8c70989 10,44
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 16,19,26,29,193-194,199-200,202-205,207,211,217-222,606-610
+src/renderer/src/workbench/TeamSettingsIdentity.tsx
+  h_d0d195a8c70989 4-10,12-13,32-35,38-43,51-52,55-67,70-71,110-135
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 4-16,18,41,45,53,55,67-71,74,76,78,87,89,99-117,132-134,139,142-149
+src/renderer/src/workbench/use-team-directory-snapshots.ts
+  h_d0d195a8c70989 6,10,28,37-45,47,81-83,108-121
+src/renderer/src/workbench/use-wall-projects.ts
+  h_d0d195a8c70989 4,42
+src/shared/team-directory.ts
+  h_d0d195a8c70989 1-6
+src/shared/team-group-discovery.ts
+  h_d0d195a8c70989 34
+src/shared/team-name.test.ts
+  h_d0d195a8c70989 1-140
+src/shared/team-name.ts
+  h_d0d195a8c70989 1-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "eaf2e5b09ed8714f401080a7865b93f83f462b3e",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

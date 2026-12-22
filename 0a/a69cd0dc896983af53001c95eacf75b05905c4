@@ -1,0 +1,67 @@
+docs/04-design-system/guidance.md
+  s_73377692fb201c::t_32302f2dedac96 114
+docs/05-features/artifact-sharing/STATUS.md
+  s_73377692fb201c::t_83c1c4bd01d733 41
+docs/05-features/artifact-sharing/spec.md
+  s_73377692fb201c::t_168e57e72c54c6 10,26,79
+docs/architecture.md
+  s_73377692fb201c::t_80c31e882c0979 68
+ref/orca-customizations/README.md
+  s_73377692fb201c::t_6917d0c6d6095b 57
+ref/orca-customizations/behaviors.js
+  s_73377692fb201c::t_d58ba1520fca91 143
+ref/orca-customizations/paths.tsv
+  s_73377692fb201c::t_d89407d2d21656 1025-1035
+ref/upstream.md
+  s_73377692fb201c::t_d4bd5325da9204 139
+src/main/artifacts/self-hosted-share-service.ts
+  s_73377692fb201c::t_9dd062b27fb00e 23,30,142,150,152-158
+src/main/artifacts/share-html-inline.test.ts
+  s_73377692fb201c::t_110de3f316976f 8-21,239-302
+src/main/artifacts/share-html-inline.ts
+  s_0c6a38299572b7::t_0e5b3db5e45196 2,24,27-39,68,113,133,155,184,208,220-221,225-230,263,287,301,323,340,344,349-354,362,371,379-380
+src/main/artifacts/share-preview-assets.ts
+  s_0c6a38299572b7::t_718bce01cc5cf4 1-69
+src/main/runtime/rpc/methods/workbench-share.ts
+  s_0c6a38299572b7::t_73ef7c2b55ce6c 24-26
+src/renderer/src/components/artifacts/share-server-client.ts
+  s_0c6a38299572b7::t_9fb0cfd779a5dc 29
+src/renderer/src/components/artifacts/workbench-artifact-publish.ts
+  s_0c6a38299572b7::t_ed453844af324f 31,50
+src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.tsx
+  s_0c6a38299572b7::t_157d08e73b8272 357-361
+src/renderer/src/components/browser-pane/workspace-doc/doc-preview-artifact-share.tsx
+  s_0c6a38299572b7::t_a629b1537a5137 86-87,100,110-111,122-124
+src/renderer/src/lib/files/artifacts/file-artifact-source-key.ts
+  s_0c6a38299572b7::t_876ce0a0967bfd 1
+src/shared/artifacts/artifacts.ts
+  s_0c6a38299572b7::t_f2c910ce047010 70
+src/shared/artifacts/file-artifact-source-key.ts
+  s_0c6a38299572b7::t_4c9fa3db4d2374 1-43
+src/shared/workbench/share.ts
+  s_0c6a38299572b7::t_ed0912a5ccf13f 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "0aa69cd0dc896983af53001c95eacf75b05905c4",
+  "prompts": {},
+  "sessions": {
+    "s_0c6a38299572b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795f-57ab-7a72-b859-89d1ed69f3be",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_73377692fb201c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2796c-db14-7bc3-ba5b-4b84084c07e8",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
