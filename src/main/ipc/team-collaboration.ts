@@ -437,11 +437,8 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         primary.status === 'fulfilled' &&
         (!previousBinding || previousBinding.groupId === groupId)
       ) {
-        rememberTeamIdentity(
-          userDataPath,
-          primary.value.directory.hosts,
-          primary.value.currentMemberId
-        )
+        const { directory, currentMemberId } = primary.value
+        rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
       }
       const hosts = results.flatMap((result) =>
         result.status === 'fulfilled'
@@ -451,9 +448,11 @@ export function registerTeamCollaborationHandlers(store: Store): void {
             )
           : []
       )
+      const failedTeams = results.filter(({ status }) => status === 'rejected').length
       const synced = await syncTeamHosts(hosts, null, {
         userDataPath,
         preserveOtherHosts: multiTeam,
+        refreshAddresses: args.refresh === true && failedTeams === 0,
         isCurrentBinding: () => activeBinding === previousBinding,
         holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
         invalidateTransport: invalidateRuntimeEnvironmentTransport,
@@ -503,7 +502,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       }
       return {
         ...synced,
-        failed: synced.failed + results.filter(({ status }) => status === 'rejected').length,
+        ...(failedTeams ? { failedTeams } : {}),
         ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
       }
     }

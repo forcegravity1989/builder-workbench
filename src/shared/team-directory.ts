@@ -2,6 +2,8 @@ export type TeamHostSyncResult = {
   added: number
   updated: number
   failed: number
+  failedTeams?: number
+  failures?: { name: string; reason: 'conflict' | 'preserved' | 'save' }[]
   resolvedNames?: Record<string, string>
 }
 
