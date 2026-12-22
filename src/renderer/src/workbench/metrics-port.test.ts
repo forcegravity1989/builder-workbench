@@ -5,6 +5,7 @@ import { nativeMetricsPort } from './metrics-port'
 import { nativeVersionHistoryPort } from './version-history-port'
 import { submitProjectCharter } from './charter-port'
 import { updateTrunkCode } from './version-cycle/trunk-update-port'
+import { collectOwnerContactOptions, filterOwnerContactOptions } from './project-owner-contacts'
 import { CharterSubmitRequestSchema } from '../../../shared/workbench/charter'
 import { MetricScopeSchema } from '../../../shared/workbench/metrics'
 import { TrunkUpdateSchema } from '../../../shared/workbench/trunk-update'
@@ -192,4 +193,36 @@ it('routes paired draft and catalog reads through the environment owner, preserv
       scope: { ...scope, unexpected: 'bad' }
     }).success
   ).toBe(false)
+
+  // Cached team directory contacts deduplication & search (sanitized placeholders, zero CLI calls).
+  const contacts = collectOwnerContactOptions([
+    {
+      hosts: [
+        { member_id: 'm001', name: '示例负责人 B', identity_source: 'welink-cli' },
+        { member_id: 'm002', name: '  示例负责人 A  ', identity_source: 'welink-cli' },
+        { member_id: 'm003', name: '', identity_source: 'welink-cli' }
+      ]
+    },
+    {
+      hosts: [
+        {
+          member_id: 'm002',
+          name: '示例负责人 A',
+          avatar: 'https://example.invalid/a.png',
+          identity_source: 'welink-cli'
+        }
+      ]
+    }
+  ])
+  expect(contacts).toEqual([
+    { name: '示例负责人 A', memberId: 'm002', avatar: 'https://example.invalid/a.png' },
+    { name: '示例负责人 B', memberId: 'm001' }
+  ])
+  expect(filterOwnerContactOptions(contacts, '负责人 B').map((item) => item.name)).toEqual([
+    '示例负责人 B'
+  ])
+  expect(filterOwnerContactOptions(contacts, 'M002').map((item) => item.name)).toEqual([
+    '示例负责人 A'
+  ])
+  expect(filterOwnerContactOptions(contacts, '自定义手动输入')).toEqual([])
 })

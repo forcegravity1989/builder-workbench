@@ -22,6 +22,8 @@ import { useProjectSettings } from './use-project-settings'
 import { CHARTER_LABELS } from './project-charter'
 import { EDITABLE_CHARTER_FIELDS } from '../../../shared/workbench/project-charter-edit'
 import { invalidateWallRepo } from './wall-refresh'
+import { readCachedOwnerContacts } from './project-owner-contacts'
+import { useTeamDirectoryRevision } from './team-hosts'
 import './project-settings.css'
 
 export function ProjectSettingsRail({
@@ -82,7 +84,12 @@ export function ProjectSettingsRail({
   useEffect(() => {
     panel.current?.querySelector<HTMLButtonElement>('[data-close-config]')?.focus()
   }, [])
-  const blocked = model.loading || !model.canEdit || Boolean(model.pending || model.merged)
+  const teamRevision = useTeamDirectoryRevision()
+  const ownerOptions = useMemo(() => {
+    void teamRevision
+    return readCachedOwnerContacts()
+  }, [teamRevision])
+  const blocked = model.loading || !model.canEdit || Boolean(model.merged)
   const showEditor = editing && !blocked
   const changeType = async (value: string) => {
     if (!ownRows.length || savingType || (value !== 'personal' && value !== 'team')) {
@@ -177,6 +184,7 @@ export function ProjectSettingsRail({
                     value={model.form.value}
                     onEdit={model.edit}
                     disabled={model.busy || blocked}
+                    ownerOptions={ownerOptions}
                   />
                 ) : (
                   <dl className="wb-config-facts">
@@ -195,16 +203,7 @@ export function ProjectSettingsRail({
       </div>
       {(model.dirty || model.pending || model.merged) && (
         <footer className="wb-config-footer">
-          {model.pending ? (
-            <button
-              type="button"
-              className="wb-btn wb-btn-primary"
-              disabled={!model.status?.pr?.url}
-              onClick={() => void window.api.shell.openUrl(model.status!.pr!.url!)}
-            >
-              查看评审
-            </button>
-          ) : model.merged ? (
+          {model.merged ? (
             <button
               type="button"
               className="wb-btn wb-btn-primary"
@@ -213,7 +212,7 @@ export function ProjectSettingsRail({
             >
               {model.busy ? '更新中…' : '更新项目信息'}
             </button>
-          ) : (
+          ) : model.dirty ? (
             <>
               <button
                 type="button"
@@ -250,6 +249,15 @@ export function ProjectSettingsRail({
                 }}
               />
             </>
+          ) : (
+            <button
+              type="button"
+              className="wb-btn wb-btn-primary"
+              disabled={!model.status?.pr?.url}
+              onClick={() => void window.api.shell.openUrl(model.status!.pr!.url!)}
+            >
+              查看评审
+            </button>
           )}
         </footer>
       )}

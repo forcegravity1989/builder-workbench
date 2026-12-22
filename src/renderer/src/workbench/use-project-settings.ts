@@ -148,7 +148,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     if (!form) {
       return
     }
-    const next = { ...form, value: { ...form.value, [field]: value } }
+    const next = { ...form, value: { ...form.value, [field]: value }, pending: false }
     if (
       EDITABLE_CHARTER_FIELDS.some(
         (field) => (next.value[field] ?? '').trim() !== (next.baseline[field] ?? '').trim()
@@ -199,7 +199,6 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
       !dirty ||
       !form.value.name.trim() ||
       !canEdit ||
-      pending ||
       merged
     ) {
       return false
@@ -231,7 +230,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
         drafts.set(key, next)
         setForm(next)
         setStatus({ headHasCharter: Boolean(form.raw), pr: { ...outcome.pr, state: 'open' } })
-        setNotice('已提交，等待合入')
+        setNotice(outcome.pr.adopted ? '已更新评审，等待合入' : '已提交，等待合入')
       } else {
         drafts.delete(key)
         await reload()
@@ -358,16 +357,9 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     const latest = await readCharterPrStatus(repo)
     setStatus(latest)
     setBusy(false)
-    if (
-      latest.pr?.state === 'open' ||
-      (latest.pr?.state === 'merged' && latest.headMatchesProposal !== true)
-    ) {
+    if (latest.pr?.state === 'merged' && latest.headMatchesProposal !== true) {
       setError(null)
-      setNotice(
-        latest.pr.state === 'open'
-          ? '发现已有评审，可先查看；当前输入已保留'
-          : '评审已合入，可以更新项目信息'
-      )
+      setNotice('评审已合入，可以更新项目信息')
       return
     }
     return submit()
