@@ -81,24 +81,19 @@ export function CyclePrReviewView({
     >
       <header className="cpr-header">
         <div className="cpr-header-main">
-          <div className="cpr-title-line">
+          <div className="cpr-meta-line">
             <span className={`cpr-kind-pill cpr-kind-pill--${session.target.workflow}`}>
               {isPlan ? '计划评审' : '验收评审'}
             </span>
             <span className="cpr-version-pill">{session.target.version}</span>
             <span className="cpr-pr-num">
-              <GitPullRequest size={13} aria-hidden="true" />
+              <GitPullRequest size={12} aria-hidden="true" />
               {prTag} #{session.prNumber}
             </span>
             <span className={`cpr-state-pill cpr-state-pill--${meta.state}`}>
+              <span className="cpr-state-dot" aria-hidden="true" />
               {PR_STATE_LABELS[meta.state]}
             </span>
-            <h2 className="cpr-title" title={meta.title}>
-              {meta.title}
-            </h2>
-          </div>
-
-          <div className="cpr-meta-line">
             {meta.sourceBranch ? (
               <span className="cpr-branch-flow">
                 <code>{meta.sourceBranch}</code>
@@ -107,6 +102,12 @@ export function CyclePrReviewView({
               </span>
             ) : null}
             {meta.author ? <span className="cpr-meta-sep">@{meta.author}</span> : null}
+          </div>
+
+          <div className="cpr-title-line">
+            <h2 className="cpr-title" title={meta.title}>
+              {meta.title}
+            </h2>
             {diff ? (
               <span className="cpr-diff-summary">
                 {diff.counts.added > 0 ? (
@@ -153,63 +154,67 @@ export function CyclePrReviewView({
         </div>
 
         <div className="cpr-header-actions">
-          <Button
-            type="button"
-            variant={commentsOpen ? 'secondary' : 'outline'}
-            size="sm"
-            onClick={() => setCommentsOpen((open) => !open)}
-          >
-            <MessageSquare className="size-3.5" />
-            评论 {comments.length > 0 ? `(${comments.length})` : ''}
-          </Button>
-
-          {meta.canSubmitVerdict && isOpenPr ? (
-            <button
+          <div className="cpr-header-tools" role="group" aria-label="评审操作">
+            <Button
               type="button"
-              className="cpr-action-btn cpr-action-btn--approve"
-              disabled={busy}
-              onClick={() => void handleQuickApprove()}
+              variant={commentsOpen ? 'secondary' : 'outline'}
+              size="toolbar"
+              onClick={() => setCommentsOpen((open) => !open)}
             >
-              {busyAction === 'approve' ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Check className="size-3.5" />
-              )}
-              批准
-            </button>
-          ) : null}
+              <MessageSquare className="size-3.5" />
+              评论 {comments.length > 0 ? `(${comments.length})` : ''}
+            </Button>
 
-          {isOpenPr ? (
-            <button
+            <Button
               type="button"
-              className="cpr-action-btn cpr-action-btn--merge"
-              disabled={busy}
-              onClick={() => void handleMerge()}
+              variant="outline"
+              size="toolbar"
+              onClick={openRawDiff}
+              title="切到任务屏查看原始 JSON Diff"
             >
-              {busyAction === 'merge' ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <GitMerge className="size-3.5" />
-              )}
-              合入
-            </button>
-          ) : null}
+              <Code2 className="size-3.5" />
+              原始 Diff
+            </Button>
+
+            {meta.canSubmitVerdict && isOpenPr ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="toolbar"
+                disabled={busy}
+                onClick={() => void handleQuickApprove()}
+              >
+                {busyAction === 'approve' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Check className="size-3.5" />
+                )}
+                批准
+              </Button>
+            ) : null}
+
+            {isOpenPr ? (
+              <Button
+                type="button"
+                variant="default"
+                size="toolbar"
+                disabled={busy}
+                onClick={() => void handleMerge()}
+              >
+                {busyAction === 'merge' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <GitMerge className="size-3.5" />
+                )}
+                合入
+              </Button>
+            ) : null}
+          </div>
 
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            onClick={openRawDiff}
-            title="切到任务屏查看原始 JSON Diff"
-          >
-            <Code2 className="size-3.5" />
-            原始 Diff
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
+            size="icon-toolbar"
             disabled={refreshing}
             onClick={refresh}
             aria-label="刷新评审内容"
@@ -221,7 +226,7 @@ export function CyclePrReviewView({
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-toolbar"
             onClick={() => {
               clearCyclePrReview()
               openProjectWall()
