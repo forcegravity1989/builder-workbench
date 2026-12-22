@@ -4,32 +4,52 @@ import type { WorkspaceFilePreviewPlan } from '@/lib/browser/documents/file-prev
 import { resolveLinkOpenSidePlacement } from '@/lib/links/placement/adjacent-link-open-group'
 import type { AppState } from '@/store/types'
 import type { TabSplitTarget } from '@/store/slices/tabs/tabs-slice-contract'
+import {
+  resolveBrowserLinkPlacement,
+  type BrowserLinkOpeningSettings
+} from '../../../../shared/browser/navigation/browser-link-opening-settings'
+import { isWorkbenchShell } from '../is-workbench-shell'
 
 /**
- * Workbench-owned薄封装：把「链接 / 本地 HTML 预览」的落点选择集中到一处。
- *
- * 背景：BW #654 曾把编辑器 HTML 预览从右侧分栏改回主工作区整页页签，以修复易用性；
- * 本需求不推翻 #654，而是提供一个 **默认关闭** 的开关。开关打开后，文件树右键预览、
- * 验收本地 HTML 报告、Quick Links、编辑器小眼睛、聊天文件链接等入口统一走右/相邻分组。
- * 聊天文件链接默认固定源分组，其余入口关闭时沿用原整页落点。
- *
- * 落点复用上游已有的 `resolveLinkOpenSidePlacement`（相邻分组优先，否则向右分屏），
- * 不改通用落点规则；业务判定在 BW 文件，原生入口只保留薄接线。
+ * Workbench-owned薄封装：把「链接 / 本地 HTML 预览」的落点选择集中到一处，
+ * 并统一以 Orca 上游 `openLinksInAppPlacement`（`'tab' | 'split'`）为单一语义源。
  */
 
 /** 传给 createBrowserTab / openFileInBrowserTab 的「侧边落点」。 */
 export type SideEntryPlacement = { targetGroupId: string } | { split: TabSplitTarget }
 
-/** 读取开关；缺省 false，保持上游行为不变。 */
-export function openLinksAndPreviewsInSideTabEnabled(settings: AppState['settings']): boolean {
-  return settings?.openLinksAndPreviewsInSideTab === true
+type LinkPlacementSettingsInput =
+  | Pick<BrowserLinkOpeningSettings, 'openLinksInAppPlacement' | 'openLinksAndPreviewsInSideTab'>
+  | null
+  | undefined
+
+/** 读取是否采用分屏展示；Workbench 缺省为当前窗格（`'tab'`），兼容存量 `openLinksAndPreviewsInSideTab`。 */
+export function openLinksAndPreviewsInSideTabEnabled(
+  settings: LinkPlacementSettingsInput
+): boolean {
+  return resolveBrowserLinkPlacement(settings, 'tab') === 'split'
 }
 
 /** 聊天默认占用源分组；只改变落点，不限制 HTML、系统应用或跨宿主路由。 */
-export function nativeChatFileEntryPlacement(settings: AppState['settings']): {
+export function nativeChatFileEntryPlacement(settings: LinkPlacementSettingsInput): {
   preferOpenInSourceGroup: boolean
 } {
   return { preferOpenInSourceGroup: !openLinksAndPreviewsInSideTabEnabled(settings) }
+}
+
+/** 终端文件链接与 Bot 收件箱文件落点：Workbench 缺省当前窗格，原版 Orca 缺省分屏。 */
+export function fileLinkEntryPlacement(settings: LinkPlacementSettingsInput): {
+  preferOpenInSourceGroup: boolean
+} {
+  return {
+    preferOpenInSourceGroup:
+      resolveBrowserLinkPlacement(settings, isWorkbenchShell() ? 'tab' : 'split') === 'tab'
+  }
+}
+
+/** Combined Diff 预览落点：Workbench 缺省当前窗格，原版 Orca 缺省分屏。 */
+export function previewOpensInSideTab(settings: LinkPlacementSettingsInput): boolean {
+  return resolveBrowserLinkPlacement(settings, isWorkbenchShell() ? 'tab' : 'split') === 'split'
 }
 
 /**

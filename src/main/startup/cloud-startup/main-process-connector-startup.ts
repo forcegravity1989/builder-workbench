@@ -1,8 +1,15 @@
 import { teamSharingOn } from '../../bots/team-share/team-sharing-switch'
 import { app } from 'electron'
-import { SharedBotHostStore } from '../../bots/shared-with-me/shared-bot-host-store'
+import { existsSync } from 'node:fs'
+import {
+  SharedBotHostStore,
+  SHARED_BOT_HOSTS_FILENAME
+} from '../../bots/shared-with-me/shared-bot-host-store'
 import { keptSharedHostRegistry } from '../../bots/shared-with-me/shared-bot-host-key'
-import { setSharedHosts } from '../../../shared/remote-runtime/pairing/shared-host-keys'
+import {
+  NO_SHARED_HOSTS,
+  setSharedHosts
+} from '../../../shared/remote-runtime/pairing/shared-host-keys'
 import { join } from 'node:path'
 import { installConnectorHost } from '../../connector-cloud/connector-host-install'
 import { registerSharedBotHostsHandlers } from '../../ipc/shared-bot-hosts'
@@ -28,10 +35,17 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
     return
   }
   const runtime = state.core.runtime
+  const userDataPath = getProfileUserDataPath()
   if (isWorkbenchProduct()) {
+    // Paired-host discovery waits for registration too. Never open Cloud shares here.
+    // A legacy file means we cannot prove which hosts were removed, so defer pruning.
+    setSharedHosts(
+      existsSync(join(userDataPath, SHARED_BOT_HOSTS_FILENAME))
+        ? { ...NO_SHARED_HOSTS, keptEnvironmentIds: () => null }
+        : NO_SHARED_HOSTS
+    )
     return
   }
-  const userDataPath = getProfileUserDataPath()
   const host = installConnectorHost({
     runtime,
     store: state.store,

@@ -13,6 +13,11 @@ import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open
 import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { buildFileLinkActions } from './terminal-file-link-actions'
+import {
+  fileLinkEntryPlacement,
+  previewOpensInSideTab
+} from '@/workbench/browser/open-entry-placement'
+import { syncBrowserLinkPlacementSettings } from '../../../../../../shared/browser/navigation/browser-link-opening-settings'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
   statUserOpenedPath: vi.fn(async () => ({ isDirectory: false, escapesWorktree: false }))
@@ -204,4 +209,45 @@ it('chat Markdown links stay editor opens and chat deps set the in-app preferenc
   expect(md.kind).toBe('file')
   expect(md.primary.external).not.toBe(true)
   expect(md.alternate?.external).not.toBe(true)
+})
+
+it('toggling openLinksInAppPlacement updates terminal/bot file links, inline visual HTML, and diff preview placement', () => {
+  const tabSettings = {
+    ...useAppStore.getState().settings!,
+    ...syncBrowserLinkPlacementSettings('tab')
+  }
+  const splitSettings = {
+    ...useAppStore.getState().settings!,
+    ...syncBrowserLinkPlacementSettings('split')
+  }
+
+  expect(fileLinkEntryPlacement(tabSettings)).toEqual({ preferOpenInSourceGroup: true })
+  expect(fileLinkEntryPlacement(splitSettings)).toEqual({ preferOpenInSourceGroup: false })
+  expect(previewOpensInSideTab(tabSettings)).toBe(false)
+  expect(previewOpensInSideTab(splitSettings)).toBe(true)
+
+  const destination = {
+    worktreeId: WT,
+    executionHostId: 'local' as const,
+    browserRuntimeEnvironmentId: null,
+    profileHostId: 'local' as const,
+    sessionProfileId: null,
+    sessionPartition: null,
+    resource: { kind: 'local-file' as const, url: 'file:///repo/visual.html' }
+  }
+  const automatic = captureEditorOpenLinkIntent(useAppStore.getState(), WT, 'chat')
+
+  useAppStore.setState({ settings: tabSettings })
+  expect(selectBrowserLinkDestination(useAppStore.getState(), destination, automatic)).toEqual({
+    status: 'ready',
+    groupId: 'source',
+    match: null
+  })
+
+  useAppStore.setState({ settings: splitSettings })
+  expect(selectBrowserLinkDestination(useAppStore.getState(), destination, automatic)).toEqual({
+    status: 'ready',
+    split: { sourceGroupId: 'source', splitDirection: 'right', activate: false },
+    match: null
+  })
 })

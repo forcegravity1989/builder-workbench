@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { ProviderKeyHintSchema, type ProviderKeyHint } from './provider-key-mask'
+import type { InternalAccountLinkStatus } from './internal-account-link'
 
 export const ProviderProtocolSchema = lazyZodSchema(() =>
   z.enum(['openai-chat', 'openai-responses', 'anthropic', 'gemini'])
@@ -391,6 +392,11 @@ export type ModelConnectionApi = {
   axodendronSignIn(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   axodendronCancelSignIn(): Promise<ModelConnectionResult<null>>
   axodendronSignOut(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
+  internalAccountLinkStatus(): Promise<ModelConnectionResult<InternalAccountLinkStatus>>
+  internalAccountIdentityConflict(): Promise<ModelConnectionResult<boolean>>
+  startInternalAccountLink(): Promise<ModelConnectionResult<InternalAccountLinkStatus>>
+  cancelInternalAccountLink(): Promise<ModelConnectionResult<null>>
+  onInternalAccountLinkChanged(listener: (status: InternalAccountLinkStatus) => void): () => void
   addBuiltIn(id: string): Promise<ModelConnectionResult<ProviderSummary>>
   saveBuiltIn(input: BuiltInProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
   list(

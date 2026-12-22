@@ -82,8 +82,11 @@ export function PrReviewNotifications(): React.JSX.Element {
           setError(null)
           try {
             await openPrototypeReviewPage(note.page)
+            return { ok: true as const }
           } catch (error) {
-            setError(error instanceof Error ? error.message : String(error))
+            const message = error instanceof Error ? error.message : String(error)
+            setError(message)
+            return { ok: false as const, error: message }
           }
         }}
         onDeletePrototype={deletePrototypeReviewNotification}

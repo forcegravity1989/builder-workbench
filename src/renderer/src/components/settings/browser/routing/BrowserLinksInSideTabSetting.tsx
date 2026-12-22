@@ -1,4 +1,6 @@
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import { syncBrowserLinkPlacementSettings } from '../../../../../../shared/browser/navigation/browser-link-opening-settings'
+import { openLinksAndPreviewsInSideTabEnabled } from '@/workbench/browser/open-entry-placement'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
@@ -11,7 +13,7 @@ import {
 type BrowserLinksDisplayMode = 'current' | 'split'
 
 type BrowserLinksInSideTabSettingProps = {
-  settings: Pick<GlobalSettings, 'openLinksAndPreviewsInSideTab'>
+  settings: Pick<GlobalSettings, 'openLinksInAppPlacement' | 'openLinksAndPreviewsInSideTab'>
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }
 
@@ -21,8 +23,9 @@ export function BrowserLinksInSideTabSetting({
 }: BrowserLinksInSideTabSettingProps): React.JSX.Element {
   const t = useTranslate()
   const entry = getLinksInSideTabSearchEntry(t)
-  const value: BrowserLinksDisplayMode =
-    settings.openLinksAndPreviewsInSideTab === true ? 'split' : 'current'
+  const value: BrowserLinksDisplayMode = openLinksAndPreviewsInSideTabEnabled(settings)
+    ? 'split'
+    : 'current'
 
   return (
     <SearchableSetting
@@ -40,9 +43,9 @@ export function BrowserLinksInSideTabSetting({
               ariaLabel={entry.title}
               value={value}
               onChange={(nextMode) =>
-                updateSettings({
-                  openLinksAndPreviewsInSideTab: nextMode === 'split'
-                })
+                updateSettings(
+                  syncBrowserLinkPlacementSettings(nextMode === 'split' ? 'split' : 'tab')
+                )
               }
               options={[
                 {

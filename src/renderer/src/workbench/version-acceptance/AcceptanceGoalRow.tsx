@@ -23,6 +23,12 @@ import {
 } from './acceptance-issue-annotations'
 import { AcceptanceAnnotationBadge } from './AcceptanceAnnotationBadge'
 import { AcceptanceGoalTasks, type AcceptanceIssueRow } from './AcceptanceGoalTasks'
+import {
+  diffCardClass,
+  ReviewDiffBadge,
+  ReviewFieldDelta,
+  useAcceptanceReviewDiff
+} from '../version-cycle/cycle-review-diff-context'
 
 /** The decision records who judged, not which person typed — same fixed source as v9.5. */
 const DECISION_SOURCE = '验收界面人工确认'
@@ -88,7 +94,10 @@ export function AcceptanceGoalRow({
     previousExpandedSignal.current = expandedSignal
   }, [expanded, expandedSignal, viewStateKey])
 
-  const result = document.results.find((item) => item.goalId === goalId)
+  const reviewDiff = useAcceptanceReviewDiff()
+  const resultDiff = reviewDiff?.diff.results.find((item) => item.goalId === goalId) ?? null
+  const result =
+    document.results.find((item) => item.goalId === goalId) ?? resultDiff?.before ?? undefined
   const outcome = result?.decision?.outcome
   const rows = new Map<string, AcceptanceIssueRow>()
   const counts = { open: 0, closed: 0, unknown: 0, carry: 0 }
@@ -155,9 +164,10 @@ export function AcceptanceGoalRow({
   const headNumbers = numbersFor({ kinds: ['goal'], goalId })
   return (
     <article
-      className={`acc-goal${open ? ' open' : ''}${outcome === 'not-met' ? ' unmet' : ''}`}
+      className={`acc-goal${open ? ' open' : ''}${outcome === 'not-met' ? ' unmet' : ''}${diffCardClass(resultDiff?.status)}`}
       id={`goal-${goalId}`}
       data-goal-id={goalId}
+      data-diff-status={resultDiff?.status}
     >
       {/* 批注捕获挂在目标整头与验收标准块两处（验收标准自 #426 验收会决议参与
           批注，与计划屏对齐）；整卡不挂——「下一步」textarea 是人工输入件，
@@ -179,23 +189,28 @@ export function AcceptanceGoalRow({
         >
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span className="acc-goal-id">{goalNumber}</span>
-          <strong>{goal.title || '待明确目标'}</strong>
+          <strong className={resultDiff?.status === 'removed' ? 'cpr-strike' : undefined}>
+            {goal.title || '待明确目标'}
+          </strong>
         </button>
+        <ReviewDiffBadge status={resultDiff?.status} />
         <AcceptanceAnnotationBadge
           numbers={headNumbers}
           label={`${goalNumber} 目标`}
           onOpenPanel={onOpenAnnotationPanel}
         />
-        <span className="acc-goal-count" title="遗留是未关闭 Issue 中人工标记的部分">
-          {issueMembershipKnown ? (
-            <>
-              未关闭 {counts.open} · 遗留 {counts.carry} · 已关闭 {counts.closed}
-              {counts.unknown > 0 && <> · 未知 {counts.unknown}</>}
-            </>
-          ) : (
-            'Issue 数未知'
-          )}
-        </span>
+        {!reviewDiff && (
+          <span className="acc-goal-count" title="遗留是未关闭 Issue 中人工标记的部分">
+            {issueMembershipKnown ? (
+              <>
+                未关闭 {counts.open} · 遗留 {counts.carry} · 已关闭 {counts.closed}
+                {counts.unknown > 0 && <> · 未知 {counts.unknown}</>}
+              </>
+            ) : (
+              'Issue 数未知'
+            )}
+          </span>
+        )}
         <span className="acc-verdict">
           <select
             className={`acc-verdict-select${outcome === 'met' ? ' met' : outcome === 'not-met' ? ' unmet' : ''}`}
@@ -228,73 +243,102 @@ export function AcceptanceGoalRow({
           <div className="acc-goal-meta">
             <span>{goal.owner || '负责人待明确'}</span>
           </div>
-          <div
-            className="acc-acceptance"
-            {...annotationAttributes({
-              kind: 'acceptance',
-              goalId,
-              label: `${goalNumber} · 验收标准`
-            })}
-          >
-            <h3>
-              验收标准 <small>只读自计划</small>
-              <AcceptanceAnnotationBadge
-                numbers={numbersFor({ kinds: ['acceptance'], goalId })}
-                label={`${goalNumber} · 验收标准`}
-                onOpenPanel={onOpenAnnotationPanel}
-              />
-            </h3>
-            <BoardLines text={goal.acceptance} />
-          </div>
-          {/* 报告入口只在「验收准备」的证据报告行（报告一份/版本）；目标行不再
-              重复设入口——2026-10-23 高保真反馈。 */}
-          <div className="acc-task-head">
-            <h3>
-              关联 Issue <span>{issueMembershipKnown ? relatedTasks.length : '未知'}</span>
-            </h3>
-          </div>
-          {issueMembershipKnown && (
-            <AcceptanceGoalTasks
-              goal={goal}
-              goalNumber={goalNumber}
-              relatedTasks={relatedTasks}
-              reads={reads}
-              rows={rows}
-              disabled={disabled}
-              onTask={onTask}
-              onNote={(reference, note) => {
-                const base = result ?? emptyGoalResult(goalId)
-                patchResult({
-                  ...base,
-                  issueNotes: updateIssueNote(
-                    base,
-                    reference,
-                    relatedTasks,
-                    note,
-                    document.taskSnapshot
-                  )
-                })
-              }}
-              onCarry={(reference, carry) => {
-                const base = result ?? emptyGoalResult(goalId)
-                patchResult({
-                  ...base,
-                  issueMarks: updateIssueCarry(
-                    base,
-                    reference,
-                    relatedTasks,
-                    carry,
-                    document.taskSnapshot
-                  )
-                })
-              }}
-              numbersFor={numbersFor}
-              onOpenAnnotationPanel={onOpenAnnotationPanel}
-            />
+          {resultDiff?.status === 'modified' && (
+            <ReviewFieldDelta field={resultDiff.fields.decision} label="原结论" />
           )}
-          {outcome === 'not-met' && (
+          {goal.acceptance ? (
+            <div
+              className="acc-acceptance"
+              {...annotationAttributes({
+                kind: 'acceptance',
+                goalId,
+                label: `${goalNumber} · 验收标准`
+              })}
+            >
+              <h3>
+                验收标准 <small>只读自计划</small>
+                <AcceptanceAnnotationBadge
+                  numbers={numbersFor({ kinds: ['acceptance'], goalId })}
+                  label={`${goalNumber} · 验收标准`}
+                  onOpenPanel={onOpenAnnotationPanel}
+                />
+              </h3>
+              <BoardLines text={goal.acceptance} />
+            </div>
+          ) : null}
+          {reviewDiff && result?.note ? (
+            <div className="acc-acceptance">
+              <h3>
+                评审备注
+                {resultDiff?.status === 'modified' && (
+                  <ReviewDiffBadge status={resultDiff.fields.note.status} />
+                )}
+              </h3>
+              {resultDiff?.status === 'modified' && (
+                <ReviewFieldDelta field={resultDiff.fields.note} />
+              )}
+              <BoardLines text={result.note} />
+            </div>
+          ) : null}
+          {!reviewDiff && (
+            <>
+              <div className="acc-task-head">
+                <h3>
+                  关联 Issue <span>{issueMembershipKnown ? relatedTasks.length : '未知'}</span>
+                </h3>
+              </div>
+              {issueMembershipKnown && (
+                <AcceptanceGoalTasks
+                  goal={goal}
+                  goalNumber={goalNumber}
+                  relatedTasks={relatedTasks}
+                  reads={reads}
+                  rows={rows}
+                  disabled={disabled}
+                  onTask={onTask}
+                  onNote={(reference, note) => {
+                    const base = result ?? emptyGoalResult(goalId)
+                    patchResult({
+                      ...base,
+                      issueNotes: updateIssueNote(
+                        base,
+                        reference,
+                        relatedTasks,
+                        note,
+                        document.taskSnapshot
+                      )
+                    })
+                  }}
+                  onCarry={(reference, carry) => {
+                    const base = result ?? emptyGoalResult(goalId)
+                    patchResult({
+                      ...base,
+                      issueMarks: updateIssueCarry(
+                        base,
+                        reference,
+                        relatedTasks,
+                        carry,
+                        document.taskSnapshot
+                      )
+                    })
+                  }}
+                  numbersFor={numbersFor}
+                  onOpenAnnotationPanel={onOpenAnnotationPanel}
+                />
+              )}
+            </>
+          )}
+          {(outcome === 'not-met' || (reviewDiff && result?.nextStep)) && (
             <label className="acc-field">
-              <span>{goalNumber} 下一步</span>
+              <span>
+                {goalNumber} 下一步
+                {resultDiff?.status === 'modified' && (
+                  <ReviewDiffBadge status={resultDiff.fields.nextStep.status} />
+                )}
+              </span>
+              {resultDiff?.status === 'modified' && (
+                <ReviewFieldDelta field={resultDiff.fields.nextStep} />
+              )}
               <textarea
                 rows={2}
                 aria-label={`${goalNumber} 下一步`}
