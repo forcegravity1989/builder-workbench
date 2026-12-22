@@ -1,4 +1,4 @@
-import { BrowserWindow, session, type Session } from 'electron'
+import { session, type BrowserWindow, type Session } from 'electron'
 import { createHash } from 'node:crypto'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import { showWindowWithoutStealingFocus } from '../../window/activation/foreground-activation-policy'
@@ -6,16 +6,25 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
+import {
+  AXODENDRON_BASE as BASE,
+  configureAxodendronSession,
+  createAxodendronWindow,
+  isAxodendronSignInNavigation,
+  isAxodendronUrl
+} from './axodendron-login-window'
+import { readW3LinkSubject } from '../../w3-account/w3-account-link-subject'
+import {
+  removeLinkedJianmuSession,
+  runAxodendronW3Login,
+  type AxodendronLinkResult
+} from './axodendron-w3-login'
 import type {
   AxodendronAccountStatus,
   AxodendronOpenWebResult
 } from '../../../shared/workbench/agent-model-connection'
 
-const BASE = 'https://ai.maas.gts.huawei.com/axodendron'
-const ORIGIN = new URL(BASE).origin
-const HOST = new URL(BASE).hostname
 const PARTITION = 'persist:monica-axodendron-account'
-const W3_SIGN_IN_ORIGINS = new Set(['https://uniportal.huawei.com', 'https://login.huawei.com'])
 const IdentitySchema = lazyZodSchema(() =>
   z.object({
     user: z.object({
@@ -28,53 +37,6 @@ const IdentitySchema = lazyZodSchema(() =>
 type Identity = z.infer<typeof IdentitySchema>['user']
 type Response = { status: number; body?: unknown }
 
-function isAxodendronUrl(target: URL): boolean {
-  return (
-    target.origin === ORIGIN &&
-    !target.username &&
-    !target.password &&
-    (target.pathname === '/axodendron' || target.pathname.startsWith('/axodendron/'))
-  )
-}
-
-function isSignInNavigation(url: string): boolean {
-  if (!URL.canParse(url)) {
-    return false
-  }
-  const target = new URL(url)
-  return (
-    target.protocol === 'https:' &&
-    !target.username &&
-    !target.password &&
-    (isAxodendronUrl(target) || W3_SIGN_IN_ORIGINS.has(target.origin))
-  )
-}
-
-function createAccountWindow(partition: Session, title: string, allows: (url: string) => boolean) {
-  const accountWindow = new BrowserWindow({
-    show: false,
-    width: 1000,
-    height: 720,
-    title,
-    webPreferences: {
-      session: partition,
-      nodeIntegration: false,
-      sandbox: true,
-      contextIsolation: true
-    }
-  })
-  accountWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  const guardNavigation = (event: Electron.Event, url: string): void => {
-    if (!allows(url)) {
-      event.preventDefault()
-    }
-  }
-  accountWindow.webContents.on('will-navigate', guardNavigation)
-  accountWindow.webContents.on('will-redirect', guardNavigation)
-  accountWindow.once('ready-to-show', () => showWindowWithoutStealingFocus(accountWindow))
-  return accountWindow
-}
-
 export function createAxodendronAccount(
   onIdentityInvalidated?: () => void,
   onStatusChanged?: (status: AxodendronAccountStatus) => void
@@ -84,10 +46,12 @@ export function createAxodendronAccount(
   let window: BrowserWindow | undefined
   let generation = 0
   let identity: Identity | undefined
+  let linkVerifiedIdentity: { id: string; subject: string } | undefined
   let lastStatus: AxodendronAccountStatus = { kind: 'unavailable' }
   let expired = false
   let checking: Promise<AxodendronAccountStatus> | undefined
   const clearing = new Set<Session>()
+  const linking = new Set<Session>()
   const webWindows = new Set<BrowserWindow>()
 
   function publishStatus(value: AxodendronAccountStatus): void {
@@ -133,6 +97,7 @@ export function createAxodendronAccount(
     generation++
     profileId = current
     identity = undefined
+    linkVerifiedIdentity = undefined
     expired = false
     checking = undefined
     if (window && !window.isDestroyed()) {
@@ -141,15 +106,7 @@ export function createAxodendronAccount(
     closeWebWindows()
     const suffix = createHash('sha256').update(current).digest('hex').slice(0, 32)
     accountSession = session.fromPartition(`${PARTITION}-${suffix}`)
-    // The internal gateway certificate is not trusted on every device; skip TLS
-    // verification for its host only, other hosts keep default verification.
-    accountSession.setCertificateVerifyProc((request, callback) => {
-      callback(request.hostname === HOST ? 0 : -3)
-    })
-    accountSession.setPermissionRequestHandler((_contents, _permission, callback) =>
-      callback(false)
-    )
-    accountSession.setPermissionCheckHandler(() => false)
+    configureAxodendronSession(accountSession)
     if (previousSession) {
       publishStatus({ kind: 'unavailable' })
       onIdentityInvalidated?.()
@@ -157,11 +114,16 @@ export function createAxodendronAccount(
     return accountSession
   }
 
-  async function request(path: string, partition = activePartition()): Promise<Response> {
+  async function request(
+    path: string,
+    partition = activePartition(),
+    signal?: AbortSignal
+  ): Promise<Response> {
     const url = new URL(`${BASE}${path}`)
     if (!isAxodendronUrl(url)) {
       return { status: 0 }
     }
+    const timeout = AbortSignal.timeout(8000)
     try {
       const response = await partition.fetch(url.href, {
         method: 'GET',
@@ -169,7 +131,7 @@ export function createAxodendronAccount(
         redirect: 'error',
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
-        signal: AbortSignal.timeout(8000),
+        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
         headers: { Accept: 'application/json' }
       })
       if (!response.ok) {
@@ -187,6 +149,9 @@ export function createAxodendronAccount(
 
   function status(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
+    if (linking.has(partition)) {
+      return Promise.resolve({ kind: 'unavailable' })
+    }
     if (!checking) {
       const pending = readStatus(partition).finally(() => {
         if (checking === pending) {
@@ -198,25 +163,37 @@ export function createAxodendronAccount(
     return checking
   }
 
+  async function readIdentity(partition: Session, signal?: AbortSignal) {
+    const response = await request('/api/auth/me', partition, signal)
+    const parsed = response.status === 200 ? IdentitySchema.safeParse(response.body) : null
+    return { status: response.status, identity: parsed?.success ? parsed.data.user : undefined }
+  }
+
   async function readStatus(partition: Session): Promise<AxodendronAccountStatus> {
     if (clearing.has(partition)) {
       return { kind: 'signed-out' }
     }
     const owner = generation
-    const response = await request('/api/auth/me', partition)
-    if (activePartition() !== partition || generation !== owner) {
+    const response = await readIdentity(partition)
+    if (activePartition() !== partition || generation !== owner || linking.has(partition)) {
       return { kind: 'unavailable' }
     }
-    const parsed = response.status === 200 ? IdentitySchema.safeParse(response.body) : null
-    const current = parsed?.success ? parsed.data.user : undefined
+    const current = response.identity
     if (!current && response.status !== 401) {
       if (!identity) {
         publishStatus({ kind: 'unavailable' })
       }
       return { kind: 'unavailable' }
     }
+    return recordIdentity(current)
+  }
+
+  function recordIdentity(current: Identity | undefined): AxodendronAccountStatus {
     const previous = identity
     identity = current
+    if (linkVerifiedIdentity?.id !== current?.id) {
+      linkVerifiedIdentity = undefined
+    }
     expired = !current && (expired || !!previous)
     const next: AxodendronAccountStatus = current
       ? { kind: 'signed-in', name: current.display_name || current.username }
@@ -232,16 +209,99 @@ export function createAxodendronAccount(
     return next
   }
 
+  async function signInWithW3(
+    w3Partition: Session,
+    signal: AbortSignal
+  ): Promise<AxodendronLinkResult> {
+    const partition = activePartition()
+    if (clearing.has(partition) || linking.has(partition) || window) {
+      return 'unavailable'
+    }
+    const owner = generation
+    const current = () => !signal.aborted && activePartition() === partition && generation === owner
+    linking.add(partition)
+    let installing = false
+    let confirmed = false
+    try {
+      const before = await readIdentity(partition, signal)
+      if (!current()) {
+        return 'cancelled'
+      }
+      if (before.identity) {
+        linking.delete(partition)
+        recordIdentity(before.identity)
+        return 'signed-in'
+      }
+      if (before.status !== 401) {
+        return 'unavailable'
+      }
+      const expected = await readW3LinkSubject(w3Partition, signal)
+      if (!current()) {
+        return 'cancelled'
+      }
+      if (!expected) {
+        return 'identity-unconfirmed'
+      }
+      const attempt = await runAxodendronW3Login({
+        signal,
+        readIdentity: async (temporary, attemptSignal) =>
+          (await readIdentity(temporary, attemptSignal)).identity,
+        confirmIdentity: async (temporary, candidate, attemptSignal) => {
+          const [fromSSO, fromW3] = await Promise.all([
+            readW3LinkSubject(temporary, attemptSignal),
+            readW3LinkSubject(w3Partition, attemptSignal)
+          ])
+          return candidate.username === expected && fromSSO === expected && fromW3 === expected
+        }
+      })
+      if (!current()) {
+        return 'cancelled'
+      }
+      if (attempt.kind !== 'verified') {
+        return attempt.kind
+      }
+      installing = true
+      await partition.cookies.set(attempt.cookie)
+      const after = await readIdentity(partition, signal)
+      if (!current()) {
+        return 'cancelled'
+      }
+      if (after.identity?.id !== attempt.identity.id || after.identity?.username !== expected) {
+        return 'identity-unconfirmed'
+      }
+      await partition.cookies.flushStore()
+      if (!current()) {
+        return 'cancelled'
+      }
+      linkVerifiedIdentity = { id: after.identity.id, subject: expected }
+      confirmed = true
+      linking.delete(partition)
+      recordIdentity(after.identity)
+      return 'signed-in'
+    } catch {
+      return signal.aborted ? 'cancelled' : 'unavailable'
+    } finally {
+      try {
+        if (installing && !confirmed) {
+          await removeLinkedJianmuSession(partition).catch(() => partition.clearStorageData())
+          await partition.cookies.flushStore()
+        }
+      } finally {
+        linking.delete(partition)
+      }
+    }
+  }
+
   async function signIn(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
-    if (clearing.has(partition)) {
+    if (clearing.has(partition) || linking.has(partition)) {
       return { kind: 'unavailable' }
     }
     if (window && !window.isDestroyed()) {
       showWindowWithoutStealingFocus(window)
       return { kind: 'cancelled' }
     }
-    const login = createAccountWindow(partition, '建木账户', isSignInNavigation)
+    const login = createAxodendronWindow(partition, '建木账户', isAxodendronSignInNavigation)
     window = login
     login.once('closed', () => {
       if (window === login) {
@@ -271,6 +331,29 @@ export function createAxodendronAccount(
     }
   }
 
+  async function hasConfirmedIdentityConflict(w3Partition: Session): Promise<boolean> {
+    const partition = activePartition()
+    const current = identity
+    if (!current || linking.has(partition) || clearing.has(partition)) {
+      return false
+    }
+    const owner = generation
+    const signal = AbortSignal.timeout(8000)
+    const [w3, jianmu] = await Promise.all([
+      readW3LinkSubject(w3Partition, signal),
+      linkVerifiedIdentity?.id === current.id
+        ? linkVerifiedIdentity.subject
+        : readW3LinkSubject(partition, signal)
+    ])
+    return (
+      activePartition() === partition &&
+      generation === owner &&
+      !!w3 &&
+      jianmu === current.username &&
+      w3 !== jianmu
+    )
+  }
+
   async function openWeb(): Promise<AxodendronOpenWebResult> {
     const partition = activePartition()
     const current = await status()
@@ -284,7 +367,7 @@ export function createAxodendronAccount(
     if (current.kind !== 'signed-in' || !identity) {
       return { ok: false, reason: 'open-failed' }
     }
-    const shortcut = createAccountWindow(
+    const shortcut = createAxodendronWindow(
       partition,
       '建木',
       (url) => URL.canParse(url) && isAxodendronUrl(new URL(url))
@@ -311,10 +394,14 @@ export function createAxodendronAccount(
 
   async function signOut(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
+    if (linking.has(partition)) {
+      return { kind: 'unavailable' }
+    }
     clearing.add(partition)
     generation++
     checking = undefined
     identity = undefined
+    linkVerifiedIdentity = undefined
     expired = false
     publishStatus({ kind: 'signed-out' })
     onIdentityInvalidated?.()
@@ -336,6 +423,8 @@ export function createAxodendronAccount(
     snapshot,
     markExpired,
     signIn,
+    signInWithW3,
+    hasConfirmedIdentityConflict,
     cancelSignIn,
     signOut,
     openWeb,

@@ -1,0 +1,12 @@
+export type InternalAccountLinkStatus =
+  | 'idle'
+  | 'w3'
+  | 'jianmu'
+  | 'signed-in'
+  | 'cancelled'
+  | 'w3-unconfirmed'
+  | 'w3-failed'
+  | 'jianmu-unconfirmed'
+  | 'jianmu-failed'
+  | 'jianmu-timeout'
+  | 'identity-unconfirmed'
