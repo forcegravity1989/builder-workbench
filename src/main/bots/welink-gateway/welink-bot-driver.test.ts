@@ -50,9 +50,30 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     deps = {
       resolveNames: async (ids: string[]) =>
         new Map(ids.map((id) => [id, id.startsWith('dig_') ? '助手' : '小张'])),
-      getBot: () => ({ id: 'bot-1', paused: false }) as unknown as Bot,
+      getBot: (): Bot => ({
+        id: 'bot-1',
+        name: '测试助手',
+        hostId: 'local',
+        folder,
+        folderWorkspaceId: 'fw-1',
+        agent: 'claude',
+        avatar: null,
+        paused: false,
+        permissionMode: 'ask',
+        notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+        members: [],
+        slack: null,
+        chatSessionId: null,
+        linear: null,
+        github: null,
+        createdAt: 1,
+        updatedAt: 1
+      }),
       connection: {
-        send: (frame: unknown) => sent.push(frame),
+        send: (frame) => {
+          sent.push(frame)
+          return true
+        },
         currentStatus: { state: 'open' }
       },
       conversations: new WelinkConversationStore('bot-1', folder),
@@ -67,13 +88,13 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         }
       },
       watchTurns: async () => ({
-        next: () => new Promise(() => {}),
+        next: () => new Promise<never>(() => {}),
         dispose: () => {}
       }),
       sessionHost: () => null,
       stopTurn: async () => false,
       turnRunning: () => false
-    } as unknown as WelinkBotDriverDeps
+    }
     driver = new WelinkBotDriver(deps)
   })
 

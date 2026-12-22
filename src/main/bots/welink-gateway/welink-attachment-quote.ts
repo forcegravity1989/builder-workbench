@@ -1,6 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { groupAddress } from './welink-conversation-map'
 
+function isRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 // CLI returns numeric IDs beyond Number.MAX_SAFE_INTEGER. Never quote a rounded ID.
 export function attachmentId(
   stdout: string,
@@ -16,10 +20,9 @@ export function attachmentId(
   if (!Array.isArray(rows)) {
     return
   }
-  const matches = rows.filter((row): row is Record<string, unknown> => {
-    const item = row as Record<string, unknown>
+  const matches = rows.filter(isRow).filter((item) => {
     return (
-      String(item?.groupId) === group &&
+      String(item.groupId) === group &&
       item.sender === sender &&
       item.content === body &&
       Number(item.serverSendTime) >= since
