@@ -6,6 +6,7 @@ export function createWebTeamCollaborationApi(): Partial<PreloadApi> {
       sendReview: async () => {
         throw new Error('向已保存主机直接发送评审需要 Monica 桌面端。')
       },
+      resolveMemberName: async () => undefined,
       readDirectory: async () => {
         throw new Error('团队目录读取需要 Monica 桌面端和本机 welink-cli。')
       },
