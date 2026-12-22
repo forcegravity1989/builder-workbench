@@ -7,8 +7,10 @@ import {
   collectVersionCatalogWorkspaces,
   compareMaterialVersions,
   compareVersionDisplayOrder,
+  deriveVersionCatalogState,
   hasUnmergedPlanDraft,
   mergeVersionCatalog,
+  resolveActiveSidebarVersion,
   versionCatalogCacheKey,
   type VersionCatalogWorkspace
 } from './version-catalog'
@@ -142,15 +144,105 @@ describe('mergeVersionCatalog', () => {
     expect(v06.state).toBe('retired')
     expect(v06.material.plan?.revision).toBe(sha('6'))
     expect(v06.material.acceptance?.revision).toBe(sha('7'))
+    // 已合入主干验收的版本，即使残留未归档工作树（本地或配对宿主），仍判定为 retired（历史），并保留工作区列表供清理。
+    const acceptedWithLeftover = mergeVersionCatalog({
+      committed,
+      workspaces: collectVersionCatalogWorkspaces(
+        [
+          makeWorktree({
+            id: 'repo-1::/repo/trees/v06-leftover-goal',
+            hostId: 'ssh:build-box',
+            runtimeOwnerEnvironmentId: 'env-9',
+            workbenchVersionBinding: goalBinding('v0.6', 'G1')
+          }),
+          makeWorktree({
+            id: 'repo-1::/repo/trees/v07-active-plan',
+            hostId: 'local',
+            workbenchVersionBinding: planBinding('v0.7')
+          })
+        ],
+        ['repo-1']
+      )
+    })
+    const v06Leftover = acceptedWithLeftover.find((entry) => entry.version === 'v0.6')!
+    expect(v06Leftover.state).toBe('retired')
+    expect(v06Leftover.workspaces).toHaveLength(1)
+    const v07Active = acceptedWithLeftover.find((entry) => entry.version === 'v0.7')!
+    expect(v07Active.state).toBe('working')
+    expect(v07Active.workspaces).toHaveLength(1)
+    expect(
+      deriveVersionCatalogState({
+        material: { acceptance: v06.material.acceptance },
+        workspaces: [{}]
+      })
+    ).toBe('retired')
+    expect(deriveVersionCatalogState({ material: {}, workspaces: [{}] })).toBe('working')
+    expect(deriveVersionCatalogState({ material: {}, workspaces: [] })).toBe('retired')
+
+    // 侧栏高亮只跟当前激活视图绑定：切离版本视图时返回 null，不因旧 browsedVersion 长期高亮。
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'activity',
+        overviewVersion: 'v1.6.0',
+        taskVersion: null,
+        treeVersion: null,
+        cycleVersion: null
+      })
+    ).toBe('v1.6.0')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'tasks',
+        overviewVersion: null,
+        taskVersion: 'v1.5.0',
+        treeVersion: null,
+        cycleVersion: null
+      })
+    ).toBe('v1.5.0')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'terminal',
+        overviewVersion: null,
+        taskVersion: null,
+        treeVersion: 'v1.1',
+        cycleVersion: null
+      })
+    ).toBe('v1.1')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'artifacts',
+        overviewVersion: null,
+        taskVersion: null,
+        treeVersion: null,
+        cycleVersion: 'v1.2'
+      })
+    ).toBe('v1.2')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'terminal',
+        overviewVersion: 'v1.1',
+        taskVersion: 'v1.1',
+        treeVersion: null,
+        cycleVersion: 'v1.1'
+      })
+    ).toBeNull()
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'automations',
+        overviewVersion: 'v1.1',
+        taskVersion: 'v1.1',
+        treeVersion: 'v1.1',
+        cycleVersion: 'v1.1'
+      })
+    ).toBeNull()
     const v07 = entries.find((entry) => entry.version === 'v0.7')!
     expect(v07.state).toBe('working')
     expect(v07.mergeStatus).toBe('merged')
     expect(v07.material.plan?.revision).toBe(sha('8'))
     expect(v07.draft?.revision).toBe(sha('9'))
     expect(hasUnmergedPlanDraft(v07)).toBe(true)
-    expect(
-      hasUnmergedPlanDraft({ ...v07, draft: { ...v07.draft!, revision: sha('8') } })
-    ).toBe(false)
+    expect(hasUnmergedPlanDraft({ ...v07, draft: { ...v07.draft!, revision: sha('8') } })).toBe(
+      false
+    )
     expect(v07.goals).toEqual([{ goalId: 'G1', title: '打通绑定' }])
     expect(
       v07.workspaces.map((workspace: VersionCatalogWorkspace) => [

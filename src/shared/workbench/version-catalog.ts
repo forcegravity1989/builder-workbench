@@ -60,8 +60,37 @@ export type VersionCatalogEntry = {
   draft?: { cycleId: string; revision: string }
   goals: VersionCatalogGoalRef[]
   workspaces: VersionCatalogWorkspace[]
-  /** working=在制（有存活绑定）；retired=已清理或未准备，条目保留、收起回看。 */
+  /** working=在制（有存活绑定且尚未合入主干验收）；retired=已验收归档或无存活绑定，条目保留、收起回看。 */
   state: 'working' | 'retired'
+}
+
+export function deriveVersionCatalogState(entry: {
+  material: Pick<VersionCatalogEntry['material'], 'acceptance'>
+  workspaces: readonly unknown[]
+}): VersionCatalogEntry['state'] {
+  return entry.workspaces.length > 0 && !entry.material.acceptance ? 'working' : 'retired'
+}
+
+export function resolveActiveSidebarVersion(input: {
+  activeView: string
+  overviewVersion: string | null
+  taskVersion: string | null
+  treeVersion: string | null
+  cycleVersion: string | null
+}): string | null {
+  if (input.activeView === 'activity') {
+    return input.overviewVersion
+  }
+  if (input.activeView === 'tasks') {
+    return input.taskVersion
+  }
+  if (input.activeView === 'terminal') {
+    return input.treeVersion
+  }
+  if (input.activeView === 'artifacts') {
+    return input.cycleVersion
+  }
+  return null
 }
 
 type VersionDisplayEvidence = Pick<
@@ -73,9 +102,7 @@ export function hasUnmergedPlanDraft(
   entry: Pick<VersionCatalogEntry, 'material' | 'draft'>
 ): boolean {
   return Boolean(
-    entry.material.plan &&
-      entry.draft &&
-      entry.draft.revision !== entry.material.plan.revision
+    entry.material.plan && entry.draft && entry.draft.revision !== entry.material.plan.revision
   )
 }
 
@@ -262,7 +289,7 @@ export function mergeVersionCatalog(args: {
       : args.historyAvailable !== false && !hasPlanProblem && planWorkspaces.length > 0
         ? 'unmerged'
         : 'unknown'
-    entry.state = entry.workspaces.length > 0 ? 'working' : 'retired'
+    entry.state = deriveVersionCatalogState(entry)
   }
   return [...entries.values()]
 }

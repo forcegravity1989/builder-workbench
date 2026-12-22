@@ -1,7 +1,11 @@
-import { getRepoExecutionHostId, type ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  type ExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
   compareVersionDisplayOrder,
+  deriveVersionCatalogState,
   type VersionCatalogEntry
 } from '../../../shared/workbench/version-catalog'
 import type { Worktree } from '../../../shared/worktree/types'
@@ -33,7 +37,9 @@ function mergedStatus(
   if (candidates.some(({ entry }) => entry.mergeStatus === 'merged')) {
     return 'merged'
   }
-  if (candidates.some(({ entry }) => entry.problems.some((problem) => problem.workflow === 'plan'))) {
+  if (
+    candidates.some(({ entry }) => entry.problems.some((problem) => problem.workflow === 'plan'))
+  ) {
     return 'unknown'
   }
   if (
@@ -108,6 +114,7 @@ export function mergeProjectVersions(
           )
         : automatic
       const workspaces = candidates.flatMap(({ entry }) => entry.workspaces)
+      const material = chosen?.entry.material ?? {}
       const materialIdentity = planIdentity(chosen?.entry)
       const draft = chosen?.entry.draft ?? candidates.find(({ entry }) => entry.draft)?.entry.draft
       return {
@@ -116,16 +123,13 @@ export function mergeProjectVersions(
           !!orderSource?.entry.material.plan && orderSource.source.state.planOrderPending,
         entry: {
           version,
-          mergeStatus: mergedStatus(
-            candidates,
-            primary !== null && !primary.state.materialReady
-          ),
+          mergeStatus: mergedStatus(candidates, primary !== null && !primary.state.materialReady),
           planEnteredAt: orderSource?.entry.planEnteredAt,
           planStartedAt: earliestPlanStart(candidates),
-          state: workspaces.length ? 'working' : 'retired',
+          state: deriveVersionCatalogState({ material, workspaces }),
           workspaces,
           goals: chosen?.entry.goals ?? [],
-          material: chosen?.entry.material ?? {},
+          material,
           draft,
           problems: chosen?.entry.problems ?? []
         },
