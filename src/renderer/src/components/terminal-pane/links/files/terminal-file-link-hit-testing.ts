@@ -20,6 +20,8 @@ import { createTerminalPathExistenceBatch } from './terminal-path-existence-batc
 import { isWindowsFileLinkHost } from '../../../../../../shared/file-links/file-uri-path'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { getRuntimeEnvironmentRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
+import { useAppStore } from '@/store'
+import { fileLinkEntryPlacement } from '@/workbench/browser/open-entry-placement'
 import type { FileOpenFailure } from './terminal-file-open-failure'
 import type { IBufferLine } from '@xterm/xterm'
 
@@ -125,6 +127,7 @@ export function openFilePathLinkAtBufferPosition(
       verified || link.isKnownWorktreeRoot || !shown ? link.absolutePath : shown.absolutePath
     openDetectedFilePath(link.absolutePath, link.line, link.column, {
       ...deps,
+      ...fileLinkEntryPlacement(useAppStore.getState().settings),
       openWithSystemDefault: deps.openWithSystemDefault === true,
       onOpenFailure: reportsFailure ? (failure) => onOpenFailure(reportedPath, failure) : undefined
     })

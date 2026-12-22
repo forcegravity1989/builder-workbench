@@ -34,6 +34,8 @@ import { getTerminalBufferPositionForMouseEvent } from '../../input/pointer/term
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
 import { handleTerminalFileLink } from './terminal-file-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
+import { useAppStore } from '@/store'
+import { fileLinkEntryPlacement } from '@/workbench/browser/open-entry-placement'
 
 export type LinkHandlerDeps = {
   worktreeId: string
@@ -120,6 +122,7 @@ export function fileLinkHandlers(
             terminalHandle,
             hostFileOnly: Boolean(reply),
             sourceTabId: deps.sourceTabId,
+            ...fileLinkEntryPlacement(useAppStore.getState().settings),
             onOpenFailure: (failure) => showFileLinkOpenFailureToast(mappedPath, failure)
           },
           deps.getLinkActionContext?.(paneId)

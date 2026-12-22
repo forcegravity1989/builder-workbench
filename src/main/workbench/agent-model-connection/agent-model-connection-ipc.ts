@@ -1,4 +1,6 @@
-import { app, ipcMain, type WebContents } from 'electron'
+import { app, ipcMain, session, type WebContents } from 'electron'
+import { readW3StatusForAccountLink } from '../../ipc/w3-account-ipc'
+import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import { join } from 'node:path'
 import { z, type ZodType } from 'zod'
 import {
@@ -18,6 +20,7 @@ import { mainWindowWebContents } from '../../window/app-window-registry'
 import { createModelConnections } from './connections'
 import { createBuiltInProviders } from './built-in-providers'
 import { createAxodendronAccount } from './axodendron-account'
+import { createInternalAccountLink } from './internal-account-link'
 import { ModelConnectionFailure } from './native-transaction'
 import { createModelProviderStore, ProviderStoreError } from './provider-store'
 import { probeModelProvider } from './provider-probe'
@@ -99,6 +102,32 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
     },
     'full'
   )
+  const internalAccountLink = createInternalAccountLink(axodendron, (status) =>
+    mainWindowWebContents()?.send(
+      'workbench:agent-model-connection:internal-account-link-changed',
+      status
+    )
+  )
+  register('internal-account-link-status', z.undefined(), async () =>
+    internalAccountLink.snapshot()
+  )
+  register('internal-account-identity-conflict', z.undefined(), async () => {
+    if (axodendron.snapshot().kind !== 'signed-in') {
+      return false
+    }
+    const owner = ensureActiveOrcaProfile().profile.id
+    const w3 = await readW3StatusForAccountLink()
+    if (w3.state !== 'signed-in' || ensureActiveOrcaProfile().profile.id !== owner) {
+      return false
+    }
+    return axodendron.hasConfirmedIdentityConflict(session.fromPartition(w3.sessionPartition))
+  })
+  register('internal-account-link-start', z.undefined(), internalAccountLink.start)
+  register('internal-account-link-cancel', z.undefined(), async () => {
+    internalAccountLink.cancel()
+    return null
+  })
+  app.once('will-quit', internalAccountLink.cancel)
   register('axodendron-open-web', z.undefined(), axodendron.openWeb)
   register('axodendron-status', z.undefined(), async () => axodendron.snapshot(), 'full')
   register('axodendron-refresh', z.undefined(), async () => {

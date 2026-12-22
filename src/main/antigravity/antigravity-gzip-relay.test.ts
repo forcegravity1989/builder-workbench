@@ -6,7 +6,8 @@ import {
   type ServerResponse
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { gunzipSync } from 'node:zlib'
+import { randomBytes } from 'node:crypto'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   ANTIGRAVITY_RELAY_HOP_HEADER,
@@ -348,5 +349,90 @@ describe('AntigravityGzipRelay', () => {
     })
     expect(res.status).toBe(200)
     expect(res.body.toString()).toBe('{"ok":true}')
+  })
+
+  it('inspects pre-gzipped POST bodies and optimizes oversized inline images under wire budget', async () => {
+    const captured: CapturedRequest[] = []
+    const upstream = await startUpstream((req, body, res) => {
+      captured.push({ method: req.method ?? '', url: req.url ?? '', headers: req.headers, body })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end('{"ok":true}')
+    })
+    closers.push(() => new Promise((resolve) => upstream.server.close(() => resolve())))
+
+    const telemetry: AntigravityRelayTelemetryEvent[] = []
+    const relay = new AntigravityGzipRelay({
+      sessionId: 'sess-img',
+      cloudCodeUpstream: upstream.baseUrl,
+      geminiApiUpstream: upstream.baseUrl,
+      env: {},
+      gzip: { wireBudgetBytes: 40_000, wireHighWaterRatio: 0.85 },
+      imageTranscoder: ({ buffer, maxDimension }) => ({
+        buffer: buffer.subarray(0, maxDimension >= 1280 ? 8_000 : 4_000),
+        mimeType: 'image/jpeg'
+      }),
+      onTelemetry: (event) => telemetry.push(event)
+    })
+    const relayUrl = await relay.start()
+    closers.push(() => relay.close())
+
+    // 1) Small pre-gzipped POST passes through untouched while still emitting telemetry.
+    const smallGzip = gzipSync(
+      Buffer.from('{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}')
+    )
+    const smallRes = await sendHttp(`${relayUrl}/v1internal:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+      body: smallGzip
+    })
+    expect(smallRes.status).toBe(200)
+    expect(captured[0]!.body.equals(smallGzip)).toBe(true)
+    expect(telemetry[0]!.nearWireBudget).toBe(false)
+
+    // 2) Oversized pre-gzipped POST with 2 incompressible inlineData images gets shrunk below 34 KB.
+    const bigRaw = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: 'image/jpeg',
+                    data: randomBytes(25_000).toString('base64')
+                  }
+                },
+                {
+                  inlineData: {
+                    mimeType: 'image/jpeg',
+                    data: randomBytes(25_000).toString('base64')
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+    const bigGzip = gzipSync(bigRaw)
+    expect(bigGzip.length).toBeGreaterThan(34_000)
+
+    const bigRes = await sendHttp(`${relayUrl}/v1internal:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+      body: bigGzip
+    })
+    expect(bigRes.status).toBe(200)
+    expect(captured[1]!.headers['content-encoding']).toBe('gzip')
+    expect(captured[1]!.body.length).toBeLessThanOrEqual(34_000)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const forwardedJson = JSON.parse(gunzipSync(captured[1]!.body).toString('utf8')) as {
+      request: { contents: { parts: { inlineData?: { mimeType: string } }[] }[] }
+    }
+    expect(forwardedJson.request.contents[0]!.parts[0]!.inlineData?.mimeType).toBe('image/jpeg')
+    expect(telemetry[1]!.wireBytes).toBe(captured[1]!.body.length)
+    expect(telemetry[1]!.nearWireBudget).toBe(false)
   })
 })

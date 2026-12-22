@@ -24,6 +24,7 @@ import { usePullRequestStateActions } from '../actions/pull-request-state-action
 import { PRStatusStrip } from '../actions/status-strip'
 import { PullRequestPageHeader } from './header'
 import { PullRequestPageTabs } from './tabs-shell'
+import { notifyReviewJumpTargetReady } from '@/workbench/pr-review-notifications/jump-store'
 
 export default function PullRequestPage(props: PullRequestPageProps): React.JSX.Element {
   const { workItem, sourceContext } = props
@@ -105,6 +106,11 @@ function PullRequestPageItem({
   })
 
   const detailsState = details?.item.state
+  useEffect(() => {
+    if (!detailsPending && (detailsLoaded || details !== null)) {
+      notifyReviewJumpTargetReady('github', { prNumber: workItem.number })
+    }
+  }, [details, detailsLoaded, detailsPending, workItem.number])
   // Sync lifted edit state during render so each refresh commits once instead of twice.
   const [syncedFrom, setSyncedFrom] = useState<{
     workItemId: typeof workItemId

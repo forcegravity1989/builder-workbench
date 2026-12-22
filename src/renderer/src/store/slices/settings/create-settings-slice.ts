@@ -43,6 +43,7 @@ import {
 } from './worktree-visibility-settings-write'
 import { getSettingsFocusedExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { normalizeLinkPlacementUpdate } from '../../../../../shared/browser/navigation/browser-link-opening-settings'
 
 export type SettingsSlice = SettingsSearchState & {
   settings: GlobalSettings | null
@@ -135,6 +136,7 @@ function normalizeSettingsUpdates(
       updates.mobilePairingCustomAddresses
     )
   }
+  Object.assign(sanitizedUpdates, normalizeLinkPlacementUpdate(updates))
   return sanitizedUpdates
 }
 
