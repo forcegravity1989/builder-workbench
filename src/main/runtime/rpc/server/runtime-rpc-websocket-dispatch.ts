@@ -208,6 +208,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     // Team links prove membership of a channel only. Never stage, relay or dispatch
     // a host request on the strength of that link, including legacy full grants.
     if (device.teamBinding || accessMode === 'team-read') {
+      let delegated = false
       try {
         if (
           authenticatedSocket &&
@@ -237,6 +238,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         ) {
           throw new Error('项目操作被拒绝')
         }
+        delegated = true
         const result = await this.projectShares.request(device.deviceId, parent, request.params)
         reply(
           JSON.stringify({
@@ -247,15 +249,18 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
           })
         )
       } catch {
-        this.getRuntimeAccessAudit().record({
-          at: Date.now(),
-          deviceId: device.deviceId,
-          deviceName: device.name,
-          accessMode,
-          method: request.method,
-          result: 'denied',
-          requestId: request.id
-        })
+        if (!delegated) {
+          this.getRuntimeAccessAudit().record({
+            at: Date.now(),
+            deviceId: device.deviceId,
+            deviceName: device.name,
+            memberId: device.teamBinding?.memberId,
+            teamGroupId: device.teamBinding?.teamGroupId,
+            accessMode,
+            method: 'project.blocked',
+            result: 'denied'
+          })
+        }
         reply(
           JSON.stringify(
             this.buildError(request.id, 'forbidden', '请升级客户端并核对项目授权和主机沙箱状态')

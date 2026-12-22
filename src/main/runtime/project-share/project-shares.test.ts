@@ -30,7 +30,8 @@ it.runIf(process.platform === 'win32')(
       vi.spyOn(ProjectSandbox, 'check').mockResolvedValue()
       const stop = vi.spyOn(ProjectSandbox.prototype, 'stop')
       const call = vi.spyOn(ProjectSandbox.prototype, 'call').mockResolvedValue({ text: 'ok' })
-      const service = new ProjectShares(data)
+      const record = vi.fn()
+      const service = new ProjectShares(data, record)
       const parent = () => 'link'
       const grant = (deviceId: string, mode: 'read' | 'full', path = root) =>
         service.edit({ action: 'grant', deviceId, mode, root: path }, parent)
@@ -49,6 +50,11 @@ it.runIf(process.platform === 'win32')(
       await expect(service.request('a', 'link', { ...start, code: second.code })).rejects.toThrow()
       await expect(service.request('b', 'link', { ...start, code: reader.code })).rejects.toThrow()
       expect(call).toHaveBeenCalledTimes(1)
+      call.mockRejectedValueOnce(new Error('private failure'))
+      await expect(service.request('a', 'link', start)).rejects.toThrow()
+      expect(record).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'project.start', result: 'error' })
+      )
       let release!: () => void
       stop.mockImplementationOnce(
         () =>
@@ -76,12 +82,42 @@ it.runIf(process.platform === 'win32')(
       expect(stop).toHaveBeenCalledTimes(1)
       await expect(service.request('a', 'link', start)).rejects.toThrow()
       expect(readFileSync(join(data, 'project-shares.json'), 'utf8')).not.toContain(reader.code)
-      const restarted = new ProjectShares(data)
+      const restarted = new ProjectShares(data, record)
       const browse = { action: 'browse', code: reader.code }
       await expect(restarted.request('b', 'link', browse)).rejects.toThrow()
       await restarted.request('b', 'link', { action: 'open', code: reader.code })
       await expect(restarted.request('b', 'link', browse)).resolves.toEqual({ text: 'ok' })
+      await restarted.request('b', 'link', {
+        action: 'search',
+        code: reader.code,
+        query: 'private query'
+      })
       restarted.revoke('link')
+      const events = record.mock.calls.map(([entry]) => entry)
+      expect(events).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            method: 'project.start',
+            deviceId: 'a',
+            result: 'allowed',
+            sourceWorkspace: expect.stringMatching(/^root #[a-f0-9]{10} · 完全访问 · codex$/)
+          }),
+          expect.objectContaining({ method: 'project.start', deviceId: 'b', result: 'denied' }),
+          expect.objectContaining({ method: 'project.replace', deviceId: 'a' }),
+          expect.objectContaining({ method: 'project.revoke', deviceId: 'b' }),
+          expect.objectContaining({ method: 'project.search', deviceId: 'b', result: 'allowed' })
+        ])
+      )
+      for (const secret of [
+        code!,
+        reader.code!,
+        'monica-share-',
+        'private query',
+        'private failure',
+        '"text":"ok"'
+      ]) {
+        expect(JSON.stringify(events)).not.toContain(secret)
+      }
       await expect(restarted.request('b', 'link', browse)).rejects.toThrow()
     } finally {
       rmSync(base, { recursive: true, force: true })

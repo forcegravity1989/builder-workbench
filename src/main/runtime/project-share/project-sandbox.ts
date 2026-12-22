@@ -7,7 +7,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { join, resolve, parse } from 'node:path'
 import type { ContainerRequest, MxcPtyProcess } from '@microsoft/mxc-sdk/v1'
 import type { ProjectMode, ProjectResult } from '../../../shared/project-share'
-import { fileCommand } from './project-files'
+import { fileCommand, ProjectDenied } from './project-files'
 
 const system = process.env.SystemRoot || 'C:\\Windows'
 const tools = join(process.env.LOCALAPPDATA || system, 'Monica', 'SharedTools')
@@ -88,7 +88,7 @@ export async function inspectTree(root: string): Promise<void> {
       if (stat.isDirectory()) {
         dirs.push(path)
       } else if (!stat.isFile() || stat.nlink !== 1) {
-        throw new Error('项目操作被拒绝')
+        throw new ProjectDenied()
       }
     }
   }
@@ -185,7 +185,8 @@ export class ProjectSandbox {
   constructor(
     private readonly root: string,
     private readonly mode: ProjectMode,
-    private readonly home: string
+    private readonly home: string,
+    private readonly onExit: (program: string, ok: boolean) => void
   ) {}
   static async check(root: string, mode: ProjectMode): Promise<void> {
     const request = policy(root, mode, `"${cmd}" /d /c exit 0`)
@@ -235,12 +236,12 @@ export class ProjectSandbox {
   }
   async call(p: Record<string, unknown>): Promise<ProjectResult> {
     if (this.stopped) {
-      throw new Error('项目操作被拒绝')
+      throw new ProjectDenied()
     }
     if (this.mode === 'full' && typeof p.session === 'string') {
       const session = this.sessions.get(p.session)
       if (!session) {
-        throw new Error('项目操作被拒绝')
+        throw new ProjectDenied()
       }
       session.timer.refresh()
       if (p.action === 'close') {
@@ -261,7 +262,7 @@ export class ProjectSandbox {
         return {}
       }
       if (p.action !== 'poll') {
-        throw new Error('项目操作被拒绝')
+        throw new ProjectDenied()
       }
       const text = session.text
       session.text = ''
@@ -272,20 +273,20 @@ export class ProjectSandbox {
       return { text, ended: session.ended }
     }
     if (this.busy) {
-      throw new Error('项目操作被拒绝')
+      throw new ProjectDenied()
     }
     this.busy = true
     try {
-      if (p.action === 'start' && this.mode === 'full') {
-        const program = programs.get(String(p.program))
+      if (p.action === 'start' && this.mode === 'full' && typeof p.program === 'string') {
+        const program = programs.get(p.program)
         if (!program || this.sessions.size >= 4) {
-          throw new Error('项目操作被拒绝')
+          throw new ProjectDenied()
         }
         mkdirSync(this.home, { recursive: true })
         const request = policy(this.root, this.mode, program, this.home)
         const sdk = await supported(request)
         if (this.stopped) {
-          throw new Error('项目操作被拒绝')
+          throw new ProjectDenied()
         }
         const child = await sdk.spawnWithPty(request, {
           size: { columns: 100, rows: 30 },
@@ -299,7 +300,7 @@ export class ProjectSandbox {
           }
         }, 30000)
         const session: Session = {
-          program: String(p.program),
+          program: p.program,
           timer,
           child,
           text: '',
@@ -313,19 +314,21 @@ export class ProjectSandbox {
           .on('data', (text: string) => {
             session.text = (session.text + text).slice(-131072)
           })
-        const finish = (): void => {
+        const finish = ({ exitCode }: { exitCode: number }): void => {
+          this.onExit(session.program, exitCode === 0)
           session.ended = true
           this.children.delete(child)
           child.dispose()
         }
         void child.wait().then(finish, () => {
           session.ended = true
+          this.onExit(session.program, false)
           console.warn('Unable to verify sandbox termination')
         })
         if (child.warnings.length || this.stopped) {
           clearTimeout(timer)
           child.kill()
-          throw new Error('项目操作被拒绝')
+          throw new Error('沙箱执行失败')
         }
         this.sessions.set(id, session)
         return { session: id }
@@ -333,7 +336,7 @@ export class ProjectSandbox {
       const request = policy(this.root, 'read', fileCommand(system, p))
       const sdk = await supported(request)
       if (this.stopped) {
-        throw new Error('项目操作被拒绝')
+        throw new ProjectDenied()
       }
       const child = await sdk.spawn(request, { telemetry: { enabled: false } })
       this.children.add(child)
@@ -345,12 +348,12 @@ export class ProjectSandbox {
       try {
         if (child.warnings.length || this.stopped) {
           child.kill()
-          throw new Error('项目操作被拒绝')
+          throw new Error('沙箱执行失败')
         }
         child.standardInput?.end()
         if (!child.standardOutput || !child.standardError) {
           child.kill()
-          throw new Error('项目操作被拒绝')
+          throw new Error('沙箱执行失败')
         }
         child.standardError.resume()
         let text = ''
@@ -362,7 +365,7 @@ export class ProjectSandbox {
         })
         const [result] = await Promise.all([exit, finished(child.standardOutput)])
         if (result.exitCode !== 0 || text.length > 262144 || this.stopped) {
-          throw new Error('项目操作被拒绝')
+          throw new Error('文件操作失败')
         }
         return { text }
       } finally {

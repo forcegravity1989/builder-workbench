@@ -202,8 +202,16 @@ export class RuntimeRpcState {
       ...lazyGroups.flatMap((group) => group.streamingNames ?? [])
     ])
     this.userDataPath = userDataPath
-    this.projectShares = new ProjectShares(userDataPath)
     this.runtimeAccessAudit = new RuntimeAccessAudit(userDataPath)
+    this.projectShares = new ProjectShares(userDataPath, (entry) => {
+      const device = this.deviceRegistry?.getDevice(entry.deviceId)
+      this.runtimeAccessAudit.record({
+        ...entry,
+        deviceName: device?.name,
+        memberId: device?.teamBinding?.memberId,
+        teamGroupId: device?.teamBinding?.teamGroupId
+      })
+    })
     this.pid = pid
     this.platform = platform
     this.enableWebSocket = enableWebSocket

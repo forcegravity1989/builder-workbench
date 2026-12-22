@@ -1,5 +1,11 @@
 import { join } from 'node:path'
 
+export class ProjectDenied extends Error {
+  constructor(message = '项目操作被拒绝') {
+    super(message)
+  }
+}
+
 // Pass values as data. No user-controlled expression is evaluated by PowerShell.
 export function fileCommand(system: string, p: Record<string, unknown>): string {
   const path = p.path ?? ''
@@ -19,7 +25,7 @@ export function fileCommand(system: string, p: Record<string, unknown>): string 
             Array.from(part).some((c) => c.charCodeAt(0) < 32)
         ))
   ) {
-    throw new Error('项目操作被拒绝')
+    throw new ProjectDenied()
   }
   const operation =
     p.action === 'browse'
@@ -30,7 +36,7 @@ export function fileCommand(system: string, p: Record<string, unknown>): string 
           ? 'Get-ChildItem -LiteralPath $path -File -Recurse -ErrorAction SilentlyContinue | Where-Object { !($_.Attributes -band 1024) -and $_.Length -lt 1048576 } | Select-String -SimpleMatch -Pattern $data.query -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 100 | ForEach-Object { $_.Path.Substring($base.Length+1) + ":" + $_.LineNumber + " " + $_.Line }'
           : ''
   if (!operation) {
-    throw new Error('项目操作被拒绝')
+    throw new ProjectDenied()
   }
   const encoded = Buffer.from(JSON.stringify({ path, query })).toString('base64')
   const script = [
