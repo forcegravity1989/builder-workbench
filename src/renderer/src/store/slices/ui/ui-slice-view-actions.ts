@@ -7,6 +7,7 @@ import { appendAutomationsPageEntry } from './automations-page-history'
 
 export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
+    workbenchProjectPage: null,
     openActivityPage: () => {
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'activity' })

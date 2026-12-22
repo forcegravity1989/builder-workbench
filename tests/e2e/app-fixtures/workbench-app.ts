@@ -183,13 +183,25 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
       // every other test. Seed a completed-onboarding fresh-install profile:
       // an empty file would make persistence treat the profile as an
       // existing-user upgrade cohort and mount the telemetry notice overlay.
+      const profile = getE2ECompletedOnboardingProfile()
       writeFileSync(
         // Why orca-data.json under a Workbench fixture: the persistence layer's
         // data-file name is product-independent (user-data-path.ts hardcodes
         // 'orca-data.json'); a workbench-data.json seed would never be read and
         // the onboarding overlay would swallow every click.
         path.join(userDataDir, 'orca-data.json'),
-        `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+        `${JSON.stringify(
+          {
+            ...profile,
+            // Why: these journeys exercise the docked Monica rail. Seed the
+            // new-profile default explicitly because a completed-onboarding
+            // seed is otherwise migrated as an existing profile, which keeps
+            // the native app rail off and moves navigation into the footer.
+            settings: { ...profile.settings, experimentalAppRail: true }
+          },
+          null,
+          2
+        )}\n`
       )
     }
     const headful = shouldLaunchHeadful(testInfo)

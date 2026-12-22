@@ -39,9 +39,11 @@ export function useSetupMilestones(): SetupMilestones | null {
 }
 
 export function SidebarSettingsHelpMenu({
-  projectScoped = false
+  projectScoped = false,
+  settingsButtonRef
 }: {
   projectScoped?: boolean
+  settingsButtonRef?: React.Ref<HTMLButtonElement>
 } = {}): React.JSX.Element {
   const t = useTranslate()
   const openSettingsPage = appStoreActions.openSettingsPage
@@ -51,6 +53,7 @@ export function SidebarSettingsHelpMenu({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
+            ref={settingsButtonRef}
             variant="ghost"
             size="icon-xs"
             type="button"
