@@ -12,11 +12,15 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import type {
+  AcceptanceMaterialDiff,
+  PlanningMaterialDiff
+} from '../../../../shared/workbench/cycle-material-diff'
+import type { PlanningMaterial } from '../../../../shared/workbench/version-material'
 import { ErrorDetails } from '../error-feedback'
 import { clearCyclePrReview, type CyclePrReviewSession } from '../cycle-view-state'
 import { openProjectWall } from '../project-page-state'
 import { useCyclePrReviewState } from './use-cycle-pr-review'
-import { CyclePrReviewDiffBody } from './CyclePrReviewDiffBody'
 import { CyclePrReviewComments } from './CyclePrReviewComments'
 import './cycle-pr-review.css'
 
@@ -27,10 +31,18 @@ const PR_STATE_LABELS: Record<'open' | 'closed' | 'merged' | 'draft', string> = 
   closed: '已关闭'
 }
 
+export type CyclePrReviewBoardPayload = {
+  diff: PlanningMaterialDiff | AcceptanceMaterialDiff
+  companionPlan: PlanningMaterial | null
+  changedOnly: boolean
+}
+
 export function CyclePrReviewView({
-  session
+  session,
+  renderBoard
 }: {
   session: CyclePrReviewSession
+  renderBoard: (payload: CyclePrReviewBoardPayload) => React.ReactNode
 }): React.JSX.Element {
   const { state, refresh, addComment, submitVerdict, mergePr, openRawDiff } =
     useCyclePrReviewState(session)
@@ -223,7 +235,7 @@ export function CyclePrReviewView({
       </header>
 
       <div className="cpr-workspace">
-        <main className="cpr-main">
+        <div className="cpr-board-host">
           {loading ? (
             <div className="cpr-loading">
               <Loader2 className="size-4 animate-spin" />
@@ -243,13 +255,9 @@ export function CyclePrReviewView({
               </div>
             </div>
           ) : diff ? (
-            <CyclePrReviewDiffBody
-              diff={diff}
-              companionPlan={companionPlan}
-              changedOnly={changedOnly}
-            />
+            renderBoard({ diff, companionPlan, changedOnly })
           ) : null}
-        </main>
+        </div>
 
         {commentsOpen ? (
           <CyclePrReviewComments

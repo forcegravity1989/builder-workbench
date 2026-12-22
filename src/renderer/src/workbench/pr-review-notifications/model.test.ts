@@ -5,6 +5,7 @@ import {
   parseAndDiffAcceptancePr,
   parseAndDiffPlanningPr
 } from '../../../../shared/workbench/cycle-material-diff'
+import { diffCardClass } from '../version-cycle/cycle-review-diff-context'
 import { parseCodeHubMrState } from './codehub-review'
 import {
   applyIncomingRequest,
@@ -263,5 +264,12 @@ describe('incoming review reconciliation', () => {
       ])
     }
     expect(parseAndDiffAcceptancePr(null, null).ok).toBe(false)
+
+    // Diff overlay modifiers used by reused PlanningBoard / AcceptancePage cards
+    expect(diffCardClass('added')).toBe(' cpr-diff-added')
+    expect(diffCardClass('modified')).toBe(' cpr-diff-modified')
+    expect(diffCardClass('removed')).toBe(' cpr-diff-removed')
+    expect(diffCardClass('unchanged')).toBe('')
+    expect(diffCardClass(null)).toBe('')
   })
 })

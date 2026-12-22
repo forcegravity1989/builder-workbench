@@ -6,10 +6,17 @@ import { VersionReadonlyMaterialView } from './VersionReadonlyMaterialView'
 import { CyclePrReviewView } from './CyclePrReviewView'
 import { useCyclePrReview } from '../cycle-view-state'
 import { usePackagePipelineWarmup } from '../version-acceptance/use-package-pipeline-warmup'
+
 export function CycleWorkspaceShell() {
   const workspace = useCycleWorkspace()
   const prReview = useCyclePrReview()
   usePackagePipelineWarmup(workspace?.context)
+  if (!workspace) {
+    return null
+  }
+  const { workflow, context, prepareMetrics, busy, notice, start, configure, readonlyBrowse } =
+    workspace
+  const entry = { workflow, busy, notice, start, configure }
   if (prReview) {
     return (
       <section
@@ -20,17 +27,27 @@ export function CycleWorkspaceShell() {
           <CyclePrReviewView
             key={`${prReview.provider}:${prReview.identity.host}/${prReview.identity.path}#${prReview.prNumber}`}
             session={prReview}
+            renderBoard={({ diff, companionPlan, changedOnly }) =>
+              diff.kind === 'plan' ? (
+                <PlanningBoard
+                  context={context}
+                  prepareMetrics={prepareMetrics}
+                  entry={entry}
+                  reviewData={{ diff, changedOnly }}
+                />
+              ) : (
+                <AcceptancePage
+                  context={context}
+                  entry={entry}
+                  reviewData={{ diff, companionPlan, changedOnly }}
+                />
+              )
+            }
           />
         </div>
       </section>
     )
   }
-  if (!workspace) {
-    return null
-  }
-  const { workflow, context, prepareMetrics, busy, notice, start, configure, readonlyBrowse } =
-    workspace
-  const entry = { workflow, busy, notice, start, configure }
   return (
     <section
       className="vc-board-col"
