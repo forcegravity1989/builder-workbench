@@ -505,7 +505,10 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
 
   // ---- 版本级清理确认单：本机实例默认勾选；删除执行沿 Orca 原生确认单，
   // 破坏性步骤不进 CI（J9 归人验证），此处只核对清单结构与取消路径。----
-  await expect(workbenchPage.locator('[data-workbench-version-section]')).toHaveCount(0)
+  await expect(workbenchPage.locator('#workspace-list-region')).toHaveAttribute(
+    'aria-hidden',
+    'true'
+  )
   await workbenchPage.getByRole('button', { name: '版本工作区', exact: true }).click()
   await expect(workbenchPage.locator('[data-workbench-version-section]')).toBeVisible()
   await workbenchPage.getByRole('button', { name: '清理 v9.9 工作树' }).click()
