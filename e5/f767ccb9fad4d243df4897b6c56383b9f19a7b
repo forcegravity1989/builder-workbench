@@ -1,0 +1,32 @@
+src/renderer/src/components/sidebar/workspace-card/details/use-worktree-card-linked-details.ts
+  s_35d7fd797e38b2::t_ff3a63e2cd2973 96-97,100-104,106
+  s_35d7fd797e38b2::t_4c65f9121c3d86 3
+  s_35d7fd797e38b2::t_e48376dd6bda32 98-99,105,110,114,118-119
+src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-title-display.test.ts
+  s_35d7fd797e38b2::t_927f7a2250c6e7 66-78
+  s_35d7fd797e38b2::t_042aa968edafcc 1-65,79-127
+src/shared/workspace/naming/workspace-name.ts
+  s_35d7fd797e38b2::t_4c1ac81b1e3a93 233-260
+  s_35d7fd797e38b2::t_8027146dace9a2 64-78
+src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-title-display.ts
+  s_35d7fd797e38b2::t_2724655864fda8 1-4,10-11,50,61-63,74-88
+  s_35d7fd797e38b2::t_6add8a2511bf4b 5-6
+  s_35d7fd797e38b2::t_ae95cbde227d7e 64-73
+  s_35d7fd797e38b2::t_88145d3954e450 89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "e5f767ccb9fad4d243df4897b6c56383b9f19a7b",
+  "prompts": {},
+  "sessions": {
+    "s_35d7fd797e38b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "010dd3c6-f399-454c-b2ca-2b100f8eb42c",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

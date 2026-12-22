@@ -1,0 +1,39 @@
+docs/04-design-system/guidance.md
+  s_474ae207a2034f::t_5d5c4a087d22ad 63
+docs/05-features/README.md
+  s_474ae207a2034f::t_737d1d51a404a3 43-47
+docs/05-features/first-launch/intent.md
+  s_474ae207a2034f::t_c57c8d4f2dfa1c 5
+docs/05-features/first-launch/prototype/build.mjs
+  s_474ae207a2034f::t_bbd232f2ccc8af 1-3,22,27-28,82-83
+docs/05-features/first-launch/prototype/host.jsx
+  s_474ae207a2034f::t_448ec35d4de195 113
+docs/05-features/first-launch/prototype/review.html
+  s_474ae207a2034f::t_ee30329d8efb7c 1-144
+docs/05-features/first-launch/prototype/review.mjs
+  s_474ae207a2034f::t_1bd81cbc99521f 1-38
+docs/05-features/first-launch/prototype/revision.css
+  s_474ae207a2034f::t_b5e40e372016df 1-208
+docs/05-features/first-launch/prototype/revision.jsx
+  s_474ae207a2034f::t_72d09198b97bca 1-872
+docs/05-features/first-launch/spec.md
+  s_474ae207a2034f::t_e25ff93d1c33cb 5-17,37,49,52
+ref/upstream.md
+  s_474ae207a2034f::t_50fdf9f4acbb7b 190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "587f546198f2a64988c3a4c336a480d1a2c7392e",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

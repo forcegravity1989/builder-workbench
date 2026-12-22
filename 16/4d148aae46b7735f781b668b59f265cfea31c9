@@ -1,0 +1,50 @@
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_26806f187f502c::t_390fd8c218181e 5,8,12,16,41,48,72-73,81-208,258-260,269,273,280-283,285-294,306-308,314
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_26806f187f502c::t_d8c327bfda8430 6-13,21,34-35,40,47-48,58,86,150-158,214-228,237,250,285,287,290-296,305-316,319,326,332,379-384,437-454,490,502-516,526-527,529-537,540-545,548-550,558-561,576
+src/main/bots/welink-gateway/welink-business.ts
+  s_6044af3338c3a9::t_6350aa15ca2c6c 1-190
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_26806f187f502c::t_f0656fd68c5c76 130-133,264-269
+src/main/bots/welink-gateway/welink-gateway-connection.ts
+  s_26806f187f502c::t_47b54cbbb83230 16
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  s_26806f187f502c::t_2ada63a7c0c0eb 35,44,90-91
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_26806f187f502c::t_7be7bb2e04de17 128,154-161,195,218,460-462,493-495,639-641
+src/main/bots/welink-gateway/welink-protocol.ts
+  s_26806f187f502c::t_0e42cf8c9a5024 4,66,82-94,97-120
+src/main/bots/welink-gateway/welink-push-server.ts
+  s_26806f187f502c::t_b1cb532820c9a8 1,4-9,55-57,61,71-74,76
+src/main/bots/welink-gateway/welink-commands.ts
+  h_d0d195a8c70989 1-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "164d148aae46b7735f781b668b59f265cfea31c9",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_26806f187f502c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2985d-66ca-73d3-bd80-2faaf44416ea",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
