@@ -218,9 +218,10 @@ describe('WeLink P0+P1 team sync architecture', () => {
       })
       expect(staleHit.directory.projects[0]?.name).toBe('phoenix')
       // Wait for background single-flight refresh to settle.
-      await new Promise((resolve) => setTimeout(resolve, 30))
+      await vi.waitFor(() => {
+        expect(commands).toEqual(['onebox file-info'])
+      })
       await flushTeamCacheWritesForTests(userDataDir)
-      expect(commands).toEqual(['onebox file-info'])
     } finally {
       nowSpy.mockRestore()
     }
@@ -277,8 +278,9 @@ describe('WeLink P0+P1 team sync architecture', () => {
         spaceId: '2002',
         userDataPath: userDataDir
       })
-      await new Promise((resolve) => setTimeout(resolve, 30))
-      expect(commands).toContain('im query-group-member')
+      await vi.waitFor(() => {
+        expect(commands).toContain('im query-group-member')
+      })
     } finally {
       nowSpy.mockRestore()
     }
