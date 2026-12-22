@@ -1,0 +1,27 @@
+src/renderer/src/hooks/composer-state/submission/quick-submit-preparation.ts
+  s_00d7ca02920b0b::t_8c79368a249e1b 4,190-196
+src/main/runtime/workspaces/creation/runtime-local-worktree-materialization.ts
+  s_00d7ca02920b0b::t_8c79368a249e1b 106-110
+src/main/ipc/worktrees/worktree-remote.ts
+  s_00d7ca02920b0b::t_8c79368a249e1b 1975-1979
+src/main/ipc/worktrees/creation/worktree-display-name.ts
+  s_00d7ca02920b0b::t_8c79368a249e1b 65,72-80
+src/renderer/src/hooks/composer-state/submission/quick-submit-source-preparation.ts
+  s_00d7ca02920b0b::t_1c2d3b02a288b1 22-25,94-99,102-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0934138e0df41c0b3a7654385435e52744d404d5",
+  "prompts": {},
+  "sessions": {
+    "s_00d7ca02920b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29b98-2724-7a00-a3f2-ecad2aaa36f8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
