@@ -15,6 +15,36 @@ export function accounts(value: unknown): string[] | undefined {
   return [...new Set<string>(value)]
 }
 
+// WeLink routes atList separately and leaves the visible message body unchanged.
+function visibleMentions(text: string, list?: string[]): string {
+  if (!list?.length) {
+    return text
+  }
+  const present = new Set([...text.matchAll(/(?:^|\s)@([\w.-]+)/g)].map((m) => m[1]))
+  const missing = list.filter((id) => !present.has(id))
+  return [...missing.map((id) => `@${id}`), text].join(' ')
+}
+
+export function outbound(text: string, atList?: string[]) {
+  const messageType = mediaType(text)
+  if (messageType === 'invalid') {
+    return
+  }
+  return {
+    body: messageType ? text : visibleMentions(text, atList),
+    business: { messageType, atList } as const
+  }
+}
+
+export function replyMessage(text: string, atList?: string[]) {
+  return (
+    outbound(text, atList) ?? {
+      body: visibleMentions('附件格式不支持，请将文件、视频分别发送。', atList),
+      business: { atList }
+    }
+  )
+}
+
 const marker = /\/:um_begin\{([\s\S]*?)(?:\}\/:um_end|$)/g
 const complete = '}/:um_end'
 const types = { Img: 'PICTURE_MSG', File: 'FILE_MSG', Video: 'VIDEO_MSG' } as const

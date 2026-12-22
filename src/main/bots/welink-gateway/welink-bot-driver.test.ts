@@ -114,7 +114,8 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     ).not.toContain('计划推迟')
     expect(driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
     expect(driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
-    expect(driver.push('123', 'hi', ['dig_peer', 'dig_peer'])).toBeNull()
+    expect(driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
+    expect(JSON.stringify(sent)).toContain('"content":"@dig_peer hi"')
     expect(JSON.stringify(sent)).toContain('"atList":["dig_peer"]')
     await driver.handleInvoke({ ...msg, payload: { ...msg.payload, toolSessionId: 'tool-2' } })
     expect(driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
@@ -174,8 +175,11 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     }
     await vi.waitFor(() => expect(dirs.some((dir) => existsSync(dir))).toBe(false))
 
-    const bot = { id: 'bot-1', paused: true } as unknown as Bot
-    deps.getBot = () => bot
+    const bot = deps.getBot()
+    if (!bot) {
+      throw new Error('Missing test bot')
+    }
+    deps.getBot = () => ({ ...bot, paused: true })
     let path = ''
     deps.download = async (args) => {
       path = join(args[args.indexOf('--output') + 1], 'sample')
@@ -204,6 +208,22 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     complete?.()
     await vi.waitFor(() => expect(existsSync(path)).toBe(false))
     expect(sent).toHaveLength(previous)
+
+    for (const message of [img, file, img + file]) {
+      sent.length = 0
+      deps.watchTurns = async () => ({
+        next: async () => ({ outcome: 'success', message }),
+        dispose: () => {}
+      })
+      await driver.handleInvoke(chatInvoke('reply', '123'))
+      await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0))
+      if (message === img + file) {
+        expect(replies()).not.toContain('secret')
+        expect(replies()).toContain('附件格式不支持')
+      } else {
+        expect(replies()).toContain(message === img ? 'PICTURE_MSG' : 'FILE_MSG')
+      }
+    }
   })
 
   const replies = (): string => sent.map((frame) => JSON.stringify(frame)).join('\n')
@@ -287,7 +307,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         event: {
           type: 'text.done',
           properties: {
-            content: 'hi',
+            content: '@a @dig_demo hi',
             extParameters: { businessExtParam: { atList: ['a', 'dig_demo'] } }
           }
         }

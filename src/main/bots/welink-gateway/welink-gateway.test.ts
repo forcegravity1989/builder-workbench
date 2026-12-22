@@ -491,7 +491,10 @@ describe('WelinkBotDriver group mode', () => {
     }
     expect(h.replies).toContain('@e 答 e')
     expect(
-      h.completions.filter((frame) => (frame as { traceId: string }).traceId === '问题 e')
+      h.completions.filter(
+        (frame) =>
+          frame && typeof frame === 'object' && 'traceId' in frame && frame.traceId === '问题 e'
+      )
     ).toMatchObject([{ businessPushType: 'q_a' }])
     await Promise.all([...all, again])
 

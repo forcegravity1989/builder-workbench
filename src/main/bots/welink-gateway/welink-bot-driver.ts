@@ -7,9 +7,10 @@ import { COPY, isCommand, routeCommand } from './welink-commands'
 import {
   accounts,
   context,
-  mediaType,
+  outbound,
   readAttachments,
-  releaseAttachments
+  releaseAttachments,
+  replyMessage
 } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
@@ -499,19 +500,18 @@ export class WelinkBotDriver {
     if (typeof target === 'string') {
       return target
     }
-    const messageType = mediaType(text)
-    if (messageType === 'invalid') {
-      return 'INVALID_MEDIA'
-    }
+    const mentions = accounts(atList)
     if (
       atList &&
-      (!groupId ||
-        !accounts(atList) ||
-        atList.includes(groupAddress(target.groupId).assistant ?? ''))
+      (!groupId || !mentions || mentions.includes(groupAddress(target.groupId).assistant ?? ''))
     ) {
       return 'INVALID_MENTIONS'
     }
-    return this.sendText(target.toolSessionId, text, { atList: accounts(atList), messageType })
+    const message = outbound(text, mentions)
+    if (!message) {
+      return 'INVALID_MEDIA'
+    }
+    return this.sendText(target.toolSessionId, message.body, message.business)
       ? null
       : 'SEND_FAILED'
   }
@@ -525,12 +525,12 @@ export class WelinkBotDriver {
     }
     const named =
       turn.sender && turn.mode.parallel && turn.groupId && !turn.sender.startsWith('dig_')
-    const body = named ? `@${turn.sender} ${text}` : text
+    const { body, business } = replyMessage(text, named ? accounts([turn.sender]) : undefined)
     this.sendText(
       turn.toolSessionId,
       body,
       {
-        atList: named ? accounts([turn.sender]) : undefined,
+        ...business,
         quoteMessageId: this.deps.quoteReplies ? turn.business.messageId : undefined
       },
       turn.traceId
