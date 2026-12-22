@@ -1,0 +1,21 @@
+src/main/bots/welink-gateway/welink-attachment-quote.ts
+  s_6044af3338c3a9::t_27623d1906cb9c 4-7,23,25
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_6044af3338c3a9::t_e1c0c6580a7467 53-71,73-76,91,97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "adb91a01fa6671a9bb6d0f62c8446f58c7cd9e0d",
+  "prompts": {},
+  "sessions": {
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
