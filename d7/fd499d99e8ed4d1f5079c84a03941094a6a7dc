@@ -1,0 +1,28 @@
+src/renderer/src/workbench/error-feedback.tsx
+  s_d0dc09bbf2d6e2::t_41523a57bdaff3 12,36
+src/main/workbench/reporting/welink-onebox-client.ts
+  h_d0d195a8c70989 5,116-133,135
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 4,12,315-327,332-348,446-461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d7fd499d99e8ed4d1f5079c84a03941094a6a7dc",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d0dc09bbf2d6e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bedcea05-46ac-418c-a952-d69b2f5488cc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
