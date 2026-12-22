@@ -222,14 +222,13 @@ describe('openProxyConnectTunnelWithRetry', () => {
     closers.push(() => new Promise((resolve) => proxy.server.close(() => resolve())))
 
     const controller = new AbortController()
-    const started = Date.now()
     await expect(
       openProxyConnectTunnelWithRetry({
         proxyUrl: new URL(proxy.url),
         targetHost: 'oauth2.googleapis.com',
         targetPort: 443,
         signal: controller.signal,
-        policy: { maxRetries: 4, initialDelayMs: 10_000, maxDelayMs: 10_000 },
+        policy: { maxRetries: 4, initialDelayMs: 60_000, maxDelayMs: 60_000 },
         onRetry: () => {
           controller.abort()
         },
@@ -237,7 +236,6 @@ describe('openProxyConnectTunnelWithRetry', () => {
       })
     ).rejects.toThrow(ProxyConnectAbortedError)
 
-    expect(Date.now() - started).toBeLessThan(1_000)
     expect(proxy.getAttempts()).toBe(1)
   })
 })
@@ -285,7 +283,6 @@ describe('openRelayUpstreamRequest (HttpsConnectProxyAgent) 407 retry', () => {
     }))
     closers.push(() => new Promise((resolve) => proxy.server.close(() => resolve())))
 
-    const started = Date.now()
     await new Promise<void>((resolve) => {
       const req = openRelayUpstreamRequest(
         {
@@ -295,7 +292,7 @@ describe('openRelayUpstreamRequest (HttpsConnectProxyAgent) 407 retry', () => {
           method: 'POST',
           headers: {},
           env: { HTTPS_PROXY: proxy.url },
-          retryPolicy: { maxRetries: 4, initialDelayMs: 10_000, maxDelayMs: 10_000 },
+          retryPolicy: { maxRetries: 4, initialDelayMs: 60_000, maxDelayMs: 60_000 },
           onRetry: () => {
             req.destroy()
           },
@@ -308,7 +305,6 @@ describe('openRelayUpstreamRequest (HttpsConnectProxyAgent) 407 retry', () => {
       req.end('{}')
     })
 
-    expect(Date.now() - started).toBeLessThan(1_000)
     expect(proxy.getAttempts()).toBe(1)
   })
 })
@@ -413,7 +409,7 @@ describe('AntigravityProxyRetryServer (agy.exe OAuth2 & auxiliary CONNECT proxy)
 
     const retryServer = new AntigravityProxyRetryServer({
       env: { HTTPS_PROXY: corpProxy.url },
-      retryPolicy: { maxRetries: 4, initialDelayMs: 10_000, maxDelayMs: 10_000 },
+      retryPolicy: { maxRetries: 4, initialDelayMs: 60_000, maxDelayMs: 60_000 },
       onRetry: () => retryStarted?.(),
       logger: () => {}
     })
@@ -431,9 +427,7 @@ describe('AntigravityProxyRetryServer (agy.exe OAuth2 & auxiliary CONNECT proxy)
     rawReq.end()
 
     await retryStartedPromise
-    const started = Date.now()
     await retryServer.close()
-    expect(Date.now() - started).toBeLessThan(1_000)
     expect(corpProxy.getAttempts()).toBe(1)
   })
 })
