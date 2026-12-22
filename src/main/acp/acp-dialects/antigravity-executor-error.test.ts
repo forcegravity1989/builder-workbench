@@ -4,6 +4,7 @@ import { AcpAgentError } from '../transport/acp-errors'
 import { ANTIGRAVITY_ACP_DIALECT } from './antigravity-dialect'
 import {
   ANTIGRAVITY_LOST_MODELS_MESSAGE,
+  ANTIGRAVITY_PROXY_407_MESSAGE,
   antigravityExecutorErrorWords,
   isAntigravityUnknownModelIdError
 } from './antigravity-executor-error'
@@ -76,6 +77,23 @@ describe('antigravityExecutorErrorWords', () => {
       antigravityExecutorErrorWords(line)
       expect(performance.now() - started).toBeLessThan(100)
     }
+  })
+
+  it('surfaces a clear Chinese message when proxy 407 retries are exhausted', () => {
+    const issue1238Notice =
+      '⚠ agent executor error: generating and executing: request failed: Post "http://127.0.0.1:54167/v1internal:streamGenerateContent?alt=sse": Post "https://oauth2.googleapis.com/token": Proxy Authentication Required'
+    expect(antigravityExecutorErrorWords(issue1238Notice)).toEqual({
+      failureDetail: ANTIGRAVITY_PROXY_407_MESSAGE,
+      failureFrame: issue1238Notice
+    })
+
+    const rpcError = new AcpAgentError(
+      -32000,
+      'Proxy CONNECT rejected with status 407 after 4 retries (Proxy Authentication Required)'
+    )
+    expect(ANTIGRAVITY_ACP_DIALECT.promptErrorDetail?.(rpcError)).toBe(
+      ANTIGRAVITY_PROXY_407_MESSAGE
+    )
   })
 
   it('leaves lines without that shape to the notice itself', () => {
