@@ -31,6 +31,7 @@ import type { NormalizedCodexAccountSelectionTarget } from '../../../shared/agen
 import type { NormalizedClaudeAccountSelectionTarget } from '../../claude-accounts/selection/runtime-selection'
 import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-account-usage'
 import type { ClaudeRejectedToken } from '../providers/claude/claude-usage-fetch-options'
+import type { ClaudeUpstreamQuotaResolver } from '../providers/claude/claude-upstream-quota'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import { readGrokAuthSession } from '../providers/grok/grok-auth'
 import { CredentialChangeWatcher } from './credential-change-fingerprint'
@@ -160,6 +161,7 @@ export abstract class RateLimitServiceState {
   // Runtime policy may change between cycles.
   protected kimiHomeResolver: KimiHomeResolver | null = null
   protected claudeAuthPreparationResolver: ClaudeAuthPreparationResolver | null = null
+  protected claudeUpstreamQuotaResolver: ClaudeUpstreamQuotaResolver | null = null
   protected claudeFetchTarget: NormalizedClaudeAccountSelectionTarget = {
     runtime: 'host',
     wslDistro: null

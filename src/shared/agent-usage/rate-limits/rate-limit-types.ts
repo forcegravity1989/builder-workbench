@@ -122,12 +122,42 @@ export type UsageRateLimitMetadata = {
   signedOutAt?: number
   /** Claude/Codex/Muse: this login bills an API key or custom endpoint, so it has no plan windows. */
   apiKeyBilling?: true
+  /** Claude: why the provider-reported upstream quota could not be read; never rendered as zero. */
+  upstreamQuotaError?: UpstreamQuotaError
   /** Antigravity: chats on this host sign in with this, so they bill Google Cloud per use; the
    *  reading then carries no plan windows. Older hosts omit it. */
   chatBilledMethod?: AntigravityChatBilledMethod
 }
 
 export type AntigravityChatBilledMethod = 'gemini-api-key' | 'agent-platform'
+
+/** Failure categories for reading a provider-reported daily upstream quota. */
+export type UpstreamQuotaError =
+  | 'signed-out'
+  | 'auth'
+  | 'account-changed'
+  | 'network'
+  | 'server'
+  | 'parse'
+  | 'no-quota'
+  | 'no-channel'
+  | 'unavailable'
+
+/**
+ * Provider-reported daily quota for gateway/API-key setups. Values are in the provider's quota
+ * units (not local tokens and not a currency); `limit: null` means uncapped, never zero.
+ */
+export type UpstreamQuota = {
+  /** Provider channel name that reported the quota. */
+  source: string
+  /** Provider cluster/scope name, or null when only a channel total exists. */
+  scope: string | null
+  used: number
+  /** Daily cap in provider quota units; null means uncapped. */
+  limit: number | null
+  /** Provider-reported or derived percent used; null when uncapped. */
+  usedPercent: number | null
+}
 
 /** Today's local usage for an API-key-billed reading; costUsd is null when nothing was priced. */
 export type ProviderApiSpend = {
@@ -168,6 +198,8 @@ export type ProviderRateLimits = {
   extraUsage?: ExtraUsageBalance | null
   /** Prepaid monetary account balance for providers without percentage windows (DeepSeek). */
   prepaidBalance?: PrepaidAccountBalance | null
+  /** Provider-reported daily upstream quota for API-key/gateway setups (Claude built-in providers). */
+  upstreamQuota?: UpstreamQuota | null
   /** Named per-model buckets (Gemini models, Cursor plan pools). */
   buckets?: RateLimitBucket[]
   /** Available earned rate-limit reset credits (Codex) or summary of usable Claude grants. */

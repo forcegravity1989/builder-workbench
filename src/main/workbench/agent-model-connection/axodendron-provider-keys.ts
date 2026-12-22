@@ -63,7 +63,12 @@ export function selectAxodendronSlot(data: unknown, name: string, clusters: read
       return { kind: 'failed' } as const
     }
     if (slots.length === 1) {
-      return { kind: 'ready', channel: channel.channel_id, slot: slots[0].id } as const
+      return {
+        kind: 'ready',
+        channel: channel.channel_id,
+        slot: slots[0].id,
+        cluster
+      } as const
     }
   }
   return { kind: 'unassigned' } as const

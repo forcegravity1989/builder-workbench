@@ -8006,6 +8006,28 @@
             "localActive": "Local · Active",
             "localBadge": "Local",
             "noMachines": "No matching machines"
+          },
+          "upstreamQuota": {
+            "localSpendToday": "Today on this machine: {{value}}",
+            "compactUncapped": "{{used}} used · no cap",
+            "compactCapped": "{{remaining}}/{{limit}} left",
+            "usedValue": "{{used}} used",
+            "noDailyCap": "No daily cap",
+            "remainingPair": "{{remaining}} of {{limit}} left",
+            "unitNote": "Provider-reported quota units, not local tokens",
+            "staleHint": "Showing the last read quota; refresh failed",
+            "title": "Upstream quota",
+            "signedOut": "Sign in to Jianmu to read upstream quota.",
+            "auth": "Jianmu sign-in expired. Sign in again to read upstream quota.",
+            "accountChanged": "Jianmu account changed while reading upstream quota.",
+            "network": "Could not reach the provider gateway to read upstream quota.",
+            "server": "Provider gateway could not return upstream quota.",
+            "parse": "Provider returned an unreadable upstream quota response.",
+            "noQuota": "Provider has not enabled upstream quota for this channel.",
+            "noChannel": "No matching provider channel or provisioned key for upstream quota.",
+            "unavailable": "Upstream quota is unavailable right now.",
+            "labelAuth": "Jianmu sign-in needed",
+            "labelUnavailable": "Upstream quota unavailable"
           }
         }
       },

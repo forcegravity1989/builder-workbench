@@ -6,6 +6,7 @@ import {
 } from '../../../../../shared/agent-usage/display/credit-count-format'
 import { formatPrepaidBalanceSummary } from '../../../../../shared/agent-usage/display/prepaid-balance-format'
 import type { Translate } from '@/i18n/use-translate'
+import { formatUpstreamQuotaCompact } from './upstream-quota-format'
 
 /** A provider's extra-usage balance as a short chip label, e.g. "40 credits"; blank when off. */
 export function formatCompactExtraUsage(
@@ -35,7 +36,11 @@ export function formatCompactExtraUsage(
 
 /** The balance a chip with no usage window shows (e.g. OpenCode Zen); the chip text and its title both use it. */
 export function formatBalanceOnlyLabel(p: ProviderRateLimits, t: Translate): string {
-  return p.prepaidBalance
-    ? formatPrepaidBalanceSummary(p.prepaidBalance)
-    : formatCompactExtraUsage(p.extraUsage, t)
+  if (p.prepaidBalance) {
+    return formatPrepaidBalanceSummary(p.prepaidBalance)
+  }
+  if (p.upstreamQuota) {
+    return formatUpstreamQuotaCompact(p.upstreamQuota, t)
+  }
+  return formatCompactExtraUsage(p.extraUsage, t)
 }
