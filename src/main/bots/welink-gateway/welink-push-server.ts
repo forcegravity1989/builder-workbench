@@ -1,6 +1,12 @@
+import { accounts } from './welink-business'
 import { createServer } from 'node:http'
 
-type Push = (assistant: string, groupId: string | null, text: string) => string | null
+type Push = (
+  assistant: string,
+  groupId: string | null,
+  text: string,
+  atList?: string[]
+) => string | null
 
 export function createWelinkPushServer(push: Push) {
   return createServer({ requestTimeout: 10000 }, async (req, res) => {
@@ -46,11 +52,13 @@ export function createWelinkPushServer(push: Push) {
     if (
       !body ||
       typeof body !== 'object' ||
-      Object.keys(body).some((key) => !['assistant', 'groupId', 'text'].includes(key))
+      Object.keys(body).some(
+        (key) => !['assistant', 'groupId', 'text', 'atAccountList'].includes(key)
+      )
     ) {
       return finish(400, 'INVALID_FIELDS')
     }
-    const { assistant, groupId, text } = body as Record<string, unknown>
+    const { assistant, groupId, text, atAccountList } = body as Record<string, unknown>
     if (
       typeof assistant !== 'string' ||
       !assistant.trim() ||
@@ -60,8 +68,12 @@ export function createWelinkPushServer(push: Push) {
     ) {
       return finish(400, 'INVALID_FIELDS')
     }
+    const atList = accounts(atAccountList)
+    if (atAccountList !== undefined && (!groupId || !atList)) {
+      return finish(400, 'INVALID_MENTIONS')
+    }
     try {
-      const error = push(assistant, groupId ?? null, text)
+      const error = push(assistant, groupId ?? null, text, atList)
       return error ? finish(409, error) : finish(200)
     } catch {
       return finish(500, 'SEND_FAILED')
