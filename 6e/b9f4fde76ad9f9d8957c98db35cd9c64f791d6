@@ -1,0 +1,27 @@
+docs/05-features/first-launch/prototype/build.mjs
+  s_474ae207a2034f::t_f1378d97725a7c 78-81,89
+  s_474ae207a2034f::t_75624639390cd6 40
+docs/05-features/first-launch/prototype/review.html
+  s_474ae207a2034f::t_ee30329d8efb7c 1-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "6eb9f4fde76ad9f9d8957c98db35cd9c64f791d6",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

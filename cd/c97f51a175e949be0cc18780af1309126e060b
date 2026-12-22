@@ -1,0 +1,27 @@
+src/renderer/src/components/settings/tasks/TasksPane.tsx
+  s_077b87d661cb54::t_320b1672ea06f6 116,120
+  s_077b87d661cb54::t_9589559c675a51 32-33
+  s_077b87d661cb54::t_c40df7702a14a4 104-107
+  s_077b87d661cb54::t_87f451415f55d5 28
+  s_077b87d661cb54::t_30b03e837511a8 192,197-198
+  s_077b87d661cb54::t_e476d3614b750d 249-253
+src/renderer/src/components/settings/tasks/TaskSourceCodeHubCard.tsx
+  s_077b87d661cb54::t_2b1443d6a57d02 39-41
+  s_077b87d661cb54::t_e3a09ec182d659 1-38,42-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "cdc97f51a175e949be0cc18780af1309126e060b",
+  "prompts": {},
+  "sessions": {
+    "s_077b87d661cb54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b20d94fd-4b23-45cb-8570-7199d8f5d103",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

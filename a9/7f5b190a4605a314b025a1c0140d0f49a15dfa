@@ -1,0 +1,21 @@
+orca.yaml
+  s_c8886b440b6e27::t_3d90a1eb0be30f 3
+src/renderer/src/components/settings/repository/hooks/RepositoryHooksSection.fixture.tsx
+  s_c8886b440b6e27::t_cfdee36a104624 26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "a97f5b190a4605a314b025a1c0140d0f49a15dfa",
+  "prompts": {},
+  "sessions": {
+    "s_c8886b440b6e27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b436f227-ea87-4ed9-b335-d3c1b8209327",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

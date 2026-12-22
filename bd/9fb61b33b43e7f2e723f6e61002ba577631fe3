@@ -1,0 +1,31 @@
+src/main/cursor/cursor-acp-workspace-trust.ts
+  s_648fc56b17b3c7::t_48234996c7bbbf 1-37
+src/main/cursor/cursor-acp-workspace-trust.test.ts
+  s_ff9840bcc75276::t_f06429764c9414 1-73
+src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts
+  s_ff9840bcc75276::t_c9c8df17c83df7 8,196,203-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "bd9fb61b33b43e7f2e723f6e61002ba577631fe3",
+  "prompts": {},
+  "sessions": {
+    "s_648fc56b17b3c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6735ec47-1976-4b29-b871-0629bb1f8db8",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_ff9840bcc75276": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "15ccec9e-4a6c-4e4b-b4fb-e7a9d9ccabad",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

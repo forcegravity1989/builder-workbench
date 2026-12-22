@@ -1,0 +1,31 @@
+docs/04-design-system/guidance.md
+  s_0a5299f1816c1a::t_5c6db7d14d18a7 114
+docs/05-features/team-collaboration/spec.md
+  s_a4a0fa630d640f::t_59bd765524cf34 31,180
+ref/orca-customizations/behaviors.js
+  s_0a5299f1816c1a::t_d3b9801f242794 749,1150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "96b9334b0ea9f5a14914a16ececbe16bccaf10af",
+  "prompts": {},
+  "sessions": {
+    "s_0a5299f1816c1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-abfb-7bb3-b5b3-72fb2a17d20d",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a4a0fa630d640f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296a2-0296-7a12-bac2-e9bd60a21f51",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
