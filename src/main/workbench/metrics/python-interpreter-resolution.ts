@@ -16,7 +16,9 @@ export type PythonProbe = (
   env: Readonly<Record<string, string | undefined>>
 ) => Promise<PythonProbeResult>
 
-const PYTHON3_CHECK_CODE = 'import sys; raise SystemExit(0 if sys.version_info[0] >= 3 else 1)'
+const PYTHON3_SENTINEL = 'BW_PY3'
+const PYTHON3_CHECK_CODE =
+  'import sys; print("BW_PY3") if sys.version_info[0] >= 3 else sys.exit(1)'
 const PROBE_TIMEOUT_MS = 5_000
 
 const WINDOWS_PYTHON3_CANDIDATES: readonly (readonly [string, ...string[]])[] = [
@@ -25,12 +27,17 @@ const WINDOWS_PYTHON3_CANDIDATES: readonly (readonly [string, ...string[]])[] = 
   ['py', '-3']
 ]
 
-// Cache successful resolution per PATH so refreshing all scoreboard metrics
-// probes once; failures are never cached so installing Python works on refresh.
+// Cache successful resolution and deduplicate concurrent probes per PATH so
+// refreshing all scoreboard metrics probes once; failures are never cached.
 let cachedWindowsPython3: { pathKey: string; command: readonly [string, ...string[]] } | null = null
+let pendingWindowsPython3: {
+  pathKey: string
+  promise: Promise<readonly [string, ...string[]] | null>
+} | null = null
 
 export function invalidateWindowsPython3Cache(): void {
   cachedWindowsPython3 = null
+  pendingWindowsPython3 = null
 }
 
 export function isBarePython3Token(token: string): boolean {
@@ -59,7 +66,7 @@ export async function probePython3(
       env,
       timeoutMs: PROBE_TIMEOUT_MS
     })
-    if (result.code === 0 && !result.timedOut) {
+    if (result.code === 0 && !result.timedOut && result.stdout.trim() === PYTHON3_SENTINEL) {
       return { ok: true }
     }
     const detail = result.stderr.trim() || result.stdout.trim()
@@ -70,6 +77,20 @@ export async function probePython3(
       detail: error instanceof Error ? error.message : String(error)
     }
   }
+}
+
+async function probeWindowsPython3Candidate(
+  env: Readonly<Record<string, string | undefined>>,
+  probe: PythonProbe
+): Promise<readonly [string, ...string[]] | null> {
+  for (const candidate of WINDOWS_PYTHON3_CANDIDATES) {
+    const [candidateProgram, ...candidatePrefix] = candidate
+    const verdict = await probe(candidateProgram, candidatePrefix, env)
+    if (verdict.ok) {
+      return candidate
+    }
+  }
+  return null
 }
 
 /**
@@ -102,16 +123,31 @@ export async function resolveMetricCollectorCommand(input: {
   }
 
   const probe = input.probe ?? probePython3
-  for (const candidate of WINDOWS_PYTHON3_CANDIDATES) {
-    const [candidateProgram, ...candidatePrefix] = candidate
-    const verdict = await probe(candidateProgram, candidatePrefix, input.env)
-    if (verdict.ok) {
-      if (useCache) {
-        cachedWindowsPython3 = { pathKey, command: candidate }
+  let resolvedCandidate: readonly [string, ...string[]] | null
+  if (useCache) {
+    if (pendingWindowsPython3 && pendingWindowsPython3.pathKey === pathKey) {
+      resolvedCandidate = await pendingWindowsPython3.promise
+    } else {
+      const promise = probeWindowsPython3Candidate(input.env, probe)
+      pendingWindowsPython3 = { pathKey, promise }
+      try {
+        resolvedCandidate = await promise
+      } finally {
+        if (pendingWindowsPython3?.promise === promise) {
+          pendingWindowsPython3 = null
+        }
       }
-      return { program: candidateProgram, args: [...candidatePrefix, ...tailArgs] }
+      if (resolvedCandidate) {
+        cachedWindowsPython3 = { pathKey, command: resolvedCandidate }
+      }
     }
+  } else {
+    resolvedCandidate = await probeWindowsPython3Candidate(input.env, probe)
   }
 
-  return null
+  if (!resolvedCandidate) {
+    return null
+  }
+  const [candidateProgram, ...candidatePrefix] = resolvedCandidate
+  return { program: candidateProgram, args: [...candidatePrefix, ...tailArgs] }
 }

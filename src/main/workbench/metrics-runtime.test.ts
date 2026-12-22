@@ -3,6 +3,7 @@ import { interpretOutcome } from './metrics-runtime'
 import { MetricCollectorError } from './metrics/collector-output'
 import {
   isBarePython3Token,
+  probePython3,
   resolveMetricCollectorCommand
 } from './metrics/python-interpreter-resolution'
 
@@ -51,9 +52,12 @@ describe('interpretOutcome', () => {
         caught = error
       }
       expect(caught).toBeInstanceOf(MetricCollectorError)
-      expect((caught as MetricCollectorError).code).toBe('collector-interpreter-missing')
-      expect((caught as MetricCollectorError).message).toContain('Python 3')
-      expect((caught as MetricCollectorError).message).not.toContain('请用 python 而非 python3')
+      if (!(caught instanceof MetricCollectorError)) {
+        throw new Error('expected MetricCollectorError')
+      }
+      expect(caught.code).toBe('collector-interpreter-missing')
+      expect(caught.message).toContain('Python 3')
+      expect(caught.message).not.toContain('请用 python 而非 python3')
     }
 
     // #1074: Windows bare `python3` / `python3.exe` falls back to `python` or `py -3`.
@@ -147,5 +151,9 @@ describe('interpretOutcome', () => {
       ).toEqual({ program: input.run[0], args: [input.run[1], '--since', '2026-09-21'] })
     }
     expect(untouched).not.toHaveBeenCalled()
+
+    // probePython3 returns { ok: false } instead of throwing on ENOENT.
+    const enoentProbe = await probePython3('bw-nonexistent-python3-xyz', [], {})
+    expect(enoentProbe.ok).toBe(false)
   })
 })

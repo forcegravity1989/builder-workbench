@@ -82,6 +82,7 @@ beforeAll(() => {
   git(['config', 'user.name', 'Test'])
   git(['config', 'user.email', 'test@example.invalid'])
   git(['config', 'core.autocrlf', 'false'])
+  git(['config', 'gc.auto', '0'])
   write('README.md', 'data repo')
   emptyCommit = commit('empty base')
   write('.bw/metrics.toml', toml)
@@ -102,6 +103,7 @@ afterAll(() => {
   }
 })
 
+// Real git worktree and branch operations on Windows exceed the default 5s test timeout.
 it('reads the configuration from the trunk baseline pinned to a real SHA', async () => {
   const snapshot = await readMetricConfiguration({ repoPath: root, pinnedRef: null })
   expect(snapshot.configurationRef).toBe('main')
@@ -162,7 +164,7 @@ it('reads the configuration from the trunk baseline pinned to a real SHA', async
   }
   git(['checkout', '--', '.bw/metrics.toml'])
   git(['branch', '-D', METRICS_MAINTENANCE_BRANCH])
-})
+}, 60_000)
 
 it('reports an invalid pinned base ref instead of switching branches', async () => {
   await expect(
@@ -192,6 +194,7 @@ it('fingerprints the pinned script content, not the interpreter token', async ()
   expect(atScript).not.toBe(atConfig)
 })
 
+// Spawns real git worktree checkout plus node and Python 3 collector processes.
 it('runs the collector in the fixed checkout with protocol env and discards it', async () => {
   const outcome = await executeMetricCollection({
     repoPath: root,
@@ -228,25 +231,32 @@ it('runs the collector in the fixed checkout with protocol env and discards it',
   if (process.platform === 'win32') {
     write(
       '.bw/scripts/collect.py',
-      'import json, sys\nprint(json.dumps({"points": [{"day": "2026-09-21", "value": 42}]}))\n'
+      [
+        'import json, sys',
+        'label = sys.argv[sys.argv.index("--label") + 1] if "--label" in sys.argv else ""',
+        'print(json.dumps({"points": [{"day": "2026-09-21", "value": 42}], "label": label}))',
+        ''
+      ].join('\n')
     )
     const pyCommit = commit('python3 collector')
     const pyOutcome = await executeMetricCollection({
       repoPath: root,
       checkoutRoot: computeMetricsCheckoutRoot(root),
       configurationCommit: pyCommit,
-      run: ['python3', '.bw/scripts/collect.py'],
+      run: ['python3', '-u', '.bw/scripts/collect.py', '--label', '需求对齐会议耗时'],
       args: ['--since', '2026-09-21', '--until', '2026-09-22', '--granularity', 'day'],
       env: {},
       timeoutMs: 60_000
     })
     expect(pyOutcome.code).toBe(0)
     expect(JSON.parse(pyOutcome.stdout)).toEqual({
-      points: [{ day: '2026-09-21', value: 42 }]
+      points: [{ day: '2026-09-21', value: 42 }],
+      label: '需求对齐会议耗时'
     })
   }
 }, 60_000)
 
+// Spawns real git worktree checkouts and failing/missing collector subprocesses.
 it('reports a failing collector exit without inventing a reading', async () => {
   const secret = 'fixture-credential'
   const lastLine = 'collector exploded'
@@ -290,6 +300,7 @@ it('reports a failing collector exit without inventing a reading', async () => {
   expect(missingOutcome.code).toBe(process.platform === 'win32' ? 9009 : 127)
 }, 60_000)
 
+// Exercises real worktree checkout, timeout termination, and cleanup of a hung subprocess.
 it('kills a hung collector at its timeout and still cleans the checkout up', async () => {
   write('.bw/scripts/hang.js', 'setTimeout(() => {}, 30000)')
   const hangCommit = commit('hanging collector')
@@ -313,6 +324,7 @@ it('kills a hung collector at its timeout and still cleans the checkout up', asy
   expect(worktrees).not.toContain('.orca-preparing')
 }, 60_000)
 
+// Clones and pushes a real local bare repository to verify no-fetch trunk baseline reads.
 it('reads the pinned trunk baseline without fetching or touching anything', async () => {
   const remote = join(root, 'remote.git')
   const author = join(root, 'author')
