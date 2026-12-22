@@ -41,7 +41,7 @@
       "goalId": "G4",
       "title": "保障 Monica 团队协作实战体验",
       "deliverable": "确保周四向上汇报时，Monica 入门、团队协作和开发协作都能顺畅演示。",
-      "acceptance": "1、初始引导能走通，覆盖建木智能体、通知和样式配置，加群、共享主机、创建或导入项目、进入工作区。\n2、神盾局组的 Benchmark、MaaS 运维运营、Monica 三个样板项目，项目墙、里程碑、计划和验收均显示正常。一个项目有多个仓库时，能统一制定版本计划。\n3、解决 PR 评审打开慢的问题。优先改善工件分享和批注，让相关人收到评论和回复通知，分享到 WeLink 群后可由 Monica Bot 跟踪群内反馈。\n4、优先处理其他影响汇报和核心使用场景的 BUG。",
+      "acceptance": "1、初始引导能走通，覆盖建木智能体、通知和样式配置，加群、共享主机、创建或导入项目、进入工作区。\n2、神盾局组的 Benchmark、MaaS 运维运营、Monica 三个样板项目，项目墙、里程碑、计划和验收均显示正常。一个项目有多个仓库时，能统一制定版本计划。\n3、解决 PR 评审打开慢的问题。优先改善工件分享和批注，让相关人收到评论和回复通知，分享到 WeLink 群后可由 Monica Bot 跟踪群内反馈。\n4、优先处理其他影响汇报和核心使用场景的 BUG。\n5、同一项目下，不同成员可按需关联不同的本地代码仓，项目墙仍统一展示为一个项目，里程碑、计划和验收保持一致。",
       "owner": "朱宇",
       "metricTargets": []
     }
@@ -49,7 +49,7 @@
   "tasks": [],
   "workflow": {
     "stage": "archive",
-    "updatedAt": "2026-12-21T11:07:06.355Z",
+    "updatedAt": "2026-12-22T01:10:42.405Z",
     "archivePr": {
       "provider": "github",
       "repository": "github.com/forcegravity1989/builder-workbench",
