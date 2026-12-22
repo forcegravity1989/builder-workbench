@@ -213,7 +213,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
       const tree = await ensureNamedWorktree(scope, CHARTER_BRANCH, 'project')
       const { groupId, ...charter } = form.value
       const outcome = await submitProjectCharter(
-        { ...scope, worktreeId: tree.id },
+        { repoId: scope.repoId, worktreeId: tree.id, hostId: scope.hostId },
         scope.runtimeOwnerEnvironmentId,
         { ...charter, ...(changes.includes('groupId') ? { groupId: groupId ?? '' } : {}) },
         false,
@@ -263,7 +263,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     try {
       const { main, scope } = await mainScope()
       const result = await updateTrunkCode(
-        { ...scope, worktreeId: main.id },
+        { repoId: scope.repoId, worktreeId: main.id, hostId: scope.hostId },
         scope.runtimeOwnerEnvironmentId
       )
       if (!result.updated) {

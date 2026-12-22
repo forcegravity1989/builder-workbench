@@ -1,5 +1,8 @@
 import { createVersionMaterialPort } from '../../../shared/workbench/version-material-client'
-import { normalizeExecutionHostId, parseExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  normalizeExecutionHostId,
+  parseExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import type {
   VersionMaterialScope,
   VersionMaterialResult
@@ -20,8 +23,10 @@ export function nativeVersionMaterialPort(
   const target = route.runtimeEnvironmentId
     ? { kind: 'environment' as const, environmentId: route.runtimeEnvironmentId }
     : { kind: 'local' as const }
-  const ownerScope = {
-    ...scope,
+  const ownerScope: VersionMaterialScope = {
+    repoId: scope.repoId,
+    worktreeId: scope.worktreeId,
+    workflow: scope.workflow,
     hostId: parseExecutionHostId(hostId)?.kind === 'runtime' ? 'local' : hostId
   }
   return createVersionMaterialPort(ownerScope, ({ method, params }) =>
