@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "settled": true,
+  "failureCardCount": 0,
+  "hasFailureBanner": false,
+  "presentMetricsCount": 7,
+  "expectedMetricsCount": 7,
+  "presentMetrics": [
+    "需求对齐会议耗时",
+    "会话免交代率",
+    "首次评审通过率",
+    "结论可核对率",
+    "准备耗时",
+    "文档完备性",
+    "验收准备耗时"
+  ],
+  "scoreboardTextSample": "记分牌\n2026-W40 → W52 · 全部现算，读不到就是灰\n批注\n配置指标\n计分表\n需求对齐与会话\n评审与结论质量\n文档与验收准备\n指标\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n本周\n当前\n目标\n滞后\n需求对齐会议耗时\n35\n32\n30\n28\n27\n25\n24\n22\n21\n20\n19\n18\n17\n17min\n≤ 20\n引领\n会话免交代率\n72\n75\n78\n80\n82\n84\n85\n87\n88\n90\n91\n92\n94\n94%\n≥ 90%\n滞后\n首次评审通过率\n68\n70\n73\n76\n79\n81\n83\n85\n86\n88\n90\n91\n93\n93%\n≥ 85%\n引领\n结论可核对率\n80\n82\n84\n85\n87\n88\n90\n91\n92\n93\n95\n96\n97\n97%\n≥ 95%\n滞后\n准备耗时\n45\n42\n40\n38\n35\n33\n31\n29\n28\n26\n25\n24\n22\n22min\n≤ 25\n引领\n文档完备性\n76\n78\n80\n82\n84\n86\n88\n89\n91\n92\n94\n95\n96\n96%\n≥ 95%\n滞后\n验收准备耗时\n50\n48\n45\n42\n40\n38\n36\n34\n32\n30\n28\n26\n25\n25min\n≤ 30"
+}
