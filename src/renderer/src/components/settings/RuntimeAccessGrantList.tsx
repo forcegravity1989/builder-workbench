@@ -150,7 +150,10 @@ export function RuntimeAccessGrantList({
                     {isMember ? null : (
                       <>
                         {grant.accessMode === 'team-read'
-                          ? '按项目授权'
+                          ? translate(
+                              'auto.components.settings.RuntimeAccessGrantList.projectAccess',
+                              'Per-project access'
+                            )
                           : translate(
                               'auto.components.settings.RuntimeAccessGrantList.fullAccess',
                               'Full access'

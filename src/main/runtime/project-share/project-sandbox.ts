@@ -1,5 +1,4 @@
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
+import { runProcess } from '@orca/process-host'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isIPv4 } from 'node:net'
 import { finished } from 'node:stream/promises'
@@ -63,21 +62,22 @@ export async function inspectTree(root: string): Promise<void> {
     '$dirs.Push($root)',
     'while($dirs.Count){foreach($item in [IO.DirectoryInfo]::new($dirs.Pop()).EnumerateFileSystemInfos()){if($item.Attributes -band 1024){exit 3}; if($item.Attributes -band 16){$dirs.Push($item.FullName)}}}'
   ].join('\n')
-  await promisify(execFile)(
-    join(system, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    [
+  const result = await runProcess({
+    program: join(system, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    args: [
       '-NoProfile',
       '-NonInteractive',
       '-EncodedCommand',
       Buffer.from(script, 'utf16le').toString('base64')
     ],
-    {
-      cwd: system,
-      windowsHide: true,
-      timeout: 20000,
-      env: { SystemRoot: system, MONICA_ROOT: root }
-    }
-  )
+    cwd: system,
+    input: '',
+    timeoutMs: 20000,
+    env: { SystemRoot: system, MONICA_ROOT: root }
+  })
+  if (result.code !== 0 || result.timedOut) {
+    throw new Error('无法确认目录安全，请检查磁盘类型和目录链接')
+  }
   const { opendir, lstat } = await import('node:fs/promises')
   const dirs = [root]
   while (dirs.length) {

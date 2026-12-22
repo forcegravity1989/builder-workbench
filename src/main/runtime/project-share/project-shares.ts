@@ -1,3 +1,4 @@
+import { isRecord } from '../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -138,7 +139,7 @@ export class ProjectShares {
       ])
     }
     if (edit.action === 'remove' || edit.action === 'stop') {
-      await Promise.all(affected.map((g) => this.closing.get(this.key(g))))
+      await Promise.all(affected.map((g) => this.closing.get(this.key(g)) ?? Promise.resolve()))
     }
     return {
       grants: this.grants.map(({ id, deviceId, root, mode }) => ({ id, deviceId, root, mode })),
@@ -148,7 +149,10 @@ export class ProjectShares {
 
   async request(deviceId: string, parent: string, params: unknown): Promise<ProjectResult> {
     this.load()
-    const p = params as Record<string, unknown>
+    if (!isRecord(params)) {
+      throw new Error('项目操作被拒绝')
+    }
+    const p = params
     if (typeof p?.code !== 'string' || p.code.length !== 64) {
       throw new Error('项目操作被拒绝')
     }

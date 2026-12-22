@@ -23,6 +23,7 @@ describe('shared host access', () => {
 
   it('records a revoked runtime link', () => {
     const record = vi.fn()
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the invoked IPC handler uses only the server methods mocked below.
     registerMobileHandlers({
       getDeviceRegistry: () => ({
         getDevice: () => ({ deviceId: 'runtime-1', name: '安迪', scope: 'runtime' })
@@ -41,6 +42,7 @@ describe('shared host access', () => {
 
   it('refuses legacy host-wide grants even for a connected member', () => {
     const setAccessMode = vi.fn()
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the invoked IPC handler uses only the server methods mocked below.
     registerMobileHandlers({
       getDeviceRegistry: () => ({ setAccessMode }),
       getMobileSocketWiring: () => ({ isDeviceConnected: () => true })
