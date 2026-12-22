@@ -95,7 +95,7 @@ export function resolveActiveSidebarVersion(input: {
 
 type VersionDisplayEvidence = Pick<
   VersionCatalogEntry,
-  'version' | 'mergeStatus' | 'planEnteredAt' | 'planStartedAt'
+  'version' | 'state' | 'mergeStatus' | 'planEnteredAt' | 'planStartedAt'
 >
 
 export function hasUnmergedPlanDraft(
@@ -128,16 +128,27 @@ function compareKnownTimesDescending(a: number | null | undefined, b: number | n
   return 0
 }
 
+function stateRank(state: VersionCatalogEntry['state']): number {
+  return state === 'working' ? 0 : 1
+}
+
 export function compareVersionDisplayOrder(a: VersionDisplayEvidence, b: VersionDisplayEvidence) {
+  const activeOrder = stateRank(a.state) - stateRank(b.state)
+  if (activeOrder !== 0) {
+    return activeOrder
+  }
+  const versionOrder = compareMaterialVersions(b.version, a.version)
+  if (versionOrder !== 0) {
+    return versionOrder
+  }
   const statusOrder = mergeStatusRank(a.mergeStatus) - mergeStatusRank(b.mergeStatus)
   if (statusOrder !== 0) {
     return statusOrder
   }
-  const timeOrder = compareKnownTimesDescending(
+  return compareKnownTimesDescending(
     a.mergeStatus === 'unmerged' ? a.planStartedAt : a.planEnteredAt,
     b.mergeStatus === 'unmerged' ? b.planStartedAt : b.planEnteredAt
   )
-  return timeOrder !== 0 ? timeOrder : compareMaterialVersions(a.version, b.version)
 }
 
 /**
@@ -177,9 +188,14 @@ export function collectVersionCatalogWorkspaces(
   return collected
 }
 
+function parseNumericSegment(segment: string, allowVPrefix: boolean): number | null {
+  const match = allowVPrefix ? /^v?(\d+)$/i.exec(segment) : /^(\d+)$/.exec(segment)
+  return match ? Number(match[1]) : null
+}
+
 /**
- * 版本感知排序的稳定兜底：点分段逐段比较，纯数字段按数值（v0.9 < v0.10），
- * 其余按字典序；同输入同输出，不把版本号当作合入状态证据。
+ * 版本感知排序：点分段逐段比较，纯数字段及首段 v+数字（v2.0 < v10.0、v0.9 < v0.10）
+ * 按数值比较，其余按字典序；同输入同输出，不把版本号当作合入状态证据。
  */
 export function compareMaterialVersions(a: string, b: string): number {
   const partsA = a.split('.')
@@ -188,8 +204,9 @@ export function compareMaterialVersions(a: string, b: string): number {
   for (let index = 0; index < length; index += 1) {
     const x = partsA[index] ?? ''
     const y = partsB[index] ?? ''
-    const xn = /^\d+$/.test(x) ? Number(x) : null
-    const yn = /^\d+$/.test(y) ? Number(y) : null
+    const allowVPrefix = index === 0 && /^v\d+$/i.test(x) && /^v\d+$/i.test(y)
+    const xn = parseNumericSegment(x, allowVPrefix)
+    const yn = parseNumericSegment(y, allowVPrefix)
     if (xn !== null && yn !== null) {
       if (xn !== yn) {
         return xn - yn

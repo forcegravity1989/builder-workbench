@@ -266,31 +266,53 @@ describe('mergeVersionCatalog', () => {
     expect(v08.mergeStatus).toBe('unmerged')
     expect(v08.planStartedAt).toBe(Date.parse('2026-10-01T10:00:00Z'))
 
-    const revisedAcceptance = { ...v06.material.acceptance!, committedAt: '2026-10-02T00:00:00Z' }
-    const oldEnteredAt = Date.parse('2026-09-01T00:00:00Z')
-    const newEnteredAt = Date.parse('2026-10-01T00:00:00Z')
+    // 活跃版本（working）严格排在历史版本（retired）之上，同组内按语义版本号降序排列。
+    const activeV160 = {
+      ...v08,
+      version: 'v1.6.0',
+      mergeStatus: 'unknown' as const,
+      state: 'working' as const
+    }
+    const activeV150 = {
+      ...v07,
+      version: 'v1.5.0',
+      mergeStatus: 'merged' as const,
+      state: 'working' as const
+    }
+    const activeV140 = {
+      ...v07,
+      version: 'v1.4.0',
+      mergeStatus: 'merged' as const,
+      state: 'working' as const
+    }
+    const activeV100 = {
+      ...v07,
+      version: 'v10.0',
+      mergeStatus: 'merged' as const,
+      state: 'working' as const
+    }
+    const retiredV13 = { ...v06, version: 'v1.3', state: 'retired' as const }
+    const retiredV12 = { ...v06, version: 'v1.2', state: 'retired' as const }
+    const retiredV05 = { ...v05, version: 'v0.5', state: 'retired' as const }
+    const retiredV04 = { ...v05, version: 'v0.4', state: 'retired' as const }
     expect(
       [
-        v05,
-        entries.find((entry) => entry.version === 'v0.8')!,
-        { ...v06, version: 'aaa-new', planEnteredAt: newEnteredAt },
-        { ...v06, version: 'v2', planEnteredAt: newEnteredAt },
-        {
-          ...v07,
-          version: 'zz-legacy',
-          planEnteredAt: oldEnteredAt,
-          material: { ...v07.material, acceptance: revisedAcceptance }
-        },
-        v06
+        retiredV04,
+        retiredV13,
+        activeV140,
+        retiredV05,
+        activeV160,
+        retiredV12,
+        activeV150,
+        activeV100
       ]
         .toSorted(compareVersionDisplayOrder)
         .map(({ version }) => version)
-    ).toEqual(['v0.8', 'aaa-new', 'v2', 'zz-legacy', 'v0.6', 'v0.5'])
-    expect(
-      [v07, { ...v06, planEnteredAt: oldEnteredAt }]
-        .toSorted(compareVersionDisplayOrder)
-        .map(({ version }) => version)
-    ).toEqual(['v0.6', 'v0.7'])
+    ).toEqual(['v10.0', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3', 'v1.2', 'v0.5', 'v0.4'])
+    expect([v06, v07].toSorted(compareVersionDisplayOrder).map(({ version }) => version)).toEqual([
+      'v0.7',
+      'v0.6'
+    ])
 
     const unmergedWithoutTime = mergeVersionCatalog({
       committed: { records: [], problems: [] },
