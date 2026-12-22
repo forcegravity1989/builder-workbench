@@ -19,6 +19,7 @@ import {
   isWorkbenchProduct,
   WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
 } from '../../../startup/workbench-product'
+import { syncBrowserLinkPlacementSettings } from '../../../../shared/browser/navigation/browser-link-opening-settings'
 import { logStartupMilestone } from '../../../startup/diagnostics/startup-diagnostics'
 import {
   PROTECTED_SECRET_SLOT,
@@ -222,6 +223,10 @@ export class LoadedStateParsingOperations {
 
     if (result === null) {
       result = this.cohorts.migrateCohortSeeds(getDefaultPersistedState(homedir()), false)
+      if (isWorkbenchProduct()) {
+        Object.assign(result.settings, syncBrowserLinkPlacementSettings('tab'))
+        this.runtime.loadNeedsSave = true
+      }
       // The authority has already resolved any existing profile or retained recovery evidence.
       if (process.platform === 'win32' && isWorkbenchProduct() && existsSync('D:\\')) {
         result.settings.workspaceDir = WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR

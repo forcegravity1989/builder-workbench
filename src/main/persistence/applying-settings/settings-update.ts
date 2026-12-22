@@ -25,6 +25,7 @@ import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings/eff
 import { normalizeSourceControlGroupOrder } from '../../../shared/source-control/listing/source-control-group-order'
 import { normalizeAppIconId } from '../../../shared/app-lifecycle/identity/app-icon'
 import { normalizeUiLanguage } from '../../../shared/i18n/ui-language'
+import { normalizeLinkPlacementUpdate } from '../../../shared/browser/navigation/browser-link-opening-settings'
 import { normalizeWorktreeVisibilityDefaults } from '../../../shared/worktree/visibility/external-worktree-visibility'
 import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { normalizeMachineName } from '../../../shared/remote-runtime/host-metadata/machine-name'
@@ -87,6 +88,7 @@ export function updateSettings(
     // Loaded defaults are ambiguous; synchronize the legacy switch only on an explicit write.
     sanitizedUpdates.terminalLinkActionPopoverEnabled = linkBehavior === 'actions'
   }
+  Object.assign(sanitizedUpdates, normalizeLinkPlacementUpdate(updates))
   const windowMaterial = updates.windowMaterial
   if (windowMaterial === 'off' || windowMaterial === 'translucent' || windowMaterial === 'blur') {
     // Every writer (settings, Ghostty import) mirrors the legacy switch an older Orca reads after rollback.
