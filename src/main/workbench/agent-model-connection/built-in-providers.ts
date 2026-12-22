@@ -42,6 +42,10 @@ const specs = [
 ] as const
 type BuiltIn = (typeof specs)[number]
 
+export const builtInProviderNames: ReadonlyMap<string, string> = new Map(
+  specs.map(({ id, name }) => [id, name])
+)
+
 function endpointsFor(
   { route, chat, responses, anthropic }: BuiltIn,
   catalog: ProviderModel[] = []

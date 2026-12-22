@@ -18,7 +18,12 @@ import { isAppWindowTopFrame } from '../../ipc/renderer-requests/main-renderer-s
 import type { Store } from '../../persistence/loading-store/store'
 import { mainWindowWebContents } from '../../window/app-window-registry'
 import { createModelConnections } from './connections'
-import { createBuiltInProviders } from './built-in-providers'
+import { builtInProviderNames, createBuiltInProviders } from './built-in-providers'
+import { createProviderImports } from './provider-import'
+import {
+  ProviderImportCommitSchema,
+  ProviderImportSourceSchema
+} from '../../../shared/workbench/provider-import'
 import { createAxodendronAccount } from './axodendron-account'
 import { createInternalAccountLink } from './internal-account-link'
 import { ModelConnectionFailure } from './native-transaction'
@@ -65,6 +70,14 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
+  const imports = createProviderImports(app.getPath('home'), providers, builtInProviderNames)
+  register('scan-provider-imports', z.boolean().optional(), (refresh) => imports.scan(refresh))
+  register('preview-provider-import', ProviderImportSourceSchema, (source, _main, sender) =>
+    imports.preview(source, sender.id)
+  )
+  register('commit-provider-import', ProviderImportCommitSchema, (input, _main, sender) =>
+    connections.transaction(() => imports.commit(input, sender.id))
+  )
   let invalidateProviderKeys: (() => void) | undefined
   const axodendron = createAxodendronAccount(
     () => invalidateProviderKeys?.(),
@@ -203,6 +216,7 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
   register('inspect', ModelConnectionAgentSchema, connections.inspect, 'full')
   register('preview', ModelConnectionPreviewInputSchema, connections.preview)
   register('commit', ModelConnectionCommitSchema, connections.commit)
+  void imports.scan()
   void providers.list().catch(() => undefined)
   void builtIns.warm().catch(() => undefined)
   void connections.recover().catch(() => undefined)

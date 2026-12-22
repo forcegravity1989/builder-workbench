@@ -57,6 +57,12 @@ export const agentModelConnectionApi = {
   readProviderKey: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:read-provider-key', input),
   save: (input) => ipcRenderer.invoke('workbench:agent-model-connection:save', input),
+  scanProviderImports: (refresh) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:scan-provider-imports', refresh),
+  previewProviderImport: (source) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:preview-provider-import', source),
+  commitProviderImport: (input) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:commit-provider-import', input),
   removeProvider: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:remove-provider', input),
   startProviderTest: () =>

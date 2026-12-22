@@ -1,6 +1,13 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { ProviderKeyHintSchema, type ProviderKeyHint } from './provider-key-mask'
+import type {
+  ProviderImportCommit,
+  ProviderImportCounts,
+  ProviderImportPreview,
+  ProviderImportResult,
+  ProviderImportSource
+} from './provider-import'
 import type { InternalAccountLinkStatus } from './internal-account-link'
 
 export const ProviderProtocolSchema = lazyZodSchema(() =>
@@ -152,10 +159,6 @@ export const ProviderSaveSchema = lazyZodSchema(() =>
       ({ endpoints }) =>
         new Set(endpoints.map(({ protocol }) => protocol)).size === endpoints.length,
       'Configure at most one address for each protocol.'
-    )
-    .refine(
-      ({ endpoints }) => endpoints.every(({ models }) => models.length > 0),
-      'Custom provider endpoints need at least one model source.'
     )
     .refine(
       ({ catalog, endpoints }) =>
@@ -408,6 +411,13 @@ export type ModelConnectionApi = {
     input: z.infer<typeof ProviderRevisionSchema>
   ): Promise<ModelConnectionResult<PreparedProviderKey>>
   save(input: ProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
+  scanProviderImports(refresh?: boolean): Promise<ModelConnectionResult<ProviderImportCounts>>
+  previewProviderImport(
+    source: ProviderImportSource
+  ): Promise<ModelConnectionResult<ProviderImportPreview>>
+  commitProviderImport(
+    input: ProviderImportCommit
+  ): Promise<ModelConnectionResult<ProviderImportResult[]>>
   removeProvider(input: z.infer<typeof ProviderDeleteSchema>): Promise<ModelConnectionResult<null>>
   startProviderTest(): Promise<ModelConnectionResult<string>>
   stopProviderTest(id: string): Promise<ModelConnectionResult<null>>
