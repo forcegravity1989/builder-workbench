@@ -1,0 +1,35 @@
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  s_54241c1c203181::t_843de2e3416302 23-26,58-59,157-160,329-330,333-339,428
+src/renderer/src/workbench/project-source-resolution.test.ts
+  s_54241c1c203181::t_1ed5a33d04e8cd 113-180,182-193,195-203,205-250,410-448
+src/renderer/src/workbench/project-version-catalog-merge.ts
+  s_54241c1c203181::t_d697c345678e5a 1-4,8,40-42,117,126,129,132
+src/renderer/src/workbench/use-version-catalog.ts
+  s_54241c1c203181::t_a818463d3da014 22,222
+src/renderer/src/workbench/version-catalog-retention.ts
+  s_54241c1c203181::t_60bf7640688cfa 1-4,88
+src/renderer/src/workbench/version-nav-group.tsx
+  s_54241c1c203181::t_7269f7b97b5609 37,65,122-128,132,138,143
+src/renderer/src/workbench/version-sidebar-state.ts
+  s_54241c1c203181::t_537b7ae69c8cc9 179-196
+src/shared/workbench/version-catalog.test.ts
+  s_54241c1c203181::t_8cf712c449f1f5 10,13,147-236,243-245
+src/shared/workbench/version-catalog.ts
+  s_54241c1c203181::t_800581b957224b 63,67-95,105,292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "fdf450d77675de856a276a68362362c364a44864",
+  "prompts": {},
+  "sessions": {
+    "s_54241c1c203181": {
+      "agent_id": {
+        "tool": "codeagentcli",
+        "id": "c91b9026-7b31-4b15-8b8d-b03082fa87e9",
+        "model": "DeepSeek-V4.1-Flash-1017-CodeAgent"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

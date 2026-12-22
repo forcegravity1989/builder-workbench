@@ -1,0 +1,57 @@
+config/nsis/orca-install-user-content.nsh
+  s_474ae207a2034f::t_a54a588837e225 1-214
+config/nsis/orca-installer-hooks.nsh
+  s_474ae207a2034f::t_f5f665418ab4bd 4,96
+ref/orca-customizations/README.md
+  s_de667cd6498544::t_a831951b790921 74
+ref/orca-customizations/behaviors.js
+  s_474ae207a2034f::t_dcc6300a39e75e 6,8
+src/main/ipc/repos/repo-folder-picker-handlers.ts
+  s_de667cd6498544::t_3ae0ffe8353d74 3,5-9,34-55,58,63
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  s_de667cd6498544::t_b49d2c0defef14 14-17,247-250
+src/main/runtime/repositories/default-create-project-parent.ts
+  s_474ae207a2034f::t_01a7c522aad5d6 12-16,20-21,24-25,31-33
+src/main/runtime/repositories/install-dir-project-location.test.ts
+  s_474ae207a2034f::t_91455243552d92 1-99
+src/main/runtime/repositories/install-dir-project-location.ts
+  s_474ae207a2034f::t_5aa213c9975f74 1-111
+src/main/updater/install-user-content-preserve.test.ts
+  s_474ae207a2034f::t_a0bf5d2a8ed97c 1-36
+src/renderer/src/components/settings/general/WorkspaceDirectorySetting.tsx
+  s_de667cd6498544::t_6d8aa06991181b 134-136
+config/nsis/orca-process-check.nsh
+  s_b2725a26dded1e::t_ac4b47bcf77c01 328-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "3b8b7fb065b965774d0a712fb5db65a2ad5206c6",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_b2725a26dded1e": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "b2736489-9890-429e-8177-95531b089a6b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_de667cd6498544": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281a5-5d32-7ce1-967f-5826e0520ab5",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
