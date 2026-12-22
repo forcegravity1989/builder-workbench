@@ -3,7 +3,7 @@
 // the part that used to be re-queried on every single directory read. Keeping it
 // here puts each cache next to the command that fills it.
 //
-// Commands used: `im query-group-member`, `contact detail`, `auth status`.
+// Commands used: `im query-group-member`, `contact detail`, `search person`, `auth status`.
 import {
   parseFirstJsonObject,
   runWelinkCliWithRetry,
@@ -68,19 +68,50 @@ const CONTACT_DETAIL_BATCH = 30
 
 type MemberProfile = { name?: string; avatar?: string }
 
-function parseContactUsers(stdout: string): Record<string, unknown>[] {
-  const parsed = parseJsonPayload(stdout)
-  const users = parsed && typeof parsed === 'object' ? (parsed as { users?: unknown }).users : null
-  return Array.isArray(users)
-    ? users.filter((user): user is Record<string, unknown> =>
-        Boolean(user && typeof user === 'object')
-      )
-    : []
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function parseContactProfiles(stdout: string, accounts: string[]): Map<string, MemberProfile> {
+function parseContacts(stdout: string) {
+  const result = parseJsonPayload(stdout)
+  if (!isRecord(result) || !Array.isArray(result.users)) {
+    return { users: [], code: undefined }
+  }
+  return { users: result.users.filter(isRecord), code: result.code }
+}
+
+// A group's W3 account can be absent from contact detail, which takes WeLink IDs.
+// Search is fuzzy, so only use a unique exact W3 match for display.
+async function searchMemberName(route: WelinkRoute, account: string): Promise<string | undefined> {
+  try {
+    const { stdout } = await runWelinkCliWithRetry(
+      route,
+      ['search', 'person', '--text', account],
+      5000
+    )
+    const payload = parseJsonPayload(stdout)
+    const result = isRecord(payload) && payload.search_cli_person
+    if (!isRecord(result) || result.code !== '200' || !Array.isArray(result.data)) {
+      return undefined
+    }
+    const matches = result.data
+      .filter(isRecord)
+      .filter(
+        (user) => typeof user.w3account === 'string' && user.w3account.toLowerCase() === account
+      )
+    const name = matches.length === 1 ? matches[0].chineseName : undefined
+    return typeof name === 'string' ? name.trim() || undefined : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function parseContactProfiles(stdout: string, accounts: string[]) {
   const profiles = new Map<string, MemberProfile>()
-  const users = parseContactUsers(stdout)
+  const unmatched: string[] = []
+  const { users, code } = parseContacts(stdout)
+  // Partial batches succeed, while a batch with no known IDs returns 47111.
+  const canSearch = code === '47111' || (code === '0' && users.length > 0)
   for (const account of accounts) {
     const key = account.toLowerCase()
     const matches = users.filter((user) =>
@@ -88,6 +119,9 @@ function parseContactProfiles(stdout: string, accounts: string[]): Map<string, M
         (alias) => typeof alias === 'string' && alias.toLowerCase() === key
       )
     )
+    if (matches.length === 0 && canSearch && /^[a-z]+\d+$/.test(key)) {
+      unmatched.push(key)
+    }
     if (matches.length !== 1) {
       continue
     }
@@ -100,7 +134,7 @@ function parseContactProfiles(stdout: string, accounts: string[]): Map<string, M
       ...(typeof avatar === 'string' && avatar ? { avatar: toDirectAvatarUrl(avatar) } : {})
     })
   }
-  return profiles
+  return { profiles, unmatched }
 }
 
 export async function resolveCurrentTeamMemberId(
@@ -121,7 +155,7 @@ export async function resolveCurrentTeamMemberId(
     // The roster can expose the W3 account while auth status reports the WeLink account.
     // Confirm that the contact record belongs to this signed-in account before using its alias.
     const { stdout } = await runWelinkCliWithRetry(route, ['contact', 'detail', memberId], 30_000)
-    const contacts = parseContactUsers(stdout).filter(
+    const contacts = parseContacts(stdout).users.filter(
       (user) =>
         typeof user.personAccount === 'string' && user.personAccount.toLowerCase() === account
     )
@@ -149,7 +183,50 @@ function toDirectAvatarUrl(url: string): string {
 }
 
 const PROFILE_CACHE_TTL_MS = 10 * 60_000
-const profileCache = new Map<string, { profile: MemberProfile; expiresAt: number }>()
+type CachedProfile = {
+  profile: MemberProfile
+  expiresAt: number
+  searchRoute?: WelinkRoute
+  lookup?: Promise<string | undefined>
+}
+const profileCache = new Map<string, CachedProfile>()
+
+// Person search can throttle before the shared CLI budget is exhausted.
+const SEARCH_GAP_MS = 3000
+let nextSearchAt = 0
+let searchQueue = Promise.resolve()
+
+export async function resolveMemberName(memberId: string): Promise<string | undefined> {
+  const account = memberId.toLowerCase()
+  const entry = profileCache.get(account)
+  if (!entry || entry.expiresAt <= Date.now()) {
+    return undefined
+  }
+  const route = entry.searchRoute
+  if (!route || entry.lookup) {
+    return entry.lookup ?? entry.profile.name
+  }
+  entry.lookup = searchQueue.then(async () => {
+    const wait = nextSearchAt - Date.now()
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+    if (profileCache.get(account) !== entry || entry.expiresAt <= Date.now()) {
+      return undefined
+    }
+    const name = await searchMemberName(route, account)
+    nextSearchAt = Date.now() + SEARCH_GAP_MS
+    if (profileCache.get(account) === entry) {
+      profileCache.set(account, {
+        profile: name ? { name } : {},
+        expiresAt: Date.now() + (name ? PROFILE_CACHE_TTL_MS : 60_000)
+      })
+    }
+    return name
+  })
+  searchQueue = entry.lookup.then(() => undefined)
+  return entry.lookup
+}
 
 export async function withMemberProfiles(
   route: WelinkRoute,
@@ -167,7 +244,19 @@ export async function withMemberProfiles(
         ['contact', 'detail', ...accounts],
         30_000
       )
-      for (const [account, profile] of parseContactProfiles(stdout, accounts)) {
+      const { profiles, unmatched } = parseContactProfiles(stdout, accounts)
+      for (const account of unmatched) {
+        // Another team's read may already have resolved or queued this account.
+        if ((profileCache.get(account)?.expiresAt ?? 0) > Date.now()) {
+          continue
+        }
+        profileCache.set(account, {
+          profile: {},
+          searchRoute: route,
+          expiresAt: now + PROFILE_CACHE_TTL_MS
+        })
+      }
+      for (const [account, profile] of profiles) {
         profileCache.set(account, { profile, expiresAt: now + PROFILE_CACHE_TTL_MS })
       }
     } catch {

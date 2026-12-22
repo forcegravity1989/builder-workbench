@@ -38,6 +38,7 @@ import { buildWorktreeVirtualRowContext } from './virtual-row-context'
 import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
+import { supportsWorkbenchProjectHierarchyPreference } from '@/workbench/sidebar-preferences'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { buildRenderableRows } from '../listing/renderable-rows'
 import { AfterPinnedScrollProvider, type AfterPinnedScrollApi } from './after-pinned-scroll-context'
@@ -115,7 +116,10 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     ...rowProps,
     rows: renderRows,
     newCardStyle,
-    newCardStyleV2
+    newCardStyleV2,
+    emphasizeProjectHierarchy:
+      supportsWorkbenchProjectHierarchyPreference() &&
+      settings?.workbenchEmphasizeProjectHierarchy === true
   })
 
   const headerDrag = useWorktreeSidebarHeaderDrag({

@@ -456,6 +456,7 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalAgentDashboardPopout?: boolean
   workbenchShowVersionDirectory?: boolean
   workbenchMergeWorkspaceHosts?: boolean
+  workbenchEmphasizeProjectHierarchy?: boolean
   /** Set the first time the Agent Dashboard is enabled, so its opt-in row stays findable after it is turned off. */
   experimentalAgentDashboardEverEnabled?: boolean
   /** Experimental: panel beside chats and terminals listing the agents each agent works with; off mounts nothing. */

@@ -12,7 +12,10 @@ import { retireRemovedRuntimeEnvironment } from './runtime-environments/catalog/
 import { runBeforeRuntimeEnvironmentRemoval } from './runtime-environments/catalog/runtime-environment-removal-hooks'
 import { resolveWelinkRoute } from '../workbench/reporting/report-submission'
 import type { WelinkRoute } from '../workbench/reporting/welink-onebox-client'
-import { queryRecentGroupNames } from '../workbench/team-collaboration/team-membership-client'
+import {
+  queryRecentGroupNames,
+  resolveMemberName
+} from '../workbench/team-collaboration/team-membership-client'
 import {
   CSRF_COOKIE_NAME,
   ONEBOX_ENTRY_URL,
@@ -298,6 +301,9 @@ export function registerTeamCollaborationHandlers(store: Store): void {
     return sendDirectReview(userDataPath, args)
   })
   let activeBinding: { groupId: string; spaceId: string; initializedByRead: boolean } | undefined
+  ipcMain.handle('teamCollaboration:resolveMemberName', (_event, memberId: unknown) =>
+    resolveMemberName(requireText(memberId, 'memberId', 256))
+  )
   ipcMain.handle(
     'teamCollaboration:readDirectory',
     async (

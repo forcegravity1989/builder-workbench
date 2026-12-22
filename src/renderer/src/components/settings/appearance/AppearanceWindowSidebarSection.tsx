@@ -43,6 +43,7 @@ type AppearanceWindowSidebarSectionProps = {
   updateSettings: (updates: Partial<GlobalSettings>) => void
   tilingWindowModeEntry?: SettingsSearchEntry
   worktreeCardStyleEntry?: SettingsSearchEntry
+  projectHierarchyEntry?: SettingsSearchEntry
   /** Absent when the drawn cards ignore the layout. */
   workspaceCardLayoutEntry?: SettingsSearchEntry
   forceVisiblePrimary?: boolean
@@ -54,6 +55,7 @@ export function AppearanceWindowSidebarSection({
   updateSettings,
   tilingWindowModeEntry,
   worktreeCardStyleEntry,
+  projectHierarchyEntry,
   workspaceCardLayoutEntry,
   forceVisiblePrimary = false
 }: AppearanceWindowSidebarSectionProps): React.JSX.Element {
@@ -146,6 +148,43 @@ export function AppearanceWindowSidebarSection({
           updateSettings={updateSettings}
           forceVisible={forceVisiblePrimary}
         />
+      ) : null}
+
+      {projectHierarchyEntry ? (
+        <SearchableSetting {...projectHierarchyEntry} forceVisible={forceVisiblePrimary}>
+          <SettingsRow
+            label={projectHierarchyEntry.title}
+            description={projectHierarchyEntry.description}
+            control={
+              <SettingsSegmentedControl<'default' | 'emphasized'>
+                size="sm"
+                value={
+                  settings.workbenchEmphasizeProjectHierarchy === true ? 'emphasized' : 'default'
+                }
+                onChange={(value) =>
+                  updateSettings({ workbenchEmphasizeProjectHierarchy: value === 'emphasized' })
+                }
+                ariaLabel={projectHierarchyEntry.title}
+                options={[
+                  {
+                    value: 'default',
+                    label: t(
+                      'auto.components.settings.appearance.search.projectHierarchy.default',
+                      'Default'
+                    )
+                  },
+                  {
+                    value: 'emphasized',
+                    label: t(
+                      'auto.components.settings.appearance.search.projectHierarchy.emphasized',
+                      'Emphasized'
+                    )
+                  }
+                ]}
+              />
+            }
+          />
+        </SearchableSetting>
       ) : null}
 
       <SearchableSetting

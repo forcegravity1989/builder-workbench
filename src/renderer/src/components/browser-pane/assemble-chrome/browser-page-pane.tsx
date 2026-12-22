@@ -48,6 +48,7 @@ import { openSshRoutedUrlInSystemBrowser } from '@/lib/workspace-ports/forwarded
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useBrowserPageViewportSizeFeedback } from '../host-guest/viewport/use-browser-page-viewport-size-feedback'
 import { useHasFixedPageViewport } from '../host-guest/viewport/browser-page-agent-viewport'
+import { notifyReviewJumpTargetReady } from '@/workbench/pr-review-notifications/jump-store'
 
 export function BrowserPagePane({
   browserTab,
@@ -179,6 +180,11 @@ export function BrowserPagePane({
   const markup = useBrowserPageMarkupCapture(webviewRef)
   // Why: a blank tab reads as 'about:blank' or the resolved data: URL, so match both to keep the "New Browser Tab" overlay visible.
   const isBlankTab = browserTab.url === 'about:blank' || browserTab.url === ORCA_BROWSER_BLANK_URL
+  useEffect(() => {
+    if (isActive && !browserTab.loading && !isBlankTab) {
+      notifyReviewJumpTargetReady('prototype', { documentKey: browserTab.url })
+    }
+  }, [browserTab.loading, browserTab.url, isActive, isBlankTab])
   const {
     grab,
     annotationSend,

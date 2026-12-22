@@ -7,18 +7,13 @@ import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { IntegrationsPane } from '../integrations/IntegrationsPane'
 import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
-import { W3AccountSettingsPane } from '../accounts/w3/W3AccountSettingsPane'
 import { OrcaAccountSettingsPane } from '../accounts/orca/OrcaAccountSettingsPane'
 import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { SettingsSetupGuidePane } from '../setup-guide/SettingsSetupGuidePane'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
-import { AxodendronAccountSettings } from '@/workbench/agent-model-connection/AxodendronAccountSettings'
-import {
-  AXODENDRON_ACCOUNT_DESCRIPTION,
-  AXODENDRON_ACCOUNT_TITLE,
-  showLocalModelConnections
-} from '@/workbench/agent-model-connection/settings-integration'
+import { InternalAccountsSettings } from '@/workbench/internal-accounts/InternalAccountsSettings'
+import { INTERNAL_ACCOUNTS_SECTION_ID } from '@/workbench/internal-accounts/internal-account-settings'
 import {
   ShareSkillsSettingsPane,
   WorkbenchSkillsSettingsPane
@@ -70,45 +65,21 @@ export function renderOrcaAccountSettingsSection(
   ) : null
 }
 
-export function renderAxodendronAccountSettingsSection(
+export function renderInternalAccountsSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
-  const { navigation, view } = context
-  if (!showLocalModelConnections()) {
-    return null
-  }
-  return (
-    <SettingsSection
-      id="axodendron-account"
-      title={AXODENDRON_ACCOUNT_TITLE}
-      description={AXODENDRON_ACCOUNT_DESCRIPTION}
-      searchEntries={navigation.getSectionSearchEntries('axodendron-account')}
-    >
-      {view.isSectionMounted('axodendron-account') ? <AxodendronAccountSettings /> : null}
-    </SettingsSection>
-  )
-}
-
-export function renderW3AccountSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element | null {
   const { model, navigation, view } = context
-  if (!model.showDesktopOnlySettings || !isWorkbenchShell()) {
+  if (
+    !model.showDesktopOnlySettings ||
+    !isWorkbenchShell() ||
+    !view.isSectionMounted(INTERNAL_ACCOUNTS_SECTION_ID)
+  ) {
     return null
   }
   return (
-    <SettingsSection
-      id="w3-account"
-      title={t('auto.components.settings.w3Account.title', 'W3 Account')}
-      description={t(
-        'auto.components.settings.w3Account.description',
-        'Sign in with your W3 account.'
-      )}
-      searchEntries={navigation.getSectionSearchEntries('w3-account')}
-    >
-      {view.isSectionMounted('w3-account') ? <W3AccountSettingsPane /> : null}
-    </SettingsSection>
+    <InternalAccountsSettings
+      searchEntries={navigation.getSectionSearchEntries(INTERNAL_ACCOUNTS_SECTION_ID)}
+    />
   )
 }
 
