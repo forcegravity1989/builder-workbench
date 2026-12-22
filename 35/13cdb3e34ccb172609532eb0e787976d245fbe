@@ -1,0 +1,16 @@
+src/main/antigravity/antigravity-image-payload-optimizer.test.ts
+  h_d0d195a8c70989 155-370
+src/main/antigravity/antigravity-image-payload-optimizer.ts
+  h_d0d195a8c70989 44-49,53,158-162,192,204-205,207,209-213,255-277,281-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3513cdb3e34ccb172609532eb0e787976d245fbe",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

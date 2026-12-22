@@ -1,0 +1,137 @@
+src/renderer/src/i18n/en-runtime-required.json
+  s_702905efef888a::t_991aab24ab3ba1 1905,1908-1909,1912,1914,1917,1921-1922,1991-2006,2018-2028
+src/shared/bots/bot-template-catalog/planning.ts
+  s_bd6dcb670c5b75::t_5f072a7e370b42 128-157
+standard/skills/github-issues/SKILL.md
+  s_bd6dcb670c5b75::t_6970ed5365ae74 1-50
+standard/skills/group-history/SKILL.md
+  s_bd6dcb670c5b75::t_9e8e583522788f 1-32
+src/shared/workbench/welink-project-bot.ts
+  s_cd1fe55ad97453::t_841bd1b0cb9b0e 1-99
+src/main/bots/bot-run-turn-watch.ts
+  s_bd6dcb670c5b75::t_44f1c64e2e89c0 61-75,92,94,98,103,105,109,111,130,133,135-145
+standard/skills/github-issues/references/cli-reference.md
+  s_bd6dcb670c5b75::t_aae08b41e09d3a 1-16
+standard/skills/onebox-archive/SKILL.md
+  s_bd6dcb670c5b75::t_c7725b3869e91e 1-37
+src/main/runtime/rpc/methods/bots-tools.ts
+  s_bd6dcb670c5b75::t_96a4441f5b318e 16-19,137-139
+src/renderer/src/i18n/locales/en.json
+  s_bd6dcb670c5b75::t_2c49df3a3aed96 27777-27786,29681-29691,30420-30440,30837-30843,30858-30865
+src/preload/index.ts
+  s_bd6dcb670c5b75::t_649280d3e51b9c 37,152
+standard/skills/group-history/references/message-format.md
+  s_bd6dcb670c5b75::t_645e335cfccc12 1-38
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_bd6dcb670c5b75::t_b585352677b94e 45-49,55,173-174,255-281,440-442
+standard/skills/codehub-issues/SKILL.md
+  s_bd6dcb670c5b75::t_c019c9c024babf 1-52
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_bd6dcb670c5b75::t_7fb5cf681ed63c 1-121
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_bd6dcb670c5b75::t_563ac1256f52a9 22,173-175
+src/renderer/src/components/bots/use-local-project-picks.ts
+  s_bd6dcb670c5b75::t_f721d8c90dd5dc 1-41
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  s_bd6dcb670c5b75::t_0933a3834a2883 1-169
+src/preload/api-types.ts
+  s_bd6dcb670c5b75::t_6bb4d68bfec719 14,130
+src/shared/workbench/skill-assets.ts
+  s_7ca7f1dc56cbed::t_afce086128888b 18-19,25-31
+src/shared/bots/bot-template-view.ts
+  s_7ca7f1dc56cbed::t_01df3e8723e6f1 33-41
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_bd6dcb670c5b75::t_2816c37fcf2ad9 1-324
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_bd6dcb670c5b75::t_3b632acbfc2c38 35-36,64,369-372
+standard/skills/repo-research/SKILL.md
+  s_bd6dcb670c5b75::t_f2c79d8fd04e76 1-67
+src/main/startup/main-window/main-window-core-services.ts
+  s_bd6dcb670c5b75::t_1d2bcc2216386c 24-25,136-138
+src/main/bots/welink-gateway/welink-protocol.ts
+  s_bd6dcb670c5b75::t_d7f440086c6e0f 1-145
+src/main/bots/welink-gateway/welink-gateway-paths.ts
+  s_bd6dcb670c5b75::t_a327a939a6e768 1-9
+src/renderer/src/components/bots/templates/BotTemplateDetail.tsx
+  s_bd6dcb670c5b75::t_90f4cbbcb651a1 32-35
+standard/skills/welink-push/SKILL.md
+  s_bd6dcb670c5b75::t_65a2905276c7da 1-34
+standard/skills/onebox-archive/references/onebox-notes.md
+  s_bd6dcb670c5b75::t_853afefad7ba03 1-8
+standard/skills/codehub-issues/references/cli-reference.md
+  s_bd6dcb670c5b75::t_36f5aa44afbbf3 1-43
+src/shared/bots/bot-template-text.ts
+  s_7ca7f1dc56cbed::t_defa9d20d27b42 157-170
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_0e1d37cbf19ee9::t_d7a856b4d037eb 1-258
+src/main/ipc/welink-project-bot.ts
+  s_cd1fe55ad97453::t_f1e87f755b4b7b 1-191
+src/renderer/src/i18n/locales/zh.json
+  s_7ca7f1dc56cbed::t_2dd961204c9005 27463-27473,27657-27666,28282-28288,28303-28310,29059-29079
+config/scripts/generate-workbench-skill-package.mjs
+  s_bd6dcb670c5b75::t_6d88fdd0eddd84 8-20
+src/renderer/src/components/bots/NewBotWelinkProjectFields.tsx
+  s_bd6dcb670c5b75::t_a8bdc08e4416d8 1-118
+src/shared/bots/bot-templates.ts
+  s_7ca7f1dc56cbed::t_1e3e2a74a3926f 18-20,49-58,142
+standard/skills/project-bot-conduct/SKILL.md
+  s_bd6dcb670c5b75::t_efcef0dd697d1b 1-42
+src/preload/api/welink-project-bot-api.ts
+  s_cd1fe55ad97453::t_b1f03e0aa234c1 1-16
+src/main/bots/welink-gateway/welink-gateway-connection.ts
+  s_bd6dcb670c5b75::t_302ed6d531279b 1-194
+src/preload/api/welink-project-bot-bridge.ts
+  s_cd1fe55ad97453::t_aef4cdc5b70f29 1-16
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_bd6dcb670c5b75::t_df967b91f91884 1-177
+src/main/bots/welink-gateway/welink-credentials.ts
+  s_bd6dcb670c5b75::t_77d497863fdb3f 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "bfd122306b9133c903f8dea11aafd074ed85aed6",
+  "prompts": {},
+  "sessions": {
+    "s_0e1d37cbf19ee9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a38d5ff66a36504ae",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_702905efef888a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bd1349f2-91cc-4910-b2d5-93e9badbab79",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_7ca7f1dc56cbed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d76344bf-787b-4e5a-84db-eb4ff93c0cd8",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_bd6dcb670c5b75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b5b3ead-d027-4fbc-9fe9-897b3d1c8a23",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_cd1fe55ad97453": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8449de3c-9507-4e97-ba9e-488426d6cf66",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

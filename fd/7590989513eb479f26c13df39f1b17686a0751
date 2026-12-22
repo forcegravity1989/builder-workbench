@@ -1,0 +1,25 @@
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_474ae207a2034f::t_9240cbb3819d79 282
+src/renderer/src/workbench/first-launch/HistoryPicker.tsx
+  s_474ae207a2034f::t_eea3d4c42bf816 184-187
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_474ae207a2034f::t_1b62184e88c18b 1,16-20,26-29,75-79,123,125-127,146,172,176
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_474ae207a2034f::t_e78a08cf9bd766 22-27,112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "fd7590989513eb479f26c13df39f1b17686a0751",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

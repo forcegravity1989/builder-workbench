@@ -1,0 +1,46 @@
+src/renderer/src/workbench/use-overview-metric-collection.ts
+  s_50cab9f19058b3::t_a8e6357a531d1b 11
+  s_50cab9f19058b3::t_7d04a0ee39dfdd 212-222,226,230
+src/renderer/src/workbench/metrics/MetricCollectionFailureCard.tsx
+  s_50cab9f19058b3::t_4d91c7abf0ef29 1-47
+src/renderer/src/workbench/overview-scoreboard.tsx
+  s_50cab9f19058b3::t_0506ff1113fd0e 191-194
+  s_50cab9f19058b3::t_0f78eb462e8b47 58
+  s_50cab9f19058b3::t_1bf00c21e87627 40
+  s_50cab9f19058b3::t_9c1da2faadd16e 33-35
+  s_50cab9f19058b3::t_2b81f27cb09e72 14-15
+src/main/workbench/metrics-runtime.test.ts
+  s_50cab9f19058b3::t_c3c3c3c19a6d37 39-50
+src/renderer/src/workbench/metrics/metric-evidence.css
+  s_50cab9f19058b3::t_55fba049978795 51-121
+src/renderer/src/workbench/overview-zone-series.test.ts
+  s_50cab9f19058b3::t_c42991b0c2cfe1 96-107
+  s_50cab9f19058b3::t_34a09022c5aba2 12
+src/renderer/src/workbench/OverviewPage.tsx
+  s_50cab9f19058b3::t_13312322be5947 355
+  s_50cab9f19058b3::t_3377cf42684a9a 131-140
+  s_50cab9f19058b3::t_a87ddffd4dba62 4-7
+  s_50cab9f19058b3::t_719860640c4cb0 129-130
+  s_50cab9f19058b3::t_cd9635f8504492 35
+src/main/workbench/metrics-runtime.ts
+  s_50cab9f19058b3::t_52811ff5f4eb50 50-52
+  s_50cab9f19058b3::t_d5b7f74b503660 103-110
+src/renderer/src/workbench/metrics/metric-failure-guidance.ts
+  s_50cab9f19058b3::t_53c49be2a710f1 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "255be33842913393b17800a87758473b2ca7939f",
+  "prompts": {},
+  "sessions": {
+    "s_50cab9f19058b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ab49741-a846-45c7-8000-e46f4b8eba86",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
