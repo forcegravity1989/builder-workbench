@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "version": "v1.6.0",
+  "cycleId": "613a7e38-eae6-42c4-b7cb-315944afabce",
+  "summary": {
+    "progress": "v1.5.0 已归档。G1、G4 未达成，纳入本版继续推进。",
+    "risks": "安全未通过前不推进内源。",
+    "progressSource": {
+      "version": "v1.5.0",
+      "cycleId": "831094be-167b-4109-99a6-af60f94a7e7b",
+      "sourceCommit": "2a34b34c1dfeaba1e3a74d534118aa9ded5720b2",
+      "revision": "sha256:29f80089e86bc27b175caf4a38176b9f98e08050a198127de77fbd2bd761c770"
+    }
+  },
+  "goals": [
+    {
+      "goalId": "G1",
+      "title": "Monica 安全加强",
+      "deliverable": "内源推广前完成共享主机安全验收。",
+      "acceptance": "1、范围：参考业界Codex\\Claude沙箱模式，复用Windows自带沙箱机制，确保仅共享的项目\\目录可以被访问。验证 Claude 会话无法越权访问其他目录，C 盘的 Agent 会话目录不会被一并共享。\n2、监控：共享后需要做好操作日志记录\n3、授权：当前\"只读\",\"全部\"两种权限都要默认是沙箱范围内,确保\"只读\"的绝对安全，否则引入更安全的初始协作权限级别。并且参考授权模式增加一个请求批准（对700+权限分类），例如在非“全部”模式下，向我的 Bot 派任务需先请求批准。\n4、Codex 请求优化等操作增加蓝区安全提示和免责声明。",
+      "owner": "安迪",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G2",
+      "title": "社区代码同步与评测工程",
+      "deliverable": "本月交付可复用的社区代码同步流程。",
+      "acceptance": "1、参考 Cowork 测试人员的用例，整理标准同步用例，配套 CDP 真机测试脚本。\n2、完成一次社区代码同步，通过核心回归测试，同步保留率达到 95%。\n3、记录同步过程、评测结果，以及同步和评测各自的 Token 消耗和耗时。",
+      "owner": "朱宇",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G3",
+      "title": "知识工程与 AI Workflow 提效",
+      "deliverable": "整理知识库，提升 workbench-start 自动化执行效果。",
+      "acceptance": "1、cfdcfd 知识库整理 PR 合入，有评审结论或指标数据支持合入。\n2、本周落地 AI Workflow 指标统计脚本，在 Monica 项目总览展示指标。对比 PR 合入前后的数据，持续跟踪知识库整理的效果。",
+      "owner": "福东",
+      "metricTargets": []
+    },
+    {
+      "goalId": "G4",
+      "title": "保障 Monica 团队协作实战体验",
+      "deliverable": "确保周四向上汇报时，Monica 入门、团队协作和开发协作都能顺畅演示。",
+      "acceptance": "1、初始引导能走通，覆盖建木智能体、通知和样式配置，加群、共享主机、创建或导入项目、进入工作区。\n2、神盾局组的 Benchmark、MaaS 运维运营、Monica 三个样板项目，项目墙、里程碑、计划和验收均显示正常。一个项目有多个仓库时，能统一制定版本计划。\n3、解决 PR 评审打开慢的问题。优先改善工件分享和批注，让相关人收到评论和回复通知，分享到 WeLink 群后可由 Monica Bot 跟踪群内反馈。\n4、优先处理其他影响汇报和核心使用场景的 BUG。",
+      "owner": "朱宇",
+      "metricTargets": []
+    }
+  ],
+  "tasks": [],
+  "workflow": {
+    "stage": "archive",
+    "updatedAt": "2026-12-21T11:07:06.355Z",
+    "archivePr": {
+      "provider": "github",
+      "repository": "github.com/forcegravity1989/builder-workbench",
+      "number": 1205
+    }
+  }
+}
