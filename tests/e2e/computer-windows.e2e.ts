@@ -7,41 +7,21 @@ import type {
 } from '../../src/shared/computer/computer-use-runtime-types'
 import {
   ensureOrcaRuntimeLaunched,
-  ensureNotepadLaunched,
-  findRoleIndex,
-  getNotepadAppSelector,
-  killNotepad,
   parseJsonOutput,
   runOrcaCli,
   stopOrcaRuntime
-} from './helpers/computer-driver'
+} from './desktop/computer-use/computer-cli-driver'
+import {
+  ensureNotepadLaunched,
+  findRoleIndex,
+  getNotepadAppSelector,
+  killNotepad
+} from './desktop/computer-use/computer-driver'
 
 const isWindows = process.platform === 'win32'
 const e2eOptIn = process.env.ORCA_COMPUTER_E2E === '1'
 const editableRolePattern = /^\s*(\d+)\s+(document|edit|text|pane)(?:\s|$)/im
 const pasteMutationTimeoutMs = 5_000
-
-// Why: Notepad accessibility text can lag immediately after clipboard paste;
-// poll before failing so the smoke tests measure outcome, not snapshot timing.
-async function waitForNotepadText(app: string, marker: string): Promise<ComputerSnapshotResult> {
-  const deadline = Date.now() + pasteMutationTimeoutMs
-  let lastSnapshot: ComputerSnapshotResult | null = null
-  while (Date.now() < deadline) {
-    const snapshot = parseJsonOutput<{ result: ComputerSnapshotResult }>(
-      (await runOrcaCli(['computer', 'get-app-state', '--app', app, '--no-screenshot', '--json']))
-        .stdout
-    ).result
-    if (snapshot.snapshot.treeText.includes(marker)) {
-      return snapshot
-    }
-    lastSnapshot = snapshot
-    await new Promise((resolve) => setTimeout(resolve, 150))
-  }
-  throw new Error(
-    `Timed out waiting for Notepad text: ${marker}. ` +
-      `Last treeText length: ${(lastSnapshot?.snapshot.treeText ?? '').length}`
-  )
-}
 
 async function focusNotepadDocument(app: string): Promise<void> {
   const snapshot = parseJsonOutput<{ result: ComputerSnapshotResult }>(
@@ -157,8 +137,23 @@ describe.skipIf(!isWindows || !e2eOptIn)('computer-use Windows e2e (Notepad)', (
       reason: 'clipboard_paste'
     })
 
-    const after = await waitForNotepadText(app, marker)
-    expect(after.snapshot.treeText).toContain(marker)
+    await expect
+      .poll(
+        async () => {
+          const result = await runOrcaCli([
+            'computer',
+            'get-app-state',
+            '--app',
+            app,
+            '--no-screenshot',
+            '--json'
+          ])
+          return parseJsonOutput<{ result: ComputerSnapshotResult }>(result.stdout).result.snapshot
+            .treeText
+        },
+        { timeout: pasteMutationTimeoutMs, interval: 150 }
+      )
+      .toContain(marker)
   })
 
   test('Unicode payloads survive paste-text', async () => {

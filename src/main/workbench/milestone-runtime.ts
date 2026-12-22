@@ -52,6 +52,7 @@ import {
   withMilestoneDocumentLock
 } from './milestone-document'
 import { validateMilestoneSubmission } from './milestone-submit-validation'
+import { nativeVersionMaterialService } from './version-material-runtime'
 
 type Runtime = CharterRuntimeHost & {
   listManagedWorktrees(repo: string, limit: number): Promise<RuntimeWorktreeListResult>
@@ -307,7 +308,7 @@ export function nativeMilestoneService(runtime: Runtime) {
           await c.authorize()
           const workingFile = await readMilestoneDocument(c.root)
           assertMilestoneRevision(workingFile, input.expectedRevision)
-          const { started } = await readWorktrees(c.repo.id)
+          const { trees, started } = await readWorktrees(c.repo.id)
           const head = await git(['rev-parse', 'HEAD'])
           const committed = await readMilestoneSnapshot(c.repo.path, head, c.options, started)
           const draft = milestoneWorkingDraft(workingFile, committed.snapshot)
@@ -335,12 +336,67 @@ export function nativeMilestoneService(runtime: Runtime) {
             baseline.commit === head
               ? committed
               : await readMilestoneSnapshot(c.repo.path, baseline.commit, c.options, started)
-          validateMilestoneSubmission(committed, formal, draft, started)
+          const localPlans: { version: string; cycleId: string }[] = []
+          const materials = nativeVersionMaterialService(runtime)
+          for (const tree of trees) {
+            const binding = tree.workbenchVersionBinding
+            if (
+              binding?.workflow !== 'plan' ||
+              tree.isArchived ||
+              getWorktreeExecutionHostId(tree, c.repo) !== c.target.hostId
+            ) {
+              continue
+            }
+            try {
+              const plan = await materials.read({
+                hostId: c.target.hostId,
+                repoId: c.repo.id,
+                worktreeId: tree.id,
+                workflow: 'plan',
+                version: binding.version
+              })
+              if (plan) {
+                localPlans.push({ version: binding.version, cycleId: plan.document.cycleId })
+              }
+            } catch (error) {
+              // Read other plans to detect renamed IDs, but an unrelated broken tree must not block submission.
+              if (
+                draft.versions.some(
+                  (v) => v.version.toLowerCase() === binding.version.toLowerCase()
+                )
+              ) {
+                throw error
+              }
+            }
+          }
+          const replacements = validateMilestoneSubmission(
+            committed,
+            formal,
+            draft,
+            started,
+            localPlans
+          )
           if (
             (await detectConflictOperation(c.root, c.options)) !== 'unknown' ||
             (await git(['ls-files', '-u']))
           ) {
             throw new Error('项目材料工作树有尚未完成的 Git 操作。请在工作树中处理后再提交。')
+          }
+          let expectedRevision = input.expectedRevision
+          if (replacements.size && material.data.versionPlans) {
+            const versionPlans = material.data.versionPlans.map((v) => ({
+              ...v,
+              cycleId: replacements.get(v.cycleId) ?? v.cycleId
+            }))
+            const saved = await saveMilestoneDocument(
+              c.root,
+              {
+                expectedRevision,
+                material: { ...material.data, versionPlans }
+              },
+              c.authorize
+            )
+            expectedRevision = saved.revision
           }
           const paths = await withMilestoneDocumentLock(c.root, async (_file, isCurrent) => {
             await c.authorize()
@@ -351,7 +407,7 @@ export function nativeMilestoneService(runtime: Runtime) {
               '--',
               MILESTONES_PATH
             ])
-            assertMilestoneRevision(await readMilestoneDocument(c.root), input.expectedRevision)
+            assertMilestoneRevision(await readMilestoneDocument(c.root), expectedRevision)
             if (!isCurrent()) {
               throw new Error('文件锁已失效，请重新读取后再提交。')
             }

@@ -954,14 +954,12 @@
             return
           }
           var selectors = []
-          annotations.forEach(function (item) {
+          annotations.forEach(function (item, index) {
             if (item.target && item.target.selector) {
-              selectors.push({ id: item.id, selector: item.target.selector })
+              selectors.push({ id: item.id, number: index + 1, selector: item.target.selector })
             }
           })
-          if (selectors.length) {
-            postToFrame({ type: 'bw-anno-probe', selectors: selectors })
-          }
+          postToFrame({ type: 'bw-anno-probe', selectors: selectors })
         }
 
         // ---- element picking ----------------------------------------------------------------

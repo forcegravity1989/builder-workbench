@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { toast } from 'sonner'
+import { allowW3InitialNavigation } from '@/store/slices/browser/profiles/browser-w3-initial-navigation'
 import { useAppStore } from '../../../store/index'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
@@ -57,6 +58,13 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
       }
       const tabId = createBrowserUuid()
       createTab(activeWorktreeId, undefined, shellOverride, { id: tabId })
+      if (
+        !(useAppStore.getState().tabsByWorktree[activeWorktreeId] ?? []).some(
+          (tab) => tab.id === tabId
+        )
+      ) {
+        return
+      }
       setActiveTabType('terminal', activeWorktreeId)
       persistAgentLaunchTabOrder(activeWorktreeId, tabId)
       focusTerminalTabSurface(tabId)
@@ -109,11 +117,19 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
         }).catch(showClientCreationActionError)
         return
       }
-      createBrowserTab(activeWorktreeId, defaultUrl, {
+      const tab = createBrowserTab(activeWorktreeId, defaultUrl, {
         title: translate('auto.components.Terminal.37da0d736f', 'New Browser Tab'),
         focusAddressBar: true,
         ...(runtimeEnvironmentId ? { browserRuntimeEnvironmentId: null } : {})
       })
+      if (tab.activePageId) {
+        allowW3InitialNavigation(
+          useAppStore.getState(),
+          activeWorktreeId,
+          tab.activePageId,
+          defaultUrl
+        )
+      }
     },
     [activeWorktreeId, createBrowserTab, openNewBrowserTabInActiveWorkspace]
   )

@@ -1,22 +1,27 @@
 import {
-  openSidebarProjectDialog,
+  openSidebarProjectMenu,
   openSidebarWorkspaceComposer
-} from './helpers/sidebar-project-dialog'
+} from './workspaces/sidebar/sidebar-project-dialog'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdtemp } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { retryTransientMainEvaluate } from './desktop/electron-fixtures/electron-main-evaluate-retry'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   countVisibleTerminalPanes,
   splitActiveTerminalPane,
   waitForActiveTerminalManager,
-  waitForPaneCount,
-  waitForPaneIdentitySnapshot
-} from './helpers/terminal'
+  waitForPaneCount
+} from './terminal/layout/terminal-pane-operations'
+import { waitForPaneIdentitySnapshot } from './terminal/input/terminal'
 
 const tempRoots: string[] = []
 const SORTABLE_TAB = '[data-testid="sortable-tab"]'
@@ -62,27 +67,15 @@ async function chooseFolderInNativeDialog(
   electronApp: ElectronApplication,
   folderPath: string
 ): Promise<void> {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      await electronApp.evaluate(({ dialog }, selectedPath) => {
-        dialog.showOpenDialog = async () => ({
-          canceled: false,
-          filePaths: [selectedPath],
-          bookmarks: []
-        })
-      }, folderPath)
-      return
-    } catch (error) {
-      if (
-        attempt === 2 ||
-        !(error instanceof Error) ||
-        !error.message.includes('Execution context was destroyed')
-      ) {
-        throw error
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250))
-    }
-  }
+  await retryTransientMainEvaluate(() =>
+    electronApp.evaluate(({ dialog }, selectedPath) => {
+      dialog.showOpenDialog = async () => ({
+        canceled: false,
+        filePaths: [selectedPath],
+        bookmarks: []
+      })
+    }, folderPath)
+  )
 }
 function onboardingFooter(page: Page) {
   return page
@@ -215,10 +208,8 @@ async function addProjectFromSidebar(
   repoPath: string
 ): Promise<void> {
   await chooseFolderInNativeDialog(electronApp, repoPath)
-  await openSidebarProjectDialog(page)
-  const addDialog = page.getByRole('dialog', { name: /Add a project/i })
-  await expect(addDialog).toBeVisible()
-  await addDialog.getByRole('button', { name: /Browse folder/i }).click()
+  await openSidebarProjectMenu(page)
+  await page.getByRole('menuitem', { name: /Browse folder/i }).click()
 
   const confirmDialog = page.getByRole('dialog', { name: /^Add Project$/i })
   const needsConfirmation = await confirmDialog

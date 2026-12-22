@@ -1,3 +1,6 @@
+import { withNetworkSkills } from './catalog/network-skills'
+import { useFavorites } from '@/workbench/local-skills/catalog'
+import { LocalSkillActions, FavoriteFilter } from '@/workbench/local-skills/LocalSkillActions'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
@@ -37,6 +40,7 @@ import { useOwnedSkillShares } from './sharing/use-owned-skill-shares'
 import type { SkillsPageView } from './catalog/skills-page-view'
 import { useSkillsPageKeyboardNavigation } from './catalog/use-skills-page-keyboard-navigation'
 import { useTranslate } from '@/i18n/use-translate'
+import { skillSourceLabelsByEnglish } from '@/lib/host-copy/host-copy-text'
 import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
@@ -56,6 +60,7 @@ import { skillDeleteActionLabel } from './deletion/skill-delete-copy'
 import { shareSelectionActionLabel } from './presentation/skill-display-labels'
 import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
 import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
+import { appStoreActions } from '@/store/actions'
 
 const EMPTY_SKILLS: DiscoveredSkill[] = []
 const NO_FILTERS: SkillsFilterState = {
@@ -72,11 +77,11 @@ type SkillScanState = {
 
 export default function SkillsPage(): React.JSX.Element {
   const t = useTranslate()
-  const closeSkillsPage = useAppStore((s) => s.closeSkillsPage)
+  const closeSkillsPage = appStoreActions.closeSkillsPage
   const pendingSkillShareId = useAppStore((s) => s.pendingSkillShareId)
-  const clearPendingSkillShare = useAppStore((s) => s.clearPendingSkillShare)
+  const clearPendingSkillShare = appStoreActions.clearPendingSkillShare
   const pendingSkillsSharedView = useAppStore((s) => s.pendingSkillsSharedView)
-  const clearPendingSkillsSharedView = useAppStore((s) => s.clearPendingSkillsSharedView)
+  const clearPendingSkillsSharedView = appStoreActions.clearPendingSkillsSharedView
   const runtimeTarget = useActiveSkillDiscoveryRuntimeTarget()
   const hostLabel = useSkillDiscoveryHostLabel(runtimeTarget)
   const [scanState, setScanState] = useState<SkillScanState | null>(null)
@@ -115,13 +120,23 @@ export default function SkillsPage(): React.JSX.Element {
         return
       }
       try {
-        const nextResult = await discoverSkillsForRuntimeTarget(
+        const native = await discoverSkillsForRuntimeTarget(
           runtimeTarget,
           refresh ? { refresh: true } : undefined
         )
         const local = runtimeTarget.kind === 'local'
+        let nextResult = native
+        let scanFailure: SkillScanState['error'] = null
+        if (local && isWorkbenchShell() && window.api.localSkills) {
+          try {
+            nextResult = withNetworkSkills(native, await window.api.localSkills.list('network'))
+          } catch (error) {
+            // Keep the native inventory usable when the external catalog fails.
+            scanFailure = { detail: readIpcErrorDetail(error) }
+          }
+        }
         if (isCurrentScan()) {
-          setScanState({ runtimeTarget, result: nextResult, error: null })
+          setScanState({ runtimeTarget, result: nextResult, error: scanFailure })
           setSelectedSkillIds((current) =>
             selectionModeRef.current === 'delete'
               ? retainedDeletableSkillSelection(current, nextResult.skills)
@@ -209,9 +224,24 @@ export default function SkillsPage(): React.JSX.Element {
   const local = runtimeTarget?.kind === 'local'
   const agentByRootPath = useMemo(() => skillAgentByRootPath(result), [result])
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
+  const sourceLabels = useMemo(() => skillSourceLabelsByEnglish(result?.sources, t), [result, t])
+  const favorites = useFavorites()
+  const [onlyFavorites, setOnlyFavorites] = useState(false)
+  const clearFilters = () => {
+    setOnlyFavorites(false)
+    setFilters(NO_FILTERS)
+  }
+  const manageLocal = !sharingEnabled && local && !!window.api.localSkills
   const visibleSkills = useMemo(
-    () => filterSkills(skills, filters, agentByRootPath),
-    [agentByRootPath, filters, skills]
+    () =>
+      filterSkills(
+        manageLocal && onlyFavorites
+          ? skills.filter((x) => favorites.has(x.directoryPath))
+          : skills,
+        filters,
+        agentByRootPath
+      ),
+    [agentByRootPath, filters, skills, manageLocal, onlyFavorites, favorites]
   )
   const sourceCounts = useMemo(() => countSkillsBySource(skills), [skills])
   const sourceEntries = useMemo(() => summarizeSkillSources(result), [result])
@@ -310,10 +340,22 @@ export default function SkillsPage(): React.JSX.Element {
         />
       ) : (
         <SkillsPageHeader
+          localAction={
+            manageLocal && (
+              <LocalSkillActions
+                agent={filters.agent}
+                refresh={() => {
+                  void loadSkills(true)
+                  window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
+                }}
+              />
+            )
+          }
           skillCount={totalCount}
           refreshing={refreshing}
           onRefresh={refresh}
           sourceEntries={sourceEntries}
+          sourceAgents={manageLocal ? agentOptions : undefined}
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
           hostLabel={local ? null : hostLabel}
           onClose={closeSkillsPage}
@@ -327,6 +369,16 @@ export default function SkillsPage(): React.JSX.Element {
         />
       )}
       <SkillsFilterToolbar
+        favoritesActive={manageLocal && onlyFavorites}
+        onClearFilters={clearFilters}
+        favoriteFilter={
+          manageLocal && (
+            <FavoriteFilter
+              active={onlyFavorites}
+              toggle={() => setOnlyFavorites(!onlyFavorites)}
+            />
+          )
+        }
         view={view}
         filters={filters}
         agentOptions={agentOptions}
@@ -369,12 +421,15 @@ export default function SkillsPage(): React.JSX.Element {
               ) : visibleSkills.length > 0 ? (
                 <SkillsList
                   skills={visibleSkills}
+                  favorites={manageLocal && !selectionMode ? favorites : undefined}
+                  showOwners={manageLocal}
                   allSkills={skills}
                   local={local}
                   ownerHostId={
                     runtimeTarget ? getRuntimeTargetHostId(runtimeTarget) : UNRESOLVED_OWNER_HOST_ID
                   }
                   agentByRootPath={agentByRootPath}
+                  sourceLabels={sourceLabels}
                   selectedIds={selectedSkillIds}
                   selectionMode={selectionMode}
                   deleteSupported={deleteFlow.supported}
@@ -396,7 +451,7 @@ export default function SkillsPage(): React.JSX.Element {
                   onDelete={(skill) => void deleteFlow.requestDelete([skill])}
                 />
               ) : skills.length > 0 ? (
-                <SkillsNoMatchesState onClearFilters={() => setFilters(NO_FILTERS)} />
+                <SkillsNoMatchesState onClearFilters={clearFilters} />
               ) : result ? (
                 <SkillsEmptyState onRefresh={refreshSkills} onInstallFromLink={openInstallDialog} />
               ) : null}

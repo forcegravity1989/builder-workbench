@@ -22,11 +22,14 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { Button } from '@/components/ui/button'
 import { resolveNewIssueOpenSeed } from '@/components/task-page/task-page-new-issue-draft'
 import { useAppStore } from '@/store/index'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
 import { hasUpstreamCandidateDivergence, hasDivergentSources } from '../../task-page-draft-storage'
 import IssueSourceIndicator from '@/components/github/IssueSourceIndicator'
-import IssueSourceSelector, { issueSourceChipClass } from '@/components/github/IssueSourceSelector'
+import IssueSourceSelector, {
+  effectiveIssueSource,
+  issueSourceChipClass
+} from '@/components/github/IssueSourceSelector'
 import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import { repoMatchesHostIdentity } from '@/store/repos/repo-host-identity'
 import { seedWorkbenchTaskQuery } from '../../../../../../shared/workbench/task-scope'
@@ -245,9 +248,13 @@ export function WorkbenchGitHubFilters({
               placeholder={
                 model.workbenchScopeActive && activeGithubTaskKind === 'issues'
                   ? WORKBENCH_GOAL_SEARCH_PLACEHOLDER
-                  : activeGithubTaskKind === 'prs'
-                    ? t('auto.components.TaskPage.eee4df4c66', 'Search GitHub PRs...')
-                    : t('auto.components.TaskPage.b15ceb409d', 'Search GitHub issues...')
+                  : model.codehubRepos.length
+                    ? activeGithubTaskKind === 'prs'
+                      ? t('auto.components.TaskPage.mixedPr', 'Search PRs…')
+                      : t('auto.components.TaskPage.mixedIssue', 'Search issues…')
+                    : activeGithubTaskKind === 'prs'
+                      ? t('auto.components.TaskPage.eee4df4c66', 'Search GitHub PRs...')
+                      : t('auto.components.TaskPage.b15ceb409d', 'Search GitHub issues...')
               }
               className="h-8 rounded-md border-border/60 bg-background pl-8 pr-8 text-xs text-foreground shadow-xs"
             />
@@ -275,7 +282,11 @@ export function WorkbenchGitHubFilters({
                     // Why: restore a non-empty draft (accidental dismissal recoverable); empty default guards a stale draft after a repo change.
                     const seed = resolveNewIssueOpenSeed({
                       draft: useAppStore.getState().newIssueDraft,
-                      selectedRepoIds: selectedRepos.map((r) => r.id)
+                      selectedRepoIds: selectedRepos.map((r) => r.id),
+                      issueSourceForRepo: (repoId) =>
+                        effectiveIssueSource(
+                          selectedRepos.find((r) => r.id === repoId)?.issueSourcePreference
+                        )
                     })
                     setNewIssueTitle(seed.title)
                     setNewIssueBody(seed.body)

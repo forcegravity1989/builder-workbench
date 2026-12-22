@@ -13,8 +13,11 @@ import { fetchActiveClaudeRateLimits } from '../providers/claude/claude-active-u
 import { fetchAntigravityRateLimits } from '../providers/antigravity/antigravity-usage-fetcher'
 import { fetchInactiveClaudeAccountUsage } from '../providers/claude/claude-managed-account-usage'
 import { fetchCodexRateLimits } from '../providers/codex/codex-fetcher'
+import { fetchCopilotRateLimits } from '../providers/copilot/copilot-fetcher'
 import { fetchCursorRateLimits } from '../providers/cursor/cursor-fetcher'
+import { cursorSessionProvenance } from '../cursor-usage-account-policy'
 import { readCursorAuthSession } from '../providers/cursor/cursor-auth'
+import { cursorAuthFixture } from '../providers/cursor/cursor-auth.test-fixture'
 import { fetchGrokRateLimits } from '../providers/grok/grok-fetcher'
 import { readGrokAuthSession } from '../providers/grok/grok-auth'
 import { fetchKimiRateLimits } from '../providers/kimi/kimi-fetcher'
@@ -73,6 +76,9 @@ vi.mock('../providers/zcode/zcode-usage-fetcher', () => ({
 }))
 vi.mock('../providers/muse/muse-usage-fetcher', () => ({
   fetchMuseRateLimits: vi.fn()
+}))
+vi.mock('../providers/copilot/copilot-fetcher', () => ({
+  fetchCopilotRateLimits: vi.fn()
 }))
 vi.mock('../../minimax/minimax-cookie-store', () => ({
   hasMiniMaxSessionCookie: async () => false
@@ -167,6 +173,12 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
     vi.mocked(fetchMuseRateLimits)
       .mockReset()
       .mockImplementation(async () => okReading('muse', 99))
+    vi.mocked(fetchCopilotRateLimits)
+      .mockReset()
+      .mockImplementation(async () => ({
+        configured: true,
+        rateLimits: okReading('copilot', 10)
+      }))
   })
 
   afterEach(() => {
@@ -211,7 +223,8 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
         'opencode',
         'opencode2',
         'zcode',
-        'muse'
+        'muse',
+        'copilot'
       ],
       statusBarVisible: false
     })
@@ -232,6 +245,7 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
       expect(state.opencodeGo?.status).toBe('unavailable')
       expect(state.zcode?.status).toBe('unavailable')
       expect(state.muse?.status).toBe('unavailable')
+      expect(state.copilot?.status).toBe('unavailable')
       expect(state.minimax?.status).toBe('unavailable')
       // Kimi is owned separately by PR 45974 and stays untouched here.
       expect(state.kimi?.status).toBe('ok')
@@ -251,6 +265,7 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
       expect(fetchCursorRateLimits).not.toHaveBeenCalled()
       expect(fetchZcodeRateLimits).not.toHaveBeenCalled()
       expect(fetchMuseRateLimits).not.toHaveBeenCalled()
+      expect(fetchCopilotRateLimits).not.toHaveBeenCalled()
 
       // Explicit refresh with no saved credentials still sends zero network requests for all 8.
       await service.refresh()
@@ -262,6 +277,7 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
       expect(fetchCursorRateLimits).not.toHaveBeenCalled()
       expect(fetchZcodeRateLimits).not.toHaveBeenCalled()
       expect(fetchMuseRateLimits).not.toHaveBeenCalled()
+      expect(fetchCopilotRateLimits).not.toHaveBeenCalled()
 
       // Secondary preview/target paths skip disabled Claude/Codex without probing credentials.
       await service.fetchInactiveClaudeAccountsOnOpen()
@@ -527,6 +543,12 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
 
     try {
       // Visible desktop Cursor IDE usage still fetches when cursor CLI is disabled.
+      const desktopAuth = cursorAuthFixture('cursor-desktop')
+      vi.mocked(readCursorAuthSession).mockResolvedValue(desktopAuth)
+      vi.mocked(fetchCursorRateLimits).mockImplementation(async () => ({
+        ...okReading('cursor', 77),
+        usageMetadata: { authProvenance: cursorSessionProvenance(desktopAuth.session) }
+      }))
       const kimiGate = Promise.withResolvers<ProviderRateLimits>()
       vi.mocked(fetchKimiRateLimits).mockImplementationOnce(() => kimiGate.promise)
       const inFlight = service.refresh()
@@ -621,16 +643,21 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
     wirePolicy(service, policyState)
 
     try {
+      const accountA = cursorAuthFixture('cursor-acct-a')
+      const accountB = cursorAuthFixture('cursor-acct-b')
+
       // Dedicated explicit refreshes work for disabled+hidden Cursor and OpenCode Go while global refresh skips them.
+      vi.mocked(readCursorAuthSession).mockResolvedValue(accountA)
       vi.mocked(fetchCursorRateLimits).mockResolvedValueOnce({
         ...okReading('cursor', 77),
-        usageMetadata: { authProvenance: 'cursor-acct-a' }
+        usageMetadata: { authProvenance: cursorSessionProvenance(accountA.session) }
       })
       const cursorState = await service.refreshCursor()
       expect(cursorState.cursor?.session?.usedPercent).toBe(77)
       expect(fetchCursorRateLimits).toHaveBeenCalledTimes(1)
 
       // Switching Cursor accounts when the new account fails must not keep the previous account's windows.
+      vi.mocked(readCursorAuthSession).mockResolvedValue(accountB)
       vi.mocked(fetchCursorRateLimits).mockResolvedValueOnce({
         provider: 'cursor',
         session: null,
@@ -638,7 +665,7 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
         updatedAt: Date.now(),
         error: '429',
         status: 'error',
-        usageMetadata: { authProvenance: 'cursor-acct-b' }
+        usageMetadata: { authProvenance: cursorSessionProvenance(accountB.session) }
       })
       const cursorSwitched = await service.refreshCursor()
       expect(cursorSwitched.cursor?.status).toBe('error')
@@ -775,24 +802,104 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
     }
   })
 
-  it('leaves Antigravity opt-in usage meter behavior unchanged regardless of disabled/hidden policy', async () => {
+  it('enables Antigravity usage by default and respects disabled/hidden policy', async () => {
     const service = new RateLimitService()
-    let antigravityOptIn = false
-    service.setAntigravityUsageEnabledResolver(() => antigravityOptIn)
+    const policyState: PolicyHarnessState = {
+      disabledTuiAgents: [],
+      statusBarVisible: true,
+      statusBarItems: [...DEFAULT_STATUS_BAR_ITEMS]
+    }
+    wirePolicy(service, policyState)
+
+    try {
+      await service.refresh()
+      await vi.waitFor(async () => {
+        expect((await service.getState()).antigravity?.session?.usedPercent).toBe(15)
+      })
+      expect(fetchAntigravityRateLimits).toHaveBeenCalledTimes(1)
+
+      vi.mocked(fetchAntigravityRateLimits).mockClear()
+      policyState.statusBarItems = DEFAULT_STATUS_BAR_ITEMS.filter((item) => item !== 'antigravity')
+      service.reconcileProviderUsage()
+      const hidden = await service.refresh()
+      expect(hidden.antigravity?.status).toBe('unavailable')
+      expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
+
+      // Paired/remote viewers must not override an explicitly hidden Antigravity status bar item.
+      const releaseHiddenViewer = service.addUsageViewer()
+      try {
+        const watchedHidden = await service.refreshIfStale()
+        expect(watchedHidden.antigravity?.status).toBe('unavailable')
+        expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
+
+        const refreshedHidden = await service.refresh()
+        expect(refreshedHidden.antigravity?.status).toBe('unavailable')
+        expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
+      } finally {
+        releaseHiddenViewer()
+      }
+
+      const explicit = await service.refreshAntigravity()
+      expect(explicit.antigravity?.session?.usedPercent).toBe(15)
+      expect(fetchAntigravityRateLimits).toHaveBeenCalledTimes(1)
+
+      // With the Antigravity item still enabled, hiding the local status bar stops local polls
+      // while still serving paired/remote viewers.
+      vi.mocked(fetchAntigravityRateLimits).mockClear()
+      policyState.statusBarItems = [...DEFAULT_STATUS_BAR_ITEMS]
+      policyState.statusBarVisible = false
+      service.reconcileProviderUsage()
+      const localBarHidden = await service.refresh()
+      expect(localBarHidden.antigravity?.status).toBe('unavailable')
+      expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
+
+      const releaseVisibleViewer = service.addUsageViewer()
+      try {
+        // Past MIN_REFETCH_MS, a paired viewer refreshes Antigravity even when the local bar is hidden.
+        vi.advanceTimersByTime(5 * 60 * 1000)
+        await service.refreshIfStale()
+        await vi.waitFor(async () => {
+          expect((await service.getState()).antigravity?.session?.usedPercent).toBe(15)
+        })
+        expect(fetchAntigravityRateLimits).toHaveBeenCalledTimes(1)
+
+        // Hiding the Antigravity item while a paired viewer is connected aborts in-flight work.
+        const started = Promise.withResolvers<AbortSignal | undefined>()
+        const pendingFetch = Promise.withResolvers<ProviderRateLimits>()
+        vi.mocked(fetchAntigravityRateLimits).mockImplementationOnce((options) => {
+          started.resolve(options?.signal)
+          return pendingFetch.promise
+        })
+        const inFlight = service.refresh()
+        const signal = await started.promise
+        policyState.statusBarItems = DEFAULT_STATUS_BAR_ITEMS.filter(
+          (item) => item !== 'antigravity'
+        )
+        service.reconcileProviderUsage()
+        expect(signal?.aborted).toBe(true)
+        pendingFetch.resolve(okReading('antigravity', 91))
+        await inFlight
+        expect((await service.getState()).antigravity?.status).toBe('unavailable')
+      } finally {
+        releaseVisibleViewer()
+      }
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('marks Kimi unavailable when disabled and Cursor unavailable when unchecked in the status bar', async () => {
+    const service = new RateLimitService()
     wirePolicy(service, {
-      disabledTuiAgents: ['antigravity'],
-      statusBarVisible: false
+      disabledTuiAgents: ['kimi'],
+      statusBarVisible: true,
+      statusBarItems: DEFAULT_STATUS_BAR_ITEMS.filter((item) => item !== 'cursor')
     })
 
     try {
-      const optedOut = await service.refresh()
-      expect(optedOut.antigravity).toBeNull()
-      expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
-
-      antigravityOptIn = true
-      const optedIn = await service.refresh()
-      expect(optedIn.antigravity?.session?.usedPercent).toBe(15)
-      expect(fetchAntigravityRateLimits).toHaveBeenCalledTimes(1)
+      const state = await service.refresh()
+      expect(state.kimi?.status).toBe('unavailable')
+      expect(state.cursor?.status).toBe('unavailable')
     } finally {
       service.stop()
     }

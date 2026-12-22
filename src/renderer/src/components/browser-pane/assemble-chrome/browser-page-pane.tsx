@@ -1,3 +1,4 @@
+import { useBrowserCertificateFailure } from '../navigate/use-browser-certificate-failure'
 import { useWebviewInputLock } from '../host-guest/input/use-webview-input-lock'
 import { useBrowserPageAnnotateTools } from '../annotate/palette/use-browser-page-annotate-tools'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -19,8 +20,7 @@ import {
 import { isBrowserPagePanePaintable } from '../host-guest/retention/browser-page-paintability'
 import { getShareableBrowserArtifactFile } from '../describe-page/browser-artifact-upload'
 import {
-  getOpenableExternalUrl,
-  getSshRoutedOpenableExternalUrl,
+  createBrowserPageExternalOpeners,
   toDisplayUrl
 } from '../describe-page/browser-page-url-display'
 import { useSshRoutedPagePortForwards } from './profile-routing/use-ssh-workspace-browser-route'
@@ -47,6 +47,8 @@ import { BrowserPageDevToolsDock } from '../devtools-dock/BrowserDevToolsDock'
 import { openSshRoutedUrlInSystemBrowser } from '@/lib/workspace-ports/forwarded-url-system-browser-open'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useBrowserPageViewportSizeFeedback } from '../host-guest/viewport/use-browser-page-viewport-size-feedback'
+import { useHasFixedPageViewport } from '../host-guest/viewport/browser-page-agent-viewport'
+import { notifyReviewJumpTargetReady } from '@/workbench/pr-review-notifications/jump-store'
 
 export function BrowserPagePane({
   browserTab,
@@ -125,9 +127,7 @@ export function BrowserPagePane({
   }, [isActive])
   const [findOpen, setFindOpen] = useState(false)
 
-  const certificateFailure = useAppStore(
-    (s) => s.browserCertificateFailuresByPageId[browserTab.id] ?? null
-  )
+  const certificateFailure = useBrowserCertificateFailure(browserTab.id)
   const webviewPartition = useBrowserPageWebviewPartition({
     sessionProfileId,
     sessionPartition
@@ -135,10 +135,11 @@ export function BrowserPagePane({
   const slotViewport = useBrowserPageSlotViewport(workspaceId)
 
   const zoom = useBrowserPageZoomFeedback()
-  // Why: presets and remote viewers override the guest's metrics, so the box no longer is its viewport.
+  // Why: presets, agent viewports and remote viewers override the guest's metrics, so the box no longer is its viewport.
+  const hasFixedViewport = useHasFixedPageViewport(browserTab.id, browserTab.viewportPresetId)
   useBrowserPageViewportSizeFeedback(
     pageViewport?.content ?? null,
-    isActive && !browserTab.viewportPresetId && !isMobileDriven && !isRemotelyViewed,
+    isActive && !hasFixedViewport && !isMobileDriven && !isRemotelyViewed,
     webviewRef,
     zoom
   )
@@ -163,12 +164,13 @@ export function BrowserPagePane({
   // An SSH-routed page's localhost is the SSH host's; the system browser reaches it only through a forward.
   const sshRouted = Boolean(sessionPartition?.startsWith('persist:orca-browser-v1-'))
   const sshPortForwards = useSshRoutedPagePortForwards(worktreeId, sshRouted)
-  const sshRoutedExternalUrl = sshRouted
-    ? (url: string) => getSshRoutedOpenableExternalUrl(url, sshPortForwards)
-    : undefined
   const openExternalUrl = (url: string): void =>
     sshRouted ? openSshRoutedUrlInSystemBrowser(url, sshPortForwards) : void openSystemHttpLink(url)
-  const externalUrl = (sshRoutedExternalUrl ?? getOpenableExternalUrl)(liveBrowserUrl)
+  const { sshRoutedExternalUrl, resolveOpenExternal } = createBrowserPageExternalOpeners(
+    sshRouted,
+    sshPortForwards,
+    openExternalUrl
+  )
   const currentBrowserUrl = toDisplayUrl(liveBrowserUrl)
   // A file: page in this webview is always this machine's file, even in an SSH workspace.
   const shareableArtifactFile = getShareableBrowserArtifactFile(currentBrowserUrl)
@@ -178,6 +180,11 @@ export function BrowserPagePane({
   const markup = useBrowserPageMarkupCapture(webviewRef)
   // Why: a blank tab reads as 'about:blank' or the resolved data: URL, so match both to keep the "New Browser Tab" overlay visible.
   const isBlankTab = browserTab.url === 'about:blank' || browserTab.url === ORCA_BROWSER_BLANK_URL
+  useEffect(() => {
+    if (isActive && !browserTab.loading && !isBlankTab) {
+      notifyReviewJumpTargetReady('prototype', { documentKey: browserTab.url })
+    }
+  }, [browserTab.loading, browserTab.url, isActive, isBlankTab])
   const {
     grab,
     annotationSend,
@@ -277,7 +284,7 @@ export function BrowserPagePane({
     retryGuestRecoveryRef,
     onUpdatePageStateRef
   })
-  useBrowserPageFindShortcuts({
+  const openFind = useBrowserPageFindShortcuts({
     browserTabId: browserTab.id,
     workspaceId,
     isActive,
@@ -306,9 +313,8 @@ export function BrowserPagePane({
     reloadWebviewOrRecoverGuest: reload.reloadWebviewOrRecoverGuest
   })
 
-  const failedNavigationUrl = browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   const failureExternalUrl = (sshRoutedExternalUrl ?? normalizeExternalBrowserUrl)(
-    failedNavigationUrl
+    browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   )
   const showFailureOverlay = Boolean(browserTab.loadError) && !isBlankTab
 
@@ -366,13 +372,14 @@ export function BrowserPagePane({
         annotationSend={annotationSend}
         elementTools={{ ...elementTools, onStartIntent: toolSwitch.toggleTool }}
         notes={notes}
-        onOpenFind={() => setFindOpen(true)}
+        onOpenFind={openFind}
         markupIsActive={markup.isActive}
         markupStart={async () => toolSwitch.selectTool('draw')}
         markupCancel={toolSwitch.exit}
         shareableArtifactFile={shareableArtifactFile}
         currentBrowserUrl={currentBrowserUrl}
-        onOpenExternal={externalUrl ? () => openExternalUrl(externalUrl) : null}
+        liveBrowserUrl={liveBrowserUrl}
+        resolveOpenExternal={resolveOpenExternal}
         isBlankTab={isBlankTab}
         resourceNotice={resourceNotice}
         setResourceNotice={setResourceNotice}
@@ -403,10 +410,8 @@ export function BrowserPagePane({
               isBlankTab={isBlankTab}
               containerRef={containerRef}
               markupPortalContainer={pageViewport?.content ?? null}
-              // Why: a preset page box keeps its size, so a footer below it can take pane height without relayout.
-              markupControlsContainer={
-                browserTab.viewportPresetId ? (pageViewport?.shell ?? null) : null
-              }
+              // Why: a fixed-size page box keeps its size, so a footer below it can take pane height without relayout.
+              markupControlsContainer={hasFixedViewport ? (pageViewport?.shell ?? null) : null}
               browserOverlayViewport={browserOverlayViewport}
               worktreeId={worktreeId}
               importProfileId={sessionProfileId}

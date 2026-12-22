@@ -18,8 +18,20 @@ type ContextUsageDeliveryPort = {
 /** Each session's latest unpersisted mid-turn context reading, delivered in memory to live subscribers. */
 export class AgentSessionContextUsageDelivery {
   private readonly bySession = new Map<string, AgentSessionContextUsage>()
+  private readonly listeners = new Set<
+    (sessionId: string, contextUsage: AgentSessionContextUsage | null) => void
+  >()
 
   constructor(private readonly port: ContextUsageDeliveryPort) {}
+
+  subscribe(
+    listener: (sessionId: string, contextUsage: AgentSessionContextUsage | null) => void
+  ): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
 
   publish(sessionId: string, contextUsage: AgentSessionContextUsage | null): void {
     // A clear always goes out: a reader may hold one this map already evicted.
@@ -30,6 +42,9 @@ export class AgentSessionContextUsageDelivery {
         return
       }
       rememberLatestPerSession(this.bySession, sessionId, contextUsage)
+    }
+    for (const listener of this.listeners) {
+      listener(sessionId, contextUsage)
     }
     const hostNow = this.port.now()
     for (const subscriber of this.port.subscribers(sessionId)) {

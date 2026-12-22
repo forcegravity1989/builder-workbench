@@ -7,7 +7,7 @@ import {
   getScreenSubmitModifierLabel,
   isScreenSubmitShortcut
 } from '@/lib/keyboard/screen-submit-shortcut'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import { AgentStep } from './AgentStep'
 import { ThemeStep } from './ThemeStep'
@@ -22,19 +22,31 @@ import logo from '../../../../../resources/logo.svg'
 import workbenchLogo from '../../../../../resources/icon.png'
 import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useScrollEdgeFades } from '@/lib/list-interaction/use-scroll-edge-fades'
 import { AgentSurfaceStep } from './AgentSurfaceStep'
 import { AgentSurfaceTreatment } from './AgentSurfaceTreatment'
 import { OnboardingLanguageLoading } from './OnboardingLanguageLoading'
-import { stepCopy, stepTooltipLabels } from './onboarding-step-copy'
+import { stepCopy } from './onboarding-step-copy'
+import { OnboardingStepper } from './OnboardingStepper'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
+import { useFirstLaunch } from '@/workbench/first-launch/use-first-launch'
+import { ClaudeSetup } from '@/workbench/first-launch/ClaudeSetup'
+import { Team } from '@/workbench/first-launch/Team'
+import { Projects } from '@/workbench/first-launch/Projects'
+import { Workspace } from '@/workbench/first-launch/Workspace'
+import { rememberedTeamBinding } from '@/workbench/team-hosts'
+import '@/workbench/first-launch/first-launch.css'
+
 type OnboardingFlowProps = {
+  firstLaunch?: boolean
   onboarding: OnboardingState
   onOnboardingChange: (state: OnboardingState) => void
 }
 
 export default function OnboardingFlow({
+  firstLaunch = false,
   onboarding,
   onOnboardingChange
 }: OnboardingFlowProps): React.JSX.Element {
@@ -43,22 +55,34 @@ export default function OnboardingFlow({
   const flow = useOnboardingFlow(onboarding, onOnboardingChange)
   const stepFades = useScrollEdgeFades<HTMLDivElement>()
   const continueShortcutModifierLabel = getScreenSubmitModifierLabel()
-  const { currentStep, stepIndex, busyLabel } = flow
+  const launch = useFirstLaunch(flow, firstLaunch && workbenchShell)
+  const { currentStep } = flow
+  const { stepIndex, busyLabel, next: flowNext } = launch
   const { canNavigate, waitingForSettings } = flow
   const showTreatment = flow.isTreatment && currentStep.id === 'agent_surface'
   const noChatAgentDetected =
     !flow.isDetectingAgents && flow.chatDetected !== null && flow.chatDetected.length === 0
   const copy =
-    currentStep.id === 'agent' && flow.agentSurface === 'chat'
+    launch.copy ??
+    (currentStep.id === 'agent' && flow.agentSurface === 'chat'
       ? stepCopy.agent_chat
-      : stepCopy[currentStep.id]
-  const shouldShowSetUpLater = currentStep.id !== 'notifications'
+      : stepCopy[currentStep.id])
+  const shouldShowSetUpLater = launch.page
+    ? launch.page !== 'team'
+    : currentStep.id !== 'notifications'
   const shouldShowFooterBusy = Boolean(busyLabel)
   const footerPrimaryLabel =
     busyLabel ??
-    (currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
-      ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
-      : t('components.onboarding.flow.actions.continue', 'Continue'))
+    (launch.page === 'team' && !rememberedTeamBinding().groupId
+      ? '暂时跳过'
+      : launch.page === 'team' ||
+          (launch.enabled && !launch.page && currentStep.id === 'notifications')
+        ? '继续'
+        : launch.page
+          ? '进入工作区'
+          : currentStep.id === 'notifications' && (launch.enabled || !flow.hasSelectedWorkspace)
+            ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
+            : t('components.onboarding.flow.actions.continue', 'Continue'))
   const languageOffer = useOnboardingLanguageOffer(onboarding.lastCompletedStep)
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false)
   const [skipConfirmOpen, setSkipConfirmOpen] = useState(false)
@@ -67,7 +91,7 @@ export default function OnboardingFlow({
     setLanguagePickerOpen(false)
   }
   const skipConfirmAdvancedViaRef = useRef<'button' | 'keyboard'>('button')
-  const { next: flowNext, dismissOnboarding: flowDismissOnboarding } = flow
+  const { dismissOnboarding: flowDismissOnboarding } = flow
 
   const requestSkipConfirmation = useCallback(
     (advancedVia: 'button' | 'keyboard') => {
@@ -109,7 +133,12 @@ export default function OnboardingFlow({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || skipConfirmOpen || languagePickerOpen) {
+      if (
+        event.key !== 'Escape' ||
+        isImeOwnedKeyboardEvent(event) ||
+        skipConfirmOpen ||
+        languagePickerOpen
+      ) {
         return
       }
       event.preventDefault()
@@ -126,6 +155,7 @@ export default function OnboardingFlow({
   return (
     <TooltipProvider skipDelayDuration={0}>
       <div
+        data-first-launch={launch.enabled || undefined}
         className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-black/50 p-4 text-foreground"
         data-onboarding-overlay
         onPointerDown={(event) => {
@@ -192,52 +222,13 @@ export default function OnboardingFlow({
                 showTreatment && '[@media(max-height:560px)]:mt-4'
               )}
             >
-              {flow.progressSteps.map(({ step, index: realStepIndex }, progressIdx) => {
-                const isActive = realStepIndex === stepIndex
-                const isDone = realStepIndex < stepIndex
-                const stepTooltipLabel = stepTooltipLabels[step.id].value
-                const bar = (
-                  <button
-                    key={step.id}
-                    type="button"
-                    className={cn(
-                      // Expand the invisible hit area while keeping the stepper bars 4px tall.
-                      'relative h-1 rounded-full outline-none transition-all duration-300 before:absolute before:-inset-y-2 before:-inset-x-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
-                      isActive
-                        ? 'w-10 bg-foreground'
-                        : isDone
-                          ? 'w-6 bg-muted-foreground/70 hover:bg-foreground/80'
-                          : 'w-6 bg-muted-foreground/25 hover:bg-muted-foreground/45'
-                    )}
-                    aria-label={t(
-                      'auto.components.onboarding.OnboardingFlow.adaa0aa627',
-                      'Go to onboarding step {{value0}}: {{value1}}',
-                      { value0: progressIdx + 1, value1: stepTooltipLabel }
-                    )}
-                    aria-current={isActive ? 'step' : undefined}
-                    onClick={() => flow.jumpToStep(realStepIndex)}
-                  />
-                )
-                return showTreatment ? (
-                  bar
-                ) : (
-                  <Tooltip key={step.id}>
-                    <TooltipTrigger asChild>{bar}</TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={8} style={{ zIndex: 110 }}>
-                      {stepTooltipLabel}
-                    </TooltipContent>
-                  </Tooltip>
-                )
-              })}
-              {!showTreatment && (
-                <span className="ml-3 text-xs font-medium text-muted-foreground">
-                  {t(
-                    'auto.components.onboarding.OnboardingFlow.stepOfTotal',
-                    '{{current}} of {{total}}',
-                    { current: flow.progressStepIndex + 1, total: flow.progressSteps.length }
-                  )}
-                </span>
-              )}
+              <OnboardingStepper
+                progressSteps={launch.progressSteps}
+                stepIndex={stepIndex}
+                progressStepIndex={launch.progressStepIndex}
+                bare={showTreatment}
+                onJump={launch.jump}
+              />
             </div>
 
             <div
@@ -273,6 +264,7 @@ export default function OnboardingFlow({
             </div>
 
             <div
+              key={launch.enabled ? (launch.page ?? currentStep.id) : undefined}
               ref={stepFades.ref}
               data-agent-surface-scroll={showTreatment || undefined}
               className={cn(
@@ -286,67 +278,126 @@ export default function OnboardingFlow({
                 showTreatment && '[@media(max-height:560px)]:mt-4'
               )}
             >
-              {showTreatment ? (
-                <AgentSurfaceTreatment
-                  agentSurface={flow.agentSurface}
-                  onSelect={flow.setAgentSurface}
-                  noChatAgentDetected={noChatAgentDetected}
+              {launch.page === 'team' ? (
+                <Team onResolving={launch.setResolvingTeam} run={launch.run} busy={!!busyLabel} />
+              ) : launch.page === 'projects' ? (
+                <Projects
+                  busy={!!busyLabel}
+                  selected={launch.selected}
+                  select={launch.select}
+                  run={launch.run}
+                  onReview={launch.onReview}
                 />
-              ) : currentStep.id === 'agent_surface' ? (
-                <AgentSurfaceStep
-                  agentSurface={flow.agentSurface}
-                  onSelect={flow.setAgentSurface}
-                  noChatAgentDetected={noChatAgentDetected}
+              ) : launch.page === 'workspace' && launch.selected ? (
+                <Workspace
+                  key={launch.selected}
+                  select={launch.select}
+                  setup={launch.setup}
+                  repoId={launch.selected}
+                  busy={!!busyLabel}
+                  run={launch.run}
+                  finish={launch.finish}
+                  claude={
+                    launch.verified &&
+                    flow.selectedAgent === 'claude' &&
+                    (flow.agentSurface === 'chat' ||
+                      flow.settings?.terminalWindowsShell !== 'wsl.exe')
+                  }
                 />
-              ) : null}
-              {currentStep.id === 'agent' && (
-                <AgentStep
-                  agentSurface={flow.agentSurface}
-                  onAgentSurfaceChange={flow.setAgentSurface}
-                  chatAgents={flow.chatAgents}
-                  chatDetected={flow.chatDetected}
-                  nativeChatProviders={flow.settings?.nativeChatProviders}
-                  selectedAgent={flow.selectedAgent}
-                  onSelect={flow.setSelectedAgent}
-                  detectedSet={flow.detectedSet}
-                  isDetecting={flow.isDetectingAgents}
-                  yoloPermissions={flow.yoloPermissions}
-                  onYoloPermissionsChange={flow.setYoloPermissions}
-                />
-              )}
-              {currentStep.id === 'theme' && (
-                <ThemeStep
-                  theme={flow.theme}
-                  onThemeChange={flow.setTheme}
-                  settings={flow.settings}
-                  updateSettings={flow.updateSettings}
-                  lookBaseline={flow.themeLookBaseline}
-                  onLookBaselineChange={flow.setThemeLookBaseline}
-                />
-              )}
-              {currentStep.id === 'notifications' && (
-                <NotificationStep settings={flow.settings} updateSettings={flow.updateSettings} />
-              )}
-              {currentStep.id === 'integrations' && <IntegrationsStep />}
-              {currentStep.id === 'windows_terminal' && (
-                <WindowsTerminalStep
-                  settings={flow.settings}
-                  updateSettings={flow.updateSettings}
-                />
-              )}
+              ) : (
+                <>
+                  {showTreatment ? (
+                    <AgentSurfaceTreatment
+                      agentSurface={flow.agentSurface}
+                      onSelect={flow.setAgentSurface}
+                      noChatAgentDetected={noChatAgentDetected}
+                    />
+                  ) : currentStep.id === 'agent_surface' ? (
+                    <AgentSurfaceStep
+                      agentSurface={flow.agentSurface}
+                      onSelect={flow.setAgentSurface}
+                      noChatAgentDetected={noChatAgentDetected}
+                    />
+                  ) : null}
+                  {currentStep.id === 'agent' && (
+                    <ClaudeSetup
+                      terminal={launch.terminal}
+                      setTerminal={launch.setTerminal}
+                      enabled={launch.enabled}
+                      flow={flow}
+                      run={launch.run}
+                      busy={!!busyLabel && !launch.terminal}
+                      verified={launch.verified}
+                      setVerified={launch.setVerified}
+                    >
+                      <AgentStep
+                        agentSurface={flow.agentSurface}
+                        onAgentSurfaceChange={flow.setAgentSurface}
+                        chatAgents={flow.chatAgents}
+                        chatDetected={flow.chatDetected}
+                        nativeChatProviders={flow.settings?.nativeChatProviders}
+                        selectedAgent={flow.selectedAgent}
+                        onSelect={flow.setSelectedAgent}
+                        detectedSet={flow.detectedSet}
+                        isDetecting={flow.isDetectingAgents}
+                        yoloPermissions={flow.yoloPermissions}
+                        onYoloPermissionsChange={flow.setYoloPermissions}
+                      />
+                    </ClaudeSetup>
+                  )}
+                  {currentStep.id === 'theme' && (
+                    <ThemeStep
+                      theme={flow.theme}
+                      onThemeChange={flow.setTheme}
+                      settings={flow.settings}
+                      updateSettings={flow.updateSettings}
+                      lookBaseline={flow.themeLookBaseline}
+                      onLookBaselineChange={flow.setThemeLookBaseline}
+                    />
+                  )}
+                  {currentStep.id === 'notifications' && (
+                    <NotificationStep
+                      settings={flow.settings}
+                      updateSettings={flow.updateSettings}
+                    />
+                  )}
+                  {currentStep.id === 'integrations' && <IntegrationsStep />}
+                  {currentStep.id === 'windows_terminal' && (
+                    <WindowsTerminalStep
+                      settings={flow.settings}
+                      updateSettings={flow.updateSettings}
+                    />
+                  )}
+                </>
+              )}{' '}
             </div>
-
+            {launch.error && (
+              <p
+                role="alert"
+                className="mt-2 max-h-24 scrollbar-sleek overflow-auto text-sm text-destructive"
+              >
+                {launch.error}
+              </p>
+            )}
             <OnboardingFooter
               shouldShowSetUpLater={shouldShowSetUpLater}
               busyLabel={busyLabel}
-              onSetUpLater={() => void flow.setUpLater()}
+              onSetUpLater={() =>
+                void (launch.page
+                  ? launch.run('正在保存…', () => launch.finish(false))
+                  : flow.setUpLater())
+              }
               stepIndex={stepIndex}
-              onBack={flow.back}
-              showPrimary
+              onBack={launch.back}
+              showPrimary={
+                !launch.page ||
+                launch.page === 'team' ||
+                (launch.page === 'projects' && !!launch.selected && !launch.review)
+              }
               primaryBusy={shouldShowFooterBusy}
               primaryLabel={footerPrimaryLabel}
               shortcutModifierLabel={continueShortcutModifierLabel}
-              onPrimary={() => void flow.next()}
+              onPrimary={() => void flowNext()}
             />
           </div>
         </section>

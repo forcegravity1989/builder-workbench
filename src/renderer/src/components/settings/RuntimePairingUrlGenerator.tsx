@@ -352,9 +352,12 @@ export function RuntimePairingUrlGenerator({
       }
       if (mountedRef.current) {
         setRuntimeAccessGrants((current) =>
-          current.filter((entry) => entry.deviceId !== grant.deviceId)
+          current.filter(
+            (entry) => entry.deviceId !== grant.deviceId && entry.parentDeviceId !== grant.deviceId
+          )
         )
       }
+      await loadRuntimeAccessGrants({ showToastOnError: true })
       if (mountedRef.current) {
         toast.success(
           translate(

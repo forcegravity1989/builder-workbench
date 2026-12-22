@@ -1,9 +1,16 @@
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { isCodeHubGitRemote } from '../../../../../shared/codehub'
+import { githubFailureDetail } from '../../../../../shared/github/api/github-request-failure'
 import { githubTaskBinding } from '@/lib/work-items/github/github-task-observation'
 import { knownUnreachableRuntimeHostError } from '@/runtime/hosts/connections/runtime-host-connection-state'
 import { getWorkItemPageErrorTypes } from '../../../../../shared/github/work-items/work-item-page-errors'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
-import type { GitHubSlice } from '../github-slice-contract'
+import type {
+  GitHubSlice,
+  GitHubWorkItemRepoArg,
+  WorkItemLoadFailure
+} from '../github-slice-contract'
 import type { ClassifiedError } from '../../../../../shared/errors/classified-error'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import { isGitHubWorkItemsSshRemoteRequiredError } from '../../../../../shared/github/work-items/work-item-ssh-error'
@@ -11,11 +18,10 @@ import { sortWorkItemsByRecency } from '../../../../../shared/work-items/work-it
 import { PER_REPO_FETCH_LIMIT } from '../../../../../shared/work-items/work-item-pagination'
 import { getTaskSourceCacheScope } from '../../../../../shared/work-items/task-source-context'
 import { isGitHubWorkItemsQueryTooLarge } from '../../../../../shared/github/work-items/work-items-query-bounds'
-import { workItemsCacheKey, workItemsInflightRequestKey } from '../cache/cache-identity'
+import { workItemsCacheKey } from '../cache/cache-identity'
 import { isFresh, WORK_ITEMS_CACHE_TTL } from '../cache/cache-policy'
 import {
   acquireProviderRequestSlot as acquireWorkItemSlot,
-  inflightWorkItemsRequests,
   releaseProviderRequestSlot as releaseWorkItemSlot
 } from '../requests/request-coordination'
 import {
@@ -28,6 +34,20 @@ import {
   getGitHubWorkItemRowHostId
 } from './work-item-routing'
 
+// Avoid pinning the full renderer snapshot while queued or waiting for GitHub.
+function capturePageRequest(requestState: AppState, r: GitHubWorkItemRepoArg) {
+  const repo = findGitHubWorkItemRepo(requestState, r.repoId, r.path, r.sourceContext)
+  const requestContext = getGitHubWorkItemRequestContext(
+    requestState,
+    getGitHubSourceTarget(requestState, repo, r.sourceContext),
+    r.repoId,
+    r.path,
+    r.sourceContext
+  )
+  const attempt = requestState.githubSourceCollections.capture(repo, r.sourceContext)
+  return { requestContext, attempt, requestRepos: requestState.repos }
+}
+
 export const createWorkItemAggregateActions = (
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<
@@ -38,7 +58,8 @@ export const createWorkItemAggregateActions = (
     if (isGitHubWorkItemsQueryTooLarge(query)) {
       return { items: [], failedCount: 0, githubUnavailable: false }
     }
-    const state = get()
+    const { fetchWorkItems } = get()
+    const failures: WorkItemLoadFailure[] = []
     let failedCount = 0
     let requestFailureCount = 0
     let unavailableFailureCount = 0
@@ -49,15 +70,17 @@ export const createWorkItemAggregateActions = (
           if (r.hostUnreachable) {
             throw knownUnreachableRuntimeHostError('github.listWorkItems')
           }
-          return await state.fetchWorkItems(r.repoId, r.path, perRepoLimit, query, {
+          return await fetchWorkItems(r.repoId, r.path, perRepoLimit, query, {
             ...options,
             sourceContext: r.sourceContext ?? options?.sourceContext
           })
         } catch (err) {
+          const detail = githubFailureDetail(err)
           // Why: fall back to any cache entry (stale or not) before declaring this repo failed; only count as failed when it has nothing to contribute.
           // Why: use perRepoLimit (not displayLimit) so the cache key matches what fetchWorkItems wrote.
           if (isGitHubWorkItemsSshRemoteRequiredError(err)) {
             if (options?.requireComplete) {
+              failures.push({ repoId: r.repoId, path: r.path, detail, cached: false })
               requestFailureCount += 1
               failedCount += 1
             }
@@ -82,11 +105,13 @@ export const createWorkItemAggregateActions = (
                 )
               : getWorkItemsCacheKeyForOwner(get(), r.repoId, perRepoLimit, query, r.path)
           const cached = get().workItemsCache[key]?.data
-          if (cached && options?.allowStaleFallback !== false) {
-            console.warn(`[workItems] ${r.repoId} failed, serving cached:`, err)
+          const fallback = cached && options?.allowStaleFallback !== false
+          failures.push({ repoId: r.repoId, path: r.path, detail, cached: Boolean(fallback) })
+          if (fallback) {
+            console.warn(`[workItems] ${r.repoId} failed, serving cached:`, detail)
             return cached
           }
-          console.warn(`[workItems] ${r.repoId} failed:`, err)
+          console.warn(`[workItems] ${r.repoId} failed:`, detail)
           failedCount += 1
           return [] as GitHubWorkItem[]
         }
@@ -108,7 +133,7 @@ export const createWorkItemAggregateActions = (
       items: merged,
       failedCount,
       githubUnavailable,
-      ...(requestFailureCount > 0 ? { requestFailureCount } : {})
+      ...(requestFailureCount > 0 ? { requestFailureCount, failures } : {})
     }
   },
 
@@ -120,16 +145,7 @@ export const createWorkItemAggregateActions = (
     const errorTypes: ClassifiedError['type'][] = []
     const perProjectResults = await Promise.all(
       repos.map(async (r) => {
-        const requestState = get()
-        const repo = findGitHubWorkItemRepo(requestState, r.repoId, r.path, r.sourceContext)
-        const requestContext = getGitHubWorkItemRequestContext(
-          requestState,
-          getGitHubSourceTarget(requestState, repo, r.sourceContext),
-          r.repoId,
-          r.path,
-          r.sourceContext
-        )
-        const attempt = requestState.githubSourceCollections.capture(repo, r.sourceContext)
+        const { requestContext, attempt, requestRepos } = capturePageRequest(get(), r)
         if (r.hostUnreachable) {
           failedCount += 1
           return [] as GitHubWorkItem[]
@@ -168,7 +184,7 @@ export const createWorkItemAggregateActions = (
             return [] as GitHubWorkItem[]
           }
           const repoHostId = getGitHubWorkItemRowHostId(
-            requestState,
+            { repos: requestRepos },
             r.repoId,
             r.path,
             r.sourceContext
@@ -213,6 +229,9 @@ export const createWorkItemAggregateActions = (
     }
     const requestState = get()
     const repo = findGitHubWorkItemRepo(requestState, repoId, repoPath, options?.sourceContext)
+    if (isWorkbenchShell() && isCodeHubGitRemote(repo?.gitRemoteIdentity)) {
+      return
+    }
     const key =
       options?.sourceContext?.provider === 'github'
         ? workItemsCacheKey(
@@ -224,19 +243,11 @@ export const createWorkItemAggregateActions = (
           )
         : getWorkItemsCacheKeyForOwner(requestState, repoId, limit, query, repoPath)
     const cached = get().workItemsCache[key]
-    const requestContext = getGitHubWorkItemRequestContext(
-      requestState,
-      getGitHubSourceTarget(requestState, repo, options?.sourceContext),
-      repoId,
-      repoPath,
-      options?.sourceContext
-    )
-    const inflightKey = workItemsInflightRequestKey(key, requestContext.target)
-    if (isFresh(cached, WORK_ITEMS_CACHE_TTL) || inflightWorkItemsRequests.has(inflightKey)) {
+    if (isFresh(cached, WORK_ITEMS_CACHE_TTL)) {
       return
     }
     void get()
-      .fetchWorkItems(repoId, repoPath, limit, query, { sourceContext: options?.sourceContext })
+      .fetchWorkItems(repoId, repoPath, limit, query, options)
       .catch(() => {})
   }
 })

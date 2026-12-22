@@ -1,6 +1,6 @@
 import { getObservedActiveProfileId } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
-import { spawn } from 'node:child_process'
+import { spawnProcess } from '@orca/process-host'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -16,21 +16,18 @@ import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
 import { getOrcaProfileDirectory } from '../orca-profiles/profile-storage-paths'
 import { clearBrowserCookieJar } from '../browser/cookies/session-restore/browser-session-cookie-clear'
 import { browserSessionRegistry } from '../browser/sessions/profiles/browser-session-registry'
-import { isDashboardPopoutRenderer } from '../window/dashboard-popout-window'
-import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
+import { mainWindowWebContents } from '../window/app-window-registry'
 import { getW3AccountConfig, type W3AccountConfig } from '../w3-account/w3-account-config'
 import {
   ensureW3SessionProfile,
   readAutoBridgeSuppressed,
   writeAutoBridgeSuppressed
 } from '../w3-account/w3-account-session-store'
-import type { W3LoginWindowHandle } from '../w3-account/w3-account-deps'
+import type { W3AccountServiceDeps, W3LoginWindowHandle } from '../w3-account/w3-account-deps'
 import type { W3FetchInit, W3FetchResponse } from '../w3-account/w3-account-identity'
 import { W3AccountService } from '../w3-account/w3-account-service'
-import {
-  syncW3SessionFromSystemBrowser,
-  type W3SessionBridgeResult
-} from '../w3-account/w3-session-bridge'
+import { trackLinkedW3CookieWrites } from '../w3-account/w3-linked-cookie-attempt'
+import { syncW3SessionFromSystemBrowser } from '../w3-account/w3-session-bridge'
 import {
   collectW3SessionCookiesFromSystemChrome,
   type W3CdpSocket
@@ -45,8 +42,7 @@ function broadcast(status: W3AccountStatus): void {
     }
     const contents = window.webContents
     if (
-      !isTrustedBrowserRenderer(contents) ||
-      isDashboardPopoutRenderer(contents) ||
+      contents !== mainWindowWebContents() ||
       isW3LoginWindow(contents) ||
       isW3WebWindow(contents)
     ) {
@@ -190,12 +186,14 @@ function closeAllW3WebWindows(): void {
 }
 
 /** Real binding of the session bridge: controlled system Chrome → W3 partition. */
-function syncSessionFromSystemChrome(
+async function syncSessionFromSystemChrome(
   partition: string,
-  signal: AbortSignal
-): Promise<W3SessionBridgeResult> {
+  signal: AbortSignal,
+  trackAttempt?: boolean
+): ReturnType<W3AccountServiceDeps['syncSession']> {
   const sess = session.fromPartition(partition)
-  return syncW3SessionFromSystemBrowser({
+  const attempt = trackAttempt ? trackLinkedW3CookieWrites(sess) : undefined
+  const result = await syncW3SessionFromSystemBrowser({
     collect: (collectSignal) =>
       collectW3SessionCookiesFromSystemChrome({
         spawnChrome: (chromePath, args) => {
@@ -203,7 +201,7 @@ function syncSessionFromSystemChrome(
           // path, Chrome uninstalled mid-session) emits 'error' asynchronously —
           // without a listener Node rethrows it as an uncaughtException and
           // takes down the main process. The harvest reports launch-failed.
-          const child = spawn(chromePath, args, { stdio: 'ignore', windowsHide: true })
+          const child = spawnProcess({ program: chromePath, args, stdio: 'ignore' })
           let spawnError = false
           child.on('error', () => {
             spawnError = true
@@ -280,12 +278,11 @@ function syncSessionFromSystemChrome(
         now: () => Date.now(),
         signal: collectSignal
       }),
-    setCookie: async (details) => {
-      await sess.cookies.set(details)
-    },
+    setCookie: attempt?.write ?? ((details) => sess.cookies.set(details)),
     now: () => Date.now(),
     signal
   })
+  return attempt ? { ...result, rollback: attempt.rollback } : result
 }
 
 export function getCurrentW3DisplayName(): string | undefined {
@@ -305,7 +302,7 @@ function getService(): W3AccountService {
           registry: browserSessionRegistry
         })
       },
-      syncSession: (partition, signal) => syncSessionFromSystemChrome(partition, signal),
+      syncSession: syncSessionFromSystemChrome,
       isAutoBridgeSuppressed: (profileId) => {
         try {
           return readAutoBridgeSuppressed(getOrcaProfileDirectory(profileId), profileId)
@@ -374,6 +371,14 @@ export async function resolveSignedInW3Partition(): Promise<
   return { partition: status.sessionPartition }
 }
 
+export function prepareW3AccountLink(signal: AbortSignal): Promise<W3AccountStatus> {
+  return getService().confirmForAccountLink(signal)
+}
+
+export function readW3StatusForAccountLink(): Promise<W3AccountStatus> {
+  return getService().getStatus('settings')
+}
+
 export function registerW3AccountHandlers(): void {
   ipcMain.removeHandler('w3Account:status')
   ipcMain.removeHandler('w3Account:start')
@@ -389,20 +394,20 @@ export function registerW3AccountHandlers(): void {
   // popout could read the identity or drive login/sign-out/openWeb. Only the
   // trusted main app window may cross this boundary; everyone else gets a safe,
   // identity-free default and no side effects.
-  ipcMain.handle('w3Account:status', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+  ipcMain.handle('w3Account:status', async (event, scope: unknown): Promise<W3AccountStatus> => {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
-    return getService().getStatus(true)
+    return getService().getStatus(scope === 'settings' ? 'settings' : true)
   })
   ipcMain.handle('w3Account:start', async (event): Promise<W3StartLoginResult> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { status: { state: 'signed-out' } }
     }
     return getService().startLogin()
   })
   ipcMain.handle('w3Account:sync', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
     // Why no broadcast here: syncFromSystemBrowser broadcasts sync-pending and
@@ -415,14 +420,14 @@ export function registerW3AccountHandlers(): void {
   ipcMain.handle(
     'w3Account:autoBridge',
     async (event, shouldBridge: unknown): Promise<W3AccountStatus | null> => {
-      if (!isTrustedBrowserRenderer(event.sender)) {
+      if (event.sender !== mainWindowWebContents()) {
         return { state: 'signed-out' }
       }
       return getService().autoBridgeOnStartup(shouldBridge === true)
     }
   )
   ipcMain.handle('w3Account:cancel', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
     const status = await getService().cancelLogin()
@@ -430,7 +435,7 @@ export function registerW3AccountHandlers(): void {
     return status
   })
   ipcMain.handle('w3Account:signOut', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
     const status = await getService().signOut()
@@ -440,7 +445,7 @@ export function registerW3AccountHandlers(): void {
   ipcMain.handle(
     'w3Account:openWeb',
     async (event, request?: W3OpenWebRequest): Promise<W3OpenWebResult> => {
-      if (!isTrustedBrowserRenderer(event.sender)) {
+      if (event.sender !== mainWindowWebContents()) {
         return { ok: false, reason: 'not-signed-in' }
       }
       const target = await getService().resolveOpenWebTarget(request?.url)

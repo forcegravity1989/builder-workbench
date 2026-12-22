@@ -1,20 +1,14 @@
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { ZCODE_PLAN_SITE_BASE_URLS } from '../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
 import { RateLimitServiceProviderCycles } from './service-provider-cycles'
-import { applyOpenCodeGoApiKeyErrorFallback } from './service-full-cycle-fetchers'
-
-function hasKnownProvenanceChange(
-  previous: ProviderRateLimits | null,
-  fresh: ProviderRateLimits
-): boolean {
-  const previousProvenance = previous?.usageMetadata?.authProvenance
-  const freshProvenance = fresh.usageMetadata?.authProvenance
-  return (
-    previousProvenance !== undefined &&
-    freshProvenance !== undefined &&
-    previousProvenance !== freshProvenance
-  )
-}
+import { runCopilotOnlyUsageCycle } from './service-copilot-usage-fetch'
+import { applyOpenCodeGoApiKeyErrorFallback } from './opencode-go-credential-fallback'
+import { fetchDeepSeekFromConfig, hashDeepSeekConfig } from './service-deepseek-usage-fetch'
+import {
+  settleSiblingProviderFetch,
+  settleSiblingProviderResult
+} from './service-sibling-provider-result'
+import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy'
 
 /** Dedicated single-provider explicit refreshes (used by Settings > Accounts) that bypass hidden-surface gating when forced. */
 export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitServiceProviderCycles {
@@ -30,56 +24,53 @@ export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitSe
     }
     const cursorProviderSignal = this.providerUsageAbortSignal('cursor')
     const cursorSignal = options?.force ? signal : AbortSignal.any([signal, cursorProviderSignal])
-    const [{ readCursorAuthSession }, { fetchCursorRateLimits }] = await Promise.all([
-      import('../providers/cursor/cursor-auth'),
-      import('../providers/cursor/cursor-fetcher')
-    ])
-    if (
-      signal.aborted ||
-      (!options?.force && (cursorProviderSignal.aborted || !this.isProviderUsageEnabled('cursor')))
-    ) {
-      return
-    }
-    const previousState = this.state
-    this.updateState({
-      ...previousState,
-      cursor: this.withFetchingStatus(previousState.cursor, 'cursor')
-    })
-
-    const authReadResult = await readCursorAuthSession({
+    const isCurrent = () =>
+      !cursorSignal.aborted && (options?.force || this.isProviderUsageEnabled('cursor'))
+    const authReadResult = await this.readCursorUsageAuth({
       retryLinuxKeyringError: options?.force === true
     })
-    if (
-      signal.aborted ||
-      (!options?.force && (cursorProviderSignal.aborted || !this.isProviderUsageEnabled('cursor')))
-    ) {
+    if (!isCurrent()) {
       return
     }
+    const previous = previousCursorUsageForAccount(
+      cursorAuthProvenance(authReadResult),
+      this.state.cursor
+    )
     this.cursorAuthConfigured = authReadResult.status === 'ok'
-    const cursor = await fetchCursorRateLimits({
-      signal: cursorSignal,
-      authReadResult
-    }).catch((err): ProviderRateLimits => ({
-      provider: 'cursor',
-      session: null,
-      weekly: null,
-      updatedAt: Date.now(),
-      error: err instanceof Error ? err.message : 'Unknown error',
-      status: 'error'
-    }))
+    this.updateState({ ...this.state, cursor: this.withFetchingStatus(previous, 'cursor') })
 
-    if (
-      signal.aborted ||
-      (!options?.force && (cursorProviderSignal.aborted || !this.isProviderUsageEnabled('cursor')))
-    ) {
+    const cursor = await settleSiblingProviderFetch(
+      import('../providers/cursor/cursor-fetcher').then(({ fetchCursorRateLimits }) =>
+        fetchCursorRateLimits({
+          signal: cursorSignal,
+          authReadResult,
+          networkProxySettings: this.networkProxySettingsResolver?.(),
+          retryLinuxKeyringError: options?.force === true
+        })
+      )
+    )
+
+    if (!isCurrent()) {
       return
     }
-    this.trackActiveFailureStreak('cursor', cursor)
-    const cursorAccountChanged = hasKnownProvenanceChange(previousState.cursor, cursor)
-    this.updateState({
-      ...this.state,
-      cursor: cursorAccountChanged ? cursor : this.applyStalePolicy(cursor, previousState.cursor)
-    })
+    // The fetcher may have selected a different credential after an HTTP 401.
+    const latestAuth = await this.readCursorUsageAuth()
+    if (!isCurrent()) {
+      return
+    }
+    const settled = this.settleCursorUsage(
+      latestAuth,
+      settleSiblingProviderResult('cursor', cursor),
+      previous
+    )
+    this.updateState({ ...this.state, cursor: settled })
+  }
+
+  protected async runFetchCopilotOnlyCycle(
+    signal: AbortSignal,
+    options?: { force?: boolean }
+  ): Promise<void> {
+    await runCopilotOnlyUsageCycle(this.copilotUsageHost(), signal, options)
   }
 
   protected async runFetchOpenCodeGoOnlyCycle(
@@ -148,7 +139,7 @@ export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitSe
     ) {
       return
     }
-    applyOpenCodeGoApiKeyErrorFallback(settled, false, openCodeGoConfig.apiKeyError)
+    applyOpenCodeGoApiKeyErrorFallback(settled, false, openCodeGoConfig)
     const opencodeGo: ProviderRateLimits =
       settled.status === 'fulfilled'
         ? settled.value
@@ -246,6 +237,47 @@ export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitSe
         zcode.status === 'error' && !sameAccount
           ? zcode
           : this.applyStalePolicy(zcode, previousState.zcode)
+    })
+  }
+
+  protected async runFetchDeepSeekOnlyCycle(
+    signal: AbortSignal,
+    options?: { force?: boolean }
+  ): Promise<void> {
+    if (signal.aborted || (!options?.force && !this.isProviderUsageEnabled('deepseek'))) {
+      return
+    }
+    const providerSignal = this.providerUsageAbortSignal('deepseek')
+    const fetchSignal = options?.force ? signal : AbortSignal.any([signal, providerSignal])
+    const genAtStart = this.deepseekFetchGeneration
+    const resolved = await this.resolveDeepSeekConfig()
+    const stillValid = () =>
+      !signal.aborted &&
+      (options?.force || (!providerSignal.aborted && this.isProviderUsageEnabled('deepseek')))
+    if (!stillValid() || genAtStart !== this.deepseekFetchGeneration) {
+      return
+    }
+    const nextHash = hashDeepSeekConfig(resolved)
+    const configChanged = nextHash !== this.lastDeepSeekConfigHash
+    if (configChanged) {
+      this.lastDeepSeekConfigHash = nextHash
+      this.deepseekFetchGeneration += 1
+    }
+    const generation = this.deepseekFetchGeneration
+    const previous = this.state.deepseek
+    this.updateState({
+      ...this.state,
+      deepseek: this.withFetchingStatus(configChanged ? null : previous, 'deepseek')
+    })
+    const settled = await fetchDeepSeekFromConfig(resolved, fetchSignal)
+    if (!stillValid() || generation !== this.deepseekFetchGeneration) {
+      return
+    }
+    const deepseek = settleSiblingProviderResult('deepseek', settled)
+    this.trackActiveFailureStreak('deepseek', deepseek)
+    this.updateState({
+      ...this.state,
+      deepseek: configChanged ? deepseek : this.applyStalePolicy(deepseek, previous)
     })
   }
 }

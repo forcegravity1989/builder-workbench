@@ -1,8 +1,7 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
-import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { runProcess } from '@orca/process-host'
+import { access } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { promisify } from 'node:util'
 import {
   CodexOptimizerSharingRequestSchema,
   CodexOptimizerSharingStateSchema,
@@ -13,13 +12,14 @@ import {
 import { callCodexOptimizer } from './codex-optimizer-control'
 import { resolveCodexCommandAsync } from '../codex-cli/command'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
-import { readCodexOptimizerDiagnostics } from './codex-optimizer-diagnostics'
-import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
+import {
+  readCodexOptimizerDiagnostics,
+  readCodexOptimizerRetries
+} from './codex-optimizer-diagnostics'
+import { isAppWindowTopFrame } from './renderer-requests/main-renderer-sender-trust'
 
-const execute = promisify(execFile)
-
-function assertMainWindow(event: IpcMainInvokeEvent): void {
-  if (!isTrustedBrowserRenderer(event.sender) || event.senderFrame !== event.sender.mainFrame) {
+function assertWindow(event: IpcMainInvokeEvent, scope: 'main' | 'full' = 'main'): void {
+  if (!isAppWindowTopFrame(event, scope)) {
     throw new Error('请在 Monica 主窗口中管理请求优化。')
   }
 }
@@ -52,14 +52,19 @@ async function optimizerCommand(
   ]
   try {
     const env = cli && isAbsolute(cli) ? { ...process.env, CODEX_CLI_PATH: cli } : process.env
-    const { stdout } = await execute(executable, args, {
+    const { stdout, stderr, code } = await runProcess({
+      program: executable,
+      args,
       env,
-      windowsHide: true,
-      maxBuffer: 64 * 1024
+      maxOutputBytes: 64 * 1024,
+      killOnOutputLimit: true,
+      timeoutMs: null
     })
+    if (code !== 0) {
+      throw Object.assign(new Error('Optimizer exited unsuccessfully'), { stderr })
+    }
     return CodexRequestOptimizerStateSchema.parse(JSON.parse(stdout))
   } catch (error) {
-    // execFile errors contain the command and captured output; return only the helper's public reason.
     if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
       throw new Error('未找到请求优化组件，请修复或更新 Monica。')
     }
@@ -78,13 +83,26 @@ async function optimizerCommand(
 export function registerCodexRequestOptimizerHandlers(): void {
   // An enabled relay outlives the app. Hand it the installed build on upgrade even
   // when the next client to use it never visits Settings.
-  if (app.isPackaged && existsSync(join(optimizerDataDirectory(), 'controller.json'))) {
-    void optimizerCommand('get').catch((error: unknown) => {
-      console.warn('[codex-request-optimizer] startup reconciliation failed', error)
-    })
+  if (app.isPackaged) {
+    void access(join(optimizerDataDirectory(), 'controller.json')).then(
+      () =>
+        optimizerCommand('get').catch((error: unknown) => {
+          console.warn('[codex-request-optimizer] startup reconciliation failed', error)
+        }),
+      () => {}
+    )
   }
+  ipcMain.handle('workbench:codex-optimizer:retries', async (event) => {
+    assertWindow(event, 'full')
+    try {
+      return await readCodexOptimizerRetries(optimizerDataDirectory())
+    } catch {
+      // A missing, stopped or older relay has no live progress to report.
+      return []
+    }
+  })
   ipcMain.handle('workbench:codex-optimizer:diagnostics', async (event, enabled: unknown) => {
-    assertMainWindow(event)
+    assertWindow(event)
     if (enabled !== undefined && typeof enabled !== 'boolean') {
       throw new Error('无效的请求诊断设置。')
     }
@@ -94,15 +112,19 @@ export function registerCodexRequestOptimizerHandlers(): void {
       throw new Error('无法连接请求优化服务，请稍后重试。')
     }
   })
+  // The CLI get operation can restore the native config or upgrade the relay.
   ipcMain.handle('workbench:codex-optimizer:read', (event) => {
-    assertMainWindow(event)
+    assertWindow(event)
     return optimizerCommand('get')
   })
   ipcMain.handle('workbench:codex-optimizer:sharing', async (event, input: unknown) => {
-    assertMainWindow(event)
+    assertWindow(event, 'full')
     const parsed = CodexOptimizerSharingRequestSchema.safeParse(input)
     if (!parsed.success) {
       throw new Error('Invalid LAN sharing request.')
+    }
+    if (parsed.data.action !== 'read') {
+      assertWindow(event)
     }
     try {
       const result = await callCodexOptimizer(
@@ -116,7 +138,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
     }
   })
   ipcMain.handle('workbench:codex-optimizer:apply', async (event, input: unknown) => {
-    assertMainWindow(event)
+    assertWindow(event)
     const patch = CodexRequestOptimizerPatchSchema.parse(input)
     const flags: string[] = []
     if (patch.enabled !== undefined) {

@@ -7,12 +7,14 @@ import {
 } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-group.test-fixture'
 import { openDetectedFilePath } from './terminal-file-open-routing'
-import { openLinkedFile } from './terminal-file-link-editor-open'
+import { openLinkedFileInEditor } from './terminal-file-link-editor-open'
 import type * as EditorOpenModule from './terminal-file-link-editor-open'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
 import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { buildFileLinkActions } from './terminal-file-link-actions'
+import { fileLinkEntryPlacement, previewOpensInSideTab } from '@/workbench/browser/open-entry-placement'
+import { syncBrowserLinkPlacementSettings } from '../../../../../../shared/browser/navigation/browser-link-opening-settings'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
   statUserOpenedPath: vi.fn(async () => ({ isDirectory: false, escapesWorktree: false }))
@@ -43,7 +45,11 @@ vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
 }))
 vi.mock('./terminal-file-link-editor-open', async (original) => ({
   ...(await original<typeof EditorOpenModule>()),
-  openLinkedFile: vi.fn(() => true)
+  openLinkedFileInEditor: vi.fn(() => ({
+    fileId: 'notes',
+    viewStateId: 'notes-view',
+    groupId: 'source'
+  }))
 }))
 vi.mock('./terminal-file-link-browser-open', () => ({
   openTerminalHtmlFileInBrowser: vi.fn(() => true)
@@ -101,11 +107,11 @@ it.each([
       ...(html ? { browserDestination: 'orca' as const } : {})
     })
     await vi.waitFor(() =>
-      expect(html ? openTerminalHtmlFileInBrowser : openLinkedFile).toHaveBeenCalledOnce()
+      expect(html ? openTerminalHtmlFileInBrowser : openLinkedFileInEditor).toHaveBeenCalledOnce()
     )
     const intent = html
       ? vi.mocked(openTerminalHtmlFileInBrowser).mock.calls[0]![0].linkContext!.linkIntent!
-      : vi.mocked(openLinkedFile).mock.calls[0]![1]!
+      : vi.mocked(openLinkedFileInEditor).mock.calls[0]![1]!
     expect(intent.sourceTabId).toBe('chat')
     expect(intent.targetGroupId).toBe(side ? undefined : 'source')
     expect(
@@ -118,7 +124,7 @@ it.each([
           }
         : { kind: 'group', groupId: 'source' }
     )
-    expect(html ? openLinkedFile : openTerminalHtmlFileInBrowser).not.toHaveBeenCalled()
+    expect(html ? openLinkedFileInEditor : openTerminalHtmlFileInBrowser).not.toHaveBeenCalled()
   }
 )
 
@@ -163,11 +169,11 @@ it('a superseded default-current-group chat click never opens an old target', as
   openDetectedFilePath('/repo/old.md', null, null, deps)
   await vi.waitFor(() => expect(resolveOld).toBeTypeOf('function'))
   openDetectedFilePath('/repo/new.md', null, null, deps)
-  await vi.waitFor(() => expect(openLinkedFile).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(openLinkedFileInEditor).toHaveBeenCalledOnce())
   resolveOld({ isDirectory: false, escapesWorktree: false })
   await Promise.resolve()
-  expect(openLinkedFile).toHaveBeenCalledOnce()
-  expect(vi.mocked(openLinkedFile).mock.calls[0]![0].filePath).toBe('/repo/new.md')
+  expect(openLinkedFileInEditor).toHaveBeenCalledOnce()
+  expect(vi.mocked(openLinkedFileInEditor).mock.calls[0]![0].filePath).toBe('/repo/new.md')
 })
 
 it('chat HTML offers the built-in Orca browser first, terminal keeps the system browser first', () => {
@@ -200,4 +206,42 @@ it('chat Markdown links stay editor opens and chat deps set the in-app preferenc
   expect(md.kind).toBe('file')
   expect(md.primary.external).not.toBe(true)
   expect(md.alternate?.external).not.toBe(true)
+})
+
+it('toggling openLinksInAppPlacement updates terminal/bot file links, inline visual HTML, and diff preview placement', () => {
+  const tabSettings = { ...useAppStore.getState().settings!, ...syncBrowserLinkPlacementSettings('tab') }
+  const splitSettings = {
+    ...useAppStore.getState().settings!,
+    ...syncBrowserLinkPlacementSettings('split')
+  }
+
+  expect(fileLinkEntryPlacement(tabSettings)).toEqual({ preferOpenInSourceGroup: true })
+  expect(fileLinkEntryPlacement(splitSettings)).toEqual({ preferOpenInSourceGroup: false })
+  expect(previewOpensInSideTab(tabSettings)).toBe(false)
+  expect(previewOpensInSideTab(splitSettings)).toBe(true)
+
+  const destination = {
+    worktreeId: WT,
+    executionHostId: 'local' as const,
+    browserRuntimeEnvironmentId: null,
+    profileHostId: 'local' as const,
+    sessionProfileId: null,
+    sessionPartition: null,
+    resource: { kind: 'local-file' as const, url: 'file:///repo/visual.html' }
+  }
+  const automatic = captureEditorOpenLinkIntent(useAppStore.getState(), WT, 'chat')
+
+  useAppStore.setState({ settings: tabSettings })
+  expect(selectBrowserLinkDestination(useAppStore.getState(), destination, automatic)).toEqual({
+    status: 'ready',
+    groupId: 'source',
+    match: null
+  })
+
+  useAppStore.setState({ settings: splitSettings })
+  expect(selectBrowserLinkDestination(useAppStore.getState(), destination, automatic)).toEqual({
+    status: 'ready',
+    split: { sourceGroupId: 'source', splitDirection: 'right', activate: false },
+    match: null
+  })
 })

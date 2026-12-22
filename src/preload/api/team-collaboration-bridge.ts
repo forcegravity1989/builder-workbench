@@ -3,6 +3,10 @@ import type { PreloadApi } from '../api-types'
 import type { TeamDirectory } from '../../shared/team-directory'
 
 export const teamCollaborationApi = {
+  sendReview: (args: Parameters<PreloadApi['teamCollaboration']['sendReview']>[0]) =>
+    ipcRenderer.invoke('teamCollaboration:sendReview', args),
+  resolveMemberName: (memberId: string) =>
+    ipcRenderer.invoke('teamCollaboration:resolveMemberName', memberId),
   readDirectory: (args: Parameters<PreloadApi['teamCollaboration']['readDirectory']>[0]) =>
     ipcRenderer.invoke('teamCollaboration:readDirectory', args),
   syncHosts: (args: Parameters<PreloadApi['teamCollaboration']['syncHosts']>[0]) =>

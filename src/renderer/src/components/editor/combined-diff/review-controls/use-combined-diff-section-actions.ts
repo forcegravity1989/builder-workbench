@@ -4,15 +4,19 @@ import { useCombinedDiffSectionSave } from './use-combined-diff-section-save'
 import type React from 'react'
 import { useAppStore } from '@/store'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
-import { joinPath } from '@/lib/path'
-import { openFilePreviewToSide } from '@/lib/browser/documents/file-preview'
+import { joinGitFilePath } from '@/lib/path'
+import { toast } from 'sonner'
+import { openFileInBrowserTab, openFilePreviewToSide } from '@/lib/browser/documents/file-preview'
 import { openMarkdownPreviewToSide } from '@/lib/files/open/markdown-preview-to-side'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { previewOpensInSideTab } from '@/workbench/browser/open-entry-placement'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { GitBranchChangeEntry } from '../../../../../../shared/git/diff/git-diff-compare-types'
 import { diffSectionPreviewTarget } from '../../diff/sections/diff-section-preview'
 import type { DiffSection } from '../../diff/sections/diff-section-types'
 import type { DiffSectionItemProps } from '../../diff/sections/diff-section-item-props'
+import { appStoreActions } from '@/store/actions'
 
 export type CombinedDiffSectionActions = {
   handleSectionSaveRef: DiffSectionItemProps['handleSectionSaveRef']
@@ -34,7 +38,6 @@ export function useCombinedDiffSectionActions({
   isBranchMode,
   isCommitMode,
   sectionsRef,
-  setSectionHeights,
   setSections
 }: {
   activeGroupId: string | undefined
@@ -49,18 +52,16 @@ export function useCombinedDiffSectionActions({
   isCommitMode: boolean
   sections: DiffSection[]
   sectionsRef: React.RefObject<DiffSection[]>
-  setSectionHeights: React.Dispatch<React.SetStateAction<Record<number, number>>>
   setSections: React.Dispatch<React.SetStateAction<DiffSection[]>>
 }): CombinedDiffSectionActions {
-  const openAllDiffs = useAppStore((s) => s.openAllDiffs)
-  const openBranchAllDiffs = useAppStore((s) => s.openBranchAllDiffs)
-  const openFile = useAppStore((s) => s.openFile)
-  const openBranchDiff = useAppStore((s) => s.openBranchDiff)
-  const openCommitDiff = useAppStore((s) => s.openCommitDiff)
+  const openAllDiffs = appStoreActions.openAllDiffs
+  const openBranchAllDiffs = appStoreActions.openBranchAllDiffs
+  const openFile = appStoreActions.openFile
+  const openBranchDiff = appStoreActions.openBranchDiff
+  const openCommitDiff = appStoreActions.openCommitDiff
   const { handleSectionSaveRef, modifiedEditorsRef } = useCombinedDiffSectionSave({
     file,
     sectionsRef,
-    setSectionHeights,
     setSections
   })
 
@@ -101,7 +102,7 @@ export function useCombinedDiffSectionActions({
 
       openFile(
         {
-          filePath: joinPath(file.filePath, section.path),
+          filePath: joinGitFilePath(file.filePath, section.path),
           relativePath: section.path,
           worktreeId: file.worktreeId,
           runtimeEnvironmentId: file.runtimeEnvironmentId,
@@ -129,7 +130,7 @@ export function useCombinedDiffSectionActions({
   // Preview the on-disk working file beside this combined view: HTML as a page, Markdown rendered.
   const openSectionPreview = useCallback(
     (section: DiffSection) => {
-      const filePath = joinPath(file.filePath, section.path)
+      const filePath = joinGitFilePath(file.filePath, section.path)
       const target = diffSectionPreviewTarget({
         path: section.path,
         status: section.status,
@@ -143,24 +144,56 @@ export function useCombinedDiffSectionActions({
       const state = useAppStore.getState()
       const placement = editorViewPlacement(state, file, viewStateScopeId)
       const sourceGroupId = placement.targetGroupId ?? activeGroupId ?? null
+      const openInSideTab = previewOpensInSideTab(state.settings)
       if (target === 'markdown-preview') {
-        openMarkdownPreviewToSide({
+        if (openInSideTab) {
+          openMarkdownPreviewToSide({
+            filePath,
+            relativePath: section.path,
+            worktreeId: file.worktreeId,
+            runtimeEnvironmentId: file.runtimeEnvironmentId,
+            placementWorkspaceId: placement.placementWorkspaceId,
+            sourceGroupId
+          })
+          return
+        }
+        state.openMarkdownPreview(
+          {
+            filePath,
+            relativePath: section.path,
+            worktreeId: file.worktreeId,
+            runtimeEnvironmentId:
+              file.runtimeEnvironmentId !== undefined
+                ? file.runtimeEnvironmentId
+                : runtimeEnvironmentIdOrLocalUnlessTwin(state, file.worktreeId),
+            language: 'markdown'
+          },
+          {
+            ...(sourceGroupId ? { targetGroupId: sourceGroupId } : {}),
+            placementWorkspaceId: placement.placementWorkspaceId
+          }
+        )
+        return
+      }
+      if (openInSideTab) {
+        openFilePreviewToSide({
+          language: detectLanguage(section.path),
           filePath,
-          relativePath: section.path,
           worktreeId: file.worktreeId,
-          runtimeEnvironmentId: file.runtimeEnvironmentId,
           placementWorkspaceId: placement.placementWorkspaceId,
           sourceGroupId
         })
         return
       }
-      openFilePreviewToSide({
-        language: detectLanguage(section.path),
+      const plan = openFileInBrowserTab({
         filePath,
         worktreeId: file.worktreeId,
         placementWorkspaceId: placement.placementWorkspaceId,
-        sourceGroupId
+        ...(sourceGroupId ? { targetGroupId: sourceGroupId } : {})
       })
+      if (plan.status === 'unsupported') {
+        toast.error(plan.message)
+      }
     },
     [activeGroupId, viewStateScopeId, file, canOpenWorkspaceFileBrowserForPath, isCommitMode]
   )

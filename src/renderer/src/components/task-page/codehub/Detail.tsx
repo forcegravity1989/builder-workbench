@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useCodeHubDetail, type CodeHubDetailModel } from './use-codehub-detail'
 import { attachedCodeHubDetailWorkspace } from '@/workbench/scoped-task-workspace'
 import { CodeHubChecksTab } from './ChecksTab'
@@ -32,6 +33,8 @@ import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
+import { useEffect } from 'react'
+import { notifyReviewJumpTargetReady } from '@/workbench/pr-review-notifications/jump-store'
 
 const NO_WORKTREES: readonly Worktree[] = []
 
@@ -68,7 +71,7 @@ export function TaskPageCodeHubDetail({
 }): React.JSX.Element | null {
   const repoId = model.codehubDetailItem?.repoId ?? null
   const repoWorktrees = useAppStore((state) =>
-    repoId ? (state.worktreesByRepo[repoId] ?? NO_WORKTREES) : NO_WORKTREES
+    repoId ? (selectWorktreesByRepo(state)[repoId] ?? NO_WORKTREES) : NO_WORKTREES
   )
   // G2（P4 详情往返携带范围）：范围态归属呈现与任务屏行/板面箭头同一解析核。
   const workbenchTaskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)
@@ -85,6 +88,12 @@ export function TaskPageCodeHubDetail({
       : null
   )
   const detailState = useCodeHubDetail(model)
+  const readyCodeHubIid = detailState?.detail ? detailState.item.iid : null
+  useEffect(() => {
+    if (readyCodeHubIid !== null) {
+      notifyReviewJumpTargetReady('codehub', { prNumber: readyCodeHubIid })
+    }
+  }, [readyCodeHubIid])
   if (!detailState) {
     return null
   }

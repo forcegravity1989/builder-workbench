@@ -5,7 +5,7 @@ import {
   type MetricRange
 } from '../../../shared/workbench/metrics'
 import { calendarDayStart, isoWeekStart } from '../../../shared/workbench/metric-windows'
-import { decodeMetricOutput } from './collector-output'
+import { decodeMetricOutput, decodeMetricResult } from './collector-output'
 
 const definition: MetricDefinition = {
   ref: { name: 'count', definitionHash: 'hash', configurationCommit: 'a'.repeat(40) },
@@ -35,14 +35,25 @@ const input = {
 it('preserves real zero and missing days without manufacturing a continuous history', () => {
   const result = decodeMetricOutput({
     ...input,
-    stdout: '{"points":[{"day":"2026-03-08","value":0},{"day":"2026-03-10","value":4}]}'
+    stdout:
+      '{"points":[{"day":"2026-03-08","value":0,"sub":"周合入 0 个","detail":"来源：GitHub"},{"day":"2026-03-10","value":4}]}'
   })
   expect(result.map((point) => point.value)).toEqual([0, 4])
+  expect(result[0]).toMatchObject({ sub: '周合入 0 个', detail: '来源：GitHub' })
   expect(result[0].observation).toMatchObject({
     start: '2026-03-08T05:00:00.000Z',
     end: '2026-03-09T04:00:00.000Z'
   })
   expect(decodeMetricOutput({ ...input, stdout: '{"points":[]}' })).toEqual([])
+  expect(
+    decodeMetricResult({
+      ...input,
+      stdout: '{"points":[],"note":"待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）"}'
+    })
+  ).toEqual({
+    readings: [],
+    note: '待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）'
+  })
 })
 
 it('treats day boundaries as calendar days through both DST transitions', () => {

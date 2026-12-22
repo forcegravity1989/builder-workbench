@@ -70,7 +70,10 @@ export type OneboxGroupSpaceDeps = {
    * hold it until the CSRF cookie appears or a bounded wait expires. A plain
    * fetch cannot stand in: the page's JS performs the SSO handshake.
    */
-  warmSession: (partition: string) => Promise<{ finalUrl: string; networkError?: boolean }>
+  warmSession: (
+    partition: string,
+    previousCsrf: string | null
+  ) => Promise<{ finalUrl: string; networkError?: boolean }>
   fetch: (partition: string, url: string, init?: OneboxFetchInit) => Promise<OneboxFetchResponse>
   /** The CSRF cookie value for the OneBox origin, or null when the session never got one. */
   readCsrfCookie: (partition: string, cookieName: string) => Promise<string | null>
@@ -88,7 +91,7 @@ type OneboxSession = { partition: string; csrf: string }
 export type TeamSpacePage = { options: TeamGroupSpaceOption[]; rawCount: number }
 
 export type TeamGroupIdParse =
-  | { kind: 'group'; groupId: string }
+  | { kind: 'group'; groupId: string; name?: string }
   | { kind: 'no-group' }
   | { kind: 'invalid' }
 
@@ -159,6 +162,10 @@ export function parseTeamSpacePage(body: string): TeamSpacePage | null {
   return { options, rawCount: content.length }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
 /**
  * Pull the WeLink group-chat id out of an `openGetTeamInfo` payload. `no-group`
  * means OneBox answered fine but the space has no `customId` — an eMeeting
@@ -171,55 +178,62 @@ export function parseTeamGroupId(body: string): TeamGroupIdParse {
   } catch {
     return { kind: 'invalid' }
   }
-  const data = (payload as { data?: unknown } | null)?.data
-  if (!data || typeof data !== 'object') {
+  const data = isRecord(payload) ? payload.data : undefined
+  if (!isRecord(data)) {
     return { kind: 'invalid' }
   }
-  const attributes = (data as { extendedAttributes?: unknown }).extendedAttributes
+  const parsedName = toText(data.name) || toText(data.teamName)
+  const name = parsedName && !isMeetingSpaceName(parsedName) ? parsedName : undefined
+  const attributes = data.extendedAttributes
   if (!Array.isArray(attributes)) {
     return { kind: 'no-group' }
   }
   for (const raw of attributes) {
-    if (!raw || typeof raw !== 'object') {
+    if (!isRecord(raw) || raw.name !== 'customId') {
       continue
     }
-    const attribute = raw as Record<string, unknown>
-    if (attribute.name !== 'customId') {
-      continue
-    }
-    const groupId = toNumericId(attribute.value)
-    return groupId === null ? { kind: 'no-group' } : { kind: 'group', groupId }
+    const groupId = toNumericId(raw.value)
+    return groupId === null
+      ? { kind: 'no-group' }
+      : { kind: 'group', groupId, ...(name ? { name } : {}) }
   }
   return { kind: 'no-group' }
 }
 
-/**
- * Run the entry page once in a real browser context so its JS completes the
- * SSO handshake and seeds the CSRF cookie, then read the cookie back. The
- * cookie is host-scoped to OneBox, so it is absent from a freshly harvested
- * W3 partition until this first page load runs.
- */
-async function acquireSession(
-  deps: ResolvedDeps
-): Promise<{ session: OneboxSession } | { failure: TeamGroupSpaceListFailure }> {
+async function requestWithSession(
+  deps: ResolvedDeps,
+  url: string
+): Promise<{ session: OneboxSession; body: string } | { failure: TeamGroupSpaceListFailure }> {
   const resolved = await deps.resolvePartition()
   if ('failure' in resolved) {
     return { failure: resolved.failure }
   }
-  // The status itself is ignored: what matters is whether the page ended up on
-  // OneBox (not the SSO login page) and left a CSRF cookie behind.
-  const warm = await deps.warmSession(resolved.partition)
+  const { partition } = resolved
+  const previousCsrf = await deps.readCsrfCookie(partition, CSRF_COOKIE_NAME)
+  if (previousCsrf) {
+    const cached = { partition, csrf: previousCsrf }
+    const result = await getOneboxJson(deps, cached, url)
+    if (!('failure' in result)) {
+      return { session: cached, body: result.body }
+    }
+    if (result.failure !== 'onebox-unauthorized') {
+      return result
+    }
+  }
+  const warm = await deps.warmSession(partition, previousCsrf)
   if (warm.networkError) {
     return { failure: 'unreachable' }
   }
   if (warm.finalUrl.includes(SSO_LOGIN_MARKER)) {
     return { failure: 'onebox-unauthorized' }
   }
-  const csrf = await deps.readCsrfCookie(resolved.partition, CSRF_COOKIE_NAME)
+  const csrf = await deps.readCsrfCookie(partition, CSRF_COOKIE_NAME)
   if (!csrf) {
     return { failure: 'onebox-unauthorized' }
   }
-  return { session: { partition: resolved.partition, csrf } }
+  const session = { partition, csrf }
+  const result = await getOneboxJson(deps, session, url)
+  return 'failure' in result ? result : { session, body: result.body }
 }
 
 async function getOneboxJson(
@@ -234,7 +248,11 @@ async function getOneboxJson(
     if (response.networkError) {
       return { failure: 'unreachable' }
     }
-    if (response.status === 401 || response.status === 403) {
+    if (
+      response.status === 401 ||
+      response.status === 403 ||
+      response.url.includes(SSO_LOGIN_MARKER)
+    ) {
       return { failure: 'onebox-unauthorized' }
     }
     if (response.status === 429) {
@@ -257,18 +275,19 @@ export async function listTeamGroupSpaces(
   deps: OneboxGroupSpaceDeps
 ): Promise<TeamGroupSpaceListResult> {
   const resolved = resolveDeps(deps)
-  const acquired = await acquireSession(resolved)
-  if ('failure' in acquired) {
-    return { ok: false, reason: acquired.failure }
-  }
   const spaces: TeamGroupSpaceOption[] = []
   const seen = new Set<string>()
   let truncated = false
   const listUrl = (pageNumber: number) =>
     `${ONEBOX_ORIGIN}${TEAM_SPACE_LIST_PATH}?pageNumber=${pageNumber}` +
     `&pageSize=${ONEBOX_PAGE_SIZE}&mode=new&appIdValue=espace&_=${resolved.now()}`
+  const first = await requestWithSession(resolved, listUrl(1))
+  if ('failure' in first) {
+    return { ok: false, reason: first.failure }
+  }
   for (let pageNumber = 1; ; pageNumber += 1) {
-    const result = await getOneboxJson(resolved, acquired.session, listUrl(pageNumber))
+    const result =
+      pageNumber === 1 ? first : await getOneboxJson(resolved, first.session, listUrl(pageNumber))
     if ('failure' in result) {
       return { ok: false, reason: result.failure }
     }
@@ -290,7 +309,7 @@ export async function listTeamGroupSpaces(
       // actually missing, never that the cap coincided with the exact end.
       // A failed probe keeps the loaded pages and reports truncated — the
       // honest direction when completeness is unknown.
-      const probe = await getOneboxJson(resolved, acquired.session, listUrl(ONEBOX_MAX_PAGES + 1))
+      const probe = await getOneboxJson(resolved, first.session, listUrl(ONEBOX_MAX_PAGES + 1))
       if ('failure' in probe) {
         truncated = true
         break
@@ -313,12 +332,8 @@ export async function resolveTeamGroupId(
     return { ok: false, reason: 'parse-failed' }
   }
   const resolved = resolveDeps(deps)
-  const acquired = await acquireSession(resolved)
-  if ('failure' in acquired) {
-    return { ok: false, reason: acquired.failure }
-  }
   const url = `${ONEBOX_ORIGIN}${TEAM_INFO_PATH}?teamId=${normalized}&_=${resolved.now()}`
-  const result = await getOneboxJson(resolved, acquired.session, url)
+  const result = await requestWithSession(resolved, url)
   if ('failure' in result) {
     return { ok: false, reason: result.failure }
   }
@@ -329,5 +344,10 @@ export async function resolveTeamGroupId(
   if (parsed.kind === 'no-group') {
     return { ok: false, reason: 'not-a-group-space' }
   }
-  return { ok: true, spaceId: normalized, groupId: parsed.groupId }
+  return {
+    ok: true,
+    spaceId: normalized,
+    groupId: parsed.groupId,
+    ...(parsed.name ? { name: parsed.name } : {})
+  }
 }

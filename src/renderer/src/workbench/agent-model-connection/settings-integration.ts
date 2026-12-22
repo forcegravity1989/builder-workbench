@@ -1,0 +1,60 @@
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { getAgentModelConnectionSettingsId } from '@/components/settings/agents/agent-settings-navigation'
+import { useAppStore } from '@/store'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import {
+  ModelConnectionAgentSchema,
+  type ModelConnectionAgent
+} from '../../../../shared/workbench/agent-model-connection'
+import { normalizeGlobalWindowsRuntimeDefault } from '../../../../shared/execution-host/project-runtime-preference'
+import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../../shared/execution-host/project-runtime-legacy-migration'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+
+export const MODEL_PROVIDERS_SECTION_ID = 'workbench-model-providers'
+
+export function showLocalModelConnections(): boolean {
+  if (
+    !isWorkbenchShell() ||
+    isWebClientLocation() ||
+    isPairedWebClientWindow() ||
+    typeof window === 'undefined' ||
+    !window.api?.agentModelConnection
+  ) {
+    return false
+  }
+  return true
+}
+
+export function modelConnectionAgentForSettings(
+  id: string,
+  settings: GlobalSettings | undefined
+): ModelConnectionAgent | null {
+  if (!settings || !showLocalModelConnections()) {
+    return null
+  }
+  if (getRendererAppPlatform() === 'win32') {
+    const runtime = settings.localWindowsRuntimeDefault
+      ? normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault)
+      : deriveGlobalWindowsRuntimeDefaultFromLegacySettings(settings).defaultRuntime
+    if (runtime.kind === 'wsl') {
+      return null
+    }
+  }
+  const result = ModelConnectionAgentSchema.safeParse(id)
+  return result.success ? result.data : null
+}
+
+export function openAgentModelConnectionSettings(agent: ModelConnectionAgent): void {
+  const settings = useAppStore.getState().settings
+  useAppStore.getState().openSettingsTarget({
+    pane: 'agents',
+    repoId: null,
+    hostScope: { kind: 'local' },
+    sectionId: modelConnectionAgentForSettings(agent, settings ?? undefined)
+      ? getAgentModelConnectionSettingsId(agent)
+      : undefined,
+    focusFirstControl: true
+  })
+}

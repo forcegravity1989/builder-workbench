@@ -23,7 +23,7 @@ async function greetIfNew(runtime: RpcContext['runtime'], bot: Bot): Promise<voi
   try {
     const chats = runtimeBotChats(runtime)
     const host = await requireStructuredHost(runtime)
-    const sessionId = await chats.ensure(bot.id)
+    const sessionId = await chats.ensure(bot.id, 'owner')
     const reads = await host.journalReads(sessionId)
     const sends = await reads.sendFingerprints()
     if (sends.length === 0) {

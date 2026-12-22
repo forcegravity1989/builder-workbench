@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { getWorktreeVisitTimestamp } from '@/lib/workspace/activation/worktree-visit-recency'
@@ -18,7 +19,7 @@ export async function continueProjectWork(
     throw new Error('项目所在主机暂不可用，请恢复连接后重试')
   }
   const state = useAppStore.getState()
-  const trees = (state.worktreesByRepo[repo.id] ?? []).filter(
+  const trees = (selectWorktreesByRepo(state)[repo.id] ?? []).filter(
     (tree) => !tree.isArchived && worktreeMatchesHost(tree, hostId)
   )
   const latest = [...trees].sort(

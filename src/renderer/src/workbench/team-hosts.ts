@@ -1,26 +1,117 @@
+import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
+import {
+  backfillStoredTeamBindingName,
+  formatTeamDisplayName,
+  isPlaceholderTeamName,
+  normalizeTeamName,
+  readStoredPrimaryTeamBinding,
+  readStoredTeamBindings,
+  TEAM_BINDINGS_STORAGE_KEY,
+  TEAM_GROUP_STORAGE_KEY,
+  TEAM_NAME_STORAGE_KEY,
+  TEAM_SPACE_STORAGE_KEY,
+  type StoredTeamBinding
+} from '../../../shared/team-name'
 
-const TEAM_GROUP_STORAGE_KEY = 'bw:team-group-id'
-const TEAM_SPACE_STORAGE_KEY = 'bw:team-space-id'
+export { formatTeamDisplayName }
 
-export function rememberedTeamBinding(): { groupId: string; spaceId: string } {
+let directoryRevision = 0
+const teamDirectoryListeners = new Set<() => void>()
+
+export function notifyTeamDirectoryChanged(): void {
+  directoryRevision += 1
+  teamDirectoryListeners.forEach((listener) => listener())
+}
+
+function subscribeTeamDirectory(listener: () => void): () => void {
+  teamDirectoryListeners.add(listener)
+  return () => teamDirectoryListeners.delete(listener)
+}
+
+export function teamDirectoryRevision(): number {
+  return directoryRevision
+}
+
+export function useTeamDirectoryRevision(): number {
+  return useSyncExternalStore(subscribeTeamDirectory, teamDirectoryRevision)
+}
+
+export type TeamBinding = StoredTeamBinding
+
+export function rememberedTeamBinding(): TeamBinding {
   try {
-    return {
-      groupId: window.localStorage.getItem(TEAM_GROUP_STORAGE_KEY) ?? '',
-      spaceId: window.localStorage.getItem(TEAM_SPACE_STORAGE_KEY) ?? ''
-    }
+    return readStoredPrimaryTeamBinding(window.localStorage)
   } catch {
-    return { groupId: '', spaceId: '' }
+    return { groupId: '', spaceId: '', name: '' }
   }
 }
 
-export function rememberTeamBinding(groupId: string, spaceId: string): void {
+export function rememberedTeamBindings(): TeamBinding[] {
   try {
+    return readStoredTeamBindings(window.localStorage)
+  } catch {
+    return []
+  }
+}
+
+export function useTeamBindings(): TeamBinding[] {
+  const revision = useTeamDirectoryRevision()
+  // Binding storage is mutable outside React. Its revision invalidates this read.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => rememberedTeamBindings(), [revision])
+}
+
+export function rememberAdditionalTeamBinding(binding: TeamBinding, previous?: TeamBinding): void {
+  const normalized: TeamBinding = {
+    groupId: binding.groupId,
+    spaceId: binding.spaceId,
+    name: normalizeTeamName(binding.name, binding.groupId)
+  }
+  const primary = rememberedTeamBinding()
+  const bindings = rememberedTeamBindings().filter((team) => team.groupId !== primary.groupId)
+  const index = bindings.findIndex((team) => team.groupId === (previous ?? normalized).groupId)
+  if (index === -1) {
+    bindings.push(normalized)
+  } else {
+    bindings[index] = normalized
+  }
+  window.localStorage.setItem(TEAM_BINDINGS_STORAGE_KEY, JSON.stringify(bindings))
+  notifyTeamDirectoryChanged()
+}
+
+export function rememberTeamBinding(groupId: string, spaceId: string, name?: string): void {
+  try {
+    const previous = rememberedTeamBinding()
+    const rawName =
+      name ?? (previous.groupId === groupId && previous.spaceId === spaceId ? previous.name : '')
+    const nextName = normalizeTeamName(rawName, groupId)
     window.localStorage.setItem(TEAM_GROUP_STORAGE_KEY, groupId)
     window.localStorage.setItem(TEAM_SPACE_STORAGE_KEY, spaceId)
+    window.localStorage.setItem(TEAM_NAME_STORAGE_KEY, nextName)
+    notifyTeamDirectoryChanged()
   } catch {
     // The directory remains authoritative when browser storage is unavailable.
+  }
+}
+
+export function rememberedTeamBindingName(groupId: string, spaceId: string): string {
+  return (
+    rememberedTeamBindings().find((team) => team.groupId === groupId && team.spaceId === spaceId)
+      ?.name ?? ''
+  )
+}
+
+export function rememberTeamBindingName(groupId: string, spaceId: string, name: string): boolean {
+  try {
+    if (!backfillStoredTeamBindingName(window.localStorage, groupId, spaceId, name)) {
+      return false
+    }
+    notifyTeamDirectoryChanged()
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -33,17 +124,32 @@ export function hasTeamBinding(): boolean {
 export async function syncTeamHosts(options?: {
   refresh?: boolean
 }): Promise<TeamHostSyncResult | null> {
-  const { groupId, spaceId } = rememberedTeamBinding()
-  if (!groupId || !spaceId) {
+  const teams = rememberedTeamBindings()
+  if (!teams.length) {
     return null
   }
-  const result = await window.api.teamCollaboration.syncHosts({
-    groupId,
-    spaceId,
-    ...(options?.refresh ? { refresh: true } : {})
+  const [primary, ...additionalTeams] = teams
+  const missingNameGroupIds = teams
+    .filter((team) => isPlaceholderTeamName(team.name, team.groupId))
+    .map((team) => team.groupId)
+  const total = await window.api.teamCollaboration.syncHosts({
+    groupId: primary.groupId,
+    spaceId: primary.spaceId,
+    additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
+    ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
+    refresh: options?.refresh
   })
-  if (result.added + result.updated > 0) {
-    await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
+  if (total.resolvedNames) {
+    for (const team of teams) {
+      const resolvedName = total.resolvedNames[team.groupId]
+      if (resolvedName) {
+        rememberTeamBindingName(team.groupId, team.spaceId, resolvedName)
+      }
+    }
   }
-  return result
+  if (total.added + total.updated > 0) {
+    await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
+    notifyTeamDirectoryChanged()
+  }
+  return total
 }

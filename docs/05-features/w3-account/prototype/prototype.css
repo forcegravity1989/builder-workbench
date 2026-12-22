@@ -1,0 +1,4 @@
+@import '../../../../src/renderer/src/assets/main.css';
+@import '../../../../src/renderer/src/workbench/workbench-tokens.css';
+@source './';
+@source '../../../../src/renderer/src';

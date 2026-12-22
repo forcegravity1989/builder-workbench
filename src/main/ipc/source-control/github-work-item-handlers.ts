@@ -1,8 +1,9 @@
+import { withSpan } from '../../observability/tracer'
+import { githubFailureDetail } from '../../../shared/github/api/github-request-failure'
 import { getIssueStatesBatch } from '../../github/issue-state-batch'
 import { getWorkItemsBatch } from '../../github/work-item-batch'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import { OptionalGhAccountExpectation } from '../../../shared/rpc-contract/github/github-repo-target-params'
-import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../shared/github/repositories/repository-identity'
 import type { GitHubPRFile } from '../../../shared/github/pull-requests/pull-request-types'
@@ -24,15 +25,12 @@ import {
   readGitHubRepoUnlessWslStopped,
   type GitHubRepoScopedArgs
 } from './github-repo-routing'
-import { broadcastGitHubWorkItemMutation } from './github-work-item-mutation-events'
+import { broadcastGitHubWorkItemMutation } from '../../github/work-items/github-work-item-mutation-port'
 
 // A sidebar card's issue retry is a background read too, so the refusal can't promise one.
 const NO_WAKING_RETRY = { retryStartsIt: false }
 
-export function registerGitHubWorkItemHandlers(
-  store: Store,
-  ipc: IpcHandleRegistrar = ipcMain
-): void {
+export function registerGitHubWorkItemHandlers(store: Store, ipc: IpcHandleRegistrar): void {
   ipc.handle(
     'gh:issue',
     (
@@ -113,23 +111,34 @@ export function registerGitHubWorkItemHandlers(
         wakeWslDistro?: boolean
       }
     ) => {
-      const repo = assertRegisteredGitHubRepo(args, store)
-      // A multi-repo Tasks open and the composer fan out across every repo: background (E9).
-      return readGitHubRepoUnlessWslStopped(
-        store,
-        repo,
-        () =>
-          listWorkItems(
-            repo.path,
-            args.limit,
-            args.query,
-            args.page,
-            repo.issueSourcePreference,
-            getGitHubRepoConnectionId(repo),
-            args.noCache,
-            ...getGitHubLocalGitOptionArgs(store, repo)
-          ),
-        { wake: args.wakeWslDistro === true }
+      return withSpan(
+        'github.listWorkItems',
+        async (span) => {
+          try {
+            const repo = assertRegisteredGitHubRepo(args, store)
+            // A multi-repo Tasks open and the composer fan out across every repo: background (E9).
+            return await readGitHubRepoUnlessWslStopped(
+              store,
+              repo,
+              () =>
+                listWorkItems(
+                  repo.path,
+                  args.limit,
+                  args.query,
+                  args.page,
+                  repo.issueSourcePreference,
+                  getGitHubRepoConnectionId(repo),
+                  args.noCache,
+                  ...getGitHubLocalGitOptionArgs(store, repo)
+                ),
+              { wake: args.wakeWslDistro === true }
+            )
+          } catch (error) {
+            span.fail(githubFailureDetail(error))
+            throw error
+          }
+        },
+        { attributes: { repoId: args.repoId } }
       )
     }
   )

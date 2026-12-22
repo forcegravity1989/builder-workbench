@@ -1,4 +1,5 @@
 import type { OrchestrationSessionWorker } from '../../../../../../shared/orchestration-session-workers'
+import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
 // Whether an open terminal worker's host can find its terminal at all. A display fact, never a recorded exit.
 import type {
   FleetDurableWorker,
@@ -6,6 +7,9 @@ import type {
 } from '../../../../../../shared/orchestration/fleet/orchestration-fleet-projection'
 import { isStructuredWorkerHandle } from '../../../../../../shared/orchestration/workers/structured-worker-handle'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
+
+/** Bounds a local terminal census so a stuck PTY controller never stalls bot/session worker reads. */
+export const TERMINAL_PRESENCE_CENSUS_TIMEOUT_MS = 2_000
 
 /** The terminal reads that tell a missing terminal from an unconfirmed one; a reader without them never says missing. */
 export type TerminalPresenceReads = Pick<
@@ -99,7 +103,11 @@ export async function terminalsProvenAbsent(
   }
   let isCensusCurrent: (() => boolean) | null
   try {
-    isCensusCurrent = await runtime.refreshAuthoritativeTerminalInventory()
+    isCensusCurrent = await withTimeout(
+      runtime.refreshAuthoritativeTerminalInventory(),
+      TERMINAL_PRESENCE_CENSUS_TIMEOUT_MS,
+      null
+    )
   } catch {
     return unconfirmed
   }
