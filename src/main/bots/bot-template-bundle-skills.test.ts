@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -72,6 +72,28 @@ describe('bots made from Workbench templates', () => {
     expect(
       await readFile(join(skill, 'scripts', 'room', 'book_metting_room.py'), 'utf8')
     ).toContain('book_metting_room')
+  })
+
+  it('installs all seven project skills without the meeting or workflow skills', async () => {
+    const skills = [
+      'project-bot-conduct',
+      'codehub-issues',
+      'github-issues',
+      'group-history',
+      'onebox-archive',
+      'repo-research',
+      'welink-push'
+    ]
+    const bot = await createBotFromTemplate(deps(root), {
+      name: 'Project assistant',
+      agent: 'claude',
+      fromTemplate: { id: 'bw-project-bot', skills }
+    })
+    const directory = join(root, bot.folder, 'skills')
+    expect((await readdir(directory)).sort()).toEqual([...skills].sort())
+    for (const skill of skills) {
+      expect(await readFile(join(directory, skill, 'SKILL.md'), 'utf8')).toContain(`name: ${skill}`)
+    }
   })
 
   it('installs nothing the owner unticked', async () => {

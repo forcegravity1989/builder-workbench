@@ -2,14 +2,12 @@ import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { brotliCompressSync, brotliDecompressSync } from 'node:zlib'
 import { build } from 'esbuild'
 
 const root = path.resolve(import.meta.dirname, '../..')
-const workflowTopics = [
-  'week-planning',
-  'version-acceptance',
-  'metrics-refresh',
-  'welink-meeting',
+const workflowTopics = ['week-planning', 'version-acceptance', 'metrics-refresh']
+const projectBotTopics = [
   'project-bot-conduct',
   'codehub-issues',
   'github-issues',
@@ -25,12 +23,19 @@ const feedbackScripts = [
   'cursor-session-feedback.mjs',
   'workflow-feedback-report.mjs'
 ]
+function standardPackage(name, topics) {
+  return {
+    id: `workbench-${name}`,
+    topics: topics.map((id) => ({ id, source: `standard/skills/${id}` })),
+    output: `${name}-skill-package.json`,
+    brotli: true
+  }
+}
+
 const packages = [
-  {
-    id: 'workbench-workflows',
-    topics: workflowTopics.map((id) => ({ id, source: `standard/skills/${id}` })),
-    output: 'skill-package.json'
-  },
+  standardPackage('workflows', workflowTopics),
+  standardPackage('meeting', ['welink-meeting']),
+  standardPackage('project-bot', projectBotTopics),
   {
     id: 'workbench-improvement',
     topics: [{ id: 'improve-workbench', source: '.claude/skills/improve-workbench' }],
@@ -55,7 +60,7 @@ async function files(directory, prefix = '') {
   return result
 }
 
-async function generatePackage({ id, topics, output: fileName }) {
+async function generatePackage({ id, topics, output: fileName, brotli = false }) {
   const output = path.join(root, 'src/shared/workbench', fileName)
   const cache = path.join(root, '.bw/runtime/skill-package-build')
   await mkdir(cache, { recursive: true })
@@ -157,28 +162,34 @@ async function generatePackage({ id, topics, output: fileName }) {
       bundleName: id,
       createdAt: '1970-01-01T00:00:00.000Z'
     })
-    const content = `${JSON.stringify(
-      {
-        package: {
-          packageId: bundle.manifest.packageId,
-          versionId: bundle.manifest.versionId,
-          bundleDigest: bundle.manifest.bundleDigest,
-          archiveSha256: bundle.archiveSha256,
-          compressedBytes: bundle.compressedBytes
-        },
-        archiveBase64: (await readFile(archivePath)).toString('base64')
-      },
-      null,
-      2
-    )}\n`
-    if (process.argv.includes('--write')) {
-      await writeFile(output, content)
-    } else if ((await readFile(output, 'utf8')) !== content) {
-      const previous = JSON.parse(await readFile(output, 'utf8'))
-      throw new Error(
-        `Workbench Skill package is stale; regenerate it. Stored identity: ${JSON.stringify(previous.package)}; generated identity: ${JSON.stringify(JSON.parse(content).package)}`
-      )
+    const archive = await readFile(archivePath)
+    const identity = {
+      packageId: bundle.manifest.packageId,
+      versionId: bundle.manifest.versionId,
+      bundleDigest: bundle.manifest.bundleDigest,
+      archiveSha256: bundle.archiveSha256,
+      compressedBytes: bundle.compressedBytes
     }
+    // Check the native archive byte for byte, independent of the build host's Brotli version.
+    if (!process.argv.includes('--write')) {
+      const previous = JSON.parse(await readFile(output, 'utf8'))
+      const stored = brotli
+        ? brotliDecompressSync(Buffer.from(previous.archiveBrotliBase64, 'base64'))
+        : Buffer.from(previous.archiveBase64, 'base64')
+      if (
+        JSON.stringify(previous.package) !== JSON.stringify(identity) ||
+        !stored.equals(archive)
+      ) {
+        throw new Error(
+          `Stale ${fileName}. Run node config/scripts/generate-workbench-skill-package.mjs --write`
+        )
+      }
+      return
+    }
+    const payload = brotli
+      ? { archiveBrotliBase64: brotliCompressSync(archive).toString('base64') }
+      : { archiveBase64: archive.toString('base64') }
+    await writeFile(output, `${JSON.stringify({ package: identity, ...payload }, null, 2)}\n`)
   } finally {
     await rm(work, { recursive: true, force: true })
   }

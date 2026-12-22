@@ -18,7 +18,7 @@ metadata:
 
 1. 用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。
 2. 从本条提及账号排除来源行的 `assistantAccount`。归属不确定时，请提问人当次手工 @ 目标，按 group-history 核对该条的 `atAccountList`，用目标回帖的 `sender` 交叉核对。不能根据 creator、工号前缀或同名猜归属。目标退群、不唯一、无法排除自身或来自另一助手时停止转派。
-3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList`。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
+3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在纯文本中补齐可见的 @账号。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
 
 ## 附件
 
@@ -33,7 +33,7 @@ $tail = if ($kind -eq 'Video') { '|solidType:0|;;;' } else { '' }
 $message = '/:um_begin{' + $link + '|' + $kind + '|' + $file.Length + '|' + $file.Name + '|' + $seconds + '|' + $width + ';' + $height + ';' + $code + '|isOriginalImg:0;md5:' + $md5 + ';isCrossInstance:0' + $tail + '}/:um_end'
 ```
 
-单个附件单独发送。图文可按顺序拼接正文和图片标记。不要将文件、视频与文字混排。网关按内容选择消息类型。接收端能打开才算附件可用。
+图片和文件分别发送。需要可见的 @ 时，在说明文字中提及目标，附件标记保持原样。图文混排可以拼接正文和图片标记，但提交后要核对群记录，未出现时报告送达未确认。不要将文件、视频与文字或其他附件混排。接收端能打开才算附件可用。
 
 ## 在运行 Monica 的本机发送
 
