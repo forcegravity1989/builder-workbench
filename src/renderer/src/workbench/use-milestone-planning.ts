@@ -32,13 +32,20 @@ import {
   type Session
 } from './milestone-planning-session'
 import { readLegacyMilestoneDraft } from './milestone-recovery'
+import type { ManagedMilestones } from './managed-milestones'
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const savedScope = (scope: MilestoneScope, s: Session | undefined): MilestoneScope | null =>
   s?.data.project ? { ...scope, worktreeId: s.data.project.worktreeId } : null
 
-export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken: number) {
-  const key = scope ? `${nativeWorkspaceScopeKey(scope)}:${scope.worktreeId}` : 'unavailable'
+export function useMilestonePlanning(
+  scope: MilestoneScope | null,
+  refreshToken: number,
+  managed?: ManagedMilestones | null
+) {
+  const key =
+    managed?.key ??
+    (scope ? `${nativeWorkspaceScopeKey(scope)}:${scope.worktreeId}` : 'unavailable')
   const current = useRef({ scope, key })
   current.current = { scope, key }
   const state = useSyncExternalStore(
@@ -56,6 +63,33 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
   const [error, setError] = useState<string | null>(null)
   const [updateError, setUpdateError] = useState<string | null>(null)
   const generation = useRef(0)
+  const mountedSource = useRef<ManagedMilestones | null>(null)
+  useEffect(() => {
+    if (!managed) {
+      return
+    }
+    mountedSource.current = managed
+    if (!sessions.has(key)) {
+      put(key, fromMaterial(key, managed.read))
+    }
+    return () => {
+      mountedSource.current = null
+      const session = sessions.get(key)
+      if (!session) {
+        return
+      }
+      saveView(key)
+      if (unsaved(session) && !operations.has(key)) {
+        void flush(key, managed).finally(() => {
+          if (mountedSource.current !== managed) {
+            sessions.delete(key)
+          }
+        })
+      } else {
+        sessions.delete(key)
+      }
+    }
+  }, [key, managed])
 
   const reload = useCallback(
     async (useFile = false, background = false) => {
@@ -153,7 +187,7 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
 
   const projectId = state?.data.project?.worktreeId
   useEffect(() => {
-    if (!projectId) {
+    if (!projectId || managed) {
       return
     }
     let disposed = false
@@ -199,7 +233,7 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
       stopPolling()
       window.removeEventListener('focus', focus)
     }
-  }, [key, projectId, reload])
+  }, [key, projectId, reload, managed])
 
   const scopeRef = useRef(scope)
   scopeRef.current = scope
@@ -221,13 +255,13 @@ export function useMilestonePlanning(scope: MilestoneScope | null, refreshToken:
   useEffect(() => {
     const target = scopeRef.current
     const s = sessions.get(key)
-    const project = target && savedScope(target, s)
+    const project = managed ?? (target && savedScope(target, s))
     if (!project || !s || !unsaved(s) || s.fileChanged || operation) {
       return
     }
     const timer = setTimeout(() => void flush(key, project), 600)
     return () => clearTimeout(timer)
-  }, [key, state?.draft, state?.fileChanged, projectId, operation])
+  }, [key, state?.draft, state?.fileChanged, projectId, operation, managed])
 
   const patch = (update: Partial<Session>) => {
     const s = sessions.get(key)

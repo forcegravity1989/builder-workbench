@@ -2,7 +2,8 @@ import { toast } from 'sonner'
 import { versionTreeKey } from './version-material-selection'
 import { ErrorDetails } from './error-feedback'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
-import { useEffect, useRef, useState } from 'react'
+import type { CycleTaskRead } from './version-cycle/ports'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, ClipboardCheck, ListTodo, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -39,12 +40,27 @@ import './version-overview/overview.css'
 
 function WorkflowProgress({
   kind,
-  materials
+  materials,
+  managed
 }: {
   kind: 'plan' | 'acceptance'
   materials: VersionOverviewMaterials
+  managed?: boolean
 }) {
   const { label, archive } = versionWorkflowProgress(materials[kind], materials.prStatuses[kind])
+  const document = materials[kind]
+  if (managed && document.kind === 'ready') {
+    return (
+      <div>
+        {kind === 'plan' ? '计划' : '验收'} · 已归档
+        {document.acceptedAt && validTime(document.acceptedAt) && (
+          <time className="ml-1" dateTime={document.acceptedAt}>
+            {timeLabel(document.acceptedAt)}
+          </time>
+        )}
+      </div>
+    )
+  }
   const status = archive?.status
   const at = status?.state === 'merged' && validTime(status.mergedAt) ? status.mergedAt : undefined
   const url = status?.url
@@ -107,16 +123,11 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
   const milestoneSource = useMilestoneSource(catalog, refreshToken, sdlcEnabled)
   const { plan, acceptance } = materials
   const planDocument = plan.kind === 'ready' ? plan.document : null
-  const acceptanceDocument = acceptance.kind === 'ready' ? acceptance.document : null
   const taskReads = useCycleTaskReads({
     scope: catalog.scope ? { ...catalog.scope, workflow: 'plan' } : null,
     tasks: membership.references ?? undefined,
     taskPort: nativeTaskPort()
   })
-  const taskReadAt = taskReads.reads
-    ?.map((read) => (read.kind === 'ready' ? read.task.readAt : read.readAt))
-    .filter((at) => validTime(at))
-    .sort()[0]
   const planUnstarted =
     plan.kind === 'missing' ||
     Boolean(
@@ -168,12 +179,7 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
   }, [catalog, entry, options, repoId, version])
   const tasks = (goal?: { goalId: string; label: string; references: PlanningMaterial['tasks'] }) =>
     void openVersionTasks({ catalog, version, entry, goal })
-  const materialErrors = [
-    ...new Set([
-      ...(materials.problems ?? []),
-      ...[plan, acceptance].flatMap((doc) => (doc.kind === 'error' ? [doc.message] : []))
-    ])
-  ]
+  const materialErrors = overviewProblems(materials)
   const planningFailed = Boolean(milestoneSource.error || milestoneSource.formal?.problems.length)
   const milestoneFacts: MilestoneVersionFacts = {
     ...milestoneMaterialFacts(materials),
@@ -196,6 +202,178 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
       (!materialErrors.length || materials.stale === true) &&
       (!features.problems.length || features.stale === true)
   }
+  const refresh = () => {
+    void membership.refresh().then(() => taskReads.refresh())
+    setRefreshToken((n) => n + 1)
+    catalog.reload()
+  }
+
+  return (
+    <VersionOverviewContent
+      {...{
+        version,
+        projectName,
+        materials,
+        workflow,
+        tasks,
+        refresh,
+        sourceLabel,
+        planUnstarted,
+        versionMissing,
+        membership,
+        taskReads
+      }}
+      loading={features.loading || catalog.loading}
+      goalContent={
+        sdlcEnabled
+          ? (goal) => {
+              const grouped = features.features.filter((feature) =>
+                feature.members.some((member) => member.reference.goalId === goal.goalId)
+              )
+
+              return (
+                <>
+                  {grouped.map((feature) => (
+                    <div
+                      key={taskKey(feature.root.reference)}
+                      ref={(node) => {
+                        if (node && focus === feature.root.url) {
+                          node.scrollIntoView({ block: 'center' })
+                          setFocus(null)
+                        }
+                      }}
+                    >
+                      <FeatureCard
+                        plannedHours={milestoneStageHours(
+                          milestoneSource.formal?.problems.length
+                            ? undefined
+                            : milestoneSource.formal?.material,
+                          milestoneFacts,
+                          feature
+                        )}
+                        planningFailed={planningFailed}
+                        feature={feature}
+                        version={version}
+                        historical={
+                          acceptance.kind === 'ready' && acceptance.source === 'committed'
+                        }
+                        onVersion={(next, id) => {
+                          setFocus(id)
+                          openVersionOverview({
+                            repoId,
+                            hostId,
+                            version: next,
+                            milestoneOrigin: options.milestoneOrigin
+                          })
+                        }}
+                      />
+                    </div>
+                  ))}
+                  {features.loading && <p className="bwo-muted">正在读取特性与关联成果…</p>}
+                </>
+              )
+            }
+          : undefined
+      }
+      featureProblems={
+        <>
+          {sdlcEnabled && features.problems.length > 0 && (
+            <details className="bwo-muted">
+              <summary>部分任务或特性来源未读取（{features.problems.length}）</summary>
+              {features.problems.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </details>
+          )}
+          {sdlcEnabled && features.stale && features.readAt && (
+            <p className="bwo-muted">
+              特性来源刷新失败，保留上次快照：{timeLabel(features.readAt)}
+            </p>
+          )}
+        </>
+      }
+      productivity={
+        aiEnabled && (
+          <WorkflowProductivity
+            catalog={catalog}
+            plan={projectedPlan}
+            version={version}
+            revision={plan.kind === 'ready' ? (plan.sourceCommit ?? plan.revision) : undefined}
+            planState={plan.kind}
+          />
+        )
+      }
+    />
+  )
+}
+
+function overviewProblems(materials: VersionOverviewMaterials) {
+  const { plan, acceptance } = materials
+  const materialErrors = [
+    ...new Set([
+      ...(materials.problems ?? []),
+      ...[plan, acceptance].flatMap((doc) => (doc.kind === 'error' ? [doc.message] : []))
+    ])
+  ]
+
+  return materialErrors
+}
+
+export function VersionOverviewContent({
+  version,
+  projectName,
+  materials,
+  workflow,
+  tasks,
+  refresh,
+  sourceLabel,
+  planUnstarted,
+  versionMissing,
+  membership,
+  taskReads,
+  loading,
+  goalContent,
+  featureProblems,
+  productivity,
+  managed,
+  children
+}: {
+  version: string
+  projectName: string
+  materials: VersionOverviewMaterials
+  workflow: (kind: 'plan' | 'acceptance') => void
+  tasks: (goal?: { goalId: string; label: string; references: PlanningMaterial['tasks'] }) => void
+  refresh: () => void
+  sourceLabel?: string
+  planUnstarted?: boolean
+  versionMissing?: boolean
+  membership: { references: PlanningMaterial['tasks'] | null; busy: boolean; error: string | null }
+  taskReads: { reads: CycleTaskRead[] | null; busy: boolean; error: string | null }
+  loading?: boolean
+  goalContent?: (goal: PlanningMaterial['goals'][number]) => ReactNode
+  featureProblems?: ReactNode
+  productivity?: ReactNode
+  managed?: {
+    view: 'version' | 'plan' | 'acceptance' | 'tasks'
+    openProject: () => void
+    openVersion: () => void
+    actions?: ReactNode
+    priorPlan?: boolean
+  }
+  children?: ReactNode
+}) {
+  const heading = managed
+    ? { version: '总览', plan: '计划', acceptance: '验收', tasks: '任务' }[managed.view]
+    : '总览'
+  const { plan, acceptance } = materials
+  const planDocument = plan.kind === 'ready' ? plan.document : null
+  const acceptanceDocument = acceptance.kind === 'ready' ? acceptance.document : null
+  const materialErrors = overviewProblems(materials)
+  const taskReadAt = taskReads.reads
+    ?.map((read) => (read.kind === 'ready' ? read.task.readAt : read.readAt))
+    .filter((at) => validTime(at))
+    .sort()[0]
+
   const status =
     materialErrors.length > 0
       ? '状态未知'
@@ -208,20 +386,34 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
             : plan.kind === 'ready' && plan.source === 'draft'
               ? '计划草稿'
               : '版本中'
-  const refresh = () => {
-    void membership.refresh().then(() => taskReads.refresh())
-    setRefreshToken((n) => n + 1)
-    catalog.reload()
-  }
+
   return (
     <main className="bwo-page scrollbar-sleek">
       <div className="mb-6 text-xs text-muted-foreground">
-        {projectName} <span className="mx-2">›</span> {version} <span className="mx-2">›</span> 总览
+        {managed ? (
+          <button className="bwo-link" onClick={managed.openProject}>
+            {projectName}
+          </button>
+        ) : (
+          projectName
+        )}{' '}
+        <span className="mx-2">›</span>{' '}
+        {managed && managed.view !== 'version' ? (
+          <button className="bwo-link" onClick={managed.openVersion}>
+            {version}
+          </button>
+        ) : (
+          version
+        )}{' '}
+        <span className="mx-2">›</span> {heading}
       </div>
       <header className="bwo-header">
-        <h1>{version} 版本总览</h1>
+        <h1>
+          {version} 版本{heading}
+        </h1>
         <span className="bwo-badge">{status}</span>
         <div className="ml-auto flex gap-1">
+          {managed?.actions}
           {[
             { label: '版本计划', Icon: CalendarDays, action: () => workflow('plan') },
             { label: '版本任务', Icon: ListTodo, action: () => tasks() },
@@ -231,12 +423,7 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
               Icon: RefreshCw,
               action: refresh,
               target: 'workbench-version-overview-refresh',
-              busy:
-                features.loading ||
-                membership.busy ||
-                taskReads.busy ||
-                catalog.loading ||
-                materials.refreshing
+              busy: loading || membership.busy || taskReads.busy || materials.refreshing
             }
           ].map(({ label, Icon, action, busy, target }) => (
             <Tooltip key={label}>
@@ -257,7 +444,7 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
         </div>
         <WorkbenchVersionResultHelp
           screen="workbench-version-overview"
-          enabled={plan.kind !== 'loading' && acceptance.kind !== 'loading'}
+          enabled={heading === '总览' && plan.kind !== 'loading' && acceptance.kind !== 'loading'}
         />
       </header>
       <div className="bwo-meta">
@@ -271,8 +458,8 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
             )
           ].join('、') || '未记录'}
         </span>
-        <WorkflowProgress kind="plan" materials={materials} />
-        <WorkflowProgress kind="acceptance" materials={materials} />
+        <WorkflowProgress kind="plan" materials={materials} managed={!!managed} />
+        <WorkflowProgress kind="acceptance" materials={materials} managed={!!managed} />
       </div>
       {materialErrors.length > 0 && (
         <div className="mb-4 text-sm text-destructive" role="status">
@@ -290,156 +477,105 @@ export function VersionOverviewPage({ options }: { options: VersionOverviewOptio
           正在读取版本材料…
         </p>
       )}
-      {versionMissing && (
-        <div className="bwo-empty">
-          <h2>{sourceLabel}未同步该版本</h2>
-          <p className="bwo-muted">
-            {sourceLabel}已登记该项目，但没有这个版本的工作区或材料；不会改用其他主机的结果。
-          </p>
-        </div>
+      {managed?.priorPlan && (
+        <p className="vc-notice">此处按验收时的计划展示，打开版本计划可查看最新归档。</p>
       )}
-      {planUnstarted && !versionMissing && (
-        <div className="bwo-empty">
-          <h2>先明确这一版要交付什么</h2>
-          <Button onClick={() => workflow('plan')}>开始制定版本计划</Button>
-        </div>
-      )}
-      {planDocument?.goals.map((goal, index) => {
-        const references =
-          membership.references?.filter((task) => task.goalId === goal.goalId) ?? []
-        const grouped = features.features.filter((feature) =>
-          feature.members.some((member) => member.reference.goalId === goal.goalId)
-        )
-        const result = acceptanceDocument?.results.find((row) => row.goalId === goal.goalId)
-        return (
-          <section key={goal.goalId} className="bwo-goal">
-            <div className="bwo-goal-heading">
-              <span className="bwo-muted">{goalOrdinal(index)}</span>
-              <h2>{goal.title}</h2>
-              <div className="bwo-goal-meta">
-                <span>负责人 · {goal.owner || '未记录'}</span>
-                <button
-                  className="bwo-link"
-                  disabled={!membership.references}
-                  onClick={() =>
-                    tasks({
-                      goalId: goal.goalId,
-                      label: `${goalOrdinal(index)} · ${goal.title}`,
-                      references
-                    })
-                  }
-                >
-                  {membership.references ? (
-                    <>
-                      目标任务 · {references.length} 项 ·{' '}
-                      {unfinishedTaskLabel(references, taskReads.reads)} ↗
-                    </>
-                  ) : (
-                    '目标任务 · 未知'
-                  )}
-                </button>
-              </div>
-              <button
-                className="bwo-badge"
-                data-contextual-tour-target={
-                  index === 0 ? 'workbench-version-overview-decision' : undefined
-                }
-                onClick={() => workflow('acceptance')}
-                title={result?.decision?.reason ?? result?.note ?? '打开本版验收记录'}
-              >
-                {result?.decision
-                  ? DECISION_LABELS[result.decision.outcome]
-                  : acceptance.kind === 'error'
-                    ? '验收未知'
-                    : '未记录验收'}{' '}
-                ↗
-              </button>
+      {children ?? (
+        <>
+          {versionMissing && (
+            <div className="bwo-empty">
+              <h2>{sourceLabel}未同步该版本</h2>
+              <p className="bwo-muted">
+                {sourceLabel}已登记该项目，但没有这个版本的工作区或材料；不会改用其他主机的结果。
+              </p>
             </div>
-            {sdlcEnabled &&
-              grouped.map((feature) => (
-                <div
-                  key={taskKey(feature.root.reference)}
-                  ref={(node) => {
-                    if (node && focus === feature.root.url) {
-                      node.scrollIntoView({ block: 'center' })
-                      setFocus(null)
+          )}
+          {planUnstarted && !versionMissing && (
+            <div className="bwo-empty">
+              <h2>先明确这一版要交付什么</h2>
+              <Button onClick={() => workflow('plan')}>开始制定版本计划</Button>
+            </div>
+          )}
+          {planDocument?.goals.map((goal, index) => {
+            const references =
+              membership.references?.filter((task) => task.goalId === goal.goalId) ?? []
+            const result = acceptanceDocument?.results.find((row) => row.goalId === goal.goalId)
+            return (
+              <section key={goal.goalId} className="bwo-goal">
+                <div className="bwo-goal-heading">
+                  <span className="bwo-muted">{goalOrdinal(index)}</span>
+                  <h2>{goal.title}</h2>
+                  <div className="bwo-goal-meta">
+                    <span>负责人 · {goal.owner || '未记录'}</span>
+                    <button
+                      className="bwo-link"
+                      disabled={!membership.references}
+                      onClick={() =>
+                        tasks({
+                          goalId: goal.goalId,
+                          label: `${goalOrdinal(index)} · ${goal.title}`,
+                          references
+                        })
+                      }
+                    >
+                      {membership.references ? (
+                        <>
+                          目标任务 · {references.length} 项 ·{' '}
+                          {unfinishedTaskLabel(references, taskReads.reads)} ↗
+                        </>
+                      ) : (
+                        '目标任务 · 未知'
+                      )}
+                    </button>
+                  </div>
+                  <button
+                    className="bwo-badge"
+                    data-contextual-tour-target={
+                      index === 0 ? 'workbench-version-overview-decision' : undefined
                     }
-                  }}
-                >
-                  <FeatureCard
-                    plannedHours={milestoneStageHours(
-                      milestoneSource.formal?.problems.length
-                        ? undefined
-                        : milestoneSource.formal?.material,
-                      milestoneFacts,
-                      feature
-                    )}
-                    planningFailed={planningFailed}
-                    feature={feature}
-                    version={version}
-                    historical={acceptance.kind === 'ready' && acceptance.source === 'committed'}
-                    onVersion={(next, id) => {
-                      setFocus(id)
-                      openVersionOverview({
-                        repoId,
-                        hostId,
-                        version: next,
-                        milestoneOrigin: options.milestoneOrigin
-                      })
-                    }}
-                  />
+                    onClick={() => workflow('acceptance')}
+                    title={result?.decision?.reason ?? result?.note ?? '打开本版验收记录'}
+                  >
+                    {result?.decision
+                      ? DECISION_LABELS[result.decision.outcome]
+                      : acceptance.kind === 'error'
+                        ? '验收未知'
+                        : '未记录验收'}{' '}
+                    ↗
+                  </button>
                 </div>
-              ))}
-            {sdlcEnabled && features.loading && (
-              <p className="bwo-muted">正在读取特性与关联成果…</p>
-            )}
-          </section>
-        )
-      })}
-      {membership.references?.some((task) => !task.goalId) && (
-        <p className="bwo-muted py-4">
-          未关联目标 · {membership.references.filter((task) => !task.goalId).length} 项{' '}
-          <button className="bwo-link" onClick={() => tasks()}>
-            查看版本任务 ↗
-          </button>
-        </p>
-      )}
-      {sdlcEnabled && features.problems.length > 0 && (
-        <details className="bwo-muted">
-          <summary>部分任务或特性来源未读取（{features.problems.length}）</summary>
-          {features.problems.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
-        </details>
-      )}
-      {sdlcEnabled && features.stale && features.readAt && (
-        <p className="bwo-muted">特性来源刷新失败，保留上次快照：{timeLabel(features.readAt)}</p>
-      )}
-      {(membership.error || taskReads.error) && (
-        <ErrorDetails
-          className="bwo-muted"
-          summary="版本任务读取失败 · 查看详情"
-          detail={membership.error ?? taskReads.error}
-        />
-      )}
-      {Boolean(membership.references?.length) && (
-        <p className="bwo-muted">
-          未完成数按当前任务状态统计，目标是否达成以人工验收为准。
-          {taskReads.busy
-            ? ' 正在读取任务状态…'
-            : taskReadAt && (
-                <span title="北京时间 UTC+08:00"> · 读取于 {timeLabel(taskReadAt)}</span>
-              )}
-        </p>
-      )}
-      {aiEnabled && (
-        <WorkflowProductivity
-          catalog={catalog}
-          plan={projectedPlan}
-          version={version}
-          revision={plan.kind === 'ready' ? (plan.sourceCommit ?? plan.revision) : undefined}
-          planState={plan.kind}
-        />
+                {goalContent?.(goal)}
+              </section>
+            )
+          })}
+          {membership.references?.some((task) => !task.goalId) && (
+            <p className="bwo-muted py-4">
+              未关联目标 · {membership.references.filter((task) => !task.goalId).length} 项{' '}
+              <button className="bwo-link" onClick={() => tasks()}>
+                查看版本任务 ↗
+              </button>
+            </p>
+          )}
+          {featureProblems}
+          {(membership.error || taskReads.error) && (
+            <ErrorDetails
+              className="bwo-muted"
+              summary="版本任务读取失败 · 查看详情"
+              detail={membership.error ?? taskReads.error}
+            />
+          )}
+          {Boolean(membership.references?.length) && (
+            <p className="bwo-muted">
+              未完成数按当前任务状态统计，目标是否达成以人工验收为准。
+              {taskReads.busy
+                ? ' 正在读取任务状态…'
+                : taskReadAt && (
+                    <span title="北京时间 UTC+08:00"> · 读取于 {timeLabel(taskReadAt)}</span>
+                  )}
+            </p>
+          )}
+          {productivity}
+        </>
       )}
     </main>
   )

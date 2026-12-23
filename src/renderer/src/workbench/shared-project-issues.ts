@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { parseCodeHubRemote } from '../../../shared/codehub'
@@ -7,9 +8,62 @@ import {
   type VersionTaskSnapshot
 } from '../../../shared/workbench/version-material'
 import type { CycleTaskSnapshot } from './version-cycle/ports'
-import { projectExecutionRepos, sharedProjectVersions } from './shared-project-versions'
+import {
+  projectExecutionRepos,
+  sharedProjectVersions,
+  useSharedProjectVersions
+} from './shared-project-versions'
 
 export type ProjectIssueList = { issues: CycleTaskSnapshot[]; failures: string[] }
+
+export function useSharedProjectIssues(
+  projectId: string,
+  version: string | undefined,
+  refresh = 0
+) {
+  const project = useSharedProjectVersions().find((row) => row.id === projectId)
+  const plan = project?.plans.find((row) => row.version === version)
+  const [read, setRead] = useState<{ key: string; list: ProjectIssueList }>()
+  const key =
+    plan &&
+    JSON.stringify([
+      projectId,
+      project?.associationKey,
+      project?.revision,
+      project?.links,
+      plan.cycleId,
+      version,
+      refresh
+    ])
+  useEffect(() => {
+    if (!key || !version) {
+      return
+    }
+    let active = true
+    void readProjectIssues(projectId, version).then(
+      (list) => {
+        if (active) {
+          setRead({ key, list })
+        }
+      },
+      (cause) => {
+        if (active) {
+          setRead({
+            key,
+            list: {
+              issues: [],
+              failures: [cause instanceof Error ? cause.message : '读取任务失败']
+            }
+          })
+        }
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [projectId, version, key])
+  return key && read?.key === key ? read.list : undefined
+}
 
 const pending = new Map<string, Promise<ProjectIssueList>>()
 export function readProjectIssues(projectId: string, version: string) {
@@ -32,10 +86,11 @@ export function readProjectIssues(projectId: string, version: string) {
 export async function queryIssues(
   projectId: string,
   version: string,
-  target?: { repository: string; repoId: string }
+  target?: { repository: string; repoId: string },
+  draft?: { cycleId?: string; goals: readonly { goalId: string }[] }
 ): Promise<ProjectIssueList> {
   const project = sharedProjectVersions(projectId)
-  const plan = project?.plans.find((row) => row.version === version)
+  const plan = draft ?? project?.plans.find((row) => row.version === version)
   if (!project || !plan) {
     throw new Error('项目版本不可用，请刷新项目。')
   }

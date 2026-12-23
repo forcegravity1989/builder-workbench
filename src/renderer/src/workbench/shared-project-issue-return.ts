@@ -5,18 +5,101 @@ import type { CycleTaskSnapshot } from './version-cycle/ports'
 import { getRepoTaskSourceContext, getTaskPageGitHubItemSource } from './task-source-context'
 import { openIssueWorkspaceOrStart } from './issue-start-action'
 import { queryIssues } from './shared-project-issues'
+import { openManagedProject } from './project-destination'
+import { nativeTaskPortDeps } from './native-task-port'
+import { openTaskDetail } from './task-port'
+import { notifyWorkbenchError } from './error-feedback'
 import {
   initialProjectLinks,
   pendingProjectIssue,
   projectExecutionRepos,
   setPendingProjectIssue,
+  type SharedProjectVersions,
   sharedProjectVersions
 } from './shared-project-versions'
+
+export async function openManagedIssueDetail(
+  task: CycleTaskSnapshot,
+  current: () => SharedProjectVersions
+) {
+  try {
+    const resolve = () =>
+      projectExecutionRepos(current(), useAppStore.getState().repos).find(
+        (row) => projectRepositoryKey(row) === task.reference.repository
+      )
+    const repo = resolve()
+    if (!repo) {
+      if (!/^https?:\/\//i.test(task.url)) {
+        throw new Error('无法确认任务地址。')
+      }
+      await window.api.shell.openUrl(task.url)
+      return
+    }
+    const deps = nativeTaskPortDeps()
+    await openTaskDetail(
+      {
+        ...deps,
+        repos: () => [repo],
+        openTaskPage: (page, options) => {
+          if (resolve()?.id !== repo.id) {
+            throw new Error('关联代码仓已变化。')
+          }
+          deps.openTaskPage(page, options)
+        }
+      },
+      task,
+      { hostId: 'local', repoId: repo.id }
+    )
+  } catch (cause) {
+    notifyWorkbenchError('无法打开任务', cause, '请刷新项目后重试。')
+  }
+}
 
 export function cancelProjectIssue(projectId: string) {
   if (pendingProjectIssue?.projectId === projectId) {
     setPendingProjectIssue(null)
   }
+}
+
+export function startOrLinkProjectIssue(
+  source: { id: string; associationKey: string; revision: string | null },
+  version: string | null,
+  task: CycleTaskSnapshot
+) {
+  const project = sharedProjectVersions(source.id)
+  if (
+    !project ||
+    project.revision !== source.revision ||
+    project.associationKey !== source.associationKey
+  ) {
+    toast.error('项目版本已变化，请刷新后重试。')
+    return
+  }
+  const plan = project.plans.find((item) => item.version === version)
+  const { repository, goalId } = task.reference
+  if (!plan || (goalId && !plan.goals.some((goal) => goal.goalId === goalId))) {
+    toast.info('请先归档本版计划和目标，再从任务开工。')
+    return
+  }
+  const repo = projectExecutionRepos(project, useAppStore.getState().repos).find(
+    (item) => projectRepositoryKey(item) === repository
+  )
+  if (!repo) {
+    setPendingProjectIssue({
+      projectId: project.id,
+      repository,
+      iid: task.iid,
+      goalId,
+      version: plan.version,
+      cycleId: plan.cycleId,
+      associationKey: project.associationKey,
+      revision: project.revision
+    })
+    openManagedProject(project.id, 'link', undefined, repository)
+    return
+  }
+  cancelProjectIssue(project.id)
+  startProjectIssue(project.id, plan, task, repo.id, () => {})
 }
 
 export function startProjectIssue(

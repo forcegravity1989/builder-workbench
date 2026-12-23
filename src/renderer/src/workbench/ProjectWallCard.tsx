@@ -22,7 +22,7 @@ import { getRepoExecutionHostId } from '../../../shared/execution-host/execution
 import { WorkbenchIconButton } from './WorkbenchIconButton'
 import { WallSourceAvatarGroup } from './WallSourceAvatarGroup'
 import type { ProjectCharter } from './project-charter'
-import type { WallCardReadings } from './wall-card-readings'
+import type { WallCardDisplay, WallCardReadings } from './wall-card-readings'
 import type { VersionWorkflowProgress } from './version-workflow-progress'
 import type { WallProject, WallRepoSlot } from './workbench-wall-projects'
 
@@ -42,6 +42,14 @@ export type WallCardView = {
   readings: WallCardReadings
   hostTags: CardHostTag[]
   primaryRepo: Repo
+}
+
+// Team members can read a project before they have any checkout. Only
+// native cards require a primary repo and a host-specific version catalog.
+type DisplayCard = Pick<WallCardView, 'displayName' | 'charter' | 'ownerAvatar' | 'hostTags'> & {
+  project: Pick<WallProject, 'key' | 'rows' | 'repoIds' | 'group' | 'slots'>
+  readings: WallCardDisplay
+  primaryRepo?: Repo
 }
 function OwnerAvatar({ avatar }: { avatar?: string }) {
   const [failedUrl, setFailedUrl] = useState<string | undefined>()
@@ -73,25 +81,33 @@ export function ProjectWallCard({
   onStage,
   onClone,
   nativeMenu,
+  managed,
   revealMembers,
   onMembersRevealed,
   repoMenu
 }: {
-  card: WallCardView
+  card: DisplayCard
+  managed?: {
+    menu: ReactNode
+    identity: ReactNode
+    canConfigure: boolean
+    retry?: () => void
+  }
   mode?: WallCardMode
   switching: boolean
   configured: boolean
   onOpen(repo?: Repo, filterRepoIds?: readonly string[]): void
   onOverview(): void
-  onClone(slot: WallRepoSlot): void
+  onClone?(slot: WallRepoSlot): void
   onConfigure(trigger: HTMLButtonElement): void
   onStage(stage: 'plan' | 'tasks' | 'acceptance'): void
   nativeMenu: ReactNode
   revealMembers?: object
   onMembersRevealed?: () => void
-  repoMenu(repo: Repo): ReactNode
+  repoMenu?(repo: Repo): ReactNode
 }) {
   const { readings, project, primaryRepo } = card
+  const folder = !managed && primaryRepo?.kind === 'folder'
   const membersTrigger = useRef<HTMLButtonElement>(null)
   const [membersOpen, setMembersOpen] = useState(false)
   useEffect(() => {
@@ -108,7 +124,15 @@ export function ProjectWallCard({
         ? readings.version
         : undefined
   const versionStatus =
-    readings.kind === 'loading' ? '正在读取版本…' : readings.kind === 'unknown' ? '无' : null
+    readings.kind === 'loading'
+      ? '正在读取版本…'
+      : readings.kind === 'unknown'
+        ? managed
+          ? '暂不可读'
+          : '无'
+        : readings.kind === 'empty' && managed
+          ? '尚无正式版本'
+          : null
   const goals = readings.kind === 'version' ? readings.goals : []
   const brief = !goals.length ? card.charter?.brief?.trim() : undefined
   const openRepository = (slot: WallRepoSlot) => {
@@ -122,7 +146,7 @@ export function ProjectWallCard({
     <article
       className={`pcard${configured ? ' is-configured' : ''}`}
       data-card-mode={mode}
-      data-workbench-project-id={primaryRepo.id}
+      data-workbench-project-id={primaryRepo?.id ?? project.key}
       data-workbench-project-key={project.key}
     >
       <div className="pcard-top">
@@ -131,7 +155,12 @@ export function ProjectWallCard({
           className="pcard-name"
           data-contextual-tour-target="workbench-wall-project"
           title={card.displayName}
-          disabled={switching}
+          disabled={
+            switching ||
+            (!!managed &&
+              !primaryRepo &&
+              (readings.kind === 'loading' || readings.kind === 'unknown'))
+          }
           onClick={() => onOpen(undefined, project.repoIds)}
         >
           {card.displayName}
@@ -139,9 +168,14 @@ export function ProjectWallCard({
         <div className="pcard-actions">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <WorkbenchIconButton label="代码仓操作" icon={FolderGit2} />
+              <WorkbenchIconButton
+                label="代码仓操作"
+                icon={FolderGit2}
+                disabled={!project.slots.length && !managed?.menu}
+              />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {managed?.menu}
               {project.slots.map((slot) => (
                 <div key={`${getRepoExecutionHostId(slot.repo)}:${slot.repoId}`}>
                   {project.slots.length > 1 && <span className="pcard-menu-repo">{slot.name}</span>}
@@ -152,21 +186,23 @@ export function ProjectWallCard({
                     <ExternalLink />
                     {slot.repo.kind === 'folder' ? '打开文件夹' : '打开代码仓'}
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={!slot.remoteUrl || slot.hostIds.includes('local')}
-                    onSelect={() => onClone(slot)}
-                  >
-                    <Download />
-                    克隆到本机
-                  </DropdownMenuItem>
+                  {!managed && (
+                    <DropdownMenuItem
+                      disabled={!slot.remoteUrl || slot.hostIds.includes('local')}
+                      onSelect={() => onClone?.(slot)}
+                    >
+                      <Download />
+                      克隆到本机
+                    </DropdownMenuItem>
+                  )}
                 </div>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
           <WorkbenchIconButton
-            label={primaryRepo.kind === 'folder' ? '项目总览（普通文件夹不可用）' : '项目总览'}
+            label={folder ? '项目总览（普通文件夹不可用）' : '项目总览'}
             icon={LayoutDashboard}
-            disabled={primaryRepo.kind === 'folder'}
+            disabled={folder}
             onClick={onOverview}
             data-workbench-open-overview
             data-contextual-tour-target="workbench-wall-overview"
@@ -175,6 +211,7 @@ export function ProjectWallCard({
             label="项目设置与项目信息"
             icon={switching ? LoaderCircle : FilePenLine}
             aria-pressed={configured}
+            disabled={managed && !managed.canConfigure}
             onClick={(event) => onConfigure(event.currentTarget)}
             data-workbench-edit-charter
           />
@@ -210,6 +247,7 @@ export function ProjectWallCard({
               onOpen(project.rows.find((row) => getRepoExecutionHostId(row) === tag.hostId))
           }))}
         />
+        {managed?.identity}
         {project.group && (
           <Popover
             open={membersOpen || Boolean(revealMembers)}
@@ -245,7 +283,7 @@ export function ProjectWallCard({
                   <button type="button" onClick={() => onOpen(member.repo)}>
                     {member.name}
                   </button>
-                  {repoMenu(member.repo)}
+                  {repoMenu?.(member.repo)}
                 </div>
               ))}
             </PopoverContent>
@@ -267,14 +305,24 @@ export function ProjectWallCard({
             {versionStatus}
           </span>
         )}
+        {managed?.retry && (
+          <button type="button" className="pcard-members" onClick={managed.retry}>
+            重试
+          </button>
+        )}
         {(readings.kind === 'unknown' ||
           (readings.kind === 'version' &&
-            (workflowProblem(readings.plan) || workflowProblem(readings.acceptance)))) && (
+            (readings.taskProblem ||
+              workflowProblem(readings.plan) ||
+              workflowProblem(readings.acceptance)))) && (
           <Popover>
             <PopoverTrigger asChild>
               <WorkbenchIconButton label="查看读取问题" icon={AlertCircle} />
             </PopoverTrigger>
             <PopoverContent className="w-80 max-w-[calc(100vw-32px)] p-3" align="end">
+              {readings.kind === 'version' && readings.taskProblem && (
+                <ErrorDetails summary="任务读取详情" detail={readings.taskProblem} />
+              )}
               {readings.kind === 'unknown' ? (
                 <ErrorDetails summary="版本读取详情" detail={readings.reason} />
               ) : readings.kind === 'version' ? (
@@ -352,7 +400,9 @@ export function ProjectWallCard({
             <strong>
               {readings.kind === 'version' && readings.tasks
                 ? `${readings.tasks.closed} / ${readings.tasks.total}`
-                : '—'}
+                : readings.kind === 'version' && readings.taskProblem
+                  ? '未知'
+                  : '—'}
             </strong>
           </button>
           <button

@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import { ArrowDownToLine, GitBranch, MessageSquare, MessageSquarePlus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BoardActionButton } from '../board-ui'
@@ -41,6 +42,7 @@ export function PlanningHeader({
   annotateEntry?: ReactNode
   helpEntry?: ReactNode
 }) {
+  const managed = useManagedProject()
   return (
     <header className="vp-header">
       <div>
@@ -72,9 +74,11 @@ export function PlanningHeader({
           </BoardActionButton>
           {annotateEntry}
           <BoardActionButton disabled={disabled} onClick={onRefresh}>
-            <ArrowDownToLine size={13} aria-hidden="true" /> 更新代码
+            <ArrowDownToLine size={13} aria-hidden="true" /> {managed ? '刷新资料' : '更新代码'}
           </BoardActionButton>
-          <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          {!managed && (
+            <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          )}
         </div>
         {helpEntry}
       </div>

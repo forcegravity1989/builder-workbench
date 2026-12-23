@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -53,6 +54,7 @@ export function AcceptancePrepareSection({
   sectionRef: Ref<HTMLElement>
   reviewMode?: boolean
 }) {
+  const managed = useManagedProject()
   const reviewDiff = useAcceptanceReviewDiff()
   const [packageOpen, setPackageOpen] = useState(false)
   const [latest, setLatest] = useState<PackageLatest | null>(null)
@@ -82,7 +84,7 @@ export function AcceptancePrepareSection({
                     ? '已登记包'
                     : '未登记包'
                 }`
-              : reviewMode && document?.planRef
+              : (managed || reviewMode) && document?.planRef
                 ? `计划依据 ${document.planRef.version}${
                     document.planRef.kind === 'committed'
                       ? ` @ ${document.planRef.sourceCommit.slice(0, 7)}`
@@ -93,7 +95,7 @@ export function AcceptancePrepareSection({
         </h2>
       </div>
 
-      {!reviewMode && (
+      {!managed && !reviewMode && (
         <div className="acc-package-block">
           <button
             type="button"
@@ -137,12 +139,13 @@ export function AcceptancePrepareSection({
             </span>
           ) : (
             <span className="acc-muted">
-              {reviewMode ? '未记录' : '未部署 · 点「部署」注入请求'}
+              {managed || reviewMode ? '未记录' : '未部署 · 点「部署」注入请求'}
             </span>
           )}
           <ReviewDiffBadge status={reviewDiff?.diff.demoEnv.status} />
           <ReviewFieldDelta field={reviewDiff?.diff.demoEnv} label="原演示环境" />
-          {!reviewMode &&
+          {!managed &&
+            !reviewMode &&
             onSendAction(
               '下载最新安装包，按项目自有部署入口部署启动，完成后给出本次演示环境',
               '部署请求',

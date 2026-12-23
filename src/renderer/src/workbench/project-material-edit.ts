@@ -13,6 +13,7 @@ import {
 import {
   MILESTONES_PATH,
   MilestoneMaterialSchema,
+  MilestoneWorkingMaterialSchema,
   emptyMilestones,
   type MilestoneMaterial
 } from '../../../shared/workbench/project-milestones'
@@ -119,19 +120,25 @@ export async function prepareEdit(
       ...state,
       content: {
         kind: 'milestones',
-        value: raw ? MilestoneMaterialSchema.parse(JSON.parse(raw)) : emptyMilestones()
+        value: raw ? MilestoneWorkingMaterialSchema.parse(JSON.parse(raw)) : emptyMilestones()
       }
     }
   }
   const plan = data.plans.find((row) => row.version === version)
   if (workflow === 'plan') {
+    const scheduled = data.files[MILESTONES_PATH]
+      ? MilestoneMaterialSchema.parse(JSON.parse(data.files[MILESTONES_PATH])).versionPlans?.find(
+          (row) => row.version === version
+        )
+      : undefined
     const value = PlanningMaterialSchema.parse(
       raw
         ? JSON.parse(raw)
         : {
             schema_version: 3,
             version,
-            cycleId: crypto.randomUUID(),
+            cycleId: scheduled?.cycleId ?? crypto.randomUUID(),
+            timeWindow: scheduled?.timeWindow,
             summary: { progress: '', risks: '' },
             goals: [{ goalId: 'G1', title: '', metricTargets: [] }],
             tasks: []
@@ -185,11 +192,13 @@ export async function serializeEdit(edit: Editing, id: string, archive: boolean)
   }
   if (content.kind === 'milestones') {
     if (
+      archive &&
       content.value.milestones.some((node) => !node.outcome.trim() || (!node.month && !node.date))
     ) {
       throw new Error('请填写日期和里程碑成果。')
     }
-    return `${JSON.stringify(MilestoneMaterialSchema.parse(content.value), null, 2)}\n`
+    const schema = archive ? MilestoneMaterialSchema : MilestoneWorkingMaterialSchema
+    return `${JSON.stringify(schema.parse(content.value), null, 2)}\n`
   }
   if (content.kind === 'plan') {
     if (

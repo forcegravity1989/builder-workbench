@@ -7,6 +7,28 @@ import { getRepoExecutionHostId } from '../../../shared/execution-host/execution
 import { worktreeMatchesHost } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import { closeProjectPage } from './project-page-state'
 
+// Use the same host-qualified visit order as the workspace picker without
+// fetching every linked checkout. Only the selected repo needs a fresh read.
+export function recentProjectRepo(repos: readonly Repo[]): Repo | undefined {
+  const state = useAppStore.getState()
+  const trees = selectWorktreesByRepo(state)
+  let selected = repos[0]
+  let latest = 0
+  for (const repo of repos) {
+    for (const tree of trees[repo.id] ?? []) {
+      if (tree.isArchived || !worktreeMatchesHost(tree, getRepoExecutionHostId(repo))) {
+        continue
+      }
+      const visited = getWorktreeVisitTimestamp(state.lastVisitedAtByWorktreeId, tree)
+      if (visited && visited > latest) {
+        selected = repo
+        latest = visited
+      }
+    }
+  }
+  return selected
+}
+
 export async function continueProjectWork(
   repo: Repo,
   filterRepoIds?: readonly string[]

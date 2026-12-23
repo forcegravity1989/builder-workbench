@@ -1,368 +1,202 @@
-import { cancelProjectIssue } from './shared-project-issue-return'
-import { SharedProjectTasks } from './SharedProjectTasks'
-import type { Repo } from '../../../shared/repository/repo-types'
-import { useEffect, useState, type ReactNode } from 'react'
-import { Copy, FolderGit2 } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
+import { Copy, FolderSync, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store'
-import { SharedProjectDetail } from './SharedProjectDetail'
-import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
-import {
-  nativeProjectManifest,
-  projectRepositoryKey,
-  projectPrefix
-} from '../../../shared/workbench/team-project'
-import { decode, localRecord, type Loaded } from './shared-project-data'
-import {
-  projectRegistrations,
-  initialProjectLinks,
-  forgetSharedProjectVersions,
-  publishSharedProjectVersions,
-  useProjectLinkRequest,
-  clearProjectLinkRequest
-} from './shared-project-versions'
-import { WorkbenchIconButton } from './WorkbenchIconButton'
-import { continueProjectWork } from './continue-project-work'
-import { notifyWorkbenchError } from './error-feedback'
-import type { WallCardMode } from './ProjectWallCard'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { projectPrefix } from '../../../shared/workbench/team-project'
+import { cancelProjectIssue } from './shared-project-issue-return'
+import { clearProjectLinkRequest, useProjectLinkRequest } from './shared-project-versions'
+import { useSharedProjectIssues } from './shared-project-issues'
+import { useManagedProject } from './use-managed-project'
+import { openManagedProject } from './project-destination'
+import { recentProjectRepo } from './continue-project-work'
+import { ProjectWallCard, type WallCardMode } from './ProjectWallCard'
+import type { WallReadStatus } from './LiveProjectWallCard'
+import type { TeamMemberAvatars } from './use-team-member-avatars'
+import type { WallCardDisplay } from './wall-card-readings'
+import { toSlotFromRows } from './workbench-wall-projects'
 
 export function SharedProjectCard({
   id,
-  embedded,
   name,
   mode,
   refresh,
-  anchor,
   menu,
   linkKey,
-  localManifest,
-  updateLinks
+  updateLinks,
+  avatars,
+  leave,
+  onReadStatus,
+  onContinue,
+  switching
 }: {
-  embedded?: boolean
-  localManifest?: string
-  linkKey?: string
-  updateLinks?: (key: string, ids: string[] | null) => void
   id: string
   name: string
   mode: WallCardMode
   refresh: number
-  anchor?: Repo
   menu?: ReactNode
+  linkKey?: string
+  updateLinks: (key: string, ids: string[] | null) => void
+  avatars: TeamMemberAvatars
+  leave(action: () => void): void
+  onReadStatus(key: string, status: WallReadStatus | null): void
+  onContinue(key: string, repo: Repo, ids: readonly string[]): void
+  switching: string | null
 }) {
-  const [data, setData] = useState<Loaded | null>(null)
-  const repos = useAppStore((state) => state.repos)
-  const [linksRevision, bumpLinks] = useState(0)
-  const linked = data
-    ? initialProjectLinks(
-        data.project.associationKey,
-        data.project.canWrite ? anchor?.id : undefined,
-        data.manifest.repositories,
-        repos
-      )
-    : {}
-  const linkedRepos = repos.filter((repo) => {
-    const remote = projectRepositoryKey(repo)
-    return (
-      remote &&
-      repo.kind !== 'folder' &&
-      getRepoExecutionHostId(repo) === 'local' &&
-      data?.manifest.repositories.includes(remote) &&
-      linked[remote] === repo.id
-    )
-  })
-  const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
-  const current =
-    anchor && data?.project.canWrite && nativeProjectManifest(anchor, repos, projects, setups)
-  const verified = Boolean(
-    current && data?.manifest.repositories.every((key) => current.repositories.includes(key))
+  const { data, owner, current, anchor, linkedRepos, failed, reload } = useManagedProject(
+    id,
+    refresh
   )
-  const owner = verified ? anchor?.id : undefined
-  useEffect(() => {
-    if (!data) {
-      return
-    }
-    const registered = projectRegistrations().byId.get(id)
-    const repo =
-      registered && data.project.canWrite
-        ? repos.find((row) => row.id === registered && getRepoExecutionHostId(row) === 'local')
-        : undefined
-    const manifest = repo && nativeProjectManifest(repo, repos, projects, setups)
-    const catalogOwner =
-      owner ??
-      (manifest && data.manifest.repositories.every((item) => manifest.repositories.includes(item))
-        ? registered
-        : undefined)
-    publishSharedProjectVersions({
-      id,
-      name: data.project.name,
-      local: !!localManifest,
-      anchorId: catalogOwner,
-      associationKey: data.project.associationKey,
-      revision: data.revision,
-      validUntil: data.project.validUntil,
-      plans: data.plans,
-      repositories: data.manifest.repositories,
-      links: initialProjectLinks(
-        data.project.associationKey,
-        catalogOwner,
-        data.manifest.repositories,
-        repos
-      )
-    })
-  }, [id, data, owner, localManifest, linksRevision, repos, projects, setups])
-  const [failed, setFailed] = useState(false)
+  const plan = data?.plans[0]
+  const list = useSharedProjectIssues(id, plan?.version, refresh)
+  const key = linkKey ?? projectPrefix + id
   const hasResult = Boolean(data) || failed
   const linkedIds = JSON.stringify([
     ...linkedRepos.map((repo) => repo.id),
-    ...(verified && anchor ? [anchor.id] : [])
+    ...(owner ? [owner] : [])
   ])
   useEffect(() => {
-    if (!linkKey || !updateLinks || !hasResult) {
+    if (!linkKey || !hasResult) {
       return
     }
-    const ids: string[] = JSON.parse(linkedIds)
-    updateLinks(linkKey, ids)
+    updateLinks(linkKey, JSON.parse(linkedIds))
     return () => updateLinks(linkKey, null)
-  }, [linkKey, updateLinks, linkedIds, linksRevision, hasResult])
+  }, [linkKey, updateLinks, linkedIds, hasResult])
 
-  const [retry, setRetry] = useState(0)
-  const [dialog, setDialog] = useState<'link' | 'detail' | null>(null)
-  const requestLink = useProjectLinkRequest()
-  const [focused, setFocused] = useState<string>()
-  const [handled, setHandled] = useState<typeof requestLink>(null)
-  if (requestLink?.projectId === id && data && requestLink !== handled) {
-    setFocused(requestLink.identity)
-    setDialog('link')
-    setHandled(requestLink)
-  }
+  const request = useProjectLinkRequest()
   useEffect(() => {
-    if (handled && handled === requestLink) {
+    if (request?.projectId === id && data) {
       clearProjectLinkRequest()
+      openManagedProject(id, 'link', undefined, request.identity)
     }
-  }, [requestLink, handled])
-  // Refresh can overlap the previous grant. Retire the old data even if its replacement hangs.
-  const validUntil = data?.project.validUntil
+  }, [request, id, data])
+
+  const taskProblem = list?.failures.join('、')
+  const refreshing = !hasResult || Boolean(plan && !list)
+  const problem = failed || Boolean(taskProblem)
   useEffect(() => {
-    if (!validUntil || !Number.isFinite(validUntil)) {
-      return
-    }
-    const expire = () => {
-      if (Date.now() >= validUntil) {
-        setData(null)
-        setDialog(null)
-        setFailed(true)
-      }
-    }
-    const timer = window.setTimeout(expire, Math.max(0, validUntil - Date.now()))
-    document.addEventListener('visibilitychange', expire)
-    return () => {
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', expire)
-    }
-  }, [validUntil])
-  useEffect(() => {
-    let active = true
-    let generation = 0
-    let timer: number | undefined
-    const clear = () => {
-      forgetSharedProjectVersions(id)
-      generation++
-      setData(null)
-      setDialog(null)
-      setFailed(true)
-      window.clearTimeout(timer)
-    }
-    const load = async () => {
-      const request = ++generation
-      window.clearTimeout(timer)
-      try {
-        const record = localManifest
-          ? localRecord(
-              id.slice(6),
-              JSON.parse(localManifest),
-              await window.api.teamCollaboration.projectMaterial({
-                action: 'peek',
-                anchorId: id.slice(6)
-              })
-            )
-          : await window.api.teamCollaboration.project({ action: 'read', id })
-        if (!active || request !== generation) {
-          return
+    onReadStatus(key, { refreshing, failed: problem })
+  }, [key, refreshing, problem, onReadStatus])
+  useEffect(() => () => onReadStatus(key, null), [key, onReadStatus])
+
+  const local = id.startsWith('local:')
+  const readings: WallCardDisplay = !data
+    ? failed
+      ? {
+          kind: 'unknown',
+          reason: local ? '请检查本机项目资料后重试。' : '请核对 W3 登录和团队登记后重试。'
         }
-        const loaded = decode(record)
-        const ttl = record.validUntil - Date.now()
-        if (ttl <= 0) {
-          throw new Error('登录已过期')
+      : { kind: 'loading' }
+    : !plan
+      ? { kind: 'empty' }
+      : {
+          kind: 'version',
+          version: plan.version,
+          goals: plan.goals.map((goal) => goal.title),
+          plan: { label: '已归档' },
+          acceptance: {
+            label: data.files[`.bw/planning/${plan.version}/acceptance.json`] ? '已归档' : '未归档'
+          },
+          tasks:
+            list && !taskProblem
+              ? {
+                  total: list.issues.length,
+                  closed: list.issues.filter((row) => row.state.toLowerCase() === 'closed').length
+                }
+              : null,
+          taskProblem
         }
-        setFailed(false)
-        setData(loaded)
-        if (!localManifest && ttl > 15000) {
-          timer = window.setTimeout(() => void load(), ttl - 15000)
-        }
-      } catch {
-        if (active && request === generation) {
-          clear()
-        }
-      }
-    }
-    const unsubscribe = localManifest
-      ? undefined
-      : window.api.w3Account.onStatusChanged((status) => {
-          clear()
-          if (status.state === 'signed-in') {
-            void load()
-          }
-        })
-    const resume = () => {
-      if (document.visibilityState === 'visible') {
-        void load()
-      }
-    }
-    document.addEventListener('visibilitychange', resume)
-    void load()
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-      unsubscribe?.()
-      document.removeEventListener('visibilitychange', resume)
-    }
-  }, [id, refresh, retry, localManifest])
-  const plan = data?.plans[0]
-  const detail = data && (dialog || embedded) && (
-    <SharedProjectDetail
-      embedded={embedded}
-      key={data.project.associationKey}
-      owner={owner}
-      current={current || undefined}
-      reload={() => setRetry((n) => n + 1)}
-      data={data}
-      save={() => bumpLinks((n) => n + 1)}
-      linking={dialog === 'link'}
-      focus={focused}
-      close={() => {
-        cancelProjectIssue(id)
-        setFocused(undefined)
-        setDialog(null)
-      }}
-    />
-  )
-  if (embedded) {
-    return (
-      <main className="h-full min-w-0 flex-1 overflow-y-auto scrollbar-sleek">
-        <div className="mx-auto max-w-3xl space-y-4 p-6">
-          {detail ??
-            (failed ? (
-              <button type="button" onClick={() => setRetry((n) => n + 1)}>
-                暂时无法读取{name}，点击重试
-              </button>
-            ) : (
-              <p>正在读取项目资料…</p>
-            ))}
-        </div>
-      </main>
-    )
-  }
+  const rows = linkedRepos.length ? linkedRepos : anchor && (local || owner) ? [anchor] : []
+  const primaryRepo = rows[0]
+  const repoIds = rows.map((item) => item.id)
+  const count = data?.manifest.repositories.length ?? 0
+  const additions = current ? current.repositories.length - count : 0
+  const navigate = (view: 'link' | 'update' | 'settings' | 'overview') =>
+    leave(() => {
+      cancelProjectIssue(id)
+      openManagedProject(id, view)
+    })
+  const ownerName = data?.charter?.owner?.trim()
   return (
-    <article className="pcard" data-card-mode={mode}>
-      <div className="pcard-top">
-        <button
-          type="button"
-          className="pcard-name"
-          disabled={!data}
-          onClick={() => setDialog('detail')}
-        >
-          {data?.project.name ?? name}
-        </button>
-        <div className="pcard-actions">
-          {!localManifest && (
-            <WorkbenchIconButton
-              label="复制项目地址"
-              icon={Copy}
-              disabled={!data}
-              onClick={() =>
-                void navigator.clipboard.writeText(projectPrefix + id).then(
-                  () => toast.success('已复制，可粘贴到项目墙搜索框打开。'),
-                  () => toast.error('复制失败')
-                )
+    <ProjectWallCard
+      card={{
+        displayName: data?.charter?.name?.trim() || data?.project.name || name,
+        charter: data?.charter ?? null,
+        ownerAvatar: ownerName ? avatars.avatarByName.get(ownerName) : undefined,
+        hostTags: primaryRepo
+          ? [
+              {
+                hostId: 'local',
+                label: '本机',
+                isLocal: true,
+                online: null,
+                avatar: avatars.localAvatar
               }
-            />
-          )}
-          {verified && anchor && (
-            <WorkbenchIconButton
-              label="打开本机多仓项目"
-              icon={FolderGit2}
-              onClick={() =>
-                void continueProjectWork(anchor).catch((cause) =>
-                  notifyWorkbenchError('无法打开本机项目', cause, '请检查本机项目目录。')
-                )
-              }
-            />
-          )}
-          {verified && menu}
-        </div>
-      </div>
-      <div className="pcard-identity">
-        {data ? `${data.manifest.repositories.length} 个代码仓` : '多仓项目'}
-      </div>
-      <div className="pcard-version">
-        <span className="pcard-version-value">
-          {failed ? '项目资料暂不可读' : !data ? '正在读取…' : (plan?.version ?? '尚无正式版本')}
-        </span>
-        {plan && (
-          <SharedProjectTasks
-            key={refresh}
-            projectId={id}
-            plan={plan}
-            compact
-            onLink={() => setDialog('link')}
-            onOpen={() => setDialog('detail')}
-          />
-        )}
-      </div>
-      <div className="pcard-delivery">
-        <p className="pcard-brief">
-          {failed
-            ? localManifest
-              ? '请检查本机资料仓。'
-              : '请核对 W3 登录和登记状态。'
-            : data?.charter?.brief || plan?.goals.map((goal) => goal.title).join(' · ')}
-        </p>
-      </div>
-      <div className="pcard-footer">
-        <div className="pcard-stages">
+            ]
+          : [],
+        primaryRepo,
+        readings,
+        project: { key, repoIds, rows, slots: rows.map((row) => toSlotFromRows([row])) }
+      }}
+      mode={mode}
+      switching={switching === key}
+      configured={false}
+      onOpen={(repo) => {
+        const selected = repo ?? recentProjectRepo(rows)
+        if (selected) {
+          onContinue(key, selected, repoIds)
+        } else {
+          navigate('link')
+        }
+      }}
+      onOverview={() => navigate('overview')}
+      onConfigure={() => navigate(additions > 0 ? 'update' : 'settings')}
+      onStage={(stage) => leave(() => openManagedProject(id, stage, plan?.version))}
+      nativeMenu={owner ? menu : null}
+      managed={{
+        canConfigure: !!owner,
+        retry: failed ? reload : undefined,
+        menu: data && (
+          <>
+            <DropdownMenuItem onSelect={() => navigate('link')}>
+              <Link2 />
+              关联本地代码仓
+            </DropdownMenuItem>
+            {additions > 0 && (
+              <DropdownMenuItem onSelect={() => navigate('update')}>
+                <FolderSync />
+                更新仓库清单
+              </DropdownMenuItem>
+            )}
+            {!local && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  void navigator.clipboard.writeText(projectPrefix + id).then(
+                    () => toast.success('已复制，可粘贴到项目墙搜索框打开。'),
+                    () => toast.error('复制失败')
+                  )
+                }
+              >
+                <Copy />
+                复制项目地址
+              </DropdownMenuItem>
+            )}
+          </>
+        ),
+        identity: data && (
           <button
             type="button"
-            disabled={!data && !failed}
-            onClick={() => (failed ? setRetry((n) => n + 1) : setDialog('detail'))}
+            className="pcard-members"
+            onClick={() => navigate(additions > 0 ? 'update' : 'link')}
           >
-            {failed
-              ? '重试'
-              : verified &&
-                  current &&
-                  data &&
-                  current.repositories.length > data.manifest.repositories.length
-                ? '更新仓库清单'
-                : '项目总览'}
+            {additions > 0
+              ? `更新仓库清单 (+${additions})`
+              : linkedRepos.length
+                ? `已关联 ${linkedRepos.length} / ${count} 仓`
+                : `关联代码仓（${count}）`}
           </button>
-          {!localManifest && (
-            <button
-              type="button"
-              disabled={!data}
-              onClick={() => {
-                cancelProjectIssue(id)
-                setFocused(undefined)
-                setDialog('link')
-              }}
-            >
-              {linkedRepos.length
-                ? `已关联 ${linkedRepos.map((repo) => repo.displayName).join('、')}`
-                : '关联本地代码仓'}
-            </button>
-          )}
-        </div>
-      </div>
-      {detail}
-    </article>
+        )
+      }}
+    />
   )
 }

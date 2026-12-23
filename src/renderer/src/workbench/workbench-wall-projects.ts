@@ -128,7 +128,7 @@ function distinctHostIds(repos: readonly Repo[]): string[] {
   return ordered
 }
 
-function toSlotFromRows(rows: readonly Repo[]): WallRepoSlot {
+export function toSlotFromRows(rows: readonly Repo[]): WallRepoSlot {
   // 展示优先本机注册行(有删除入口、路径对用户最有意义),否则首行。
   const preferred = rows.find(isLocalRow) ?? rows[0]
   const remoteUrl = preferred.gitRemoteIdentity?.remoteUrl

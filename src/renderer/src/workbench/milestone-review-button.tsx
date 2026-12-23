@@ -10,6 +10,7 @@ import {
 import type { ProjectReviewScope } from './project-review-direction-port'
 
 export function MilestoneReviewButton({
+  archive,
   scope,
   busy,
   writing,
@@ -25,6 +26,7 @@ export function MilestoneReviewButton({
   secondary = false,
   submit
 }: {
+  archive?: 'local' | 'team'
   scope?: ProjectReviewScope
   writing: boolean
   busy: boolean
@@ -114,7 +116,7 @@ export function MilestoneReviewButton({
             data-contextual-tour-target="milestone-submit"
             disabled={triggerDisabled}
           >
-            {retry ? '重试提交' : hasReview ? '更新评审' : '提交评审'}
+            {archive ? '归档' : retry ? '重试提交' : hasReview ? '更新评审' : '提交评审'}
           </Button>
         </PopoverTrigger>
       </span>
@@ -144,6 +146,13 @@ export function MilestoneReviewButton({
             <li key={i}>{text}</li>
           ))}
         </ul>
+        {archive && (
+          <p>
+            {archive === 'local'
+              ? '归档后保存在本机。'
+              : '归档后，持有项目地址的 W3 用户可查看这些资料。'}
+          </p>
+        )}
         {retry && <p>重试推送已提交内容并创建评审。</p>}
         {confirmDisabled && blockedReason && <p role="status">{blockedReason}</p>}
         {canViewReview && (
@@ -162,7 +171,7 @@ export function MilestoneReviewButton({
             }
           }}
         >
-          确认提交
+          {archive ? '确认归档' : '确认提交'}
         </Button>
       </PopoverContent>
     </Popover>

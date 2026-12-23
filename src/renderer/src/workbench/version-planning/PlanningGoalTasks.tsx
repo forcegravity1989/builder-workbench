@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ErrorDetails } from '../error-feedback'
 import { ArrowUpRight } from 'lucide-react'
 import type {
@@ -8,6 +9,8 @@ import { annotationAttributes, type AnnotationMatch } from '../annotations/types
 import { AnnotationMarkers } from '../annotations/annotation-markers'
 import { BoardIconButton } from '../board-ui'
 import { openIssueWorkspaceOrStart } from '../issue-start-action'
+import { useManagedProject } from '../ManagedProjectContext'
+import { startOrLinkProjectIssue } from '../shared-project-issue-return'
 import type { CycleTaskRead, CycleTaskSnapshot } from '../version-cycle/ports'
 
 /**
@@ -60,6 +63,7 @@ export function PlanningGoalTasks({
   numbersFor(match: AnnotationMatch): number[]
   onOpenAnnotationPanel(): void
 }) {
+  const project = useManagedProject()
   if (!relatedTasks.length) {
     return (
       <div className="g3-tasks">
@@ -108,40 +112,78 @@ export function PlanningGoalTasks({
           )
         }
         const task = read.task
-        const kind = taskKind(task.labels)
+
         return (
-          <div className="g3-task" key={key} {...attributes}>
-            <button type="button" className="g3-task-link" onClick={() => void onTask(task)}>
-              <span className="g3-id">#{task.iid}</span>
-              {task.title.replace(/^【.*?】/, '') || '标题未读到'}
-            </button>
-            <span
-              className={`g3-task-kind${kind === 'Bug' ? ' bug' : ''}`}
-              title="按 issue-state 规范标签推导；无 Bug/缺陷 标签默认按 Feature 显示"
-            >
-              {kind}
-            </span>
-            <span className="g3-task-state">{readableTaskState(task.state)}</span>
-            {markers}
-            <BoardIconButton
-              label={
-                version && (reference.provider === 'github' || reference.provider === 'codehub')
-                  ? `开工 #${task.iid}：打开本版绑定工作区，没有则进入原生创建器`
-                  : `打开 #${task.iid} 原生任务详情`
+          <PlanningTaskRow
+            key={key}
+            task={task}
+            markers={markers}
+            attributes={attributes}
+            context={project ? task.reference.repository : undefined}
+            onOpen={() => void onTask(task)}
+            actionLabel={
+              version && (reference.provider === 'github' || reference.provider === 'codehub')
+                ? `开工 #${task.iid}：打开本版绑定工作区，没有则进入原生创建器`
+                : `打开 #${task.iid} 原生任务详情`
+            }
+            onStart={() => {
+              if (project) {
+                startOrLinkProjectIssue(project.data.project, version, task)
+                return
               }
-              onClick={() => {
-                // G2 永久 hookup：同一统一 Start/Open 解析（唯一直开/多候选选择器/
-                // 无则原生创建器预填）；解析面之外回落原生详情，不另造继续逻辑。
-                if (!openIssueWorkspaceOrStart({ task, version })) {
-                  void onTask(task)
-                }
-              }}
-            >
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </BoardIconButton>
-          </div>
+              // G2 永久 hookup：同一统一 Start/Open 解析（唯一直开/多候选选择器/
+              // 无则原生创建器预填）；解析面之外回落原生详情，不另造继续逻辑。
+              if (!openIssueWorkspaceOrStart({ task, version })) {
+                void onTask(task)
+              }
+            }}
+          />
         )
       })}
+    </div>
+  )
+}
+
+export function PlanningTaskRow({
+  task,
+  markers,
+  attributes,
+  context,
+  actionLabel,
+  onOpen,
+  onStart
+}: {
+  task: CycleTaskSnapshot
+  markers?: ReactNode
+  attributes?: ReturnType<typeof annotationAttributes>
+  context?: string
+  actionLabel: string
+  onOpen: () => void
+  onStart: () => void
+}) {
+  const kind = taskKind(task.labels)
+  return (
+    <div className="g3-task" {...attributes}>
+      <button type="button" className="g3-task-link" onClick={onOpen}>
+        <span className="g3-id">#{task.iid}</span>
+        {context && (
+          <span className="max-w-[42%] shrink-0 truncate text-muted-foreground" title={context}>
+            {context}
+          </span>
+        )}
+        {task.title.replace(/^【.*?】/, '') || '标题未读到'}
+      </button>
+      <span
+        className={`g3-task-kind${kind === 'Bug' ? ' bug' : ''}`}
+        title="按 issue-state 规范标签推导；无 Bug/缺陷 标签默认按 Feature 显示"
+      >
+        {kind}
+      </span>
+      <span className="g3-task-state">{readableTaskState(task.state)}</span>
+      {markers}
+      <BoardIconButton label={actionLabel} onClick={onStart}>
+        <ArrowUpRight size={15} aria-hidden="true" />
+      </BoardIconButton>
     </div>
   )
 }

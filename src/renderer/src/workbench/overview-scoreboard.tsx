@@ -45,6 +45,7 @@ export const SCOREBOARD_ALL_TAB = '__scorecard__' as const
 const EMPTY_FAILURES: readonly MetricCollectionFailure[] = []
 
 export function OverviewScoreboard({
+  managed = false,
   catalog,
   readings,
   problems,
@@ -63,6 +64,7 @@ export function OverviewScoreboard({
   guideHeaderRef,
   guideReady = false
 }: {
+  managed?: boolean
   catalog: MetricCatalog | null
   readings: Record<string, MetricReading | null>
   problems: string[]
@@ -252,34 +254,36 @@ export function OverviewScoreboard({
         </h2>
         {spanLabel && <span className="wb-sb-span">{spanLabel}</span>}
         {catalog?.draft && <span className="wb-sb-draft">草稿</span>}
-        <div className="wb-ov-tools">
-          {redCount > 0 && <span className="wb-sb-red-pill">本周 {redCount} 条见红</span>}
-          <BoardActionButton
-            className={`wb-sb-annot-entry${notes.annotating ? ' wb-sb-annot-on' : ''}`}
-            aria-pressed={notes.annotating}
-            onClick={notes.toggleMode}
-          >
-            <MessageSquarePlus size={14} aria-hidden="true" /> 批注
-            {notes.annotations.length > 0 && (
-              <span className="wb-sb-annot-count">{notes.annotations.length}</span>
-            )}
-          </BoardActionButton>
-          <button
-            type="button"
-            className="wb-btn wb-btn-secondary wb-btn-sm"
-            disabled={setupBusy}
-            onClick={onSetup}
-            data-contextual-tour-target={guideReady ? 'workbench-scoreboard-setup' : undefined}
-          >
-            <MessageSquarePlus size={14} aria-hidden="true" /> 配置指标
-          </button>
-          <OverviewRefresh
-            label="刷新"
-            busy={busy}
-            onClick={onRefresh}
-            tourTarget={guideReady ? 'workbench-scoreboard-refresh' : undefined}
-          />
-        </div>
+        {!managed && (
+          <div className="wb-ov-tools">
+            {redCount > 0 && <span className="wb-sb-red-pill">本周 {redCount} 条见红</span>}
+            <BoardActionButton
+              className={`wb-sb-annot-entry${notes.annotating ? ' wb-sb-annot-on' : ''}`}
+              aria-pressed={notes.annotating}
+              onClick={notes.toggleMode}
+            >
+              <MessageSquarePlus size={14} aria-hidden="true" /> 批注
+              {notes.annotations.length > 0 && (
+                <span className="wb-sb-annot-count">{notes.annotations.length}</span>
+              )}
+            </BoardActionButton>
+            <button
+              type="button"
+              className="wb-btn wb-btn-secondary wb-btn-sm"
+              disabled={setupBusy}
+              onClick={onSetup}
+              data-contextual-tour-target={guideReady ? 'workbench-scoreboard-setup' : undefined}
+            >
+              <MessageSquarePlus size={14} aria-hidden="true" /> 配置指标
+            </button>
+            <OverviewRefresh
+              label="刷新"
+              busy={busy}
+              onClick={onRefresh}
+              tourTarget={guideReady ? 'workbench-scoreboard-refresh' : undefined}
+            />
+          </div>
+        )}
       </header>
       <MetricCollectionFailureCard
         failures={failures}
@@ -301,7 +305,9 @@ export function OverviewScoreboard({
       )}
       {scenes.length === 0 ? (
         catalog ? null : (
-          <p className="wb-sb-empty wb-muted">指标目录未就绪</p>
+          <p className="wb-sb-empty wb-muted">
+            {managed ? '暂无项目级指标读数' : '指标目录未就绪'}
+          </p>
         )
       ) : (
         <>

@@ -1,3 +1,5 @@
+import { ManagedArchive } from '../version-cycle/ManagedArchive'
+import { useManagedProject } from '../ManagedProjectContext'
 import { notifyWorkbenchError } from '../error-feedback'
 import { MessageSquarePlus } from 'lucide-react'
 import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
@@ -43,6 +45,7 @@ export function AcceptanceBoardContent({
   entry,
   recoveryKey
 }: AcceptanceBoardProps & { recoveryKey: string }) {
+  const managed = useManagedProject()
   const startedKey = cycleStartedViewKey({
     ...context,
     version: context.version
@@ -221,7 +224,11 @@ export function AcceptanceBoardContent({
         onSessionToggle={onSessionToggle}
         onRefresh={() =>
           void act(async () => {
-            notifyTrunkUpdate(await context.updateCode())
+            if (managed) {
+              managed.refresh()
+            } else {
+              notifyTrunkUpdate(await context.updateCode())
+            }
             await board.refreshData()
             await prStatus.refresh()
           })
@@ -241,7 +248,11 @@ export function AcceptanceBoardContent({
         onConfigure={() => void entry.configure()}
         onRefresh={() =>
           void act(async () => {
-            notifyTrunkUpdate(await context.updateCode())
+            if (managed) {
+              managed.refresh()
+            } else {
+              notifyTrunkUpdate(await context.updateCode())
+            }
             await board.refreshData()
             await prStatus.refresh()
           })
@@ -349,21 +360,30 @@ export function AcceptanceBoardContent({
             onSendAction={sendAction}
             sectionRef={spy.sectionRefs.minutes}
           />
-          <AcceptanceArchiveCard
-            archivePr={document?.workflow?.archivePr}
-            reachedArchive={document?.workflow?.stage === 'archive'}
-            status={prStatus.status}
-            loading={prStatus.loading}
-            opening={openingPr}
-            onOpenPr={openPr}
-            onSendAction={sendAction}
-            release={document?.workflow?.release}
-            releaseStatus={releaseStatus.status}
-            releaseLoading={releaseStatus.loading}
-            onOpenRelease={openRelease}
-            version={board.version}
-            sectionRef={spy.sectionRefs.archive}
-          />
+          {managed ? (
+            <ManagedArchive
+              workflow="acceptance"
+              sectionRef={spy.sectionRefs.archive}
+              document={document}
+              disabled={board.readOnly || state !== '已保存'}
+            />
+          ) : (
+            <AcceptanceArchiveCard
+              archivePr={document?.workflow?.archivePr}
+              reachedArchive={document?.workflow?.stage === 'archive'}
+              status={prStatus.status}
+              loading={prStatus.loading}
+              opening={openingPr}
+              onOpenPr={openPr}
+              onSendAction={sendAction}
+              release={document?.workflow?.release}
+              releaseStatus={releaseStatus.status}
+              releaseLoading={releaseStatus.loading}
+              onOpenRelease={openRelease}
+              version={board.version}
+              sectionRef={spy.sectionRefs.archive}
+            />
+          )}
           {document && (
             <AcceptanceLegacyRecords
               document={document}

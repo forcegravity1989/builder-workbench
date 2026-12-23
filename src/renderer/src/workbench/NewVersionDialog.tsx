@@ -1,3 +1,5 @@
+import { useManagedProject } from './use-managed-project'
+import { openManagedWorkflow } from './open-managed-workflow'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import { ErrorDetails } from './error-feedback'
@@ -46,7 +48,8 @@ export function NewVersionDialog({
   projectName,
   selectedProject,
   selection,
-  onCreated
+  onCreated,
+  createManaged
 }: {
   selectedProject: string
   selection: CreateVersionSelection
@@ -54,6 +57,7 @@ export function NewVersionDialog({
   projectKey: string
   projectName: string
   onCreated: (version: string) => void
+  createManaged?: (version: string) => Promise<void>
 }): React.JSX.Element {
   const { name, setName, onSelect, onClose, projects } = selection
   const nameInput = useRef<HTMLInputElement>(null)
@@ -84,6 +88,18 @@ export function NewVersionDialog({
   }
 
   async function runPrepare(version: string): Promise<void> {
+    if (createManaged) {
+      setBusy(true)
+      try {
+        await createManaged(version)
+        onClose()
+      } catch (error) {
+        setFormError(error instanceof Error ? error.message : String(error))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     const scope = catalog?.scope
     if (!catalog || !scope) {
       setFormError('项目工作区尚未就绪，请稍后再试')
@@ -204,7 +220,8 @@ export function NewVersionDialog({
               />
             </label>
           </div>
-          {!catalog?.scope &&
+          {!createManaged &&
+            !catalog?.scope &&
             (catalog?.error ? (
               <div role="status" className="flex items-center justify-between gap-2">
                 <ErrorDetails summary="无法读取项目工作区" detail={catalog.error} />
@@ -260,7 +277,7 @@ export function NewVersionDialog({
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>
               {reportFailed ? '保留结果并关闭' : '取消'}
             </Button>
-            <Button type="submit" size="sm" disabled={busy || !catalog?.scope}>
+            <Button type="submit" size="sm" disabled={busy || (!createManaged && !catalog?.scope)}>
               {busy ? (
                 <>
                   <LoaderCircle className="size-3.5 animate-spin" />
@@ -282,5 +299,41 @@ export function NewVersionDialog({
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function ManagedNewVersionDialog({
+  id,
+  repo,
+  selection
+}: {
+  id: string
+  repo: Repo
+  selection: CreateVersionSelection
+}) {
+  const { owner, current, data } = useManagedProject(id)
+  const key = getRepoRowIdentity(repo)
+  return (
+    <NewVersionDialog
+      selectedProject={key}
+      projectKey={key}
+      projectName={repo.displayName}
+      catalog={null}
+      selection={selection}
+      onCreated={() => {}}
+      createManaged={async (version) => {
+        if (!owner || !current || !data) {
+          throw new Error('未能读取项目或没有编辑权限，请刷新后重试。')
+        }
+        await openManagedWorkflow({
+          owner,
+          current,
+          data,
+          version,
+          workflow: 'plan',
+          creating: true
+        })
+      }}
+    />
   )
 }

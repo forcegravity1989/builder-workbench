@@ -1,3 +1,7 @@
+import { ManagedNewVersionDialog } from './NewVersionDialog'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
+import { nativeProjectManifest } from '../../../shared/workbench/team-project'
+import { projectRegistrations } from './shared-project-versions'
 import { useSharedProjectVersions, projectExecutionRepos } from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
 import { isProjectMaterialRepo } from '../../../shared/workbench/project-material'
@@ -121,14 +125,41 @@ export function WorkbenchSidebarVersions({
     return byIdentity
   }, [visibleRepos, filterIds, versionRepo])
   const options = useMemo(() => [...projects.values()], [projects])
+  const { projects: nativeProjects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
+  const registrations = projectRegistrations()
+  const folders = visibleRepos.flatMap((repo) => {
+    if (
+      repo.kind !== 'folder' ||
+      repo.projectGroupId ||
+      isRepoHidden(repo) ||
+      !isWallRowVisible(repo) ||
+      (filterIds.length && !filterIds.includes(repo.id)) ||
+      !nativeProjectManifest(repo, repos, nativeProjects, setups)
+    ) {
+      return []
+    }
+    const id =
+      Array.from(registrations.byId).find(([, anchor]) => anchor === repo.id)?.[0] ??
+      `local:${repo.id}`
+    return [{ repo, id }]
+  })
+  const allOptions = [...options, ...folders.map((row) => row.repo)]
+  const [creating, setCreating] = useState<string | null>(null)
+  const chosen = folders.find((r) => getRepoRowIdentity(r.repo) === creating)
+  const preferred = folders.find(
+    (row) =>
+      row.id === (page?.kind === 'project-overview' ? page.managed?.id : undefined) ||
+      row.repo.id === versionRepo?.id
+  )
   const current =
+    preferred?.repo ??
     (versionRepo &&
       projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))) ??
     filterIds.map((id) => options.find((repo) => repo.id === id)).find(Boolean) ??
-    options[0]
+    options[0] ??
+    folders[0]?.repo
   const versionGuideActive = useAppStore((s) => s.activeContextualTourId === 'workbench-versions')
   const [closed, setClosed] = useState(false)
-  const [creating, setCreating] = useState<string | null>(null)
   const [versionName, setVersionName] = useState('')
   const expandSection = useCallback(() => setClosed(false), [])
   const display = useMemo(() => ({ visibleWorktrees }), [visibleWorktrees])
@@ -210,6 +241,20 @@ export function WorkbenchSidebarVersions({
             display={display}
           />
         ))}
+        {chosen && (
+          <ManagedNewVersionDialog
+            key={chosen.id}
+            id={chosen.id}
+            repo={chosen.repo}
+            selection={{
+              projects: allOptions,
+              name: versionName,
+              setName: setVersionName,
+              onSelect: setCreating,
+              onClose: () => setCreating(null)
+            }}
+          />
+        )}
         {options.map((repo) => {
           const key = getRepoRowIdentity(repo)
           return (
@@ -223,7 +268,7 @@ export function WorkbenchSidebarVersions({
               createDialog={
                 creating === key
                   ? {
-                      projects: options,
+                      projects: allOptions,
                       name: versionName,
                       setName: setVersionName,
                       onSelect: setCreating,

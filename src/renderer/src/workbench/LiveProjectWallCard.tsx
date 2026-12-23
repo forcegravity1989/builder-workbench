@@ -7,7 +7,7 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import { ProjectWallCard } from './ProjectWallCard'
+import { ProjectWallCard, type WallCardView } from './ProjectWallCard'
 import { useWallReadings } from './use-wall-readings'
 import type { useWallRefresh } from './wall-refresh'
 import { openProjectOverviewSource, openVersionOverview } from './project-page-state'
@@ -21,7 +21,8 @@ export function LiveProjectWallCard({
   leave,
   onReadStatus,
   ...props
-}: Omit<ComponentProps<typeof ProjectWallCard>, 'onOverview' | 'onStage'> & {
+}: Omit<ComponentProps<typeof ProjectWallCard>, 'onOverview' | 'onStage' | 'card' | 'managed'> & {
+  card: WallCardView
   refresh: ReturnType<typeof useWallRefresh>
   leave(action: () => void): void
   onReadStatus(key: string, status: WallReadStatus | null): void

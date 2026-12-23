@@ -1,3 +1,5 @@
+import { ManagedArchive } from '../version-cycle/ManagedArchive'
+import { useManagedProject } from '../ManagedProjectContext'
 import { ErrorDetails, notifyWorkbenchError } from '../error-feedback'
 import {
   useCallback,
@@ -70,6 +72,7 @@ export function PlanningBoard(props: PlanningBoardProps) {
   return <PlanningBoardContent key={identity} {...props} />
 }
 function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardProps) {
+  const managed = useManagedProject()
   const { scope, session, worktreeId, materialPort, taskPort } = context
   const scopeKey = scope ? cycleScopeKey(scope) : ''
   const canSave = useCallback(() => !context.syncing, [context.syncing])
@@ -304,7 +307,11 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
         onConfigure={() => void entry.configure()}
         onRefresh={() =>
           void act(async () => {
-            notifyTrunkUpdate(await context.updateCode())
+            if (managed) {
+              managed.refresh()
+            } else {
+              notifyTrunkUpdate(await context.updateCode())
+            }
             await material.refresh()
             await prStatus.refresh()
           })
@@ -404,15 +411,24 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
               onSendAction={wrapSend}
               sectionRef={sectionRefs.minutes}
             />
-            <PlanningArchiveCard
-              archivePr={plan?.workflow?.archivePr}
-              reachedArchive={plan?.workflow?.stage === 'archive'}
-              status={prStatus.status}
-              loading={prStatus.loading}
-              opening={openingPr}
-              onOpenPr={openPr}
-              sectionRef={sectionRefs.archive}
-            />
+            {managed ? (
+              <ManagedArchive
+                workflow="plan"
+                sectionRef={sectionRefs.archive}
+                document={plan}
+                disabled={state !== '已保存'}
+              />
+            ) : (
+              <PlanningArchiveCard
+                archivePr={plan?.workflow?.archivePr}
+                reachedArchive={plan?.workflow?.stage === 'archive'}
+                status={prStatus.status}
+                loading={prStatus.loading}
+                opening={openingPr}
+                onOpenPr={openPr}
+                sectionRef={sectionRefs.archive}
+              />
+            )}
           </div>
           <PlanningAnnotationOverlays
             annotations={annotations}

@@ -19,6 +19,8 @@ import { WorkbenchIconButton } from './WorkbenchIconButton'
 import { ProjectSettingsReview } from './ProjectSettingsReview'
 import { ProjectCharterFields } from './ProjectCharterFields'
 import { useProjectSettings } from './use-project-settings'
+import { useManagedProject } from './ManagedProjectContext'
+import { useManagedCharter } from './use-managed-charter'
 import { CHARTER_LABELS } from './project-charter'
 import { EDITABLE_CHARTER_FIELDS } from '../../../shared/workbench/project-charter-edit'
 import { invalidateWallRepo } from './wall-refresh'
@@ -45,12 +47,16 @@ export function ProjectSettingsRail({
   onChanged?(charterUpdated: boolean): void
   discardRef: RefObject<(() => void) | null>
 }) {
-  const model = useProjectSettings(repo, (charterUpdated) => {
+  const managed = useManagedProject()
+  const charter = useManagedCharter(managed?.owner?.id === repo.id ? managed : null)
+  const repository = useProjectSettings(repo, (charterUpdated) => {
     if (charterUpdated) {
       invalidateWallRepo(repo)
     }
     onChanged?.(charterUpdated)
   })
+  const model = charter ?? repository
+  const dirty = charter?.unsaved ?? model.dirty
   const [editing, setEditing] = useState(startEditing)
   const [savingType, setSavingType] = useState(false)
   const panel = useRef<HTMLElement>(null)
@@ -67,8 +73,8 @@ export function ProjectSettingsRail({
     }
   }, [discardRef, model.discard])
   useEffect(() => {
-    onDirtyChange(model.dirty)
-  }, [model.dirty, onDirtyChange])
+    onDirtyChange(dirty)
+  }, [dirty, onDirtyChange])
   useEffect(() => {
     onBusyChange(model.busy || savingType)
   }, [model.busy, savingType, onBusyChange])
@@ -130,33 +136,35 @@ export function ProjectSettingsRail({
         />
       </header>
       <div className="wb-config-scroll">
-        <div className="wb-config-type">
-          <label htmlFor="project-visibility">项目类型</label>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button type="button" aria-label="项目类型说明">
-                <Info size={14} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              个人项目不显示在其他客户端的共享项目墙。此设置保存在项目所属主机，不提交评审。
-            </TooltipContent>
-          </Tooltip>
-          <Select
-            value={visibility}
-            onValueChange={(value) => void changeType(value)}
-            disabled={!ownRows.length || savingType}
-          >
-            <SelectTrigger id="project-visibility">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="personal">个人项目</SelectItem>
-              <SelectItem value="team">团队项目</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {repo.kind !== 'folder' && (
+        {!charter && (
+          <div className="wb-config-type">
+            <label htmlFor="project-visibility">项目类型</label>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" aria-label="项目类型说明">
+                  <Info size={14} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                个人项目不显示在其他客户端的共享项目墙。此设置保存在项目所属主机，不提交评审。
+              </TooltipContent>
+            </Tooltip>
+            <Select
+              value={visibility}
+              onValueChange={(value) => void changeType(value)}
+              disabled={!ownRows.length || savingType}
+            >
+              <SelectTrigger id="project-visibility">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="personal">个人项目</SelectItem>
+                <SelectItem value="team">团队项目</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {(charter || repo.kind !== 'folder') && (
           <section className="wb-config-section">
             <header className="wb-config-info-heading">
               <h3>项目信息</h3>
@@ -168,6 +176,22 @@ export function ProjectSettingsRail({
               />
             </header>
             <div className="wb-config-body">
+              {charter?.error && (
+                <p role="alert">
+                  {charter.error}{' '}
+                  <button
+                    type="button"
+                    disabled={model.busy}
+                    className="underline"
+                    onClick={charter.update}
+                  >
+                    {charter.unsaved ? '放弃未保存输入，重读工作稿' : '重读工作稿'}
+                  </button>
+                </p>
+              )}
+              {charter?.form && charter.dirty && !charter.unsaved && (
+                <p role="status">正在编辑本机工作稿</p>
+              )}
               {model.loading && !model.form ? (
                 <p role="status">正在读取项目信息…</p>
               ) : (
@@ -193,8 +217,8 @@ export function ProjectSettingsRail({
           </section>
         )}
       </div>
-      {(model.dirty || model.pending || model.merged) && (
-        <footer className="wb-config-footer">
+      {(charter?.form || model.dirty || model.pending || model.merged) && (
+        <footer className="wb-config-footer flex-wrap">
           {model.pending ? (
             <button
               type="button"
@@ -215,28 +239,49 @@ export function ProjectSettingsRail({
             </button>
           ) : (
             <>
+              {charter && (
+                <>
+                  <button
+                    className="wb-btn wb-btn-ghost"
+                    disabled={model.busy || !charter.form?.value.name.trim()}
+                    type="button"
+                    onClick={() => void charter.session()}
+                  >
+                    打开会话
+                  </button>
+                  <button
+                    className="wb-btn wb-btn-ghost"
+                    disabled={model.busy || !charter.form?.value.name.trim() || !charter.unsaved}
+                    type="button"
+                    onClick={() => void charter.save()}
+                  >
+                    保存工作稿
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className="wb-btn wb-btn-ghost"
                 disabled={model.busy}
                 onClick={model.discard}
               >
-                撤销修改
+                {charter ? '还原' : '撤销修改'}
               </button>
               <ProjectSettingsReview
                 scope={
-                  getRepoExecutionHostId(repo) === 'local'
+                  !charter && getRepoExecutionHostId(repo) === 'local'
                     ? { repoId: repo.id, hostId: 'local' }
                     : undefined
                 }
                 value={model.form?.value ?? null}
                 changes={model.changes}
                 localOnly={model.localOnly}
+                archive={!!charter}
                 busy={model.busy}
                 disabled={
                   model.busy ||
                   model.loading ||
-                  !model.status ||
+                  (!model.status && !charter) ||
                   !model.canEdit ||
                   !model.dirty ||
                   !model.form?.value.name.trim()

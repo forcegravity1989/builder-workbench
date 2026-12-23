@@ -1,4 +1,5 @@
 import { useWallProjectLinks } from './use-wall-project-links'
+import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { useShallow } from '@/store/shallow'
 import { notifyWorkbenchError } from './error-feedback'
@@ -147,9 +148,8 @@ export function ProjectWallPage() {
   const charters = useWallCharters(projects, refresh)
   // Wall refresh re-reads the directory per spec; avatars follow the same reload key
   // so a throttled mount read can recover on the next manual refresh.
-  const { avatarByName, localAvatar } = useTeamMemberAvatars(
-    `${teamSettingsOpen}|${updatedAt ?? ''}`
-  )
+  const avatars = useTeamMemberAvatars(`${teamSettingsOpen}|${updatedAt ?? ''}`)
+  const { avatarByName, localAvatar } = avatars
   const [readStatuses, setReadStatuses] = useState<Record<string, WallReadStatus>>({})
   const onReadStatus = useCallback((key: string, status: WallReadStatus | null) => {
     setReadStatuses((current) => {
@@ -204,6 +204,25 @@ export function ProjectWallPage() {
     } else {
       action()
     }
+  }
+  const onContinue = (key: string, repo: Repo, ids: readonly string[]) =>
+    leave(() => {
+      setSwitching(key)
+      void continueProjectWork(repo, ids)
+        .catch((error) =>
+          notifyWorkbenchError('无法打开项目', error, '检查项目来源和主机连接后重试。')
+        )
+        .finally(() => setSwitching(null))
+    })
+  const managedProps = {
+    mode: cardMode,
+    refresh: refresh.allRevision,
+    avatars,
+    leave,
+    updateLinks,
+    onReadStatus,
+    onContinue,
+    switching
   }
   const [memberReveal, setMemberReveal] = useState<{
     groupId: string
@@ -392,14 +411,7 @@ export function ProjectWallPage() {
 
           {address ? (
             <div className="wall-grid">
-              <SharedProjectCard
-                key={address}
-                id={address}
-                anchor={anchorFor(address)}
-                name="团队项目"
-                mode={cardMode}
-                refresh={refresh.allRevision}
-              />
+              <SharedProjectCard {...managedProps} key={address} id={address} name="团队项目" />
             </div>
           ) : !hasProjects ? (
             <div className="empty-center">
@@ -448,15 +460,12 @@ export function ProjectWallPage() {
                     <div className="wall-grid">
                       {published.map((row) => (
                         <SharedProjectCard
+                          {...managedProps}
                           key={row.id}
                           id={row.id}
                           name={row.name}
                           linkKey={`${id}:${row.id}`}
-                          updateLinks={updateLinks}
-                          mode={cardMode}
-                          anchor={row.anchor}
                           menu={row.anchor ? native.repoMenu(row.anchor) : null}
-                          refresh={refresh.allRevision}
                         />
                       ))}
                       {items.map((card) => {
@@ -473,16 +482,12 @@ export function ProjectWallPage() {
                         if (manifest) {
                           return (
                             <SharedProjectCard
+                              {...managedProps}
                               key={card.project.key}
                               id={`local:${anchor.id}`}
                               linkKey={`local:${anchor.id}`}
-                              updateLinks={updateLinks}
                               name={manifest.name}
-                              mode={cardMode}
-                              anchor={anchor}
                               menu={native.projectMenu(card.project)}
-                              refresh={refresh.allRevision}
-                              localManifest={JSON.stringify(manifest)}
                             />
                           )
                         }
@@ -515,18 +520,7 @@ export function ProjectWallPage() {
                               })
                             }
                             onOpen={(repo = card.primaryRepo, filterRepoIds = [repo.id]) =>
-                              leave(() => {
-                                setSwitching(card.project.key)
-                                void continueProjectWork(repo, filterRepoIds)
-                                  .catch((error) =>
-                                    notifyWorkbenchError(
-                                      '无法打开项目',
-                                      error,
-                                      '检查项目来源和主机连接后重试。'
-                                    )
-                                  )
-                                  .finally(() => setSwitching(null))
-                              })
+                              onContinue(card.project.key, repo, filterRepoIds)
                             }
                             onConfigure={(button) =>
                               leave(() => {

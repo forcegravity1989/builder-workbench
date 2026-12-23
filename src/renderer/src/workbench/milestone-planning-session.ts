@@ -9,6 +9,7 @@ import {
 import { saveMilestoneWorking, type MilestoneScope } from './milestone-port'
 import { MetricRuntimeError } from './metric-runtime-rpc'
 import type { LegacyMilestoneDraft } from './milestone-recovery'
+import type { ManagedMilestones } from './managed-milestones'
 
 type View = {
   viewDate?: string
@@ -153,7 +154,10 @@ export function fromMaterial(key: string, data: MilestoneRead, previous?: Sessio
   }
 }
 
-export function flush(key: string, scope: MilestoneScope): Promise<boolean> {
+export function flush(
+  key: string,
+  scope: MilestoneScope | Pick<ManagedMilestones, 'write'>
+): Promise<boolean> {
   const running = pending.get(key)
   if (running) {
     return running
@@ -169,21 +173,23 @@ export function flush(key: string, scope: MilestoneScope): Promise<boolean> {
     try {
       for (;;) {
         const s = sessions.get(key)
-        if (!s || s.fileChanged || s.data.project?.worktreeId !== scope.worktreeId) {
+        const worktreeId =
+          'worktreeId' in scope ? scope.worktreeId : initial.data.project?.worktreeId
+        if (!s || s.fileChanged || !worktreeId || s.data.project?.worktreeId !== worktreeId) {
           return false
         }
         if (!unsaved(s)) {
           return true
         }
-        const { revision } = await saveMilestoneWorking(scope, {
-          expectedRevision: s.revision,
-          material: {
-            ...s.draft.material,
-            versionPlans: s.draft.versions.toSorted(compareMilestoneWindows)
-          }
-        })
+        const material = {
+          ...s.draft.material,
+          versionPlans: s.draft.versions.toSorted(compareMilestoneWindows)
+        }
+        const { revision } = await ('write' in scope
+          ? scope.write('save', material, s.revision)
+          : saveMilestoneWorking(scope, { expectedRevision: s.revision, material }))
         const current = sessions.get(key)
-        if (!current || current.data.project?.worktreeId !== scope.worktreeId) {
+        if (!current || current.data.project?.worktreeId !== worktreeId) {
           return false
         }
         put(key, { ...current, saved: s.draft, revision, saveError: undefined })
@@ -193,7 +199,11 @@ export function flush(key: string, scope: MilestoneScope): Promise<boolean> {
       if (s) {
         put(key, {
           ...s,
-          fileChanged: error instanceof MetricRuntimeError && error.code === 'revision-conflict',
+          fileChanged:
+            'write' in scope
+              ? error instanceof Error &&
+                /工作稿已变化|资料主干已更新|工作稿已被修改/.test(error.message)
+              : error instanceof MetricRuntimeError && error.code === 'revision-conflict',
           saveError: error instanceof Error ? error.message : String(error)
         })
       }

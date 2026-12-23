@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import { ArrowDownToLine, MessageSquare } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BoardActionButton } from '../board-ui'
@@ -27,6 +28,7 @@ export function AcceptanceHeader({
   /** 批注模式入口（#426：页头右上角常驻）。空板态与无计划时不传，不渲染。 */
   annotateEntry?: ReactNode
 }) {
+  const managed = useManagedProject()
   return (
     <header className="acc-header">
       <div>
@@ -54,9 +56,11 @@ export function AcceptanceHeader({
           </BoardActionButton>
           {annotateEntry}
           <BoardActionButton disabled={disabled} onClick={onRefresh}>
-            <ArrowDownToLine size={13} aria-hidden="true" /> 更新代码
+            <ArrowDownToLine size={13} aria-hidden="true" /> {managed ? '刷新资料' : '更新代码'}
           </BoardActionButton>
-          <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          {!managed && (
+            <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          )}
         </div>
         <WorkbenchVersionResultHelp screen="workbench-acceptance" enabled={!disabled} />
       </div>
