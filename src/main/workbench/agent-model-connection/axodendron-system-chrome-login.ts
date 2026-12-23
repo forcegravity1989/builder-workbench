@@ -363,7 +363,7 @@ export async function collectAxodendronLoginFromSystemChrome(
   const timeout = AbortSignal.timeout(CHROME_LOGIN_DEADLINE_MS)
   const combined = AbortSignal.any([signal, timeout])
   const result = await runChromeLogin({ ...deps, signal: combined }, config)
-  if (signal.aborted || result.kind === 'cancelled') {
+  if (signal.aborted) {
     return { kind: 'cancelled' }
   }
   return timeout.aborted ? { kind: 'timeout' } : result
