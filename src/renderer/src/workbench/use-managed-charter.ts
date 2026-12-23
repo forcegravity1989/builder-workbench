@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { toast } from 'sonner'
 import { EDITABLE_CHARTER_FIELDS } from '../../../shared/workbench/project-charter-edit'
 import { EMPTY_CHARTER, type ProjectCharter } from './project-charter'
 import type { ManagedProject } from './ManagedProjectContext'
 import { openManagedProject } from './project-destination'
-import { prepareEdit, type Editing, type EditTarget } from './project-material-edit'
-import { saveManagedMaterial } from './save-managed-material'
+import type { Editing, EditTarget } from './project-material-edit'
+import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material'
 
 type CharterDraft = {
   target: EditTarget
@@ -14,6 +15,7 @@ type CharterDraft = {
   value: ProjectCharter
 }
 export function useManagedCharter(project: ManagedProject | null) {
+  const confirm = useConfirmationDialog()
   const [draft, setDraft] = useState<CharterDraft>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -25,25 +27,31 @@ export function useManagedCharter(project: ManagedProject | null) {
     if (!initial || !anchorId) {
       return
     }
-    let active = true
+    const controller = new AbortController()
+    const { signal } = controller
     const target: EditTarget = { data: initial, workflow: 'charter', title: '项目信息' }
     setError(undefined)
-    void prepareEdit(anchorId, target, undefined, 'draft')
+    void prepareManagedEdit(anchorId, initial.manifest, target, (options) =>
+      confirm({ ...options, signal })
+    )
       .then((edit) => {
-        if (active && edit.content.kind === 'charter') {
+        if (signal.aborted) {
+          return
+        }
+        if (!edit) {
+          openManagedProject(initial.project.id)
+        } else if (edit.content.kind === 'charter') {
           const baseline = initial.charter ?? { ...EMPTY_CHARTER, name: initial.project.name }
           setDraft({ target, edit, baseline, value: edit.content.value })
         }
       })
       .catch((reason) => {
-        if (active) {
+        if (!signal.aborted) {
           setError(reason instanceof Error ? reason.message : '无法读取名片工作稿。')
         }
       })
-    return () => {
-      active = false
-    }
-  }, [initial, anchorId, attempt])
+    return () => controller.abort()
+  }, [initial, anchorId, attempt, confirm])
   if (!project || !anchorId || !manifest) {
     return null
   }

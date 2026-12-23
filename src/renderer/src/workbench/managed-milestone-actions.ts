@@ -53,7 +53,7 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
         }
         const read = await source.prepare()
         const latest = sessions.get(key)
-        if (!latest) {
+        if (!read || !latest) {
           return
         }
         const previous =

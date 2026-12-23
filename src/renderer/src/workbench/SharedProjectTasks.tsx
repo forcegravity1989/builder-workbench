@@ -1,9 +1,7 @@
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import { Button } from '@/components/ui/button'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import type { PlanningMaterial } from '../../../shared/workbench/version-material'
-import { WorkbenchTaskScopeSchema } from '../../../shared/workbench/task-scope'
 import { openManagedIssueDetail, startOrLinkProjectIssue } from './shared-project-issue-return'
 import {
   projectExecutionRepos,
@@ -58,7 +56,9 @@ export function SharedProjectTasks({
     goalLabel: goal && `${goal.goalId} · ${goal.title}`,
     references: issues.map((task) => task.reference)
   }
-  const openTasks = (filter: boolean) => {
+  // Leaving the version intentionally opens ordinary Tasks. Scoped starts stay
+  // on the planning rows so they retain the project cycle and exact repository.
+  const clearWorkbenchVersion = () => {
     try {
       current()
     } catch (cause) {
@@ -69,17 +69,7 @@ export function SharedProjectTasks({
       openManagedProject(projectId, 'overview')
       return
     }
-    const refs =
-      goalId && filter ? scope.references.filter((ref) => byRemote.has(ref.repository)) : []
-    const provider = refs.some((ref) => ref.provider === 'github')
-      ? 'github'
-      : refs.length
-        ? 'codehub'
-        : versionTaskRepoProvider(linked[0])
-    const page = projectTaskPage(linked, provider)
-    if (filter) {
-      page.workbenchTaskScope = WorkbenchTaskScopeSchema.parse({ ...scope, references: refs })
-    }
+    const page = projectTaskPage(linked, versionTaskRepoProvider(linked[0]))
     useAppStore.getState().openTaskPage(page, { returnToPreviousView: true })
   }
   const model = {
@@ -89,24 +79,12 @@ export function SharedProjectTasks({
     workbenchScopeReadyCount: issues.length,
     workbenchScopeMissing: [],
     workbenchScopeError: list?.failures.join('\n'),
-    clearWorkbenchVersion: () => openTasks(false),
+    clearWorkbenchVersion,
     clearWorkbenchGoal: () => openManagedProject(projectId, 'tasks', version)
   }
   return (
     <section aria-label={`${version} 版本任务`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TaskPageScopeHeader model={model} />
-        {linked.length > 0 && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!!goalId && !list}
-            onClick={() => openTasks(true)}
-          >
-            打开已关联仓库的任务页
-          </Button>
-        )}
-      </div>
+      <TaskPageScopeHeader model={model} />
       {!list && (
         <p className="bwo-muted py-4" role="status">
           正在读取任务…

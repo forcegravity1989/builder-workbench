@@ -1,3 +1,9 @@
+import { readManagedEditBase } from '../open-managed-workflow'
+import { useCycleWorkspace } from './cycle-workspace-context'
+import {
+  AcceptanceMaterialSchema,
+  PlanningMaterialSchema
+} from '../../../../shared/workbench/version-material'
 import { useState, type Ref } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -23,6 +29,7 @@ export function ManagedArchive({
   disabled: boolean
   workflow: 'plan' | 'acceptance'
 }) {
+  const tree = useCycleWorkspace()?.context.worktreeId
   const project = useManagedProject()
   const [preview, setPreview] = useState<{ edit: Editing; raw: string; revision: string }>()
   const [busy, setBusy] = useState(false)
@@ -40,10 +47,23 @@ export function ManagedArchive({
     setBusy(true)
     try {
       if (!preview) {
+        const base = tree ? readManagedEditBase(tree) : undefined
+        if (
+          !local &&
+          (!base ||
+            base.associationKey !== data.project.associationKey ||
+            base.revision !== data.revision)
+        ) {
+          throw new Error('请从项目版本总览重新进入，核对当前团队归档后继续。')
+        }
         const edit = await prepareEdit(owner.id, target, document.version, 'draft')
         if (
           !edit.snapshot.draft ||
-          JSON.stringify(JSON.parse(edit.snapshot.draft.raw)) !== JSON.stringify(document)
+          JSON.stringify(
+            (workflow === 'plan' ? PlanningMaterialSchema : AcceptanceMaterialSchema).parse(
+              JSON.parse(edit.snapshot.draft.raw)
+            )
+          ) !== JSON.stringify(document)
         ) {
           throw new Error('工作稿仍在保存或已变更，请刷新后重新核对。')
         }
@@ -68,6 +88,12 @@ export function ManagedArchive({
         raw: preview.raw,
         action: 'archive'
       })
+      if (
+        workflow === 'plan' &&
+        localStorage.getItem(`bw.project.draft.${data.project.associationKey}`) === document.version
+      ) {
+        localStorage.removeItem(`bw.project.draft.${data.project.associationKey}`)
+      }
       toast.success(local ? '已在本机归档' : '已归档，团队可以查看')
       setPreview(undefined)
       openManagedProject(id, workflow, document.version)

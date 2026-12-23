@@ -1,5 +1,5 @@
 import { ErrorDetails } from '../error-feedback'
-import { useVersionMembership } from './use-version-membership'
+import { useVersionMembership, type VersionMembership } from './use-version-membership'
 import { useCycleTaskReads } from './use-cycle-task-reads'
 import { nativeTaskPort } from '../native-task-port'
 import type { CycleScope, CycleTaskReference, CycleTaskRead } from './ports'
@@ -31,25 +31,26 @@ export type ViewState =
 export function ReadonlyMaterialSections({
   state,
   scope,
-  sharedProject = false
+  sharedMembership
 }: {
   state: ViewState
   scope: CycleScope | null
-  sharedProject?: boolean
+  sharedMembership?: Pick<VersionMembership, 'references' | 'error'>
 }): React.JSX.Element {
   const plan =
     state.kind === 'plan' ? state.document : state.kind === 'acceptance' ? state.plan : null
-  const membership = useVersionMembership(scope, plan)
+  const scopedMembership = useVersionMembership(scope, plan)
+  const membership = sharedMembership ?? scopedMembership
+  const sharedProject = !!sharedMembership
   const { reads } = useCycleTaskReads({
     scope,
     tasks: state.kind === 'acceptance' ? (membership.references ?? undefined) : undefined,
     taskPort: nativeTaskPort()
   })
-  const frozen =
-    sharedProject && state.kind === 'acceptance' ? state.document.taskSnapshot : undefined
-  const references = sharedProject
-    ? (frozen?.map((row) => row.reference) ?? null)
-    : membership.references
+  const references =
+    sharedProject && state.kind === 'acceptance'
+      ? (state.document.taskSnapshot?.map((row) => row.reference) ?? null)
+      : membership.references
   const goalRows: {
     goalId: string
     goal?: PlanningMaterial['goals'][number]
@@ -111,8 +112,7 @@ export function ReadonlyMaterialSections({
                 <p className="vc-readonly-meta">
                   {goal.owner || '负责人待明确'}
                   {goal.deadline ? ` · 计划完成 ${goal.deadline}` : ''}
-                  {!sharedProject &&
-                    ` · 关联 Issue ${membership.references?.filter((task) => task.goalId === goal.goalId).length ?? '未知'}`}
+                  {` · 关联 Issue ${references?.filter((task) => task.goalId === goal.goalId).length ?? '未知'}`}
                 </p>
                 <h5>验收标准</h5>
                 <BoardLines text={goal.acceptance} />

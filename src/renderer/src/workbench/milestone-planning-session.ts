@@ -202,7 +202,7 @@ export function flush(
           fileChanged:
             'write' in scope
               ? error instanceof Error &&
-                /工作稿已变化|资料主干已更新|工作稿已被修改/.test(error.message)
+                /工作稿已变化|资料主干已更新|草稿已变化/.test(error.message)
               : error instanceof MetricRuntimeError && error.code === 'revision-conflict',
           saveError: error instanceof Error ? error.message : String(error)
         })

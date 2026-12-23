@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type {
   ProjectMaterialWorkflow,
   ProjectMaterialSnapshot
@@ -25,6 +26,7 @@ import {
   MaterialVersion
 } from '../../../shared/workbench/version-material'
 import { loadSharedProjectIssues } from './shared-project-issues'
+import { acceptedIssueEvidence } from './version-acceptance/acceptance-task-evidence'
 import { projectFileRevision, type Loaded } from './shared-project-data'
 
 export type EditTarget = {
@@ -40,19 +42,31 @@ type Content =
   | { kind: 'milestones'; value: MilestoneMaterial }
 
 export type Editing = {
-  differentDraft?: boolean
+  replaceDraft?: boolean
   snapshot: ProjectMaterialSnapshot
   path: string
   content: Content
   version?: string
 }
 
+export function prepareEdit(
+  anchorId: string,
+  target: EditTarget,
+  version: string | undefined,
+  source: 'draft'
+): Promise<Editing>
+export function prepareEdit(
+  anchorId: string,
+  target: EditTarget,
+  version: string | undefined,
+  source: ConfirmationDialogContextValue
+): Promise<Editing | null>
 export async function prepareEdit(
   anchorId: string,
   target: EditTarget,
-  version?: string,
-  source?: 'team' | 'draft'
-): Promise<Editing> {
+  version: string | undefined,
+  source: 'draft' | ConfirmationDialogContextValue
+): Promise<Editing | null> {
   const { workflow, data } = target
   const local = data.project.id.startsWith('local:')
   if (workflow === 'plan' || workflow === 'acceptance') {
@@ -102,10 +116,38 @@ export async function prepareEdit(
       : workflow === 'milestones'
         ? MILESTONES_PATH
         : `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
-  const official = snapshot.files[file]
-  const differentDraft = !local && !!official && !!snapshot.draft && snapshot.draft.raw !== official
-  const raw = differentDraft && source !== 'draft' ? official : (snapshot.draft?.raw ?? official)
-  const state = { snapshot, path: file, version, differentDraft: differentDraft && !source }
+  const official = local ? snapshot.files[file] : data.files[file]
+  let replaceDraft = false
+  if (
+    !local &&
+    source !== 'draft' &&
+    official &&
+    snapshot.draft &&
+    snapshot.draft.raw !== official
+  ) {
+    const label = { plan: '计划', acceptance: '验收', charter: '项目名片', milestones: '里程碑' }[
+      workflow
+    ]
+    let keepDraft = false
+    replaceDraft = await source({
+      title: `${version ? `${version} ` : ''}${label}有两份不同的内容`,
+      subtitle: data.project.name,
+      description: '使用团队归档会替换本机工作稿。继续本机工作稿时，请在归档前核对团队的改动。',
+      confirmLabel: '使用团队归档',
+      confirmVariant: 'destructive',
+      cancelLabel: '继续本机工作稿',
+      onCancelClicked: () => {
+        keepDraft = true
+      },
+      ignoresOpeningGesture: 'buttons'
+    })
+    // Only an explicit choice authorizes opening or replacing the draft.
+    if (!replaceDraft && !keepDraft) {
+      return null
+    }
+  }
+  const raw = replaceDraft ? official : (snapshot.draft?.raw ?? official)
+  const state = { snapshot, path: file, version, replaceDraft }
   if (workflow === 'charter') {
     return {
       ...state,
@@ -140,13 +182,10 @@ export async function prepareEdit(
             cycleId: scheduled?.cycleId ?? crypto.randomUUID(),
             timeWindow: scheduled?.timeWindow,
             summary: { progress: '', risks: '' },
-            goals: [{ goalId: 'G1', title: '', metricTargets: [] }],
+            goals: [],
             tasks: []
           }
     )
-    if (!plan && !value.goals.length) {
-      value.goals.push({ goalId: 'G1', title: '', metricTargets: [] })
-    }
     if (value.version !== version || (plan && plan.cycleId !== value.cycleId)) {
       throw new Error('工作稿对应其他版本，请在原工作区核对。')
     }
@@ -211,15 +250,18 @@ export async function serializeEdit(edit: Editing, id: string, archive: boolean)
   }
   const document = structuredClone(content.value)
   if (archive) {
-    document.taskSnapshot = await loadSharedProjectIssues(id, document.version)
-    const revision = await projectFileRevision(JSON.stringify(document))
-    for (const row of document.results) {
-      if (row.decision && !row.decision.recordedAt) {
-        row.decision.recordedAt = new Date().toISOString()
-        row.decision.materialRevision = revision
-        row.decision.reason = row.note
-      }
+    // Recheck every repository, but keep the evidence cited by each human
+    // decision exactly as recorded on the acceptance board.
+    const latest = await loadSharedProjectIssues(id, document.version)
+    const decided = new Set(document.results.filter((row) => row.decision).map((row) => row.goalId))
+    const frozen = acceptedIssueEvidence(document)
+    if (!id.startsWith('local:') && frozen.some((item) => item.kind === 'unavailable')) {
+      throw new Error('判断时部分任务未能读取，请刷新任务后重新核对受影响的目标。')
     }
+    document.taskSnapshot = [
+      ...frozen,
+      ...latest.filter((item) => !item.reference.goalId || !decided.has(item.reference.goalId))
+    ]
   } else {
     for (const row of document.results) {
       if (!row.decision?.recordedAt) {

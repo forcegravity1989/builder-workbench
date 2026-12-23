@@ -1,4 +1,5 @@
 import { useManagedProject } from './use-managed-project'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { openManagedWorkflow } from './open-managed-workflow'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
@@ -312,6 +313,7 @@ export function ManagedNewVersionDialog({
   selection: CreateVersionSelection
 }) {
   const { owner, current, data } = useManagedProject(id)
+  const confirm = useConfirmationDialog()
   const key = getRepoRowIdentity(repo)
   return (
     <NewVersionDialog
@@ -326,6 +328,7 @@ export function ManagedNewVersionDialog({
           throw new Error('未能读取项目或没有编辑权限，请刷新后重试。')
         }
         await openManagedWorkflow({
+          confirm,
           owner,
           current,
           data,

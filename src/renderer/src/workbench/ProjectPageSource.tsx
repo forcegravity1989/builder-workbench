@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { Button } from '@/components/ui/button'
 import { notifyWorkbenchError } from './error-feedback'
 import { openManagedProject, useManagedDestination } from './project-destination'
@@ -20,6 +21,7 @@ export function ProjectPageSource() {
 }
 
 function ProjectSource({ destination }: { destination: ManagedDestination }) {
+  const confirm = useConfirmationDialog()
   const { id, view, goalId } = destination
   const { data, anchor, current, owner, reload, save, failed } = useManagedProject(id)
   const changing = useAppStore((s) => s.activeModal === 'add-repo')
@@ -47,7 +49,7 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
       return
     }
     if (owner && current && version) {
-      void openManagedWorkflow({ owner, current, data, version, workflow }).catch((e) =>
+      void openManagedWorkflow({ owner, current, data, version, workflow, confirm }).catch((e) =>
         notifyWorkbenchError('无法打开工作区', e, '请刷新后重试。')
       )
     }

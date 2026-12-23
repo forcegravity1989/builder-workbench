@@ -1,5 +1,9 @@
 import { useMemo, useRef } from 'react'
 import {
+  useConfirmationDialog,
+  type ConfirmationDialogContextValue
+} from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import {
   compareMilestoneWindows,
   emptyMilestones,
   MilestoneMaterialSchema,
@@ -9,8 +13,8 @@ import {
   type MilestoneMaterial
 } from '../../../shared/workbench/project-milestones'
 import { useManagedProject, type ManagedProject } from './ManagedProjectContext'
-import { prepareEdit, type Editing, type EditTarget } from './project-material-edit'
-import { saveManagedMaterial } from './save-managed-material'
+import type { Editing, EditTarget } from './project-material-edit'
+import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material'
 import type { Loaded } from './shared-project-data'
 
 function formalSchedule(data: Loaded): MilestoneSnapshot {
@@ -48,7 +52,11 @@ function formalSchedule(data: Loaded): MilestoneSnapshot {
 
 // Reading a team timeline never prepares a repository. The Builder opens the
 // existing Orca project worktree only on the first explicit edit.
-function materialSource(project: ManagedProject, key: string) {
+function materialSource(
+  project: ManagedProject,
+  key: string,
+  confirm: ConfirmationDialogContextValue
+) {
   const { data, current: manifest, owner } = project
   const target: EditTarget = { data, workflow: 'milestones', title: '项目里程碑' }
   const formal = formalSchedule(data)
@@ -56,11 +64,14 @@ function materialSource(project: ManagedProject, key: string) {
   const writable =
     !!owner && !!manifest && manifest.repositories.length === data.manifest.repositories.length
   let edit: Editing | undefined
-  async function prepare(): Promise<MilestoneRead> {
-    if (!owner || !writable) {
+  async function prepare(): Promise<MilestoneRead | null> {
+    if (!owner || !manifest || !writable) {
       throw new Error('请由项目创建人核对仓库清单后编辑。')
     }
-    const prepared = await prepareEdit(owner.id, target, undefined, 'draft')
+    const prepared = await prepareManagedEdit(owner.id, manifest, target, confirm)
+    if (!prepared) {
+      return null
+    }
     const worktreeId = prepared.snapshot.projectWorktreeId
     if (!worktreeId || prepared.content.kind !== 'milestones') {
       throw new Error('里程碑工作区暂不可用。')
@@ -104,6 +115,7 @@ function materialSource(project: ManagedProject, key: string) {
 export type ManagedMilestones = ReturnType<typeof materialSource>
 
 export function useManagedMilestones() {
+  const confirm = useConfirmationDialog()
   const project = useManagedProject()
   const key =
     project &&
@@ -117,5 +129,8 @@ export function useManagedMilestones() {
   const source = useRef(project)
   source.current = project
   // A grant renewal for unchanged material must not discard the user's edits.
-  return useMemo(() => (key && source.current ? materialSource(source.current, key) : null), [key])
+  return useMemo(
+    () => (key && source.current ? materialSource(source.current, key, confirm) : null),
+    [key, confirm]
+  )
 }

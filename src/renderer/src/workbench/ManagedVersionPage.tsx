@@ -61,8 +61,13 @@ function ManagedVersion({
   const { version } = plan
   const [retry, setRetry] = useState(0)
   useWorkbenchScreenUsage('workbench-version-overview', view === 'version')
-  const live = view === 'version' || view === 'tasks'
+  const live = view !== 'acceptance'
   const list = useSharedProjectIssues(id, live ? version : undefined, retry)
+  const membership = {
+    references: list && !list.failures.length ? list.issues.map((task) => task.reference) : null,
+    error: list?.failures.join('\n') || null,
+    busy: live && !list
+  }
   const planPath = `.bw/planning/${version}/data.json`
   const acceptancePath = `.bw/planning/${version}/acceptance.json`
   const planRef = data.project.fileRevisions?.[planPath]
@@ -154,12 +159,7 @@ function ManagedVersion({
         setRetry((n) => n + 1)
         refresh()
       }}
-      membership={{
-        references:
-          list && !list.failures.length ? list.issues.map((task) => task.reference) : null,
-        error: list?.failures.join('\n') || null,
-        busy: live && !list
-      }}
+      membership={membership}
       taskReads={{
         reads:
           list?.issues.map((task) => ({ kind: 'ready', reference: task.reference, task })) ?? null,
@@ -179,7 +179,7 @@ function ManagedVersion({
       ) : view === 'version' ? null : (
         readonly.kind !== 'error' && (
           <div className="vc-readonly">
-            <ReadonlyMaterialSections scope={null} sharedProject state={readonly} />
+            <ReadonlyMaterialSections scope={null} sharedMembership={membership} state={readonly} />
           </div>
         )
       )}
