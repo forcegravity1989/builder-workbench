@@ -1,8 +1,8 @@
 import { toast } from 'sonner'
 import type { ManagedProject } from './ManagedProjectContext'
-import type { ScheduledVersion } from '../../../shared/workbench/project-milestones'
 import { openManagedProject } from './project-destination'
 import {
+  type ScheduledVersion,
   compareMilestoneWindows,
   milestoneProblems,
   type MilestoneDraft

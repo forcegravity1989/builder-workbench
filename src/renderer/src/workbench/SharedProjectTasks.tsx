@@ -1,3 +1,4 @@
+import { goalOrdinal } from './version-labels'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
@@ -49,11 +50,15 @@ export function SharedProjectTasks({
   }
   const issues = list?.issues.filter((task) => !goalId || task.reference.goalId === goalId) ?? []
   const goal = plan.goals.find((item) => item.goalId === goalId)
+  const ordinal = (id?: string) => {
+    const index = plan.goals.findIndex((g) => g.goalId === id)
+    return index === -1 ? '未分目标' : goalOrdinal(index)
+  }
   const scope = {
     version,
     homeHostId: 'local' as const,
     goalId,
-    goalLabel: goal && `${goal.goalId} · ${goal.title}`,
+    goalLabel: goal && `${ordinal(goal.goalId)} · ${goal.title}`,
     references: issues.map((task) => task.reference)
   }
   // Leaving the version intentionally opens ordinary Tasks. Scoped starts stay
@@ -99,7 +104,7 @@ export function SharedProjectTasks({
             <PlanningTaskRow
               key={label}
               task={task}
-              context={`${repository} · ${task.reference.goalId ?? '未分目标'}`}
+              context={`${repository} · ${ordinal(task.reference.goalId)}`}
               onOpen={() => void openManagedIssueDetail(task, current)}
               onStart={() => startOrLinkProjectIssue(project, version, task)}
               actionLabel={repo ? `开工或打开 ${label}` : `关联代码仓后开工或打开 ${label}`}

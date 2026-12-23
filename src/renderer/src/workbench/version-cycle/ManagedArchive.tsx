@@ -1,3 +1,4 @@
+import { goalOrdinal } from '../version-labels'
 import { readManagedEditBase } from '../open-managed-workflow'
 import { useCycleWorkspace } from './cycle-workspace-context'
 import {
@@ -134,9 +135,9 @@ export function ManagedArchive({
             </DialogDescription>
             <div className="max-h-[55vh] overflow-y-auto scrollbar-sleek space-y-2 text-sm">
               {preview.edit.content.kind === 'plan' &&
-                preview.edit.content.value.goals.map((g) => (
+                preview.edit.content.value.goals.map((g, index) => (
                   <p key={g.goalId}>
-                    {g.goalId}　{g.title}
+                    {goalOrdinal(index)}　{g.title}
                   </p>
                 ))}
               {preview.edit.content.kind === 'acceptance' && (

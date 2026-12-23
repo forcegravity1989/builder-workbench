@@ -153,7 +153,7 @@ function ManagedVersion({
       version={version}
       projectName={data.project.name}
       materials={materials}
-      workflow={(kind) => navigate(kind)}
+      workflow={(kind) => (owner ? edit(kind, version) : navigate(kind))}
       tasks={(goal) => navigate('tasks', goal?.goalId)}
       refresh={() => {
         setRetry((n) => n + 1)

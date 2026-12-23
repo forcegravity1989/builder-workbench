@@ -1,3 +1,5 @@
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { openManagedStage } from './open-managed-workflow'
 import { useEffect, type ReactNode } from 'react'
 import { Copy, FolderSync, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -43,6 +45,7 @@ export function SharedProjectCard({
   onContinue(key: string, repo: Repo, ids: readonly string[]): void
   switching: string | null
 }) {
+  const confirm = useConfirmationDialog()
   const { data, owner, current, anchor, linkedRepos, failed, reload } = useManagedProject(
     id,
     refresh
@@ -151,7 +154,7 @@ export function SharedProjectCard({
       }}
       onOverview={() => navigate('overview')}
       onConfigure={() => navigate(additions > 0 ? 'update' : 'settings')}
-      onStage={(stage) => leave(() => openManagedProject(id, stage, plan?.version))}
+      onStage={(stage) => leave(() => openManagedStage(id, stage, plan?.version, confirm))}
       nativeMenu={owner ? menu : null}
       managed={{
         canConfigure: !!owner,

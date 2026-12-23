@@ -82,6 +82,7 @@ export function AcceptanceJourneyNav({
   readyToReview: boolean
   onNavigate(id: AcceptanceSectionId): void
 }) {
+  const managed = useManagedProject()
   return (
     <nav className="acc-journey" aria-label="验收旅程">
       {ACCEPTANCE_SECTIONS.map(([id, title, detail], index) => (
@@ -96,8 +97,8 @@ export function AcceptanceJourneyNav({
         >
           <span className="acc-stage-number">{index + 1}</span>
           <span className="acc-stage-copy">
-            <strong>{title}</strong>
-            <small>{detail}</small>
+            <strong>{managed && id === 'archive' ? '归档' : title}</strong>
+            <small>{managed && id === 'archive' ? '核对并确认归档' : detail}</small>
           </span>
         </button>
       ))}

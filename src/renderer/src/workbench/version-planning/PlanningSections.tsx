@@ -127,6 +127,7 @@ export function PlanningJourneyNav({
   active: PlanningSectionId
   onNavigate(id: PlanningSectionId): void
 }) {
+  const managed = useManagedProject()
   return (
     <nav className="g3-journey" aria-label="计划旅程">
       {PLANNING_SECTIONS.map(([id, title, detail], index) => (
@@ -145,8 +146,8 @@ export function PlanningJourneyNav({
         >
           <span className="g3-stage-number">{index + 1}</span>
           <span className="g3-stage-copy">
-            <strong>{title}</strong>
-            <small>{detail}</small>
+            <strong>{managed && id === 'archive' ? '归档' : title}</strong>
+            <small>{managed && id === 'archive' ? '核对并确认归档' : detail}</small>
           </span>
         </button>
       ))}

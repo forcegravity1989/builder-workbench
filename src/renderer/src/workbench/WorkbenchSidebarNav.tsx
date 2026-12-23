@@ -1,8 +1,11 @@
 import { ManagedNewVersionDialog } from './NewVersionDialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import { nativeProjectManifest } from '../../../shared/workbench/team-project'
-import { projectRegistrations } from './shared-project-versions'
-import { useSharedProjectVersions, projectExecutionRepos } from './shared-project-versions'
+import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import {
+  projectRegistrations,
+  useSharedProjectVersions,
+  projectExecutionRepos
+} from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
 import { isProjectMaterialRepo } from '../../../shared/workbench/project-material'
 import { Layers, Plus, CircleHelp } from 'lucide-react'
@@ -127,37 +130,77 @@ export function WorkbenchSidebarVersions({
   const options = useMemo(() => [...projects.values()], [projects])
   const { projects: nativeProjects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   const registrations = projectRegistrations()
+  // A linked repository may have other copies or be hidden by the current filter.
+  // Keep its existing catalog, but create new versions only on the owning project.
+  const managedKeys = new Set<string>()
+  const filteredProjects = new Set<string>()
+  const sharedOwners = new Map<string, string>()
+  for (const project of shared) {
+    for (const member of projectExecutionRepos(project, repos)) {
+      const key = projectRepositoryKey(member)
+      if (key) {
+        managedKeys.add(key)
+        if (!project.local) {
+          sharedOwners.set(key, project.id)
+        }
+      }
+      if (filterIds.includes(member.id)) {
+        filteredProjects.add(project.id)
+      }
+    }
+  }
   const folders = visibleRepos.flatMap((repo) => {
     if (
       repo.kind !== 'folder' ||
       repo.projectGroupId ||
       isRepoHidden(repo) ||
-      !isWallRowVisible(repo) ||
-      (filterIds.length && !filterIds.includes(repo.id)) ||
-      !nativeProjectManifest(repo, repos, nativeProjects, setups)
+      !isWallRowVisible(repo)
     ) {
       return []
     }
-    const id =
-      Array.from(registrations.byId).find(([, anchor]) => anchor === repo.id)?.[0] ??
-      `local:${repo.id}`
-    return [{ repo, id }]
+    const manifest = nativeProjectManifest(repo, repos, nativeProjects, setups)
+    if (!manifest) {
+      return []
+    }
+    for (const key of manifest.repositories) {
+      managedKeys.add(key)
+    }
+    const owner = shared.find((row) => row.anchorId === repo.id && !row.local)
+    if (registrations.anchors.has(repo.id) && !owner) {
+      return []
+    }
+    const id = owner?.id ?? `local:${repo.id}`
+    if (
+      manifest.repositories.some((key) => sharedOwners.has(key) && sharedOwners.get(key) !== id)
+    ) {
+      return []
+    }
+    if (filterIds.length && !filterIds.includes(repo.id) && !filteredProjects.has(id)) {
+      return []
+    }
+    return [{ repo, id, repositories: manifest.repositories }]
   })
-  const allOptions = [...options, ...folders.map((row) => row.repo)]
+  const singles = options.filter((repo) => {
+    const key = projectRepositoryKey(repo)
+    return !key || !managedKeys.has(key)
+  })
+  const allOptions = [...singles, ...folders.map((row) => row.repo)]
   const [creating, setCreating] = useState<string | null>(null)
   const chosen = folders.find((r) => getRepoRowIdentity(r.repo) === creating)
+  const selectedKey = versionRepo && projectRepositoryKey(versionRepo)
   const preferred = folders.find(
     (row) =>
       row.id === (page?.kind === 'project-overview' ? page.managed?.id : undefined) ||
-      row.repo.id === versionRepo?.id
+      row.repo.id === versionRepo?.id ||
+      (selectedKey && row.repositories.includes(selectedKey))
   )
   const current =
+    versionRepo && projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))
+  const createDefault =
     preferred?.repo ??
-    (versionRepo &&
-      projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))) ??
-    filterIds.map((id) => options.find((repo) => repo.id === id)).find(Boolean) ??
-    options[0] ??
-    folders[0]?.repo
+    (current && singles.includes(current) ? current : undefined) ??
+    filterIds.map((id) => singles.find((repo) => repo.id === id)).find(Boolean) ??
+    allOptions[0]
   const versionGuideActive = useAppStore((s) => s.activeContextualTourId === 'workbench-versions')
   const [closed, setClosed] = useState(false)
   const [versionName, setVersionName] = useState('')
@@ -165,12 +208,12 @@ export function WorkbenchSidebarVersions({
   const display = useMemo(() => ({ visibleWorktrees }), [visibleWorktrees])
   const available = shared.filter(
     (row) =>
-      row.plans.length &&
+      (row.plans.length || row.anchorId) &&
       (!filterIds.length ||
         (row.anchorId && filterIds.includes(row.anchorId)) ||
-        projectExecutionRepos(row, repos).some((repo) => filterIds.includes(repo.id)))
+        filteredProjects.has(row.id))
   )
-  if (!current && !available.length) {
+  if (!options.length && !createDefault && !available.length) {
     return null
   }
   const collapsed = closed && !navigationReveal
@@ -206,7 +249,7 @@ export function WorkbenchSidebarVersions({
             >
               <CircleHelp />
             </Button>
-            {current && (
+            {createDefault && (
               <Button
                 size="icon-xs"
                 variant="ghost"
@@ -222,7 +265,7 @@ export function WorkbenchSidebarVersions({
                     event.currentTarget.blur()
                   }
                   setVersionName('')
-                  setCreating(getRepoRowIdentity(current))
+                  setCreating(getRepoRowIdentity(createDefault))
                 }}
               >
                 <Plus />
@@ -261,12 +304,12 @@ export function WorkbenchSidebarVersions({
             <WorkbenchVersionNav
               key={key}
               repo={repo}
-              activeProject={repo === current}
+              activeProject={repo === (current ?? createDefault)}
               cyclePreference={cyclePreference}
               nativeDisplay={display}
               expandParent={expandSection}
               createDialog={
-                creating === key
+                creating === key && singles.includes(repo)
                   ? {
                       projects: allOptions,
                       name: versionName,

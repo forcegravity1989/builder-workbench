@@ -1,5 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
+import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import {
+  collectVersionCatalogWorkspaces,
+  compareVersionDisplayOrder,
+  mergeVersionCatalog
+} from '../../../shared/workbench/version-catalog'
+import { isVersionFlowWorkflow } from '../../../shared/workbench/version-workspace-prepare'
+import { findVersionFlowWorktrees } from '../../../shared/workbench/version-workspace-match'
+import type { VersionWorkflow } from '../../../shared/workbench/version-document'
+import { activateVersionWorktree } from './version-worktree-host'
+import { notifyWorkbenchError } from './error-feedback'
+import { openManagedStage, readManagedEditBase, resumeManagedPlan } from './open-managed-workflow'
 import { openManagedProject, useManagedDestination } from './project-destination'
 import { getWorktreeHostIdentity } from '../../../shared/worktree/host-qualified-identity'
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
@@ -7,7 +20,10 @@ import { publishVersionSidebarProjection } from './version-sidebar-state'
 import { VersionTreeDisplayProvider, type VersionTreeDisplayInput } from './VersionNativeTrees'
 import { VersionNavGroup } from './version-nav-group'
 import { goalDirectoryTrees } from './version-nav-rows'
-import { dispatchScopedWorktrees } from './version-workspace-choice-state'
+import {
+  dispatchScopedWorktrees,
+  openWorkbenchWorkspaceChoice
+} from './version-workspace-choice-state'
 import { notifyScopedWorkspaceUnavailable } from './scoped-task-workspace'
 import {
   projectExecutionRepos,
@@ -27,10 +43,48 @@ export function SharedVersionNav({
   const activeHost = useAppStore((state) => state.activeWorkspaceExecutionHostId)
   const destination = useManagedDestination()
   const selected = destination?.id === project.id ? destination : null
-  const [folds, setFolds] = useState<Record<string, boolean>>({})
-  const [collapsed, setCollapsed] = useState(false)
+  const confirm = useConfirmationDialog()
+  const [opening, setOpening] = useState(false)
+  // The private material repo is intentionally absent from the wall and the
+  // ordinary visible tree list. Only its local owner may project its flow trees.
+  const materialId = project.anchorId ? projectMaterialRepoId(project.anchorId) : null
+  const registered = useWorktreesForRepo(materialId)
+  const flows = useMemo(
+    () =>
+      registered.filter(
+        (tree) =>
+          tree.repoId === materialId &&
+          !tree.isArchived &&
+          (tree.hostId ?? 'local') === 'local' &&
+          !tree.runtimeOwnerEnvironmentId &&
+          isVersionFlowWorkflow(tree.workbenchVersionBinding?.workflow)
+      ),
+    [registered, materialId]
+  )
+  const nativeDisplay = useMemo(() => {
+    if (!flows.length) {
+      return display
+    }
+    const visible = new Set(display.visibleWorktrees.map(getWorktreeHostIdentity))
+    return {
+      visibleWorktrees: [
+        ...display.visibleWorktrees,
+        ...flows.filter((tree) => !visible.has(getWorktreeHostIdentity(tree)))
+      ]
+    }
+  }, [display, flows])
+  const published = new Set(project.plans.map((plan) => plan.version))
+  const drafts = materialId
+    ? mergeVersionCatalog({
+        committed: { records: [], problems: [] },
+        workspaces: collectVersionCatalogWorkspaces(flows, [materialId])
+      }).filter((entry) => !published.has(entry.version))
+    : []
+  const entries = [...project.plans.map(projectPlanEntry), ...drafts].sort(
+    compareVersionDisplayOrder
+  )
   const members = new Set(projectExecutionRepos(project, repos).map((repo) => repo.id))
-  const trees = display.visibleWorktrees.filter((tree) => {
+  const business = display.visibleWorktrees.filter((tree) => {
     const binding = tree.workbenchVersionBinding
     if (
       !binding ||
@@ -40,20 +94,15 @@ export function SharedVersionNav({
     ) {
       return false
     }
-    if (binding.workflow === 'plan' || binding.workflow === 'acceptance') {
-      return (
-        !!project.anchorId &&
-        tree.repoId === projectMaterialRepoId(project.anchorId) &&
-        project.plans.some((plan) => plan.version === binding.version)
-      )
-    }
     return (
+      !isVersionFlowWorkflow(binding.workflow) &&
       members.has(tree.repoId) &&
       project.plans.some(
         (plan) => plan.cycleId === binding.projectCycleId && plan.version === binding.version
       )
     )
   })
+  const trees = [...business, ...flows]
   const active = trees.find(
     (tree) => tree.id === activeId && (activeHost ?? 'local') === 'local'
   )?.workbenchVersionBinding
@@ -63,43 +112,84 @@ export function SharedVersionNav({
     publishVersionSidebarProjection(key, new Set<string>(JSON.parse(projection)))
   }, [key, projection])
   useEffect(() => () => publishVersionSidebarProjection(key, null), [key])
-  const activeVersion = selected?.version ?? (!destination?.version ? active?.version : undefined)
-  useEffect(() => {
-    if (selected?.version) {
-      setCollapsed(false)
-      const cycle = project.plans.find((plan) => plan.version === selected.version)?.cycleId
-      if (cycle) {
-        setFolds((previous) => (previous[cycle] ? previous : { ...previous, [cycle]: true }))
-      }
+  const focus = selected?.version ? selected : destination?.version ? null : (active ?? null)
+  const activeVersion = focus?.version
+  // Explicit folds apply to the current destination. Navigation naturally
+  // reveals its version without dispatching state updates during render.
+  const [manual, setManual] = useState<{
+    focus: typeof focus
+    collapsed: boolean
+    folds: Record<string, boolean>
+  }>()
+  const collapsed = manual?.focus === focus && manual.collapsed
+  const folds: Record<string, boolean> = manual?.focus === focus ? manual.folds : {}
+  if (!entries.length) {
+    return null
+  }
+  const openDraft = async (version: string, workflow: VersionWorkflow) => {
+    const candidates = findVersionFlowWorktrees(flows, { version, workflow })
+    const tree = candidates[0]
+    if (!tree) {
+      notifyScopedWorkspaceUnavailable()
+      return
     }
-  }, [selected, project.plans])
+    if (candidates.length > 1) {
+      openWorkbenchWorkspaceChoice({ candidates, title: version })
+      return
+    }
+    const base = readManagedEditBase(tree.id)
+    if (
+      workflow === 'plan' &&
+      !project.local &&
+      (base?.associationKey !== project.associationKey || base.revision !== project.revision)
+    ) {
+      setOpening(true)
+      try {
+        await resumeManagedPlan(project, version, confirm)
+      } catch (error) {
+        notifyWorkbenchError('无法继续制定计划', error, '请回到项目总览刷新后重试。')
+      } finally {
+        setOpening(false)
+      }
+      return
+    }
+    if (!activateVersionWorktree(tree)) {
+      notifyScopedWorkspaceUnavailable()
+    }
+  }
   return (
-    <VersionTreeDisplayProvider value={display}>
+    <VersionTreeDisplayProvider value={nativeDisplay}>
       <div className="min-w-0">
         <button
           type="button"
           className="w-full truncate rounded px-2 py-1 text-left text-xs font-semibold text-worktree-sidebar-foreground/75 hover:bg-worktree-sidebar-foreground/8"
           aria-expanded={!collapsed}
-          onClick={() => setCollapsed((value) => !value)}
+          onClick={() => setManual({ focus, collapsed: !collapsed, folds })}
         >
           {project.name}
         </button>
         {!collapsed &&
-          project.plans.map((plan, index) => {
-            const { version, cycleId } = plan
+          entries.map((entry, index) => {
+            const { version } = entry
+            const draft = !published.has(version)
             const isActive = activeVersion === version
-            const expanded = folds[cycleId] ?? (activeVersion ? isActive : index === 0)
-            const view = isActive ? selected?.view : undefined
+            const expanded = folds[version] ?? (activeVersion ? isActive : index === 0)
+            const view = isActive
+              ? selected?.version
+                ? selected.view
+                : active?.workflow
+              : undefined
             return (
               <VersionNavGroup
-                key={cycleId}
+                key={version}
                 sharedProject
-                entry={projectPlanEntry(plan)}
+                projectDraft={draft}
+                entry={entry}
                 guideStartTarget={false}
                 guidePlanTarget={false}
                 expanded={expanded}
                 active={isActive}
-                busy={false}
+                busy={opening}
                 initializing={false}
                 worktrees={trees}
                 goalWorktrees={trees}
@@ -115,12 +205,18 @@ export function SharedVersionNav({
                       : (active?.goalId ?? null)
                     : null
                 }
-                onToggle={() => setFolds((previous) => ({ ...previous, [cycleId]: !expanded }))}
+                onToggle={() =>
+                  setManual({ focus, collapsed, folds: { ...folds, [version]: !expanded } })
+                }
                 onInitialize={() => {}}
                 onCleanup={() => {}}
                 onStartGoal={() => {}}
                 onOverview={() => openManagedProject(project.id, 'version', version)}
-                onNavigateWorkflow={(workflow) => openManagedProject(project.id, workflow, version)}
+                onNavigateWorkflow={(workflow) =>
+                  draft
+                    ? void openDraft(version, workflow)
+                    : openManagedStage(project.id, workflow, version, confirm)
+                }
                 onOpenTasks={(goal) =>
                   openManagedProject(project.id, 'tasks', version, goal?.goalId)
                 }

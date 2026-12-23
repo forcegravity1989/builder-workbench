@@ -76,7 +76,7 @@ function useProjectMembership(
             port,
             version,
             cycleId,
-            goals: (JSON.parse(key) as string[]).map((goalId) => ({ goalId }))
+            goals: parseGoalIds(key)
           }
         : null,
     [port, version, cycleId, key]
@@ -127,4 +127,9 @@ function useProjectMembership(
     busy: state?.busy ?? !!request,
     refresh
   }
+}
+
+function parseGoalIds(key: string) {
+  const ids: string[] = JSON.parse(key)
+  return ids.map((goalId) => ({ goalId }))
 }
