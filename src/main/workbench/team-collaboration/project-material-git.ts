@@ -157,7 +157,7 @@ export async function readMain(repo: Repo, revision?: string) {
   const listing = await run(['ls-tree', '-r', '-z', '--long', commit, '--', '.bw'])
   const files: Record<string, string> = {}
   let bytes = 0
-  const entries = []
+  const entries: { oid: string; path: string }[] = []
   for (const line of listing.split('\0')) {
     const [meta, path] = line.split('\t')
     if (!path || !isMaterialPath(path)) {
