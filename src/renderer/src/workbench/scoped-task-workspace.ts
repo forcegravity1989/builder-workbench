@@ -43,6 +43,7 @@ export function matchScopedTaskWorkspaces<T extends Worktree>(args: {
   }
   const candidates = findVersionTaskWorktrees(worktrees, {
     version: scope.version,
+    ...(scope.project ? { projectCycleId: scope.project.cycleId } : {}),
     number,
     source: sourceContext,
     provider,
@@ -193,6 +194,9 @@ export function resolveScopedComposerAdditions(args: {
     return {}
   }
   const itemRepoId = item.repoId
+  if (scope.project && !scope.project.repoIds.includes(itemRepoId)) {
+    return {}
+  }
   const repo = repoMap.get(itemRepoId)
   if (!repo) {
     return {}
@@ -217,6 +221,7 @@ export function resolveScopedComposerAdditions(args: {
   const goalId = reference?.goalId ?? scope.goalId ?? undefined
   const workbenchCreation: WorkbenchCreationContext = {
     version: scope.version,
+    ...(scope.project ? { projectCycleId: scope.project.cycleId } : {}),
     workflow: 'issue',
     ...(goalId ? { goalId } : {}),
     repoId: itemRepoId
@@ -226,6 +231,7 @@ export function resolveScopedComposerAdditions(args: {
   }
   const suggested = findGoalParentSuggestion({
     version: scope.version,
+    ...(scope.project ? { projectCycleId: scope.project.cycleId } : {}),
     goalId,
     worktrees: useAppStore.getState().allWorktrees(),
     home: { repoId: itemRepoId, hostId: repo ? getRepoExecutionHostId(repo) : null }

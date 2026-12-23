@@ -1,9 +1,14 @@
+import { getTaskEligibleRepos } from '../../../shared/work-items/task-repo-selection'
+import { readProjectIssues } from './shared-project-issues'
+import { openVersionTasksPage, versionTaskRepoProvider } from './task-scope-load'
+import { goalOrdinal } from './version-labels'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
-import { nativeProjectManifest } from '../../../shared/workbench/team-project'
-import { openWorkbenchGlobalPage } from './project-page-state'
+import { resolveReferenceRepo } from './task-reference-repo'
+import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import { closeProjectPage, getProjectPage, openWorkbenchGlobalPage } from './project-page-state'
 import { useProjectPage, type ManagedDestination } from './project-page-location'
 import { currentProjectRepo, resolveProjectSource } from './project-source-resolution'
 import {
@@ -22,11 +27,82 @@ export function openManagedProject(
   const anchorId = id.startsWith('local:')
     ? id.slice(6)
     : (sharedProjectVersions(id)?.anchorId ?? projectRegistrations().byId.get(id))
-  openWorkbenchGlobalPage({
-    kind: 'project-overview',
-    options: anchorId ? { hostId: 'local', repoId: anchorId } : null,
-    managed: { id, view, version, goalId }
-  })
+  const open = () =>
+    openWorkbenchGlobalPage({
+      kind: 'project-overview',
+      options: anchorId ? { hostId: 'local', repoId: anchorId } : null,
+      managed: { id, view, version, goalId }
+    })
+  const project = view === 'tasks' && version ? sharedProjectVersions(id) : undefined
+  const plan = project?.plans.find((row) => row.version === version)
+  if (!project || !plan) {
+    open()
+    return
+  }
+
+  // Orca's picker needs a registered repo for every source. Keep unlinked
+  // Issues visible with their link action when only a subset is available.
+  const sources = () => {
+    const latest = sharedProjectVersions(id)
+    return latest
+      ? getTaskEligibleRepos(projectExecutionRepos(latest, useAppStore.getState().repos))
+      : []
+  }
+  const repos = sources()
+  if (
+    !repos.length ||
+    repos.length !== project.repositories.length ||
+    repos.some((repo) => versionTaskRepoProvider(repo) !== versionTaskRepoProvider(repos[0]))
+  ) {
+    open()
+    return
+  }
+  const origin = getProjectPage()
+  const viewAtOpen = useAppStore.getState().activeView
+  const current = () =>
+    useAppStore.getState().activeView === viewAtOpen &&
+    getProjectPage() === origin &&
+    sharedProjectVersions(id)?.associationKey === project.associationKey
+  void readProjectIssues(id, plan.version)
+    .then((list) => {
+      if (!current()) {
+        return
+      }
+      const linked = new Set(sources().map((repo) => repo.id))
+      const allRepos = useAppStore.getState().repos
+      const expected = new Map(repos.map((repo) => [projectRepositoryKey(repo), repo.id]))
+      const home = { repoId: repos[0].id, hostId: 'local' as const }
+      const goalIndex = plan.goals.findIndex((goal) => goal.goalId === goalId)
+      if (
+        list.failures.length ||
+        list.issues.some(({ reference }) => {
+          const resolved = resolveReferenceRepo({ repos: () => allRepos }, home, reference)
+          return !resolved || expected.get(reference.repository) !== resolved.id
+        }) ||
+        sharedProjectVersions(id)?.revision !== project.revision ||
+        (goalId && goalIndex === -1) ||
+        repos.some((repo) => !linked.has(repo.id))
+      ) {
+        open()
+        return
+      }
+      openVersionTasksPage({
+        project: { cycleId: plan.cycleId, repos },
+        version: plan.version,
+        homeHostId: 'local',
+        homeRepoId: repos[0].id,
+        goal: goalId
+          ? { goalId, label: `${goalOrdinal(goalIndex)} · ${plan.goals[goalIndex].title}` }
+          : null,
+        references: list.issues.map((t) => t.reference)
+      })
+      closeProjectPage()
+    })
+    .catch(() => {
+      if (current()) {
+        open()
+      }
+    })
 }
 
 export function useManagedDestination(): ManagedDestination | null {

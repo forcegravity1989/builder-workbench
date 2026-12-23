@@ -18,7 +18,7 @@ export function projectTaskPage(
 }
 
 export function sharedTaskSelection(page: TaskPageData, repos: readonly Repo[]) {
-  const ids = selections.get(page)
+  const ids = page.workbenchTaskScope?.project?.repoIds ?? selections.get(page)
   if (!ids) {
     return null
   }

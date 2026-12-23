@@ -408,18 +408,24 @@ export function initialProjectLinks(
       return {}
     }
     for (const member of owner?.members ?? []) {
-      if (
-        member.kind !== 'git' ||
-        !member.repoId ||
-        (member.sourceHostId && member.sourceHostId !== 'local')
-      ) {
+      if (member.kind !== 'git' || (member.sourceHostId && member.sourceHostId !== 'local')) {
         continue
       }
+      // Folder members can predate the child's independent Orca registration.
+      // Only inherit that exact checkout, never another clone of the same remote.
       const row = repos.find(
-        (repo) => repo.id === member.repoId && getRepoExecutionHostId(repo) === 'local'
+        (repo) =>
+          getRepoExecutionHostId(repo) === 'local' &&
+          (member.repoId ? repo.id === member.repoId : repo.path === member.sourcePath)
       )
       const identity = row && projectRepositoryKey(row)
-      if (identity && row && repositories.includes(identity)) {
+      if (
+        identity &&
+        row &&
+        repositories.includes(identity) &&
+        (member.repoId ||
+          identity === projectRepositoryKey({ gitRemoteIdentity: member.gitRemoteIdentity }))
+      ) {
         links[identity] = row.id
       }
     }
