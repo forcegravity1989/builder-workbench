@@ -13,6 +13,8 @@
 3. 核对 `dist/monica-windows-setup.exe`、`dist/monica-windows-setup.exe.blockmap` 和 `dist/latest.yml`。
 4. 汇报产物路径、大小、构建提交和仍未验证的项目。
 
+Windows 首次安装时，向导默认目录的末级为 `Monica`，用户可更改位置。同一安装范围内升级或覆盖安装时，默认沿用已登记的完整路径，包括旧版的 `Workbench` 目录和用户自选目录。新选的最终安装目录若已有内容，安装器提示改用空目录并停止，静默安装直接失败，避免把项目所在目录交给卸载器清理。
+
 正式发布的更新清单指向 Monica 安装包。旧名 workbench-windows-setup.exe 及其 blockmap 作为同字节兼容资产供旧固定链接使用。
 
 构建脚本以 Workbench 壳配置运行 Electron 构建，并以 `--publish never` 结束。出包阶段不创建标签或 GitHub Release。
