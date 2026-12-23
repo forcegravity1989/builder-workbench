@@ -84,22 +84,22 @@ test.describe('BW first-run project handoff', () => {
     })
     await onboarding.getByRole('radio', { name: /^(Terminal|终端)(?:\s|$)/ }).click()
     await next.click()
-    await expect(title).toHaveText('设置代理')
-    // Integration and Windows terminal setup depend on the host.
-    for (let step = 0; step < 5 && (await title.innerText()) !== '连接团队'; step++) {
+    await expect(title).toHaveText('W3 账户')
+    await next.click()
+    await expect(title).toHaveText('选择默认智能体')
+    // The host determines whether permissions and terminal setup are shown.
+    for (let step = 0; step < 6 && (await title.innerText()) !== '添加项目'; step++) {
       const previousTitle = await title.innerText()
       await next.click()
       await expect(title).not.toHaveText(previousTitle)
     }
-    await expect(title).toHaveText('连接团队')
-    await onboarding
-      .locator('footer')
-      .getByRole('button', { name: /^暂时跳过/ })
-      .click()
     await expect(title).toHaveText('添加项目')
-    await expect(onboarding.getByRole('button', { name: /添加单个项目/ })).toBeVisible()
-    await expect(onboarding.getByRole('button', { name: /按目录添加群组/ })).toBeVisible()
-    await onboarding.getByRole('button', { name: /^(Set up later|稍后设置)$/ }).click()
+    await expect(onboarding.getByRole('button', { name: /^个人项目/ })).toBeVisible()
+    await expect(onboarding.getByRole('button', { name: /^团队项目/ })).toBeVisible()
+    await next.click()
+    await expect(title).toHaveText('体验工作区')
+    await expect(onboarding.getByText('工作区预览', { exact: true })).toBeVisible()
+    await onboarding.getByRole('button', { name: /^开始使用 Monica/ }).click()
     await expect(onboarding).toBeHidden()
 
     // Why: startup may leave the empty Workbench on its default page; the first-run handoff starts from the terminal landing surface.
