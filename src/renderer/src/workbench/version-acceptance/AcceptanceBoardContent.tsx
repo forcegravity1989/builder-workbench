@@ -94,11 +94,7 @@ export function AcceptanceBoardContent({
       return
     }
     const goalIds = new Set(plan.document.goals.map((goal) => goal.goalId))
-    const issueKeys = new Set(membership.references?.map((task) => `${task.goalId}:${task.number}`))
-    pruneMissing(
-      (goalId) => goalIds.has(goalId),
-      (goalId, number) => !membership.references || issueKeys.has(`${goalId}:${number}`)
-    )
+    pruneMissing((goalId) => goalIds.has(goalId), membership.references)
   }, [plan, pruneMissing, membership.references])
 
   const act = async (operation: () => Promise<unknown>) => {

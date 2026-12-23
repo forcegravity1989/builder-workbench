@@ -11,6 +11,11 @@ import {
   projectPrefix
 } from '../../../shared/workbench/team-project'
 import type { VersionCatalogEntry } from '../../../shared/workbench/version-catalog'
+import type { Loaded } from './shared-project-data'
+
+export function managedDisplayName(data: Loaded) {
+  return data.charter?.name?.trim() || data.project.name
+}
 
 export type SharedProjectVersions = {
   id: string
@@ -231,7 +236,7 @@ async function restore(id: string) {
       : undefined
     publishSharedProjectVersions({
       id,
-      name: record.name,
+      name: managedDisplayName(data),
       revision: data.revision,
       associationKey: record.associationKey,
       validUntil: record.validUntil,
@@ -294,7 +299,7 @@ export function useRestoreSharedProjectVersions() {
             validUntil: Infinity,
             local: true,
             anchorId: repo.id,
-            name: manifest.name,
+            name: managedDisplayName(data),
             repositories: manifest.repositories,
             plans: data.plans,
             links: initialProjectLinks(id, repo.id, manifest.repositories, repos)

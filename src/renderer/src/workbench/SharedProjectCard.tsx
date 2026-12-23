@@ -7,7 +7,11 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectPrefix } from '../../../shared/workbench/team-project'
 import { cancelProjectIssue } from './shared-project-issue-return'
-import { clearProjectLinkRequest, useProjectLinkRequest } from './shared-project-versions'
+import {
+  clearProjectLinkRequest,
+  managedDisplayName,
+  useProjectLinkRequest
+} from './shared-project-versions'
 import { useSharedProjectIssues } from './shared-project-issues'
 import { useManagedProject } from './use-managed-project'
 import { openManagedProject } from './project-destination'
@@ -123,7 +127,7 @@ export function SharedProjectCard({
   return (
     <ProjectWallCard
       card={{
-        displayName: data?.charter?.name?.trim() || data?.project.name || name,
+        displayName: (data && managedDisplayName(data)) || name,
         charter: data?.charter ?? null,
         ownerAvatar: ownerName ? avatars.avatarByName.get(ownerName) : undefined,
         hostTags: primaryRepo

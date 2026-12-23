@@ -1,4 +1,4 @@
-import { useWallProjectLinks } from './use-wall-project-links'
+import { useWallNameFilter, useWallProjectLinks } from './use-wall-project-links'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { useShallow } from '@/store/shallow'
@@ -117,9 +117,8 @@ export function ProjectWallPage() {
           (row) =>
             location !== 'local' || row.anchor || byProject[`${row.section}:${row.id}`]?.local
         )
-  const visibleShared = sharedRows.filter((row) =>
-    row.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
-  )
+  const matches = useWallNameFilter(query)
+  const visibleShared = sharedRows.filter((row) => matches(row.name, row.id))
   if (location !== 'remote') {
     for (const row of visibleShared) {
       for (const linked of byProject[`${row.section}:${row.id}`]?.ids ?? []) {
@@ -289,7 +288,7 @@ export function ProjectWallPage() {
   const filtered = cards.filter(
     (card) =>
       card === revealedCard ||
-      card.displayName.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+      matches(card.displayName, card.project.group ? undefined : card.primaryRepo)
   )
   return (
     <TooltipProvider>

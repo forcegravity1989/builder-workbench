@@ -15,8 +15,7 @@ export async function prepareManagedEdit(
   if (!edit) {
     return null
   }
-  const { snapshot, content } = edit
-  const selected = edit.replaceDraft ? target.data.files[edit.path] : snapshot.draft?.raw
+  const { snapshot, content, selectedRaw: selected } = edit
   const resetAcceptance =
     content.kind === 'acceptance' &&
     selected &&

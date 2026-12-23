@@ -75,12 +75,14 @@ export function PlanningGoalTasks({
     <div className="g3-tasks">
       {relatedTasks.map((reference) => {
         const key = `${reference.provider}:${reference.repository}:${reference.number}`
-        const label = `${goalNumber} · #${reference.number}`
+        const repository = project ? reference.repository : undefined
+        const label = `${goalNumber} · ${repository ? `${repository} ` : ''}#${reference.number}`
         const markers = (
           <AnnotationMarkers
             numbers={numbersFor({
               kinds: ['issue'],
               goalId: goal.goalId,
+              repository,
               issueNumber: reference.number
             })}
             label={label}
@@ -90,6 +92,7 @@ export function PlanningGoalTasks({
         const attributes = annotationAttributes({
           kind: 'issue',
           goalId: goal.goalId,
+          repository,
           issueNumber: reference.number,
           label
         })
@@ -101,6 +104,11 @@ export function PlanningGoalTasks({
             <div className="g3-task" key={key} {...attributes}>
               <span className="g3-task-static">
                 <span className="g3-id">#{reference.number}</span>
+                {repository && (
+                  <span className="truncate" title={repository}>
+                    {repository}
+                  </span>
+                )}
               </span>
               {read?.kind === 'unavailable' ? (
                 <ErrorDetails className="g3-task-state" summary="状态未知" detail={read.error} />
@@ -119,7 +127,7 @@ export function PlanningGoalTasks({
             task={task}
             markers={markers}
             attributes={attributes}
-            context={project ? task.reference.repository : undefined}
+            context={repository}
             onOpen={() => void onTask(task)}
             actionLabel={
               version && (reference.provider === 'github' || reference.provider === 'codehub')

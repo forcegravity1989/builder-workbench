@@ -42,6 +42,7 @@ type Content =
   | { kind: 'milestones'; value: MilestoneMaterial }
 
 export type Editing = {
+  selectedRaw?: string
   replaceDraft?: boolean
   snapshot: ProjectMaterialSnapshot
   path: string
@@ -77,7 +78,7 @@ export async function prepareEdit(
       !target.version &&
       data.plans.some((plan) => plan.version.toLowerCase() === version?.toLowerCase())
     ) {
-      throw new Error('这个版本已有计划，请从项目总览选择编辑计划。')
+      throw new Error('这个版本已有计划，请从版本侧栏打开计划。')
     }
   }
   const api = window.api.teamCollaboration
@@ -147,7 +148,7 @@ export async function prepareEdit(
     }
   }
   const raw = replaceDraft ? official : (snapshot.draft?.raw ?? official)
-  const state = { snapshot, path: file, version, replaceDraft }
+  const state = { snapshot, path: file, version, replaceDraft, selectedRaw: raw }
   if (workflow === 'charter') {
     return {
       ...state,

@@ -111,11 +111,7 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
       return
     }
     const goalIds = new Set(plan.goals.map((goal) => goal.goalId))
-    const issueKeys = new Set(membership.references?.map((task) => `${task.goalId}:${task.number}`))
-    pruneMissing(
-      (goalId) => goalIds.has(goalId),
-      (goalId, number) => !membership.references || issueKeys.has(`${goalId}:${number}`)
-    )
+    pruneMissing((goalId) => goalIds.has(goalId), membership.references)
   }, [plan, pruneMissing, membership.references])
   const notice = view.key === selectionKey ? view.notice : ''
   const updateView = useCallback(

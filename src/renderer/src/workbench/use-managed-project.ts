@@ -5,6 +5,7 @@ import { getRepoExecutionHostId } from '../../../shared/execution-host/execution
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { decode, localRecord, type Loaded } from './shared-project-data'
 import {
+  managedDisplayName,
   projectRegistrations,
   initialProjectLinks,
   forgetSharedProjectVersions,
@@ -58,7 +59,7 @@ export function useManagedProject(id: string, refresh = 0) {
     }
     publishSharedProjectVersions({
       id,
-      name: data.project.name,
+      name: managedDisplayName(data),
       local,
       anchorId: owner,
       associationKey: data.project.associationKey,

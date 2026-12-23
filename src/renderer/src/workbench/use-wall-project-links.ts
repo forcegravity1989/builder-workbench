@@ -1,7 +1,32 @@
 import { useCallback, useState } from 'react'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { projectRegistrations } from './shared-project-versions'
+import { projectRegistrations, useSharedProjectVersions } from './shared-project-versions'
+
+// Match the same authorized name even while filtering has unmounted a card.
+export function useWallNameFilter(query: string) {
+  const needle = query.trim().toLocaleLowerCase()
+  const names = new Map<string, string>()
+  const projects = useSharedProjectVersions()
+  for (const project of projects) {
+    if (needle) {
+      names.set(project.id, project.name.toLocaleLowerCase())
+    }
+  }
+  return (name: string, target?: string | Repo) => {
+    if (name.toLocaleLowerCase().includes(needle)) {
+      return true
+    }
+    if (typeof target === 'string') {
+      return names.get(target)?.includes(needle) ?? false
+    }
+    if (target?.kind === 'folder' && getRepoExecutionHostId(target) === 'local') {
+      return names.get(`local:${target.id}`)?.includes(needle) ?? false
+    }
+    return false
+  }
+}
+
 // Keep only a location hint while a search hides the card. Collapse native rows after fresh verification.
 export function useWallProjectLinks(repos: readonly Repo[]) {
   const [byProject, setByProject] = useState<Record<string, { local: boolean; ids: string[] }>>({})

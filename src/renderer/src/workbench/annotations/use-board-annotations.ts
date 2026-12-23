@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import type { CycleTaskReference } from '../version-cycle/ports'
 import {
   annotationMatches,
   type AnnotationMatch,
@@ -181,10 +182,7 @@ export function useBoardAnnotations(boardId: string) {
 
   /** Model-side material edits may remove annotated objects: drop orphan records. */
   const pruneMissing = useCallback(
-    (
-      hasGoal: (goalId: string) => boolean,
-      hasIssue: (goalId: string, number: number) => boolean
-    ) => {
+    (hasGoal: (goalId: string) => boolean, references: readonly CycleTaskReference[] | null) => {
       const survives = (ref: AnnotationRef): boolean => {
         if (ref.kind === 'board') {
           return true
@@ -195,7 +193,13 @@ export function useBoardAnnotations(boardId: string) {
         return (
           ref.kind !== 'issue' ||
           ref.issueNumber === undefined ||
-          hasIssue(ref.goalId, ref.issueNumber)
+          !references ||
+          references.some(
+            (task) =>
+              task.goalId === ref.goalId &&
+              task.number === ref.issueNumber &&
+              (!ref.repository || task.repository === ref.repository)
+          )
         )
       }
       const current = getSession(boardId)
