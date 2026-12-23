@@ -1,6 +1,8 @@
-// Attaches the in-process Antigravity gzip relay to an `agy acp` launch: injects
-// `--cloud_code_endpoint`, routes API-key `GOOGLE_GEMINI_BASE_URL` through the same relay,
-// guarantees loopback NO_PROXY, and ties relay teardown to launch release.
+// Attaches the in-process Antigravity gzip relay and local CONNECT 407 retry proxy to an
+// `agy acp` launch: injects `--cloud_code_endpoint`, routes API-key `GOOGLE_GEMINI_BASE_URL`
+// through the gzip relay, routes `HTTPS_PROXY`/`HTTP_PROXY` through the 407 retry proxy when
+// an upstream HTTP/HTTPS proxy is configured, guarantees loopback NO_PROXY, and ties teardown
+// to launch release.
 
 import type { AntigravityChatAuthConfig } from '../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import {
@@ -10,6 +12,8 @@ import {
   ensureLoopbackNoProxy,
   isAntigravityGzipRelayEnabled
 } from './antigravity-gzip-relay'
+import { AntigravityProxyRetryServer } from './antigravity-proxy-retry-server'
+import { hasRelayHttpProxyConfigured } from './antigravity-relay-upstream'
 
 const CLOUD_CODE_FLAGS = new Set(['--cloud_code_endpoint', '-cloud_code_endpoint'])
 
@@ -64,58 +68,89 @@ export async function attachAntigravityGzipRelayToLaunch(input: {
   env: Record<string, string>
   release?: () => Promise<void>
   relayUrl?: string
+  proxyRetryUrl?: string
 }> {
   const combinedEnv: Record<string, string | undefined> = {
     ...input.inheritedEnv,
     ...input.env
   }
-  if (!isAntigravityGzipRelayEnabled(combinedEnv)) {
-    return {
-      args: [...input.args],
-      env: input.env,
-      ...(input.existingRelease ? { release: input.existingRelease } : {})
-    }
-  }
 
-  const { endpoint, rest } = extractCloudCodeEndpointArg(input.args)
-  const cloudCodeUpstream = validHttpUrl(endpoint) ?? DEFAULT_CLOUD_CODE_UPSTREAM
-  const existingGeminiBaseUrl = validHttpUrl(input.env.GOOGLE_GEMINI_BASE_URL)
-  const geminiApiUpstream = existingGeminiBaseUrl ?? DEFAULT_GEMINI_API_UPSTREAM
-
-  const relay = new AntigravityGzipRelay({
-    sessionId: input.sessionId,
-    cloudCodeUpstream,
-    geminiApiUpstream,
-    env: combinedEnv
-  })
-
-  let relayUrl: string
-  try {
-    relayUrl = await relay.start()
-  } catch {
-    await relay.close().catch(() => undefined)
-    return {
-      args: [...input.args],
-      env: input.env,
-      ...(input.existingRelease ? { release: input.existingRelease } : {})
+  let proxyRetryServer: AntigravityProxyRetryServer | null = null
+  let proxyRetryUrl: string | undefined
+  if (hasRelayHttpProxyConfigured(combinedEnv)) {
+    const candidate = new AntigravityProxyRetryServer({ env: combinedEnv })
+    try {
+      proxyRetryUrl = await candidate.start()
+      proxyRetryServer = candidate
+    } catch {
+      await candidate.close().catch(() => undefined)
     }
   }
 
   const nextEnv: Record<string, string> = { ...input.env }
-  ensureLoopbackNoProxy(nextEnv, input.inheritedEnv)
-  if (input.authMethod === 'gemini-api-key' || existingGeminiBaseUrl !== undefined) {
-    nextEnv.GOOGLE_GEMINI_BASE_URL = relayUrl
+  if (proxyRetryUrl) {
+    nextEnv.HTTPS_PROXY = proxyRetryUrl
+    nextEnv.https_proxy = proxyRetryUrl
+    if (
+      combinedEnv.HTTP_PROXY?.trim() ||
+      combinedEnv.http_proxy?.trim() ||
+      combinedEnv.ALL_PROXY?.trim() ||
+      combinedEnv.all_proxy?.trim()
+    ) {
+      nextEnv.HTTP_PROXY = proxyRetryUrl
+      nextEnv.http_proxy = proxyRetryUrl
+    }
+    ensureLoopbackNoProxy(nextEnv, input.inheritedEnv)
+  }
+
+  let relay: AntigravityGzipRelay | null = null
+  let relayUrl: string | undefined
+  let nextArgs: string[] = [...input.args]
+
+  if (isAntigravityGzipRelayEnabled(combinedEnv)) {
+    const { endpoint, rest } = extractCloudCodeEndpointArg(input.args)
+    const cloudCodeUpstream = validHttpUrl(endpoint) ?? DEFAULT_CLOUD_CODE_UPSTREAM
+    const existingGeminiBaseUrl = validHttpUrl(input.env.GOOGLE_GEMINI_BASE_URL)
+    const geminiApiUpstream = existingGeminiBaseUrl ?? DEFAULT_GEMINI_API_UPSTREAM
+
+    const candidate = new AntigravityGzipRelay({
+      sessionId: input.sessionId,
+      cloudCodeUpstream,
+      geminiApiUpstream,
+      env: combinedEnv
+    })
+    try {
+      relayUrl = await candidate.start()
+      relay = candidate
+      nextArgs = [...rest, '--cloud_code_endpoint', relayUrl]
+      ensureLoopbackNoProxy(nextEnv, input.inheritedEnv)
+      if (input.authMethod === 'gemini-api-key' || existingGeminiBaseUrl !== undefined) {
+        nextEnv.GOOGLE_GEMINI_BASE_URL = relayUrl
+      }
+    } catch {
+      await candidate.close().catch(() => undefined)
+    }
+  }
+
+  if (!relay && !proxyRetryServer) {
+    return {
+      args: [...input.args],
+      env: input.env,
+      ...(input.existingRelease ? { release: input.existingRelease } : {})
+    }
   }
 
   const release = async (): Promise<void> => {
-    await relay.close().catch(() => undefined)
+    await relay?.close().catch(() => undefined)
+    await proxyRetryServer?.close().catch(() => undefined)
     await input.existingRelease?.().catch(() => undefined)
   }
 
   return {
-    args: [...rest, '--cloud_code_endpoint', relayUrl],
+    args: nextArgs,
     env: nextEnv,
     release,
-    relayUrl
+    ...(relayUrl ? { relayUrl } : {}),
+    ...(proxyRetryUrl ? { proxyRetryUrl } : {})
   }
 }
