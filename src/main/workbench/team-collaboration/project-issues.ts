@@ -8,7 +8,8 @@ import { listCodeHubTasks } from '../../codehub/work-items'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
 import { acquire, release } from '../../github/execution/github-operation-slots'
 
-const limit = 251
+const codeHubLimit = 251
+const githubLimit = 1001
 const githubIssues = lazyZodSchema(() =>
   z.array(
     z.object({
@@ -36,6 +37,7 @@ export async function listProjectIssues(
     throw new Error('版本标签或代码仓地址无法精确查询。')
   }
   const remote = parseCodeHubRemote(repository)
+  const limit = remote ? codeHubLimit : githubLimit
   let issues: ProjectIssue[]
   if (remote) {
     try {
@@ -97,7 +99,12 @@ export async function listProjectIssues(
   if (
     issues.length >= limit ||
     new Set(issues.map(({ number }) => number)).size !== issues.length ||
-    issues.some((item) => !item.labels.includes(label))
+    issues.some(
+      (item) =>
+        !item.labels.some((name) =>
+          remote ? name === label : name.toLowerCase() === label.toLowerCase()
+        )
+    )
   ) {
     throw new Error('版本 Issue 超过读取限制或列表发生变化，无法确认完整结果。')
   }

@@ -48,6 +48,7 @@ export function SharedProjectDetail({
   const [view, setView] = useState<ViewState | null>(null)
   const [target, setTarget] = useState(focus)
   const [link, setLink] = useState(linking)
+  const draftVersion = localStorage.getItem(`bw.project.draft.${data.project.associationKey}`)
   const [editor, setEditor] = useState<EditTarget>()
   const [updating, setUpdating] = useState(false)
   const additions =
@@ -262,6 +263,27 @@ export function SharedProjectDetail({
               </Button>
             </div>
           )}
+          {writable &&
+            draftVersion &&
+            !data.plans.some((plan) => plan.version === draftVersion) && (
+              <div className="flex items-center justify-between gap-2 rounded-md bg-muted p-3 text-sm">
+                <span>{draftVersion} · 本机工作稿</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setEditor({
+                      data,
+                      workflow: 'plan',
+                      version: draftVersion,
+                      title: `${draftVersion} · 编辑计划`
+                    })
+                  }
+                >
+                  继续编辑
+                </Button>
+              </div>
+            )}
           {data.milestones.map((item) => (
             <p key={item.id}>
               {item.date ?? item.month} · {item.outcome}
@@ -416,6 +438,15 @@ export function SharedProjectDetail({
             className="justify-self-start"
             onClick={() => {
               cancelProjectIssue(data.project.id)
+              setSelection(
+                initialProjectLinks(
+                  data.project.associationKey,
+                  owner,
+                  data.manifest.repositories,
+                  repos
+                )
+              )
+              setTarget(undefined)
               setLink(false)
             }}
           >

@@ -1,3 +1,7 @@
+import {
+  isProjectMaterialRepo,
+  projectMaterialRepoId
+} from '../../../shared/workbench/project-material'
 import { SharedProjectCard } from './SharedProjectCard'
 import {
   useSharedProjectVersions,
@@ -59,7 +63,7 @@ import './workbench-overview.css'
 export function OverviewPage(): React.JSX.Element {
   const repos = useAppStore((s) => s.repos)
   const projectPage = useProjectPage()
-  const activeRepo = useAppStore((state) => {
+  const selectedRepo = useAppStore((state) => {
     if (projectPage?.kind === 'project-overview') {
       const options = projectPage.options
       return options ? findRepoForHost(state.repos, options.repoId, options) : null
@@ -67,6 +71,15 @@ export function OverviewPage(): React.JSX.Element {
     const current = currentProjectRepo(state)
     return current && resolveProjectSource(state, current)
   })
+  const activeRepo =
+    selectedRepo && isProjectMaterialRepo(selectedRepo)
+      ? repos.find(
+          (row) =>
+            row.kind === 'folder' &&
+            getRepoExecutionHostId(row) === 'local' &&
+            projectMaterialRepoId(row.id) === selectedRepo.id
+        )
+      : selectedRepo
   const versions = useSharedProjectVersions()
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   if (activeRepo && getRepoExecutionHostId(activeRepo) === 'local') {

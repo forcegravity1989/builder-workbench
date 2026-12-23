@@ -15,6 +15,7 @@ import {
 } from '../../../shared/workbench/team-project'
 import { decode, localRecord, type Loaded } from './shared-project-data'
 import {
+  projectRegistrations,
   initialProjectLinks,
   forgetSharedProjectVersions,
   publishSharedProjectVersions,
@@ -81,11 +82,22 @@ export function SharedProjectCard({
     if (!data) {
       return
     }
+    const registered = projectRegistrations().byId.get(id)
+    const repo =
+      registered && data.project.canWrite
+        ? repos.find((row) => row.id === registered && getRepoExecutionHostId(row) === 'local')
+        : undefined
+    const manifest = repo && nativeProjectManifest(repo, repos, projects, setups)
+    const catalogOwner =
+      owner ??
+      (manifest && data.manifest.repositories.every((item) => manifest.repositories.includes(item))
+        ? registered
+        : undefined)
     publishSharedProjectVersions({
       id,
       name: data.project.name,
       local: !!localManifest,
-      anchorId: owner,
+      anchorId: catalogOwner,
       associationKey: data.project.associationKey,
       revision: data.revision,
       validUntil: data.project.validUntil,
@@ -93,12 +105,12 @@ export function SharedProjectCard({
       repositories: data.manifest.repositories,
       links: initialProjectLinks(
         data.project.associationKey,
-        owner,
+        catalogOwner,
         data.manifest.repositories,
         repos
       )
     })
-  }, [id, data, owner, localManifest, linksRevision, repos])
+  }, [id, data, owner, localManifest, linksRevision, repos, projects, setups])
   const [failed, setFailed] = useState(false)
   const hasResult = Boolean(data) || failed
   const linkedIds = JSON.stringify([

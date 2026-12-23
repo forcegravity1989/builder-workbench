@@ -41,7 +41,8 @@ export function useTeamProjectRegistration(
                   id &&
                   entry.source?.member_id === currentMemberId &&
                   entry.source.local_repo_id === repo.id &&
-                  localStorage.getItem(`bw.project.local.${id}`) === repo.id
+                  localStorage.getItem(`bw.project.local.${id}`) === repo.id &&
+                  !localStorage.getItem(`bw.project.activating.${id}`)
                 )
               })
           )

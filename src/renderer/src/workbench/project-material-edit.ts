@@ -1,3 +1,4 @@
+import { useAppStore } from '@/store'
 import type {
   ProjectMaterialWorkflow,
   ProjectMaterialSnapshot
@@ -73,6 +74,9 @@ export async function prepareEdit(
   if (!base) {
     throw new Error('无法准备本机项目资料。')
   }
+  if (!useAppStore.getState().repos.some((repo) => repo.id === base?.repo.id)) {
+    await useAppStore.getState().fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
+  }
   if (!local) {
     base = await api.projectMaterial(
       { action: 'import', anchorId, expectedHead: base.head },
@@ -85,6 +89,15 @@ export async function prepareEdit(
   const snapshot = await api.projectMaterial({ action: 'prepare', anchorId, workflow, version })
   if (!snapshot || snapshot.head !== base?.head) {
     throw new Error('项目资料已变化，请刷新后重试。')
+  }
+  const failed = snapshot.prepared?.steps.find(
+    (step) => step.workflow === workflow && step.state === 'failed'
+  )
+  if (failed) {
+    throw new Error(
+      snapshot.prepared?.problems.find((problem) => problem.workflow === workflow)?.message ??
+        '工作区准备未完成，请重新读取。'
+    )
   }
   const file =
     workflow === 'charter'
@@ -128,8 +141,14 @@ export async function prepareEdit(
             tasks: []
           }
     )
+    if (!plan && !value.goals.length) {
+      value.goals.push({ goalId: 'G1', title: '', metricTargets: [] })
+    }
     if (value.version !== version || (plan && plan.cycleId !== value.cycleId)) {
       throw new Error('工作稿对应其他版本，请在原工作区核对。')
+    }
+    if (plan?.goals.some((goal) => !value.goals.some((row) => row.goalId === goal.goalId))) {
+      throw new Error('工作稿缺少已归档的目标。请返回并从归档继续，或在会话中补全原目标。')
     }
     return { ...state, content: { kind: 'plan', value } }
   }

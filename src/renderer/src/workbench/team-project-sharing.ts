@@ -123,7 +123,7 @@ export async function shareNativeProject(
   const pendingKey = `bw.project.activating.${id}`
   const pendingHead = localStorage.getItem(pendingKey)
   // Never push a fresh local history over an already shared project on re-registration.
-  if (!revision && pendingHead && !confirmedHead) {
+  if (!revision && pendingHead && pendingHead !== 'manifest' && !confirmedHead) {
     throw new Error('之前的归档尚未共享完成，请在原项目中重试。')
   }
   const head = revision ? null : confirmedHead
@@ -143,11 +143,9 @@ export async function shareNativeProject(
   }
   await changeProjectRegistration(directory, memberId, entry, false)
   // Once registered, a lost activation response must not expose a second local plan.
+  localStorage.setItem(pendingKey, head ?? 'manifest')
   localStorage.setItem(`bw.project.local.${id}`, repo.id)
   forgetSharedProjectVersions(`local:${repo.id}`)
-  if (head) {
-    localStorage.setItem(pendingKey, head)
-  }
   const result = await window.api.teamCollaboration.project({
     ...input,
     id,
@@ -157,9 +155,6 @@ export async function shareNativeProject(
   })
   if (!result.revision) {
     throw new Error('项目还未共享，请重试。')
-  }
-  if (revision || (head && localStorage.getItem(pendingKey) === head)) {
-    localStorage.removeItem(pendingKey)
   }
   const confirmed = await window.api.teamCollaboration.readDirectory({
     groupId: directory.team_group_id,
@@ -173,6 +168,7 @@ export async function shareNativeProject(
   ) {
     throw new Error('请刷新后核对团队登记。')
   }
+  localStorage.removeItem(pendingKey)
   if (additions > 0) {
     toast.info(`已恢复「${name}」的原地址。请在项目墙确认新增的 ${additions} 个仓库。`)
   }

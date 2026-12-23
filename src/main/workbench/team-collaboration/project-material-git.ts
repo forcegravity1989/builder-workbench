@@ -78,7 +78,9 @@ export async function materialRepository(
   const id = projectMaterialRepoId(anchor.id)
   const key = createHash('sha256').update(id).digest('hex')
   const root = join(profileDirectory, 'project-materials')
-  const path = join(root, key)
+  // Orca adds the repository basename below the worktree root on Windows.
+  // Keep the complete identity check in .git/config, not in both path components.
+  const path = join(root, key.slice(0, 20))
   const existing = store.getRepos().find((repo) => repo.id === id || resolve(repo.path) === path)
   if (
     existing &&
@@ -127,7 +129,7 @@ export async function materialRepository(
     hiddenAt: Date.now(),
     projectVisibility: 'personal',
     worktreeBaseRef: 'main',
-    worktreeBasePath: join(root, `${key}-worktrees`),
+    worktreeBasePath: join(root, 'trees'),
     externalWorktreeVisibilityLegacy: false
   }
   if (!peek) {

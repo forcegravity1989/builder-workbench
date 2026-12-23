@@ -487,7 +487,7 @@ export function ProjectVersionEditor({
           className="mr-auto"
           variant="ghost"
           disabled={busy}
-          onClick={() => (preview && !pending ? setPreview(undefined) : back)}
+          onClick={() => (preview && !pending ? setPreview(undefined) : back())}
         >
           {preview && !pending ? '继续编辑' : '返回'}
         </Button>

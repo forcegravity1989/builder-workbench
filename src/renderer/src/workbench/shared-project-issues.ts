@@ -91,7 +91,15 @@ export async function queryIssues(
         })
         const readAt = new Date().toISOString()
         for (const { number, title, state, url, labels, assignee } of rows) {
-          const goalId = resolveMemberGoalId(title, version, goalIds)
+          const sourceVersion =
+            provider === 'github'
+              ? labels
+                  .find((name) => name.toLowerCase() === `bw:plan:${version}`.toLowerCase())
+                  ?.slice('bw:plan:'.length)
+              : undefined
+          const goalId =
+            resolveMemberGoalId(title, version, goalIds) ??
+            (sourceVersion ? resolveMemberGoalId(title, sourceVersion, goalIds) : undefined)
           issues.push({
             reference: { provider, repository, number, ...(goalId ? { goalId } : {}) },
             source: { kind: 'task-source', hostId: 'local', provider, projectId: repository },
@@ -105,7 +113,11 @@ export async function queryIssues(
           })
         }
       } catch (error) {
-        failures.push(`${repository} · ${error instanceof Error ? error.message : '读取失败'}`)
+        const reason =
+          error instanceof Error
+            ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
+            : '读取失败'
+        failures.push(`${repository} · ${reason}`)
       }
     }
   }
