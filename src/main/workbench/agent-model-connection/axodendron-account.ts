@@ -293,14 +293,18 @@ export function createAxodendronAccount(
           const manualSignal = AbortSignal.any([attemptSignal, timeout, manualClose.signal])
           const login = createAxodendronWindow(partition, '建木账户', isAxodendronSignInNavigation)
           window = login
+          let closedBySignal = false
           const close = () => {
             if (!login.isDestroyed()) {
+              closedBySignal = true
               login.destroy()
             }
           }
           manualSignal.addEventListener('abort', close, { once: true })
           login.once('closed', () => {
-            manualClose.abort()
+            if (!closedBySignal) {
+              manualClose.abort()
+            }
             if (window === login) {
               window = undefined
             }
