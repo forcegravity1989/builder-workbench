@@ -1,3 +1,4 @@
+import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
@@ -204,6 +205,10 @@ export function resolveScopedComposerAdditions(args: {
   const reference = scope.references.find((candidate) => {
     if (candidate.provider !== item.provider || candidate.number !== item.number) {
       return false
+    }
+    // A fork and its upstream can both own an Issue with this number.
+    if (scope.project) {
+      return projectRepositoryKey(repo) === candidate.repository
     }
     // 仓库维度围栏：同范围携带两仓同号引用时目标归属不串仓；引用仓库解析
     // 不出则不按该引用预填（回落 scope.goalId）——归属只认可证明的匹配。
