@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { deriveGitRemoteIdentity } from '../../../shared/git/remotes/git-remote-identity'
 import { runGitProbeOnHost } from '../../workspaces/catalog/repo-git-remote-identity'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -17,39 +18,45 @@ import {
   type PublishedProject
 } from '../../../shared/workbench/team-project'
 
-const manifest = z.object({
-  schema_version: z.literal(1),
-  name: z.string().max(128),
-  repositories: z.array(z.string().max(512)).min(2).max(100)
-})
-const requestSchema = z.union([
-  z.strictObject({
-    action: z.literal('read'),
+const manifest = lazyZodSchema(() =>
+  z.object({
+    schema_version: z.literal(1),
+    name: z.string().max(128),
+    repositories: z.array(z.string().max(512)).min(2).max(100)
+  })
+)
+const requestSchema = lazyZodSchema(() =>
+  z.union([
+    z.strictObject({
+      action: z.literal('read'),
+      id: z.uuidv4(),
+      revision: z
+        .string()
+        .regex(/^[a-f0-9]{40}$/)
+        .optional()
+    }),
+    z.strictObject({
+      action: z.enum(['prepare', 'activate']),
+      id: z.uuidv4(),
+      anchorId: z.string(),
+      manifest
+    })
+  ])
+)
+const recordSchema = lazyZodSchema(() =>
+  z.object({
     id: z.uuidv4(),
+    name: z.string(),
     revision: z
       .string()
       .regex(/^[a-f0-9]{40}$/)
-      .optional()
-  }),
-  z.strictObject({
-    action: z.enum(['prepare', 'activate']),
-    id: z.uuidv4(),
-    anchorId: z.string(),
-    manifest
+      .nullable(),
+    canWrite: z.boolean(),
+    validUntil: z.number(),
+    publishedAt: z.string().optional(),
+    files: z.record(z.string(), z.string()).optional()
   })
-])
-const recordSchema = z.object({
-  id: z.uuidv4(),
-  name: z.string(),
-  revision: z
-    .string()
-    .regex(/^[a-f0-9]{40}$/)
-    .nullable(),
-  canWrite: z.boolean(),
-  validUntil: z.number(),
-  publishedAt: z.string().optional(),
-  files: z.record(z.string(), z.string()).optional()
-})
+)
 const identities = new WeakMap<Session, Promise<string | undefined>>()
 async function currentSubject(owner: Session) {
   const active = identities.get(owner)

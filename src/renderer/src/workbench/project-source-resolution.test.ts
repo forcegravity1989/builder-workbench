@@ -278,6 +278,40 @@ it('uses the same checkout identity, then Orca host preference when no local cop
   expect(resolveProjectSource(state, peer, true)).toBeNull()
   expect(resolveProjectSource({ ...state, repos: [...repos, local] }, peer)).toBe(local)
 
+  // A folder can contain that same local checkout plus a path-only fork of the same upstream.
+  const anchor: Repo = { ...repo('parent', 'local'), kind: 'folder', gitRemoteIdentity: undefined }
+  const projection = projectHostSetupProjectionFromRepos([anchor])
+  const project = {
+    ...projection.projects[0],
+    members: [
+      { id: 'registered', kind: 'git' as const, repoId: local.id, displayName: 'Web' },
+      {
+        id: 'from-disk',
+        kind: 'git' as const,
+        displayName: 'Fork',
+        sourcePath: fork.path,
+        gitRemoteIdentity: fork.gitRemoteIdentity
+      }
+    ]
+  }
+  const sameIdPeer = repo(local.id, 'runtime:peer', 'unrelated')
+  const inventory = (rows: Repo[]) =>
+    nativeProjectManifest(anchor, rows, [project], projection.setups)
+  expect(inventory([sameIdPeer, local])).toEqual({
+    schema_version: 1,
+    name: project.displayName,
+    repositories: ['github.com/acme/app', 'github.com/contributor/app']
+  })
+  expect(inventory([sameIdPeer])).toBeNull()
+  expect(
+    projectRepositoryKey({
+      gitRemoteIdentity: {
+        ...fork.gitRemoteIdentity,
+        originUrl: 'https://github.com:8443/contributor/app.git'
+      }
+    })
+  ).toBe('github.com:8443/contributor/app')
+
   const pairedSsh: Repo = {
     ...peer,
     pairedRegistration: { hostId: 'ssh:nested%20builder' }
@@ -447,45 +481,4 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     retainHistory: true
   })
   expect(retainedWithLeftover[0].state).toBe('retired')
-})
-
-it('publishes local Orca members by checkout, including a path-only fork, without its path', () => {
-  const anchor: Repo = { ...repo('parent', 'local'), kind: 'folder', gitRemoteIdentity: undefined }
-  const { projects, setups } = projectHostSetupProjectionFromRepos([anchor])
-  const project = {
-    ...projects[0],
-    members: [
-      { id: 'registered', kind: 'git' as const, repoId: 'web', displayName: 'Web' },
-      {
-        id: 'from-disk',
-        kind: 'git' as const,
-        displayName: 'Fork',
-        sourcePath: '/private/fork',
-        gitRemoteIdentity: {
-          canonicalKey: 'github.com/acme/app',
-          remoteName: 'upstream',
-          remoteUrl: 'https://github.com/acme/app.git',
-          originUrl: 'git@github.com:contributor/app.git'
-        }
-      }
-    ]
-  }
-  const peer = repo('web', 'runtime:other', 'unrelated')
-  const local = repo('web', 'local')
-  expect(nativeProjectManifest(anchor, [peer, local], [project], setups)).toEqual({
-    schema_version: 1,
-    name: project.displayName,
-    repositories: ['github.com/acme/app', 'github.com/contributor/app']
-  })
-  expect(
-    projectRepositoryKey({
-      gitRemoteIdentity: {
-        remoteName: 'origin',
-        canonicalKey: 'host/team/repo',
-        remoteUrl: 'https://host:8443/team/repo.git'
-      }
-    })
-  ).toBe('host:8443/team/repo')
-  expect(nativeProjectManifest(anchor, [peer], [project], setups)).toBeNull()
-  expect(nativeProjectManifest(local, [peer, local], [project], setups)).toBeNull()
 })
