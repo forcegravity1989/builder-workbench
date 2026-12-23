@@ -21,7 +21,7 @@ describe('project locations outside the install directory', () => {
     expect(isPathInsideInstallDir(installDir, installDir)).toBe(true)
     expect(isPathInsideInstallDir(`${installDir}\\repo`, installDir)).toBe(true)
     expect(isPathInsideInstallDir(`${installDir}-other`, installDir)).toBe(false)
-    expect(isPathInsideInstallDir('D:\\builders-workbench\\workspaces', installDir)).toBe(false)
+    expect(isPathInsideInstallDir('D:\\Monica\\workspaces', installDir)).toBe(false)
   })
 
   it('moves a workspace and worktree root out of the install directory', () => {
@@ -40,7 +40,7 @@ describe('project locations outside the install directory', () => {
 
     expect(relocateWorkspaceSettingsOutOfInstall(settings, installDir, true)).toBe(true)
     expect(settings.hostSettingOverrides['ssh:server'].defaultWorktreeLocation).toBe(installDir)
-    expect(settings.workspaceDir).toBe('D:\\builders-workbench\\workspaces')
+    expect(settings.workspaceDir).toBe('D:\\Monica\\workspaces')
     expect(settings.hostSettingOverrides?.local).toEqual({ displayLabel: 'This computer' })
   })
 
@@ -52,7 +52,7 @@ describe('project locations outside the install directory', () => {
         { workspaceDir: installDir },
         { installDir, windowsDriveReady: true }
       )
-    ).toBe('D:\\builders-workbench\\projects')
+    ).toBe('D:\\Monica\\projects')
     expect(
       getDefaultCreateProjectParent(
         { workspaceDir: 'E:\\chosen' },
@@ -61,8 +61,8 @@ describe('project locations outside the install directory', () => {
     ).toBe('E:\\chosen')
     expect(
       getDefaultCreateProjectParent(
-        { workspaceDir: 'D:/builders-workbench/workspaces' },
-        { installDir: 'D:/builders-workbench/projects', windowsDriveReady: true }
+        { workspaceDir: 'D:/Monica/workspaces' },
+        { installDir: 'D:/Monica/projects', windowsDriveReady: true }
       )
     ).toBe(join(homedir(), 'orca', 'projects'))
     expect(
@@ -71,6 +71,30 @@ describe('project locations outside the install directory', () => {
         { installDir: join(homedir(), 'orca', 'projects'), windowsDriveReady: false }
       )
     ).toBe(join(homedir(), 'Documents', 'monica-projects'))
+    expect(
+      getDefaultCreateProjectParent(
+        { workspaceDir: 'd:/BUILDERS-workbench/workspaces/' },
+        { installDir }
+      )
+    ).toBe('D:\\builders-workbench\\projects')
+    expect(
+      getDefaultCreateProjectParent(
+        {
+          workspaceDir: 'D:/Monica/workspaces',
+          hostSettingOverrides: { local: { defaultWorktreeLocation: 'E:\\team\\workspaces' } }
+        },
+        { installDir }
+      )
+    ).toBe('E:\\team\\workspaces')
+    expect(defaultWorkspaceDirOutsideInstall('D:\\Monica', true)).toBe(
+      getDefaultWorkspaceDir(homedir())
+    )
+    expect(
+      getDefaultCreateProjectParent(
+        { workspaceDir: 'D:/Monica/workspaces' },
+        { installDir: 'D:/Monica', windowsDriveReady: true }
+      )
+    ).toBe(join(homedir(), 'orca', 'projects'))
     expect(defaultWorkspaceDirOutsideInstall(installDir, false)).toBe(
       getDefaultWorkspaceDir(homedir())
     )
@@ -83,19 +107,13 @@ describe('project locations outside the install directory', () => {
   })
 
   it('opens the folder picker beside an existing project, not inside the install directory', () => {
-    const outside = 'D:\\builders-workbench\\projects'
-    expect(chooseProjectPickerStart(outside, 'D:\\builders-workbench\\projects', installDir)).toBe(
-      outside
+    const outside = 'D:\\Monica\\projects'
+    expect(chooseProjectPickerStart(outside, 'D:\\Monica\\projects', installDir)).toBe(outside)
+    expect(
+      chooseProjectPickerStart(`${installDir}\\added`, 'D:\\Monica\\projects', installDir)
+    ).toBe('D:\\Monica\\projects')
+    expect(chooseProjectPickerStart(undefined, 'D:\\Monica\\projects', installDir)).toBe(
+      'D:\\Monica\\projects'
     )
-    expect(
-      chooseProjectPickerStart(
-        `${installDir}\\added`,
-        'D:\\builders-workbench\\projects',
-        installDir
-      )
-    ).toBe('D:\\builders-workbench\\projects')
-    expect(
-      chooseProjectPickerStart(undefined, 'D:\\builders-workbench\\projects', installDir)
-    ).toBe('D:\\builders-workbench\\projects')
   })
 })

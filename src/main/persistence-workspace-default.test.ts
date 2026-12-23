@@ -82,14 +82,14 @@ describe('Workbench first-install workspace directory', () => {
   it('persists the D drive default and preserves a later user change on reload', async () => {
     await withPlatform('win32', async () => {
       const store = openStore()
-      expect(store.getSettings().workspaceDir).toBe('D:\\builders-workbench\\workspaces')
+      expect(store.getSettings().workspaceDir).toBe('D:\\Monica\\workspaces')
       store.flushOrThrow()
       expect(readDataFile()).toMatchObject({
-        settings: { workspaceDir: 'D:\\builders-workbench\\workspaces' }
+        settings: { workspaceDir: 'D:\\Monica\\workspaces' }
       })
       await store.freezeWritesAsync()
       const reloaded = openStore()
-      expect(reloaded.getSettings().workspaceDir).toBe('D:\\builders-workbench\\workspaces')
+      expect(reloaded.getSettings().workspaceDir).toBe('D:\\Monica\\workspaces')
       reloaded.updateSettings({ workspaceDir: 'C:\\chosen-by-user' })
       reloaded.flushOrThrow()
       await reloaded.freezeWritesAsync()

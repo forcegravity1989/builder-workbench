@@ -31,12 +31,15 @@ export function getDefaultCreateProjectParent(
   if (isPathInsideInstallDir(configured, installDir)) {
     configured = defaultWorkspaceDirOutsideInstall(installDir, context?.windowsDriveReady)
   }
-  if (
+  // Keep the sibling projects folder for existing profiles without rewriting their workspace.
+  const workspace = normalizeRuntimePathForComparison(configured)
+  const preset =
     isWorkbenchProduct() &&
-    normalizeRuntimePathForComparison(configured) ===
-      normalizeRuntimePathForComparison(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR)
-  ) {
-    const projects = win32.join(WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR, '..', 'projects')
+    [WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR, 'D:\\builders-workbench\\workspaces'].find(
+      (dir) => normalizeRuntimePathForComparison(dir) === workspace
+    )
+  if (preset) {
+    const projects = win32.join(preset, '..', 'projects')
     if (!isPathInsideInstallDir(projects, installDir)) {
       return projects
     }
