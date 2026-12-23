@@ -1,3 +1,4 @@
+import { cancelProjectIssue } from './shared-project-issue-return'
 import { SharedProjectTasks } from './SharedProjectTasks'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -27,6 +28,7 @@ import type { WallCardMode } from './ProjectWallCard'
 
 export function SharedProjectCard({
   id,
+  embedded,
   name,
   mode,
   refresh,
@@ -36,6 +38,7 @@ export function SharedProjectCard({
   localManifest,
   updateLinks
 }: {
+  embedded?: boolean
   localManifest?: string
   linkKey?: string
   updateLinks?: (key: string, ids: string[] | null) => void
@@ -114,12 +117,18 @@ export function SharedProjectCard({
   const [retry, setRetry] = useState(0)
   const [dialog, setDialog] = useState<'link' | 'detail' | null>(null)
   const requestLink = useProjectLinkRequest()
+  const [focused, setFocused] = useState<string>()
+  const [handled, setHandled] = useState<typeof requestLink>(null)
+  if (requestLink?.projectId === id && data && requestLink !== handled) {
+    setFocused(requestLink.identity)
+    setDialog('link')
+    setHandled(requestLink)
+  }
   useEffect(() => {
-    if (requestLink?.projectId === id && data) {
-      setDialog('link')
+    if (handled && handled === requestLink) {
       clearProjectLinkRequest()
     }
-  }, [requestLink, id, data])
+  }, [requestLink, handled])
   // Refresh can overlap the previous grant. Retire the old data even if its replacement hangs.
   const validUntil = data?.project.validUntil
   useEffect(() => {
@@ -208,6 +217,40 @@ export function SharedProjectCard({
     }
   }, [id, refresh, retry, localManifest])
   const plan = data?.plans[0]
+  const detail = data && (dialog || embedded) && (
+    <SharedProjectDetail
+      embedded={embedded}
+      key={data.project.associationKey}
+      owner={owner}
+      current={current || undefined}
+      reload={() => setRetry((n) => n + 1)}
+      data={data}
+      save={() => bumpLinks((n) => n + 1)}
+      linking={dialog === 'link'}
+      focus={focused}
+      close={() => {
+        cancelProjectIssue(id)
+        setFocused(undefined)
+        setDialog(null)
+      }}
+    />
+  )
+  if (embedded) {
+    return (
+      <main className="h-full min-w-0 flex-1 overflow-y-auto scrollbar-sleek">
+        <div className="mx-auto max-w-3xl space-y-4 p-6">
+          {detail ??
+            (failed ? (
+              <button type="button" onClick={() => setRetry((n) => n + 1)}>
+                暂时无法读取{name}，点击重试
+              </button>
+            ) : (
+              <p>正在读取项目资料…</p>
+            ))}
+        </div>
+      </main>
+    )
+  }
   return (
     <article className="pcard" data-card-mode={mode}>
       <div className="pcard-top">
@@ -291,7 +334,15 @@ export function SharedProjectCard({
                 : '项目总览'}
           </button>
           {!localManifest && (
-            <button type="button" disabled={!data} onClick={() => setDialog('link')}>
+            <button
+              type="button"
+              disabled={!data}
+              onClick={() => {
+                cancelProjectIssue(id)
+                setFocused(undefined)
+                setDialog('link')
+              }}
+            >
               {linkedRepos.length
                 ? `已关联 ${linkedRepos.map((repo) => repo.displayName).join('、')}`
                 : '关联本地代码仓'}
@@ -299,18 +350,7 @@ export function SharedProjectCard({
           )}
         </div>
       </div>
-      {data && dialog && (
-        <SharedProjectDetail
-          key={data.project.associationKey}
-          owner={owner}
-          current={current || undefined}
-          reload={() => setRetry((n) => n + 1)}
-          data={data}
-          save={() => bumpLinks((n) => n + 1)}
-          linking={dialog === 'link'}
-          close={() => setDialog(null)}
-        />
-      )}
+      {detail}
     </article>
   )
 }

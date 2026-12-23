@@ -146,7 +146,7 @@ function useRegistrationArchives(selection: string) {
       return
     }
     let active = true
-    const ids = JSON.parse(selection) as string[]
+    const ids: string[] = JSON.parse(selection)
     const inspect = async () => {
       const heads = new Map<string, string | null>()
       for (const anchorId of ids) {

@@ -4,14 +4,14 @@ import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import type { PlanningMaterial } from '../../../shared/workbench/version-material'
-import { getRepoTaskSourceContext, getTaskPageGitHubItemSource } from './task-source-context'
+import { cancelProjectIssue, startProjectIssue } from './shared-project-issue-return'
 import {
   projectExecutionRepos,
+  setPendingProjectIssue,
   sharedProjectVersions,
   useSharedProjectVersions
 } from './shared-project-versions'
 import { readProjectIssues, type ProjectIssueList } from './shared-project-issues'
-import { openIssueWorkspaceOrStart } from './issue-start-action'
 import { projectTaskPage } from './shared-task-selection'
 import { versionTaskRepoProvider } from './task-scope-load'
 
@@ -39,6 +39,7 @@ export function SharedProjectTasks({
     projectId,
     project?.associationKey,
     project?.revision,
+    project?.links,
     plan.cycleId,
     plan.version,
     retry
@@ -136,7 +137,7 @@ export function SharedProjectTasks({
         </p>
       ))}
       {issues?.map((task) => {
-        const { repository, provider } = task.reference
+        const { repository } = task.reference
         const repo = linked.find((item) => projectRepositoryKey(item) === repository)
         const label = task.reference.goalId ?? '未分目标'
         return (
@@ -156,33 +157,24 @@ export function SharedProjectTasks({
                   return
                 }
                 if (!repo) {
+                  setPendingProjectIssue({
+                    projectId,
+                    repository,
+                    iid: task.iid,
+                    goalId: task.reference.goalId,
+                    version: plan.version,
+                    cycleId: plan.cycleId,
+                    associationKey: project.associationKey,
+                    revision: project.revision
+                  })
                   onLink(repository)
                   return
                 }
-                const source =
-                  provider === 'github'
-                    ? getTaskPageGitHubItemSource(repo, {
-                        type: 'issue',
-                        number: task.iid,
-                        url: task.url
-                      })
-                    : getRepoTaskSourceContext(repo, 'codehub')
-                if (
-                  !source ||
-                  source.repoId !== repo.id ||
-                  !openIssueWorkspaceOrStart({
-                    task: { ...task, source },
-                    version: plan.version,
-                    project: { id: project.id, cycleId: plan.cycleId }
-                  })
-                ) {
-                  toast.error('无法确认任务来源，请核对关联代码仓。')
-                  return
-                }
-                onOpen()
+                cancelProjectIssue(projectId)
+                startProjectIssue(projectId, plan, task, repo.id, onOpen)
               }}
             >
-              {repo ? '开工或打开' : '关联代码仓'}
+              {repo ? '开工或打开' : '关联后开工或打开'}
             </Button>
           </div>
         )

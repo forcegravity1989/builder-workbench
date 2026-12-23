@@ -35,6 +35,20 @@ const pending = new Map<string, symbol>()
 const renewals = new Map<string, number>()
 
 type LinkRequest = { projectId: string; identity: string }
+type PendingIssue = {
+  projectId: string
+  associationKey: string
+  revision: string
+  cycleId: string
+  version: string
+  repository: string
+  iid: number
+  goalId?: string
+}
+export let pendingProjectIssue: PendingIssue | null = null
+export function setPendingProjectIssue(issue: PendingIssue | null) {
+  pendingProjectIssue = issue
+}
 let linkRequest: LinkRequest | null = null
 export function requestProjectLink(projectId: string, identity: string) {
   linkRequest = { projectId, identity }
@@ -42,6 +56,13 @@ export function requestProjectLink(projectId: string, identity: string) {
 }
 export function useProjectLinkRequest() {
   return useSyncExternalStore(subscribe, () => linkRequest)
+}
+export function useProjectLinkAddress() {
+  const request = useProjectLinkRequest()
+  if (!request) {
+    return null
+  }
+  return request.projectId.startsWith('local:') ? '' : projectPrefix + request.projectId
 }
 export function clearProjectLinkRequest() {
   linkRequest = null
@@ -60,6 +81,34 @@ function locators(): string[] {
     return []
   }
 }
+
+// The registration survives removal of its team pointer, a sign-out, and a
+// restart before the first successful version read. A locator alone is not proof of ownership.
+export function projectRegistrations() {
+  const anchors = new Map<string, string>()
+  const prefix = 'bw.project.local.'
+  try {
+    for (const key of Object.keys(localStorage)) {
+      const id = key.startsWith(prefix) && sharedProjectId(projectPrefix + key.slice(prefix.length))
+      const value = id && localStorage.getItem(key)
+      if (id && value) {
+        anchors.set(id, value)
+      }
+    }
+  } catch {
+    // When ownership cannot be checked, keep the native folder entrance only.
+    const repos = useAppStore.getState().repos.filter((repo) => repo.kind === 'folder')
+    return { anchors: new Set(repos.map((repo) => repo.id)), byId: new Map<string, string>() }
+  }
+  return { anchors: new Set(anchors.values()), byId: anchors }
+}
+
+export function forgetRegisteredLocalVersions() {
+  for (const anchor of projectRegistrations().anchors) {
+    forgetSharedProjectVersions(`local:${anchor}`)
+  }
+}
+
 function emit() {
   for (const notify of listeners) {
     notify()
@@ -86,6 +135,12 @@ function cancel(id: string) {
 }
 export function forgetSharedProjectVersions(id: string) {
   cancel(id)
+  if (pendingProjectIssue?.projectId === id) {
+    pendingProjectIssue = null
+  }
+  if (linkRequest?.projectId === id) {
+    linkRequest = null
+  }
   if (snapshot.some((project) => project.id === id)) {
     snapshot = snapshot.filter((project) => project.id !== id)
     emit()
@@ -99,6 +154,10 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
     return
   }
   if (anchorId) {
+    if (local && projectRegistrations().anchors.has(anchorId)) {
+      forgetSharedProjectVersions(id)
+      return
+    }
     if (local && snapshot.some((row) => !row.local && row.anchorId === anchorId)) {
       return
     }
@@ -198,6 +257,7 @@ export function useRestoreSharedProjectVersions() {
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   useEffect(() => {
     const anchors = new Set<string>()
+    const registered = projectRegistrations().anchors
     for (const repo of repos) {
       if (repo.kind !== 'folder' || getRepoExecutionHostId(repo) !== 'local') {
         continue
@@ -207,10 +267,11 @@ export function useRestoreSharedProjectVersions() {
         continue
       }
       const id = `local:${repo.id}`
-      anchors.add(id)
-      if (locators().some((key) => localStorage.getItem(`bw.project.local.${key}`) === repo.id)) {
+      if (registered.has(repo.id)) {
+        forgetSharedProjectVersions(id)
         continue
       }
+      anchors.add(id)
       const cached = sharedProjectVersions(id)
       if (cached && JSON.stringify(cached.repositories) === JSON.stringify(manifest.repositories)) {
         continue
@@ -266,6 +327,8 @@ export function useRestoreSharedProjectVersions() {
     }
     const clear = () => {
       linkRequest = null
+      pendingProjectIssue = null
+      forgetRegisteredLocalVersions()
       for (const id of pending.keys()) {
         if (!id.startsWith('local:')) {
           pending.delete(id)

@@ -38,6 +38,7 @@ type Content =
   | { kind: 'milestones'; value: MilestoneMaterial }
 
 export type Editing = {
+  differentDraft?: boolean
   snapshot: ProjectMaterialSnapshot
   path: string
   content: Content
@@ -51,7 +52,8 @@ async function digest(raw: string) {
 export async function prepareEdit(
   anchorId: string,
   target: EditTarget,
-  version?: string
+  version?: string,
+  source?: 'team' | 'draft'
 ): Promise<Editing> {
   const { workflow, data } = target
   const local = data.project.id.startsWith('local:')
@@ -90,8 +92,10 @@ export async function prepareEdit(
       : workflow === 'milestones'
         ? MILESTONES_PATH
         : `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
-  const raw = snapshot.draft?.raw ?? snapshot.files[file]
-  const state = { snapshot, path: file, version }
+  const official = snapshot.files[file]
+  const differentDraft = !local && !!official && !!snapshot.draft && snapshot.draft.raw !== official
+  const raw = differentDraft && source !== 'draft' ? official : (snapshot.draft?.raw ?? official)
+  const state = { snapshot, path: file, version, differentDraft: differentDraft && !source }
   if (workflow === 'charter') {
     return {
       ...state,
@@ -136,9 +140,7 @@ export async function prepareEdit(
   const revision = await digest(data.files[path])
   const sourceCommit = data.project.fileRevisions?.[path]?.revision ?? data.revision
   const existing = raw ? AcceptanceMaterialSchema.parse(JSON.parse(raw)) : undefined
-  const previous = data.files[file]
-    ? AcceptanceMaterialSchema.parse(JSON.parse(data.files[file]))
-    : undefined
+
   // Never carry human conclusions forward from a different plan or trust new ones in an agent draft.
   const same = existing?.planRef.revision === revision && existing.cycleId === plan.cycleId
   const value = AcceptanceMaterialSchema.parse({
@@ -149,11 +151,10 @@ export async function prepareEdit(
     planRef: { kind: 'committed', version, cycleId: plan.cycleId, revision, sourceCommit },
     results: plan.goals.map(({ goalId }) => {
       const result = same ? existing.results.find((row) => row.goalId === goalId) : undefined
-      const approved =
-        previous?.planRef.revision === revision
-          ? previous.results.find((row) => row.goalId === goalId)?.decision
-          : undefined
-      return { ...(result ?? { goalId, note: '', nextStep: '', readings: [] }), decision: approved }
+      return {
+        ...(result ?? { goalId, note: '', nextStep: '', readings: [] }),
+        decision: undefined
+      }
     })
   })
   return { ...state, content: { kind: 'acceptance', value, plan } }

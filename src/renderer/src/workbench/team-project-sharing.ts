@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import { forgetSharedProjectVersions } from './shared-project-versions'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { TeamDirectory, TeamDirectoryProject } from '../../../shared/team-directory'
 import {
@@ -110,20 +112,21 @@ export async function shareNativeProject(
   if (original && original !== id) {
     throw new Error('团队登记与当前项目不一致，请核对后重试。')
   }
+  let additions = 0
   if (revision) {
-    const formal = JSON.parse(files?.['.bw/repositories.json'] ?? 'null') as ProjectManifest | null
+    const formal: ProjectManifest | null = JSON.parse(files?.['.bw/repositories.json'] ?? 'null')
     if (!formal?.repositories.every((key) => manifest.repositories.includes(key))) {
       throw new Error('当前项目缺少已登记的仓库，请先核对原项目。')
     }
+    additions = manifest.repositories.length - formal.repositories.length
   }
   const pendingKey = `bw.project.activating.${id}`
   const pendingHead = localStorage.getItem(pendingKey)
   // Never push a fresh local history over an already shared project on re-registration.
-  const initial = !revision || Boolean(pendingHead)
-  if (pendingHead && !confirmedHead) {
+  if (!revision && pendingHead && !confirmedHead) {
     throw new Error('之前的归档尚未共享完成，请在原项目中重试。')
   }
-  const head = initial ? confirmedHead : null
+  const head = revision ? null : confirmedHead
   if (head) {
     const current = await window.api.teamCollaboration.projectMaterial({
       action: 'peek',
@@ -139,6 +142,9 @@ export async function shareNativeProject(
     source: { member_id: memberId, local_repo_id: repo.id }
   }
   await changeProjectRegistration(directory, memberId, entry, false)
+  // Once registered, a lost activation response must not expose a second local plan.
+  localStorage.setItem(`bw.project.local.${id}`, repo.id)
+  forgetSharedProjectVersions(`local:${repo.id}`)
   if (head) {
     localStorage.setItem(pendingKey, head)
   }
@@ -152,7 +158,7 @@ export async function shareNativeProject(
   if (!result.revision) {
     throw new Error('项目还未共享，请重试。')
   }
-  if (head && localStorage.getItem(pendingKey) === head) {
+  if (revision || (head && localStorage.getItem(pendingKey) === head)) {
     localStorage.removeItem(pendingKey)
   }
   const confirmed = await window.api.teamCollaboration.readDirectory({
@@ -167,6 +173,8 @@ export async function shareNativeProject(
   ) {
     throw new Error('请刷新后核对团队登记。')
   }
-  localStorage.setItem(`bw.project.local.${id}`, repo.id)
+  if (additions > 0) {
+    toast.info(`已恢复「${name}」的原地址。请在项目墙确认新增的 ${additions} 个仓库。`)
+  }
   return confirmed
 }

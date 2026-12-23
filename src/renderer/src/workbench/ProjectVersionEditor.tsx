@@ -11,9 +11,11 @@ import { prepareEdit, serializeEdit, type Editing, type EditTarget } from './pro
 export type { EditTarget } from './project-material-edit'
 
 function Fields({
+  archived,
   content,
   change
 }: {
+  archived: string[]
   content: Editing['content']
   change: (next: Editing['content']) => void
 }) {
@@ -110,7 +112,7 @@ function Fields({
       change({ ...content, value: { ...content.value, goals: next } })
     const add = () => {
       let i = goals.length + 1
-      while (goals.some((item) => item.goalId === `G${i}`)) {
+      while (archived.includes(`G${i}`) || goals.some((item) => item.goalId === `G${i}`)) {
         i++
       }
       update([...goals, { goalId: `G${i}`, title: '', metricTargets: [] }])
@@ -121,7 +123,7 @@ function Fields({
           const set = (patch: Partial<typeof goal>) =>
             update(goals.map((item, i) => (i === index ? { ...goal, ...patch } : item)))
           return (
-            <section key={goal.goalId} className="rounded-lg border p-3 space-y-2">
+            <section key={goal.goalId} className="rounded-lg border border-border p-3 space-y-2">
               <div className="flex items-center gap-2">
                 <strong className="text-sm text-muted-foreground">{goal.goalId}</strong>
                 <Input
@@ -130,7 +132,7 @@ function Fields({
                   value={goal.title}
                   onChange={(e) => set({ title: e.target.value })}
                 />
-                {goals.length > 1 && (
+                {goals.length > 1 && !archived.includes(goal.goalId) && (
                   <Button
                     size="icon"
                     aria-label="移除目标"
@@ -199,7 +201,7 @@ function Fields({
   return (
     <div className="space-y-3">
       <p className="text-muted-foreground text-sm">
-        按当前归档计划逐项目标核对。计划有调整时，原验收结论需重新确认。
+        按当前计划逐项核对。工作稿保留说明和下一步，结论在每次归档时由你确认。
       </p>
       {rows.map((row, index) => {
         const goal = content.plan.goals[index]
@@ -281,6 +283,7 @@ export function ProjectVersionEditor({
   const draftKey = `bw.project.draft.${data.project.associationKey}`
   const choose = workflow === 'plan' && !target.version
   const [name, setName] = useState(() => target.version ?? localStorage.getItem(draftKey) ?? '')
+  const [source, setSource] = useState<'team' | 'draft'>()
   const [edit, setEdit] = useState<Editing>()
   const [busy, setBusy] = useState(!choose)
   const [error, setError] = useState('')
@@ -293,7 +296,7 @@ export function ProjectVersionEditor({
       return
     }
     let active = true
-    void prepareEdit(anchorId, target, version)
+    void prepareEdit(anchorId, target, version, source)
       .then(
         (value) => {
           if (active) {
@@ -314,7 +317,12 @@ export function ProjectVersionEditor({
     return () => {
       active = false
     }
-  }, [start, anchorId, target, version])
+  }, [start, anchorId, target, version, source])
+  const chooseSource = (value: 'team' | 'draft') => {
+    setBusy(true)
+    setEdit(undefined)
+    setSource(value)
+  }
   const begin = () => {
     if (choose) {
       setVersion(name.trim())
@@ -324,7 +332,7 @@ export function ProjectVersionEditor({
     setStart((n) => n + 1)
   }
   const act = async (action: 'preview' | 'archive' | 'save' | 'session') => {
-    if (!edit || busy) {
+    if (!edit || busy || edit.differentDraft) {
       return
     }
     setBusy(true)
@@ -423,8 +431,29 @@ export function ProjectVersionEditor({
       {edit && (
         <>
           {choose && <strong>{version}</strong>}
-          <fieldset disabled={busy || !!preview} className="min-w-0">
-            <Fields content={edit.content} change={(content) => setEdit({ ...edit, content })} />
+          {edit.differentDraft && (
+            <div className="rounded-lg bg-muted p-3 space-y-2 text-sm">
+              <p>本机工作稿与下方团队归档内容不同。选择从哪一份继续，保存前不会改动原稿。</p>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => chooseSource('team')}>
+                  从团队归档继续
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => chooseSource('draft')}>
+                  继续本机工作稿
+                </Button>
+              </div>
+            </div>
+          )}
+          <fieldset disabled={busy || !!preview || edit.differentDraft} className="min-w-0">
+            <Fields
+              archived={
+                data.plans
+                  .find((row) => row.version === version)
+                  ?.goals.map((goal) => goal.goalId) ?? []
+              }
+              content={edit.content}
+              change={(content) => setEdit({ ...edit, content })}
+            />
           </fieldset>
           {preview && (
             <div className="rounded-lg bg-muted p-3 text-sm space-y-2">
@@ -453,7 +482,7 @@ export function ProjectVersionEditor({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
         <Button
           className="mr-auto"
           variant="ghost"
@@ -462,7 +491,7 @@ export function ProjectVersionEditor({
         >
           {preview && !pending ? '继续编辑' : '返回'}
         </Button>
-        {!edit ? (
+        {edit?.differentDraft ? null : !edit ? (
           <Button disabled={busy || (choose && !name.trim())} onClick={begin}>
             {error ? '重新读取' : '继续'}
           </Button>

@@ -1,3 +1,12 @@
+import { SharedProjectCard } from './SharedProjectCard'
+import {
+  useSharedProjectVersions,
+  projectExecutionRepos,
+  projectRegistrations
+} from './shared-project-versions'
+import { nativeProjectManifest } from '../../../shared/workbench/team-project'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
@@ -58,6 +67,43 @@ export function OverviewPage(): React.JSX.Element {
     const current = currentProjectRepo(state)
     return current && resolveProjectSource(state, current)
   })
+  const versions = useSharedProjectVersions()
+  const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
+  if (activeRepo && getRepoExecutionHostId(activeRepo) === 'local') {
+    const { byId } = projectRegistrations()
+    const registered = Array.from(byId).find(([, anchor]) => anchor === activeRepo.id)?.[0]
+    const known = versions.find(
+      (row) =>
+        row.anchorId === activeRepo.id ||
+        projectExecutionRepos(row, repos).some((item) => item.id === activeRepo.id)
+    )
+    const owner = known?.anchorId
+      ? repos.find((row) => row.id === known.anchorId && getRepoExecutionHostId(row) === 'local')
+      : undefined
+    const anchor = activeRepo.kind === 'folder' ? activeRepo : owner
+    const manifest =
+      anchor && !anchor.projectGroupId && nativeProjectManifest(anchor, repos, projects, setups)
+    const id = registered ?? known?.id ?? (manifest && anchor ? `local:${anchor.id}` : null)
+    if (id && (!id.startsWith('local:') || manifest)) {
+      return (
+        <SharedProjectCard
+          key={id}
+          embedded
+          id={id}
+          name={known?.name ?? activeRepo.displayName}
+          mode="detail"
+          refresh={0}
+          anchor={anchor}
+          localManifest={id.startsWith('local:') ? JSON.stringify(manifest) : undefined}
+        />
+      )
+    }
+  }
+  return <RepositoryOverview activeRepo={activeRepo ?? null} />
+}
+
+function RepositoryOverview({ activeRepo }: { activeRepo: Repo | null }) {
+  const repos = useAppStore((s) => s.repos)
   const activeRepoId = activeRepo?.id ?? null
   const hostId = activeRepo ? getRepoExecutionHostId(activeRepo) : null
   const registeredWorktrees = useAppStore((s) =>

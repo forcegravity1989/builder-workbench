@@ -28,12 +28,17 @@ export async function publishProjectDocuments(
 ) {
   const pending = new Set<string>()
   const published = new Map<string, Ref>()
+  const written = new Map<string, string>()
   let current = project
   async function push(file: string, raw: string) {
     if (current.files?.[file] !== raw) {
       current = await commit(current, { [file]: raw })
+      if (current.revision) {
+        written.set(file, current.revision)
+      }
     }
-    const revision = current.fileRevisions?.[file]?.revision ?? current.revision
+    const revision =
+      current.fileRevisions?.[file]?.revision ?? written.get(file) ?? current.revision
     if (!revision || current.files?.[file] !== raw) {
       throw mismatch()
     }
@@ -51,18 +56,6 @@ export async function publishProjectDocuments(
     }
     pending.add(key)
     try {
-      const active = current.files?.[file]
-      if (
-        active &&
-        fingerprint(active) === ref.revision &&
-        JSON.parse(active).cycleId === ref.cycleId
-      ) {
-        return {
-          ...ref,
-          sourceCommit:
-            current.fileRevisions?.[file]?.revision ?? current.revision ?? ref.sourceCommit
-        }
-      }
       // Imported plans may already reference a service revision. Do not replace a
       // newer plan with its predecessor when publishing an individual document.
       const local = await readLocal(ref.sourceCommit).catch(() => null)
@@ -81,14 +74,15 @@ export async function publishProjectDocuments(
       }
       const data = local.files[file]
       if (
+        local.head !== ref.sourceCommit ||
         !data ||
         fingerprint(data) !== ref.revision ||
         JSON.parse(data).cycleId !== ref.cycleId ||
-        path
+        (path && current.files?.[file] !== data)
       ) {
         throw mismatch()
       }
-      const canonical = await translate(file, data)
+      const canonical = path ? data : await rewriteReferences(file, data)
       const sourceCommit = await push(file, canonical)
       const result = { ...ref, sourceCommit, revision: fingerprint(canonical) }
       published.set(key, result)
@@ -97,7 +91,7 @@ export async function publishProjectDocuments(
       pending.delete(key)
     }
   }
-  async function translate(file: string, raw: string): Promise<string> {
+  async function rewriteReferences(file: string, raw: string): Promise<string> {
     if (file === '.bw/project.toml') {
       return raw
     }
@@ -142,18 +136,32 @@ export async function publishProjectDocuments(
     : Object.keys(snapshot.files).filter(
         (file) => file === '.bw/project.toml' || file === MILESTONES_PATH || jsonPath.test(file)
       )
-  // Resolve the complete closure first. A historic plan may have to be sent for
-  // an older acceptance; the last commit restores every current main document.
+  // During activation only the private chain may contain intermediate snapshots.
+  // Restore every current document before promoting the chain.
   const latest: Record<string, string> = {}
   for (const file of files) {
     const raw = snapshot.files[file]
     if (!raw) {
       throw mismatch()
     }
-    latest[file] = await translate(file, raw)
+    latest[file] = await rewriteReferences(file, raw)
   }
+  // Dependencies above need individual commit IDs. Batch the remaining documents
+  // within the service's 32-file / 2 MiB JSON limits, including envelope overhead.
+  let batch: Record<string, string> = {}
+  let bytes = 0
   for (const [file, raw] of Object.entries(latest)) {
-    await push(file, raw)
+    if (current.files?.[file] === raw) {
+      continue
+    }
+    const size = Buffer.byteLength(JSON.stringify({ [file]: raw }))
+    if (bytes && (Object.keys(batch).length === 32 || bytes + size > 2 * 1024 * 1024 - 512)) {
+      current = await commit(current, batch)
+      batch = {}
+      bytes = 0
+    }
+    batch[file] = raw
+    bytes += size
   }
-  return current
+  return bytes ? commit(current, batch) : current
 }

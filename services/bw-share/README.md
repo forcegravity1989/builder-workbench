@@ -26,8 +26,9 @@
 - 每次请求要求有效 W3 会话和匹配账号的 `x-monica-account`。仅签名会话中记录的创建人可写。群空间只用于发现。上传令牌和 HTML 编辑令牌对项目无效。取消登记仅撤掉发现入口，原地址仍有效。
 - `PUT /api/projects/:id` 用名称及排序后仓库标识数组的紧凑 JSON 的 SHA-256 摘要 `inventory` 准备项目。同一创建人按最新正式清单找回原 ID。已有项目按原 ID 准备，增仓由创建人核对后单独发布。未发布时仅创建人能读到准备状态。
 - `POST` 向同一地址提交 `{base,operationId,files}`。首次以 `null` 为基线提交与准备摘要一致的 `.bw/repositories.json`，后续在最新提交上提交变动文件，自动保留其余文件。清单可追加仓库，不能删掉原仓。一次至多 32 个文件，JSON 合计 2 MiB，完整快照不超过 512 个文件和 8 MiB。过期基线或复用操作 UUID 提交不同内容返回 409。同一操作重试返回原提交 `revision` 和当前主干 `current`。
-- `GET /api/projects/:id` 读取当前正式快照，也可指定主干历史上的 `revision` 或用 `known` 核对当前提交。返回的 `publishedAt` 属于本次快照，`fileRevisions[路径]` 的 `revision` 和 `publishedAt` 属于该文件最后一次变更。`GET /api/projects/mine` 只列本人创建的项目。
-- 资料只接收已确认的公开字段。名片 `.bw/project.toml` 使用标准字符串字段与可选的 `[chat].group_id`，里程碑 `.bw/milestones.json` 用第 4 版结构。计划和验收为 `.bw/planning/<版本>/data.json` 与同目录的 `acceptance.json`，沿用第 3 版结构。JSON 使用 UTF-8 和 `JSON.stringify` 编码，可缩进、换行。验收的 `planRef` 和计划的 `summary.progressSource` 必须分别指向本项目已正式发布的计划和验收。服务逐一核对提交、版本、周期 ID 和原文字节摘要。
+- 首次附带多份归档时，`POST` 使用 `{stage:{base,operationId,files}}` 依序暂存清单和所引用的历史资料，以返回的 `revision` 为下一次基线。暂存内容仅供服务核对依赖，不能通过地址或提交号读取。重试从 `base:null` 重新暂存，替换未完成的链。全部写完后 `POST {activate:最后的暂存提交号}` 一次性发布，若已有正式主干或暂存位置变化则返回 409，重复确认当前主干除外。准备、暂存和激活均计入 `BW_SHARE_RATE_LIMIT`，大量历史引用或多人共用出口时需按每分钟写请求峰值配置。
+- `GET /api/projects/:id` 读取当前正式快照，也可指定主干历史上的 `revision` 或用 `known` 核对当前提交。返回的 `publishedAt` 属于本次快照，`fileRevisions[路径]` 的 `revision` 和 `publishedAt` 属于该文件最后一次变更。`GET /api/projects/mine` 只列本人创建的项目。每项返回 `id`、`name` 和已发布的 `repositories` 仓库清单，未发布时清单为空数组。
+- 资料只接收已确认的公开字段。名片 `.bw/project.toml` 使用标准字符串字段与可选的 `[chat].group_id`，里程碑 `.bw/milestones.json` 用第 4 版结构。计划和验收为 `.bw/planning/<版本>/data.json` 与同目录的 `acceptance.json`，沿用第 3 版结构。JSON 使用 UTF-8 和 `JSON.stringify` 编码，可缩进、换行。验收的 `planRef` 和计划的 `summary.progressSource` 必须分别指向本项目同一条提交链上更早的计划和验收。服务逐一核对提交、版本、周期 ID 和原文字节摘要。
 - 发布前核对可见范围，尤其是目标、会议纪要和任务快照中的人员及问题详情。服务拒绝未知字段、草稿引用、执行路径、出包材料、远端主机上下文和账号配置。文字字段仍需发布人核实，禁止将受限内容、业务代码或凭据写入正式资料。
 
 ### 写入权限的真实边界

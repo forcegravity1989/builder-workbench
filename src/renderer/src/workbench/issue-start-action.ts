@@ -1,6 +1,9 @@
 import { sameIssueLink } from '../../../shared/workbench/version-membership'
 import { selectVersionBindingTree } from './version-tree-binding-state'
-import { openWorkbenchWorkspaceChoice } from './version-workspace-choice-state'
+import {
+  dispatchScopedWorktrees,
+  openWorkbenchWorkspaceChoice
+} from './version-workspace-choice-state'
 import { useAppStore } from '@/store'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { getLinkedWorkItemWorkspaceName } from '../../../shared/workspace/naming/workspace-name'
@@ -10,7 +13,6 @@ import {
   findGoalParentSuggestion,
   notifyScopedWorkspaceUnavailable
 } from './scoped-task-workspace'
-import { dispatchScopedWorktrees } from './version-workspace-choice-state'
 import { prefetchWorkspaceCreateBase } from './workspace-create-prefetch'
 import type { CycleTaskSnapshot } from './version-cycle/ports'
 

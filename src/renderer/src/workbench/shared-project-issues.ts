@@ -1,3 +1,5 @@
+import { useAppStore } from '@/store'
+import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { parseCodeHubRemote } from '../../../shared/codehub'
 import { resolveMemberGoalId } from '../../../shared/workbench/version-membership'
 import {
@@ -5,14 +7,20 @@ import {
   type VersionTaskSnapshot
 } from '../../../shared/workbench/version-material'
 import type { CycleTaskSnapshot } from './version-cycle/ports'
-import { sharedProjectVersions } from './shared-project-versions'
+import { projectExecutionRepos, sharedProjectVersions } from './shared-project-versions'
 
 export type ProjectIssueList = { issues: CycleTaskSnapshot[]; failures: string[] }
 
 const pending = new Map<string, Promise<ProjectIssueList>>()
 export function readProjectIssues(projectId: string, version: string) {
   const project = sharedProjectVersions(projectId)
-  const key = JSON.stringify([projectId, version, project?.associationKey, project?.revision])
+  const key = JSON.stringify([
+    projectId,
+    version,
+    project?.associationKey,
+    project?.revision,
+    project?.links
+  ])
   const prior = pending.get(key)
   if (prior) {
     return prior
@@ -21,7 +29,11 @@ export function readProjectIssues(projectId: string, version: string) {
   pending.set(key, result)
   return result
 }
-async function queryIssues(projectId: string, version: string): Promise<ProjectIssueList> {
+export async function queryIssues(
+  projectId: string,
+  version: string,
+  target?: { repository: string; repoId: string }
+): Promise<ProjectIssueList> {
   const project = sharedProjectVersions(projectId)
   const plan = project?.plans.find((row) => row.version === version)
   if (!project || !plan) {
@@ -30,7 +42,30 @@ async function queryIssues(projectId: string, version: string): Promise<ProjectI
   const goalIds = new Set(plan.goals.map((item) => item.goalId))
   const issues: CycleTaskSnapshot[] = []
   const failures: string[] = []
-  const remaining = [...new Set(project.repositories)]
+  const state = useAppStore.getState()
+  const linked = projectExecutionRepos(
+    target ? { ...project, links: { [target.repository]: target.repoId } } : project,
+    state.repos
+  )
+  const conflicts = new Set(
+    state.allWorktrees().flatMap((tree) => {
+      const binding = tree.workbenchVersionBinding
+      if (
+        tree.isArchived ||
+        tree.runtimeOwnerEnvironmentId ||
+        (tree.hostId ?? 'local') !== 'local' ||
+        binding?.version !== version ||
+        binding.projectCycleId === plan.cycleId
+      ) {
+        return []
+      }
+      const repo = linked.find((row) => row.id === tree.repoId)
+      return repo ? [projectRepositoryKey(repo)] : []
+    })
+  )
+  const remaining = [...new Set(project.repositories)].filter(
+    (key) => !target || key === target.repository
+  )
   const current = () => {
     const latest = sharedProjectVersions(projectId)
     return latest?.associationKey === project.associationKey && latest.revision === project.revision
@@ -42,6 +77,10 @@ async function queryIssues(projectId: string, version: string): Promise<ProjectI
       const repository = remaining.shift()
       if (!repository) {
         return
+      }
+      if (conflicts.has(repository)) {
+        failures.push(`${repository} · 已有同名版本的独立工作区，无法区分任务归属。`)
+        continue
       }
       const provider = parseCodeHubRemote(repository) ? 'codehub' : 'github'
       try {

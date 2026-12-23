@@ -1,3 +1,4 @@
+import { useWallProjectLinks } from './use-wall-project-links'
 import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { useShallow } from '@/store/shallow'
 import { notifyWorkbenchError } from './error-feedback'
@@ -36,6 +37,7 @@ import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
+import { forgetRegisteredLocalVersions, useProjectLinkAddress } from './shared-project-versions'
 import { SharedProjectCard } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
@@ -54,9 +56,21 @@ export function ProjectWallPage() {
   const [teamSettingsOpen, setTeamSettingsOpen] = useState(false)
   const [switching, setSwitching] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
+  const requested = useProjectLinkAddress()
+  const [search, setQuery] = useState('')
   const [location, setLocation] = useState('all')
   const [type, setType] = useState('all')
+  // Route before an already mounted team card can consume the request and unmount.
+  const [routed, setRouted] = useState<string | null>(null)
+  const query = requested !== null && requested !== routed ? requested : search
+  useEffect(() => {
+    setRouted(requested)
+    if (requested !== null) {
+      setQuery(requested)
+      setLocation('all')
+      setType('all')
+    }
+  }, [requested])
   const [cardMode, setCardMode] = useState<WallCardMode>('detail')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -67,40 +81,25 @@ export function ProjectWallPage() {
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
   const projection = useAppStore(getProjectHostSetupProjectionFromState)
   const sections = useWallProjects({ location, type }, teams)
+  const { registeredAnchors, localAnchors, anchorFor, byProject, updateLinks } =
+    useWallProjectLinks(repos)
+  useEffect(() => {
+    forgetRegisteredLocalVersions()
+  }, [teams, teamSettingsOpen])
   const shared = new Map<
     string,
     { id: string; name: string; section: string; anchor?: (typeof repos)[number] }
   >()
-  // Keep only a location hint while a search hides the card. Collapse native rows after fresh verification.
-  const [byProject, setByProject] = useState<Record<string, { local: boolean; ids: string[] }>>({})
-  const updateLinks = useCallback((key: string, ids: string[] | null) => {
-    setByProject((previous) => {
-      const local = ids === null ? Boolean(previous[key]?.local) : ids.length > 0
-      const next = { local, ids: ids ?? [] }
-      if (JSON.stringify(previous[key]) === JSON.stringify(next)) {
-        return previous
-      }
-      return { ...previous, [key]: next }
-    })
-  }, [])
-  const localAnchors = new Set<string>()
   for (const team of teams ?? []) {
     for (const item of team.directory?.projects ?? []) {
       const id = sharedProjectId(item.repo_id)
       if (!id) {
         continue
       }
-      const localId = localStorage.getItem(`bw.project.local.${id}`)
       const anchor =
         location === 'remote' || item.source?.member_id !== team.currentMemberId
           ? undefined
-          : repos.find(
-              (repo) =>
-                repo.id === localId &&
-                repo.kind === 'folder' &&
-                getRepoExecutionHostId(repo) === 'local' &&
-                !repo.projectGroupId
-            )
+          : anchorFor(id)
       shared.set(`${team.binding.groupId}:${id}`, {
         id,
         name: item.name ?? '团队项目',
@@ -120,7 +119,7 @@ export function ProjectWallPage() {
   const visibleShared = sharedRows.filter((row) =>
     row.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   )
-  if (location !== 'remote' && !query) {
+  if (location !== 'remote') {
     for (const row of visibleShared) {
       for (const linked of byProject[`${row.section}:${row.id}`]?.ids ?? []) {
         localAnchors.add(linked)
@@ -396,6 +395,7 @@ export function ProjectWallPage() {
               <SharedProjectCard
                 key={address}
                 id={address}
+                anchor={anchorFor(address)}
                 name="团队项目"
                 mode={cardMode}
                 refresh={refresh.allRevision}
@@ -463,6 +463,7 @@ export function ProjectWallPage() {
                         const anchor = card.primaryRepo
                         const manifest =
                           !card.project.group &&
+                          !registeredAnchors.has(anchor.id) &&
                           nativeProjectManifest(
                             anchor,
                             repos,
@@ -474,6 +475,8 @@ export function ProjectWallPage() {
                             <SharedProjectCard
                               key={card.project.key}
                               id={`local:${anchor.id}`}
+                              linkKey={`local:${anchor.id}`}
+                              updateLinks={updateLinks}
                               name={manifest.name}
                               mode={cardMode}
                               anchor={anchor}

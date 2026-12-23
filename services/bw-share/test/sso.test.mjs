@@ -73,7 +73,7 @@ test('project publication binds the creator to SSO and only exposes committed re
   assert.deepEqual(read.files, files)
   assert.deepEqual((await (await fetch(`${base}mine`, { headers: bob })).json()).projects, [])
   assert.deepEqual((await (await fetch(`${base}mine`, { headers: alice })).json()).projects, [
-    { id, name }
+    { id, name, repositories: ['github.com/a/web', 'github.com/a/server'] }
   ])
   assert.equal((await fetch(`${url}?revision=${'0'.repeat(40)}`, { headers: bob })).status, 404)
   assert.equal(
@@ -108,7 +108,8 @@ test('project publication binds the creator to SSO and only exposes committed re
       })
     ).json()
   assert.equal((await recover(randomUUID(), alice)).id, id)
-  assert.notEqual((await recover(randomUUID(), bob)).id, id)
+  const other = (await recover(randomUUID(), bob)).id
+  assert.notEqual(other, id)
   const plan = {
     schema_version: 3,
     version,
@@ -209,6 +210,46 @@ test('project publication binds the creator to SSO and only exposes committed re
     summary: { ...plan.summary, progressSource }
   }
   await advance(changed, { '.bw/planning/v2.0/data.json': JSON.stringify(nextPlan) })
+
+  // Initial sharing may need an old plan before its acceptance and the latest revision.
+  const otherUrl = base + other
+  const stage = async (base, files) => {
+    const response = await writeRequest(
+      otherUrl,
+      { stage: { base, files, operationId: randomUUID() } },
+      bob
+    )
+    assert.equal(response.status, 200)
+    const result = await response.json()
+    assert.equal(result.current, null)
+    return result.revision
+  }
+  const initial = { [manifestPath]: nextManifest, [planPath]: raw }
+  const abandoned = await stage(null, initial)
+  const historical = await stage(null, initial)
+  assert.equal((await writeRequest(otherUrl, { activate: abandoned }, bob)).status, 409)
+  assert.equal((await writeRequest(otherUrl, { activate: historical }, alice)).status, 403)
+  const pinned = JSON.stringify({
+    ...acceptance,
+    planRef: { ...planRef, sourceCommit: historical }
+  })
+  const evidence = await stage(historical, { [acceptancePath]: pinned })
+  assert.equal((await fetch(otherUrl, { headers: alice })).status, 404)
+  assert.equal((await fetch(`${otherUrl}?revision=${historical}`, { headers: alice })).status, 404)
+  assert.equal((await (await fetch(otherUrl, { headers: bob })).json()).revision, null)
+  const finalPlan = raw.replace('共同目标', '新目标')
+  const activate = await stage(evidence, { [planPath]: finalPlan })
+  assert.equal((await writeRequest(otherUrl, { activate: evidence }, bob)).status, 409)
+  assert.equal((await writeRequest(otherUrl, { activate }, bob)).status, 200)
+  assert.equal((await writeRequest(otherUrl, { activate }, bob)).status, 200)
+  assert.equal((await writeRequest(otherUrl, { stage: body }, bob)).status, 409)
+  const formal = await (await fetch(otherUrl, { headers: alice })).json()
+  assert.equal(formal.revision, activate)
+  assert.equal(formal.files[planPath], finalPlan)
+  assert.equal(formal.files[acceptancePath], pinned)
+  assert.equal((await fetch(`${otherUrl}?revision=${abandoned}`, { headers: alice })).status, 404)
+  const prior = await (await fetch(`${otherUrl}?revision=${historical}`, { headers: alice })).json()
+  assert.equal(prior.files[planPath], raw)
 })
 
 const HTML = '<!doctype html><h1>Report</h1>'

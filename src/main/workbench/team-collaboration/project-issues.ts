@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import { parseCodeHubRemote } from '../../../shared/codehub'
 import { MaterialVersion } from '../../../shared/workbench/version-material-common'
@@ -8,15 +9,17 @@ import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-fil
 import { acquire, release } from '../../github/execution/github-operation-slots'
 
 const limit = 251
-const githubIssues = z.array(
-  z.object({
-    number: z.number().int().positive(),
-    title: z.string(),
-    state: z.enum(['OPEN', 'CLOSED']),
-    url: z.string().url(),
-    labels: z.array(z.object({ name: z.string() })),
-    assignees: z.array(z.object({ login: z.string() }))
-  })
+const githubIssues = lazyZodSchema(() =>
+  z.array(
+    z.object({
+      number: z.number().int().positive(),
+      title: z.string(),
+      state: z.enum(['OPEN', 'CLOSED']),
+      url: z.string().url(),
+      labels: z.array(z.object({ name: z.string() })),
+      assignees: z.array(z.object({ login: z.string() }))
+    })
+  )
 )
 
 // The IPC owner already verified this remote against the current manifest. Read

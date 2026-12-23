@@ -325,6 +325,27 @@ async function teamProjectRequest(
     )
   }
   if (req.action === 'prepare') {
+    // A new host may have added repositories before it learns the old address.
+    // Recover only a single complete inventory owned by this W3 account.
+    id = 'mine'
+    const { projects } = z
+      .object({
+        projects: z.array(
+          z.object({ id: z.uuidv4(), repositories: z.array(z.string().max(512)).max(100) })
+        )
+      })
+      .parse(await call('GET'))
+    const overlap = projects.filter((item) =>
+      item.repositories.some((key) => current.repositories.includes(key))
+    )
+    const existing = overlap[0]
+    if (
+      overlap.length > 1 ||
+      (existing && !existing.repositories.every((key) => current.repositories.includes(key)))
+    ) {
+      throw new Error('代码仓与已有项目重叠，请先核对原项目，保留原有仓库。')
+    }
+    id = existing?.id ?? req.id
     const inventory = createHash('sha256')
       .update(JSON.stringify(current.repositories))
       .digest('hex')
@@ -339,19 +360,27 @@ async function teamProjectRequest(
   if (req.action === 'prepare') {
     return prepared
   }
-  async function publish(base: PublishedProject, files: Record<string, string>) {
-    const result = z
-      .object({ revision: z.string() })
-      .parse(await call('POST', { base: base.revision, operationId: randomUUID(), files }))
+  async function verifyPublication(revision: string, files: Record<string, string>) {
     const latest = await read()
     if (
       !latest.canWrite ||
-      latest.revision !== result.revision ||
+      latest.revision !== revision ||
       Object.entries(files).some(([path, value]) => latest.files?.[path] !== value)
     ) {
       throw new Error('项目已变化，未能核对刚才的更新。请刷新后查看。')
     }
     return latest
+  }
+  async function publish(base: PublishedProject, files: Record<string, string>) {
+    const body = { base: base.revision, operationId: randomUUID(), files }
+    const stage = req.action === 'activate' && !!req.head
+    const { revision } = z
+      .object({ revision: z.string().regex(/^[a-f0-9]{40}$/) })
+      .parse(await call('POST', stage ? { stage: body } : body))
+    if (stage) {
+      return { ...base, revision, files: { ...base.files, ...files } }
+    }
+    return verifyPublication(revision, files)
   }
   if (req.action === 'update') {
     if (!prepared.revision || req.base !== prepared.revision) {
@@ -378,6 +407,10 @@ async function teamProjectRequest(
   if (req.base !== prepared.revision) {
     throw new Error('正式资料已有更新，请刷新后核对。')
   }
+  // A lost activation response or re-registration must never replay local history over main.
+  if (req.action === 'activate' && prepared.revision) {
+    return prepared
+  }
   if (req.action === 'publish' && (!req.head || !req.path || !prepared.revision)) {
     throw new Error('请先选择已确认的版本资料。')
   }
@@ -391,10 +424,10 @@ async function teamProjectRequest(
   if (!snapshot) {
     return active
   }
-  return publishProjectDocuments(
+  const result = await publishProjectDocuments(
     snapshot,
     active,
-    req.path,
+    req.action === 'publish' ? req.path : undefined,
     async (revision) => {
       const local = await projectMaterialRequest(store, runtime, {
         action: 'read',
@@ -409,4 +442,12 @@ async function teamProjectRequest(
     (revision) => read(`?revision=${revision}`),
     publish
   )
+  if (req.action !== 'activate') {
+    return result
+  }
+  if (!result.revision || !result.files) {
+    throw new Error('未能核对首次共享的资料，请重试。')
+  }
+  await call('POST', { activate: result.revision })
+  return verifyPublication(result.revision, result.files)
 }
