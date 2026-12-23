@@ -355,7 +355,7 @@ export function SharedProjectCard({
   updateLinks
 }: {
   linkKey?: string
-  updateLinks?: (key: string, ids: string[]) => void
+  updateLinks?: (key: string, ids: string[] | null) => void
   id: string
   name: string
   mode: WallCardMode
@@ -383,19 +383,21 @@ export function SharedProjectCard({
   const verified = Boolean(
     current && JSON.stringify(current.repositories) === JSON.stringify(data?.manifest.repositories)
   )
+  const [failed, setFailed] = useState(false)
+  const hasResult = Boolean(data) || failed
   const linkedIds = JSON.stringify([
     ...linkedRepos.map((repo) => repo.id),
     ...(verified && anchor ? [anchor.id] : [])
   ])
   useEffect(() => {
-    if (!linkKey || !updateLinks) {
+    if (!linkKey || !updateLinks || !hasResult) {
       return
     }
     const ids: string[] = JSON.parse(linkedIds)
     updateLinks(linkKey, ids)
-    return () => updateLinks(linkKey, [])
-  }, [linkKey, updateLinks, linkedIds, linksRevision])
-  const [failed, setFailed] = useState(false)
+    return () => updateLinks(linkKey, null)
+  }, [linkKey, updateLinks, linkedIds, linksRevision, hasResult])
+
   const [retry, setRetry] = useState(0)
   const [dialog, setDialog] = useState<'link' | 'detail' | null>(null)
   // Refresh can overlap the previous grant. Retire the old data even if its replacement hangs.

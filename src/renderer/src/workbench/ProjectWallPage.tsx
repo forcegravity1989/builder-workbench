@@ -69,13 +69,16 @@ export function ProjectWallPage() {
     string,
     { id: string; name: string; section: string; anchor?: (typeof repos)[number] }
   >()
-  const [byProject, setByProject] = useState<Record<string, string[]>>({})
-  const updateLinks = useCallback((key: string, ids: string[]) => {
+  // Keep only a location hint while a search hides the card. Collapse native rows after fresh verification.
+  const [byProject, setByProject] = useState<Record<string, { local: boolean; ids: string[] }>>({})
+  const updateLinks = useCallback((key: string, ids: string[] | null) => {
     setByProject((previous) => {
-      if (JSON.stringify(previous[key] ?? []) === JSON.stringify(ids)) {
+      const local = ids === null ? Boolean(previous[key]?.local) : ids.length > 0
+      const next = { local, ids: ids ?? [] }
+      if (JSON.stringify(previous[key]) === JSON.stringify(next)) {
         return previous
       }
-      return { ...previous, [key]: ids }
+      return { ...previous, [key]: next }
     })
   }, [])
   const localAnchors = new Set<string>()
@@ -110,14 +113,14 @@ export function ProjectWallPage() {
       ? []
       : [...shared.values()].filter(
           (row) =>
-            location !== 'local' || row.anchor || byProject[`${row.section}:${row.id}`]?.length
+            location !== 'local' || row.anchor || byProject[`${row.section}:${row.id}`]?.local
         )
   const visibleShared = sharedRows.filter((row) =>
     row.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   )
   if (location !== 'remote' && !query) {
     for (const row of visibleShared) {
-      for (const linked of byProject[`${row.section}:${row.id}`] ?? []) {
+      for (const linked of byProject[`${row.section}:${row.id}`]?.ids ?? []) {
         localAnchors.add(linked)
       }
     }

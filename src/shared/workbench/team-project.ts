@@ -32,7 +32,10 @@ export type ProjectServiceRequest =
 export function projectRepositoryKey(repo: Pick<Repo, 'gitRemoteIdentity'>) {
   const identity = repo.gitRemoteIdentity
   const key = versionRepoIdentity(repo)
-  const remote = identity?.remoteName === 'upstream' ? identity.originUrl : identity?.remoteUrl
+  const remote =
+    identity?.remoteName === 'upstream'
+      ? (identity.originUrl ?? identity.remoteUrl)
+      : identity?.remoteUrl
   if (!key || !remote?.includes('://')) {
     return key
   }
