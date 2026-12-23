@@ -1,8 +1,18 @@
 // 截图对应 f94e51838a 的 AccountSessionCards 和 AccountSignedInCards，仅用于首装评审。
-import { LogIn, RefreshCw, ShieldCheck, Loader2 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useState, type ReactNode } from 'react'
-import { AlertCircle, ArrowUpRight, Check, CheckCircle2, Globe, LogOut } from 'lucide-react'
+import {
+  LogIn,
+  RefreshCw,
+  ShieldCheck,
+  Loader2,
+  AlertCircle,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Globe,
+  LogOut
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 type Action = { label: string; run?: () => void }

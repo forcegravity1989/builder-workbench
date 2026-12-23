@@ -101,7 +101,7 @@ export function GitHubRow(
             >
               <Terminal className="size-3.5" />
               {login.open && firstLaunch
-                ? '重新登录'
+                ? t('components.onboarding.firstLaunch.signInAgain', 'Sign in again')
                 : login.open
                   ? t('auto.components.onboarding.IntegrationsStep.0b4a7d23ab', 'Signing in')
                   : t('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
@@ -287,9 +287,9 @@ export function IntegrationsStep({
   if (firstLaunch && failed) {
     return (
       <div role="alert" className="flex items-center justify-between">
-        无法检查集成状态。
+        {t('components.onboarding.firstLaunch.checkFailed', 'Could not check integration status.')}
         <Button variant="outline" onClick={() => void refreshPreflightStatus({ force: true })}>
-          重新检测
+          {t('components.onboarding.firstLaunch.retry', 'Check again')}
         </Button>
       </div>
     )
@@ -297,10 +297,14 @@ export function IntegrationsStep({
   if (firstLaunch) {
     return (
       <div className="space-y-3">
-        <h3 className="text-sm font-medium">代码托管</h3>
+        <h3 className="text-sm font-medium">
+          {t('auto.components.settings.IntegrationsPane.codeHostGroupTitle', 'Code hosting')}
+        </h3>
         <CodeHubRow firstLaunch />
         <GitHubRow firstLaunch />
-        <h3 className="pt-3 text-sm font-medium">团队协作</h3>
+        <h3 className="pt-3 text-sm font-medium">
+          {t('components.onboarding.firstLaunch.team', 'Team collaboration')}
+        </h3>
         <WeLinkRow firstLaunch />
       </div>
     )

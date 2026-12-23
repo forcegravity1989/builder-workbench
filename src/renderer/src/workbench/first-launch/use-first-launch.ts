@@ -21,7 +21,7 @@ const pages = {
   }
 }
 type Page = keyof typeof pages
-const extension = (id: Page) => ({ step: { id, label: pages[id].label }, index: -1 })
+const extension = (id: Page) => ({ page: id, step: { id, label: pages[id].label }, index: -1 })
 export class LaunchError extends Error {}
 export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabled: boolean) {
   const [page, setPage] = useState<Page | null>(null)
@@ -71,7 +71,7 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
     if (!target) {
       return
     }
-    setPage(target.index < 0 ? (target.step.id as Page) : null)
+    setPage('page' in target ? target.page : null)
     if (target.index >= 0) {
       flow.jumpToStep(target.index)
     }

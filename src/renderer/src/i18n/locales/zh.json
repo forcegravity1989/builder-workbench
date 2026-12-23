@@ -24653,6 +24653,20 @@
           "subtitle": "Orca 支持所有 CLI 智能体，选择你最常用的那个"
         }
       },
+      "firstLaunch": {
+        "signInAgain": "重新登录",
+        "checkFailed": "无法检查集成状态。",
+        "retry": "重新检测",
+        "team": "团队协作",
+        "exitTitle": "退出引导？",
+        "exitDetail": "结束本次引导并保留已完成的设置。可从帮助菜单重新打开初始设置。",
+        "exit": "退出引导",
+        "keepGoing": "继续设置",
+        "backTeam": "返回连接团队",
+        "backAgent": "返回选择智能体",
+        "finish": "开始使用 Monica",
+        "continue": "继续"
+      },
       "skipConfirmation": {
         "skip": "跳过",
         "keepGoing": "不，继续设置"

@@ -1,10 +1,14 @@
 import { AccountWelcomeCard, AccountWaitingCard, AccountSignedInCards } from './W3PreviewCards'
 import { WorkbenchIntegrationsPane } from '@/components/settings/integrations/WorkbenchIntegrationsPane'
 import { IntegrationCardShell } from '@/components/integrations/presentation/integration-card-shell'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Button } from '@/components/ui/button'
 import {
+  User,
+  Github,
+  MessageSquare,
+  Terminal,
   Users,
   Monitor,
   Plus,
@@ -214,8 +218,6 @@ function Workspace({ f }) {
   )
 }
 import { createRoot } from 'react-dom/client'
-import { useEffect, useRef } from 'react'
-import { User, Github, MessageSquare, Terminal } from 'lucide-react'
 import { useOnboardingFlow, hint } from './host'
 import { OnboardingStepper } from '@/components/onboarding/OnboardingStepper'
 import { OnboardingFooter } from '@/components/onboarding/OnboardingFooter'

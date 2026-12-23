@@ -38,10 +38,13 @@ export function OnboardingSkipConfirmationDialog(props: {
 }): React.JSX.Element {
   const copy = props.firstLaunch
     ? {
-        title: '退出引导？',
-        description: '结束本次引导并保留已完成的设置。可从帮助菜单重新打开初始设置。',
-        skipLabel: '退出引导',
-        keepGoingLabel: '继续设置'
+        title: translate('components.onboarding.firstLaunch.exitTitle', 'Exit onboarding?'),
+        description: translate(
+          'components.onboarding.firstLaunch.exitDetail',
+          'Your completed settings will be saved. You can reopen setup from the Help menu.'
+        ),
+        skipLabel: translate('components.onboarding.firstLaunch.exit', 'Exit onboarding'),
+        keepGoingLabel: translate('components.onboarding.firstLaunch.keepGoing', 'Continue setup')
       }
     : ONBOARDING_SKIP_CONFIRMATION_COPY
   return (

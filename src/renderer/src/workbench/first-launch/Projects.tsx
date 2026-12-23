@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useRef, useEffect } from 'react'
 import { User, Users, Trash2, FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store'
@@ -30,13 +30,14 @@ export function Projects({
   const repos = useAppStore((s) => s.repos)
   const addedHere = repos.filter((repo) => projects.has(repo.id))
   const modal = useAppStore((s) => s.activeModal)
-  const [adding, setAdding] = useState<{ team: boolean; existing: Set<string> } | null>(null)
+  const pending = useRef<{ team: boolean; existing: Set<string> } | null>(null)
   function add(team: boolean) {
-    setAdding({ team, existing: new Set(repos.map((repo) => repo.id)) })
+    pending.current = { team, existing: new Set(repos.map((repo) => repo.id)) }
     useAppStore.getState().openModal('add-repo', { stayOnProjectWall: true })
   }
   // The project wall can hand off to folder confirmation or import several repositories.
   useEffect(() => {
+    const adding = pending.current
     if (!adding || modal !== 'none') {
       return
     }
@@ -49,8 +50,8 @@ export function Projects({
       setProjects(next)
       select(added[0].id)
     }
-    setAdding(null)
-  }, [adding, modal, repos, select, setProjects, projects])
+    pending.current = null
+  }, [modal, repos, select, setProjects, projects])
   function remove(repo: Repo) {
     void run('正在移除项目…', async () => {
       const store = useAppStore.getState()

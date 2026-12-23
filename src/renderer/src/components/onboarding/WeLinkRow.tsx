@@ -130,7 +130,7 @@ export function WeLinkRow({
             <Button variant="outline" size="sm" onClick={login.start}>
               <Terminal className="size-3.5" />
               {login.open && firstLaunch
-                ? '重新登录'
+                ? translate('components.onboarding.firstLaunch.signInAgain', 'Sign in again')
                 : login.open
                   ? translate(
                       'auto.components.onboarding.IntegrationsStep.0b4a7d23ab',

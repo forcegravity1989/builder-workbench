@@ -23268,6 +23268,20 @@
           "subtitle": "Orca works with every CLI agent. Choose the one you'll reach for most."
         }
       },
+      "firstLaunch": {
+        "signInAgain": "Sign in again",
+        "checkFailed": "Could not check integration status.",
+        "retry": "Check again",
+        "team": "Team collaboration",
+        "exitTitle": "Exit onboarding?",
+        "exitDetail": "Your completed settings will be saved. You can reopen setup from the Help menu.",
+        "exit": "Exit onboarding",
+        "keepGoing": "Continue setup",
+        "backTeam": "Back to team connection",
+        "backAgent": "Back to agent selection",
+        "finish": "Start using Monica",
+        "continue": "Continue"
+      },
       "skipConfirmation": {
         "skip": "Skip",
         "keepGoing": "No, keep going"

@@ -75,11 +75,11 @@ export default function OnboardingFlow({
     (launch.enabled
       ? launch.returnTo
         ? launch.returnTo === 'team'
-          ? '返回连接团队'
-          : '返回选择智能体'
+          ? t('components.onboarding.firstLaunch.backTeam', 'Back to team connection')
+          : t('components.onboarding.firstLaunch.backAgent', 'Back to agent selection')
         : launch.page === 'workspace'
-          ? '开始使用 Monica'
-          : '继续'
+          ? t('components.onboarding.firstLaunch.finish', 'Start using Monica')
+          : t('components.onboarding.firstLaunch.continue', 'Continue')
       : currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
         ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
         : t('components.onboarding.flow.actions.continue', 'Continue'))
@@ -400,7 +400,11 @@ export default function OnboardingFlow({
             <OnboardingFooter
               shouldShowSetUpLater={shouldShowSetUpLater}
               busyLabel={busyLabel}
-              exitLabel={launch.enabled ? '退出引导' : undefined}
+              exitLabel={
+                launch.enabled
+                  ? t('components.onboarding.firstLaunch.exit', 'Exit onboarding')
+                  : undefined
+              }
               onSetUpLater={() =>
                 launch.enabled ? requestSkipConfirmation('button') : void flow.setUpLater()
               }
