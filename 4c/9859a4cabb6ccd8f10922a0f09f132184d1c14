@@ -1,0 +1,29 @@
+docs/05-features/first-launch/prototype/revision.jsx
+  s_474ae207a2034f::t_16a0f42ff91268 5-10
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_474ae207a2034f::t_298253c441344d 284-290
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_474ae207a2034f::t_c0d72464108f29 303
+src/renderer/src/workbench/first-launch/HistoryPicker.tsx
+  s_474ae207a2034f::t_31be6d24002279 1,54,100
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_474ae207a2034f::t_1b26b699c1875d 1,28,33-43,45
+src/renderer/src/workbench/first-launch/Workspace.tsx
+  s_474ae207a2034f::t_4cd5cc2d7e6a4a 1,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "4c9859a4cabb6ccd8f10922a0f09f132184d1c14",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
