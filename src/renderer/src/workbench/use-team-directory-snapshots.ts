@@ -15,7 +15,7 @@ import {
 
 export type TeamDirectorySnapshot = {
   binding: TeamBinding
-  directory?: Pick<TeamDirectory, 'projects'>
+  directory?: Pick<TeamDirectory, 'projects' | 'hosts'>
   currentMemberId?: string | null
   environmentIdsByMember?: Record<string, string[]>
   failed: boolean
@@ -45,7 +45,7 @@ async function readSnapshot(
     const resolvedName = normalizeTeamName(groupName, groupId)
     return {
       binding: resolvedName ? { ...binding, name: resolvedName } : binding,
-      directory: { projects: directory.projects },
+      directory: { projects: directory.projects, hosts: directory.hosts },
       currentMemberId,
       environmentIdsByMember,
       failed: false
@@ -124,6 +124,10 @@ export function preloadTeamDirectories(refreshRevision?: number): void {
     }
   })
   snapshots.pending = pending
+}
+
+export function readCachedTeamDirectorySnapshots(): readonly TeamDirectorySnapshot[] {
+  return snapshots.read() ?? NO_TEAMS
 }
 
 export function useTeamDirectorySnapshots(
