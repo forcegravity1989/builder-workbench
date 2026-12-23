@@ -14,7 +14,24 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { rememberedTeamBinding } from './team-hosts'
+import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
+import { notifyWorkbenchError } from './error-feedback'
+import { rememberedTeamBinding, syncTeamHosts } from './team-hosts'
+
+export async function syncLoadedTeamHosts(loaded: boolean): Promise<void> {
+  if (!loaded) {
+    return
+  }
+  try {
+    await syncTeamHosts()
+  } catch (cause) {
+    notifyWorkbenchError(
+      '团队主机同步失败',
+      cause,
+      formatTeamCollaborationError(cause, '稍后从「管理远程主机」刷新团队主机。')
+    )
+  }
+}
 
 export function TeamSettingsDialogHeader({
   showDirectoryChrome,

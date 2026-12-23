@@ -1,3 +1,4 @@
+import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
@@ -117,7 +118,11 @@ export function useTeamProjectRegistration(
       }
       close()
     } catch (cause) {
-      notifyWorkbenchError('登记项目未完成', cause, '保留了可重试的项目，请重试。')
+      notifyWorkbenchError(
+        '登记项目未完成',
+        cause,
+        formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
+      )
     } finally {
       setSaving(false)
     }

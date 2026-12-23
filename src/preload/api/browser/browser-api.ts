@@ -58,6 +58,11 @@ import type {
   BrowserDataImportResult
 } from '../../../shared/browser/import/browser-data-import-types'
 import type {
+  BrowserTrustedCertificateImportResult,
+  BrowserTrustedCertificateListItem,
+  BrowserTrustedCertificateRevokeResult
+} from '../../../shared/browser/certificate-trust/browser-trusted-certificate-types'
+import type {
   BrowserCertificateFailure,
   BrowserCertificateProceedResult,
   BrowserCookieImportResult,
@@ -172,6 +177,17 @@ export type BrowserApi = {
     browserPageId: string
     challengeId: string
   }) => Promise<BrowserCertificateProceedResult>
+  trustCertificatePermanently: (args: {
+    browserPageId: string
+    challengeId: string
+  }) => Promise<BrowserCertificateProceedResult>
+  trustedCertificatesList: () => Promise<BrowserTrustedCertificateListItem[]>
+  trustedCertificatesImport: (args?: {
+    filePath?: string
+  }) => Promise<BrowserTrustedCertificateImportResult>
+  trustedCertificatesRevoke: (args: {
+    id: string
+  }) => Promise<BrowserTrustedCertificateRevokeResult>
   onPermissionDenied: (callback: (event: BrowserPermissionDeniedEvent) => void) => () => void
   onPopup: (callback: (event: BrowserPopupEvent) => void) => () => void
   onDownloadRequested: (callback: (event: BrowserDownloadRequestedEvent) => void) => () => void

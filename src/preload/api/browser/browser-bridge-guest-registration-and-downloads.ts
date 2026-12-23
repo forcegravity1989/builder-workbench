@@ -180,6 +180,13 @@ export const browserGuestRegistrationAndDownloadsApi = {
     return () => ipcRenderer.removeListener('browser:audio-muted-changed', listener)
   },
   proceedCertificate: (args) => ipcRenderer.invoke('browser:proceedCertificate', args),
+  trustCertificatePermanently: (args) =>
+    ipcRenderer.invoke('browser:trustCertificatePermanently', args),
+  trustedCertificatesList: () => ipcRenderer.invoke('browser:trustedCertificates:list'),
+  trustedCertificatesImport: (args) =>
+    ipcRenderer.invoke('browser:trustedCertificates:import', args),
+  trustedCertificatesRevoke: (args) =>
+    ipcRenderer.invoke('browser:trustedCertificates:revoke', args),
   onPermissionDenied: (
     callback: (event: { browserPageId: string; permission: string; origin: string }) => void
   ): (() => void) => {

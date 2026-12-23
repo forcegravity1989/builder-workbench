@@ -11,6 +11,7 @@ import { TeamSettingsMembers } from './TeamSettingsMembers'
 import { TeamSettingsIdentity } from './TeamSettingsIdentity'
 import {
   mintTeamHostPairingLink,
+  syncLoadedTeamHosts,
   TeamDirectoryFilePreviewDialog,
   TeamSettingsDialogHeader,
   TeamSettingsFooter,
@@ -24,6 +25,12 @@ import {
 import { useTimedNotice, useWelinkWaitPhase } from './use-welink-wait-phase'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
 import {
+  formatTeamCollaborationError,
+  formatTeamDirectoryRefreshError,
+  formatTeamDirectorySaveError,
+  resolveTeamCollaborationError
+} from '../../../shared/team-collaboration-error'
+import {
   hasTeamBinding,
   notifyTeamDirectoryChanged,
   rememberAdditionalTeamBinding,
@@ -32,7 +39,6 @@ import {
   rememberedTeamBindings,
   rememberTeamBinding,
   rememberTeamBindingName,
-  syncTeamHosts,
   type TeamBinding
 } from './team-hosts'
 import type { TeamBindingSelection } from './use-team-group-picker'
@@ -83,6 +89,7 @@ export function TeamSettingsDialog({
   const [projectRegisterOpen, setProjectRegisterOpen] = useState(false)
   const [filePreviewOpen, setFilePreviewOpen] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [loadFailureReason, setLoadFailureReason] = useState<string | null>(null)
   const [switchingTeam, setSwitchingTeam] = useState(false)
   const [switchFailed, setSwitchFailed] = useState(false)
   const reading = useRef(false)
@@ -157,6 +164,7 @@ export function TeamSettingsDialog({
   const beginSwitch = (): void => {
     setPendingSelections([])
     setSwitchFailed(false)
+    setLoadFailureReason(null)
     setSwitchingTeam(true)
   }
 
@@ -167,7 +175,6 @@ export function TeamSettingsDialog({
       onOpenChange(false)
     }
   }
-
   const writeDirectoryCache = (
     nextDirectory: TeamDirectory,
     fileId: string | null,
@@ -182,7 +189,6 @@ export function TeamSettingsDialog({
       { storage }
     )
   }
-
   const refreshDirectory = (): void => {
     if (busy || !directory) {
       return
@@ -192,17 +198,6 @@ export function TeamSettingsDialog({
       return
     }
     void loadDirectory(directory.team_group_id, directory.team_space_id, 'refresh')
-  }
-
-  async function syncLoadedTeamHosts(loaded: boolean): Promise<void> {
-    if (!loaded) {
-      return
-    }
-    try {
-      await syncTeamHosts()
-    } catch (cause) {
-      notifyWorkbenchError('团队主机同步失败', cause, '稍后从「管理远程主机」刷新团队主机。')
-    }
   }
 
   async function loadDirectory(
@@ -235,6 +230,7 @@ export function TeamSettingsDialog({
     setLoadOperation(nextOp)
     setLoading(true)
     setLoadFailed(false)
+    setLoadFailureReason(null)
     setSwitchFailed(false)
     setSyncErrorNotice(null)
     syncedNotice.clear()
@@ -324,24 +320,27 @@ export function TeamSettingsDialog({
       }
       if (operation === 'switch') {
         logWorkbenchError('团队切换读取失败', cause)
+        setLoadFailureReason(resolveTeamCollaborationError(cause).reason)
         setLoadFailed(true)
         setSwitchFailed(true)
         return false
       }
       if (hadVisibleDirectory && directoryRef.current) {
         logWorkbenchError('团队目录后台同步失败', cause)
-        setSyncErrorNotice('WeLink 同步失败，当前展示上次缓存数据')
+        const copy = formatTeamDirectoryRefreshError(cause)
+        setSyncErrorNotice(copy.banner)
         if (operation === 'refresh') {
-          notifyWorkbenchError('WeLink 刷新失败', cause, '已保留当前页面数据，可稍后重试。')
+          notifyWorkbenchError('WeLink 刷新失败', cause, copy.toast)
         }
         return false
       }
-      setLoadFailed(true)
-      notifyWorkbenchError(
-        '团队目录读取失败',
+      const primaryReason = formatTeamCollaborationError(
         cause,
         hasTeamBinding() ? '检查 WeLink 连接后重试。' : '检查 WeLink 连接，再重新选择 WeLink 群。'
       )
+      setLoadFailureReason(primaryReason)
+      setLoadFailed(true)
+      notifyWorkbenchError('团队目录读取失败', cause, primaryReason)
       return false
     } finally {
       reading.current = false
@@ -386,14 +385,11 @@ export function TeamSettingsDialog({
       notifyTeamDirectoryChanged()
       void syncLoadedTeamHosts(true)
     } catch (cause) {
+      const copy = formatTeamDirectorySaveError(cause)
       if (mountedRef.current) {
-        setSaveErrorNotice('WeLink 群空间写入失败，你的修改已保留')
+        setSaveErrorNotice(copy.banner)
       }
-      notifyWorkbenchError(
-        'WeLink 群空间写入失败',
-        cause,
-        '修改已保留；若接口限流，稍后可重试保存。'
-      )
+      notifyWorkbenchError('WeLink 群空间写入失败', cause, copy.toast)
     } finally {
       if (mountedRef.current) {
         setSaving(false)
@@ -401,7 +397,7 @@ export function TeamSettingsDialog({
     }
   }
 
-  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void => {
+  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void =>
     setDirectory((current) =>
       current
         ? {
@@ -412,8 +408,6 @@ export function TeamSettingsDialog({
           }
         : current
     )
-  }
-
   const generateHostAddress = async (memberId: string): Promise<void> => {
     const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
     if (!directory?.team_group_id || currentMemberId !== memberId || !host) {
@@ -486,6 +480,7 @@ export function TeamSettingsDialog({
         ) : savedDirectoryFailed && savedBinding ? (
           <TeamDirectoryReadFailure
             switchButtonRef={switchButton}
+            reason={loadFailureReason}
             onSwitch={beginSwitch}
             onRetry={() =>
               void loadDirectory(savedBinding.groupId, savedBinding.spaceId).then(
@@ -503,6 +498,7 @@ export function TeamSettingsDialog({
             editedLocally={editedLocally}
             loading={loading || bindingTeams}
             failed={switchFailed}
+            failureReason={loadFailureReason}
             onCancel={cancelSwitch}
             onSubmit={() => void enterTeam()}
           />

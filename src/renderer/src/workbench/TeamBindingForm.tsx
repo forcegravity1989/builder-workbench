@@ -7,17 +7,19 @@ import { useWelinkWaitPhase } from './use-welink-wait-phase'
 
 export function TeamDirectoryReadFailure({
   switchButtonRef,
+  reason,
   onSwitch,
   onRetry
 }: {
   switchButtonRef: React.Ref<HTMLButtonElement>
+  reason?: string | null
   onSwitch: () => void
   onRetry: () => void
 }): React.JSX.Element {
   return (
     <div className="space-y-3">
       <p className="text-sm text-destructive" role="alert">
-        WeLink 团队目录读取失败，已保留当前团队绑定。请检查 WeLink 连接或稍后重试。
+        WeLink 团队目录读取失败，已保留当前团队绑定。{reason || '请检查 WeLink 连接或稍后重试。'}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button ref={switchButtonRef} type="button" variant="ghost" onClick={onSwitch}>
@@ -41,6 +43,7 @@ type TeamBindingFormProps = {
   editedLocally: boolean
   loading: boolean
   failed: boolean
+  failureReason?: string | null
   onCancel: () => void
   onSubmit: () => void
 }
@@ -58,6 +61,7 @@ export function TeamBindingForm({
   editedLocally,
   loading,
   failed,
+  failureReason,
   onCancel,
   onSubmit
 }: TeamBindingFormProps): React.JSX.Element {
@@ -121,8 +125,12 @@ export function TeamBindingForm({
       {failed && (
         <p className="text-sm text-destructive" role="alert">
           {switching
-            ? 'WeLink 未能读取新团队目录，当前团队保持不变。'
-            : 'WeLink 未能完成部分团队绑定，请重试。'}
+            ? failureReason
+              ? `WeLink 未能读取新团队目录，当前团队保持不变。${failureReason}`
+              : 'WeLink 未能读取新团队目录，当前团队保持不变。'
+            : failureReason
+              ? `WeLink 未能完成部分团队绑定：${failureReason}`
+              : 'WeLink 未能完成部分团队绑定，请重试。'}
         </p>
       )}
       <div className="flex justify-end gap-2">
