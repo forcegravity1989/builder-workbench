@@ -83,7 +83,9 @@ export function ReadonlyMaterialSections({
           未归类 Issue ·{' '}
           {references
             .filter((task) => !task.goalId)
-            .map((task) => `#${task.number}`)
+            .map((task) =>
+              sharedProject ? `${task.repository}#${task.number}` : `#${task.number}`
+            )
             .join('、')}
         </p>
       )}

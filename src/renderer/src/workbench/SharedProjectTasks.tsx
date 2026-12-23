@@ -21,6 +21,7 @@ export function SharedProjectTasks({
   onLink,
   onOpen,
   compact,
+  deferred,
   goalId
 }: {
   projectId: string
@@ -28,11 +29,14 @@ export function SharedProjectTasks({
   onLink: (identity: string) => void
   onOpen: () => void
   compact?: boolean
+  deferred?: boolean
   goalId?: string
 }) {
   const project = useSharedProjectVersions().find((item) => item.id === projectId)
   const repos = useAppStore((state) => state.repos)
   const linked = project ? projectExecutionRepos(project, repos) : []
+  const [show, setShow] = useState(!deferred)
+  const [expanded, setExpanded] = useState(false)
   const [retry, setRetry] = useState(0)
   const [read, setRead] = useState<{ key: string; list: ProjectIssueList }>()
   const key = JSON.stringify([
@@ -48,7 +52,7 @@ export function SharedProjectTasks({
     (item) => item.cycleId === plan.cycleId && item.version === plan.version
   )
   useEffect(() => {
-    if (!ready) {
+    if (!ready || !show) {
       return
     }
     let active = true
@@ -73,11 +77,18 @@ export function SharedProjectTasks({
     return () => {
       active = false
     }
-  }, [key, ready, projectId, plan.version])
+  }, [key, ready, show, projectId, plan.version])
   const list = read?.key === key ? read.list : undefined
   const issues = list?.issues.filter((task) => !goalId || task.reference.goalId === goalId)
   if (!project || !ready) {
     return null
+  }
+  if (!show) {
+    return (
+      <Button size="sm" variant="outline" onClick={() => setShow(true)}>
+        查看本版任务
+      </Button>
+    )
   }
   const valid = () => {
     const latest = sharedProjectVersions(projectId)
@@ -136,7 +147,7 @@ export function SharedProjectTasks({
           {message}
         </p>
       ))}
-      {issues?.map((task) => {
+      {issues?.slice(0, expanded ? undefined : 5).map((task) => {
         const { repository } = task.reference
         const repo = linked.find((item) => projectRepositoryKey(item) === repository)
         const label = task.reference.goalId ?? '未分目标'
@@ -179,6 +190,16 @@ export function SharedProjectTasks({
           </div>
         )
       })}
+      {issues && issues.length > 5 && (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? '收起任务' : `展开其余 ${issues.length - 5} 条任务`}
+        </Button>
+      )}
     </section>
   )
 }

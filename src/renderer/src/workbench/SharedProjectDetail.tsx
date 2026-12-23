@@ -285,12 +285,12 @@ export function SharedProjectDetail({
               </div>
             )}
           {data.milestones.map((item) => (
-            <p key={item.id}>
+            <p className="text-sm text-muted-foreground" key={item.id}>
               {item.date ?? item.month} · {item.outcome}
             </p>
           ))}
           {data.plans.length === 0 && <p className="text-sm text-muted-foreground">尚无正式版本</p>}
-          {data.plans.map((plan) => (
+          {data.plans.map((plan, index) => (
             <div key={plan.version} className="space-y-2 border-t border-border pt-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="mr-auto">{plan.version}</strong>
@@ -380,6 +380,7 @@ export function SharedProjectDetail({
                 </p>
               ))}
               <SharedProjectTasks
+                deferred={index > 0}
                 projectId={data.project.id}
                 plan={plan}
                 onLink={(identity) => {

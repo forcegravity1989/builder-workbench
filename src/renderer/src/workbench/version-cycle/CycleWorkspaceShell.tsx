@@ -1,3 +1,5 @@
+import { isProjectMaterialRepo } from '../../../../shared/workbench/project-material'
+import { ProjectMaterialDraftPane } from './ProjectMaterialDraftPane'
 import { ErrorDetails } from '../error-feedback'
 import { useCycleWorkspace } from './cycle-workspace-context'
 import { PlanningBoard } from '../version-planning/PlanningBoard'
@@ -10,12 +12,17 @@ import { usePackagePipelineWarmup } from '../version-acceptance/use-package-pipe
 export function CycleWorkspaceShell() {
   const workspace = useCycleWorkspace()
   const prReview = useCyclePrReview()
-  usePackagePipelineWarmup(workspace?.context)
+  const scope = workspace?.context.scope
+  const material = scope && isProjectMaterialRepo({ id: scope.repoId })
+  usePackagePipelineWarmup(material ? undefined : workspace?.context)
   if (!workspace) {
     return null
   }
   const { workflow, context, prepareMetrics, busy, notice, start, configure, readonlyBrowse } =
     workspace
+  if (material) {
+    return <ProjectMaterialDraftPane key={context.worktreeId} workspace={workspace} />
+  }
   const entry = { workflow, busy, notice, start, configure }
   if (prReview) {
     return (
