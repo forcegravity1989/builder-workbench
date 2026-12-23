@@ -99,7 +99,7 @@ test.describe('BW first-run project handoff', () => {
     await next.click()
     await expect(title).toHaveText('体验工作区')
     await expect(onboarding.getByText('工作区预览', { exact: true })).toBeVisible()
-    await onboarding.getByRole('button', { name: /^开始使用 Monica/ }).click()
+    await onboarding.getByRole('button', { name: /^(Start using Monica|开始使用 Monica)/ }).click()
     await expect(onboarding).toBeHidden()
 
     // Why: startup may leave the empty Workbench on its default page; the first-run handoff starts from the terminal landing surface.
