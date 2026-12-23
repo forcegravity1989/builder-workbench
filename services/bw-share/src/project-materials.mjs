@@ -1,3 +1,4 @@
+import { text as publicText } from './project-documents.mjs'
 import { ShareError } from './errors.mjs'
 
 export const projectIdPattern =
@@ -12,9 +13,7 @@ export function requireInput(ok) {
 }
 
 export function projectName(value) {
-  requireInput(
-    typeof value === 'string' && value.trim() && value.length <= 128 && !/\p{Cc}/u.test(value)
-  )
+  requireInput(publicText(value) && value.trim() && value.length <= 128 && !/\p{Cc}/u.test(value))
   return value.trim()
 }
 
@@ -62,12 +61,12 @@ export function validatePublication(body) {
   if (Buffer.byteLength(JSON.stringify(body)) > 2 * 1024 * 1024) {
     throw new ShareError(413, 'too_large', 'Publication exceeds 2 MiB.')
   }
-  // Only the confirmed inventory has a complete publication contract. Never accept raw workspace files.
-  requireInput(
-    files.length === 1 && files[0][0] === manifestPath && typeof files[0][1] === 'string'
-  )
-  const { name, repositories } = readManifest(files[0][1])
-  const canonical = JSON.stringify({ schema_version: 1, name, repositories })
-  requireInput(canonical === files[0][1])
-  return { files: [[manifestPath, canonical]] }
+  for (const [path, raw] of files) {
+    requireInput(typeof raw === 'string' && raw.isWellFormed())
+    if (path === manifestPath) {
+      const { name, repositories } = readManifest(raw)
+      requireInput(JSON.stringify({ schema_version: 1, name, repositories }) === raw)
+    }
+  }
+  return { files }
 }

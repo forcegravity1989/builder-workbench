@@ -1,3 +1,6 @@
+import { useSharedProjectVersions, projectExecutionRepos } from './shared-project-versions'
+import { SharedVersionNav } from './SharedVersionNav'
+import { isProjectMaterialRepo } from '../../../shared/workbench/project-material'
 import { Layers, Plus, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -38,6 +41,7 @@ export function WorkbenchSidebarVersions({
   visibleWorktrees,
   visibleRepos
 }: VersionTreeDisplayInput & { visibleRepos: readonly Repo[] }): React.JSX.Element | null {
+  const shared = useSharedProjectVersions()
   const page = useProjectPage()
   const cycleView = useCycleView()
   const fixedAcceptance = useFixedAcceptanceBrowseTarget(cycleView)
@@ -101,6 +105,7 @@ export function WorkbenchSidebarVersions({
     for (const repo of visibleRepos) {
       if (
         repo.kind === 'folder' ||
+        isProjectMaterialRepo(repo) ||
         isRepoHidden(repo) ||
         !isWallRowVisible(repo) ||
         (filterIds.length && !filterIds.includes(repo.id))
@@ -127,7 +132,14 @@ export function WorkbenchSidebarVersions({
   const [versionName, setVersionName] = useState('')
   const expandSection = useCallback(() => setClosed(false), [])
   const display = useMemo(() => ({ visibleWorktrees }), [visibleWorktrees])
-  if (!current) {
+  const available = shared.filter(
+    (row) =>
+      row.plans.length &&
+      (!filterIds.length ||
+        (row.anchorId && filterIds.includes(row.anchorId)) ||
+        projectExecutionRepos(row, repos).some((repo) => filterIds.includes(repo.id)))
+  )
+  if (!current && !available.length) {
     return null
   }
   const collapsed = closed && !navigationReveal
@@ -163,32 +175,41 @@ export function WorkbenchSidebarVersions({
             >
               <CircleHelp />
             </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              data-contextual-tour-target={
-                navigationReveal?.guide && navigationReveal.version
-                  ? undefined
-                  : 'workbench-versions-start'
-              }
-              aria-label="新建版本"
-              title="新建版本"
-              onClick={(event) => {
-                if (event.detail > 0) {
-                  event.currentTarget.blur()
+            {current && (
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                data-contextual-tour-target={
+                  navigationReveal?.guide && navigationReveal.version
+                    ? undefined
+                    : 'workbench-versions-start'
                 }
-                setVersionName('')
-                setCreating(getRepoRowIdentity(current))
-              }}
-            >
-              <Plus />
-            </Button>
+                aria-label="新建版本"
+                title="新建版本"
+                onClick={(event) => {
+                  if (event.detail > 0) {
+                    event.currentTarget.blur()
+                  }
+                  setVersionName('')
+                  setCreating(getRepoRowIdentity(current))
+                }}
+              >
+                <Plus />
+              </Button>
+            )}
           </>
         }
       >
         版本
       </WorkbenchSidebarSectionHeader>
       <div hidden={collapsed} className="pl-2">
+        {available.map((project) => (
+          <SharedVersionNav
+            key={project.id + project.associationKey}
+            project={project}
+            display={display}
+          />
+        ))}
         {options.map((repo) => {
           const key = getRepoRowIdentity(repo)
           return (

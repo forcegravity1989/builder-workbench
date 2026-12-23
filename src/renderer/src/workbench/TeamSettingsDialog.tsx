@@ -564,7 +564,7 @@ export function TeamSettingsDialog({
                     checked ? [...current, repoId] : current.filter((id) => id !== repoId)
                   )
                 }
-                onRegisterProjects={() => void registerProjects()}
+                onRegisterProjects={(heads) => void registerProjects(heads)}
               />
             </div>
             <TeamSettingsFooter

@@ -1,0 +1,92 @@
+import { parseCodeHubRemote } from '../../../shared/codehub'
+import { resolveMemberGoalId } from '../../../shared/workbench/version-membership'
+import {
+  VersionTaskSnapshotSchema,
+  type VersionTaskSnapshot
+} from '../../../shared/workbench/version-material'
+import type { CycleTaskSnapshot } from './version-cycle/ports'
+import { sharedProjectVersions } from './shared-project-versions'
+
+export type ProjectIssueList = { issues: CycleTaskSnapshot[]; failures: string[] }
+
+const pending = new Map<string, Promise<ProjectIssueList>>()
+export function readProjectIssues(projectId: string, version: string) {
+  const project = sharedProjectVersions(projectId)
+  const key = JSON.stringify([projectId, version, project?.associationKey, project?.revision])
+  const prior = pending.get(key)
+  if (prior) {
+    return prior
+  }
+  const result = queryIssues(projectId, version).finally(() => pending.delete(key))
+  pending.set(key, result)
+  return result
+}
+async function queryIssues(projectId: string, version: string): Promise<ProjectIssueList> {
+  const project = sharedProjectVersions(projectId)
+  const plan = project?.plans.find((row) => row.version === version)
+  if (!project || !plan) {
+    throw new Error('项目版本不可用，请刷新项目。')
+  }
+  const goalIds = new Set(plan.goals.map((item) => item.goalId))
+  const issues: CycleTaskSnapshot[] = []
+  const failures: string[] = []
+  const remaining = [...new Set(project.repositories)]
+  const current = () => {
+    const latest = sharedProjectVersions(projectId)
+    return latest?.associationKey === project.associationKey && latest.revision === project.revision
+  }
+  // Bound parallelism for teams with many repositories. Each remote has its
+  // own identity; issue numbers are only unique within that remote.
+  const read = async () => {
+    while (remaining.length && current()) {
+      const repository = remaining.shift()
+      if (!repository) {
+        return
+      }
+      const provider = parseCodeHubRemote(repository) ? 'codehub' : 'github'
+      try {
+        const rows = await window.api.teamCollaboration.projectIssues({
+          id: projectId,
+          repository,
+          version
+        })
+        const readAt = new Date().toISOString()
+        for (const { number, title, state, url, labels, assignee } of rows) {
+          const goalId = resolveMemberGoalId(title, version, goalIds)
+          issues.push({
+            reference: { provider, repository, number, ...(goalId ? { goalId } : {}) },
+            source: { kind: 'task-source', hostId: 'local', provider, projectId: repository },
+            iid: number,
+            title,
+            state,
+            url,
+            labels,
+            ...(assignee ? { assignee } : {}),
+            readAt
+          })
+        }
+      } catch (error) {
+        failures.push(`${repository} · ${error instanceof Error ? error.message : '读取失败'}`)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, remaining.length) }, read))
+  if (!current()) {
+    throw new Error('项目资料已变化，请重新读取。')
+  }
+  issues.sort(
+    (a, b) => a.reference.repository.localeCompare(b.reference.repository) || a.iid - b.iid
+  )
+  return { issues, failures }
+}
+
+export async function loadSharedProjectIssues(
+  projectId: string,
+  version: string
+): Promise<VersionTaskSnapshot[]> {
+  const { issues, failures } = await readProjectIssues(projectId, version)
+  if (failures.length) {
+    throw new Error(`无法获取全部代码仓的任务，验收快照未写入。${failures.join('、')}`)
+  }
+  return issues.map((item) => VersionTaskSnapshotSchema.parse({ ...item, kind: 'ready' }))
+}

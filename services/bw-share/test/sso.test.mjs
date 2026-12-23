@@ -80,6 +80,135 @@ test('project publication binds the creator to SSO and only exposes committed re
     (await (await fetch(`${url}?known=${revision}`, { headers: bob })).json()).unchanged,
     true
   )
+  const manifestPath = '.bw/repositories.json'
+  const version = 'v1.0 团队版'
+  const planPath = `.bw/planning/${version}/data.json`
+  const acceptancePath = `.bw/planning/${version}/acceptance.json`
+  const send = (base, files, operationId = randomUUID()) =>
+    writeRequest(url, { base, files, operationId }, alice)
+  const fetchRevision = async (revision) =>
+    (await fetch(`${url}?revision=${revision}`, { headers: bob })).json()
+  const advance = async (base, edit) => {
+    const response = await send(base, edit)
+    assert.equal(response.status, 200)
+    return (await response.json()).revision
+  }
+  const nextRepositories = ['github.com/a/server', 'github.com/a/tool', 'github.com/a/web']
+  const nextManifest = JSON.stringify({ schema_version: 1, name, repositories: nextRepositories })
+  const updated = await advance(revision, { [manifestPath]: nextManifest })
+  assert.equal((await fetchRevision(revision)).files[manifestPath], files[manifestPath])
+  assert.equal((await send(updated, files)).status, 400)
+  const nextInventory = createHash('sha256').update(JSON.stringify(nextRepositories)).digest('hex')
+  const recover = async (id, headers) =>
+    (
+      await fetch(base + id, {
+        method: 'PUT',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ name, inventory: nextInventory })
+      })
+    ).json()
+  assert.equal((await recover(randomUUID(), alice)).id, id)
+  assert.notEqual((await recover(randomUUID(), bob)).id, id)
+  const plan = {
+    schema_version: 3,
+    version,
+    cycleId: 'cycle-plan',
+    summary: { progress: '', risks: '' },
+    goals: [{ goalId: 'G1', title: '共同目标', metricTargets: [] }],
+    tasks: []
+  }
+  const raw = `${JSON.stringify(plan, null, 2)}\n`
+  const publishedPlan = await advance(updated, { [planPath]: raw })
+  const planRef = {
+    kind: 'committed',
+    version,
+    cycleId: plan.cycleId,
+    sourceCommit: publishedPlan,
+    revision: `sha256:${createHash('sha256').update(raw).digest('hex')}`
+  }
+  const acceptance = {
+    schema_version: 3,
+    version,
+    cycleId: 'cycle-acceptance',
+    planRef,
+    preparedArtifacts: [],
+    taskSnapshot: [
+      {
+        kind: 'ready',
+        iid: 32,
+        title: '修复',
+        state: 'closed',
+        readAt: new Date().toISOString(),
+        reference: {
+          number: 32,
+          provider: 'github',
+          repository: nextRepositories[0],
+          goalId: 'G1'
+        },
+        url: 'https://github.com/a/server/issues/32',
+        source: { kind: 'task-source', provider: 'github', hostId: 'local', projectId: 'server' }
+      }
+    ],
+    results: [{ goalId: 'G1', readings: [], note: '已核实', nextStep: '' }]
+  }
+  for (const invalid of [
+    { ...planRef, cycleId: 'other' },
+    { ...planRef, revision: `sha256:${'0'.repeat(64)}` },
+    { ...planRef, sourceCommit: revision },
+    { ...planRef, kind: 'draft' }
+  ]) {
+    assert.equal(
+      (
+        await send(publishedPlan, {
+          [acceptancePath]: JSON.stringify({ ...acceptance, planRef: invalid })
+        })
+      ).status,
+      400
+    )
+  }
+  assert.equal(
+    (
+      await send(publishedPlan, {
+        [planPath]: JSON.stringify({ ...plan, privateKey: 'unexpected' })
+      })
+    ).status,
+    400
+  )
+  assert.equal(
+    (await send(publishedPlan, { '.bw/project.toml': 'name = "项目"\ntoken = "unexpected"' }))
+      .status,
+    400
+  )
+  const rawAcceptance = JSON.stringify(acceptance)
+  const accepted = await advance(publishedPlan, { [acceptancePath]: rawAcceptance })
+  const amended = await advance(accepted, { [planPath]: raw.replace('共同目标', '新目标') })
+  const changed = await advance(amended, {
+    '.bw/project.toml': 'name = "项目"\n',
+    '.bw/milestones.json': JSON.stringify({ schema_version: 4, milestones: [], features: [] })
+  })
+  const later = await fetchRevision(changed)
+  assert.equal(later.files[acceptancePath], rawAcceptance)
+  assert.equal(later.fileRevisions[planPath].revision, amended)
+  assert.deepEqual(later.fileRevisions[acceptancePath], {
+    revision: accepted,
+    publishedAt: (await fetchRevision(accepted)).publishedAt
+  })
+  assert.equal((await fetchRevision(publishedPlan)).files[planPath], raw)
+  assert.equal((await (await writeRequest(url, body, alice)).json()).current, changed)
+  assert.equal((await send(changed, files, body.operationId)).status, 409)
+  const progressSource = {
+    version,
+    cycleId: acceptance.cycleId,
+    sourceCommit: accepted,
+    revision: `sha256:${createHash('sha256').update(rawAcceptance).digest('hex')}`
+  }
+  const nextPlan = {
+    ...plan,
+    version: 'v2.0',
+    cycleId: 'next-cycle',
+    summary: { ...plan.summary, progressSource }
+  }
+  await advance(changed, { '.bw/planning/v2.0/data.json': JSON.stringify(nextPlan) })
 })
 
 const HTML = '<!doctype html><h1>Report</h1>'

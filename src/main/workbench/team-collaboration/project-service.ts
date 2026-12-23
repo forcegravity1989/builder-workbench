@@ -1,3 +1,9 @@
+import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { projectMaterialRequest } from './project-material'
+import { listProjectIssues } from './project-issues'
+import { publishProjectDocuments } from './publish-project-documents'
+import { MaterialVersion } from '../../../shared/workbench/version-material-common'
+import type { ProjectMaterialRequest } from '../../../shared/workbench/project-material'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { deriveGitRemoteIdentity } from '../../../shared/git/remotes/git-remote-identity'
 import { runGitProbeOnHost } from '../../workspaces/catalog/repo-git-remote-identity'
@@ -36,7 +42,17 @@ const requestSchema = lazyZodSchema(() =>
         .optional()
     }),
     z.strictObject({
-      action: z.enum(['prepare', 'activate']),
+      action: z.enum(['prepare', 'activate', 'update', 'publish']),
+      base: z
+        .string()
+        .regex(/^[a-f0-9]{40}$/)
+        .nullable()
+        .optional(),
+      head: z
+        .string()
+        .regex(/^[a-f0-9]{40,64}$/)
+        .optional(),
+      path: z.string().max(512).optional(),
       id: z.uuidv4(),
       anchorId: z.string(),
       manifest
@@ -53,6 +69,12 @@ const recordSchema = lazyZodSchema(() =>
       .nullable(),
     canWrite: z.boolean(),
     validUntil: z.number(),
+    fileRevisions: z
+      .record(
+        z.string(),
+        z.object({ revision: z.string().regex(/^[a-f0-9]{40}$/), publishedAt: z.string() })
+      )
+      .optional(),
     publishedAt: z.string().optional(),
     files: z.record(z.string(), z.string()).optional()
   })
@@ -103,16 +125,80 @@ async function connect(owner: Session): Promise<void> {
   }
 }
 
-export function registerTeamProjectHandler(store: Store) {
+function localInventory(store: Store, anchorId: string) {
+  const repos = store.getRepos()
+  const anchor = repos.find(
+    (repo) => repo.id === anchorId && getRepoExecutionHostId(repo) === 'local'
+  )
+  return (
+    anchor &&
+    nativeProjectManifest(anchor, repos, store.getProjects(), store.getProjectHostSetups())
+  )
+}
+export function registerTeamProjectHandler(store: Store, runtime: OrcaRuntimeService) {
+  ipcMain.handle('teamCollaboration:projectIssues', async (event, input: unknown) => {
+    if (!isTrustedBrowserRenderer(event.sender)) {
+      throw new Error('请从 Monica 打开任务。')
+    }
+    const { id, repository, version } = z
+      .strictObject({
+        id: z.string().max(200),
+        repository: z.string().max(512),
+        version: MaterialVersion
+      })
+      .parse(input)
+    const inventory = id.startsWith('local:')
+      ? localInventory(store, id.slice(6))
+      : manifest.parse(
+          JSON.parse(
+            (await teamProjectRequest(store, runtime, { action: 'read', id })).files?.[
+              '.bw/repositories.json'
+            ] ?? 'null'
+          )
+        )
+    if (!inventory?.repositories.includes(repository)) {
+      throw new Error('该仓库不在项目清单内。')
+    }
+    return listProjectIssues(repository, version)
+  })
+  ipcMain.handle(
+    'teamCollaboration:projectMaterial',
+    async (event, input: ProjectMaterialRequest, id?: string, base?: string) => {
+      if (!isTrustedBrowserRenderer(event.sender)) {
+        throw new Error('请从 Monica 打开项目。')
+      }
+      if (input?.action === 'import' || id) {
+        const published = await teamProjectRequest(store, runtime, { action: 'read', id })
+        const current = localInventory(store, input.anchorId)
+        const formal = manifest.parse(
+          JSON.parse(published.files?.['.bw/repositories.json'] ?? 'null')
+        )
+        if (
+          !published.canWrite ||
+          !current ||
+          published.revision !== base ||
+          JSON.stringify(current.repositories) !== JSON.stringify([...formal.repositories].sort())
+        ) {
+          throw new Error('账号或项目资料有变化，请刷新后核对。')
+        }
+        return projectMaterialRequest(store, runtime, input, published)
+      }
+      return projectMaterialRequest(store, runtime, input)
+    }
+  )
   ipcMain.handle('teamCollaboration:project', (event, input: unknown) => {
     if (!isTrustedBrowserRenderer(event.sender)) {
       throw new Error('请从 Monica 打开团队项目。')
     }
-    return teamProjectRequest(store, input)
+    return teamProjectRequest(store, runtime, input)
   })
 }
 
-async function teamProjectRequest(store: Store, input: unknown): Promise<PublishedProject> {
+async function teamProjectRequest(
+  store: Store,
+  runtime: OrcaRuntimeService,
+  input: unknown
+): Promise<PublishedProject> {
   const req = requestSchema.parse(input)
   const profile = ensureActiveOrcaProfile().profile.id
   const status = await resolveSignedInW3Partition()
@@ -157,6 +243,9 @@ async function teamProjectRequest(store: Store, input: unknown): Promise<Publish
     }
     if (!response.ok) {
       await response.body?.cancel()
+      if (response.status === 400) {
+        throw new Error('项目服务未接受这份资料。请检查版本、引用和仓库清单，保留原有仓库。')
+      }
       if (response.status === 403) {
         throw new Error('请核对 W3 账号，只有创建人可以修改项目。')
       }
@@ -245,23 +334,79 @@ async function teamProjectRequest(store: Store, input: unknown): Promise<Publish
   if (!prepared.canWrite) {
     throw new Error('只有创建人可以登记项目。')
   }
+  const key = '.bw/repositories.json'
   const raw = JSON.stringify({ ...current, name: prepared.name })
-  if (prepared.revision && prepared.files?.['.bw/repositories.json'] !== raw) {
-    throw new Error('正式项目与本机仓库清单不同，请先核对。')
-  }
-  if (prepared.revision || req.action === 'prepare') {
+  if (req.action === 'prepare') {
     return prepared
   }
-  const published = z.object({ revision: z.string() }).parse(
-    await call('POST', {
-      base: null,
-      operationId: randomUUID(),
-      files: { '.bw/repositories.json': raw }
-    })
-  )
-  const record = await read()
-  if (record.revision !== published.revision || record.files?.['.bw/repositories.json'] !== raw) {
-    throw new Error('未能确认项目登记，请刷新重试。')
+  async function publish(base: PublishedProject, files: Record<string, string>) {
+    const result = z
+      .object({ revision: z.string() })
+      .parse(await call('POST', { base: base.revision, operationId: randomUUID(), files }))
+    const latest = await read()
+    if (
+      !latest.canWrite ||
+      latest.revision !== result.revision ||
+      Object.entries(files).some(([path, value]) => latest.files?.[path] !== value)
+    ) {
+      throw new Error('项目已变化，未能核对刚才的更新。请刷新后查看。')
+    }
+    return latest
   }
-  return record
+  if (req.action === 'update') {
+    if (!prepared.revision || req.base !== prepared.revision) {
+      throw new Error('团队项目已更新，请刷新后重试。')
+    }
+    const before = manifest.parse(JSON.parse(prepared.files?.[key] ?? 'null'))
+    if (!before.repositories.every((repo) => current.repositories.includes(repo))) {
+      throw new Error('请保留已登记的代码仓库，再添加新仓库。')
+    }
+    return prepared.files?.[key] === raw ? prepared : publish(prepared, { [key]: raw })
+  }
+  if (prepared.revision && prepared.files?.[key] !== raw) {
+    const old = manifest.parse(JSON.parse(prepared.files?.[key] ?? 'null'))
+    if (
+      req.action === 'activate' &&
+      !req.head &&
+      old.repositories.every((item) => current.repositories.includes(item)) &&
+      req.base === prepared.revision
+    ) {
+      return prepared
+    }
+    throw new Error('请先在项目墙确认更新团队仓库清单。')
+  }
+  if (req.base !== prepared.revision) {
+    throw new Error('正式资料已有更新，请刷新后核对。')
+  }
+  if (req.action === 'publish' && (!req.head || !req.path || !prepared.revision)) {
+    throw new Error('请先选择已确认的版本资料。')
+  }
+  const snapshot = req.head
+    ? await projectMaterialRequest(store, runtime, { action: 'peek', anchorId: req.anchorId })
+    : null
+  if (req.head && snapshot?.head !== req.head) {
+    throw new Error('本机资料已变化，请重新核对。')
+  }
+  const active = prepared.revision ? prepared : await publish(prepared, { [key]: raw })
+  if (!snapshot) {
+    return active
+  }
+  return publishProjectDocuments(
+    snapshot,
+    active,
+    req.path,
+    async (revision) => {
+      const local = await projectMaterialRequest(store, runtime, {
+        action: 'read',
+        anchorId: req.anchorId,
+        revision
+      })
+      if (!local) {
+        throw new Error('缺少本机归档记录。')
+      }
+      return local
+    },
+    (revision) => read(`?revision=${revision}`),
+    publish
+  )
 }

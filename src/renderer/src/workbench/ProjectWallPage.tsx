@@ -34,7 +34,8 @@ import { useTeamMemberAvatars } from './use-team-member-avatars'
 import { ProjectWallTeamSettings } from './ProjectWallTeamSettings'
 import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
-import { sharedProjectId } from '../../../shared/workbench/team-project'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
+import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
 import { SharedProjectCard } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
@@ -64,6 +65,7 @@ export function ProjectWallPage() {
   const trigger = useRef<HTMLButtonElement | null>(null)
   const address = sharedProjectId(query.trim())
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
+  const projection = useAppStore(getProjectHostSetupProjectionFromState)
   const sections = useWallProjects({ location, type }, teams)
   const shared = new Map<
     string,
@@ -457,57 +459,82 @@ export function ProjectWallPage() {
                           refresh={refresh.allRevision}
                         />
                       ))}
-                      {items.map((card) => (
-                        <LiveProjectWallCard
-                          key={card.project.key}
-                          card={card}
-                          mode={cardMode}
-                          refresh={refresh}
-                          leave={leave}
-                          onReadStatus={onReadStatus}
-                          switching={switching === card.project.key}
-                          configured={selectedCard?.project.key === card.project.key}
-                          nativeMenu={native.projectMenu(card.project)}
-                          revealMembers={
-                            card === revealedCard ? (memberReveal ?? undefined) : undefined
-                          }
-                          onMembersRevealed={clearMemberReveal}
-                          repoMenu={native.repoMenu}
-                          onClone={(slot) =>
-                            leave(() => {
-                              if (slot.remoteUrl) {
-                                useAppStore.getState().openModal('add-repo', {
-                                  entryRequest: createCloneEntryRequest(
-                                    LOCAL_EXECUTION_HOST_ID,
-                                    slot.remoteUrl
+                      {items.map((card) => {
+                        const anchor = card.primaryRepo
+                        const manifest =
+                          !card.project.group &&
+                          nativeProjectManifest(
+                            anchor,
+                            repos,
+                            projection.projects,
+                            projection.setups
+                          )
+                        if (manifest) {
+                          return (
+                            <SharedProjectCard
+                              key={card.project.key}
+                              id={`local:${anchor.id}`}
+                              name={manifest.name}
+                              mode={cardMode}
+                              anchor={anchor}
+                              menu={native.projectMenu(card.project)}
+                              refresh={refresh.allRevision}
+                              localManifest={JSON.stringify(manifest)}
+                            />
+                          )
+                        }
+                        return (
+                          <LiveProjectWallCard
+                            key={card.project.key}
+                            card={card}
+                            mode={cardMode}
+                            refresh={refresh}
+                            leave={leave}
+                            onReadStatus={onReadStatus}
+                            switching={switching === card.project.key}
+                            configured={selectedCard?.project.key === card.project.key}
+                            nativeMenu={native.projectMenu(card.project)}
+                            revealMembers={
+                              card === revealedCard ? (memberReveal ?? undefined) : undefined
+                            }
+                            onMembersRevealed={clearMemberReveal}
+                            repoMenu={native.repoMenu}
+                            onClone={(slot) =>
+                              leave(() => {
+                                if (slot.remoteUrl) {
+                                  useAppStore.getState().openModal('add-repo', {
+                                    entryRequest: createCloneEntryRequest(
+                                      LOCAL_EXECUTION_HOST_ID,
+                                      slot.remoteUrl
+                                    )
+                                  })
+                                }
+                              })
+                            }
+                            onOpen={(repo = card.primaryRepo, filterRepoIds = [repo.id]) =>
+                              leave(() => {
+                                setSwitching(card.project.key)
+                                void continueProjectWork(repo, filterRepoIds)
+                                  .catch((error) =>
+                                    notifyWorkbenchError(
+                                      '无法打开项目',
+                                      error,
+                                      '检查项目来源和主机连接后重试。'
+                                    )
                                   )
-                                })
-                              }
-                            })
-                          }
-                          onOpen={(repo = card.primaryRepo, filterRepoIds = [repo.id]) =>
-                            leave(() => {
-                              setSwitching(card.project.key)
-                              void continueProjectWork(repo, filterRepoIds)
-                                .catch((error) =>
-                                  notifyWorkbenchError(
-                                    '无法打开项目',
-                                    error,
-                                    '检查项目来源和主机连接后重试。'
-                                  )
-                                )
-                                .finally(() => setSwitching(null))
-                            })
-                          }
-                          onConfigure={(button) =>
-                            leave(() => {
-                              trigger.current = button
-                              setSelected(card.project.key)
-                              setDirty(false)
-                            })
-                          }
-                        />
-                      ))}
+                                  .finally(() => setSwitching(null))
+                              })
+                            }
+                            onConfigure={(button) =>
+                              leave(() => {
+                                trigger.current = button
+                                setSelected(card.project.key)
+                                setDirty(false)
+                              })
+                            }
+                          />
+                        )
+                      })}
                     </div>
                   </section>
                 )

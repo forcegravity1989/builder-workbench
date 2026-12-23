@@ -1,3 +1,4 @@
+import { sharedBindingIsCurrent } from './shared-project-versions'
 import { createElement } from 'react'
 import { ErrorDetails } from './error-feedback'
 import { toast } from 'sonner'
@@ -40,6 +41,14 @@ export async function writeWorkbenchCreationBinding(
       return
     }
     try {
+      if (
+        binding.projectCycleId &&
+        (hostId !== 'local' ||
+          worktree.runtimeOwnerEnvironmentId ||
+          !sharedBindingIsCurrent(worktree.repoId, binding))
+      ) {
+        throw new Error('团队计划或关联仓库已变化，请重新核对后绑定。')
+      }
       await nativeVersionBindingPort({
         hostId,
         ...(worktree.runtimeOwnerEnvironmentId

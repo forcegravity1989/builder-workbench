@@ -71,11 +71,28 @@ export async function changeProjectRegistration(
   return result
 }
 
+// Keep the address when the team pointer was removed and the local project has since gained a repo.
+// Only the service can confirm the current W3 account owns the remembered project.
+function localRegistration(anchorId: string) {
+  const prefix = 'bw.project.local.'
+  const keys = Object.keys(localStorage).filter(
+    (key) => key.startsWith(prefix) && localStorage.getItem(key) === anchorId
+  )
+  const ids = keys
+    .map((key) => sharedProjectId(projectPrefix + key.slice(prefix.length)))
+    .filter(Boolean)
+  if (ids.length > 1) {
+    throw new Error('本机项目有多个历史登记，请先核对原项目地址。')
+  }
+  return ids[0] ?? null
+}
+
 export async function shareNativeProject(
   directory: TeamDirectory,
   memberId: string,
   repo: Repo,
-  manifest: ProjectManifest
+  manifest: ProjectManifest,
+  confirmedHead: string | null
 ) {
   const existing = directory.projects.find(
     (item) =>
@@ -83,9 +100,9 @@ export async function shareNativeProject(
       item.source?.member_id === memberId &&
       item.source.local_repo_id === repo.id
   )
-  const original = existing && sharedProjectId(existing.repo_id)
+  const original = existing ? sharedProjectId(existing.repo_id) : localRegistration(repo.id)
   const input = { anchorId: repo.id, manifest }
-  const { id, name } = await window.api.teamCollaboration.project({
+  const { id, name, revision, files } = await window.api.teamCollaboration.project({
     ...input,
     id: original || crypto.randomUUID(),
     action: 'prepare'
@@ -93,15 +110,50 @@ export async function shareNativeProject(
   if (original && original !== id) {
     throw new Error('团队登记与当前项目不一致，请核对后重试。')
   }
+  if (revision) {
+    const formal = JSON.parse(files?.['.bw/repositories.json'] ?? 'null') as ProjectManifest | null
+    if (!formal?.repositories.every((key) => manifest.repositories.includes(key))) {
+      throw new Error('当前项目缺少已登记的仓库，请先核对原项目。')
+    }
+  }
+  const pendingKey = `bw.project.activating.${id}`
+  const pendingHead = localStorage.getItem(pendingKey)
+  // Never push a fresh local history over an already shared project on re-registration.
+  const initial = !revision || Boolean(pendingHead)
+  if (pendingHead && !confirmedHead) {
+    throw new Error('之前的归档尚未共享完成，请在原项目中重试。')
+  }
+  const head = initial ? confirmedHead : null
+  if (head) {
+    const current = await window.api.teamCollaboration.projectMaterial({
+      action: 'peek',
+      anchorId: repo.id
+    })
+    if (current?.head !== head) {
+      throw new Error('本机归档已变化，请重新勾选项目后再共享。')
+    }
+  }
   const entry = {
     repo_id: projectPrefix + id,
     name,
     source: { member_id: memberId, local_repo_id: repo.id }
   }
   await changeProjectRegistration(directory, memberId, entry, false)
-  const result = await window.api.teamCollaboration.project({ ...input, id, action: 'activate' })
+  if (head) {
+    localStorage.setItem(pendingKey, head)
+  }
+  const result = await window.api.teamCollaboration.project({
+    ...input,
+    id,
+    action: 'activate',
+    base: revision,
+    ...(head ? { head } : {})
+  })
   if (!result.revision) {
     throw new Error('项目还未共享，请重试。')
+  }
+  if (head && localStorage.getItem(pendingKey) === head) {
+    localStorage.removeItem(pendingKey)
   }
   const confirmed = await window.api.teamCollaboration.readDirectory({
     groupId: directory.team_group_id,

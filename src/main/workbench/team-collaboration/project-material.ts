@@ -1,0 +1,239 @@
+import { z } from 'zod'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import type {
+  ProjectMaterialRequest,
+  ProjectMaterialSnapshot
+} from '../../../shared/workbench/project-material'
+import type { PublishedProject } from '../../../shared/workbench/team-project'
+import {
+  MaterialRevision,
+  MaterialVersion
+} from '../../../shared/workbench/version-material-common'
+import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
+import type { Store } from '../../persistence/loading-store/store'
+import { nativeVersionWorkspacePrepare } from '../version-workspace-prepare'
+import {
+  draftWorkspace,
+  materialLimit,
+  readDraft,
+  saveDraft,
+  selectedFile,
+  validateMaterial,
+  type ProjectMaterialRuntime
+} from './project-material-files'
+import {
+  archiveMain,
+  fastForwardCleanDraft,
+  mainHead,
+  materialRepository,
+  readMain
+} from './project-material-git'
+
+const requestSchema = lazyZodSchema(() => {
+  const commit = z.string().regex(/^[a-f0-9]{40}$/)
+  return z.strictObject({
+    anchorId: z.string().min(1).max(512),
+    action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive', 'import']),
+    workflow: z.enum(['plan', 'acceptance', 'charter', 'milestones']).optional(),
+    version: MaterialVersion.optional(),
+    revision: commit.optional(),
+    expectedHead: commit.optional(),
+    expectedRevision: MaterialRevision.nullable().optional(),
+    raw: z.string().max(materialLimit).optional()
+  })
+})
+
+function resolveAnchor(store: Store, anchorId: string) {
+  const anchor = store
+    .getRepos()
+    .find(
+      (row) =>
+        row.id === anchorId && row.kind === 'folder' && getRepoExecutionHostId(row) === 'local'
+    )
+  const setup = store
+    .getProjectHostSetups()
+    .find((row) => row.repoId === anchorId && row.hostId === 'local')
+  const project = setup && store.getProjects().find((row) => row.id === setup.projectId)
+  if (
+    !anchor ||
+    !project ||
+    (project.members?.filter((row) => row.kind === 'git').length ?? 0) < 2
+  ) {
+    return null
+  }
+  return { anchor, projectId: project.id }
+}
+
+const pending = new Map<string, Promise<unknown>>()
+
+export async function projectMaterialRequest(
+  store: Store,
+  runtime: ProjectMaterialRuntime,
+  input: unknown,
+  published?: PublishedProject
+): Promise<ProjectMaterialSnapshot | null> {
+  const request: ProjectMaterialRequest = requestSchema.parse(input)
+  const profile = ensureActiveOrcaProfile()
+  const { anchorId, action } = request
+  const owner = resolveAnchor(store, anchorId)
+  if (!owner && action === 'peek') {
+    return null
+  }
+  if (!owner) {
+    throw new Error('请先选择本机多仓项目。')
+  }
+  const key = JSON.stringify([profile.profile.id, anchorId])
+  const check = () => {
+    const current = resolveAnchor(store, anchorId)
+    if (
+      ensureActiveOrcaProfile().profile.id !== profile.profile.id ||
+      current?.projectId !== owner.projectId ||
+      current.anchor.path !== owner.anchor.path ||
+      (published && (!published.canWrite || published.validUntil <= Date.now()))
+    ) {
+      throw new Error('项目或登录身份已变化，请刷新后重试。')
+    }
+  }
+  const run = async () => {
+    check()
+    if (request.revision && action !== 'read') {
+      throw new Error('历史修订只能读取。')
+    }
+    const repo = await materialRepository(
+      store,
+      owner.anchor,
+      profile.profileDirectory,
+      action === 'peek',
+      check
+    )
+    if (!repo) {
+      return null
+    }
+    const snapshot = await readMain(repo, request.revision)
+    check()
+    if (action === 'peek' || action === 'ensure' || request.revision) {
+      return snapshot
+    }
+    if (action === 'save' || action === 'archive' || action === 'import') {
+      if (snapshot.head !== request.expectedHead) {
+        throw new Error('资料主干已更新，请刷新后核对。')
+      }
+      const save = (head: string, raw: string) =>
+        saveDraft(runtime, repo, request, raw, async () => {
+          if ((await mainHead(repo)) !== head) {
+            throw new Error('资料主干已变化，请刷新后重试。')
+          }
+          check()
+        })
+      if (action === 'save') {
+        if (!request.raw) {
+          throw new Error('请先填写资料。')
+        }
+        return { ...snapshot, draft: await save(snapshot.head, request.raw) }
+      }
+      const changed: Record<string, string> = {}
+      const add = (path: string, raw: string) => {
+        validateMaterial(path, raw)
+        if (snapshot.files[path] !== raw) {
+          changed[path] = raw
+        }
+      }
+      const verifyDraft = async () => {
+        const draft = await readDraft(runtime, repo, request)
+        if ((draft?.revision ?? null) !== request.expectedRevision) {
+          throw new Error('工作稿已变化，请重新核对后归档。')
+        }
+        return draft
+      }
+      if (action === 'import') {
+        if (!published?.revision || !published.files || !published.canWrite) {
+          throw new Error('仅创建人可同步已发布的项目。')
+        }
+        for (const [path, raw] of Object.entries(published.files)) {
+          if (path !== '.bw/repositories.json') {
+            add(path, raw)
+          }
+        }
+      } else {
+        const { path } = selectedFile(request)
+        const draft = await verifyDraft()
+        const raw = request.raw ?? draft?.raw
+        if (!raw) {
+          throw new Error('尚无可归档的资料。')
+        }
+        add(path, raw)
+      }
+      const message =
+        action === 'import'
+          ? `同步项目资料 ${published?.revision}`
+          : `归档 ${selectedFile(request).path}`
+      const result: ProjectMaterialSnapshot = Object.keys(changed).length
+        ? await archiveMain(repo, snapshot.head, changed, message, async () => {
+            if (action === 'archive') {
+              await verifyDraft()
+            }
+            check()
+          })
+        : snapshot
+      if (action === 'archive') {
+        try {
+          result.draft = await save(result.head, result.files[selectedFile(request).path])
+        } catch {
+          check()
+          result.warning = '已归档，但未能安全同步工作稿。请重新打开工作区核对。'
+          result.draft = await readDraft(runtime, repo, request).catch(() => undefined)
+        }
+      }
+      check()
+      return result
+    }
+    const result: ProjectMaterialSnapshot = snapshot
+    if (action === 'prepare') {
+      const { version, workflow } = request
+      const project = workflow === 'charter' || workflow === 'milestones'
+      const selected: ProjectMaterialRequest[] = project
+        ? [request]
+        : [
+            { ...request, workflow: 'plan' },
+            { ...request, workflow: 'acceptance' }
+          ]
+      for (const target of selected) {
+        const workspace = await draftWorkspace(runtime, repo, target)
+        if (workspace) {
+          check()
+          await fastForwardCleanDraft(workspace.root, snapshot.head)
+        }
+      }
+      check()
+      const scope = { repoId: repo.id, hostId: 'local' }
+      if (project) {
+        const { worktree } = await runtime.ensureWorkbenchFixedWorkspace({
+          ...scope,
+          kind: 'project',
+          setupDecision: 'skip'
+        })
+        result.projectWorktreeId = worktree.id
+      } else if (version) {
+        result.prepared = await nativeVersionWorkspacePrepare(runtime).prepare({
+          ...scope,
+          version
+        })
+      }
+    }
+    if (request.workflow) {
+      result.draft = await readDraft(runtime, repo, request)
+    }
+    check()
+    return result
+  }
+  const operation = (pending.get(key) ?? Promise.resolve()).then(run, run)
+  pending.set(key, operation)
+  try {
+    return await operation
+  } finally {
+    if (pending.get(key) === operation) {
+      pending.delete(key)
+    }
+  }
+}

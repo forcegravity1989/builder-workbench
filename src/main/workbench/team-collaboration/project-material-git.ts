@@ -1,0 +1,252 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { lstat, mkdir, mkdtemp, realpath, rename, rm } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
+import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
+import { hasRelocatingGitEnv } from '../../git/source-control/resolve-git-dir'
+import type { Store } from '../../persistence/loading-store/store'
+import { isMissingFile } from '../version-document-path'
+import { isMaterialPath } from './project-material-files'
+
+const commitPattern = /^[a-f0-9]{40}$/
+const conflict = () => new Error('资料主干已变化或存在本机修改，请核对后重试。')
+
+async function git(cwd: string, args: string[], stdin?: string, index?: string) {
+  if (hasRelocatingGitEnv()) {
+    throw new Error('Git 环境指定了其他仓库，请清除后重试。')
+  }
+  // The profile is always on the desktop host, independent of the user's execution environment.
+  const { stdout } = await gitExecFileAsync(
+    [
+      '-c',
+      'user.name=Monica',
+      '-c',
+      'user.email=monica@localhost',
+      '-c',
+      'commit.gpgSign=false',
+      ...args
+    ],
+    {
+      cwd,
+      hostGit: true,
+      maxBuffer: 18 * 1024 * 1024,
+      timeout: 30000,
+      stdin,
+      ...(index ? { env: { ...process.env, GIT_INDEX_FILE: index } } : {})
+    }
+  )
+  return stdout
+}
+
+async function directory(path: string) {
+  const info = await lstat(path).catch((error: unknown) => {
+    if (isMissingFile(error)) {
+      return null
+    }
+    throw error
+  })
+  if (info && (info.isSymbolicLink() || !info.isDirectory())) {
+    throw new Error('项目资料目录已被替换，请核对。')
+  }
+  return Boolean(info)
+}
+
+async function initialize(root: string, path: string, key: string) {
+  const temp = await mkdtemp(join(root, 'prepare-'))
+  try {
+    await git(temp, ['init', '--initial-branch=main', '--object-format=sha1'])
+    await git(temp, ['config', '--local', 'core.autocrlf', 'false'])
+    await git(temp, ['config', '--local', 'monica.materialKey', key])
+    await git(temp, ['commit', '--allow-empty', '-m', '初始化项目资料'])
+    await rename(temp, path)
+  } catch (error) {
+    await rm(temp, { recursive: true, force: true })
+    throw error
+  }
+}
+
+export async function materialRepository(
+  store: Store,
+  anchor: Repo,
+  profileDirectory: string,
+  peek: boolean,
+  check: () => void
+): Promise<Repo | null> {
+  const id = projectMaterialRepoId(anchor.id)
+  const key = createHash('sha256').update(id).digest('hex')
+  const root = join(profileDirectory, 'project-materials')
+  const path = join(root, key)
+  const existing = store.getRepos().find((repo) => repo.id === id || resolve(repo.path) === path)
+  if (
+    existing &&
+    (existing.id !== id ||
+      existing.kind === 'folder' ||
+      getRepoExecutionHostId(existing) !== 'local' ||
+      resolve(existing.path) !== path)
+  ) {
+    throw new Error('项目资料仓登记不一致，请核对本机项目。')
+  }
+  if (!(await directory(root))) {
+    if (peek) {
+      return null
+    }
+    await mkdir(root, { recursive: true, mode: 0o700 })
+  }
+  if (!(await directory(path))) {
+    if (existing) {
+      throw new Error('已登记的资料仓目录不存在，请先恢复资料。')
+    }
+    if (peek) {
+      return null
+    }
+    await initialize(root, path, key)
+  }
+  if (
+    !(await directory(join(path, '.git'))) ||
+    (await git(path, ['config', '--local', '--get', 'monica.materialKey'])).trim() !== key ||
+    (await git(path, ['remote'])).trim() ||
+    (await realpath((await git(path, ['rev-parse', '--show-toplevel'])).trim())) !==
+      (await realpath(path))
+  ) {
+    throw new Error('无法核实本机资料仓，或已配置其他远端，请检查本机目录。')
+  }
+  check()
+  if (existing) {
+    return existing
+  }
+  const repo: Repo = {
+    id,
+    path,
+    kind: 'git',
+    displayName: `${anchor.displayName} · 项目资料`,
+    badgeColor: DEFAULT_REPO_BADGE_COLOR,
+    addedAt: Date.now(),
+    hiddenAt: Date.now(),
+    projectVisibility: 'personal',
+    worktreeBaseRef: 'main',
+    worktreeBasePath: join(root, `${key}-worktrees`),
+    externalWorktreeVisibilityLegacy: false
+  }
+  if (!peek) {
+    store.addRepo(repo)
+  }
+  return repo
+}
+
+export async function mainHead(repo: Repo) {
+  const head = (await git(repo.path, ['rev-parse', '--verify', 'refs/heads/main'])).trim()
+  if (!commitPattern.test(head)) {
+    throw conflict()
+  }
+  return head
+}
+
+export async function readMain(repo: Repo, revision?: string) {
+  const run = (args: string[]) => git(repo.path, args)
+  const head = await mainHead(repo)
+  if (revision) {
+    if (!commitPattern.test(revision)) {
+      throw conflict()
+    }
+    await run(['merge-base', '--is-ancestor', revision, head])
+  }
+  const commit = revision ?? head
+  const listing = await run(['ls-tree', '-r', '-z', '--long', commit, '--', '.bw'])
+  const files: Record<string, string> = {}
+  let bytes = 0
+  const entries = []
+  for (const line of listing.split('\0')) {
+    const [meta, path] = line.split('\t')
+    if (!path || !isMaterialPath(path)) {
+      continue
+    }
+    const [mode, kind, oid, size] = meta.trim().split(/\s+/)
+    bytes += Number(size)
+    if (
+      mode !== '100644' ||
+      kind !== 'blob' ||
+      !commitPattern.test(oid) ||
+      !Number.isSafeInteger(bytes) ||
+      bytes > 16 * 1024 * 1024
+    ) {
+      throw new Error('项目资料类型或大小异常。')
+    }
+    entries.push({ oid, path })
+  }
+  if (entries.length) {
+    const payload = Buffer.from(
+      await git(repo.path, ['cat-file', '--batch'], entries.map(({ oid }) => `${oid}\n`).join(''))
+    )
+    let offset = 0
+    for (const { path, oid } of entries) {
+      const end = payload.indexOf(10, offset)
+      const [actual, kind, size] = payload.toString('utf8', offset, end).split(' ')
+      const next = end + 1 + Number(size)
+      if (end === -1 || actual !== oid || kind !== 'blob' || payload[next] !== 10) {
+        throw new Error('无法完整读取项目资料。')
+      }
+      files[path] = payload.toString('utf8', end + 1, next)
+      offset = next + 1
+    }
+  }
+  return { repo, head: commit, files }
+}
+
+// A workflow branch can be behind main, or contain work of its own. Only advance a clean ancestor.
+export async function fastForwardCleanDraft(root: string, head: string) {
+  const run = (args: string[]) => git(root, args)
+  const current = (await run(['rev-parse', 'HEAD'])).trim()
+  if (
+    current === head ||
+    (await run(['status', '--porcelain', '--untracked-files=normal'])).trim() ||
+    (await run(['merge-base', current, head])).trim() !== current
+  ) {
+    return
+  }
+  await run(['merge', '--ff-only', '--no-overwrite-ignore', head])
+}
+
+// Build a commit from the expected tree and selected bytes only. Never stage the user's checkout.
+export async function archiveMain(
+  repo: Repo,
+  head: string,
+  updates: Record<string, string>,
+  message: string,
+  check: () => Promise<void>
+) {
+  const index = join(repo.path, '.git', `material-${randomUUID()}.index`)
+  const run = (args: string[], input?: string) => git(repo.path, args, input, index)
+  let commit: string
+  try {
+    await run(['read-tree', head])
+    for (const [path, raw] of Object.entries(updates)) {
+      const blob = (await run(['hash-object', '-w', '--stdin'], raw)).trim()
+      await run(['update-index', '--add', '--cacheinfo', '100644', blob, path])
+    }
+    const tree = (await run(['write-tree'])).trim()
+    commit = (await run(['commit-tree', tree, '-p', head, '-m', message])).trim()
+  } finally {
+    await rm(index, { force: true })
+  }
+  await check()
+  if (
+    !commitPattern.test(commit) ||
+    (await git(repo.path, ['status', '--porcelain', '--untracked-files=no'])).trim() ||
+    (await git(repo.path, ['symbolic-ref', 'HEAD'])).trim() !== 'refs/heads/main' ||
+    (await git(repo.path, ['rev-parse', 'HEAD'])).trim() !== head
+  ) {
+    throw conflict()
+  }
+  await git(repo.path, ['merge', '--ff-only', '--no-overwrite-ignore', commit])
+  const result = await readMain(repo)
+  if (
+    result.head !== commit ||
+    Object.entries(updates).some(([path, raw]) => result.files[path] !== raw)
+  ) {
+    throw conflict()
+  }
+  return result
+}

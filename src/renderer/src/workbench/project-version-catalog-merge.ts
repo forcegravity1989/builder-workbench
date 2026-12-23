@@ -136,7 +136,7 @@ export function mergeProjectVersions(
         goalWorktrees: candidates.flatMap(({ source, entry }) =>
           source === chosen?.source ||
           (materialIdentity && planIdentity(entry) === materialIdentity)
-            ? source.state.worktrees
+            ? source.state.worktrees.filter((tree) => !tree.workbenchVersionBinding?.projectCycleId)
             : []
         )
       }

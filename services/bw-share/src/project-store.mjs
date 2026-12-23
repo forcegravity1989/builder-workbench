@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { randomUUID, createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { validateDocument } from './project-documents.mjs'
 import { ShareError } from './errors.mjs'
 import {
   commitPattern,
@@ -48,6 +49,7 @@ function git(dir, args, input = '', index) {
       ],
       {
         cwd: dir,
+        encoding: args.includes('--batch') ? 'buffer' : 'utf8',
         env,
         windowsHide: true,
         timeout: 15000,
@@ -82,40 +84,98 @@ async function head(dir) {
   return result || null
 }
 
+// Include changed paths with the log so a charter edit never changes the date of a plan.
+// All accepted paths start with .bw/, so the @ record marker cannot occur at their start.
 async function history(dir, tip) {
   if (!tip) {
     return []
   }
-  return (await git(dir, ['log', '--format=%H %ct %s', tip]))
-    .trim()
-    .split('\n')
-    .map((line) => {
-      const [revision, time, operation, hash] = line.split(' ')
-      return { revision, publishedAt: new Date(Number(time) * 1000).toISOString(), operation, hash }
-    })
+  const raw = await git(dir, ['log', '-z', '--name-only', '--format=@%H %ct %s', tip])
+  const records = []
+  for (const field of raw.split('\0')) {
+    if (field.startsWith('@')) {
+      const [revision, time, operation, hash] = field.slice(1).split(' ')
+      records.push({
+        revision,
+        publishedAt: new Date(Number(time) * 1000).toISOString(),
+        operation,
+        hash,
+        paths: []
+      })
+    } else if (field) {
+      records.at(-1).paths.push(field.replace(/^\n/, ''))
+    }
+  }
+  return records
+}
+
+function fileRevisions(records, index) {
+  const result = {}
+  for (const { revision, publishedAt, paths } of records.slice(index)) {
+    for (const path of paths) {
+      result[path] ??= { revision, publishedAt }
+    }
+  }
+  return result
 }
 
 async function snapshot(dir, revision) {
   const listing = await git(dir, ['ls-tree', '-rz', '-l', revision])
-  const files = {}
-  let total = 0
-  const paths = listing.split('\0').filter(Boolean)
-  if (paths.length > 512) {
-    throw new ShareError(413, 'project_full', 'Too many project files.')
+  const paths = listing
+    .split('\0')
+    .filter(Boolean)
+    .map((line) => {
+      const [entry, path] = line.split('\t')
+      const [mode, type, blob, size] = entry.split(/ +/)
+      requireInput(
+        mode === '100644' && type === 'blob' && commitPattern.test(blob) && path.startsWith('.bw/')
+      )
+      return { blob, path, size: Number(size) }
+    })
+  if (paths.length > 512 || paths.reduce((sum, item) => sum + item.size, 0) > 8 * 1024 * 1024) {
+    throw new ShareError(413, 'project_full', 'Project size limit reached.')
   }
-  for (const line of paths) {
-    const [entry, path] = line.split('\t')
-    const [, , blob, size] = entry.split(/ +/)
-    total += Number(size)
-    if (total > 8 * 1024 * 1024) {
-      throw new ShareError(413, 'project_full', 'Project size limit reached.')
-    }
-    files[path] = await git(dir, ['cat-file', 'blob', blob])
+  // One Git process per snapshot instead of one per archived version file. Lengths are bytes.
+  const input = paths.map(({ blob }) => `${blob}\n`).join('')
+  const output = await git(dir, ['cat-file', '--batch'], input)
+  let cursor = 0
+  const files = {}
+  for (const { blob, path, size } of paths) {
+    const end = output.indexOf(10, cursor)
+    requireInput(end >= cursor && output.toString('ascii', cursor, end) === `${blob} blob ${size}`)
+    cursor = end + 1
+    files[path] = output.toString('utf8', cursor, cursor + size)
+    cursor += size
+    requireInput(output[cursor++] === 10)
   }
   return files
 }
 
-async function publish(dir, body, tip, records) {
+const inventoryOf = (manifest) => digest(JSON.stringify([...manifest.repositories].sort()))
+
+async function publishedManifest(dir, tip) {
+  return readManifest(await git(dir, ['cat-file', 'blob', `${tip}:${manifestPath}`]))
+}
+
+async function checkDocument(dir, records, path, raw, repositories) {
+  const dependency = validateDocument(path, raw, repositories)
+  if (!dependency) {
+    return
+  }
+  const { ref, type, results } = dependency
+  requireInput(records.some((item) => item.revision === ref.sourceCommit))
+  const requested = `.bw/planning/${ref.version}/${type}.json`
+  const file = (await snapshot(dir, ref.sourceCommit))[requested]
+  requireInput(file && `sha256:${digest(file)}` === ref.revision)
+  const pinned = JSON.parse(file)
+  requireInput(pinned.version === ref.version && pinned.cycleId === ref.cycleId)
+  if (results) {
+    const goals = new Set(pinned.goals.map((goal) => goal.goalId))
+    requireInput(results.every((row) => goals.has(row.goalId)))
+  }
+}
+
+async function publish(dir, body, tip, records, initialInventory, checkInventory) {
   const { files } = validatePublication(body)
   const hash = digest(JSON.stringify([body.base, files]))
   const prior = records.find((item) => item.operation === body.operationId)
@@ -127,6 +187,22 @@ async function publish(dir, body, tip, records) {
   }
   if (tip !== body.base) {
     throw conflict()
+  }
+  const previous = tip ? await publishedManifest(dir, tip) : null
+  const next = Object.hasOwn(body.files, manifestPath)
+    ? readManifest(body.files[manifestPath])
+    : previous
+  if (!previous) {
+    requireInput(inventoryOf(next) === initialInventory)
+  }
+  if (previous && previous !== next) {
+    requireInput(previous.repositories.every((repo) => next.repositories.includes(repo)))
+    await checkInventory(inventoryOf(next))
+  }
+  for (const [path, raw] of files) {
+    if (path !== manifestPath) {
+      await checkDocument(dir, records, path, raw, next.repositories)
+    }
   }
   const index = join(dir, `index-${randomUUID()}`)
   try {
@@ -174,6 +250,27 @@ export function createProjectStore(root) {
     }
   }
 
+  // project.json holds only the initial reservation. Once published, the committed inventory
+  // is authoritative even after a crash between advancing main and returning the response.
+  async function lookup(subject, inventory, except) {
+    for (const candidate of await readdir(root)) {
+      if (candidate === except || !projectIdPattern.test(candidate)) {
+        continue
+      }
+      const dir = join(root, candidate)
+      const prior = await metadata(dir)
+      if (prior?.creator !== subject) {
+        continue
+      }
+      const revision = await head(dir)
+      const latest = revision ? await publishedManifest(dir, revision) : null
+      if ((latest ? inventoryOf(latest) : prior.inventory) === inventory) {
+        return { id: candidate, name: latest?.name ?? prior.name, revision }
+      }
+    }
+    return null
+  }
+
   return {
     async owned(subject) {
       await mkdir(root, { recursive: true, mode: 0o700 })
@@ -184,7 +281,10 @@ export function createProjectStore(root) {
         }
         const info = await metadata(join(root, id))
         if (info?.creator === subject) {
-          projects.push({ id, name: info.name })
+          const dir = join(root, id)
+          const tip = await head(dir)
+          const name = tip ? (await publishedManifest(dir, tip)).name : info.name
+          projects.push({ id, name })
         }
       }
       return { projects }
@@ -194,49 +294,47 @@ export function createProjectStore(root) {
       const name = projectName(body?.name)
       const inventory = body?.inventory
       requireInput(typeof inventory === 'string' && /^[0-9a-f]{64}$/.test(inventory))
-      return write('prepare', async () => {
+      return write(subject, async () => {
         await mkdir(root, { recursive: true, mode: 0o700 })
-        // Reuse the original address after the desktop registration or the group pointer is removed.
-        for (const candidate of await readdir(root)) {
-          if (!projectIdPattern.test(candidate)) {
-            continue
-          }
-          const prior = await metadata(join(root, candidate))
-          if (prior?.creator === subject && prior.inventory === inventory) {
-            return { id: candidate, name: prior.name, revision: await head(join(root, candidate)) }
-          }
-        }
         const dir = join(root, id)
         const existing = await metadata(dir)
         if (existing) {
           if (existing.creator !== subject) {
             throw denied()
           }
-          if (existing.inventory !== inventory) {
+          const revision = await head(dir)
+          if (!revision && existing.inventory !== inventory) {
             throw conflict()
           }
-        } else {
-          await mkdir(root, { recursive: true, mode: 0o700 })
-          const staging = join(root, `.prepare-${randomUUID()}`)
-          await mkdir(staging, { mode: 0o700 })
-          try {
-            await git(staging, ['init', '--bare', '--initial-branch=main', '--object-format=sha1'])
-            await writeFile(
-              join(staging, 'project.json'),
-              JSON.stringify({ creator: subject, name, inventory }),
-              { mode: 0o600, flag: 'wx' }
-            )
-            await rename(staging, dir)
-          } finally {
-            await rm(staging, { recursive: true, force: true })
+          return {
+            id,
+            name: revision ? (await publishedManifest(dir, revision)).name : existing.name,
+            revision
           }
+        }
+        const matching = await lookup(subject, inventory, id)
+        if (matching) {
+          return matching
+        }
+        const staging = join(root, `.prepare-${randomUUID()}`)
+        await mkdir(staging, { mode: 0o700 })
+        try {
+          await git(staging, ['init', '--bare', '--initial-branch=main', '--object-format=sha1'])
+          await writeFile(
+            join(staging, 'project.json'),
+            JSON.stringify({ creator: subject, name, inventory }),
+            { mode: 0o600, flag: 'wx' }
+          )
+          await rename(staging, dir)
+        } finally {
+          await rm(staging, { recursive: true, force: true })
         }
         return { id, name, revision: await head(dir) }
       })
     },
     async publish(id, subject, body) {
       requireInput(projectIdPattern.test(id))
-      return write(id, async () => {
+      return write(subject, async () => {
         const dir = join(root, id)
         const info = await metadata(dir)
         if (!info) {
@@ -245,11 +343,19 @@ export function createProjectStore(root) {
         if (info.creator !== subject) {
           throw denied()
         }
-        requireInput(typeof body?.files?.[manifestPath] === 'string')
-        const data = readManifest(body.files[manifestPath])
-        requireInput(digest(JSON.stringify([...data.repositories].sort())) === info.inventory)
         const tip = await head(dir)
-        const revision = await publish(dir, body, tip, await history(dir, tip))
+        const revision = await publish(
+          dir,
+          body,
+          tip,
+          await history(dir, tip),
+          info.inventory,
+          async (inventory) => {
+            if (await lookup(subject, inventory, id)) {
+              throw conflict()
+            }
+          }
+        )
         return { id, revision, current: await head(dir) }
       })
     },
@@ -274,13 +380,22 @@ export function createProjectStore(root) {
         return { id, canWrite, revision, unchanged: true }
       }
       const records = await history(dir, tip)
-      const record = records.find((item) => item.revision === revision)
+      const index = records.findIndex((item) => item.revision === revision)
+      const record = records[index]
       if (!record) {
         throw missing()
       }
       const files = await snapshot(dir, revision)
       const { name } = readManifest(files[manifestPath])
-      return { id, canWrite, revision, name, files, publishedAt: record.publishedAt }
+      return {
+        id,
+        canWrite,
+        revision,
+        name,
+        files,
+        fileRevisions: fileRevisions(records, index),
+        publishedAt: record.publishedAt
+      }
     }
   }
 }

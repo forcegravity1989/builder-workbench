@@ -26,6 +26,7 @@ import { registerRuntimeHostHandlers } from './runtime-host-handler-registration
 import { registerCliInstallHandlers } from '../bw-cli-install'
 import { isWorkbenchProduct } from '../../startup/workbench-product'
 import { registerCodeHubHandlers } from '../codehub'
+import { registerTeamProjectHandler } from '../../workbench/team-collaboration/project-service'
 import { registerTeamCollaborationHandlers } from '../team-collaboration'
 import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
 import { registerLocalSkillHandlers } from '../../workbench/local-skill-ipc'
@@ -146,6 +147,7 @@ export async function registerCoreHandlers(
     if (isWorkbenchProduct()) {
       registerWelinkProjectBotHandlers(runtime)
       registerLocalSkillHandlers(store, runtime)
+      registerTeamProjectHandler(store, runtime)
     }
     registerMilestoneRecoveryHandlers()
     registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)

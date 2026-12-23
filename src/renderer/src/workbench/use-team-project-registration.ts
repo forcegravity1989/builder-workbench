@@ -63,12 +63,17 @@ export function useTeamProjectRegistration(
     }
   }
 
-  const registerProjects = async (): Promise<void> => {
+  const registerProjects = async (
+    archiveHeads: ReadonlyMap<string, string | null>
+  ): Promise<void> => {
     if (disabled || !directory || !currentMemberId) {
       return
     }
     const selected = availableProjects.filter((repo) => selectedProjectIds.includes(repo.id))
-    if (!selected.length) {
+    if (
+      !selected.length ||
+      selected.some((repo) => manifests.has(repo.id) && !archiveHeads.has(repo.id))
+    ) {
       return
     }
     setSaving(true)
@@ -97,7 +102,16 @@ export function useTeamProjectRegistration(
       for (const repo of selected) {
         const manifest = manifests.get(repo.id)
         if (manifest) {
-          completed(await shareNativeProject(directory, currentMemberId, repo, manifest), [repo.id])
+          completed(
+            await shareNativeProject(
+              directory,
+              currentMemberId,
+              repo,
+              manifest,
+              archiveHeads.get(repo.id) ?? null
+            ),
+            [repo.id]
+          )
         }
       }
       close()

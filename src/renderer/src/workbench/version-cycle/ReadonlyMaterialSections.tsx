@@ -45,6 +45,11 @@ export function ReadonlyMaterialSections({
     tasks: state.kind === 'acceptance' ? (membership.references ?? undefined) : undefined,
     taskPort: nativeTaskPort()
   })
+  const frozen =
+    sharedProject && state.kind === 'acceptance' ? state.document.taskSnapshot : undefined
+  const references = sharedProject
+    ? (frozen?.map((row) => row.reference) ?? null)
+    : membership.references
   const goalRows: {
     goalId: string
     goal?: PlanningMaterial['goals'][number]
@@ -73,10 +78,10 @@ export function ReadonlyMaterialSections({
           detail={membership.error}
         />
       )}
-      {membership.references?.some((task) => !task.goalId) && (
+      {references?.some((task) => !task.goalId) && (
         <p className="vc-notice">
           未归类 Issue ·{' '}
-          {membership.references
+          {references
             .filter((task) => !task.goalId)
             .map((task) => `#${task.number}`)
             .join('、')}
@@ -104,7 +109,8 @@ export function ReadonlyMaterialSections({
                 <p className="vc-readonly-meta">
                   {goal.owner || '负责人待明确'}
                   {goal.deadline ? ` · 计划完成 ${goal.deadline}` : ''}
-                  {` · 关联 Issue ${membership.references?.filter((task) => task.goalId === goal.goalId).length ?? '未知'}`}
+                  {!sharedProject &&
+                    ` · 关联 Issue ${membership.references?.filter((task) => task.goalId === goal.goalId).length ?? '未知'}`}
                 </p>
                 <h5>验收标准</h5>
                 <BoardLines text={goal.acceptance} />
@@ -254,10 +260,11 @@ export function ReadonlyMaterialSections({
                 <BoardLines text={result?.note} empty="未记录" />
                 <h5>下一步</h5>
                 <BoardLines text={result?.nextStep} empty="未记录" />
-                <h5>Issue（实时读回）</h5>
+                <h5>{sharedProject ? 'Issue（验收时）' : 'Issue（实时读回）'}</h5>
                 <ReadonlyAcceptanceIssues
                   document={state.document}
-                  references={membership.references}
+                  references={references}
+                  frozen={sharedProject}
                   reads={reads}
                   goalId={goalId}
                 />
@@ -326,8 +333,10 @@ function ReadonlyAcceptanceIssues({
   document,
   references,
   reads,
-  goalId
+  goalId,
+  frozen
 }: {
+  frozen?: boolean
   document: AcceptanceMaterial
   references: CycleTaskReference[] | null
   reads: CycleTaskRead[] | null
@@ -343,12 +352,17 @@ function ReadonlyAcceptanceIssues({
       {related.map((reference) => {
         const key = issueKey(reference)
         const read = reads?.find((item) => issueKey(item.reference) === key)
+        const snapshot = frozen
+          ? document.taskSnapshot?.find((item) => issueKey(item.reference) === key)
+          : undefined
+        const task =
+          snapshot?.kind === 'ready' ? snapshot : read?.kind === 'ready' ? read.task : undefined
         const mark = result && issueMarkFor(result, reference, related, document.taskSnapshot)
         const note = result && issueNoteFor(result, reference, related, document.taskSnapshot)
         return (
           <li key={key}>
-            #{reference.number}{' '}
-            {read?.kind === 'ready' ? `${read.task.title} · ${read.task.state}` : '状态未知'}
+            {frozen && reference.repository}#{reference.number}{' '}
+            {task ? `${task.title} · ${task.state}` : '状态未知'}
             {mark?.carry ? ' · 历史遗留标记' : ''}
             {note ? <BoardLines text={note} /> : null}
           </li>

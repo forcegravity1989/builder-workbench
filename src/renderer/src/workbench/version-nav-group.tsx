@@ -30,6 +30,7 @@ import {
  */
 
 type VersionNavGroupProps = {
+  sharedProject?: boolean
   entry: VersionCatalogEntry
   guideStartTarget: boolean
   guidePlanTarget: boolean
@@ -58,6 +59,7 @@ type VersionNavGroupProps = {
 }
 
 export function VersionNavGroup({
+  sharedProject = false,
   entry,
   guideStartTarget,
   guidePlanTarget,
@@ -119,13 +121,15 @@ export function VersionNavGroup({
           data-contextual-tour-target={guideStartTarget ? 'workbench-versions-start' : undefined}
           aria-label={`${entry.version} 展开或收起`}
           title={
-            entry.material.acceptance && entry.workspaces.length > 0
-              ? '已验收归档（仍有未清理工作区）；材料可回看'
-              : entry.material.acceptance
-                ? '已验收归档；材料可回看'
-                : retired
-                  ? '无存活工作区绑定（已清理或未准备）；材料可回看'
-                  : '在制（有存活绑定工作区）'
+            sharedProject
+              ? '查看项目版本和已关联工作区'
+              : entry.material.acceptance && entry.workspaces.length > 0
+                ? '已验收归档（仍有未清理工作区）；材料可回看'
+                : entry.material.acceptance
+                  ? '已验收归档；材料可回看'
+                  : retired
+                    ? '无存活工作区绑定（已清理或未准备）；材料可回看'
+                    : '在制（有存活绑定工作区）'
           }
           className={cn(
             'flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-[13px] leading-none transition-colors hover:bg-worktree-sidebar-foreground/8',
@@ -182,17 +186,19 @@ export function VersionNavGroup({
             )}
           </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={`清理 ${entry.version} 工作树`}
-          title={`清理 ${entry.version} 工作树（勾选后进入 Orca 删除确认）`}
-          onClick={onCleanup}
-          className="size-5 shrink-0 text-worktree-sidebar-foreground/40 hover:text-worktree-sidebar-foreground"
-        >
-          <X className="size-3.5" />
-        </Button>
+        {!sharedProject && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`清理 ${entry.version} 工作树`}
+            title={`清理 ${entry.version} 工作树（勾选后进入 Orca 删除确认）`}
+            onClick={onCleanup}
+            className="size-5 shrink-0 text-worktree-sidebar-foreground/40 hover:text-worktree-sidebar-foreground"
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
       </div>
       {expanded ? (
         <div
@@ -203,6 +209,7 @@ export function VersionNavGroup({
           <WorkflowRow
             version={entry.version}
             workflow="plan"
+            sharedProject={sharedProject}
             guideTarget={guidePlanTarget}
             worktrees={worktrees}
             busy={busy}
@@ -222,8 +229,10 @@ export function VersionNavGroup({
                 busy={busy}
                 active={activeGoalId === goal.goalId}
                 onOpenTasks={() => onOpenTasks({ goalId: goal.goalId, label })}
-                onPrepareStart={() =>
-                  onStartGoal({ goalId: goal.goalId, label, title: goal.title })
+                onPrepareStart={
+                  sharedProject
+                    ? undefined
+                    : () => onStartGoal({ goalId: goal.goalId, label, title: goal.title })
                 }
                 onOpenWorkspace={() =>
                   onOpenGoalWorkspace({ goalId: goal.goalId, label, title: goal.title })
@@ -240,6 +249,7 @@ export function VersionNavGroup({
           <WorkflowRow
             version={entry.version}
             workflow="acceptance"
+            sharedProject={sharedProject}
             worktrees={worktrees}
             busy={busy}
             active={activeWorkflow === 'acceptance'}

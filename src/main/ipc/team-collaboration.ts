@@ -1,4 +1,3 @@
-import { registerTeamProjectHandler } from '../workbench/team-collaboration/project-service'
 import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
 import { normalizeTeamName } from '../../shared/team-name'
@@ -295,7 +294,6 @@ function requireDirectory(value: unknown): TeamDirectory {
 export function registerTeamCollaborationHandlers(store: Store): void {
   const userDataPath = app.getPath('userData')
   loadTeamIdentity(userDataPath)
-  registerTeamProjectHandler(store)
   ipcMain.handle('teamCollaboration:sendReview', (event, args: unknown) => {
     if (!isTrustedBrowserRenderer(event.sender)) {
       throw new Error('仅支持从本机 Monica 发送评审')

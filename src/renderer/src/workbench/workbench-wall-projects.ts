@@ -1,3 +1,4 @@
+import { isProjectMaterialRepo } from '../../../shared/workbench/project-material'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { stripCredentialsFromMessage } from '../../../shared/git/remotes/git-remote-error'
@@ -173,6 +174,9 @@ const rowGroupKey = (repo: Repo): string => `${rowHostId(repo)}::${repo.projectG
 
 /** Shared-host visibility is only a wall filter, never an execution permission. */
 export function isWallRowVisible(repo: Repo): boolean {
+  if (isProjectMaterialRepo(repo)) {
+    return false
+  }
   return (
     parseExecutionHostId(rowHostId(repo))?.kind !== 'runtime' || repo.projectVisibility === 'team'
   )
