@@ -144,11 +144,14 @@ function SignedInActions({
 }
 
 const linkFailures: Partial<Record<InternalAccountLinkStatus, string>> = {
+  'axodendron-session-missing': '建木登录后没有生成可用会话，请重试或手动登录建木。',
+  'axodendron-certificate-rejected': '建木网关连接失败，请重试或手动登录建木。',
+  'axodendron-rollback-failed': '建木会话恢复失败，请打开建木账户确认状态后再重试。',
   'w3-unconfirmed': 'W3 登录暂未确认。请先重试确认。',
   'w3-failed': 'W3 免密登录未完成。请重试，或手动登录 W3。',
-  'jianmu-unconfirmed': '建木登录暂未确认。请先重试确认。',
-  'jianmu-failed': '建木免密登录未完成。请重试，或手动登录建木。',
-  'jianmu-timeout': '建木免密登录超时。请重试，或手动登录建木。',
+  'axodendron-unconfirmed': '建木登录暂未确认。请先重试确认。',
+  'axodendron-failed': '建木免密登录未完成。请重试，或手动登录建木。',
+  'axodendron-timeout': '建木免密登录超时。请重试，或手动登录建木。',
   'identity-unconfirmed': '无法确认建木和 W3 是同一人。请手动登录建木。'
 }
 
@@ -158,15 +161,15 @@ export function InternalAccountsSettings({
   searchEntries: SettingsSearchEntry[]
 }) {
   const w3 = useW3AccountStatus()
-  const jianmu = useAxodendronAccount()
+  const axodendron = useAxodendronAccount()
   const link = useInternalAccountLink()
-  const [signOut, setSignOut] = useState<'w3' | 'jianmu' | null>(null)
+  const [signOut, setSignOut] = useState<'w3' | 'axodendron' | null>(null)
   const [signingOut, setSigningOut] = useState(false)
   const w3Status = w3.status
-  const jianmuStatus = jianmu.status
+  const axodendronStatus = axodendron.status
   const [conflict, setConflict] = useState<{
     w3: typeof w3Status
-    jianmu: typeof jianmuStatus
+    axodendron: typeof axodendronStatus
   } | null>(null)
   const refreshW3 = w3.refresh
   useEffect(() => {
@@ -175,19 +178,21 @@ export function InternalAccountsSettings({
     }
   }, [link.status, refreshW3])
   useEffect(() => {
-    if (w3Status?.state !== 'signed-in' || jianmuStatus?.kind !== 'signed-in') {
+    if (w3Status?.state !== 'signed-in' || axodendronStatus?.kind !== 'signed-in') {
       return
     }
     let current = true
     void modelConnectionCall((api) => api.internalAccountIdentityConflict()).then((result) => {
       if (current) {
-        setConflict(result.ok && result.value ? { w3: w3Status, jianmu: jianmuStatus } : null)
+        setConflict(
+          result.ok && result.value ? { w3: w3Status, axodendron: axodendronStatus } : null
+        )
       }
     })
     return () => {
       current = false
     }
-  }, [w3Status, jianmuStatus])
+  }, [w3Status, axodendronStatus])
   const w3Failure =
     w3Status?.state === 'failed' && w3Status.reason !== 'cancelled' ? w3Status.reason : null
   const canSignInToW3 =
@@ -196,20 +201,20 @@ export function InternalAccountsSettings({
       w3Failure !== 'sign-out-failed' &&
       w3Failure !== 'not-configured')
   const w3Pending = w3Status?.state === 'login-pending' || w3Status?.state === 'sync-pending'
-  const jianmuUnknown = jianmuStatus?.kind === 'unavailable'
-  const jianmuSignedOut = jianmuStatus?.kind === 'signed-out'
+  const axodendronUnknown = axodendronStatus?.kind === 'unavailable'
+  const axodendronSignedOut = axodendronStatus?.kind === 'signed-out'
   const w3SignedIn = w3Status?.state === 'signed-in'
   const canLink =
     link.status !== null &&
     !link.pending &&
     !w3Pending &&
-    !jianmu.busy &&
+    !axodendron.busy &&
     !signOut &&
-    ((canSignInToW3 && jianmuStatus?.kind === 'signed-in') ||
-      (jianmuSignedOut && (canSignInToW3 || w3SignedIn)))
+    ((canSignInToW3 && axodendronStatus?.kind === 'signed-in') ||
+      (axodendronSignedOut && (canSignInToW3 || w3SignedIn)))
   const linkFailure =
     link.status &&
-    !(link.status.startsWith('w3-') ? w3SignedIn : jianmuStatus?.kind === 'signed-in')
+    !(link.status.startsWith('w3-') ? w3SignedIn : axodendronStatus?.kind === 'signed-in')
       ? linkFailures[link.status]
       : undefined
   const signOutAccount = signOut === 'w3' ? 'W3' : '建木'
@@ -220,7 +225,7 @@ export function InternalAccountsSettings({
     }
     setSigningOut(true)
     try {
-      await (signOut === 'w3' ? w3.signOut() : jianmu.signOut())
+      await (signOut === 'w3' ? w3.signOut() : axodendron.signOut())
     } finally {
       setSigningOut(false)
       setSignOut(null)
@@ -285,22 +290,24 @@ export function InternalAccountsSettings({
             id={AXODENDRON_ACCOUNT_ROW_ID}
             label="建木账户"
             description="内置模型提供商的个人密钥"
-            identity={jianmuStatus?.kind === 'signed-in' ? { name: jianmuStatus.name } : undefined}
-            signedOut={jianmuStatus?.kind === 'signed-out' && jianmu.busy !== 'login'}
+            identity={
+              axodendronStatus?.kind === 'signed-in' ? { name: axodendronStatus.name } : undefined
+            }
+            signedOut={axodendronStatus?.kind === 'signed-out' && axodendron.busy !== 'login'}
             actions={
-              link.pending ? undefined : jianmuStatus?.kind === 'signed-in' ? (
+              link.pending ? undefined : axodendronStatus?.kind === 'signed-in' ? (
                 <SignedInActions
                   account="建木"
-                  openHome={() => void jianmu.openHome()}
-                  signOut={() => setSignOut('jianmu')}
+                  openHome={() => void axodendron.openHome()}
+                  signOut={() => setSignOut('axodendron')}
                 />
-              ) : jianmuStatus?.kind === 'signed-out' ? (
+              ) : axodendronStatus?.kind === 'signed-out' ? (
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={jianmu.busy !== null}
+                  disabled={axodendron.busy !== null}
                   aria-label="手动登录（建木）"
-                  onClick={() => void jianmu.start()}
+                  onClick={() => void axodendron.start()}
                 >
                   手动登录
                 </Button>
@@ -309,7 +316,7 @@ export function InternalAccountsSettings({
           />
         </SettingsGroup>
         <div className="space-y-2" aria-label="账户提示">
-          {conflict?.w3 === w3Status && conflict?.jianmu === jianmuStatus && (
+          {conflict?.w3 === w3Status && conflict?.axodendron === axodendronStatus && (
             <AccountNotice kind="error">W3 和建木当前登录的不是同一人。</AccountNotice>
           )}
           {link.pending && (
@@ -321,7 +328,15 @@ export function InternalAccountsSettings({
                 </Button>
               }
             >
-              {link.status === 'w3' ? '正在确认 W3 登录…' : '正在完成建木登录…'}
+              {link.status === 'w3'
+                ? '正在确认 W3 登录…'
+                : link.status === 'axodendron-chrome'
+                  ? '正在用系统 Chrome 获取建木会话…'
+                  : link.status === 'axodendron-builtin'
+                    ? '系统 Chrome 未完成登录，正在尝试内置登录…'
+                    : link.status === 'axodendron-manual'
+                      ? '自动登录未完成，请在建木窗口登录…'
+                      : '正在完成建木登录…'}
             </AccountNotice>
           )}
           {!link.pending && linkFailure && (
@@ -381,10 +396,10 @@ export function InternalAccountsSettings({
           {w3Status?.state === 'unconfigured' && (
             <AccountNotice kind="unconfirmed">{w3Failures['not-configured']}</AccountNotice>
           )}
-          {(!jianmuStatus || jianmu.busy === 'refresh') && (
+          {(!axodendronStatus || axodendron.busy === 'refresh') && (
             <AccountNotice kind="progress">正在确认建木登录…</AccountNotice>
           )}
-          {jianmu.busy === 'login' && (
+          {axodendron.busy === 'login' && (
             <AccountNotice
               kind="progress"
               action={
@@ -392,7 +407,7 @@ export function InternalAccountsSettings({
                   size="sm"
                   variant="ghost"
                   aria-label="取消建木登录"
-                  onClick={() => void jianmu.cancel()}
+                  onClick={() => void axodendron.cancel()}
                 >
                   取消
                 </Button>
@@ -401,25 +416,25 @@ export function InternalAccountsSettings({
               在建木官方窗口完成登录。
             </AccountNotice>
           )}
-          {jianmuUnknown && !jianmu.busy && (
+          {axodendronUnknown && !axodendron.busy && (
             <AccountNotice
-              kind={jianmu.notice ? 'error' : 'unconfirmed'}
+              kind={axodendron.notice ? 'error' : 'unconfirmed'}
               action={
                 <Button
                   size="sm"
                   variant="outline"
                   aria-label="重试确认建木登录"
-                  onClick={() => void jianmu.refresh()}
+                  onClick={() => void axodendron.refresh()}
                 >
                   重试确认
                 </Button>
               }
             >
-              {jianmu.notice ?? '建木登录暂未确认。'}
+              {axodendron.notice ?? '建木登录暂未确认。'}
             </AccountNotice>
           )}
-          {jianmu.notice && !jianmuUnknown && (
-            <AccountNotice kind="error">{jianmu.notice}</AccountNotice>
+          {axodendron.notice && !axodendronUnknown && (
+            <AccountNotice kind="error">{axodendron.notice}</AccountNotice>
           )}
         </div>
         <AccountSignOutDialog

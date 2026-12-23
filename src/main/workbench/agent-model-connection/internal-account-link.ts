@@ -4,6 +4,18 @@ import type { InternalAccountLinkStatus } from '../../../shared/workbench/intern
 import { prepareW3AccountLink } from '../../ipc/w3-account-ipc'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import type { createAxodendronAccount } from './axodendron-account'
+import type { AxodendronLinkStage } from './axodendron-login-flow'
+
+function statusForAxodendronStage(stage: AxodendronLinkStage): InternalAccountLinkStatus {
+  switch (stage) {
+    case 'chrome':
+      return 'axodendron-chrome'
+    case 'builtin':
+      return 'axodendron-builtin'
+    case 'manual':
+      return 'axodendron-manual'
+  }
+}
 
 export function createInternalAccountLink(
   axodendron: ReturnType<typeof createAxodendronAccount>,
@@ -69,15 +81,19 @@ export function createInternalAccountLink(
     profileWatch.unref()
     const isCurrent = () => profile === refreshOwner() && !run.signal.aborted
     const finish = (result: InternalAccountLinkStatus) =>
-      profile === refreshOwner() ? publish(run.signal.aborted ? 'cancelled' : result) : 'idle'
+      profile === refreshOwner()
+        ? publish(
+            run.signal.aborted && result !== 'axodendron-rollback-failed' ? 'cancelled' : result
+          )
+        : 'idle'
     try {
       publish('w3')
-      const jianmu = await axodendron.status()
+      const axodendronStatus = await axodendron.status()
       if (!isCurrent()) {
         return finish('cancelled')
       }
-      if (jianmu.kind !== 'signed-in' && jianmu.kind !== 'signed-out') {
-        return finish('jianmu-unconfirmed')
+      if (axodendronStatus.kind !== 'signed-in' && axodendronStatus.kind !== 'signed-out') {
+        return finish('axodendron-unconfirmed')
       }
       const w3 = await prepareW3AccountLink(run.signal)
       if (!isCurrent()) {
@@ -89,23 +105,35 @@ export function createInternalAccountLink(
       if (w3.state !== 'signed-in') {
         return finish('w3-failed')
       }
-      if (jianmu.kind === 'signed-in') {
+      if (axodendronStatus.kind === 'signed-in') {
         return finish('signed-in')
       }
-      publish('jianmu')
       const result = await axodendron.signInWithW3(
         session.fromPartition(w3.sessionPartition),
-        run.signal
+        run.signal,
+        (stage) => publish(statusForAxodendronStage(stage))
       )
       if (result === 'unavailable') {
-        return finish('jianmu-failed')
+        return finish('axodendron-failed')
       }
       if (result === 'timeout') {
-        return finish('jianmu-timeout')
+        return finish('axodendron-timeout')
+      }
+      if (result === 'session-missing') {
+        return finish('axodendron-session-missing')
+      }
+      if (result === 'certificate-rejected') {
+        return finish('axodendron-certificate-rejected')
+      }
+      if (result === 'rollback-failed') {
+        return finish('axodendron-rollback-failed')
+      }
+      if (result === 'chrome-not-found' || result === 'chrome-sso-failed') {
+        return finish('axodendron-failed')
       }
       return finish(result)
     } catch {
-      return finish(last === 'w3' ? 'w3-failed' : 'jianmu-failed')
+      return finish(last === 'w3' ? 'w3-failed' : 'axodendron-failed')
     } finally {
       clearTimeout(profileWatch)
       attempt = undefined
