@@ -1,9 +1,9 @@
 import { appStoreActions } from '@/store/actions'
-import { useState } from 'react'
 import { Loader2, MessageSquare, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store'
 import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
+import { useLoginTerminal } from './use-login-terminal'
 import { OnboardingInlineCommandTerminal } from './OnboardingInlineCommandTerminal'
 import { translate } from '@/i18n/i18n'
 import { useCliInstall } from '@/components/settings/cli-install-action'
@@ -22,7 +22,7 @@ type WeLinkSetupState =
   | 'not-installed'
   | 'not-authenticated'
 
-function getWeLinkSetupState(
+export function getWeLinkSetupState(
   status: ReturnType<typeof useAppStore.getState>['preflightStatus'],
   loading: boolean
 ): WeLinkSetupState {
@@ -39,7 +39,9 @@ function getWeLinkSetupState(
   return status.welink.authenticated ? 'connected' : 'not-authenticated'
 }
 
-export function WeLinkRow(): React.JSX.Element {
+export function WeLinkRow({
+  firstLaunch = false
+}: { firstLaunch?: boolean } = {}): React.JSX.Element {
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
   const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
@@ -47,10 +49,7 @@ export function WeLinkRow(): React.JSX.Element {
   const isLocalScope = useIsLocalCliScope()
 
   const state = getWeLinkSetupState(preflightStatus, preflightStatusLoading)
-  const [welinkTerminalOpen, setWelinkTerminalOpen] = useState(false)
-  // Why: re-clicking Sign in starts a fresh login session — same loginAttempt
-  // pattern as CodeHubRow and the Settings connectors cards.
-  const [loginAttempt, setLoginAttempt] = useState(0)
+  const login = useLoginTerminal(state)
 
   return (
     <div className="rounded-xl border border-border bg-muted/20">
@@ -128,18 +127,16 @@ export function WeLinkRow(): React.JSX.Element {
             </Button>
           ) : null}
           {state === 'not-authenticated' && isLocalScope ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setWelinkTerminalOpen(true)
-                setLoginAttempt((n) => n + 1)
-              }}
-            >
+            <Button variant="outline" size="sm" onClick={login.start}>
               <Terminal className="size-3.5" />
-              {welinkTerminalOpen
-                ? translate('auto.components.onboarding.IntegrationsStep.0b4a7d23ab', 'Signing in')
-                : translate('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
+              {login.open && firstLaunch
+                ? '重新登录'
+                : login.open
+                  ? translate(
+                      'auto.components.onboarding.IntegrationsStep.0b4a7d23ab',
+                      'Signing in'
+                    )
+                  : translate('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
             </Button>
           ) : null}
           {state !== 'connected' ? (
@@ -153,7 +150,7 @@ export function WeLinkRow(): React.JSX.Element {
           ) : null}
         </div>
       </div>
-      {state === 'not-installed' ? (
+      {!firstLaunch && state === 'not-installed' ? (
         <div className="px-5 pb-5">
           {/* Why: the displayed line is exactly what the app-run install
               executes (shared source of truth with the Settings cards). */}
@@ -169,10 +166,12 @@ export function WeLinkRow(): React.JSX.Element {
           user decision as the Settings cards, 2026-10-19); key makes a
           re-click start a fresh session, and OSC 133;D auto re-checks when
           the command ends. It unmounts once the login connects. */}
-      {welinkTerminalOpen && state !== 'connected' ? (
-        <div className="px-5 pb-5">
+      {login.open ? (
+        <div className="px-5 pb-5" data-welink-login={firstLaunch || undefined}>
           <OnboardingInlineCommandTerminal
-            key={loginAttempt}
+            key={login.attempt}
+            autoRun={firstLaunch}
+            terminalHeightPx={firstLaunch ? 720 : undefined}
             command="welink-cli auth login"
             title={translate(
               'auto.components.onboarding.IntegrationsStep.welink_login_title',
@@ -182,12 +181,16 @@ export function WeLinkRow(): React.JSX.Element {
               'auto.components.onboarding.IntegrationsStep.welink_login_aria',
               'WeLink sign in command'
             )}
-            description={translate(
-              'auto.components.onboarding.IntegrationsStep.welink_login_description',
-              'Press Enter to run WeLink CLI auth. WeLink re-checks automatically when the command finishes.'
-            )}
+            description={
+              firstLaunch
+                ? undefined
+                : translate(
+                    'auto.components.onboarding.IntegrationsStep.welink_login_description',
+                    'Press Enter to run WeLink CLI auth. WeLink re-checks automatically when the command finishes.'
+                  )
+            }
             worktreeId="onboarding-welink-login"
-            onTerminalExit={() => setWelinkTerminalOpen(false)}
+            onTerminalExit={login.close}
             onCommandFinished={() => void refreshPreflightStatus({ force: true })}
           />
         </div>

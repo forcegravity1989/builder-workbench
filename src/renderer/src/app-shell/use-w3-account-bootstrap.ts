@@ -1,4 +1,5 @@
 import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
+import { shouldShowOnboarding } from '@/components/onboarding/should-show-onboarding'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
@@ -69,7 +70,18 @@ export function useW3AccountBootstrap(): void {
         }
         apply(status)
         // A restored session also consumes the startup attempt.
-        void accountApi.autoBridge(status.state === 'signed-out').catch(() => {})
+        // First-run users explicitly choose whether to use the browser session on the W3 step.
+        void window.api.onboarding
+          .get()
+          .then((state) => {
+            if (!disposed) {
+              return accountApi.autoBridge(
+                status.state === 'signed-out' && !shouldShowOnboarding(state)
+              )
+            }
+            return undefined
+          })
+          .catch(() => {})
       })
       .catch(() => {})
     const unsubscribe = accountApi.onStatusChanged((status) => {

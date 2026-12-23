@@ -6,6 +6,7 @@ import { LinearApiKeyDialog } from '@/components/integrations/task-trackers/line
 import { useAppStore } from '@/store/index'
 import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
 import { cn } from '@/lib/class-names'
+import { useLoginTerminal } from './use-login-terminal'
 import { OnboardingInlineCommandTerminal } from './OnboardingInlineCommandTerminal'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
@@ -28,9 +29,11 @@ function getGitHubSetupState(
   return status.gh.authenticated ? 'connected' : 'not-authenticated'
 }
 
-export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element {
+export function GitHubRow(
+  props: { firstLaunch?: boolean; compact?: boolean } = {}
+): React.JSX.Element {
   const t = useTranslate()
-  const { compact = false } = props
+  const { compact = false, firstLaunch = false } = props
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
   const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
@@ -38,7 +41,7 @@ export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element 
   const state: GitHubSetupState = preflightStatusLoading
     ? 'checking'
     : getGitHubSetupState(preflightStatus)
-  const [githubTerminalOpen, setGithubTerminalOpen] = useState(false)
+  const login = useLoginTerminal(state)
 
   return (
     <div className="rounded-xl border border-border bg-muted/20">
@@ -93,13 +96,15 @@ export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element 
             <Button
               variant="outline"
               size="sm"
-              disabled={githubTerminalOpen}
-              onClick={() => setGithubTerminalOpen(true)}
+              disabled={!firstLaunch && login.open}
+              onClick={login.start}
             >
               <Terminal className="size-3.5" />
-              {githubTerminalOpen
-                ? t('auto.components.onboarding.IntegrationsStep.0b4a7d23ab', 'Signing in')
-                : t('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
+              {login.open && firstLaunch
+                ? '重新登录'
+                : login.open
+                  ? t('auto.components.onboarding.IntegrationsStep.0b4a7d23ab', 'Signing in')
+                  : t('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
             </Button>
           ) : null}
           {state !== 'connected' ? (
@@ -113,19 +118,27 @@ export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element 
           ) : null}
         </div>
       </div>
-      {state === 'not-authenticated' && githubTerminalOpen ? (
+      {login.open && (firstLaunch || state === 'not-authenticated') ? (
         <div className={cn(compact ? 'px-4 pb-4' : 'px-5 pb-5')}>
           <OnboardingInlineCommandTerminal
+            key={login.attempt}
             command="gh auth login"
+            autoRun={firstLaunch}
+            onTerminalExit={login.close}
+            onCommandFinished={() => void refreshPreflightStatus({ force: true })}
             title={t('auto.components.onboarding.IntegrationsStep.6d469169f2', 'GitHub setup')}
             ariaLabel={t(
               'auto.components.onboarding.IntegrationsStep.f9d2e12d17',
               'GitHub sign in command'
             )}
-            description={t(
-              'auto.components.onboarding.IntegrationsStep.af69f42372',
-              'Press Enter to run GitHub CLI auth. Re-check GitHub after the browser or device flow finishes.'
-            )}
+            description={
+              firstLaunch
+                ? undefined
+                : t(
+                    'auto.components.onboarding.IntegrationsStep.af69f42372',
+                    'Press Enter to run GitHub CLI auth. Re-check GitHub after the browser or device flow finishes.'
+                  )
+            }
           />
         </div>
       ) : null}
@@ -259,15 +272,39 @@ const WORKBENCH_CAPABILITIES = [
   }
 ] as const
 
-export function IntegrationsStep(): React.JSX.Element {
+export function IntegrationsStep({
+  firstLaunch = false
+}: { firstLaunch?: boolean } = {}): React.JSX.Element {
   const t = useTranslate()
   const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const workbenchShell = isWorkbenchShell()
   const capabilities = workbenchShell ? WORKBENCH_CAPABILITIES : CAPABILITIES
 
   useEffect(() => {
-    void refreshPreflightStatus()
-  }, [refreshPreflightStatus])
+    void refreshPreflightStatus({ force: firstLaunch })
+  }, [refreshPreflightStatus, firstLaunch])
+  const failed = useAppStore((s) => s.preflightStatusError)
+  if (firstLaunch && failed) {
+    return (
+      <div role="alert" className="flex items-center justify-between">
+        无法检查集成状态。
+        <Button variant="outline" onClick={() => void refreshPreflightStatus({ force: true })}>
+          重新检测
+        </Button>
+      </div>
+    )
+  }
+  if (firstLaunch) {
+    return (
+      <div className="space-y-3">
+        <h3 className="text-sm font-medium">代码托管</h3>
+        <CodeHubRow firstLaunch />
+        <GitHubRow firstLaunch />
+        <h3 className="pt-3 text-sm font-medium">团队协作</h3>
+        <WeLinkRow firstLaunch />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

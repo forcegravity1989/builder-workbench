@@ -1,9 +1,9 @@
 import { appStoreActions } from '@/store/actions'
-import { useState } from 'react'
 import { Loader2, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store'
 import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
+import { useLoginTerminal } from './use-login-terminal'
 import { OnboardingInlineCommandTerminal } from './OnboardingInlineCommandTerminal'
 import { translate } from '@/i18n/i18n'
 import { useCliInstall } from '@/components/settings/cli-install-action'
@@ -40,7 +40,9 @@ function getCodeHubSetupState(
   return status.codehub.authenticated ? 'connected' : 'not-authenticated'
 }
 
-export function CodeHubRow(): React.JSX.Element {
+export function CodeHubRow({
+  firstLaunch = false
+}: { firstLaunch?: boolean } = {}): React.JSX.Element {
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
   const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
@@ -48,10 +50,7 @@ export function CodeHubRow(): React.JSX.Element {
   const isLocalScope = useIsLocalCliScope()
 
   const state = getCodeHubSetupState(preflightStatus, preflightStatusLoading)
-  const [codehubTerminalOpen, setCodehubTerminalOpen] = useState(false)
-  // Why: re-clicking Sign in starts a fresh login session instead of being
-  // disabled — same loginAttempt pattern as the Settings connectors cards.
-  const [loginAttempt, setLoginAttempt] = useState(0)
+  const login = useLoginTerminal(state)
 
   return (
     <div className="rounded-xl border border-border bg-muted/20">
@@ -123,18 +122,16 @@ export function CodeHubRow(): React.JSX.Element {
             </Button>
           ) : null}
           {state === 'not-authenticated' && isLocalScope ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setCodehubTerminalOpen(true)
-                setLoginAttempt((n) => n + 1)
-              }}
-            >
+            <Button variant="outline" size="sm" onClick={login.start}>
               <Terminal className="size-3.5" />
-              {codehubTerminalOpen
-                ? translate('auto.components.onboarding.IntegrationsStep.0b4a7d23ab', 'Signing in')
-                : translate('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
+              {login.open && firstLaunch
+                ? '重新登录'
+                : login.open
+                  ? translate(
+                      'auto.components.onboarding.IntegrationsStep.0b4a7d23ab',
+                      'Signing in'
+                    )
+                  : translate('auto.components.onboarding.IntegrationsStep.d6e5dba05a', 'Sign in')}
             </Button>
           ) : null}
           {state !== 'connected' ? (
@@ -148,7 +145,7 @@ export function CodeHubRow(): React.JSX.Element {
           ) : null}
         </div>
       </div>
-      {state === 'not-installed' ? (
+      {!firstLaunch && state === 'not-installed' ? (
         <div className="px-5 pb-5">
           {/* Why: the displayed line is exactly what the app-run install
               executes (shared source of truth with the Settings cards). */}
@@ -164,10 +161,12 @@ export function CodeHubRow(): React.JSX.Element {
           user decision as the Settings cards, 2026-10-19); key makes a
           re-click start a fresh session, and OSC 133;D auto re-checks when
           the command ends. It unmounts once the login connects. */}
-      {codehubTerminalOpen && state !== 'connected' ? (
+      {login.open ? (
         <div className="px-5 pb-5">
           <OnboardingInlineCommandTerminal
-            key={loginAttempt}
+            key={login.attempt}
+            autoRun={firstLaunch}
+            terminalHeightPx={firstLaunch ? 360 : undefined}
             command="codehub-cli auth login --all"
             title={translate(
               'auto.components.onboarding.IntegrationsStep.98883abe0a',
@@ -177,12 +176,16 @@ export function CodeHubRow(): React.JSX.Element {
               'auto.components.onboarding.IntegrationsStep.96d7cf755a',
               'CodeHub sign in command'
             )}
-            description={translate(
-              'auto.components.onboarding.IntegrationsStep.ed425b91ac',
-              'Press Enter to run CodeHub CLI auth. CodeHub re-checks automatically when the command finishes.'
-            )}
+            description={
+              firstLaunch
+                ? undefined
+                : translate(
+                    'auto.components.onboarding.IntegrationsStep.ed425b91ac',
+                    'Press Enter to run CodeHub CLI auth. CodeHub re-checks automatically when the command finishes.'
+                  )
+            }
             worktreeId="onboarding-codehub-login"
-            onTerminalExit={() => setCodehubTerminalOpen(false)}
+            onTerminalExit={login.close}
             onCommandFinished={() => void refreshPreflightStatus({ force: true })}
           />
         </div>

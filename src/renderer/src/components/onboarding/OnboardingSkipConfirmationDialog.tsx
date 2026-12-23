@@ -31,10 +31,19 @@ export const ONBOARDING_SKIP_CONFIRMATION_COPY = {
 } as const
 
 export function OnboardingSkipConfirmationDialog(props: {
+  firstLaunch?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onSkip: () => void
 }): React.JSX.Element {
+  const copy = props.firstLaunch
+    ? {
+        title: '退出引导？',
+        description: '结束本次引导并保留已完成的设置。可从帮助菜单重新打开初始设置。',
+        skipLabel: '退出引导',
+        keepGoingLabel: '继续设置'
+      }
+    : ONBOARDING_SKIP_CONFIRMATION_COPY
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
@@ -43,15 +52,15 @@ export function OnboardingSkipConfirmationDialog(props: {
         className="z-[130] sm:max-w-[360px]"
       >
         <DialogHeader>
-          <DialogTitle>{ONBOARDING_SKIP_CONFIRMATION_COPY.title}</DialogTitle>
-          <DialogDescription>{ONBOARDING_SKIP_CONFIRMATION_COPY.description}</DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={props.onSkip}>
-            {ONBOARDING_SKIP_CONFIRMATION_COPY.skipLabel}
+            {copy.skipLabel}
           </Button>
           <Button type="button" onClick={() => props.onOpenChange(false)}>
-            {ONBOARDING_SKIP_CONFIRMATION_COPY.keepGoingLabel}
+            {copy.keepGoingLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
