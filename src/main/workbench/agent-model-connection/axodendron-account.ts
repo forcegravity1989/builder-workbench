@@ -289,7 +289,8 @@ export function createAxodendronAccount(
             return 'unavailable'
           }
           const timeout = AbortSignal.timeout(120_000)
-          const manualSignal = AbortSignal.any([attemptSignal, timeout])
+          const manualClose = new AbortController()
+          const manualSignal = AbortSignal.any([attemptSignal, timeout, manualClose.signal])
           const login = createAxodendronWindow(partition, '建木账户', isAxodendronSignInNavigation)
           window = login
           const close = () => {
@@ -299,6 +300,7 @@ export function createAxodendronAccount(
           }
           manualSignal.addEventListener('abort', close, { once: true })
           login.once('closed', () => {
+            manualClose.abort()
             if (window === login) {
               window = undefined
             }
@@ -343,7 +345,7 @@ export function createAxodendronAccount(
             }
           } catch {
             result =
-              attemptSignal.aborted || !current()
+              attemptSignal.aborted || manualClose.signal.aborted || !current()
                 ? 'cancelled'
                 : timeout.aborted
                   ? 'timeout'
