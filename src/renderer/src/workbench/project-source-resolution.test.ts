@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
-import { nativeProjectManifest } from '../../../shared/workbench/team-project'
+import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { resolveProjectSource } from './project-source-resolution'
 import type { Worktree } from '../../../shared/worktree/types'
 import {
@@ -477,6 +477,15 @@ it('publishes local Orca members by checkout, including a path-only fork, withou
     name: project.displayName,
     repositories: ['github.com/acme/app', 'github.com/contributor/app']
   })
+  expect(
+    projectRepositoryKey({
+      gitRemoteIdentity: {
+        remoteName: 'origin',
+        canonicalKey: 'host/team/repo',
+        remoteUrl: 'https://host:8443/team/repo.git'
+      }
+    })
+  ).toBe('host:8443/team/repo')
   expect(nativeProjectManifest(anchor, [peer], [project], setups)).toBeNull()
   expect(nativeProjectManifest(local, [peer, local], [project], setups)).toBeNull()
 })

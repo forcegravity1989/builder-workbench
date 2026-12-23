@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
 import {
   createCloneEntryRequest,
   launchAddProjectMenuAction
@@ -15,6 +14,7 @@ import {
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
   nativeProjectManifest,
+  projectRepositoryKey,
   projectPrefix,
   type ProjectManifest,
   type PublishedProject
@@ -38,7 +38,16 @@ type Linked = Record<string, string>
 function associations(key: string): Linked {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? '{}')
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Linked) : {}
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return {}
+    }
+    const result: Linked = {}
+    for (const [identity, id] of Object.entries(value)) {
+      if (typeof id === 'string') {
+        result[identity] = id
+      }
+    }
+    return result
   } catch {
     return {}
   }
@@ -49,7 +58,7 @@ function decode(project: PublishedProject) {
     throw new Error('项目登记尚未完成，请由创建人继续登记。')
   }
   const files = project.files
-  const manifest = JSON.parse(files['.bw/repositories.json']) as ProjectManifest
+  const manifest: ProjectManifest = JSON.parse(files['.bw/repositories.json'])
   const milestones = files[MILESTONES_PATH]
     ? MilestoneMaterialSchema.parse(JSON.parse(files[MILESTONES_PATH])).milestones
     : []
@@ -142,7 +151,7 @@ function SharedProjectDetail({
               if (
                 (hostId && hostId !== 'local') ||
                 !repo ||
-                versionRepoIdentity(repo) !== identity
+                projectRepositoryKey(repo) !== identity
               ) {
                 toast.error('已添加仓库，但仓库身份与目标不一致。请重新选择。')
                 return
@@ -156,7 +165,7 @@ function SharedProjectDetail({
   }
   const rows = data.manifest.repositories.map((identity) => ({
     identity,
-    choices: local.filter((repo) => versionRepoIdentity(repo) === identity)
+    choices: local.filter((repo) => projectRepositoryKey(repo) === identity)
   }))
   return (
     <Dialog
@@ -167,163 +176,169 @@ function SharedProjectDetail({
         }
       }}
     >
-      <DialogContent className="max-h-[80vh] overflow-y-auto scrollbar-sleek sm:max-w-2xl">
-        <DialogTitle>{link ? '关联本地代码仓' : data.project.name}</DialogTitle>
-        <DialogDescription>
-          {link ? '仅影响本机。解除关联会保留代码和工作区。' : '拿到地址的 W3 用户可查看正式资料。'}
-        </DialogDescription>
-        {link ? (
-          <>
-            {rows.map(({ identity, choices }) => (
-              <div key={identity} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 break-all">
-                  {identity}
-                  {!choices.length && (
-                    <div className="flex gap-1 shrink-0">
-                      <Button variant="ghost" size="sm" onClick={() => add(identity, 'browse')}>
-                        打开已有仓库
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => add(identity, 'clone')}>
-                        {cloneUrl(identity) ? '克隆到本机' : '填写克隆地址'}
-                      </Button>
-                    </div>
-                  )}
+      <DialogContent className="sm:max-w-2xl">
+        <div className="grid gap-4 max-h-[75vh] overflow-y-auto scrollbar-sleek">
+          <DialogTitle>{link ? '关联本地代码仓' : data.project.name}</DialogTitle>
+          <DialogDescription>
+            {link
+              ? '仅影响本机。解除关联会保留代码和工作区。'
+              : '拿到地址的 W3 用户可查看正式资料。'}
+          </DialogDescription>
+          {link ? (
+            <>
+              {rows.map(({ identity, choices }) => (
+                <div key={identity} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 break-all">
+                    {identity}
+                    {!choices.length && (
+                      <div className="flex gap-1 shrink-0">
+                        <Button variant="ghost" size="sm" onClick={() => add(identity, 'browse')}>
+                          打开已有仓库
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => add(identity, 'clone')}>
+                          {cloneUrl(identity) ? '克隆到本机' : '填写克隆地址'}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  {choices.map((repo) => (
+                    <label key={repo.id} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={selection[identity] === repo.id}
+                        onCheckedChange={(checked) =>
+                          setSelection((old) => ({ ...old, [identity]: checked ? repo.id : '' }))
+                        }
+                      />
+                      <span className="break-all">{repo.path}</span>
+                    </label>
+                  ))}
                 </div>
-                {choices.map((repo) => (
-                  <label key={repo.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={selection[identity] === repo.id}
-                      onCheckedChange={(checked) =>
-                        setSelection((old) => ({ ...old, [identity]: checked ? repo.id : '' }))
-                      }
-                    />
-                    <span className="break-all">{repo.path}</span>
-                  </label>
-                ))}
-              </div>
-            ))}
-            <Button
-              disabled={!hasPrevious && !Object.values(selection).some(Boolean)}
-              onClick={() => {
-                const selected = Object.fromEntries(
-                  rows
-                    .filter(({ identity, choices }) =>
-                      choices.some((repo) => repo.id === selection[identity])
-                    )
-                    .map(({ identity }) => [identity, selection[identity]])
-                )
-                localStorage.setItem(key, JSON.stringify(selected))
-                save()
-                setSelection(selected)
-                setLink(false)
-              }}
-            >
-              {!hasPrevious || Object.values(selection).some(Boolean) ? '确认关联' : '解除本机关联'}
-            </Button>
-          </>
-        ) : view ? (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                sequence.current++
-                setView(null)
-              }}
-            >
-              返回项目总览
-            </Button>
-            <ReadonlyMaterialSections state={view} scope={null} sharedProject />
-          </>
-        ) : (
-          <>
-            {data.milestones.map((item) => (
-              <p key={item.id}>
-                {item.date ?? item.month} · {item.outcome}
-              </p>
-            ))}
-            {data.plans.length === 0 && (
-              <p className="text-sm text-muted-foreground">尚无正式版本</p>
-            )}
-            {data.plans.map((plan) => (
-              <div key={plan.version} className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <strong>{plan.version}</strong>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setView({
-                        kind: 'plan',
-                        document: plan,
-                        sourceCommit: data.revision,
-                        committedAt: data.project.publishedAt ?? ''
-                      })
-                    }
-                  >
-                    查看计划
-                  </Button>
-                  {data.files[`.bw/planning/${plan.version}/acceptance.json`] && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        const token = ++sequence.current
-                        setView({ kind: 'loading' })
-                        void acceptanceView(data, plan.version).then(
-                          (result) =>
-                            setView((old) =>
-                              sequence.current === token && old?.kind === 'loading' ? result : old
-                            ),
-                          () =>
-                            setView((old) =>
-                              sequence.current === token && old?.kind === 'loading'
-                                ? {
-                                    kind: 'missing',
-                                    message: '无法核对验收时的计划，请刷新后重试。'
-                                  }
-                                : old
-                            )
-                        )
-                      }}
-                    >
-                      查看验收
-                    </Button>
-                  )}
-                </div>
-                {plan.goals.map((goal) => (
-                  <p key={goal.goalId}>
-                    {goal.goalId}　{goal.title}
-                  </p>
-                ))}
-              </div>
-            ))}
-            {rows.map(({ identity, choices }) => {
-              const repo = choices.find((item) => selection[identity] === item.id)
-              return (
-                <div key={identity} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="break-all">{identity}</span>
-                  {repo && (
+              ))}
+              <Button
+                disabled={!hasPrevious && !Object.values(selection).some(Boolean)}
+                onClick={() => {
+                  const selected = Object.fromEntries(
+                    rows
+                      .filter(({ identity, choices }) =>
+                        choices.some((repo) => repo.id === selection[identity])
+                      )
+                      .map(({ identity }) => [identity, selection[identity]])
+                  )
+                  localStorage.setItem(key, JSON.stringify(selected))
+                  save()
+                  setSelection(selected)
+                  setLink(false)
+                }}
+              >
+                {!hasPrevious || Object.values(selection).some(Boolean)
+                  ? '确认关联'
+                  : '解除本机关联'}
+              </Button>
+            </>
+          ) : view ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  sequence.current++
+                  setView(null)
+                }}
+              >
+                返回项目总览
+              </Button>
+              <ReadonlyMaterialSections state={view} scope={null} sharedProject />
+            </>
+          ) : (
+            <>
+              {data.milestones.map((item) => (
+                <p key={item.id}>
+                  {item.date ?? item.month} · {item.outcome}
+                </p>
+              ))}
+              {data.plans.length === 0 && (
+                <p className="text-sm text-muted-foreground">尚无正式版本</p>
+              )}
+              {data.plans.map((plan) => (
+                <div key={plan.version} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <strong>{plan.version}</strong>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        void continueProjectWork(repo).catch((cause) =>
-                          notifyWorkbenchError('无法打开代码仓', cause, '请检查本机仓库。')
-                        )
+                        setView({
+                          kind: 'plan',
+                          document: plan,
+                          sourceCommit: data.revision,
+                          committedAt: data.project.publishedAt ?? ''
+                        })
                       }
                     >
-                      打开工作区
+                      查看计划
                     </Button>
-                  )}
+                    {data.files[`.bw/planning/${plan.version}/acceptance.json`] && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const token = ++sequence.current
+                          setView({ kind: 'loading' })
+                          void acceptanceView(data, plan.version).then(
+                            (result) =>
+                              setView((old) =>
+                                sequence.current === token && old?.kind === 'loading' ? result : old
+                              ),
+                            () =>
+                              setView((old) =>
+                                sequence.current === token && old?.kind === 'loading'
+                                  ? {
+                                      kind: 'missing',
+                                      message: '无法核对验收时的计划，请刷新后重试。'
+                                    }
+                                  : old
+                              )
+                          )
+                        }}
+                      >
+                        查看验收
+                      </Button>
+                    )}
+                  </div>
+                  {plan.goals.map((goal) => (
+                    <p key={goal.goalId}>
+                      {goal.goalId}　{goal.title}
+                    </p>
+                  ))}
                 </div>
-              )
-            })}
-            <Button variant="outline" onClick={() => setLink(true)}>
-              关联本地代码仓
-            </Button>
-          </>
-        )}
+              ))}
+              {rows.map(({ identity, choices }) => {
+                const repo = choices.find((item) => selection[identity] === item.id)
+                return (
+                  <div key={identity} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="break-all">{identity}</span>
+                    {repo && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void continueProjectWork(repo).catch((cause) =>
+                            notifyWorkbenchError('无法打开代码仓', cause, '请检查本机仓库。')
+                          )
+                        }
+                      >
+                        打开工作区
+                      </Button>
+                    )}
+                  </div>
+                )
+              })}
+              <Button variant="outline" onClick={() => setLink(true)}>
+                关联本地代码仓
+              </Button>
+            </>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   )
@@ -353,7 +368,7 @@ export function SharedProjectCard({
   const [linksRevision, bumpLinks] = useState(0)
   const linked = data ? associations(`bw.linked.${data.project.associationKey}`) : {}
   const linkedRepos = repos.filter((repo) => {
-    const remote = versionRepoIdentity(repo)
+    const remote = projectRepositoryKey(repo)
     return (
       remote &&
       repo.kind !== 'folder' &&
@@ -376,7 +391,8 @@ export function SharedProjectCard({
     if (!linkKey || !updateLinks) {
       return
     }
-    updateLinks(linkKey, JSON.parse(linkedIds) as string[])
+    const ids: string[] = JSON.parse(linkedIds)
+    updateLinks(linkKey, ids)
     return () => updateLinks(linkKey, [])
   }, [linkKey, updateLinks, linkedIds, linksRevision])
   const [failed, setFailed] = useState(false)

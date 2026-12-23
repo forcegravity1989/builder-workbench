@@ -108,7 +108,10 @@ export function ProjectWallPage() {
   const sharedRows =
     type === 'personal' || address
       ? []
-      : [...shared.values()].filter((row) => location !== 'local' || row.anchor)
+      : [...shared.values()].filter(
+          (row) =>
+            location !== 'local' || row.anchor || byProject[`${row.section}:${row.id}`]?.length
+        )
   const visibleShared = sharedRows.filter((row) =>
     row.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   )

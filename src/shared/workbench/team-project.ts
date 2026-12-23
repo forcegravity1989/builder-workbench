@@ -28,11 +28,36 @@ export type ProjectServiceRequest =
   | { action: 'prepare' | 'activate'; id: string; anchorId: string; manifest: ProjectManifest }
   | { action: 'read'; id: string; revision?: string }
 
+// Orca's normalized key omits ports. Keep a non-default endpoint distinct when matching shared projects.
+export function projectRepositoryKey(repo: Pick<Repo, 'gitRemoteIdentity'>) {
+  const identity = repo.gitRemoteIdentity
+  const key = versionRepoIdentity(repo)
+  const remote = identity?.remoteName === 'upstream' ? identity.originUrl : identity?.remoteUrl
+  if (!key || !remote?.includes('://')) {
+    return key
+  }
+  try {
+    const { protocol, port } = new URL(remote)
+    if (
+      !port ||
+      (protocol === 'ssh:' && port === '22') ||
+      (protocol === 'git:' && port === '9418')
+    ) {
+      return key
+    }
+    const slash = key.indexOf('/')
+    return slash > 0 ? `${key.slice(0, slash)}:${port}${key.slice(slash)}` : null
+  } catch {
+    return null
+  }
+}
+
 export function nativeProjectManifest(
   anchor: Repo,
   repos: readonly Repo[],
   projects: readonly Project[],
-  setups: readonly ProjectHostSetup[]
+  setups: readonly ProjectHostSetup[],
+  observeSource?: (path: string, key: string) => void
 ): ProjectManifest | null {
   if (anchor.kind !== 'folder' || getRepoExecutionHostId(anchor) !== 'local') {
     return null
@@ -52,10 +77,12 @@ export function nativeProjectManifest(
       ? repos.find((repo) => repo.id === member.repoId && getRepoExecutionHostId(repo) === 'local')
       : undefined
     const identity = member.repoId ? registered?.gitRemoteIdentity : member.gitRemoteIdentity
-    const key = versionRepoIdentity({ gitRemoteIdentity: identity })
-    if (!key) {
+    const key = projectRepositoryKey({ gitRemoteIdentity: identity })
+    const path = registered?.path ?? member.sourcePath
+    if (!path || !key) {
       return null
     }
+    observeSource?.(path, key)
     keys.add(key)
   }
   if (keys.size !== members.length) {

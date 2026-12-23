@@ -1,3 +1,5 @@
+import { deriveGitRemoteIdentity } from '../../../shared/git/remotes/git-remote-identity'
+import { runGitProbeOnHost } from '../../workspaces/catalog/repo-git-remote-identity'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { isTrustedBrowserRenderer } from '../../ipc/browser/browser-renderer-trust'
 import { ipcMain, session, type Session } from 'electron'
@@ -11,6 +13,7 @@ import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-
 import type { Store } from '../../persistence/loading-store/store'
 import {
   nativeProjectManifest,
+  projectRepositoryKey,
   type PublishedProject
 } from '../../../shared/workbench/team-project'
 
@@ -194,15 +197,36 @@ async function teamProjectRequest(store: Store, input: unknown): Promise<Publish
   const anchor = repos.find(
     (repo) => repo.id === req.anchorId && getRepoExecutionHostId(repo) === 'local'
   )
+  const sources: { path: string; key: string }[] = []
   const current =
     anchor &&
-    nativeProjectManifest(anchor, repos, store.getProjects(), store.getProjectHostSetups())
+    nativeProjectManifest(
+      anchor,
+      repos,
+      store.getProjects(),
+      store.getProjectHostSetups(),
+      (path, key) => sources.push({ path, key })
+    )
   if (
     !current ||
     current.name !== req.manifest.name ||
     JSON.stringify(current.repositories) !== JSON.stringify(req.manifest.repositories)
   ) {
     throw new Error('项目仓库已变化，请重新选择。')
+  }
+  // Verify the live checkout for path-only and registered members without trusting a renderer path.
+  for (let offset = 0; offset < sources.length; offset += 4) {
+    await Promise.all(
+      sources.slice(offset, offset + 4).map(async ({ path, key }) => {
+        const probe = await runGitProbeOnHost(['remote', '-v'], path, 'local').catch(() => null)
+        if (
+          !probe ||
+          projectRepositoryKey({ gitRemoteIdentity: deriveGitRemoteIdentity(probe.stdout) }) !== key
+        ) {
+          throw new Error('无法核实本机仓库，或远端地址已变化。请重新扫描项目后再登记。')
+        }
+      })
+    )
   }
   if (req.action === 'prepare') {
     const inventory = createHash('sha256')
