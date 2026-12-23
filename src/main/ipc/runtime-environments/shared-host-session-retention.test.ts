@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('electron', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   app: { getPath: () => testState.dir, getVersion: () => '0.0.0', isPackaged: false },
+  BrowserWindow: { getAllWindows: () => [] },
   ipcMain: {
     handle: () => {},
     removeHandler: () => {},

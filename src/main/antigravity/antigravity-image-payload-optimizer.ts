@@ -41,9 +41,16 @@ export type AntigravityImageOptimizeResult = {
 
 type InlineImageFieldKey = 'inlineData' | 'inline_data'
 type MimeFieldKey = 'mimeType' | 'mime_type'
+type FunctionResponseFieldKey = 'functionResponse' | 'function_response'
+
+type FunctionResponseHost = {
+  fnResponse: Record<string, unknown>
+  fnKey: FunctionResponseFieldKey
+}
 
 type DiscoveredImageRef = {
   parentPart: Record<string, unknown>
+  hostFunctionResponse: FunctionResponseHost | null
   inlineKey: InlineImageFieldKey
   mimeKey: MimeFieldKey
   mimeType: string
@@ -148,7 +155,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function collectInlineImagesFromParts(parts: unknown, out: DiscoveredImageRef[]): void {
+function collectInlineImagesFromParts(
+  parts: unknown,
+  out: DiscoveredImageRef[],
+  hostFunctionResponse: FunctionResponseHost | null = null
+): void {
   if (!Array.isArray(parts)) {
     return
   }
@@ -178,6 +189,7 @@ function collectInlineImagesFromParts(parts: unknown, out: DiscoveredImageRef[])
       if (mimeKey && mimeType.toLowerCase().startsWith('image/') && data.length > 0) {
         out.push({
           parentPart: part,
+          hostFunctionResponse,
           inlineKey,
           mimeKey,
           mimeType,
@@ -189,13 +201,16 @@ function collectInlineImagesFromParts(parts: unknown, out: DiscoveredImageRef[])
         })
       }
     }
-    const fnResponse = isRecord(part.functionResponse)
-      ? part.functionResponse
+    const fnKey: FunctionResponseFieldKey | null = isRecord(part.functionResponse)
+      ? 'functionResponse'
       : isRecord(part.function_response)
-        ? part.function_response
+        ? 'function_response'
         : null
-    if (fnResponse && Array.isArray(fnResponse.parts)) {
-      collectInlineImagesFromParts(fnResponse.parts, out)
+    if (fnKey !== null) {
+      const fnResponse = part[fnKey]
+      if (isRecord(fnResponse) && Array.isArray(fnResponse.parts)) {
+        collectInlineImagesFromParts(fnResponse.parts, out, { fnResponse, fnKey })
+      }
     }
   }
 }
@@ -237,13 +252,52 @@ function applyImageMutation(ref: DiscoveredImageRef, base64: string, mimeType: s
   ref.currentMimeType = mimeType
 }
 
+function appendOmittedImageNoteToFunctionResponse(
+  host: FunctionResponseHost,
+  placeholder: string
+): void {
+  const { fnResponse, fnKey } = host
+  let responseObj: Record<string, unknown>
+  if (isRecord(fnResponse.response)) {
+    responseObj = fnResponse.response
+  } else {
+    responseObj = {}
+    fnResponse.response = responseObj
+  }
+  const noteKey = fnKey === 'function_response' ? 'omitted_images' : 'omittedImages'
+  const existing = responseObj[noteKey]
+  if (typeof existing === 'string' && existing.length > 0) {
+    responseObj[noteKey] = `${existing}\n${placeholder}`
+  } else if (Array.isArray(existing)) {
+    existing.push(placeholder)
+  } else {
+    responseObj[noteKey] = placeholder
+  }
+}
+
 function pruneImagePart(ref: DiscoveredImageRef): void {
   delete ref.parentPart[ref.inlineKey]
   const placeholder = formatOmittedImagePlaceholder(ref.mimeType, ref.originalDecodedBytes)
-  ref.parentPart.text =
-    typeof ref.parentPart.text === 'string' && ref.parentPart.text.length > 0
-      ? `${ref.parentPart.text}\n${placeholder}`
-      : placeholder
+  if (ref.hostFunctionResponse) {
+    // Gemini FunctionResponsePart only allows media data (inline_data/file_data), never `text`.
+    const { fnResponse } = ref.hostFunctionResponse
+    const fnParts = fnResponse.parts
+    if (Array.isArray(fnParts)) {
+      const idx = fnParts.indexOf(ref.parentPart)
+      if (idx !== -1 && Object.keys(ref.parentPart).length === 0) {
+        fnParts.splice(idx, 1)
+      }
+      if (fnParts.length === 0) {
+        delete fnResponse.parts
+      }
+    }
+    appendOmittedImageNoteToFunctionResponse(ref.hostFunctionResponse, placeholder)
+  } else {
+    ref.parentPart.text =
+      typeof ref.parentPart.text === 'string' && ref.parentPart.text.length > 0
+        ? `${ref.parentPart.text}\n${placeholder}`
+        : placeholder
+  }
   ref.pruned = true
 }
 

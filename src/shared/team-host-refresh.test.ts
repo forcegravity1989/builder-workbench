@@ -82,6 +82,44 @@ describe('team host refresh', () => {
     })
   })
 
+  it('refreshes only the address of a unique legacy personal pairing on explicit refresh', () => {
+    const personal = saved({
+      id: 'personal',
+      managed: false,
+      accessMode: undefined,
+      publicKeys: [published.publicKeyB64],
+      canRefreshAddress: true
+    })
+    const plan = (hosts: TeamSavedHost[], unique = true) =>
+      planTeamHostRefresh(member, published, hosts, unique)
+    expect(plan([personal])).toEqual({
+      action: 'address',
+      environmentId: personal.id,
+      removeEnvironmentIds: [],
+      memberId: member.member_id
+    })
+    expect(plan([{ ...personal, endpoint: published.endpoint }])).toMatchObject({
+      action: 'skip',
+      environmentId: null,
+      removeEnvironmentIds: []
+    })
+    for (const overrides of [
+      { canRefreshAddress: false },
+      { accessMode: 'full' as const },
+      { name: '另一人' },
+      { endpoint: 'wss://example.com' },
+      { publicKeys: ['key-b', 'key-c'] }
+    ]) {
+      expect(plan([{ ...personal, ...overrides }]).action).toBe('conflict')
+    }
+    expect(plan([personal], false).action).toBe('conflict')
+    expect(plan([personal, { ...personal, id: 'copy' }]).action).toBe('conflict')
+    expect(plan([personal, saved({ id: 'old', memberId: member.member_id })]).action).toBe(
+      'conflict'
+    )
+    expect(plan([{ ...personal, publicKeys: ['other'] }]).action).toBe('add')
+  })
+
   it('updates the same pairing in place and drops the leftover team copy', () => {
     const plan = planTeamHostRefresh(
       member,

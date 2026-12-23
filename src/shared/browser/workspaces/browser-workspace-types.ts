@@ -1,4 +1,5 @@
 import type { BrowserTabClientHost } from '../client-hosting/browser-tab-client-host'
+import type { BrowserCertificateSummary } from '../certificate-trust/browser-trusted-certificate-types'
 import type { BrowserCookieImportFailure } from '../cookies/browser-cookie-import-failure-copy'
 import type { GoogleCookieClearLocalReceipt } from '../cookies/browser-google-cookie-clear'
 import type { ManagedBrowserProfileOwner } from '../profiles/browser-profile-scope'
@@ -26,6 +27,7 @@ export type BrowserCertificateFailure = {
   displayHost: string
   canProceed: boolean
   observedAt: number
+  certificate?: BrowserCertificateSummary
 }
 
 export type BrowserCertificateProceedFailureReason =

@@ -1310,6 +1310,7 @@ import {
   CharterStatusRequestSchema,
   CharterSubmitRequestSchema
 } from '../workbench/charter'
+import { SubmitReviewVerdictSchema } from '../workbench/cycle-pr-review'
 import { FixedWorkspaceEnsureSchema } from '../workbench/fixed-workspace'
 import { MetricReadRequestSchema } from '../workbench/metrics'
 import { MonicaSupportRequest } from '../workbench/monica-support'
@@ -2742,6 +2743,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'workbench.review.identity': null,
   'workbench.review.inbox': null,
   'workbench.review.receive': ReviewRequestSchema,
+  'workbench.review.submitVerdict': SubmitReviewVerdictSchema,
   'workbench.share.getLink': ShareSourceSchema,
   'workbench.share.list': ShareListSchema,
   'workbench.share.publish': SharePublishSchema,

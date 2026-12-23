@@ -1972,7 +1972,11 @@ async function performLocalWorktreeCreate(
       requestedDisplayName,
       branchName,
       displayNameRequest.kind,
-      { requestedName: effectiveRequestedName, sanitizedName: effectiveSanitizedName }
+      {
+        originalName: args.name,
+        requestedName: effectiveRequestedName,
+        sanitizedName: effectiveSanitizedName
+      }
     ),
     ...(sparseDirectories.length > 0
       ? {

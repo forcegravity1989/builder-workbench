@@ -152,4 +152,220 @@ describe('optimizeAntigravityImagePayload', () => {
     // Newest image is preserved intact.
     expect(decoded.contents[2]!.parts[0]!.inlineData?.data).toBe(newestImg)
   })
+
+  it('removes pruned snake_case function_response.parts without writing text and deletes empty parts', () => {
+    const thumb1 = makeIncompressibleImage(40_000)
+    const thumb2 = makeIncompressibleImage(40_000)
+    const newestImg = makeIncompressibleImage(20_000)
+    const payload = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { path: 'thumb_1.jpg' },
+                    parts: [{ inline_data: { mime_type: 'image/jpeg', data: thumb1 } }]
+                  }
+                },
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { path: 'thumb_2.jpg' },
+                    parts: [{ inline_data: { mime_type: 'image/png', data: thumb2 } }]
+                  }
+                }
+              ]
+            },
+            {
+              role: 'user',
+              parts: [{ inline_data: { mime_type: 'image/jpeg', data: newestImg } }]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+
+    const result = optimizeAntigravityImagePayload(payload, {
+      targetWireBytes: 30_000,
+      transcoder: () => null
+    })
+    expect(result.optimized).toBe(true)
+    expect(result.imagesFound).toBe(3)
+    expect(result.imagesPruned).toBe(2)
+    expect(result.gzipBody.length).toBeLessThanOrEqual(30_000)
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const decoded = JSON.parse(gunzipSync(result.gzipBody).toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            inline_data?: { mime_type: string; data: string }
+            function_response?: {
+              name: string
+              response: { path?: string; omitted_images?: string }
+              parts?: Record<string, unknown>[]
+            }
+          }[]
+        }[]
+      }
+    }
+    const fn0 = decoded.request.contents[0]!.parts[0]!.function_response!
+    const fn1 = decoded.request.contents[0]!.parts[1]!.function_response!
+    expect('parts' in fn0).toBe(false)
+    expect('parts' in fn1).toBe(false)
+    expect(fn0.response.path).toBe('thumb_1.jpg')
+    expect(fn0.response.omitted_images).toContain('Image omitted from earlier context')
+    expect(fn0.response.omitted_images).toContain('image/jpeg')
+    expect(fn1.response.path).toBe('thumb_2.jpg')
+    expect(fn1.response.omitted_images).toContain('Image omitted from earlier context')
+    expect(fn1.response.omitted_images).toContain('image/png')
+    expect(decoded.request.contents[1]!.parts[0]!.inline_data?.data).toBe(newestImg)
+  })
+
+  it('partially prunes multi-image camelCase functionResponse.parts while preserving remaining parts and notes', () => {
+    const img1 = makeIncompressibleImage(40_000)
+    const img2 = makeIncompressibleImage(40_000)
+    const img3 = makeIncompressibleImage(15_000)
+    const payload = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  thoughtSignature: 'sig-keep',
+                  functionResponse: {
+                    name: 'read_file',
+                    response: { status: 'ok' },
+                    parts: [
+                      { inlineData: { mimeType: 'image/png', data: img1 } },
+                      { inlineData: { mimeType: 'image/webp', data: img2 } },
+                      { fileData: { mimeType: 'application/pdf', fileUri: 'gs://bucket/doc.pdf' } },
+                      { inlineData: { mimeType: 'image/jpeg', data: img3 } }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+
+    const result = optimizeAntigravityImagePayload(payload, {
+      targetWireBytes: 25_000,
+      transcoder: () => null
+    })
+    expect(result.optimized).toBe(true)
+    expect(result.imagesFound).toBe(3)
+    expect(result.imagesPruned).toBe(2)
+    expect(result.gzipBody.length).toBeLessThanOrEqual(25_000)
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const decoded = JSON.parse(gunzipSync(result.gzipBody).toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            thoughtSignature?: string
+            functionResponse?: {
+              name: string
+              response: { status?: string; omittedImages?: string }
+              parts?: Record<string, unknown>[]
+            }
+          }[]
+        }[]
+      }
+    }
+    const outerPart = decoded.request.contents[0]!.parts[0]!
+    expect(outerPart.thoughtSignature).toBe('sig-keep')
+    const fnResp = outerPart.functionResponse!
+    expect(fnResp.parts).toHaveLength(2)
+    expect(fnResp.parts![0]).toEqual({
+      fileData: { mimeType: 'application/pdf', fileUri: 'gs://bucket/doc.pdf' }
+    })
+    expect(fnResp.parts![1]).toEqual({
+      inlineData: { mimeType: 'image/jpeg', data: img3 }
+    })
+    for (const part of fnResp.parts!) {
+      expect('text' in part).toBe(false)
+    }
+    expect(fnResp.response.status).toBe('ok')
+    expect(fnResp.response.omittedImages).toContain('image/png')
+    expect(fnResp.response.omittedImages).toContain('image/webp')
+  })
+
+  it('prunes mixed top-level text/image parts and function_response.parts without regressing top-level Part.text', () => {
+    const topImg = makeIncompressibleImage(40_000)
+    const toolImg = makeIncompressibleImage(40_000)
+    const latestImg = makeIncompressibleImage(15_000)
+    const payload = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: 'User screenshot:', inlineData: { mimeType: 'image/png', data: topImg } }
+              ]
+            },
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    parts: [{ inline_data: { mime_type: 'image/jpeg', data: toolImg } }]
+                  }
+                }
+              ]
+            },
+            {
+              role: 'user',
+              parts: [{ inlineData: { mimeType: 'image/jpeg', data: latestImg } }]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+
+    const result = optimizeAntigravityImagePayload(payload, {
+      targetWireBytes: 25_000,
+      transcoder: () => null
+    })
+    expect(result.optimized).toBe(true)
+    expect(result.imagesPruned).toBe(2)
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const decoded = JSON.parse(gunzipSync(result.gzipBody).toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            text?: string
+            inlineData?: { mimeType: string; data: string }
+            function_response?: {
+              name: string
+              response?: { omitted_images?: string }
+              parts?: Record<string, unknown>[]
+            }
+          }[]
+        }[]
+      }
+    }
+    const topPart = decoded.request.contents[0]!.parts[0]!
+    expect(topPart.inlineData).toBeUndefined()
+    expect(topPart.text).toContain('User screenshot:\n[Image omitted from earlier context')
+
+    const fnResp = decoded.request.contents[1]!.parts[0]!.function_response!
+    expect('parts' in fnResp).toBe(false)
+    expect(fnResp.response?.omitted_images).toContain('Image omitted from earlier context')
+    expect(decoded.request.contents[2]!.parts[0]!.inlineData?.data).toBe(latestImg)
+  })
 })

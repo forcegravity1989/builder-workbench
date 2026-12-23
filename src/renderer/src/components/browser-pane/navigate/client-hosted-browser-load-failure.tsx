@@ -39,6 +39,12 @@ export function ClientHostedBrowserLoadFailure({
           challengeId
         })
       }
+      onTrustCertificatePermanently={(challengeId) =>
+        window.api.browser.trustCertificatePermanently({
+          browserPageId: browserTab.id,
+          challengeId
+        })
+      }
     />
   )
 }

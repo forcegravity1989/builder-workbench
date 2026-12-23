@@ -5,6 +5,7 @@ import type {
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
+import type { ClaudeUpstreamQuotaResolver } from '../providers/claude/claude-upstream-quota'
 import type { GrokAuthReadResult } from '../providers/grok/grok-auth'
 import type { CursorAuthReadResult } from '../providers/cursor/cursor-auth'
 import type { OpenCodeGoApiKeyResolution } from '../providers/opencode-go/opencode-go-api-key-source'
@@ -102,6 +103,7 @@ export type StartFullCycleProviderFetchesArgs = {
   claudeAuthPreparation: ClaudeRuntimeAuthPreparation | undefined
   allowClaudePtyFallback: boolean
   allowClaudeUsagePanelSupplement: boolean
+  claudeUpstreamQuotaResolver?: ClaudeUpstreamQuotaResolver
   codexDisabled: boolean
   codexFetchGated: boolean
   codexHomePath: string | null
@@ -237,6 +239,7 @@ export function startFullCycleProviderFetches(
                   allowPtyFallback: args.allowClaudePtyFallback,
                   allowUsagePanelSupplement: args.allowClaudeUsagePanelSupplement,
                   networkProxySettings: args.networkProxySettings,
+                  upstreamQuotaResolver: args.claudeUpstreamQuotaResolver,
                   signal: args.claudeFetchSignal
                 })
         ),
