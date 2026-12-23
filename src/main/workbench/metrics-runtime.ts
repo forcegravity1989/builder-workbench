@@ -105,7 +105,7 @@ export function interpretOutcome(
       // exits 9009). Surface an actionable reason instead of a raw exit code. #838
       throw new MetricCollectorError(
         'collector-interpreter-missing',
-        `找不到采集脚本的解释器或命令${detail ? `：${detail}` : ''}。Windows 上请用 python 而非 python3，并确认它已安装。`
+        `找不到采集脚本的解释器或命令${detail ? `：${detail}` : ''}。请确认所需解释器或命令（如 Python 3）已安装并在 PATH 中可用。`
       )
     }
     throw new MetricCollectorError(
