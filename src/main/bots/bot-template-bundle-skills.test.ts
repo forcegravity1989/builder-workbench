@@ -1,10 +1,13 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, writeFile, mkdtemp, readdir, readFile, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
+import history from '../../shared/workbench/bot-skill-digests.json'
 import { localBotHomeFilesystem as fs } from './bot-home'
 import { createBotFromTemplate, type BotTemplateCreateDeps } from './bot-template-create'
+import { digestSkillTree } from './bot-skill-copy-tree'
+import { upgradeBundleSkills } from './bot-template-upgrade'
 
 function makeBot(): Bot {
   return {
@@ -93,6 +96,41 @@ describe('bots made from Workbench templates', () => {
     expect((await readdir(directory)).sort()).toEqual([...skills].sort())
     for (const skill of skills) {
       expect(await readFile(join(directory, skill, 'SKILL.md'), 'utf8')).toContain(`name: ${skill}`)
+    }
+  })
+
+  it('refreshes only intact older template skills before concurrent launches', async () => {
+    const bot = { ...makeBot(), templateId: 'bw-project-bot' }
+    const skills = join(root, bot.folder, 'skills')
+    const topics = ['welink-push', 'group-history', 'project-bot-conduct'] as const
+    const previous = { ...history }
+    try {
+      for (const topic of topics) {
+        const path = join(skills, topic)
+        await mkdir(path, { recursive: true })
+        await writeFile(join(path, 'SKILL.md'), 'old')
+        const tree = await digestSkillTree(path, { allowSkippedLinks: false })
+        if (tree.status !== 'ok') {
+          throw new Error(tree.status)
+        }
+        history[topic] = [tree.digest, ...previous[topic]]
+      }
+      await mkdir(join(skills, 'group-history', 'extra'))
+      await writeFile(join(skills, 'project-bot-conduct', 'SKILL.md'), 'custom')
+      const push = join(skills, 'welink-push', 'SKILL.md')
+      await upgradeBundleSkills(makeBot(), root)
+      expect(await readFile(push, 'utf8')).toBe('old')
+      const interrupted = await mkdtemp(join(root, bot.folder, '.monica-upgrade-'))
+      await mkdir(join(interrupted, 'skills', 'welink-push'), { recursive: true })
+      await rename(join(skills, 'welink-push'), join(interrupted, 'welink-push'))
+      await Promise.all([upgradeBundleSkills(bot, root), upgradeBundleSkills(bot, root)])
+      expect(await readFile(push, 'utf8')).toContain('name: welink-push')
+      expect(await readFile(join(skills, 'project-bot-conduct', 'SKILL.md'), 'utf8')).toBe('custom')
+      expect(await readFile(join(skills, 'group-history', 'SKILL.md'), 'utf8')).toBe('old')
+      expect((await readdir(skills)).sort()).toEqual([...topics].sort())
+      expect(await readdir(interrupted)).toEqual(['skills'])
+    } finally {
+      Object.assign(history, previous)
     }
   })
 

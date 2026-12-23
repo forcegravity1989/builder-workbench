@@ -6,6 +6,10 @@ import { brotliCompressSync, brotliDecompressSync } from 'node:zlib'
 import { build } from 'esbuild'
 
 const root = path.resolve(import.meta.dirname, '../..')
+// Keep every shipped tree digest, including pre-split bundles. The last entry is current.
+const historyPath = path.join(root, 'src/shared/workbench/bot-skill-digests.json')
+const history = JSON.parse(await readFile(historyPath, 'utf8'))
+const originalHistory = JSON.stringify(history)
 const workflowTopics = ['week-planning', 'version-acceptance', 'metrics-refresh']
 const projectBotTopics = [
   'project-bot-conduct',
@@ -142,7 +146,13 @@ async function generatePackage({ id, topics, output: fileName, brotli = false })
     // Native creation verifies the complete file set, stages it and creates the standard archive.
     const builder = path.join(work, 'native-bundle.mjs')
     await build({
-      entryPoints: [path.join(root, 'src/main/skills/bundle-archive/skill-bundle-creation.ts')],
+      stdin: {
+        resolveDir: root,
+        contents: `
+          export { createSkillBundleArchive } from './src/main/skills/bundle-archive/skill-bundle-creation.ts'
+          export { digestSkillTree } from './src/main/bots/bot-skill-copy-tree.ts'
+        `
+      },
       outfile: builder,
       bundle: true,
       platform: 'node',
@@ -152,7 +162,22 @@ async function generatePackage({ id, topics, output: fileName, brotli = false })
         js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
       }
     })
-    const { createSkillBundleArchive } = await import(pathToFileURL(builder).href)
+    const { createSkillBundleArchive, digestSkillTree } = await import(pathToFileURL(builder).href)
+    if (id === 'workbench-meeting' || id === 'workbench-project-bot') {
+      for (const source of sources) {
+        const result = await digestSkillTree(source.sourceDirectory, { allowSkippedLinks: false })
+        if (result.status !== 'ok') {
+          throw new Error(`Cannot fingerprint ${source.id}`)
+        }
+        const known = history[source.id] ?? []
+        if (known.at(-1) !== result.digest) {
+          if (!process.argv.includes('--write')) {
+            throw new Error(`Stale skill history: ${source.id}`)
+          }
+          history[source.id] = [...known.filter((value) => value !== result.digest), result.digest]
+        }
+      }
+    }
     const archivePath = path.join(work, 'workbench.tar.gz')
     const bundle = await createSkillBundleArchive({
       sources,
@@ -197,4 +222,7 @@ async function generatePackage({ id, topics, output: fileName, brotli = false })
 
 for (const definition of packages) {
   await generatePackage(definition)
+}
+if (JSON.stringify(history) !== originalHistory) {
+  await writeFile(historyPath, `${JSON.stringify(history, null, 2)}\n`)
 }
