@@ -46,17 +46,15 @@ import { availableTeamProjects, writeTeamProjectRegistrations } from './team-pro
 import type { TeamBindingSelection } from './use-team-group-picker'
 import './team-settings-loading.css'
 
-type TeamSettingsDialogProps = {
-  open: boolean
-  binding: TeamBinding | null
-  onOpenChange: (open: boolean) => void
-}
-
 export function TeamSettingsDialog({
   open,
   binding,
   onOpenChange
-}: TeamSettingsDialogProps): React.JSX.Element {
+}: {
+  open: boolean
+  binding: TeamBinding | null
+  onOpenChange: (open: boolean) => void
+}): React.JSX.Element {
   const storage = typeof window !== 'undefined' ? window.localStorage : null
   const initialCachedRef = useRef(
     binding ? teamDirectorySwrCache.read(binding.groupId, binding.spaceId, { storage }) : null
@@ -67,18 +65,17 @@ export function TeamSettingsDialog({
   const [savedBinding, setSavedBinding] = useState(binding)
   const [multiple] = useState(() => !hasTeamBinding())
   const [bindingTeams, setBindingTeams] = useState(false)
-  const [directory, setDirectory] = useState<TeamDirectory | null>(
-    () => initialCachedRef.current?.directory ?? null
-  )
+  const cached = initialCachedRef.current
+  const [directory, setDirectory] = useState<TeamDirectory | null>(cached?.directory ?? null)
   const [directoryBase, setDirectoryBase] = useState<string | null>(() =>
-    initialCachedRef.current ? JSON.stringify(initialCachedRef.current.directory) : null
+    cached ? JSON.stringify(cached.directory) : null
   )
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(
-    () => initialCachedRef.current?.currentMemberId ?? null
+    cached?.currentMemberId ?? null
   )
   const [loading, setLoading] = useState(false)
-  const [loadOperation, setLoadOperation] = useState<WelinkOperation>(() =>
-    initialCachedRef.current ? 'revalidate' : 'initial-load'
+  const [loadOperation, setLoadOperation] = useState<WelinkOperation>(
+    cached ? 'revalidate' : 'initial-load'
   )
   const [saving, setSaving] = useState(false)
   const justSavedNotice = useTimedNotice(false)
@@ -100,9 +97,7 @@ export function TeamSettingsDialog({
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
   const repos = useAppStore((state) => state.repos)
-  const directoryFileIdRef = useRef<string | null | undefined>(
-    initialCachedRef.current ? initialCachedRef.current.fileId : undefined
-  )
+  const directoryFileIdRef = useRef<string | null | undefined>(cached?.fileId)
   const directoryRef = useRef<TeamDirectory | null>(directory)
   directoryRef.current = directory
   const editedLocally = Boolean(directory && JSON.stringify(directory) !== directoryBase)
