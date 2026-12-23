@@ -2,8 +2,10 @@ import { parseExecutionHostId } from '../../shared/execution-host/execution-host
 import { toLinuxPath } from '../../shared/file-access/wsl-paths'
 import type {
   MetricCatalog,
+  MetricReading,
   MetricRef,
   MetricScope,
+  MetricWindow,
   MetricsPort
 } from '../../shared/workbench/metrics'
 import {
@@ -26,6 +28,12 @@ import {
   type MetricProcessOutcome,
   type MetricsExecOptions
 } from './metrics/metrics-execution-core'
+import {
+  decodeSnapshotMetricReading,
+  readRepoMetricSnapshots,
+  summarizeRepoSnapshots,
+  type LoadedRepoSnapshots
+} from './metrics/snapshot-reader'
 import {
   createWorkbenchWorkspaceResolver,
   nativeWorkbenchWorkspaceHost,
@@ -122,6 +130,27 @@ export function nativeMetricsHost(runtime: {
   listProjects: Parameters<typeof resolveWorkbenchGitExecOptions>[0]['listProjects']
 }): MetricsHost {
   const resolver = createWorkbenchWorkspaceResolver(nativeWorkbenchWorkspaceHost(runtime))
+  const snapshotCache = new Map<string, Promise<LoadedRepoSnapshots>>()
+  const loadSnapshots = (
+    repoPath: string,
+    commit: string,
+    execOptions: MetricsExecOptions,
+    forceReload = false
+  ): Promise<LoadedRepoSnapshots> => {
+    const cacheKey = `${repoPath}\0${commit}`
+    if (forceReload) {
+      snapshotCache.delete(cacheKey)
+    }
+    let cached = snapshotCache.get(cacheKey)
+    if (!cached) {
+      cached = readRepoMetricSnapshots({ repoPath, commit, execOptions }).catch((error) => {
+        snapshotCache.delete(cacheKey)
+        throw error
+      })
+      snapshotCache.set(cacheKey, cached)
+    }
+    return cached
+  }
   return {
     async catalog(scope: MetricScope): Promise<MetricCatalog> {
       const { target, repo } = await resolver.resolve(scope)
@@ -146,14 +175,21 @@ export function nativeMetricsHost(runtime: {
           previewMaintenanceWorktree: true
         })
       } else {
-        snapshot = (await executeMetricsOperation(target, execOptions, {
-          operation: 'configuration',
-          request: { adoptedRef }
-        })) as MetricConfigurationSnapshot
+        snapshot = await readMetricConfiguration({
+          repoPath: target.repoPath,
+          execOptions,
+          pinnedRef: adoptedRef
+        })
       }
       const { features, definitions, problems } = decodeMetricDefinitions(
         snapshot.toml,
         snapshot.configurationCommit
+      )
+      const loadedSnapshots = await loadSnapshots(
+        target.repoPath,
+        snapshot.dataCommit,
+        execOptions,
+        true
       )
       return {
         scope,
@@ -163,8 +199,53 @@ export function nativeMetricsHost(runtime: {
         timezone: snapshot.timezone,
         features,
         definitions,
-        problems
+        problems,
+        snapshots: summarizeRepoSnapshots(loadedSnapshots, definitions)
       }
+    },
+    async readSnapshot(
+      scope: MetricScope,
+      ref: MetricRef,
+      window: MetricWindow,
+      options?: { forceReload?: boolean }
+    ): Promise<MetricReading> {
+      const { target, repo } = await resolver.resolve(scope)
+      const execOptions = resolveWorkbenchGitExecOptions(runtime, repo)
+      const adoptedRef = repo.worktreeBaseRef?.trim() || null
+      const configSnapshot = await readMetricConfiguration({
+        repoPath: target.repoPath,
+        execOptions,
+        pinnedRef: adoptedRef,
+        configurationCommit: ref.configurationCommit
+      })
+      const { definitions } = decodeMetricDefinitions(
+        configSnapshot.toml,
+        configSnapshot.configurationCommit
+      )
+      const definition = definitions.find((entry) => entry.ref.name === ref.name)
+      if (!definition) {
+        return {
+          status: 'unknown',
+          reason: { code: 'definition-changed', message: '该配置修订中不存在所引用的指标定义' }
+        }
+      }
+      const loaded = await loadSnapshots(
+        target.repoPath,
+        configSnapshot.dataCommit,
+        execOptions,
+        options?.forceReload === true
+      )
+      return decodeSnapshotMetricReading({
+        definition,
+        window,
+        loaded,
+        dataTarget: {
+          repository: scope.repoId,
+          commit: configSnapshot.dataCommit,
+          hostId: target.hostId
+        },
+        source: `${scope.repoId}@${configSnapshot.dataCommit}`
+      })
     },
     async prepare(scope: MetricScope, ref: MetricRef): Promise<MetricCollectorContext> {
       const { target, repo, reauthorize } = await resolver.resolve(scope)
