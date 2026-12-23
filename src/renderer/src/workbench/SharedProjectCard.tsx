@@ -6,9 +6,15 @@ import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { createCloneEntryRequest } from '@/components/sidebar/project-admission/menu/launch-add-project-menu-action'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
+import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import {
+  createCloneEntryRequest,
+  launchAddProjectMenuAction
+} from '@/components/sidebar/project-admission/menu/launch-add-project-menu-action'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
+  nativeProjectManifest,
   projectPrefix,
   type ProjectManifest,
   type PublishedProject
@@ -111,9 +117,46 @@ function SharedProjectDetail({
   const local = repos.filter(
     (repo) => getRepoExecutionHostId(repo) === 'local' && repo.kind !== 'folder'
   )
+  // Only the standard GitHub HTTPS route is recoverable from a normalized key.
+  const cloneUrl = (identity: string) =>
+    /^github\.com\/[\w.-]+\/[\w.-]+$/i.test(identity) ? `https://${identity}.git` : undefined
+  const add = (identity: string, action: 'browse' | 'clone') => {
+    void launchAddProjectMenuAction({
+      action,
+      hostId: 'local',
+      onOpenEntryRequest: (request) => {
+        const entryRequest =
+          action === 'clone' ? createCloneEntryRequest('local', cloneUrl(identity)) : request
+        useAppStore.getState().openModal('add-repo', {
+          stayOnProjectWall: true,
+          entryRequest,
+          repoGroupTarget: {
+            hostId: 'local',
+            label: identity,
+            onRepositoryAdded: async (repoId: string, hostId?: string) => {
+              const repo = useAppStore
+                .getState()
+                .repos.find(
+                  (item) => item.id === repoId && getRepoExecutionHostId(item) === 'local'
+                )
+              if (
+                (hostId && hostId !== 'local') ||
+                !repo ||
+                versionRepoIdentity(repo) !== identity
+              ) {
+                toast.error('已添加仓库，但仓库身份与目标不一致。请重新选择。')
+                return
+              }
+              setSelection((old) => ({ ...old, [identity]: repoId }))
+            }
+          }
+        })
+      }
+    }).catch((cause) => notifyWorkbenchError('无法添加仓库', cause, '请重试。'))
+  }
   const rows = data.manifest.repositories.map((identity) => ({
     identity,
-    choices: local.filter((repo) => repo.gitRemoteIdentity?.canonicalKey === identity)
+    choices: local.filter((repo) => versionRepoIdentity(repo) === identity)
   }))
   return (
     <Dialog
@@ -136,38 +179,14 @@ function SharedProjectDetail({
                 <div className="flex items-center justify-between gap-2 break-all">
                   {identity}
                   {!choices.length && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        useAppStore.getState().openModal('add-repo', {
-                          stayOnProjectWall: true,
-                          entryRequest: createCloneEntryRequest('local'),
-                          repoGroupTarget: {
-                            hostId: 'local',
-                            label: identity,
-                            onRepositoryAdded: async (repoId: string, hostId?: string) => {
-                              const repo = useAppStore
-                                .getState()
-                                .repos.find(
-                                  (item) =>
-                                    item.id === repoId && getRepoExecutionHostId(item) === 'local'
-                                )
-                              if (
-                                (hostId && hostId !== 'local') ||
-                                repo?.gitRemoteIdentity?.canonicalKey !== identity
-                              ) {
-                                toast.error('已添加仓库，但仓库身份与目标不一致。请重新选择。')
-                                return
-                              }
-                              setSelection((old) => ({ ...old, [identity]: repoId }))
-                            }
-                          }
-                        })
-                      }}
-                    >
-                      克隆到本机
-                    </Button>
+                    <div className="flex gap-1 shrink-0">
+                      <Button variant="ghost" size="sm" onClick={() => add(identity, 'browse')}>
+                        打开已有仓库
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => add(identity, 'clone')}>
+                        {cloneUrl(identity) ? '克隆到本机' : '填写克隆地址'}
+                      </Button>
+                    </div>
                   )}
                 </div>
                 {choices.map((repo) => (
@@ -334,7 +353,7 @@ export function SharedProjectCard({
   const [linksRevision, bumpLinks] = useState(0)
   const linked = data ? associations(`bw.linked.${data.project.associationKey}`) : {}
   const linkedRepos = repos.filter((repo) => {
-    const remote = repo.gitRemoteIdentity?.canonicalKey
+    const remote = versionRepoIdentity(repo)
     return (
       remote &&
       repo.kind !== 'folder' &&
@@ -343,7 +362,16 @@ export function SharedProjectCard({
       linked[remote] === repo.id
     )
   })
-  const linkedIds = JSON.stringify(linkedRepos.map((repo) => repo.id))
+  const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
+  const current =
+    anchor && data?.project.canWrite && nativeProjectManifest(anchor, repos, projects, setups)
+  const verified = Boolean(
+    current && JSON.stringify(current.repositories) === JSON.stringify(data?.manifest.repositories)
+  )
+  const linkedIds = JSON.stringify([
+    ...linkedRepos.map((repo) => repo.id),
+    ...(verified && anchor ? [anchor.id] : [])
+  ])
   useEffect(() => {
     if (!linkKey || !updateLinks) {
       return
@@ -453,7 +481,7 @@ export function SharedProjectCard({
               )
             }
           />
-          {anchor && (
+          {verified && anchor && (
             <WorkbenchIconButton
               label="打开本机多仓项目"
               icon={FolderGit2}
@@ -464,7 +492,7 @@ export function SharedProjectCard({
               }
             />
           )}
-          {menu}
+          {verified && menu}
         </div>
       </div>
       <div className="pcard-identity">

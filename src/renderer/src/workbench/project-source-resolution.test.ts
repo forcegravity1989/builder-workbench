@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
+import { nativeProjectManifest } from '../../../shared/workbench/team-project'
 import { resolveProjectSource } from './project-source-resolution'
 import type { Worktree } from '../../../shared/worktree/types'
 import {
@@ -446,4 +447,36 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     retainHistory: true
   })
   expect(retainedWithLeftover[0].state).toBe('retired')
+})
+
+it('publishes local Orca members by checkout, including a path-only fork, without its path', () => {
+  const anchor: Repo = { ...repo('parent', 'local'), kind: 'folder', gitRemoteIdentity: undefined }
+  const { projects, setups } = projectHostSetupProjectionFromRepos([anchor])
+  const project = {
+    ...projects[0],
+    members: [
+      { id: 'registered', kind: 'git' as const, repoId: 'web', displayName: 'Web' },
+      {
+        id: 'from-disk',
+        kind: 'git' as const,
+        displayName: 'Fork',
+        sourcePath: '/private/fork',
+        gitRemoteIdentity: {
+          canonicalKey: 'github.com/acme/app',
+          remoteName: 'upstream',
+          remoteUrl: 'https://github.com/acme/app.git',
+          originUrl: 'git@github.com:contributor/app.git'
+        }
+      }
+    ]
+  }
+  const peer = repo('web', 'runtime:other', 'unrelated')
+  const local = repo('web', 'local')
+  expect(nativeProjectManifest(anchor, [peer, local], [project], setups)).toEqual({
+    schema_version: 1,
+    name: project.displayName,
+    repositories: ['github.com/acme/app', 'github.com/contributor/app']
+  })
+  expect(nativeProjectManifest(anchor, [peer], [project], setups)).toBeNull()
+  expect(nativeProjectManifest(local, [peer, local], [project], setups)).toBeNull()
 })

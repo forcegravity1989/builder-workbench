@@ -1,3 +1,4 @@
+import { versionRepoIdentity } from './version-repo-identity'
 import { getRepoExecutionHostId } from '../execution-host/execution-host'
 import type { Project, ProjectHostSetup } from '../project/project-types'
 import type { Repo } from '../repository/repo-types'
@@ -51,10 +52,11 @@ export function nativeProjectManifest(
       ? repos.find((repo) => repo.id === member.repoId && getRepoExecutionHostId(repo) === 'local')
       : undefined
     const identity = member.repoId ? registered?.gitRemoteIdentity : member.gitRemoteIdentity
-    if (!identity?.canonicalKey) {
+    const key = versionRepoIdentity({ gitRemoteIdentity: identity })
+    if (!key) {
       return null
     }
-    keys.add(identity.canonicalKey)
+    keys.add(key)
   }
   if (keys.size !== members.length) {
     return null

@@ -1,3 +1,4 @@
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { isTrustedBrowserRenderer } from '../../ipc/browser/browser-renderer-trust'
 import { ipcMain, session, type Session } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
@@ -190,7 +191,9 @@ async function teamProjectRequest(store: Store, input: unknown): Promise<Publish
     return record
   }
   const repos = store.getRepos()
-  const anchor = repos.find((repo) => repo.id === req.anchorId)
+  const anchor = repos.find(
+    (repo) => repo.id === req.anchorId && getRepoExecutionHostId(repo) === 'local'
+  )
   const current =
     anchor &&
     nativeProjectManifest(anchor, repos, store.getProjects(), store.getProjectHostSetups())

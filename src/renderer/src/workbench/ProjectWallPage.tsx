@@ -86,31 +86,33 @@ export function ProjectWallPage() {
         continue
       }
       const localId = localStorage.getItem(`bw.project.local.${id}`)
-      const anchor = repos.find(
-        (repo) =>
-          repo.id === localId &&
-          repo.kind === 'folder' &&
-          getRepoExecutionHostId(repo) === 'local' &&
-          !repo.projectGroupId
-      )
+      const anchor =
+        location === 'remote' || item.source?.member_id !== team.currentMemberId
+          ? undefined
+          : repos.find(
+              (repo) =>
+                repo.id === localId &&
+                repo.kind === 'folder' &&
+                getRepoExecutionHostId(repo) === 'local' &&
+                !repo.projectGroupId
+            )
       shared.set(`${team.binding.groupId}:${id}`, {
         id,
         name: item.name ?? '团队项目',
         section: team.binding.groupId,
         anchor
       })
-      if (anchor && type !== 'personal' && location === 'all') {
-        localAnchors.add(anchor.id)
-      }
     }
   }
   const hasProjects = repos.some(isWallRowVisible) || shared.size > 0 || Boolean(address)
   const sharedRows =
-    type === 'personal' || location === 'local' || address ? [] : [...shared.values()]
+    type === 'personal' || address
+      ? []
+      : [...shared.values()].filter((row) => location !== 'local' || row.anchor)
   const visibleShared = sharedRows.filter((row) =>
     row.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   )
-  if (location === 'all' && !query) {
+  if (location !== 'remote' && !query) {
     for (const row of visibleShared) {
       for (const linked of byProject[`${row.section}:${row.id}`] ?? []) {
         localAnchors.add(linked)
@@ -159,7 +161,6 @@ export function ProjectWallPage() {
   const cards: WallCardView[] = projects
     .filter(
       (project) =>
-        location === 'local' ||
         project.group ||
         project.rows.length !== 1 ||
         getRepoExecutionHostId(project.rows[0]) !== 'local' ||

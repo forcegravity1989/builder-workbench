@@ -1,3 +1,4 @@
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
 import { shareNativeProject, changeProjectRegistration } from './team-project-sharing'
@@ -32,6 +33,7 @@ export function useTeamProjectRegistration(
           ...availableTeamProjects(directory, currentMemberId, repos),
           ...repos.filter(
             (repo) =>
+              getRepoExecutionHostId(repo) === 'local' &&
               manifests.has(repo.id) &&
               !directory.projects.some((entry) => {
                 const id = sharedProjectId(entry.repo_id)
