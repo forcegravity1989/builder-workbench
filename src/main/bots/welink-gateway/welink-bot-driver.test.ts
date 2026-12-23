@@ -2,16 +2,20 @@
 // 以 / 开头的文本送进 routeCommand，图片标记不匹配任何已知命令、落到 default 被吞成「未知命令」，
 // 群聊与私聊同分支同时命中（bridge 的同类守卫 MR #48 只修了私聊，因其群聊走命令白名单）。
 // 这里看护：图片标记交回会话链路，真命令路由不受影响。
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../shared/bot-types'
 import { removeTreeSync } from '../../../shared/file-write/windows-transient-lock-removal'
 import type { WelinkBotDriverDeps } from './welink-bot-driver'
+import { writeWelinkGroupParallel } from './welink-group-mode'
+import { attachmentId } from './welink-attachment-quote'
+import { context, mediaType, readAttachments, releaseAttachments } from './welink-business'
 import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
 import type { WelinkInvoke } from './welink-gateway-connection'
+import { buildReplyFrames } from './welink-protocol'
 import { createWelinkPushServer } from './welink-push-server'
 
 const IMAGE_TEXT =
@@ -36,16 +40,40 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   let folder: string
   let sent: unknown[]
   let sessionTexts: string[]
+  let deps: WelinkBotDriverDeps
   let driver: WelinkBotDriver
 
   beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), 'welink-driver-'))
     sent = []
     sessionTexts = []
-    driver = new WelinkBotDriver({
-      getBot: () => ({ id: 'bot-1', paused: false }) as unknown as Bot,
+    deps = {
+      resolveNames: async (ids: string[]) =>
+        new Map(ids.map((id) => [id, id.startsWith('dig_') ? '助手' : '小张'])),
+      getBot: (): Bot => ({
+        id: 'bot-1',
+        name: '测试助手',
+        hostId: 'local',
+        folder,
+        folderWorkspaceId: 'fw-1',
+        agent: 'claude',
+        avatar: null,
+        paused: false,
+        permissionMode: 'ask',
+        notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+        members: [],
+        slack: null,
+        chatSessionId: null,
+        linear: null,
+        github: null,
+        createdAt: 1,
+        updatedAt: 1
+      }),
       connection: {
-        send: (frame: unknown) => sent.push(frame),
+        send: (frame) => {
+          sent.push(frame)
+          return true
+        },
         currentStatus: { state: 'open' }
       },
       conversations: new WelinkConversationStore('bot-1', folder),
@@ -60,13 +88,14 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         }
       },
       watchTurns: async () => ({
-        next: () => new Promise(() => {}),
+        next: () => new Promise<never>(() => {}),
         dispose: () => {}
       }),
       sessionHost: () => null,
       stopTurn: async () => false,
       turnRunning: () => false
-    } as unknown as WelinkBotDriverDeps)
+    }
+    driver = new WelinkBotDriver(deps)
   })
 
   afterEach(() => {
@@ -74,9 +103,235 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     removeTreeSync(folder)
   })
 
+  it('同群助手账号与群号分开，拒绝自提及、错配和歧义', async () => {
+    const msg = chatInvoke('请总结刚才的讨论', '123#dig_self')
+    const extParameters = {
+      businessExtParam: {
+        businessMessageId: 'mid',
+        atList: ['dig_self'],
+        chatHistory: [
+          { chatContentType: 'TEXT_MSG', senderAccount: 'test@example.org', content: '计划推迟' }
+        ]
+      }
+    }
+    await driver.handleInvoke({
+      ...msg,
+      payload: { ...msg.payload, sendUserAccount: 'dig_peer', extParameters }
+    })
+    expect(sessionTexts[0]).toContain('groupId=123 assistantAccount=dig_self sender=dig_peer')
+    expect(sessionTexts[0]).toContain('不要转派')
+    expect(sessionTexts[0]).toContain('计划推迟')
+    expect(context(extParameters, null, '总结')).toEqual({ prefix: '', messageId: 'mid' })
+    for (const question of [
+      '你好',
+      '刚才升级了',
+      '请总结这份报告',
+      '/:um_begin{总结群聊.docx}/:um_end'
+    ]) {
+      expect(context(extParameters, '123', question).prefix).not.toContain('计划推迟')
+    }
+    expect(
+      context(
+        { businessExtParam: { ...extParameters.businessExtParam, imGroupId: '456' } },
+        '123',
+        '请总结刚才的讨论'
+      ).prefix
+    ).not.toContain('计划推迟')
+    expect(await driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
+    expect(await driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
+    expect(await driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
+    expect(JSON.stringify(sent)).toContain('"content":"@助手 hi"')
+    expect(JSON.stringify(sent)).toContain('"atList":["dig_peer"]')
+    expect(
+      await driver.push('123', 'a@dig_peer.com @dig_peer2 @助手', ['dig_peer', 'a'])
+    ).toBeNull()
+    expect(JSON.stringify(sent)).toContain('"content":"@小张 a@dig_peer.com @dig_peer2 @助手"')
+    const before = sent.length
+    deps.resolveNames = async () => new Map()
+    expect(await driver.push('123', 'hi', ['unknown'])).toBe('MENTION_NAME_UNKNOWN')
+    expect(sent).toHaveLength(before)
+    writeWelinkGroupParallel('bot-1', true, folder)
+    await driver.handleInvoke(chatInvoke('/help', '123#dig_self'))
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('@提问人'))
+    expect(JSON.stringify(sent)).toContain('"atList":["user-1"]')
+    await driver.handleInvoke({ ...msg, payload: { ...msg.payload, toolSessionId: 'tool-2' } })
+    expect(await driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
+  })
+
+  it('附件按顺序下载并清理，失败不泄露访问码', async () => {
+    const img =
+      '/:um_begin{https://clouddrive.huawei.com/f/example|Img|3|a.png|0|1;1;secret|expire:0}/:um_end'
+    const file = img.replace('|Img|', '|File|')
+    const video = img.replace('|Img|', '|Video|').replace('expire:0', 'expire:0|solidType:0|;;;')
+    expect([img, file, video, `图${img}`, img + file].map(mediaType)).toEqual([
+      'PICTURE_MSG',
+      'FILE_MSG',
+      'VIDEO_MSG',
+      'IMAGESPAN_MSG',
+      'invalid'
+    ])
+    await driver.handleInvoke(chatInvoke('hello', '123'))
+    expect(await driver.push('123', file)).toBeNull()
+    expect(sent).toMatchObject([
+      { event: { protocol: 'cloud', type: 'step.start' }, businessPushType: 'active_push' },
+      {
+        event: {
+          type: 'text.done',
+          properties: {
+            content: file,
+            extParameters: { businessExtParam: { messageType: 'FILE_MSG' } }
+          }
+        }
+      },
+      { event: { type: 'step.done' } },
+      { type: 'tool_done' }
+    ])
+    const quoteMessageId = '9876543210987654321'
+    const group = '1234567890123456789'
+    const row = JSON.stringify({
+      sender: 'dig_self',
+      content: img,
+      serverSendTime: 100,
+      groupId: 'G',
+      msgId: 'I'
+    })
+      .replace('"G"', group)
+      .replace('"I"', quoteMessageId)
+    const history = (rows: string) =>
+      attachmentId(`{"respData":{"chatInfo":[${rows}]}}`, group, 'dig_self', img, 100)
+    expect(history(row)).toBe(quoteMessageId)
+    expect(history(`${row},${row}`)).toBeNull()
+    expect(history(row.replace(group, '123'))).toBeUndefined()
+    expect(history(row.replace('dig_self', 'dig_other'))).toBeUndefined()
+    expect(history(row.replace(':100,', ':99,'))).toBeUndefined()
+    await driver.handleInvoke(chatInvoke('hello', '123#dig_self'))
+    deps.findAttachment = async () => {
+      expect(await driver.push('123', img)).toBe('MEDIA_PENDING')
+      expect(await driver.push('123', img, ['a'])).toBe('MEDIA_PENDING')
+      return quoteMessageId
+    }
+    sent.length = 0
+    expect(await driver.push('123', `@dig_peer 读图${img}`, ['dig_peer'])).toBeNull()
+    expect(sent[1]).toMatchObject({
+      event: {
+        properties: {
+          content: img,
+          extParameters: { businessExtParam: { messageType: 'PICTURE_MSG' } }
+        }
+      }
+    })
+    expect(JSON.stringify(sent[1])).not.toContain('atList')
+    expect(sent[5]).toMatchObject({
+      event: {
+        properties: {
+          content: '@助手 读图',
+          extParameters: { businessExtParam: { quoteMessageId, atList: ['dig_peer'] } }
+        }
+      }
+    })
+    expect(await driver.push('123', img + file, ['a'])).toBe('INVALID_MEDIA')
+    expect(await driver.push('123', file.slice(0, -1), ['a'])).toBe('INVALID_MEDIA')
+    expect(sent).toHaveLength(8)
+    deps.findAttachment = async () => quoteMessageId
+    expect(await driver.push('123', `${file}请看表格`, ['a'])).toBeNull()
+    expect(sent[9]).toMatchObject({ event: { properties: { content: file } } })
+    expect(sent[13]).toMatchObject({
+      event: {
+        properties: {
+          content: '@小张 请看表格',
+          extParameters: { businessExtParam: { quoteMessageId, atList: ['a'] } }
+        }
+      }
+    })
+    deps.findAttachment = async () => undefined
+    expect(await driver.push('123', file, ['a'])).toBe('MEDIA_SUBMITTED_MENTION_UNCONFIRMED')
+    expect(sent).toHaveLength(20)
+    deps.findAttachment = async () => {
+      await driver.handleInvoke(chatInvoke('switch', '456#dig_self'))
+      return quoteMessageId
+    }
+    expect(await driver.push('123', img, ['a'])).toBe('MEDIA_SUBMITTED_MENTION_UNCONFIRMED')
+    expect(sent).toHaveLength(24)
+    const frames = buildReplyFrames('tool-1', 'ok', { quoteMessageId }, 'trace')
+    expect(
+      frames.every(
+        (frame) =>
+          'traceId' in frame && frame.traceId === 'trace' && frame.businessPushType === 'q_a'
+      )
+    ).toBe(true)
+    expect(frames[1]).toMatchObject({
+      event: { properties: { extParameters: { businessExtParam: { quoteMessageId } } } }
+    })
+    const dirs: string[] = []
+    try {
+      const body = await readAttachments(`${img}中间${file}${video}`, dirs, async (args) => {
+        expect(args.at(-1)).toBe('secret')
+        if (dirs.length !== 2) {
+          writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+        }
+      })
+      expect(body).toMatch(/sample.*中间.*校验失败.*sample/)
+      expect(body).not.toContain('secret')
+    } finally {
+      releaseAttachments(dirs)
+    }
+    await vi.waitFor(() => expect(dirs.some((dir) => existsSync(dir))).toBe(false))
+
+    const bot = deps.getBot()
+    if (!bot) {
+      throw new Error('Missing test bot')
+    }
+    deps.getBot = () => ({ ...bot, paused: true })
+    let path = ''
+    deps.download = async (args) => {
+      path = join(args[args.indexOf('--output') + 1], 'sample')
+      writeFileSync(path, 'abc')
+    }
+    await driver.handleInvoke(chatInvoke(file, '123'))
+    expect(path).toBe('')
+    expect(JSON.stringify(sent)).toContain('机器人已暂停')
+    deps.getBot = () => ({ ...bot, paused: false })
+    let complete: (() => void) | undefined
+    deps.watchTurns = async (shared) => ({
+      next: async () => {
+        if (!shared) {
+          return { unavailable: 'shared' }
+        }
+        await new Promise<void>((resolve) => {
+          complete = resolve
+        })
+        return { outcome: 'failure', message: 'shared failure' }
+      },
+      dispose: () => {}
+    })
+    const previous = sent.length
+    await driver.handleInvoke(chatInvoke(file, '123'))
+    await vi.waitFor(() => expect(complete).toBeDefined())
+    expect(existsSync(path)).toBe(true)
+    complete?.()
+    await vi.waitFor(() => expect(existsSync(path)).toBe(false))
+    expect(sent).toHaveLength(previous)
+
+    for (const message of [img, file, img + file]) {
+      sent.length = 0
+      deps.watchTurns = async () => ({
+        next: async () => ({ outcome: 'success', message }),
+        dispose: () => {}
+      })
+      await driver.handleInvoke(chatInvoke('reply', '123'))
+      await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0))
+      if (message === img + file) {
+        expect(replies()).not.toContain('secret')
+        expect(replies()).toContain('附件格式不支持')
+      } else {
+        expect(replies()).toContain(message === img ? 'PICTURE_MSG' : 'FILE_MSG')
+      }
+    }
+  })
+
   const replies = (): string => sent.map((frame) => JSON.stringify(frame)).join('\n')
 
-  it('升级后旧版已重置的私聊仍阻止误发给另一人', () => {
+  it('升级后旧版已重置的私聊仍阻止误发给另一人', async () => {
     const legacy = new WelinkConversationStore('bot-1', folder)
     const reset = {
       toolSessionId: 'tool-a',
@@ -96,20 +351,20 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       welinkSessionId: 'wl-b',
       serialSessionId: 'orca-b'
     })
-    expect(driver.push(null, 'private')).toBe('SESSION_AMBIGUOUS')
+    expect(await driver.push(null, 'private')).toBe('SESSION_AMBIGUOUS')
     expect(sent).toEqual([])
   })
 
   it('新建待识别会话不参与私聊推送目标选择', async () => {
     await driver.handleInvoke({ action: 'create_session', welinkSessionId: 'pending' })
-    expect(driver.push(null, 'private')).toBe('SESSION_NOT_FOUND')
+    expect(await driver.push(null, 'private')).toBe('SESSION_NOT_FOUND')
     await driver.handleInvoke(chatInvoke('hello'))
-    expect(driver.push(null, 'private')).toBeNull()
+    expect(await driver.push(null, 'private')).toBeNull()
   })
 
   it('重置模型上下文不会将另一条私聊误判为唯一推送目标', async () => {
     await driver.handleInvoke(chatInvoke('hello'))
-    expect(driver.push(null, '通知')).toBeNull()
+    expect(await driver.push(null, '通知')).toBeNull()
     const other = chatInvoke('hello')
     await driver.handleInvoke({
       ...other,
@@ -117,13 +372,15 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       payload: { ...other.payload, toolSessionId: 'tool-2' }
     })
     await driver.handleInvoke(chatInvoke('/new'))
-    expect(driver.push(null, '通知')).toBe('SESSION_AMBIGUOUS')
+    expect(await driver.push(null, '通知')).toBe('SESSION_AMBIGUOUS')
   })
 
   it('主动推送仅投递已建立的目标群，拒绝网页、空群号和错误目标', async () => {
     await driver.handleInvoke(chatInvoke('hello', 'group-9'))
     sent.length = 0
-    const server = createWelinkPushServer((_name, group, text) => driver.push(group, text))
+    const server = createWelinkPushServer((_name, group, text, list) =>
+      driver.push(group, text, list)
+    )
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     try {
       const address = server.address()
@@ -132,18 +389,32 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       }
       const probe = await fetch(`http://127.0.0.1:${address.port}/push`, { method: 'HEAD' })
       expect(probe.headers.get('X-Monica-Push')).toBe('1')
-      const post = (groupId?: string, headers = {}, text = '通知') =>
+      const post = (groupId?: string, headers = {}, text = '通知', atAccountList?: unknown) =>
         fetch(`http://127.0.0.1:${address.port}/push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...headers },
-          body: JSON.stringify({ assistant: 'bot', groupId, text })
+          body: JSON.stringify({ assistant: 'bot', groupId, text, atAccountList })
         })
       expect((await post('group-9', { Origin: 'https://example.org' })).status).toBe(403)
       expect((await post('')).status).toBe(400)
       expect((await post('group-9', {}, 'x'.repeat(65536))).status).toBe(413)
       expect((await post()).status).toBe(409)
       expect((await post('other')).status).toBe(409)
+      for (const bad of [[], [''], ['a b'], ['@foo'], [42], 'alice']) {
+        expect((await post('group-9', {}, 'hi', bad)).status).toBe(400)
+      }
+      expect((await post(undefined, {}, 'hi', ['a'])).status).toBe(400)
       expect(sent).toEqual([])
+      expect((await post('group-9', {}, 'hi', ['a', 'dig_demo', 'a'])).status).toBe(200)
+      expect(sent[1]).toMatchObject({
+        event: {
+          type: 'text.done',
+          properties: {
+            content: '@小张 @助手 hi',
+            extParameters: { businessExtParam: { atList: ['a', 'dig_demo'] } }
+          }
+        }
+      })
       expect(await (await post('group-9')).json()).toEqual({ success: true })
       expect(replies()).toContain('通知')
       expect(replies()).toContain('tool-1')
@@ -155,13 +426,15 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
 
   it('群聊图片标记消息进入会话，不被吞成「未知命令」', async () => {
     await driver.handleInvoke(chatInvoke(IMAGE_TEXT, 'group-9'))
-    expect(sessionTexts).toEqual([`[WeLink 群 groupId=group-9 sender=user-1]\n${IMAGE_TEXT}`])
+    expect(sessionTexts).toEqual([
+      `[WeLink 群 groupId=group-9 sender=user-1]\n[附件失效或格式不支持，请补发]`
+    ])
     expect(replies()).not.toContain('未知命令')
   })
 
   it('私聊图片标记消息同样进入会话', async () => {
     await driver.handleInvoke(chatInvoke(IMAGE_TEXT))
-    expect(sessionTexts).toEqual([`[WeLink 私聊 sender=user-1]\n${IMAGE_TEXT}`])
+    expect(sessionTexts).toEqual([`[WeLink 私聊 sender=user-1]\n[附件失效或格式不支持，请补发]`])
     expect(replies()).not.toContain('未知命令')
   })
 
