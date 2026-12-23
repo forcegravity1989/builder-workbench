@@ -77,8 +77,18 @@
     padding-bottom: 10px;
     border-bottom: 1px solid var(--border);
   }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0; }
-  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 0; }
+  .table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 12px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+  tr:last-child td { border-bottom: none; }
   th { background: var(--muted); font-weight: 600; }
   code {
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -86,6 +96,8 @@
     background: var(--muted);
     padding: 2px 6px;
     border-radius: 5px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .tag {
     display: inline-block;
@@ -103,6 +115,7 @@
     border-radius: 10px;
     padding: 14px;
     overflow-x: auto;
+    max-width: 100%;
     margin: 12px 0;
   }
   .shot-card {
@@ -119,13 +132,25 @@
     font-size: 13px;
     font-weight: 600;
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     justify-content: space-between;
     align-items: center;
   }
   .shot-body { padding: 14px; text-align: center; background: #f8fafc; }
   .shot-body img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
-  .shot-note { padding: 10px 14px; font-size: 13px; color: var(--sub); border-top: 1px solid var(--border); }
+  .shot-note { padding: 10px 14px; font-size: 13px; color: var(--sub); border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+  .boundary-list { margin: 8px 0 0; padding-left: 20px; color: var(--sub); }
+  .boundary-list li { margin-bottom: 8px; overflow-wrap: anywhere; }
   footer { text-align: center; color: #64748b; font-size: 12px; margin-top: 28px; }
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 12px 44px; }
+    .hero { padding: 20px 18px; border-radius: 12px; }
+    .hero h1 { font-size: 20px; }
+    section.card { padding: 16px 14px; border-radius: 12px; }
+    th, td { padding: 8px 9px; font-size: 12.5px; }
+    code { font-size: 11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -215,6 +240,7 @@
       </svg>
     </div>
 
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -246,6 +272,7 @@
         </tr>
       </tbody>
     </table>
+    </div>
   </section>
 
   <section class="card">
@@ -294,6 +321,7 @@
 
   <section class="card">
     <h2>3. 自动化测试与质量门禁结果</h2>
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -311,7 +339,7 @@
         <tr>
           <td>TypeScript 指标与快照读取单测</td>
           <td>Vitest 8 个测试文件（含新增 <code>snapshot-reader.test.ts</code> 4 例）</td>
-          <td><span class="tag tag-good">29/29 通过</span>（合并重复 <code>it.each</code> 后总用例数净降 1 例，满足 ratchet）</td>
+          <td><span class="tag tag-good">29/29 通过</span>（合并重复 <code>it.each</code> 后总用例数净降 1 例，ratchet 收紧至 208）</td>
         </tr>
         <tr>
           <td>静态检查与类型校验</td>
@@ -328,8 +356,60 @@
           <td><code>hidden_desktop_run.py cdp</code>（Electron + 3 场景 DOM 断言与截屏）</td>
           <td><span class="tag tag-good">通过</span>（<code>leaked_to_default_desktop: []</code>，3 场景红框数均为 0）</td>
         </tr>
+        <tr>
+          <td>PR #1259 全量 CI 门禁</td>
+          <td>GitHub Actions 8 项检查（含 <code>Workbench Electron PR E2E</code>、<code>Desktop tests and build</code>、<code>Desktop lint</code> 等）</td>
+          <td><span class="tag tag-good">8/8 全绿 · CLEAN</span>（head SHA <code>8bacb408e71db53eae4e479761461bc85dcabe92</code>）</td>
+        </tr>
       </tbody>
     </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. 关键边界、异常反例与未覆盖项</h2>
+    <p>以下边界与未覆盖项与 PR #1259 主验证评论（<code>#issuecomment-7989272773</code>）保持完全一致：</p>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>边界 / 异常场景</th>
+          <th>预期行为与反例验证</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>快照目录为空或某采集域缺失</td>
+          <td>返回中性 <code>snapshot-missing</code>（不报 <code>error</code>、不弹红框），对应单元格展示灰「—」、当前列显示「未知」，绝不补 0 或标绿。</td>
+        </tr>
+        <tr>
+          <td>快照超过 36 小时滞后阈值</td>
+          <td>顶部展示琥珀色温和提示条标明滞后域与更新时间，保留历史 13 周真实读数与红绿灯着色，不清空数据、不弹红框。</td>
+        </tr>
+        <tr>
+          <td>单域快照 JSON 损坏或 Schema 不合规</td>
+          <td>解析器跳过损坏文件并记录到 <code>invalidFiles</code>，通过温和提示告知跳过文件名，不阻断其余健康域的渲染；采集端 <code>validate</code> 返回退出码 2 拦截错误写入。</td>
+        </tr>
+        <tr>
+          <td>指标口径变更（<code>definitionHash</code> 漂移）</td>
+          <td>在温和提示条标明对应指标口径已变更、等待下一次快照刷新，同时安全保留历史参考读数。</td>
+        </tr>
+        <tr>
+          <td>混改代码与 <code>.bw/planning/</code> 的 PR / 超过 100 文件的 PR</td>
+          <td><code>pr-delivery-metrics.py</code> 通过 GraphQL 分批查询 <code>files</code> 与 <code>totalCount</code>，混改非计划文件或截断哨兵样本严格排除，不污染计划/验收 PR 合入周期。</td>
+        </tr>
+        <tr>
+          <td>语义未变化重复采集</td>
+          <td><code>--skip-if-unchanged</code> 忽略 <code>generatedAt</code> 与运行链接差异，无实质变更不写盘、不产生噪声提交；提交信息带 <code>[skip ci]</code> 防 CI 死循环。</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <h3>未验证边界（如实披露）</h3>
+    <ul class="boundary-list">
+      <li><strong>内网多人协作指标（<code>collab-usage.json</code>）真实内网 Bot 定时推送</strong>：尚未在生产内网环境中触发实跑，已通过本地单测（<code>test_metrics_snapshot.py</code>）与契约校验完整覆盖 <code>collect</code> / <code>write-domain</code> / <code>--skip-if-unchanged</code> / <code>validate</code> 链路。</li>
+      <li><strong>GitHub Actions 工作流（<code>.github/workflows/metrics-snapshot.yml</code>）主干实跑</strong>：需本 PR 合入 <code>main</code> 后方可触发定时 <code>schedule</code> 与主干 <code>workflow_dispatch</code> 真实执行。</li>
+    </ul>
   </section>
 
   <footer>
