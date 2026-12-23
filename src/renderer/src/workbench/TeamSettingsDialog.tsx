@@ -33,6 +33,7 @@ import {
 } from '../../../shared/team-collaboration-error'
 import {
   hasTeamBinding,
+  isTeamBound,
   notifyTeamDirectoryChanged,
   rememberAdditionalTeamBinding,
   rememberedTeamBinding,
@@ -243,14 +244,7 @@ export function TeamSettingsDialog({
         ? savedBinding.groupId !== existingPrimary.groupId
         : Boolean(existingPrimary.groupId)
       const isBindingChange = operation === 'bind' || operation === 'switch'
-      if (
-        isBindingChange &&
-        rememberedTeamBindings().some(
-          (team) =>
-            team.groupId !== savedBinding?.groupId &&
-            (team.groupId === nextGroupId || team.spaceId === nextSpaceId)
-        )
-      ) {
+      if (isBindingChange && isTeamBound(nextGroupId, nextSpaceId, savedBinding?.groupId)) {
         throw new Error('此 WeLink 群已绑定。')
       }
       const existingName =

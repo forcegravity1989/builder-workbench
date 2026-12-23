@@ -12,6 +12,7 @@ import {
 } from '../../../../shared/team-collaboration-error'
 import { normalizeTeamName, isPlaceholderTeamName } from '../../../../shared/team-name'
 import {
+  isTeamBound,
   rememberAdditionalTeamBinding,
   rememberedTeamBindings,
   rememberTeamBinding,
@@ -91,7 +92,7 @@ export function Team({
   async function bind() {
     await verify()
     for (const { groupId, spaceId, name } of choices) {
-      if (rememberedTeamBindings().some((t) => t.groupId === groupId || t.spaceId === spaceId)) {
+      if (isTeamBound(groupId, spaceId)) {
         throw new LaunchError('此群已绑定。')
       }
       const additional = rememberedTeamBindings().length > 0
