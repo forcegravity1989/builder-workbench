@@ -1,5 +1,7 @@
 import { toast } from 'sonner'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
+import { ErrorDetails } from './error-feedback'
 import { hasTeamBinding, syncTeamHosts } from './team-hosts'
 
 let refreshing = false
@@ -49,11 +51,21 @@ export function TeamHostRefreshMenuItem(): React.JSX.Element | null {
         { id, duration: 4000 }
       )
     } catch (cause) {
-      // The IPC wrapper text ("Error invoking remote method") is internal; keep it out of the toast.
+      // The IPC wrapper text ("Error invoking remote method") is internal; keep it out of the primary copy.
       console.error('[team] refresh hosts failed', cause)
-      toast.error('刷新团队主机失败：请确认已登录 WeLink 且网络可用，然后重试。', {
+      const description = formatTeamCollaborationError(
+        cause,
+        '请确认已登录 WeLink 且网络可用，然后重试。'
+      )
+      toast.error('刷新团队主机失败', {
         id,
-        duration: 6000
+        duration: 6000,
+        description: (
+          <div>
+            <div>{description}</div>
+            <ErrorDetails detail={cause} />
+          </div>
+        )
       })
     } finally {
       refreshing = false
