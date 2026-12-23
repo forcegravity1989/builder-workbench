@@ -1,0 +1,19 @@
+docs/05-features/first-launch/prototype/next.html
+  s_474ae207a2034f::t_634c20ddf30656 1-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "66d318103a6ebce8d2bba6f7e32e0126aa2c4d65",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

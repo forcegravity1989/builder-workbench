@@ -1,0 +1,16 @@
+src/main/antigravity/antigravity-auto-compact.test.ts
+  h_d0d195a8c70989 5,174,392,435-486
+src/main/antigravity/antigravity-auto-compact.ts
+  h_d0d195a8c70989 13,301,313,315-323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0b4882eea9dc8ab3243263129465c29763474e66",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

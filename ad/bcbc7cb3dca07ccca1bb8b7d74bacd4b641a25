@@ -1,0 +1,33 @@
+docs/05-features/team-collaboration/spec.md
+  s_a4a0fa630d640f::t_a3adb7904ce471 13,20
+src/main/runtime/project-share/project-files.ts
+  s_a4a0fa630d640f::t_4579c11240ce19 3-8,28,39
+src/main/runtime/project-share/project-sandbox.ts
+  s_a4a0fa630d640f::t_c032eb7c1df715 10,91,188-189,239,244,265,276,280-281,283,289,303,317-318,325,331,339,351,356,368
+src/main/runtime/project-share/project-shares.test.ts
+  s_a4a0fa630d640f::t_07b146b338ea22 33-34,53-57,85,90-94,96-120
+src/main/runtime/project-share/project-shares.ts
+  s_a4a0fa630d640f::t_cdda8bbae66caa 1-5,36-43,49-52,56-78,96,110,112-121,127,145-161,171-174,177-180,222-248,251,255,262,264,269,274,283,287-292,297,301,306,309,312,316,320
+src/main/runtime/rpc/server/runtime-rpc-state.ts
+  s_a4a0fa630d640f::t_65e7bb9a255001 206-214
+src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts
+  s_a4a0fa630d640f::t_68c33c7190a4c3 211,241,252-263
+src/shared/runtime-access-audit-labels.ts
+  s_a4a0fa630d640f::t_04381214abb07e 2-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "adbcbc7cb3dca07ccca1bb8b7d74bacd4b641a25",
+  "prompts": {},
+  "sessions": {
+    "s_a4a0fa630d640f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296a2-0296-7a12-bac2-e9bd60a21f51",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

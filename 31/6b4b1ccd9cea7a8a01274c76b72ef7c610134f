@@ -1,0 +1,32 @@
+docs/04-design-system/guidance.md
+  s_2a70e55abc60ba::t_793c26a0d79177 86
+docs/05-features/task-management/spec.md
+  s_2a70e55abc60ba::t_eb9d10df99906c 30-31
+ref/upstream.md
+  s_2a70e55abc60ba::t_aca2375fafcb25 267-268
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 97
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 175,730-731,813,815
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "316b4b1ccd9cea7a8a01274c76b72ef7c610134f",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_2a70e55abc60ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27951-7fe1-7842-a3ea-c92458c10a17",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
