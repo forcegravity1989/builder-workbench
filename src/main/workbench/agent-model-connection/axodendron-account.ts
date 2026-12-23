@@ -1,20 +1,20 @@
-import { session, type BrowserWindow, type CookiesSetDetails, type Session } from 'electron'
+import { session, type BrowserWindow, type Session } from 'electron'
 import { createHash } from 'node:crypto'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import { showWindowWithoutStealingFocus } from '../../window/activation/foreground-activation-policy'
 import { setTimeout as wait } from 'node:timers/promises'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import {
   AXODENDRON_BASE as BASE,
-  AXODENDRON_HOST,
   configureAxodendronSession,
   createAxodendronWindow,
   isAxodendronSignInNavigation,
   isAxodendronUrl
 } from './axodendron-login-window'
-import { AXODENDRON_COOKIE_NAME, AXODENDRON_COOKIE_URL } from './axodendron-constants'
+import { restoreAxodendronCookie, snapshotAxodendronCookie } from './axodendron-account-cookie'
+import { hasConfirmedAxodendronIdentityConflict } from './axodendron-account-identity'
+import { createAxodendronAccountRequest } from './axodendron-account-request'
 import { readW3LinkSubject } from '../../w3-account/w3-account-link-subject'
 import { getW3AccountConfig } from '../../w3-account/w3-account-config'
 import { createSystemChromeSourceDeps } from '../../w3-account/system-chrome-runtime'
@@ -24,19 +24,13 @@ import {
   runAxodendronLoginFlow,
   type AxodendronLinkStage
 } from './axodendron-login-flow'
-import {
-  removeLinkedAxodendronSession,
-  runAxodendronW3Login,
-  type AxodendronLinkResult
-} from './axodendron-w3-login'
+import { runAxodendronW3Login, type AxodendronLinkResult } from './axodendron-w3-login'
 import type {
   AxodendronAccountStatus,
   AxodendronOpenWebResult
 } from '../../../shared/workbench/agent-model-connection'
 
 const PARTITION = 'persist:monica-axodendron-account'
-const COOKIE_URL = AXODENDRON_COOKIE_URL
-const COOKIE_NAME = AXODENDRON_COOKIE_NAME
 const IdentitySchema = lazyZodSchema(() =>
   z.object({
     user: z.object({
@@ -47,7 +41,6 @@ const IdentitySchema = lazyZodSchema(() =>
   })
 )
 type Identity = z.infer<typeof IdentitySchema>['user']
-type Response = { status: number; body?: unknown }
 
 export function createAxodendronAccount(
   onIdentityInvalidated?: () => void,
@@ -126,38 +119,7 @@ export function createAxodendronAccount(
     return accountSession
   }
 
-  async function request(
-    path: string,
-    partition = activePartition(),
-    signal?: AbortSignal
-  ): Promise<Response> {
-    const url = new URL(`${BASE}${path}`)
-    if (!isAxodendronUrl(url)) {
-      return { status: 0 }
-    }
-    const timeout = AbortSignal.timeout(8000)
-    try {
-      const response = await partition.fetch(url.href, {
-        method: 'GET',
-        credentials: 'include',
-        redirect: 'error',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer',
-        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
-        headers: { Accept: 'application/json' }
-      })
-      if (!response.ok) {
-        await response.body?.cancel().catch(() => undefined)
-        return { status: response.status }
-      }
-      return {
-        status: response.status,
-        body: await readFetchResponseJsonWithinLimit(response, 2 * 1024 * 1024)
-      }
-    } catch {
-      return { status: 0 }
-    }
-  }
+  const request = createAxodendronAccountRequest(activePartition)
 
   function status(): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
@@ -219,48 +181,6 @@ export function createAxodendronAccount(
       onIdentityInvalidated?.()
     }
     return next
-  }
-
-  async function snapshotAxodendronCookie(
-    partition: Session
-  ): Promise<CookiesSetDetails | undefined> {
-    const candidates = await partition.cookies.get({ url: COOKIE_URL, name: COOKIE_NAME })
-    const matches = candidates.filter(
-      (candidate) =>
-        candidate.hostOnly &&
-        candidate.domain === AXODENDRON_HOST &&
-        candidate.path === '/axodendron'
-    )
-    if (matches.length > 1) {
-      throw new Error('multiple exact Axodendron session cookies')
-    }
-    const [cookie] = matches
-    if (!cookie) {
-      return undefined
-    }
-    if (!cookie.session && !Number.isFinite(cookie.expirationDate)) {
-      throw new Error('Axodendron session cookie expiry is unavailable')
-    }
-    return {
-      url: COOKIE_URL,
-      name: COOKIE_NAME,
-      value: cookie.value,
-      path: cookie.path,
-      secure: cookie.secure,
-      httpOnly: cookie.httpOnly,
-      sameSite: cookie.sameSite,
-      ...(cookie.session ? {} : { expirationDate: cookie.expirationDate })
-    }
-  }
-
-  async function restoreAxodendronCookie(
-    partition: Session,
-    previous: CookiesSetDetails | undefined
-  ): Promise<void> {
-    await removeLinkedAxodendronSession(partition)
-    if (previous) {
-      await partition.cookies.set(previous)
-    }
   }
 
   async function signInWithW3(
@@ -497,25 +417,16 @@ export function createAxodendronAccount(
 
   async function hasConfirmedIdentityConflict(w3Partition: Session): Promise<boolean> {
     const partition = activePartition()
-    const current = identity
-    if (!current || linking.has(partition) || clearing.has(partition)) {
-      return false
-    }
-    const owner = generation
-    const signal = AbortSignal.timeout(8000)
-    const [w3, axodendron] = await Promise.all([
-      readW3LinkSubject(w3Partition, signal),
-      linkVerifiedIdentity?.id === current.id
-        ? linkVerifiedIdentity.subject
-        : readW3LinkSubject(partition, signal)
-    ])
-    return (
-      activePartition() === partition &&
-      generation === owner &&
-      !!w3 &&
-      axodendron === current.username &&
-      w3 !== axodendron
-    )
+    return hasConfirmedAxodendronIdentityConflict({
+      partition,
+      w3Partition,
+      identity,
+      linkVerifiedIdentity,
+      blocked: linking.has(partition) || clearing.has(partition),
+      generation,
+      getActivePartition: activePartition,
+      getGeneration: () => generation
+    })
   }
 
   async function openWeb(): Promise<AxodendronOpenWebResult> {
