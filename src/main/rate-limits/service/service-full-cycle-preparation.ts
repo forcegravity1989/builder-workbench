@@ -227,6 +227,7 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
       claudeAuthPreparation,
       allowClaudePtyFallback: this.shouldAllowClaudePtyFallback(claudeAuthPreparation),
       allowClaudeUsagePanelSupplement: this.shouldAllowClaudeUsagePanelSupplement(),
+      claudeUpstreamQuotaResolver: this.claudeUpstreamQuotaResolver ?? undefined,
       codexDisabled,
       codexFetchGated,
       codexHomePath,
