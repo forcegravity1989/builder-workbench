@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import test from 'node:test'
 import { loadConfig } from '../src/config.mjs'
 import {
@@ -10,6 +14,73 @@ import {
   viewerLoginLocation
 } from '../src/sso.mjs'
 import { startTestServer, writeRequest } from './helpers.mjs'
+
+test('project publication binds the creator to SSO and only exposes committed revisions', async (t) => {
+  const projectDir = await mkdtemp(join(tmpdir(), 'bw-projects-'))
+  t.after(() => rm(projectDir, { recursive: true, force: true }))
+  const config = loadConfig({ ...ssoEnv(await startIdp(t)), BW_SHARE_PROJECTS_DIR: projectDir })
+  const server = await startTestServer({
+    projectDir,
+    sso: config.sso,
+    publicBaseUrl: config.publicBaseUrl
+  })
+  t.after(() => server.close())
+  const route = '/monica/s/abcdefghijklmnopqrstuv'
+  const alice = { cookie: await signIn(server.base, 'alice', route), 'x-monica-account': 'a001' }
+  const bob = { cookie: await signIn(server.base, 'bob', route), 'x-monica-account': 'b002' }
+  const id = randomUUID()
+  const base = `${server.base}/api/projects/`
+  const url = base + id
+  const name = 'MaaS'
+  const inventory = createHash('sha256')
+    .update(JSON.stringify(['github.com/a/server', 'github.com/a/web']))
+    .digest('hex')
+  const prepare = (headers) =>
+    fetch(url, {
+      method: 'PUT',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ name, inventory })
+    })
+  assert.equal((await fetch(url)).status, 401)
+  assert.equal((await prepare(alice)).status, 200)
+  assert.equal((await prepare(bob)).status, 403)
+  assert.equal((await fetch(url, { headers: bob })).status, 404)
+  const files = {
+    '.bw/repositories.json': JSON.stringify({
+      schema_version: 1,
+      name,
+      repositories: ['github.com/a/web', 'github.com/a/server']
+    })
+  }
+  const body = { base: null, operationId: randomUUID(), files }
+  assert.equal(
+    (await writeRequest(url, body, { ...alice, 'x-monica-account': 'b002' })).status,
+    401
+  )
+  assert.equal((await writeRequest(url, { ...body, creator: 'b002' }, bob)).status, 403)
+  assert.equal(
+    (await writeRequest(url, { ...body, files: { ...files, '../secret': 'bad' } }, alice)).status,
+    400
+  )
+  const first = await writeRequest(url, body, alice)
+  assert.equal(first.status, 200)
+  const { revision } = await first.json()
+  assert.match(revision, /^[a-f0-9]{40}$/)
+  assert.equal((await (await writeRequest(url, body, alice)).json()).revision, revision)
+  assert.equal((await writeRequest(url, { ...body, operationId: randomUUID() }, alice)).status, 409)
+  const read = await (await fetch(url, { headers: bob })).json()
+  assert.equal(read.canWrite, false)
+  assert.deepEqual(read.files, files)
+  assert.deepEqual((await (await fetch(`${base}mine`, { headers: bob })).json()).projects, [])
+  assert.deepEqual((await (await fetch(`${base}mine`, { headers: alice })).json()).projects, [
+    { id, name }
+  ])
+  assert.equal((await fetch(`${url}?revision=${'0'.repeat(40)}`, { headers: bob })).status, 404)
+  assert.equal(
+    (await (await fetch(`${url}?known=${revision}`, { headers: bob })).json()).unchanged,
+    true
+  )
+})
 
 const HTML = '<!doctype html><h1>Report</h1>'
 

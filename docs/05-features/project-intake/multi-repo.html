@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="ds" data-theme="claude">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多仓项目 · 从添加到 Issue 开工</title>
+<link rel="stylesheet" href="../../04-design-system/styles.css">
+<link rel="stylesheet" href="../../../src/renderer/src/workbench/workbench-tokens.css">
+<style>
+*{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1130px;margin:auto;padding:clamp(12px,3vw,44px)}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:21px}h2{font-size:18px}h3{font-size:15px}
+small,.note,footer{color:var(--muted-foreground);font-size:13px}
+.row,header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;margin-bottom:15px}
+button,select{background:var(--background);color:inherit;border:1px solid var(--border);border-radius:7px;padding:6px 11px;font:inherit;cursor:pointer}button:hover{background:var(--muted)}
+.primary{background:var(--primary);color:var(--primary-foreground);border-color:transparent}.primary:hover{background:var(--primary);opacity:.86}
+nav{margin:14px 0}section{background:var(--card);padding:clamp(16px,3vw,34px);min-height:390px;border:1px solid var(--border);border-radius:14px}
+article{width:min(100%,430px);border:1px solid var(--border);border-radius:12px;padding:18px;background:var(--background)}
+.line,label.pick{display:block;padding:11px 0;border-bottom:1px solid var(--border)}.pick input{margin-right:10px}
+footer{margin-top:16px}dialog{background:var(--card);color:inherit;border:1px solid var(--border);border-radius:14px;width:min(450px,95vw);padding:24px;box-shadow:0 20px 80px #0002}dialog::backdrop{background:#18161055}
+form .row{margin-top:16px;justify-content:end}.tabs{margin-bottom:16px}.tag{color:var(--color-accent-2);font-weight:600}
+.columns{display:grid;grid-template-columns:1fr 1.3fr;gap:25px}aside{background:var(--muted);border-radius:9px;padding:15px}
+#status{margin:12px 0;min-height:22px}button:disabled{cursor:default;opacity:.54}
+@media(max-width:680px){.columns{grid-template-columns:1fr}main{padding:12px}}
+</style>
+<main>
+<header><div><small>V1.6.0　/　G4　 ·　旅程评审</small><h1>一个项目，三个代码仓</h1></div>
+<div class="row"><button id="theme">明暗</button><button id="reset">重置</button></div></header>
+<p class="note">从「添加项目」开始，或载入已共享样例。切换成员模拟不同电脑。项目墙、团队登记、工作区绑定沿用现有入口，新增多仓关联与正式材料读取。</p>
+<nav><select id="role" aria-label="模拟桌面"><option>林安 · Builder</option><option>沈青 · 前端</option><option>陈远 · 后端</option></select>
+<button id="sample">载入已共享样例</button>
+<select id="error" aria-label="模拟异常"><option>正常</option><option>无法确认 W3 身份</option><option>正式材料读取失败</option><option>项目服务暂不可用</option><option>本机尚无代码仓</option></select></nav>
+<section id="screen"></section><p role="status" id="status"></p>
+<footer>局部交互样例 · 91ebfef5741 · 演示数据，仅使用静态主题。目录选择、账号、服务调用及归档合入均为模拟。省略通用外壳和原生开发窗口，真机对照待验。<br>
+<a href="../team-collaboration/prototype.html">团队设置</a>　<a href="project-settings-prototype.html">项目墙</a>　<a href="../version-workspace/prototype.html">版本侧栏</a></footer>
+</main>
+<dialog id="dialog"><form id="form"></form></dialog>
+<script>
+const $=id=>document.getElementById(id), view=$('screen'), d=$('dialog'), form=$('form')
+const b=(key,title,primary=false)=>'<button type="button" data-act="'+key+'" class="'+(primary?'primary':'')+'">'+title+'</button>'
+const options=['web','server','ops'], actor=()=>$('role').selectedIndex, fail=()=>$('error').selectedIndex
+let draft=false,added=false,registered=false,shared=false,published=false,page='wall',chosen=[],local=[[],[],[]],bound=[{}, {}, {}],created=[{}, {}, {}]
+const msg=t=>$('status').textContent=t
+function modal(title,content,label,ok){
+ form.innerHTML='<h2>'+title+'</h2>'+content+'<div role="alert" id="warn"></div><div class="row">'+b('cancel','取消')+'<button class="primary">'+label+'</button></div>'
+ form.onsubmit=e=>{e.preventDefault();if(ok()!==false){d.close();render()}}
+ d.showModal()
+}
+function pick(names,selected){
+ return names.map(n=>'<label class="pick"><input type="checkbox" name="repos" value="'+n+'" '+(selected.includes(n)?'checked':'')+'>maas-'+n+'</label>').join('')
+}
+const picked=()=>new FormData(form).getAll('repos')
+function invalid(t){$('warn').textContent=t;return false}
+function groupRows(i,g){
+ return local[i].map(n=>(bound[i][n]===g?'<p>　└ '+n+' · 部署优化</p>':'')+(created[i][n]===g?'<p>　└ '+n+' · 新工作区</p>':'')).join('')
+}
+const cleared=new Set()
+const downloaded=[[],[],[]]
+function render(){
+ const i=actor(), member=i>0, available=member?(registered||(page==='work'&&shared)):added
+ const wall=b('wall','返回项目墙')
+ if(page==='work' && shared && (fail()===1||(member&&fail()===2))){
+ view.innerHTML=wall+'<h2>本机工作区</h2><p>暂时无法读取项目资料，版本和目标未知。</p>'+local[i].map(n=>'<p>maas-'+n+' · 部署优化</p>'+(created[i][n]?'<p>maas-'+n+' · 新工作区</p>':'')).join('')+b('retry','重试');return
+ }
+ if(page==='work' && available){
+ view.innerHTML='<header>'+wall+'<strong>MaaS 运维运营</strong><small>'+(member?'Builder 主机离线':'本机')+'</small></header><div class="columns"><aside><h3>版本工作区</h3>'+
+ (published?'<b>⌄　v1.6.0</b><p class="line">G1　提升部署效率</p>'+groupRows(i,'G1')+'<p>G2　提升服务稳定性</p>'+groupRows(i,'G2'):'<p>尚未制定版本计划</p>')+
+ '<small>其他工作区</small>'+local[i].filter(n=>!bound[i][n]).map(n=>'<div class="line">maas-'+n+' · 部署优化　'+(published?b('bind'+n,'绑定版本…'):'')+'</div>').join('')+'</aside><div><h2>项目总览</h2>'+
+ (published?'<p>里程碑　部署自动化</p><p>v1.6.0　计划已归档 · 验收未开始</p><p>G1　提升部署效率</p><p class="note">将人工部署步骤减到 2 步以内。</p>':'<p>可直接在已关联仓库中开发。</p>')+
+ '<p>本机关联　'+(local[i].join('、')||'无')+'</p><div class="row">'+(member?b('link','关联本地代码仓',!local[i].length):!published?b('plan',draft?'继续归档草稿':'新建版本',true):'')+
+ (published?'<div style="width:100%"><h3>G1 关联任务 · 0 / '+chosen.length+' 已关闭</h3>'+chosen.map(n=>'<div class="line">maas-'+n+'　#32 部署优化　'+(local[i].includes(n)?b('issue-'+n,created[i][n]?'打开工作区':'开工',!created[i][n]):member?b('link-'+n,'关联本地仓库'):'')+'</div>').join('')+'</div>':'')+'</div></div></div>';return
+ }
+ view.innerHTML='<header><h2>项目墙</h2><div class="row">'+(!member?b('share','团队设置')+b('add','＋ 添加项目',!added):'<small>Builder 主机离线</small>')+'</div></header><p class="note">'+(registered||member?'神盾局组':'本机项目')+'</p>'+
+ (available?'<article><header><strong>MaaS 运维运营</strong><small>林安</small></header>'+
+ (shared&&(fail()===1||(member&&fail()===2))?'<p>暂时无法读取项目资料，请检查团队账号或稍后重试。</p>'+b('retry','重试')+(local[i].length?b('work','本机工作区'):''):
+ (published?'<h3>v1.6.0</h3><p>G1　提升部署效率<br>G2　提升服务稳定性</p><p class="note">计划已归档　·　任务 0 / '+chosen.length+'　·　验收未开始</p>':'<p>尚无正式版本</p>')+
+ '<div class="row">'+b('work','打开项目',true)+(member?b('link','关联本地代码仓'):!registered?b('share','登记项目'):'')+'</div>')+'</article>':'<p>'+(member?(shared?'团队墙已撤下该项目。'+b('work','通过原地址打开'):'团队还没有登记这个项目。'):'选择已有父目录，保留子仓的工作区和会话。')+'</p>')
+}
+document.addEventListener('click',ev=>{
+ const key=ev.target.dataset.act, i=actor()
+ if(!key)return
+ form.onchange=null
+ msg('')
+ if(key==='cancel'){d.close();render();return}
+ if(key==='add'){
+ if(added)return msg('该目录已添加，已保留原项目。')
+ modal('从文件夹导入存储库','<p>D: / projects / MaaS</p><p>创建多仓库项目？</p>'+pick(options,options)+'<small>仅添加到本机，可直接开发。此处仅演示多仓路径。</small>','创建多仓库项目',()=>{
+ if(picked().length<2)return invalid('演示多仓路径需至少选两个仓。单仓继续使用原添加入口。')
+ chosen=picked();local[0]=chosen;added=true;msg('已添加到本机。可以直接打开项目，或在团队设置中登记。')
+ });return
+ }
+ if(key==='share'){
+ if(!added)return msg('请先添加本机项目。')
+ if(registered){
+ modal('取消登记','<p>仅从神盾局组项目墙撤下，历史和代码保留。拿到原地址的 W3 用户仍可阅读。</p>','确认取消登记',()=>{
+ if(fail()===1||fail()===3)return invalid('未能确认取消登记，请稍后重试。')
+ registered=false;msg('已从团队项目墙撤下。')
+ });return
+ }
+ modal('团队设置 · 神盾局组','<h3>登记项目</h3><p>向本组共享「MaaS 运维运营」的项目资料，保留各代码仓原有访问权限。</p><p class="note">拿到项目地址的 W3 用户均可查看正式资料，只有创建人可以修改。业务代码留在原仓库。</p>','登记并共享',()=>{
+ if(fail()===3)return invalid('暂时无法连接项目服务。项目仍可在本机使用，请稍后重试。')
+ if(fail()===1)return invalid('W3 身份未确认，项目暂未共享。请稍后重试。')
+ registered=shared=true;msg('已共享。成员可以自行关联代码仓。')
+ });return
+ }
+ if(key==='link'||key.startsWith('link-')){
+ const target=key.startsWith('link-')?key.slice(5):null
+ const detected=fail()===4?[]:[i===1?'web':'server']
+ const found=chosen.filter(n=>[...detected,...downloaded[i],...local[i]].includes(n))
+ const missing=chosen.filter(n=>!found.includes(n))
+ modal('关联本地代码仓','<p>选择你要开发的仓库。已有仓库直接使用，只下载选中的缺失仓库。</p><small>已在本机找到</small>'+(found.length?pick(found,target?[...local[i],target]:local[i].length||cleared.has(i)?local[i]:found):'<p>未找到匹配的仓库</p>')+(missing.length?'<small>需要克隆到本机</small>'+pick(missing,target?[target]:[]):'')+'<p id="hint" class="note"></p>','确认关联',()=>{
+ if(!target&&!picked().length){
+ if(!local[i].length)return invalid('请选择要关联的仓库。')
+ local[i]=[];cleared.add(i);page='work';msg('已解除本机关联，代码和工作区已保留。');return
+ }
+ if(target&&!picked().includes(target))return invalid('请选择 maas-'+target+' 以继续此任务，或取消。')
+ const pull=picked().filter(n=>missing.includes(n))
+ if(pull.length && !$('path')){ $('hint').innerHTML='模拟原生克隆 · '+pull.join('、')+'<br><label>父目录 <input id="path" value="D:/work"></label>';form.querySelector('.primary').textContent='克隆并关联';return false }
+ if(pull.length&&!$('path').value.trim())return invalid('请选择本地目录。')
+ downloaded[i].push(...pull)
+ local[i]=picked();page='work';msg('本机已关联 '+local[i].join('、'))
+ if(target)requestAnimationFrame(()=>document.querySelector('[data-act="issue-'+target+'"]')?.focus())
+ });form.onchange=e=>{if(e.target.name==='repos'){$('hint').textContent='';form.querySelector('.primary').textContent=!target&&local[i].length&&!picked().length?'解除本机关联':'确认关联'}};return
+ }
+ if(key==='plan'){
+ modal('新建版本 · v1.6.0','<p>G1　提升部署效率<br>G2　提升服务稳定性</p><small>'+(shared?'归档后拿到项目地址的 W3 用户均可查看正式计划。':'计划将保存在本机，登记项目后可共享。')+'不影响业务代码。</small>','确认归档',()=>{if(shared&&(fail()===1||fail()===3)){draft=true;return invalid('暂时无法共享，草稿已保留。请在恢复后重新确认归档。')}draft=false;published=true;msg('计划已归档。')});return
+ }
+ if(key.startsWith('issue-')||key.startsWith('bind')){
+ const start=key.startsWith('issue-'), list=[key.slice(start?6:4)]
+ if(start&&created[i][list[0]])return msg('已定位到 maas-'+list[0]+' 的 #32 工作区（原生窗口省略）。')
+ modal(start?'maas-'+list[0]+' · #32 部署优化':'绑定版本','<p>MaaS 运维运营　/　v1.6.0</p>'+(start?'<p>G1　提升部署效率</p>':'<p><label>所属目标　<select id="goal"><option value="G1">G1 提升部署效率</option><option value="G2">G2 提升服务稳定性</option></select></label></p>')+'<label>工作区所在仓库　<select id="repo">'+list.map(n=>'<option>'+n+'</option>').join('')+'</select></label><p class="note">'+(start?'沿用原生创建器，预选 Issue 所属仓库并带入版本和目标。':'保留当前工作区及其会话。')+'</p>',start?'创建并绑定':'确认绑定',()=>{
+ const n=$('repo').value
+ const state=start?created:bound;if(state[i][n])return invalid('该仓的演示工作区已绑定，请返回查看。')
+ state[i][n]=start?'G1':$('goal').value;msg('已绑定到 v1.6.0 · '+state[i][n])
+ });return
+ }
+ if(key==='retry'&&fail()===2)return msg('资料仍不可读。可在评审区选择「正常」模拟恢复。')
+ if(key!=='retry')page=key
+ render()
+})
+$('theme').onclick=()=>document.documentElement.classList.toggle('dark')
+$('reset').onclick=()=>location.reload()
+$('sample').onclick=()=>{downloaded.forEach(a=>a.length=0);chosen=[...options];local=[chosen,[],[]];bound=[{},{},{}];created=[{},{},{}];cleared.clear();added=registered=shared=published=true;$('role').selectedIndex=1;page='wall';msg('样例已加载。可切换两位成员分别体验。');render()}
+$('role').onchange=$('error').onchange=()=>{page='wall';msg('');render()}
+render()
+</script></html>

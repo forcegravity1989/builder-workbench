@@ -34,6 +34,8 @@ import { useTeamMemberAvatars } from './use-team-member-avatars'
 import { ProjectWallTeamSettings } from './ProjectWallTeamSettings'
 import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
+import { sharedProjectId } from '../../../shared/workbench/team-project'
+import { SharedProjectCard } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
 import { refreshProjectWall, useWallRefresh } from './wall-refresh'
@@ -60,9 +62,61 @@ export function ProjectWallPage() {
   const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null)
   const discard = useRef<(() => void) | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
-  const hasProjects = repos.some(isWallRowVisible)
+  const address = sharedProjectId(query.trim())
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
   const sections = useWallProjects({ location, type }, teams)
+  const shared = new Map<
+    string,
+    { id: string; name: string; section: string; anchor?: (typeof repos)[number] }
+  >()
+  const [byProject, setByProject] = useState<Record<string, string[]>>({})
+  const updateLinks = useCallback((key: string, ids: string[]) => {
+    setByProject((previous) => {
+      if (JSON.stringify(previous[key] ?? []) === JSON.stringify(ids)) {
+        return previous
+      }
+      return { ...previous, [key]: ids }
+    })
+  }, [])
+  const localAnchors = new Set<string>()
+  for (const team of teams ?? []) {
+    for (const item of team.directory?.projects ?? []) {
+      const id = sharedProjectId(item.repo_id)
+      if (!id) {
+        continue
+      }
+      const localId = localStorage.getItem(`bw.project.local.${id}`)
+      const anchor = repos.find(
+        (repo) =>
+          repo.id === localId &&
+          repo.kind === 'folder' &&
+          getRepoExecutionHostId(repo) === 'local' &&
+          !repo.projectGroupId
+      )
+      shared.set(`${team.binding.groupId}:${id}`, {
+        id,
+        name: item.name ?? '团队项目',
+        section: team.binding.groupId,
+        anchor
+      })
+      if (anchor && type !== 'personal' && location === 'all') {
+        localAnchors.add(anchor.id)
+      }
+    }
+  }
+  const hasProjects = repos.some(isWallRowVisible) || shared.size > 0 || Boolean(address)
+  const sharedRows =
+    type === 'personal' || location === 'local' || address ? [] : [...shared.values()]
+  const visibleShared = sharedRows.filter((row) =>
+    row.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+  )
+  if (location === 'all' && !query) {
+    for (const row of visibleShared) {
+      for (const linked of byProject[`${row.section}:${row.id}`] ?? []) {
+        localAnchors.add(linked)
+      }
+    }
+  }
   const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
   const statuses = useAppStore(
     useShallow((state) => {
@@ -102,27 +156,36 @@ export function ProjectWallPage() {
   const cardReadFailed =
     charters.failed || Object.values(readStatuses).some((status) => status.failed)
   const readingsRefreshing = Object.values(readStatuses).some((status) => status.refreshing)
-  const cards: WallCardView[] = projects.map((project) => {
-    const charter = charters.values[project.key] ?? null
-    const owner = charter?.owner?.trim()
-    return {
-      project,
-      primaryRepo: project.rows[0],
-      charter,
-      ownerAvatar: owner ? avatarByName.get(owner) : undefined,
-      displayName: project.group?.name || charter?.name?.trim() || project.name,
-      readings: { kind: 'loading' },
-      hostTags: project.hostIds.map((hostId) => {
-        const fact = buildWallHostFact(hostId, environments, statuses, sshLabels)
-        return {
-          ...fact,
-          hostId,
-          isLocal: hostId === 'local',
-          avatar: hostId === 'local' ? localAvatar : avatarByName.get(fact.label)
-        }
-      })
-    }
-  })
+  const cards: WallCardView[] = projects
+    .filter(
+      (project) =>
+        location === 'local' ||
+        project.group ||
+        project.rows.length !== 1 ||
+        getRepoExecutionHostId(project.rows[0]) !== 'local' ||
+        !localAnchors.has(project.rows[0].id)
+    )
+    .map((project) => {
+      const charter = charters.values[project.key] ?? null
+      const owner = charter?.owner?.trim()
+      return {
+        project,
+        primaryRepo: project.rows[0],
+        charter,
+        ownerAvatar: owner ? avatarByName.get(owner) : undefined,
+        displayName: project.group?.name || charter?.name?.trim() || project.name,
+        readings: { kind: 'loading' },
+        hostTags: project.hostIds.map((hostId) => {
+          const fact = buildWallHostFact(hostId, environments, statuses, sshLabels)
+          return {
+            ...fact,
+            hostId,
+            isLocal: hostId === 'local',
+            avatar: hostId === 'local' ? localAvatar : avatarByName.get(fact.label)
+          }
+        })
+      }
+    })
   const selectedCard = cards.find((card) => card.project.key === selected)
   const leave = (action: () => void) => {
     if (busy) {
@@ -207,7 +270,10 @@ export function ProjectWallPage() {
         <main className="wb-wall">
           <header className="page-head">
             <div>
-              <h1>项目墙 {teams && <small>{cards.length} 个项目</small>}</h1>
+              <h1>
+                项目墙{' '}
+                {teams && <small>{address ? 1 : cards.length + sharedRows.length} 个项目</small>}
+              </h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
               <WorkbenchWallGuide enabled={!selectedCard && !teamSettingsOpen && !leaveAction} />
@@ -233,92 +299,103 @@ export function ProjectWallPage() {
               />
             </div>
           </header>
-          {hasProjects && (
-            <div className="wallbar">
-              <Input
-                aria-label="搜索项目"
-                placeholder="搜索项目"
-                data-contextual-tour-target={
-                  filtered.length || !hasFilters ? 'workbench-wall-start' : undefined
-                }
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <div role="group" aria-label="项目来源">
-                {[
-                  ['all', '全部'],
-                  ['local', '本机'],
-                  ['remote', '远程']
-                ].map(([value, label]) => (
-                  <Button
-                    key={value}
-                    size="xs"
-                    variant={location === value ? 'secondary' : 'ghost'}
-                    aria-pressed={location === value}
-                    onClick={() => leave(() => setLocation(value))}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-              <div role="group" aria-label="项目类型">
-                {[
-                  ['all', '全部类型'],
-                  ['team', '团队'],
-                  ['personal', '个人']
-                ].map(([value, label]) => (
-                  <Button
-                    key={value}
-                    size="xs"
-                    variant={type === value ? 'secondary' : 'ghost'}
-                    aria-pressed={type === value}
-                    onClick={() => leave(() => setType(value))}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-              <div className="wall-display-modes" role="group" aria-label="卡片显示模式">
-                <WorkbenchIconButton
-                  label="紧凑模式"
-                  icon={List}
-                  aria-pressed={cardMode === 'compact'}
-                  onClick={() => setCardMode('compact')}
-                />
-                <WorkbenchIconButton
-                  label="详情模式"
-                  icon={PanelsTopLeft}
-                  aria-pressed={cardMode === 'detail'}
-                  onClick={() => setCardMode('detail')}
-                />
-              </div>
-              {teams?.some(({ failed }) => failed) && <span role="status">部分团队目录未更新</span>}
-              <span
-                title={
-                  partialRefresh
-                    ? '部分主机未连接，保留上次读取结果；恢复连接后可刷新'
-                    : cardReadFailed
-                      ? '部分名片读取失败，保留已读结果，可点刷新重试'
-                      : '刷新会重读已登记主机的项目、工作区及墙卡信息，不会更新代码仓'
-                }
-              >
-                {refreshing
-                  ? '刷新中…'
-                  : partialRefresh
-                    ? '部分主机未更新'
-                    : cardReadFailed
-                      ? '部分墙卡信息未更新'
-                      : updatedAt && (charters.refreshing || readingsRefreshing)
-                        ? '读取墙卡信息…'
-                        : updatedAt
-                          ? `目录刷新于 ${updatedAt}`
-                          : ''}
-              </span>
+
+          <div className="wallbar">
+            <Input
+              aria-label="搜索项目"
+              placeholder="搜索项目或粘贴项目地址"
+              data-contextual-tour-target={
+                filtered.length || !hasFilters ? 'workbench-wall-start' : undefined
+              }
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <div role="group" aria-label="项目来源">
+              {[
+                ['all', '全部'],
+                ['local', '本机'],
+                ['remote', '远程']
+              ].map(([value, label]) => (
+                <Button
+                  key={value}
+                  size="xs"
+                  variant={location === value ? 'secondary' : 'ghost'}
+                  aria-pressed={location === value}
+                  onClick={() => leave(() => setLocation(value))}
+                >
+                  {label}
+                </Button>
+              ))}
             </div>
-          )}
-          {!hasProjects ? (
+            <div role="group" aria-label="项目类型">
+              {[
+                ['all', '全部类型'],
+                ['team', '团队'],
+                ['personal', '个人']
+              ].map(([value, label]) => (
+                <Button
+                  key={value}
+                  size="xs"
+                  variant={type === value ? 'secondary' : 'ghost'}
+                  aria-pressed={type === value}
+                  onClick={() => leave(() => setType(value))}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <div className="wall-display-modes" role="group" aria-label="卡片显示模式">
+              <WorkbenchIconButton
+                label="紧凑模式"
+                icon={List}
+                aria-pressed={cardMode === 'compact'}
+                onClick={() => setCardMode('compact')}
+              />
+              <WorkbenchIconButton
+                label="详情模式"
+                icon={PanelsTopLeft}
+                aria-pressed={cardMode === 'detail'}
+                onClick={() => setCardMode('detail')}
+              />
+            </div>
+            {teams?.some(({ failed }) => failed) && <span role="status">部分团队目录未更新</span>}
+            <span
+              title={
+                partialRefresh
+                  ? '部分主机未连接，保留上次读取结果；恢复连接后可刷新'
+                  : cardReadFailed
+                    ? '部分名片读取失败，保留已读结果，可点刷新重试'
+                    : '刷新会重读已登记主机的项目、工作区及墙卡信息，不会更新代码仓'
+              }
+            >
+              {refreshing
+                ? '刷新中…'
+                : partialRefresh
+                  ? '部分主机未更新'
+                  : cardReadFailed
+                    ? '部分墙卡信息未更新'
+                    : updatedAt && (charters.refreshing || readingsRefreshing)
+                      ? '读取墙卡信息…'
+                      : updatedAt
+                        ? `目录刷新于 ${updatedAt}`
+                        : ''}
+            </span>
+          </div>
+
+          {address ? (
+            <div className="wall-grid">
+              <SharedProjectCard
+                key={address}
+                id={address}
+                name="团队项目"
+                mode={cardMode}
+                refresh={refresh.allRevision}
+              />
+            </div>
+          ) : !hasProjects ? (
             <div className="empty-center">
               <h2>从一个项目开始</h2>
+
               <p>打开已有文件夹、克隆代码仓，或新建项目。</p>
               <Button onClick={openAddProject} data-contextual-tour-target="workbench-wall-start">
                 添加项目
@@ -328,7 +405,7 @@ export function ProjectWallPage() {
             <div className="empty-center" role="status">
               正在读取团队项目…
             </div>
-          ) : !filtered.length ? (
+          ) : !filtered.length && !visibleShared.length ? (
             <div className="empty-center">
               <p>{hasFilters ? '没有匹配的项目' : '暂未读到项目，请刷新项目墙'}</p>
               {hasFilters && (
@@ -351,14 +428,28 @@ export function ProjectWallPage() {
           ) : (
             sections.map(({ id, label, projects: sectionProjects }) => {
               const keys = new Set(sectionProjects.map((project) => project.key))
+              const published = visibleShared.filter((row) => row.section === id)
               const items = filtered.filter((card) => keys.has(card.project.key))
               return (
-                items.length > 0 && (
+                items.length + published.length > 0 && (
                   <section className="wall-group" key={id}>
                     <h2>
-                      {label} <small>{items.length}</small>
+                      {label} <small>{items.length + published.length}</small>
                     </h2>
                     <div className="wall-grid">
+                      {published.map((row) => (
+                        <SharedProjectCard
+                          key={row.id}
+                          id={row.id}
+                          name={row.name}
+                          linkKey={`${id}:${row.id}`}
+                          updateLinks={updateLinks}
+                          mode={cardMode}
+                          anchor={row.anchor}
+                          menu={row.anchor ? native.repoMenu(row.anchor) : null}
+                          refresh={refresh.allRevision}
+                        />
+                      ))}
                       {items.map((card) => (
                         <LiveProjectWallCard
                           key={card.project.key}

@@ -30,10 +30,12 @@ export type ViewState =
 
 export function ReadonlyMaterialSections({
   state,
-  scope
+  scope,
+  sharedProject = false
 }: {
   state: ViewState
   scope: CycleScope | null
+  sharedProject?: boolean
 }): React.JSX.Element {
   const plan =
     state.kind === 'plan' ? state.document : state.kind === 'acceptance' ? state.plan : null
@@ -165,19 +167,21 @@ export function ReadonlyMaterialSections({
               <p className="vc-readonly-meta">纪要未记录</p>
             </section>
           )}
-          <section className="vc-readonly-section">
-            <h3>归档 PR</h3>
-            {state.document.workflow?.archivePr ? (
-              <p className="vc-readonly-meta">
-                {state.document.workflow.archivePr.provider} ·{' '}
-                {state.document.workflow.archivePr.repository} #
-                {state.document.workflow.archivePr.number}
-                （合入状态以材料归档事实为准，此处不重复探测）
-              </p>
-            ) : (
-              <p className="vc-readonly-meta">未记录归档 PR</p>
-            )}
-          </section>
+          {!sharedProject && (
+            <section className="vc-readonly-section">
+              <h3>归档 PR</h3>
+              {state.document.workflow?.archivePr ? (
+                <p className="vc-readonly-meta">
+                  {state.document.workflow.archivePr.provider} ·{' '}
+                  {state.document.workflow.archivePr.repository} #
+                  {state.document.workflow.archivePr.number}
+                  （合入状态以材料归档事实为准，此处不重复探测）
+                </p>
+              ) : (
+                <p className="vc-readonly-meta">未记录归档 PR</p>
+              )}
+            </section>
+          )}
         </>
       ) : null}
       {state.kind === 'acceptance' ? (
@@ -298,18 +302,20 @@ export function ReadonlyMaterialSections({
               <p className="vc-readonly-meta">纪要未记录</p>
             )}
           </section>
-          <section className="vc-readonly-section">
-            <h3>归档 PR</h3>
-            {state.document.workflow?.archivePr ? (
-              <p className="vc-readonly-meta">
-                {state.document.workflow.archivePr.provider} ·{' '}
-                {state.document.workflow.archivePr.repository} #
-                {state.document.workflow.archivePr.number}
-              </p>
-            ) : (
-              <p className="vc-readonly-meta">未记录归档 PR</p>
-            )}
-          </section>
+          {!sharedProject && (
+            <section className="vc-readonly-section">
+              <h3>归档 PR</h3>
+              {state.document.workflow?.archivePr ? (
+                <p className="vc-readonly-meta">
+                  {state.document.workflow.archivePr.provider} ·{' '}
+                  {state.document.workflow.archivePr.repository} #
+                  {state.document.workflow.archivePr.number}
+                </p>
+              ) : (
+                <p className="vc-readonly-meta">未记录归档 PR</p>
+              )}
+            </section>
+          )}
         </>
       ) : null}
     </>

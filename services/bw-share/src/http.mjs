@@ -1,3 +1,5 @@
+import { createBodyBudget, readJsonBody } from './request-body.mjs'
+import { createProjectStore } from './project-store.mjs'
 import { serveUsageDashboard } from './usage-dashboard.mjs'
 import { storeUsageBatch } from './usage-batches.mjs'
 import { isShareError, ShareError } from './errors.mjs'
@@ -7,13 +9,6 @@ import { isValidShareId } from './store.mjs'
 import { tokenMatches, tokenMatchesHash } from './tokens.mjs'
 
 const RATE_WINDOW_MS = 60_000
-/**
- * A decodable body can be larger than the HTML it carries: JSON escaping turns one byte into six
- * (`<`). The cap below bounds what the client may send; the authoritative size check runs on
- * the decoded payload.
- */
-const BODY_LIMIT_FACTOR = 6
-const JSON_OVERHEAD_BYTES = 1024 * 1024
 /** Bodies held in memory at once across all requests, sized for one 200 MiB upload plus a second smaller one. */
 const MAX_IN_FLIGHT_BODY_BYTES = 512 * 1024 * 1024
 const RATE_MAP_LIMIT = 10_000
@@ -68,6 +63,8 @@ export function createRequestHandler({
   const allowWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const allowUsageWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const bodyBudget = createBodyBudget(MAX_IN_FLIGHT_BODY_BYTES)
+  const projects =
+    config.projectDir && config.sso?.enabled ? createProjectStore(config.projectDir) : null
   const sso = createSsoRuntime({ sso: config.sso ?? { enabled: false }, log, now })
 
   return function handle(req, res) {
@@ -122,6 +119,65 @@ export function createRequestHandler({
           writeHeaders,
           methodNotAllowed
         })
+        return
+      }
+
+      if (pathname.startsWith('/api/projects/')) {
+        route = '/api/projects/:id'
+        if (!projects) {
+          throw new ShareError(404, 'not_found', 'Project service disabled.')
+        }
+        const user = sso.readSession(request)
+        if (!user?.sub || !user.username) {
+          throw new ShareError(401, 'login_required', 'Sign in with W3.')
+        }
+        // The account supplied by the desktop is only a mismatch guard. Authorization uses signed sub.
+        if (request.headers['x-monica-account'] !== user.username) {
+          throw new ShareError(401, 'account_changed', 'Sign in again with the current W3 account.')
+        }
+        const id = pathname.slice('/api/projects/'.length)
+        if (method === 'GET') {
+          const result =
+            id === 'mine'
+              ? await projects.owned(user.sub)
+              : await projects.read(
+                  id,
+                  user.sub,
+                  url.searchParams.get('revision'),
+                  url.searchParams.get('known')
+                )
+          sendJson(
+            response,
+            200,
+            { ...result, validUntil: Math.min(user.expiresAt, now() + 300000) },
+            method
+          )
+          return
+        }
+        if (method !== 'PUT' && method !== 'POST') {
+          throw methodNotAllowed('GET, PUT, POST')
+        }
+        if (!allowWrite(clientIp(request, config))) {
+          throw new ShareError(429, 'rate_limited', 'Retry in a minute.')
+        }
+        const origin = request.headers.origin
+        if (
+          (origin && origin !== new URL(config.publicBaseUrl).origin) ||
+          headerValue(request.headers['content-type']).split(';')[0].trim().toLowerCase() !==
+            'application/json'
+        ) {
+          throw new ShareError(403, 'invalid_request', 'Expected a same-origin JSON request.')
+        }
+        const body = await readJsonBody(request, 2 * 1024 * 1024, bodyBudget)
+        const current = sso.readSession(request)
+        if (current?.sub !== user.sub) {
+          throw new ShareError(401, 'login_required', 'Sign in with W3.')
+        }
+        const result =
+          method === 'PUT'
+            ? await projects.prepare(id, user.sub, body)
+            : await projects.publish(id, user.sub, body)
+        sendJson(response, 200, result, method)
         return
       }
 
@@ -470,96 +526,6 @@ function readAnnotationBody(request, bodyBudget) {
     throw new ShareError(415, 'unsupported_media_type', 'Use content-type: application/json.')
   }
   return readJsonBody(request, ANNOTATION_BODY_LIMIT_BYTES, bodyBudget)
-}
-
-/**
- * @param {import('node:http').IncomingMessage} req
- * @param {number} maxBytes
- * @param {ReturnType<typeof createBodyBudget>} budget
- * @returns {Promise<unknown>}
- */
-function readJsonBody(req, maxBytes, budget) {
-  const limit = maxBytes * BODY_LIMIT_FACTOR + JSON_OVERHEAD_BYTES
-  const declared = Number(req.headers['content-length'])
-  if (Number.isFinite(declared) && declared > limit) {
-    req.resume()
-    return Promise.reject(tooLarge())
-  }
-  return new Promise((resolve, reject) => {
-    /** @type {Buffer[]} */
-    const chunks = []
-    let size = 0
-    let held = 0
-    let settled = false
-    const settle = (error, value) => {
-      if (settled) {
-        return
-      }
-      settled = true
-      budget.release(held)
-      if (error) {
-        reject(error)
-      } else {
-        resolve(value)
-      }
-    }
-    req.on('data', (chunk) => {
-      if (settled) {
-        return
-      }
-      size += chunk.length
-      if (size > limit) {
-        settle(tooLarge())
-        return
-      }
-      if (!budget.reserve(chunk.length)) {
-        settle(new ShareError(503, 'busy', 'Too many uploads in flight; retry shortly.'))
-        return
-      }
-      held += chunk.length
-      chunks.push(chunk)
-    })
-    req.on('end', () => {
-      if (settled) {
-        return
-      }
-      let body
-      try {
-        body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-      } catch {
-        settle(new ShareError(400, 'bad_request', 'Request body must be valid JSON.'))
-        return
-      }
-      settle(null, body)
-    })
-    req.on('error', (error) => settle(error))
-  })
-}
-
-/** @returns {ShareError} */
-function tooLarge() {
-  return new ShareError(413, 'too_large', 'Request body is too large.')
-}
-
-/**
- * @param {number} limit
- */
-function createBodyBudget(limit) {
-  let inflight = 0
-  return {
-    /** @param {number} bytes */
-    reserve(bytes) {
-      if (inflight + bytes > limit) {
-        return false
-      }
-      inflight += bytes
-      return true
-    },
-    /** @param {number} bytes */
-    release(bytes) {
-      inflight = Math.max(0, inflight - bytes)
-    }
-  }
 }
 
 /**

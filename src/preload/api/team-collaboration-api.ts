@@ -5,7 +5,10 @@ import type {
   TeamGroupSpaceResolveResult
 } from '../../shared/team-group-discovery'
 
+import type { ProjectServiceRequest, PublishedProject } from '../../shared/workbench/team-project'
+
 export type TeamCollaborationApi = {
+  project: (input: ProjectServiceRequest) => Promise<PublishedProject>
   sendReview: (args: DirectReviewDelivery) => Promise<{ accepted: boolean; error?: string }>
   resolveMemberName: (memberId: string) => Promise<string | undefined>
   readDirectory: (args: {

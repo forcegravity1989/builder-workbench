@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { sharedProjectId, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
 import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-pairing-link-state'
@@ -115,6 +117,9 @@ export function TeamSettingsFooter({
 type TeamSettingsProjectsSectionProps = {
   projects: TeamDirectory['projects']
   availableProjects: Repo[]
+  manifests?: Map<string, ProjectManifest>
+  currentMemberId?: string | null
+  onUnregister?: (project: TeamDirectory['projects'][number]) => void
   selectedProjectIds: string[]
   projectRegisterOpen: boolean
   busy: boolean
@@ -130,6 +135,9 @@ type TeamSettingsProjectsSectionProps = {
 export function TeamSettingsProjectsSection({
   projects,
   availableProjects,
+  manifests,
+  currentMemberId,
+  onUnregister,
   selectedProjectIds,
   projectRegisterOpen,
   busy,
@@ -141,6 +149,7 @@ export function TeamSettingsProjectsSection({
   onToggleProject,
   onRegisterProjects
 }: TeamSettingsProjectsSectionProps): React.JSX.Element {
+  const [removing, setRemoving] = useState<string | null>(null)
   return (
     <section className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -196,6 +205,11 @@ export function TeamSettingsProjectsSection({
           disabled={busy}
         >
           <legend className="px-1 text-sm">选择本机项目</legend>
+          {selectedProjectIds.some((id) => manifests?.has(id)) && (
+            <p className="text-xs text-muted-foreground">
+              拿到项目地址的 W3 用户均可查看正式资料，只有创建人可以修改。不会授予代码仓访问权限。
+            </p>
+          )}
           {availableProjects.length === 0 && (
             <p className="text-sm text-muted-foreground">没有可登记的本机 Git 项目。</p>
           )}
@@ -207,6 +221,11 @@ export function TeamSettingsProjectsSection({
                 onCheckedChange={(checked) => onToggleProject(repo.id, Boolean(checked))}
               />
               <span className="truncate">{repo.displayName}</span>
+              {manifests?.has(repo.id) && (
+                <small className="text-muted-foreground">
+                  {manifests.get(repo.id)?.repositories.join('、')}
+                </small>
+              )}
             </label>
           ))}
         </fieldset>
@@ -232,7 +251,46 @@ export function TeamSettingsProjectsSection({
                       {project.name ?? project.repo_id}
                     </div>
                     <div className="mt-0.5 break-all text-xs text-muted-foreground">
-                      {project.repository ?? project.repo_id}
+                      {sharedProjectId(project.repo_id)
+                        ? '多仓项目'
+                        : (project.repository ?? project.repo_id)}
+                      {sharedProjectId(project.repo_id) &&
+                        currentMemberId &&
+                        project.source?.member_id === currentMemberId &&
+                        onUnregister &&
+                        (removing === project.repo_id ? (
+                          <div>
+                            只撤下团队墙入口，原地址和历史保留。
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={!canRegister}
+                              onClick={() => setRemoving(null)}
+                            >
+                              返回
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={!canRegister}
+                              onClick={() => {
+                                setRemoving(null)
+                                onUnregister(project)
+                              }}
+                            >
+                              确认取消登记
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={!canRegister}
+                            onClick={() => setRemoving(project.repo_id)}
+                          >
+                            取消登记
+                          </Button>
+                        ))}
                     </div>
                   </td>
                 </tr>

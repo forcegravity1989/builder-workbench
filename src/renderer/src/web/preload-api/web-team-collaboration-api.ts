@@ -3,6 +3,9 @@ import type { PreloadApi } from '../../../../preload/api-types'
 export function createWebTeamCollaborationApi(): Partial<PreloadApi> {
   return {
     teamCollaboration: {
+      project: async () => {
+        throw new Error('请在已登录 W3 的 Monica 桌面端打开项目。')
+      },
       sendReview: async () => {
         throw new Error('向已保存主机直接发送评审需要 Monica 桌面端。')
       },
