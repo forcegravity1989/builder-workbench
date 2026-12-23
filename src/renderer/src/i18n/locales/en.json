@@ -423,7 +423,12 @@
       "certificateVerificationFailed": "Orca couldn't verify the certificate for {{value0}}.",
       "retry": "Retry",
       "openExternally": "Open Externally",
+      "trustCertificate": "Trust this certificate",
       "proceedUnsafe": "Proceed Anyway (Unsafe)",
+      "certificateHost": "Domain / Subject",
+      "certificateIssuer": "Issuer",
+      "certificateValidity": "Valid period",
+      "certificateFingerprint": "SHA-256 fingerprint",
       "connecting": "Connecting…",
       "certificateChallengeExpired": "This certificate approval expired. Retry the page to request a new one.",
       "certificateChallengeChanged": "The certificate request changed. Retry the page and review the new warning.",
@@ -1423,6 +1428,32 @@
           "clipboard": "clipboard",
           "localNetwork": "local network",
           "apps": "apps"
+        }
+      },
+      "trustedCertificates": {
+        "title": "Trusted certificates",
+        "description": "Manage site certificates and custom CA certificates explicitly trusted by the built-in browser. Revoking a certificate immediately restores TLS interception.",
+        "importButton": "Import certificate",
+        "revokeButton": "Revoke",
+        "empty": "No trusted certificates yet. Trust a certificate from the security warning page or import a .crt, .cer, or .pem file.",
+        "kindCa": "CA certificate",
+        "kindSite": "Site certificate",
+        "sourceImported": "Imported",
+        "sourceInterstitial": "Trusted from warning",
+        "subjectAndIssuer": "Subject: {{subject}} · Issuer: {{issuer}}",
+        "fingerprint": "SHA-256: {{fingerprint}}",
+        "validity": "Valid: {{from}} ~ {{to}}",
+        "importAdded": "Imported {{count}} certificate(s).",
+        "importDuplicate": "The selected certificate is already trusted.",
+        "importInvalid": "Could not parse any valid X.509 certificate from the selected file (.crt / .cer / .pem).",
+        "importFailed": "Could not read the selected certificate file.",
+        "search": {
+          "certificate": "certificate",
+          "ca": "ca",
+          "tls": "tls",
+          "ssl": "ssl",
+          "https": "https",
+          "security": "security"
         }
       },
       "profileScope": {

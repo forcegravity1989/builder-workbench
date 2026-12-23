@@ -56,4 +56,18 @@ export class BrowserSessionCertificateDecisions {
   forget(session: Session): void {
     this.acceptedBySession.delete(session)
   }
+
+  forgetByFingerprint(fingerprintSha256: string): void {
+    const normalized = fingerprintSha256.toLowerCase()
+    for (const [session, accepted] of this.acceptedBySession.entries()) {
+      for (const [endpoint, grant] of accepted.entries()) {
+        if (grant.leafCertificateSha256.toLowerCase() === normalized) {
+          accepted.delete(endpoint)
+        }
+      }
+      if (accepted.size === 0) {
+        this.acceptedBySession.delete(session)
+      }
+    }
+  }
 }
