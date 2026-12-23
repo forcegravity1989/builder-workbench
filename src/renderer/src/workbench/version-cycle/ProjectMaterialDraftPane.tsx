@@ -1,3 +1,4 @@
+import { projectFileRevision } from '../shared-project-data'
 import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -50,11 +51,22 @@ export function ProjectMaterialDraftPane({ workspace }: { workspace: CycleWorksp
         return { kind: 'plan', document, sourceCommit: result.head, committedAt: '' }
       }
       const document = AcceptanceMaterialSchema.parse(raw)
-      const plan = PlanningMaterialSchema.parse(
-        JSON.parse(result.files[`.bw/planning/${version}/data.json`])
-      )
-      if (document.version !== version || document.cycleId !== plan.cycleId) {
-        throw new Error('请回到项目核对验收所用的计划。')
+      const planRaw = result.files[`.bw/planning/${version}/data.json`]
+      const plan = PlanningMaterialSchema.parse(JSON.parse(planRaw))
+      const ref = document.planRef
+      if (
+        document.version !== version ||
+        ref.kind !== 'committed' ||
+        plan.version !== version ||
+        ref.version !== version ||
+        ref.cycleId !== plan.cycleId ||
+        document.cycleId !== plan.cycleId ||
+        ref.revision !== (await projectFileRevision(planRaw))
+      ) {
+        return {
+          kind: 'missing',
+          message: '工作稿引用的计划与当前归档不同，请返回项目核对后继续验收。'
+        }
       }
       for (const row of document.results) {
         delete row.decision

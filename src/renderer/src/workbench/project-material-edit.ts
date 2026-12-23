@@ -24,7 +24,7 @@ import {
   MaterialVersion
 } from '../../../shared/workbench/version-material'
 import { loadSharedProjectIssues } from './shared-project-issues'
-import type { Loaded } from './shared-project-data'
+import { projectFileRevision, type Loaded } from './shared-project-data'
 
 export type EditTarget = {
   workflow: ProjectMaterialWorkflow
@@ -44,10 +44,6 @@ export type Editing = {
   path: string
   content: Content
   version?: string
-}
-async function digest(raw: string) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
-  return `sha256:${Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('')}`
 }
 
 export async function prepareEdit(
@@ -156,7 +152,7 @@ export async function prepareEdit(
     throw new Error('请先归档计划。')
   }
   const path = `.bw/planning/${version}/data.json`
-  const revision = await digest(data.files[path])
+  const revision = await projectFileRevision(data.files[path])
   const sourceCommit = data.project.fileRevisions?.[path]?.revision ?? data.revision
   const existing = raw ? AcceptanceMaterialSchema.parse(JSON.parse(raw)) : undefined
 
@@ -207,7 +203,7 @@ export async function serializeEdit(edit: Editing, id: string, archive: boolean)
   const document = structuredClone(content.value)
   if (archive) {
     document.taskSnapshot = await loadSharedProjectIssues(id, document.version)
-    const revision = await digest(JSON.stringify(document))
+    const revision = await projectFileRevision(JSON.stringify(document))
     for (const row of document.results) {
       if (row.decision && !row.decision.recordedAt) {
         row.decision.recordedAt = new Date().toISOString()

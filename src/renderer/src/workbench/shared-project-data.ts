@@ -12,6 +12,11 @@ import {
 } from '../../../shared/workbench/project-milestones'
 import { compareMaterialVersions } from '../../../shared/workbench/version-catalog'
 
+export async function projectFileRevision(raw: string) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
+  return `sha256:${Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('')}`
+}
+
 export function localRecord(
   anchorId: string,
   manifest: ProjectManifest,
@@ -80,10 +85,7 @@ export async function acceptanceView(data: Loaded, version: string): Promise<Vie
   ) {
     throw new Error('无法读取验收时的计划。')
   }
-  const fingerprint = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
-  const revision = `sha256:${Array.from(new Uint8Array(fingerprint), (n) =>
-    n.toString(16).padStart(2, '0')
-  ).join('')}`
+  const revision = await projectFileRevision(raw)
   const plan = PlanningMaterialSchema.parse(JSON.parse(raw))
   if (revision !== ref.revision || plan.cycleId !== ref.cycleId || plan.version !== version) {
     throw new Error('验收与原计划不一致。')
