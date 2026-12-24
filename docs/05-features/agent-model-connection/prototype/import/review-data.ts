@@ -27,6 +27,7 @@ export const scenarios = {
   storage: '保存失败后重试'
 }
 export type Scenario = keyof typeof scenarios
+export const isScenario = (value: string): value is Scenario => value in scenarios
 type ReadState = 'reading' | 'failed' | 'ready'
 type Candidate = {
   id: string
@@ -123,7 +124,8 @@ const rows: Candidate[] = [
   }
 ]
 
-const sources = Object.keys(sourceDetails) as Source[]
+const isSource = (value: string): value is Source => value in sourceDetails
+const sources = Object.keys(sourceDetails).filter(isSource)
 const builtInPresets = [
   { id: 'b251449c-0923-4ff4-89d4-6c0913cd47a0', name: 'AI PDU Coding' },
   { id: '73a9fd5f-3b41-424b-bf78-b35b3df3f57d', name: 'GTS 专业智能体' }
@@ -135,7 +137,9 @@ let scanRun = 0
 let scenario: Scenario = 'normal'
 let stale = false
 let failedSave = false
-let reads = Object.fromEntries(sources.map((id) => [id, 'reading'])) as Record<Source, ReadState>
+const readingReads = (): Record<Source, ReadState> =>
+  Object.fromEntries(sources.map((id) => [id, 'reading'] as const))
+let reads = readingReads()
 
 function makeProvider(data: ProviderSave): ProviderSummary {
   const { key, expectedRevision: _, ...provider } = data
@@ -191,7 +195,7 @@ export function resetReview(next: Scenario) {
   scenario = next
   stale = false
   failedSave = false
-  reads = Object.fromEntries(sources.map((id) => [id, 'reading'])) as Record<Source, ReadState>
+  reads = readingReads()
   keys.clear()
   providers = []
   providers = [
@@ -249,7 +253,7 @@ export function previewRows(source: Source): PreviewCandidate[] {
       return Array.from({ length: keyCount || 1 }, (_, index): PreviewCandidate => {
         const id = keyCount > 1 ? `${sourceId}:${index}` : sourceId
         const sourceKey = keyCount ? candidateKey(id) : null
-        const matchingTargets = providers.flatMap((provider) => {
+        const matchingProviders = providers.flatMap((provider) => {
           if (provider.builtIn) {
             return []
           }
@@ -264,7 +268,7 @@ export function previewRows(source: Source): PreviewCandidate[] {
           baseUrl,
           models: changedBeforeSave ? ['code-next', 'code-review'] : models,
           keyHint: sourceKey ? maskProviderKey(sourceKey) : null,
-          matchingTargets,
+          matchingProviders,
           revision: changedBeforeSave ? 2 : 1
         }
       })
@@ -371,11 +375,11 @@ export function installReviewHost(installedAgents: TuiAgent[] = []) {
       return ok({
         token,
         path: sourceDetails[source].path,
-        rows: rows.map(({ id, protocol, baseUrl, models, keyHint, matchingTargets }) => ({
+        rows: rows.map(({ id, protocol, baseUrl, models, keyHint, matchingProviders }) => ({
           id,
           endpoints: [{ protocol, baseUrl, models }],
           keyHint,
-          matchingTargets
+          matchingProviders
         }))
       })
     },

@@ -1,8 +1,8 @@
-import { useTranslation } from 'react-i18next'
+import { useIntlLocale } from '@/i18n/use-translate'
 
+/** Bilingual copy for the import dialogs, like the rest of this overlay module: no catalog keys. */
 export function useProviderImportCopy() {
-  const { i18n, t } = useTranslation()
-  const locale = i18n.resolvedLanguage ?? i18n.language
+  const locale = useIntlLocale()
   const zh = locale.startsWith('zh')
   return {
     lang: zh ? 'zh' : 'en',
@@ -20,10 +20,10 @@ export function useProviderImportCopy() {
     taken: zh ? '本批已选' : 'Selected in this batch',
     models: zh ? '模型' : 'Models',
     key: zh ? 'API 密钥' : 'API key',
-    skip: t('components.onboarding.skipConfirmation.skip', { defaultValue: 'Skip' }),
-    copy: t('browser.import.actionShort', { defaultValue: 'Import' }),
-    keep: t('bots.items.cancel.keep', { defaultValue: 'Keep' }),
-    replace: t('auto.components.settings.AccountsPane.f38b9cc4bd', { defaultValue: 'Replace' }),
+    skip: zh ? '跳过' : 'Skip',
+    copy: zh ? '导入' : 'Import',
+    keep: zh ? '保留' : 'Keep',
+    replace: zh ? '替换' : 'Replace',
     keyLang: locale,
     cancel: zh ? '取消' : 'Cancel',
     saving: zh ? '正在保存…' : 'Saving…',

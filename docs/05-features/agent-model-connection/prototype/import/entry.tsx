@@ -9,7 +9,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { installReviewHost, resetReview, scenarios, type Scenario } from './review-data'
+import { installReviewHost, isScenario, resetReview, scenarios, type Scenario } from './review-data'
 import './review.css'
 
 installReviewHost()
@@ -46,7 +46,12 @@ function Review() {
               <select
                 className="rounded-md border border-input bg-background px-2 py-1"
                 value={scenario}
-                onChange={(event) => reset(event.target.value as Scenario)}
+                onChange={(event) => {
+                  const next = event.target.value
+                  if (isScenario(next)) {
+                    reset(next)
+                  }
+                }}
               >
                 {Object.entries(scenarios).map(([id, label]) => (
                   <option key={id} value={id}>

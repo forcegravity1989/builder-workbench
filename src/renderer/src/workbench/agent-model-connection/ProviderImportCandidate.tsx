@@ -24,14 +24,14 @@ const titleSlot = 'col-start-2 row-start-1 min-w-0 data-[state=inactive]:hidden'
 export type ProviderImportDraft = {
   mode: 'new' | 'update'
   name: string
-  targetId?: string
+  providerId?: string
   copyKey: boolean
   selected: boolean
 }
 
 export function initialProviderImportDraft(row: ProviderImportRow): ProviderImportDraft {
   return {
-    mode: row.matchingTargets.length ? 'update' : 'new',
+    mode: row.matchingProviders.length ? 'update' : 'new',
     name: providerImportName(row.endpoints[0].baseUrl),
     copyKey: false,
     selected: false
@@ -41,7 +41,7 @@ export function initialProviderImportDraft(row: ProviderImportRow): ProviderImpo
 export function providerImportDraftPlan(row: ProviderImportRow, draft: ProviderImportDraft) {
   const target =
     draft.mode === 'update'
-      ? row.matchingTargets.find(({ provider }) => provider.id === draft.targetId)
+      ? row.matchingProviders.find(({ provider }) => provider.id === draft.providerId)
       : undefined
   const endpoints = row.endpoints.map((endpoint) => {
     const old = target?.provider.endpoints.find(({ protocol }) => protocol === endpoint.protocol)
@@ -74,22 +74,22 @@ export function ProviderImportCandidate({
   draft: ProviderImportDraft
   disabled: boolean
   onChange(draft: ProviderImportDraft): void
-  reserved(target: string): boolean
+  reserved(provider: string): boolean
 }) {
   const copy = useProviderImportCopy()
   const plan = providerImportDraftPlan(row, draft)
   const updating = draft.mode === 'update'
   const label = providerImportName(row.endpoints[0].baseUrl)
-  const locked = !!draft.targetId && reserved(draft.targetId)
+  const locked = !!draft.providerId && reserved(draft.providerId)
   return (
     <li className="min-w-0 space-y-3 border-b border-border py-3 last:border-b-0">
       <Tabs
         value={draft.mode}
         activationMode="manual"
-        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2"
+        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center"
         onValueChange={(mode) => {
           if (mode === 'new' || mode === 'update') {
-            onChange({ ...draft, mode, targetId: undefined, copyKey: false, selected: false })
+            onChange({ ...draft, mode, providerId: undefined, copyKey: false, selected: false })
           }
         }}
       >
@@ -112,15 +112,15 @@ export function ProviderImportCandidate({
         </TabsContent>
         <TabsContent value="update" className={titleSlot}>
           <Select
-            value={draft.targetId ?? ''}
+            value={draft.providerId ?? ''}
             disabled={disabled}
-            onValueChange={(targetId) => onChange({ ...draft, targetId, selected: false })}
+            onValueChange={(providerId) => onChange({ ...draft, providerId, selected: false })}
           >
             <SelectTrigger size="xs" aria-label={copy.target} className="w-full min-w-0">
               <SelectValue placeholder={copy.target} />
             </SelectTrigger>
             <SelectContent position="popper" align="start">
-              {row.matchingTargets.map(({ provider }) => (
+              {row.matchingProviders.map(({ provider }) => (
                 <SelectItem key={provider.id} value={provider.id} disabled={reserved(provider.id)}>
                   {provider.name}
                   {reserved(provider.id) ? ` (${copy.taken})` : ''}
@@ -133,7 +133,7 @@ export function ProviderImportCandidate({
           <TabsTrigger value="new" disabled={disabled}>
             {copy.new}
           </TabsTrigger>
-          <TabsTrigger value="update" disabled={disabled || !row.matchingTargets.length}>
+          <TabsTrigger value="update" disabled={disabled || !row.matchingProviders.length}>
             {copy.update}
           </TabsTrigger>
         </TabsList>
@@ -154,7 +154,7 @@ export function ProviderImportCandidate({
         <dd className="min-w-0 break-words font-mono">
           <span
             className={cn(
-              draft.targetId && plan.endpoints.some(({ models }) => models.length) && shimmer
+              draft.providerId && plan.endpoints.some(({ models }) => models.length) && shimmer
             )}
           >
             {[...new Set(plan.endpoints.flatMap(({ models }) => models))].join(

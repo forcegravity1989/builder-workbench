@@ -20,7 +20,7 @@ export type PreviewCandidate = {
   baseUrl: string
   models: string[]
   keyHint: ProviderKeyHint | null
-  matchingTargets: { provider: ProviderSummary; sameKey: boolean }[]
+  matchingProviders: { provider: ProviderSummary; sameKey: boolean }[]
   revision: number
 }
 
@@ -28,7 +28,7 @@ export type ImportChoice = {
   selected: boolean
   mode: '' | 'new' | 'update'
   name?: string
-  targetId?: string
+  providerId?: string
   keyMode: 'skip' | 'copy' | 'keep'
 }
 export const maxImportNameLength = 120
@@ -48,7 +48,7 @@ export function availableImportName(name: string, providers: ProviderSummary[]) 
 }
 
 export function importPlan(row: PreviewCandidate, choice: ImportChoice) {
-  const target = row.matchingTargets.find(({ provider }) => provider.id === choice.targetId)
+  const target = row.matchingProviders.find(({ provider }) => provider.id === choice.providerId)
   const name = (choice.name ?? defaultImportName(row.baseUrl)).trim()
   const old = choice.mode === 'update' ? target?.provider : undefined
   const oldEndpoint = old?.endpoints.find(({ protocol }) => protocol === row.protocol)

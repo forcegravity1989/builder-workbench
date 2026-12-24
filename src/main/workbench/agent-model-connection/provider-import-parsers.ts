@@ -15,8 +15,12 @@ export type NativeImportRow = {
 }
 export type RecordValue = Record<string, unknown>
 
+export function isRecordValue(value: unknown): value is RecordValue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 export function object(value: unknown): RecordValue {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as RecordValue) : {}
+  return isRecordValue(value) ? value : {}
 }
 
 export function list(value: unknown): unknown[] {
@@ -33,6 +37,16 @@ export function staticImportKey(value: unknown): string | undefined {
     return undefined
   }
   return key.data
+}
+
+/**
+ * Monica writes one static provider key into both Claude env fields, and other tools may use either.
+ * Two different static values cannot be one provider key, so that row imports no credential.
+ */
+export function claudeStaticKey(env: RecordValue): string | undefined {
+  const apiKey = staticImportKey(env.ANTHROPIC_API_KEY)
+  const authToken = staticImportKey(env.ANTHROPIC_AUTH_TOKEN)
+  return apiKey && authToken && apiKey !== authToken ? undefined : (apiKey ?? authToken)
 }
 
 export function endpoint(
@@ -75,9 +89,7 @@ export function claudeImport(
     env.ANTHROPIC_DEFAULT_OPUS_MODEL,
     env.ANTHROPIC_DEFAULT_FABLE_MODEL
   ])
-  return endpoints.length
-    ? [{ identity, endpoints, key: staticImportKey(env.ANTHROPIC_API_KEY) }]
-    : []
+  return endpoints.length ? [{ identity, endpoints, key: claudeStaticKey(env) }] : []
 }
 
 const openCodePackages: ReadonlyMap<unknown, ProviderProtocol> = new Map([

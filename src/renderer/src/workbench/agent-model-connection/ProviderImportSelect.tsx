@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { FileInput } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
 import {
   Select,
   SelectContent,
@@ -155,19 +154,20 @@ export function ProviderImportSelect({ disabled }: { disabled: boolean }) {
                       value={source}
                       textValue={names[source]}
                       disabled={!count}
-                      className="pr-2 [&>span:last-child]:w-full"
                     >
-                      <span className="shrink-0">
-                        <ProviderImportSourceIcon source={source} />
+                      <span className="flex w-full min-w-0 items-center gap-2">
+                        <span className="flex shrink-0 items-center">
+                          <ProviderImportSourceIcon source={source} />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{names[source]}</span>
+                        <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
+                          {count === undefined
+                            ? copy.reading
+                            : count === null
+                              ? copy.unreadable
+                              : count}
+                        </span>
                       </span>
-                      <span className="min-w-0 flex-1 truncate">{names[source]}</span>
-                      <Badge variant="secondary" className="ml-auto shrink-0 tabular-nums">
-                        {count === undefined
-                          ? copy.reading
-                          : count === null
-                            ? copy.unreadable
-                            : count}
-                      </Badge>
                     </SelectItem>
                   )
                 })}

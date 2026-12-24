@@ -15,7 +15,7 @@ export type ProviderImportRow = {
   id: string
   endpoints: ProviderImportEndpoint[]
   keyHint: ProviderKeyHint | null
-  matchingTargets: { provider: ProviderSummary; sameKey: boolean }[]
+  matchingProviders: { provider: ProviderSummary; sameKey: boolean }[]
 }
 export type ProviderImportPreview = { token: string; path: string; rows: ProviderImportRow[] }
 export type ProviderImportResult = {
@@ -36,7 +36,7 @@ export const ProviderImportCommitSchema = lazyZodSchema(() => {
       })
       .strict(),
     z
-      .object({ id: rowId, mode: z.literal('update'), targetId: z.uuid(), copyKey: z.boolean() })
+      .object({ id: rowId, mode: z.literal('update'), providerId: z.uuid(), copyKey: z.boolean() })
       .strict()
   ])
   return z
@@ -47,10 +47,12 @@ export const ProviderImportCommitSchema = lazyZodSchema(() => {
         .min(1)
         .max(maxProviderImportRows)
         .refine((rows) => {
-          const targets = rows.flatMap((entry) => (entry.mode === 'update' ? [entry.targetId] : []))
+          const providers = rows.flatMap((entry) =>
+            entry.mode === 'update' ? [entry.providerId] : []
+          )
           return (
             new Set(rows.map((entry) => entry.id)).size === rows.length &&
-            new Set(targets).size === targets.length
+            new Set(providers).size === providers.length
           )
         })
     })

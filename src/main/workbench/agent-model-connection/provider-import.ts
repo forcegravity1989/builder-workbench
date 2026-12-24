@@ -31,16 +31,33 @@ function fingerprint(row: NativeImportRow): string {
   return createHash('sha256').update(JSON.stringify(row)).digest('hex')
 }
 
+/** The literal keeps every source present, so a new import source fails typecheck here instead of reading as "still scanning". */
+function importCounts(
+  entries: readonly (readonly [ProviderImportSource, number | null])[]
+): ProviderImportCounts {
+  const counts: ProviderImportCounts = {
+    claude: null,
+    opencode: null,
+    dsh: null,
+    'cc-switch': null,
+    magpie: null
+  }
+  for (const [source, count] of entries) {
+    counts[source] = count
+  }
+  return counts
+}
+
 function addressesMatch(row: NativeImportRow, target: ProviderSummary): boolean {
   return row.endpoints.some(({ baseUrl }) =>
     target.endpoints.some((endpoint) => new URL(endpoint.baseUrl).href === new URL(baseUrl).href)
   )
 }
 
-function matchingTargets(
+function matchingProviders(
   row: NativeImportRow,
   providers: LocalProvider[]
-): ProviderImportRow['matchingTargets'] {
+): ProviderImportRow['matchingProviders'] {
   return providers.flatMap(({ summary, key }) => {
     const sameKey = !!row.key && row.key === key
     return sameKey || addressesMatch(row, summary) ? [{ provider: summary, sameKey }] : []
@@ -153,7 +170,7 @@ export function createProviderImports(
         return [source, count] as const
       })
     )
-      .then((entries) => (cachedCounts = Object.fromEntries(entries) as ProviderImportCounts))
+      .then((entries) => (cachedCounts = importCounts(entries)))
       .finally(() => {
         latestScan = undefined
       })
@@ -177,7 +194,7 @@ export function createProviderImports(
             .digest('hex'),
           endpoints: row.endpoints,
           keyHint: maskProviderKey(row.key ?? null),
-          matchingTargets: matchingTargets(row, saved)
+          matchingProviders: matchingProviders(row, saved)
         }
       }))
       active = {
@@ -209,8 +226,8 @@ export function createProviderImports(
         const row = original && current.get(original.identity)
         const expected =
           choice.mode === 'update'
-            ? original?.display.matchingTargets.find(
-                ({ provider }) => provider.id === choice.targetId
+            ? original?.display.matchingProviders.find(
+                ({ provider }) => provider.id === choice.providerId
               )?.provider
             : undefined
         const target =

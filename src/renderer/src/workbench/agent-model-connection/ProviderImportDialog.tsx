@@ -54,15 +54,15 @@ export function ProviderImportDialog({
     if (!draft?.selected || !providerImportDraftPlan(row, draft).ready) {
       return []
     }
-    const { mode, name, targetId, copyKey } = draft
+    const { mode, name, providerId, copyKey } = draft
     if (mode === 'new') {
       return [{ id: row.id, mode, name, copyKey }]
     }
-    if (!targetId || reserved.has(targetId)) {
+    if (!providerId || reserved.has(providerId)) {
       return []
     }
-    reserved.set(targetId, row.id)
-    return [{ id: row.id, mode, targetId, copyKey }]
+    reserved.set(providerId, row.id)
+    return [{ id: row.id, mode, providerId, copyKey }]
   })
 
   function markStale(ids: string[]) {
@@ -144,7 +144,7 @@ export function ProviderImportDialog({
         lang={copy.lang}
         size="list"
         busy={busy}
-        className="flex max-h-[min(85dvh,760px)] flex-col gap-4"
+        className="flex max-h-[min(85dvh,760px)] flex-col"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           heading.current?.focus()
@@ -156,7 +156,9 @@ export function ProviderImportDialog({
           <DialogTitle ref={heading} tabIndex={-1}>
             {copy.from(sourceName)}
           </DialogTitle>
-          <DialogDescription className="break-all font-mono">{review.path}</DialogDescription>
+          <DialogDescription className="break-all">
+            <span className="font-mono">{review.path}</span>
+          </DialogDescription>
         </DialogHeader>
         <ul className="min-h-0 overflow-y-auto scrollbar-sleek">
           {review.rows.map((row) => (
@@ -165,7 +167,7 @@ export function ProviderImportDialog({
               row={row}
               draft={drafts[row.id] ?? initialProviderImportDraft(row)}
               disabled={busy || !!staleIds}
-              reserved={(target) => reserved.has(target) && reserved.get(target) !== row.id}
+              reserved={(provider) => reserved.has(provider) && reserved.get(provider) !== row.id}
               onChange={(draft) =>
                 setDrafts((current) => ({
                   ...current,
