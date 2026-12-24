@@ -1,0 +1,29 @@
+.claude/skills/workbench-start/references/workflow-feedback.md
+  s_f46326951c5e8b::t_8664aa11ada880 15
+.claude/skills/workbench-start/references/codex.md
+  s_f46326951c5e8b::t_7f45cc3c3d9249 61
+docs/development.md
+  s_f46326951c5e8b::t_8664aa11ada880 173-174
+.claude/skills/workbench-start/references/claude.md
+  s_f46326951c5e8b::t_cc61c159535706 24,38
+.claude/skills/workbench-start/references/cursor.md
+  s_f46326951c5e8b::t_7f45cc3c3d9249 24
+.claude/skills/workbench-start/SKILL.md
+  s_f46326951c5e8b::t_8664aa11ada880 13,86,96,103-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "45f6aa5e44f2ff8581cac8c0ebf8cce0ab88a857",
+  "prompts": {},
+  "sessions": {
+    "s_f46326951c5e8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a5ec-b416-7402-9b9c-e32d4695a967",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
