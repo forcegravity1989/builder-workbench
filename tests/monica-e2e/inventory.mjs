@@ -26,7 +26,10 @@ function visit(suite) {
       assert(notes.length === 1 && notes[0].description?.trim(), `${id} 需填写唯一的${key}`)
       entry[key] = notes[0].description
     }
-    assert(['本机工作树', '本机终端', '双项目'].includes(entry.环境), `${id} 仅支持隔离的本地环境`)
+    assert(
+      ['本机工作树', '本机终端', '双工作树终端', '双项目'].includes(entry.环境),
+      `${id} 仅支持隔离的本地环境`
+    )
     assert(
       [
         'Orca 原生改造',
