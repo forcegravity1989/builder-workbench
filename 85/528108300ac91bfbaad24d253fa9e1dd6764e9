@@ -1,0 +1,24 @@
+src/cli/orchestration/workers/worker-output.ts
+  h_d0d195a8c70989 26-38,54-56
+src/cli/orchestration/workers/worker-start-agent-view.test.ts
+  h_d0d195a8c70989 27-72
+src/cli/orchestration/workers/worker-start-agent-view.ts
+  h_d0d195a8c70989 8,76,117,134-144
+src/main/runtime/rpc/methods/orchestration/worker/start/bot-worker-rules.test.ts
+  h_d0d195a8c70989 1-307
+src/main/runtime/rpc/methods/orchestration/worker/start/bot-worker-rules.ts
+  h_d0d195a8c70989 1-273
+src/main/runtime/rpc/methods/orchestration/worker/worker-start-method.ts
+  h_d0d195a8c70989 36-39,91,93,95,121-124,150-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "85528108300ac91bfbaad24d253fa9e1dd6764e9",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
