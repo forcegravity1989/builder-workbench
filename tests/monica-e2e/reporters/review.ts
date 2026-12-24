@@ -10,25 +10,59 @@ function html(value: string) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 }
-function render(test: TestCase, result: TestResult) {
+
+type Step = { action: string; expected: string; actual?: string; full?: string; detail?: string }
+
+function collect(result: TestResult) {
+  const steps: Step[] = []
+  for (const a of result.attachments) {
+    const step = steps.at(-1)
+    if (a.name === '预期' && a.body) {
+      const { action, expected } = JSON.parse(a.body.toString())
+      steps.push({ action, expected })
+    } else if (step && a.name === '实测' && a.body) {
+      step.actual = a.body.toString()
+    } else if (step && a.contentType === 'image/png' && a.path && result.status === 'passed') {
+      if (a.name === `全屏-${step.action}`) {
+        step.full = a.path
+      }
+      if (a.name === `局部-${step.action}`) {
+        step.detail = a.path
+      }
+    }
+  }
+  return steps
+}
+
+function image(file: string, alt: string) {
+  return `<img alt="${html(alt)}" src="data:image/png;base64,${readFileSync(file).toString('base64')}">`
+}
+
+function panels(id: string, steps: Step[], pre: string) {
+  if (!steps.length) {
+    return `<p>前提　${pre}</p>`
+  }
+  const tabs = steps
+    .map(
+      (step, i) =>
+        `<input type="radio" name="${id}" id="${id}-${i}" ${i === steps.length - 1 ? 'checked' : ''}><label for="${id}-${i}">${i + 1}　${html(step.action)}</label>`
+    )
+    .join('')
+  const figures = steps
+    .map(
+      ({ action, expected, actual, full, detail }) =>
+        `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}</div>
+ <div>${full ? `<label>原始尺寸（可滚动）<input type="checkbox"><span>${image(full, `全屏-${action}`)}</span></label>` : ''}
+ ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}</div></figure>`
+    )
+    .join('')
+  return `<section>${tabs}${figures}</section>`
+}
+
+function render(test: TestCase, result: TestResult, steps: Step[]) {
   const note = (type: string) =>
     html(test.annotations.find((a) => a.type === type)?.description ?? '')
   const passed = result.status === 'passed'
-  const content = result.attachments
-    .map((a) => {
-      if (a.name === '预期' && a.body) {
-        const { action, expected } = JSON.parse(a.body.toString())
-        return `<h3>${html(action)}</h3><p>预期　${html(expected)}</p>`
-      }
-      if (a.name === '实测' && a.body) {
-        return `<p>实测　${html(a.body.toString())}</p>`
-      }
-      if (a.contentType !== 'image/png' || !a.path || !a.name.startsWith('局部-')) {
-        return ''
-      }
-      return `<img alt="${html(a.name)}" src="data:image/png;base64,${readFileSync(a.path).toString('base64')}">`
-    })
-    .join('')
   const failure =
     result.status === 'timedOut'
       ? '执行超时'
@@ -45,22 +79,31 @@ function render(test: TestCase, result: TestResult) {
       ? '实测与预期不符'
       : failure
   const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。详情见本机 Playwright 报告。`
-  return `<article id="case-${test.id}"><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong><h2>${html(test.title)}</h2><p>环境　${note('环境')}</p><p>前提　${note('前提')}</p><aside>${note('范围')}</aside>${content}${passed ? '' : `<p class="bad">${html(safe)}</p>`}</article>`
+
+  const [id, ...title] = test.title.split(' · ')
+  return `<article id="case-${html(test.id)}"><header><small>${note('模块')}　<em>${note('改动类型')}</em></small>
+ <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
+ <h2>${html(title.join(' · '))}　<small>${html(id)}</small></h2><p class="lead">${note('场景')}</p>
+ <aside>改动依据　${note('改动依据')}</aside>
+ ${panels(html(test.id), steps, note('前提'))}
+ ${passed ? `<strong class="ok">本轮结果　</strong>${html(steps.at(-1)?.actual ?? '')}` : `<p class="bad">${html(safe)}</p>`}
+ <footer>环境　${note('环境')}　·　${note('范围')}</footer></article>`
 }
 
 export default class Review implements Reporter {
   private links: string[] = []
   private sections: string[] = []
   private count = 0
+  private maxSteps = 0
   private out: string
   constructor(options: { out: string }) {
     this.out = options.out
   }
   onTestEnd(test: TestCase, result: TestResult) {
-    this.links.push(
-      `<li><a href="#case-${test.id}">${html(test.title)}</a> · ${result.status === 'passed' ? '通过' : '未通过'}</li>`
-    )
-    this.sections.push(render(test, result))
+    const steps = collect(result)
+    this.maxSteps = Math.max(this.maxSteps, steps.length)
+    this.links.push(`<a href="#case-${html(test.id)}">${html(test.title)}</a>`)
+    this.sections.push(render(test, result, steps))
     if (result.status === 'passed') {
       this.count++
     }
@@ -69,6 +112,12 @@ export default class Review implements Reporter {
     const version = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
       encoding: 'utf8'
     }).trim()
+    const css = readFileSync(path.join(__dirname, 'review.css'), 'utf8')
+    const selectors = Array.from(
+      { length: this.maxSteps },
+      (_, i) =>
+        `section>input:nth-of-type(${i + 1}):checked~figure:nth-of-type(${i + 1}){display:grid}`
+    ).join('')
     const file = path.join(this.out, 'review.html')
     mkdirSync(this.out, { recursive: true })
     writeFileSync(
@@ -76,12 +125,11 @@ export default class Review implements Reporter {
       `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
  <title>Monica · 工作台行为复核</title>
- <style>body{font:16px/1.65 system-ui,sans-serif;background:#eff4f7;color:#12283b;max-width:880px;margin:36px auto;padding:0 16px;overflow-wrap:anywhere}
- a{color:#14486f}article{background:white;border-radius:14px;padding:clamp(16px,4vw,36px);margin:20px 0}h1,h2{line-height:1.35}h3{border-top:1px solid #cbd5df;padding-top:22px;margin-top:28px}p{margin:8px 0}aside{padding:12px;background:#edf3fc}img{display:block;max-width:100%;margin:14px 0;border:1px solid #cad5df;box-sizing:border-box}.ok{color:#00563c}.bad{color:#982020;font-weight:bold}</style>
- <main>MONICA　/　工作台真机测试　·　${version}　·　${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间
- <h1>本轮通过 ${this.count} / ${this.sections.length} 个场景</h1>
+ <style>${css}${selectors}</style>
+ <main><header><h1>Monica　工作台真机测试</h1><strong>${this.count} / ${this.sections.length} 通过</strong></header>
+ <nav>${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间　${this.links.join('')}</nav>
  ${run.status === 'passed' && this.sections.length ? '' : '<p class="bad">本轮未成功完成，请同时检查运行日志和环境清理结果。</p>'}
- 仅统计本轮执行的场景。完整窗口及失败现场见本机 Playwright 报告。<ol>${this.links.join('')}</ol>${this.sections.join('')}</main></html>`
+ ${this.sections.join('')}</main></html>`
     )
     console.log('中文报告', file)
   }

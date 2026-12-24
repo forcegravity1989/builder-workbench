@@ -2,9 +2,17 @@ import { evidence } from '../../support/evidence'
 import { projectTest as test, projectLinks } from '../../support/project-links'
 
 test(
-  'M147-01 · 两个项目分别添加常用链接，来回切换只看到本项目的链接',
+  'M147-01 · 两个项目的常用链接互不混用',
   {
     annotation: [
+      { type: '模块', description: '内置浏览器 / 状态栏常用链接' },
+      { type: '改动类型', description: 'Monica 功能扩展' },
+      { type: '场景', description: '项目 A 收藏的产品手册不会出现在项目 B，切回来仍然能找到它。' },
+      {
+        type: '改动依据',
+        description:
+          'Monica 在状态栏新增了按项目保存的常用链接，切换项目时应读取各自的文件（#681）。'
+      },
       { type: '环境', description: '双项目' },
       {
         type: '前提',

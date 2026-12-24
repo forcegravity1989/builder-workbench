@@ -2,9 +2,17 @@ import { test, evidence } from '../../support/evidence'
 import { prepareSleep } from '../../support/sleep'
 
 test(
-  'M039-02 · 快捷休眠释放终端，保留原工作树和提交',
+  'M039-02 · 从卡片休眠工作树',
   {
     annotation: [
+      { type: '模块', description: '工作区与版本侧栏 / 工作树卡片' },
+      { type: '改动类型', description: 'Orca 原生改造' },
+      { type: '场景', description: '在卡片上点一下休眠，就能释放终端，工作树和当前提交仍然保留。' },
+      {
+        type: '改动依据',
+        description:
+          'Monica 在工作树卡片上提供快捷操作，同步后仍需保留休眠入口及其效果（#1151，f017374）。'
+      },
       { type: '环境', description: '本机终端' },
       { type: '前提', description: '临时 Git 仓库有一棵普通工作树「校对文稿」，本机可启动终端。' },
       {

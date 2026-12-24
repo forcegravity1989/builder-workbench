@@ -47,34 +47,40 @@ export async function prepareWorktree(page: Page, repo: string, title: string) {
 
 export async function prepareCard(page: Page, repo: string) {
   const title = '审阅草稿'
-  const { card, read, before } = await prepareWorktree(page, repo, title)
-  await page.getByRole('button', { name: /^(Workspace options|工作区选项)$/i }).click()
-  const tile = page.locator('[data-card-display-tile=identity]')
-  await expect(tile).toHaveText(/分支|Branch/i)
+  const { id } = await prepareWorktree(page, repo, title)
+  const paths = git(repo, 'worktree', 'list', '--porcelain')
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => line.slice(9))
+  expect(paths).toHaveLength(2)
+  const ids = await page.evaluate((paths) => {
+    const trees = Object.values(window.__store!.getState().worktreesByRepo).flat()
+    return paths.map((path) => trees.find((tree) => tree.path.replaceAll('\\', '/') === path)?.id)
+  }, paths)
+  expect(ids).toContain(id)
+  const sidebar = page.locator('[data-worktree-sidebar]')
   return {
-    card,
-    async display(show: boolean) {
-      await tile.click()
-      await expect(tile).toHaveAttribute('aria-pressed', String(show))
-      await expect(card).toBeInViewport()
-      await expect(card.locator('[data-worktree-title-inline-rename]')).toHaveText(title)
-      await expect
-        .poll(async () => (await card.innerText()).split(before.branch).length - 1, {
-          message: '分支名出现次数'
-        })
-        .toBe(Number(show))
-      await expect(card.locator('[data-worktree-title-inline-rename]')).toBeVisible()
-      if (show) {
-        await expect(card.getByText(before.branch, { exact: true })).toBeVisible()
+    sidebar,
+    async verify() {
+      const rows = sidebar.locator('[role=option][data-worktree-id]')
+      await expect(rows).toHaveCount(paths.length)
+      const labels = []
+      for (const key of ids) {
+        expect(key).toBeTruthy()
+        const row = sidebar.locator(`[role=option][data-worktree-id="${key}"]`)
+        await expect(row).toHaveCount(1)
+        await expect(row).toBeInViewport()
+        const heading = row.locator('[data-worktree-title-inline-rename]')
+        await expect(heading).toBeVisible()
+        const label = (await heading.innerText()).trim()
+        expect(label).toBeTruthy()
+        if (key === id) {
+          expect(label).toBe(title)
+        }
+        expect((await row.innerText()).split(label).length - 1, '卡片标题出现次数').toBe(1)
+        labels.push(label)
       }
-      const text = await card.innerText()
-      expect(text.split(title).length - 1, '卡片标题出现次数').toBe(1)
-      const after = read()
-      expect(after, 'Git 分支与提交应保持不变').toEqual(before)
-      return `「${title}」出现 1 次，${show ? `显示 ${after.branch}` : '分支名已隐藏'}。Git 仍在 ${after.branch}，提交 ${after.head.slice(0, 10)}。`
-    },
-    async start() {
-      await expect(tile).toHaveAttribute('aria-pressed', 'false')
+      return `Git 列出 ${paths.length} 棵工作树。侧栏「${labels.join('」「')}」各有一张卡片，每张卡片的标题只出现一次。`
     }
   }
 }
