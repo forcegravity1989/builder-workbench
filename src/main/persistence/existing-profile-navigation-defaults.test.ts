@@ -37,31 +37,33 @@ describe('Monica existing-profile navigation defaults', () => {
   })
 
   it.each([
-    { saved: {}, rail: true, activity: true },
-    { saved: { experimentalAppRail: false }, rail: false, activity: false },
-    { saved: { experimentalActivityCenter: false }, rail: true, activity: false },
-    {
-      saved: { experimentalAppRail: false, experimentalActivityCenter: false },
-      rail: false,
-      activity: false
-    },
-    {
-      saved: { experimentalAppRail: false, experimentalActivityCenter: true },
-      rail: false,
-      activity: true
-    }
-  ])(
-    'fills missing Monica navigation settings and preserves saved values ($saved)',
-    async ({ saved, rail, activity }) => {
-      vi.stubEnv('WORKBENCH_SHELL', '1')
+    undefined,
+    {},
+    { experimentalAppRail: false, experimentalActivityCenter: false },
+    { experimentalAppRail: false, experimentalActivityCenter: true },
+    { experimentalAppRail: true, experimentalActivityCenter: false }
+  ])('starts on the left once and remembers subsequent choices (%j)', async (saved) => {
+    vi.stubEnv('WORKBENCH_SHELL', '1')
+    if (saved) {
       writeDataFile(legacyProfile({ theme: 'dark', ...saved }))
-      const expected = { experimentalAppRail: rail, experimentalActivityCenter: activity }
-      const store = createStore()
-      expect(store.getSettings()).toMatchObject(expected)
-      await store.flushAsync()
-      await closeTestStores()
-      expect(readPersistedState().settings).toMatchObject(expected)
-      expect(createStore().getSettings()).toMatchObject(expected)
     }
-  )
+    const store = createStore()
+    const initial = {
+      experimentalAppRail: true,
+      experimentalActivityCenter: true,
+      workbenchLeftNavigationMigrated: true
+    }
+    expect(store.getSettings()).toMatchObject(initial)
+    await store.flushAsync()
+    await closeTestStores()
+    expect(readPersistedState().settings).toMatchObject(initial)
+    const reopened = createStore()
+    expect(reopened.getSettings()).toMatchObject(initial)
+    const disabled = { experimentalAppRail: false, experimentalActivityCenter: false }
+    reopened.updateSettings(disabled)
+    await reopened.flushAsync()
+    await closeTestStores()
+    expect(readPersistedState().settings).toMatchObject(disabled)
+    expect(createStore().getSettings()).toMatchObject(disabled)
+  })
 })

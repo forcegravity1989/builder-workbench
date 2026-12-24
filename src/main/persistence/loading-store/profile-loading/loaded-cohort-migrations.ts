@@ -175,26 +175,36 @@ export class LoadedCohortMigrationOperations {
     state: PersistedState,
     savedProfile: unknown
   ): PersistedState {
+    const saved =
+      isRecord(savedProfile) && isRecord(savedProfile.settings) ? savedProfile.settings : undefined
+    // Released Monica builds always showed the left rail, even with both switches saved off.
+    if (isWorkbenchProduct() && saved?.workbenchLeftNavigationMigrated !== true) {
+      this.runtime.loadNeedsSave = true
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          experimentalAppRail: true,
+          experimentalActivityCenter: true,
+          workbenchLeftNavigationMigrated: true
+        }
+      }
+    }
     if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
       return state
     }
-    const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
     const savedRail = saved?.experimentalAppRail
     const savedActivity = saved?.experimentalActivityCenter
     if (typeof savedRail === 'boolean' && typeof savedActivity === 'boolean') {
       return state
     }
     this.runtime.loadNeedsSave = true
-    // Monica keeps its familiar left navigation for profiles predating these switches.
-    const workbench = isWorkbenchProduct()
-    const appRail = typeof savedRail === 'boolean' ? savedRail : workbench
     return {
       ...state,
       settings: {
         ...state.settings,
-        experimentalAppRail: appRail,
-        experimentalActivityCenter:
-          typeof savedActivity === 'boolean' ? savedActivity : workbench && appRail
+        experimentalAppRail: typeof savedRail === 'boolean' ? savedRail : false,
+        experimentalActivityCenter: typeof savedActivity === 'boolean' ? savedActivity : false
       }
     }
   }
