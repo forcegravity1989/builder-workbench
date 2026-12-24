@@ -346,7 +346,9 @@ export async function verifyWallProjectGroupAdmission(
     )
     const localRepo = await page.evaluate(
       async (checkoutPath) =>
-        (await window.api.repos.list()).find((repo) => repo.path === checkoutPath),
+        (await window.api.repos.list()).find(
+          (repo) => repo.path.replaceAll('\\', '/') === checkoutPath.replaceAll('\\', '/')
+        ),
       clonePath
     )
     expect(localRepo?.id).toBeTruthy()
