@@ -199,12 +199,13 @@ export function createVersionWorkspacePrepareService(
 }
 
 export function nativeVersionWorkspacePrepare(
-  runtime: VersionWorkspacePrepareRuntime & Parameters<typeof nativeVersionHistoryService>[0]
+  runtime: VersionWorkspacePrepareRuntime & Parameters<typeof nativeVersionHistoryService>[0],
+  executor: VersionMaterialExecutor = executeVersionMaterial
 ) {
   return createVersionWorkspacePrepareService(
     nativeWorkbenchWorkspaceHost(runtime),
     runtime,
-    executeVersionMaterial,
+    executor,
     nativeVersionHistoryService(runtime)
   )
 }

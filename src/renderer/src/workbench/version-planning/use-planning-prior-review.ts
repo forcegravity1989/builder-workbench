@@ -1,3 +1,8 @@
+import { taskSourceRepos } from '../project-task-sources'
+import { useAppStore } from '@/store'
+import { useManagedProject } from '../ManagedProjectContext'
+import { nativeTaskPort } from '../native-task-port'
+import { projectExecutionRepos } from '../shared-project-versions'
 import { useEffect, useState, type RefObject } from 'react'
 import type { VersionCycleContext } from '../version-cycle/cycle-context'
 import { openAcceptanceSource } from '../version-cycle/open-acceptance-source'
@@ -42,10 +47,20 @@ export function usePlanningPriorReview({
     prior.state.kind === 'ready' &&
     !prior.state.carryovers.issueMarksRecorded &&
     Boolean(progressSource)
+  // Frozen references may no longer carry a version label. Read them by identity.
+  const project = useManagedProject()
+  const repos = useAppStore((state) => (project ? taskSourceRepos(state) : null))
+  const priorScope =
+    project && scope && repos
+      ? {
+          ...scope,
+          projectRepoIds: projectExecutionRepos(project.data.manifest, repos).map((repo) => repo.id)
+        }
+      : scope
   const priorLive = usePriorLiveOpen(
-    scope,
+    priorScope,
     worktreeId,
-    context.taskPort,
+    project ? nativeTaskPort() : context.taskPort,
     liveRefs,
     liveEnabled,
     context.materialRefresh

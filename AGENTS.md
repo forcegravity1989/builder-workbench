@@ -62,6 +62,7 @@ Superpowers / grill-me 可用于发散、质询和计划草稿，特性产出仍
 - Workbench MVP 本地零业务数据库。用 `gh` / `codehub-cli` / `git` / 文件独立读回；不用 V3 的 `sqlite3` 路径。项目约定和指标资产的归属读 [architecture](docs/architecture.md)，不能将资产盘点变成代写项目开发规范。
 - 入口层不写业务正本；计划 JSON 保存版本/目标与任务关联，Issue 原生字段保存实际状态。
 - 日常 BW 工作先依据当前仓库的代码、调用链和现行正本选方案，通常无需查询或等待 Orca 上游。处理缺陷时先判断来源，疑似 Orca 原生问题须在修复前完整读取并执行[上游缺陷处理](.claude/skills/workbench-start/SKILL.md#上游缺陷处理)。本地实施按“先复用原生能力 → 再用 BW 薄挂载或自有模块接入 → 只有确实必须改变 Orca 核心、协议或宿主路由时才停在方案层交人决定”的顺序判断。优先复用原生执行核和薄挂载。只有会影响后续方案选择的稳定边界才写入对应正本。执行上游同步时使用 [orca-sync](.claude/skills/orca-sync/SKILL.md)。
+- **上游 ~1% 增量低侵入兼容**：优先抽独立小模块并通过薄挂载接入，减少对上游既有核心文件的侵入，降低例行同步冲突；确需改动原生路径时按[开发规范](docs/development.md#orca-稳定差异随-pr-维护)同步维护差异记录。
 - 设计前查清当前 BW 仓内已采用的 Orca 技术方案、代码、UI 组件、提示词和真实调用链，核对能力归属、宿主路由、权限及扩展点；已有能力直接复用，确有缺口再做最小适配。不把尚未摸清能力当成产品限制，不另造平行实现、平行规范或特殊通道。具体边界读 [architecture](docs/architecture.md) 与 [upstream](ref/upstream.md)。
 - 方案纠正或重做时，同一交付内清除被替代的尝试代码、错误文档、配置及入口引用，必要的测试随正确行为更新；不为错误方案留兼容层、回退或双路径。现行正本只写有效方案，历史由 Git 追溯，不另建错误尝试台账；不扩 scope，未建如实标未建。
 - V3 与旧 Rust 三 crate 已不在本分支；不能用已删除的 `crates/` 解释现行 Electron 壳。历史在 `v3` 分支与 `archive/main-pre-orca`（旧 main 归档），查旧模块名时读[当时的挪移对照表](https://github.com/forcegravity1989/builder-workbench/blob/805b2fe4120c2d9fc73c9eae50949e5e69a2b477/docs/10-reference/v3-and-module-migration.md)。
@@ -78,6 +79,8 @@ pnpm run typecheck
 ```
 
 `dev:workbench` 已设置 `WORKBENCH_SHELL=1`、`VITE_WORKBENCH_SHELL=1`、`ORCA_PRODUCT_NAME=Workbench`，使用独立 profile `workbench-dev`。Agent 自动化可加 `ORCA_BACKGROUND_LAUNCH=1` 与 `REMOTE_DEBUGGING_PORT=9337`。打试用包见 [`SYNC.md`](src/renderer/src/workbench/SYNC.md) 的 `pnpm run build:mac:workbench`。
+
+**本机 GUI 真机验证与截图隔离**：严禁在用户前景桌面弹窗、切窗或抢焦点，必须走隔离隐藏桌面脚本执行（参见[验证执行参考](.claude/skills/workbench-start/references/verification.md)）。
 
 旧 Dioxus 壳的 `cargo run -p app-shell`、`bw-dev` 深链与 `.bw/release/pack` 出包协议针对已删除的三 crate，不能用来解释本分支。现有 Electron 构建入口以 SYNC 和 package.json 为准；BW 的 CI/CD、评审与正式出包链随迁移任务验证，不能据此宣称已完成 v0.5 交付。
 
@@ -109,6 +112,9 @@ PR 检查以 [`.github/workflows/pr.yml`](.github/workflows/pr.yml) 为准。测
 每件独立提交、在分支和独立工作树上。**默认继续交付 PR**：完成适用门禁、验证、独立 subagent 检视与修正后，提交、push、开 PR 并补主验证评论，跟进检查至约定的 PR ready；人明确说「只本地」时才停止在本地。检视标准与证据按交付规范执行。合入、关闭 Issue 和正式发版仍须人的明确授权。
 
 文档改动按上节给出内容去向与头部变化。稳定规则写回正本，变化与证据留在 commit/PR，不把提交流水养成常驻文档。
+
+- **验收交付报告**：面向用户或验收的交付须产出脱敏、零外部请求的中文离线单文件 HTML 报告并提交至 `shots/<branch>` 分支，附完整原图 PNG，且通过 `1440x900` / `390x844` 双视口零溢出及高对比度核验。
+- **Windows 远端文本提交**：编写 PR 正文、Issue 与主验证评论必须写入纯 UTF-8 文件并配合 `--body-file` 或 `-F body=@file` 提交后回读校验，严禁在 PowerShell 双引号字符串中直接内联正文以免引入控制字符乱码或截断。
 
 特性原型按 [02 §3.2](docs/01-principles/02-working-backwards.md#32-spec-结构用户怎样完成怎样验收) 归入所属特性，保留最终认可原型与必要源码；原型不表示能力已交付。
 

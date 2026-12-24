@@ -1,3 +1,5 @@
+import type { ManagedProject } from './ManagedProjectContext'
+import { useManagedCharter } from './use-managed-charter'
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorDetails, notifyWorkbenchError } from './error-feedback'
 import { useAppStore } from '@/store'
@@ -36,16 +38,45 @@ function formFromRead(repo: Repo, read: CharterReadResult): Draft {
   return { raw: read.raw ?? null, baseline, value: { ...baseline }, pending: false }
 }
 
-export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boolean) => void) {
+function changedFields(form: Draft) {
+  return EDITABLE_CHARTER_FIELDS.filter(
+    (field) => (form.value[field] ?? '').trim() !== (form.baseline[field] ?? '').trim()
+  )
+}
+
+export function useProjectSettings(
+  repo: Repo,
+  onChanged: (charterUpdated: boolean) => void,
+  project: ManagedProject | null = null
+) {
   const key = charterSourceKey(repo)
-  const [form, setForm] = useState<Draft | null>(() => {
+  const [stored, setForm] = useState<Draft | null>(() => {
+    if (project) {
+      return drafts.get(key) ?? null
+    }
     const read = getRepoCharterSnapshot(repo)
     return drafts.get(key) ?? (read && !read.error ? formFromRead(repo, read) : null)
   })
+  const data = project?.data
+  const baseline = data?.charter ?? {
+    ...EMPTY_CHARTER,
+    name: data?.project.name ?? repo.displayName
+  }
+  const [saved, setSaved] = useState<{ source: ManagedProject['data']; value: ProjectCharter }>()
+  const local = data && saved?.source === data ? saved.value : baseline
+  const form =
+    stored ?? (data ? { baseline: local, value: local, raw: null, pending: false } : null)
   const [status, setStatus] = useState<CharterStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const persist = useManagedCharter(project, form, busy, setBusy, setError, (value) => {
+    if (data) {
+      setSaved({ source: data, value })
+    }
+    drafts.delete(key)
+    setForm(null)
+  })
   const [notice, setNotice] = useState<string | null>(null)
   const [canEdit, setCanEdit] = useState(false)
   const generation = useRef(0)
@@ -131,14 +162,12 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     generation.current += 1
   }, [])
   useEffect(() => {
-    void reload()
+    if (repo.kind !== 'folder') {
+      void reload()
+    }
     return cancelPendingRead
-  }, [reload, cancelPendingRead])
-  const changes = form
-    ? EDITABLE_CHARTER_FIELDS.filter(
-        (field) => (form.value[field] ?? '').trim() !== (form.baseline[field] ?? '').trim()
-      )
-    : []
+  }, [reload, cancelPendingRead, repo.kind])
+  const changes = form ? changedFields(form) : []
   const dirty = changes.length > 0 && !form?.pending
   const pending = status?.pr?.state === 'open' || (form?.pending && (!status || status.queryFailed))
   const awaitingReadback = Boolean(form?.pending && status && !status.queryFailed && !status.pr)
@@ -149,23 +178,22 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
       return
     }
     const next = { ...form, value: { ...form.value, [field]: value }, pending: false }
-    if (
-      EDITABLE_CHARTER_FIELDS.some(
-        (field) => (next.value[field] ?? '').trim() !== (next.baseline[field] ?? '').trim()
-      )
-    ) {
+    if (changedFields(next).length) {
       drafts.set(key, next)
     } else {
       drafts.delete(key)
     }
-    setForm(next)
+    setForm(data && !drafts.has(key) ? null : next)
+    if (data) {
+      setError(null)
+    }
   }
   const discard = () => {
     if (!form) {
       return
     }
     drafts.delete(key)
-    setForm({ ...form, value: { ...form.baseline }, pending: false })
+    setForm(data ? null : { ...form, value: { ...form.baseline }, pending: false })
     setError(null)
   }
   const mainScope = async () => {
@@ -278,7 +306,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     }
   }
   useEffect(() => {
-    if (!error) {
+    if (repo.kind === 'folder' || !error) {
       return
     }
     toast.error('项目信息操作失败', {
@@ -381,12 +409,14 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
   }, [dirty])
   return {
     form,
+    persist,
+    hasSaved: Boolean(data && (data.charter || saved?.source === data)),
     status,
-    loading,
+    loading: data ? false : loading,
     busy,
     error,
     notice,
-    canEdit,
+    canEdit: data ? !!persist : canEdit,
     changes,
     dirty,
     pending,

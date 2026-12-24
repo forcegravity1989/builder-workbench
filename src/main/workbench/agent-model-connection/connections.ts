@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
+  CLAUDE_CLASSIFIER_MIN,
   isOpenCodeModelConnectionAgent,
   type ModelConnectionAgent,
   type ModelConnectionCommitInput,
@@ -13,11 +14,14 @@ import {
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import { connectionOwnerAtPath } from './connection-owner'
-import { createConnectionJournal } from './connection-journal'
-import { nativeConnectionDiffs } from './connection-diff'
+import { createConnectionJournal, type ConnectionJournal } from './connection-journal'
+import { createConnectionReview, planDiffs } from './connection-review'
+import { readCopilotRegistry } from './copilot-connection-plan'
+import { matchesCopilotRegistry } from './copilot-registry'
 import { planConnection } from './connection-plan'
 import { dshInputsStillCurrent } from './dsh-model-route'
-import { canonicalNativePath, changedFields } from './native-config'
+import { hasReachedAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
+import { canonicalNativePath, changedFields, renderConfig } from './native-config'
 import { managedCredentialMatches } from './native-credential-state'
 import type { NativeAvailability } from './native-target'
 import {
@@ -44,8 +48,12 @@ type PreviewEntry = {
   expires: number
 }
 
-function reviewedEntry({ summary, credential, fields, version, readers }: Plan['entry']) {
-  return { summary, credential, fields, version, readers }
+function reviewedEntry({ summary, credential, fields, version, readers, registry }: Plan['entry']) {
+  return { summary, credential, fields, version, readers, registry }
+}
+
+async function registryMatches(registry: NonNullable<Plan['entry']['registry']>): Promise<boolean> {
+  return matchesCopilotRegistry(await readCopilotRegistry(registry.path), registry.registration)
 }
 
 export function createModelConnections({
@@ -61,6 +69,8 @@ export function createModelConnections({
 }) {
   const journal = createConnectionJournal(file)
   const previews = new Map<string, PreviewEntry>()
+  const review = createConnectionReview({ file, journal, resolveNativeTarget, getProvider })
+  const inspectedTargets = new Map<ModelConnectionAgent, string>()
   const transaction = <T>(run: () => Promise<T>): Promise<T> => withFileTransactionLock(file, run)
   const resolvePlan = (
     input: ModelConnectionPreviewInput,
@@ -107,7 +117,7 @@ export function createModelConnections({
             entry.fields.map(({ path, after }) => ({ path, value: after }))
           )
           const { credential } = entry
-          if (changed.length) {
+          if (changed.length || (entry.registry && !(await registryMatches(entry.registry)))) {
             connectionIssues[agent] = 'conflict'
           } else if (credential.kind === 'environment') {
             const availability = await resolveNativeTarget(agent)
@@ -153,13 +163,176 @@ export function createModelConnections({
     }
   }
 
+  async function publish(
+    state: ConnectionJournal,
+    plan: Pick<
+      Plan,
+      'pending' | 'entry' | 'routeSnapshots' | 'config' | 'contents' | 'key' | 'registry'
+    >,
+    verifyProviderRevision = true
+  ): Promise<void> {
+    const { pending, entry, routeSnapshots } = plan
+    try {
+      await publishNativeConnection(
+        journal,
+        state,
+        pending,
+        plan.config,
+        plan.contents,
+        plan.key,
+        async () => {
+          if (
+            verifyProviderRevision &&
+            pending.next &&
+            !(await verifyProvider(
+              entry.summary.providerId,
+              entry.summary.appliedRevision,
+              plan.key
+            ))
+          ) {
+            throw new ModelConnectionFailure('stale-preview', { path: pending.path })
+          }
+          if (routeSnapshots && !(await dshInputsStillCurrent(routeSnapshots))) {
+            throw new ModelConnectionFailure('stale-preview', { path: pending.path })
+          }
+        },
+        plan.registry
+      )
+      review.clear()
+    } catch (error) {
+      const current = await journal.read().catch(() => null)
+      if (current?.pending) {
+        await recoverConnection(journal, current).catch(() => undefined)
+      }
+      throw error
+    }
+  }
+
+  async function reorderSavedClaude(state: ConnectionJournal, entry: Plan['entry']): Promise<void> {
+    const { path } = entry.summary
+    const fable = entry.fields.find(
+      ({ path }) =>
+        path.length === 2 && path[0] === 'env' && path[1] === 'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    )
+    if (typeof fable?.after !== 'string') {
+      return
+    }
+    const config = await readNativeConfig(path, 'claude')
+    const fields = entry.fields.map(({ path, after }) => ({ path, value: after }))
+    const contents = renderConfig(
+      config,
+      [{ path: fable.path, value: fable.after }],
+      [],
+      false,
+      true
+    )
+    if (contents === config.text) {
+      return
+    }
+    const changes = changedFields(config, fields)
+    const target = await resolveNativeTarget('claude')
+    if (
+      changes.length ||
+      state.pending ||
+      target.kind !== 'ready' ||
+      fileIdentityKey(await canonicalNativePath(target.target.path)) !== fileIdentityKey(path) ||
+      !(await managedCredentialMatches(entry.credential))
+    ) {
+      throw new ModelConnectionFailure('conflict', { path, fields: changes })
+    }
+    await publish(
+      state,
+      {
+        entry,
+        config,
+        contents,
+        key: undefined,
+        routeSnapshots: undefined,
+        registry: undefined,
+        pending: {
+          agent: 'claude',
+          path,
+          next: entry,
+          before: fields,
+          after: fields,
+          configStage: `${path}.monica-${randomUUID()}.staged`
+        }
+      },
+      false
+    )
+  }
+
   return {
     list,
     recover,
     transaction,
     assertProviderUnused,
-    async inspect(agent: ModelConnectionAgent): Promise<ModelConnectionInspection> {
+    async migrateLegacyClaude(): Promise<void> {
+      await recover()
+      const needsMigration = ({ summary }: Plan['entry']) =>
+        summary.agent === 'claude' &&
+        (summary.models === undefined || summary.mappings?.classifier === undefined)
+      if (!(await journal.read()).connections.some(({ summary }) => summary.agent === 'claude')) {
+        return
+      }
+      await transaction(async () => {
+        const state = await journal.read()
+        const entries = state.connections.filter(({ summary }) => summary.agent === 'claude')
+        if (entries.length > 1) {
+          throw new ModelConnectionFailure('conflict')
+        }
+        const old = entries[0]
+        if (!old) {
+          return
+        }
+        if (!needsMigration(old)) {
+          return reorderSavedClaude(state, old)
+        }
+        const target = await resolveNativeTarget('claude')
+        if (
+          target.kind !== 'ready' ||
+          !hasReachedAppVersion(target.target.version, CLAUDE_CLASSIFIER_MIN)
+        ) {
+          throw new ModelConnectionFailure('unavailable')
+        }
+        const { providerId, endpointId, model, mappings, models } = old.summary
+        const plan = await planConnection(
+          state,
+          {
+            agent: 'claude',
+            action: 'apply',
+            automatic: true,
+            selection: { providerId, endpointId, model, mappings, models }
+          },
+          async () => target,
+          getProvider
+        )
+        await publish(state, plan)
+      })
+    },
+    invalidateReviews: review.clear,
+    review: review.review,
+    async inspect(
+      agent: ModelConnectionAgent,
+      refresh = false
+    ): Promise<ModelConnectionInspection> {
+      if (refresh) {
+        review.clear()
+      }
       const availability = await resolveNativeTarget(agent)
+      const stamp =
+        availability.kind === 'ready'
+          ? JSON.stringify([
+              availability.target.path,
+              availability.target.version,
+              availability.target.runtimeRevision
+            ])
+          : availability.reason
+      const previous = inspectedTargets.get(agent)
+      if (previous !== undefined && previous !== stamp) {
+        review.clear()
+      }
+      inspectedTargets.set(agent, stamp)
       if (availability.kind === 'unavailable') {
         return availability
       }
@@ -221,14 +394,11 @@ export function createModelConnections({
         credential: publicCredential(entry.credential),
         selection: entry.summary,
         notices,
-        diffs: nativeConnectionDiffs(
-          pending.path,
-          plan.config.text,
-          plan.contents,
+        diffs: planDiffs(
+          plan,
           (await journal.read()).connections.find((item) =>
             connectionOwnerAtPath(item.summary, input.agent, pending.path)
-          ),
-          pending.next
+          )
         )
       }
     },
@@ -270,37 +440,7 @@ export function createModelConnections({
             fields: concurrentChanges
           })
         }
-        try {
-          await publishNativeConnection(
-            journal,
-            state,
-            plan.pending,
-            plan.config,
-            plan.contents,
-            plan.key,
-            async () => {
-              if (
-                plan.pending.next &&
-                !(await verifyProvider(
-                  plan.entry.summary.providerId,
-                  plan.entry.summary.appliedRevision,
-                  plan.key
-                ))
-              ) {
-                throw new ModelConnectionFailure('stale-preview', { path: pending.path })
-              }
-              if (plan.routeSnapshots && !(await dshInputsStillCurrent(plan.routeSnapshots))) {
-                throw new ModelConnectionFailure('stale-preview', { path: pending.path })
-              }
-            }
-          )
-        } catch (error) {
-          const current = await journal.read().catch(() => null)
-          if (current?.pending) {
-            await recoverConnection(journal, current).catch(() => undefined)
-          }
-          throw error
-        }
+        await publish(state, plan)
         return null
       })
     }

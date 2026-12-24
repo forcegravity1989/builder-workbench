@@ -3,6 +3,7 @@ import type { CodeHubApi } from '../../../shared/codehub-api'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { useAppStore } from '@/store'
 import { isTwinRepo, resolveRepoRuntimeOwner } from './workspace/ownership/repo-runtime-owner'
@@ -34,7 +35,7 @@ function route<K extends keyof CodeHubApi>(
   const repoId = sourceContext?.repoId ?? args.repoId
   const routedArgs = repoId !== args.repoId ? { ...args, repoId } : args
   if (execution === 'local') {
-    const repos = useAppStore.getState().repos
+    const repos = taskSourceRepos(useAppStore.getState())
     const matches = repos.filter(
       (row) =>
         (!repoId || row.id === repoId) &&
@@ -128,11 +129,16 @@ export function createCodeHubApi(
 
 export const codehubApi = createCodeHubApi()
 
-export function getCodeHubRepoSourceContext(repo: Repo | null | undefined): TaskSourceContext | null {
+export function getCodeHubRepoSourceContext(
+  repo: Repo | null | undefined
+): TaskSourceContext | null {
   if (!repo) {
     return null
   }
-  const { projects: [project], setups: [setup] } = projectHostSetupProjectionFromRepos([repo])
+  const {
+    projects: [project],
+    setups: [setup]
+  } = projectHostSetupProjectionFromRepos([repo])
   const remote =
     parseCodeHubRemote(repo.gitRemoteIdentity?.remoteUrl) ??
     parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey)
@@ -142,7 +148,9 @@ export function getCodeHubRepoSourceContext(repo: Repo | null | undefined): Task
     hostId: setup?.hostId ?? getRepoExecutionHostId(repo),
     projectHostSetupId: setup?.id,
     repoId: repo.id,
-    providerIdentity: remote ? { provider: 'codehub', host: remote.host, project: remote.project } : null
+    providerIdentity: remote
+      ? { provider: 'codehub', host: remote.host, project: remote.project }
+      : null
   })
 }
 export function createTaskPageCodeHubApi(

@@ -29,6 +29,8 @@ export type WorkbenchVersionBinding = {
   workflow: WorkbenchVersionBindingWorkflow
   /** 稳定目标 ID（计划投影，改名/排序不变）；仅 goal/issue 用途可携带。 */
   goalId?: string
+  /** Only an explicit multi-repo binding may join a shared plan with the same version. */
+  projectCycleId?: string
   /** Issue 执行的任务来源身份（provider/项目/宿主/仓库）；任务编号沿原生 linked 字段，不在此重复。 */
   taskSource?: TaskSourceContext
 }
@@ -46,11 +48,12 @@ export const WorkbenchVersionBindingSchema = lazyZodSchema(() =>
       version: MaterialVersion,
       workflow: z.enum(WORKBENCH_VERSION_BINDING_WORKFLOWS),
       goalId: Id.optional(),
+      projectCycleId: Id.optional(),
       taskSource: TaskSourceContextSchema.optional()
     })
     .superRefine((binding, ctx) => {
       if (binding.workflow === 'plan' || binding.workflow === 'acceptance') {
-        if (binding.goalId !== undefined) {
+        if (binding.goalId !== undefined || binding.projectCycleId !== undefined) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: 'Plan and acceptance bindings belong to the version itself and carry no goal',
@@ -124,6 +127,7 @@ export function areWorkbenchVersionBindingsEqual(
   return (
     left.schema === right.schema &&
     left.version === right.version &&
+    left.projectCycleId === right.projectCycleId &&
     left.workflow === right.workflow &&
     (left.goalId ?? null) === (right.goalId ?? null) &&
     areTaskSourceContextsEqual(left.taskSource ?? null, right.taskSource ?? null)
