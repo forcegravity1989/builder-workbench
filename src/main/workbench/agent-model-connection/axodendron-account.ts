@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   AXODENDRON_BASE as BASE,
+  bindAxodendronLoginWindowCancellation,
   configureAxodendronSession,
   createAxodendronWindow,
   isAxodendronSignInNavigation,
@@ -293,18 +294,12 @@ export function createAxodendronAccount(
           const manualSignal = AbortSignal.any([attemptSignal, timeout, manualClose.signal])
           const login = createAxodendronWindow(partition, '建木账户', isAxodendronSignInNavigation)
           window = login
-          let closedBySignal = false
-          const close = () => {
-            if (!login.isDestroyed()) {
-              closedBySignal = true
-              login.destroy()
-            }
-          }
-          manualSignal.addEventListener('abort', close, { once: true })
+          const disposeLogin = bindAxodendronLoginWindowCancellation(
+            login,
+            manualSignal,
+            manualClose
+          )
           login.once('closed', () => {
-            if (!closedBySignal) {
-              manualClose.abort()
-            }
             if (window === login) {
               window = undefined
             }
@@ -355,8 +350,7 @@ export function createAxodendronAccount(
                   ? 'timeout'
                   : 'unavailable'
           } finally {
-            manualSignal.removeEventListener('abort', close)
-            close()
+            disposeLogin()
             if (!confirmed) {
               try {
                 await restoreAxodendronCookie(partition, previous)

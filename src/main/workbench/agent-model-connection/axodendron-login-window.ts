@@ -37,6 +37,44 @@ export function configureAxodendronSession(partition: Session): void {
   partition.setPermissionCheckHandler(() => false)
 }
 
+export function bindAxodendronLoginWindowCancellation(
+  window: BrowserWindow,
+  signal: AbortSignal,
+  closeRequest: AbortController
+): () => void {
+  const destroy = () => {
+    if (!window.isDestroyed()) {
+      window.destroy()
+    }
+  }
+  const closeOnAbort = () => queueMicrotask(destroy)
+  const cancelOnClosed = () => {
+    if (!signal.aborted) {
+      closeRequest.abort()
+    }
+  }
+  signal.addEventListener('abort', closeOnAbort, { once: true })
+  window.once('close', (event) => {
+    if (!signal.aborted) {
+      // loadURL can reject before 'closed'; record cancellation before teardown.
+      event.preventDefault()
+      closeRequest.abort()
+    }
+  })
+  window.once('closed', cancelOnClosed)
+  if (signal.aborted) {
+    closeOnAbort()
+  }
+
+  return () => {
+    signal.removeEventListener('abort', closeOnAbort)
+    if (!window.isDestroyed()) {
+      window.removeListener('closed', cancelOnClosed)
+      destroy()
+    }
+  }
+}
+
 export function createAxodendronWindow(
   partition: Session,
   title: string,
