@@ -14,7 +14,7 @@ export function CodexSecurityWarning({
         <button
           type="button"
           aria-label={label}
-          className="grid size-5 shrink-0 place-items-center rounded text-yellow-600 focus-visible:ring-2 focus-visible:ring-ring dark:text-yellow-400"
+          className="grid size-5 shrink-0 place-items-center rounded text-status-warning focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CircleAlert aria-hidden="true" className="size-3.5" />
         </button>
