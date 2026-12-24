@@ -260,6 +260,7 @@ jobs:
           src/shared/presentation/pptx-ooxml-parser.test.ts
           src/shared/presentation/pptx-hit-test-and-prompt.test.ts
           src/main/presentation/office-pdf-converter.test.ts
+          src/renderer/src/components/editor/presentation/SlidePdfLayer.test.tsx
 
       - name: Test chat file and HTML link placement
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

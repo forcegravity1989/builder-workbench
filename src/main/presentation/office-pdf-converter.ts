@@ -71,19 +71,19 @@ function buildCheckOfficeScript(): string {
   ].join('\n')
 }
 
-function escapePsSingleQuote(value: string): string {
-  return value.replace(/'/g, "''")
+function encodePsUtf8Base64(value: string): string {
+  return Buffer.from(value, 'utf8').toString('base64')
 }
 
 function buildConvertPdfScript(inputPath: string, outputPath: string): string {
-  const safeIn = escapePsSingleQuote(inputPath)
-  const safeOut = escapePsSingleQuote(outputPath)
+  const inB64 = encodePsUtf8Base64(inputPath)
+  const outB64 = encodePsUtf8Base64(outputPath)
   return [
     '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
     '$ProgressPreference = "SilentlyContinue"',
     '$ErrorActionPreference = "Stop"',
-    `$inFile = '${safeIn}'`,
-    `$outFile = '${safeOut}'`,
+    `$inFile = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('${inB64}'))`,
+    `$outFile = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('${outB64}'))`,
     '$engines = @(@{ Name = "powerpoint"; ProgId = "PowerPoint.Application" }, @{ Name = "wps"; ProgId = "KWPP.Application" })',
     '$lastErr = "未检测到本机 PowerPoint 或 WPS"',
     'foreach ($eng in $engines) {',
@@ -98,6 +98,7 @@ function buildConvertPdfScript(inputPath: string, outputPath: string): string {
     '      $created = $true',
     '    }',
     '    $app.DisplayAlerts = 1',
+    '    try { $app.AutomationSecurity = 3 } catch {}',
     '    $beforeCount = $app.Presentations.Count',
     '    $pres = $app.Presentations.Open($inFile, -1, 0, 0)',
     '    $pres.ExportAsFixedFormat($outFile, 2)',
@@ -109,6 +110,9 @@ function buildConvertPdfScript(inputPath: string, outputPath: string): string {
     '    $lastErr = $_.Exception.Message',
     '    try { if ($pres -ne $null) { $pres.Close() } } catch {}',
     '    try { if ($created -and $app -ne $null -and $app.Presentations.Count -eq 0) { $app.Quit() } } catch {}',
+    '  } finally {',
+    '    try { if ($pres -ne $null) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($pres) } } catch {}',
+    '    try { if ($app -ne $null) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app) } } catch {}',
     '  }',
     '}',
     'Write-Output "ERR:$lastErr"',
@@ -285,13 +289,19 @@ export function createOfficePdfConverter(deps: OfficeConverterDeps): {
         const engine: PresentationOfficeEngine = engineRaw === 'wps' ? 'wps' : 'powerpoint'
         const pdfBytes = await fsp.readFile(tempPdfPath)
         if (pdfBytes.byteLength === 0) {
+          await fsp.unlink(tempPdfPath).catch(() => {})
           return {
             ok: false,
             code: 'conversion_failed',
             reason: '本机 Office 导出的 PDF 为空，已自动回退到内置渲染。'
           }
         }
-        await fsp.rename(tempPdfPath, pdfPath).catch(() => fsp.copyFile(tempPdfPath, pdfPath))
+        try {
+          await fsp.rename(tempPdfPath, pdfPath)
+        } catch {
+          await fsp.copyFile(tempPdfPath, pdfPath)
+          await fsp.unlink(tempPdfPath).catch(() => {})
+        }
         void pruneOldCacheFiles(cacheDir)
         return {
           ok: true,

@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { isPresentationFilePath } from './presentation-types'
 import { parsePptxBytes } from './pptx-ooxml-parser'
+import { decodeXmlEntities } from './pptx-xml-parser'
 
 function buildSamplePptxBytes(): Uint8Array {
   const presentationXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -203,5 +204,48 @@ describe('pptx-ooxml-parser', () => {
     if (!missingPres.ok) {
       expect(missingPres.errorCode).toBe('missing_presentation_xml')
     }
+  })
+
+  it('rejects zip-bomb archives exceeding entry count or uncompressed size limits', () => {
+    const manyEntries: Record<string, Uint8Array> = {}
+    for (let i = 0; i < 2001; i += 1) {
+      manyEntries[`entry-${i}.txt`] = new Uint8Array([65])
+    }
+    const tooMany = parsePptxBytes(zipSync(manyEntries, { level: 0 }))
+    expect(tooMany.ok).toBe(false)
+    if (!tooMany.ok) {
+      expect(tooMany.errorCode).toBe('too_large')
+    }
+
+    const hugeEntry = zipSync(
+      { 'ppt/media/bomb.bin': new Uint8Array(33 * 1024 * 1024) },
+      { level: 9 }
+    )
+    const entryTooBig = parsePptxBytes(hugeEntry)
+    expect(entryTooBig.ok).toBe(false)
+    if (!entryTooBig.ok) {
+      expect(entryTooBig.errorCode).toBe('too_large')
+    }
+
+    const chunk26Mb = new Uint8Array(26 * 1024 * 1024)
+    const totalBomb = zipSync(
+      {
+        'ppt/media/a.bin': chunk26Mb,
+        'ppt/media/b.bin': chunk26Mb,
+        'ppt/media/c.bin': chunk26Mb,
+        'ppt/media/d.bin': chunk26Mb,
+        'ppt/media/e.bin': chunk26Mb
+      },
+      { level: 9 }
+    )
+    const totalTooBig = parsePptxBytes(totalBomb)
+    expect(totalTooBig.ok).toBe(false)
+    if (!totalTooBig.ok) {
+      expect(totalTooBig.errorCode).toBe('too_large')
+    }
+  })
+
+  it('ignores out-of-range numeric XML entities instead of throwing RangeError', () => {
+    expect(decodeXmlEntities('&#x110000;&#99999999;&#x41;&#66;')).toBe('&#x110000;&#99999999;AB')
   })
 })

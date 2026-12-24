@@ -32,7 +32,12 @@ export function SlidePdfLayer({
 }: SlidePdfLayerProps): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const docRef = useRef<pdfjsLib.PDFDocumentProxy | null>(null)
+  const onRenderErrorRef = useRef(onRenderError)
   const [docReadyVersion, setDocReadyVersion] = useState(0)
+
+  useEffect(() => {
+    onRenderErrorRef.current = onRenderError
+  }, [onRenderError])
 
   useEffect(() => {
     let cancelled = false
@@ -52,7 +57,7 @@ export function SlidePdfLayer({
       .catch((error: unknown) => {
         if (!cancelled) {
           const message = error instanceof Error ? error.message : String(error)
-          onRenderError?.(
+          onRenderErrorRef.current?.(
             translate(
               'auto.components.editor.presentation.pdfDecodeFailed',
               'Failed to decode Office HD PDF: {{message}}',
@@ -67,7 +72,7 @@ export function SlidePdfLayer({
       docRef.current = null
       void loadingTask.destroy().catch(() => {})
     }
-  }, [pdfBase64, onRenderError])
+  }, [pdfBase64])
 
   useEffect(() => {
     const pdfDoc = docRef.current
@@ -106,7 +111,7 @@ export function SlidePdfLayer({
       })
       .catch((error: unknown) => {
         if (!cancelled && error instanceof Error && error.name !== 'RenderingCancelledException') {
-          onRenderError?.(
+          onRenderErrorRef.current?.(
             translate(
               'auto.components.editor.presentation.pdfPageRenderFailed',
               'Failed to render HD slide {{slideNumber}}: {{message}}',
@@ -120,7 +125,7 @@ export function SlidePdfLayer({
       cancelled = true
       renderTask?.cancel()
     }
-  }, [docReadyVersion, slideNumber, widthPx, heightPx, onRenderError])
+  }, [docReadyVersion, slideNumber, widthPx, heightPx])
 
   return (
     <canvas

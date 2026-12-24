@@ -277,6 +277,10 @@ export default function PresentationViewer({
 
   const effectiveScale = zoomMode === 'fit' ? fitScale : manualZoom
 
+  const handlePdfRenderError = useCallback((reason: string) => {
+    setOfficeHdState({ status: 'unavailable', reason })
+  }, [])
+
   const handleAddAnnotation = useCallback(
     (target: PresentationAnnotationTarget, comment: string) => {
       if (!currentSlide) {
@@ -554,6 +558,7 @@ export default function PresentationViewer({
           >
             {presentation && currentSlide ? (
               <PresentationSlideStage
+                key={currentSlide.slideNumber}
                 filePath={file.filePath}
                 fileHash={presentation.fileHash}
                 worktreeId={file.worktreeId}
@@ -566,9 +571,7 @@ export default function PresentationViewer({
                 slideAnnotations={currentSlideAnnotations}
                 highlightedShapeId={highlightedShapeId}
                 onAddAnnotation={handleAddAnnotation}
-                onPdfRenderError={(reason) => {
-                  setOfficeHdState({ status: 'unavailable', reason })
-                }}
+                onPdfRenderError={handlePdfRenderError}
               />
             ) : null}
           </div>

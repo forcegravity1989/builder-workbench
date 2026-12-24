@@ -12,6 +12,14 @@ async function makeTempDir(): Promise<string> {
   return dir
 }
 
+function decodePsAssignedPath(script: string, varName: '$inFile' | '$outFile'): string | null {
+  const escaped = varName.replace('$', '\\$')
+  const match = new RegExp(
+    `${escaped} = \\[System\\.Text\\.Encoding\\]::UTF8\\.GetString\\(\\[System\\.Convert\\]::FromBase64String\\('([A-Za-z0-9+/=]+)'\\)\\)`
+  ).exec(script)
+  return match ? Buffer.from(match[1], 'base64').toString('utf8') : null
+}
+
 afterEach(async () => {
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop()
@@ -68,12 +76,11 @@ describe('office-pdf-converter', () => {
       if (script.includes('HKEY_CLASSES_ROOT')) {
         return { stdout: 'powerpoint\n', stderr: '' }
       }
-      const match = /\$outFile = '([^']+)'/.exec(script)
-      if (match) {
-        const outFile = match[1].replace(/''/g, "'")
+      const outFile = decodePsAssignedPath(script, '$outFile')
+      if (outFile) {
         await fsp.writeFile(outFile, fakePdf)
       }
-      return { stdout: 'powerpoint\n', stderr: '' }
+      return { stdout: 'OK:powerpoint\n', stderr: '' }
     })
 
     const converter = createOfficePdfConverter({
@@ -97,6 +104,73 @@ describe('office-pdf-converter', () => {
     }
     // Called once for office check + once for conversion, never a third time on cache hit.
     expect(execPs).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes paths via UTF-8 Base64, disables macros, and releases COM objects in finally', async () => {
+    const dir = await makeTempDir()
+    const trickyName = "team's \u2018review\u2019;calc.pptm"
+    const pptxPath = path.join(dir, trickyName)
+    await fsp.writeFile(pptxPath, Buffer.from('PK\x03\x04pptm-mock'))
+
+    let capturedScript = ''
+    const execPs = vi.fn().mockImplementation(async (script: string) => {
+      if (script.includes('HKEY_CLASSES_ROOT')) {
+        return { stdout: 'powerpoint\n', stderr: '' }
+      }
+      capturedScript = script
+      const outFile = decodePsAssignedPath(script, '$outFile')
+      if (outFile) {
+        await fsp.writeFile(outFile, Buffer.from('%PDF-1.4\n%safe\n'))
+      }
+      return { stdout: 'OK:powerpoint\n', stderr: '' }
+    })
+
+    const converter = createOfficePdfConverter({
+      platform: 'win32',
+      cacheRootDir: () => dir,
+      execPowerShell: execPs
+    })
+
+    const res = await converter.convertPresentationToPdf(pptxPath)
+    expect(res.ok).toBe(true)
+    expect(capturedScript).not.toContain(trickyName)
+    expect(capturedScript).not.toContain('\u2018')
+    expect(capturedScript).not.toContain('\u2019')
+    expect(decodePsAssignedPath(capturedScript, '$inFile')).toBe(pptxPath)
+    expect(capturedScript).toContain('$app.AutomationSecurity = 3')
+    expect(capturedScript).toContain('ReleaseComObject($pres)')
+    expect(capturedScript).toContain('ReleaseComObject($app)')
+  })
+
+  it('removes temp PDF file when Office produces an empty output file', async () => {
+    const dir = await makeTempDir()
+    const pptxPath = path.join(dir, 'empty-out.pptx')
+    await fsp.writeFile(pptxPath, Buffer.from('PK\x03\x04mock'))
+
+    const execPs = vi.fn().mockImplementation(async (script: string) => {
+      if (script.includes('HKEY_CLASSES_ROOT')) {
+        return { stdout: 'powerpoint\n', stderr: '' }
+      }
+      const outFile = decodePsAssignedPath(script, '$outFile')
+      if (outFile) {
+        await fsp.writeFile(outFile, Buffer.alloc(0))
+      }
+      return { stdout: 'OK:powerpoint\n', stderr: '' }
+    })
+
+    const converter = createOfficePdfConverter({
+      platform: 'win32',
+      cacheRootDir: () => dir,
+      execPowerShell: execPs
+    })
+
+    const res = await converter.convertPresentationToPdf(pptxPath)
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.code).toBe('conversion_failed')
+    }
+    const cacheEntries = await fsp.readdir(path.join(dir, 'presentation-cache'))
+    expect(cacheEntries.filter((name) => name.endsWith('.tmp.pdf'))).toEqual([])
   })
 
   it('returns timeout error cleanly when PowerShell conversion exceeds deadline', async () => {

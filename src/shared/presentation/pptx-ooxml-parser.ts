@@ -1,12 +1,12 @@
-import { unzipSync, type Unzipped } from 'fflate'
-import {
-  PRESENTATION_MAX_BYTES,
-  type ParsedSlide,
-  type PresentationParseResult,
-  type SlideRectPt,
-  type SlideShape,
-  type SlideShapeKind
+import type { Unzipped } from 'fflate'
+import type {
+  ParsedSlide,
+  PresentationParseResult,
+  SlideRectPt,
+  SlideShape,
+  SlideShapeKind
 } from './presentation-types'
+import { unzipPptxArchive } from './pptx-zip-archive'
 import {
   bytesToDataUrl,
   computeFastHash,
@@ -37,29 +37,6 @@ const DEFAULT_SLIDE_WIDTH_PT = 960
 const DEFAULT_SLIDE_HEIGHT_PT = 540
 
 const UTF8_DECODER = new TextDecoder('utf-8')
-
-function isOle2CompoundDoc(bytes: Uint8Array): boolean {
-  return (
-    bytes.length >= 8 &&
-    bytes[0] === 0xd0 &&
-    bytes[1] === 0xcf &&
-    bytes[2] === 0x11 &&
-    bytes[3] === 0xe0 &&
-    bytes[4] === 0xa1 &&
-    bytes[5] === 0xb1 &&
-    bytes[6] === 0x1a &&
-    bytes[7] === 0xe1
-  )
-}
-
-function isZipSignature(bytes: Uint8Array): boolean {
-  return (
-    bytes.length >= 4 &&
-    bytes[0] === 0x50 &&
-    bytes[1] === 0x4b &&
-    (bytes[2] === 0x03 || bytes[2] === 0x05 || bytes[2] === 0x07)
-  )
-}
 
 function readZipXml(files: Unzipped, path: string): XmlNode | null {
   const entry = files[path]
@@ -363,56 +340,11 @@ function extractSlideBackground(
  * embedded images, tables, speaker notes, and explicit diagnostic errors.
  */
 export function parsePptxBytes(bytes: Uint8Array): PresentationParseResult {
-  if (bytes.byteLength === 0) {
-    return {
-      ok: false,
-      errorCode: 'empty',
-      message: '无法读取此演示文稿：文件为空（0 字节）。'
-    }
+  const archive = unzipPptxArchive(bytes)
+  if (!archive.ok) {
+    return archive
   }
-  if (bytes.byteLength > PRESENTATION_MAX_BYTES) {
-    const mb = (bytes.byteLength / (1024 * 1024)).toFixed(1)
-    return {
-      ok: false,
-      errorCode: 'too_large',
-      message: `演示文稿体积为 ${mb} MB，超过内置预览上限 30 MB，请使用系统默认应用打开。`
-    }
-  }
-  if (isOle2CompoundDoc(bytes)) {
-    return {
-      ok: false,
-      errorCode: 'encrypted',
-      message:
-        '此演示文稿已加密或为旧版二进制 .ppt 格式，暂不支持直接预览；请解除密码或另存为 .pptx 后重试。'
-    }
-  }
-  if (!isZipSignature(bytes)) {
-    return {
-      ok: false,
-      errorCode: 'not_zip',
-      message: '无法读取此演示文稿：文件不是有效的 ZIP/OOXML 压缩包（文件可能已损坏或格式不匹配）。'
-    }
-  }
-
-  let files: Unzipped
-  try {
-    files = unzipSync(bytes)
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error)
-    return {
-      ok: false,
-      errorCode: 'not_zip',
-      message: `无法解压演示文稿压缩包：${detail}`
-    }
-  }
-
-  if (files.EncryptedPackage || files.EncryptionInfo) {
-    return {
-      ok: false,
-      errorCode: 'encrypted',
-      message: '此演示文稿受密码保护（EncryptedPackage），暂不支持直接预览；请解除密码后重试。'
-    }
-  }
+  const { files } = archive
 
   const presentationNode = readZipXml(files, 'ppt/presentation.xml')
   if (!presentationNode) {
