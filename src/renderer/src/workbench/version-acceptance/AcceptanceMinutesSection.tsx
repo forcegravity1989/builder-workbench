@@ -7,6 +7,11 @@ import type {
 } from '../../../../shared/workbench/version-material'
 import { BoardActionButton, BoardIconButton } from '../board-ui'
 import type { SendActionWrap } from '../plan-send-menu'
+import {
+  diffCardClass,
+  ReviewDiffBadge,
+  useAcceptanceReviewDiff
+} from '../version-cycle/cycle-review-diff-context'
 
 /**
  * Acceptance meeting minutes: the assistant summarizes board annotations and the
@@ -124,7 +129,14 @@ export function AcceptanceMinutesSection({
   onSendAction: SendActionWrap
   sectionRef: Ref<HTMLElement>
 }) {
+  const reviewDiff = useAcceptanceReviewDiff()
   const minutes = document?.minutes
+  if (reviewDiff && !minutes && reviewDiff.diff.minutes.status === 'unchanged') {
+    return null
+  }
+  if (reviewDiff?.changedOnly && reviewDiff.diff.minutes.status === 'unchanged') {
+    return null
+  }
   return (
     <section id="minutes" ref={sectionRef} aria-label="会议纪要">
       <div className="acc-section-title">
@@ -132,19 +144,18 @@ export function AcceptanceMinutesSection({
           会议纪要
           <small>{minutes ? (minutes.confirmed ? '已人工确认' : '待人工确认') : '未生成'}</small>
         </h2>
-        <span className="acc-title-actions">
-          {/* 发送弹窗的触发件用纯 button（BoardActionButton），不用 BoardIconButton：
-              后者内部已是 Radix TooltipTrigger，再套 DropdownMenuTrigger asChild 会让
-              tooltip 与 dropdown 的 data-state / aria 属性互相覆盖。与计划屏同一做法。 */}
-          {onSendAction(
-            minutesRequestPrompt,
-            '整理纪要请求',
-            <BoardActionButton>
-              <BrainCircuit size={14} aria-hidden="true" /> 整理纪要
-            </BoardActionButton>,
-            'organize-minutes'
-          )}
-        </span>
+        {!reviewDiff && (
+          <span className="acc-title-actions">
+            {onSendAction(
+              minutesRequestPrompt,
+              '整理纪要请求',
+              <BoardActionButton>
+                <BrainCircuit size={14} aria-hidden="true" /> 整理纪要
+              </BoardActionButton>,
+              'organize-minutes'
+            )}
+          </span>
+        )}
       </div>
       <MinutesCard
         document={document}
@@ -177,6 +188,7 @@ function MinutesCard({
   edit(next: AcceptanceMaterial): void
   onSendAction: SendActionWrap
 }) {
+  const reviewDiff = useAcceptanceReviewDiff()
   const [editing, setEditing] = useState(false)
   const meeting = document?.meeting
   const patchMinutes = (next: AcceptanceMeetingMinutes) => {
@@ -232,30 +244,33 @@ function MinutesCard({
 
   return (
     <fieldset disabled={disabled} className="acc-minutes-fieldset">
-      <article className="acc-minutes">
+      <article className={`acc-minutes${diffCardClass(reviewDiff?.diff.minutes.status)}`}>
         <div className="acc-minutes-head">
           <span className={`acc-status${minutes.confirmed ? ' confirmed' : ''}`}>
             {minutes.confirmed ? '已人工确认' : '待人工确认'}
           </span>
+          <ReviewDiffBadge status={reviewDiff?.diff.minutes.status} />
           {minutes.sources ? (
             <span className="acc-muted">{minutes.sources}</span>
-          ) : !initialized ? (
+          ) : !initialized && !reviewDiff ? (
             // A UI hint, not material: it is never written into `sources`.
             <span className="acc-muted">尚未整理 · 可直接编辑或粘贴</span>
           ) : null}
-          <span className="acc-minutes-actions">
-            <BoardIconButton
-              label={editing ? '结束编辑纪要' : '编辑纪要'}
-              disabled={minutes.confirmed}
-              onClick={() => setEditing(!editing)}
-            >
-              {editing ? (
-                <Check size={15} aria-hidden="true" />
-              ) : (
-                <Pencil size={15} aria-hidden="true" />
-              )}
-            </BoardIconButton>
-          </span>
+          {!reviewDiff && (
+            <span className="acc-minutes-actions">
+              <BoardIconButton
+                label={editing ? '结束编辑纪要' : '编辑纪要'}
+                disabled={minutes.confirmed}
+                onClick={() => setEditing(!editing)}
+              >
+                {editing ? (
+                  <Check size={15} aria-hidden="true" />
+                ) : (
+                  <Pencil size={15} aria-hidden="true" />
+                )}
+              </BoardIconButton>
+            </span>
+          )}
         </div>
         {editing && !minutes.confirmed
           ? groupMinutesByGoal(minutes, goals).map((section) => (
@@ -371,42 +386,41 @@ function MinutesCard({
                 </div>
               </section>
             ))}
-        <div className="acc-minutes-foot">
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(false)
-              patchMinutes(
-                minutes.confirmed
-                  ? { ...minutes, confirmed: false, confirmedAt: undefined }
-                  : { ...minutes, confirmed: true, confirmedAt: new Date().toISOString() }
-              )
-            }}
-          >
-            {minutes.confirmed ? '已人工确认 · 撤销' : '标记人工确认'}
-          </button>
-          {/* 同步会议纪要（#471 评审新增，会议生命周期首片）：把本页共识/遗留按
-              固定样式写进已预订会议的纪要；未预订不可同步。固定样式与会议工具
-              归 Skill。 */}
-          {onSendAction(
-            syncMinutesRequestPrompt,
-            '同步纪要请求',
-            <BoardActionButton
-              disabled={!meeting}
-              title={
-                meeting
-                  ? `把本页纪要按固定样式同步到「${meeting.title}」的会议纪要`
-                  : '先在验收准备区预订会议'
-              }
+        {!reviewDiff && (
+          <div className="acc-minutes-foot">
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(false)
+                patchMinutes(
+                  minutes.confirmed
+                    ? { ...minutes, confirmed: false, confirmedAt: undefined }
+                    : { ...minutes, confirmed: true, confirmedAt: new Date().toISOString() }
+                )
+              }}
             >
-              <BrainCircuit size={14} aria-hidden="true" /> 同步会议纪要
-            </BoardActionButton>,
-            'sync-minutes'
-          )}
-          <span className="acc-muted">
-            归档前逐条写明落实结果或跟进 Issue，由助手核对、人在 PR 中确认。
-          </span>
-        </div>
+              {minutes.confirmed ? '已人工确认 · 撤销' : '标记人工确认'}
+            </button>
+            {onSendAction(
+              syncMinutesRequestPrompt,
+              '同步纪要请求',
+              <BoardActionButton
+                disabled={!meeting}
+                title={
+                  meeting
+                    ? `把本页纪要按固定样式同步到「${meeting.title}」的会议纪要`
+                    : '先在验收准备区预订会议'
+                }
+              >
+                <BrainCircuit size={14} aria-hidden="true" /> 同步会议纪要
+              </BoardActionButton>,
+              'sync-minutes'
+            )}
+            <span className="acc-muted">
+              归档前逐条写明落实结果或跟进 Issue，由助手核对、人在 PR 中确认。
+            </span>
+          </div>
+        )}
       </article>
     </fieldset>
   )

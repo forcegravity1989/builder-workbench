@@ -19,7 +19,11 @@ import { isAppWindowTopFrame } from '../../ipc/renderer-requests/main-renderer-s
 import type { Store } from '../../persistence/loading-store/store'
 import { mainWindowWebContents } from '../../window/app-window-registry'
 import { createModelConnections } from './connections'
-import { builtInProviderNames, createBuiltInProviders } from './built-in-providers'
+import {
+  builtInProviderNames,
+  createBuiltInClaudeUpstreamQuotaResolver,
+  createBuiltInProviders
+} from './built-in-providers'
 import { createProviderImports } from './provider-import'
 import {
   ProviderImportCommitSchema,
@@ -67,7 +71,17 @@ function register<T, R>(
   )
 }
 
-export function registerAgentModelConnectionHandlers(store: Store): void {
+export type ModelConnectionRateLimits = {
+  setClaudeUpstreamQuotaResolver: (
+    resolver: ReturnType<typeof createBuiltInClaudeUpstreamQuotaResolver> | null
+  ) => void
+  refresh: () => Promise<unknown>
+}
+
+export function registerAgentModelConnectionHandlers(
+  store: Store,
+  rateLimits: ModelConnectionRateLimits
+): void {
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
@@ -100,6 +114,7 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
       void builtIns.warm(true).catch(() => undefined)
     }
   }
+  rateLimits.setClaudeUpstreamQuotaResolver(createBuiltInClaudeUpstreamQuotaResolver(axodendron))
   const connections = createModelConnections({
     file: join(root, 'connections.json'),
     resolveNativeTarget: (agent) => resolveModelConnectionTarget(store, agent),
@@ -163,6 +178,7 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
       builtIns.invalidate()
       void builtIns.warm(true).catch(() => undefined)
     }
+    void rateLimits.refresh().catch(() => undefined)
     return result
   })
   register('axodendron-sign-in', z.undefined(), async () => {
@@ -171,13 +187,18 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
       builtIns.invalidate()
       void builtIns.warm(true).catch(() => undefined)
     }
+    void rateLimits.refresh().catch(() => undefined)
     return result
   })
   register('axodendron-cancel-sign-in', z.undefined(), async () => {
     axodendron.cancelSignIn()
     return null
   })
-  register('axodendron-sign-out', z.undefined(), () => connections.transaction(axodendron.signOut))
+  register('axodendron-sign-out', z.undefined(), async () => {
+    const result = await connections.transaction(axodendron.signOut)
+    void rateLimits.refresh().catch(() => undefined)
+    return result
+  })
   register('retry-provider-key', z.string().uuid(), async (id) => {
     await builtIns.retryKey(id)
     return null

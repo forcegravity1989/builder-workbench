@@ -9,6 +9,7 @@ import '../../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import { translate } from '@/i18n/i18n'
 import { BROWSER_GUEST_RECOVERY_ERROR_CODE } from '../recovery/browser-page-guest-recovery'
+import { isHttpOrHttpsUrl } from './browser-page-script-blank-close'
 import { releaseBrowserPageMount } from '../retention/browser-page-mount-admission'
 import { webviewRegistry } from '../webview-registry'
 import { rememberLiveBrowserUrl } from '../../describe-page/live-browser-url-registry'
@@ -41,6 +42,7 @@ export type BrowserPageWebviewLoadingHandlersArgs = {
   onSetUrlRef: MutableRefObject<BrowserPageUrlSetter>
   setAddressBarValue: Dispatch<SetStateAction<string>>
   focusAddressBarNow: () => boolean
+  settledHttpDocumentRef?: MutableRefObject<boolean>
 }
 
 export type BrowserPageWebviewLoadingHandlers = {
@@ -61,7 +63,8 @@ export function createBrowserPageWebviewLoadingHandlers({
   recoveryNavigationValidationRef,
   onSetUrlRef,
   setAddressBarValue,
-  focusAddressBarNow
+  focusAddressBarNow,
+  settledHttpDocumentRef
 }: BrowserPageWebviewLoadingHandlersArgs): BrowserPageWebviewLoadingHandlers {
   const handleDidStopLoading = (): BrowserTabPageState | null => {
     // Admission starts background guests only; after any first load settlement, normal paint-retention rules decide layout.
@@ -76,13 +79,22 @@ export function createBrowserPageWebviewLoadingHandlers({
     const browserModelUrl = redactKagiSessionToken(currentUrl)
     const activeLoadFailure = metadata.loadError ?? activeLoadFailureRef.current
     if (metadata.loadError) {
+      if (settledHttpDocumentRef) {
+        settledHttpDocumentRef.current = false
+      }
       activeLoadFailureRef.current = metadata.loadError
       return { loading: false, loadError: metadata.loadError }
     }
     if (metadata.hasCertificateFailure) {
+      if (settledHttpDocumentRef) {
+        settledHttpDocumentRef.current = false
+      }
       return { loading: false }
     }
     if (metadata.errorPage || isChromiumErrorPage(currentUrl)) {
+      if (settledHttpDocumentRef) {
+        settledHttpDocumentRef.current = false
+      }
       const attemptedUrl = redactKagiSessionToken(
         browserTabUrlRef.current || addressBarValueRef.current || 'about:blank'
       )
@@ -101,9 +113,15 @@ export function createBrowserPageWebviewLoadingHandlers({
       return { loading: false, loadError: failure }
     }
     if (!metadata.url) {
+      if (settledHttpDocumentRef) {
+        settledHttpDocumentRef.current = false
+      }
       return { loading: false }
     }
     if (activeLoadFailure?.code === BROWSER_GUEST_RECOVERY_ERROR_CODE) {
+      if (settledHttpDocumentRef) {
+        settledHttpDocumentRef.current = false
+      }
       return {
         loading: false,
         title: getBrowserDisplayTitle(metadata.title, browserModelUrl),
@@ -113,6 +131,9 @@ export function createBrowserPageWebviewLoadingHandlers({
     }
     activeLoadFailureRef.current = null
     const normalizedUrl = normalizeBrowserNavigationUrl(browserModelUrl) ?? browserModelUrl
+    if (settledHttpDocumentRef) {
+      settledHttpDocumentRef.current = isHttpOrHttpsUrl(browserModelUrl)
+    }
     const urlChanged = lastKnownWebviewUrlRef.current !== normalizedUrl
     lastKnownWebviewUrlRef.current = normalizedUrl
     rememberLiveBrowserUrl(browserTabId, browserModelUrl)
@@ -144,6 +165,9 @@ export function createBrowserPageWebviewLoadingHandlers({
     const pendingRecoveryNavigation = recoveryNavigationValidationRef.current
     if (pendingRecoveryNavigation?.started) {
       recoveryNavigationValidationRef.current = null
+    }
+    if (settledHttpDocumentRef) {
+      settledHttpDocumentRef.current = false
     }
     activeLoadFailureRef.current = loadError
   }

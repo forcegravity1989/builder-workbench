@@ -36,6 +36,7 @@ import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headli
 import { formatBareUsagePercentage } from './usage-percentage-label'
 import { formatUsageChipTitle } from './usage-chip-title'
 import { ApiSpendChip } from './ApiSpendChip'
+import { UpstreamQuotaChip } from './UpstreamQuotaChip'
 import { formatBalanceOnlyLabel, formatCompactExtraUsage } from './format-compact-extra-usage'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import {
@@ -295,6 +296,33 @@ export function ProviderSegment({
   const description = getUsageChipDescription(p, t)
   const chipTitle =
     description && !measuring ? [description, hostLabel].filter(Boolean).join('\n') : undefined
+
+  // Why before apiSpend: the provider-reported remaining quota is the account balance; local spend
+  // stays available in its title and in the details panel.
+  if (p.upstreamQuota) {
+    return (
+      <UpstreamQuotaChip
+        p={p}
+        quota={p.upstreamQuota}
+        className={chipClass}
+        compactBar={compactBar}
+        hostLabel={hostLabel}
+        measuring={measuring}
+        stale={p.status === 'error'}
+      />
+    )
+  }
+
+  // Why before apiSpend: a failed balance read must stay visible as an alert, not look like a
+  // successful local-spend chip.
+  if (p.provider === 'claude' && p.usageMetadata?.upstreamQuotaError) {
+    return (
+      <span className={`${chipClass} text-muted-foreground`} title={chipTitle}>
+        <ProviderIcon provider={provider} size={12} />
+        <UsageErrorAlert label={description ?? statusLabel} />
+      </span>
+    )
+  }
 
   // Why before "--": an API-key login has no plan windows, so today's spend from local logs stands in.
   if (p.apiSpend) {

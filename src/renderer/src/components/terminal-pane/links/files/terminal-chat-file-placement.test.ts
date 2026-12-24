@@ -13,7 +13,10 @@ import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open
 import { selectBrowserLinkDestination } from '@/lib/browser/navigation/browser-link-destination'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { buildFileLinkActions } from './terminal-file-link-actions'
-import { fileLinkEntryPlacement, previewOpensInSideTab } from '@/workbench/browser/open-entry-placement'
+import {
+  fileLinkEntryPlacement,
+  previewOpensInSideTab
+} from '@/workbench/browser/open-entry-placement'
 import { syncBrowserLinkPlacementSettings } from '../../../../../../shared/browser/navigation/browser-link-opening-settings'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
@@ -209,7 +212,10 @@ it('chat Markdown links stay editor opens and chat deps set the in-app preferenc
 })
 
 it('toggling openLinksInAppPlacement updates terminal/bot file links, inline visual HTML, and diff preview placement', () => {
-  const tabSettings = { ...useAppStore.getState().settings!, ...syncBrowserLinkPlacementSettings('tab') }
+  const tabSettings = {
+    ...useAppStore.getState().settings!,
+    ...syncBrowserLinkPlacementSettings('tab')
+  }
   const splitSettings = {
     ...useAppStore.getState().settings!,
     ...syncBrowserLinkPlacementSettings('split')

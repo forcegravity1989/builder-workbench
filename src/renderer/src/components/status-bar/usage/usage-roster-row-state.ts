@@ -83,6 +83,10 @@ export function getUsageRosterRowState(
       ...(placeholder.kind === 'claude-unknown' ? { note } : { detail: note })
     }
   }
+  // Why before apiSpend: a failed quota read is an error for the balance, not today's local spend.
+  if (provider.provider === 'claude' && provider.usageMetadata?.upstreamQuotaError) {
+    return { kind: 'error', statusLabel: getProviderUsageStatusLabel(provider, t) }
+  }
   if (provider.apiSpend) {
     return getApiSpendRowState(provider.apiSpend, mode, t)
   }

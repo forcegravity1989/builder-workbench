@@ -20,6 +20,10 @@ OpenCode 1.x 与 2.x 的「详情设置」已接入固定模型名单，按当�
 
 本轮调整后，隔离的 Windows Electron 复验导入成功后关闭预览、回到原设置页、Toast 与焦点回归，重启后仍可读回。Edge 用产品组件核对部分成功也返回设置、全数过期仍可重新预览、整批失败保留选择、加号的悬停及键盘 Tooltip、菜单新文案和无底板 `Box` 图标。
 
+### Claude 上游剩余额度（建木适配）
+
+[#1240](https://github.com/forcegravity1989/builder-workbench/issues/1240) 已按[规格](spec.md#claude-上游剩余额度建木接口适配)实现 Claude 内置建木渠道的上游剩余额度读取与展示：复用已有建木登录会话读取 `/api/workspace/byok` 与 `/api/workspace/byok/upstream-usage`，按预置密钥的 `credential_api_cluster` 精确匹配，展示供应商额度并与本机今日估算消耗分开；未匹配自定义 base URL 不发请求，官方订阅账户分支未改。Windows 隐藏桌面真实 Electron 壳 + 本地 HTTPS mock 建木契约与本地用量缓存验证 A–G 场景 41 项、H 无匹配接口场景 5 项断言全通过（改前基线 `2c163db611`、改后 `31c9575592`），临时验证文件已清理，脱敏截图与离线报告归档在 PR #1241 的 `shots/issue-1240` 分支。**线上真实建木账户额度未验证**（真实 profile 被运行中的 Workbench 锁定，未读取真实会话）；账户切换为 mock 身份切换模拟，GTS 仅覆盖配置映射，真实登录弹窗切号与 GTS 未单独 GUI 验证；独立 subagent 检视受 worker 调度约束未执行。PR #1241 CI 最终 8 项通过，其中 E2E 首跑 W01 首屏超时、重跑 attempt 2 通过。
+
 ### 既有接入与提供商
 
 Windows 隔离 Electron 核对右键删除内置提供商、在编辑器中移除自定义提供商：两种确认标题都显示实际名称，正文保留影响说明，取消不删除。Edge 另核对 390 × 680 深色窗口的长标题换行及取消后保留编辑草稿，未实际删除配置。验证脚本位于 `.bw/runtime/verification/issue-344/provider-import/`。

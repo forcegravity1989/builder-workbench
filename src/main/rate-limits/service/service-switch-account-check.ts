@@ -4,6 +4,7 @@ import { delayUnlessAborted } from '../../../shared/concurrency/abort-aware-dela
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-account-usage'
 import type { ClaudeRejectedToken } from '../providers/claude/claude-usage-fetch-options'
+import type { ClaudeUpstreamQuotaResolver } from '../providers/claude/claude-upstream-quota'
 import {
   STALE_THRESHOLD_MS,
   type InactiveCodexAccountInfo,
@@ -38,6 +39,7 @@ export type SwitchAccountCheckHost = {
     networkProxySettings?: NetworkProxySettings
     readsByHome: Map<string, Promise<ProviderRateLimits>>
     rejectedTokensByHome: Map<string, ClaudeRejectedToken>
+    upstreamQuotaResolver?: ClaudeUpstreamQuotaResolver
   }
   networkProxySettings: () => NetworkProxySettings | undefined
   getCachedClaude: (accountId: string) => ProviderRateLimits | null

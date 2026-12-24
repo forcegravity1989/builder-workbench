@@ -30,6 +30,7 @@ import {
   type BrowserLoadFailureAutoRetry,
   type BrowserLoadFailureRetry
 } from './browser-load-failure-auto-retry'
+import { BrowserCertificateSummaryCard } from './browser-certificate-summary-card'
 
 type BrowserLoadFailureOverlayProps = {
   loadError: BrowserLoadError
@@ -39,6 +40,7 @@ type BrowserLoadFailureOverlayProps = {
   certificateFailure?: BrowserCertificateFailure | null
   expectedBrowserPageId?: string | null
   onProceedCertificate?: (challengeId: string) => Promise<BrowserCertificateProceedResult>
+  onTrustCertificatePermanently?: (challengeId: string) => Promise<BrowserCertificateProceedResult>
   /** Set for SSH-routed pages: connection failures usually mean the SSH host cannot reach the site. */
   sshRoutedHint?: boolean
   /** Set when the page's SSH host carries a persisted "Try anyway": undoes it so the connection check runs again. */
@@ -51,6 +53,7 @@ type BrowserLoadFailureOverlayProps = {
 
 type CertificateProceedAttempt = {
   challengeId: string
+  action: 'proceed' | 'trust'
   state: 'submitting' | 'failed'
   showConnecting: boolean
   reason?: BrowserCertificateProceedFailureReason | 'request-failed'
@@ -93,6 +96,7 @@ export function BrowserLoadFailureOverlay({
   certificateFailure,
   expectedBrowserPageId,
   onProceedCertificate,
+  onTrustCertificatePermanently,
   sshRoutedHint,
   onRecheckSshRoute,
   route = null,
@@ -130,12 +134,15 @@ export function BrowserLoadFailureOverlay({
     }
   }, [matchingCertificateFailure?.challengeId])
 
-  const proceedCertificate = (): void => {
-    if (!matchingCertificateFailure || !onProceedCertificate || actionsDisabled) {
+  const submitCertificateAction = (
+    action: 'proceed' | 'trust',
+    handler?: (challengeId: string) => Promise<BrowserCertificateProceedResult>
+  ): void => {
+    if (!matchingCertificateFailure || !handler || actionsDisabled) {
       return
     }
     const challengeId = matchingCertificateFailure.challengeId
-    setProceedAttempt({ challengeId, state: 'submitting', showConnecting: false })
+    setProceedAttempt({ challengeId, action, state: 'submitting', showConnecting: false })
     connectingTimerRef.current = {
       challengeId,
       timer: setTimeout(() => {
@@ -146,7 +153,7 @@ export function BrowserLoadFailureOverlay({
         )
       }, 200)
     }
-    void onProceedCertificate(challengeId)
+    void handler(challengeId)
       .then((result) => {
         if (connectingTimerRef.current?.challengeId === challengeId) {
           clearTimeout(connectingTimerRef.current.timer)
@@ -157,6 +164,7 @@ export function BrowserLoadFailureOverlay({
             current?.challengeId === challengeId
               ? {
                   challengeId,
+                  action,
                   state: 'failed',
                   showConnecting: false,
                   reason: result.reason
@@ -174,6 +182,7 @@ export function BrowserLoadFailureOverlay({
           current?.challengeId === challengeId
             ? {
                 challengeId,
+                action,
                 state: 'failed',
                 showConnecting: false,
                 reason: 'request-failed'
@@ -182,6 +191,9 @@ export function BrowserLoadFailureOverlay({
         )
       })
   }
+  const proceedCertificate = (): void => submitCertificateAction('proceed', onProceedCertificate)
+  const trustCertificatePermanently = (): void =>
+    submitCertificateAction('trust', onTrustCertificatePermanently)
   const retryButton = (
     <Button
       size="sm"
@@ -194,8 +206,35 @@ export function BrowserLoadFailureOverlay({
   )
   const certificateActions = (
     <>
+      {matchingCertificateFailure && onTrustCertificatePermanently ? (
+        <Button
+          size="sm"
+          variant="default"
+          data-testid="browser-load-failure-trust-certificate"
+          disabled={actionsDisabled}
+          onClick={trustCertificatePermanently}
+        >
+          {activeProceedAttempt?.state === 'submitting' &&
+          activeProceedAttempt.action === 'trust' &&
+          activeProceedAttempt.showConnecting ? (
+            <>
+              <Loader2 className="animate-spin" />
+              {t('browser.loadFailure.connecting', 'Connecting…')}
+            </>
+          ) : (
+            t('browser.loadFailure.trustCertificate', 'Trust this certificate')
+          )}
+        </Button>
+      ) : null}
       {externalUrl && onOpenExternal ? (
-        <Button size="sm" disabled={actionsDisabled} onClick={() => onOpenExternal(externalUrl)}>
+        <Button
+          size="sm"
+          variant={
+            matchingCertificateFailure && onTrustCertificatePermanently ? 'outline' : 'default'
+          }
+          disabled={actionsDisabled}
+          onClick={() => onOpenExternal(externalUrl)}
+        >
           {t('browser.loadFailure.openExternally', 'Open Externally')}
         </Button>
       ) : null}
@@ -208,7 +247,9 @@ export function BrowserLoadFailureOverlay({
           disabled={actionsDisabled}
           onClick={proceedCertificate}
         >
-          {activeProceedAttempt?.state === 'submitting' && activeProceedAttempt.showConnecting ? (
+          {activeProceedAttempt?.state === 'submitting' &&
+          activeProceedAttempt.action === 'proceed' &&
+          activeProceedAttempt.showConnecting ? (
             <>
               <Loader2 className="animate-spin" />
               {t('browser.loadFailure.connecting', 'Connecting…')}
@@ -233,6 +274,12 @@ export function BrowserLoadFailureOverlay({
             ) : null}
             {failure.errorName ? (
               <p className="mt-3 font-mono text-xs text-muted-foreground">{failure.errorName}</p>
+            ) : null}
+            {matchingCertificateFailure?.certificate ? (
+              <BrowserCertificateSummaryCard
+                displayHost={matchingCertificateFailure.displayHost}
+                certificate={matchingCertificateFailure.certificate}
+              />
             ) : null}
             {activeProceedAttempt?.state === 'failed' && activeProceedAttempt.reason ? (
               <p role="alert" className="mt-3 text-sm text-destructive">

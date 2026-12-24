@@ -181,6 +181,7 @@ export abstract class RateLimitServiceProviderCycles extends RateLimitServiceFul
               allowPtyFallback: this.shouldAllowClaudePtyFallback(claudeAuthPreparation),
               allowUsagePanelSupplement: this.shouldAllowClaudeUsagePanelSupplement(),
               networkProxySettings: this.networkProxySettingsResolver?.(),
+              upstreamQuotaResolver: this.claudeUpstreamQuotaResolver ?? undefined,
               signal: claudeSignal
             })
       )

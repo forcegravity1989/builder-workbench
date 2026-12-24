@@ -211,6 +211,12 @@ function BrowserPageLoadFailure({
       onProceedCertificate={(challengeId) =>
         window.api.browser.proceedCertificate({ browserPageId: browserTab.id, challengeId })
       }
+      onTrustCertificatePermanently={(challengeId) =>
+        window.api.browser.trustCertificatePermanently({
+          browserPageId: browserTab.id,
+          challengeId
+        })
+      }
     />
   )
 }

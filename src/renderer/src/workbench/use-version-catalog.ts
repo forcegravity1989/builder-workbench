@@ -19,6 +19,7 @@ import {
 } from './version-cycle/native-workspace'
 import {
   collectVersionCatalogWorkspaces,
+  deriveVersionCatalogState,
   mergeVersionCatalog
 } from '../../../shared/workbench/version-catalog'
 import {
@@ -218,7 +219,7 @@ export function useVersionCatalogForRepo(
           : entry.planEnteredAt,
         planStartedAt: registeredEntry?.planStartedAt ?? entry.planStartedAt,
         workspaces: bindings,
-        state: bindings.length > 0 ? 'working' : 'retired'
+        state: deriveVersionCatalogState({ material: entry.material, workspaces: bindings })
       })
     }
     for (const entry of registered) {

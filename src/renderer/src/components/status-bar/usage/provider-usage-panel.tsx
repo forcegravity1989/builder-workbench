@@ -39,6 +39,9 @@ import { ProviderExtraUsageSection } from './provider-extra-usage-section'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
 import { formatCompactResetDuration, formatWindowLabel } from './rate-limit-window-localized-label'
+import { formatApiSpend } from '../../../../../shared/agent-usage/display/api-spend-format'
+import { formatApiSpendText } from './usage-chip-title'
+import { UpstreamQuotaDetails } from './UpstreamQuotaDetails'
 import { formatPoolCardLabel } from './usage-pool-label'
 import { formatResetsInCaption } from './usage-reset-caption'
 import { UsageBar, UsageValue } from './usage-meter'
@@ -237,6 +240,7 @@ export function ProviderPanel({
   usageSignInHint?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const signInRequired = p?.status === 'error' && isCodexUsageSignInRequired(p)
   const windowSections = p && !signInRequired ? getWindowSections(p, t) : []
   const now = useResetCountdownClock(windowSections.map((section) => section.window?.resetsAt))
@@ -293,6 +297,15 @@ export function ProviderPanel({
             detail={signInRequired ? (p.error ?? undefined) : undefined}
             inverted={inverted}
           />
+          {p.provider === 'claude' && p.apiSpend && p.usageMetadata?.upstreamQuotaError ? (
+            <div className={`mt-1 text-[11px] ${faintClass}`} data-usage-local-spend>
+              {t(
+                'auto.components.status.bar.upstreamQuota.localSpendToday',
+                'Today on this machine: {{value}}',
+                { value: formatApiSpendText(formatApiSpend(p.apiSpend, intlLocale), t) }
+              )}
+            </div>
+          ) : null}
         </div>
       </div>
     )
@@ -368,6 +381,18 @@ export function ProviderPanel({
         />
       ))}
 
+      {p.upstreamQuota ? (
+        <UpstreamQuotaDetails
+          quota={p.upstreamQuota}
+          stale={p.status === 'error'}
+          textClass={textClass}
+          mutedClass={mutedClass}
+          faintClass={faintClass}
+          emptyBarClass={emptyBarClass}
+          usagePercentageDisplay={usagePercentageDisplay}
+        />
+      ) : null}
+
       {p.extraUsage ? (
         <ProviderExtraUsageSection
           balance={p.extraUsage}
@@ -389,6 +414,18 @@ export function ProviderPanel({
         />
       ) : null}
 
+      {p.provider === 'claude' &&
+      p.apiSpend &&
+      (p.upstreamQuota || p.usageMetadata?.upstreamQuotaError) ? (
+        <div className={`text-[11px] ${faintClass}`} data-usage-local-spend>
+          {t(
+            'auto.components.status.bar.upstreamQuota.localSpendToday',
+            'Today on this machine: {{value}}',
+            { value: formatApiSpendText(formatApiSpend(p.apiSpend, intlLocale), t) }
+          )}
+        </div>
+      ) : null}
+
       {p.error ? (
         <ProviderUsageErrorMessage
           label={
@@ -398,9 +435,11 @@ export function ProviderPanel({
           }
           message={
             formatKimiSessionExpired(p, t) ??
-            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
+            (p.usageMetadata?.upstreamQuotaError
               ? getProviderUsageErrorMessage(p, t)
-              : p.error)
+              : p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
+                ? getProviderUsageErrorMessage(p, t)
+                : p.error)
           }
           stale={hasUsageData(p)}
           inverted={inverted}

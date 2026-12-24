@@ -24,7 +24,9 @@ type LinkPlacementSettingsInput =
   | undefined
 
 /** 读取是否采用分屏展示；Workbench 缺省为当前窗格（`'tab'`），兼容存量 `openLinksAndPreviewsInSideTab`。 */
-export function openLinksAndPreviewsInSideTabEnabled(settings: LinkPlacementSettingsInput): boolean {
+export function openLinksAndPreviewsInSideTabEnabled(
+  settings: LinkPlacementSettingsInput
+): boolean {
   return resolveBrowserLinkPlacement(settings, 'tab') === 'split'
 }
 

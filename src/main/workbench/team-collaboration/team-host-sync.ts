@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
+import {
+  getPreferredPairingOffer,
+  getRuntimeSshAccess,
+  isRepairableWithAccessLink
+} from '../../../shared/remote-runtime/host-catalog/runtime-environments'
+import {
+  encodePairingOffer,
+  parsePairingCode
+} from '../../../shared/remote-runtime/pairing/pairing'
 import { sameHostKeyB64 } from '../../../shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 import {
   addEnvironmentFromPairingCode,
@@ -16,6 +24,7 @@ import { writePluginFileAtomically } from '../../plugins/installation/plugin-ato
 export type TeamHostSyncDeps = {
   userDataPath: string
   preserveOtherHosts?: boolean
+  refreshAddresses?: boolean
   isCurrentBinding?: () => boolean
   /** Keeps a freshly saved host disconnected until the user connects it. */
   holdDisconnected: (environmentId: string) => void
@@ -115,7 +124,8 @@ export function syncTeamHosts(
 
 function savedHosts(
   environments: Awaited<ReturnType<typeof listEnvironments>>,
-  managed: readonly ManagedHost[]
+  managed: readonly ManagedHost[],
+  refreshAddresses: boolean
 ): TeamSavedHost[] {
   return environments.map((environment) => {
     const record = managed.find((host) => host.environmentId === environment.id)
@@ -125,6 +135,11 @@ function savedHosts(
     return {
       id: environment.id,
       name: environment.name,
+      canRefreshAddress:
+        refreshAddresses &&
+        isRepairableWithAccessLink(environment) &&
+        !getRuntimeSshAccess(environment) &&
+        !environment.connectionDependency,
       managed: record !== undefined,
       memberId: record?.memberId ?? null,
       endpoint: endpoint?.endpoint,
@@ -142,6 +157,14 @@ async function syncTeamHostsOnce(
 ): Promise<TeamHostSyncResult> {
   let managed = readManagedHosts(deps.userDataPath)
   const result: TeamHostSyncResult = { added: 0, updated: 0, failed: 0 }
+  const fail = (
+    name: string,
+    reason: NonNullable<TeamHostSyncResult['failures']>[number]['reason']
+  ) => {
+    result.failed += 1
+    result.failures ??= []
+    result.failures.push({ name, reason })
+  }
   const offers = hosts.flatMap((host) => {
     const pairingCode = host.orca_endpoint
     const offer = pairingCode ? parsePairingCode(pairingCode) : null
@@ -182,7 +205,7 @@ async function syncTeamHostsOnce(
           publicKeyB64: offer.publicKeyB64,
           accessMode: offer.accessMode
         },
-        savedHosts(listed, managed),
+        savedHosts(listed, managed, deps.refreshAddresses === true),
         !published.some(
           (other) =>
             other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
@@ -191,7 +214,7 @@ async function syncTeamHostsOnce(
         deps.preserveOtherHosts
       )
       if (plan.action === 'conflict') {
-        result.failed += 1
+        fail(name, 'conflict')
         continue
       }
       let environmentId = plan.environmentId
@@ -210,13 +233,19 @@ async function syncTeamHostsOnce(
         }
         environmentId = environment.id
         result.added += 1
-      } else if (plan.action === 'update' && environmentId) {
+      } else if ((plan.action === 'update' || plan.action === 'address') && environmentId) {
         const current = listed.find((environment) => environment.id === environmentId)
         if (!current) {
           continue
         }
         await updateEnvironmentFromPairingCode(deps.userDataPath, environmentId, {
-          pairingCode,
+          pairingCode:
+            plan.action === 'address'
+              ? encodePairingOffer({
+                  ...getPreferredPairingOffer(current),
+                  endpoint: offer.endpoint
+                })
+              : pairingCode,
           expectedPairingRevision: current.pairingRevision ?? current.createdAt,
           rejectDuplicateHostKey: true
         })
@@ -227,7 +256,7 @@ async function syncTeamHostsOnce(
           console.warn('[workbench-team-hosts] Failed to reactivate updated host transport:', error)
         }
       }
-      if (!environmentId) {
+      if (!environmentId || plan.action === 'address') {
         continue
       }
       if (
@@ -255,9 +284,6 @@ async function syncTeamHostsOnce(
           staleHostPreserved = true
         }
       }
-      if (staleHostPreserved) {
-        result.failed += 1
-      }
       if (removed.size > 0) {
         const next = managed.filter(({ environmentId: id }) => !removed.has(id))
         await writeManagedHosts(deps.userDataPath, next)
@@ -266,8 +292,11 @@ async function syncTeamHostsOnce(
           result.updated += 1
         }
       }
+      if (staleHostPreserved) {
+        fail(name, 'preserved')
+      }
     } catch {
-      result.failed += 1
+      fail(name, 'save')
     }
   }
   return result
