@@ -71,6 +71,13 @@ export function publishTrackedDocument(
       throw new Error('本机资料已变化，请重新核对。')
     }
     const readLocal = (revision: string) => readMain(snapshot.repo, revision)
+    if (
+      path === PROJECT_METRICS_PATH &&
+      project.files?.[PROJECT_SNAPSHOT_PATH] &&
+      !snapshot.files[PROJECT_SNAPSHOT_PATH]
+    ) {
+      throw changed()
+    }
     const paths =
       path === PROJECT_METRICS_PATH && snapshot.files[PROJECT_SNAPSHOT_PATH]
         ? [path, PROJECT_SNAPSHOT_PATH]
@@ -226,6 +233,7 @@ export async function syncPublishedProject(
   const conflicts: string[] = []
   const apply: ((next: string) => Promise<void>)[] = []
   const metricWrites: typeof apply = []
+  const records: typeof apply = []
   const metricPaths = new Set([PROJECT_METRICS_PATH, PROJECT_SNAPSHOT_PATH])
   let metricsConflict = false
   let metricsChanged = false
@@ -298,7 +306,7 @@ export async function syncPublishedProject(
         })
       }
     }
-    apply.push(() => track.record(remote, remote))
+    records.push(() => track.record(remote, remote))
   }
   if (metricsConflict && metricsChanged) {
     for (const path of metricPaths) {
@@ -321,7 +329,7 @@ export async function syncPublishedProject(
   const result = Object.keys(updates).length
     ? await archiveMain(repo, head, updates, '更新通用区资料', async () => check())
     : snapshot
-  for (const update of apply) {
+  for (const update of [...apply, ...records]) {
     await update(result.head)
   }
   check()

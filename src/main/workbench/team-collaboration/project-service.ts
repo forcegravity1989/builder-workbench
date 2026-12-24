@@ -108,7 +108,7 @@ async function projectRequest(
     if (syncAnchorId && !revision) {
       if (syncAnchorId.startsWith('shared:')) {
         if (syncAnchorId !== `shared:${id}`) {
-          throw new Error('请核对项目地址。')
+          throw new Error('请在项目墙重新打开该项目。')
         }
       } else {
         const { repositories } = await verifiedInventory(store, syncAnchorId)
@@ -116,7 +116,7 @@ async function projectRequest(
           !repositories.every((key) => data.repositories.includes(key)) &&
           !data.repositories.every((key) => repositories.includes(key))
         ) {
-          throw new Error('本机仓库与共享项目不匹配，请核对项目地址。')
+          throw new Error('本机仓库与团队项目不匹配，请核对仓库清单。')
         }
       }
     }

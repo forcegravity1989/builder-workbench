@@ -6,6 +6,7 @@ import { getRepoExecutionHostId } from '../../../shared/execution-host/execution
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   projectMaterialRepoId,
+  PROJECT_METRICS_PATH,
   PROJECT_SNAPSHOT_PATH
 } from '../../../shared/workbench/project-material'
 import type {
@@ -122,7 +123,7 @@ export async function projectMaterialRequest(
         !readRemote ||
         (anchorId.startsWith('shared:') && owner.projectId !== request.projectId))
     ) {
-      throw new Error('请核对项目地址。')
+      throw new Error('请在项目墙重新打开该项目。')
     }
     const remote =
       action === 'sync' && request.projectId && readRemote
@@ -196,6 +197,14 @@ export async function projectMaterialRequest(
       }
       validateMaterial(path, raw)
       const updates = { [path]: raw }
+      if (
+        path === PROJECT_METRICS_PATH &&
+        snapshot.files[PROJECT_SNAPSHOT_PATH] &&
+        snapshot.files[path] !== raw &&
+        (!readings || readings.raw === snapshot.files[PROJECT_SNAPSHOT_PATH])
+      ) {
+        throw new Error('指标定义已修改，请在配置会话中重新采集快照后提交。')
+      }
       if (readings) {
         validateMaterial(PROJECT_SNAPSHOT_PATH, readings.raw)
         updates[PROJECT_SNAPSHOT_PATH] = readings.raw
@@ -219,9 +228,9 @@ export async function projectMaterialRequest(
       return result
     }
     const result: ProjectMaterialSnapshot = snapshot
-    if (action === 'prepare') {
+    if (action === 'prepare' && request.workflow !== 'metrics') {
       const { version, workflow } = request
-      const project = workflow === 'charter' || workflow === 'milestones' || workflow === 'metrics'
+      const project = workflow === 'charter' || workflow === 'milestones'
       const selected: ProjectMaterialRequest[] = project
         ? [request]
         : [
@@ -240,7 +249,7 @@ export async function projectMaterialRequest(
       if (project) {
         const { worktree } = await runtime.ensureWorkbenchFixedWorkspace({
           ...scope,
-          kind: workflow === 'metrics' ? 'metrics' : 'project',
+          kind: 'project',
           setupDecision: 'skip'
         })
         result.projectWorktreeId = worktree.id

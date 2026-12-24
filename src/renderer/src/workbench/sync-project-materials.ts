@@ -36,7 +36,7 @@ export async function syncProjectMaterials(
     })
   }
   if (!updated || updated.conflicts) {
-    throw new Error(`未读回更新结果，请核对${manifest?.name ?? '项目地址'}后重试。`)
+    throw new Error(`未读回更新结果，请核对${manifest?.name ?? '项目清单'}后重试。`)
   }
   return true
 }
