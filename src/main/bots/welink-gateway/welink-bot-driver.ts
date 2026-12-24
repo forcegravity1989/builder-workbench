@@ -11,7 +11,7 @@ import {
   context,
   readAttachments,
   releaseAttachments,
-  resolveMentions,
+  type resolveMentions,
   type Mentions
 } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
@@ -35,6 +35,7 @@ export const BOT_TURN_CONCURRENCY = 4
 
 export type WelinkBotDriverDeps = {
   findAttachment?: typeof findAttachment
+  mentionHome?: string
   resolveNames?: typeof resolveMentions
   download?: (args: string[]) => Promise<void>
   quoteReplies?: boolean
@@ -198,7 +199,7 @@ export class WelinkBotDriver {
       !sender.startsWith('dig_') &&
       accounts([sender])
     ) {
-      turn.names = (this.deps.resolveNames ?? resolveMentions)([sender]).catch(() => undefined)
+      turn.names = this.delivery.names(groupId, [sender])
     }
     const { parallel } = mode
     if (!initialBot) {
@@ -531,11 +532,7 @@ export class WelinkBotDriver {
         ) {
           return
         }
-        await this.delivery.postReply(
-          turn,
-          text,
-          names?.has(turn.sender) ? names : new Map([[turn.sender, '提问人']])
-        )
+        await this.delivery.postReply(turn, text, names)
       })
     } else {
       void this.delivery.postReply(turn, text)
