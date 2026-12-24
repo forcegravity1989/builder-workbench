@@ -11,6 +11,7 @@ import {
   type ChatUiLaunchTipAudience
 } from '../../../../shared/feature-education/chat-ui-launch-tip-audience'
 import { carriedChatUiLaunchSettings } from '../../../../shared/native-chat/settings/native-chat-providers'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { savedChatUiWithTerminalDefaultView } from '../../applying-settings/terminal-settings-migrations'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
@@ -21,8 +22,6 @@ import {
   NEW_PROFILE_WORKTREE_CARD_NOTICES,
   ONE_SHOT_MIGRATION_MARKERS
 } from './new-profile-cohort-seeds'
-
-const APP_RAIL_ROLLOUT_KEYS = ['experimentalAppRail', 'experimentalActivityCenter'] as const
 
 type LoadedCohortMigrationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave'>
 
@@ -172,22 +171,42 @@ export class LoadedCohortMigrationOperations {
     }
   }
 
-  /** App rail and Activity Center start on for new profiles; profiles saved before without a choice keep each off. */
-  keepAppRailAndActivityCenterOffForExistingProfiles(
+  seedAppRailAndActivityCenterForExistingProfiles(
     state: PersistedState,
     savedProfile: unknown
   ): PersistedState {
+    const saved =
+      isRecord(savedProfile) && isRecord(savedProfile.settings) ? savedProfile.settings : undefined
+    // Released Monica builds always showed the left rail, even with both switches saved off.
+    if (isWorkbenchProduct() && saved?.workbenchLeftNavigationMigrated !== true) {
+      this.runtime.loadNeedsSave = true
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          experimentalAppRail: true,
+          experimentalActivityCenter: true,
+          workbenchLeftNavigationMigrated: true
+        }
+      }
+    }
     if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
       return state
     }
-    const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
-    const keptOff = APP_RAIL_ROLLOUT_KEYS.filter((key) => typeof saved?.[key] !== 'boolean')
-    if (keptOff.length === 0) {
+    const savedRail = saved?.experimentalAppRail
+    const savedActivity = saved?.experimentalActivityCenter
+    if (typeof savedRail === 'boolean' && typeof savedActivity === 'boolean') {
       return state
     }
     this.runtime.loadNeedsSave = true
-    const off = Object.fromEntries(keptOff.map((key) => [key, false]))
-    return { ...state, settings: { ...state.settings, ...off } }
+    return {
+      ...state,
+      settings: {
+        ...state.settings,
+        experimentalAppRail: typeof savedRail === 'boolean' ? savedRail : false,
+        experimentalActivityCenter: typeof savedActivity === 'boolean' ? savedActivity : false
+      }
+    }
   }
 
   /** The sidebar Mobile item starts hidden for new profiles; profiles saved before without a choice keep it shown. */

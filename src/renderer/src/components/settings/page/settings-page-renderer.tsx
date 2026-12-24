@@ -1,4 +1,7 @@
 import { PanelLeft } from 'lucide-react'
+import { selectAppRailWidth } from '@/components/app-rail/app-rail-layout'
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useAppStore } from '@/store'
 import { Sheet, SheetContent, SheetTitle } from '../../ui/sheet'
 import { Button } from '../../ui/button'
@@ -219,10 +222,19 @@ export function renderSettingsPage(
 ): React.JSX.Element {
   const { model, interactions, navigation, actions, view } = context
   const { compact, navigationOpen, setNavigationOpen, browseButtonRef } = interactions
+  // Monica centered project settings in the space after its original 64px rail.
+  const projectSettingsInset =
+    isWorkbenchShell() &&
+    !model.isWebClient &&
+    isMainWindow() &&
+    model.activeSectionId.startsWith('repo-')
+      ? 64 - selectAppRailWidth(model)
+      : undefined
   const browseLabel = t('settings.navigation.browse', 'Browse settings')
   return (
     <div
       ref={interactions.setSettingsRootNode}
+      style={{ marginLeft: projectSettingsInset }}
       className="settings-view-shell flex min-h-0 flex-1 overflow-hidden bg-background"
     >
       <SettingsNavigation context={context} browseLabel={browseLabel} />
