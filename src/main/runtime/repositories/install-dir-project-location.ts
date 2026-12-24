@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, lstatSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join, win32 } from 'node:path'
@@ -51,11 +51,51 @@ export function packagedWindowsInstallDir(): string | null {
   }
 }
 
-export function isPathInsideInstallDir(candidate: string, installDir: string | null): boolean {
-  if (!installDir || !candidate.trim()) {
+// A proposed directory may not exist yet. Resolve its nearest existing ancestor,
+// but never walk past a dangling junction or an inaccessible directory.
+function physicalPath(path: string): string | null {
+  let current = win32.normalize(path)
+  const tail: string[] = []
+  while (true) {
+    try {
+      return win32.join(realpathSync.native(current), ...tail)
+    } catch (error) {
+      const parent = win32.dirname(current)
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || parent === current) {
+        return null
+      }
+      try {
+        if (lstatSync(current, { throwIfNoEntry: false })) {
+          return null
+        }
+      } catch {
+        return null
+      }
+      tail.unshift(win32.basename(current))
+      current = parent
+    }
+  }
+}
+
+function installConflict(candidate: string, installDir: string | null): boolean | null {
+  if (!installDir || !candidate.trim() || !win32.isAbsolute(candidate)) {
     return false
   }
-  return isPathInsideOrEqual(win32.normalize(installDir), win32.normalize(candidate))
+  if (isPathInsideOrEqual(win32.normalize(installDir), win32.normalize(candidate))) {
+    return true
+  }
+  if (process.platform !== 'win32') {
+    return false
+  }
+  const root = physicalPath(installDir)
+  const target = physicalPath(candidate)
+  return root && target ? isPathInsideOrEqual(root, target) : null
+}
+
+// Unknown paths are unsuitable for recommendations. Only confirmed conflicts
+// justify changing a saved setting (for example, a disconnected drive may return).
+export function shouldAvoidInstallPath(candidate: string, installDir: string | null): boolean {
+  return installConflict(candidate, installDir) !== false
 }
 
 export function defaultWorkspaceDirOutsideInstall(
@@ -71,7 +111,7 @@ export function defaultWorkspaceDirOutsideInstall(
       : getDefaultWorkspaceDir(homedir()),
     join(homedir(), 'Documents', WORKBENCH_WINDOWS_SPACE_NAME, 'workspaces')
   ].filter((candidate): candidate is string => candidate !== null)
-  return candidates.find((candidate) => !isPathInsideInstallDir(candidate, installDir)) ?? ''
+  return candidates.find((candidate) => !shouldAvoidInstallPath(candidate, installDir)) ?? ''
 }
 
 /** A saved workspace or local worktree root inside the install directory is replaced before the next worktree is created there. */
@@ -84,13 +124,13 @@ export function relocateWorkspaceSettingsOutOfInstall(
     return false
   }
   let changed = false
-  if (isPathInsideInstallDir(settings.workspaceDir, installDir)) {
+  if (installConflict(settings.workspaceDir, installDir)) {
     settings.workspaceDir = defaultWorkspaceDirOutsideInstall(installDir, windowsDriveReady)
     changed = true
   }
   const hostId = LOCAL_EXECUTION_HOST_ID
   const location = settings.hostSettingOverrides?.[hostId]?.defaultWorktreeLocation
-  if (location && isPathInsideInstallDir(location, installDir)) {
+  if (location && installConflict(location, installDir)) {
     settings.hostSettingOverrides = clearHostSettingOverride(
       settings,
       hostId,
@@ -107,8 +147,8 @@ export function chooseProjectPickerStart(
   suggestedParent: string,
   installDir: string | null
 ): string {
-  if (newestParent && !isPathInsideInstallDir(newestParent, installDir)) {
+  if (newestParent && !shouldAvoidInstallPath(newestParent, installDir)) {
     return newestParent
   }
-  return isPathInsideInstallDir(suggestedParent, installDir) ? '' : suggestedParent
+  return shouldAvoidInstallPath(suggestedParent, installDir) ? '' : suggestedParent
 }

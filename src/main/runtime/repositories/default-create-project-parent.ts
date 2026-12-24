@@ -8,7 +8,7 @@ import { getEffectiveHostSetting } from '../../../shared/execution-host/host-set
 import { isWorkbenchProduct, WORKBENCH_WINDOWS_SPACE_NAME } from '../../startup/workbench-product'
 import {
   defaultWorkspaceDirOutsideInstall,
-  isPathInsideInstallDir,
+  shouldAvoidInstallPath,
   packagedWindowsInstallDir
 } from './install-dir-project-location'
 
@@ -25,7 +25,7 @@ export function getDefaultCreateProjectParent(
     'defaultWorktreeLocation',
     settings.workspaceDir ?? ''
   ).trim()
-  if (isPathInsideInstallDir(configured, installDir)) {
+  if (shouldAvoidInstallPath(configured, installDir)) {
     configured = defaultWorkspaceDirOutsideInstall(installDir, context?.windowsDriveReady)
   }
   const windows = process.platform === 'win32' || !!installDir
@@ -40,7 +40,7 @@ export function getDefaultCreateProjectParent(
     const leaf = paths.basename(configured)
     const sibling = monica && (windows ? leaf.toLowerCase() : leaf) === 'workspaces'
     const parent = sibling ? paths.join(paths.dirname(configured), 'projects') : configured
-    if (!isPathInsideInstallDir(parent, installDir)) {
+    if (!shouldAvoidInstallPath(parent, installDir)) {
       return parent
     }
   }
@@ -49,6 +49,6 @@ export function getDefaultCreateProjectParent(
     [
       join(home, root, 'projects'),
       join(home, 'Documents', WORKBENCH_WINDOWS_SPACE_NAME, 'projects')
-    ].find((candidate) => !isPathInsideInstallDir(candidate, installDir)) ?? ''
+    ].find((candidate) => !shouldAvoidInstallPath(candidate, installDir)) ?? ''
   )
 }

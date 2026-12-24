@@ -1,26 +1,32 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { homedir } from 'node:os'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getDefaultCreateProjectParent } from './default-create-project-parent'
 import {
   chooseProjectPickerStart,
   defaultWorkspaceDirOutsideInstall,
-  isPathInsideInstallDir,
+  shouldAvoidInstallPath,
   relocateWorkspaceSettingsOutOfInstall
 } from './install-dir-project-location'
 
 const installDir = 'C:\\Users\\a\\AppData\\Local\\Programs\\Monica'
 
 describe('project locations outside the install directory', () => {
+  // Synthetic drives in these policy tests need not be mounted on the runner.
+  beforeEach(() => {
+    vi.spyOn(realpathSync, 'native').mockImplementation((path) => String(path))
+  })
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
 
   it('treats the install directory and its children as the same root', () => {
-    expect(isPathInsideInstallDir(installDir, installDir)).toBe(true)
-    expect(isPathInsideInstallDir(`${installDir}\\repo`, installDir)).toBe(true)
-    expect(isPathInsideInstallDir(`${installDir}-other`, installDir)).toBe(false)
-    expect(isPathInsideInstallDir('D:\\MonicaSpace\\workspaces', installDir)).toBe(false)
+    expect(shouldAvoidInstallPath(installDir, installDir)).toBe(true)
+    expect(shouldAvoidInstallPath(`${installDir}\\repo`, installDir)).toBe(true)
+    expect(shouldAvoidInstallPath(`${installDir}-other`, installDir)).toBe(false)
+    expect(shouldAvoidInstallPath('D:\\MonicaSpace\\workspaces', installDir)).toBe(false)
   })
 
   it('moves a workspace and worktree root out of the install directory', () => {
@@ -119,3 +125,36 @@ describe('project locations outside the install directory', () => {
     )
   })
 })
+
+it.runIf(process.platform === 'win32')(
+  'avoids junctions into the installation even for missing descendants',
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'monica-junction-'))
+    try {
+      vi.stubEnv('WORKBENCH_SHELL', '1')
+      vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
+      const root = join(dir, 'Monica')
+      const alias = join(dir, 'installed')
+      const projects = join(dir, 'projects')
+      const workspaceDir = join(dir, 'workspaces')
+      mkdirSync(join(root, 'resources'), { recursive: true })
+      symlinkSync(root, alias, 'junction')
+      symlinkSync(join(root, 'resources'), projects, 'junction')
+      expect(shouldAvoidInstallPath(projects, alias)).toBe(true)
+      expect(shouldAvoidInstallPath(join(projects, 'missing', 'repo'), alias)).toBe(true)
+      expect(shouldAvoidInstallPath(join(dir, 'MonicaSpace', 'projects'), alias)).toBe(false)
+      expect(getDefaultCreateProjectParent({ workspaceDir }, { installDir: alias })).not.toBe(
+        projects
+      )
+      const settings = { workspaceDir: join(projects, 'missing') }
+      expect(relocateWorkspaceSettingsOutOfInstall(settings, alias, false)).toBe(true)
+      symlinkSync(join(dir, 'missing'), join(dir, 'broken'), 'junction')
+      const offline = { workspaceDir: join(dir, 'broken', 'repo') }
+      expect(shouldAvoidInstallPath(offline.workspaceDir, alias)).toBe(true)
+      expect(relocateWorkspaceSettingsOutOfInstall(offline, alias)).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+)
