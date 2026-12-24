@@ -36467,5 +36467,12 @@
       "requestAccess": "To make changes, ask the host owner for full access in Share this host.",
       "showExplanation": "Read-only access to {{host}}"
     }
+  },
+  "blueZone": {
+    "title": "Security warning and disclaimer",
+    "warning": "This feature poses a security risk. We recommend using it in the Blue Zone.",
+    "disclaimer": "Only proceed if you are authorized. You are responsible for protecting any data you share.",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
   }
 }
