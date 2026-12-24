@@ -160,7 +160,7 @@ git rev-parse 'v1.4.310^{commit}'
 
 - **Monica 产品显示名**。[文案键表](../src/shared/i18n/monica-product-copy.json)只登记确认用于产品自称的文案。产品界面的 Workbench、Builders’ Workbench、BW、WB 等旧称统一显示 Monica。上游产品和对接对象沿用 Orca 名称。[渲染进程](../src/renderer/src/i18n/i18n.ts)和[主进程](../src/main/i18n/main-i18n.ts)通过现有产品分支加载 Monica 文案。窗口、系统菜单、关于和更新提示沿用[共享显示名](../src/shared/i18n/monica-display-name.ts)。升级 Orca 时检查键是否迁移、是否出现新的品牌入口。CLI 与配对地址保留 orca / orca://；保留 .bw、现有 Electron 应用 ID、用户目录、启动文件名，以及 workbench.* 宿主接口。Windows 安装器、开始菜单与卸载入口显示 Monica。更新仍使用现有 GitHub 发布仓库，新清单指向 `monica-windows-setup.exe`，旧名发布资产兼容既有下载链接。
 
-- **Windows 覆盖安装与本机目录**。同步 electron-builder 时核对[安装钩子](../config/nsis/orca-install-user-content.nsh)与旧卸载程序选择安装路径的顺序，保留旧安装位置的用户目录。本机工作区和项目默认位置避开安装目录，验收见[行为矩阵](orca-customizations/behaviors.js) M002、M003。
+- **Windows 安装与升级**（#1150、#1255）。同步 electron-builder 时核对[目录选择](../config/nsis/monica-install-directory.nsh)与[旧版卸载前后的保护](../config/nsis/orca-install-user-content.nsh)。新装默认末级为 `Monica`，仅同范围旧安装路径、卸载记录和程序身份匹配时允许原地覆盖非空目录，其他目标无法确认空闲时停止，静默安装同样处理。即使换路径升级，也须先检查旧安装根，遇 `.git` 或无法暂存时停止。除 `resources`、`locales`、`swiftshader` 外的一级目录整目录暂存，安装结束或失败时尝试原位恢复，重名时保留双方及 `RECOVERY.txt`。保护范围不含根目录散文件和独立卸载。按[行为矩阵](orca-customizations/behaviors.js) M001、M002 复验。
 - **产品版本与上游版本**。根 `package.json.version` 保留已采用的 Orca 基线，构建时固化为独立上游版本；正式 Monica 产品版本取安装包实际 `app.getVersion()`，继续用于发布与更新比较。开发壳使用显式产品构建输入或独立本地发布基线，并标注开发运行，不从远端最新发布或上游数字推断产品版本。设置页和原生关于分别显示 Monica 产品版与 Orca 上游版；插件 `engines.orca` 检查使用上游版及既有 schema 门槛。缺失版本显示未知，不借另一版本域填补；上游版本未知时暂停插件初始化，不阻断桌面启动；原生 Orca 保留单产品展示。同步时保留 [构建版本来源](../config/scripts/build-identity/build-versions.mjs)与 [版本信息协议](../src/shared/app-lifecycle/identity/app-version-info.ts)，不全局改写 CLI、远端 runtime 或配置迁移的版本语义。
 
 | 品牌入口                                                                                 | 同步时的验收依据                                                                                                                                                                            |
@@ -170,7 +170,7 @@ git rev-parse 'v1.4.310^{commit}'
 | [无项目会话落地页](../src/renderer/src/components/onboarding/landing/landing-layout.tsx) | 从空配置核对欢迎流程，再进入无项目的会话屏。「添加项目」上方显示 Monica，使用与标题栏相同的产品图标，替代文本也使用 Monica。会话落地页在有 GitHub 项目且缺少 `gh` 时，安装提示使用 Monica。 |
 | 帮助、关于与更新                                                                         | 回查帮助、关于、反馈目的地，核对更新设置中本机版本、自动下载、安装和重启提示以及手动重启提示。                                                                                              |
 
-- Windows Workbench 的首次配置在 D 盘存在时预设原生 `workspaceDir`，仅挂在 `loaded-state-parsing.ts` 的无配置、无备份分支；路径正源为 `workbench-product.ts` 的 `WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR`，原生新建项目默认解析器识别该预设并使用兄弟 `projects`，避免工作树嵌入主仓。产品行为见[项目纳入规格](../docs/05-features/project-intake/spec.md#数据归属)。上游同步保留首次加载限定，不改成启动时覆盖已有设置。
+- **W01 本机项目和工作区**（#623、#1150、#1255）。保留 `loaded-state-parsing.ts` 无配置、无备份时的 Windows 首次预设，按 `workbench-product.ts` 使用 `MonicaSpace`，有 D 盘优先，否则用用户主目录。正式包启动时通过 `install-dir-project-location.ts` 按实际路径避开安装根及其子目录，包括经联接转入的路径。无法解析时跳过该推荐，保留未确认冲突的旧值，不搬文件。保留 `useAddRepoCloneFlow.ts` 与新建项目共用 `default-create-project-parent.ts`，让本机新建、URL 和墙卡克隆都按生效的工作区推荐位置，末级为 `workspaces` 时把主仓放到同级 `projects`。按[项目纳入规格](../docs/05-features/project-intake/spec.md#数据归属)和 M003、M025 复验自选、旧配置及安装冲突。
 
 每项按用户场景记录 Orca 提供的能力、BW 保留的差异、源码挂载位置和升级时的验收依据。产品规格与验证结果沿原入口查阅。
 
