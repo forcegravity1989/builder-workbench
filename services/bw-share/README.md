@@ -24,8 +24,8 @@
 默认关闭。启用前确认允许长期保存项目清单、提交署名和正式资料，且允许持有地址或匹配业务仓清单的已登记客户端读写。服务进程需能运行 Git。`BW_SHARE_PROJECTS_DIR` 使用独立、可写、未对外静态托管的绝对路径。只运行一个写入实例，整目录备份和恢复（含各仓的 `project.json`）。项目仓不参与 HTML 过期清理。停用时去掉该配置并重启，保留历史。反向代理须放行服务前缀下的 `/api/projects/` 和 `/api/client-tokens`，并转发设备登记和认证请求头。
 
 - 每次读写都要求通过 `/api/client-tokens` 登记的工件设备令牌，请求头为 `x-upload-token`。空注册表也拒绝匿名请求。静态上传令牌、遥测令牌和 HTML 编辑令牌均不能访问项目。无需 W3 登录或群登记。可选 `author` 记录客户端提交的 W3 显示名或安装 ID，仅作 Git 署名，服务不核验身份。取消群登记仅撤掉群内发现入口，已同步的资料和团队主机可见性保持不变。
-- `PUT /api/projects/:id` 接收 `{schema_version:1,name,repositories}` 准备项目。相同业务仓清单或完整包含一个已有项目的清单可找回原地址。未指定已有地址时，部分重叠或匹配多个项目返回 409。已持址的成员可以在尚未添加全部新增仓时继续提交资料。增仓需单独提交清单。服务不提供全站项目列表。仓库标识沿用 Orca 的主机名与项目路径。读取旧清单时移除传输端口，增仓时沿用原项目 ID。移除端口后出现重复标识的项目会返回 409，需先核对仓库。
-- `POST` 向同一地址提交 `{base,operationId,files,author?}`。首次以 `null` 为基线提交与准备清单一致的 `.bw/repositories.json`，后续在最新提交上提交变动文件，自动保留其余文件。清单可追加仓库，不能删掉原仓。每次只提交用户选中的一份资料。指标配置 `.bw/metrics.toml` 和项目快照 `.bw/metrics/snapshots/project.json` 作为一份资料原子提交。JSON 合计 2 MiB，完整快照不超过 512 个文件和 8 MiB。过期基线或复用操作 UUID 提交不同内容返回 409。同一操作重试返回原提交 `revision` 和当前主干 `current`。准备和提交的响应都附带对应修订的已存快照，未发布清单时 `revision` 为 `null`。
+- `PUT /api/projects/:id` 接收 `{schema_version:1,name,repositories}` 准备项目。相同业务仓清单或完整包含一个已有项目的清单可找回原地址。未指定已有地址时，部分重叠或匹配多个项目返回 409。已持址的成员可以在尚未添加全部新增仓时继续提交资料。增删仓库需单独提交清单。服务不提供全站项目列表。仓库标识沿用 Orca 的主机名与项目路径。读取旧清单时移除传输端口，更新清单时沿用原项目 ID。移除端口后出现重复标识的项目会返回 409，需先核对仓库。
+- `POST` 向同一地址提交 `{base,operationId,files,author?}`。首次以 `null` 为基线提交与准备清单一致的 `.bw/repositories.json`，后续在最新提交上提交变动文件，自动保留其余文件。单独提交清单可同时增删仓库，须保留至少两个仓库。其他项目已占用的仓库不能加入。移出的仓库可加入其他项目，原项目的计划、验收及历史清单保留。每次只提交用户选中的一份资料。指标配置 `.bw/metrics.toml` 和项目快照 `.bw/metrics/snapshots/project.json` 作为一份资料原子提交。JSON 合计 2 MiB，完整快照不超过 512 个文件和 8 MiB。过期基线或复用操作 UUID 提交不同内容返回 409。同一操作重试返回原提交 `revision` 和当前主干 `current`。准备和提交的响应都附带对应修订的已存快照，未发布清单时 `revision` 为 `null`。
 - 初次共享只发布项目名及业务仓远端标识清单，再单独提交用户选择的资料。无需登记群。准备和每次发布都计入 `BW_SHARE_RATE_LIMIT`。
 - `GET /api/projects/:id` 读取当前正式快照，也可指定主干历史上的 `revision`。返回的 `publishedAt` 属于本次快照，`fileRevisions[路径]` 的 `revision` 和 `publishedAt` 属于该文件最后一次变更。
 - 资料只接收已确认的公开字段。名片 `.bw/project.toml` 使用标准字符串字段与可选的 `[chat].group_id`，里程碑 `.bw/milestones.json` 用第 4 版结构。计划和验收为 `.bw/planning/<版本>/data.json` 与同目录的 `acceptance.json`，沿用第 3 版结构。JSON 使用 UTF-8 和 `JSON.stringify` 编码，可缩进、换行。验收的 `planRef` 和计划的 `summary.progressSource` 必须分别指向本项目同一条提交链上更早的计划和验收。服务逐一核对提交、版本、周期 ID 和原文字节摘要。共享验收时必须提供任务快照并引用当前已共享的对应计划。
@@ -161,7 +161,7 @@ Node 22.9+ 自带 `fetch`、`node:test` 和 `--env-file-if-exists`，服务无�
 4. 前面挂 Nginx：参考 [`deploy/nginx.conf.example`](deploy/nginx.conf.example)，`BW_SHARE_TRUST_PROXY=true`，`client_max_body_size` 至少 1300 MB（200 MiB 内容经 JSON 转义后传输体可达约 1.2 GiB，反代低于这个值会先于服务返回自己的 413 页面）。服务把 `X-Forwarded-For` 的**最右一项**当作限流键，即受信任代理实际看到的对端：单层代理下用 `$remote_addr` 覆盖或用 `$proxy_add_x_forwarded_for` 追加都安全；多层代理则每层追加、只信任最后一跳，否则所有用户会共用最内层代理这一个限流键。
 5. 验证：`curl -f localhost:8787/healthz`；再真实上传一份、在另一台机器打开链接。
 
-启用多仓项目时，先备份项目仓和设备令牌注册表，升级服务并重启，再更新桌面客户端。服务账号须能执行 Git。使用示例 systemd 单元时可将 `BW_SHARE_PROJECTS_DIR` 设为 `/var/lib/bw-share/projects`，若使用其他目录则检查 `ProtectSystem=strict` 下该目录的写权限。升级后用已登记的设备核对原项目、提交的资料和新增仓库能否读回，既有 Git 历史无需改写。
+启用多仓项目时，先备份项目仓和设备令牌注册表，升级服务并重启，再更新桌面客户端。服务账号须能执行 Git。使用示例 systemd 单元时可将 `BW_SHARE_PROJECTS_DIR` 设为 `/var/lib/bw-share/projects`，若使用其他目录则检查 `ProtectSystem=strict` 下该目录的写权限。升级后用已登记的设备核对原项目、提交的资料和增删后的清单能否读回，既有 Git 历史无需改写。
 
 容器部署同样可行。使用单进程，挂载数据目录，启用多仓项目时同时安装 Git 并持久化项目仓。
 

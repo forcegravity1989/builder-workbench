@@ -183,7 +183,8 @@ export function useRepositoryUpdate(
       ? {
           id,
           revision: published.revision,
-          additions: current.repositories.filter((key) => !published.repositories.includes(key))
+          additions: current.repositories.filter((key) => !published.repositories.includes(key)),
+          removals: published.repositories.filter((key) => !current.repositories.includes(key))
         }
       : undefined
   return update

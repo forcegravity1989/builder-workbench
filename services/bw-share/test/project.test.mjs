@@ -76,7 +76,10 @@ test('project publication uses device authentication across devices, preserving 
   const nextManifest = JSON.stringify({ schema_version: 1, name, repositories: nextRepositories })
   const updated = await advance(revision, { [manifestPath]: nextManifest })
   assert.equal((await fetchRevision(revision)).files[manifestPath], files[manifestPath])
-  assert.equal((await send(updated, files)).status, 400)
+  const inventory = (repositories) => ({
+    [manifestPath]: JSON.stringify({ ...manifest, repositories })
+  })
+  assert.equal((await send(updated, inventory([nextRepositories[0]]))).status, 400)
   const recover = async (repositories, headers) =>
     (await updateRequest(base + randomUUID(), { ...manifest, repositories }, headers)).json()
   assert.equal((await recover(nextRepositories, alice)).id, id)
@@ -214,7 +217,20 @@ test('project publication uses device authentication across devices, preserving 
     cycleId: 'next-cycle',
     summary: { ...plan.summary, progressSource }
   }
-  await advance(changed, { '.bw/planning/v2.0/data.json': JSON.stringify(nextPlan) })
+  const planned = await advance(changed, {
+    '.bw/planning/v2.0/data.json': JSON.stringify(nextPlan)
+  })
+  const reduced = inventory(nextRepositories.slice(1))
+  assert.equal((await send(planned, { ...reduced, [planPath]: raw })).status, 400)
+  const removed = await advance(planned, reduced)
+  assert.equal((await send(planned, files)).status, 409)
+  const mixed = inventory(['github.com/a/web', 'github.com/a/docs'])
+  const replaced = await advance(removed, mixed)
+  const after = await fetchRevision(replaced)
+  assert.equal(after.files[manifestPath], mixed[manifestPath])
+  assert.equal(after.files[acceptancePath], rawAcceptance)
+  assert.equal(after.fileRevisions[planPath].revision, amended)
+  assert.equal((await fetchRevision(accepted)).files[manifestPath], nextManifest)
 
   // Only the selected file becomes visible, even on first share.
   const otherUrl = base + other
@@ -228,6 +244,8 @@ test('project publication uses device authentication across devices, preserving 
   const { revision: prepared } = await (await publish(null, initial)).json()
   const shared = await (await fetch(otherUrl, { headers: alice })).json()
   assert.deepEqual(shared.files, initial)
+  const overlap = inventory(['github.com/a/web', otherRepositories[0]])
+  assert.equal((await send(replaced, overlap)).status, 409)
   assert.equal((await publish(prepared, { [acceptancePath]: rawAcceptance })).status, 400)
   const { revision: selected } = await (await publish(prepared, { [planPath]: raw })).json()
   const pinned = {
@@ -245,6 +263,9 @@ test('project publication uses device authentication across devices, preserving 
   )
   assert.equal((await publish(selected, { [acceptancePath]: JSON.stringify(pinned) })).status, 200)
   const formal = await (await fetch(otherUrl, { headers: alice })).json()
+  const released = inventory([...otherRepositories, nextRepositories[0]])
+  assert.equal((await publish(formal.revision, released)).status, 200)
+  assert.equal((await send(replaced, files)).status, 409)
   const legacy = ['codehub.example.com:2222/org/app', 'codehub.example.com:2222/org/lib']
   const normalized = ['codehub.example.com/org/app', 'codehub.example.com/org/lib']
   const prior = await recover(legacy, alice)

@@ -14,10 +14,14 @@ export function useRepositoryUpdateDialog(
 ) {
   const update = useRepositoryUpdate(owner, current, refresh)
   const [selected, setSelected] = useState<string>()
-  const additions = update?.additions.length ?? 0
+  const added = update?.additions.length ?? 0
+  const removed = update?.removals.length ?? 0
+  const changes = [added && `多 ${added} 个`, removed && `少 ${removed} 个`]
+    .filter(Boolean)
+    .join('、')
   return {
-    additions,
-    open: additions && update ? () => setSelected(update.id) : undefined,
+    hint: `本机比团队清单${changes}仓库，点击核对并更新仓库清单`,
+    open: changes && update ? () => setSelected(update.id) : undefined,
     dialog: owner && current && update && selected === update.id && (
       <ProjectRepositoriesDialog
         owner={owner}
@@ -44,49 +48,26 @@ function ProjectRepositoriesDialog({
   close: () => void
 }) {
   const [updating, setUpdating] = useState(false)
-  const { additions } = update
-  const content = (
-    <>
-      {additions.length > 0 && (
-        <div className="rounded-lg border p-3 text-sm space-y-2">
-          <strong>新增 {additions.length} 个代码仓</strong>
-          {additions.map((item) => (
-            <p className="break-all text-muted-foreground" key={item}>
-              {item}
-            </p>
-          ))}
-          <p>确认后成员可在原项目中看到这些仓库，已有版本保持不变。</p>
-          <Button
-            size="sm"
-            disabled={updating}
-            onClick={() => {
-              setUpdating(true)
-              void window.api.teamCollaboration
-                .project({
-                  action: 'update',
-                  id: update.id,
-                  anchorId: owner,
-                  manifest: current,
-                  base: update.revision
-                })
-                .then(
-                  () => {
-                    toast.success('仓库清单已提交到通用区')
-                    reload()
-                    close()
-                  },
-                  (cause) => notifyWorkbenchError('更新失败', cause, '请刷新后再试。')
-                )
-                .finally(() => setUpdating(false))
-            }}
-          >
-            {updating ? '正在更新…' : '提交到通用区'}
-          </Button>
-        </div>
-      )}
-      {!additions.length && <p>当前仓库清单已同步。</p>}
-    </>
-  )
+  const { additions, removals } = update
+  const submit = async () => {
+    setUpdating(true)
+    try {
+      await window.api.teamCollaboration.project({
+        action: 'update',
+        id: update.id,
+        anchorId: owner,
+        manifest: current,
+        base: update.revision
+      })
+      toast.success('仓库清单已提交到通用区')
+      reload()
+      close()
+    } catch (cause) {
+      notifyWorkbenchError('更新失败', cause, '请刷新后再试。')
+    } finally {
+      setUpdating(false)
+    }
+  }
   return (
     <Dialog
       open
@@ -96,13 +77,47 @@ function ProjectRepositoriesDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-2xl">
-        <div className="grid min-w-0 gap-4 max-h-[75vh] overflow-y-auto scrollbar-sleek">
-          <DialogTitle>更新仓库清单</DialogTitle>
-          <DialogDescription>
-            提交后，团队成员可查看和更新项目资料。业务代码仍留在原仓库。
-          </DialogDescription>
-          {content}
+      <DialogContent className="sm:max-w-lg">
+        <DialogTitle>更新仓库清单</DialogTitle>
+        <DialogDescription>
+          按本机项目更新团队清单，提交后共 {current.repositories.length} 个仓库。
+        </DialogDescription>
+        <div className="grid min-w-0 gap-3 max-h-[45vh] overflow-y-auto scrollbar-sleek">
+          {[
+            { label: '新增', rows: additions },
+            { label: '从团队清单移除', rows: removals }
+          ].map(
+            ({ label, rows }) =>
+              rows.length > 0 && (
+                <div key={label} className="rounded-lg border p-3 text-sm space-y-1">
+                  <strong>
+                    {label} {rows.length} 个仓库
+                  </strong>
+                  {rows.map((item) => (
+                    <p key={item} className="break-all text-muted-foreground">
+                      {item}
+                    </p>
+                  ))}
+                </div>
+              )
+          )}
+        </div>
+        {removals.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            移除后，团队不再统计这些仓库的任务。历史记录、代码和工作区都会保留。请先提交引用这些仓库的计划和验收。
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="outline" disabled={updating} onClick={close}>
+            取消
+          </Button>
+          <Button
+            size="sm"
+            disabled={updating || !(additions.length || removals.length)}
+            onClick={() => void submit()}
+          >
+            {updating ? '正在更新…' : '提交到通用区'}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

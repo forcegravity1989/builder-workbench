@@ -88,6 +88,61 @@ function resolveAnchor(store: Store, anchorId: string) {
   return { anchor, projectId: project.id }
 }
 
+function materialOwnerCheck(
+  store: Store,
+  anchorId: string,
+  owner: NonNullable<ReturnType<typeof resolveAnchor>>,
+  profileId: string
+) {
+  return () => {
+    const current = resolveAnchor(store, anchorId)
+    if (
+      ensureActiveOrcaProfile().profile.id !== profileId ||
+      current?.projectId !== owner.projectId ||
+      current.anchor.path !== owner.anchor.path
+    ) {
+      throw new Error('项目或登录身份已变化，请刷新后重试。')
+    }
+  }
+}
+
+// Serialize with pulls and refresh just the manifest in an existing copy.
+export function publishProjectManifest(
+  store: Store,
+  anchorId: string,
+  publish: () => Promise<PublishedProject>
+) {
+  const profile = ensureActiveOrcaProfile()
+  const owner = resolveAnchor(store, anchorId)
+  if (!owner) {
+    throw new Error('请先选择本机多仓项目。')
+  }
+  const check = materialOwnerCheck(store, anchorId, owner, profile.profile.id)
+  return withMaterialQueue(projectMaterialRepoId(anchorId), async () => {
+    check()
+    const repo = await materialRepository(
+      store,
+      owner.anchor,
+      profile.profileDirectory,
+      true,
+      check
+    )
+    const snapshot = repo && (await readMain(repo))
+    check()
+    const result = await publish()
+    const key = '.bw/repositories.json'
+    const raw = result.files?.[key]
+    if (repo && snapshot?.files[key] && raw && snapshot.files[key] !== raw) {
+      try {
+        await archiveMain(repo, snapshot.head, { [key]: raw }, '更新仓库清单', async () => check())
+      } catch (cause) {
+        throw new Error('团队仓库清单已提交，本机清单未同步。请在项目中更新资料。', { cause })
+      }
+    }
+    return result
+  })
+}
+
 export async function projectMaterialRequest(
   store: Store,
   runtime: ProjectMaterialRuntime,
@@ -105,16 +160,7 @@ export async function projectMaterialRequest(
     throw new Error('请先选择本机多仓项目。')
   }
 
-  const check = () => {
-    const current = resolveAnchor(store, anchorId)
-    if (
-      ensureActiveOrcaProfile().profile.id !== profile.profile.id ||
-      current?.projectId !== owner.projectId ||
-      current.anchor.path !== owner.anchor.path
-    ) {
-      throw new Error('项目或登录身份已变化，请刷新后重试。')
-    }
-  }
+  const check = materialOwnerCheck(store, anchorId, owner, profile.profile.id)
   const run = async () => {
     check()
     if (request.revision && action !== 'read') {

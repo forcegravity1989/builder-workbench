@@ -1,5 +1,5 @@
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { projectMaterialRequest } from './project-material'
+import { projectMaterialRequest, publishProjectManifest } from './project-material'
 import { listProjectIssues } from './project-issues'
 import { publishTrackedDocument } from './project-material-sync'
 import { MaterialVersion } from '../../../shared/workbench/version-material-common'
@@ -110,7 +110,8 @@ async function projectRequest(
         if (syncAnchorId !== `shared:${id}`) {
           throw new Error('请在项目墙重新打开该项目。')
         }
-      } else {
+      } else if (!registeredProject(store, syncAnchorId, id)) {
+        // Older folders without a stored project ID still need an inventory match.
         const { repositories } = await verifiedInventory(store, syncAnchorId)
         if (
           !repositories.every((key) => data.repositories.includes(key)) &&
@@ -131,6 +132,23 @@ async function projectRequest(
       .update(JSON.stringify([profile, id]))
       .digest('hex')
   }
+}
+
+function localFolder(store: Store, anchorId: string) {
+  return store
+    .getRepos()
+    .find(
+      (repo) =>
+        repo.id === anchorId && repo.kind === 'folder' && getRepoExecutionHostId(repo) === 'local'
+    )
+}
+
+function registeredProject(store: Store, anchorId: string, id: string) {
+  const registered = localFolder(store, anchorId)?.workbenchProjectId
+  if (registered && registered !== id) {
+    throw new Error('本机项目登记已变化，请在项目墙重新打开。')
+  }
+  return registered === id
 }
 
 function localInventory(
@@ -250,14 +268,7 @@ async function teamProjectRequest(
     !req.anchorId.startsWith('shared:') &&
     profile === ensureActiveOrcaProfile().profile.id
   ) {
-    const folder = store
-      .getRepos()
-      .find(
-        (repo) =>
-          repo.id === req.anchorId &&
-          repo.kind === 'folder' &&
-          getRepoExecutionHostId(repo) === 'local'
-      )
+    const folder = localFolder(store, req.anchorId)
     if (folder && folder.workbenchProjectId !== result.id) {
       store.updateRepo(folder, { workbenchProjectId: result.id })
     }
@@ -278,28 +289,38 @@ async function writeTeamProject(
   }
   const key = '.bw/repositories.json'
   const current = req.manifest
+  const checkInventory = (inventory: ReturnType<typeof localInventory>) => {
+    if (
+      inventory?.name !== current.name ||
+      JSON.stringify(inventory.repositories) !== JSON.stringify(current.repositories)
+    ) {
+      throw new Error('项目仓库已变化，请重新选择。')
+    }
+  }
   const virtual = req.anchorId.startsWith('shared:')
   if (virtual) {
     if (!req.id || req.anchorId !== `shared:${req.id}` || req.action === 'update') {
       throw new Error('请从对应项目打开资料，在本机父目录更新仓库清单。')
     }
   } else {
-    const inventory = await verifiedInventory(store, req.anchorId)
-    if (
-      inventory.name !== current.name ||
-      JSON.stringify(inventory.repositories) !== JSON.stringify(current.repositories)
-    ) {
-      throw new Error('项目仓库已变化，请重新选择。')
-    }
+    checkInventory(await verifiedInventory(store, req.anchorId))
   }
 
   checkProfile()
   const prepared =
-    !req.id || (req.action === 'prepare' && !virtual)
+    !req.id ||
+    (req.action === 'prepare' &&
+      !virtual &&
+      localFolder(store, req.anchorId)?.workbenchProjectId !== req.id)
       ? await projectRequest(store, { method: 'PUT', id: req.id ?? randomUUID(), body: current })
       : await readPublishedProject(store, req.id)
   const { id } = prepared
-  if (virtual && (!prepared.revision || prepared.files?.[key] !== JSON.stringify(current))) {
+  const knownProject = virtual || registeredProject(store, req.anchorId, id)
+  if (
+    virtual &&
+    (!prepared.revision ||
+      (req.action !== 'publish' && prepared.files?.[key] !== JSON.stringify(current)))
+  ) {
     throw new Error('共享项目的仓库清单已变化，请刷新后核对。')
   }
   if (req.action === 'prepare') {
@@ -323,13 +344,22 @@ async function writeTeamProject(
     if (!prepared.revision || req.base !== prepared.revision) {
       throw new Error('团队项目已更新，请刷新后重试。')
     }
-    const before = manifest.parse(JSON.parse(prepared.files?.[key] ?? 'null'))
-    if (!before.repositories.every((repo) => current.repositories.includes(repo))) {
-      throw new Error('请保留已登记的代码仓库，再添加新仓库。')
+    if (prepared.files?.[key] === raw) {
+      return prepared
     }
-    return prepared.files?.[key] === raw ? prepared : publish(prepared, { [key]: raw })
+    return publishProjectManifest(store, req.anchorId, async () => {
+      checkProfile()
+      registeredProject(store, req.anchorId, id)
+      checkInventory(localInventory(store, req.anchorId))
+      return publish(prepared, { [key]: raw })
+    })
   }
-  if (prepared.revision && prepared.files?.[key] !== raw) {
+  // A document commit to a known project never carries a replacement manifest.
+  if (
+    prepared.revision &&
+    prepared.files?.[key] !== raw &&
+    !(req.action === 'publish' && knownProject)
+  ) {
     const old = manifest.parse(JSON.parse(prepared.files?.[key] ?? 'null'))
     // A member may still be checking out repositories newly added to the team.
     if (!current.repositories.every((item) => old.repositories.includes(item))) {

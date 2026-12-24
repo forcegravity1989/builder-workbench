@@ -209,22 +209,16 @@ async function publish(dir, body, tip, initialInventory, checkInventory) {
   if (tip !== body.base) {
     throw conflict()
   }
-  const previous = tip ? await publishedManifest(dir, tip) : null
-  const next = Object.hasOwn(body.files, manifestPath)
-    ? canonicalManifest(body.files[manifestPath])
-    : previous
-  if (!previous) {
-    requireInput(inventoryOf(next) === initialInventory)
-  }
-  if (previous !== next) {
-    if (previous) {
-      requireInput(previous.repositories.every((repo) => next.repositories.includes(repo)))
+  if (Object.hasOwn(body.files, manifestPath)) {
+    const next = canonicalManifest(body.files[manifestPath])
+    if (!tip) {
+      requireInput(inventoryOf(next) === initialInventory)
     }
     await checkInventory(next)
-  }
-  for (const [path, raw] of files) {
-    if (path !== manifestPath) {
-      await checkDocument(dir, records, path, raw, next.repositories)
+  } else {
+    const { repositories } = await publishedManifest(dir, tip)
+    for (const [path, raw] of files) {
+      await checkDocument(dir, records, path, raw, repositories)
     }
   }
   const index = join(dir, `index-${randomUUID()}`)

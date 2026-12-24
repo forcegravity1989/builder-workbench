@@ -61,13 +61,15 @@ async function prepareTeamProject(repo: Repo, manifest: ProjectManifest, origina
   if (original && original !== id) {
     throw new Error('团队登记与当前项目不一致，请核对后重试。')
   }
-  let additions = 0
+  let differs = false
   if (revision) {
     const formal: ProjectManifest | null = JSON.parse(files?.['.bw/repositories.json'] ?? 'null')
-    if (!formal?.repositories.every((key) => manifest.repositories.includes(key))) {
-      throw new Error('当前项目缺少已登记的仓库，请先核对原项目。')
+    if (!formal?.repositories.length) {
+      throw new Error('无法读取团队清单，请刷新后重试。')
     }
-    additions = manifest.repositories.length - formal.repositories.length
+    differs =
+      manifest.repositories.length !== formal.repositories.length ||
+      formal.repositories.some((key) => !manifest.repositories.includes(key))
   }
   return {
     id,
@@ -84,8 +86,8 @@ async function prepareTeamProject(repo: Repo, manifest: ProjectManifest, origina
         }
       }
       rememberProjectAddress(id, repo.id)
-      if (additions > 0) {
-        toast.info(`请在项目墙确认「${name}」新增的 ${additions} 个仓库。`)
+      if (differs) {
+        toast.info(`「${name}」与团队仓库清单有差异，可在项目墙核对。`)
       }
     }
   }

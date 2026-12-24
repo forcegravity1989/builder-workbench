@@ -147,12 +147,7 @@ export function SharedProjectCard({
       : []
   const primaryRepo = rows[0]
   const repoIds = rows.map((item) => item.id)
-  const { additions, open, dialog } = useRepositoryUpdateDialog(
-    owner,
-    current,
-    refresh + retry,
-    reload
-  )
+  const { hint, open, dialog } = useRepositoryUpdateDialog(owner, current, refresh + retry, reload)
   const available = new Map(
     localRepos.map((repo) => [projectRepositoryKey(repo), toSlotFromRows([repo])])
   )
@@ -220,8 +215,14 @@ export function SharedProjectCard({
           retry: failed ? reload : undefined,
           repositories,
           identity: open && (
-            <button type="button" className="pcard-members" onClick={open}>
-              更新仓库清单 (+{additions})
+            <button
+              type="button"
+              className="pcard-members"
+              title={hint}
+              aria-label={hint}
+              onClick={open}
+            >
+              清单有差异
             </button>
           )
         }}
