@@ -1,6 +1,6 @@
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { openManagedStage } from './open-managed-workflow'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type ComponentProps, type ReactNode } from 'react'
 import { Copy, FolderPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -12,11 +12,55 @@ import { useSharedProjectIssues } from './shared-project-issues'
 import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
 import { openManagedProject } from './project-destination'
 import { recentProjectRepo } from './continue-project-work'
+import { ProjectSettingsRail } from './ProjectSettingsRail'
+import { ManagedProvider } from './ManagedProjectContext'
 import { ProjectWallCard, type WallCardMode } from './ProjectWallCard'
 import type { WallReadStatus } from './LiveProjectWallCard'
 import type { TeamMemberAvatars } from './use-team-member-avatars'
 import type { WallCardDisplay } from './wall-card-readings'
 import { toSlotFromRows } from './workbench-wall-projects'
+
+export type WallSettingsTarget = { key: string; project?: { id: string; reload: () => void } }
+type RailProps = Pick<
+  ComponentProps<typeof ProjectSettingsRail>,
+  'onClose' | 'discardRef' | 'onDirtyChange' | 'onBusyChange'
+>
+
+// Keep the rail mounted even when a name change or wall search hides its card.
+export function ManagedWallSettings({
+  project,
+  ...props
+}: RailProps & { project: NonNullable<WallSettingsTarget['project']> }) {
+  const { id } = project
+  const { data, anchor, owner, current, reload, failed } = useManagedProject(id)
+  if (!data || !anchor || !owner || !current) {
+    return (
+      <aside className="wb-project-settings">
+        <div className="wb-config-header">
+          <span role="status">{failed ? '暂时无法读取项目信息。' : '正在读取项目信息…'}</span>
+          <button type="button" onClick={props.onClose}>
+            关闭
+          </button>
+        </div>
+      </aside>
+    )
+  }
+  return (
+    <ManagedProvider
+      id={id}
+      data={data}
+      owner={anchor}
+      current={current}
+      edit={() => {}}
+      refresh={() => {
+        reload()
+        project.reload()
+      }}
+    >
+      <ProjectSettingsRail {...props} repo={anchor} displayName={managedDisplayName(data)} />
+    </ManagedProvider>
+  )
+}
 
 export function SharedProjectCard({
   id,
@@ -25,6 +69,8 @@ export function SharedProjectCard({
   refresh,
   menu,
   cardKey,
+  configuredKey,
+  onConfigure,
   avatars,
   leave,
   onReadStatus,
@@ -37,6 +83,8 @@ export function SharedProjectCard({
   refresh: number
   menu?: ReactNode
   cardKey?: string
+  configuredKey?: string
+  onConfigure(button: HTMLButtonElement, target: WallSettingsTarget): void
   avatars: TeamMemberAvatars
   leave(action: () => void): void
   onReadStatus(key: string, status: WallReadStatus | null): void
@@ -95,8 +143,7 @@ export function SharedProjectCard({
   const additions = update?.additions.length ?? 0
   const available = new Map(rows.map((repo) => [projectRepositoryKey(repo), repo]))
   const missing = data?.manifest.repositories.filter((key) => !available.has(key)) ?? []
-  const navigate = (view: 'update' | 'settings' | 'overview') =>
-    leave(() => openManagedProject(id, view))
+  const navigate = (view: 'update' | 'overview') => leave(() => openManagedProject(id, view))
   const ownerName = data?.charter?.owner?.trim()
   return (
     <ProjectWallCard
@@ -126,7 +173,7 @@ export function SharedProjectCard({
       }}
       mode={mode}
       switching={switching === key}
-      configured={false}
+      configured={configuredKey === key}
       onOpen={(repo) => {
         const selected = repo ?? recentProjectRepo(rows)
         if (selected) {
@@ -136,7 +183,7 @@ export function SharedProjectCard({
         }
       }}
       onOverview={() => navigate('overview')}
-      onConfigure={() => navigate('settings')}
+      onConfigure={(button) => onConfigure(button, { key, project: { id, reload } })}
       onStage={(stage) => leave(() => openManagedStage(id, stage, plan?.version, confirm))}
       nativeMenu={owner ? menu : null}
       managed={{

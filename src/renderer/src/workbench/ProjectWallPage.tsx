@@ -38,7 +38,11 @@ import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
-import { SharedProjectCard } from './SharedProjectCard'
+import {
+  SharedProjectCard,
+  ManagedWallSettings,
+  type WallSettingsTarget
+} from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
 import { useTeamDirectoryRevision } from './team-hosts'
@@ -56,7 +60,7 @@ export function ProjectWallPage() {
   const { refreshing, partialRefresh, updatedAt } = refresh
   const [teamSettingsOpen, setTeamSettingsOpen] = useState(false)
   const [switching, setSwitching] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<WallSettingsTarget | null>(null)
   const [query, setQuery] = useState('')
   const [location, setLocation] = useState('all')
   const [type, setType] = useState('all')
@@ -197,7 +201,10 @@ export function ProjectWallPage() {
         })
       }
     })
-  const selectedCard = cards.find((card) => card.project.key === selected)
+  const managed = selected?.project
+  const selectedCard = managed
+    ? undefined
+    : cards.find((card) => card.project.key === selected?.key)
   const leave = (action: () => void) => {
     if (busy) {
       return
@@ -217,7 +224,24 @@ export function ProjectWallPage() {
         )
         .finally(() => setSwitching(null))
     })
+  const onConfigure = (button: HTMLButtonElement, target: WallSettingsTarget) =>
+    leave(() => {
+      trigger.current = button
+      setSelected(target)
+    })
+  const railProps = {
+    onClose: () =>
+      leave(() => {
+        setSelected(null)
+        trigger.current?.focus()
+      }),
+    discardRef: discard,
+    onDirtyChange: setDirty,
+    onBusyChange: setBusy
+  }
   const managedProps = {
+    configuredKey: selected?.key,
+    onConfigure,
     mode: cardMode,
     refresh: refresh.allRevision,
     avatars,
@@ -305,7 +329,7 @@ export function ProjectWallPage() {
               </h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
-              <WorkbenchWallGuide enabled={!selectedCard && !teamSettingsOpen && !leaveAction} />
+              <WorkbenchWallGuide enabled={!selected && !teamSettingsOpen && !leaveAction} />
               <WorkbenchIconButton
                 label="刷新项目目录和墙卡信息"
                 icon={refreshing ? LoaderCircle : RefreshCw}
@@ -523,13 +547,7 @@ export function ProjectWallPage() {
                             onOpen={(repo = card.primaryRepo, filterRepoIds = [repo.id]) =>
                               onContinue(card.project.key, repo, filterRepoIds)
                             }
-                            onConfigure={(button) =>
-                              leave(() => {
-                                trigger.current = button
-                                setSelected(card.project.key)
-                                setDirty(false)
-                              })
-                            }
+                            onConfigure={(button) => onConfigure(button, { key: card.project.key })}
                           />
                         )
                       })}
@@ -540,22 +558,14 @@ export function ProjectWallPage() {
             })
           )}
         </main>
+        {managed && <ManagedWallSettings key={managed.id} project={managed} {...railProps} />}
         {selectedCard && (
           <ProjectSettingsRail
             key={charterSourceKey(selectedCard.primaryRepo)}
             repo={selectedCard.primaryRepo}
             rows={selectedCard.project.rows}
             displayName={selectedCard.displayName}
-            onClose={() =>
-              leave(() => {
-                setSelected(null)
-                setDirty(false)
-                trigger.current?.focus()
-              })
-            }
-            discardRef={discard}
-            onDirtyChange={setDirty}
-            onBusyChange={setBusy}
+            {...railProps}
           />
         )}
         {native.dialogs}
