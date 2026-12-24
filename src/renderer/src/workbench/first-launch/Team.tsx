@@ -2,6 +2,10 @@ import { useLayoutEffect, useState } from 'react'
 import { Monitor, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { teamDirectorySwrCache } from '../../../../shared/team-settings-loading'
+import {
+  formatTeamCollaborationError,
+  resolveTeamCollaborationError
+} from '../../../../shared/team-collaboration-error'
 import { normalizeTeamName, isPlaceholderTeamName } from '../../../../shared/team-name'
 import {
   rememberedTeamBinding,
@@ -99,8 +103,13 @@ export function Team({
           ...(team.groupId === groupId ? { refresh: true } : { switching: true }),
           resolveName: isPlaceholderTeamName(name, groupId)
         })
-        .catch(() => {
-          throw new LaunchError('无法读取团队目录，请检查网络、W3 登录状态和群权限后重试。')
+        .catch((cause) => {
+          throw new LaunchError(
+            formatTeamCollaborationError(
+              cause,
+              '无法读取团队目录，请检查网络、W3 登录状态和群权限后重试。'
+            )
+          )
         })
       const next = {
         directory: result.directory,
@@ -120,9 +129,15 @@ export function Team({
       setTeam(saved)
       setSnapshot({ ...next, cachedAt: Date.now() })
       toggle(false)
-      const sync = await syncTeamHosts().catch(() => {
-        throw new LaunchError('团队已绑定，主机同步失败，请重新加载。')
+      const sync = await syncTeamHosts().catch((cause) => {
+        const { reason } = resolveTeamCollaborationError(cause)
+        throw new LaunchError(
+          reason ? `团队已绑定，主机同步失败：${reason}` : '团队已绑定，主机同步失败，请重新加载。'
+        )
       })
+      if (sync?.failedTeams) {
+        throw new LaunchError('团队已绑定，部分团队目录读取失败，请重新加载。')
+      }
       if (sync?.failed) {
         throw new LaunchError(`团队已绑定，${sync.failed} 台主机同步失败，请重新加载。`)
       }

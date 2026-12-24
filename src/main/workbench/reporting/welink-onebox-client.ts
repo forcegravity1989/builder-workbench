@@ -5,7 +5,17 @@ import {
 import { withSpan } from '../../observability/tracer'
 import { quotePosixShell as shellQuote } from '../../../shared/shell/launch/shell-argument-quoting'
 import { toLinuxPath } from '../../../shared/file-access/wsl-paths'
-import { runPacedWelinkTask } from './welink-cli-pacing'
+import {
+  isAbortError,
+  notifyWelinkRateLimit,
+  notifyWelinkSuccess,
+  runPacedWelinkTask,
+  sleepAbortable
+} from './welink-cli-pacing'
+import {
+  invalidateLocalWelinkCliBinaryCache,
+  resolveLocalWelinkCliBinary
+} from './welink-cli-executable'
 import { WORKBENCH_REPORT_FOLDER_NAME } from './welink-report-config'
 
 export type WelinkRoute = {
@@ -57,10 +67,6 @@ const TRANSIENT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
 // multiplying the worst-case wait (#854: a read is 6+ CLI calls, and the
 // renderer awaits the whole round).
 const TRANSIENT_RETRY_BUDGET_MS = 20_000
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 /** Fast transient failures worth another attempt; everything else is deterministic. */
 const TRANSIENT_FAILURE_CATEGORIES: ReadonlySet<WelinkFailureCategory> =
@@ -158,6 +164,10 @@ function toWelinkReportError(error: unknown, command: string): WelinkReportError
   return new WelinkReportError(category, identityQuery ? fallback : output || fallback)
 }
 
+function hasEnoentCode(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
+}
+
 export async function runWelinkCli(
   route: WelinkRoute,
   args: string[],
@@ -171,9 +181,21 @@ export async function runWelinkCli(
         const command = ['welink-cli', ...args].map((part) => shellQuote(part)).join(' ')
         return await execCommandInWslOrThrow({ distro: route.wslDistro }, command, timeoutMs)
       }
-      return await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
+      const binary = await resolveLocalWelinkCliBinary()
+      try {
+        return await execLocalPreflightCommandOrThrow(binary, args, { timeoutMs })
+      } catch (error) {
+        if (binary !== 'welink-cli' && hasEnoentCode(error)) {
+          invalidateLocalWelinkCliBinaryCache()
+          return await execLocalPreflightCommandOrThrow('welink-cli', args, { timeoutMs })
+        }
+        throw error
+      }
     } catch (error) {
       const reportError = toWelinkReportError(error, subcommand)
+      if (reportError.category === 'rate-limit') {
+        notifyWelinkRateLimit()
+      }
       span.setAttribute('status', 'failed')
       span.setAttribute('errorCode', reportError.category)
       span.fail(reportError.detail)
@@ -186,7 +208,8 @@ export async function downloadOneboxFile(
   route: WelinkRoute,
   spaceId: string,
   fileId: string,
-  outputDirectory: string
+  outputDirectory: string,
+  options?: { signal?: AbortSignal }
 ): Promise<string> {
   await runWelinkCliWithRetry(
     route,
@@ -200,50 +223,10 @@ export async function downloadOneboxFile(
       '--output',
       outputDirectory
     ],
-    WELINK_UPLOAD_TIMEOUT_MS
+    WELINK_UPLOAD_TIMEOUT_MS,
+    { signal: options?.signal }
   )
   return outputDirectory
-}
-
-export async function findOneboxFile(
-  route: WelinkRoute,
-  spaceId: string,
-  name: string
-): Promise<OneboxNode | null> {
-  const { stdout } = await runWelinkCliWithRetry(
-    route,
-    [
-      'onebox',
-      'node-search',
-      '--space-id',
-      spaceId,
-      '--name',
-      name,
-      '--exact-search',
-      '--file-type',
-      'file'
-    ],
-    WELINK_METADATA_TIMEOUT_MS
-  )
-  const parsed = parseFirstJsonObject(stdout)
-  const candidates = Array.isArray(parsed?.files)
-    ? parsed.files
-    : Array.isArray(parsed?.nodes)
-      ? parsed.nodes
-      : []
-  const candidate = candidates.find((entry) => {
-    if (!entry || typeof entry !== 'object') {
-      return false
-    }
-    const record = entry as Record<string, unknown>
-    return (record.name ?? record.fileName) === name
-  })
-  if (!candidate || typeof candidate !== 'object') {
-    return null
-  }
-  const record = candidate as Record<string, unknown>
-  const id = normalizeOneboxId(record.id ?? record.fileId ?? record.nodeId)
-  return id ? { id, name } : null
 }
 
 export async function uploadOneboxFile(
@@ -268,7 +251,8 @@ export async function uploadOneboxFile(
 
 async function withTransientRetry<T>(
   fn: (deadline?: { at: number; error: unknown }) => Promise<T>,
-  createsServerSideState: boolean
+  createsServerSideState: boolean,
+  signal?: AbortSignal
 ): Promise<T> {
   const startedAt = Date.now()
   const deadline = startedAt + TRANSIENT_RETRY_BUDGET_MS
@@ -277,6 +261,9 @@ async function withTransientRetry<T>(
     try {
       return await fn(retry)
     } catch (error) {
+      if (isAbortError(error) || signal?.aborted) {
+        throw error
+      }
       const now = Date.now()
       const delay = TRANSIENT_RETRY_DELAYS_MS[attempt]
       if (
@@ -285,44 +272,44 @@ async function withTransientRetry<T>(
       ) {
         throw error
       }
-      await sleep(delay)
+      await sleepAbortable(delay, signal)
       retry = { at: deadline, error }
     }
   }
 }
 
 /**
- * runWelinkCli paced against every other call by the shared window budget, with
- * a bounded, spaced retry for transient failures. Retry sits OUTSIDE the paced
- * task so every attempt keeps its own `workbench.welink.cli` span, and each
- * attempt claims its own slot so a backoff sleep never holds up unrelated
- * commands. Exhausted retries re-throw the last error for the normal toast path.
- *
- * Pacing is the cure and retry is only the net underneath it: see
- * welink-cli-pacing.ts for the measured window the budget comes from.
- *
- * Pass `createsServerSideState` for `folder-new` / `file-upload`, which then
- * only re-run on an explicit rejection — see REJECTED_FAILURE_CATEGORIES.
+ * runWelinkCli paced against every other call by the shared smooth token bucket,
+ * with a bounded, spaced retry for transient failures and global 429 circuit-breaker
+ * feedback. Aborted callers exit immediately without retrying or consuming slots.
  */
 export function runWelinkCliWithRetry(
   route: WelinkRoute,
   args: string[],
   timeoutMs: number,
-  options?: { createsServerSideState?: boolean }
+  options?: { createsServerSideState?: boolean; signal?: AbortSignal }
 ): Promise<{ stdout: string; stderr: string }> {
+  const signal = options?.signal
   return withTransientRetry(
     (deadline) =>
-      runPacedWelinkTask(() => {
-        if (!deadline) {
-          return runWelinkCli(route, args, timeoutMs)
-        }
-        const remainingMs = deadline.at - Date.now()
-        if (remainingMs <= 0) {
-          throw deadline.error
-        }
-        return runWelinkCli(route, args, Math.min(timeoutMs, remainingMs))
-      }, deadline),
-    options?.createsServerSideState === true
+      runPacedWelinkTask(
+        async () => {
+          const result = !deadline
+            ? await runWelinkCli(route, args, timeoutMs)
+            : await (() => {
+                const remainingMs = deadline.at - Date.now()
+                if (remainingMs <= 0) {
+                  throw deadline.error
+                }
+                return runWelinkCli(route, args, Math.min(timeoutMs, remainingMs))
+              })()
+          notifyWelinkSuccess()
+          return result
+        },
+        { deadline, signal }
+      ),
+    options?.createsServerSideState === true,
+    signal
   )
 }
 
@@ -354,7 +341,7 @@ export type OneboxNode = { id: string; name: string }
 // Validate server-supplied IDs before reusing them as CLI arguments.
 const SAFE_ONEBOX_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-function normalizeOneboxId(value: unknown): string | null {
+export function normalizeOneboxId(value: unknown): string | null {
   if (
     typeof value !== 'string' &&
     (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
@@ -417,7 +404,8 @@ export async function listFolder(
   route: WelinkRoute,
   spaceId: string,
   parentId: string,
-  stopWhen?: (found: { folders: OneboxNode[]; files: OneboxNode[] }) => boolean
+  stopWhen?: (found: { folders: OneboxNode[]; files: OneboxNode[] }) => boolean,
+  options?: { signal?: AbortSignal }
 ): Promise<{ folders: OneboxNode[]; files: OneboxNode[] }> {
   const folders: OneboxNode[] = []
   const files: OneboxNode[] = []
@@ -437,7 +425,8 @@ export async function listFolder(
         '--offset',
         String(offset)
       ],
-      WELINK_METADATA_TIMEOUT_MS
+      WELINK_METADATA_TIMEOUT_MS,
+      { signal: options?.signal }
     )
     const parsed = parseFirstJsonObject(stdout)
     const limit = parsed?.limit

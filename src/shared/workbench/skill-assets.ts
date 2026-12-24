@@ -19,18 +19,5 @@ export const WorkbenchSkillPrepareRequest = lazyZodSchema(() =>
   ])
 )
 
-/** Every topic the workbench skill package carries. Screen entries prepare the first three over
- *  RPC; the bot templates unpack their bundle skills (welink-meeting, and the project bot's six)
- *  from the same archive. */
-export type WorkbenchSkillTopic =
-  | 'week-planning'
-  | 'version-acceptance'
-  | 'metrics-refresh'
-  | 'welink-meeting'
-  | 'project-bot-conduct'
-  | 'codehub-issues'
-  | 'github-issues'
-  | 'group-history'
-  | 'onebox-archive'
-  | 'repo-research'
-  | 'welink-push'
+/** Screen workflows use RPC. Bot templates install their own packages directly. */
+export type WorkbenchSkillTopic = z.infer<typeof WorkbenchWorkspaceSkillPrepareRequest>['topic']

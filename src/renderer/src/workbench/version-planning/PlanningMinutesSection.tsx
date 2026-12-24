@@ -6,6 +6,11 @@ import type {
 } from '../../../../shared/workbench/version-material'
 import { BoardActionButton, BoardIconButton } from '../board-ui'
 import type { SendActionWrap } from '../plan-send-menu'
+import {
+  diffCardClass,
+  ReviewDiffBadge,
+  usePlanningReviewDiff
+} from '../version-cycle/cycle-review-diff-context'
 
 /**
  * 注入提示词设计正本（原型 g3-model.js minutesRequestPrompt，2026-10-22 第九轮瘦身）：
@@ -42,7 +47,14 @@ export function PlanningMinutesSection({
   onSendAction: SendActionWrap
   sectionRef: Ref<HTMLElement>
 }) {
+  const reviewDiff = usePlanningReviewDiff()
   const minutes = plan?.minutes
+  if (reviewDiff && !minutes && reviewDiff.diff.minutes.status === 'unchanged') {
+    return null
+  }
+  if (reviewDiff?.changedOnly && reviewDiff.diff.minutes.status === 'unchanged') {
+    return null
+  }
   const organizeButton = (
     <BoardActionButton disabled={!plan} title={plan ? undefined : PLAN_MISSING_REASON}>
       <BrainCircuit size={14} aria-hidden="true" /> 整理纪要
@@ -55,7 +67,7 @@ export function PlanningMinutesSection({
           会议纪要
           <small>{minutes ? (minutes.confirmed ? '已人工确认' : '待人工确认') : '未生成'}</small>
         </h2>
-        {plan && minutes ? (
+        {!reviewDiff && plan && minutes ? (
           <span className="g3-title-actions">
             {onSendAction(minutesRequestPrompt, '整理纪要请求', organizeButton, 'organize-minutes')}
           </span>
@@ -63,7 +75,7 @@ export function PlanningMinutesSection({
       </div>
       {plan && minutes ? (
         <MinutesCard plan={plan} minutes={minutes} disabled={disabled} edit={edit} />
-      ) : (
+      ) : !reviewDiff ? (
         <MinutesSkeleton
           planMissing={!plan}
           action={onSendAction(
@@ -73,7 +85,7 @@ export function PlanningMinutesSection({
             'organize-minutes'
           )}
         />
-      )}
+      ) : null}
     </section>
   )
 }
@@ -118,6 +130,7 @@ function MinutesCard({
   disabled: boolean
   edit(next: PlanningMaterial): void
 }) {
+  const reviewDiff = usePlanningReviewDiff()
   const [editing, setEditing] = useState(false)
   const patchMinutes = (next: PlanMeetingMinutes) => edit({ ...plan, minutes: next })
   const patchBody = (patch: Partial<PlanMeetingMinutes>) =>
@@ -136,24 +149,27 @@ function MinutesCard({
 
   return (
     <fieldset disabled={disabled} className="g3-minutes-fieldset">
-      <article className="g3-minutes">
+      <article className={`g3-minutes${diffCardClass(reviewDiff?.diff.minutes.status)}`}>
         <div className="g3-minutes-head">
           <span className={`g3-status${minutes.confirmed ? ' confirmed' : ''}`}>
             {minutes.confirmed ? '已人工确认' : '待人工确认'}
           </span>
+          <ReviewDiffBadge status={reviewDiff?.diff.minutes.status} />
           {minutes.sources && <span className="g3-muted">{minutes.sources}</span>}
-          <span className="g3-minutes-actions">
-            <BoardIconButton
-              label={editing ? '结束编辑纪要' : '编辑纪要'}
-              onClick={() => setEditing(!editing)}
-            >
-              {editing ? (
-                <Check size={15} aria-hidden="true" />
-              ) : (
-                <Pencil size={15} aria-hidden="true" />
-              )}
-            </BoardIconButton>
-          </span>
+          {!reviewDiff && (
+            <span className="g3-minutes-actions">
+              <BoardIconButton
+                label={editing ? '结束编辑纪要' : '编辑纪要'}
+                onClick={() => setEditing(!editing)}
+              >
+                {editing ? (
+                  <Check size={15} aria-hidden="true" />
+                ) : (
+                  <Pencil size={15} aria-hidden="true" />
+                )}
+              </BoardIconButton>
+            </span>
+          )}
         </div>
         <div className="g3-minutes-section">
           <strong>共识</strong>
@@ -242,23 +258,25 @@ function MinutesCard({
             </ul>
           )}
         </div>
-        <div className="g3-minutes-foot">
-          <button
-            type="button"
-            onClick={() =>
-              patchMinutes(
-                minutes.confirmed
-                  ? { ...minutes, confirmed: false, confirmedAt: undefined }
-                  : { ...minutes, confirmed: true, confirmedAt: new Date().toISOString() }
-              )
-            }
-          >
-            {minutes.confirmed ? '已人工确认 · 撤销' : '标记人工确认'}
-          </button>
-          <span className="g3-muted">
-            归档前逐条写明落实结果或跟进 Issue，由助手核对、人在 PR 中确认。
-          </span>
-        </div>
+        {!reviewDiff && (
+          <div className="g3-minutes-foot">
+            <button
+              type="button"
+              onClick={() =>
+                patchMinutes(
+                  minutes.confirmed
+                    ? { ...minutes, confirmed: false, confirmedAt: undefined }
+                    : { ...minutes, confirmed: true, confirmedAt: new Date().toISOString() }
+                )
+              }
+            >
+              {minutes.confirmed ? '已人工确认 · 撤销' : '标记人工确认'}
+            </button>
+            <span className="g3-muted">
+              归档前逐条写明落实结果或跟进 Issue，由助手核对、人在 PR 中确认。
+            </span>
+          </div>
+        )}
       </article>
     </fieldset>
   )

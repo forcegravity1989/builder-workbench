@@ -13,6 +13,7 @@ import {
 export type { WelinkGatewayStatus }
 
 export type WelinkInvoke = {
+  traceId?: string
   action?: string
   welinkSessionId?: string
   payload?: Record<string, unknown>

@@ -30,7 +30,17 @@ const SidecarCertificateFailureSchema = lazyZodSchema(() =>
     origin: z.string(),
     displayHost: z.string(),
     canProceed: z.boolean(),
-    observedAt: z.number()
+    observedAt: z.number(),
+    certificate: z
+      .object({
+        subjectName: z.string(),
+        issuerName: z.string(),
+        fingerprintSha256: z.string(),
+        validFrom: z.string(),
+        validTo: z.string(),
+        isCa: z.boolean()
+      })
+      .optional()
   })
 )
 

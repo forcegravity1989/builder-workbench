@@ -176,6 +176,24 @@ export function useVersionSidebarFocusRequest(): typeof focusRequest {
   )
 }
 
+export function readExpandedVersionStore(key: string | null): Set<string> | null {
+  if (!key) {
+    return null
+  }
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) {
+      return null
+    }
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((value): value is string => typeof value === 'string'))
+      : null
+  } catch {
+    return null
+  }
+}
+
 export function useVersionTreeWorktreeRevealRequest(): VersionTreeWorktreeRevealRequest | null {
   return useSyncExternalStore(
     subscribeVersionSidebar,

@@ -1,11 +1,32 @@
-// In-flight inline image payload optimizer for Antigravity (`agy acp` / Gemini API) POST requests.
-// Triggered only when a request's gzipped wire size exceeds the safe upload budget (e.g. 850 KB
-// under a ~1 MB corporate gateway cutoff). Progressively downscales/re-encodes `inlineData` images
-// to JPEG (with content-addressed LRU caching) and, as a last resort, replaces oldest historical
-// images with compact text placeholders while preserving `thoughtSignature` and tool structure.
+// In-flight inline image payload optimizer and FunctionResponsePart schema sanitizer for
+// Antigravity (`agy acp` / Gemini API) POST requests.
+// 1) Sanitizes any illegal non-media fields (such as `text`) inside `function_response.parts` /
+//    `functionResponse.parts` by migrating text into `response`, preventing Gemini HTTP 400
+//    INVALID_ARGUMENT across `/compact`, normal turns, and replayed/dirty sessions.
+// 2) When a request's gzipped wire size exceeds the safe upload budget (e.g. 850 KB under a
+//    ~1 MB corporate gateway cutoff), progressively downscales/re-encodes `inlineData` images
+//    to JPEG (with content-addressed LRU caching) and, as a last resort, prunes oldest
+//    historical images while preserving `thoughtSignature` and valid Gemini tool schema.
 
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
+import {
+  appendNoteToFunctionResponse,
+  collectContentContainers,
+  hasValidFunctionResponsePartMedia,
+  mayContainFunctionResponseParts,
+  migrateIllegalFunctionResponsePartText,
+  sanitizeFunctionResponsePartsInObject,
+  type FunctionResponseFieldKey,
+  type FunctionResponseHost
+} from './antigravity-function-response-sanitizer'
+
+export {
+  mayContainFunctionResponseParts,
+  sanitizeAntigravityFunctionResponseParts,
+  sanitizeFunctionResponsePartsInObject,
+  type AntigravityPayloadSanitizeResult
+} from './antigravity-function-response-sanitizer'
 
 export type AntigravityImageTranscodeInput = {
   buffer: Buffer
@@ -37,6 +58,7 @@ export type AntigravityImageOptimizeResult = {
   imagesFound: number
   imagesReencoded: number
   imagesPruned: number
+  sanitizedParts: number
 }
 
 type InlineImageFieldKey = 'inlineData' | 'inline_data'
@@ -44,6 +66,7 @@ type MimeFieldKey = 'mimeType' | 'mime_type'
 
 type DiscoveredImageRef = {
   parentPart: Record<string, unknown>
+  hostFunctionResponse: FunctionResponseHost | null
   inlineKey: InlineImageFieldKey
   mimeKey: MimeFieldKey
   mimeType: string
@@ -148,7 +171,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function collectInlineImagesFromParts(parts: unknown, out: DiscoveredImageRef[]): void {
+function collectInlineImagesFromParts(
+  parts: unknown,
+  out: DiscoveredImageRef[],
+  hostFunctionResponse: FunctionResponseHost | null = null
+): void {
   if (!Array.isArray(parts)) {
     return
   }
@@ -178,6 +205,7 @@ function collectInlineImagesFromParts(parts: unknown, out: DiscoveredImageRef[])
       if (mimeKey && mimeType.toLowerCase().startsWith('image/') && data.length > 0) {
         out.push({
           parentPart: part,
+          hostFunctionResponse,
           inlineKey,
           mimeKey,
           mimeType,
@@ -189,27 +217,23 @@ function collectInlineImagesFromParts(parts: unknown, out: DiscoveredImageRef[])
         })
       }
     }
-    const fnResponse = isRecord(part.functionResponse)
-      ? part.functionResponse
+    const fnKey: FunctionResponseFieldKey | null = isRecord(part.functionResponse)
+      ? 'functionResponse'
       : isRecord(part.function_response)
-        ? part.function_response
+        ? 'function_response'
         : null
-    if (fnResponse && Array.isArray(fnResponse.parts)) {
-      collectInlineImagesFromParts(fnResponse.parts, out)
+    if (fnKey !== null) {
+      const fnResponse = part[fnKey]
+      if (isRecord(fnResponse) && Array.isArray(fnResponse.parts)) {
+        collectInlineImagesFromParts(fnResponse.parts, out, { fnResponse, fnKey })
+      }
     }
   }
 }
 
 function collectInlineImages(root: Record<string, unknown>): DiscoveredImageRef[] {
   const out: DiscoveredImageRef[] = []
-  const candidateContainers: unknown[] = [root]
-  if (isRecord(root.request)) {
-    candidateContainers.push(root.request)
-  }
-  for (const container of candidateContainers) {
-    if (!isRecord(container)) {
-      continue
-    }
+  for (const container of collectContentContainers(root)) {
     if (Array.isArray(container.contents)) {
       for (const content of container.contents) {
         if (isRecord(content)) {
@@ -237,13 +261,37 @@ function applyImageMutation(ref: DiscoveredImageRef, base64: string, mimeType: s
   ref.currentMimeType = mimeType
 }
 
+function appendOmittedImageNoteToFunctionResponse(
+  host: FunctionResponseHost,
+  placeholder: string
+): void {
+  appendNoteToFunctionResponse(host, placeholder, 'omitted-image')
+}
+
 function pruneImagePart(ref: DiscoveredImageRef): void {
   delete ref.parentPart[ref.inlineKey]
   const placeholder = formatOmittedImagePlaceholder(ref.mimeType, ref.originalDecodedBytes)
-  ref.parentPart.text =
-    typeof ref.parentPart.text === 'string' && ref.parentPart.text.length > 0
-      ? `${ref.parentPart.text}\n${placeholder}`
-      : placeholder
+  if (ref.hostFunctionResponse) {
+    // Gemini FunctionResponsePart only allows media data (inline_data/file_data), never `text`.
+    migrateIllegalFunctionResponsePartText(ref.hostFunctionResponse, ref.parentPart)
+    const { fnResponse } = ref.hostFunctionResponse
+    const fnParts = fnResponse.parts
+    if (Array.isArray(fnParts)) {
+      const idx = fnParts.indexOf(ref.parentPart)
+      if (idx !== -1 && !hasValidFunctionResponsePartMedia(ref.parentPart)) {
+        fnParts.splice(idx, 1)
+      }
+      if (fnParts.length === 0) {
+        delete fnResponse.parts
+      }
+    }
+    appendOmittedImageNoteToFunctionResponse(ref.hostFunctionResponse, placeholder)
+  } else {
+    ref.parentPart.text =
+      typeof ref.parentPart.text === 'string' && ref.parentPart.text.length > 0
+        ? `${ref.parentPart.text}\n${placeholder}`
+        : placeholder
+  }
   ref.pruned = true
 }
 
@@ -275,10 +323,13 @@ export function optimizeAntigravityImagePayload(
     gzipBody: Buffer.alloc(0),
     imagesFound: 0,
     imagesReencoded: 0,
-    imagesPruned: 0
+    imagesPruned: 0,
+    sanitizedParts: 0
   })
 
-  if (!mayContainInlineImages(rawJson)) {
+  const hasImagesHint = mayContainInlineImages(rawJson)
+  const hasFnPartsHint = mayContainFunctionResponseParts(rawJson)
+  if (!hasImagesHint && !hasFnPartsHint) {
     return unchanged()
   }
 
@@ -292,9 +343,22 @@ export function optimizeAntigravityImagePayload(
     return unchanged()
   }
 
-  const images = collectInlineImages(parsed)
+  const sanitizedParts = hasFnPartsHint ? sanitizeFunctionResponsePartsInObject(parsed) : 0
+  const images = hasImagesHint ? collectInlineImages(parsed) : []
   if (images.length === 0) {
-    return unchanged()
+    if (sanitizedParts === 0) {
+      return unchanged()
+    }
+    const sanitizedSerialized = serializeAndGzip(parsed, gzipLevel)
+    return {
+      optimized: true,
+      rawBody: sanitizedSerialized.rawBody,
+      gzipBody: sanitizedSerialized.gzipBody,
+      imagesFound: 0,
+      imagesReencoded: 0,
+      imagesPruned: 0,
+      sanitizedParts
+    }
   }
 
   const transcoder = options.transcoder ?? defaultImageTranscoder
@@ -353,7 +417,8 @@ export function optimizeAntigravityImagePayload(
           gzipBody: best.gzipBody,
           imagesFound: images.length,
           imagesReencoded: reencodedIndices.size,
-          imagesPruned: 0
+          imagesPruned: 0,
+          sanitizedParts
         }
       }
     }
@@ -373,7 +438,10 @@ export function optimizeAntigravityImagePayload(
   }
 
   if (!best) {
-    return unchanged()
+    if (sanitizedParts === 0) {
+      return unchanged()
+    }
+    best = serializeAndGzip(parsed, gzipLevel)
   }
 
   return {
@@ -382,6 +450,7 @@ export function optimizeAntigravityImagePayload(
     gzipBody: best.gzipBody,
     imagesFound: images.length,
     imagesReencoded: reencodedIndices.size,
-    imagesPruned
+    imagesPruned,
+    sanitizedParts
   }
 }

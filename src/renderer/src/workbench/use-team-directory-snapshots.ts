@@ -4,6 +4,7 @@ import {
   type TeamDirectory
 } from '../../../shared/team-directory'
 import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
+import { teamDirectorySwrCache } from '../../../shared/team-settings-loading'
 import { createSnapshotCache, useSnapshotCache } from './snapshot-cache'
 import {
   rememberedTeamBindings,
@@ -15,7 +16,7 @@ import {
 
 export type TeamDirectorySnapshot = {
   binding: TeamBinding
-  directory?: Pick<TeamDirectory, 'projects'>
+  directory?: Pick<TeamDirectory, 'projects' | 'hosts'>
   currentMemberId?: string | null
   environmentIdsByMember?: Record<string, string[]>
   failed: boolean
@@ -34,7 +35,7 @@ async function readSnapshot(
 ): Promise<TeamDirectorySnapshot> {
   const { groupId, spaceId } = binding
   try {
-    const { directory, currentMemberId, environmentIdsByMember, groupName } =
+    const { directory, fileId, currentMemberId, environmentIdsByMember, groupName } =
       await window.api.teamCollaboration.readDirectory({
         groupId,
         spaceId,
@@ -42,10 +43,18 @@ async function readSnapshot(
         refresh,
         resolveName: isPlaceholderTeamName(binding.name, groupId)
       })
+    // Share preloaded directory with TeamSettingsDialog SWR cache so opening settings is 0ms.
+    const storage = typeof window !== 'undefined' ? window.localStorage : null
+    teamDirectorySwrCache.write(
+      groupId,
+      spaceId,
+      { directory, fileId, currentMemberId },
+      { storage }
+    )
     const resolvedName = normalizeTeamName(groupName, groupId)
     return {
       binding: resolvedName ? { ...binding, name: resolvedName } : binding,
-      directory: { projects: directory.projects },
+      directory: { projects: directory.projects, hosts: directory.hosts },
       currentMemberId,
       environmentIdsByMember,
       failed: false
@@ -97,9 +106,15 @@ export function preloadTeamDirectories(refreshRevision?: number): void {
   const read = { revision, background: refreshRevision === undefined }
   currentRead = read
   const isCurrent = () => currentRead === read && revision === teamDirectoryRevision()
-  const pending = Promise.all(
-    bindings.map((binding) => readSnapshot(binding, refresh, isCurrent))
-  ).then((results) => {
+  // Read bound teams sequentially to prevent multi-team bursts into the WeLink gateway.
+  const run = async (): Promise<void> => {
+    const results: TeamDirectorySnapshot[] = []
+    for (const binding of bindings) {
+      if (!isCurrent()) {
+        return
+      }
+      results.push(await readSnapshot(binding, refresh, isCurrent))
+    }
     if (snapshots.pending === pending) {
       snapshots.pending = null
       const publish = isCurrent() && (!read.background || results.some((team) => team.directory))
@@ -122,8 +137,13 @@ export function preloadTeamDirectories(refreshRevision?: number): void {
         snapshots.publish(results)
       }
     }
-  })
+  }
+  const pending = run()
   snapshots.pending = pending
+}
+
+export function readCachedTeamDirectorySnapshots(): readonly TeamDirectorySnapshot[] {
+  return snapshots.read() ?? NO_TEAMS
 }
 
 export function useTeamDirectorySnapshots(

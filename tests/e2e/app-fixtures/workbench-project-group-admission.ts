@@ -221,6 +221,8 @@ export async function verifyWallProjectGroupAdmission(
   if (await versionGuide.isVisible()) {
     await versionGuide.locator('[data-contextual-tour-skip]').click()
   }
+  const versionSection = page.locator('[data-workbench-version-section]')
+  await versionSection.getByText('版本', { exact: true }).hover()
   await page.getByRole('button', { name: '新建版本', exact: true }).click()
   const newVersion = page.getByRole('dialog', { name: '新建版本', exact: true })
   await expect(

@@ -15,8 +15,14 @@ import * as tls from 'node:tls'
 import { connect as tlsConnect } from 'node:tls'
 import { normalizeProxyBypassRules, normalizeProxyUrl } from '../../shared/network/network-proxy'
 import { matchesProxyBypassRules } from '../../shared/network/proxy-bypass-rules'
+import {
+  openProxyConnectTunnelWithRetry,
+  proxyAuthorizationHeader,
+  unbracketHost,
+  type ProxyConnectRetryEvent,
+  type ProxyConnectRetryPolicy
+} from './antigravity-proxy-connect-retry'
 
-const PROXY_CONNECT_TIMEOUT_MS = 15_000
 const SECURE_PROXY_KEYS = ['https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY'] as const
 const PLAIN_PROXY_KEYS = ['http_proxy', 'HTTP_PROXY', 'all_proxy', 'ALL_PROXY'] as const
 const SCHEME_PREFIX_RE = /^[a-z][a-z0-9+.-]*:\/\//i
@@ -56,38 +62,11 @@ function firstNonEmptyEnv(
   return null
 }
 
-function unbracketHost(host: string): string {
-  return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host
-}
-
-function formatAuthority(host: string, port: number): string {
-  const formatted = isIP(host) === 6 ? `[${host}]` : host
-  return `${formatted}:${port}`
-}
-
-function decodeCredential(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
-
-function proxyAuthorizationHeader(proxyUrl: URL): string | null {
-  if (!proxyUrl.username && !proxyUrl.password) {
-    return null
-  }
-  const credentials = `${decodeCredential(proxyUrl.username)}:${decodeCredential(proxyUrl.password)}`
-  return `Basic ${Buffer.from(credentials).toString('base64')}`
-}
-
-/** Resolve an HTTP/HTTPS proxy URL from env for `targetUrl`, honoring NO_PROXY bypass rules. */
-export function resolveRelayUpstreamProxy(
-  targetUrl: URL,
-  env: Readonly<Record<string, string | undefined>>
+function parseHttpProxyFromEnv(
+  env: Readonly<Record<string, string | undefined>>,
+  keys: readonly string[]
 ): URL | null {
-  const isSecure = targetUrl.protocol === 'https:'
-  const rawProxy = firstNonEmptyEnv(env, isSecure ? SECURE_PROXY_KEYS : PLAIN_PROXY_KEYS)
+  const rawProxy = firstNonEmptyEnv(env, keys)
   if (!rawProxy) {
     return null
   }
@@ -99,6 +78,29 @@ export function resolveRelayUpstreamProxy(
   }
   const proxyUrl = new URL(normalized.value)
   if (proxyUrl.protocol !== 'http:' && proxyUrl.protocol !== 'https:') {
+    return null
+  }
+  return proxyUrl
+}
+
+/** True when env configures an HTTP/HTTPS proxy (eligible for HTTP CONNECT 407 retry). */
+export function hasRelayHttpProxyConfigured(
+  env: Readonly<Record<string, string | undefined>>
+): boolean {
+  return (
+    parseHttpProxyFromEnv(env, SECURE_PROXY_KEYS) !== null ||
+    parseHttpProxyFromEnv(env, PLAIN_PROXY_KEYS) !== null
+  )
+}
+
+/** Resolve an HTTP/HTTPS proxy URL from env for `targetUrl`, honoring NO_PROXY bypass rules. */
+export function resolveRelayUpstreamProxy(
+  targetUrl: URL,
+  env: Readonly<Record<string, string | undefined>>
+): URL | null {
+  const isSecure = targetUrl.protocol === 'https:'
+  const proxyUrl = parseHttpProxyFromEnv(env, isSecure ? SECURE_PROXY_KEYS : PLAIN_PROXY_KEYS)
+  if (!proxyUrl) {
     return null
   }
   const host = unbracketHost(targetUrl.hostname)
@@ -124,11 +126,31 @@ class HttpsConnectProxyAgent extends HttpAgent {
   readonly protocol = 'https:' as const
   private readonly proxyUrl: URL
   private readonly targetUrl: URL
+  private readonly retryPolicy?: Partial<ProxyConnectRetryPolicy>
+  private readonly onRetry?: (event: ProxyConnectRetryEvent) => void
+  private readonly logger?: (message: string) => void
+  private readonly abortController = new AbortController()
 
-  constructor(proxyUrl: URL, targetUrl: URL) {
+  constructor(
+    proxyUrl: URL,
+    targetUrl: URL,
+    options?: {
+      retryPolicy?: Partial<ProxyConnectRetryPolicy>
+      onRetry?: (event: ProxyConnectRetryEvent) => void
+      logger?: (message: string) => void
+    }
+  ) {
     super({ keepAlive: false, maxSockets: Infinity })
     this.proxyUrl = proxyUrl
     this.targetUrl = targetUrl
+    this.retryPolicy = options?.retryPolicy
+    this.onRetry = options?.onRetry
+    this.logger = options?.logger
+  }
+
+  override destroy(): void {
+    this.abortController.abort()
+    super.destroy()
   }
 
   override createConnection(
@@ -140,89 +162,46 @@ class HttpsConnectProxyAgent extends HttpAgent {
     }
     const targetHost = unbracketHost(this.targetUrl.hostname)
     const targetPort = this.targetUrl.port ? Number(this.targetUrl.port) : 443
-    const proxyHost = unbracketHost(this.proxyUrl.hostname)
-    const proxyPort = this.proxyUrl.port
-      ? Number(this.proxyUrl.port)
-      : this.proxyUrl.protocol === 'https:'
-        ? 443
-        : 80
-    const authority = formatAuthority(targetHost, targetPort)
-    const headers: OutgoingHttpHeaders = { Host: authority }
-    const auth = proxyAuthorizationHeader(this.proxyUrl)
-    if (auth) {
-      headers['Proxy-Authorization'] = auth
-    }
-    const connectOpts = {
-      host: proxyHost,
-      port: proxyPort,
-      method: 'CONNECT',
-      path: authority,
-      headers,
-      agent: false
-    }
     const ca = getRelayTrustedCaCertificates()
-    const proxyReq =
-      this.proxyUrl.protocol === 'https:'
-        ? httpsRequest({
-            ...connectOpts,
-            servername: isIP(proxyHost) ? '' : proxyHost,
+
+    void openProxyConnectTunnelWithRetry({
+      proxyUrl: this.proxyUrl,
+      targetHost,
+      targetPort,
+      ca,
+      signal: this.abortController.signal,
+      policy: this.retryPolicy,
+      onRetry: this.onRetry,
+      logger: this.logger
+    }).then(
+      ({ socket, head }) => {
+        if (this.abortController.signal.aborted) {
+          socket.destroy()
+          invokeConnectError(callback, new Error('Proxy CONNECT aborted'))
+          return
+        }
+        if (head.length > 0) {
+          socket.unshift(head)
+        }
+        try {
+          const tlsSocket = tlsConnect({
+            socket,
+            host: targetHost,
+            servername: isIP(targetHost) ? '' : targetHost,
+            rejectUnauthorized: true,
             ...(ca ? { ca } : {})
           })
-        : httpRequest(connectOpts)
-
-    let settled = false
-    const fail = (error: Error, socket?: Duplex): void => {
-      if (settled) {
-        socket?.destroy()
-        return
-      }
-      settled = true
-      clearTimeout(timer)
-      socket?.destroy()
-      proxyReq.destroy()
-      invokeConnectError(callback, error)
-    }
-
-    const timer = setTimeout(() => {
-      fail(new Error(`Proxy CONNECT timed out after ${PROXY_CONNECT_TIMEOUT_MS}ms`))
-    }, PROXY_CONNECT_TIMEOUT_MS)
-    timer.unref?.()
-
-    proxyReq.once('connect', (response, socket, head) => {
-      if (settled) {
-        socket.destroy()
-        return
-      }
-      if (response.statusCode !== 200) {
-        fail(
-          new Error(`Proxy CONNECT rejected with status ${response.statusCode ?? 'unknown'}`),
-          socket
-        )
-        return
-      }
-      settled = true
-      clearTimeout(timer)
-      socket.setTimeout(0)
-      if (head.length > 0) {
-        socket.unshift(head)
-      }
-      try {
-        const tlsSocket = tlsConnect({
-          socket,
-          host: targetHost,
-          servername: isIP(targetHost) ? '' : targetHost,
-          rejectUnauthorized: true,
-          ...(ca ? { ca } : {})
-        })
-        callback(null, tlsSocket)
-      } catch (error) {
-        socket.destroy()
+          callback(null, tlsSocket)
+        } catch (error) {
+          socket.destroy()
+          invokeConnectError(callback, error instanceof Error ? error : new Error(String(error)))
+        }
+      },
+      (error: unknown) => {
         invokeConnectError(callback, error instanceof Error ? error : new Error(String(error)))
       }
-    })
+    )
 
-    proxyReq.on('error', (error) => fail(error))
-    proxyReq.end()
     return undefined
   }
 }
@@ -233,15 +212,22 @@ export function openRelayUpstreamRequest(
     method: string
     headers: OutgoingHttpHeaders
     env: Readonly<Record<string, string | undefined>>
+    retryPolicy?: Partial<ProxyConnectRetryPolicy>
+    onRetry?: (event: ProxyConnectRetryEvent) => void
+    logger?: (message: string) => void
   },
   onResponse: (res: IncomingMessage) => void
 ): ClientRequest {
-  const { targetUrl, method, headers, env } = input
+  const { targetUrl, method, headers, env, retryPolicy, onRetry, logger } = input
   const proxyUrl = resolveRelayUpstreamProxy(targetUrl, env)
 
   if (targetUrl.protocol === 'https:') {
     if (proxyUrl) {
-      const agent = new HttpsConnectProxyAgent(proxyUrl, targetUrl)
+      const agent = new HttpsConnectProxyAgent(proxyUrl, targetUrl, {
+        retryPolicy,
+        onRetry,
+        logger
+      })
       const req = httpsRequest(
         {
           protocol: 'https:',
@@ -254,6 +240,11 @@ export function openRelayUpstreamRequest(
         },
         onResponse
       )
+      const originalDestroy = req.destroy.bind(req)
+      req.destroy = (error?: Error): ClientRequest => {
+        agent.destroy()
+        return originalDestroy(error)
+      }
       req.once('close', () => agent.destroy())
       return req
     }

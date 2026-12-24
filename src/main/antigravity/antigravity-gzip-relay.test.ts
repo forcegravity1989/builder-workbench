@@ -435,4 +435,178 @@ describe('AntigravityGzipRelay', () => {
     expect(telemetry[1]!.wireBytes).toBe(captured[1]!.body.length)
     expect(telemetry[1]!.nearWireBudget).toBe(false)
   })
+
+  it('sanitizes illegal text in function_response.parts for both plain and pre-gzipped POSTs under and over wire budget', async () => {
+    const captured: CapturedRequest[] = []
+    const upstream = await startUpstream((req, body, res) => {
+      captured.push({ method: req.method ?? '', url: req.url ?? '', headers: req.headers, body })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end('{"ok":true}')
+    })
+    closers.push(() => new Promise((resolve) => upstream.server.close(() => resolve())))
+
+    const relay = new AntigravityGzipRelay({
+      sessionId: 'sess-sanitize',
+      cloudCodeUpstream: upstream.baseUrl,
+      geminiApiUpstream: upstream.baseUrl,
+      env: {},
+      gzip: { wireBudgetBytes: 40_000, wireHighWaterRatio: 0.85 },
+      imageTranscoder: () => null
+    })
+    const relayUrl = await relay.start()
+    closers.push(() => relay.close())
+
+    const dirtySmallPayload = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { path: 'a.png' },
+                    parts: [{ text: 'illegal text in function_response.parts' }]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+
+    // 1) Small plain POST (< 850 KB / < 34 KB) with illegal text in function_response.parts.
+    const plainRes = await sendHttp(`${relayUrl}/v1internal:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: dirtySmallPayload
+    })
+    expect(plainRes.status).toBe(200)
+    const plainRaw =
+      captured[0]!.headers['content-encoding'] === 'gzip'
+        ? gunzipSync(captured[0]!.body)
+        : captured[0]!.body
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const plainJson = JSON.parse(plainRaw.toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            function_response: {
+              response: { path?: string; migrated_part_text?: string }
+              parts?: unknown[]
+            }
+          }[]
+        }[]
+      }
+    }
+    expect('parts' in plainJson.request.contents[0]!.parts[0]!.function_response).toBe(false)
+    expect(plainJson.request.contents[0]!.parts[0]!.function_response.response.path).toBe('a.png')
+    expect(
+      plainJson.request.contents[0]!.parts[0]!.function_response.response.migrated_part_text
+    ).toBe('illegal text in function_response.parts')
+
+    // 2) Small pre-gzipped POST (simulating agy 1.6.2 GzipRequestMinBytes=1024) with illegal text.
+    const gzipRes = await sendHttp(`${relayUrl}/v1internal:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+      body: gzipSync(dirtySmallPayload)
+    })
+    expect(gzipRes.status).toBe(200)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const gzipJson = JSON.parse(gunzipSync(captured[1]!.body).toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            function_response: {
+              response: { migrated_part_text?: string }
+              parts?: unknown[]
+            }
+          }[]
+        }[]
+      }
+    }
+    expect('parts' in gzipJson.request.contents[0]!.parts[0]!.function_response).toBe(false)
+    expect(
+      gzipJson.request.contents[0]!.parts[0]!.function_response.response.migrated_part_text
+    ).toBe('illegal text in function_response.parts')
+
+    // 3) Oversized pre-gzipped POST (simulating /compact with read_file screenshots) triggers
+    //    Tier 2 pruning and never writes `text` into function_response.parts.
+    const oversizedWithToolImages = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { path: 'old.png' },
+                    parts: [
+                      {
+                        inline_data: {
+                          mime_type: 'image/png',
+                          data: randomBytes(35_000).toString('base64')
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { path: 'recent.png' },
+                    parts: [
+                      {
+                        inline_data: {
+                          mime_type: 'image/jpeg',
+                          data: randomBytes(12_000).toString('base64')
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+    const oversizedRes = await sendHttp(`${relayUrl}/v1internal:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+      body: gzipSync(oversizedWithToolImages)
+    })
+    expect(oversizedRes.status).toBe(200)
+    expect(captured[2]!.body.length).toBeLessThanOrEqual(34_000)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const oversizedJson = JSON.parse(gunzipSync(captured[2]!.body).toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            function_response: {
+              response: { path?: string; omitted_images?: string }
+              parts?: Record<string, unknown>[]
+            }
+          }[]
+        }[]
+      }
+    }
+    const prunedFn = oversizedJson.request.contents[0]!.parts[0]!.function_response
+    expect('parts' in prunedFn).toBe(false)
+    expect(prunedFn.response.omitted_images).toContain('Image omitted from earlier context')
+    const keptFn = oversizedJson.request.contents[1]!.parts[0]!.function_response
+    expect(keptFn.parts).toHaveLength(1)
+    expect('text' in keptFn.parts![0]!).toBe(false)
+  })
 })

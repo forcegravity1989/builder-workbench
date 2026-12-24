@@ -6,29 +6,22 @@ import { useWorkspaceBoardOpenState } from '@/components/sidebar/workspace-board
 import {
   APP_RAIL_ICON_SIZE,
   APP_RAIL_ICON_STROKE_WIDTH,
-  APP_RAIL_ITEM_ATTRIBUTE,
   AppRailButton,
-  RailItem
+  RailItem,
+  useRailActionFocusFallback
 } from './AppRailButton'
 
 /** The list footer's Workspace board toggle, on the rail while the Workspaces list is in front. */
-export function WorkspaceBoardRailButton({ tabStop }: { tabStop: boolean }): React.JSX.Element {
+export function WorkspaceBoardRailButton({
+  tabStop,
+  focusFallback
+}: {
+  tabStop: boolean
+  focusFallback?: () => HTMLButtonElement | null
+}): React.JSX.Element {
   const t = useTranslate()
   const open = useWorkspaceBoardOpenState()
-  const buttonRef = React.useRef<HTMLButtonElement | null>(null)
-  // Same hand-off as Reveal current: if this leaves the rail while focused, focus the account button.
-  React.useLayoutEffect(() => {
-    const button = buttonRef.current
-    return () => {
-      if (!button || document.activeElement !== button) {
-        return
-      }
-      button
-        .closest('[role="toolbar"]')
-        ?.querySelector<HTMLElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}="account"]`)
-        ?.focus({ preventScroll: true })
-    }
-  }, [])
+  const buttonRef = useRailActionFocusFallback(focusFallback)
   const label = t('auto.components.sidebar.SidebarToolbar.49f62c5665', 'Workspace board')
   return (
     <RailItem
