@@ -1,25 +1,23 @@
-import { useAppStore } from '@/store'
-import { isWorkbenchShell } from './is-workbench-shell'
-import { useProjectPage } from './project-page-state'
+import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
-/** Global pages use the full canvas; workspace and version pages retain the object sidebar. */
-export function useWorkbenchObjectContext(): boolean {
-  const activeView = useAppStore((s) => s.activeView)
-  const taskScope = useAppStore((s) => s.taskPageData.workbenchTaskScope ?? null)
-  const projectPage = useProjectPage()
+export type WorkbenchViewState = Pick<UISlice, 'activeView'> &
+  Partial<Pick<UISlice, 'taskPageData' | 'workbenchProjectPage'>>
 
-  if (!isWorkbenchShell()) {
-    return true
-  }
-  if (activeView === 'terminal' || activeView === 'artifacts') {
-    return true
-  }
-  if (activeView === 'activity') {
-    // 版本总览挂在 activity 槽位，仍属版本对象上下文；项目墙/接入/项目总览不是。
-    return projectPage?.kind === 'version-overview'
-  }
-  if (activeView === 'tasks') {
-    return !!taskScope?.version
-  }
-  return false
+export function isWorkbenchObjectContext(state: WorkbenchViewState): boolean {
+  const { activeView, taskPageData, workbenchProjectPage } = state
+  return (
+    activeView === 'terminal' ||
+    activeView === 'artifacts' ||
+    (activeView === 'activity' && workbenchProjectPage?.kind === 'version-overview') ||
+    (activeView === 'tasks' && Boolean(taskPageData?.workbenchTaskScope?.version))
+  )
+}
+
+export function isWorkbenchGlobalPage(state: WorkbenchViewState): boolean {
+  const { activeView } = state
+  return (
+    activeView === 'automations' ||
+    activeView === 'space' ||
+    ((activeView === 'activity' || activeView === 'tasks') && !isWorkbenchObjectContext(state))
+  )
 }

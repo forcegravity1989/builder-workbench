@@ -7,8 +7,10 @@ import {
   collectVersionCatalogWorkspaces,
   compareMaterialVersions,
   compareVersionDisplayOrder,
+  deriveVersionCatalogState,
   hasUnmergedPlanDraft,
   mergeVersionCatalog,
+  resolveActiveSidebarVersion,
   versionCatalogCacheKey,
   type VersionCatalogWorkspace
 } from './version-catalog'
@@ -142,15 +144,105 @@ describe('mergeVersionCatalog', () => {
     expect(v06.state).toBe('retired')
     expect(v06.material.plan?.revision).toBe(sha('6'))
     expect(v06.material.acceptance?.revision).toBe(sha('7'))
+    // 已合入主干验收的版本，即使残留未归档工作树（本地或配对宿主），仍判定为 retired（历史），并保留工作区列表供清理。
+    const acceptedWithLeftover = mergeVersionCatalog({
+      committed,
+      workspaces: collectVersionCatalogWorkspaces(
+        [
+          makeWorktree({
+            id: 'repo-1::/repo/trees/v06-leftover-goal',
+            hostId: 'ssh:build-box',
+            runtimeOwnerEnvironmentId: 'env-9',
+            workbenchVersionBinding: goalBinding('v0.6', 'G1')
+          }),
+          makeWorktree({
+            id: 'repo-1::/repo/trees/v07-active-plan',
+            hostId: 'local',
+            workbenchVersionBinding: planBinding('v0.7')
+          })
+        ],
+        ['repo-1']
+      )
+    })
+    const v06Leftover = acceptedWithLeftover.find((entry) => entry.version === 'v0.6')!
+    expect(v06Leftover.state).toBe('retired')
+    expect(v06Leftover.workspaces).toHaveLength(1)
+    const v07Active = acceptedWithLeftover.find((entry) => entry.version === 'v0.7')!
+    expect(v07Active.state).toBe('working')
+    expect(v07Active.workspaces).toHaveLength(1)
+    expect(
+      deriveVersionCatalogState({
+        material: { acceptance: v06.material.acceptance },
+        workspaces: [{}]
+      })
+    ).toBe('retired')
+    expect(deriveVersionCatalogState({ material: {}, workspaces: [{}] })).toBe('working')
+    expect(deriveVersionCatalogState({ material: {}, workspaces: [] })).toBe('retired')
+
+    // 侧栏高亮只跟当前激活视图绑定：切离版本视图时返回 null，不因旧 browsedVersion 长期高亮。
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'activity',
+        overviewVersion: 'v1.6.0',
+        taskVersion: null,
+        treeVersion: null,
+        cycleVersion: null
+      })
+    ).toBe('v1.6.0')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'tasks',
+        overviewVersion: null,
+        taskVersion: 'v1.5.0',
+        treeVersion: null,
+        cycleVersion: null
+      })
+    ).toBe('v1.5.0')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'terminal',
+        overviewVersion: null,
+        taskVersion: null,
+        treeVersion: 'v1.1',
+        cycleVersion: null
+      })
+    ).toBe('v1.1')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'artifacts',
+        overviewVersion: null,
+        taskVersion: null,
+        treeVersion: null,
+        cycleVersion: 'v1.2'
+      })
+    ).toBe('v1.2')
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'terminal',
+        overviewVersion: 'v1.1',
+        taskVersion: 'v1.1',
+        treeVersion: null,
+        cycleVersion: 'v1.1'
+      })
+    ).toBeNull()
+    expect(
+      resolveActiveSidebarVersion({
+        activeView: 'automations',
+        overviewVersion: 'v1.1',
+        taskVersion: 'v1.1',
+        treeVersion: 'v1.1',
+        cycleVersion: 'v1.1'
+      })
+    ).toBeNull()
     const v07 = entries.find((entry) => entry.version === 'v0.7')!
     expect(v07.state).toBe('working')
     expect(v07.mergeStatus).toBe('merged')
     expect(v07.material.plan?.revision).toBe(sha('8'))
     expect(v07.draft?.revision).toBe(sha('9'))
     expect(hasUnmergedPlanDraft(v07)).toBe(true)
-    expect(
-      hasUnmergedPlanDraft({ ...v07, draft: { ...v07.draft!, revision: sha('8') } })
-    ).toBe(false)
+    expect(hasUnmergedPlanDraft({ ...v07, draft: { ...v07.draft!, revision: sha('8') } })).toBe(
+      false
+    )
     expect(v07.goals).toEqual([{ goalId: 'G1', title: '打通绑定' }])
     expect(
       v07.workspaces.map((workspace: VersionCatalogWorkspace) => [
@@ -174,31 +266,53 @@ describe('mergeVersionCatalog', () => {
     expect(v08.mergeStatus).toBe('unmerged')
     expect(v08.planStartedAt).toBe(Date.parse('2026-10-01T10:00:00Z'))
 
-    const revisedAcceptance = { ...v06.material.acceptance!, committedAt: '2026-10-02T00:00:00Z' }
-    const oldEnteredAt = Date.parse('2026-09-01T00:00:00Z')
-    const newEnteredAt = Date.parse('2026-10-01T00:00:00Z')
+    // 活跃版本（working）严格排在历史版本（retired）之上，同组内按语义版本号降序排列。
+    const activeV160 = {
+      ...v08,
+      version: 'v1.6.0',
+      mergeStatus: 'unknown' as const,
+      state: 'working' as const
+    }
+    const activeV150 = {
+      ...v07,
+      version: 'v1.5.0',
+      mergeStatus: 'merged' as const,
+      state: 'working' as const
+    }
+    const activeV140 = {
+      ...v07,
+      version: 'v1.4.0',
+      mergeStatus: 'merged' as const,
+      state: 'working' as const
+    }
+    const activeV100 = {
+      ...v07,
+      version: 'v10.0',
+      mergeStatus: 'merged' as const,
+      state: 'working' as const
+    }
+    const retiredV13 = { ...v06, version: 'v1.3', state: 'retired' as const }
+    const retiredV12 = { ...v06, version: 'v1.2', state: 'retired' as const }
+    const retiredV05 = { ...v05, version: 'v0.5', state: 'retired' as const }
+    const retiredV04 = { ...v05, version: 'v0.4', state: 'retired' as const }
     expect(
       [
-        v05,
-        entries.find((entry) => entry.version === 'v0.8')!,
-        { ...v06, version: 'aaa-new', planEnteredAt: newEnteredAt },
-        { ...v06, version: 'v2', planEnteredAt: newEnteredAt },
-        {
-          ...v07,
-          version: 'zz-legacy',
-          planEnteredAt: oldEnteredAt,
-          material: { ...v07.material, acceptance: revisedAcceptance }
-        },
-        v06
+        retiredV04,
+        retiredV13,
+        activeV140,
+        retiredV05,
+        activeV160,
+        retiredV12,
+        activeV150,
+        activeV100
       ]
         .toSorted(compareVersionDisplayOrder)
         .map(({ version }) => version)
-    ).toEqual(['v0.8', 'aaa-new', 'v2', 'zz-legacy', 'v0.6', 'v0.5'])
-    expect(
-      [v07, { ...v06, planEnteredAt: oldEnteredAt }]
-        .toSorted(compareVersionDisplayOrder)
-        .map(({ version }) => version)
-    ).toEqual(['v0.6', 'v0.7'])
+    ).toEqual(['v10.0', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3', 'v1.2', 'v0.5', 'v0.4'])
+    expect([v06, v07].toSorted(compareVersionDisplayOrder).map(({ version }) => version)).toEqual([
+      'v0.7',
+      'v0.6'
+    ])
 
     const unmergedWithoutTime = mergeVersionCatalog({
       committed: { records: [], problems: [] },

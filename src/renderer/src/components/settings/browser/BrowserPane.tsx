@@ -30,6 +30,8 @@ import { BrowserSshWorkspaceRoutingSetting } from './routing/BrowserSshWorkspace
 import { BrowserProfileScopeSetting } from './profiles/BrowserProfileScopeSetting'
 import { BrowserUserAgentSetting } from './BrowserUserAgentSetting'
 import { BrowserSitePermissionsSetting } from './BrowserSitePermissionsSetting'
+import { BrowserTrustedCertificatesSetting } from './BrowserTrustedCertificatesSetting'
+import { getBrowserTrustedCertificatesSearchEntry } from './browser-trusted-certificates-search'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { BrowserSessionCookiesSection } from './profiles/BrowserSessionCookiesSection'
 import { cancelBrowserSessionCookieScrollFrames } from './profiles/browser-session-cookie-scroll-frames'
@@ -133,6 +135,9 @@ export function BrowserPane({
   const showSshWorkspaceRouting = matchesSettingsSearch(searchQuery, [browserSearchEntries[9]])
   const showUserAgent = matchesSettingsSearch(searchQuery, [browserSearchEntries[10]])
   const showSitePermissions = matchesSettingsSearch(searchQuery, [browserSearchEntries[11]])
+  const showTrustedCertificates =
+    !isWebClientLocation() &&
+    matchesSettingsSearch(searchQuery, [getBrowserTrustedCertificatesSearchEntry()])
   const showProfileScope = matchesSettingsSearch(searchQuery, [browserSearchEntries[12]])
   const showLinkRoutingBackground = matchesSettingsSearch(searchQuery, [browserSearchEntries[13]])
   const showLinkPlacement = matchesSettingsSearch(searchQuery, [browserSearchEntries[14]])
@@ -269,6 +274,7 @@ export function BrowserPane({
       showMemorySaver ||
       showUserAgent ||
       showSitePermissions ||
+      showTrustedCertificates ||
       showLinkRouting ||
       showLinkRoutingModifier ||
       showLinkRoutingBackground ||
@@ -312,6 +318,8 @@ export function BrowserPane({
           {showUserAgent ? <BrowserUserAgentSetting /> : null}
 
           {showSitePermissions ? <BrowserSitePermissionsSetting /> : null}
+
+          {showTrustedCertificates ? <BrowserTrustedCertificatesSetting /> : null}
 
           {showLinkRouting ? (
             <BrowserLinkRoutingSetting

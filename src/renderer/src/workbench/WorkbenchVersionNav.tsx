@@ -20,7 +20,10 @@ import { isVersionFlowWorkflow } from '../../../shared/workbench/version-workspa
 import { WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP } from '@/components/sidebar/worktree-list/viewport/virtual-rows'
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
-import type { VersionCatalogEntry } from '../../../shared/workbench/version-catalog'
+import {
+  resolveActiveSidebarVersion,
+  type VersionCatalogEntry
+} from '../../../shared/workbench/version-catalog'
 import type { ProjectVersionPreference } from './project-version-catalog-merge'
 import { useProjectVersionCatalog } from './project-version-catalog'
 import { useBrowsedVersion } from './version-context-state'
@@ -51,31 +54,14 @@ import { VersionCatalogSourceProblem } from './VersionCatalogSourceProblem'
 import {
   clearNavigationVersion,
   consumeVersionSidebarFocus,
-  useNavigationVersion,
   publishVersionSidebarProjection,
+  readExpandedVersionStore,
+  useNavigationVersion,
   useVersionSidebarFocusRequest
 } from './version-sidebar-state'
 import { useVersionTreeWorktreeReveal } from './use-version-tree-worktree-reveal'
 
 type DialogState = { mode: 'cleanup'; version: string } | null
-
-function readExpandedStore(key: string | null): Set<string> | null {
-  if (!key) {
-    return null
-  }
-  try {
-    const raw = window.localStorage.getItem(key)
-    if (!raw) {
-      return null
-    }
-    const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed)
-      ? new Set(parsed.filter((value): value is string => typeof value === 'string'))
-      : null
-  } catch {
-    return null
-  }
-}
 
 export function WorkbenchVersionNav({
   nativeDisplay,
@@ -168,7 +154,10 @@ export function WorkbenchVersionNav({
   // Expansion belongs to the project, including an explicitly collapsed empty set.
   const [expandedByProject, setExpandedByProject] = useState<Record<string, Set<string>>>({})
   const expandedOverride = useMemo(
-    () => (expandedKey ? (expandedByProject[expandedKey] ?? readExpandedStore(expandedKey)) : null),
+    () =>
+      expandedKey
+        ? (expandedByProject[expandedKey] ?? readExpandedVersionStore(expandedKey))
+        : null,
     [expandedByProject, expandedKey]
   )
   const setExpandedOverrideAndStore = useCallback(
@@ -337,12 +326,17 @@ export function WorkbenchVersionNav({
       ? normalizeStoredWorkbenchVersionBinding(activeWorktree.workbenchVersionBinding)
       : null
   const activeTaskVersion =
-    activeView === 'tasks' && preferenceBelongsToProject ? taskScope?.version : null
-  const activeTreeVersion = activeView === 'terminal' ? activeBinding?.version : null
+    activeView === 'tasks' && preferenceBelongsToProject ? (taskScope?.version ?? null) : null
+  const activeTreeVersion = activeView === 'terminal' ? (activeBinding?.version ?? null) : null
   const activeCycleVersion =
     activeView === 'artifacts' && preferenceBelongsToProject ? (preference?.version ?? null) : null
-  const activeVersion =
-    overviewVersion ?? activeTaskVersion ?? activeTreeVersion ?? activeCycleVersion
+  const activeVersion = resolveActiveSidebarVersion({
+    activeView,
+    overviewVersion,
+    taskVersion: activeTaskVersion,
+    treeVersion: activeTreeVersion,
+    cycleVersion: activeCycleVersion
+  })
   const activeObjectKey =
     activeTreeVersion && activeWorktree
       ? getWorktreeHostIdentity(activeWorktree)
@@ -431,7 +425,7 @@ export function WorkbenchVersionNav({
               !navigationReveal.version ||
               navigationReveal.version === entry.version)
           }
-          browsed={browsedVersion === entry.version}
+          active={activeVersion === entry.version}
           busy={busyKey !== null}
           initializing={busyKey === `${entry.version}:init`}
           worktrees={project.worktrees}

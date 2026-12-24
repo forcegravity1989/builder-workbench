@@ -210,6 +210,7 @@ export abstract class RateLimitServiceTargetUsageRead extends RateLimitServiceAc
       allowPtyFallback: this.shouldAllowClaudePtyFallback(preparation),
       allowUsagePanelSupplement: this.shouldAllowClaudeUsagePanelSupplement(),
       networkProxySettings: this.networkProxySettingsResolver?.(),
+      upstreamQuotaResolver: this.claudeUpstreamQuotaResolver ?? undefined,
       signal: combinedSignal
     })
     if (isBlocked() || !this.isClaudeOAuthUsageEnabled()) {

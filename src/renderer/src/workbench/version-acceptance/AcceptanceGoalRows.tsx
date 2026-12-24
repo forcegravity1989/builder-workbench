@@ -12,6 +12,7 @@ import type { CycleScope, CycleTaskRead, CycleTaskSnapshot, TaskPort } from '../
 import { useCycleTaskReads } from '../version-cycle/use-cycle-task-reads'
 import { UnclassifiedIssues } from '../version-cycle/UnclassifiedIssues'
 import type { VersionMembership } from '../version-cycle/use-version-membership'
+import { useAcceptanceReviewDiff } from '../version-cycle/cycle-review-diff-context'
 import { AcceptanceGoalRow } from './AcceptanceGoalRow'
 
 /**
@@ -46,8 +47,28 @@ export function AcceptanceGoalRows({
   onOpenAnnotationPanel(): void
   sectionRef: Ref<HTMLElement>
 }) {
-  const [expanded, setExpanded] = useState(false)
+  const reviewDiff = useAcceptanceReviewDiff()
+  const [expanded, setExpanded] = useState(Boolean(reviewDiff))
   const [expandedSignal, setExpandedSignal] = useState(0)
+  const visibleGoals = (() => {
+    if (!reviewDiff) {
+      return plan.goals
+    }
+    const planById = new Map(plan.goals.map((goal) => [goal.goalId, goal]))
+    const resultStatus = new Map(reviewDiff.diff.results.map((item) => [item.goalId, item.status]))
+    const combined = [...plan.goals]
+    for (const item of reviewDiff.diff.results) {
+      if (!planById.has(item.goalId)) {
+        combined.push({ goalId: item.goalId, title: item.goalId, metricTargets: [] })
+      }
+    }
+    return reviewDiff.changedOnly
+      ? combined.filter((goal) => {
+          const status = resultStatus.get(goal.goalId)
+          return status && status !== 'unchanged'
+        })
+      : combined
+  })()
   // Issue 读数走两屏共享的渲染进程快照缓存（use-cycle-task-reads，#432）：切屏/
   // 重挂载立即回显上次读数、后台静默重读，不再整列闪「状态未知」；「刷新 Issue」
   // 强制重读，转圈即缓存条目 busy。快照仍随每次读取落地更新（新读数即新证据），
@@ -81,27 +102,29 @@ export function AcceptanceGoalRows({
       <div className="acc-section-title">
         <h2>Showcase</h2>
         <div className="acc-title-actions">
-          <BoardIconButton
-            label={refreshing ? '正在刷新 Issue' : '刷新 Issue'}
-            disabled={refreshing}
-            onClick={() => {
-              void membership.refresh().then(() => refreshIssues())
-            }}
-          >
-            <RefreshCw
-              size={15}
-              aria-hidden="true"
-              className={refreshing ? 'is-spinning' : undefined}
-            />
-          </BoardIconButton>
-          {error && (
+          {!reviewDiff && (
+            <BoardIconButton
+              label={refreshing ? '正在刷新 Issue' : '刷新 Issue'}
+              disabled={refreshing}
+              onClick={() => {
+                void membership.refresh().then(() => refreshIssues())
+              }}
+            >
+              <RefreshCw
+                size={15}
+                aria-hidden="true"
+                className={refreshing ? 'is-spinning' : undefined}
+              />
+            </BoardIconButton>
+          )}
+          {!reviewDiff && error && (
             <ErrorDetails
               className="acc-muted"
               summary="Issue 状态未知 · 查看详情"
               detail={error}
             />
           )}
-          {plan.goals.length > 0 && (
+          {visibleGoals.length > 0 && (
             <BoardIconButton
               label={expanded ? '全部收起' : '全部展开'}
               onClick={() => {
@@ -120,7 +143,7 @@ export function AcceptanceGoalRows({
       </div>
       <fieldset disabled={disabled} className="acc-goal-fieldset">
         <div className="acc-goal-list">
-          {plan.goals.map((goal, index) => (
+          {visibleGoals.map((goal, index) => (
             <AcceptanceGoalRow
               key={goal.goalId}
               goal={goal}
@@ -139,17 +162,21 @@ export function AcceptanceGoalRows({
               onOpenAnnotationPanel={onOpenAnnotationPanel}
               expanded={expanded}
               expandedSignal={expandedSignal}
-              viewStateKey={goalCardViewKey(scope, plan.version, goal.goalId)}
+              viewStateKey={
+                reviewDiff ? undefined : goalCardViewKey(scope, plan.version, goal.goalId)
+              }
             />
           ))}
         </div>
       </fieldset>
-      <UnclassifiedIssues
-        rows={membership.references?.filter((task) => !task.goalId) ?? []}
-        reads={readsByReference}
-        version={plan.version}
-        onTask={onTask}
-      />
+      {!reviewDiff && (
+        <UnclassifiedIssues
+          rows={membership.references?.filter((task) => !task.goalId) ?? []}
+          reads={readsByReference}
+          version={plan.version}
+          onTask={onTask}
+        />
+      )}
     </section>
   )
 }

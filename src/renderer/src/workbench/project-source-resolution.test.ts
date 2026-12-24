@@ -110,98 +110,145 @@ it('orders drafts across same-repo workspaces without replacing an unavailable m
   expect(adopted.entry).toMatchObject({ version: 'v1.0', planEnteredAt: 25 })
   expect(adopted.source).toBe(local)
 
-{
-  const mergedRepo = repo('merged', 'local')
-  const unmergedRepo = repo('unmerged', 'runtime:peer')
-  const mergedEntry = mergeVersionCatalog({
-    committed: {
-      records: [
-        {
-          version: 'v1.0',
-          cycleId: 'merged-cycle',
-          sourceCommit: 'a'.repeat(40),
-          revision: 'merged-revision',
-          workflow: 'plan',
-          committedAt: '2026-11-18T12:00:00Z'
-        }
-      ],
-      problems: []
-    },
-    drafts: [{ version: 'v1.0', cycleId: 'merged-cycle', revision: 'draft-revision' }],
-    workspaces: collectVersionCatalogWorkspaces(
-      [
-        {
-          id: 'merged-plan',
-          repoId: mergedRepo.id,
-          hostId: mergedRepo.executionHostId,
-          createdAt: 1,
-          workbenchVersionBinding: { schema: 1, version: 'v1.0', workflow: 'plan' }
-        } as Worktree
-      ],
-      [mergedRepo.id]
+  {
+    const mergedRepo = repo('merged', 'local')
+    const unmergedRepo = repo('unmerged', 'runtime:peer')
+    const mergedEntry = mergeVersionCatalog({
+      committed: {
+        records: [
+          {
+            version: 'v1.0',
+            cycleId: 'merged-cycle',
+            sourceCommit: 'a'.repeat(40),
+            revision: 'merged-revision',
+            workflow: 'plan',
+            committedAt: '2026-11-18T12:00:00Z'
+          }
+        ],
+        problems: []
+      },
+      drafts: [{ version: 'v1.0', cycleId: 'merged-cycle', revision: 'draft-revision' }],
+      workspaces: collectVersionCatalogWorkspaces(
+        [
+          {
+            id: 'merged-plan',
+            repoId: mergedRepo.id,
+            hostId: mergedRepo.executionHostId,
+            createdAt: 1,
+            workbenchVersionBinding: { schema: 1, version: 'v1.0', workflow: 'plan' }
+          } as Worktree
+        ],
+        [mergedRepo.id]
+      )
+    })[0]
+    const unmergedEntry = mergeVersionCatalog({
+      committed: { records: [], problems: [] },
+      workspaces: collectVersionCatalogWorkspaces(
+        [
+          {
+            id: 'unmerged-plan',
+            repoId: unmergedRepo.id,
+            hostId: unmergedRepo.executionHostId,
+            createdAt: 999,
+            workbenchVersionBinding: { schema: 1, version: 'v1.1', workflow: 'plan' }
+          } as Worktree
+        ],
+        [unmergedRepo.id]
+      )
+    })[0]
+    const source = (registration: Repo, entry: typeof mergedEntry): CatalogSource => ({
+      repo: registration,
+      state: {
+        scope: null,
+        home: null,
+        worktrees: [],
+        repoIds: [registration.id],
+        planTrees: [],
+        catalog: { entries: [entry], problems: [] },
+        loading: false,
+        error: null,
+        materialReady: true,
+        materialError: null,
+        planOrderPending: false,
+        reload: () => {}
+      }
+    })
+    const ordered = mergeProjectVersions(
+      [source(mergedRepo, mergedEntry), source(unmergedRepo, unmergedEntry)],
+      null,
+      undefined,
+      (candidates) => candidates[0]
     )
-  })[0]
-  const unmergedEntry = mergeVersionCatalog({
-    committed: { records: [], problems: [] },
-    workspaces: collectVersionCatalogWorkspaces(
-      [
-        {
-          id: 'unmerged-plan',
-          repoId: unmergedRepo.id,
-          hostId: unmergedRepo.executionHostId,
-          createdAt: 999,
-          workbenchVersionBinding: { schema: 1, version: 'v1.1', workflow: 'plan' }
-        } as Worktree
-      ],
-      [unmergedRepo.id]
-    )
-  })[0]
-  const source = (registration: Repo, entry: typeof mergedEntry): CatalogSource => ({
-    repo: registration,
-    state: {
-      scope: null,
-      home: null,
-      worktrees: [],
-      repoIds: [registration.id],
-      planTrees: [],
-      catalog: { entries: [entry], problems: [] },
-      loading: false,
-      error: null,
-      materialReady: true,
-      materialError: null,
-      planOrderPending: false,
-      reload: () => {}
-    }
-  })
-  const ordered = mergeProjectVersions(
-    [source(mergedRepo, mergedEntry), source(unmergedRepo, unmergedEntry)],
-    null,
-    undefined,
-    (candidates) => candidates[0]
-  )
-  expect(ordered.map(({ entry }) => entry.version)).toEqual(['v1.1', 'v1.0'])
-  expect(ordered[1].entry).toMatchObject({
-    mergeStatus: 'merged',
-    draft: { revision: 'draft-revision' }
-  })
+    expect(ordered.map(({ entry }) => entry.version)).toEqual(['v1.1', 'v1.0'])
+    expect(ordered[1].entry).toMatchObject({
+      mergeStatus: 'merged',
+      draft: { revision: 'draft-revision' }
+    })
 
-  const unreadableRepo = repo('unreadable', 'runtime:other')
-  const unreadableEntry = {
-    ...unmergedEntry,
-    version: 'v1.2',
-    mergeStatus: 'unknown' as const,
-    problems: [{ workflow: 'plan' as const, code: 'history-unavailable', message: 'unreadable' }]
+    const unreadableRepo = repo('unreadable', 'runtime:other')
+    const unreadableEntry = {
+      ...unmergedEntry,
+      version: 'v1.2',
+      mergeStatus: 'unknown' as const,
+      problems: [{ workflow: 'plan' as const, code: 'history-unavailable', message: 'unreadable' }]
+    }
+    const withUnreadable = mergeProjectVersions(
+      [source(unmergedRepo, unmergedEntry), source(unreadableRepo, unreadableEntry)],
+      null,
+      undefined,
+      (candidates) => candidates[0]
+    )
+    expect(withUnreadable.find(({ entry }) => entry.version === 'v1.2')?.entry.mergeStatus).toBe(
+      'unknown'
+    )
+
+    const acceptedLocalEntry = mergeVersionCatalog({
+      committed: {
+        records: [
+          {
+            version: 'v1.1',
+            cycleId: 'accepted-cycle',
+            sourceCommit: 'b'.repeat(40),
+            revision: 'accepted-plan-rev',
+            workflow: 'plan',
+            committedAt: '2026-11-18T12:00:00Z'
+          },
+          {
+            version: 'v1.1',
+            cycleId: 'accepted-cycle',
+            sourceCommit: 'b'.repeat(40),
+            revision: 'accepted-rev',
+            workflow: 'acceptance',
+            committedAt: '2026-11-19T12:00:00Z'
+          }
+        ],
+        problems: []
+      },
+      workspaces: []
+    })[0]
+    const peerLeftoverEntry = mergeVersionCatalog({
+      committed: { records: [], problems: [] },
+      workspaces: [
+        {
+          worktreeId: 'peer-v11-leftover',
+          instanceId: null,
+          hostId: unmergedRepo.executionHostId ?? null,
+          runtimeOwnerEnvironmentId: null,
+          createdAt: 100,
+          binding: { schema: 1, version: 'v1.1', workflow: 'goal', goalId: 'G1' }
+        }
+      ]
+    })[0]
+    const localAcceptedSource = source(mergedRepo, acceptedLocalEntry)
+    const mergedAccepted = mergeProjectVersions(
+      [localAcceptedSource, source(unmergedRepo, peerLeftoverEntry)],
+      localAcceptedSource,
+      undefined,
+      (candidates) => candidates[0]
+    ).find(({ entry }) => entry.version === 'v1.1')!
+    expect(mergedAccepted.entry.state).toBe('retired')
+    expect(mergedAccepted.entry.workspaces).toHaveLength(1)
   }
-  const withUnreadable = mergeProjectVersions(
-    [source(unmergedRepo, unmergedEntry), source(unreadableRepo, unreadableEntry)],
-    null,
-    undefined,
-    (candidates) => candidates[0]
-  )
-  expect(withUnreadable.find(({ entry }) => entry.version === 'v1.2')?.entry.mergeStatus).toBe(
-    'unknown'
-  )
-}
 })
 
 it('uses the same checkout identity, then Orca host preference when no local copy exists', () => {
@@ -360,4 +407,43 @@ it('uses the same checkout identity, then Orca host preference when no local cop
   })
   expect(retained.map((entry) => entry.version).sort()).toEqual(['v1.0', 'v1.1'])
   expect(retained.find((entry) => entry.version === 'v1.1')?.planEnteredAt).toBeNull()
+
+  const acceptedPrevious = mergeVersionCatalog({
+    committed: {
+      records: [
+        {
+          version: 'v1.2',
+          cycleId: 'c12',
+          sourceCommit: 'c'.repeat(40),
+          revision: 'acc-12',
+          workflow: 'acceptance',
+          committedAt: '2026-11-20T12:00:00Z'
+        }
+      ],
+      problems: []
+    }
+  })
+  const retainedWithLeftover = mergeVersionCatalog({
+    committed: { records: [], problems: [] },
+    workspaces: [
+      {
+        worktreeId: 'leftover-12',
+        instanceId: null,
+        hostId: other.executionHostId ?? null,
+        runtimeOwnerEnvironmentId: null,
+        binding: { schema: 1, version: 'v1.2', workflow: 'goal', goalId: 'G1' }
+      }
+    ]
+  })
+  retainUnavailableCatalogSources({
+    entries: retainedWithLeftover,
+    previousEntries: acceptedPrevious,
+    previousSources: {},
+    goalSources: {},
+    availableDraftVersions: new Set(),
+    unavailableDrafts: new Map(),
+    historyKey: 'history',
+    retainHistory: true
+  })
+  expect(retainedWithLeftover[0].state).toBe('retired')
 })

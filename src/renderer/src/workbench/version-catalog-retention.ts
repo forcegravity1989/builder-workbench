@@ -1,6 +1,7 @@
-import type {
-  VersionCatalogDraftSource,
-  VersionCatalogEntry
+import {
+  deriveVersionCatalogState,
+  type VersionCatalogDraftSource,
+  type VersionCatalogEntry
 } from '../../../shared/workbench/version-catalog'
 import type { NativeWorkspaceScope } from './version-cycle/native-workspace'
 import type { VersionCatalogPlanTree } from './version-catalog-load'
@@ -84,6 +85,7 @@ export function retainUnavailableCatalogSources({
       entry.material = { ...previous.material }
       entry.problems = [...previous.problems]
       entry.planEnteredAt = previous.planEnteredAt
+      entry.state = deriveVersionCatalogState(entry)
     }
     if (entry.mergeStatus === 'unknown' && (keepMaterial || keepDraft)) {
       entry.mergeStatus = previous.mergeStatus ?? 'unknown'

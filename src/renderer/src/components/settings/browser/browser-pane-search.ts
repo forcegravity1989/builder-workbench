@@ -7,6 +7,7 @@ import { getBrowserPasswordsSearchEntry } from './passwords/browser-passwords-co
 import { getBrowserMemorySaverSearchEntry } from './browser-memory-saver-search'
 import { getBrowserStandaloneAnnotateSearchEntry } from '@/workbench/browser/BrowserStandaloneAnnotateSetting'
 import { getBrowserExtensionsSearchEntry } from './extensions/browser-extensions-search'
+import { getBrowserTrustedCertificatesSearchEntry } from './browser-trusted-certificates-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 
 const getMacBrowserPaneSearchEntries = createLocalizedCatalog(() =>
@@ -50,6 +51,7 @@ export const getBrowserPaneCombinedSearchEntries = createLocalizedCatalog(
     getBrowserStandaloneAnnotateSearchEntry(),
     getBrowserMemorySaverSearchEntry(),
     getBrowserPasswordsSearchEntry(),
-    getBrowserExtensionsSearchEntry()
+    getBrowserExtensionsSearchEntry(),
+    getBrowserTrustedCertificatesSearchEntry()
   ]
 )

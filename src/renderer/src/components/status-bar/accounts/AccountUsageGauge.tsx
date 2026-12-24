@@ -27,6 +27,12 @@ import { InlineUsageBars } from '../usage/InlineProviderUsage'
 import { claudeInactiveUsageId } from '../../../../../shared/agent-accounts/claude/claude-system-default-usage'
 import { claudeAccountDistroKey } from '../../../../../shared/claude-account-identity'
 import type { ClaudeStatusSwitchTarget } from './status-bar-runtime-targets'
+import {
+  formatUpstreamQuotaCompact,
+  formatUpstreamQuotaRemainingLine,
+  formatUpstreamQuotaScope,
+  formatUpstreamQuotaUnitNote
+} from '../usage/upstream-quota-format'
 
 export function useNotCheckedDescription(): string {
   const t = useTranslate()
@@ -108,6 +114,33 @@ export function AccountUsageGauge({
   const now = useResetCountdownClock([resetAt])
   if (showInlineBars) {
     return <InlineUsageBars limits={limits} isFetching={isFetching} />
+  }
+  if (!headline && limits.upstreamQuota) {
+    const quota = limits.upstreamQuota
+    const quotaTitle = [
+      formatUpstreamQuotaScope(quota),
+      formatUpstreamQuotaRemainingLine(quota, t, intlLocale),
+      formatUpstreamQuotaUnitNote(t)
+    ].join(' · ')
+    return (
+      <span
+        data-usage-upstream-quota
+        title={quotaTitle}
+        className={`flex min-w-0 items-center justify-end gap-2 ${isFetching ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+      >
+        {quota.limit !== null ? (
+          <UsageBar
+            usedPercent={quota.usedPercent ?? 0}
+            display={display}
+            tone="health"
+            className="h-[5px] w-[30px] shrink-0"
+          />
+        ) : null}
+        <span className="text-right text-xs font-medium tabular-nums">
+          {formatUpstreamQuotaCompact(quota, t, intlLocale)}
+        </span>
+      </span>
+    )
   }
   if (!headline) {
     if (usedSections(limits, t).length > 0) {

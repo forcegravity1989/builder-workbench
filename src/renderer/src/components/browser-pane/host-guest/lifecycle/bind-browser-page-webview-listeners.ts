@@ -79,8 +79,11 @@ export function bindBrowserPageWebviewListeners({
     initialBrowserUrlRef,
     validateVisibleGuestRegistrationRef,
     retryGuestRecoveryRef,
-    setFindOpen
+    setFindOpen,
+    hostInitiatedBlankNavigationRef
   } = args
+
+  const settledHttpDocumentRef = { current: false }
 
   const { guestRecovery, handleDidAttach, handleDomReady, handleGuestDestroyed } =
     createBrowserPageWebviewGuestSession({
@@ -118,7 +121,8 @@ export function bindBrowserPageWebviewListeners({
     onUpdatePageStateRef,
     onSetUrlRef,
     setAddressBarValue,
-    focusAddressBarNow
+    focusAddressBarNow,
+    settledHttpDocumentRef
   })
 
   const {
@@ -144,7 +148,17 @@ export function bindBrowserPageWebviewListeners({
     faviconUrlRef,
     setAddressBarValue,
     annotationViewportBridgeTokenRef,
-    setBrowserOverlayViewport
+    setBrowserOverlayViewport,
+    settledHttpDocumentRef,
+    hostInitiatedBlankNavigationRef,
+    guestRecoveryPendingRef,
+    isDocLocation: () =>
+      Boolean(
+        useAppStore
+          .getState()
+          .browserPagesByWorkspace[workspaceId]?.find((page) => page.id === browserTabId)
+          ?.docLocation
+      )
   })
 
   const unsubscribeSystemResumed = subscribeBrowserSystemResume(guestRecovery.validateAfterResume)
@@ -205,7 +219,9 @@ export function bindBrowserPageWebviewListeners({
       !metadata.hasCertificateFailure &&
       !browserGuestPreservesRequestedDocument(webview, url, page.url)
     if (kind === 'navigation') {
-      handleFullDidNavigate({ url })
+      if (handleFullDidNavigate({ url })) {
+        return
+      }
     } else if (
       kind === 'in-page' ||
       (kind === 'snapshot' && loading && presentDocument && !activeLoadFailureRef.current)

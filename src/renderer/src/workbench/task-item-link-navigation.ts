@@ -26,6 +26,7 @@ import { codeHubTaskItemFromDetail } from './codehub-task-item'
 import { notifyScopedWorkspaceUnavailable } from './scoped-task-workspace'
 import { worktreeActivationHostOpts } from './worktree-activation-host-opts'
 import { dispatchScopedWorktrees } from './version-workspace-choice-state'
+import { readLinkedPullRequest } from './task-link-pull-request'
 
 export async function openWorkbenchTaskItemLink(
   url: string,
@@ -114,14 +115,17 @@ export async function openWorkbenchTaskItemLink(
     taskRemoteCandidates: undefined,
     providerIdentity: { provider: 'github' as const, ...identity }
   }
-  const item = await lookupGitHubWorkItemByOwnerRepoForSource({
-    repoPath: repo.path,
-    repoId: repo.id,
-    sourceContext,
-    ...identity,
-    number: link.number,
-    type: link.kind === 'pr' ? 'pr' : 'issue'
-  })
+  const item =
+    link.kind === 'pr'
+      ? await readLinkedPullRequest(repo, sourceContext, identity, link.number)
+      : await lookupGitHubWorkItemByOwnerRepoForSource({
+          repoPath: repo.path,
+          repoId: repo.id,
+          sourceContext,
+          ...identity,
+          number: link.number,
+          type: 'issue'
+        })
   if (!isCurrent()) {
     return
   }

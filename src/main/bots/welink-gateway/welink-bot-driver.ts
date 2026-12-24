@@ -3,6 +3,17 @@
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
+import { WelinkDelivery } from './welink-delivery'
+import type { findAttachment } from './welink-attachment-quote'
+import { COPY, isCommand, routeCommand } from './welink-commands'
+import {
+  accounts,
+  context,
+  readAttachments,
+  releaseAttachments,
+  resolveMentions,
+  type Mentions
+} from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import { PrioritySemaphore } from '../../../shared/concurrency/priority-semaphore'
@@ -10,10 +21,10 @@ import type { BotAutomationSessions } from '../../automations/bot-automation-lau
 import type { BotRunSend, BotTurnWatch } from '../bot-run-turn-watch'
 import { peekRunTurn } from '../bot-run-turn-watch'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import type { WelinkConversationStore } from './welink-conversation-map'
+import { groupAddress, type WelinkConversationStore } from './welink-conversation-map'
 import type { WelinkGatewayConnection, WelinkInvoke } from './welink-gateway-connection'
 import type { WelinkGroupMode } from './welink-group-mode'
-import { buildReplyFrames, buildSessionCreatedMessage } from './welink-protocol'
+import { buildSessionCreatedMessage } from './welink-protocol'
 
 const ASK_FALLBACK_POLL_MS = 2_000
 
@@ -22,49 +33,24 @@ const ASK_FALLBACK_POLL_MS = 2_000
  *  Serial mode has no gate of its own: one session, and Orca owns its queue. */
 export const BOT_TURN_CONCURRENCY = 4
 
-const COPY = {
-  unavailable: '机器人当前不可用，请在 Monica 确认已启用 Bots。',
-  queued: '已排队：当前任务完成后按顺序执行。',
-  askStopped:
-    '这一轮在等待交互式确认，群聊暂不支持。已停止本轮，请直接在群里发消息补充信息后继续。',
-  newConversation: '好的，下一条消息将开始一个新会话。',
-  cancelBlocked: '当前有任务正在执行，请先 /cancel 再开新会话。',
-  cancelled: '已请求中止在途任务。',
-  cancelFailed: '无法中止在途任务，请在 Monica 查看会话。',
-  nothingRunning: '当前没有在途任务。',
-  emptyText: '（本轮没有文本输出，执行过程可在 Monica 的 bot 会话中查看。）',
-  unreadable: '本轮结果未能读回，请到 Monica 的 bot 会话查看。',
-  failedPrefix: '本轮执行失败：',
-  help: [
-    '可用命令：',
-    '/new 开始新会话',
-    '/clear 同 /new',
-    '/cancel 中止在途任务',
-    '/status 查看网关与会话状态',
-    '/help 显示本帮助'
-  ].join('\n'),
-  helpParallel: [
-    '可用命令：',
-    '/new 开始新会话（只影响你自己）',
-    '/clear 同 /new',
-    '/cancel 中止你的在途任务',
-    '/status 查看网关与你的会话状态',
-    '/help 显示本帮助'
-  ].join('\n')
-}
-
 export type WelinkBotDriverDeps = {
+  findAttachment?: typeof findAttachment
+  resolveNames?: typeof resolveMentions
+  download?: (args: string[]) => Promise<void>
+  quoteReplies?: boolean
   getBot: () => Bot | undefined
   connection: Pick<WelinkGatewayConnection, 'send' | 'currentStatus'>
   conversations: WelinkConversationStore
   sessions: Pick<BotAutomationSessions, 'startConversation' | 'sendToSession'>
-  watchTurns: () => Promise<BotTurnWatch>
+  watchTurns: (waitForShared?: boolean) => Promise<BotTurnWatch>
   sessionHost: () => StructuredAgentSessionHost | null
   stopTurn: (sessionId: string) => Promise<boolean>
   turnRunning: (sessionId: string) => boolean
 }
 
 type ChatInput = {
+  traceId?: string
+  business: ReturnType<typeof context>
   toolSessionId: string
   welinkSessionId: string
   groupId: string | null
@@ -74,12 +60,7 @@ type ChatInput = {
 
 /** A message and the mode it starts in: routing, session titles
  *  and reply naming then agree for the whole turn, even if the owner switches while it runs. */
-type ChatTurn = ChatInput & { mode: WelinkGroupMode }
-
-function isCommand(text: string): boolean {
-  // WeLink image markers are chat content.
-  return text.startsWith('/') && !text.startsWith('/:um_begin{')
-}
+export type ChatTurn = ChatInput & { mode: WelinkGroupMode; names?: Promise<Mentions | undefined> }
 
 /** One sender's questions within one conversation, so two of theirs cannot each open a session.
  *  Commands ride their own lane: a question waiting for a free slot must not hold up the very cancel
@@ -107,8 +88,11 @@ export class WelinkBotDriver {
   private readonly starting = new Map<string, boolean>()
   private readonly turnsAbort = new AbortController()
   private disposed = false
+  private readonly attachmentDirs = new Set<string[]>()
 
-  constructor(private readonly deps: WelinkBotDriverDeps) {}
+  constructor(private readonly deps: WelinkBotDriverDeps) {
+    this.delivery = new WelinkDelivery(deps, this.turnsAbort.signal)
+  }
 
   /** Run a lane's work after whatever it already owes, so its sends stay in order. */
   private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -170,7 +154,15 @@ export class WelinkBotDriver {
       typeof payload.imGroupId === 'string' && payload.imGroupId ? payload.imGroupId : null
     const sender = typeof payload.sendUserAccount === 'string' ? payload.sendUserAccount : ''
     const welinkSessionId = invoke.welinkSessionId ?? toolSessionId
-    await this.enqueueChat({ toolSessionId, welinkSessionId, groupId, sender, text })
+    await this.enqueueChat({
+      traceId: invoke.traceId,
+      toolSessionId,
+      welinkSessionId,
+      groupId,
+      sender,
+      text,
+      business: context(payload.extParameters, groupId, text)
+    })
   }
 
   private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
@@ -196,8 +188,20 @@ export class WelinkBotDriver {
       return
     }
     const { toolSessionId, welinkSessionId, groupId, sender, text, mode } = turn
+    const initialBot = this.deps.getBot()
+    turn.names = undefined
+    if (
+      initialBot &&
+      !initialBot.paused &&
+      mode.parallel &&
+      groupId &&
+      !sender.startsWith('dig_') &&
+      accounts([sender])
+    ) {
+      turn.names = (this.deps.resolveNames ?? resolveMentions)([sender]).catch(() => undefined)
+    }
     const { parallel } = mode
-    if (!this.deps.getBot()) {
+    if (!initialBot) {
       this.pushText(turn, COPY.unavailable)
       return
     }
@@ -226,7 +230,21 @@ export class WelinkBotDriver {
     this.deps.conversations.useMode(toolSessionId, mode)
 
     if (isCommand(text)) {
-      await this.routeCommand(turn, text)
+      await routeCommand(
+        turn,
+        this.deps,
+        (message) => this.pushText(turn, message),
+        () => {
+          // A reset also discards a first session still being created.
+          const lane = laneKey(turn, mode, false)
+          if (this.starting.has(lane)) {
+            this.starting.set(lane, true)
+          }
+        },
+        this.admitted,
+        this.slots.pendingCount,
+        BOT_TURN_CONCURRENCY
+      )
       return
     }
 
@@ -235,7 +253,7 @@ export class WelinkBotDriver {
     const gateFull = parallel && this.admitted >= BOT_TURN_CONCURRENCY
     const own = this.deps.conversations.sessionFor(toolSessionId, sender, mode)
     if (!queueNoticeSent && own && this.deps.turnRunning(own) && !gateFull) {
-      this.pushText(turn, COPY.queued)
+      this.pushText({ ...turn, traceId: undefined }, COPY.queued)
       queueNoticeSent = true
     }
 
@@ -248,7 +266,7 @@ export class WelinkBotDriver {
     // Tell the group before waiting, not after: a silent wait reads as a dropped message. Counting
     // comes after the notice so a notice that throws cannot leave a request counted forever.
     if (gateFull && !queueNoticeSent) {
-      this.pushText(turn, `已排队：前面还有 ${this.admitted} 个请求。`)
+      this.pushText({ ...turn, traceId: undefined }, `已排队：前面还有 ${this.admitted} 个请求。`)
       queueNoticeSent = true
     }
     this.admitted++
@@ -283,10 +301,18 @@ export class WelinkBotDriver {
     const { toolSessionId, groupId, sender, text, mode } = turn
     // The group context the skills read (groupId for history/push, sender for attribution):
     // startConversation has no per-message system prompt, so the source rides on the text.
+    const address = groupAddress(groupId)
     const sourceLine = groupId
-      ? `[WeLink 群 groupId=${groupId}${sender ? ` sender=${sender}` : ''}]`
+      ? `[WeLink 群 groupId=${address.id}${address.assistant ? ` assistantAccount=${address.assistant}` : ''}${sender ? ` sender=${sender}` : ''}]`
       : `[WeLink 私聊${sender ? ` sender=${sender}` : ''}]`
 
+    const dirs: string[] = []
+    this.attachmentDirs.add(dirs)
+    const finish = () => {
+      this.attachmentDirs.delete(dirs)
+      releaseAttachments(dirs)
+      turnDone()
+    }
     let send: BotRunSend
     // Creating a first session takes time, and /new rides its own lane: remember this one is on its
     // way, so a reset typed meanwhile is not undone by the session that was already being made.
@@ -295,23 +321,34 @@ export class WelinkBotDriver {
       this.starting.set(lane, false)
     }
     try {
-      send = await this.sendMessage(turn, `${sourceLine}\n${text}`)
+      this.activeBot()
+      const body = text.includes('/:um_begin{')
+        ? await readAttachments(text, dirs, this.deps.download, () => this.activeBot())
+        : text
+      if (this.disposed) {
+        this.starting.delete(lane)
+        finish()
+        return
+      }
+      const origin =
+        groupId && sender.startsWith('dig_') ? '来自助手，本轮不要转派或再次提及助手。\n' : ''
+      send = await this.sendMessage(turn, `${sourceLine}\n${origin}${turn.business.prefix}${body}`)
     } catch (error) {
       this.starting.delete(lane)
-      turnDone()
+      finish()
       this.pushText(turn, `${COPY.failedPrefix}${errorMessage(error)}`)
       return
     }
     const discard = this.starting.get(lane) === true
     this.starting.delete(lane)
     if (this.disposed) {
-      turnDone()
+      finish()
       return
     }
     if (!discard) {
       this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, send.sessionId)
     }
-    void this.followTurn(turn, send, turnDone)
+    void this.followTurn(turn, send, finish, dirs.length > 0)
   }
 
   private activeBot(): Bot {
@@ -358,7 +395,12 @@ export class WelinkBotDriver {
 
   /** The turn's aggregated end, posted back as one WeLink reply; a turn stuck on an interactive
    * ask is stopped instead, since the group can't answer it. */
-  private async followTurn(turn: ChatTurn, send: BotRunSend, turnDone: () => void): Promise<void> {
+  private async followTurn(
+    turn: ChatTurn,
+    send: BotRunSend,
+    turnDone: () => void,
+    hasAttachments: boolean
+  ): Promise<void> {
     let settled = false
     let stoppedForAsk = false
     let askFallback: NodeJS.Timeout | undefined
@@ -411,6 +453,24 @@ export class WelinkBotDriver {
         return
       }
       if ('unavailable' in end) {
+        // Keep files alive if the prompt joined another turn. Only its owner reports the result.
+        if (hasAttachments && end.unavailable === 'shared') {
+          try {
+            const shared = await this.deps.watchTurns(true)
+            try {
+              this.watches.add(shared)
+              if (!this.disposed) {
+                await shared.next(send)
+              }
+            } finally {
+              this.watches.delete(shared)
+              shared.dispose()
+            }
+          } catch {
+            // A lost watch still releases the temporary files without posting a second reply.
+          }
+          return
+        }
         // 'shared': its prompt went in a turn another send owns, which posts that turn's answer.
         // 'removed'/'edited': the queued card changed before it ran; nothing to report.
         if (
@@ -446,91 +506,9 @@ export class WelinkBotDriver {
     }
   }
 
-  private async routeCommand(turn: ChatTurn, text: string): Promise<void> {
-    const { toolSessionId, sender, mode } = turn
-    const { parallel } = mode
-    const space = text.indexOf(' ')
-    const command = (space === -1 ? text : text.slice(0, space)).toLowerCase()
-    const sessionId = this.deps.conversations.sessionFor(toolSessionId, sender, mode)
-    const help = parallel ? COPY.helpParallel : COPY.help
-    switch (command) {
-      case '/help':
-        this.pushText(turn, help)
-        return
-      case '/new':
-      case '/clear': {
-        if (sessionId && this.deps.turnRunning(sessionId)) {
-          this.pushText(turn, COPY.cancelBlocked)
-          return
-        }
-        this.deps.conversations.resetOrcaSession(toolSessionId, sender, mode)
-        // Their first session may still be being created: hold the reset until it lands, so the next
-        // message really does start over instead of continuing the one already on its way.
-        const lane = laneKey(turn, mode, false)
-        if (this.starting.has(lane)) {
-          this.starting.set(lane, true)
-        }
-        this.pushText(turn, COPY.newConversation)
-        return
-      }
-      case '/cancel': {
-        if (sessionId && this.deps.turnRunning(sessionId)) {
-          const accepted = await this.deps.stopTurn(sessionId).catch(() => false)
-          this.pushText(turn, accepted ? COPY.cancelled : COPY.cancelFailed)
-        } else {
-          this.pushText(turn, COPY.nothingRunning)
-        }
-        return
-      }
-      case '/status': {
-        const status = this.deps.connection.currentStatus
-        const connection =
-          status.state === 'open'
-            ? '网关已连接'
-            : status.state === 'connecting'
-              ? '网关连接中'
-              : status.state === 'unconfigured'
-                ? '未配置凭据'
-                : `网关未连接${status.reason ? `（${status.reason}）` : ''}`
-        if (!parallel) {
-          const session = sessionId
-            ? this.deps.turnRunning(sessionId)
-              ? '会话在途执行中'
-              : '会话空闲'
-            : '尚无会话（下一条消息开始）'
-          this.pushText(turn, `${connection}\n${session}`)
-          return
-        }
-        const session = sessionId
-          ? this.deps.turnRunning(sessionId)
-            ? '你的会话在途执行中'
-            : '你的会话空闲'
-          : '你尚无自己的会话'
-        const waiting = this.slots.pendingCount
-        const parallelLine = `群聊并行，在途请求 ${this.admitted - waiting}/${BOT_TURN_CONCURRENCY}${
-          waiting ? `，排队 ${waiting} 个` : ''
-        }`
-        this.pushText(turn, `${connection}\n${session}\n${parallelLine}`)
-        return
-      }
-      default:
-        this.pushText(turn, `未知命令 ${command}\n${help}`)
-    }
-  }
-
-  push(groupId: string | null, text: string): string | null {
-    const bot = this.deps.getBot()
-    if (!bot || bot.paused || this.disposed) {
-      return 'ASSISTANT_UNAVAILABLE'
-    }
-    if (this.deps.connection.currentStatus.state !== 'open') {
-      return 'ASSISTANT_NOT_CONNECTED'
-    }
-    const target = this.deps.conversations.resolvePushTarget(groupId)
-    if (typeof target === 'string') {
-      return target
-    }
-    return this.sendText(target.toolSessionId, text) ? null : 'SEND_FAILED'
+  private readonly delivery: WelinkDelivery
+  push(groupId: string | null, text: string, atList?: string[]) {
+    return this.delivery.push(groupId, text, atList)
   }
 
   /** In a parallel group every reply names its sender: the group is one stream carrying several
@@ -540,22 +518,38 @@ export class WelinkBotDriver {
     if (this.disposed) {
       return
     }
-    const named = turn.sender && turn.mode.parallel && turn.groupId
-    const body = named ? `@${turn.sender} ${text}` : text
-    this.sendText(turn.toolSessionId, body)
-  }
-
-  private sendText(toolSessionId: string, text: string): boolean {
-    return (
-      !this.disposed &&
-      buildReplyFrames(toolSessionId, text).every((frame) => this.deps.connection.send(frame))
-    )
+    if (turn.names) {
+      // Keep replies ordered without making cancellation wait for a contact lookup.
+      void this.enqueue(`reply:${laneKey(turn, turn.mode, isCommand(turn.text))}`, async () => {
+        const names = await turn.names
+        const bot = this.deps.getBot()
+        if (
+          this.disposed ||
+          !bot ||
+          bot.paused ||
+          this.deps.conversations.get(turn.toolSessionId)?.groupId !== turn.groupId
+        ) {
+          return
+        }
+        await this.delivery.postReply(
+          turn,
+          text,
+          names?.has(turn.sender) ? names : new Map([[turn.sender, '提问人']])
+        )
+      })
+    } else {
+      void this.delivery.postReply(turn, text)
+    }
   }
 
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */
   dispose(): void {
     this.disposed = true
     this.turnsAbort.abort()
+    for (const dirs of this.attachmentDirs) {
+      releaseAttachments(dirs)
+    }
+    this.attachmentDirs.clear()
     for (const timer of this.inFlightTimers) {
       clearTimeout(timer)
     }
@@ -570,7 +564,7 @@ export class WelinkBotDriver {
 
 /** In parallel mode, names the sender so the bot's Chats panel tells the group's conversations apart. */
 function conversationTitle(groupId: string | null, sender: string): string {
-  const place = groupId ? `WeLink 群 ${groupId.slice(-8)}` : 'WeLink 私聊'
+  const place = groupId ? `WeLink 群 ${groupAddress(groupId).id?.slice(-8)}` : 'WeLink 私聊'
   return sender ? `${place} · ${sender}` : place
 }
 

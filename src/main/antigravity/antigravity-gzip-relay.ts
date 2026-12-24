@@ -13,10 +13,11 @@ import {
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { performance } from 'node:perf_hooks'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import {
   AntigravityImageTranscodeCache,
   optimizeAntigravityImagePayload,
+  sanitizeAntigravityFunctionResponseParts,
   type AntigravityImageTranscoder
 } from './antigravity-image-payload-optimizer'
 import {
@@ -426,95 +427,91 @@ export class AntigravityGzipRelay {
     }
   }
 
+  private buildGzipResult(
+    body: Buffer,
+    rawBytes: number,
+    startedAt: number,
+    nearWireBudget: boolean
+  ): IncrementalGzipResult {
+    return {
+      compressed: true,
+      body,
+      rawBytes,
+      wireBytes: body.length,
+      cacheHit: false,
+      reusedBytes: 0,
+      durationMs: performance.now() - startedAt,
+      nearWireBudget,
+      wireBudgetBytes: this.wireBudgetBytes
+    }
+  }
+
   private inspectPlainPostBody(rawBody: Buffer): IncrementalGzipResult {
     const startedAt = performance.now()
-    const result = this.engine.compress(this.sessionId, rawBody)
+    const sanitized = sanitizeAntigravityFunctionResponseParts(rawBody)
+    const effectiveRawBody = sanitized.sanitized ? sanitized.rawBody : rawBody
+    const result = this.engine.compress(this.sessionId, effectiveRawBody)
     if (!result.nearWireBudget) {
       return result
     }
-    const optimized = optimizeAntigravityImagePayload(rawBody, {
+    const optimized = optimizeAntigravityImagePayload(effectiveRawBody, {
       targetWireBytes: this.wireHighWaterBytes,
       transcoder: this.imageTranscoder,
       cache: this.imageCache
     })
-    if (!optimized.optimized || optimized.gzipBody.length >= result.wireBytes) {
+    if (
+      !optimized.optimized ||
+      (optimized.sanitizedParts === 0 && optimized.gzipBody.length >= result.wireBytes)
+    ) {
       return result
     }
-    return {
-      compressed: true,
-      body: optimized.gzipBody,
-      rawBytes: rawBody.length,
-      wireBytes: optimized.gzipBody.length,
-      cacheHit: false,
-      reusedBytes: 0,
-      durationMs: performance.now() - startedAt,
-      nearWireBudget:
-        optimized.imagesPruned > 0 || optimized.gzipBody.length >= this.wireHighWaterBytes,
-      wireBudgetBytes: this.wireBudgetBytes
-    }
+    return this.buildGzipResult(
+      optimized.gzipBody,
+      effectiveRawBody.length,
+      startedAt,
+      optimized.imagesPruned > 0 || optimized.gzipBody.length >= this.wireHighWaterBytes
+    )
   }
 
   private inspectGzippedPostBody(gzipBody: Buffer): IncrementalGzipResult {
     const startedAt = performance.now()
     const wireBytes = gzipBody.length
-    if (wireBytes < this.wireHighWaterBytes) {
-      return {
-        compressed: true,
-        body: gzipBody,
-        rawBytes: wireBytes,
-        wireBytes,
-        cacheHit: false,
-        reusedBytes: 0,
-        durationMs: performance.now() - startedAt,
-        nearWireBudget: false,
-        wireBudgetBytes: this.wireBudgetBytes
-      }
-    }
+    const isNearBudget = wireBytes >= this.wireHighWaterBytes
     let decompressed: Buffer
     try {
       decompressed = gunzipSync(gzipBody, { maxOutputLength: MAX_REQUEST_BODY_BYTES })
     } catch {
-      return {
-        compressed: true,
-        body: gzipBody,
-        rawBytes: wireBytes,
-        wireBytes,
-        cacheHit: false,
-        reusedBytes: 0,
-        durationMs: performance.now() - startedAt,
-        nearWireBudget: true,
-        wireBudgetBytes: this.wireBudgetBytes
+      return this.buildGzipResult(gzipBody, wireBytes, startedAt, isNearBudget)
+    }
+    if (!isNearBudget) {
+      const sanitized = sanitizeAntigravityFunctionResponseParts(decompressed)
+      if (!sanitized.sanitized) {
+        return this.buildGzipResult(gzipBody, decompressed.length, startedAt, false)
       }
+      const recompressed = gzipSync(sanitized.rawBody, { level: 6 })
+      return this.buildGzipResult(
+        recompressed,
+        sanitized.rawBody.length,
+        startedAt,
+        recompressed.length >= this.wireHighWaterBytes
+      )
     }
     const optimized = optimizeAntigravityImagePayload(decompressed, {
       targetWireBytes: this.wireHighWaterBytes,
       transcoder: this.imageTranscoder,
       cache: this.imageCache
     })
-    if (optimized.optimized && optimized.gzipBody.length < wireBytes) {
-      return {
-        compressed: true,
-        body: optimized.gzipBody,
-        rawBytes: decompressed.length,
-        wireBytes: optimized.gzipBody.length,
-        cacheHit: false,
-        reusedBytes: 0,
-        durationMs: performance.now() - startedAt,
-        nearWireBudget:
-          optimized.imagesPruned > 0 || optimized.gzipBody.length >= this.wireHighWaterBytes,
-        wireBudgetBytes: this.wireBudgetBytes
-      }
+    if (
+      optimized.optimized &&
+      (optimized.sanitizedParts > 0 || optimized.gzipBody.length < wireBytes)
+    ) {
+      return this.buildGzipResult(
+        optimized.gzipBody,
+        decompressed.length,
+        startedAt,
+        optimized.imagesPruned > 0 || optimized.gzipBody.length >= this.wireHighWaterBytes
+      )
     }
-    return {
-      compressed: true,
-      body: gzipBody,
-      rawBytes: decompressed.length,
-      wireBytes,
-      cacheHit: false,
-      reusedBytes: 0,
-      durationMs: performance.now() - startedAt,
-      nearWireBudget: true,
-      wireBudgetBytes: this.wireBudgetBytes
-    }
+    return this.buildGzipResult(gzipBody, decompressed.length, startedAt, true)
   }
 }

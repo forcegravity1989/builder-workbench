@@ -52,16 +52,73 @@ export function BoardActionButton({
   )
 }
 
-/** Renders stored multi-line text one line per paragraph; empty shows a placeholder. */
+const BULLET_LINE_RE = /^[-*•]\s+(.+)$/
+const ORDERED_LINE_RE = /^\d+[.)、]\s+(.+)$/
+
+type LineItem = { id: string; text: string }
+
+type LineBlock =
+  | { id: string; kind: 'p'; text: string }
+  | { id: string; kind: 'ul'; items: LineItem[] }
+  | { id: string; kind: 'ol'; items: LineItem[] }
+
+function parseBoardLines(lines: string[]): LineBlock[] {
+  const blocks: LineBlock[] = []
+  let lineNo = 0
+  for (const raw of lines) {
+    lineNo += 1
+    const line = raw.trim()
+    if (!line) {
+      continue
+    }
+    const itemId = `l${lineNo}:${line.slice(0, 24)}`
+    const bullet = BULLET_LINE_RE.exec(line)
+    if (bullet) {
+      const prev = blocks.at(-1)
+      if (prev?.kind === 'ul') {
+        prev.items.push({ id: itemId, text: bullet[1] })
+      } else {
+        blocks.push({ id: `ul-${itemId}`, kind: 'ul', items: [{ id: itemId, text: bullet[1] }] })
+      }
+      continue
+    }
+    const ordered = ORDERED_LINE_RE.exec(line)
+    if (ordered) {
+      const prev = blocks.at(-1)
+      if (prev?.kind === 'ol') {
+        prev.items.push({ id: itemId, text: ordered[1] })
+      } else {
+        blocks.push({ id: `ol-${itemId}`, kind: 'ol', items: [{ id: itemId, text: ordered[1] }] })
+      }
+      continue
+    }
+    blocks.push({ id: `p-${itemId}`, kind: 'p', text: line })
+  }
+  return blocks
+}
+
+/** Renders stored multi-line text with structured paragraphs and lists; empty shows a placeholder. */
 export function BoardLines({ text, empty = '待明确' }: { text?: string; empty?: string }) {
+  const blocks = parseBoardLines((text || empty).split('\n'))
   return (
     <div className="g3-lines">
-      {(text || empty)
-        .split('\n')
-        .filter((line) => line.trim())
-        .map((line, index) => (
-          <p key={index}>{line}</p>
-        ))}
+      {blocks.map((block) =>
+        block.kind === 'ul' ? (
+          <ul key={block.id} className="g3-lines-list">
+            {block.items.map((item) => (
+              <li key={item.id}>{item.text}</li>
+            ))}
+          </ul>
+        ) : block.kind === 'ol' ? (
+          <ol key={block.id} className="g3-lines-ol">
+            {block.items.map((item) => (
+              <li key={item.id}>{item.text}</li>
+            ))}
+          </ol>
+        ) : (
+          <p key={block.id}>{block.text}</p>
+        )
+      )}
     </div>
   )
 }
