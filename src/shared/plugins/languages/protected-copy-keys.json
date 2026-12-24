@@ -2491,5 +2491,7 @@
     "wslMove.orchestrator.removeNotFoundBody",
     "wslMove.orchestrator.removeNotFoundTitle"
   ],
-  "prefixes": ["bots.access."]
+  "prefixes": [
+    "bots.access."
+  ]
 }
