@@ -4,54 +4,16 @@ import {
   type ConfirmationDialogContextValue
 } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import {
-  compareMilestoneWindows,
   emptyMilestones,
-  MilestoneMaterialSchema,
   MilestoneWorkingMaterialSchema,
   milestoneWorkingDraft,
-  MILESTONES_PATH,
   type MilestoneRead,
-  type MilestoneSnapshot,
   type MilestoneMaterial
 } from '../../../shared/workbench/project-milestones'
 import { useManagedProject, type ManagedProject } from './ManagedProjectContext'
 import type { Editing, EditTarget } from './project-material-edit'
 import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material'
 import { shareManagedMaterial } from './share-managed-material'
-import type { Loaded } from './shared-project-data'
-
-function formalSchedule(data: Loaded): MilestoneSnapshot {
-  const raw = data.files[MILESTONES_PATH]
-  const material = raw ? MilestoneMaterialSchema.parse(JSON.parse(raw)) : emptyMilestones()
-  const registeredVersions = data.plans.map(({ version, cycleId, timeWindow }) => ({
-    version,
-    cycleId,
-    timeWindow,
-    started: true
-  }))
-  const problems: string[] = []
-  const versions = (material.versionPlans ?? registeredVersions)
-    .flatMap((row) => {
-      const plan = registeredVersions.find(
-        (item) =>
-          item.version.toLowerCase() === row.version.toLowerCase() || item.cycleId === row.cycleId
-      )
-      if (plan && (plan.version !== row.version || plan.cycleId !== row.cycleId)) {
-        problems.push(`${row.version}：里程碑规划与版本计划身份不一致，请核对材料`)
-        return []
-      }
-      return [{ ...row, started: !!plan }]
-    })
-    .sort(compareMilestoneWindows)
-  return {
-    head: data.revision,
-    revision: data.revision,
-    material,
-    versions,
-    registeredVersions: [...registeredVersions, ...versions.filter((row) => !row.started)],
-    problems
-  }
-}
 
 function materialSource(
   project: ManagedProject,
@@ -60,31 +22,36 @@ function materialSource(
 ) {
   const { data, current: manifest, owner } = project
   const target: EditTarget = { data, workflow: 'milestones', title: '项目里程碑' }
-  const formal = formalSchedule(data)
-  const read: MilestoneRead = { formal, project: null, review: { pr: null, remoteAvailable: null } }
+  const review = { pr: null, remoteAvailable: null }
   const writable = !!owner && !!manifest
   let edit: Editing | undefined
   async function preview() {
-    if (!owner || !manifest) {
-      return
+    const snapshot =
+      owner &&
+      (await window.api.teamCollaboration.projectMaterial({
+        anchorId: owner.id,
+        action: 'peek',
+        workflow: 'milestones'
+      }))
+    if (data.revision !== 'empty' && snapshot?.head !== data.revision) {
+      throw new Error('里程碑资料已变化，请刷新总览。')
     }
-    const api = window.api.teamCollaboration
-    if (
-      data.revision === 'empty' &&
-      !(await api.projectMaterial({ action: 'peek', anchorId: owner.id }))
-    ) {
-      return
+    const formal = snapshot?.milestoneSchedule ?? {
+      head: data.revision,
+      revision: data.revision,
+      material: emptyMilestones(),
+      versions: [],
+      problems: []
     }
-    const snapshot = await api.projectMaterial({
-      anchorId: owner.id,
-      action: 'read',
-      workflow: 'milestones'
-    })
-    if (!snapshot?.draft || (data.revision !== 'empty' && snapshot.head !== data.revision)) {
-      return
+    const read: MilestoneRead = { formal, project: null, review }
+    if (!snapshot?.draft) {
+      return { read }
     }
     const material = MilestoneWorkingMaterialSchema.parse(JSON.parse(snapshot.draft.raw))
-    return milestoneWorkingDraft({ material, revision: snapshot.draft.revision }, formal)
+    return {
+      read,
+      draft: milestoneWorkingDraft({ material, revision: snapshot.draft.revision }, formal)
+    }
   }
   async function prepare(): Promise<MilestoneRead | null> {
     if (!owner || !manifest || !writable) {
@@ -95,15 +62,17 @@ function materialSource(
       return null
     }
     const worktreeId = prepared.snapshot.projectWorktreeId
-    if (!worktreeId || prepared.content.kind !== 'milestones') {
+    const committed = prepared.snapshot.milestoneSchedule
+    if (!worktreeId || !committed || prepared.content.kind !== 'milestones') {
       throw new Error('里程碑工作区暂不可用。')
     }
     edit = prepared
     return {
-      ...read,
+      review,
+      formal: committed,
       project: {
         worktreeId,
-        committed: formal,
+        committed,
         pendingReview: false,
         incorporated: false,
         reviewed: false,
@@ -142,7 +111,7 @@ function materialSource(
       project.refresh()
     }
   }
-  return { key, read, prepare, write, writable, preview, share }
+  return { key, prepare, write, writable, preview, share }
 }
 
 export type ManagedMilestones = ReturnType<typeof materialSource>

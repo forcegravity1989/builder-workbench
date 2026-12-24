@@ -1,3 +1,4 @@
+import type { MilestoneSnapshot } from './project-milestones'
 import type { Repo } from '../repository/repo-types'
 import type { VersionWorkspacePrepareResult } from './version-workspace-prepare'
 
@@ -34,6 +35,7 @@ export type ProjectMaterialSnapshot = {
   draft?: { path: string; raw: string; revision: string }
   prepared?: VersionWorkspacePrepareResult
   projectWorktreeId?: string
+  milestoneSchedule?: MilestoneSnapshot
   conflicts?: { paths: string[]; revision: string }
   warning?: string
 }

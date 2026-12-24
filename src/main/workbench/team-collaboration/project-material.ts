@@ -1,3 +1,5 @@
+import { readMilestoneSnapshot, readMilestoneWorktrees } from '../milestone-snapshot'
+import { validateMilestoneSubmission } from '../milestone-submit-validation'
 import type { PublishedProject } from '../../../shared/workbench/team-project'
 import { sharedProjectId, projectPrefix } from '../../../shared/workbench/team-project'
 import { withMaterialQueue, syncPublishedProject } from './project-material-sync'
@@ -22,6 +24,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import { versionMaterialExecutor } from '../version-material-runtime'
 import {
   MILESTONES_PATH,
+  milestoneWorkingDraft,
   MilestoneWorkingMaterialSchema
 } from '../../../shared/workbench/project-milestones'
 import { nativeVersionWorkspacePrepare } from '../version-workspace-prepare'
@@ -154,8 +157,23 @@ export async function projectMaterialRequest(
         check
       )
     }
-    if (action === 'peek' || action === 'ensure' || request.revision) {
+    if (
+      (action === 'peek' && request.workflow !== 'milestones') ||
+      action === 'ensure' ||
+      request.revision
+    ) {
       return snapshot
+    }
+    const schedule = async (draft?: string) => {
+      const { started } = await readMilestoneWorktrees(runtime, repo.id)
+      const working = draft
+        ? MilestoneWorkingMaterialSchema.parse(JSON.parse(draft)).versionPlans
+        : undefined
+      const formal = await readMilestoneSnapshot(repo.path, snapshot.head, {}, started, {
+        files: snapshot.files,
+        working
+      })
+      return { formal, started }
     }
     if (action === 'save' || action === 'archive') {
       if (snapshot.head !== request.expectedHead) {
@@ -196,6 +214,16 @@ export async function projectMaterialRequest(
         throw new Error('尚无可归档的资料。')
       }
       validateMaterial(path, raw)
+      if (request.workflow === 'milestones') {
+        const { formal, started } = await schedule(draft?.raw)
+        const next = milestoneWorkingDraft(
+          { revision: null, material: JSON.parse(raw) },
+          formal.snapshot
+        )
+        if (validateMilestoneSubmission(formal, formal, next, started, []).size) {
+          throw new Error('版本身份已变化，请重新核对里程碑后提交。')
+        }
+      }
       const updates = { [path]: raw }
       if (
         path === PROJECT_METRICS_PATH &&
@@ -286,6 +314,9 @@ export async function projectMaterialRequest(
     }
     if (request.workflow) {
       result.draft = await readDraft(runtime, repo, request)
+    }
+    if ((action === 'prepare' || action === 'peek') && request.workflow === 'milestones') {
+      result.milestoneSchedule = (await schedule(result.draft?.raw)).formal.snapshot
     }
     check()
     return result

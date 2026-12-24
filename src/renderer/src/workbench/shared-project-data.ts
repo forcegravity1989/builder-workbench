@@ -1,3 +1,4 @@
+import { assertFixedPlan } from './version-acceptance/acceptance-model'
 import type { ProjectManifest, PublishedProject } from '../../../shared/workbench/team-project'
 import type { ProjectMaterialSnapshot } from '../../../shared/workbench/project-material'
 import { PROJECT_TOML_REL, parseProjectToml } from '../../../shared/workbench/project-charter'
@@ -62,7 +63,7 @@ export async function acceptanceView(data: Loaded, version: string): Promise<Vie
     JSON.parse(data.files[`.bw/planning/${version}/acceptance.json`])
   )
   const ref = document.planRef
-  if (ref.kind !== 'committed' || document.version !== version) {
+  if (ref.kind !== 'committed' || document.version !== version || ref.version !== version) {
     throw new Error('缺少正式计划引用。')
   }
   const pinned = data.project.id.startsWith('local:')
@@ -85,10 +86,7 @@ export async function acceptanceView(data: Loaded, version: string): Promise<Vie
     throw new Error('无法读取验收时的计划。')
   }
   const revision = await projectFileRevision(raw)
-  const plan = PlanningMaterialSchema.parse(JSON.parse(raw))
-  if (revision !== ref.revision || plan.cycleId !== ref.cycleId || plan.version !== version) {
-    throw new Error('验收与原计划不一致。')
-  }
+  const plan = assertFixedPlan(ref, { document: JSON.parse(raw), revision })
   return {
     kind: 'acceptance',
     document,

@@ -22,7 +22,6 @@ import { useProjectSettings } from './use-project-settings'
 import { useManagedProject } from './ManagedProjectContext'
 import { ensureTeamProject, localRegistration } from './team-project-sharing'
 import { shareTip } from './share-managed-material'
-import { useManagedCharter } from './use-managed-charter'
 import { CHARTER_LABELS } from './project-charter'
 import { EDITABLE_CHARTER_FIELDS } from '../../../shared/workbench/project-charter-edit'
 import { invalidateWallRepo } from './wall-refresh'
@@ -52,14 +51,17 @@ export function ProjectSettingsRail({
   discardRef: RefObject<(() => void) | null>
 }) {
   const managed = useManagedProject()
-  const charter = useManagedCharter(managed?.owner?.id === repo.id ? managed : null)
-  const repository = useProjectSettings(repo, (charterUpdated) => {
-    if (charterUpdated) {
-      invalidateWallRepo(repo)
-    }
-    onChanged?.(charterUpdated)
-  })
-  const model = charter ?? repository
+  const model = useProjectSettings(
+    repo,
+    (charterUpdated) => {
+      if (charterUpdated) {
+        invalidateWallRepo(repo)
+      }
+      onChanged?.(charterUpdated)
+    },
+    managed?.owner?.id === repo.id ? managed : null
+  )
+  const charter = model.persist
   const dirty = model.dirty
   const [editing, setEditing] = useState(startEditing)
   const [savingType, setSavingType] = useState(false)
@@ -97,7 +99,7 @@ export function ProjectSettingsRail({
     void teamRevision
     return readCachedOwnerContacts()
   }, [teamRevision])
-  const blocked = model.loading || !model.canEdit || (!charter && Boolean(repository.merged))
+  const blocked = model.loading || !model.canEdit || (!charter && Boolean(model.merged))
   const showEditor = editing && !blocked
   const changeType = async (value: string) => {
     if (!ownRows.length || savingType || (value !== 'personal' && value !== 'team')) {
@@ -190,7 +192,7 @@ export function ProjectSettingsRail({
               />
             </header>
             <div className="wb-config-body">
-              {charter?.error && <p role="alert">{charter.error}</p>}
+              {charter && model.error && <p role="alert">{model.error}</p>}
               {model.loading && !model.form ? (
                 <p role="status">正在读取项目信息…</p>
               ) : (
@@ -217,109 +219,97 @@ export function ProjectSettingsRail({
           </section>
         )}
       </div>
-      {charter
-        ? (dirty || (showEditor && charter.hasSaved)) && (
-            <footer className="wb-config-footer flex-wrap">
+      {(dirty || (charter ? showEditor && model.hasSaved : model.pending || model.merged)) && (
+        <footer className="wb-config-footer flex-wrap">
+          {dirty && !model.merged && (
+            <button
+              type="button"
+              className="wb-btn wb-btn-ghost"
+              disabled={model.busy}
+              onClick={model.discard}
+            >
+              撤销修改
+            </button>
+          )}
+          {charter ? (
+            <>
               {dirty && (
-                <>
-                  <button
-                    type="button"
-                    className="wb-btn wb-btn-ghost"
-                    disabled={charter.busy}
-                    onClick={charter.discard}
-                  >
-                    撤销修改
-                  </button>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="wb-btn wb-btn-ghost"
-                        disabled={charter.busy || !charter.form.value.name.trim()}
-                        onClick={() => void charter.save()}
-                      >
-                        本地保存
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>仅在本机更新项目名片，团队看不到本次修改。</TooltipContent>
-                  </Tooltip>
-                </>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="wb-btn wb-btn-ghost"
+                      disabled={model.busy || !model.form?.value.name.trim()}
+                      onClick={() => void charter(false)}
+                    >
+                      本地保存
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>仅在本机更新项目名片，团队看不到本次修改。</TooltipContent>
+                </Tooltip>
               )}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     className="wb-btn wb-btn-primary"
-                    disabled={charter.busy || !charter.form.value.name.trim()}
-                    onClick={() => void charter.share()}
+                    disabled={model.busy || !model.form?.value.name.trim()}
+                    onClick={() => void charter(true)}
                   >
                     提交到通用区
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>{shareTip('charter')}</TooltipContent>
               </Tooltip>
-            </footer>
-          )
-        : (repository.dirty || repository.pending || repository.merged) && (
-            <footer className="wb-config-footer flex-wrap">
-              {repository.merged ? (
-                <button
-                  type="button"
-                  className="wb-btn wb-btn-primary"
-                  disabled={repository.busy}
-                  onClick={() => void repository.update()}
-                >
-                  {repository.busy ? '更新中…' : '更新项目信息'}
-                </button>
-              ) : repository.dirty ? (
-                <>
-                  <button
-                    type="button"
-                    className="wb-btn wb-btn-ghost"
-                    disabled={repository.busy}
-                    onClick={repository.discard}
-                  >
-                    撤销修改
-                  </button>
-                  <ProjectSettingsReview
-                    scope={
-                      getRepoExecutionHostId(repo) === 'local'
-                        ? { repoId: repo.id, hostId: 'local' }
-                        : undefined
-                    }
-                    value={repository.form?.value ?? null}
-                    changes={repository.changes}
-                    localOnly={repository.localOnly}
-                    busy={repository.busy}
-                    disabled={
-                      repository.busy ||
-                      repository.loading ||
-                      !repository.status ||
-                      !repository.canEdit ||
-                      !repository.dirty ||
-                      !repository.form?.value.name.trim()
-                    }
-                    onConfirm={(confirmation) => {
-                      void repository.submit(confirmation).then((ok) => {
-                        if (ok) {
-                          setEditing(false)
-                        }
-                      })
-                    }}
-                  />
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="wb-btn wb-btn-primary"
-                  disabled={!repository.status?.pr?.url}
-                  onClick={() => void window.api.shell.openUrl(repository.status!.pr!.url!)}
-                >
-                  查看评审
-                </button>
-              )}
-            </footer>
+            </>
+          ) : model.merged ? (
+            <button
+              type="button"
+              className="wb-btn wb-btn-primary"
+              disabled={model.busy}
+              onClick={() => void model.update()}
+            >
+              {model.busy ? '更新中…' : '更新项目信息'}
+            </button>
+          ) : model.dirty ? (
+            <ProjectSettingsReview
+              scope={
+                getRepoExecutionHostId(repo) === 'local'
+                  ? { repoId: repo.id, hostId: 'local' }
+                  : undefined
+              }
+              value={model.form?.value ?? null}
+              changes={model.changes}
+              localOnly={model.localOnly}
+              busy={model.busy}
+              disabled={
+                model.busy ||
+                model.loading ||
+                !model.status ||
+                !model.canEdit ||
+                !model.dirty ||
+                !model.form?.value.name.trim()
+              }
+              onConfirm={(confirmation) => {
+                void model.submit(confirmation).then((ok) => {
+                  if (ok) {
+                    setEditing(false)
+                  }
+                })
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              className="wb-btn wb-btn-primary"
+              disabled={!model.status?.pr?.url}
+              onClick={() => void window.api.shell.openUrl(model.status!.pr!.url!)}
+            >
+              查看评审
+            </button>
           )}
+        </footer>
+      )}
     </aside>
   )
 }

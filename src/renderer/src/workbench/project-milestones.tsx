@@ -19,7 +19,7 @@ import {
 import type { MilestoneScope } from './milestone-port'
 import { openVersionOverview } from './project-page-state'
 import { useMilestonePlanning } from './use-milestone-planning'
-import { managedMilestoneActions, openManagedMilestoneVersion } from './managed-milestone-actions'
+import { openManagedMilestoneVersion } from './managed-milestone-actions'
 import type { ManagedMilestones } from './managed-milestones'
 import { useManagedProject } from './ManagedProjectContext'
 import { useVersionCatalogForRepo } from './use-version-catalog'
@@ -52,9 +52,7 @@ export function ProjectMilestones({
   refreshToken: number
 }) {
   const context = useManagedProject()
-  const native = useMilestonePlanning(scope, refreshToken, source)
-  const actions = source && context && managedMilestoneActions(source)
-  const model = { ...native, ...actions }
+  const model = useMilestonePlanning(scope, refreshToken, source)
   const catalog = useVersionCatalogForRepo(
     scope?.repoId ?? null,
     scope?.runtimeOwnerEnvironmentId

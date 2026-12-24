@@ -1,5 +1,4 @@
 import { notifyWorkbenchError } from './error-feedback'
-import { useState } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { toast } from 'sonner'
 import { parseProjectToml } from '../../../shared/workbench/project-charter'
@@ -7,41 +6,33 @@ import {
   EDITABLE_CHARTER_FIELDS,
   editProjectToml
 } from '../../../shared/workbench/project-charter-edit'
-import { EMPTY_CHARTER, type ProjectCharter } from './project-charter'
+import type { ProjectCharter } from './project-charter'
 import type { ManagedProject } from './ManagedProjectContext'
 import type { EditTarget } from './project-material-edit'
 import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material'
 import { shareManagedMaterial } from './share-managed-material'
 
-export function useManagedCharter(project: ManagedProject | null) {
+export function useManagedCharter(
+  project: ManagedProject | null,
+  form: { baseline: ProjectCharter; value: ProjectCharter } | null,
+  busy: boolean,
+  setBusy: (value: boolean) => void,
+  setError: (error: string | null) => void,
+  onSaved: (value: ProjectCharter) => void
+) {
   const confirm = useConfirmationDialog()
-  const [draft, setDraft] = useState<{ baseline: ProjectCharter; value: ProjectCharter }>()
-  const [optimistic, setOptimistic] = useState<{
-    source: ManagedProject['data']
-    value: ProjectCharter
-  }>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
   const anchorId = project?.owner?.id
   const manifest = project?.current
-  if (!project || !anchorId || !manifest) {
+  if (!project || !anchorId || !manifest || !form) {
     return null
   }
   const { data } = project
-  const current =
-    optimistic?.source === data
-      ? optimistic.value
-      : (data.charter ?? { ...EMPTY_CHARTER, name: data.project.name })
-  const form = draft ?? { baseline: current, value: current }
-  const dirty = EDITABLE_CHARTER_FIELDS.some(
-    (field) => (form.value[field] ?? '').trim() !== (form.baseline[field] ?? '').trim()
-  )
-  const persist = async (share: boolean) => {
+  return async (share: boolean) => {
     if (busy) {
       return
     }
     setBusy(true)
-    setError(undefined)
+    setError(null)
     let savedLocally = false
     try {
       const target: EditTarget = { data, workflow: 'charter', title: '项目信息' }
@@ -77,8 +68,7 @@ export function useManagedCharter(project: ManagedProject | null) {
       })
       savedLocally = true
       const value = parseProjectToml(content)
-      setOptimistic({ source: data, value })
-      setDraft(undefined)
+      onSaved(value)
       project.refresh()
       if (share) {
         await shareManagedMaterial(anchorId, manifest, saved.snapshot.head, edit.path)
@@ -96,35 +86,5 @@ export function useManagedCharter(project: ManagedProject | null) {
     } finally {
       setBusy(false)
     }
-  }
-  return {
-    form,
-    loading: false,
-    canEdit: true,
-    busy,
-    dirty,
-    error,
-    hasSaved: Boolean(data.charter || optimistic?.source === data),
-    edit: (field: (typeof EDITABLE_CHARTER_FIELDS)[number], value: string) => {
-      setError(undefined)
-      setDraft((current) => {
-        const previous = current ?? form
-        const next = { ...previous.value, [field]: value }
-        if (
-          EDITABLE_CHARTER_FIELDS.every(
-            (key) => (next[key] ?? '') === (previous.baseline[key] ?? '')
-          )
-        ) {
-          return undefined
-        }
-        return { ...previous, value: next }
-      })
-    },
-    discard: () => {
-      setDraft(undefined)
-      setError(undefined)
-    },
-    share: () => persist(true),
-    save: () => persist(false)
   }
 }

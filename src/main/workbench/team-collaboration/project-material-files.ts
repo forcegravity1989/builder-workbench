@@ -1,7 +1,6 @@
 import { MetricSnapshotFileSchema } from '../../../shared/workbench/metrics-snapshot'
-import { lstat, readFile, realpath } from 'node:fs/promises'
-import { join } from 'node:path'
-import { lock } from 'proper-lockfile'
+import { lstat, readFile } from 'node:fs/promises'
+import { withMaterialDocumentLock } from '../version-document-store'
 import { getWorktreeExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
@@ -27,16 +26,15 @@ import {
   PlanningMaterialSchema
 } from '../../../shared/workbench/version-material'
 import { versionFlowBranch } from '../../../shared/workbench/version-workspace-prepare'
-import { resolveGitCommonDir } from '../../git/source-control/resolve-git-common-dir'
-import { resolveGitDir } from '../../git/source-control/resolve-git-dir'
+import { assertTreeGitIdentity } from '../version-material-workspace'
 import {
   durableWriteTempPath,
   writeFileDurableIfCurrent
 } from '../../filesystem/durable-file-write'
 import {
   isMissingFile,
-  resolveMilestoneDocumentPath,
-  resolveMetricSnapshotDirectory,
+  isProjectDocumentPath,
+  resolveProjectDocumentPath,
   resolveVersionDocumentPath
 } from '../version-document-path'
 import { historySnapshotRevision, planningMaterialGitPath } from '../version-history-snapshot'
@@ -47,13 +45,7 @@ export const materialLimit = 2 * 1024 * 1024
 const versionFile = /^\.bw\/planning\/([^/]+)\/(data|acceptance)\.json$/
 
 export function isMaterialPath(path: string) {
-  return (
-    path === PROJECT_SNAPSHOT_PATH ||
-    path === PROJECT_METRICS_PATH ||
-    path === PROJECT_TOML_REL ||
-    path === MILESTONES_PATH ||
-    versionFile.test(path)
-  )
+  return isProjectDocumentPath(path) || versionFile.test(path)
 }
 
 export function validateMaterial(path: string, raw: string, draft = false) {
@@ -154,48 +146,27 @@ export async function draftWorkspace(
   if (matches.length !== 1 || tree.isArchived || tree.runtimeOwnerEnvironmentId) {
     throw new Error('固定工作区已归档或登记不唯一，请核对。')
   }
-  const root = await realpath(tree.path)
-  const metadata = await resolveGitDir(root)
-  const [common, primary, ref] = await Promise.all([
-    resolveGitCommonDir(metadata).then(realpath),
-    resolveGitDir(repo.path).then(resolveGitCommonDir).then(realpath),
-    readFile(join(metadata, 'HEAD'), 'utf8')
-  ])
-  if (common !== primary || ref.trim() !== `ref: refs/heads/${branch}`) {
-    throw new Error('工作区分支与项目资料不一致。')
-  }
+  const root = await assertTreeGitIdentity({ repoPath: repo.path, worktreePath: tree.path }, branch)
   return { root, tree }
 }
 
-async function fileInWorkspace(root: string, request: ProjectMaterialRequest, create: boolean) {
+function fileInWorkspace(
+  root: string,
+  request: ProjectMaterialRequest,
+  path: string,
+  create: boolean
+) {
   const { workflow, version } = request
   if ((workflow === 'plan' || workflow === 'acceptance') && version) {
     return resolveVersionDocumentPath(root, workflow, version, create)
   }
-  if (workflow === 'snapshot') {
-    await resolveMetricSnapshotDirectory(root, create)
-  }
-  const milestone = await resolveMilestoneDocumentPath(root, create)
-  if (workflow === 'milestones') {
-    return milestone
-  }
-  const file = join(root, selectedFile(request).path)
-  const lease = await lstat(`${file}.lock`).catch((error: unknown) => {
-    if (isMissingFile(error)) {
-      return null
-    }
-    throw error
-  })
-  if (lease && (!lease.isDirectory() || lease.isSymbolicLink())) {
-    throw new Error('项目资料锁路径无效。')
-  }
-  return file
+  return resolveProjectDocumentPath(root, path, create)
 }
 
 export async function readFileDraft(root: string, request: ProjectMaterialRequest) {
   const { path } = selectedFile(request)
   try {
-    const file = await fileInWorkspace(root, request, false)
+    const file = await fileInWorkspace(root, request, path, false)
     const stat = await lstat(file)
     if (!stat.isFile() || stat.isSymbolicLink() || stat.size > materialLimit) {
       throw new Error('工作稿类型或大小异常。')
@@ -236,48 +207,41 @@ export async function saveDraft(
     throw new Error('请先准备对应的资料工作区。')
   }
   const { root, tree } = workspace
-  const file = await fileInWorkspace(root, request, true)
-  let compromised = false
-  const release = await lock(file, {
-    realpath: false,
-    onCompromised: () => {
-      compromised = true
-    }
-  })
   const changed = () => new Error('资料工作区或草稿已变化，请刷新后重试。')
-  try {
-    const current = await readFileDraft(root, request)
-    if ((current?.revision ?? null) !== request.expectedRevision) {
-      throw changed()
-    }
-    if (current?.raw === raw) {
-      await check()
-      return current
-    }
-    const written = await writeFileDurableIfCurrent(
-      durableWriteTempPath(file),
-      file,
-      raw,
-      async () => {
-        const active = await draftWorkspace(runtime, repo, request)
-        if (
-          active?.root !== root ||
-          active.tree.id !== tree.id ||
-          active.tree.instanceId !== tree.instanceId
-        ) {
-          return false
-        }
-        await check()
-        const latest = await readFileDraft(root, request)
-        return !compromised && (latest?.revision ?? null) === request.expectedRevision
+  return withMaterialDocumentLock(
+    await fileInWorkspace(root, request, path, true),
+    async (file, isCurrent) => {
+      const current = await readFileDraft(root, request)
+      if ((current?.revision ?? null) !== request.expectedRevision) {
+        throw changed()
       }
-    )
-    const saved = await readFileDraft(root, request)
-    if (!written || saved?.raw !== raw) {
-      throw changed()
+      if (current?.raw === raw) {
+        await check()
+        return current
+      }
+      const written = await writeFileDurableIfCurrent(
+        durableWriteTempPath(file),
+        file,
+        raw,
+        async () => {
+          const active = await draftWorkspace(runtime, repo, request)
+          if (
+            active?.root !== root ||
+            active.tree.id !== tree.id ||
+            active.tree.instanceId !== tree.instanceId
+          ) {
+            return false
+          }
+          await check()
+          const latest = await readFileDraft(root, request)
+          return isCurrent() && (latest?.revision ?? null) === request.expectedRevision
+        }
+      )
+      const saved = await readFileDraft(root, request)
+      if (!written || saved?.raw !== raw) {
+        throw changed()
+      }
+      return saved
     }
-    return saved
-  } finally {
-    await release()
-  }
+  )
 }

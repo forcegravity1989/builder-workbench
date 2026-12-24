@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useManagedProject } from '../ManagedProjectContext'
-import type { ManagedTaskPort } from '../managed-task-port'
+import { emptyProjectIssues, type ProjectIssueList } from '../shared-project-issues'
 import type { CycleTaskReference } from './ports'
 import { useAppStore } from '@/store'
 import { useSnapshotCache } from '../snapshot-cache'
 import type { TaskReadHome } from '../task-reference-repo'
 import {
   emptyMembershipRead,
+  issueGoal,
   membershipEntry,
   membershipRepo,
   refreshVersionIssues,
@@ -29,107 +30,53 @@ export function useVersionMembership(
 ) {
   const managed = useManagedProject()
   const repo = useAppStore((state) => (managed ? null : membershipRepo(state.repos, scope)))
-  const projectMembership = useProjectMembership(
-    scope && plan ? managed?.taskPort : undefined,
-    plan?.version,
-    plan?.cycleId,
-    plan?.goals
-  )
   const version = plan?.version
+  const cycleId = plan?.cycleId
+  const source = scope && version ? managed?.taskPort?.source : undefined
+  const project = useSnapshotCache<ProjectIssueList | undefined>(
+    source?.entry ?? emptyProjectIssues
+  )
   const entry = repo && version ? membershipEntry(repo, version) : noMembership
   const { issues, error, busy } = useSnapshotCache(entry)
-  useEffect(() => {
-    if (repo && version) {
-      void refreshVersionIssues(repo, version)
-    }
-  }, [repo, version, entry])
-  const refresh = useCallback(
-    () => (repo && version ? refreshVersionIssues(repo, version, true) : Promise.resolve()),
-    [repo, version]
+  const mismatch = source && source.version !== version
+  const load = useCallback(
+    (force: boolean) => {
+      if (source && !mismatch) {
+        return source.refresh(force, cycleId)
+      }
+      return repo && version ? refreshVersionIssues(repo, version, force) : Promise.resolve()
+    },
+    [repo, version, source, mismatch, cycleId]
   )
+  useEffect(() => {
+    void load(false)
+  }, [load])
+  const refresh = useCallback(() => load(true), [load])
   const goals = plan?.goals
-  const references = useMemo(
-    () => (issues && version && goals ? versionIssueReferences(issues, version, goals) : null),
-    [issues, version, goals]
-  )
-  return managed
-    ? projectMembership
-    : {
-        references,
-        error: error ?? (scope && version && !repo ? '未找到本版所属仓库' : null),
-        busy,
-        refresh
-      }
-}
-
-function useProjectMembership(
-  port: ManagedTaskPort | undefined,
-  version: string | undefined,
-  cycleId: string | undefined,
-  goals: readonly { goalId: string }[] | undefined
-) {
-  const key = JSON.stringify(goals?.map((goal) => goal.goalId) ?? [])
-  const request = useMemo(
-    () =>
-      port && version
-        ? {
-            port,
-            version,
-            cycleId,
-            goals: parseGoalIds(key)
-          }
-        : null,
-    [port, version, cycleId, key]
-  )
-  const [result, setResult] = useState<{
-    request: typeof request
-    references: CycleTaskReference[] | null
-    error: string | null
-    busy: boolean
-  }>()
-  const generation = useRef(0)
-  const refresh = useCallback(async () => {
-    if (!request) {
-      return
+  const references = useMemo<CycleTaskReference[] | null>(() => {
+    if (!version || !goals || mismatch) {
+      return null
     }
-    const token = ++generation.current
-    setResult({ request, references: null, error: null, busy: true })
-    try {
-      const references = await request.port.membership(
-        request.version,
-        request.cycleId,
-        request.goals
-      )
-      if (token === generation.current) {
-        setResult({ request, references, error: null, busy: false })
-      }
-    } catch (reason) {
-      if (token === generation.current) {
-        setResult({
-          request,
-          references: null,
-          error: reason instanceof Error ? reason.message : '无法读取项目任务。',
-          busy: false
-        })
-      }
+    if (!project) {
+      return issues ? versionIssueReferences(issues, version, goals) : null
     }
-  }, [request])
-  useEffect(() => {
-    void refresh()
-    return () => {
-      generation.current++
+    if (project.failures.length) {
+      return null
     }
-  }, [refresh])
-  const state = request && result?.request === request ? result : null
+    const goalIds = new Set(goals.map((goal) => goal.goalId))
+    return project.issues.map(({ title, reference: { provider, repository, number }, labels }) => {
+      const goalId = issueGoal(title, version, goalIds, provider === 'github' ? labels : undefined)
+      return { provider, repository, number, ...(goalId ? { goalId } : {}) }
+    })
+  }, [issues, project, mismatch, version, goals])
   return {
-    references: state?.references ?? null,
-    error: state?.error ?? null,
-    busy: state?.busy ?? !!request,
+    references,
+    error: mismatch
+      ? '工作稿版本与当前工作区不一致，请重新核对。'
+      : project?.failures.join('、') ||
+        error ||
+        (scope && version && !repo && !managed ? '未找到本版所属仓库' : null),
+    busy: source ? !mismatch && !project : busy,
     refresh
   }
-}
-
-function parseGoalIds(key: string) {
-  const ids: string[] = JSON.parse(key)
-  return ids.map((goalId) => ({ goalId }))
 }

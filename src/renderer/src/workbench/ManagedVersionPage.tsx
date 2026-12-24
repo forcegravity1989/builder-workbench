@@ -1,3 +1,4 @@
+import { managedDisplayName } from './shared-project-versions'
 import { useManagedMaterialUpdate } from './managed-material-feedback'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -142,7 +143,7 @@ function ManagedVersion({
   return (
     <VersionOverviewContent
       version={version}
-      projectName={data.project.name}
+      projectName={managedDisplayName(data)}
       materials={materials}
       workflow={(kind) => edit(kind, version)}
       tasks={(goal) => navigate('tasks', goal?.goalId)}

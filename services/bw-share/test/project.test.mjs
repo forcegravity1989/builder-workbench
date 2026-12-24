@@ -177,7 +177,10 @@ test('project publication uses device authentication across devices, preserving 
     (await send(charter, { [definitions]: config, '.bw/scripts/collect.py': 'pass' })).status,
     400
   )
-  const metrics = await advance(charter, { [definitions]: config, [snapshot]: readings })
+  const northStar = config.replace('[[lagging]]', '[north_star]')
+  const firstMetric = await advance(charter, { [definitions]: northStar })
+  assert.equal((await fetchRevision(firstMetric)).files[definitions], northStar)
+  const metrics = await advance(firstMetric, { [definitions]: config, [snapshot]: readings })
   assert.equal((await fetchRevision(metrics)).files[snapshot], readings)
   const changed = await advance(metrics, {
     '.bw/milestones.json': JSON.stringify({ schema_version: 4, milestones: [], features: [] })

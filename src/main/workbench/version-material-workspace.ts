@@ -52,6 +52,28 @@ import { readWorkspaceScheduledVersion } from './milestone-version-source'
 /** Runs on the filesystem owner; paths come from the authenticated native inventory adapter. */
 export type VersionMaterialWorkspace = { repoPath: string; worktreePath: string }
 
+export async function assertTreeGitIdentity(
+  target: VersionMaterialWorkspace,
+  expectedBranch: string,
+  reauthorize?: () => Promise<void>
+): Promise<string> {
+  await reauthorize?.()
+  const root = await realpath(resolveWorktreeHostPath(target.worktreePath) ?? target.worktreePath)
+  const gitDir = await resolveGitDir(root)
+  const [repoCommon, treeCommon, head] = await Promise.all([
+    resolveGitDir(target.repoPath).then(resolveGitCommonDir).then(realpath),
+    resolveGitCommonDir(gitDir).then(realpath),
+    readFile(join(gitDir, 'HEAD'), 'utf8')
+  ])
+  if (repoCommon !== treeCommon) {
+    throw new WorkspaceScopeError('invalid-scope', '工作树不属于所选 Git 项目')
+  }
+  if (head.trim() !== `ref: ${branchFullRef(expectedBranch)}`) {
+    throw new WorkspaceScopeError('wrong-branch', `请使用 ${expectedBranch} 工作树`)
+  }
+  return root
+}
+
 export function createVersionMaterialWorkspace(
   target: VersionMaterialWorkspace,
   reauthorize?: () => Promise<void>,
@@ -78,27 +100,8 @@ export function createVersionMaterialWorkspace(
       )
     }
   }
-  // Git 身份围栏单实现（最终检视 M-1）：读写授权与创建期核对共用，防安全围栏漂移。
-  async function assertTreeGitIdentity(expectedBranch: string): Promise<string> {
-    await reauthorize?.()
-    const root = await realpath(resolveWorktreeHostPath(target.worktreePath) ?? target.worktreePath)
-    const gitDir = await resolveGitDir(root)
-    const [repoCommon, treeCommon, head] = await Promise.all([
-      resolveGitDir(target.repoPath).then(resolveGitCommonDir).then(realpath),
-      resolveGitCommonDir(gitDir).then(realpath),
-      readFile(join(gitDir, 'HEAD'), 'utf8')
-    ])
-    if (repoCommon !== treeCommon) {
-      throw new WorkspaceScopeError('invalid-scope', '工作树不属于所选 Git 项目')
-    }
-    if (head.trim() !== `ref: ${branchFullRef(expectedBranch)}`) {
-      throw new WorkspaceScopeError('wrong-branch', `请使用 ${expectedBranch} 工作树`)
-    }
-    return root
-  }
-
   async function authorize(scope: VersionMaterialScope): Promise<string> {
-    return assertTreeGitIdentity(expectedBranchFor(scope))
+    return assertTreeGitIdentity(target, expectedBranchFor(scope), reauthorize)
   }
 
   async function storeFor(scope: VersionMaterialScope) {
@@ -146,13 +149,13 @@ export function createVersionMaterialWorkspace(
       if (request.expectedBranch !== expectedBranch) {
         throw new WorkspaceScopeError('wrong-branch', '初始化分支与工作树绑定不一致')
       }
-      const root = await assertTreeGitIdentity(expectedBranch)
+      const root = await assertTreeGitIdentity(target, expectedBranch, reauthorize)
       const store = createVersionDocumentStore<PlanningMaterial>({
         trustedWorkspacePath: root,
         workflow: 'plan',
         decode: (value) => PlanningMaterialSchema.parse(value),
         beforeCommit: async () => {
-          if ((await assertTreeGitIdentity(expectedBranch)) !== root) {
+          if ((await assertTreeGitIdentity(target, expectedBranch, reauthorize)) !== root) {
             throw new WorkspaceScopeError('invalid-scope', '工作树位置已改变，请重新打开')
           }
         }

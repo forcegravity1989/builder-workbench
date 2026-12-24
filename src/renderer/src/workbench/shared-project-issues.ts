@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { parseCodeHubRemote } from '../../../shared/codehub'
-import { resolveMemberGoalId } from '../../../shared/workbench/version-membership'
+import { loadMembership, issueGoal } from './version-cycle/version-membership'
+import { createSnapshotCache, useSnapshotCache } from './snapshot-cache'
 import {
   VersionTaskSnapshotSchema,
   type VersionTaskSnapshot
@@ -17,86 +18,101 @@ import {
 
 export type ProjectIssueList = { issues: CycleTaskSnapshot[]; failures: string[] }
 
+const cache = createSnapshotCache<ProjectIssueList | undefined>(() => undefined)
+function issueSource(
+  id: string,
+  version: string,
+  sources: string | undefined,
+  association: string | undefined,
+  revision: string | null | undefined
+) {
+  const key = JSON.stringify([id, version, association, revision, sources])
+  const entry = cache(key)
+  const current = () => {
+    const live = sharedProjectVersions(id)
+    if (
+      !live ||
+      live.associationKey !== association ||
+      live.revision !== revision ||
+      projectRepoKey(live, useAppStore.getState().repos) !== sources
+    ) {
+      throw new Error('项目资料或任务来源已变化，请刷新后重试。')
+    }
+    return live
+  }
+  const refresh = (force = false, cycleId?: string) =>
+    loadMembership(
+      entry,
+      force,
+      async () => {
+        current()
+        const result = await queryIssues(id, version, undefined, cycleId)
+        current()
+        return result
+      },
+      () => undefined,
+      (reason) => ({
+        issues: [],
+        failures: [reason instanceof Error ? reason.message : '读取任务失败']
+      })
+    )
+  return { key, version, entry, refresh, current }
+}
+
+export function useProjectIssueSource(id: string, version: string | null | undefined) {
+  const project = useSharedProjectVersions().find((row) => row.id === id)
+  const sources = useAppStore((state) => projectRepoKey(project, state.repos))
+  const association = project?.associationKey
+  const revision = project?.revision
+  return useMemo(
+    () =>
+      version && association ? issueSource(id, version, sources, association, revision) : undefined,
+    [id, version, sources, association, revision]
+  )
+}
 export function useSharedProjectIssues(
   projectId: string,
   version: string | undefined,
   refresh = 0
 ) {
-  const project = useSharedProjectVersions().find((row) => row.id === projectId)
-  const plan = project?.plans.find((row) => row.version === version)
-  const sources = useAppStore((state) => projectRepoKey(project, state.repos))
-  const [read, setRead] = useState<{ key: string; list: ProjectIssueList }>()
-  const key =
-    plan &&
-    JSON.stringify([
-      projectId,
-      project?.associationKey,
-      project?.revision,
-      sources,
-      plan.cycleId,
-      version,
-      refresh
-    ])
+  const source = useProjectIssueSource(projectId, version)
+  const list = useSnapshotCache<ProjectIssueList | undefined>(source?.entry ?? emptyProjectIssues)
   useEffect(() => {
-    if (!key || !version) {
-      return
-    }
-    let active = true
-    void readProjectIssues(projectId, version).then(
-      (list) => {
-        if (active) {
-          setRead({ key, list })
-        }
-      },
-      (cause) => {
-        if (active) {
-          setRead({
-            key,
-            list: {
-              issues: [],
-              failures: [cause instanceof Error ? cause.message : '读取任务失败']
-            }
-          })
-        }
-      }
-    )
-    return () => {
-      active = false
-    }
-  }, [projectId, version, key])
-  return key && read?.key === key ? read.list : undefined
+    void source?.refresh()
+  }, [source, refresh])
+  return list
 }
+export const emptyProjectIssues = { read: () => undefined, subscribe: () => () => {} }
 
-const pending = new Map<string, Promise<ProjectIssueList>>()
-export function readProjectIssues(projectId: string, version: string) {
+export async function readProjectIssues(projectId: string, version: string) {
   const project = sharedProjectVersions(projectId)
-  const key = JSON.stringify([
+  const source = issueSource(
     projectId,
     version,
+    projectRepoKey(project, useAppStore.getState().repos),
     project?.associationKey,
-    project?.revision,
-    projectRepoKey(project, useAppStore.getState().repos)
-  ])
-  const prior = pending.get(key)
-  if (prior) {
-    return prior
+    project?.revision
+  )
+  await source.refresh()
+  source.current()
+  const list = source.entry.read()
+  if (!list) {
+    throw new Error('请刷新项目任务。')
   }
-  const result = queryIssues(projectId, version).finally(() => pending.delete(key))
-  pending.set(key, result)
-  return result
+  return list
 }
 export async function queryIssues(
   projectId: string,
   version: string,
   target?: { repository: string; repoId: string },
-  draft?: { cycleId?: string; goals: readonly { goalId: string }[] }
+  cycleId?: string
 ): Promise<ProjectIssueList> {
   const project = sharedProjectVersions(projectId)
-  const plan = draft ?? project?.plans.find((row) => row.version === version)
-  if (!project || !plan) {
+  const plan = project?.plans.find((row) => row.version === version)
+  if (!project || (!plan && !cycleId)) {
     throw new Error('项目版本不可用，请刷新项目。')
   }
-  const goalIds = new Set(plan.goals.map((item) => item.goalId))
+  const goalIds = new Set(plan?.goals.map((item) => item.goalId))
   const issues: CycleTaskSnapshot[] = []
   const failures: string[] = []
   const state = useAppStore.getState()
@@ -117,7 +133,7 @@ export async function queryIssues(
         tree.runtimeOwnerEnvironmentId ||
         (tree.hostId ?? 'local') !== 'local' ||
         binding?.version !== version ||
-        binding.projectCycleId === plan.cycleId
+        binding.projectCycleId === (cycleId ?? plan?.cycleId)
       ) {
         return []
       }
@@ -128,10 +144,6 @@ export async function queryIssues(
   const remaining = [...new Set(project.repositories)].filter(
     (key) => !target || key === target.repository
   )
-  const current = () => {
-    const latest = sharedProjectVersions(projectId)
-    return latest?.associationKey === project.associationKey && latest.revision === project.revision
-  }
   const repositories = remaining.filter((repository) => {
     if (!conflicts.has(repository)) {
       return true
@@ -150,15 +162,7 @@ export async function queryIssues(
     }
     const provider = parseCodeHubRemote(repository) ? 'codehub' : 'github'
     for (const { number, title, state, url, labels, assignee } of result.issues) {
-      const sourceVersion =
-        provider === 'github'
-          ? labels
-              .find((name) => name.toLowerCase() === `bw:plan:${version}`.toLowerCase())
-              ?.slice('bw:plan:'.length)
-          : undefined
-      const goalId =
-        resolveMemberGoalId(title, version, goalIds) ??
-        (sourceVersion ? resolveMemberGoalId(title, sourceVersion, goalIds) : undefined)
+      const goalId = issueGoal(title, version, goalIds, provider === 'github' ? labels : undefined)
       issues.push({
         reference: { provider, repository, number, ...(goalId ? { goalId } : {}) },
         source: { kind: 'task-source', hostId: 'local', provider, projectId: repository },
@@ -171,9 +175,6 @@ export async function queryIssues(
         readAt: result.readAt
       })
     }
-  }
-  if (!current()) {
-    throw new Error('项目资料已变化，请重新读取。')
   }
   issues.sort(
     (a, b) => a.reference.repository.localeCompare(b.reference.repository) || a.iid - b.iid

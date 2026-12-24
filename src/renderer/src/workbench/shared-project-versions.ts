@@ -32,28 +32,11 @@ export type SharedProjectVersions = {
   preview?: Loaded
 }
 
-// Only preview locators survive a restart. Edits use the separate local Git copy.
-const indexKey = 'bw.project.version-addresses'
 const listeners = new Set<() => void>()
 let snapshot: readonly SharedProjectVersions[] = []
 const deadlines = new Map<string, number>()
 const pending = new Map<string, symbol>()
 const previews = new Map<string, Promise<void>>()
-const renewals = new Map<string, number>()
-
-function locators(): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(indexKey) ?? '[]')
-    return Array.isArray(value)
-      ? value.filter(
-          (id): id is string => typeof id === 'string' && !!sharedProjectId(projectPrefix + id)
-        )
-      : []
-  } catch {
-    return []
-  }
-}
-
 let addressIndex: ReadonlyMap<string, string> | undefined
 
 export function rememberProjectAddress(id: string, anchorId: string) {
@@ -64,6 +47,19 @@ export function rememberProjectAddress(id: string, anchorId: string) {
   addressIndex = projectAddresses()
   forgetSharedProjectVersions(id)
   emit()
+}
+
+export function localRegistration(anchorId: string) {
+  if (anchorId.startsWith('shared:')) {
+    return sharedProjectId(projectPrefix + anchorId.slice(7))
+  }
+  const matches = [...(addressIndex ??= projectAddresses())].filter(
+    ([, anchor]) => anchor === anchorId
+  )
+  if (matches.length > 1) {
+    throw new Error('本机项目有多个历史登记，请先核对团队登记。')
+  }
+  return matches[0]?.[0] ?? null
 }
 
 export function editableProjectId(id: string) {
@@ -177,9 +173,7 @@ function cancel(id: string) {
   pending.delete(id)
   previews.delete(id)
   window.clearTimeout(deadlines.get(id))
-  window.clearTimeout(renewals.get(id))
   deadlines.delete(id)
-  renewals.delete(id)
 }
 export function forgetSharedProjectVersions(id: string) {
   cancel(id)
@@ -189,7 +183,19 @@ export function forgetSharedProjectVersions(id: string) {
   }
 }
 
-export function publishSharedProjectVersions(project: SharedProjectVersions) {
+// Only checked-out materials survive loss of a discovery source.
+export function pruneProjectPreviews(visible: ReadonlySet<string>) {
+  for (const id of new Set([
+    ...previews.keys(),
+    ...snapshot.filter((p) => !p.local).map((p) => p.id)
+  ])) {
+    if (!visible.has(id)) {
+      forgetSharedProjectVersions(id)
+    }
+  }
+}
+
+function publishSharedProjectVersions(project: SharedProjectVersions) {
   const { id, anchorId, local, validUntil } = project
   if (!local && (!Number.isFinite(validUntil) || validUntil <= Date.now())) {
     forgetSharedProjectVersions(id)
@@ -197,30 +203,11 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
   }
   cancel(id)
   if (!local) {
-    const ids = locators()
-    try {
-      localStorage.setItem(`bw.project.subject.${id}`, project.associationKey)
-    } catch {
-      /* Reauthorization will be required from the team wall. */
-    }
-    if (!ids.includes(id)) {
-      try {
-        localStorage.setItem(indexKey, JSON.stringify([...ids, id]))
-      } catch {
-        /* Disabled storage only limits restoration, never the current read. */
-      }
-    }
     const remaining = validUntil - Date.now()
     deadlines.set(
       id,
       window.setTimeout(() => forgetSharedProjectVersions(id), remaining)
     )
-    if (remaining > 15000) {
-      renewals.set(
-        id,
-        window.setTimeout(() => void restoreProjectPreview(id), remaining - 15000)
-      )
-    }
   }
   const previous = snapshot.find((row) => row.id === id)
   snapshot = [...snapshot.filter((row) => row.id !== id), project].sort((a, b) =>
@@ -239,13 +226,12 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
   }
 }
 
-// The wall, version catalog and background renewal share one preview and one timer.
-export function restoreProjectPreview(id: string, explicit = false) {
+export function restoreProjectPreview(id: string) {
   const existing = previews.get(id)
   if (existing) {
     return existing
   }
-  const request = loadPreview(id, explicit).finally(() => {
+  const request = loadPreview(id).finally(() => {
     if (previews.get(id) === request) {
       previews.delete(id)
     }
@@ -254,7 +240,7 @@ export function restoreProjectPreview(id: string, explicit = false) {
   return request
 }
 
-async function loadPreview(id: string, explicit: boolean) {
+async function loadPreview(id: string) {
   const token = Symbol()
   pending.set(id, token)
   try {
@@ -264,10 +250,6 @@ async function loadPreview(id: string, explicit: boolean) {
     }
     const record = await window.api.teamCollaboration.project({ action: 'read', id })
     if (pending.get(id) !== token || record.id !== id) {
-      return
-    }
-    if (!explicit && localStorage.getItem(`bw.project.subject.${id}`) !== record.associationKey) {
-      forgetSharedProjectVersions(id)
       return
     }
     const data = decode(record)
@@ -368,47 +350,6 @@ export function useRestoreSharedProjectVersions() {
       }
     }
   }, [repos, projects, setups, addresses])
-  useEffect(() => {
-    const restoreAll = () => {
-      for (const id of locators()) {
-        if (
-          !(addressIndex ??= projectAddresses()).has(id) &&
-          !sharedProjectVersions(id) &&
-          !pending.has(id)
-        ) {
-          void restoreProjectPreview(id)
-        }
-      }
-    }
-    const clear = () => {
-      for (const id of pending.keys()) {
-        if (!id.startsWith('local:')) {
-          cancel(id)
-        }
-      }
-      for (const item of snapshot) {
-        if (!item.local) {
-          forgetSharedProjectVersions(item.id)
-        }
-      }
-    }
-    const resume = () => {
-      if (document.visibilityState === 'visible') {
-        for (const item of snapshot) {
-          if (!item.local && item.validUntil <= Date.now()) {
-            forgetSharedProjectVersions(item.id)
-          }
-        }
-        restoreAll()
-      }
-    }
-    document.addEventListener('visibilitychange', resume)
-    restoreAll()
-    return () => {
-      document.removeEventListener('visibilitychange', resume)
-      clear()
-    }
-  }, [])
 }
 
 export { projectExecutionRepos }

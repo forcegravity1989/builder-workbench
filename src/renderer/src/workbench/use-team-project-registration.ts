@@ -3,8 +3,12 @@ import { formatTeamCollaborationError } from '../../../shared/team-collaboration
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
-import { useNavigableProjectVersions, useEmptyFolderSources } from './shared-project-versions'
-import { shareNativeProject, changeProjectRegistration } from './team-project-sharing'
+import {
+  useNavigableProjectVersions,
+  useEmptyFolderSources,
+  useProjectAddresses
+} from './shared-project-versions'
+import { prepareRegistration } from './team-project-sharing'
 import { appStoreActions } from '@/store/actions'
 import type { TeamDirectory } from '../../../shared/team-directory'
 import { useAppStore } from '@/store'
@@ -25,6 +29,7 @@ export function useTeamProjectRegistration(
   const repos = useAppStore((state) => state.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   const sources = useNavigableProjectVersions()
+  const addresses = useProjectAddresses()
   const aliases = useEmptyFolderSources()
   const manifests = new Map(
     repos.flatMap((repo) => {
@@ -51,10 +56,13 @@ export function useTeamProjectRegistration(
             (repo) =>
               getRepoExecutionHostId(repo) === 'local' &&
               manifests.has(repo.id) &&
-              !directory.projects.some((entry) => {
-                const id = sharedProjectId(entry.repo_id)
-                return id && localStorage.getItem(`bw.project.local.${id}`) === repo.id
-              })
+              ((repo.kind === 'folder' &&
+                !repo.id.startsWith('shared:') &&
+                repo.projectVisibility !== 'team') ||
+                !directory.projects.some((entry) => {
+                  const id = sharedProjectId(entry.repo_id)
+                  return id && addresses.get(id) === repo.id
+                }))
           )
         ]
       : []
@@ -65,7 +73,13 @@ export function useTeamProjectRegistration(
     }
     setSaving(true)
     try {
-      const result = await changeProjectRegistration(directory, currentMemberId, project, true)
+      const result = await writeTeamProjectRegistrations(
+        directory,
+        currentMemberId,
+        [],
+        [],
+        project
+      )
       completed(result, [])
     } catch (cause) {
       notifyWorkbenchError('取消登记未完成', cause, '请刷新团队目录后重试。')
@@ -85,26 +99,33 @@ export function useTeamProjectRegistration(
     setSaving(true)
     try {
       const single = selected.filter((repo) => !manifests.has(repo.id))
-      if (single.length) {
-        const confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, single)
-        completed(confirmed, [])
-        for (const repo of single) {
-          await markTeam(repo)
-        }
-        completed(
-          confirmed,
-          single.map((repo) => repo.id)
-        )
-      }
+      const prepared = new Map<string, Awaited<ReturnType<typeof prepareRegistration>>>()
       for (const repo of selected) {
         const manifest = manifests.get(repo.id)
         if (manifest) {
-          const confirmed = await shareNativeProject(directory, currentMemberId, repo, manifest)
-          completed(confirmed, [repo.id])
+          prepared.set(
+            repo.id,
+            await prepareRegistration(directory, currentMemberId, repo, manifest)
+          )
+        }
+      }
+      const confirmed = await writeTeamProjectRegistrations(
+        directory,
+        currentMemberId,
+        single,
+        [...prepared.values()].map((item) => item.entry)
+      )
+      const done: string[] = []
+      try {
+        for (const repo of selected) {
+          await prepared.get(repo.id)?.activate?.()
           if (!repo.id.startsWith('shared:')) {
             await markTeam(repo)
           }
+          done.push(repo.id)
         }
+      } finally {
+        completed(confirmed, done)
       }
       close()
     } catch (cause) {

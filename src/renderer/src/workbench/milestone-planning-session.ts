@@ -115,18 +115,24 @@ export function saveView(key: string) {
   }
 }
 
-export function fromMaterial(key: string, data: MilestoneRead, previous?: Session): Session {
+export function fromMaterial(
+  key: string,
+  data: MilestoneRead,
+  previous?: Session,
+  useFile = false
+): Session {
   const committed = data.project?.committed ?? data.formal
   const baseline = milestoneDraft(committed)
   const file = data.project?.working
   const saved = file ? milestoneWorkingDraft(file, committed) : baseline
   const revision = file?.revision ?? null
   const sameTree = data.project?.worktreeId === previous?.data.project?.worktreeId
-  const seekingSave = previous && unsaved(previous)
+  const seekingSave = !useFile && previous && unsaved(previous)
   const inputOnDisk = previous && file && sameDraft(previous.draft, saved)
   const retainInput = seekingSave && !inputOnDisk
   const fileChanged = retainInput && (!sameTree || !file || revision !== previous.revision)
-  const keepHistory = sameTree && previous && (retainInput || sameDraft(previous.draft, saved))
+  const keepHistory =
+    !useFile && sameTree && previous && (retainInput || sameDraft(previous.draft, saved))
   const preferences = previous ?? readView(key)
   return {
     data,
@@ -152,6 +158,10 @@ export function fromMaterial(key: string, data: MilestoneRead, previous?: Sessio
     retry: keepHistory ? previous.retry : undefined,
     legacy: previous?.legacy
   }
+}
+
+export function milestoneFile(draft: MilestoneDraft) {
+  return { ...draft.material, versionPlans: draft.versions.toSorted(compareMilestoneWindows) }
 }
 
 export function flush(
@@ -181,10 +191,7 @@ export function flush(
         if (!unsaved(s)) {
           return true
         }
-        const material = {
-          ...s.draft.material,
-          versionPlans: s.draft.versions.toSorted(compareMilestoneWindows)
-        }
+        const material = milestoneFile(s.draft)
         const { revision } = await ('write' in scope
           ? scope.write('save', material, s.revision)
           : saveMilestoneWorking(scope, { expectedRevision: s.revision, material }))

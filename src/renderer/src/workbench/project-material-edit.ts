@@ -1,3 +1,4 @@
+import { createAcceptanceMaterial } from './version-acceptance/acceptance-model'
 import { useAppStore } from '@/store'
 import type {
   ProjectMaterialWorkflow,
@@ -144,21 +145,29 @@ export async function prepareEdit(
   const existing = raw ? AcceptanceMaterialSchema.parse(JSON.parse(raw)) : undefined
 
   // Never carry human conclusions forward from a different plan or trust new ones in an agent draft.
-  const same = existing?.planRef.revision === revision && existing.cycleId === plan.cycleId
-  const value = AcceptanceMaterialSchema.parse({
-    ...(same ? existing : { preparedArtifacts: [] }),
-    schema_version: 3,
-    cycleId: plan.cycleId,
-    version,
-    planRef: { kind: 'committed', version, cycleId: plan.cycleId, revision, sourceCommit },
-    results: plan.goals.map(({ goalId }) => {
-      const result = same ? existing.results.find((row) => row.goalId === goalId) : undefined
-      return {
-        ...(result ?? { goalId, note: '', nextStep: '', readings: [] }),
-        decision: undefined
-      }
-    })
+  const fresh = createAcceptanceMaterial({
+    planRef: {
+      kind: 'committed',
+      version: plan.version,
+      cycleId: plan.cycleId,
+      revision,
+      sourceCommit
+    },
+    plan: { document: plan, revision },
+    cycleId: plan.cycleId
   })
+  const value =
+    existing?.planRef.revision === revision && existing.cycleId === plan.cycleId
+      ? AcceptanceMaterialSchema.parse({
+          ...existing,
+          version: plan.version,
+          planRef: fresh.planRef,
+          results: fresh.results.map((empty) => ({
+            ...(existing.results.find((row) => row.goalId === empty.goalId) ?? empty),
+            decision: undefined
+          }))
+        })
+      : fresh
   return { ...state, content: { kind: 'acceptance', value, plan } }
 }
 

@@ -1,4 +1,5 @@
-﻿import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { sharedProjectId } from '../../../shared/workbench/team-project'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { stripCredentialsFromMessage } from '../../../shared/git/remotes/git-remote-error'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { TeamDirectory } from '../../../shared/team-directory'
@@ -30,7 +31,9 @@ export function availableTeamProjects(
 export async function writeTeamProjectRegistrations(
   directory: TeamDirectory,
   memberId: string,
-  repos: readonly Repo[]
+  repos: readonly Repo[],
+  shared: Project[] = [],
+  remove?: Project
 ) {
   const target = {
     groupId: directory.team_group_id,
@@ -38,7 +41,7 @@ export async function writeTeamProjectRegistrations(
     preview: true,
     refresh: true
   }
-  const projects = repos.flatMap((repo) => {
+  const single = repos.flatMap((repo) => {
     const identity = repo.gitRemoteIdentity
     return identity
       ? [
@@ -58,30 +61,41 @@ export async function writeTeamProjectRegistrations(
     }
     return result
   }
-  const contains = (list: Project[], project: (typeof projects)[number]) =>
-    list.some(
-      (entry) =>
-        hasSource(entry, memberId, project.source.local_repo_id) &&
-        entry.repo_id === project.repo_id
-    )
+  const same = (entry: Project, project: Project) =>
+    entry.repo_id === project.repo_id &&
+    entry.source?.member_id === project.source?.member_id &&
+    entry.source?.local_repo_id === project.source?.local_repo_id
   const latest = await read()
-  const missing = projects.filter((project) => !contains(latest.directory.projects, project))
-  if (!missing.length) {
+  const current = latest.directory.projects
+  const projects = [...single, ...shared]
+  const missing = projects.filter((project) => !current.some((row) => same(row, project)))
+  if (remove && !sharedProjectId(remove.repo_id)) {
+    throw new Error('无法确认项目身份。')
+  }
+  if (!missing.length && !current.some((row) => row.repo_id === remove?.repo_id)) {
     return latest
   }
-  const retained = latest.directory.projects.filter(
-    (entry) => !missing.some((project) => hasSource(entry, memberId, project.source.local_repo_id))
+  const retained = current.filter(
+    (entry) =>
+      entry.repo_id !== remove?.repo_id &&
+      !missing.some((project) =>
+        sharedProjectId(project.repo_id)
+          ? entry.repo_id === project.repo_id
+          : project.source && hasSource(entry, memberId, project.source.local_repo_id)
+      )
   )
+  const next = [...retained, ...missing]
   await window.api.teamCollaboration.writeDirectory(
-    {
-      ...latest.directory,
-      projects: [...retained, ...missing]
-    },
+    { ...latest.directory, projects: next },
     latest.fileId
   )
   const confirmed = await read()
-  if (!projects.every((project) => contains(confirmed.directory.projects, project))) {
-    throw new Error('群空间未读回所有选中的项目，请重试。')
+  const saved = confirmed.directory.projects
+  if (
+    saved.some((row) => row.repo_id === remove?.repo_id) ||
+    !next.every((project) => saved.some((row) => same(row, project)))
+  ) {
+    throw new Error('群空间未读回项目变更，请刷新团队目录后重试。')
   }
   return confirmed
 }

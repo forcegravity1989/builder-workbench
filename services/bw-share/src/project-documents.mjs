@@ -321,7 +321,7 @@ export function validateDocument(path, raw, repositories) {
     check(
       !raw.includes('\0') &&
         /^\s*schema_version\s*=\s*2\b/m.test(raw) &&
-        /^\s*\[\[\s*(?:leading|lagging)\s*\]\]/m.test(raw)
+        /^\s*(?:\[\s*north_star\s*\]|\[\[\s*(?:leading|lagging)\s*\]\])/m.test(raw)
     )
     return
   }

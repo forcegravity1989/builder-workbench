@@ -14,7 +14,7 @@ import { ManagedProvider } from './ManagedProjectContext'
 import { ProjectWallCard, type WallCardMode, type CardHostTag } from './ProjectWallCard'
 import type { WallReadStatus } from './LiveProjectWallCard'
 import type { TeamMemberAvatars } from './use-team-member-avatars'
-import type { WallCardDisplay } from './wall-card-readings'
+import { wallTaskCounts, type WallCardDisplay } from './wall-card-readings'
 import { toSlotFromRows, unregisteredRepoAction } from './workbench-wall-projects'
 
 export type WallSettingsTarget = { key: string; project?: { id: string; reload: () => void } }
@@ -133,10 +133,9 @@ export function SharedProjectCard({
           },
           tasks:
             list && !taskProblem
-              ? {
-                  total: list.issues.length,
-                  closed: list.issues.filter((row) => row.state.toLowerCase() === 'closed').length
-                }
+              ? wallTaskCounts(
+                  list.issues.map((task) => ({ kind: 'ready', reference: task.reference, task }))
+                )
               : null,
           taskProblem
         }

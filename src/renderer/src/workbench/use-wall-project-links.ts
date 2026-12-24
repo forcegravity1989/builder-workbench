@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { pairedProjectId, isWallRowHostCurrent } from './workbench-wall-projects'
 import { sharedProjectId } from '../../../shared/workbench/team-project'
 import type { TeamDirectorySnapshot } from './use-team-directory-snapshots'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
+  pruneProjectPreviews,
   editableProjectId,
   projectExecutionRepos,
   useProjectAddresses,
@@ -111,6 +113,12 @@ export function useWallProjectLinks(
     registered.add(project.id)
     shared.set(remote, { ...project, key: remote, name: hosts[0].displayName, section: 'team' })
   }
+  const discovered = teams && JSON.stringify([...registered])
+  useEffect(() => {
+    if (discovered) {
+      pruneProjectPreviews(new Set<string>(JSON.parse(discovered)))
+    }
+  }, [discovered])
   // Keep a local copy accessible after the team entry is removed.
   for (const project of projects) {
     if (project.virtual && !registered.has(project.id)) {

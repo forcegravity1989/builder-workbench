@@ -322,8 +322,6 @@ export async function syncPublishedProject(
   }
   check()
   if (conflicts.length && !request.keepLocalAt) {
-    const commit = await materialCommit(repo, null, incoming, '通用区待合并资料')
-    await git(repo.path, ['update-ref', 'refs/monica/incoming', commit])
     return { ...snapshot, conflicts: { paths: conflicts, revision } }
   }
   await cacheHistory(repo, project, read)
