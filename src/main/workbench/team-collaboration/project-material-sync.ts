@@ -76,7 +76,9 @@ export function publishTrackedDocument(
       project.files?.[PROJECT_SNAPSHOT_PATH] &&
       !snapshot.files[PROJECT_SNAPSHOT_PATH]
     ) {
-      throw changed()
+      throw new Error(
+        '通用区已有指标快照，请先更新资料。如果已选择保留本机定义，请在配置会话中重新采集快照后提交。'
+      )
     }
     const paths =
       path === PROJECT_METRICS_PATH && snapshot.files[PROJECT_SNAPSHOT_PATH]
