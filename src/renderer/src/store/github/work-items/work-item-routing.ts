@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { getGitHubRepoLookupIndex } from '../repositories/github-repo-lookup-index'
 import { githubTaskBinding } from '@/lib/work-items/github/github-task-observation'
 import type { AppState } from '../../types'
@@ -92,13 +93,19 @@ function settingsForGitHubTaskSource(
 
 /** A source names its host even when two registered copies share an id and path. */
 export function findGitHubWorkItemRepo(
-  state: Partial<Pick<AppState, 'repos'>>,
+  state: Partial<Pick<AppState, 'repos' | 'projects' | 'projectHostSetups'>>,
   repoId: string,
   repoPath: string,
   source?: TaskSourceContext | null
 ): Repo | undefined {
   if (source?.localTaskAccount) {
-    const rows = state.repos?.filter((repo) => repo.id === repoId && repo.path === repoPath)
+    // BW can read a folder member with the local task account even before Orca registers it.
+    const { repos, projects, projectHostSetups } = state
+    const rows =
+      repos &&
+      taskSourceRepos({ repos, projects, projectHostSetups }).filter(
+        (repo) => repo.id === repoId && repo.path === repoPath
+      )
     return rows?.length === 1 ? rows[0] : undefined
   }
   return source?.provider === 'github'

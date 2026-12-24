@@ -1,3 +1,4 @@
+import { sharedTaskSelection } from '@/workbench/shared-task-selection'
 import { partitionTaskRepos } from './task-page-codehub-routing'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import type { TaskPageStoreBindingsModel } from './use-task-page-store-bindings'
@@ -47,14 +48,19 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
   } = model
   const eligibleRepos = useMemo(() => getTaskEligibleRepos(repos), [repos])
 
+  const projectSelection = useMemo(
+    () => (isWorkbenchShell() ? sharedTaskSelection(pageData, eligibleRepos) : null),
+    [pageData, eligibleRepos]
+  )
   const resolvedInitialSelection = useMemo<ReadonlySet<string>>(
     () =>
+      projectSelection ??
       getInitialTaskRepoSelection(
         eligibleRepos,
         pageData.preselectedRepoId,
         settings?.defaultRepoSelection
       ),
-    [eligibleRepos, pageData.preselectedRepoId, settings?.defaultRepoSelection]
+    [eligibleRepos, pageData.preselectedRepoId, settings?.defaultRepoSelection, projectSelection]
   )
   const [repoSelection, setRepoSelection] = useState<ReadonlySet<string>>(resolvedInitialSelection)
   const taskPickerGroups = useMemo(
@@ -96,6 +102,7 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
     }
   }, [eligibleRepos, repoSelection, taskPickerRepos])
 
+  const projectPageRef = useRef(pageData)
   const hydratedRepoSelection = useRef(false)
   const preselectedRepoRef = useRef(pageData.preselectedRepoId)
   const detailOpen = !!(
@@ -106,7 +113,10 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
     pageData.openCodeHubTask
   )
   useEffect(() => {
-    const preselectionChanged = preselectedRepoRef.current !== pageData.preselectedRepoId
+    const preselectionChanged =
+      preselectedRepoRef.current !== pageData.preselectedRepoId ||
+      (projectSelection && projectPageRef.current !== pageData)
+    projectPageRef.current = pageData
     preselectedRepoRef.current = pageData.preselectedRepoId
     if (!persistedUIReady || !settings) {
       return
@@ -118,7 +128,7 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
       hydratedRepoSelection.current = true
       setRepoSelection(resolvedInitialSelection)
     }
-  }, [detailOpen, pageData.preselectedRepoId, persistedUIReady, resolvedInitialSelection, settings])
+  }, [detailOpen, pageData, projectSelection, persistedUIReady, resolvedInitialSelection, settings])
   const pickedRepos = useMemo(
     () => eligibleRepos.filter((r) => repoSelection.has(r.id)),
     [eligibleRepos, repoSelection]

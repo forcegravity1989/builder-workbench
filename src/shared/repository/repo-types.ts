@@ -47,6 +47,8 @@ export type Repo = {
   displayName: string
   /** BW wall visibility, stored on this host's registration; absent means personal. */
   projectVisibility?: 'personal' | 'team'
+  /** BW shared materials locator on the original folder. Visibility still follows projectVisibility. */
+  workbenchProjectId?: string
   badgeColor: string
   repoIcon?: RepoIcon | null
   /** Fork parent; same-name forks use its avatar, renamed forks keep their own. Absent means non-fork or unresolved. */

@@ -30,6 +30,8 @@ import {
  */
 
 type VersionNavGroupProps = {
+  sharedProject?: boolean
+  projectDraft?: boolean
   entry: VersionCatalogEntry
   guideStartTarget: boolean
   guidePlanTarget: boolean
@@ -58,6 +60,8 @@ type VersionNavGroupProps = {
 }
 
 export function VersionNavGroup({
+  sharedProject = false,
+  projectDraft = false,
   entry,
   guideStartTarget,
   guidePlanTarget,
@@ -119,13 +123,15 @@ export function VersionNavGroup({
           data-contextual-tour-target={guideStartTarget ? 'workbench-versions-start' : undefined}
           aria-label={`${entry.version} 展开或收起`}
           title={
-            entry.material.acceptance && entry.workspaces.length > 0
-              ? '已验收归档（仍有未清理工作区）；材料可回看'
-              : entry.material.acceptance
-                ? '已验收归档；材料可回看'
-                : retired
-                  ? '无存活工作区绑定（已清理或未准备）；材料可回看'
-                  : '在制（有存活绑定工作区）'
+            sharedProject
+              ? '查看项目版本和已关联工作区'
+              : entry.material.acceptance && entry.workspaces.length > 0
+                ? '已验收归档（仍有未清理工作区）；材料可回看'
+                : entry.material.acceptance
+                  ? '已验收归档；材料可回看'
+                  : retired
+                    ? '无存活工作区绑定（已清理或未准备）；材料可回看'
+                    : '在制（有存活绑定工作区）'
           }
           className={cn(
             'flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-[13px] leading-none transition-colors hover:bg-worktree-sidebar-foreground/8',
@@ -148,10 +154,14 @@ export function VersionNavGroup({
               历史
             </span>
           ) : null}
-          {entry.mergeStatus === 'merged' && hasUnmergedPlanDraft(entry) ? (
+          {projectDraft || (entry.mergeStatus === 'merged' && hasUnmergedPlanDraft(entry)) ? (
             <span
               className="shrink-0 rounded-full border border-worktree-sidebar-foreground/15 px-1.5 text-[9.5px] text-worktree-sidebar-foreground/55"
-              title="已合入版本有未合入草稿"
+              title={
+                projectDraft
+                  ? '本机工作稿，归档计划后可查看版本总览和任务'
+                  : '已合入版本有未合入草稿'
+              }
             >
               草稿
             </span>
@@ -182,34 +192,41 @@ export function VersionNavGroup({
             )}
           </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={`清理 ${entry.version} 工作树`}
-          title={`清理 ${entry.version} 工作树（勾选后进入 Orca 删除确认）`}
-          onClick={onCleanup}
-          className="size-5 shrink-0 text-worktree-sidebar-foreground/40 hover:text-worktree-sidebar-foreground"
-        >
-          <X className="size-3.5" />
-        </Button>
+        {!sharedProject && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`清理 ${entry.version} 工作树`}
+            title={`清理 ${entry.version} 工作树（勾选后进入 Orca 删除确认）`}
+            onClick={onCleanup}
+            className="size-5 shrink-0 text-worktree-sidebar-foreground/40 hover:text-worktree-sidebar-foreground"
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
       </div>
       {expanded ? (
         <div
           className="ml-[13px] flex flex-col border-l border-worktree-sidebar-foreground/10 pl-1.5"
           style={{ rowGap: WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP }}
         >
-          <OverviewRow active={activeOverview} onOpenOverview={onOverview} />
-          <WorkflowRow
-            version={entry.version}
-            workflow="plan"
-            guideTarget={guidePlanTarget}
-            worktrees={worktrees}
-            busy={busy}
-            active={activeWorkflow === 'plan'}
-            onNavigate={() => onNavigateWorkflow('plan')}
-          />
-          <TasksRow busy={busy} active={activeTasks} onOpenTasks={() => onOpenTasks()} />
+          {!projectDraft && <OverviewRow active={activeOverview} onOpenOverview={onOverview} />}
+          {(!projectDraft || entry.workspaces.some((row) => row.binding.workflow === 'plan')) && (
+            <WorkflowRow
+              version={entry.version}
+              workflow="plan"
+              sharedProject={sharedProject && !projectDraft}
+              guideTarget={guidePlanTarget}
+              worktrees={worktrees}
+              busy={busy}
+              active={activeWorkflow === 'plan'}
+              onNavigate={() => onNavigateWorkflow('plan')}
+            />
+          )}
+          {!projectDraft && (
+            <TasksRow busy={busy} active={activeTasks} onOpenTasks={() => onOpenTasks()} />
+          )}
           {entry.goals.map((goal, index) => {
             const label = goalOrdinal(index)
             return (
@@ -222,8 +239,10 @@ export function VersionNavGroup({
                 busy={busy}
                 active={activeGoalId === goal.goalId}
                 onOpenTasks={() => onOpenTasks({ goalId: goal.goalId, label })}
-                onPrepareStart={() =>
-                  onStartGoal({ goalId: goal.goalId, label, title: goal.title })
+                onPrepareStart={
+                  sharedProject
+                    ? undefined
+                    : () => onStartGoal({ goalId: goal.goalId, label, title: goal.title })
                 }
                 onOpenWorkspace={() =>
                   onOpenGoalWorkspace({ goalId: goal.goalId, label, title: goal.title })
@@ -232,19 +251,24 @@ export function VersionNavGroup({
             )
           })}
           <BoundTreeRows trees={ungroupedTrees} sectionKey={`version:${entry.version}:ungrouped`} />
-          {planChoice || (entry.goals.length === 0 && ungroupedTrees.length === 0) ? (
+          {!projectDraft &&
+          (planChoice || (entry.goals.length === 0 && ungroupedTrees.length === 0)) ? (
             <p className="px-1 py-0.5 text-[10.5px] text-worktree-sidebar-foreground/40">
               {planChoice?.message ?? '目标来自本版计划'}
             </p>
           ) : null}
-          <WorkflowRow
-            version={entry.version}
-            workflow="acceptance"
-            worktrees={worktrees}
-            busy={busy}
-            active={activeWorkflow === 'acceptance'}
-            onNavigate={() => onNavigateWorkflow('acceptance')}
-          />
+          {(!projectDraft ||
+            entry.workspaces.some((row) => row.binding.workflow === 'acceptance')) && (
+            <WorkflowRow
+              version={entry.version}
+              workflow="acceptance"
+              sharedProject={sharedProject && !projectDraft}
+              worktrees={worktrees}
+              busy={busy}
+              active={activeWorkflow === 'acceptance'}
+              onNavigate={() => onNavigateWorkflow('acceptance')}
+            />
+          )}
         </div>
       ) : null}
     </div>

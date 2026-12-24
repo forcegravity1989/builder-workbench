@@ -3,16 +3,12 @@
     ...['额度', '出口'].map((title) => {
       const section = document.createElement('div')
       section.className = 'sharing-source'
-      const tip =
-        title === '额度'
-          ? '借用额度时，仍按你在「出口」一行的选择发送请求。如果使用代理，建议两台设备使用同一个代理，便于保持出口一致。'
-          : 'Codex 请求使用所选设备的网络，「本机」指当前电脑。仅借用出口时，发往 localhost 等回环地址的请求仍交给当前电脑上的自定义 Codex 服务。'
       section.innerHTML = `
       <div><strong>${title} · <span>本机</span></strong>
         <button type="button" class="diag-action" data-local hidden>切回本机</button>
         <button type="button" class="diag-action" data-form="issue">签发链接</button>
         <button type="button" class="diag-action" data-form="use">使用链接</button>
-      </div><p class="desc">${tip}</p><form hidden>
+      </div><form hidden>
       <label>设备名称<input name="device" required></label>
       <label data-budget>额度上限（USD）<input name="budget" type="number" min="1" step="0.01" value="1"></label>
       <label data-link>共享链接<input name="link" type="password"></label>

@@ -21,6 +21,14 @@ import type {
 } from './connection-journal'
 import { publishDshCredentialRef, recoverDshCredentialRef } from './dsh-credential-file'
 import { parseDshProfileConfig } from './dsh-profile-config'
+import { parseGrokConfig } from './grok-config'
+import type { CopilotRegistryPlan } from './copilot-registry'
+import {
+  finishRegistry,
+  prepareRegistry,
+  publishRegistryBridge,
+  registryBridgeMatches
+} from './copilot-registry-publication'
 import { retireDshCredential } from './dsh-retired-credential'
 import {
   changedFields,
@@ -62,7 +70,7 @@ export function publicCredential(credential: Credential): ModelConnectionCredent
   if (credential.kind === 'unmanaged') {
     return credential
   }
-  return credential.kind === 'settings'
+  return credential.kind === 'settings' || credential.kind === 'inline-byok'
     ? { kind: 'settings', path: credential.path }
     : credential.kind === 'environment'
       ? { kind: 'environment', name: credential.name }
@@ -81,6 +89,9 @@ export async function readNativeConfig(
     throw new ModelConnectionFailure('conflict', { path })
   }
   const contents = await readPrivateRegularFile(path)
+  if (agent === 'grok') {
+    return parseGrokConfig(contents)
+  }
   return agent === 'dsh' ? parseDshProfileConfig(contents) : parseNativeConfig(contents)
 }
 
@@ -230,7 +241,7 @@ export async function recoverConnection(
     await cleanRetired(journal, state).catch(() => undefined)
     return state
   }
-  const { path, configStage, removesConfig, before, after, agent, next } = pending
+  const { path, configStage, removesConfig, before, after, agent, next, registry } = pending
   if (!(await hasCanonicalPath(path))) {
     throw new ModelConnectionFailure('conflict', { path })
   }
@@ -260,6 +271,9 @@ export async function recoverConnection(
     connectionOwnerAtPath(entry.summary, agent, path)
   )
   if (finalizeRemoval) {
+    if (registry) {
+      await finishRegistry(path, registry, true)
+    }
     return settleConnection(
       journal,
       state,
@@ -271,6 +285,15 @@ export async function recoverConnection(
   const config = await readNativeConfig(path, agent)
   const beforeChanges = changedFields(config, before)
   const afterChanges = changedFields(config, after)
+  if (registry) {
+    if (confirmed && afterChanges.length === 0) {
+      await finishRegistry(path, registry, true)
+    } else if (!confirmed && beforeChanges.length === 0) {
+      await finishRegistry(path, registry, false)
+    } else {
+      throw new ModelConnectionFailure('unknown', { path, fields: afterChanges })
+    }
+  }
   const afterMatches =
     confirmed &&
     afterChanges.length === 0 &&
@@ -301,9 +324,16 @@ export async function publishNativeConnection(
   config: NativeConfig,
   contents: string | null,
   key: string | undefined,
-  recheckInputs?: () => Promise<void>
+  recheckInputs?: () => Promise<void>,
+  registryPlan?: CopilotRegistryPlan
 ): Promise<void> {
-  const { path, next, configStage } = pending
+  const { path, next, configStage, registry } = pending
+  if (registry) {
+    if (!registryPlan) {
+      throw new ModelConnectionFailure('unknown', { path: registry.path })
+    }
+    await prepareRegistry(path, registry)
+  }
   const credential = next?.credential
   if (credential?.kind === 'managed') {
     await assertUnusedCredentialPath(credential.path)
@@ -317,6 +347,9 @@ export async function publishNativeConnection(
   const inFlight = { ...state, pending }
   await recheckInputs?.()
   await journal.save(inFlight)
+  if (registry && registryPlan) {
+    await publishRegistryBridge(path, registry, registryPlan)
+  }
   if (credential?.kind === 'managed') {
     if (!key || !(await publishManagedCredential(credential, key))) {
       throw new ModelConnectionFailure('credential-unverified', { path: credential.path })
@@ -343,6 +376,9 @@ export async function publishNativeConnection(
       throw new ModelConnectionFailure('conflict', { path })
     }
     await recheckInputs?.()
+    if (registry && !(await registryBridgeMatches(path, registry))) {
+      throw new ModelConnectionFailure('conflict', { path: registry.path })
+    }
     const written =
       contents !== null
         ? writeFileAtomicallyIfUnchanged(path, config.text, contents, {
@@ -358,6 +394,9 @@ export async function publishNativeConnection(
       // The guarded operation did not publish. The external value need not match either plan.
       if (configStage) {
         await removePrivateStage(configStage)
+      }
+      if (registry) {
+        await finishRegistry(path, registry, false)
       }
       await settleConnection(journal, state, path, state.connections, credential)
       throw new ModelConnectionFailure('conflict', { path })

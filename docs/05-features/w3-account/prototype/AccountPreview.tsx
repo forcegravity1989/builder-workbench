@@ -65,7 +65,7 @@ export function AccountPreview({ scenario }: { scenario: ScenarioId }) {
         const next = advance(state)
         const focusWasOnCancel = document.activeElement === cancelRef.current
         setState(next)
-        if (!next.step && !next.reason) {
+        if (!state.startup && !next.step && !next.reason) {
           toast.success('登录已完成')
         }
         if (!next.step && focusWasOnCancel) {
@@ -220,8 +220,15 @@ export function AccountPreview({ scenario }: { scenario: ScenarioId }) {
           cancelRef={cancelRef}
           onCheck={checkStatus}
           onCancel={() => {
-            setState({ ...state, step: null })
-            toast.info('已取消登录')
+            setState({
+              ...state,
+              step: null,
+              startup: false,
+              failure: state.startup ? undefined : state.failure
+            })
+            if (!state.startup) {
+              toast.info('已取消登录')
+            }
             focusPageAction()
           }}
         />

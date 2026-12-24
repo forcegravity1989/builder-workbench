@@ -79,7 +79,7 @@ const GitHubInstallMount = lazy(() =>
 )
 const Terminal = lazy(() => import('../components/terminal/workbench/Terminal'))
 const OverviewPage = lazy(() =>
-  import('../workbench/OverviewPage').then((module) => ({ default: module.OverviewPage }))
+  import('../workbench/ProjectPageSource').then((module) => ({ default: module.ProjectPageSource }))
 )
 const VersionOverviewPage = lazy(() =>
   import('../workbench/version-overview-page').then((module) => ({

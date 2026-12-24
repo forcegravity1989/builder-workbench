@@ -1,5 +1,9 @@
 import { isAbsolute, join } from 'node:path'
 import type { AgentStartupShell } from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
+import {
+  CLAUDE_MODEL_TIERS,
+  resolveConnectionModel
+} from '../../../shared/workbench/agent-model-connection'
 import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook-event-versions'
 import { resolveCommandOnLocalPath } from '../../ipc/command-path/command-path-resolver'
 import { resolveStockWindowsClaude } from './claude-windows-state'
@@ -16,8 +20,13 @@ import type {
   NativeTargetInput
 } from './native-target'
 
+export const CLAUDE_CONNECTION_CREDENTIAL_FIELDS = [
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN'
+] as const
+
 export function claudeModelFields(
-  { protocol, baseUrl, model, mappings }: NativeSelection,
+  { protocol, baseUrl, model, mappings, models, providerName }: NativeSelection,
   apiKey: string | null
 ): NativeField[] | null {
   if (protocol !== 'anthropic') {
@@ -25,20 +34,50 @@ export function claudeModelFields(
   }
   const url = new URL(baseUrl)
   url.pathname = url.pathname.replace(/\/+$/u, '').replace(/\/v1$/u, '')
+  const env = (name: string, value: string | undefined): NativeField => ({
+    path: ['env', name],
+    value
+  })
+  const tierModel = (tier: (typeof CLAUDE_MODEL_TIERS)[number]) =>
+    resolveConnectionModel(mappings?.[tier], model)
+  const entry = (id: string, label: string) => ({
+    model: id,
+    label: providerName ? `${label} · ${providerName}` : label,
+    description: 'via monica'
+  })
   return [
     { path: ['model'], value: model },
-    { path: ['env', 'ANTHROPIC_BASE_URL'], value: url.href.replace(/\/$/u, '') },
-    ...(apiKey ? [{ path: ['env', 'ANTHROPIC_API_KEY'], value: apiKey }] : []),
-    ...(['haiku', 'sonnet', 'opus', 'fable'] as const).flatMap((field) =>
-      mappings?.[field]
-        ? [
-            {
-              path: ['env', `ANTHROPIC_DEFAULT_${field.toUpperCase()}_MODEL`],
-              value: mappings[field] === '$default' ? model : mappings[field]
+    ...(mappings?.advisor === undefined
+      ? []
+      : [{ path: ['advisorModel'], value: resolveConnectionModel(mappings.advisor, model) }]),
+    ...(models === undefined
+      ? []
+      : [
+          {
+            path: ['modelPicker'],
+            value: {
+              replaceBuiltInOptions: true,
+              options: [
+                ...models.map((id) => entry(id, id)),
+                ...CLAUDE_MODEL_TIERS.map((tier) =>
+                  entry(tier, `${tierModel(tier)}（${tier[0].toUpperCase()}${tier.slice(1)}）`)
+                )
+              ]
             }
-          ]
-        : []
-    )
+          }
+        ]),
+    env('ANTHROPIC_BASE_URL', url.href.replace(/\/$/u, '')),
+    ...(apiKey ? CLAUDE_CONNECTION_CREDENTIAL_FIELDS.map((name) => env(name, apiKey)) : []),
+    ...CLAUDE_MODEL_TIERS.map((tier) =>
+      env(`ANTHROPIC_DEFAULT_${tier.toUpperCase()}_MODEL`, tierModel(tier))
+    ),
+    env('ANTHROPIC_SMALL_FAST_MODEL', tierModel('haiku')),
+    ...(mappings?.subagent === undefined
+      ? []
+      : [env('CLAUDE_CODE_SUBAGENT_MODEL', resolveConnectionModel(mappings.subagent, model))]),
+    ...(mappings?.classifier === undefined
+      ? []
+      : [env('CLAUDE_CODE_AUTO_MODE_MODEL', resolveConnectionModel(mappings.classifier, model))])
   ]
 }
 

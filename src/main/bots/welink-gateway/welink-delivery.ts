@@ -1,5 +1,6 @@
 import type { ChatTurn, WelinkBotDriverDeps } from './welink-bot-driver'
 import { accounts, outbound, resolveMentions, replyMessage, type Mentions } from './welink-business'
+import { rememberedMentions } from './welink-mention-memory'
 import { findAttachment } from './welink-attachment-quote'
 import { groupAddress } from './welink-conversation-map'
 import { buildReplyFrames } from './welink-protocol'
@@ -11,6 +12,15 @@ export class WelinkDelivery {
     private readonly deps: WelinkBotDriverDeps,
     private readonly signal: AbortSignal
   ) {}
+  names(groupId: string, ids: string[]) {
+    return rememberedMentions(
+      this.deps.mentionHome,
+      groupAddress(groupId).id ?? groupId,
+      ids,
+      this.deps.resolveNames ?? resolveMentions,
+      this.signal
+    )
+  }
   async push(groupId: string | null, text: string, atList?: string[]): Promise<string | null> {
     const bot = this.deps.getBot()
     if (!bot || bot.paused || this.signal.aborted) {
@@ -30,12 +40,7 @@ export class WelinkDelivery {
     ) {
       return 'INVALID_MENTIONS'
     }
-    const names =
-      mentions &&
-      (await (this.deps.resolveNames ?? resolveMentions)(mentions).catch(() => undefined))
-    if (mentions && !mentions.every((id) => names?.has(id))) {
-      return 'MENTION_NAME_UNKNOWN'
-    }
+    const names = mentions && groupId ? await this.names(groupId, mentions) : undefined
     const current = this.deps.conversations.resolvePushTarget(groupId)
     if (typeof current === 'string') {
       return current

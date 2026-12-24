@@ -173,7 +173,7 @@ export function collectVersionCatalogWorkspaces(
       continue
     }
     const binding = normalizeStoredWorkbenchVersionBinding(worktree.workbenchVersionBinding)
-    if (!binding) {
+    if (!binding || binding.projectCycleId) {
       continue
     }
     collected.push({

@@ -34,7 +34,8 @@ import { appStoreActions } from '@/store/actions'
 
 export function useOnboardingFlow(
   onboarding: OnboardingState,
-  onOnboardingChange: (state: OnboardingState) => void
+  onOnboardingChange: (state: OnboardingState) => void,
+  firstLaunch = false
 ) {
   const settings = useAppStore((s) => s.settings)
   const { isTreatment, waitingForSettings, canNavigate } = useOnboardingSettingsGate(settings)
@@ -62,7 +63,7 @@ export function useOnboardingFlow(
   // Why: renderToStaticMarkup uses Zustand's initial snapshot; the sync read keeps tests and the first client render aligned.
   const effectivePreflightStatus = preflightStatus ?? useAppStore.getState().preflightStatus
 
-  const skipIntegrations = shouldSkipIntegrationsStep(effectivePreflightStatus)
+  const skipIntegrations = !firstLaunch && shouldSkipIntegrationsStep(effectivePreflightStatus)
   const skipWindowsTerminal = shouldSkipWindowsTerminalStep(isWindowsUserAgent())
   const skipOptions = useMemo(
     () => ({ skipIntegrations, skipWindowsTerminal }),
