@@ -464,6 +464,7 @@ export type ModelConnectionApi = {
   axodendronOpenWeb(): Promise<ModelConnectionResult<AxodendronOpenWebResult>>
   axodendronStatus(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   axodendronRefresh(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
+  axodendronAutoStart(): Promise<ModelConnectionResult<null>>
   onAxodendronStatusChanged(listener: (status: AxodendronAccountStatus) => void): () => void
   axodendronSignIn(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   axodendronCancelSignIn(): Promise<ModelConnectionResult<null>>
