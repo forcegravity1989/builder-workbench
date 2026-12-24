@@ -1,0 +1,24 @@
+.claude/skills/workbench-start/SKILL.md
+  s_11bd526f79f89b::t_26115fd61e18a3 80
+.claude/skills/monica-e2e/SKILL.md
+  s_11bd526f79f89b::t_26115fd61e18a3 1-7,9-12,14-27
+  s_11bd526f79f89b::t_87098a28bcf3d5 8,13
+.gitignore
+  s_11bd526f79f89b::t_87098a28bcf3d5 117-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "aa18a9d643fff1b08347ec83f9df9aafa3d060b7",
+  "prompts": {},
+  "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
