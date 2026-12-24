@@ -97,7 +97,8 @@ export async function checkDeleteAction(row: Locator, allowed: boolean) {
   const actions = row.locator('[data-worktree-card-quick-actions]')
   await expect(actions).toHaveCSS('opacity', '1')
   await expect(actions.getByRole('button', { name: /^(休眠|Sleep)$/i })).toBeVisible()
-  const button = row.getByRole('button', { name: /^(删除工作区|Delete workspace)$/i })
+  const scope = allowed ? actions : row
+  const button = scope.getByRole('button', { name: /^(删除工作区|Delete workspace)$/i })
   if (allowed) {
     await expect(button).toBeVisible()
     await expect(button).toHaveCSS('opacity', '1')
