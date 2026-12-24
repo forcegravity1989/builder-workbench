@@ -1,3 +1,4 @@
+import { taskSourceRepos } from './project-task-sources'
 import { useAppStore } from '@/store'
 import {
   getRepoExecutionHostId,
@@ -156,7 +157,7 @@ export function openVersionTasksPage(args: {
       ...(reference.goalId ? { goalId: reference.goalId } : {})
     }))
   }
-  const homeRepo = useAppStore.getState().repos.find(
+  const homeRepo = taskSourceRepos(useAppStore.getState()).find(
     (repo) =>
       repo.id === args.homeRepoId &&
       (!args.homeHostId ||
@@ -186,7 +187,7 @@ function versionTaskScopeHome(
 ): TaskReadHome | null {
   const state = source ?? useAppStore.getState()
   const repoId = preselectedRepoId ?? state.activeRepoId ?? state.repos[0]?.id ?? null
-  const matches = state.repos.filter(
+  const matches = (source?.repos ?? taskSourceRepos(useAppStore.getState())).filter(
     (item) =>
       item.id === repoId && (!hostId || repoOnTaskHost(item, { hostId, runtimeOwnerEnvironmentId }))
   )

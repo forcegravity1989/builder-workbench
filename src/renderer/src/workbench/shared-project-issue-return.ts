@@ -1,3 +1,6 @@
+import { taskSourceRepos, taskSourceParent } from './project-task-sources'
+import type { Repo } from '../../../shared/repository/repo-types'
+import type { CycleTaskReference } from './version-cycle/ports'
 import { projectTaskRepos } from './shared-task-selection'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -22,7 +25,7 @@ export async function openManagedIssueDetail(
 ) {
   try {
     const resolve = () =>
-      projectTaskRepos(current(), useAppStore.getState().repos).find(
+      projectTaskRepos(current(), taskSourceRepos(useAppStore.getState())).find(
         (row) => projectRepositoryKey(row) === task.reference.repository
       )
     const repo = resolve()
@@ -99,17 +102,27 @@ export function startProjectIssue(
     toast.info('请先归档本版计划和目标，再从任务开工。')
     return
   }
-  const repo = projectTaskRepos(project, useAppStore.getState().repos).find(
+  const repo = projectTaskRepos(project, taskSourceRepos(useAppStore.getState())).find(
     (item) => projectRepositoryKey(item) === repository
   )
-  if (repo) {
+  if (repo && !taskSourceParent(repo)) {
     startInRepo(project.id, plan, task, repo.id)
     return
   }
+  admitProjectIssue(project, plan, task.reference, repo)
+}
+
+export function admitProjectIssue(
+  project: SharedProjectVersions,
+  plan: { cycleId: string; version: string },
+  reference: CycleTaskReference,
+  member?: Repo
+) {
+  const { repository, goalId } = reference
   const origin = getProjectPage()
   // Native admission calls back only on successful registration. A clone may
   // take minutes, so check the original destination, project revision and task again.
-  openProjectRepository(repository, async (repoId) => {
+  const resume = async (repoId: string) => {
     if (getProjectPage() !== origin) {
       return
     }
@@ -124,10 +137,10 @@ export function startProjectIssue(
       const latest = sharedProjectVersions(project.id)
       const fresh = issues.find(
         (row) =>
-          row.iid === task.iid &&
+          row.iid === reference.number &&
           row.reference.repository === repository &&
           row.reference.goalId === goalId &&
-          row.reference.provider === task.reference.provider
+          row.reference.provider === reference.provider
       )
       if (
         !fresh ||
@@ -136,12 +149,40 @@ export function startProjectIssue(
         !latest.plans.some((item) => item.cycleId === plan.cycleId && item.version === plan.version)
       ) {
         throw new Error(
-          failures[0] ?? `无法核对原任务 #${task.iid} 的版本与目标，请刷新任务后重试。`
+          failures[0] ?? `无法核对原任务 #${reference.number} 的版本与目标，请刷新任务后重试。`
         )
       }
       startInRepo(project.id, plan, fresh, repoId)
     } catch (cause) {
       notifyWorkbenchError('无法打开原任务', cause, '请刷新项目后重试。')
+    }
+  }
+  if (!member) {
+    openProjectRepository(repository, resume)
+    return
+  }
+  toast.info(`绑定版本目标需要单独打开 ${member.displayName}`, {
+    description: '将在侧栏添加本机已有的代码仓，继续创建工作区。',
+    action: {
+      label: '添加并继续',
+      onClick: async () => {
+        const state = useAppStore.getState()
+        if (
+          !taskSourceRepos(state).some(
+            (row) =>
+              row.id === member.id &&
+              row.path === member.path &&
+              projectRepositoryKey(row) === repository
+          )
+        ) {
+          toast.error('项目成员已变化，请刷新后重试。')
+          return
+        }
+        const repo = await state.addRepoPath(member.path, 'git', { runtimeEnvironmentId: null })
+        if (repo) {
+          await resume(repo.id)
+        }
+      }
     }
   })
 }

@@ -1,6 +1,7 @@
 import { resolveReferenceRepo } from './task-reference-repo'
 import { projectTaskRepos } from './shared-task-selection'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { taskSourceParent, taskSourceRepos } from './project-task-sources'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
 import {
@@ -300,6 +301,26 @@ it('uses the same checkout identity, then Orca host preference when no local cop
         gitRemoteIdentity: fork.gitRemoteIdentity
       }
     ]
+  }
+  vi.stubEnv('VITE_WORKBENCH_SHELL', '1')
+  try {
+    const catalog = {
+      repos: [anchor, local],
+      projects: [project],
+      projectHostSetups: [...projection.setups]
+    }
+    const sources = taskSourceRepos(catalog)
+    expect(sources.map((row) => row.path)).toEqual([anchor.path, local.path, fork.path])
+    expect(taskSourceParent(sources[2])).toBe(anchor)
+    expect(taskSourceRepos(catalog)).toBe(sources)
+    expect(taskSourceRepos({ ...catalog, repos: [...catalog.repos, fork] })).toEqual([
+      anchor,
+      local,
+      fork
+    ])
+    expect(taskSourceRepos({ ...catalog, projects: [] })).toBe(catalog.repos)
+  } finally {
+    vi.unstubAllEnvs()
   }
   const sameIdPeer = repo(local.id, 'runtime:peer', 'unrelated')
   const inventory = (rows: Repo[]) =>

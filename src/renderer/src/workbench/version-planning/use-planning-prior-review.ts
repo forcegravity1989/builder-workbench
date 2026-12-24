@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '../project-task-sources'
 import { useAppStore } from '@/store'
 import { useManagedProject } from '../ManagedProjectContext'
 import { nativeTaskPort } from '../native-task-port'
@@ -48,7 +49,7 @@ export function usePlanningPriorReview({
     Boolean(progressSource)
   // Frozen references may no longer carry a version label. Read them by identity.
   const project = useManagedProject()
-  const repos = useAppStore((state) => (project ? state.repos : null))
+  const repos = useAppStore((state) => (project ? taskSourceRepos(state) : null))
   const priorScope =
     project && scope && repos
       ? {

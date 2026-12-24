@@ -377,7 +377,8 @@ export function projectRepoKey(project: SharedProjectVersions | undefined, repos
 
 export function bindingProject(
   repoId: string,
-  binding: { version: string; goalId?: string; projectCycleId?: string }
+  binding: { version: string; goalId?: string; projectCycleId?: string },
+  repos: readonly Repo[] = useAppStore.getState().repos
 ) {
   const matches = navigationProjects(snapshot, projectAddresses()).filter(
     (project) =>
@@ -388,9 +389,7 @@ export function bindingProject(
           plan.version === binding.version &&
           (!binding.goalId || plan.goals.some((goal) => goal.goalId === binding.goalId))
       ) &&
-      projectExecutionRepos(project, useAppStore.getState().repos).some(
-        (repo) => repo.id === repoId
-      )
+      projectExecutionRepos(project, repos).some((repo) => repo.id === repoId)
   )
   return matches.length === 1 ? matches[0] : undefined
 }

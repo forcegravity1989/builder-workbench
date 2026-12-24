@@ -1,3 +1,5 @@
+import { taskSourceParent, taskSourceRepos } from './project-task-sources'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -244,4 +246,44 @@ export function resolveScopedComposerAdditions(args: {
   return suggested
     ? { workbenchCreation, initialParentWorktreeId: suggested }
     : { workbenchCreation }
+}
+
+export function taskMemberWorkspaceTarget(
+  repo: Repo | undefined,
+  binding: WorkbenchCreationContext | undefined,
+  number: number,
+  provider: 'github' | 'codehub'
+) {
+  const parent = taskSourceParent(repo)
+  if (!parent || !repo) {
+    return {}
+  }
+  if (binding?.projectCycleId) {
+    const { version, projectCycleId: cycleId, goalId } = binding
+    void Promise.all([
+      import('./shared-project-versions'),
+      import('./shared-project-issue-return')
+    ]).then(([{ bindingProject }, { admitProjectIssue }]) => {
+      const project = bindingProject(repo.id, binding, taskSourceRepos(useAppStore.getState()))
+      const repository = projectRepositoryKey(repo)
+      if (!project || !repository) {
+        toast.error('项目来源已变化，请刷新任务后重试。')
+        return
+      }
+      admitProjectIssue(
+        project,
+        { version, cycleId },
+        { provider, repository, number, goalId },
+        repo
+      )
+    })
+    return null
+  }
+  return {
+    initialRepoId: parent.id,
+    initialWorkspaceTarget: getRepoWorkspaceCreationTargetHint(
+      parent,
+      useAppStore.getState().projectHostSetups
+    )
+  }
 }

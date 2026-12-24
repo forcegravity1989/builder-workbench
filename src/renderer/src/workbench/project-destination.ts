@@ -1,3 +1,4 @@
+import { taskSourceRepos } from './project-task-sources'
 import { projectTaskRepos } from './shared-task-selection'
 import { readProjectIssues } from './shared-project-issues'
 import { openVersionTasksPage, versionTaskRepoProvider } from './task-scope-load'
@@ -68,7 +69,7 @@ export function openManagedProject(
   // visible with their open or clone action when only a subset is available.
   const sources = () => {
     const latest = sharedProjectVersions(id)
-    return latest ? projectTaskRepos(latest, useAppStore.getState().repos) : []
+    return latest ? projectTaskRepos(latest, taskSourceRepos(useAppStore.getState())) : []
   }
   const repos = sources()
   if (
@@ -91,7 +92,7 @@ export function openManagedProject(
         return
       }
       const linked = new Set(sources().map((repo) => repo.id))
-      const allRepos = useAppStore.getState().repos
+      const allRepos = taskSourceRepos(useAppStore.getState())
       const expected = new Map(repos.map((repo) => [projectRepositoryKey(repo), repo.id]))
       const home = {
         repoId: repos[0].id,

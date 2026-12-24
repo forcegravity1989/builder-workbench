@@ -1,3 +1,4 @@
+import { taskSourceRepos } from './project-task-sources'
 import { goalOrdinal } from './version-labels'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -27,7 +28,7 @@ export function SharedProjectTasks({
   goalId?: string
 }) {
   const project = useSharedProjectVersions().find((item) => item.id === projectId)
-  const repos = useAppStore((s) => s.repos)
+  const repos = useAppStore(taskSourceRepos)
   if (
     !project ||
     !project.plans.some((item) => item.cycleId === plan.cycleId && item.version === plan.version)

@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { normalizeGhAccountBinding } from '../../../../../shared/github/accounts/account-binding'
 import { githubTaskBinding } from './github-task-observation'
@@ -79,7 +80,7 @@ export function captureGitHubTaskTarget(
   item: GitHubWorkItem,
   source: TaskSourceContext
 ) {
-  const repo = getWorkItemRepo(get().repos, {
+  const repo = getWorkItemRepo(taskSourceRepos(get()), {
     repoId: item.repoId,
     repoHostId: item.repoHostId ?? source.hostId
   })
