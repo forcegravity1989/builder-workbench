@@ -121,7 +121,7 @@ function dedupeWallRows(repos: readonly Repo[], hosts: WallHostCatalog | null): 
 }
 
 /** 稳定身份键:远端身份键可跨主机匹配;host-local 项目各主机不可匹配,退化为按行独立。 */
-function wallIdentityKey(repo: Repo): string {
+export function wallIdentityKey(repo: Repo): string {
   const key = getProjectIdentityKey(repo)
   return isHostLocalProjectId(key) ? `row:${rowHostId(repo)}::${repo.id}` : `id:${key}`
 }

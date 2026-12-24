@@ -5,7 +5,9 @@ import { formatTeamDisplayName } from '../../../shared/team-name'
 import {
   pairedProjectId,
   buildWallProjects,
+  isWallRowHostCurrent,
   isWallRowVisible,
+  wallIdentityKey,
   wallProjectVisibility
 } from './workbench-wall-projects'
 import { matchTeamProjectSources, repoTeamSourceKey } from './team-project-sources'
@@ -24,20 +26,39 @@ export function useWallProjects(
     if (!teams) {
       return []
     }
-    const rows = repos.filter(
-      (repo) =>
-        isWallRowVisible(repo) &&
-        !pairedProjectId(repo) &&
-        (location === 'all' ||
-          (getRepoExecutionHostId(repo) === 'local') === (location === 'local'))
-    )
     const hosts = { environmentIds: new Set(environments.map((environment) => environment.id)) }
+    const visible = repos.filter(
+      (repo) => isWallRowVisible(repo) && !pairedProjectId(repo) && isWallRowHostCurrent(repo, hosts)
+    )
+    // 先确定群归属，再筛主机，避免隐藏登记主机时同仓副本退回「团队项目」。
+    const teamRows = visible.filter((repo) => repo.projectVisibility === 'team')
     const registered = new Set<string>()
-    const sections = teams.map((team) => {
-      const { binding } = team
-      const matched = matchTeamProjectSources(team, rows)
+    const memberships = teams.map((team) => {
+      const matched = matchTeamProjectSources(team, teamRows)
       matched.forEach((source) => registered.add(source))
-      const sources = rows.filter((repo) => matched.has(repoTeamSourceKey(repo)))
+      const identities = new Set(
+        teamRows.filter((repo) => matched.has(repoTeamSourceKey(repo))).map(wallIdentityKey)
+      )
+      return { binding: team.binding, matched, identities }
+    })
+    const rows = visible.filter(
+      (repo) =>
+        location === 'all' || (getRepoExecutionHostId(repo) === 'local') === (location === 'local')
+    )
+    // 固定明确登记的来源，避免多群时由遍历顺序决定未登记副本归到哪一群。
+    const assigned = new Set(registered)
+    const sections = memberships.map(({ binding, matched, identities }) => {
+      const sources = rows.filter((repo) => {
+        const key = repoTeamSourceKey(repo)
+        if (registered.has(key)) {
+          return matched.has(key)
+        }
+        if (repo.projectVisibility !== 'team' || !identities.has(wallIdentityKey(repo))) {
+          return false
+        }
+        assigned.add(key)
+        return true
+      })
       const id = binding.groupId
       return {
         id,
@@ -55,7 +76,7 @@ export function useWallProjects(
       rows.filter(
         (repo) =>
           (type === 'all' || (repo.projectVisibility ?? 'personal') === type) &&
-          !registered.has(repoTeamSourceKey(repo))
+          !assigned.has(repoTeamSourceKey(repo))
       ),
       groups,
       hosts
