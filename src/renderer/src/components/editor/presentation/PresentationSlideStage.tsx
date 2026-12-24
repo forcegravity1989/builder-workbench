@@ -32,15 +32,22 @@ type PresentationSlideStageProps = {
 }
 
 type PendingDraft = {
+  slideNumber: number
   target: PresentationAnnotationTarget
   anchorPct: { x: number; y: number }
 }
 
 type DragBox = {
+  slideNumber: number
   startX: number
   startY: number
   currentX: number
   currentY: number
+}
+
+type HoveredShapeState = {
+  slideNumber: number
+  shape: SlideShape
 }
 
 export function PresentationSlideStage({
@@ -59,9 +66,15 @@ export function PresentationSlideStage({
   onPdfRenderError
 }: PresentationSlideStageProps): React.JSX.Element {
   const stageRef = useRef<HTMLDivElement | null>(null)
-  const [hoveredShape, setHoveredShape] = useState<SlideShape | null>(null)
-  const [pendingDraft, setPendingDraft] = useState<PendingDraft | null>(null)
-  const [dragBox, setDragBox] = useState<DragBox | null>(null)
+  const [hoveredShapeState, setHoveredShapeState] = useState<HoveredShapeState | null>(null)
+  const [pendingDraftState, setPendingDraftState] = useState<PendingDraft | null>(null)
+  const [dragBoxState, setDragBoxState] = useState<DragBox | null>(null)
+
+  const hoveredShape =
+    hoveredShapeState?.slideNumber === slide.slideNumber ? hoveredShapeState.shape : null
+  const pendingDraft =
+    pendingDraftState?.slideNumber === slide.slideNumber ? pendingDraftState : null
+  const dragBox = dragBoxState?.slideNumber === slide.slideNumber ? dragBoxState : null
 
   const widthPx = Math.max(1, slideWidthPt * scale)
   const heightPx = Math.max(1, slideHeightPt * scale)
@@ -95,11 +108,15 @@ export function PresentationSlideStage({
       return
     }
     if (dragBox) {
-      setDragBox((prev) => (prev ? { ...prev, currentX: pt.x, currentY: pt.y } : null))
+      setDragBoxState((prev) =>
+        prev && prev.slideNumber === slide.slideNumber
+          ? { ...prev, currentX: pt.x, currentY: pt.y }
+          : null
+      )
       return
     }
     const hit = hitTestSlidePoint(slide.shapes, pt, slideWidthPt, slideHeightPt)
-    setHoveredShape(hit)
+    setHoveredShapeState(hit ? { slideNumber: slide.slideNumber, shape: hit } : null)
   }
 
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>): void => {
@@ -110,7 +127,13 @@ export function PresentationSlideStage({
     if (!pt) {
       return
     }
-    setDragBox({ startX: pt.x, startY: pt.y, currentX: pt.x, currentY: pt.y })
+    setDragBoxState({
+      slideNumber: slide.slideNumber,
+      startX: pt.x,
+      startY: pt.y,
+      currentX: pt.x,
+      currentY: pt.y
+    })
   }
 
   const handleMouseUp = (event: React.MouseEvent<HTMLDivElement>): void => {
@@ -123,7 +146,7 @@ export function PresentationSlideStage({
     }
     const dx = Math.abs(pt.x - dragBox.startX)
     const dy = Math.abs(pt.y - dragBox.startY)
-    setDragBox(null)
+    setDragBoxState(null)
 
     if (dx >= 12 && dy >= 12) {
       const regionRect: SlideRectPt = {
@@ -133,7 +156,8 @@ export function PresentationSlideStage({
         h: dy
       }
       const candidates = hitTestSlideRegion(slide.shapes, regionRect, slideWidthPt, slideHeightPt)
-      setPendingDraft({
+      setPendingDraftState({
+        slideNumber: slide.slideNumber,
         target: { kind: 'region', rect: regionRect, candidates },
         anchorPct: {
           x: ((regionRect.x + regionRect.w) / slideWidthPt) * 100,
@@ -145,10 +169,11 @@ export function PresentationSlideStage({
 
     const hit = hitTestSlidePoint(slide.shapes, pt, slideWidthPt, slideHeightPt)
     if (!hit) {
-      setPendingDraft(null)
+      setPendingDraftState(null)
       return
     }
-    setPendingDraft({
+    setPendingDraftState({
+      slideNumber: slide.slideNumber,
       target: {
         kind: 'shape',
         shapeId: hit.id,
@@ -172,7 +197,8 @@ export function PresentationSlideStage({
     if (!candidate) {
       return
     }
-    setPendingDraft({
+    setPendingDraftState({
+      slideNumber: slide.slideNumber,
       target: {
         kind: 'shape',
         shapeId: candidate.shapeId,
@@ -196,9 +222,9 @@ export function PresentationSlideStage({
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseLeave={() => {
-        setHoveredShape(null)
+        setHoveredShapeState(null)
         if (dragBox) {
-          setDragBox(null)
+          setDragBoxState(null)
         }
       }}
       className={cn(
@@ -317,7 +343,7 @@ export function PresentationSlideStage({
           onAddAnnotation={(comment) => {
             onAddAnnotation(pendingDraft.target, comment)
           }}
-          onClose={() => setPendingDraft(null)}
+          onClose={() => setPendingDraftState(null)}
         />
       ) : null}
     </div>

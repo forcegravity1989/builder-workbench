@@ -1,6 +1,10 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { isPresentationFilePath } from './presentation-types'
+import {
+  DEFAULT_PRESENTATION_SETTINGS,
+  isPresentationFilePath,
+  resolvePresentationSettings
+} from './presentation-types'
 import { parsePptxBytes } from './pptx-ooxml-parser'
 import { decodeXmlEntities } from './pptx-xml-parser'
 
@@ -247,5 +251,20 @@ describe('pptx-ooxml-parser', () => {
 
   it('ignores out-of-range numeric XML entities instead of throwing RangeError', () => {
     expect(decodeXmlEntities('&#x110000;&#99999999;&#x41;&#66;')).toBe('&#x110000;&#99999999;AB')
+  })
+
+  it('resolves presentation settings defaults and overrides cleanly', () => {
+    expect(resolvePresentationSettings(undefined)).toEqual(DEFAULT_PRESENTATION_SETTINGS)
+    expect(
+      resolvePresentationSettings({
+        presentationPreviewEnabled: false,
+        presentationDefaultRenderMode: 'office-hd',
+        presentationShowHotspotsByDefault: false
+      })
+    ).toEqual({
+      presentationPreviewEnabled: false,
+      presentationDefaultRenderMode: 'office-hd',
+      presentationShowHotspotsByDefault: false
+    })
   })
 })

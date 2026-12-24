@@ -19,13 +19,16 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { readRuntimeFileBytes } from '@/runtime/files/reads/runtime-paged-file-read'
 import { isClientLocalRuntimeFile } from '@/runtime/files/reads/runtime-file-default-app-open'
+import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { parsePptxBytes } from '../../../../../shared/presentation/pptx-ooxml-parser'
 import {
   PRESENTATION_MAX_BYTES,
+  resolvePresentationSettings,
   type ParsedPresentation,
   type PresentationAnnotation,
   type PresentationAnnotationTarget,
+  type PresentationGlobalSettings,
   type PresentationRenderMode
 } from '../../../../../shared/presentation/presentation-types'
 import { BinaryFileDefaultAppButton } from '../document-media/BinaryFileDefaultAppButton'
@@ -49,6 +52,7 @@ type PresentationViewerProps = {
   file: OpenFile
   fileContent: FileContent
   onReload: () => void
+  settingsOverride?: Partial<PresentationGlobalSettings>
 }
 
 const MIN_ZOOM = 0.5
@@ -65,22 +69,31 @@ function isEditableElement(target: EventTarget | null): boolean {
 export default function PresentationViewer({
   file,
   fileContent,
-  onReload
+  onReload,
+  settingsOverride
 }: PresentationViewerProps): React.JSX.Element {
   const t = useTranslate()
+  const storeSettings = useAppStateValue((s) => s.settings)
+  const resolvedSettings = resolvePresentationSettings(settingsOverride ?? storeSettings)
+  const defaultRenderMode = resolvedSettings.presentationDefaultRenderMode
+  const defaultShowHotspots = resolvedSettings.presentationShowHotspotsByDefault
+
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' })
   const [activeIndex, setActiveIndex] = useState(0)
   const [zoomMode, setZoomMode] = useState<'fit' | 'manual'>('fit')
   const [manualZoom, setManualZoom] = useState(1)
   const [viewportSize, setViewportSize] = useState({ width: 960, height: 600 })
-  const [hotspotsEnabled, setHotspotsEnabled] = useState(true)
+  const [hotspotsOverride, setHotspotsOverride] = useState<boolean | null>(null)
   const [showNotes, setShowNotes] = useState(false)
   const [showDrawer, setShowDrawer] = useState(false)
   const [annotations, setAnnotations] = useState<PresentationAnnotation[]>([])
   const [highlightedShapeId, setHighlightedShapeId] = useState<string | null>(null)
-  const [renderMode, setRenderMode] = useState<PresentationRenderMode>('fast')
+  const [renderModeOverride, setRenderModeOverride] = useState<PresentationRenderMode | null>(null)
   const [officeHdState, setOfficeHdState] = useState<OfficeHdState>({ status: 'idle' })
+
+  const hotspotsEnabled = hotspotsOverride ?? defaultShowHotspots
+  const renderMode = renderModeOverride ?? defaultRenderMode
 
   const byteSource = fileContent.byteSource
   const isLocalFile = byteSource ? isClientLocalRuntimeFile(byteSource) : false
@@ -99,7 +112,7 @@ export default function PresentationViewer({
     let cancelled = false
     setLoadState({ status: 'loading' })
     setOfficeHdState({ status: 'idle' })
-    setRenderMode('fast')
+    setRenderModeOverride(null)
 
     void readRuntimeFileBytes(byteSource, PRESENTATION_MAX_BYTES)
       .then((read) => {
@@ -242,11 +255,21 @@ export default function PresentationViewer({
   }, [file.filePath, isLocalFile])
 
   const handleSwitchRenderMode = (nextMode: PresentationRenderMode): void => {
-    setRenderMode(nextMode)
+    setRenderModeOverride(nextMode)
     if (nextMode === 'office-hd' && officeHdState.status !== 'ready') {
       void triggerOfficeHdUpgrade()
     }
   }
+
+  useEffect(() => {
+    if (
+      loadState.status === 'ready' &&
+      renderMode === 'office-hd' &&
+      officeHdState.status === 'idle'
+    ) {
+      void triggerOfficeHdUpgrade()
+    }
+  }, [loadState.status, officeHdState.status, renderMode, triggerOfficeHdUpgrade])
 
   const annotationCountBySlide = useMemo(() => {
     const counts = new Map<number, number>()
@@ -487,7 +510,7 @@ export default function PresentationViewer({
             size="toolbar"
             variant={hotspotsEnabled ? 'secondary' : 'ghost'}
             data-testid="presentation-hotspot-toggle"
-            onClick={() => setHotspotsEnabled((prev) => !prev)}
+            onClick={() => setHotspotsOverride(!hotspotsEnabled)}
           >
             <Crosshair className="size-3.5" />
             {t('auto.components.editor.presentation.hotspots', 'Hotspots')}
@@ -531,7 +554,7 @@ export default function PresentationViewer({
           <span>{officeHdState.reason}</span>
           <button
             type="button"
-            onClick={() => setRenderMode('fast')}
+            onClick={() => setRenderModeOverride('fast')}
             className="ml-3 shrink-0 underline hover:no-underline"
           >
             {t('auto.components.editor.presentation.switchToFast', 'Back to fast preview')}
@@ -558,7 +581,6 @@ export default function PresentationViewer({
           >
             {presentation && currentSlide ? (
               <PresentationSlideStage
-                key={currentSlide.slideNumber}
                 filePath={file.filePath}
                 fileHash={presentation.fileHash}
                 worktreeId={file.worktreeId}

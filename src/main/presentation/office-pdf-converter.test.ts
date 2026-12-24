@@ -197,4 +197,24 @@ describe('office-pdf-converter', () => {
       expect(res.code).toBe('timeout')
     }
   })
+
+  it('clears cached HD preview PDFs and handles missing cache directory cleanly', async () => {
+    const dir = await makeTempDir()
+    const converter = createOfficePdfConverter({
+      platform: 'win32',
+      cacheRootDir: () => dir
+    })
+
+    const emptyRes = await converter.clearPresentationCache()
+    expect(emptyRes).toEqual({ ok: true, removedFiles: 0, freedBytes: 0 })
+
+    const cacheDir = path.join(dir, 'presentation-cache')
+    await fsp.mkdir(cacheDir, { recursive: true })
+    await fsp.writeFile(path.join(cacheDir, 'a.pdf'), Buffer.alloc(1024))
+    await fsp.writeFile(path.join(cacheDir, 'b.pdf'), Buffer.alloc(2048))
+
+    const cleared = await converter.clearPresentationCache()
+    expect(cleared).toEqual({ ok: true, removedFiles: 2, freedBytes: 3072 })
+    expect(await fsp.readdir(cacheDir)).toEqual([])
+  })
 })

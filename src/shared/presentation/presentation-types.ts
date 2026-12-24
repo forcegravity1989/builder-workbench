@@ -4,6 +4,41 @@ export const PRESENTATION_MAX_BYTES = 30 * 1024 * 1024
 
 export const PRESENTATION_CHECK_OFFICE_CHANNEL = 'presentation:checkOffice'
 export const PRESENTATION_CONVERT_PDF_CHANNEL = 'presentation:convertToPdf'
+export const PRESENTATION_CLEAR_CACHE_CHANNEL = 'presentation:clearCache'
+
+export type PresentationCacheClearResult =
+  | {
+      ok: true
+      removedFiles: number
+      freedBytes: number
+    }
+  | {
+      ok: false
+      reason: string
+    }
+
+export type PresentationGlobalSettings = {
+  presentationPreviewEnabled?: boolean
+  presentationDefaultRenderMode?: PresentationRenderMode
+  presentationShowHotspotsByDefault?: boolean
+}
+
+export const DEFAULT_PRESENTATION_SETTINGS: Required<PresentationGlobalSettings> = {
+  presentationPreviewEnabled: true,
+  presentationDefaultRenderMode: 'fast',
+  presentationShowHotspotsByDefault: true
+}
+
+export function resolvePresentationSettings(
+  settings?: Partial<PresentationGlobalSettings> | null
+): Required<PresentationGlobalSettings> {
+  return {
+    presentationPreviewEnabled: settings?.presentationPreviewEnabled !== false,
+    presentationDefaultRenderMode:
+      settings?.presentationDefaultRenderMode === 'office-hd' ? 'office-hd' : 'fast',
+    presentationShowHotspotsByDefault: settings?.presentationShowHotspotsByDefault !== false
+  }
+}
 
 export function isPresentationFilePath(filePath: string): boolean {
   const lower = filePath.trim().toLowerCase()

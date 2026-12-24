@@ -15959,6 +15959,26 @@
           "lastTwoWeeks": "最近 14 天",
           "search": "搜索设备或操作",
           "empty": "没有符合条件的访问记录。"
+        },
+        "presentation": {
+          "cacheAlreadyEmpty": "暂无可清理的本地高清预览缓存。",
+          "cacheApiUnavailable": "当前环境不支持清理 PPT 高清预览缓存。",
+          "cacheClearFailed": "清理 PPT 缓存失败：{{detail}}",
+          "cacheCleared": "已清理 {{count}} 个缓存文件（释放 {{size}}）。",
+          "cacheDesc": "清理本机 Office 静默转换生成的本地 PDF 缓存。",
+          "cacheTitle": "本地高清预览缓存",
+          "clearCacheButton": "清理 PPT 缓存",
+          "enableDesc": "在编辑器中打开 .pptx 时自动进入原生演示文稿视图，关闭则回退到原二进制占位页。",
+          "enableTitle": "启用原生 PPT 预览",
+          "groupTitle": "演示文稿（PPT）预览",
+          "hotspotsDesc": "打开演示文稿时默认开启元素点选与框选批注热区层。",
+          "hotspotsTitle": "默认显示形状热区与批注层",
+          "kwPpt": "ppt",
+          "kwPresentation": "演示文稿",
+          "modeFast": "快速预览",
+          "modeOfficeHd": "Office 高清",
+          "renderModeDesc": "快速预览由纯前端秒开；Office 高清在 Windows 本机存在 PowerPoint/WPS 时后台静默升级。",
+          "renderModeTitle": "默认渲染模式"
         }
       },
       "right": {

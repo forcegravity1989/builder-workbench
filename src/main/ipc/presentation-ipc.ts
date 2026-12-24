@@ -2,7 +2,9 @@ import { app, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import {
   PRESENTATION_CHECK_OFFICE_CHANNEL,
+  PRESENTATION_CLEAR_CACHE_CHANNEL,
   PRESENTATION_CONVERT_PDF_CHANNEL,
+  type PresentationCacheClearResult,
   type PresentationOfficeStatus,
   type PresentationPdfConvertResult
 } from '../../shared/presentation/presentation-types'
@@ -38,6 +40,16 @@ export function registerPresentationHandlers(ipc: IpcHandleRegistrar = ipcMain):
         }
       }
       return converter.convertPresentationToPdf(filePath.trim())
+    }
+  )
+
+  ipc.handle(
+    PRESENTATION_CLEAR_CACHE_CHANNEL,
+    async (event): Promise<PresentationCacheClearResult> => {
+      if (!isTrustedBrowserRenderer(event.sender)) {
+        throw new Error('Untrusted presentation IPC request')
+      }
+      return converter.clearPresentationCache()
     }
   )
 }

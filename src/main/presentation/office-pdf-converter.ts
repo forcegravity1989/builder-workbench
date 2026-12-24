@@ -5,6 +5,7 @@ import { runProcess } from '@orca/process-host'
 import {
   isPresentationFilePath,
   PRESENTATION_MAX_BYTES,
+  type PresentationCacheClearResult,
   type PresentationOfficeEngine,
   type PresentationOfficeStatus,
   type PresentationPdfConvertResult
@@ -150,6 +151,7 @@ export function createOfficePdfConverter(deps: OfficeConverterDeps): {
     filePath: string,
     timeoutMs?: number
   ) => Promise<PresentationPdfConvertResult>
+  clearPresentationCache: () => Promise<PresentationCacheClearResult>
 } {
   const platform = deps.platform ?? process.platform
   const runPs = deps.execPowerShell ?? defaultExecPowerShell
@@ -343,8 +345,41 @@ export function createOfficePdfConverter(deps: OfficeConverterDeps): {
     }
   }
 
+  async function clearPresentationCache(): Promise<PresentationCacheClearResult> {
+    const cacheDir = path.join(deps.cacheRootDir(), CACHE_SUBDIR)
+    try {
+      const entries = await fsp.readdir(cacheDir)
+      let removedFiles = 0
+      let freedBytes = 0
+      for (const name of entries) {
+        if (!name.endsWith('.pdf')) {
+          continue
+        }
+        const full = path.join(cacheDir, name)
+        const st = await fsp.stat(full).catch(() => null)
+        if (!st?.isFile()) {
+          continue
+        }
+        await fsp.unlink(full).catch(() => {})
+        removedFiles += 1
+        freedBytes += st.size
+      }
+      return { ok: true, removedFiles, freedBytes }
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        return { ok: true, removedFiles: 0, freedBytes: 0 }
+      }
+      const detail = error instanceof Error ? error.message : String(error)
+      return {
+        ok: false,
+        reason: `清理 PPT 高清预览缓存失败：${detail}`
+      }
+    }
+  }
+
   return {
     checkOfficeAvailable,
-    convertPresentationToPdf
+    convertPresentationToPdf,
+    clearPresentationCache
   }
 }

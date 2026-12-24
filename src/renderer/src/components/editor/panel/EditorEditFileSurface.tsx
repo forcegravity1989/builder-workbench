@@ -1,4 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
 import type { PendingEditorReveal } from '@/store/slices/editor/types/pending-editor-reveal'
 import type { GitDiffResult } from '../../../../../shared/git/diff/git-diff-compare-types'
@@ -119,6 +120,9 @@ export function EditorEditFileSurface({
   reloadContent: (file: OpenFile, options?: ReloadContentOptions) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const presentationPreviewEnabled = useAppStateValue(
+    (s) => s.settings?.presentationPreviewEnabled !== false
+  )
   if (activeFile.conflict?.kind === 'conflict-placeholder') {
     return <ConflictPlaceholderView file={activeFile} />
   }
@@ -203,7 +207,7 @@ export function EditorEditFileSurface({
         </div>
       )
     }
-    if (isPresentationFilePath(activeFile.filePath)) {
+    if (presentationPreviewEnabled && isPresentationFilePath(activeFile.filePath)) {
       return (
         <div className="flex h-full min-h-0 flex-col">
           {activeFile.externalMutation === 'changed' ? (

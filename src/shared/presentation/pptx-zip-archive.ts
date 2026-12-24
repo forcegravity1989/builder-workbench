@@ -115,6 +115,27 @@ export function unzipPptxArchive(bytes: Uint8Array): UnzipPptxResult {
     }
   }
 
+  let actualTotalBytes = 0
+  for (const entry of Object.values(files)) {
+    if (entry.byteLength > MAX_ZIP_ENTRY_BYTES) {
+      const mb = (entry.byteLength / (1024 * 1024)).toFixed(1)
+      return {
+        ok: false,
+        errorCode: 'too_large',
+        message: `演示文稿压缩包内单个条目实际解压体积为 ${mb} MB，超过安全上限 32 MB。`
+      }
+    }
+    actualTotalBytes += entry.byteLength
+    if (actualTotalBytes > MAX_ZIP_TOTAL_BYTES) {
+      const mb = (actualTotalBytes / (1024 * 1024)).toFixed(1)
+      return {
+        ok: false,
+        errorCode: 'too_large',
+        message: `演示文稿压缩包实际总解压体积为 ${mb} MB，超过安全上限 128 MB。`
+      }
+    }
+  }
+
   if (files.EncryptedPackage || files.EncryptionInfo) {
     return {
       ok: false,
