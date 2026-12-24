@@ -28,6 +28,7 @@ import { ModelProviderEditor } from './ModelProviderEditor'
 import { MaskedProviderKey } from './MaskedProviderKey'
 import { useModelProviderEditor } from './use-model-provider-editor'
 import { ProviderAddSelect } from './ProviderAddSelect'
+import { ProviderImportSelect } from './ProviderImportSelect'
 import { ProviderListSkeleton } from './ModelConnectionSkeletons'
 import { ProviderSettingsRow } from './ProviderSettingsRow'
 import { useAddProviderToast, useProviderListToasts } from './provider-list-toasts'
@@ -133,7 +134,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
       setDeleting(null)
       closeEditor()
       notifyModelConnectionChange()
-      toast.success('提供商已删除。')
+      toast.success('提供商已删除')
     } else {
       setDeleteFailure(result)
     }
@@ -153,7 +154,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
     if (result.ok) {
       focusOnRead.current = result.value.id
       notifyModelConnectionChange()
-      toast.success('提供商已添加。')
+      toast.success('提供商已添加')
     } else {
       void refresh()
       toast.error(CONNECTION_ERROR[result.code])
@@ -169,13 +170,16 @@ export function ModelProvidersSettings(): React.JSX.Element {
         title="模型提供商"
         description="配置 API 地址、密钥和可用模型"
         action={
-          <ProviderAddSelect
-            triggerRef={addButton}
-            missing={data?.missingBuiltIns ?? []}
-            disabled={disabled}
-            onCustom={() => void open(null)}
-            onBuiltIn={(id) => void addBuiltIn(id)}
-          />
+          <div className="flex items-center gap-2">
+            <ProviderImportSelect disabled={disabled} />
+            <ProviderAddSelect
+              triggerRef={addButton}
+              missing={data?.missingBuiltIns ?? []}
+              disabled={disabled}
+              onCustom={() => void open(null)}
+              onBuiltIn={(id) => void addBuiltIn(id)}
+            />
+          </div>
         }
       >
         {phase === 'loading' && !data && <ProviderListSkeleton />}
@@ -195,7 +199,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
         )}
         {(phase === 'ready' || (phase === 'loading' && data)) && !data?.providers.length && (
           <div className="amc-provider-row" data-settings-row="">
-            <p className="amc-note">还没有模型提供商。点「＋」添加。</p>
+            <p className="amc-note">还没有模型提供商，可添加或导入配置</p>
           </div>
         )}
         {data?.providers.map((provider) => {
@@ -288,7 +292,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
             focusOnRead.current = provider.id
             closeEditor()
             notifyModelConnectionChange()
-            toast.success('提供商已保存。到「智能体」选择模型并接入。')
+            toast.success('提供商已保存。到「智能体」选择模型并接入')
           }}
         />
       )}
@@ -325,14 +329,13 @@ export function ModelProvidersSettings(): React.JSX.Element {
             }}
           >
             <DialogHeader>
-              <DialogTitle>删除提供商</DialogTitle>
+              <DialogTitle className="break-words">删除 {deleting.name} 提供商</DialogTitle>
               <DialogDescription>
                 {deleting.builtIn
-                  ? '删除会清除本机模型设置。之后可从加号重新添加，不会找回旧编辑。'
-                  : '删除保存的地址、模型和密钥，不会改动订阅账户。'}
+                  ? '删除会清除本机模型设置。之后可从加号重新添加，不会找回旧编辑'
+                  : '删除保存的地址、模型和密钥，不会改动订阅账户'}
               </DialogDescription>
             </DialogHeader>
-            <p className="amc-heading">{deleting.name}</p>
             {deleteFailure && (
               <>
                 <FailureDetails failure={deleteFailure} />
