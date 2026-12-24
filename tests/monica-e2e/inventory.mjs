@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { catalog } from '../../.claude/skills/orca-sync/scripts/catalog.mjs'
+
+const { behaviors } = catalog()
+const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+const discovery = JSON.parse(
+  execFileSync(
+    process.execPath,
+    [cli, 'test', '--config', 'tests/monica-e2e/playwright.config.ts', '--list', '--reporter=json'],
+    { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
+  )
+)
+const cases = new Map()
+function visit(suite) {
+  for (const spec of suite.specs ?? []) {
+    const match = /^(M\d{3,})-(\d{2,}) · (.+)$/.exec(spec.title)
+    assert(match && behaviors.has(match[1]), `编号或矩阵来源无效 ${spec.title}`)
+    const id = `${match[1]}-${match[2]}`
+    assert(!cases.has(id), `用例重复 ${id}`)
+    const entry = { id, title: match[3], file: spec.file }
+    for (const key of ['环境', '前提', '范围']) {
+      const notes = spec.tests[0].annotations.filter((a) => a.type === key)
+      assert(notes.length === 1 && notes[0].description?.trim(), `${id} 需填写唯一的${key}`)
+      entry[key] = notes[0].description
+    }
+    assert(['本机工作树', '本机终端', '双项目'].includes(entry.环境), `${id} 仅支持隔离的本地环境`)
+    cases.set(id, entry)
+  }
+  suite.suites?.forEach(visit)
+}
+visit(discovery)
+assert(cases.size, '未发现用例')
+const dir = '.bw/runtime/verification/monica-e2e'
+mkdirSync(dir, { recursive: true })
+writeFileSync(`${dir}/inventory.json`, JSON.stringify([...cases.values()], null, 2))
+for (const c of cases.values()) {
+  console.log(c.id, c.title, '·', c.环境, '·', c.file)
+}
+console.log('已发现', cases.size, '例，未启动真机。', `${dir}/inventory.json`)

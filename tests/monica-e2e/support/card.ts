@@ -6,8 +6,7 @@ function git(dir: string, ...args: string[]) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true }).trim()
 }
 
-export async function prepareCard(page: Page, repo: string) {
-  const title = '审阅草稿'
+export async function prepareWorktree(page: Page, repo: string, title: string) {
   const tree = git(repo, 'worktree', 'list', '--porcelain')
     .split(/\r?\n\r?\n/)
     .find((block) => block.includes('branch refs/heads/workbench-e2e-secondary'))
@@ -43,6 +42,12 @@ export async function prepareCard(page: Page, repo: string) {
   const card = page.locator(`[data-worktree-sidebar] [role=option][data-worktree-id="${id}"]`)
   await expect(card.locator('[data-worktree-card-v2]')).toBeVisible()
   await expect(card).toContainText(title)
+  return { card, id, read, before, dir }
+}
+
+export async function prepareCard(page: Page, repo: string) {
+  const title = '审阅草稿'
+  const { card, read, before } = await prepareWorktree(page, repo, title)
   await page.getByRole('button', { name: /^(Workspace options|工作区选项)$/i }).click()
   const tile = page.locator('[data-card-display-tile=identity]')
   await expect(tile).toHaveText(/分支|Branch/i)

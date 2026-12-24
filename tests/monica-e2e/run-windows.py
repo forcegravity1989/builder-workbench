@@ -2,6 +2,8 @@
 import ctypes as c
 from ctypes import wintypes as w
 from pathlib import Path
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -22,20 +24,29 @@ class ProcessInfo(c.Structure):
 
 
 def run():
+    sys.stderr.reconfigure(encoding="utf-8")
     root = Path(__file__).resolve().parents[2]
     node = shutil.which("node")
     if not node:
         raise RuntimeError("Node.js unavailable")
     args = [node, ".claude/skills/workbench-start/scripts/run-bw-verification.mjs",
-            "--root", ".", "--config", "tests/w-evaluation/playwright.config.ts"]
+            "--root", ".", "--config", "tests/monica-e2e/playwright.config.ts"]
     if len(sys.argv) > 2:
-        raise SystemExit("Usage: python tests/w-evaluation/run-windows.py [pattern]")
+        raise SystemExit("Usage: python tests/monica-e2e/run-windows.py [case-id|matrix-id|domain]")
+    subprocess.run([node, "tests/monica-e2e/inventory.mjs"], cwd=root, check=True)
     if len(sys.argv) == 2:
-        args.extend(["--grep", sys.argv[1]])
+        selector = sys.argv[1]
+        inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
+        cases = json.loads(inventory.read_text(encoding="utf-8"))
+        ids = [case["id"] for case in cases if selector in (
+            case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
+        if not ids:
+            raise SystemExit("没有匹配的用例，检查编号或业务域")
+        args.extend(["--grep", "(?:" + "|".join(map(re.escape, ids)) + ") · "])
     user = c.WinDLL("user32", use_last_error=True)
     kernel = c.WinDLL("kernel32", use_last_error=True)
     user.CreateDesktopW.restype = w.HANDLE
-    name = "MonicaW" + uuid.uuid4().hex
+    name = "MonicaE2E" + uuid.uuid4().hex
     desktop = user.CreateDesktopW(name, None, None, 0, 0xF01FF, None)
     if not desktop:
         raise c.WinError(c.get_last_error())

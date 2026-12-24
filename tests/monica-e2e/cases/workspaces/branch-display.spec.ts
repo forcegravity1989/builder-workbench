@@ -1,10 +1,11 @@
-import { test, evidence } from '../support/evidence'
-import { prepareCard } from '../support/card'
+import { test, evidence } from '../../support/evidence'
+import { prepareCard } from '../../support/card'
 
 test(
   'M039-01 · 开关分支名，工作树标题始终只出现一次',
   {
     annotation: [
+      { type: '环境', description: '本机工作树' },
       {
         type: '前提',
         description:
