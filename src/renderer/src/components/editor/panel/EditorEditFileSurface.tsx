@@ -12,8 +12,10 @@ import {
   IpynbViewer,
   MermaidViewer,
   MonacoEditor,
-  MediaViewer
+  MediaViewer,
+  PresentationViewer
 } from '../editor-lazy-views'
+import { isPresentationFilePath } from '../../../../../shared/presentation/presentation-types'
 import type { EditorConflictNavigation } from '../conflict-review/useEditorConflictNavigation'
 import { EditorFileLoadErrorView } from '../loading/EditorFileLoadErrorView'
 import { RecoverableRenderErrorBoundary } from '../../error-boundaries/RecoverableRenderErrorBoundary'
@@ -196,6 +198,28 @@ export function EditorEditFileSurface({
               scrollCacheKey={pdfViewStateKey}
               focusPane={{ file: activeFile, viewStateId: viewStateScopeId }}
               editFileId={isEditorWritableView(activeFile) ? activeFile.id : null}
+            />
+          </div>
+        </div>
+      )
+    }
+    if (isPresentationFilePath(activeFile.filePath)) {
+      return (
+        <div className="flex h-full min-h-0 flex-col">
+          {activeFile.externalMutation === 'changed' ? (
+            <ExternalFileChangeBanner
+              file={activeFile}
+              currentContent=""
+              reloadContent={reloadContent}
+              binary
+            />
+          ) : null}
+          <div className="min-h-0 flex-1">
+            <PresentationViewer
+              key={activeFile.id}
+              file={activeFile}
+              fileContent={fileContent}
+              onReload={() => reloadContent(activeFile)}
             />
           </div>
         </div>
