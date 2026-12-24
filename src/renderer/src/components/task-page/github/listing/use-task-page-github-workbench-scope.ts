@@ -125,7 +125,9 @@ export function useTaskPageGitHubWorkbenchScope(model: TaskPageJiraCreationMetad
     setActiveTaskPreset(null)
     setTaskSearchInput(next)
     setAppliedTaskSearch(next)
-    if (entry.goalId && home) {
+    if (entry.project) {
+      setRepoSelection(resolvedInitialSelection)
+    } else if (entry.goalId && home) {
       const referenceRepos = entry.references.flatMap((reference) => {
         const repo = resolveReferenceRepo({ repos: () => eligibleRepos }, home, reference)
         return repo ? [repo.id] : []
@@ -274,7 +276,7 @@ export function useTaskPageGitHubWorkbenchScope(model: TaskPageJiraCreationMetad
       : removeWorkbenchVersionQuery(appliedTaskSearch, entry)
     setTaskSearchInput(next)
     setAppliedTaskSearch(next)
-    if (home) {
+    if (home && !entry.project) {
       setRepoSelection(new Set([home.repoId]))
     }
     setScope(null)
@@ -286,7 +288,12 @@ export function useTaskPageGitHubWorkbenchScope(model: TaskPageJiraCreationMetad
   }
   function clearWorkbenchGoal(): void {
     if (goal) {
-      setScope({ ...goal, goalId: null, goalLabel: null, references: [] })
+      setScope({
+        ...goal,
+        goalId: null,
+        goalLabel: null,
+        references: goal.project ? goal.references : []
+      })
     }
   }
 

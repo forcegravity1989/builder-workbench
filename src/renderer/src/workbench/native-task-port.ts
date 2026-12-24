@@ -1,3 +1,4 @@
+import { taskSourceRepos } from './project-task-sources'
 import { createTaskPageCodeHubApi } from '@/lib/codehub-api'
 import {
   lookupGitHubWorkItemByOwnerRepoForSource,
@@ -11,7 +12,7 @@ import { createTaskReferenceReader } from './task-reference-reader'
 /** 原生读写依赖单实现：TaskPort 装配与点读消费方（补绑定 Issue 用途）共用同一 wiring。 */
 export function nativeTaskPortDeps(): TaskPortDeps {
   return {
-    repos: () => useAppStore.getState().repos,
+    repos: () => taskSourceRepos(useAppStore.getState()),
     lookupGitHubWorkItem: ({ issueSource, ...args }) => {
       if (!issueSource) {
         return lookupGitHubWorkItemForSource(args)

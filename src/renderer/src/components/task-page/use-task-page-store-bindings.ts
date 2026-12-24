@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
-import { useRepoMap } from '@/store/repos/use-repository-catalog'
+import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { localPreflightContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
@@ -25,12 +26,12 @@ export function useTaskPageStoreBindings() {
   const openTaskPage = appStoreActions.openTaskPage
   const closeTaskPage = appStoreActions.closeTaskPage
   const activeModal = useAppStore((s) => s.activeModal)
-  const repos = useAppStore((s) => s.repos)
+  const repos = useAppStore(taskSourceRepos)
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
   const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
   const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
   const runtimeStatusByEnvironmentId = useRuntimeStatusByEnvironmentId()
-  const repoMap = useRepoMap()
+  const repoMap = getIndexedRepoMap(repos)
   const allWorktrees = useAllWorktrees()
   const openModal = appStoreActions.openModal
   const updateSettings = appStoreActions.updateSettings

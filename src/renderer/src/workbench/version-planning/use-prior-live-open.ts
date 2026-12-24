@@ -57,16 +57,19 @@ export function usePriorLiveOpen(
   if (!ready) {
     return { state: { kind: 'idle' }, retry }
   }
+  if (error) {
+    return { state: { kind: 'error', reason: error }, retry }
+  }
   if (!reads) {
     return { state: { kind: 'loading' }, retry }
   }
   const failed = reads.filter((read) => issueReadState(read) === 'unknown').length
-  if (error || (reads.length > 0 && failed === reads.length)) {
+  if (reads.length > 0 && failed === reads.length) {
     const first = reads[0]
     return {
       state: {
         kind: 'error',
-        reason: error ?? (first?.kind === 'unavailable' ? first.error : '读回失败')
+        reason: first?.kind === 'unavailable' ? first.error : '读回失败'
       },
       retry
     }

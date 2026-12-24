@@ -17,7 +17,89 @@ import { resolveWorkspaceLayoutPath } from '../../../../shared/worktree/paths/co
 import { isLocalGit, type LaunchTask } from './Projects'
 import { LaunchError } from './use-first-launch'
 
-export function Workspace({
+type WorkspaceProps = Omit<Parameters<typeof GitWorkspace>[0], 'repoId'> & { repoId: string | null }
+export function Workspace(props: WorkspaceProps) {
+  const repos = useAppStore((s) => s.repos)
+  const repo = repos.find((r) => r.id === props.repoId) ?? repos[0]
+  const trees = useAppStore((s) => (repo ? selectWorktreesByRepo(s)[repo.id] : undefined))
+  const local =
+    repo && !repo.connectionId && (!repo.executionHostId || repo.executionHostId === 'local')
+  useEffect(() => {
+    if (local && !isLocalGit(repo)) {
+      void useAppStore.getState().fetchWorktrees(repo.id)
+    }
+  }, [repo, local])
+  if (repo && isLocalGit(repo)) {
+    return <GitWorkspace {...props} key={repo.id} repoId={repo.id} />
+  }
+  const tree = trees?.[0]
+  return (
+    <div className="bw-launch proposal">
+      <div className="desk box">
+        <div className="bar line">
+          <Layers /> 工作区 <ChevronRight />
+          <strong>{repo?.displayName ?? '示例项目（预览）'}</strong>
+        </div>
+        <nav>
+          <strong>项目</strong>
+          {repos.map((r) => (
+            <button
+              className="line"
+              key={r.id}
+              aria-pressed={repo === r}
+              onClick={() => props.select(r.id)}
+            >
+              {r.displayName}
+            </button>
+          ))}
+          {!repo && (
+            <>
+              <p>示例项目</p>
+              <p className="line indent">
+                <GitBranch />
+                main
+              </p>
+              <p className="line indent">
+                <Plus />
+                新建工作树
+              </p>
+            </>
+          )}
+        </nav>
+        <div className="form">
+          <strong>{repo ? '打开项目' : '工作区预览'}</strong>
+          <p>
+            {repo
+              ? repo.path
+              : '可以直接在主工作树中工作，也可以创建独立工作树，同时处理多个任务。'}
+          </p>
+          {local && tree ? (
+            <Button
+              disabled={props.busy}
+              onClick={() =>
+                void props.run('正在打开工作区…', async () => {
+                  if (
+                    'refused' in
+                    activateAndRevealWorkspaceWithOutcome(tree.id, { executionHostId: 'local' })
+                  ) {
+                    throw new LaunchError('未能打开工作区，请重试。')
+                  }
+                  await props.finish()
+                })
+              }
+            >
+              打开工作区
+            </Button>
+          ) : (
+            <p>{repo ? '完成引导后，可从项目墙打开项目。' : '返回添加项目后即可使用工作区。'}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function GitWorkspace({
   repoId,
   select,
   setup,
@@ -142,13 +224,13 @@ export function Workspace({
           <strong className="grow">{repo.displayName}</strong>
           {!claude && (
             <Button variant="outline" onClick={setup}>
-              设置代理
+              选择智能体
             </Button>
           )}
         </div>
         <nav>
           <strong>项目与工作树</strong>
-          {repos.filter(isLocalGit).map((r) => (
+          {repos.map((r) => (
             <div key={r.id}>
               <button
                 className="line"

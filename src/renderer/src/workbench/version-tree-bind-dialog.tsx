@@ -1,10 +1,15 @@
+import {
+  prepareProjectBinding,
+  useRestoreSharedProjectVersions,
+  type SharedProjectVersions
+} from './shared-project-versions'
+import { useTreeBindingOptions, guardBindingProject } from './use-tree-binding-options'
 import { trackUsageAction } from '@/workbench/track-usage-action'
 import { notifyWorkbenchError } from './error-feedback'
 import { useVersionMembership } from './version-cycle/use-version-membership'
 import React, { useMemo, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,26 +27,26 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { getRepoTaskSourceContext } from './task-source-context'
-import { parseCodeHubRemote } from '../../../shared/codehub'
+import { getRepoTaskSourceContext, getTaskPageGitHubItemSource } from './task-source-context'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree, WorkspaceLinkedItem } from '../../../shared/worktree/types'
 import type { VersionCatalogEntry } from '../../../shared/workbench/version-catalog'
-import type { CycleTaskReference } from './version-cycle/ports'
 import {
   WORKBENCH_VERSION_BINDING_SCHEMA_VERSION,
   normalizeStoredWorkbenchVersionBinding,
   type WorkbenchVersionBinding
 } from '../../../shared/workbench/version-binding'
 import { versionFlowBranch } from '../../../shared/workbench/version-workspace-prepare'
-import { branchName } from '@/lib/source-control/branches/branch-name'
 import { nativeVersionBindingPort } from './version-binding-port'
 import { nativeTaskPortDeps } from './native-task-port'
 import { readReference, resolveReferenceRepo } from './task-port'
 import type { NativeWorkspaceScope } from './version-cycle/native-workspace'
 import { nativeWorkspaceScope } from './version-cycle/native-workspace'
-import { useVersionCatalogForRepo } from './use-version-catalog'
-import { selectVersionBindingTree, useVersionBindingTree } from './version-tree-binding-state'
+import {
+  type SuggestedProjectBinding,
+  selectVersionBindingTree,
+  useVersionBindingTree
+} from './version-tree-binding-state'
 import { compareMaterialVersions } from '../../../shared/workbench/version-catalog'
 import {
   GOAL_PURPOSE_LABEL,
@@ -50,6 +55,11 @@ import {
   goalOrdinal
 } from './version-labels'
 import {
+  type BindableTaskRef,
+  taskRefKey,
+  bindableProvider,
+  taskRepository,
+  worktreeLabel,
   linkedTreeIssueKey,
   parseVersionFlowBranch,
   suggestedBindWorkflow,
@@ -75,50 +85,19 @@ const WORKFLOW_LABELS: Record<BindWorkflow, string> = {
   issue: ISSUE_PURPOSE_LABEL
 }
 
-/** 可纳入的 Issue 引用：仅读回链就绪的 provider（与开工链同口径）。 */
-type BindableTaskRef = Omit<CycleTaskReference, 'provider'> & {
-  provider: 'github' | 'codehub'
-}
-
-function bindableProvider(provider: string): 'github' | 'codehub' | null {
-  return provider === 'github' || provider === 'codehub' ? provider : null
-}
-
-function taskRefKey(task: CycleTaskReference): string {
-  return `${task.provider}:${task.repository}:${task.number}`
-}
-
-function taskRepository(repo: Repo, provider: 'github' | 'codehub'): string {
-  if (provider === 'codehub') {
-    const remote =
-      parseCodeHubRemote(repo.gitRemoteIdentity?.remoteUrl) ??
-      parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey)
-    if (remote) {
-      return `${remote.host}/${remote.project}`
-    }
-  }
-  const key = repo.gitRemoteIdentity?.canonicalKey
-  if (key) {
-    return key
-  }
-  const upstream = repo.upstream
-  if (upstream?.owner && upstream.repo) {
-    return `${upstream.host ?? 'github.com'}/${upstream.owner}/${upstream.repo}`
-  }
-  return repo.id
-}
-
-function worktreeLabel(tree: Worktree): string {
-  return tree.displayName?.trim() || (tree.branch ? branchName(tree.branch) : '') || tree.id
-}
-
 export function VersionTreeBindDialog({
   tree,
   entries,
   repos,
   scope,
+  project,
+  initial,
+  projectPicker,
   onClose
 }: {
+  project?: SharedProjectVersions
+  initial?: SuggestedProjectBinding
+  projectPicker?: React.ReactNode
   tree: Worktree
   entries: readonly VersionCatalogEntry[]
   /** Issue 引用 → 已登记项目的身份解析范围。 */
@@ -127,10 +106,21 @@ export function VersionTreeBindDialog({
   scope: NativeWorkspaceScope | null
   onClose(): void
 }): React.JSX.Element {
-  const currentBinding = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
+  const existing = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
+  const currentBinding = project
+    ? project.plans.some((plan) => plan.cycleId === existing?.projectCycleId)
+      ? existing
+      : null
+    : existing?.projectCycleId
+      ? null
+      : existing
   const mode = treeBindMode(tree)
   const [version, setVersion] = useState(
-    () => currentBinding?.version ?? parseVersionFlowBranch(tree.branch)?.version ?? ''
+    () =>
+      initial?.version ??
+      currentBinding?.version ??
+      parseVersionFlowBranch(tree.branch)?.version ??
+      ''
   )
   const entry = entries.find((item) => item.version === version) ?? null
   const goals = entry?.goals ?? []
@@ -144,7 +134,7 @@ export function VersionTreeBindDialog({
       : mode.kind === 'linked-issue' || mode.kind === 'choose-issue'
         ? 'issue'
         : manualWorkflow
-  const [goalId, setGoalId] = useState(currentBinding?.goalId ?? '')
+  const [goalId, setGoalId] = useState(initial?.goalId ?? currentBinding?.goalId ?? '')
   const [issueKey, setIssueKey] = useState<string | null>(null)
   const [attachmentKey, setAttachmentKey] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -196,7 +186,7 @@ export function VersionTreeBindDialog({
   const instanceMissing = !tree.instanceId
   const flowMismatch =
     (workflow === 'plan' || workflow === 'acceptance') &&
-    suggestedBindWorkflow(tree, version) !== workflow
+    (!!project || suggestedBindWorkflow(tree, version) !== workflow)
   const versions = [
     ...new Set([
       ...entries.map((item) => item.version),
@@ -218,9 +208,12 @@ export function VersionTreeBindDialog({
     }
     setBusy(true)
     const label = worktreeLabel(tree)
+    const cycleId = project?.plans.find((plan) => plan.version === version)?.cycleId
+    const checkSource = () => guardBindingProject(project, tree, version, goalId, cycleId)
     let binding: WorkbenchVersionBinding = {
       schema: WORKBENCH_VERSION_BINDING_SCHEMA_VERSION,
       version,
+      ...(cycleId ? { projectCycleId: cycleId } : {}),
       workflow
     }
     let linkedWorkItem: WorkspaceLinkedItem | undefined
@@ -235,6 +228,8 @@ export function VersionTreeBindDialog({
     } | null = null
     let remoteIssueUpdated = false
     try {
+      checkSource()
+      const publish = await prepareProjectBinding(project, tree.repoId, binding, goalId)
       const ownerScope = nativeWorkspaceScope(tree)
       if (workflow === 'goal') {
         binding = { ...binding, goalId }
@@ -332,6 +327,19 @@ export function VersionTreeBindDialog({
         binding = { ...binding, goalId, taskSource }
       }
       if (issueAssignment) {
+        checkSource()
+        if (project && issueAssignment.repo.id !== tree.repoId) {
+          throw new Error('请选择此工作区所属代码仓的 Issue。')
+        }
+        if (project && issueAssignment.provider === 'github') {
+          const { repo, number, url } = issueAssignment
+          const source = getTaskPageGitHubItemSource(repo, { type: 'issue', number, url })
+          if (!source) {
+            throw new Error('无法确认此代码仓的任务来源。')
+          }
+          binding = { ...binding, taskSource: source }
+          issueAssignment.source = source
+        }
         const assigned = await writeIssueVersionAssignment({
           ...issueAssignment,
           version,
@@ -342,6 +350,7 @@ export function VersionTreeBindDialog({
           linkedWorkItem = { ...linkedWorkItem, title: assigned.title }
         }
       }
+      checkSource()
       await nativeVersionBindingPort(ownerScope).set(
         {
           repoId: tree.repoId,
@@ -353,6 +362,7 @@ export function VersionTreeBindDialog({
         binding,
         linkedWorkItem
       )
+      publish?.()
       if (linkedWorkItem) {
         trackUsageAction('task.link_workspace')
       }
@@ -395,6 +405,7 @@ export function VersionTreeBindDialog({
           <DialogDescription>{worktreeLabel(tree)}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
+          {projectPicker}
           <div className="flex flex-col gap-2">
             <Label htmlFor="wb-bind-version">版本</Label>
             <Select
@@ -434,7 +445,9 @@ export function VersionTreeBindDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {WORKFLOW_ORDER.map((item) => (
+                  {WORKFLOW_ORDER.filter(
+                    (item) => !project || item === 'goal' || item === 'issue'
+                  ).map((item) => (
                     <SelectItem key={item} value={item}>
                       {WORKFLOW_LABELS[item]}
                     </SelectItem>
@@ -582,32 +595,18 @@ export function VersionTreeBindDialog({
 }
 
 function BindingDialogForTree({ tree }: { tree: Worktree }): React.JSX.Element {
-  const catalog = useVersionCatalogForRepo(tree.repoId)
-  const repos = useAppStore((state) => state.repos)
-  const current = useAppStore((state) => state.getKnownWorktreeById(tree.id, tree.hostId))
-  const scope = useMemo(() => {
-    try {
-      return nativeWorkspaceScope(tree)
-    } catch {
-      return null
-    }
-  }, [tree])
+  const { selectionKey, ...options } = useTreeBindingOptions(tree)
   return (
     <VersionTreeBindDialog
-      tree={
-        current && current.instanceId === tree.instanceId
-          ? current
-          : { ...tree, instanceId: undefined }
-      }
-      entries={catalog.catalog?.entries ?? []}
-      repos={repos}
-      scope={scope}
+      key={selectionKey}
+      {...options}
       onClose={() => selectVersionBindingTree(null)}
     />
   )
 }
 
 export function WorkbenchVersionBindingDialog(): React.JSX.Element | null {
+  useRestoreSharedProjectVersions()
   const tree = useVersionBindingTree()
   return tree ? (
     <BindingDialogForTree

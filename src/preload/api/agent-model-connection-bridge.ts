@@ -18,6 +18,8 @@ export const agentModelConnectionApi = {
   axodendronStatus: () => ipcRenderer.invoke('workbench:agent-model-connection:axodendron-status'),
   axodendronRefresh: () =>
     ipcRenderer.invoke('workbench:agent-model-connection:axodendron-refresh'),
+  axodendronAutoStart: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-auto-start'),
   onAxodendronStatusChanged: (listener) => {
     const channel = 'workbench:agent-model-connection:axodendron-status-changed'
     const handler = (
@@ -29,11 +31,6 @@ export const agentModelConnectionApi = {
       ipcRenderer.removeListener(channel, handler)
     }
   },
-  axodendronSignIn: () => ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-in'),
-  axodendronCancelSignIn: () =>
-    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-cancel-sign-in'),
-  axodendronSignOut: () =>
-    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-out'),
   internalAccountLinkStatus: () =>
     ipcRenderer.invoke('workbench:agent-model-connection:internal-account-link-status'),
   internalAccountIdentityConflict: () =>
@@ -57,6 +54,12 @@ export const agentModelConnectionApi = {
   readProviderKey: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:read-provider-key', input),
   save: (input) => ipcRenderer.invoke('workbench:agent-model-connection:save', input),
+  scanProviderImports: (refresh) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:scan-provider-imports', refresh),
+  previewProviderImport: (source) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:preview-provider-import', source),
+  commitProviderImport: (input) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:commit-provider-import', input),
   removeProvider: (input) =>
     ipcRenderer.invoke('workbench:agent-model-connection:remove-provider', input),
   startProviderTest: () =>
@@ -64,7 +67,9 @@ export const agentModelConnectionApi = {
   stopProviderTest: (id) =>
     ipcRenderer.invoke('workbench:agent-model-connection:stop-provider-test', id),
   probe: (input) => ipcRenderer.invoke('workbench:agent-model-connection:probe', input),
-  inspect: (agent) => ipcRenderer.invoke('workbench:agent-model-connection:inspect', agent),
+  inspect: (agent, refresh) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:inspect', { agent, refresh }),
   preview: (input) => ipcRenderer.invoke('workbench:agent-model-connection:preview', input),
+  review: (input) => ipcRenderer.invoke('workbench:agent-model-connection:review', input),
   commit: (input) => ipcRenderer.invoke('workbench:agent-model-connection:commit', input)
 } satisfies ModelConnectionApi

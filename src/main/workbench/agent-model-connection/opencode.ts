@@ -48,6 +48,7 @@ export function openCodeModelFields(
   const models = [
     ...new Set([
       selection.model,
+      ...(selection.models ?? []),
       ...Object.values(selection.mappings ?? {}).map((model) =>
         model === '$default' ? selection.model : model
       )

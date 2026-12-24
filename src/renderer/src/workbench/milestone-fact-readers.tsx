@@ -14,6 +14,8 @@ import {
   type MilestoneFeatureIdentity
 } from './milestone-feature-facts'
 import { milestoneActualVersions } from './milestone-actual-layout'
+import { useManagedProject } from './ManagedProjectContext'
+import { acceptanceView, type Loaded } from './shared-project-data'
 const emptyFeatures: MilestoneFeatureIdentity[] = []
 
 type IssueRead = {
@@ -163,13 +165,79 @@ function VersionReader({
   return null
 }
 
+// Resolve archived results only while the actual-progress layer is mounted.
+// Read serially and use the exact same pinned plan as the version overview.
+function ManagedVersionReader({
+  data,
+  receive
+}: {
+  data: Loaded
+  receive(key: string, value: MilestoneVersionFacts): void
+}) {
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      for (const plan of data.plans) {
+        if (!active) {
+          return
+        }
+        const key = milestoneVersionKey(plan)
+        const base = {
+          plan,
+          formalPlan: true,
+          acceptance: null,
+          features: emptyFeatures,
+          loading: false,
+          stale: false,
+          readAt: data.project.publishedAt
+        }
+        if (!data.files[`.bw/planning/${plan.version}/acceptance.json`]) {
+          receive(key, { ...base, failed: false })
+          continue
+        }
+        const pinned = await acceptanceView(data, plan.version).catch(() => null)
+        if (!active) {
+          return
+        }
+        if (pinned?.kind !== 'acceptance' || pinned.plan.cycleId !== plan.cycleId) {
+          receive(key, { ...base, failed: true })
+          continue
+        }
+        const fixed = {
+          ...pinned.plan,
+          tasks: pinned.document.taskSnapshot?.map((row) => row.reference) ?? pinned.plan.tasks
+        }
+        receive(key, {
+          ...base,
+          plan: fixed,
+          acceptance: pinned.document,
+          ...milestoneIssueFacts(fixed, pinned.document, [])
+        })
+      }
+    }
+    void load()
+    return () => {
+      active = false
+    }
+  }, [data, receive])
+  return null
+}
+
 /** Reuse version-screen caches for every formal version, including unscheduled carry-over. */
 export function useMilestoneFactReaders(catalog: VersionCatalogState) {
-  const versions = (catalog.catalog?.entries ?? []).flatMap((entry): ScheduledVersion[] => {
-    const ref = entry.material.plan ?? entry.material.acceptance
-    return ref ? [{ version: entry.version, cycleId: ref.cycleId }] : []
-  })
-  const context = JSON.stringify([catalog.scope, catalog.home?.id])
+  const managed = useManagedProject()
+  const versions =
+    managed?.data.plans.map(({ version, cycleId }) => ({ version, cycleId })) ??
+    (catalog.catalog?.entries ?? []).flatMap((entry): ScheduledVersion[] => {
+      const ref = entry.material.plan ?? entry.material.acceptance
+      return ref ? [{ version: entry.version, cycleId: ref.cycleId }] : []
+    })
+  const context = JSON.stringify([
+    catalog.scope,
+    catalog.home?.id,
+    managed?.data.project.associationKey,
+    managed?.data.revision
+  ])
   const current = useRef(context)
   current.current = context
   const [snapshot, setSnapshot] = useState<{
@@ -229,16 +297,24 @@ export function useMilestoneFactReaders(catalog: VersionCatalogState) {
       .sort()[0],
     refresh() {
       setRefreshToken((n) => n + 1)
-      catalog.reload()
+      if (managed) {
+        managed.refresh()
+      } else {
+        catalog.reload()
+      }
     },
-    readers: versions.map((version) => (
-      <VersionReader
-        key={`${context}:${milestoneVersionKey(version)}`}
-        catalog={catalog}
-        version={version}
-        refreshToken={refreshToken}
-        receive={receive}
-      />
-    ))
+    readers: managed ? (
+      <ManagedVersionReader key={refreshToken} data={managed.data} receive={receive} />
+    ) : (
+      versions.map((version) => (
+        <VersionReader
+          key={`${context}:${milestoneVersionKey(version)}`}
+          catalog={catalog}
+          version={version}
+          refreshToken={refreshToken}
+          receive={receive}
+        />
+      ))
+    )
   }
 }

@@ -1,3 +1,4 @@
+import { isProjectMaterialRepo } from '../../shared/workbench/project-material'
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
 import { toLinuxPath } from '../../shared/file-access/wsl-paths'
 import type {
@@ -159,15 +160,18 @@ export function nativeMetricsHost(runtime: {
       const host = parseExecutionHostId(target.hostId)
       let snapshot: MetricConfigurationSnapshot
       if (host?.kind === 'local') {
-        const probe = (await executeMetricsOperation(target, execOptions, {
-          operation: 'configuration',
-          request: { adoptedRef }
-        })) as MetricConfigurationSnapshot
-        await catchUpMetricsMaintenance({
-          repoPath: target.repoPath,
-          baselineCommit: probe.dataCommit,
-          execOptions
-        })
+        // Shared documents are reconciled by project sync, including untracked drafts.
+        if (!isProjectMaterialRepo(repo)) {
+          const probe = (await executeMetricsOperation(target, execOptions, {
+            operation: 'configuration',
+            request: { adoptedRef }
+          })) as MetricConfigurationSnapshot
+          await catchUpMetricsMaintenance({
+            repoPath: target.repoPath,
+            baselineCommit: probe.dataCommit,
+            execOptions
+          })
+        }
         snapshot = await readMetricConfiguration({
           repoPath: target.repoPath,
           execOptions,
