@@ -142,7 +142,7 @@ test('BW cycle main chain: bound flow trees via new-version prepare, material sa
   await workbenchPage.reload()
   await expect(workbenchPage.locator('[data-workbench-rail]')).toBeVisible({ timeout: 180_000 })
   await workbenchPage.getByRole('button', { name: '版本工作区', exact: true }).click()
-  await workbenchPage.getByRole('button', { name: /^(查看活动|View activity)$/ }).click()
+  await workbenchPage.locator('[data-workbench-rail] [data-app-rail-item="activity"]').click()
   await expect(workbenchPage.locator('[data-workbench-version-section]')).toHaveCount(0)
   await workbenchPage.getByRole('button', { name: '版本工作区', exact: true }).click()
   await expect(workbenchPage.locator('[data-workbench-version-section]')).toBeVisible()
