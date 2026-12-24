@@ -1,22 +1,9 @@
 import { setTimeout as scheduleTimeout } from 'node:timers'
 import { session } from 'electron'
 import type { InternalAccountLinkStatus } from '../../../shared/workbench/internal-account-link'
-import { prepareW3AccountLink } from '../../ipc/w3-account-ipc'
+import { readW3StatusForAccountLink } from '../../ipc/w3-account-ipc'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import type { createAxodendronAccount } from './axodendron-account'
-import type { AxodendronLinkStage } from './axodendron-login-flow'
-
-function statusForAxodendronStage(stage: AxodendronLinkStage): InternalAccountLinkStatus {
-  switch (stage) {
-    case 'chrome':
-      return 'axodendron-chrome'
-    case 'builtin':
-      return 'axodendron-builtin'
-    case 'manual':
-      return 'axodendron-manual'
-  }
-}
-
 export function createInternalAccountLink(
   axodendron: ReturnType<typeof createAxodendronAccount>,
   broadcast: (status: InternalAccountLinkStatus) => void
@@ -88,14 +75,7 @@ export function createInternalAccountLink(
         : 'idle'
     try {
       publish('w3')
-      const axodendronStatus = await axodendron.status()
-      if (!isCurrent()) {
-        return finish('cancelled')
-      }
-      if (axodendronStatus.kind !== 'signed-in' && axodendronStatus.kind !== 'signed-out') {
-        return finish('axodendron-unconfirmed')
-      }
-      const w3 = await prepareW3AccountLink(run.signal)
+      const w3 = await readW3StatusForAccountLink()
       if (!isCurrent()) {
         return finish('cancelled')
       }
@@ -105,13 +85,10 @@ export function createInternalAccountLink(
       if (w3.state !== 'signed-in') {
         return finish('w3-failed')
       }
-      if (axodendronStatus.kind === 'signed-in') {
-        return finish('signed-in')
-      }
       const result = await axodendron.signInWithW3(
         session.fromPartition(w3.sessionPartition),
         run.signal,
-        { onStage: (stage) => publish(statusForAxodendronStage(stage)) }
+        { onStage: () => publish('axodendron-builtin') }
       )
       if (result === 'unavailable') {
         return finish('axodendron-failed')

@@ -23,7 +23,7 @@ import './agent-model-connection.css'
 
 export const BUILT_IN_KEY_STATUS: Record<NonNullable<ProviderSummary['builtIn']>, string> = {
   pending: '正在读取 API 密钥…',
-  'signed-out': '未登录建木',
+  'signed-out': '待 W3 授权',
   expired: '建木登录已过期，请重新登录',
   unassigned: '当前账号未分配密钥',
   failed: '无法获取密钥',

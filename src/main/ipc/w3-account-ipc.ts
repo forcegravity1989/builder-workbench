@@ -291,7 +291,11 @@ export function readW3StatusForAccountLink(): Promise<W3AccountStatus> {
   return getService().getStatus('settings')
 }
 
-export function registerW3AccountHandlers(): void {
+export function registerW3AccountHandlers(
+  signOutTogether: (signOutW3: () => Promise<W3AccountStatus>) => Promise<W3AccountStatus> = (
+    signOutW3
+  ) => signOutW3()
+): void {
   ipcMain.removeHandler('w3Account:status')
   ipcMain.removeHandler('w3Account:start')
   ipcMain.removeHandler('w3Account:sync')
@@ -350,7 +354,9 @@ export function registerW3AccountHandlers(): void {
     if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
-    const status = await getService().signOut()
+    const status = await signOutTogether(() => getService().signOut()).catch(
+      (): W3AccountStatus => ({ state: 'failed', reason: 'sign-out-failed' })
+    )
     broadcast(status)
     return status
   })

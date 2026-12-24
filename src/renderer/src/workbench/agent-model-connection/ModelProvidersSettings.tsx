@@ -203,6 +203,8 @@ export function ModelProvidersSettings(): React.JSX.Element {
           </div>
         )}
         {data?.providers.map((provider) => {
+          const needsAuthorization =
+            provider.builtIn === 'signed-out' || provider.builtIn === 'expired'
           const keyRead =
             rowReads[provider.id] ??
             (provider.builtIn === 'pending' || provider.builtIn === 'failed'
@@ -239,18 +241,18 @@ export function ModelProvidersSettings(): React.JSX.Element {
                 </span>
               }
               shortcuts={
-                users.length > 0 || keyRead === 'failed' ? (
+                users.length > 0 || keyRead === 'failed' || needsAuthorization ? (
                   <>
-                    {keyRead === 'failed' && (
+                    {(keyRead === 'failed' || needsAuthorization) && (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={disabled}
+                        disabled={disabled || keyRead === 'pending'}
                         aria-label={`重新读取 ${provider.name} 的 API 密钥`}
                         onClick={() => void retry(provider)}
                       >
-                        重试
+                        {needsAuthorization ? '使用 W3 授权' : '重试'}
                       </Button>
                     )}
                     <AgentConnectionLinks agents={users} disabled={disabled} />

@@ -4,7 +4,10 @@ import { AXODENDRON_BASE, AXODENDRON_HOST } from './axodendron-constants'
 
 export { AXODENDRON_BASE, AXODENDRON_HOST } from './axodendron-constants'
 const ORIGIN = new URL(AXODENDRON_BASE).origin
-const W3_SIGN_IN_ORIGINS = new Set(['https://uniportal.huawei.com', 'https://login.huawei.com'])
+export const W3_SIGN_IN_ORIGINS = new Set([
+  'https://uniportal.huawei.com',
+  'https://login.huawei.com'
+])
 
 export function isAxodendronUrl(target: URL): boolean {
   return (
@@ -35,44 +38,6 @@ export function configureAxodendronSession(partition: Session): void {
   })
   partition.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   partition.setPermissionCheckHandler(() => false)
-}
-
-export function bindAxodendronLoginWindowCancellation(
-  window: BrowserWindow,
-  signal: AbortSignal,
-  closeRequest: AbortController
-): () => void {
-  const destroy = () => {
-    if (!window.isDestroyed()) {
-      window.destroy()
-    }
-  }
-  const closeOnAbort = () => queueMicrotask(destroy)
-  const cancelOnClosed = () => {
-    if (!signal.aborted) {
-      closeRequest.abort()
-    }
-  }
-  signal.addEventListener('abort', closeOnAbort, { once: true })
-  window.once('close', (event) => {
-    if (!signal.aborted) {
-      // loadURL can reject before 'closed'; record cancellation before teardown.
-      event.preventDefault()
-      closeRequest.abort()
-    }
-  })
-  window.once('closed', cancelOnClosed)
-  if (signal.aborted) {
-    closeOnAbort()
-  }
-
-  return () => {
-    signal.removeEventListener('abort', closeOnAbort)
-    if (!window.isDestroyed()) {
-      window.removeListener('closed', cancelOnClosed)
-      destroy()
-    }
-  }
 }
 
 export function createAxodendronWindow(
