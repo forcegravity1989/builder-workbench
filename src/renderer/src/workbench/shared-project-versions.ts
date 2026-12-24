@@ -16,13 +16,14 @@ import {
 import type { VersionCatalogEntry } from '../../../shared/workbench/version-catalog'
 import type { Loaded } from './shared-project-data'
 
-export function managedDisplayName(data: Loaded) {
-  return data.charter?.name?.trim() || data.project.name
+export function managedDisplayName(data: Loaded, fallback?: string) {
+  return data.charter?.name?.trim() || fallback || data.project.name
 }
 
 export type SharedProjectVersions = {
   id: string
   name: string
+  charterName?: string
   associationKey: string
   revision: string
   validUntil: number
@@ -232,6 +233,7 @@ function publishSharedProjectVersions(project: SharedProjectVersions) {
     previous.associationKey !== project.associationKey ||
     previous.anchorId !== anchorId ||
     previous.name !== project.name ||
+    previous.charterName !== project.charterName ||
     JSON.stringify(previous.repositories) !== JSON.stringify(project.repositories)
   ) {
     emit()
@@ -269,6 +271,7 @@ async function loadPreview(id: string) {
       id,
       preview: data,
       name: managedDisplayName(data),
+      charterName: data.charter?.name?.trim(),
       revision: data.revision,
       associationKey: record.associationKey,
       validUntil: record.validUntil,
@@ -292,6 +295,7 @@ export function publishLocalProject(data: Loaded, anchorId: string, virtual?: Re
     anchorId,
     virtual,
     name: managedDisplayName(data),
+    charterName: data.charter?.name?.trim(),
     repositories: data.manifest.repositories,
     plans: data.plans
   })

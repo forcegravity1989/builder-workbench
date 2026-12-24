@@ -11,7 +11,6 @@ import { WorkbenchIconButton } from './WorkbenchIconButton'
 
 export function ManagedOverviewActions({ project }: { project: ManagedProject }) {
   const { id, data, owner, current, edit } = project
-  const additions = project.hasRepositoryUpdate
   const draft =
     owner && current
       ? localStorage.getItem(`bw.project.draft.${data.project.associationKey}`)
@@ -47,11 +46,11 @@ export function ManagedOverviewActions({ project }: { project: ManagedProject })
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {additions && (
+      {project.openRepositoryUpdate && (
         <WorkbenchIconButton
           icon={ListRestart}
           label="更新仓库清单"
-          onClick={() => openManagedProject(id, 'update')}
+          onClick={project.openRepositoryUpdate}
         />
       )}
     </>

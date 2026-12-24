@@ -23,7 +23,9 @@ import {
 
 // Team cards can preview a shared project before the first explicit open.
 export function useManagedProject(id: string, refresh = 0) {
-  const [copy, setRecord] = useState<(Loaded & { virtual?: Repo }) | null>(null)
+  const [copy, setRecord] = useState<(Loaded & { virtual?: Repo; localManifest?: string }) | null>(
+    null
+  )
   const [settledId, setSettledId] = useState<string>()
   const [retry, setRetry] = useState(0)
   const repos = useAppStore((state) => state.repos)
@@ -42,13 +44,11 @@ export function useManagedProject(id: string, refresh = 0) {
   const localManifest = local && manifest ? JSON.stringify(manifest) : undefined
   const data =
     record?.project.id === id &&
-    (!local ||
-      address ||
-      (localManifest && record.files['.bw/repositories.json'] === localManifest))
+    (!local || address || (localManifest && copy?.localManifest === localManifest))
       ? record
       : null
   const anchor = folder ?? data?.virtual
-  const current = data && local ? data.manifest : undefined
+  const current = data && local ? manifest || data.manifest : undefined
   const owner = current ? anchorId : undefined
   const localRepos = data ? projectExecutionRepos(data.manifest, repos) : []
   useEffect(() => {
@@ -91,7 +91,7 @@ export function useManagedProject(id: string, refresh = 0) {
           rememberProjectAddress(address, anchorId)
         }
         setSettledId(undefined)
-        setRecord({ ...loaded, virtual })
+        setRecord({ ...loaded, virtual, localManifest })
       } catch (cause) {
         if (active && request === generation) {
           if (address) {
@@ -127,8 +127,6 @@ export function useManagedProject(id: string, refresh = 0) {
     reload: () => setRetry((n) => n + 1)
   }
 }
-
-export type RepositoryUpdate = { id: string; revision: string; additions: string[] }
 
 // The shared manifest is used only to propose an explicit update. Never
 // replace local files or block local navigation on a connection failure.
@@ -188,5 +186,5 @@ export function useRepositoryUpdate(
           additions: current.repositories.filter((key) => !published.repositories.includes(key))
         }
       : undefined
-  return { addressId: id, update, unavailable: !id || published === null }
+  return update
 }

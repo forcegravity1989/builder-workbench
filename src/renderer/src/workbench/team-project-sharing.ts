@@ -23,7 +23,7 @@ export async function prepareRegistration(
       throw new Error('团队项目尚未就绪，请刷新后重试。')
     }
     return {
-      entry: { repo_id: projectPrefix + sourceId, name: manifest.name, source },
+      entry: { repo_id: projectPrefix + sourceId, name: repo.displayName, source },
       activate: undefined
     }
   }
@@ -33,12 +33,12 @@ export async function prepareRegistration(
       item.source?.member_id === memberId &&
       item.source.local_repo_id === repo.id
   )
-  const { id, name, activate } = await prepareTeamProject(
+  const { id, activate } = await prepareTeamProject(
     repo,
     manifest,
     existing ? sharedProjectId(existing.repo_id) : sourceId
   )
-  return { entry: { repo_id: projectPrefix + id, name, source }, activate }
+  return { entry: { repo_id: projectPrefix + id, name: repo.displayName, source }, activate }
 }
 
 export async function ensureTeamProject(
@@ -71,7 +71,6 @@ async function prepareTeamProject(repo: Repo, manifest: ProjectManifest, origina
   }
   return {
     id,
-    name,
     activate: async () => {
       if (!revision) {
         const result = await window.api.teamCollaboration.project({

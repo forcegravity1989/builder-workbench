@@ -2,11 +2,11 @@ import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirm
 import { Button } from '@/components/ui/button'
 import { notifyWorkbenchError } from './error-feedback'
 import { openManagedProject, useManagedDestination } from './project-destination'
-import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
+import { useManagedProject } from './use-managed-project'
 import { ManagedProvider, type ManagedProject } from './ManagedProjectContext'
 import { OverviewPage } from './OverviewPage'
 import { ManagedVersionPage } from './ManagedVersionPage'
-import { ProjectRepositoriesDialog } from './ProjectRepositoriesDialog'
+import { useRepositoryUpdateDialog } from './ProjectRepositoriesDialog'
 import type { ManagedDestination } from './project-page-location'
 import { openManagedWorkflow } from './open-managed-workflow'
 
@@ -24,10 +24,11 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
   const { id, view } = destination
   const { data, anchor, current, owner, reload, failed, retry } = useManagedProject(id)
   const versionPage = view === 'version' || view === 'tasks'
-  const { update, unavailable } = useRepositoryUpdate(
+  const { open, dialog } = useRepositoryUpdateDialog(
     versionPage ? undefined : owner,
     current,
-    retry
+    retry,
+    reload
   )
   if (!data) {
     return (
@@ -59,22 +60,12 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
       data={data}
       owner={owner ? anchor : undefined}
       current={current}
-      hasRepositoryUpdate={!!update?.additions.length}
+      openRepositoryUpdate={open}
       edit={edit}
       refresh={reload}
     >
       {versionPage ? <ManagedVersionPage /> : <OverviewPage />}
-      {view === 'update' && (
-        <ProjectRepositoriesDialog
-          key={data.project.associationKey + view}
-          update={update}
-          unavailable={unavailable}
-          owner={owner}
-          current={current}
-          reload={reload}
-          close={() => openManagedProject(id)}
-        />
-      )}
+      {dialog}
     </ManagedProvider>
   )
 }

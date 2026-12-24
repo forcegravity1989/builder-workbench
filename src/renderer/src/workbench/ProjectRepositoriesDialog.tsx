@@ -3,29 +3,51 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { ProjectManifest } from '../../../shared/workbench/team-project'
-import type { RepositoryUpdate } from './use-managed-project'
+import { useRepositoryUpdate } from './use-managed-project'
 import { notifyWorkbenchError } from './error-feedback'
 
-export function ProjectRepositoriesDialog({
+export function useRepositoryUpdateDialog(
+  owner: string | undefined,
+  current: ProjectManifest | undefined,
+  refresh: number,
+  reload: () => void
+) {
+  const update = useRepositoryUpdate(owner, current, refresh)
+  const [selected, setSelected] = useState<string>()
+  const additions = update?.additions.length ?? 0
+  return {
+    additions,
+    open: additions && update ? () => setSelected(update.id) : undefined,
+    dialog: owner && current && update && selected === update.id && (
+      <ProjectRepositoriesDialog
+        owner={owner}
+        current={current}
+        update={update}
+        reload={reload}
+        close={() => setSelected(undefined)}
+      />
+    )
+  }
+}
+
+function ProjectRepositoriesDialog({
   update,
-  unavailable,
   owner,
   current,
   reload,
   close
 }: {
-  owner?: string
-  current?: ProjectManifest
+  owner: string
+  current: ProjectManifest
   reload: () => void
-  update?: RepositoryUpdate
-  unavailable: boolean
+  update: NonNullable<ReturnType<typeof useRepositoryUpdate>>
   close: () => void
 }) {
   const [updating, setUpdating] = useState(false)
-  const additions = update?.additions ?? []
+  const { additions } = update
   const content = (
     <>
-      {owner && current && update && additions.length > 0 && (
+      {additions.length > 0 && (
         <div className="rounded-lg border p-3 text-sm space-y-2">
           <strong>新增 {additions.length} 个代码仓</strong>
           {additions.map((item) => (
@@ -62,15 +84,7 @@ export function ProjectRepositoriesDialog({
           </Button>
         </div>
       )}
-      {!additions.length && (
-        <p>
-          {unavailable
-            ? '暂时无法读取共享清单，请刷新项目后重试。'
-            : update
-              ? '当前仓库清单已同步。'
-              : '正在读取共享清单…'}
-        </p>
-      )}
+      {!additions.length && <p>当前仓库清单已同步。</p>}
     </>
   )
   return (

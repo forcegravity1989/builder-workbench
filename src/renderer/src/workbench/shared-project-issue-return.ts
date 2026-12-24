@@ -119,11 +119,20 @@ export function admitProjectIssue(
 ) {
   const { repository, goalId } = reference
   const origin = getProjectPage()
-  const taskPage = useAppStore.getState().taskPageData
+  const view = useAppStore.getState().activeView
+  let taskPage = useAppStore.getState().taskPageData
+  const current = () => {
+    const state = useAppStore.getState()
+    return (
+      state.activeView === view &&
+      getProjectPage() === origin &&
+      (origin !== null || state.taskPageData === taskPage)
+    )
+  }
   // Native admission calls back only on successful registration. A clone may
   // take minutes, so check the original destination, project revision and task again.
   const resume = async (repoId: string) => {
-    if (getProjectPage() !== origin) {
+    if (!current()) {
       return
     }
     try {
@@ -131,7 +140,7 @@ export function admitProjectIssue(
         repository,
         repoId
       })
-      if (getProjectPage() !== origin) {
+      if (!current()) {
         return
       }
       const latest = sharedProjectVersions(project.id)
@@ -154,7 +163,9 @@ export function admitProjectIssue(
       }
       startInRepo(project.id, plan, fresh, repoId)
     } catch (cause) {
-      notifyWorkbenchError('无法打开原任务', cause, '请刷新项目后重试。')
+      if (current()) {
+        notifyWorkbenchError('无法打开原任务', cause, '请刷新项目后重试。')
+      }
     }
   }
   if (!member) {
@@ -166,6 +177,9 @@ export function admitProjectIssue(
     action: {
       label: '添加并继续',
       onClick: async () => {
+        if (!current()) {
+          return
+        }
         const state = useAppStore.getState()
         if (
           !taskSourceRepos(state).some(
@@ -179,29 +193,24 @@ export function admitProjectIssue(
           return
         }
         const repo = await state.addRepoPath(member.path, 'git', { runtimeEnvironmentId: null })
-        if (!repo || getProjectPage() !== origin) {
+        if (!repo || !current()) {
           return
         }
         if (projectRepositoryKey(repo) !== repository) {
           toast.error('仓库地址已变化，请核对后重试。')
           return
         }
-        const stateAfterAdd = useAppStore.getState()
         const scope = taskPage.workbenchTaskScope
-        if (!origin && stateAfterAdd.taskPageData !== taskPage) {
-          return
-        }
         // Adding this checkout replaces its projected ID while Tasks stays open.
         if (!origin && scope?.project?.cycleId === plan.cycleId) {
           const repoIds = scope.project.repoIds.map((id) => (id === member.id ? repo.id : id))
-          useAppStore.setState({
-            taskPageData: {
-              ...taskPage,
-              preselectedRepoId:
-                taskPage.preselectedRepoId === member.id ? repo.id : taskPage.preselectedRepoId,
-              workbenchTaskScope: { ...scope, project: { ...scope.project, repoIds } }
-            }
-          })
+          taskPage = {
+            ...taskPage,
+            preselectedRepoId:
+              taskPage.preselectedRepoId === member.id ? repo.id : taskPage.preselectedRepoId,
+            workbenchTaskScope: { ...scope, project: { ...scope.project, repoIds } }
+          }
+          useAppStore.setState({ taskPageData: taskPage })
         }
         await resume(repo.id)
       }

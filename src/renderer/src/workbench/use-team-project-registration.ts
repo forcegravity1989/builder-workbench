@@ -31,6 +31,13 @@ export function useTeamProjectRegistration(
   const sources = useNavigableProjectVersions()
   const addresses = useProjectAddresses()
   const aliases = useEmptyFolderSources()
+  const names = new Map(sources.map((source) => [source.anchorId ?? source.id, source.charterName]))
+  const registeredProjects =
+    directory?.projects.map((entry) => {
+      const id = sharedProjectId(entry.repo_id)
+      const name = id && names.get(addresses.get(id) ?? id)
+      return name ? { ...entry, name } : entry
+    }) ?? []
   const manifests = new Map(
     repos.flatMap((repo) => {
       const material = nativeProjectManifest(repo, repos, projects, setups)
@@ -52,18 +59,20 @@ export function useTeamProjectRegistration(
     directory && currentMemberId
       ? [
           ...availableTeamProjects(directory, currentMemberId, repos),
-          ...[...repos, ...copies].filter(
-            (repo) =>
-              getRepoExecutionHostId(repo) === 'local' &&
-              manifests.has(repo.id) &&
-              ((repo.kind === 'folder' &&
-                !repo.id.startsWith('shared:') &&
-                repo.projectVisibility !== 'team') ||
-                !directory.projects.some((entry) => {
-                  const id = sharedProjectId(entry.repo_id)
-                  return id && addresses.get(id) === repo.id
-                }))
-          )
+          ...[...repos, ...copies]
+            .filter(
+              (repo) =>
+                getRepoExecutionHostId(repo) === 'local' &&
+                manifests.has(repo.id) &&
+                ((repo.kind === 'folder' &&
+                  !repo.id.startsWith('shared:') &&
+                  repo.projectVisibility !== 'team') ||
+                  !directory.projects.some((entry) => {
+                    const id = sharedProjectId(entry.repo_id)
+                    return id && addresses.get(id) === repo.id
+                  }))
+            )
+            .map((repo) => ({ ...repo, displayName: names.get(repo.id) || repo.displayName }))
         ]
       : []
 
@@ -139,7 +148,7 @@ export function useTeamProjectRegistration(
     }
   }
 
-  return { manifests, availableProjects, unregisterProject, registerProjects }
+  return { registeredProjects, manifests, availableProjects, unregisterProject, registerProjects }
 }
 
 async function markTeam(repo: Repo) {

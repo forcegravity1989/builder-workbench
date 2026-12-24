@@ -429,7 +429,7 @@ export function TeamSettingsDialog({
     }
   }
 
-  const { manifests, availableProjects, unregisterProject, registerProjects } =
+  const { registeredProjects, manifests, availableProjects, unregisterProject, registerProjects } =
     useTeamProjectRegistration(
       loadFailed ? null : directory,
       currentMemberId,
@@ -540,7 +540,7 @@ export function TeamSettingsDialog({
                 onGenerateHostAddress={(memberId) => void generateHostAddress(memberId)}
               />
               <TeamSettingsProjectsSection
-                projects={directory.projects}
+                projects={registeredProjects}
                 availableProjects={availableProjects}
                 manifests={manifests}
                 currentMemberId={currentMemberId}

@@ -1,4 +1,5 @@
 import { taskSourceRepos } from './project-task-sources'
+import { getTaskRepoProjectKey } from '../../../shared/work-items/task-repo-selection'
 import { projectTaskRepos } from './shared-task-selection'
 import { readProjectIssues } from './shared-project-issues'
 import { openVersionTasksPage, versionTaskRepoProvider } from './task-scope-load'
@@ -65,11 +66,12 @@ export function openManagedProject(
     return
   }
 
-  // Orca's picker needs a registered repo for every source. Keep Issues
-  // visible with their open or clone action when only a subset is available.
+  // Orca groups by upstream. Keep separate origins visible in the project
+  // list when the native picker would collapse a fork into its upstream.
   const sources = () => {
     const latest = sharedProjectVersions(id)
-    return latest ? projectTaskRepos(latest, taskSourceRepos(useAppStore.getState())) : []
+    const rows = latest ? projectTaskRepos(latest, taskSourceRepos(useAppStore.getState())) : []
+    return new Set(rows.map(getTaskRepoProjectKey)).size === rows.length ? rows : []
   }
   const repos = sources()
   if (

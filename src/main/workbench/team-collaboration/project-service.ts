@@ -185,7 +185,10 @@ export function registerTeamProjectHandler(store: Store, runtime: OrcaRuntimeSer
     const { id, repositories, version } = z
       .strictObject({
         id: z.string().max(200),
-        repositories: z.array(z.string().min(1).max(512)).min(1).max(100),
+        repositories: z.union([
+          z.literal('all'),
+          z.array(z.string().min(1).max(512)).min(1).max(100)
+        ]),
         version: MaterialVersion
       })
       .parse(input)
@@ -200,11 +203,15 @@ export function registerTeamProjectHandler(store: Store, runtime: OrcaRuntimeSer
           )
     if (
       !inventory ||
-      !repositories.every((repository) => inventory.repositories.includes(repository))
+      (repositories !== 'all' &&
+        !repositories.every((repository) => inventory.repositories.includes(repository)))
     ) {
       throw new Error('该仓库不在项目清单内。')
     }
-    return listProjectIssues(repositories, version)
+    return listProjectIssues(
+      repositories === 'all' ? inventory.repositories : repositories,
+      version
+    )
   })
   ipcMain.handle(
     'teamCollaboration:projectMaterial',

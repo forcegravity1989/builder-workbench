@@ -6,7 +6,8 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import { projectPrefix, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { editableProjectId, managedDisplayName } from './shared-project-versions'
 import { useSharedProjectIssues } from './shared-project-issues'
-import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
+import { useManagedProject } from './use-managed-project'
+import { useRepositoryUpdateDialog } from './ProjectRepositoriesDialog'
 import { openManagedProject } from './project-destination'
 import { recentProjectRepo } from './continue-project-work'
 import { ProjectSettingsRail } from './ProjectSettingsRail'
@@ -94,12 +95,12 @@ export function SharedProjectCard({
   switching: string | null
 }) {
   const confirm = useConfirmationDialog()
-  const { data, owner, current, anchor, localRepos, failed, reload } = useManagedProject(
+  const { data, owner, current, anchor, localRepos, failed, reload, retry } = useManagedProject(
     id,
     refresh
   )
   const plan = data?.plans[0]
-  const list = useSharedProjectIssues(id, plan?.version, refresh)
+  const list = useSharedProjectIssues(id, plan?.version, refresh + retry)
   const key = cardKey ?? projectPrefix + id
   const hasResult = Boolean(data) || failed
   const taskProblem = list?.failures.join('、')
@@ -146,8 +147,12 @@ export function SharedProjectCard({
       : []
   const primaryRepo = rows[0]
   const repoIds = rows.map((item) => item.id)
-  const { update } = useRepositoryUpdate(owner, current, refresh)
-  const additions = update?.additions.length ?? 0
+  const { additions, open, dialog } = useRepositoryUpdateDialog(
+    owner,
+    current,
+    refresh + retry,
+    reload
+  )
   const available = new Map(
     localRepos.map((repo) => [projectRepositoryKey(repo), toSlotFromRows([repo])])
   )
@@ -157,68 +162,71 @@ export function SharedProjectCard({
     data?.manifest.repositories.map(
       (key) => available.get(key) ?? unregisteredRepoAction(key, nativeFolder)
     ) ?? []
-  const navigate = (view: 'update' | 'overview') => leave(() => openManagedProject(id, view))
+  const navigate = () => leave(() => openManagedProject(id))
   const ownerName = data?.charter?.owner?.trim()
   return (
-    <ProjectWallCard
-      card={{
-        displayName: (data && managedDisplayName(data)) || name,
-        charter: data?.charter ?? null,
-        ownerAvatar: ownerName ? avatars.avatarByName.get(ownerName) : undefined,
-        hostTags: primaryRepo
-          ? [
-              ...pairedSources,
-              {
-                hostId: 'local',
-                label: '本机',
-                isLocal: true,
-                online: null,
-                avatar: avatars.localAvatar
-              }
-            ]
-          : pairedSources,
-        primaryRepo,
-        readings,
-        project: {
-          key,
-          repoIds,
-          rows: [...rows, ...pairedSources.map((source) => source.repo)],
-          slots: [...available.values()]
-        }
-      }}
-      mode={mode}
-      switching={switching === key}
-      configured={configuredKey === key}
-      onClone={onClone}
-      onOpen={(repo) => {
-        const selected = repo ?? recentProjectRepo(rows)
-        if (selected) {
-          // Paired hosts expose one multi-repo folder per project, not the local checkout list.
-          onContinue(
+    <>
+      <ProjectWallCard
+        card={{
+          displayName: data ? managedDisplayName(data, name) : name,
+          charter: data?.charter ?? null,
+          ownerAvatar: ownerName ? avatars.avatarByName.get(ownerName) : undefined,
+          hostTags: primaryRepo
+            ? [
+                ...pairedSources,
+                {
+                  hostId: 'local',
+                  label: '本机',
+                  isLocal: true,
+                  online: null,
+                  avatar: avatars.localAvatar
+                }
+              ]
+            : pairedSources,
+          primaryRepo,
+          readings,
+          project: {
             key,
-            selected,
-            getRepoExecutionHostId(selected) === 'local' ? repoIds : [selected.id]
-          )
-        } else {
-          navigate('overview')
+            repoIds,
+            rows: [...rows, ...pairedSources.map((source) => source.repo)],
+            slots: [...available.values()]
+          }
+        }}
+        mode={mode}
+        switching={switching === key}
+        configured={configuredKey === key}
+        onClone={onClone}
+        onOpen={(repo) => {
+          const selected = repo ?? recentProjectRepo(rows)
+          if (selected) {
+            // Paired hosts expose one multi-repo folder per project, not the local checkout list.
+            onContinue(
+              key,
+              selected,
+              getRepoExecutionHostId(selected) === 'local' ? repoIds : [selected.id]
+            )
+          } else {
+            navigate()
+          }
+        }}
+        onOverview={navigate}
+        onConfigure={(button) =>
+          onConfigure(button, { key, project: { id: editableProjectId(id), reload } })
         }
-      }}
-      onOverview={() => navigate('overview')}
-      onConfigure={(button) =>
-        onConfigure(button, { key, project: { id: editableProjectId(id), reload } })
-      }
-      onStage={(stage) => leave(() => openManagedStage(id, stage, plan?.version, confirm))}
-      nativeMenu={owner ? menu : null}
-      managed={{
-        canConfigure: !!data,
-        retry: failed ? reload : undefined,
-        repositories,
-        identity: additions > 0 && (
-          <button type="button" className="pcard-members" onClick={() => navigate('update')}>
-            更新仓库清单 (+{additions})
-          </button>
-        )
-      }}
-    />
+        onStage={(stage) => leave(() => openManagedStage(id, stage, plan?.version, confirm))}
+        nativeMenu={owner ? menu : null}
+        managed={{
+          canConfigure: !!data,
+          retry: failed ? reload : undefined,
+          repositories,
+          identity: open && (
+            <button type="button" className="pcard-members" onClick={open}>
+              更新仓库清单 (+{additions})
+            </button>
+          )
+        }}
+      />
+      {dialog}
+    </>
   )
 }

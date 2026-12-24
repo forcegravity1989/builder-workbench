@@ -65,7 +65,11 @@ export async function readManagedCopy(
   }
   let material = await peek()
   if (!id && native) {
-    return { record: localRecord(anchorId, native, material), virtual: undefined }
+    const synced = material?.files['.bw/repositories.json'] && manifestOf(material.files)
+    const visible = synced
+      ? { ...native, repositories: [...new Set([...native.repositories, ...synced.repositories])] }
+      : native
+    return { record: localRecord(anchorId, visible, material), virtual: undefined }
   }
   if (id && initializeMissing && !material?.files['.bw/repositories.json']) {
     if (!preparing.has(id)) {

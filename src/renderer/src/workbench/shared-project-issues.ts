@@ -10,6 +10,7 @@ import {
 } from '../../../shared/workbench/version-material'
 import type { CycleTaskSnapshot } from './version-cycle/ports'
 import {
+  localRegistration,
   projectExecutionRepos,
   projectRepoKey,
   sharedProjectVersions,
@@ -141,21 +142,34 @@ export async function queryIssues(
       return repo ? [projectRepositoryKey(repo)] : []
     })
   )
-  const remaining = [...new Set(project.repositories)].filter(
-    (key) => !target || key === target.repository
-  )
-  const repositories = remaining.filter((repository) => {
+  // A registered folder may have pending additions or lack published checkouts.
+  // Ask the main process for the full inventory from the same read it validates.
+  const published = project.anchorId ? localRegistration(project.anchorId) : project.id
+  const include = (repository: string) => {
     if (!conflicts.has(repository)) {
       return true
     }
     failures.push(`${repository} · 已有同名版本的独立工作区，无法区分任务归属。`)
     return false
-  })
+  }
+  const repositories =
+    published && !target
+      ? 'all'
+      : [...new Set(project.repositories)].filter(
+          (key) => (!target || key === target.repository) && include(key)
+        )
   const results = repositories.length
-    ? await window.api.teamCollaboration.projectIssues({ id: projectId, repositories, version })
+    ? await window.api.teamCollaboration.projectIssues({
+        id: published ?? projectId,
+        repositories,
+        version
+      })
     : []
   for (const result of results) {
     const { repository } = result
+    if (repositories === 'all' && !include(repository)) {
+      continue
+    }
     if ('error' in result) {
       failures.push(`${repository} · ${result.error}`)
       continue

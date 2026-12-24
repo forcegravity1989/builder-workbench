@@ -1,4 +1,4 @@
-export type ProjectIssuesRequest = { id: string; repositories: string[]; version: string }
+export type ProjectIssuesRequest = { id: string; repositories: 'all' | string[]; version: string }
 
 export type ProjectIssue = {
   number: number
