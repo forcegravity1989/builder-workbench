@@ -61,7 +61,10 @@ function physicalPath(path: string): string | null {
       return win32.join(realpathSync.native(current), ...tail)
     } catch (error) {
       const parent = win32.dirname(current)
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || parent === current) {
+      if (
+        !(error instanceof Error && 'code' in error && error.code === 'ENOENT') ||
+        parent === current
+      ) {
         return null
       }
       try {
