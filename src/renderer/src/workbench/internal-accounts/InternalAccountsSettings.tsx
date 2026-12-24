@@ -331,7 +331,7 @@ export function InternalAccountsSettings({
               {link.status === 'w3'
                 ? '正在确认 W3 登录…'
                 : link.status === 'axodendron-chrome'
-                  ? '正在用系统 Chrome 获取建木会话…'
+                  ? '正在确认建木登录…'
                   : link.status === 'axodendron-builtin'
                     ? '系统 Chrome 未完成登录，正在尝试内置登录…'
                     : link.status === 'axodendron-manual'
