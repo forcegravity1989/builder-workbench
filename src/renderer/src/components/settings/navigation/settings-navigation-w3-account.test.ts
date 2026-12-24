@@ -35,8 +35,11 @@ describe('Internal account settings navigation', () => {
     const account = sections.find((section) => section.id === 'internal-accounts')
     expect(account?.group).toBe('setup')
     expect(account?.searchEntries).toMatchObject([
-      { title: 'W3 账户', targetSectionId: 'internal-accounts-w3' },
-      { title: '建木账户', targetSectionId: 'internal-accounts-axodendron' }
+      {
+        title: 'W3 账户',
+        targetSectionId: 'internal-accounts-w3',
+        keywords: expect.arrayContaining(['建木账户'])
+      }
     ])
     expect(
       buildSetupSettingsSections({ ...desktop, isWebClient: true }).map((item) => item.id)

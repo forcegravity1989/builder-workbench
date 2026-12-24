@@ -1,3 +1,9 @@
+import { sameIssueLink } from '../../../shared/workbench/version-membership'
+import { selectVersionBindingTree } from './version-tree-binding-state'
+import {
+  dispatchScopedWorktrees,
+  openWorkbenchWorkspaceChoice
+} from './version-workspace-choice-state'
 import { useAppStore } from '@/store'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { getLinkedWorkItemWorkspaceName } from '../../../shared/workspace/naming/workspace-name'
@@ -7,7 +13,6 @@ import {
   findGoalParentSuggestion,
   notifyScopedWorkspaceUnavailable
 } from './scoped-task-workspace'
-import { dispatchScopedWorktrees } from './version-workspace-choice-state'
 import { prefetchWorkspaceCreateBase } from './workspace-create-prefetch'
 import type { CycleTaskSnapshot } from './version-cycle/ports'
 
@@ -34,6 +39,7 @@ function issuePrefilledName(provider: 'github' | 'codehub', number: number, titl
 export function openIssueWorkspaceOrStart(args: {
   task: CycleTaskSnapshot
   version: string | null
+  project?: { id: string; cycleId: string }
 }): boolean {
   const { task, version } = args
   const provider = task.reference.provider
@@ -44,14 +50,54 @@ export function openIssueWorkspaceOrStart(args: {
   if (!repoId) {
     return false
   }
-  const worktrees = useAppStore.getState().allWorktrees()
+  const state = useAppStore.getState()
+  const project = args.project
+  const worktrees = state
+    .allWorktrees()
+    .filter(
+      (tree) =>
+        !project ||
+        ((tree.hostId ?? 'local') === 'local' &&
+          !tree.runtimeOwnerEnvironmentId &&
+          tree.repoId === repoId)
+    )
   const candidates = findVersionTaskWorktrees(worktrees, {
     version,
+    projectCycleId: project?.cycleId,
     number: task.iid,
     source: task.source,
     provider,
     repoId
   })
+  const goalId = task.reference.goalId
+  if (project && goalId && !candidates.length) {
+    const unbound = worktrees.filter((tree) => {
+      const link = tree.linkedWorkItem
+      return (
+        !tree.isArchived &&
+        !tree.workbenchVersionBinding &&
+        link?.type === 'issue' &&
+        link.provider === provider &&
+        link.number === task.iid &&
+        (!link.repoId || link.repoId === repoId) &&
+        (!link.url || sameIssueLink(link.url, task.url, provider, task.iid, state.repos))
+      )
+    })
+    if (unbound.length) {
+      openWorkbenchWorkspaceChoice({
+        title: `选择已有工作区并确认绑定 · #${task.iid} ${task.title}`,
+        candidates: unbound,
+        onChoose: (tree) =>
+          selectVersionBindingTree(tree, {
+            projectId: project.id,
+            cycleId: project.cycleId,
+            version,
+            goalId
+          })
+      })
+      return true
+    }
+  }
   const outcome = dispatchScopedWorktrees({
     candidates,
     choiceTitle: `#${task.iid} ${task.title}`,
@@ -66,10 +112,10 @@ export function openIssueWorkspaceOrStart(args: {
   if (outcome !== 'none') {
     return true
   }
-  const goalId = task.reference.goalId
   const workbenchCreation: WorkbenchCreationContext = {
     version,
     workflow: 'issue',
+    ...(project ? { projectCycleId: project.cycleId } : {}),
     ...(goalId ? { goalId } : {}),
     repoId
   }
@@ -77,6 +123,7 @@ export function openIssueWorkspaceOrStart(args: {
     ? findGoalParentSuggestion({
         version,
         goalId,
+        projectCycleId: project?.cycleId,
         worktrees,
         home: { repoId, hostId: task.source.hostId }
       })

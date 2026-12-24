@@ -25,6 +25,29 @@ type StoreOptions<T extends VersionDocumentIdentity> = {
   beforeCommit?: () => Promise<void>
 }
 
+export async function withMaterialDocumentLock<T>(
+  file: string,
+  run: (file: string, isCurrent: () => boolean) => Promise<T>
+): Promise<T> {
+  let compromised = false
+  const release = await lock(file, {
+    realpath: false,
+    retries: { retries: 20, factor: 1.3, minTimeout: 10, maxTimeout: 250, randomize: true },
+    onCompromised: () => {
+      compromised = true
+    }
+  })
+  try {
+    return await run(file, () => !compromised)
+  } finally {
+    await release().catch((error: unknown) => {
+      if (!compromised) {
+        throw error
+      }
+    })
+  }
+}
+
 export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
   options: StoreOptions<T>
 ): VersionDocumentPort<T> & {
@@ -159,16 +182,7 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
     }
     // Validate the serialized bytes, including any feature fields, before touching the filesystem.
     const next = snapshot(Buffer.from(payload, 'utf8'), input.version)
-    const file = await pathFor(input.version, true)
-    const lease: { error: Error | null } = { error: null }
-    const release = await lock(file, {
-      realpath: false,
-      retries: { retries: 20, factor: 1.3, minTimeout: 10, maxTimeout: 250, randomize: true },
-      onCompromised: (error) => {
-        lease.error = error
-      }
-    })
-    try {
+    return withMaterialDocumentLock(await pathFor(input.version, true), async (file, isCurrent) => {
       await pathFor(input.version)
       const legacyRaw = migrate ? await readRegular(file) : null
       const current = legacyRaw
@@ -191,7 +205,7 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
         durableWriteTempPath(file),
         file,
         payload,
-        () => lease.error === null
+        isCurrent
       )
       if (!committed) {
         throw new VersionDocumentError(
@@ -200,13 +214,7 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
         )
       }
       return next
-    } finally {
-      await release().catch((error: unknown) => {
-        if (!lease.error) {
-          throw error
-        }
-      })
-    }
+    })
   }
   return {
     async read(version) {

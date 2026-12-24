@@ -14,6 +14,7 @@ import { normalizeStoredWorkbenchVersionBinding } from './version-binding'
  */
 
 export type VersionTaskMatchQuery = {
+  projectCycleId?: string
   version: string
   /** 任务编号沿原生 linked 字段（绑定契约不重复存编号）。 */
   number: number
@@ -25,6 +26,7 @@ export type VersionTaskMatchQuery = {
 }
 
 export type VersionGoalMatchQuery = {
+  projectCycleId?: string
   version: string
   goalId: string
 }
@@ -76,7 +78,12 @@ export function findVersionTaskWorktrees<T extends MatchableWorktree>(
       return false
     }
     const binding = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
-    if (!binding || binding.workflow !== 'issue' || binding.version !== query.version) {
+    if (
+      !binding ||
+      binding.projectCycleId !== query.projectCycleId ||
+      binding.workflow !== 'issue' ||
+      binding.version !== query.version
+    ) {
       return false
     }
     return taskNumberMatches(tree, query) && taskSourceMatches(binding.taskSource, query)
@@ -97,6 +104,7 @@ export function findVersionGoalWorktrees<T extends MatchableWorktree>(
     return (
       !!binding &&
       binding.workflow === 'goal' &&
+      binding.projectCycleId === query.projectCycleId &&
       binding.version === query.version &&
       binding.goalId === query.goalId
     )
@@ -140,6 +148,7 @@ export type GoalParentSuggestionWorktree = Pick<
  * 原生选择器与创建期校验仍是权威。
  */
 export function findGoalParentSuggestion<T extends GoalParentSuggestionWorktree>(args: {
+  projectCycleId?: string
   version: string
   goalId: string
   worktrees: readonly T[]
@@ -152,6 +161,7 @@ export function findGoalParentSuggestion<T extends GoalParentSuggestionWorktree>
 }): string | null {
   const candidates = findVersionGoalWorktrees(args.worktrees, {
     version: args.version,
+    projectCycleId: args.projectCycleId,
     goalId: args.goalId
   }).filter((tree) => {
     if (args.home.repoId && tree.repoId !== args.home.repoId) {

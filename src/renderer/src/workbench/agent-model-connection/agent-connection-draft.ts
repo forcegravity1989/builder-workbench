@@ -5,6 +5,7 @@ export type AgentConnectionDraft = {
   providerId: string
   option: string
   mappings: ModelConnectionMappings
+  models?: string[]
   detailsOpen: boolean
 }
 const drafts = new Map<string, AgentConnectionDraft>()

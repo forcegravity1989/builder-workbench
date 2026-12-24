@@ -20,7 +20,7 @@ export function nativeEnvironmentNotices(input: NativeTargetInput): ModelConnect
       continue
     }
     if (
-      /^(?:NODE_OPTIONS|NODE_PATH|BUN_OPTIONS|XDG_.*|HOME|USERPROFILE|GIT_(?:DIR|COMMON_DIR|WORK_TREE|CEILING_DIRECTORIES|DISCOVERY_ACROSS_FILESYSTEM)|OPENCODE_CONFIG.*|OPENCODE_SERVER.*|ORCA_.*(?:CONFIG|ACCOUNT).*|DSH_(?:HOME|PROFILE|BACKEND)|ANTHROPIC_.*|CLAUDE_CODE_.*|CLAUDE_CONFIG_DIR)$/iu.test(
+      /^(?:NODE_OPTIONS|NODE_PATH|BUN_OPTIONS|XDG_.*|HOME|USERPROFILE|GIT_(?:DIR|COMMON_DIR|WORK_TREE|CEILING_DIRECTORIES|DISCOVERY_ACROSS_FILESYSTEM)|OPENCODE_CONFIG.*|OPENCODE_SERVER.*|COPILOT_.*|GROK_.*|XAI_.*|ORCA_.*(?:CONFIG|ACCOUNT).*|DSH_(?:HOME|PROFILE|BACKEND)|ANTHROPIC_.*|CLAUDE_CODE_.*|CLAUDE_CONFIG_DIR)$/iu.test(
         name
       )
     ) {
@@ -74,7 +74,7 @@ export function nativeProbeEnvironment(
   for (const [name, value] of Object.entries(env)) {
     if (
       value !== undefined &&
-      !/^(?:NODE_OPTIONS|NODE_PATH|BUN_OPTIONS|ENV|BASH_ENV|ZDOTDIR|XDG_.*|OPENCODE_.*|ORCA_.*|DSH_.*|ANTHROPIC_.*|CLAUDE_.*|GIT_.*)$/iu.test(
+      !/^(?:NODE_OPTIONS|NODE_PATH|BUN_OPTIONS|ENV|BASH_ENV|ZDOTDIR|XDG_.*|OPENCODE_.*|ORCA_.*|DSH_.*|COPILOT_.*|GROK_.*|XAI_.*|ANTHROPIC_.*|CLAUDE_.*|GIT_.*)$/iu.test(
         name
       ) &&
       !/KEY|TOKEN|SECRET|PASSWORD/iu.test(name)

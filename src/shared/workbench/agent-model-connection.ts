@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { hasReachedAppVersion } from '../app-lifecycle/identity/app-version'
 import { ProviderKeyHintSchema, type ProviderKeyHint } from './provider-key-mask'
+import type {
+  ProviderImportCommit,
+  ProviderImportCounts,
+  ProviderImportPreview,
+  ProviderImportResult,
+  ProviderImportSource
+} from './provider-import'
 import type { InternalAccountLinkStatus } from './internal-account-link'
 
 export const ProviderProtocolSchema = lazyZodSchema(() =>
@@ -9,7 +17,7 @@ export const ProviderProtocolSchema = lazyZodSchema(() =>
 export type ProviderProtocol = z.infer<typeof ProviderProtocolSchema>
 
 export const ModelConnectionAgentSchema = lazyZodSchema(() =>
-  z.enum(['claude', 'opencode', 'opencode2', 'dsh'])
+  z.enum(['claude', 'opencode', 'opencode2', 'dsh', 'copilot', 'grok'])
 )
 export type ModelConnectionAgent = z.infer<typeof ModelConnectionAgentSchema>
 
@@ -154,10 +162,6 @@ export const ProviderSaveSchema = lazyZodSchema(() =>
       'Configure at most one address for each protocol.'
     )
     .refine(
-      ({ endpoints }) => endpoints.every(({ models }) => models.length > 0),
-      'Custom provider endpoints need at least one model source.'
-    )
-    .refine(
       ({ catalog, endpoints }) =>
         !catalog ||
         endpoints.every((endpoint) =>
@@ -231,6 +235,11 @@ export type ProviderProbeResult =
         | 'invalid-response'
     }
 
+export const CLAUDE_MODEL_TIERS = ['haiku', 'sonnet', 'opus', 'fable'] as const
+export const CLAUDE_OPTIONAL_MODELS = ['subagent', 'classifier', 'advisor'] as const
+export const CLAUDE_MODEL_LIST_MIN = '2.1.243'
+export const CLAUDE_CLASSIFIER_MIN = '2.1.302'
+
 export const ModelConnectionMappingsSchema = lazyZodSchema(() =>
   z
     .object({
@@ -238,7 +247,10 @@ export const ModelConnectionMappingsSchema = lazyZodSchema(() =>
       sonnet: ModelIdSchema.optional(),
       opus: ModelIdSchema.optional(),
       fable: ModelIdSchema.optional(),
-      small: ModelIdSchema.optional()
+      small: ModelIdSchema.optional(),
+      subagent: ModelIdSchema.optional(),
+      classifier: ModelIdSchema.optional(),
+      advisor: ModelIdSchema.optional()
     })
     .strict()
 )
@@ -249,10 +261,63 @@ export const ModelConnectionSelectionSchema = lazyZodSchema(() =>
     providerId: z.string().uuid(),
     endpointId: z.string().uuid(),
     model: ModelIdSchema,
-    mappings: ModelConnectionMappingsSchema.optional()
+    mappings: ModelConnectionMappingsSchema.optional(),
+    models: z.array(ModelIdSchema).max(500).optional()
   })
 )
 export type ModelConnectionSelection = z.infer<typeof ModelConnectionSelectionSchema>
+
+export function enabledConnectionModels(
+  provider: ProviderSummary,
+  endpoint: ProviderEndpoint,
+  agent: ModelConnectionAgent
+): string[] {
+  return prioritizeAutoModels(
+    [...new Set(endpoint.models)].filter(
+      (id) =>
+        isProviderModelEnabled(provider, endpoint, id) &&
+        (!isOpenCodeModelConnectionAgent(agent) || isOpenCodeModelConnectionId(id))
+    ),
+    (id) => id
+  )
+}
+
+export function claudeModelMappingKeys(version: string): (keyof ModelConnectionMappings)[] {
+  const keys: (keyof ModelConnectionMappings)[] = [...CLAUDE_MODEL_TIERS, 'subagent']
+  if (hasReachedAppVersion(version, CLAUDE_CLASSIFIER_MIN)) {
+    keys.push('classifier')
+  }
+  if (hasReachedAppVersion(version, CLAUDE_MODEL_LIST_MIN)) {
+    keys.push('advisor')
+  }
+  return keys
+}
+
+export function supportsConnectionModelList(agent: ModelConnectionAgent, version: string): boolean {
+  return (
+    agent === 'copilot' ||
+    agent === 'grok' ||
+    isOpenCodeModelConnectionAgent(agent) ||
+    (agent === 'claude' && hasReachedAppVersion(version, CLAUDE_MODEL_LIST_MIN))
+  )
+}
+
+export function connectionModelListRoles(
+  agent: ModelConnectionAgent
+): readonly (keyof ModelConnectionMappings)[] {
+  return agent === 'claude'
+    ? CLAUDE_MODEL_TIERS
+    : isOpenCodeModelConnectionAgent(agent)
+      ? ['small']
+      : []
+}
+
+export function resolveConnectionModel(
+  mapping: string | undefined,
+  model: string
+): string | undefined {
+  return mapping === '$auto' ? undefined : !mapping || mapping === '$default' ? model : mapping
+}
 
 export const ModelConnectionPreviewInputSchema = lazyZodSchema(() =>
   z.discriminatedUnion('action', [
@@ -266,6 +331,15 @@ export const ModelConnectionPreviewInputSchema = lazyZodSchema(() =>
   ])
 )
 export type ModelConnectionPreviewInput = z.infer<typeof ModelConnectionPreviewInputSchema>
+export const ModelConnectionReviewSchema = lazyZodSchema(() =>
+  z.object({
+    agent: ModelConnectionAgentSchema,
+    selection: ModelConnectionSelectionSchema.optional(),
+    revision: z.string().uuid().optional()
+  })
+)
+export type ModelConnectionReviewInput = z.infer<typeof ModelConnectionReviewSchema>
+
 export const ModelConnectionCommitSchema = lazyZodSchema(() =>
   z
     .object({
@@ -324,6 +398,7 @@ export type ModelConnectionCredential =
   | { kind: 'environment'; name: string }
 
 export type ModelConnectionDiff = { path: string; text: string; private?: boolean }
+export type ModelConnectionReviewed = { revision: string; diffs?: ModelConnectionDiff[] }
 
 export type ModelConnectionPreview = {
   token: string
@@ -368,6 +443,7 @@ export type ModelConnectionOverview = {
   missingBuiltIns: BuiltInProviderOption[]
   connections: ModelConnectionSummary[]
   connectionIssues: Partial<Record<ModelConnectionAgent, 'conflict' | 'credential' | 'unknown'>>
+  startupMigrationFailed?: true
 }
 
 export type AxodendronAccountStatus =
@@ -388,12 +464,11 @@ export type ModelConnectionApi = {
   axodendronOpenWeb(): Promise<ModelConnectionResult<AxodendronOpenWebResult>>
   axodendronStatus(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   axodendronRefresh(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
+  axodendronAutoStart(): Promise<ModelConnectionResult<null>>
   onAxodendronStatusChanged(listener: (status: AxodendronAccountStatus) => void): () => void
-  axodendronSignIn(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
-  axodendronCancelSignIn(): Promise<ModelConnectionResult<null>>
-  axodendronSignOut(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   internalAccountLinkStatus(): Promise<ModelConnectionResult<InternalAccountLinkStatus>>
-  internalAccountIdentityConflict(): Promise<ModelConnectionResult<boolean>>
+  /** null means the two identities could not be verified. */
+  internalAccountIdentityConflict(): Promise<ModelConnectionResult<boolean | null>>
   startInternalAccountLink(): Promise<ModelConnectionResult<InternalAccountLinkStatus>>
   cancelInternalAccountLink(): Promise<ModelConnectionResult<null>>
   onInternalAccountLinkChanged(listener: (status: InternalAccountLinkStatus) => void): () => void
@@ -408,13 +483,24 @@ export type ModelConnectionApi = {
     input: z.infer<typeof ProviderRevisionSchema>
   ): Promise<ModelConnectionResult<PreparedProviderKey>>
   save(input: ProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
+  scanProviderImports(refresh?: boolean): Promise<ModelConnectionResult<ProviderImportCounts>>
+  previewProviderImport(
+    source: ProviderImportSource
+  ): Promise<ModelConnectionResult<ProviderImportPreview>>
+  commitProviderImport(
+    input: ProviderImportCommit
+  ): Promise<ModelConnectionResult<ProviderImportResult[]>>
   removeProvider(input: z.infer<typeof ProviderDeleteSchema>): Promise<ModelConnectionResult<null>>
   startProviderTest(): Promise<ModelConnectionResult<string>>
   stopProviderTest(id: string): Promise<ModelConnectionResult<null>>
   probe(input: ProviderProbe): Promise<ModelConnectionResult<ProviderProbeResult>>
-  inspect(agent: ModelConnectionAgent): Promise<ModelConnectionResult<ModelConnectionInspection>>
+  inspect(
+    agent: ModelConnectionAgent,
+    refresh?: boolean
+  ): Promise<ModelConnectionResult<ModelConnectionInspection>>
   preview(
     input: ModelConnectionPreviewInput
   ): Promise<ModelConnectionResult<ModelConnectionPreview>>
+  review(input: ModelConnectionReviewInput): Promise<ModelConnectionResult<ModelConnectionReviewed>>
   commit(input: ModelConnectionCommitInput): Promise<ModelConnectionResult<null>>
 }

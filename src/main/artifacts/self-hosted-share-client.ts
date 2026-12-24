@@ -1,3 +1,4 @@
+import { readFetchResponseJsonWithinLimit } from '../../shared/network/fetch-response-body'
 import type { ShareErrorCode } from '../../shared/workbench/share'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 
@@ -195,6 +196,58 @@ async function requestJson<T>(
     await cancelUnreadResponseBody(response)
     throw new ShareServiceError('server', '分享服务返回了无法解析的结果')
   }
+}
+
+export type ProjectRequest = {
+  id: string
+  method: 'GET' | 'PUT' | 'POST'
+  revision?: string
+  body?: unknown
+}
+
+export async function requestProject(
+  config: ShareClientConfig,
+  request: ProjectRequest
+): Promise<unknown> {
+  const endpoint = requestUrl(config.serverUrl, `/api/projects/${encodeURIComponent(request.id)}`)
+  const url = new URL(endpoint)
+  if (request.revision) {
+    url.searchParams.set('revision', request.revision)
+  }
+  const fetchImpl = config.fetchImpl ?? globalThis.fetch
+  const response = await fetchImpl(url, {
+    method: request.method,
+    redirect: 'error',
+    cache: 'no-store',
+    credentials: 'omit',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: { 'x-upload-token': config.uploadToken, 'content-type': 'application/json' },
+    ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) })
+  }).catch((error) => {
+    throw toNetworkError(error)
+  })
+  if (!response.ok) {
+    if (response.status === 401) {
+      const { code } = await readErrorBody(response)
+      // A gateway login challenge cannot be fixed by rotating the artifact credential.
+      if (code !== 'unauthorized') {
+        throw new Error('通用区未接受设备认证，请核对服务版本和网关配置。')
+      }
+      throw toShareError(response.status, code, '')
+    }
+    await cancelUnreadResponseBody(response)
+    if (response.status === 400) {
+      throw new Error('项目服务未接受这份资料。请检查版本、引用和仓库清单，保留原有仓库。')
+    }
+    if (response.status === 409) {
+      throw new Error('项目资料或仓库清单已变化，请刷新后核对。')
+    }
+    if (response.status === 404) {
+      throw new Error('未找到项目资料，请核对项目地址及通用区服务。')
+    }
+    throw toShareError(response.status, '', '')
+  }
+  return readFetchResponseJsonWithinLimit(response, 18 * 1024 * 1024)
 }
 
 export async function sendUsageBatch(config: ShareClientConfig, body: string): Promise<void> {

@@ -36,7 +36,8 @@ import { ClaudeSetup } from '@/workbench/first-launch/ClaudeSetup'
 import { Team } from '@/workbench/first-launch/Team'
 import { Projects } from '@/workbench/first-launch/Projects'
 import { Workspace } from '@/workbench/first-launch/Workspace'
-import { rememberedTeamBinding } from '@/workbench/team-hosts'
+import { W3Login } from '@/workbench/internal-accounts/W3Login'
+import { useAppStore } from '@/store'
 import '@/workbench/first-launch/first-launch.css'
 
 type OnboardingFlowProps = {
@@ -52,14 +53,14 @@ export default function OnboardingFlow({
 }: OnboardingFlowProps): React.JSX.Element {
   const t = useTranslate()
   const workbenchShell = isWorkbenchShell()
-  const flow = useOnboardingFlow(onboarding, onOnboardingChange)
+  const flow = useOnboardingFlow(onboarding, onOnboardingChange, firstLaunch && workbenchShell)
   const stepFades = useScrollEdgeFades<HTMLDivElement>()
   const continueShortcutModifierLabel = getScreenSubmitModifierLabel()
   const launch = useFirstLaunch(flow, firstLaunch && workbenchShell)
   const { currentStep } = flow
   const { stepIndex, busyLabel, next: flowNext } = launch
   const { canNavigate, waitingForSettings } = flow
-  const showTreatment = flow.isTreatment && currentStep.id === 'agent_surface'
+  const showTreatment = !launch.page && flow.isTreatment && currentStep.id === 'agent_surface'
   const noChatAgentDetected =
     !flow.isDetectingAgents && flow.chatDetected !== null && flow.chatDetected.length === 0
   const copy =
@@ -67,22 +68,21 @@ export default function OnboardingFlow({
     (currentStep.id === 'agent' && flow.agentSurface === 'chat'
       ? stepCopy.agent_chat
       : stepCopy[currentStep.id])
-  const shouldShowSetUpLater = launch.page
-    ? launch.page !== 'team'
-    : currentStep.id !== 'notifications'
+  const shouldShowSetUpLater = launch.enabled || currentStep.id !== 'notifications'
   const shouldShowFooterBusy = Boolean(busyLabel)
   const footerPrimaryLabel =
     busyLabel ??
-    (launch.page === 'team' && !rememberedTeamBinding().groupId
-      ? '暂时跳过'
-      : launch.page === 'team' ||
-          (launch.enabled && !launch.page && currentStep.id === 'notifications')
-        ? '继续'
-        : launch.page
-          ? '进入工作区'
-          : currentStep.id === 'notifications' && (launch.enabled || !flow.hasSelectedWorkspace)
-            ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
-            : t('components.onboarding.flow.actions.continue', 'Continue'))
+    (launch.enabled
+      ? launch.returnTo
+        ? launch.returnTo === 'team'
+          ? t('components.onboarding.firstLaunch.backTeam', 'Back to team connection')
+          : t('components.onboarding.firstLaunch.backAgent', 'Back to agent selection')
+        : launch.page === 'workspace'
+          ? t('components.onboarding.firstLaunch.finish', 'Start using Monica')
+          : t('components.onboarding.firstLaunch.continue', 'Continue')
+      : currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
+        ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
+        : t('components.onboarding.flow.actions.continue', 'Continue'))
   const languageOffer = useOnboardingLanguageOffer(onboarding.lastCompletedStep)
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false)
   const [skipConfirmOpen, setSkipConfirmOpen] = useState(false)
@@ -113,7 +113,13 @@ export default function OnboardingFlow({
   // Depend on stable callbacks/step ID so the changing flow object cannot churn the key listener.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (!canNavigate() || languagePickerOpen || skipConfirmOpen) {
+      if (
+        useAppStore.getState().activeModal !== 'none' ||
+        document.querySelector('[data-state="open"][role="dialog"]') ||
+        !canNavigate() ||
+        languagePickerOpen ||
+        skipConfirmOpen
+      ) {
         return
       }
       // Do not submit while typing in clone URL or another editable field.
@@ -135,6 +141,8 @@ export default function OnboardingFlow({
     const onKeyDown = (event: KeyboardEvent): void => {
       if (
         event.key !== 'Escape' ||
+        useAppStore.getState().activeModal !== 'none' ||
+        document.querySelector('[data-state="open"][role="dialog"]') ||
         isImeOwnedKeyboardEvent(event) ||
         skipConfirmOpen ||
         languagePickerOpen
@@ -156,7 +164,10 @@ export default function OnboardingFlow({
     <TooltipProvider skipDelayDuration={0}>
       <div
         data-first-launch={launch.enabled || undefined}
-        className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-black/50 p-4 text-foreground"
+        className={cn(
+          'fixed inset-0 flex items-center justify-center overflow-hidden bg-black/50 p-4 text-foreground',
+          launch.enabled ? 'z-40' : 'z-[100]'
+        )}
         data-onboarding-overlay
         onPointerDown={(event) => {
           if (!shouldRequestOnboardingSkipConfirmation(event)) {
@@ -266,11 +277,14 @@ export default function OnboardingFlow({
             <div
               key={launch.enabled ? (launch.page ?? currentStep.id) : undefined}
               ref={stepFades.ref}
+              data-launch-integrations={
+                (launch.enabled && !launch.page && currentStep.id === 'integrations') || undefined
+              }
               data-agent-surface-scroll={showTreatment || undefined}
               className={cn(
                 'min-h-0 flex-1 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
                 // Agent permissions stay outside the capped grid scroll; other steps use the outer scroller.
-                currentStep.id === 'agent'
+                !launch.enabled && currentStep.id === 'agent'
                   ? 'mt-10 flex flex-col overflow-hidden'
                   : showTreatment
                     ? cn('mt-10', stepFades.className)
@@ -278,17 +292,19 @@ export default function OnboardingFlow({
                 showTreatment && '[@media(max-height:560px)]:mt-4'
               )}
             >
-              {launch.page === 'team' ? (
-                <Team onResolving={launch.setResolvingTeam} run={launch.run} busy={!!busyLabel} />
+              {launch.page === 'w3' ? (
+                <W3Login onPendingChange={launch.setLoginPending} />
+              ) : launch.page === 'team' ? (
+                <Team login={launch.login} busy={!!busyLabel} run={launch.run} />
               ) : launch.page === 'projects' ? (
                 <Projects
                   busy={!!busyLabel}
-                  selected={launch.selected}
                   select={launch.select}
                   run={launch.run}
-                  onReview={launch.onReview}
+                  projects={launch.projects}
+                  setProjects={launch.setProjects}
                 />
-              ) : launch.page === 'workspace' && launch.selected ? (
+              ) : launch.page === 'workspace' ? (
                 <Workspace
                   key={launch.selected}
                   select={launch.select}
@@ -298,10 +314,11 @@ export default function OnboardingFlow({
                   run={launch.run}
                   finish={launch.finish}
                   claude={
-                    launch.verified &&
                     flow.selectedAgent === 'claude' &&
-                    (flow.agentSurface === 'chat' ||
-                      flow.settings?.terminalWindowsShell !== 'wsl.exe')
+                    (flow.agentSurface === 'chat'
+                      ? !!flow.chatDetected?.includes('claude')
+                      : flow.detectedSet.has('claude') &&
+                        flow.settings?.terminalWindowsShell !== 'wsl.exe')
                   }
                 />
               ) : (
@@ -319,17 +336,17 @@ export default function OnboardingFlow({
                       noChatAgentDetected={noChatAgentDetected}
                     />
                   ) : null}
-                  {currentStep.id === 'agent' && (
-                    <ClaudeSetup
-                      terminal={launch.terminal}
-                      setTerminal={launch.setTerminal}
-                      enabled={launch.enabled}
-                      flow={flow}
-                      run={launch.run}
-                      busy={!!busyLabel && !launch.terminal}
-                      verified={launch.verified}
-                      setVerified={launch.setVerified}
-                    >
+                  {currentStep.id === 'agent' &&
+                    (launch.enabled ? (
+                      <ClaudeSetup
+                        installing={launch.installingClaude}
+                        setInstalling={launch.setInstallingClaude}
+                        flow={flow}
+                        run={launch.run}
+                        busy={!!busyLabel}
+                        login={() => launch.login('w3')}
+                      />
+                    ) : (
                       <AgentStep
                         agentSurface={flow.agentSurface}
                         onAgentSurfaceChange={flow.setAgentSurface}
@@ -343,8 +360,7 @@ export default function OnboardingFlow({
                         yoloPermissions={flow.yoloPermissions}
                         onYoloPermissionsChange={flow.setYoloPermissions}
                       />
-                    </ClaudeSetup>
-                  )}
+                    ))}
                   {currentStep.id === 'theme' && (
                     <ThemeStep
                       theme={flow.theme}
@@ -361,7 +377,9 @@ export default function OnboardingFlow({
                       updateSettings={flow.updateSettings}
                     />
                   )}
-                  {currentStep.id === 'integrations' && <IntegrationsStep />}
+                  {currentStep.id === 'integrations' && (
+                    <IntegrationsStep firstLaunch={launch.enabled} />
+                  )}
                   {currentStep.id === 'windows_terminal' && (
                     <WindowsTerminalStep
                       settings={flow.settings}
@@ -382,18 +400,17 @@ export default function OnboardingFlow({
             <OnboardingFooter
               shouldShowSetUpLater={shouldShowSetUpLater}
               busyLabel={busyLabel}
+              exitLabel={
+                launch.enabled
+                  ? t('components.onboarding.firstLaunch.exit', 'Exit onboarding')
+                  : undefined
+              }
               onSetUpLater={() =>
-                void (launch.page
-                  ? launch.run('正在保存…', () => launch.finish(false))
-                  : flow.setUpLater())
+                launch.enabled ? requestSkipConfirmation('button') : void flow.setUpLater()
               }
               stepIndex={stepIndex}
               onBack={launch.back}
-              showPrimary={
-                !launch.page ||
-                launch.page === 'team' ||
-                (launch.page === 'projects' && !!launch.selected && !launch.review)
-              }
+              showPrimary
               primaryBusy={shouldShowFooterBusy}
               primaryLabel={footerPrimaryLabel}
               shortcutModifierLabel={continueShortcutModifierLabel}
@@ -402,6 +419,7 @@ export default function OnboardingFlow({
           </div>
         </section>
         <OnboardingSkipConfirmationDialog
+          firstLaunch={launch.enabled}
           open={skipConfirmOpen}
           onOpenChange={setSkipConfirmOpen}
           onSkip={confirmSkipOnboarding}

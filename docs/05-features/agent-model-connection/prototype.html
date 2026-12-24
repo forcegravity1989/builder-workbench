@@ -126,6 +126,8 @@
           </select></label
         >
       </div>
+      <a href="spec.md#详情设置与-diff">模型接入扩展评审入口（复用 Monica 设置 UI）</a>
+      <a href="spec.md#导入模型提供商">导入模型提供商评审入口（复用 Monica 设置 UI）</a>
     </header>
 
     <div class="settings">
@@ -193,7 +195,7 @@
                 </button>
                 <option value="" disabled hidden selected>添加模型供应商</option>
                 <optgroup id="add-built-ins" label="内置" hidden></optgroup>
-                <option value="custom">添加自定义供应商</option>
+                <option value="custom">自定义提供商</option>
               </select>
             </header>
             <div id="provider-read-recovery" class="actions" hidden>
@@ -479,7 +481,6 @@
       <div class="dialog-frame">
         <h2 id="confirm-title"></h2>
         <p id="confirm-copy"></p>
-        <dl id="preview"></dl>
         <section id="diff-preview" aria-labelledby="diff-title" hidden>
           <h3 id="diff-title">配置差异</h3>
           <code id="diff-scope" class="config-path"></code>

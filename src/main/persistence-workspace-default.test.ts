@@ -82,14 +82,14 @@ describe('Workbench first-install workspace directory', () => {
   it('persists the D drive default and preserves a later user change on reload', async () => {
     await withPlatform('win32', async () => {
       const store = openStore()
-      expect(store.getSettings().workspaceDir).toBe('D:\\builders-workbench\\workspaces')
+      expect(store.getSettings().workspaceDir).toBe('D:\\MonicaSpace\\workspaces')
       store.flushOrThrow()
       expect(readDataFile()).toMatchObject({
-        settings: { workspaceDir: 'D:\\builders-workbench\\workspaces' }
+        settings: { workspaceDir: 'D:\\MonicaSpace\\workspaces' }
       })
       await store.freezeWritesAsync()
       const reloaded = openStore()
-      expect(reloaded.getSettings().workspaceDir).toBe('D:\\builders-workbench\\workspaces')
+      expect(reloaded.getSettings().workspaceDir).toBe('D:\\MonicaSpace\\workspaces')
       reloaded.updateSettings({ workspaceDir: 'C:\\chosen-by-user' })
       reloaded.flushOrThrow()
       await reloaded.freezeWritesAsync()
@@ -97,15 +97,17 @@ describe('Workbench first-install workspace directory', () => {
     })
   })
 
-  it('keeps the native fallback after a first install without D, even if D later appears', async () => {
+  it('keeps the MonicaSpace home fallback after a first install without D, even if D later appears', async () => {
     await withPlatform('win32', async () => {
       driveExists.mockReturnValue(false)
       const store = openStore()
-      expect(store.getSettings().workspaceDir).toBe(getDefaultWorkspaceDir(homedir()))
+      expect(store.getSettings().workspaceDir).toBe(join(homedir(), 'MonicaSpace', 'workspaces'))
       store.flushOrThrow()
       await store.freezeWritesAsync()
       driveExists.mockReturnValue(true)
-      expect(openStore().getSettings().workspaceDir).toBe(getDefaultWorkspaceDir(homedir()))
+      expect(openStore().getSettings().workspaceDir).toBe(
+        join(homedir(), 'MonicaSpace', 'workspaces')
+      )
     })
   })
 

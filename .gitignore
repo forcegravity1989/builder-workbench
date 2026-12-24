@@ -114,6 +114,8 @@ playwright-report/
 /.claude/skills/*
 !/.claude/skills/workbench-start/
 !/.claude/skills/workbench-start/**
+!/.claude/skills/monica-e2e/
+!/.claude/skills/monica-e2e/**
 !/.claude/skills/orca-sync/
 !/.claude/skills/orca-sync/**
 !/.claude/skills/orca-sync-eval/

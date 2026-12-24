@@ -19,7 +19,7 @@ import {
   repoOnTaskHost,
   type TaskReadHome
 } from '../task-reference-repo'
-import { createSnapshotCache } from '../snapshot-cache'
+import { createSnapshotCache, type SnapshotEntry } from '../snapshot-cache'
 import type { CycleTaskReference } from './ports'
 
 type Issue = { provider: 'github' | 'codehub'; repository: string; number: number; title: string }
@@ -135,26 +135,60 @@ async function queryVersionIssues(repo: Repo, version: string, force: boolean): 
 
 export function refreshVersionIssues(repo: Repo, version: string, force = false): Promise<void> {
   const entry = membershipEntry(repo, version)
+  return loadMembership(
+    entry,
+    force,
+    async () => ({
+      issues: await queryVersionIssues(repo, version, force),
+      busy: false,
+      error: null
+    }),
+    (current) => ({ ...current, busy: true }),
+    (reason) => ({
+      issues: null,
+      busy: false,
+      error: reason instanceof Error ? reason.message : String(reason)
+    })
+  )
+}
+
+export function loadMembership<T>(
+  entry: SnapshotEntry<T>,
+  force: boolean,
+  query: () => Promise<T>,
+  loading: (current: T) => T,
+  failed: (reason: unknown) => T
+): Promise<void> {
   if (entry.pending) {
     return force
-      ? entry.pending.then(() => refreshVersionIssues(repo, version, true))
+      ? entry.pending.then(() => loadMembership(entry, force, query, loading, failed))
       : entry.pending
   }
-  entry.publish({ ...entry.read(), busy: true })
-  entry.pending = queryVersionIssues(repo, version, force)
-    .then(
-      (issues) => entry.publish({ issues, busy: false, error: null }),
-      (reason) =>
-        entry.publish({
-          issues: null,
-          busy: false,
-          error: reason instanceof Error ? reason.message : String(reason)
-        })
-    )
+  entry.publish(loading(entry.read()))
+  entry.pending = query()
+    .then(entry.publish, (reason) => entry.publish(failed(reason)))
     .finally(() => {
       entry.pending = null
     })
   return entry.pending
+}
+
+export function issueGoal(
+  title: string,
+  version: string,
+  goalIds: ReadonlySet<string>,
+  labels?: readonly string[]
+) {
+  const label = workbenchVersionTaskLabel(version)
+  const canonical = labels
+    ?.find((item) => item.toLowerCase() === label.toLowerCase())
+    ?.slice(workbenchVersionTaskLabel('').length)
+  return (
+    resolveMemberGoalId(title, version, goalIds) ??
+    (canonical && canonical !== version
+      ? resolveMemberGoalId(title, canonical, goalIds)
+      : undefined)
+  )
 }
 
 export function versionIssueReferences(
@@ -165,7 +199,7 @@ export function versionIssueReferences(
   const goalIds = new Set(goals.map((goal) => goal.goalId))
   return issues
     .map(({ title, ...issue }) => {
-      const goalId = resolveMemberGoalId(title, version, goalIds)
+      const goalId = issueGoal(title, version, goalIds)
       return { ...issue, kind: 'issue' as const, ...(goalId ? { goalId } : {}) }
     })
     .sort((a, b) => a.number - b.number)

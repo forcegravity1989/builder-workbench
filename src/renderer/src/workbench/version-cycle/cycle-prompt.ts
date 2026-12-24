@@ -1,3 +1,4 @@
+import { isProjectMaterialRepo } from '../../../../shared/workbench/project-material'
 import { useAppStore } from '@/store'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../../shared/workbench/version-binding'
 import type { WorkbenchSkillTopic } from '../../../../shared/workbench/skill-assets'
@@ -50,6 +51,11 @@ export async function resolveWorkbenchPromptAssets(scope: WorkbenchPromptScope, 
         ? `和我制定${target}计划`
         : `和我开展${target}验收`
   const skillPath = await installWorkbenchSkill(scope, scope.worktreeId, scope.workflow)
+  if (scope.workflow === 'metrics-refresh' && isProjectMaterialRepo({ id: scope.repoId })) {
+    return {
+      prompt: `完整读取并使用「${skillPath}」中的 Skill，和我配置多仓项目的项目级指标。这里是本机资料仓，正式基线为 main，项目业务仓以 .bw/repositories.json 或用户核对的信息为准。保留本机采集脚本，核对来源后生成 .bw/metrics.toml 和 .bw/metrics/snapshots/project.json（bw/metrics-snapshot/v1）。不执行他人提供的命令，不填写虚构读数，不在配置中放凭据或本机绝对路径。由用户回到项目总览提交到通用区，无需推送或提 PR。`
+    }
+  }
   const direction = await getProjectReviewDirection(scope).catch(() => null)
   const delivery =
     direction?.sourceRepository && direction.targetRepository && direction.targetBranch

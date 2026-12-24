@@ -162,6 +162,19 @@ it('saves working input and refuses to overwrite a changed or unsafe document', 
     expect(await readdir(join(repo, '.bw/planning'))).not.toContain('v3')
     const active = await readMilestoneSnapshot(repo, scheduledHead, {}, new Set(['v3']))
     expect(active.snapshot.versions.find((v) => v.version === 'v3')?.started).toBe(true)
+    const localSchedule = await readMilestoneSnapshot(
+      repo,
+      scheduledHead,
+      {},
+      new Set(['v3', 'v4']),
+      {
+        files: Object.fromEntries(scheduled.contents),
+        working: [{ version: 'v4', cycleId: 'draft-only' }]
+      }
+    )
+    expect(localSchedule.snapshot.versions.find((v) => v.version === 'v3')?.started).toBe(true)
+    expect(localSchedule.registeredVersions.find((v) => v.version === 'v4')?.started).toBe(true)
+    expect(localSchedule.snapshot.versions.some((v) => v.version === 'v4')).toBe(false)
     const draft = milestoneDraft(active.snapshot)
     const local = { version: 'v4', cycleId: 'local' }
     const started = new Set(['v1', 'v4'])

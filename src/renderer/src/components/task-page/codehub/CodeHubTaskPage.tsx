@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import {
+  taskMemberWorkspaceTarget,
   matchScopedTaskWorkspaces,
   notifyScopedWorkspaceUnavailable,
   resolveScopedComposerAdditions
@@ -251,6 +252,20 @@ export function codeHubItemAction(
         return
       }
     }
+    const additions = resolveScopedComposerAdditions({
+      scope,
+      repoMap: selection.repoMap,
+      item: { repoId: item.repoId, type: item.type, number: item.iid, provider: 'codehub' }
+    })
+    const target = taskMemberWorkspaceTarget(
+      selection.repoMap.get(item.repoId),
+      additions.workbenchCreation,
+      item.iid,
+      'codehub'
+    )
+    if (!target) {
+      return
+    }
     selection.openModal('new-workspace-composer', {
       initialRepoId: item.repoId,
       linkedWorkItem: {
@@ -272,11 +287,8 @@ export function codeHubItemAction(
         : null,
       enableIssueAutomation: item.type === 'issue',
       telemetrySource: 'sidebar',
-      ...resolveScopedComposerAdditions({
-        scope,
-        repoMap: selection.repoMap,
-        item: { repoId: item.repoId, type: item.type, number: item.iid, provider: 'codehub' }
-      })
+      ...additions,
+      ...target
     })
   }
 }

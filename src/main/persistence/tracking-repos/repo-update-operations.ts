@@ -96,6 +96,7 @@ export class RepoUpdatePersistenceOperations {
         | 'displayName'
         | 'badgeColor'
         | 'projectVisibility'
+        | 'workbenchProjectId'
         | 'repoIcon'
         | 'upstream'
         | 'gitRemoteIdentity'

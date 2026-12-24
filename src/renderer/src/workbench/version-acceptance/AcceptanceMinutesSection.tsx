@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import { BrainCircuit, Check, Pencil, Plus, X } from 'lucide-react'
 import { useState, type Ref } from 'react'
 import type {
@@ -188,6 +189,7 @@ function MinutesCard({
   edit(next: AcceptanceMaterial): void
   onSendAction: SendActionWrap
 }) {
+  const managed = useManagedProject()
   const reviewDiff = useAcceptanceReviewDiff()
   const [editing, setEditing] = useState(false)
   const meeting = document?.meeting
@@ -417,7 +419,8 @@ function MinutesCard({
               'sync-minutes'
             )}
             <span className="acc-muted">
-              归档前逐条写明落实结果或跟进 Issue，由助手核对、人在 PR 中确认。
+              归档前逐条写明落实结果或跟进 Issue，由助手核对、
+              {managed ? '归档时由你确认。' : '人在 PR 中确认。'}
             </span>
           </div>
         )}

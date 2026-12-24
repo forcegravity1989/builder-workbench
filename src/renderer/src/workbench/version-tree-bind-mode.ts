@@ -1,3 +1,6 @@
+import type { CycleTaskReference } from './version-cycle/ports'
+import { parseCodeHubRemote } from '../../../shared/codehub'
+import type { Repo } from '../../../shared/repository/repo-types'
 import { branchName } from '@/lib/source-control/branches/branch-name'
 import type { Worktree } from '../../../shared/worktree/types'
 import { getWorkspaceAttachments } from '../../../shared/workspace-attachments/workspace-attachments'
@@ -69,11 +72,7 @@ function asLinkedTreeIssue(item: {
   }
 }
 
-function isBindableIssue(item: {
-  provider: string
-  type: string
-  number: number
-}): item is {
+function isBindableIssue(item: { provider: string; type: string; number: number }): item is {
   provider: 'github' | 'codehub'
   type: 'issue'
   number: number
@@ -131,4 +130,41 @@ export function suggestedBindWorkflow(tree: Worktree, version: string): BindWork
     return 'acceptance'
   }
   return null
+}
+
+/** 可纳入的 Issue 引用：仅读回链就绪的 provider（与开工链同口径）。 */
+export type BindableTaskRef = Omit<CycleTaskReference, 'provider'> & {
+  provider: 'github' | 'codehub'
+}
+
+export function bindableProvider(provider: string): 'github' | 'codehub' | null {
+  return provider === 'github' || provider === 'codehub' ? provider : null
+}
+
+export function taskRefKey(task: CycleTaskReference): string {
+  return `${task.provider}:${task.repository}:${task.number}`
+}
+
+export function taskRepository(repo: Repo, provider: 'github' | 'codehub'): string {
+  if (provider === 'codehub') {
+    const remote =
+      parseCodeHubRemote(repo.gitRemoteIdentity?.remoteUrl) ??
+      parseCodeHubRemote(repo.gitRemoteIdentity?.canonicalKey)
+    if (remote) {
+      return `${remote.host}/${remote.project}`
+    }
+  }
+  const key = repo.gitRemoteIdentity?.canonicalKey
+  if (key) {
+    return key
+  }
+  const upstream = repo.upstream
+  if (upstream?.owner && upstream.repo) {
+    return `${upstream.host ?? 'github.com'}/${upstream.owner}/${upstream.repo}`
+  }
+  return repo.id
+}
+
+export function worktreeLabel(tree: Worktree): string {
+  return tree.displayName?.trim() || (tree.branch ? branchName(tree.branch) : '') || tree.id
 }

@@ -1,3 +1,5 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { shareTip } from './share-managed-material'
 import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,6 +12,7 @@ import {
 import type { ProjectReviewScope } from './project-review-direction-port'
 
 export function MilestoneReviewButton({
+  share,
   scope,
   busy,
   writing,
@@ -25,6 +28,7 @@ export function MilestoneReviewButton({
   secondary = false,
   submit
 }: {
+  share?: boolean
   scope?: ProjectReviewScope
   writing: boolean
   busy: boolean
@@ -65,6 +69,28 @@ export function MilestoneReviewButton({
       }
     })
   const canViewReview = Boolean(reviewUrl || openReview)
+  if (share) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="xs"
+            variant={secondary ? 'outline' : 'default'}
+            data-contextual-tour-target="milestone-submit"
+            disabled={busy || conflict}
+            onClick={() => {
+              if (validate()) {
+                submit()
+              }
+            }}
+          >
+            {writing ? '提交中…' : '提交到通用区'}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{shareTip('milestones')}</TooltipContent>
+      </Tooltip>
+    )
+  }
   if (writing) {
     return (
       <Button size="xs" disabled aria-busy data-contextual-tour-target="milestone-submit">

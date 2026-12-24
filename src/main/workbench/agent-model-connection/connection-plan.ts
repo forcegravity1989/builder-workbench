@@ -1,14 +1,25 @@
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import {
+  CLAUDE_OPTIONAL_MODELS,
+  claudeModelMappingKeys,
+  connectionModelListRoles,
+  enabledConnectionModels,
   isOpenCodeModelConnectionAgent,
-  isProviderModelEnabled,
+  resolveConnectionModel,
+  supportsConnectionModelList,
+  type ModelConnectionMappings,
   type ModelConnectionPreviewInput,
   type ModelConnectionSummary,
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
 import { fileIdentityKey } from '../../filesystem/file-identity-key'
+import { CLAUDE_CONNECTION_CREDENTIAL_FIELDS } from './claude'
 import type { AppliedConnection, ConnectionJournal } from './connection-journal'
+import { planCopilotConnection } from './copilot-connection-plan'
+import { copilotRegistration, copilotRegistryPath } from './copilot-registry'
+import { registryPublication } from './copilot-registry-publication'
 import { readDshCredentialRef } from './dsh-credential-file'
 import { dshProfileLocations, inspectDshModelRoute } from './dsh-model-route'
 import { parseDshProfileConfig } from './dsh-profile-config'
@@ -83,31 +94,67 @@ async function buildNextConnection(
   const endpoint = provider?.endpoints.find(({ id }) => id === selection.endpointId)
   if (
     !provider ||
-    !endpoint?.models.includes(selection.model) ||
-    !isProviderModelEnabled(provider, endpoint, selection.model) ||
+    !endpoint ||
     !target.protocols.includes(endpoint.protocol) ||
     (target.models && !target.models.includes(selection.model))
   ) {
     throw new ModelConnectionFailure('incompatible')
   }
-  const allowedMappings =
+  const allowedMappings: (keyof ModelConnectionMappings)[] =
     agent === 'claude'
-      ? ['haiku', 'sonnet', 'opus', 'fable']
+      ? claudeModelMappingKeys(target.version)
       : isOpenCodeModelConnectionAgent(agent)
         ? ['small']
         : []
+  const automaticRoles: readonly string[] = CLAUDE_OPTIONAL_MODELS
+  const enabled = new Set(enabledConnectionModels(provider, endpoint, agent))
   if (
+    !enabled.has(selection.model) ||
     Object.entries(selection.mappings ?? {}).some(
       ([field, model]) =>
-        !allowedMappings.includes(field) ||
-        (model !== '$default' &&
-          (!endpoint.models.includes(model) || !isProviderModelEnabled(provider, endpoint, model)))
+        !allowedMappings.some((allowed) => allowed === field) ||
+        (model === '$auto'
+          ? !automaticRoles.includes(field)
+          : model === '$default'
+            ? automaticRoles.includes(field)
+            : !enabled.has(model))
     )
   ) {
     throw new ModelConnectionFailure('incompatible')
   }
+  const mappings =
+    agent === 'claude'
+      ? Object.fromEntries(
+          allowedMappings.map((field) => [
+            field,
+            selection.mappings?.[field] ?? (automaticRoles.includes(field) ? '$auto' : '$default')
+          ])
+        )
+      : selection.mappings
+  const hasList = supportsConnectionModelList(agent, target.version)
+  const savedModels =
+    previous?.summary.providerId === selection.providerId &&
+    previous.summary.endpointId === selection.endpointId
+      ? previous.summary.models
+      : undefined
+  const models = hasList
+    ? [
+        ...new Set([
+          ...(selection.models ?? savedModels ?? enabled),
+          selection.model,
+          ...connectionModelListRoles(agent)
+            .map((role) => resolveConnectionModel(mappings?.[role], selection.model))
+            .filter((id) => id !== undefined)
+        ])
+      ]
+    : undefined
+  if ((!hasList && selection.models) || models?.some((model) => !enabled.has(model))) {
+    throw new ModelConnectionFailure('incompatible')
+  }
   const summary: ModelConnectionSummary = {
     ...selection,
+    mappings,
+    models,
     agent,
     path,
     providerName: provider.name,
@@ -119,6 +166,23 @@ async function buildNextConnection(
   if (isOpenCodeModelConnectionAgent(agent)) {
     assertUnowned(state, summary, [{ path: ['model'], value: selection.model }])
   }
+  const registryPath = agent === 'copilot' ? copilotRegistryPath(path) : undefined
+  if (agent === 'grok' && !provider.key) {
+    throw new ModelConnectionFailure('missing-key', { path })
+  }
+  const previousName = previous?.registry?.registration.provider.name
+  const previousRegistration = previousName
+    ? copilotRegistration({ ...summary, nativeNamespace: previousName }, provider.key)
+    : null
+  const reuseRegistration =
+    previousRegistration &&
+    isDeepStrictEqual(previousRegistration, previous?.registry?.registration)
+  const nativeSelection = {
+    ...summary,
+    nativeNamespace: reuseRegistration && previousName ? previousName : `monica-${credentialId}`
+  }
+  const registration =
+    agent === 'copilot' ? copilotRegistration(nativeSelection, provider.key) : null
   let credential: AppliedConnection['credential']
   if (provider.key === null) {
     credential = { kind: 'unmanaged' }
@@ -127,7 +191,7 @@ async function buildNextConnection(
       kind: 'settings',
       path,
       digest: credentialDigest(provider.key),
-      field: 'ANTHROPIC_API_KEY'
+      fields: [...CLAUDE_CONNECTION_CREDENTIAL_FIELDS]
     }
   } else if (target.credential.kind === 'managed') {
     const nativePath = join(dirname(path), 'monica-model-credentials', `${credentialId}.key`)
@@ -157,12 +221,23 @@ async function buildNextConnection(
       ref,
       digest: credentialDigest(provider.key)
     }
+  } else if (
+    target.credential.kind === 'inline-byok' &&
+    (agent === 'copilot' || agent === 'grok')
+  ) {
+    credential = {
+      kind: 'inline-byok',
+      format: agent,
+      path: registryPath ?? path,
+      digest: credentialDigest(provider.key),
+      names: registration ? [registration.provider.name] : []
+    }
   } else {
     throw new ModelConnectionFailure('incompatible')
   }
   const patches = target.patches(
-    summary,
-    credential.kind === 'settings'
+    nativeSelection,
+    credential.kind === 'settings' || credential.kind === 'inline-byok'
       ? provider.key
       : credential.kind === 'dsh-ref'
         ? credential.ref
@@ -171,11 +246,17 @@ async function buildNextConnection(
           : null,
     previous?.summary
   )
-  if (!patches?.length) {
+  if (!patches?.length || (registryPath && !registration)) {
     throw new ModelConnectionFailure('incompatible')
   }
+  if (credential.kind === 'inline-byok' && credential.format === 'grok') {
+    credential.names = patches.filter(({ path }) => path[0] === 'model').map(({ path }) => path[1])
+    if (!credential.names.length) {
+      throw new ModelConnectionFailure('incompatible')
+    }
+  }
   assertUnowned(state, summary, patches)
-  return { summary, target, credential, patches, key: provider.key ?? undefined }
+  return { summary, target, credential, patches, registration, key: provider.key ?? undefined }
 }
 
 export async function planConnection(
@@ -311,6 +392,24 @@ export async function planConnection(
       })
     }
   }
+  if (config.kind === 'grok-toml' && current) {
+    const conflicts = current.patches.filter(
+      ({ path }) =>
+        path[0] === 'model' &&
+        readField(config, path) !== undefined &&
+        !owned.some((existing) => touches(existing.path, path))
+    )
+    if (conflicts.length) {
+      throw new ModelConnectionFailure('conflict', {
+        path,
+        fields: conflicts.map((field) => field.path.join('.'))
+      })
+    }
+  }
+  const { registry, appliedRegistry } =
+    input.agent === 'copilot'
+      ? await planCopilotConnection(path, current?.registration ?? null, previous)
+      : {}
   const captured = captureChanges(
     config,
     current?.patches ?? [],
@@ -331,7 +430,8 @@ export async function planConnection(
         readers: current.target.readers,
         credential: current.credential,
         ...captured,
-        createdConfig: previous?.createdConfig ?? config.text === null
+        createdConfig: previous?.createdConfig ?? config.text === null,
+        ...(appliedRegistry && { registry: appliedRegistry })
       }
     : null
   const pending: Pending = {
@@ -339,13 +439,15 @@ export async function planConnection(
     path,
     before: after.map(({ path }) => ({ path, value: readField(config, path) })),
     after,
-    next
+    next,
+    ...(registry && { registry: registryPublication(registry, credentialId) })
   }
   const contents = renderConfig(
     config,
     after,
     captured.missingParents,
-    !current && previous?.createdConfig === true
+    !current && previous?.createdConfig === true,
+    current?.summary.agent === 'claude'
   )
   if (contents !== null && Buffer.byteLength(contents) > MAX_NATIVE_CONFIG_BYTES) {
     throw new ModelConnectionFailure('unknown', { path })
@@ -378,6 +480,7 @@ export async function planConnection(
     pending,
     entry: next ?? previous!,
     key: current?.key,
+    registry,
     runtimeRevision,
     operationVersion,
     notices: [

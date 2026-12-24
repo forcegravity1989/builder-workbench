@@ -1,6 +1,16 @@
-import { expect, it } from 'vitest'
+import { gitHubIdentityForTaskReference, resolveReferenceRepo } from './task-reference-repo'
+import { projectTaskRepos } from './shared-task-selection'
+import { expect, it, vi } from 'vitest'
+import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
+import { taskSourceParent, taskSourceRepos } from './project-task-sources'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
+import {
+  nativeProjectManifest,
+  normalizeProjectRepositories,
+  projectExecutionRepos,
+  projectRepositoryKey
+} from '../../../shared/workbench/team-project'
 import { resolveProjectSource } from './project-source-resolution'
 import type { Worktree } from '../../../shared/worktree/types'
 import {
@@ -276,6 +286,172 @@ it('uses the same checkout identity, then Orca host preference when no local cop
   expect(resolveProjectSource(state, peer)).toBe(other)
   expect(resolveProjectSource(state, peer, true)).toBeNull()
   expect(resolveProjectSource({ ...state, repos: [...repos, local] }, peer)).toBe(local)
+
+  // A folder can contain that same local checkout plus a path-only fork of the same upstream.
+  const anchor: Repo = { ...repo('parent', 'local'), kind: 'folder', gitRemoteIdentity: undefined }
+  const projection = projectHostSetupProjectionFromRepos([anchor])
+  const project = {
+    ...projection.projects[0],
+    members: [
+      { id: 'registered', kind: 'git' as const, repoId: local.id, displayName: 'Web' },
+      {
+        id: 'from-disk',
+        kind: 'git' as const,
+        displayName: 'Fork',
+        sourcePath: fork.path,
+        gitRemoteIdentity: fork.gitRemoteIdentity
+      }
+    ]
+  }
+  vi.stubEnv('VITE_WORKBENCH_SHELL', '1')
+  try {
+    const catalog = {
+      repos: [anchor, local],
+      projects: [project],
+      projectHostSetups: [...projection.setups]
+    }
+    const sources = taskSourceRepos(catalog)
+    expect(sources.map((row) => row.path)).toEqual([anchor.path, local.path, fork.path])
+    expect(taskSourceParent(sources[2])).toBe(anchor)
+    expect(taskSourceRepos(catalog)).toBe(sources)
+    expect(taskSourceRepos({ ...catalog, repos: [...catalog.repos, fork] })).toEqual([
+      anchor,
+      local,
+      fork
+    ])
+    expect(taskSourceRepos({ ...catalog, projects: [] })).toBe(catalog.repos)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  const sameIdPeer = repo(local.id, 'runtime:peer', 'unrelated')
+  const inventory = (rows: Repo[]) =>
+    nativeProjectManifest(anchor, rows, [project], projection.setups)
+  expect(inventory([sameIdPeer, local])).toEqual({
+    schema_version: 1,
+    name: project.displayName,
+    repositories: ['github.com/acme/app', 'github.com/contributor/app']
+  })
+  const clone = { ...repo('second', 'local'), addedAt: 2 }
+  const remaining = (rows: Repo[]) =>
+    nativeProjectManifest(
+      anchor,
+      rows,
+      [{ ...project, members: project.members.slice(0, 1) }],
+      projection.setups
+    )
+  expect(remaining([local])).toBeNull()
+  expect(
+    remaining([local, { ...local, id: projectMaterialRepoId(anchor.id) }])?.repositories
+  ).toEqual(['github.com/acme/app'])
+  expect(projectExecutionRepos({ repositories: ['github.com/Acme/App'] }, [local, fork])).toEqual([
+    local
+  ])
+  expect(
+    normalizeProjectRepositories(['github.com:443/Acme/App', 'codehub.example.com:222/Acme/App'])
+  ).toEqual(['github.com/acme/app', 'codehub.example.com/Acme/App'])
+  const manifest = inventory([sameIdPeer, local])!
+  const windows = { ...local, path: 'D:/Code/Web' }
+  const duplicate = {
+    id: 'rescan',
+    kind: 'git' as const,
+    displayName: 'Web',
+    sourcePath: 'd:\\code\\web\\',
+    gitRemoteIdentity: local.gitRemoteIdentity ?? undefined
+  }
+  const rescan = (extra: typeof duplicate, members = project.members) => {
+    const observed: string[] = []
+    const result = nativeProjectManifest(
+      anchor,
+      [sameIdPeer, windows],
+      [{ ...project, members: [...members, extra] }],
+      projection.setups,
+      (path) => observed.push(path)
+    )
+    return { result, observed }
+  }
+  expect(rescan(duplicate)).toEqual({ result: manifest, observed: [windows.path, fork.path] })
+  expect(rescan(duplicate, project.members.slice(0, 1)).result).toBeNull()
+  expect(rescan({ ...duplicate, sourcePath: 'D:/Code/Another' }).result).toBeNull()
+  expect(
+    rescan({
+      ...duplicate,
+      gitRemoteIdentity: repo('other', 'local', 'other').gitRemoteIdentity ?? undefined
+    }).result
+  ).toBeNull()
+  expect(
+    projectExecutionRepos(manifest, [
+      peer,
+      sameIdPeer,
+      local,
+      fork,
+      anchor,
+      clone,
+      repo('elsewhere', 'local', 'other')
+    ])
+  ).toEqual([local, fork, clone])
+  expect(
+    projectExecutionRepos({ repositories: ['github.com/acme/app'] }, [fork, peer, clone])
+  ).toEqual([clone])
+  expect(projectTaskRepos(manifest, [peer, clone, local, fork])).toEqual([local, fork])
+  expect(projectTaskRepos(manifest, [peer, clone])).toEqual([clone])
+  expect(inventory([sameIdPeer])).toBeNull()
+  expect(
+    projectRepositoryKey({
+      gitRemoteIdentity: {
+        ...fork.gitRemoteIdentity,
+        originUrl: 'https://github.com:8443/contributor/app.git'
+      }
+    })
+  ).toBe('github.com/contributor/app')
+  const ssh = {
+    ...repo('codehub-ssh', 'local'),
+    gitRemoteIdentity: {
+      remoteName: 'origin',
+      remoteUrl: 'ssh://git@codehub.example.com:2222/group/repo.git',
+      canonicalKey: 'codehub.example.com/group/repo'
+    }
+  }
+  expect(projectRepositoryKey(ssh)).toBe('codehub.example.com/group/repo')
+  expect(normalizeProjectRepositories(['codehub.example.com:2222/group/repo'])).toEqual([
+    'codehub.example.com/group/repo'
+  ])
+  expect(() =>
+    normalizeProjectRepositories([
+      'codehub.example.com:2222/group/repo',
+      'codehub.example.com/group/repo'
+    ])
+  ).toThrow()
+  expect(
+    projectExecutionRepos({ repositories: ['codehub.example.com/group/repo'] }, [local, ssh])
+  ).toEqual([ssh])
+  expect(
+    resolveReferenceRepo(
+      { repos: () => [local, ssh] },
+      { repoId: ssh.id, hostId: 'local', projectRepoIds: [local.id, ssh.id] },
+      { provider: 'codehub', repository: 'codehub.example.com/group/repo', number: 17 }
+    )
+  ).toBe(ssh)
+
+  const mixedFork = {
+    ...fork,
+    gitRemoteIdentity: {
+      ...fork.gitRemoteIdentity,
+      originUrl: 'https://github.com/Contributor/App.git'
+    }
+  }
+  for (const repository of ['github.com/contributor/app', 'github.com/Contributor/App']) {
+    expect(projectTaskRepos({ repositories: [repository] }, [local, mixedFork])).toEqual([
+      mixedFork
+    ])
+    expect(
+      resolveReferenceRepo(
+        { repos: () => [local, mixedFork] },
+        { repoId: local.id, hostId: 'local', projectRepoIds: [local.id, mixedFork.id] },
+        { provider: 'github', repository, number: 17 }
+      )
+    ).toBe(mixedFork)
+    expect(gitHubIdentityForTaskReference(mixedFork, repository)).toBeTruthy()
+  }
 
   const pairedSsh: Repo = {
     ...peer,

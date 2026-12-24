@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import { BrainCircuit, Check, Pencil, Plus, X } from 'lucide-react'
 import { useState, type Ref, type ReactElement } from 'react'
 import type {
@@ -130,6 +131,7 @@ function MinutesCard({
   disabled: boolean
   edit(next: PlanningMaterial): void
 }) {
+  const managed = useManagedProject()
   const reviewDiff = usePlanningReviewDiff()
   const [editing, setEditing] = useState(false)
   const patchMinutes = (next: PlanMeetingMinutes) => edit({ ...plan, minutes: next })
@@ -273,7 +275,8 @@ function MinutesCard({
               {minutes.confirmed ? '已人工确认 · 撤销' : '标记人工确认'}
             </button>
             <span className="g3-muted">
-              归档前逐条写明落实结果或跟进 Issue，由助手核对、人在 PR 中确认。
+              归档前逐条写明落实结果或跟进 Issue，由助手核对、
+              {managed ? '归档时由你确认。' : '人在 PR 中确认。'}
             </span>
           </div>
         )}

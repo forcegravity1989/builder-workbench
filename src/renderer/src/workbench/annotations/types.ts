@@ -10,6 +10,7 @@ export type AnnotationKind = 'goal' | 'goal-title' | 'acceptance' | 'metrics' | 
 export type AnnotationRef = {
   kind: AnnotationKind
   goalId?: string
+  repository?: string
   issueNumber?: number
   label: string
 }
@@ -24,11 +25,13 @@ export type BoardAnnotation = {
 export type AnnotationMatch = {
   kinds: AnnotationKind[]
   goalId?: string
+  repository?: string
   issueNumber?: number
 }
 
 const KIND_ATTRIBUTE = 'data-annotate-kind'
 const GOAL_ATTRIBUTE = 'data-annotate-goal'
+const REPOSITORY_ATTRIBUTE = 'data-annotate-repository'
 const ISSUE_ATTRIBUTE = 'data-annotate-issue'
 const LABEL_ATTRIBUTE = 'data-annotate-label'
 
@@ -37,6 +40,7 @@ export function annotationAttributes(ref: AnnotationRef): Record<string, string>
   return {
     [KIND_ATTRIBUTE]: ref.kind,
     ...(ref.goalId ? { [GOAL_ATTRIBUTE]: ref.goalId } : {}),
+    ...(ref.repository ? { [REPOSITORY_ATTRIBUTE]: ref.repository } : {}),
     ...(ref.issueNumber !== undefined ? { [ISSUE_ATTRIBUTE]: String(ref.issueNumber) } : {}),
     [LABEL_ATTRIBUTE]: ref.label
   }
@@ -52,6 +56,7 @@ export function annotationRefFromElement(element: Element): AnnotationRef | null
   return {
     kind,
     goalId,
+    repository: element.getAttribute(REPOSITORY_ATTRIBUTE) ?? undefined,
     issueNumber: issueNumber ? Number(issueNumber) : undefined,
     label: element.getAttribute(LABEL_ATTRIBUTE) ?? '板面级'
   }
@@ -61,6 +66,7 @@ export function annotationMatches(ref: AnnotationRef, match: AnnotationMatch): b
   return (
     match.kinds.includes(ref.kind) &&
     ref.goalId === match.goalId &&
+    ref.repository === match.repository &&
     ref.issueNumber === match.issueNumber
   )
 }
