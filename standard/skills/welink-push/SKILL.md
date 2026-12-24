@@ -2,7 +2,7 @@
 name: welink-push
 description: 用户要求向 WeLink 群或助手私聊主动通知、结构化 @ 群成员、唤起同群助手、发送图片、文件、视频或图文、跨群推送、定时或长任务完成后发送结果时使用。默认以当前 Monica 项目助手身份发送。
 metadata:
-  version: 0.3.0
+  version: 0.4.0
 ---
 
 # 主动推送（welink-push）
@@ -16,9 +16,9 @@ metadata:
 
 ## 群内提及和协作
 
-1. 用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。
+1. 先查本助手主目录 `memory/welink-mentions-<纯群号>.json`。文件为 JSON 对象，以 memberAccount 为键，值如 `{"memberType":"TYPE_AGENT_ASSISTANT","name":"小明","owner":"已核实的归属"}`。只填已核实字段。网关可自动补写 name，仅有账号和姓名不能证明助手身份或归属。唯一匹配且没有退群、改绑或冲突迹象时直接复用，缺姓名也可发送。用户当次明确指定并确认的同群目标账号可直接使用。只有缺少已核实的账号时才用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。核实后按账号合并写回该文件，不保存完整群名单或凭据。无 CLI 的机器可在用户核对后沿用同群记忆，只有姓名且找不到账号时请用户提供账号。
 2. 从本条提及账号排除来源行的 `assistantAccount`。归属不确定时，请提问人当次手工 @ 目标，按 group-history 核对该条的 `atAccountList`，用目标回帖的 `sender` 交叉核对。不能根据 creator、工号前缀或同名猜归属。目标退群、不唯一、无法排除自身或来自另一助手时停止转派。
-3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在正文补齐 @WeLink 显示名。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
+3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在正文补齐 @WeLink 显示名，缺姓名时用 @工号或 @助手账号。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
 
 ## 附件
 
@@ -53,7 +53,7 @@ Invoke-RestMethod -Method Post -Uri $uri -ContentType 'application/json; charset
 
 - 仅在返回 `success: true` 后说明已提交给 WeLink 网关及目标，不声称对方已收到。
 - 连接失败检查本机 Monica、端口占用和助手连接。ASSISTANT 错误检查助手名称、启用和在线状态。SESSION_NOT_FOUND 请先在目标会话与助手正常对话。AMBIGUOUS 表示目标不唯一，停止发送。
-- MENTION_NAME_UNKNOWN 表示未查到显示名，核对目标和本机 WeLink 登录状态。MEDIA_PENDING 表示相同附件仍待核对，本次未发，请先查看群记录。MEDIA_SUBMITTED_MENTION_UNCONFIRMED 表示附件已提交，提醒未确认，核对原群记录，勿重发附件。
+- MEDIA_PENDING 表示相同附件仍待核对，本次未发，请先查看群记录。MEDIA_SUBMITTED_MENTION_UNCONFIRMED 表示附件已提交，提醒未确认，核对原群记录，勿重发附件。
 - 超时或 SEND_FAILED 时结果不确定，核对目标会话后再决定是否重试。失败时不得自动切换身份。
 
 ## 明确使用个人账号

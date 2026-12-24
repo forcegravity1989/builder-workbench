@@ -109,7 +109,7 @@ export function ModelProviderEditor({
       (endpoint) => ProviderProbeSchema.shape.baseUrl.safeParse(endpoint.baseUrl).success
     )
     if (!endpoints.length) {
-      setValidation('先填写至少一种协议的有效 Base URL。')
+      setValidation('先填写至少一种协议的有效 Base URL')
       return null
     }
     const inputs = endpoints.flatMap(({ protocol, baseUrl }) =>
@@ -125,7 +125,7 @@ export function ModelProviderEditor({
       )
     )
     if (inputs.some((input) => !input.success)) {
-      setValidation('核对 API 密钥和协议地址格式后重试。')
+      setValidation('核对 API 密钥和协议地址格式后重试')
       return null
     }
     setValidation('')
@@ -141,13 +141,13 @@ export function ModelProviderEditor({
       return '模型已响应'
     }
     if (kind === 'model-list') {
-      return '端点返回模型列表。'
+      return '端点返回模型列表'
     }
     if (builtIn && kind === 'missing-key') {
-      return '测试需要建木 API 密钥。先在「建木账户」确认登录。'
+      return '测试需要建木 API 密钥。先在「建木账户」确认登录'
     }
     if (builtIn && kind === 'auth') {
-      return '模型认证失败。在提供商列表右键选择「重新读取」，更新密钥后再试。'
+      return '模型认证失败。在提供商列表右键选择「重新读取」，更新密钥后再试'
     }
     return PROBE_ERROR[kind]
   }
@@ -189,7 +189,7 @@ export function ModelProviderEditor({
         (input): input is ModelTestRequest => input.model !== undefined
       )
       void tests.start(requests, singleModel, applyTest, () =>
-        toast.error('无法开始模型测试，请重试。')
+        toast.error('无法开始模型测试，请重试')
       )
     }
   }
@@ -246,7 +246,7 @@ export function ModelProviderEditor({
     setValidation('')
     setFailure(null)
     if (draft.catalog.some((model) => !model.protocols.length)) {
-      setValidation('每个模型至少记录一种协议来源；可测试或手动启用协议，也可移除未关联模型。')
+      setValidation('每个模型至少记录一种协议来源；可测试或手动启用协议，也可移除未关联模型')
       return
     }
     if (existing?.builtIn) {
@@ -264,7 +264,7 @@ export function ModelProviderEditor({
       new Set(existing.endpoints.map(({ protocol }) => protocol)).size !== existing.endpoints.length
     ) {
       setValidation(
-        '原提供商同一协议有多个地址。为避免静默丢失原端点，本次未保存；先处理重复地址后再编辑。'
+        '原提供商同一协议有多个地址。为避免静默丢失原端点，本次未保存；先处理重复地址后再编辑'
       )
       return
     }
@@ -272,17 +272,15 @@ export function ModelProviderEditor({
       baseUrl.trim()
     )
     if (!endpoints.length) {
-      setValidation('至少填写一种协议的 Base URL，其他协议可留空。')
+      setValidation('至少填写一种协议的 Base URL，其他协议可留空')
       return
     }
     const invalid = endpoints.find(
-      (endpoint) =>
-        !ProviderProbeSchema.shape.baseUrl.safeParse(endpoint.baseUrl).success ||
-        !endpoint.models.length
+      (endpoint) => !ProviderProbeSchema.shape.baseUrl.safeParse(endpoint.baseUrl).success
     )
     if (invalid) {
       setActiveProtocol(invalid.protocol)
-      setValidation(`${PROTOCOL_NAME[invalid.protocol]} 需要有效 Base URL 和至少一个来源模型。`)
+      setValidation(`${PROTOCOL_NAME[invalid.protocol]} 需要有效 Base URL`)
       return
     }
     const parsed = ProviderSaveSchema.safeParse({
@@ -294,7 +292,7 @@ export function ModelProviderEditor({
       key: apiKey.trim() || null
     })
     if (!parsed.success) {
-      setValidation('核对提供商名称、密钥和协议地址格式后重试。')
+      setValidation('核对提供商名称、密钥和协议地址格式后重试')
       return
     }
     await persist((api) => api.save(parsed.data))
@@ -482,7 +480,7 @@ export function ModelProviderEditor({
               </div>
             </div>
             {!draft.catalog.length && (
-              <p className="amc-note">获取提供商模型列表，或手填模型 ID 后启用协议。</p>
+              <p className="amc-note">获取模型列表，或手填模型 ID 后启用协议</p>
             )}
             {draft.catalog.length > 0 && (
               <div
@@ -583,7 +581,7 @@ export function ModelProviderEditor({
   function addModel(): void {
     const parsed = ModelIdSchema.safeParse(manual)
     if (!parsed.success || draft.catalog.length >= 500) {
-      setValidation('输入有效的模型 ID；提供商最多保留 500 个模型。')
+      setValidation('输入有效的模型 ID；提供商最多保留 500 个模型')
       return
     }
     if (!draft.catalog.some((item) => item.id === parsed.data)) {

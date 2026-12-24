@@ -1163,7 +1163,7 @@ function openConfirm(context) {
   const { type, agent, provider } = context
   const deleting = type === 'delete'
   $('confirm-title').textContent = deleting
-    ? '删除供应商'
+    ? `删除 ${provider.name} 提供商`
     : type === 'remove'
       ? `解除 ${agent.name} 的模型接入`
       : `接入 ${agent.name}`
@@ -1180,13 +1180,6 @@ function openConfirm(context) {
     : provider.builtIn
       ? '删除本机保存的模型设置。之后可从加号重新添加，不会找回旧编辑。'
       : '删除保存的地址、模型和密钥。不会改动订阅账户。'
-  $('preview').hidden = !deleting
-  $('preview').replaceChildren()
-  if (deleting) {
-    const line = node('div')
-    line.append(node('dt', '供应商'), node('dd', provider.name))
-    $('preview').append(line)
-  }
   renderConfigDiff(confirmation)
   $('refresh-preview').hidden = true
   if (context.automatic) {

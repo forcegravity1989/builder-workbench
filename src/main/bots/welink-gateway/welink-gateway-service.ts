@@ -1,3 +1,4 @@
+import { botHomeFolder } from '../bot-home'
 import { hostname } from 'node:os'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
@@ -58,7 +59,7 @@ export function createWelinkGatewayService(
     }
   }
 
-  const connectBot = async (bot: { id: string; name: string }): Promise<void> => {
+  const connectBot = async (bot: { id: string; name: string; folder: string }): Promise<void> => {
     const credentials = readWelinkCredentials(bot.id)
     stopBot(bot.id)
     if (!credentials) {
@@ -80,6 +81,7 @@ export function createWelinkGatewayService(
       }
     })
     const driver = new WelinkBotDriver({
+      mentionHome: botHomeFolder(bot),
       getBot: () =>
         runtime.bots.enabled()
           ? runtime.bots.list().find((entry) => entry.id === bot.id)

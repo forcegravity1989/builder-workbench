@@ -10,6 +10,9 @@ import {
 import { readModelConnectionFile, writeModelConnectionFile } from './model-connection-files'
 
 const DshRefSchema = lazyZodSchema(() => z.string().regex(/^MONICA_MODEL_[A-F0-9]{32}$/u))
+const ClaudeCredentialFieldSchema = lazyZodSchema(() =>
+  z.enum(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'])
+)
 const CredentialSchema = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('unmanaged') }),
@@ -24,7 +27,15 @@ const CredentialSchema = lazyZodSchema(() =>
       kind: z.literal('settings'),
       path: z.string(),
       digest: z.string(),
-      field: z.enum(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']).optional()
+      field: ClaudeCredentialFieldSchema.optional(),
+      fields: z.array(ClaudeCredentialFieldSchema).min(1).max(2).optional()
+    }),
+    z.object({
+      kind: z.literal('inline-byok'),
+      format: z.enum(['grok', 'copilot']),
+      path: z.string(),
+      digest: z.string(),
+      names: z.array(z.string()).min(1).max(500)
     }),
     z.object({ kind: z.literal('environment'), name: z.string(), digest: z.string() })
   ])
@@ -41,6 +52,32 @@ const FieldPathSchema = lazyZodSchema(() => z.array(z.string()).min(1))
 const FieldReadingSchema = lazyZodSchema(() =>
   z.object({ path: FieldPathSchema, value: z.json().optional() })
 )
+const CopilotRegistrationSchema = lazyZodSchema(() =>
+  z.object({
+    provider: z.object({ name: z.string() }).catchall(z.json()),
+    models: z.array(z.object({ id: z.string() }).catchall(z.json())).max(500)
+  })
+)
+const CopilotRegistrySchema = lazyZodSchema(() =>
+  z.object({
+    path: z.string(),
+    registration: CopilotRegistrationSchema,
+    created: z.boolean(),
+    originalTables: z.object({
+      providers: z.enum(['absent', 'null', 'array']),
+      models: z.enum(['absent', 'null', 'array'])
+    })
+  })
+)
+const CopilotRegistryPublishSchema = lazyZodSchema(() =>
+  z.object({
+    path: z.string(),
+    id: z.uuid(),
+    before: z.string().nullable(),
+    bridge: z.string().nullable(),
+    after: z.string().nullable()
+  })
+)
 const AppliedConnectionSchema = lazyZodSchema(() =>
   z.object({
     summary: ModelConnectionSummarySchema,
@@ -48,10 +85,11 @@ const AppliedConnectionSchema = lazyZodSchema(() =>
     readers: z.array(ModelConnectionAgentSchema),
     credential: CredentialSchema,
     fields: z.array(
-      z.object({ path: FieldPathSchema, before: z.json().optional(), after: z.json() })
+      z.object({ path: FieldPathSchema, before: z.json().optional(), after: z.json().optional() })
     ),
     missingParents: z.array(FieldPathSchema),
-    createdConfig: z.boolean()
+    createdConfig: z.boolean(),
+    registry: CopilotRegistrySchema.optional()
   })
 )
 const PendingSchema = lazyZodSchema(() =>
@@ -63,7 +101,8 @@ const PendingSchema = lazyZodSchema(() =>
     publicationConfirmed: z.literal(true).optional(),
     before: z.array(FieldReadingSchema),
     after: z.array(FieldReadingSchema),
-    next: AppliedConnectionSchema.nullable()
+    next: AppliedConnectionSchema.nullable(),
+    registry: CopilotRegistryPublishSchema.optional()
   })
 )
 const JournalSchema = lazyZodSchema(() =>
