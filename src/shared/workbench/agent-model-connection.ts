@@ -394,7 +394,8 @@ export type ModelConnectionApi = {
   axodendronCancelSignIn(): Promise<ModelConnectionResult<null>>
   axodendronSignOut(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   internalAccountLinkStatus(): Promise<ModelConnectionResult<InternalAccountLinkStatus>>
-  internalAccountIdentityConflict(): Promise<ModelConnectionResult<boolean>>
+  /** null means the two identities could not be verified. */
+  internalAccountIdentityConflict(): Promise<ModelConnectionResult<boolean | null>>
   startInternalAccountLink(): Promise<ModelConnectionResult<InternalAccountLinkStatus>>
   cancelInternalAccountLink(): Promise<ModelConnectionResult<null>>
   onInternalAccountLinkChanged(listener: (status: InternalAccountLinkStatus) => void): () => void

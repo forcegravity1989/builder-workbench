@@ -6,7 +6,11 @@ import {
   AccountSignOutDialog
 } from '@/components/settings/accounts/AccountSessionCards'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
-import { useInternalAccountLink } from '../internal-accounts/use-internal-account-link'
+import {
+  linkFailures,
+  useAccountConflict,
+  useInternalAccountLink
+} from '../internal-accounts/use-internal-account-link'
 import { useAxodendronAccount } from '../internal-accounts/use-axodendron-account'
 
 export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolean) => void }) {
@@ -15,23 +19,29 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
   const jianmu = useAxodendronAccount()
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const manual = useRef(false)
+  const linkAfterLogin = useRef(false)
   const status = w3.status
-  const completeLogin = useEffectEvent(() => void link.start())
-  // Only the manual login started on this screen can continue into the shared account link.
+  const completeLogin = useEffectEvent(() => void link.start({ notifySuccess: false }))
+  // Only continue into Jianmu after a W3 sign-in requested on this screen.
   useEffect(() => {
-    if (!manual.current || !status) {
+    if (!linkAfterLogin.current || !status) {
       return
     }
     if (status.state === 'signed-in') {
-      manual.current = false
+      linkAfterLogin.current = false
       completeLogin()
     } else if (status.state !== 'login-pending' && status.state !== 'sync-pending') {
-      manual.current = false
+      linkAfterLogin.current = false
     }
   }, [status])
-  const pending =
-    link.pending || status?.state === 'login-pending' || status?.state === 'sync-pending'
+  const pending = status?.state === 'login-pending' || status?.state === 'sync-pending'
+  const failure = link.status && linkFailures[link.status]
+  const conflict = useAccountConflict(status, link.pending ? null : jianmu.status)
+  const warning = conflict
+    ? 'W3 和建木账户不一致，请在设置中核对账户。'
+    : link.status === 'axodendron-rollback-failed' || link.status === 'identity-unconfirmed'
+      ? failure
+      : null
   useEffect(() => {
     onPendingChange(pending)
     return () => onPendingChange(false)
@@ -45,18 +55,16 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
             <h3 className="text-lg font-semibold">
               {!status
                 ? '正在检查登录状态…'
-                : link.status === 'jianmu'
-                  ? '正在同步建木账户…'
-                  : status.state === 'login-pending'
-                    ? '请在登录窗口完成 W3 授权'
-                    : '正在从系统浏览器复用登录…'}
+                : status.state === 'login-pending'
+                  ? '请在登录窗口完成 W3 授权'
+                  : '正在从系统浏览器复用登录…'}
             </h3>
             {pending && (
               <Button
                 variant="outline"
                 onClick={() => {
-                  manual.current = false
-                  void (link.pending ? link.cancel() : w3.cancel())
+                  linkAfterLogin.current = false
+                  void w3.cancel()
                 }}
               >
                 取消登录
@@ -74,7 +82,7 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
                   <p className="text-sm text-muted-foreground">工号 {status.identity.employeeNo}</p>
                 )}
               </div>
-              <Button variant="outline" onClick={() => setConfirm(true)}>
+              <Button variant="outline" disabled={link.pending} onClick={() => setConfirm(true)}>
                 退出登录
               </Button>
             </div>
@@ -84,18 +92,32 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
             >
               打开 W3 首页 <ArrowUpRight className="size-4" />
             </button>
-            {link.status === 'identity-unconfirmed' ? (
-              <p role="alert" className="mt-2 text-sm text-destructive">
-                无法确认 W3 和建木账户一致，请在设置中核对账户。
-              </p>
-            ) : (
-              jianmu.status &&
-              jianmu.status.kind !== 'signed-in' && (
-                <Button variant="link" className="mt-2" onClick={() => void link.start()}>
-                  建木未同步，重试同步
+            {link.pending ? (
+              <div className="mt-2 flex items-center justify-between gap-2 text-sm" role="status">
+                {link.progress}
+                <Button size="sm" variant="ghost" onClick={() => void link.cancel()}>
+                  取消同步
                 </Button>
-              )
-            )}
+              </div>
+            ) : warning ? (
+              <p role="alert" className="mt-2 text-sm">
+                {warning}
+              </p>
+            ) : conflict === null ||
+              (jianmu.status?.kind !== 'signed-in' && (jianmu.status || failure)) ? (
+              <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+                <span role="status">
+                  {conflict === null ? '暂时无法核对 W3 和建木账户。' : failure || '建木未同步'}
+                </span>
+                <Button
+                  size="sm"
+                  variant="link"
+                  onClick={() => void link.start({ notifySuccess: false })}
+                >
+                  重试同步
+                </Button>
+              </div>
+            ) : null}
             <AccountSignOutDialog
               open={confirm}
               busy={busy}
@@ -125,8 +147,7 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
               使用你的 W3 账户登录。内置浏览器中的内网站点将复用此登录。
             </p>
             {(status.state === 'unavailable' ||
-              (status.state === 'failed' && status.reason !== 'cancelled') ||
-              link.status?.startsWith('w3-')) && (
+              (status.state === 'failed' && status.reason !== 'cancelled')) && (
               <p role="alert" className="mt-2 text-sm text-destructive">
                 未能确认 W3 登录状态，请检查网络后重试。
               </p>
@@ -134,7 +155,10 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
             <Button
               size="lg"
               className="mt-6 w-full max-w-[240px]"
-              onClick={() => void link.start()}
+              onClick={() => {
+                linkAfterLogin.current = true
+                void w3.sync()
+              }}
             >
               <RefreshCw />
               从系统浏览器复用登录
@@ -144,7 +168,7 @@ export function W3Login({ onPendingChange }: { onPendingChange: (pending: boolea
               variant="ghost"
               size="sm"
               onClick={() => {
-                manual.current = true
+                linkAfterLogin.current = true
                 void w3.start()
               }}
             >

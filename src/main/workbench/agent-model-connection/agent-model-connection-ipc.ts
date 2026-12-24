@@ -158,12 +158,12 @@ export function registerAgentModelConnectionHandlers(
   )
   register('internal-account-identity-conflict', z.undefined(), async () => {
     if (axodendron.snapshot().kind !== 'signed-in') {
-      return false
+      return null
     }
     const owner = ensureActiveOrcaProfile().profile.id
     const w3 = await readW3StatusForAccountLink()
     if (w3.state !== 'signed-in' || ensureActiveOrcaProfile().profile.id !== owner) {
-      return false
+      return null
     }
     return axodendron.hasConfirmedIdentityConflict(session.fromPartition(w3.sessionPartition))
   })

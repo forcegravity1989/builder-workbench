@@ -388,7 +388,7 @@ export function createAxodendronAccount(
     }
   }
 
-  async function hasConfirmedIdentityConflict(w3Partition: Session): Promise<boolean> {
+  async function hasConfirmedIdentityConflict(w3Partition: Session): Promise<boolean | null> {
     const partition = activePartition()
     return hasConfirmedAxodendronIdentityConflict({
       partition,

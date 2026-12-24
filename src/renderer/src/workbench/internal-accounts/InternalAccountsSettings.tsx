@@ -12,7 +12,7 @@ import type { SettingsSearchEntry } from '@/components/settings/search/settings-
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { W3FailureReason } from '../../../../shared/w3-account'
-import type { InternalAccountLinkStatus } from '../../../../shared/workbench/internal-account-link'
+
 import {
   AXODENDRON_ACCOUNT_ROW_ID,
   INTERNAL_ACCOUNTS_DESCRIPTION,
@@ -20,9 +20,12 @@ import {
   INTERNAL_ACCOUNTS_TITLE,
   W3_ACCOUNT_ROW_ID
 } from './internal-account-settings'
-import { modelConnectionCall } from '../agent-model-connection/model-connection-data'
 import { useAxodendronAccount } from './use-axodendron-account'
-import { useInternalAccountLink } from './use-internal-account-link'
+import {
+  linkFailures,
+  useAccountConflict,
+  useInternalAccountLink
+} from './use-internal-account-link'
 
 const w3Failures: Record<Exclude<W3FailureReason, 'cancelled'>, string> = {
   'not-configured': 'W3 登录尚未配置，请联系管理员。',
@@ -143,18 +146,6 @@ function SignedInActions({
   )
 }
 
-const linkFailures: Partial<Record<InternalAccountLinkStatus, string>> = {
-  'axodendron-session-missing': '建木登录后没有生成可用会话，请重试或手动登录建木。',
-  'axodendron-certificate-rejected': '建木网关连接失败，请重试或手动登录建木。',
-  'axodendron-rollback-failed': '建木会话恢复失败，请打开建木账户确认状态后再重试。',
-  'w3-unconfirmed': 'W3 登录暂未确认。请先重试确认。',
-  'w3-failed': 'W3 免密登录未完成。请重试，或手动登录 W3。',
-  'axodendron-unconfirmed': '建木登录暂未确认。请先重试确认。',
-  'axodendron-failed': '建木免密登录未完成。请重试，或手动登录建木。',
-  'axodendron-timeout': '建木免密登录超时。请重试，或手动登录建木。',
-  'identity-unconfirmed': '无法确认建木和 W3 是同一人。请手动登录建木。'
-}
-
 export function InternalAccountsSettings({
   searchEntries
 }: {
@@ -167,32 +158,13 @@ export function InternalAccountsSettings({
   const [signingOut, setSigningOut] = useState(false)
   const w3Status = w3.status
   const axodendronStatus = axodendron.status
-  const [conflict, setConflict] = useState<{
-    w3: typeof w3Status
-    axodendron: typeof axodendronStatus
-  } | null>(null)
+  const conflict = useAccountConflict(w3Status, axodendronStatus)
   const refreshW3 = w3.refresh
   useEffect(() => {
     if (link.status === 'w3-unconfirmed') {
       void refreshW3()
     }
   }, [link.status, refreshW3])
-  useEffect(() => {
-    if (w3Status?.state !== 'signed-in' || axodendronStatus?.kind !== 'signed-in') {
-      return
-    }
-    let current = true
-    void modelConnectionCall((api) => api.internalAccountIdentityConflict()).then((result) => {
-      if (current) {
-        setConflict(
-          result.ok && result.value ? { w3: w3Status, axodendron: axodendronStatus } : null
-        )
-      }
-    })
-    return () => {
-      current = false
-    }
-  }, [w3Status, axodendronStatus])
   const w3Failure =
     w3Status?.state === 'failed' && w3Status.reason !== 'cancelled' ? w3Status.reason : null
   const canSignInToW3 =
@@ -316,9 +288,7 @@ export function InternalAccountsSettings({
           />
         </SettingsGroup>
         <div className="space-y-2" aria-label="账户提示">
-          {conflict?.w3 === w3Status && conflict?.axodendron === axodendronStatus && (
-            <AccountNotice kind="error">W3 和建木当前登录的不是同一人。</AccountNotice>
-          )}
+          {conflict && <AccountNotice kind="error">W3 和建木当前登录的不是同一人。</AccountNotice>}
           {link.pending && (
             <AccountNotice
               kind="progress"
@@ -328,17 +298,7 @@ export function InternalAccountsSettings({
                 </Button>
               }
             >
-              {link.status === 'w3'
-                ? '正在确认 W3 登录…'
-                : link.status === 'axodendron-startup'
-                  ? '正在从系统浏览器复用建木登录…'
-                  : link.status === 'axodendron-chrome'
-                    ? '正在确认建木登录…'
-                    : link.status === 'axodendron-builtin'
-                      ? '系统 Chrome 未完成登录，正在尝试内置登录…'
-                      : link.status === 'axodendron-manual'
-                        ? '自动登录未完成，请在建木窗口登录…'
-                        : '正在完成建木登录…'}
+              {link.progress}
             </AccountNotice>
           )}
           {!link.pending && linkFailure && (

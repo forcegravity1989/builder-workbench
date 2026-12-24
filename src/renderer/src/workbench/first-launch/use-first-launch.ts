@@ -12,7 +12,8 @@ const pages = {
   team: {
     label: '连接团队',
     title: '连接团队',
-    subtitle: '绑定 WeLink 群后可以查看成员和已登记的主机。访问主机仍需单独授权。'
+    subtitle:
+      '选择项目成员所在的 WeLink 群。连接后，你可以共享本机的团队项目，邀请群成员评审代码或原型。'
   },
   workspace: {
     label: '工作区',

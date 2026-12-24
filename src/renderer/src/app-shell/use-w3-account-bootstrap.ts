@@ -34,6 +34,11 @@ export function useW3AccountBootstrap(): void {
     }
     const accountApi = window.api.w3Account
     let disposed = false
+    // During first launch only an explicit W3 action should start the linked login.
+    const allowStartup = window.api.onboarding.get().then(
+      (state) => !shouldShowOnboarding(state),
+      () => false
+    )
 
     const apply = (status: W3AccountStatus | null): void => {
       if (!status) {
@@ -46,7 +51,11 @@ export function useW3AccountBootstrap(): void {
         }
         signedInProfileRef.current = profile
         setW3LocalBrowserDefault(profile)
-        void window.api.agentModelConnection?.axodendronAutoStart?.().catch(() => {})
+        void allowStartup.then((allowed) => {
+          if (allowed && !disposed && signedInProfileRef.current === profile) {
+            void window.api.agentModelConnection?.axodendronAutoStart?.().catch(() => {})
+          }
+        })
       } else if (status.state === 'failed' && status.reason === 'sign-out-failed') {
         // Why keep everything: the sign-out cleanup failed, so the dedicated
         // session (and its cookies) is still alive. Dropping the local default
@@ -72,13 +81,10 @@ export function useW3AccountBootstrap(): void {
         apply(status)
         // A restored session also consumes the startup attempt.
         // First-run users explicitly choose whether to use the browser session on the W3 step.
-        void window.api.onboarding
-          .get()
-          .then((state) => {
+        void allowStartup
+          .then((allowed) => {
             if (!disposed) {
-              return accountApi.autoBridge(
-                status.state === 'signed-out' && !shouldShowOnboarding(state)
-              )
+              return accountApi.autoBridge(status.state === 'signed-out' && allowed)
             }
             return undefined
           })
