@@ -120,6 +120,7 @@ export function admitProjectIssue(
 ) {
   const { repository, goalId } = reference
   const origin = getProjectPage()
+  const taskPage = useAppStore.getState().taskPageData
   // Native admission calls back only on successful registration. A clone may
   // take minutes, so check the original destination, project revision and task again.
   const resume = async (repoId: string) => {
@@ -179,9 +180,31 @@ export function admitProjectIssue(
           return
         }
         const repo = await state.addRepoPath(member.path, 'git', { runtimeEnvironmentId: null })
-        if (repo) {
-          await resume(repo.id)
+        if (!repo || getProjectPage() !== origin) {
+          return
         }
+        if (projectRepositoryKey(repo) !== repository) {
+          toast.error('仓库地址已变化，请核对后重试。')
+          return
+        }
+        const stateAfterAdd = useAppStore.getState()
+        const scope = taskPage.workbenchTaskScope
+        if (!origin && stateAfterAdd.taskPageData !== taskPage) {
+          return
+        }
+        // Adding this checkout replaces its projected ID while Tasks stays open.
+        if (!origin && scope?.project?.cycleId === plan.cycleId) {
+          const repoIds = scope.project.repoIds.map((id) => (id === member.id ? repo.id : id))
+          useAppStore.setState({
+            taskPageData: {
+              ...taskPage,
+              preselectedRepoId:
+                taskPage.preselectedRepoId === member.id ? repo.id : taskPage.preselectedRepoId,
+              workbenchTaskScope: { ...scope, project: { ...scope.project, repoIds } }
+            }
+          })
+        }
+        await resume(repo.id)
       }
     }
   })
