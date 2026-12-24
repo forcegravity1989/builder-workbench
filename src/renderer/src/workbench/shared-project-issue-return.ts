@@ -101,6 +101,10 @@ export function startProjectIssue(
     toast.info('请先归档本版计划和目标，再从任务开工。')
     return
   }
+  if (!project.repositories.includes(repository)) {
+    toast.info('任务所属仓库尚未同步，请在项目总览点「更新资料」后再开工。')
+    return
+  }
   const repo = projectTaskRepos(project, taskSourceRepos(useAppStore.getState())).find(
     (item) => projectRepositoryKey(item) === repository
   )
