@@ -64,7 +64,7 @@ export async function prepareCard(page: Page, repo: string) {
     async verify() {
       const rows = sidebar.locator('[role=option][data-worktree-id]')
       await expect(rows).toHaveCount(paths.length)
-      const labels = []
+      const labels: string[] = []
       for (const key of ids) {
         expect(key).toBeTruthy()
         const row = sidebar.locator(`[role=option][data-worktree-id="${key}"]`)
