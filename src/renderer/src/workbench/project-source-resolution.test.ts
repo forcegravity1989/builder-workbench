@@ -338,7 +338,7 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     kind: 'git' as const,
     displayName: 'Web',
     sourcePath: 'd:\\code\\web\\',
-    gitRemoteIdentity: local.gitRemoteIdentity
+    gitRemoteIdentity: local.gitRemoteIdentity ?? undefined
   }
   const rescan = (extra: typeof duplicate, members = project.members) => {
     const observed: string[] = []
@@ -355,8 +355,10 @@ it('uses the same checkout identity, then Orca host preference when no local cop
   expect(rescan(duplicate, project.members.slice(0, 1)).result).toBeNull()
   expect(rescan({ ...duplicate, sourcePath: 'D:/Code/Another' }).result).toBeNull()
   expect(
-    rescan({ ...duplicate, gitRemoteIdentity: repo('other', 'local', 'other').gitRemoteIdentity })
-      .result
+    rescan({
+      ...duplicate,
+      gitRemoteIdentity: repo('other', 'local', 'other').gitRemoteIdentity ?? undefined
+    }).result
   ).toBeNull()
   expect(
     projectExecutionRepos(manifest, [
