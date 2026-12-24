@@ -263,6 +263,17 @@ describe('bot WORKER.md inheritance', () => {
     expect(second.params).toBe(first.params)
     expect(second.inheritedRules).toBeUndefined()
     expect(second.params.spec?.split('## Bot Worker Rules (inherited from ').length).toBe(2)
+
+    const htmlMarked = makeStartParams({
+      spec: '<!-- bot-worker-rules:v1 source=alpha-bot/WORKER.md -->\n\nExisting rules\n\nTask body'
+    })
+    const third = await applyBotWorkerRulesToStartParams(
+      htmlMarked,
+      { runtime, orchestrationCaller: caller },
+      { botsRoot }
+    )
+    expect(third.params).toBe(htmlMarked)
+    expect(third.inheritedRules).toBeUndefined()
   })
 
   it('blocks traversal paths, symlink escapes, and safely truncates oversized UTF-8 WORKER.md', async () => {

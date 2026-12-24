@@ -16,6 +16,7 @@ import type { WorkerStartInput } from './worker-start-input'
 export const BOT_WORKER_RULES_FILENAME = 'WORKER.md'
 export const BOT_WORKER_RULES_MAX_BYTES = 16 * 1024
 export const BOT_WORKER_RULES_HEADING_PREFIX = '## Bot Worker Rules (inherited from '
+export const BOT_WORKER_RULES_HTML_COMMENT_MARKER = '<!-- bot-worker-rules'
 
 export type InheritedWorkerRulesReceipt = {
   source: string
@@ -48,7 +49,10 @@ export function hasInheritedBotWorkerRules(spec: string, source?: string): boole
   if (source && spec.includes(botWorkerRulesHeading(source))) {
     return true
   }
-  return spec.includes(BOT_WORKER_RULES_HEADING_PREFIX)
+  return (
+    spec.includes(BOT_WORKER_RULES_HEADING_PREFIX) ||
+    spec.includes(BOT_WORKER_RULES_HTML_COMMENT_MARKER)
+  )
 }
 
 /** Resolves `<botsRoot>/<botFolder>/WORKER.md` only when `<botFolder>` is a safe direct child. */
