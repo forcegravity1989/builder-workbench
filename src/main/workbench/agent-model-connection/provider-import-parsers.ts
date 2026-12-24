@@ -41,12 +41,35 @@ export function staticImportKey(value: unknown): string | undefined {
 
 /**
  * Monica writes one static provider key into both Claude env fields, and other tools may use either.
- * Two different static values cannot be one provider key, so that row imports no credential.
+ * Distinct static values are distinct provider keys, so each becomes its own import row.
  */
-export function claudeStaticKey(env: RecordValue): string | undefined {
-  const apiKey = staticImportKey(env.ANTHROPIC_API_KEY)
-  const authToken = staticImportKey(env.ANTHROPIC_AUTH_TOKEN)
-  return apiKey && authToken && apiKey !== authToken ? undefined : (apiKey ?? authToken)
+export function claudeStaticKeys(env: RecordValue): string[] {
+  return [
+    ...new Set(
+      [staticImportKey(env.ANTHROPIC_API_KEY), staticImportKey(env.ANTHROPIC_AUTH_TOKEN)].filter(
+        (key): key is string => key !== undefined
+      )
+    )
+  ]
+}
+
+/** One row per distinguishable static key, like Magpie's multi-key import; keys that mask identically cannot be told apart, so that row imports no credential. */
+function keyedRows(
+  identity: string,
+  endpoints: ProviderImportEndpoint[],
+  keys: string[]
+): NativeImportRow[] {
+  const [key, ...rest] = keys
+  if (key === undefined) {
+    return [{ identity, endpoints }]
+  }
+  if (!rest.length) {
+    return [{ identity, endpoints, key }]
+  }
+  if (new Set(keys.map((value) => JSON.stringify(maskProviderKey(value)))).size !== keys.length) {
+    return [{ identity, endpoints }]
+  }
+  return keys.map((value, index) => ({ identity: `${identity}/${index}`, endpoints, key: value }))
 }
 
 export function endpoint(
@@ -89,7 +112,7 @@ export function claudeImport(
     env.ANTHROPIC_DEFAULT_OPUS_MODEL,
     env.ANTHROPIC_DEFAULT_FABLE_MODEL
   ])
-  return endpoints.length ? [{ identity, endpoints, key: claudeStaticKey(env) }] : []
+  return endpoints.length ? keyedRows(identity, endpoints, claudeStaticKeys(env)) : []
 }
 
 const openCodePackages: ReadonlyMap<unknown, ProviderProtocol> = new Map([
