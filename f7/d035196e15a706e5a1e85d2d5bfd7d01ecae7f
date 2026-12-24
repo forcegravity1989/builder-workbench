@@ -1,0 +1,188 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 77-115,120-123
+docs/05-features/README.md
+  h_d0d195a8c70989 13-34
+docs/05-features/agent-model-connection/STATUS.md
+  h_d0d195a8c70989 7-24,27-30
+docs/05-features/agent-model-connection/intent.md
+  h_d0d195a8c70989 15-18,21,25,29,37,45
+docs/05-features/agent-model-connection/prototype.html
+  h_d0d195a8c70989 129-130,198
+docs/05-features/agent-model-connection/prototype/built-in-providers.js
+  h_d0d195a8c70989 102
+docs/05-features/agent-model-connection/prototype/connection/ReviewConnectionPanel.tsx
+  h_d0d195a8c70989 1-463
+docs/05-features/agent-model-connection/prototype/connection/ReviewDiffDialog.tsx
+  h_d0d195a8c70989 1-104
+docs/05-features/agent-model-connection/prototype/connection/ReviewModelList.tsx
+  h_d0d195a8c70989 1-80
+docs/05-features/agent-model-connection/prototype/connection/entry.tsx
+  h_d0d195a8c70989 1-295
+docs/05-features/agent-model-connection/prototype/connection/index.html
+  h_d0d195a8c70989 1-13
+docs/05-features/agent-model-connection/prototype/connection/review-context.ts
+  h_d0d195a8c70989 1-21
+docs/05-features/agent-model-connection/prototype/connection/review-fixtures.ts
+  h_d0d195a8c70989 1-307
+docs/05-features/agent-model-connection/prototype/connection/review.css
+  h_d0d195a8c70989 1-2
+docs/05-features/agent-model-connection/prototype/connection/vite.config.mjs
+  h_d0d195a8c70989 1-51
+docs/05-features/agent-model-connection/prototype/import/entry.tsx
+  h_d0d195a8c70989 1-104
+docs/05-features/agent-model-connection/prototype/import/icons/NOTICE.md
+  h_d0d195a8c70989 1-28
+docs/05-features/agent-model-connection/prototype/import/index.html
+  h_d0d195a8c70989 1-13
+docs/05-features/agent-model-connection/prototype/import/review-agent-detection.ts
+  h_d0d195a8c70989 1-13
+docs/05-features/agent-model-connection/prototype/import/review-data.ts
+  h_d0d195a8c70989 1-514
+docs/05-features/agent-model-connection/prototype/import/review-import-plan.ts
+  h_d0d195a8c70989 1-65
+docs/05-features/agent-model-connection/prototype/import/review.css
+  h_d0d195a8c70989 1-4
+docs/05-features/agent-model-connection/prototype/import/vite.config.mjs
+  h_d0d195a8c70989 1-19
+docs/05-features/agent-model-connection/prototype/prototype.css
+  h_d0d195a8c70989 944
+docs/05-features/agent-model-connection/prototype/prototype.js
+  h_d0d195a8c70989 1166
+docs/05-features/agent-model-connection/spec.md
+  h_d0d195a8c70989 3,7,9,11,17-27,37-39,67,86,92-93,95,108-122,124,126,128-144,148-154,178,180,183,187-192
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 49-50
+docs/06-module/会话与执行.md
+  h_d0d195a8c70989 29-30
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 31-112
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 632,1206,1230
+ref/upstream.md
+  h_d0d195a8c70989 332
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 5,50,52,151-174,177
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 14,38,202,535
+src/main/bots/welink-gateway/welink-delivery.ts
+  h_d0d195a8c70989 3,15-23,43
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  h_d0d195a8c70989 1,62,84
+src/main/bots/welink-gateway/welink-mention-memory.ts
+  h_d0d195a8c70989 1-114
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  h_d0d195a8c70989 11,23,27-31,93-100,116,119,121,134-137,143,148-153,298-303,305,307
+src/main/workbench/agent-model-connection/built-in-providers.ts
+  h_d0d195a8c70989 46-49
+src/main/workbench/agent-model-connection/byok-target.ts
+  h_d0d195a8c70989 1-109
+src/main/workbench/agent-model-connection/claude.ts
+  h_d0d195a8c70989 3-6,23-27,29,37-47,50-65,67-80
+src/main/workbench/agent-model-connection/connection-diff.ts
+  h_d0d195a8c70989 4,9-12,14-16,20,22-23,25,27,29-33,37,43,47,49,52,58,63,67,69-108,119-127,129-137,139-150
+src/main/workbench/agent-model-connection/connection-journal.ts
+  h_d0d195a8c70989 13-15,30-38,55-80,88,91-92,104-105
+src/main/workbench/agent-model-connection/connection-plan.ts
+  h_d0d195a8c70989 3,5-8,10-12,18,20-22,97,103,105,109-110,112,115-120,125-153,156-157,169-185,194,224-234,239-240,249,252-257,259,395-412,433-434,442-443,449-450,483
+src/main/workbench/agent-model-connection/connection-review.ts
+  h_d0d195a8c70989 1-145
+src/main/workbench/agent-model-connection/connections.ts
+  h_d0d195a8c70989 4,17-20,23-24,51-56,72-73,120,166-264,270-321,323-335,397-398,401,443
+src/main/workbench/agent-model-connection/copilot-connection-plan.ts
+  h_d0d195a8c70989 1-64
+src/main/workbench/agent-model-connection/copilot-registry-publication.ts
+  h_d0d195a8c70989 1-158
+src/main/workbench/agent-model-connection/copilot-registry.ts
+  h_d0d195a8c70989 1-230
+src/main/workbench/agent-model-connection/grok-config.ts
+  h_d0d195a8c70989 1-200
+src/main/workbench/agent-model-connection/native-config.ts
+  h_d0d195a8c70989 20,24,26,61-63,135-136,141-143,152-174,177-192
+src/main/workbench/agent-model-connection/native-credential-state.ts
+  h_d0d195a8c70989 9-10,19-28,31-36
+src/main/workbench/agent-model-connection/native-notices.ts
+  h_d0d195a8c70989 23,77
+src/main/workbench/agent-model-connection/native-target.ts
+  h_d0d195a8c70989 16,19-21,49-53
+src/main/workbench/agent-model-connection/native-transaction.ts
+  h_d0d195a8c70989 24-31,73,92-94,244,274-276,288-296,327-328,330-336,350-352,379-381,398-400
+src/main/workbench/agent-model-connection/opencode.ts
+  h_d0d195a8c70989 51
+src/main/workbench/agent-model-connection/provider-import-parsers.ts
+  h_d0d195a8c70989 1-221
+src/main/workbench/agent-model-connection/provider-import-sources.ts
+  h_d0d195a8c70989 1-266
+src/main/workbench/agent-model-connection/provider-import.ts
+  h_d0d195a8c70989 1-269
+src/main/workbench/agent-model-connection/provider-store.ts
+  h_d0d195a8c70989 11,68-90,177-223,226,237
+src/main/workbench/agent-model-connection/resolve-target.ts
+  h_d0d195a8c70989 28,130-132
+src/main/workbench/agent-model-connection/review-revisions.ts
+  h_d0d195a8c70989 1-60
+src/preload/api/agent-model-connection-bridge.ts
+  h_d0d195a8c70989 62-67,75-76,78
+src/renderer/src/components/agent/launch-settings/AgentChoiceMenu.tsx
+  h_d0d195a8c70989 28,38,93
+src/renderer/src/workbench/agent-model-connection/AgentConnectionDetails.tsx
+  h_d0d195a8c70989 2,6-13,15-16,18-43,47,50-69,71,76,79-80,84-85,88,91-92,97,99,102-139,141-188
+src/renderer/src/workbench/agent-model-connection/AgentModelConnection.tsx
+  h_d0d195a8c70989 2,4-5,13,15-16,30,39,44-45,48-49,94-100,108-122,124,172,175-176,183-209,219,223,262-274,276-279,282-283,291-292,330-356,367-368,416-421,439-446,450-454,457,460-461,466,470-472,492-502,516
+src/renderer/src/workbench/agent-model-connection/ConnectionModelList.tsx
+  h_d0d195a8c70989 1-80
+src/renderer/src/workbench/agent-model-connection/ModelConnectionDiffView.tsx
+  h_d0d195a8c70989 1-34
+src/renderer/src/workbench/agent-model-connection/ModelConnectionPreviewDialog.tsx
+  h_d0d195a8c70989 13,138
+src/renderer/src/workbench/agent-model-connection/ModelConnectionReviewDialog.tsx
+  h_d0d195a8c70989 1-139
+src/renderer/src/workbench/agent-model-connection/ModelProviderEditor.tsx
+  h_d0d195a8c70989 112,128,144,147,150,192,249,267,275,279,283,295,483,584
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  h_d0d195a8c70989 31,137,157,173-182,202,295,332,335-336
+src/renderer/src/workbench/agent-model-connection/ProviderAddSelect.tsx
+  h_d0d195a8c70989 2,12,29,34,37,44,54-66,92,94
+src/renderer/src/workbench/agent-model-connection/ProviderImportCandidate.tsx
+  h_d0d195a8c70989 1-197
+src/renderer/src/workbench/agent-model-connection/ProviderImportDialog.tsx
+  h_d0d195a8c70989 1-200
+src/renderer/src/workbench/agent-model-connection/ProviderImportSelect.tsx
+  h_d0d195a8c70989 1-194
+src/renderer/src/workbench/agent-model-connection/ProviderImportSourceIcon.tsx
+  h_d0d195a8c70989 1-19
+src/renderer/src/workbench/agent-model-connection/agent-connection-draft.ts
+  h_d0d195a8c70989 8
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  h_d0d195a8c70989 1,37,45-47,58-60,62,64,66-69,73-81,83,85-86,93,95-100
+src/renderer/src/workbench/agent-model-connection/provider-import-copy.ts
+  h_d0d195a8c70989 1-48
+src/renderer/src/workbench/agent-model-connection/provider-list-toasts.ts
+  h_d0d195a8c70989 7
+src/shared/agent-icons/cc-switch.svg
+  h_d0d195a8c70989 1-27
+src/shared/agent-icons/magpie.svg
+  h_d0d195a8c70989 1
+src/shared/workbench/agent-model-connection.ts
+  h_d0d195a8c70989 3,5-11,20,238-242,250-253,264-265,270-321,334-342,401,446,489-495,500-503,507
+src/shared/workbench/bot-skill-digests.json
+  h_d0d195a8c70989 23-24
+src/shared/workbench/improvement-skill-package.json
+  h_d0d195a8c70989 4-7,9
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-7,9
+src/shared/workbench/provider-import.ts
+  h_d0d195a8c70989 1-65
+standard/skills/welink-push/SKILL.md
+  h_d0d195a8c70989 5,19,21,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "f7d035196e15a706e5a1e85d2d5bfd7d01ecae7f",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
