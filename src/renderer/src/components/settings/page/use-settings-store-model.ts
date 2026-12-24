@@ -4,7 +4,8 @@ import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import type { GeneralSubPage } from '../general/general-sub-pages'
 import type { McpServerSubPage } from '../mcp-servers/mcp-server-sub-page'
 import type { ProjectSettingsSubpage } from '../repository/project/ProjectSettingsHub'
-import { useCallback, useMemo, useState } from 'react'
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
 import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/app-lifecycle/appearance/app-font-family'
@@ -69,8 +70,38 @@ export function useSettingsStoreModel() {
   const updateProject = appStoreActions.updateProject
   const updateRepo = appStoreActions.updateRepo
   const removeProject = appStoreActions.removeProject
-  const settingsNavigationTarget = useAppStore((s) => s.settingsNavigationTarget)
+  const target = useAppStore((s) => s.settingsNavigationTarget)
   const clearSettingsTarget = appStoreActions.clearSettingsTarget
+  // Deep links bypass sidebar clicks. Withhold the target from host selection and lazy mounting.
+  const confirmRisk = useBlueZoneConfirmation()
+  const [approved, setApproved] = useState<typeof target>(null)
+  const needsApproval = target?.pane === 'agents' && confirmRisk && target !== approved
+  useEffect(() => {
+    if (!target) {
+      setApproved(null)
+    }
+    if (!needsApproval || !confirmRisk) {
+      return
+    }
+    let current = true
+    queueMicrotask(async () => {
+      if (!current) {
+        return
+      }
+      const accepted = await confirmRisk()
+      if (current && useAppStore.getState().settingsNavigationTarget === target) {
+        if (accepted) {
+          setApproved(target)
+        } else {
+          clearSettingsTarget()
+        }
+      }
+    })
+    return () => {
+      current = false
+    }
+  }, [clearSettingsTarget, confirmRisk, needsApproval, target])
+  const settingsNavigationTarget = needsApproval ? null : target
   const settingsProjectHostSelection = useAppStore((s) => s.settingsProjectHostSelection)
   const settingsProjectSetupSelection = useAppStore((s) => s.settingsProjectSetupSelection)
   const setSettingsProjectHostSelection = appStoreActions.setSettingsProjectHostSelection

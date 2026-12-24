@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { ChevronDown, ChevronUp, Info } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
@@ -30,6 +31,7 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
   const request = useRef(0)
+  const confirmRisk = useBlueZoneConfirmation()
   const writing = useRef(false)
   const masterId = useId()
   const visionId = useId()
@@ -61,6 +63,9 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
 
   async function apply(patch: CodexRequestOptimizerPatch): Promise<void> {
     if (writing.current) {
+      return
+    }
+    if ((patch.enabled || patch.isolatedVision) && confirmRisk && !(await confirmRisk())) {
       return
     }
     writing.current = true

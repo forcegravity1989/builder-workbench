@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 // An agent's sharing, in two groups. Teammates use this agent: the same people list as the Share
 // dialog. Share a copy lets anyone make their own copy: Create copy link, or its live link with the
 // copy icon and ⋯ (Update link in place, Change what's included… in the copy dialog, Stop sharing…).
@@ -53,6 +54,7 @@ export function BotSharingGroup({
   bot: Bot
   open: (page: BotSettingsPage) => void
 }): React.JSX.Element {
+  const confirmRisk = useBlueZoneConfirmation()
   const t = useTranslate()
   const { read } = useBotShareLink(bot, undefined, useOrcaCloudSignedOut())
   // Sharing off: the row tells only of the link, whatever share list is stored.
@@ -68,7 +70,11 @@ export function BotSharingGroup({
           off: t('bots.settingsPage.off', 'Off')
         })}
         page="sharing"
-        onOpen={() => open('sharing')}
+        onOpen={async () => {
+          if (!confirmRisk || (await confirmRisk())) {
+            open('sharing')
+          }
+        }}
       />
     </SettingsInsetGroup>
   )

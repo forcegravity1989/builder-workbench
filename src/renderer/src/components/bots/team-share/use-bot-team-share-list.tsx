@@ -2,6 +2,7 @@
 // wait as chips until Share adds them through its host, which emails each invite as its signed-in
 // account (the owner row); removes and re-sends too. Only Orca people: Slack and GitHub people are
 // each connector's Who can ask. Every share asks Give access first, here, whoever draws the list.
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { useRef, useState } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { toast } from 'sonner'
@@ -63,6 +64,7 @@ export function useBotTeamShareList(
     asksInPlace?: boolean
   } = {}
 ): BotTeamShareList {
+  const confirmRisk = useBlueZoneConfirmation()
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const [giveAsk, setGiveAsk] = useState<readonly string[] | null>(null)
@@ -103,6 +105,10 @@ export function useBotTeamShareList(
     names: readonly string[],
     save: () => Promise<unknown>
   ): Promise<boolean> => {
+    // The in-place dialog already checked when it opened.
+    if (!asksInPlace && confirmRisk && !(await confirmRisk())) {
+      return false
+    }
     if (!(await askGive(names))) {
       return false
     }
@@ -174,14 +180,18 @@ export function useBotTeamShareList(
         : removal.confirmAndRemove(removable))
     },
     removal,
-    onResend: (person) =>
+    onResend: async (person) => {
+      if (!asksInPlace && confirmRisk && !(await confirmRisk())) {
+        return
+      }
       void resendBotTeamShare(bot, person.key)
         .then(({ emailed }) => {
           if (!emailed) {
             toast.message(t('bots.teamShare.emailNotSent', 'Email not sent yet'))
           }
         })
-        .catch(failed),
+        .catch(failed)
+    },
     // A declined person is asked again under a new share id: a new grant once they accept.
     onShareAgain: (person) =>
       grant([teamSharePersonName(person)], () => resendBotTeamShare(bot, person.key))

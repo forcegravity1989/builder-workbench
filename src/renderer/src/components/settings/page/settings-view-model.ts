@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { useCallback, useEffect, useRef } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -71,6 +72,7 @@ export function useSettingsNavigationActions(
     pendingFocusWatchRef
   } = interactions
 
+  const confirmRisk = useBlueZoneConfirmation()
   const activeProjectRef = useRef<{ sectionId: string; selectionKey: string } | null>(null)
   useEffect(() => {
     const project = settingsProjectList.find(
@@ -94,6 +96,14 @@ export function useSettingsNavigationActions(
 
   const scrollToSection = useCallback(
     async (sectionId: string, checkout?: SettingsProjectHostSelection): Promise<void> => {
+      if (
+        sectionId === 'agents' &&
+        sectionId !== activeSectionId &&
+        confirmRisk &&
+        !(await confirmRisk())
+      ) {
+        return
+      }
       if (sectionId !== activeSectionId && !(await confirmDiscardSourceControlAiPromptChanges())) {
         return
       }
@@ -130,6 +140,7 @@ export function useSettingsNavigationActions(
     },
     [
       activeSectionId,
+      confirmRisk,
       releaseNativeAccounts,
       confirmDiscardSourceControlAiPromptChanges,
       contentScrollRef,
@@ -152,6 +163,14 @@ export function useSettingsNavigationActions(
   const openSettingsSearchResult = useCallback(
     async (result: SettingsSearchResult): Promise<void> => {
       const sectionId = result.section.id
+      if (
+        sectionId === 'agents' &&
+        sectionId !== activeSectionId &&
+        confirmRisk &&
+        !(await confirmRisk())
+      ) {
+        return
+      }
       if (opensSkillsPage(sectionId)) {
         return scrollToSection(sectionId)
       }
@@ -173,6 +192,7 @@ export function useSettingsNavigationActions(
     },
     [
       activeSectionId,
+      confirmRisk,
       scrollToSection,
       confirmDiscardSourceControlAiPromptChanges,
       pendingNavSectionRef,

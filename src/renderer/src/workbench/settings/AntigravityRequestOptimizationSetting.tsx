@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { ChevronDown, ChevronUp, Info } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
@@ -32,6 +33,7 @@ export function AntigravityRequestOptimizationSetting(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
   const request = useRef(0)
+  const confirmRisk = useBlueZoneConfirmation()
   const writing = useRef(false)
   const masterId = useId()
   const childrenId = useId()
@@ -65,6 +67,9 @@ export function AntigravityRequestOptimizationSetting(): React.JSX.Element {
 
   async function apply(patch: AntigravityRequestOptimizerPatch): Promise<void> {
     if (writing.current) {
+      return
+    }
+    if (patch.enabled && confirmRisk && !(await confirmRisk())) {
       return
     }
     writing.current = true

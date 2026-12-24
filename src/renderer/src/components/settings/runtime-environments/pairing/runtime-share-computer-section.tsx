@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Laptop } from 'lucide-react'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -28,6 +29,7 @@ export function RuntimeShareComputerSection({
   /** Tag only when remote servers are listed; alone, this computer is the default by elimination. */
   isDefault?: boolean
 }): React.JSX.Element {
+  const confirmRisk = useBlueZoneConfirmation()
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [editingName, setEditingName] = useState(false)
@@ -70,7 +72,10 @@ export function RuntimeShareComputerSection({
     }
   }, [loadRuntimeAccessGrants])
 
-  const handleOpenChange = (next: boolean): void => {
+  const handleOpenChange = async (next: boolean): Promise<void> => {
+    if (next && !activeLinkCount && confirmRisk && !(await confirmRisk())) {
+      return
+    }
     setOpen(next)
     if (!next) {
       setEditingName(false)

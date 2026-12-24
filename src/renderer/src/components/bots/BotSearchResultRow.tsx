@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import React, { memo, useMemo, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
@@ -58,6 +59,7 @@ export function useBotSearchMenuActions({
   onRenameEntry: (entryId: string) => void
   onManageGroupMembers: (group: BotGroup) => void
 }): { menuActions: BotSearchResultMenuActions; shareDialog: React.JSX.Element | null } {
+  const confirmRisk = useBlueZoneConfirmation()
   const [sharingBotKey, setSharingBotKey] = useState<string | null>(null)
   const sharingOffered = useTeamSharingOffered()
   const sharingBot =
@@ -70,10 +72,16 @@ export function useBotSearchMenuActions({
   const menuActions = useMemo<BotSearchResultMenuActions>(
     () => ({
       onRename: onRenameEntry,
-      onShareBot: sharingOffered ? setSharingBotKey : undefined,
+      onShareBot: sharingOffered
+        ? async (key) => {
+            if (!confirmRisk || (await confirmRisk())) {
+              setSharingBotKey(key)
+            }
+          }
+        : undefined,
       onManageGroupMembers
     }),
-    [onRenameEntry, sharingOffered, onManageGroupMembers]
+    [confirmRisk, onRenameEntry, sharingOffered, onManageGroupMembers]
   )
   const shareDialog = sharingBot ? (
     <BotTeamShareDialogHost bot={sharingBot} onClose={() => setSharingBotKey(null)} />

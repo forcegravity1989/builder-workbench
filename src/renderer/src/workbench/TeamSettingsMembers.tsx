@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from './use-blue-zone-confirmation'
 import { useEffect, useState } from 'react'
 import { Link2, LoaderCircle, RefreshCw } from 'lucide-react'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
@@ -54,6 +55,7 @@ export function TeamSettingsMembers({
   onEndpointChange,
   onGenerateHostAddress
 }: TeamSettingsMembersProps): React.JSX.Element {
+  const confirmRisk = useBlueZoneConfirmation()
   // Address edits replace hosts. Only roster changes should restart name lookups.
   const missingIds = hosts
     .filter(
@@ -166,7 +168,11 @@ export function TeamSettingsMembers({
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    onClick={() => onGenerateHostAddress(host.member_id)}
+                                    onClick={async () => {
+                                      if (!confirmRisk || (await confirmRisk())) {
+                                        onGenerateHostAddress(host.member_id)
+                                      }
+                                    }}
                                     disabled={disabled}
                                     aria-label={
                                       host.orca_endpoint

@@ -7,6 +7,7 @@ import type {
   AntigravityRequestOptimizerApi,
   AntigravityRequestOptimizerState
 } from '../../../../../../shared/workbench/antigravity-request-optimizer'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AntigravityRequestOptimizationSetting } from '@/workbench/settings/AntigravityRequestOptimizationSetting'
 
@@ -104,13 +105,17 @@ describe('AntigravityRequestOptimizationSetting', () => {
 
   afterEach(() => {
     cleanup()
+    vi.unstubAllEnvs()
   })
 
   it('loads settings, switches auto-compact presets, saves custom threshold, and toggles relay', async () => {
+    vi.stubEnv('VITE_WORKBENCH_SHELL', '1')
     render(
-      <TooltipProvider>
-        <AntigravityRequestOptimizationSetting />
-      </TooltipProvider>
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <AntigravityRequestOptimizationSetting />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
     )
 
     await waitFor(() => {
@@ -148,6 +153,19 @@ describe('AntigravityRequestOptimizationSetting', () => {
     await waitFor(() => {
       expect(api.apply).toHaveBeenCalledWith({ enabled: false })
     })
+    vi.mocked(api.apply).mockClear()
+    const toggle = screen.getByRole('switch')
+    fireEvent.click(toggle)
+    expect(await screen.findByText(/This feature poses a security risk/)).toBeTruthy()
+    expect(api.apply).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByText(/This feature poses a security risk/)).toBeNull())
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(api.apply).not.toHaveBeenCalled()
+    fireEvent.click(toggle)
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(api.apply).toHaveBeenCalledWith({ enabled: true }))
+    expect(api.apply).toHaveBeenCalledTimes(1)
   })
 
   it('opens request diagnostics modal, renders metrics and records, and supports refresh and clear', async () => {

@@ -1,3 +1,4 @@
+import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { useState } from 'react'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 
@@ -10,11 +11,26 @@ export function useBotPanelSharing(): {
   setSharing: (next: BotPanelSharing) => void
   sharingOffered: boolean
 } {
+  const confirmRisk = useBlueZoneConfirmation()
   const [sharing, setSharing] = useState<BotPanelSharing>(null)
   const sharingOffered = useTeamSharingOffered()
   if (!sharingOffered && sharing === 'people') {
     setSharing(null)
   }
   // Set during render, so React renders again before anything shows the closed dialog.
-  return { sharing, setSharing, sharingOffered }
+  return {
+    sharing,
+    sharingOffered,
+    setSharing(next) {
+      if (!next || !confirmRisk) {
+        setSharing(next)
+        return
+      }
+      void confirmRisk().then((accepted) => {
+        if (accepted) {
+          setSharing(next)
+        }
+      })
+    }
+  }
 }
