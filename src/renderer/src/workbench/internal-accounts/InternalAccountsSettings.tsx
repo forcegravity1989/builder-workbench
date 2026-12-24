@@ -330,13 +330,15 @@ export function InternalAccountsSettings({
             >
               {link.status === 'w3'
                 ? '正在确认 W3 登录…'
-                : link.status === 'axodendron-chrome'
-                  ? '正在确认建木登录…'
-                  : link.status === 'axodendron-builtin'
-                    ? '系统 Chrome 未完成登录，正在尝试内置登录…'
-                    : link.status === 'axodendron-manual'
-                      ? '自动登录未完成，请在建木窗口登录…'
-                      : '正在完成建木登录…'}
+                : link.status === 'axodendron-startup'
+                  ? '正在从系统浏览器复用建木登录…'
+                  : link.status === 'axodendron-chrome'
+                    ? '正在确认建木登录…'
+                    : link.status === 'axodendron-builtin'
+                      ? '系统 Chrome 未完成登录，正在尝试内置登录…'
+                      : link.status === 'axodendron-manual'
+                        ? '自动登录未完成，请在建木窗口登录…'
+                        : '正在完成建木登录…'}
             </AccountNotice>
           )}
           {!link.pending && linkFailure && (

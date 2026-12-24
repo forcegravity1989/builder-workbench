@@ -6,6 +6,7 @@ type AccountStatus = keyof typeof people | 'unknown' | null
 
 export type DemoState = Record<Account, AccountStatus> & {
   step: Account | null
+  startup?: boolean
   failure?: Account | 'identity'
   reason?: { account: Account; message: string }
 }
@@ -14,6 +15,11 @@ type Scenario = { title: string; seed?: Partial<DemoState> }
 export const scenarios = {
   clean: { title: '两项未登录' },
   w3Ready: { title: '已有 W3', seed: { w3: 'same' } },
+  startup: { title: '建木启动补登', seed: { w3: 'same', step: 'jianmu', startup: true } },
+  startupFailure: {
+    title: '建木后台补登失败',
+    seed: { w3: 'same', step: 'jianmu', startup: true, failure: 'jianmu' }
+  },
   jianmuReady: { title: '已有建木', seed: { jianmu: 'same' } },
   w3Unavailable: { title: 'W3 免密不可用', seed: { failure: 'w3' } },
   jianmuTimeout: { title: '建木等待超时', seed: { failure: 'jianmu' } },
@@ -43,6 +49,15 @@ export function advance(state: DemoState): DemoState {
   const step = state.step
   if (!step) {
     return state
+  }
+  if (state.startup) {
+    return {
+      ...state,
+      jianmu: state.failure ? null : 'same',
+      step: null,
+      startup: false,
+      failure: undefined
+    }
   }
   let message: string | undefined
   if (step === 'w3' && state.failure === 'w3') {

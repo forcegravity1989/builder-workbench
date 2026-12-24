@@ -45,6 +45,7 @@ export function useW3AccountBootstrap(): void {
         }
         signedInProfileRef.current = profile
         setW3LocalBrowserDefault(profile)
+        void window.api.agentModelConnection?.axodendronAutoStart?.().catch(() => {})
       } else if (status.state === 'failed' && status.reason === 'sign-out-failed') {
         // Why keep everything: the sign-out cleanup failed, so the dedicated
         // session (and its cookies) is still alive. Dropping the local default

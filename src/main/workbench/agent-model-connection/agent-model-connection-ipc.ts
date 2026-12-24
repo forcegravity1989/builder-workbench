@@ -23,6 +23,11 @@ import {
   createBuiltInProviders
 } from './built-in-providers'
 import { createAxodendronAccount } from './axodendron-account'
+import { createAxodendronAutoSession } from './axodendron-auto-session'
+import {
+  isAxodendronAutoSignInSuppressed,
+  setAxodendronAutoSignInSuppressed
+} from './axodendron-auto-session-store'
 import { createInternalAccountLink } from './internal-account-link'
 import { ModelConnectionFailure } from './native-transaction'
 import { createModelProviderStore, ProviderStoreError } from './provider-store'
@@ -79,13 +84,18 @@ export function registerAgentModelConnectionHandlers(
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
   let invalidateProviderKeys: (() => void) | undefined
+  const profileId = () => ensureActiveOrcaProfile().profile.id
   const axodendron = createAxodendronAccount(
     () => invalidateProviderKeys?.(),
-    (status) =>
+    (status) => {
+      if (status.kind === 'signed-in') {
+        autoSession.confirm()
+      }
       mainWindowWebContents()?.send(
         'workbench:agent-model-connection:axodendron-status-changed',
         status
       )
+    }
   )
   const builtIns = createBuiltInProviders(axodendron, providers, (id) => {
     mainWindowWebContents()?.send('workbench:agent-model-connection:provider-keys-changed', id)
@@ -122,6 +132,27 @@ export function registerAgentModelConnectionHandlers(
       status
     )
   )
+  const autoSession = createAxodendronAutoSession({
+    profileId,
+    isSuppressed: isAxodendronAutoSignInSuppressed,
+    setSuppressed: setAxodendronAutoSignInSuppressed,
+    readW3: readW3StatusForAccountLink,
+    readAxodendron: axodendron.status,
+    bridge: (partition, background, signal, onStart) =>
+      axodendron.signInWithW3(session.fromPartition(partition), signal, {
+        background,
+        onStage: onStart
+      }),
+    startupProgress: internalAccountLink.setStartupProgress,
+    reportRollbackFailure: () => {
+      axodendron.markUnconfirmed()
+      internalAccountLink.reportRollbackFailure()
+    }
+  })
+  register('axodendron-auto-start', z.undefined(), async () => {
+    void autoSession.startOnce()
+    return null
+  })
   register('internal-account-link-status', z.undefined(), async () =>
     internalAccountLink.snapshot()
   )
@@ -136,12 +167,23 @@ export function registerAgentModelConnectionHandlers(
     }
     return axodendron.hasConfirmedIdentityConflict(session.fromPartition(w3.sessionPartition))
   })
-  register('internal-account-link-start', z.undefined(), internalAccountLink.start)
+  register('internal-account-link-start', z.undefined(), async () =>
+    autoSession.withUserAction('axodendron-unconfirmed' as const, async (profile) => {
+      if (axodendron.snapshot().kind !== 'signed-in') {
+        autoSession.resume(profile)
+      }
+      return internalAccountLink.start()
+    })
+  )
   register('internal-account-link-cancel', z.undefined(), async () => {
+    autoSession.cancelStartup()
     internalAccountLink.cancel()
     return null
   })
-  app.once('will-quit', internalAccountLink.cancel)
+  app.once('will-quit', () => {
+    autoSession.dispose()
+    internalAccountLink.cancel()
+  })
   register('axodendron-open-web', z.undefined(), axodendron.openWeb)
   register('axodendron-status', z.undefined(), async () => axodendron.snapshot(), 'full')
   register('axodendron-refresh', z.undefined(), async () => {
@@ -153,21 +195,26 @@ export function registerAgentModelConnectionHandlers(
     void rateLimits.refresh().catch(() => undefined)
     return result
   })
-  register('axodendron-sign-in', z.undefined(), async () => {
-    const result = await axodendron.signIn()
-    if (result.kind === 'signed-in') {
-      builtIns.invalidate()
-      void builtIns.warm(true).catch(() => undefined)
-    }
-    void rateLimits.refresh().catch(() => undefined)
-    return result
-  })
+  register('axodendron-sign-in', z.undefined(), async () =>
+    autoSession.withUserAction({ kind: 'unavailable' } as const, async (profile) => {
+      autoSession.resume(profile)
+      const result = await axodendron.signIn()
+      if (result.kind === 'signed-in') {
+        autoSession.confirm()
+        builtIns.invalidate()
+        void builtIns.warm(true).catch(() => undefined)
+      }
+      void rateLimits.refresh().catch(() => undefined)
+      return result
+    })
+  )
   register('axodendron-cancel-sign-in', z.undefined(), async () => {
+    autoSession.cancelStartup()
     axodendron.cancelSignIn()
     return null
   })
   register('axodendron-sign-out', z.undefined(), async () => {
-    const result = await connections.transaction(axodendron.signOut)
+    const result = await autoSession.signOut(() => connections.transaction(axodendron.signOut))
     void rateLimits.refresh().catch(() => undefined)
     return result
   })
