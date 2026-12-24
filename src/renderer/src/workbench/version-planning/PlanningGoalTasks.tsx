@@ -10,7 +10,7 @@ import { AnnotationMarkers } from '../annotations/annotation-markers'
 import { BoardIconButton } from '../board-ui'
 import { openIssueWorkspaceOrStart } from '../issue-start-action'
 import { useManagedProject } from '../ManagedProjectContext'
-import { startOrLinkProjectIssue } from '../shared-project-issue-return'
+import { startProjectIssue } from '../shared-project-issue-return'
 import type { CycleTaskRead, CycleTaskSnapshot } from '../version-cycle/ports'
 
 /**
@@ -136,7 +136,7 @@ export function PlanningGoalTasks({
             }
             onStart={() => {
               if (project) {
-                startOrLinkProjectIssue(project.data.project, version, task)
+                startProjectIssue(project.data.project, version, task)
                 return
               }
               // G2 永久 hookup：同一统一 Start/Open 解析（唯一直开/多候选选择器/

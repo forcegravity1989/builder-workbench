@@ -130,6 +130,6 @@ export function guardBindingProject(
       (repo) => repo.id === tree.repoId
     )
   ) {
-    throw new Error('项目版本或本机关联已变化，请重新选择。')
+    throw new Error('项目版本或本机代码仓已变化，请重新选择。')
   }
 }

@@ -6,12 +6,9 @@ import {
   filterEnabledTuiAgents
 } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { CHARTER_BRANCH, PROJECT_TOML_REL } from '../../../shared/workbench/project-charter'
-import { MILESTONES_PATH } from '../../../shared/workbench/project-milestones'
 import {
   projectMaterialRepoId,
-  type ProjectMaterialSnapshot,
-  type ProjectMaterialWorkflow
+  type ProjectMaterialSnapshot
 } from '../../../shared/workbench/project-material'
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
@@ -50,20 +47,20 @@ function businessScope(anchorId: string) {
 
 export async function openProjectMaterialSession(
   anchorId: string,
-  workflow: ProjectMaterialWorkflow,
-  version: string | undefined,
+  workflow: 'plan' | 'acceptance',
+  version: string,
   snapshot: ProjectMaterialSnapshot
 ): Promise<void> {
   const repoId = projectMaterialRepoId(anchorId)
-  const flow = workflow === 'plan' || workflow === 'acceptance'
   const step = snapshot.prepared?.steps.find((item) => item.workflow === workflow)
-  const id = flow ? step?.worktreeId : snapshot.projectWorktreeId
-  const branch = flow && version ? versionFlowBranch(version, workflow) : CHARTER_BRANCH
+  const id = step?.worktreeId
+  const branch = versionFlowBranch(version, workflow)
   if (
     !id ||
     snapshot.repo.id !== repoId ||
     !branch ||
-    (flow && (!version || snapshot.prepared?.version !== version || step?.state === 'failed'))
+    snapshot.prepared?.version !== version ||
+    step?.state === 'failed'
   ) {
     throw new Error('资料工作区尚未准备完成，请重新打开项目。')
   }
@@ -84,7 +81,8 @@ export async function openProjectMaterialSession(
       tree.repoId !== repoId ||
       tree.branch.replace(/^refs\/heads\//, '') !== branch ||
       (step?.instanceId && tree.instanceId !== step.instanceId) ||
-      (flow && (binding?.version !== version || binding?.workflow !== workflow))
+      binding?.version !== version ||
+      binding?.workflow !== workflow
     ) {
       throw new Error('资料工作区或版本绑定已变化，请刷新后重试。')
     }
@@ -108,17 +106,9 @@ export async function openProjectMaterialSession(
     throw new Error('请先在设置中配置可用的会话工具。')
   }
   const topic = workflow === 'plan' ? 'week-planning' : 'version-acceptance'
-  const skill = flow ? await installWorkbenchSkill(scope, id, topic) : null
-  const file =
-    workflow === 'charter'
-      ? PROJECT_TOML_REL
-      : workflow === 'milestones'
-        ? MILESTONES_PATH
-        : `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
+  const skill = await installWorkbenchSkill(scope, id, topic)
+  const file = `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
   const task = {
-    charter:
-      '和我填写项目名片，沿用已有 TOML 字段。新建时使用 name、owner、kind、brief、benchmark、opportunity。',
-    milestones: '和我规划里程碑，沿用现有里程碑协议第 4 版，保留已有版本周期和特性身份。',
     plan: `和我制定 ${version} 的版本计划。`,
     acceptance: `和我准备 ${version} 的版本验收，按主干已归档计划核对版本和引用。目标达成由我确认。`
   }
@@ -135,9 +125,7 @@ export async function openProjectMaterialSession(
   const active = useAppStore.getState()
   active.setActiveRepo(repoId)
   active.setActiveWorktree(id, 'local')
-  if (flow) {
-    revealPlanChat()
-  }
+  revealPlanChat()
   await openWorkflowDraft(agent, id, 'local', prompt)
   closeProjectPage()
   useAppStore.getState().setActiveView('terminal')

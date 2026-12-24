@@ -38,7 +38,7 @@ import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
-import { forgetRegisteredLocalVersions, useProjectLinkAddress } from './shared-project-versions'
+import { forgetRegisteredLocalVersions } from './shared-project-versions'
 import { SharedProjectCard } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
@@ -57,21 +57,9 @@ export function ProjectWallPage() {
   const [teamSettingsOpen, setTeamSettingsOpen] = useState(false)
   const [switching, setSwitching] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const requested = useProjectLinkAddress()
-  const [search, setQuery] = useState('')
+  const [query, setQuery] = useState('')
   const [location, setLocation] = useState('all')
   const [type, setType] = useState('all')
-  // Route before an already mounted team card can consume the request and unmount.
-  const [routed, setRouted] = useState<string | null>(null)
-  const query = requested !== null && requested !== routed ? requested : search
-  useEffect(() => {
-    setRouted(requested)
-    if (requested !== null) {
-      setQuery(requested)
-      setLocation('all')
-      setType('all')
-    }
-  }, [requested])
   const [cardMode, setCardMode] = useState<WallCardMode>('detail')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -82,8 +70,7 @@ export function ProjectWallPage() {
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
   const projection = useAppStore(getProjectHostSetupProjectionFromState)
   const sections = useWallProjects({ location, type }, teams)
-  const { registeredAnchors, localAnchors, anchorFor, byProject, updateLinks } =
-    useWallProjectLinks(repos)
+  const { registeredAnchors, anchorFor, byProject } = useWallProjectLinks(repos)
   useEffect(() => {
     forgetRegisteredLocalVersions()
   }, [teams, teamSettingsOpen])
@@ -114,19 +101,35 @@ export function ProjectWallPage() {
     type === 'personal' || address
       ? []
       : [...shared.values()].filter(
-          (row) =>
-            location !== 'local' || row.anchor || byProject[`${row.section}:${row.id}`]?.local
+          (row) => location !== 'local' || row.anchor || byProject.get(row.id)?.length
         )
   const matches = useWallNameFilter(query)
   const visibleShared = sharedRows.filter((row) => matches(row.name, row.id))
+  const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
+  const localAnchors = new Set<string>()
   if (location !== 'remote') {
     for (const row of visibleShared) {
-      for (const linked of byProject[`${row.section}:${row.id}`]?.ids ?? []) {
-        localAnchors.add(linked)
+      for (const id of byProject.get(row.id) ?? []) {
+        localAnchors.add(id)
+      }
+    }
+    for (const project of projects) {
+      const anchor = project.rows[0]
+      if (
+        !anchor ||
+        project.group ||
+        anchor.kind !== 'folder' ||
+        registeredAnchors.has(anchor.id) ||
+        getRepoExecutionHostId(anchor) !== 'local' ||
+        !matches(project.name, anchor)
+      ) {
+        continue
+      }
+      for (const id of byProject.get(`local:${anchor.id}`) ?? []) {
+        localAnchors.add(id)
       }
     }
   }
-  const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
   const statuses = useAppStore(
     useShallow((state) => {
       const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
@@ -168,9 +171,9 @@ export function ProjectWallPage() {
     .filter(
       (project) =>
         project.group ||
-        project.rows.length !== 1 ||
-        getRepoExecutionHostId(project.rows[0]) !== 'local' ||
-        !localAnchors.has(project.rows[0].id)
+        project.rows.some(
+          (row) => getRepoExecutionHostId(row) !== 'local' || !localAnchors.has(row.id)
+        )
     )
     .map((project) => {
       const charter = charters.values[project.key] ?? null
@@ -218,7 +221,6 @@ export function ProjectWallPage() {
     refresh: refresh.allRevision,
     avatars,
     leave,
-    updateLinks,
     onReadStatus,
     onContinue,
     switching
@@ -463,7 +465,7 @@ export function ProjectWallPage() {
                           key={row.id}
                           id={row.id}
                           name={row.name}
-                          linkKey={`${id}:${row.id}`}
+                          cardKey={`${id}:${row.id}`}
                           menu={row.anchor ? native.repoMenu(row.anchor) : null}
                         />
                       ))}
@@ -484,7 +486,7 @@ export function ProjectWallPage() {
                               {...managedProps}
                               key={card.project.key}
                               id={`local:${anchor.id}`}
-                              linkKey={`local:${anchor.id}`}
+                              cardKey={`local:${anchor.id}`}
                               name={manifest.name}
                               menu={native.projectMenu(card.project)}
                             />

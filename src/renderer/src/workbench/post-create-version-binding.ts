@@ -47,7 +47,7 @@ export async function writeWorkbenchCreationBinding(
           worktree.runtimeOwnerEnvironmentId ||
           !sharedBindingIsCurrent(worktree.repoId, binding))
       ) {
-        throw new Error('团队计划或关联仓库已变化，请重新核对后绑定。')
+        throw new Error('团队计划或本机代码仓已变化，请重新核对后绑定。')
       }
       await nativeVersionBindingPort({
         hostId,

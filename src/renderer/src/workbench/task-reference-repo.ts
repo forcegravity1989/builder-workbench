@@ -1,3 +1,4 @@
+import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { githubRepoIdentityKey } from '../../../shared/github/repositories/repository-identity-key'
 import { githubTaskLinkIdentities } from '../../../shared/task-item-link'
 import { getRepoTaskSourceContext } from './task-source-context'
@@ -21,7 +22,9 @@ function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason)
 }
 
-export type TaskReadHome = Pick<CycleScope, 'repoId' | 'hostId' | 'runtimeOwnerEnvironmentId'>
+export type TaskReadHome = Pick<CycleScope, 'repoId' | 'hostId' | 'runtimeOwnerEnvironmentId'> & {
+  projectRepoIds?: readonly string[]
+}
 
 export function repoOnTaskHost(
   repo: Repo,
@@ -149,8 +152,17 @@ export function resolveReferenceRepo(
     reference.provider === 'github'
       ? gitHubReferenceKey(reference.repository)
       : (normalizeGitRemoteUrl(reference.repository) ?? reference.repository)
+  // A managed scope already selected one local checkout per origin. Do not
+  // let registration order swap in a second clone or a fork's upstream.
   const matches = deps
     .repos()
+    .filter(
+      (repo) =>
+        !scope.projectRepoIds ||
+        (repoOnTaskHost(repo, scope) &&
+          scope.projectRepoIds.includes(repo.id) &&
+          projectRepositoryKey(repo) === reference.repository)
+    )
     .filter((repo) => repo.path && repoMatchesReference(repo, { ...reference, repository: wanted }))
   if (matches.length === 0) {
     return null

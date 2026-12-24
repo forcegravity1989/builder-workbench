@@ -69,7 +69,7 @@ export function useManagedCharter(project: ManagedProject | null) {
     JSON.stringify(draft.value) !== JSON.stringify(draft.edit.content.value)
   )
   const localOnly = project.id.startsWith('local:')
-  const persist = async (action: 'save' | 'session' | 'archive') => {
+  const persist = async (action: 'save' | 'archive') => {
     if (!draft || busy) {
       return false
     }
@@ -88,7 +88,7 @@ export function useManagedCharter(project: ManagedProject | null) {
         toast.success(localOnly ? '项目信息已在本机归档' : '项目信息已归档，团队可以查看')
         project.refresh()
         openManagedProject(project.id)
-      } else if (action === 'save') {
+      } else {
         toast.success('名片工作稿已保存在本机')
       }
       return true
@@ -117,7 +117,6 @@ export function useManagedCharter(project: ManagedProject | null) {
     discard: () => setDraft((current) => current && { ...current, value: current.baseline }),
     submit: () => persist('archive'),
     save: () => persist('save'),
-    session: () => persist('session'),
     update: () => {
       setDraft(undefined)
       setInitial(project.data)

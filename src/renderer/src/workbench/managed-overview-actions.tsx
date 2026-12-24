@@ -1,4 +1,4 @@
-import { ChevronDown, FilePenLine, Link2, ListRestart, RefreshCw } from 'lucide-react'
+import { ChevronDown, FilePenLine, ListRestart, RefreshCw } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,11 +55,6 @@ export function ManagedOverviewActions({ project }: { project: ManagedProject })
           onClick={() => openManagedProject(id, 'update')}
         />
       )}
-      <WorkbenchIconButton
-        icon={Link2}
-        label="关联本地代码仓"
-        onClick={() => openManagedProject(id, 'link')}
-      />
       <WorkbenchIconButton icon={RefreshCw} label="刷新项目资料" onClick={refresh} />
     </>
   )

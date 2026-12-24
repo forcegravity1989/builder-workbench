@@ -64,6 +64,22 @@ export function projectRepositoryKey(repo: Pick<Repo, 'gitRemoteIdentity'>) {
   }
 }
 
+// Look up every local checkout by the Git remote in the manifest. Recompute
+// from Orca's inventory so adds, removals and changes of origin take effect.
+export function projectExecutionRepos(
+  project: { repositories: readonly string[] },
+  repos: readonly Repo[]
+): Repo[] {
+  const identities = new Set(project.repositories)
+  return repos.filter((repo) => {
+    if (repo.kind === 'folder' || getRepoExecutionHostId(repo) !== 'local') {
+      return false
+    }
+    const identity = projectRepositoryKey(repo)
+    return !!identity && identities.has(identity)
+  })
+}
+
 export function nativeProjectManifest(
   anchor: Repo,
   repos: readonly Repo[],

@@ -3,14 +3,10 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import type { PlanningMaterial } from '../../../shared/workbench/version-material'
-import { openManagedIssueDetail, startOrLinkProjectIssue } from './shared-project-issue-return'
-import {
-  projectExecutionRepos,
-  sharedProjectVersions,
-  useSharedProjectVersions
-} from './shared-project-versions'
+import { openManagedIssueDetail, startProjectIssue } from './shared-project-issue-return'
+import { sharedProjectVersions, useSharedProjectVersions } from './shared-project-versions'
 import type { ProjectIssueList } from './shared-project-issues'
-import { projectTaskPage } from './shared-task-selection'
+import { projectTaskPage, projectTaskRepos } from './shared-task-selection'
 import { versionTaskRepoProvider } from './task-scope-load'
 import { TaskPageScopeHeader, TaskPageScopeFooter } from './TaskScopePanel'
 import { PlanningTaskRow } from './version-planning/PlanningGoalTasks'
@@ -39,7 +35,7 @@ export function SharedProjectTasks({
     return <p className="bwo-muted">正在读取任务来源…</p>
   }
   const { version } = plan
-  const linked = projectExecutionRepos(project, repos)
+  const linked = projectTaskRepos(project, repos)
   const byRemote = new Map(linked.map((repo) => [projectRepositoryKey(repo), repo]))
   const current = () => {
     const latest = sharedProjectVersions(projectId)
@@ -106,8 +102,8 @@ export function SharedProjectTasks({
               task={task}
               context={`${repository} · ${ordinal(task.reference.goalId)}`}
               onOpen={() => void openManagedIssueDetail(task, current)}
-              onStart={() => startOrLinkProjectIssue(project, version, task)}
-              actionLabel={repo ? `开工或打开 ${label}` : `关联代码仓后开工或打开 ${label}`}
+              onStart={() => startProjectIssue(project, version, task)}
+              actionLabel={repo ? `开工或打开 ${label}` : `打开或克隆代码仓后开工 ${label}`}
             />
           )
         })}

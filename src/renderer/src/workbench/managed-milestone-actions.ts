@@ -39,7 +39,7 @@ export function openManagedMilestoneVersion(project: ManagedProject, version: Sc
 
 export function managedMilestoneActions(source: ManagedMilestones, refresh: () => void) {
   const { key } = source
-  const run = async (action: 'prepare' | 'archive' | 'session' | 'revert' | 'reload') => {
+  const run = async (action: 'prepare' | 'archive' | 'revert' | 'reload') => {
     const existing = sessions.get(key)
     if (!existing || operations.has(key) || !source.writable) {
       return
@@ -89,11 +89,9 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
         }
         return
       }
-      if (action === 'archive') {
-        const [problem] = milestoneProblems(existing.draft, existing.baseline)
-        if (problem) {
-          throw new Error(problem)
-        }
+      const [problem] = milestoneProblems(existing.draft, existing.baseline)
+      if (problem) {
+        throw new Error(problem)
       }
       if (!(await flush(key, source))) {
         throw new Error('请先核对尚未保存的里程碑工作稿。')
@@ -102,16 +100,12 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
       if (!saved || unsaved(saved)) {
         return
       }
-      const { revision } = await source.write(action, serialized(saved.draft), saved.revision)
+      await source.write('archive', serialized(saved.draft), saved.revision)
       if (!sessions.has(key)) {
         return
       }
-      if (action === 'archive') {
-        toast.success(source.local ? '里程碑已在本机归档' : '里程碑已归档，团队可以查看')
-        refresh()
-      } else {
-        put(key, { ...saved, revision })
-      }
+      toast.success(source.local ? '里程碑已在本机归档' : '里程碑已归档，团队可以查看')
+      refresh()
     } catch (cause) {
       const description = cause instanceof Error ? cause.message : String(cause)
       toast.error('里程碑操作未完成', { description })
@@ -128,7 +122,6 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
     beginEditing: () => run('prepare'),
     reload: () => run('reload'),
     revert: () => run('revert'),
-    session: () => run('session'),
     submit: () => run('archive'),
     save: () => flush(key, source)
   }

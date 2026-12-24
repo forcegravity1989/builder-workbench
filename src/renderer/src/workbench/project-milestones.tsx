@@ -405,16 +405,6 @@ export function ProjectMilestones({
               </Button>
             </span>
           )}
-          {editing && actions && (
-            <Button
-              disabled={busy || !!state.fileChanged}
-              variant="outline"
-              size="xs"
-              onClick={() => void actions.session()}
-            >
-              打开会话
-            </Button>
-          )}
           {hasReviewAction && (
             <MilestoneReviewButton
               scope={scope ?? undefined}

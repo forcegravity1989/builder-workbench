@@ -1,17 +1,13 @@
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { openManagedStage } from './open-managed-workflow'
 import { useEffect, type ReactNode } from 'react'
-import { Copy, FolderSync, Link2 } from 'lucide-react'
+import { Copy, FolderPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { projectPrefix } from '../../../shared/workbench/team-project'
-import { cancelProjectIssue } from './shared-project-issue-return'
-import {
-  clearProjectLinkRequest,
-  managedDisplayName,
-  useProjectLinkRequest
-} from './shared-project-versions'
+import { projectPrefix, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import { openProjectRepository } from './shared-project-issue-return'
+import { managedDisplayName } from './shared-project-versions'
 import { useSharedProjectIssues } from './shared-project-issues'
 import { useManagedProject } from './use-managed-project'
 import { openManagedProject } from './project-destination'
@@ -28,8 +24,7 @@ export function SharedProjectCard({
   mode,
   refresh,
   menu,
-  linkKey,
-  updateLinks,
+  cardKey,
   avatars,
   leave,
   onReadStatus,
@@ -41,8 +36,7 @@ export function SharedProjectCard({
   mode: WallCardMode
   refresh: number
   menu?: ReactNode
-  linkKey?: string
-  updateLinks: (key: string, ids: string[] | null) => void
+  cardKey?: string
   avatars: TeamMemberAvatars
   leave(action: () => void): void
   onReadStatus(key: string, status: WallReadStatus | null): void
@@ -50,34 +44,14 @@ export function SharedProjectCard({
   switching: string | null
 }) {
   const confirm = useConfirmationDialog()
-  const { data, owner, current, anchor, linkedRepos, failed, reload } = useManagedProject(
+  const { data, owner, current, anchor, localRepos, failed, reload } = useManagedProject(
     id,
     refresh
   )
   const plan = data?.plans[0]
   const list = useSharedProjectIssues(id, plan?.version, refresh)
-  const key = linkKey ?? projectPrefix + id
+  const key = cardKey ?? projectPrefix + id
   const hasResult = Boolean(data) || failed
-  const linkedIds = JSON.stringify([
-    ...linkedRepos.map((repo) => repo.id),
-    ...(owner ? [owner] : [])
-  ])
-  useEffect(() => {
-    if (!linkKey || !hasResult) {
-      return
-    }
-    updateLinks(linkKey, JSON.parse(linkedIds))
-    return () => updateLinks(linkKey, null)
-  }, [linkKey, updateLinks, linkedIds, hasResult])
-
-  const request = useProjectLinkRequest()
-  useEffect(() => {
-    if (request?.projectId === id && data) {
-      clearProjectLinkRequest()
-      openManagedProject(id, 'link', undefined, request.identity)
-    }
-  }, [request, id, data])
-
   const taskProblem = list?.failures.join('、')
   const refreshing = !hasResult || Boolean(plan && !list)
   const problem = failed || Boolean(taskProblem)
@@ -113,16 +87,15 @@ export function SharedProjectCard({
               : null,
           taskProblem
         }
-  const rows = linkedRepos.length ? linkedRepos : anchor && (local || owner) ? [anchor] : []
+  const rows = localRepos.length ? localRepos : anchor && (local || owner) ? [anchor] : []
   const primaryRepo = rows[0]
   const repoIds = rows.map((item) => item.id)
   const count = data?.manifest.repositories.length ?? 0
   const additions = current ? current.repositories.length - count : 0
-  const navigate = (view: 'link' | 'update' | 'settings' | 'overview') =>
-    leave(() => {
-      cancelProjectIssue(id)
-      openManagedProject(id, view)
-    })
+  const available = new Map(rows.map((repo) => [projectRepositoryKey(repo), repo]))
+  const missing = data?.manifest.repositories.filter((key) => !available.has(key)) ?? []
+  const navigate = (view: 'update' | 'settings' | 'overview') =>
+    leave(() => openManagedProject(id, view))
   const ownerName = data?.charter?.owner?.trim()
   return (
     <ProjectWallCard
@@ -143,7 +116,12 @@ export function SharedProjectCard({
           : [],
         primaryRepo,
         readings,
-        project: { key, repoIds, rows, slots: rows.map((row) => toSlotFromRows([row])) }
+        project: {
+          key,
+          repoIds,
+          rows,
+          slots: [...available.values()].map((row) => toSlotFromRows([row]))
+        }
       }}
       mode={mode}
       switching={switching === key}
@@ -153,7 +131,7 @@ export function SharedProjectCard({
         if (selected) {
           onContinue(key, selected, repoIds)
         } else {
-          navigate('link')
+          navigate('overview')
         }
       }}
       onOverview={() => navigate('overview')}
@@ -163,18 +141,17 @@ export function SharedProjectCard({
       managed={{
         canConfigure: !!owner,
         retry: failed ? reload : undefined,
-        menu: data && (
+        menu: data && (!local || missing.length > 0) && (
           <>
-            <DropdownMenuItem onSelect={() => navigate('link')}>
-              <Link2 />
-              关联本地代码仓
-            </DropdownMenuItem>
-            {additions > 0 && (
-              <DropdownMenuItem onSelect={() => navigate('update')}>
-                <FolderSync />
-                更新仓库清单
+            {missing.map((repository) => (
+              <DropdownMenuItem
+                key={repository}
+                onSelect={() => leave(() => openProjectRepository(repository))}
+              >
+                <FolderPlus />
+                打开或克隆 {repository}
               </DropdownMenuItem>
-            )}
+            ))}
             {!local && (
               <DropdownMenuItem
                 onSelect={() =>
@@ -190,17 +167,9 @@ export function SharedProjectCard({
             )}
           </>
         ),
-        identity: data && (
-          <button
-            type="button"
-            className="pcard-members"
-            onClick={() => navigate(additions > 0 ? 'update' : 'link')}
-          >
-            {additions > 0
-              ? `更新仓库清单 (+${additions})`
-              : linkedRepos.length
-                ? `已关联 ${linkedRepos.length} / ${count} 仓`
-                : `关联代码仓（${count}）`}
+        identity: additions > 0 && (
+          <button type="button" className="pcard-members" onClick={() => navigate('update')}>
+            更新仓库清单 (+{additions})
           </button>
         )
       }}

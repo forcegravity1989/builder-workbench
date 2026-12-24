@@ -1,7 +1,12 @@
+import { projectTaskRepos } from './shared-task-selection'
 import { expect, it } from 'vitest'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
-import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import {
+  nativeProjectManifest,
+  projectExecutionRepos,
+  projectRepositoryKey
+} from '../../../shared/workbench/team-project'
 import { resolveProjectSource } from './project-source-resolution'
 import type { Worktree } from '../../../shared/worktree/types'
 import {
@@ -302,6 +307,24 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     name: project.displayName,
     repositories: ['github.com/acme/app', 'github.com/contributor/app']
   })
+  const clone = { ...repo('second', 'local'), addedAt: 2 }
+  const manifest = inventory([sameIdPeer, local])!
+  expect(
+    projectExecutionRepos(manifest, [
+      peer,
+      sameIdPeer,
+      local,
+      fork,
+      anchor,
+      clone,
+      repo('elsewhere', 'local', 'other')
+    ])
+  ).toEqual([local, fork, clone])
+  expect(
+    projectExecutionRepos({ repositories: ['github.com/acme/app'] }, [fork, peer, clone])
+  ).toEqual([clone])
+  expect(projectTaskRepos(manifest, [peer, clone, local, fork])).toEqual([local, fork])
+  expect(projectTaskRepos(manifest, [peer, clone])).toEqual([clone])
   expect(inventory([sameIdPeer])).toBeNull()
   expect(
     projectRepositoryKey({

@@ -1,4 +1,3 @@
-import { useAppStore } from '@/store'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { Button } from '@/components/ui/button'
 import { notifyWorkbenchError } from './error-feedback'
@@ -22,9 +21,8 @@ export function ProjectPageSource() {
 
 function ProjectSource({ destination }: { destination: ManagedDestination }) {
   const confirm = useConfirmationDialog()
-  const { id, view, goalId } = destination
-  const { data, anchor, current, owner, reload, save, failed } = useManagedProject(id)
-  const changing = useAppStore((s) => s.activeModal === 'add-repo')
+  const { id, view } = destination
+  const { data, anchor, current, owner, reload, failed } = useManagedProject(id)
   if (!data) {
     return (
       <div role="status" className="p-6 text-sm">
@@ -65,21 +63,14 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
       refresh={reload}
     >
       {versionPage ? <ManagedVersionPage /> : <OverviewPage />}
-      {(view === 'link' || view === 'update' || (view === 'settings' && additions)) && (
+      {(view === 'update' || (view === 'settings' && additions)) && (
         <ProjectRepositoriesDialog
           key={data.project.associationKey + view}
           data={data}
           owner={owner}
           current={current}
           reload={reload}
-          save={save}
-          linking={view === 'link'}
-          focus={goalId}
-          close={() => {
-            if (!changing) {
-              openManagedProject(id)
-            }
-          }}
+          close={() => openManagedProject(id)}
         />
       )}
     </ManagedProvider>

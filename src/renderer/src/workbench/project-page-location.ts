@@ -15,7 +15,7 @@ export type VersionOverviewOptions = {
 
 export type ManagedDestination = {
   id: string
-  view: 'overview' | 'link' | 'update' | 'settings' | 'plan' | 'tasks' | 'acceptance' | 'version'
+  view: 'overview' | 'update' | 'settings' | 'plan' | 'tasks' | 'acceptance' | 'version'
   version?: string
   goalId?: string
 }

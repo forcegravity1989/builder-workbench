@@ -1,7 +1,12 @@
+import { useAppStore } from '@/store'
 import { useMemo } from 'react'
 import { openManagedIssueDetail } from './shared-project-issue-return'
 import { queryIssues } from './shared-project-issues'
-import { sharedProjectVersions, useSharedProjectVersions } from './shared-project-versions'
+import {
+  projectRepoKey,
+  sharedProjectVersions,
+  useSharedProjectVersions
+} from './shared-project-versions'
 import type { TaskPort, CycleTaskReference, CycleTaskSnapshot } from './version-cycle/ports'
 
 export type ManagedTaskPort = TaskPort & {
@@ -25,7 +30,7 @@ export function useManagedTaskPort(
   const record = useSharedProjectVersions().find((row) => row.id === id)
   const revision = record?.revision
   const association = record?.associationKey
-  const links = JSON.stringify(record?.links)
+  const sources = useAppStore((state) => projectRepoKey(record, state.repos))
   return useMemo<ManagedTaskPort>(() => {
     const current = () => {
       const live = sharedProjectVersions(id)
@@ -33,7 +38,7 @@ export function useManagedTaskPort(
         !live ||
         live.associationKey !== association ||
         live.revision !== revision ||
-        JSON.stringify(live.links) !== links
+        projectRepoKey(live, useAppStore.getState().repos) !== sources
       ) {
         throw new Error('项目或登录状态已变化，请刷新后重试。')
       }
@@ -94,5 +99,5 @@ export function useManagedTaskPort(
         return openManagedIssueDetail(task, current)
       }
     }
-  }, [id, version, fallback, association, revision, links])
+  }, [id, version, fallback, association, revision, sources])
 }

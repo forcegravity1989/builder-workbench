@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import {
+  nativeProjectManifest,
+  projectExecutionRepos
+} from '../../../shared/workbench/team-project'
 import { decode, localRecord, type Loaded } from './shared-project-data'
 import {
   managedDisplayName,
   projectRegistrations,
-  initialProjectLinks,
   forgetSharedProjectVersions,
   publishSharedProjectVersions
 } from './shared-project-versions'
@@ -17,7 +19,6 @@ import {
 export function useManagedProject(id: string, refresh = 0) {
   const [record, setRecord] = useState<Loaded | null>(null)
   const [failedId, setFailed] = useState<string>()
-  const [linksRevision, bumpLinks] = useState(0)
   const [retry, setRetry] = useState(0)
   const repos = useAppStore((state) => state.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
@@ -41,18 +42,7 @@ export function useManagedProject(id: string, refresh = 0) {
       ? manifest
       : undefined
   const owner = current ? anchorId : undefined
-  const linked = data
-    ? initialProjectLinks(data.project.associationKey, owner, data.manifest.repositories, repos)
-    : {}
-  const linkedRepos = repos.filter((repo) => {
-    const remote = projectRepositoryKey(repo)
-    return (
-      remote &&
-      repo.kind !== 'folder' &&
-      getRepoExecutionHostId(repo) === 'local' &&
-      linked[remote] === repo.id
-    )
-  })
+  const localRepos = data ? projectExecutionRepos(data.manifest, repos) : []
   useEffect(() => {
     if (!data) {
       return
@@ -66,15 +56,9 @@ export function useManagedProject(id: string, refresh = 0) {
       revision: data.revision,
       validUntil: data.project.validUntil,
       plans: data.plans,
-      repositories: data.manifest.repositories,
-      links: initialProjectLinks(
-        data.project.associationKey,
-        owner,
-        data.manifest.repositories,
-        repos
-      )
+      repositories: data.manifest.repositories
     })
-  }, [id, data, owner, local, linksRevision, repos, projects, setups])
+  }, [id, data, owner, local])
   // Refresh can overlap the previous grant. Retire the old data even if its replacement hangs.
   const validUntil = record?.project.id === id ? record.project.validUntil : undefined
   useEffect(() => {
@@ -169,10 +153,9 @@ export function useManagedProject(id: string, refresh = 0) {
     owner,
     current,
     anchor,
-    linkedRepos,
+    localRepos,
     failed: failedId === id,
-    reload: () => setRetry((n) => n + 1),
-    save: () => bumpLinks((n) => n + 1)
+    reload: () => setRetry((n) => n + 1)
   }
 }
 

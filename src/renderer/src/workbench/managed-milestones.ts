@@ -93,20 +93,21 @@ function materialSource(
     }
   }
   async function write(
-    action: 'save' | 'archive' | 'session',
+    action: 'save' | 'archive',
     material: MilestoneMaterial,
     revision: string | null
   ) {
     if (!edit || !owner || !manifest || (edit.snapshot.draft?.revision ?? null) !== revision) {
       throw new Error('项目工作稿已变化，请重新读取。')
     }
-    edit = await saveManagedMaterial({
+    const saved = await saveManagedMaterial({
       anchorId: owner.id,
       manifest,
       target,
       action,
       edit: { ...edit, content: { kind: 'milestones', value: material } }
     })
+    edit = saved
     return { revision: edit.snapshot.draft?.revision ?? null }
   }
   return { key, read, prepare, write, writable, local: project.id.startsWith('local:') }

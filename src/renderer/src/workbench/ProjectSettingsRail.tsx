@@ -239,24 +239,14 @@ export function ProjectSettingsRail({
           ) : model.dirty || (charter && !model.pending) ? (
             <>
               {charter && (
-                <>
-                  <button
-                    className="wb-btn wb-btn-ghost"
-                    disabled={model.busy || !charter.form?.value.name.trim()}
-                    type="button"
-                    onClick={() => void charter.session()}
-                  >
-                    打开会话
-                  </button>
-                  <button
-                    className="wb-btn wb-btn-ghost"
-                    disabled={model.busy || !charter.form?.value.name.trim() || !charter.unsaved}
-                    type="button"
-                    onClick={() => void charter.save()}
-                  >
-                    保存工作稿
-                  </button>
-                </>
+                <button
+                  className="wb-btn wb-btn-ghost"
+                  disabled={model.busy || !charter.form?.value.name.trim() || !charter.unsaved}
+                  type="button"
+                  onClick={() => void charter.save()}
+                >
+                  保存工作稿
+                </button>
               )}
               <button
                 type="button"

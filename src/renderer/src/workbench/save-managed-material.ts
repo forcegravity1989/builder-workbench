@@ -1,7 +1,6 @@
 import { toast } from 'sonner'
 import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { ProjectManifest } from '../../../shared/workbench/team-project'
-import { openProjectMaterialSession } from './project-material-session'
 import { prepareEdit, serializeEdit, type Editing, type EditTarget } from './project-material-edit'
 
 export async function prepareManagedEdit(
@@ -60,7 +59,7 @@ export async function saveManagedMaterial({
   manifest: ProjectManifest
   target: EditTarget
   edit: Editing
-  action: 'save' | 'archive' | 'session'
+  action: 'save' | 'archive'
   raw?: string
 }): Promise<Editing> {
   const { data, workflow } = target
@@ -103,9 +102,6 @@ export async function saveManagedMaterial({
         `本机已归档，团队还未更新。请核对后重试。${error instanceof Error ? error.message : ''}`
       )
     }
-  }
-  if (action === 'session') {
-    await openProjectMaterialSession(anchorId, workflow, version, snapshot)
   }
   return { ...edit, snapshot: { ...snapshot, ...saved } }
 }

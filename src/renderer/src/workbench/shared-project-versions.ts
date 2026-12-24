@@ -6,6 +6,7 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import type { PlanningMaterial } from '../../../shared/workbench/version-material'
 import {
   nativeProjectManifest,
+  projectExecutionRepos,
   projectRepositoryKey,
   sharedProjectId,
   projectPrefix
@@ -25,54 +26,18 @@ export type SharedProjectVersions = {
   validUntil: number
   repositories: readonly string[]
   plans: readonly PlanningMaterial[]
-  links: Readonly<Record<string, string>>
   anchorId?: string
   local?: boolean
 }
 
 // Only the locator survives restart. The current W3 subject must reauthorize
-// both the material and the account-specific local links on every load.
+// the material on every load.
 const indexKey = 'bw.project.version-addresses'
 const listeners = new Set<() => void>()
 let snapshot: readonly SharedProjectVersions[] = []
 const deadlines = new Map<string, number>()
 const pending = new Map<string, symbol>()
 const renewals = new Map<string, number>()
-
-type LinkRequest = { projectId: string; identity: string }
-type PendingIssue = {
-  projectId: string
-  associationKey: string
-  revision: string
-  cycleId: string
-  version: string
-  repository: string
-  iid: number
-  goalId?: string
-}
-export let pendingProjectIssue: PendingIssue | null = null
-export function setPendingProjectIssue(issue: PendingIssue | null) {
-  pendingProjectIssue = issue
-}
-let linkRequest: LinkRequest | null = null
-export function requestProjectLink(projectId: string, identity: string) {
-  linkRequest = { projectId, identity }
-  emit()
-}
-export function useProjectLinkRequest() {
-  return useSyncExternalStore(subscribe, () => linkRequest)
-}
-export function useProjectLinkAddress() {
-  const request = useProjectLinkRequest()
-  if (!request) {
-    return null
-  }
-  return request.projectId.startsWith('local:') ? '' : projectPrefix + request.projectId
-}
-export function clearProjectLinkRequest() {
-  linkRequest = null
-  emit()
-}
 
 function locators(): string[] {
   try {
@@ -140,12 +105,6 @@ function cancel(id: string) {
 }
 export function forgetSharedProjectVersions(id: string) {
   cancel(id)
-  if (pendingProjectIssue?.projectId === id) {
-    pendingProjectIssue = null
-  }
-  if (linkRequest?.projectId === id) {
-    linkRequest = null
-  }
   if (snapshot.some((project) => project.id === id)) {
     snapshot = snapshot.filter((project) => project.id !== id)
     emit()
@@ -207,7 +166,6 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
     previous.associationKey !== project.associationKey ||
     previous.anchorId !== anchorId ||
     previous.name !== project.name ||
-    JSON.stringify(previous.links) !== JSON.stringify(project.links) ||
     JSON.stringify(previous.repositories) !== JSON.stringify(project.repositories)
   ) {
     emit()
@@ -242,12 +200,6 @@ async function restore(id: string) {
       validUntil: record.validUntil,
       plans: data.plans,
       repositories: data.manifest.repositories,
-      links: initialProjectLinks(
-        record.associationKey,
-        anchorId,
-        data.manifest.repositories,
-        useAppStore.getState().repos
-      ),
       anchorId
     })
   } catch {
@@ -301,8 +253,7 @@ export function useRestoreSharedProjectVersions() {
             anchorId: repo.id,
             name: managedDisplayName(data),
             repositories: manifest.repositories,
-            plans: data.plans,
-            links: initialProjectLinks(id, repo.id, manifest.repositories, repos)
+            plans: data.plans
           })
         })
         .catch(() => {
@@ -331,8 +282,6 @@ export function useRestoreSharedProjectVersions() {
       }
     }
     const clear = () => {
-      linkRequest = null
-      pendingProjectIssue = null
       forgetRegisteredLocalVersions()
       for (const id of pending.keys()) {
         if (!id.startsWith('local:')) {
@@ -371,83 +320,15 @@ export function useRestoreSharedProjectVersions() {
   }, [])
 }
 
-// Explicitly saving an empty selection means "unlink all". Only a Builder
-// who has not yet chosen a subset inherits Orca's registered local members.
-export function initialProjectLinks(
-  associationKey: string,
-  anchorId: string | undefined,
-  repositories: readonly string[],
-  repos: readonly Repo[]
-): Record<string, string> {
-  const links: Record<string, string> = {}
-  const raw = localStorage.getItem(`bw.linked.${associationKey}`)
-  if (raw !== null) {
-    try {
-      const value: unknown = JSON.parse(raw)
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        for (const [identity, repoId] of Object.entries(value)) {
-          if (typeof repoId === 'string' && repositories.includes(identity)) {
-            links[identity] = repoId
-          }
-        }
-      }
-    } catch {
-      return {}
-    }
-    return links
-  }
-  if (anchorId) {
-    const { setups, projects } = getProjectHostSetupProjectionFromState(useAppStore.getState())
-    const setup = setups.find((row) => row.hostId === 'local' && row.repoId === anchorId)
-    const owner = projects.find((row) => row.id === setup?.projectId)
-    const anchor = repos.find(
-      (repo) => repo.id === anchorId && getRepoExecutionHostId(repo) === 'local'
+export { projectExecutionRepos }
+
+export function projectRepoKey(project: SharedProjectVersions | undefined, repos: readonly Repo[]) {
+  return (
+    project &&
+    JSON.stringify(
+      projectExecutionRepos(project, repos).map((repo) => [repo.id, projectRepositoryKey(repo)])
     )
-    const current = anchor && nativeProjectManifest(anchor, repos, projects, setups)
-    if (!current || !repositories.every((key) => current.repositories.includes(key))) {
-      return {}
-    }
-    for (const member of owner?.members ?? []) {
-      if (member.kind !== 'git' || (member.sourceHostId && member.sourceHostId !== 'local')) {
-        continue
-      }
-      // Folder members can predate the child's independent Orca registration.
-      // Only inherit that exact checkout, never another clone of the same remote.
-      const row = repos.find(
-        (repo) =>
-          getRepoExecutionHostId(repo) === 'local' &&
-          (member.repoId ? repo.id === member.repoId : repo.path === member.sourcePath)
-      )
-      const identity = row && projectRepositoryKey(row)
-      if (
-        identity &&
-        row &&
-        repositories.includes(identity) &&
-        (member.repoId ||
-          identity === projectRepositoryKey({ gitRemoteIdentity: member.gitRemoteIdentity }))
-      ) {
-        links[identity] = row.id
-      }
-    }
-  }
-
-  return links
-}
-
-export function projectExecutionRepos(
-  project: SharedProjectVersions,
-  repos: readonly Repo[]
-): Repo[] {
-  const links = project.anchorId
-    ? initialProjectLinks(project.associationKey, project.anchorId, project.repositories, repos)
-    : project.links
-  return repos.filter((repo) => {
-    if (repo.kind === 'folder' || getRepoExecutionHostId(repo) !== 'local') {
-      return false
-    }
-    const identity = projectRepositoryKey(repo)
-    return !!identity && project.repositories.includes(identity) && links[identity] === repo.id
-  })
+  )
 }
 
 export function sharedBindingIsCurrent(

@@ -104,7 +104,10 @@ export function cachedWorkbenchTaskScope(
 ): TaskScopeLoadResult | null {
   const references = scopeReferences(scope)
   const visible = visibleReferences(references)
-  const values = nativeTaskReferenceReader.cached(home, visible)
+  const values = nativeTaskReferenceReader.cached(
+    scope.project ? { ...home, projectRepoIds: scope.project.repoIds } : home,
+    visible
+  )
   return values || !visible.length ? projectScope(references, values ?? []) : null
 }
 export async function loadWorkbenchTaskScope(
@@ -113,7 +116,11 @@ export async function loadWorkbenchTaskScope(
   force = false
 ): Promise<TaskScopeLoadResult> {
   const references = scopeReferences(scope)
-  const values = await nativeTaskReferenceReader.read(home, visibleReferences(references), force)
+  const values = await nativeTaskReferenceReader.read(
+    scope.project ? { ...home, projectRepoIds: scope.project.repoIds } : home,
+    visibleReferences(references),
+    force
+  )
   return projectScope(references, values)
 }
 

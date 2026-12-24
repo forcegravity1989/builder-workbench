@@ -1,4 +1,4 @@
-import { getTaskEligibleRepos } from '../../../shared/work-items/task-repo-selection'
+import { projectTaskRepos } from './shared-task-selection'
 import { readProjectIssues } from './shared-project-issues'
 import { openVersionTasksPage, versionTaskRepoProvider } from './task-scope-load'
 import { goalOrdinal } from './version-labels'
@@ -40,13 +40,11 @@ export function openManagedProject(
     return
   }
 
-  // Orca's picker needs a registered repo for every source. Keep unlinked
-  // Issues visible with their link action when only a subset is available.
+  // Orca's picker needs a registered repo for every source. Keep Issues
+  // visible with their open or clone action when only a subset is available.
   const sources = () => {
     const latest = sharedProjectVersions(id)
-    return latest
-      ? getTaskEligibleRepos(projectExecutionRepos(latest, useAppStore.getState().repos))
-      : []
+    return latest ? projectTaskRepos(latest, useAppStore.getState().repos) : []
   }
   const repos = sources()
   if (
@@ -71,7 +69,11 @@ export function openManagedProject(
       const linked = new Set(sources().map((repo) => repo.id))
       const allRepos = useAppStore.getState().repos
       const expected = new Map(repos.map((repo) => [projectRepositoryKey(repo), repo.id]))
-      const home = { repoId: repos[0].id, hostId: 'local' as const }
+      const home = {
+        repoId: repos[0].id,
+        hostId: 'local' as const,
+        projectRepoIds: repos.map((repo) => repo.id)
+      }
       const goalIndex = plan.goals.findIndex((goal) => goal.goalId === goalId)
       if (
         list.failures.length ||

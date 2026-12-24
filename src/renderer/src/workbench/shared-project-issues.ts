@@ -10,6 +10,7 @@ import {
 import type { CycleTaskSnapshot } from './version-cycle/ports'
 import {
   projectExecutionRepos,
+  projectRepoKey,
   sharedProjectVersions,
   useSharedProjectVersions
 } from './shared-project-versions'
@@ -23,6 +24,7 @@ export function useSharedProjectIssues(
 ) {
   const project = useSharedProjectVersions().find((row) => row.id === projectId)
   const plan = project?.plans.find((row) => row.version === version)
+  const sources = useAppStore((state) => projectRepoKey(project, state.repos))
   const [read, setRead] = useState<{ key: string; list: ProjectIssueList }>()
   const key =
     plan &&
@@ -30,7 +32,7 @@ export function useSharedProjectIssues(
       projectId,
       project?.associationKey,
       project?.revision,
-      project?.links,
+      sources,
       plan.cycleId,
       version,
       refresh
@@ -73,7 +75,7 @@ export function readProjectIssues(projectId: string, version: string) {
     version,
     project?.associationKey,
     project?.revision,
-    project?.links
+    projectRepoKey(project, useAppStore.getState().repos)
   ])
   const prior = pending.get(key)
   if (prior) {
@@ -98,10 +100,15 @@ export async function queryIssues(
   const issues: CycleTaskSnapshot[] = []
   const failures: string[] = []
   const state = useAppStore.getState()
-  const linked = projectExecutionRepos(
-    target ? { ...project, links: { [target.repository]: target.repoId } } : project,
-    state.repos
-  )
+  const linked = projectExecutionRepos(project, state.repos)
+  if (
+    target &&
+    !linked.some(
+      (repo) => repo.id === target.repoId && projectRepositoryKey(repo) === target.repository
+    )
+  ) {
+    throw new Error('添加的代码仓与任务来源不一致，请核对仓库地址。')
+  }
   const conflicts = new Set(
     state.allWorktrees().flatMap((tree) => {
       const binding = tree.workbenchVersionBinding
