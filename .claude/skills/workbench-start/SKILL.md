@@ -10,7 +10,7 @@ description: >-
   Also use for reviewing real Issue sessions to improve this development workflow.
   Load historical week-screen context only when tracing its earlier decisions.
 metadata:
-  version: 0.4.20-pilot
+  version: 0.4.21-pilot
 ---
 
 # workbench-start — Workbench 开发与交付
@@ -83,7 +83,7 @@ metadata:
 
 ## 5. 验证与交付
 
-执行已经完整读取的 [交付细则](../../../docs/development.md)：登记执行清单 → 运行适用验收与门禁 → 提供版本与判据给独立 subagent → 修正并复核发现 → 提交、push、开 PR 及更新主验证评论。检视维度、测试取舍、独立测试 agent 和验证证据只在细则维护，不在此另立清单。
+执行已经完整读取的 [交付细则](../../../docs/development.md)：登记执行清单 → 运行适用验收与门禁 → 提供版本与判据给独立 subagent → 修正并复核发现 → 提交、push、开 PR → 按细则先发布或更新主验证评论，读回并在正文链接 → 执行第 6 节会话反馈。检视维度、测试取舍、独立测试 agent 和验证证据只在细则维护，不在此另立清单。
 
 交付用户可见变更时，按开发规范回查受影响的引导与矩阵证据，把验证结果和未验范围写入主验证评论。
 
@@ -93,18 +93,19 @@ metadata:
 
 按开发规范和第 6 节完成交付、跟进检查至 PR ready，最后发起一次流程外独立评审。保留流程内 subagent 检视，无需等待 Bot 结论，合入仍由人决定。免 PR 交付跳过通知。
 
-1. 用 `gh pr view <URL> --json url,state,isDraft,headRefOid` 确认 PR 仍开放、非草稿且 head 与已验证提交一致。按 PR URL 和完整 head SHA 查已有回执和可信作者的 PR 评论，同一版本已向该 Bot 发起请求或已有其评审结论就跳过。提交变化后等新版本就绪再请求。
+1. 用 `gh pr view <URL> --json url,state,isDraft,headRefOid` 确认 PR 仍开放、非草稿且 head 与已验证提交一致。按 PR URL 和完整 head SHA 查已有回执、可信作者的主验证评论末尾标记和 Bot 评审结论，同一版本已向该 Bot 发起请求或已有其评审结论就跳过。提交变化后等新版本就绪再请求。
 2. **优先直发**。用 `orca bot list` 核实目标主机和唯一可用的「Monica项目PR评审」。本机用下方命令，跨机按列表给出的 `--on <server> --to bot:<name>` 或 `--on-client <computer> --to bot:<id>` 替换目标参数。互联不保证有权投递。记录消息 ID，排队或待批准只报实际状态，不重复发评论。
 
    ```sh
    orca orchestration send --to "bot:Monica项目PR评审" --type handoff --subject "请独立评审 <PR URL>" --body "请核对当前 head 为 <完整 SHA>，如你已评审或提交已变化则跳过，否则独立评审并在 PR 评论中注明提交和结论。" --json
    ```
 
-3. **无法直发时留普通 PR 评论**。找不到目标、无法唯一定位、不可用或未获发送回执时，重新核对第 1 步，仍符合条件才用 `gh pr comment <URL> --body-file <文件>` 单独发布以下两行并读回核对。替换占位符，供 Bot 按首行轮询。超时不盲重发，明确拒绝或禁止通知时不绕过。
+3. **无法直发时只加隐藏标记，不另发评论**。目标缺失、不唯一、不可用或未获发送回执时，重新核对第 1 步。超时不盲重发，明确拒绝或禁止通知时不绕过。
+   - 从 PR 正文的验证链接核对所属 PR、主验证评论 ID、作者和最新原文。有编辑权限且确认无误时，在末尾空一行，单独写入下方 HTML 注释（替换为完整提交号）。仅替换旧标记，保留验证内容和附件，按 ID 原位更新并读回。无法安全更新时报告未通知。
+   - 同一提交补验保留标记，换提交时移除旧标记，新版本就绪后重新从第 1 步判断。Bot 轮询只认可信作者主验证评论的最后一个非空行，核对所属 PR 仍开放、非草稿且提交号匹配，与直发按 PR URL 和完整提交号去重。
 
    ```text
    <!-- monica-pr-review-request:v1 head=<完整 SHA> -->
-   请 Monica项目PR评审 独立评审 <PR URL> 的提交 `<完整 SHA>`，并在本 PR 留下评审结论。
    ```
 
 ### 交付说明
