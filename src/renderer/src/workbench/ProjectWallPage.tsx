@@ -38,7 +38,6 @@ import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
-import { forgetRegisteredLocalVersions } from './shared-project-versions'
 import { SharedProjectCard } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
@@ -71,10 +70,7 @@ export function ProjectWallPage() {
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
   const projection = useAppStore(getProjectHostSetupProjectionFromState)
   const sections = useWallProjects({ location, type }, teams)
-  const { registeredAnchors, anchorFor, byProject } = useWallProjectLinks(repos)
-  useEffect(() => {
-    forgetRegisteredLocalVersions()
-  }, [teams, teamSettingsOpen])
+  const { anchorFor, byProject, folderSources } = useWallProjectLinks(repos)
   const shared = new Map<
     string,
     { id: string; name: string; section: string; anchor?: (typeof repos)[number] }
@@ -85,12 +81,13 @@ export function ProjectWallPage() {
       if (!id) {
         continue
       }
+      const candidate = location === 'remote' ? undefined : anchorFor(id)
       const anchor =
-        location === 'remote' || item.source?.member_id !== team.currentMemberId
-          ? undefined
-          : anchorFor(id)
+        candidate && nativeProjectManifest(candidate, repos, projection.projects, projection.setups)
+          ? candidate
+          : undefined
       shared.set(`${team.binding.groupId}:${id}`, {
-        id,
+        id: anchor ? `local:${anchor.id}` : id,
         name: item.name ?? '团队项目',
         section: team.binding.groupId,
         anchor
@@ -110,6 +107,9 @@ export function ProjectWallPage() {
   const localAnchors = new Set<string>()
   if (location !== 'remote') {
     for (const row of visibleShared) {
+      if (row.anchor) {
+        localAnchors.add(row.anchor.id)
+      }
       for (const id of byProject.get(row.id) ?? []) {
         localAnchors.add(id)
       }
@@ -120,7 +120,6 @@ export function ProjectWallPage() {
         !anchor ||
         project.group ||
         anchor.kind !== 'folder' ||
-        registeredAnchors.has(anchor.id) ||
         getRepoExecutionHostId(anchor) !== 'local' ||
         !matches(project.name, anchor)
       ) {
@@ -475,7 +474,6 @@ export function ProjectWallPage() {
                         const anchor = card.primaryRepo
                         const manifest =
                           !card.project.group &&
-                          !registeredAnchors.has(anchor.id) &&
                           nativeProjectManifest(
                             anchor,
                             repos,
@@ -487,7 +485,7 @@ export function ProjectWallPage() {
                             <SharedProjectCard
                               {...managedProps}
                               key={card.project.key}
-                              id={`local:${anchor.id}`}
+                              id={folderSources.get(anchor.id) ?? `local:${anchor.id}`}
                               cardKey={`local:${anchor.id}`}
                               name={manifest.name}
                               menu={native.projectMenu(card.project)}

@@ -1,3 +1,4 @@
+import { ShareVersionMaterial } from './version-cycle/ManagedArchive'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { PlanningMaterial } from '../../../shared/workbench/version-material'
@@ -144,9 +145,12 @@ function ManagedVersion({
   const navigate = (target: View, goal?: string) => openManagedProject(id, target, version, goal)
   const actions =
     owner && (view === 'plan' || view === 'acceptance') ? (
-      <Button size="sm" variant="outline" onClick={() => edit(view, version)}>
-        {view === 'plan' ? '编辑计划' : accepted.kind === 'missing' ? '开始验收' : '编辑验收'}
-      </Button>
+      <>
+        <ShareVersionMaterial workflow={view} version={version} />
+        <Button size="sm" variant="outline" onClick={() => edit(view, version)}>
+          {view === 'plan' ? '编辑计划' : accepted.kind === 'missing' ? '开始验收' : '编辑验收'}
+        </Button>
+      </>
     ) : null
   return (
     <VersionOverviewContent

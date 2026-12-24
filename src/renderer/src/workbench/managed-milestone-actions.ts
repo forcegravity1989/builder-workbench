@@ -9,6 +9,7 @@ import {
 } from '../../../shared/workbench/project-milestones'
 import {
   sessions,
+  sameDraft,
   operations,
   flush,
   notify,
@@ -37,14 +38,14 @@ export function openManagedMilestoneVersion(project: ManagedProject, version: Sc
   )
 }
 
-export function managedMilestoneActions(source: ManagedMilestones, refresh: () => void) {
+export function managedMilestoneActions(source: ManagedMilestones) {
   const { key } = source
-  const run = async (action: 'prepare' | 'archive' | 'revert' | 'reload') => {
+  const run = async (action: 'prepare' | 'share' | 'revert' | 'reload') => {
     const existing = sessions.get(key)
     if (!existing || operations.has(key) || !source.writable) {
       return
     }
-    operations.set(key, action === 'archive' ? 'submit' : 'prepare')
+    operations.set(key, action === 'share' ? 'submit' : 'prepare')
     notify()
     try {
       if (action === 'prepare' || action === 'reload') {
@@ -93,6 +94,17 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
       if (problem) {
         throw new Error(problem)
       }
+      if (!existing.data.project) {
+        const read = await source.prepare()
+        if (!read || !sessions.has(key)) {
+          return
+        }
+        const prepared = fromMaterial(key, read, existing)
+        put(key, prepared)
+        if (!sameDraft(existing.draft, prepared.draft)) {
+          throw new Error('本机里程碑已更新，请核对后再共享。')
+        }
+      }
       if (!(await flush(key, source))) {
         throw new Error('请先核对尚未保存的里程碑工作稿。')
       }
@@ -100,17 +112,16 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
       if (!saved || unsaved(saved)) {
         return
       }
-      await source.write('archive', serialized(saved.draft), saved.revision)
-      if (!sessions.has(key)) {
-        return
+      await source.share(serialized(saved.draft), saved.revision)
+      const latest = sessions.get(key)
+      if (latest) {
+        put(key, { ...latest, submitError: undefined })
       }
-      toast.success(source.local ? '里程碑已在本机归档' : '里程碑已归档，团队可以查看')
-      refresh()
     } catch (cause) {
       const description = cause instanceof Error ? cause.message : String(cause)
       toast.error('里程碑操作未完成', { description })
       const current = sessions.get(key)
-      if (current && action === 'archive') {
+      if (current && action === 'share') {
         put(key, { ...current, submitError: description })
       }
     } finally {
@@ -122,7 +133,7 @@ export function managedMilestoneActions(source: ManagedMilestones, refresh: () =
     beginEditing: () => run('prepare'),
     reload: () => run('reload'),
     revert: () => run('revert'),
-    submit: () => run('archive'),
+    submit: () => run('share'),
     save: () => flush(key, source)
   }
 }

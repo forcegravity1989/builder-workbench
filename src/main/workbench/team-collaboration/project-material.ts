@@ -5,13 +5,17 @@ import type {
   ProjectMaterialRequest,
   ProjectMaterialSnapshot
 } from '../../../shared/workbench/project-material'
-import type { PublishedProject } from '../../../shared/workbench/team-project'
 import {
   MaterialRevision,
   MaterialVersion
 } from '../../../shared/workbench/version-material-common'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
 import type { Store } from '../../persistence/loading-store/store'
+import { versionMaterialExecutor } from '../version-material-runtime'
+import {
+  MILESTONES_PATH,
+  MilestoneWorkingMaterialSchema
+} from '../../../shared/workbench/project-milestones'
 import { nativeVersionWorkspacePrepare } from '../version-workspace-prepare'
 import {
   draftWorkspace,
@@ -34,7 +38,7 @@ const requestSchema = lazyZodSchema(() => {
   const commit = z.string().regex(/^[a-f0-9]{40}$/)
   return z.strictObject({
     anchorId: z.string().min(1).max(512),
-    action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive', 'import']),
+    action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive']),
     workflow: z.enum(['plan', 'acceptance', 'charter', 'milestones']).optional(),
     version: MaterialVersion.optional(),
     revision: commit.optional(),
@@ -70,8 +74,7 @@ const pending = new Map<string, Promise<unknown>>()
 export async function projectMaterialRequest(
   store: Store,
   runtime: ProjectMaterialRuntime,
-  input: unknown,
-  published?: PublishedProject
+  input: unknown
 ): Promise<ProjectMaterialSnapshot | null> {
   const request: ProjectMaterialRequest = requestSchema.parse(input)
   const profile = ensureActiveOrcaProfile()
@@ -89,8 +92,7 @@ export async function projectMaterialRequest(
     if (
       ensureActiveOrcaProfile().profile.id !== profile.profile.id ||
       current?.projectId !== owner.projectId ||
-      current.anchor.path !== owner.anchor.path ||
-      (published && (!published.canWrite || published.validUntil <= Date.now()))
+      current.anchor.path !== owner.anchor.path
     ) {
       throw new Error('项目或登录身份已变化，请刷新后重试。')
     }
@@ -115,7 +117,7 @@ export async function projectMaterialRequest(
     if (action === 'peek' || action === 'ensure' || request.revision) {
       return snapshot
     }
-    if (action === 'save' || action === 'archive' || action === 'import') {
+    if (action === 'save' || action === 'archive') {
       if (snapshot.head !== request.expectedHead) {
         throw new Error('资料主干已更新，请刷新后核对。')
       }
@@ -132,13 +134,6 @@ export async function projectMaterialRequest(
         }
         return { ...snapshot, draft: await save(snapshot.head, request.raw) }
       }
-      const changed: Record<string, string> = {}
-      const add = (path: string, raw: string) => {
-        validateMaterial(path, raw)
-        if (snapshot.files[path] !== raw) {
-          changed[path] = raw
-        }
-      }
       const verifyDraft = async () => {
         const draft = await readDraft(runtime, repo, request)
         if ((draft?.revision ?? null) !== request.expectedRevision) {
@@ -146,44 +141,26 @@ export async function projectMaterialRequest(
         }
         return draft
       }
-      if (action === 'import') {
-        if (!published?.revision || !published.files || !published.canWrite) {
-          throw new Error('仅创建人可同步已发布的项目。')
-        }
-        for (const [path, raw] of Object.entries(published.files)) {
-          if (path !== '.bw/repositories.json') {
-            add(path, raw)
-          }
-        }
-      } else {
-        const { path } = selectedFile(request)
-        const draft = await verifyDraft()
-        const raw = request.raw ?? draft?.raw
-        if (!raw) {
-          throw new Error('尚无可归档的资料。')
-        }
-        add(path, raw)
+      const { path } = selectedFile(request)
+      const draft = await verifyDraft()
+      const raw = request.raw ?? draft?.raw
+      if (!raw) {
+        throw new Error('尚无可归档的资料。')
       }
-      const message =
-        action === 'import'
-          ? `同步项目资料 ${published?.revision}`
-          : `归档 ${selectedFile(request).path}`
-      const result: ProjectMaterialSnapshot = Object.keys(changed).length
-        ? await archiveMain(repo, snapshot.head, changed, message, async () => {
-            if (action === 'archive') {
+      validateMaterial(path, raw)
+      const result: ProjectMaterialSnapshot =
+        snapshot.files[path] !== raw
+          ? await archiveMain(repo, snapshot.head, { [path]: raw }, `归档 ${path}`, async () => {
               await verifyDraft()
-            }
-            check()
-          })
-        : snapshot
-      if (action === 'archive') {
-        try {
-          result.draft = await save(result.head, result.files[selectedFile(request).path])
-        } catch {
-          check()
-          result.warning = '已归档，但未能安全同步工作稿。请重新打开工作区核对。'
-          result.draft = await readDraft(runtime, repo, request).catch(() => undefined)
-        }
+              check()
+            })
+          : snapshot
+      try {
+        result.draft = await save(result.head, result.files[path])
+      } catch {
+        check()
+        result.warning = '已归档，但未能安全同步工作稿。请重新打开工作区核对。'
+        result.draft = await readDraft(runtime, repo, request).catch(() => undefined)
       }
       check()
       return result
@@ -215,7 +192,33 @@ export async function projectMaterialRequest(
         })
         result.projectWorktreeId = worktree.id
       } else if (version) {
-        result.prepared = await nativeVersionWorkspacePrepare(runtime).prepare({
+        // Native initialization runs before the renderer reads a new plan. Only
+        // the creator's local project can use the unshared schedule as its source.
+        const executor = versionMaterialExecutor(async (_root, name) => {
+          const draft = await readDraft(runtime, repo, {
+            action: 'read',
+            anchorId,
+            workflow: 'milestones'
+          })
+          check()
+          const raw = draft?.raw ?? snapshot.files[MILESTONES_PATH]
+          if (raw === undefined) {
+            return undefined
+          }
+          const { versionPlans = [] } = MilestoneWorkingMaterialSchema.parse(JSON.parse(raw))
+          const matches = versionPlans.filter(
+            (row) => row.version.toLowerCase() === name.toLowerCase()
+          )
+          if (matches.length > 1) {
+            throw new Error('里程碑存在重复的版本名称，请核对排期。')
+          }
+          const scheduled = matches[0]
+          if (scheduled && scheduled.version !== name) {
+            throw new Error(`里程碑已登记 ${scheduled.version}，请沿用实际版本名称`)
+          }
+          return scheduled
+        })
+        result.prepared = await nativeVersionWorkspacePrepare(runtime, executor).prepare({
           ...scope,
           version
         })

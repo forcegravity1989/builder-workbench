@@ -13,7 +13,6 @@ type ReviewFields = {
   changes: readonly (keyof typeof CHARTER_LABELS)[]
   value: ProjectCharter
   localOnly: boolean
-  archive?: boolean
   disabled?: boolean
   onConfirm(confirmation?: string): void
 }
@@ -22,7 +21,6 @@ export function ProjectSettingsReviewSummary({
   changes,
   value,
   localOnly,
-  archive,
   disabled,
   onConfirm
 }: ReviewFields) {
@@ -36,16 +34,13 @@ export function ProjectSettingsReviewSummary({
           </li>
         ))}
       </ul>
-      {archive && (
-        <p>{localOnly ? '归档后保存在本机。' : '归档后，持有项目地址的 W3 用户可查看这些资料。'}</p>
-      )}
       <button
         type="button"
         className="wb-btn wb-btn-primary"
         disabled={disabled}
         onClick={() => onConfirm()}
       >
-        {archive ? '确认归档' : localOnly ? '确认保存' : '确认提交'}
+        {localOnly ? '确认保存' : '确认提交'}
       </button>
     </>
   )
@@ -55,7 +50,6 @@ export function ProjectSettingsReview({
   value,
   changes,
   localOnly,
-  archive,
   busy,
   disabled,
   onConfirm,
@@ -80,7 +74,7 @@ export function ProjectSettingsReview({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className="wb-btn wb-btn-primary" disabled={disabled}>
-          {busy ? '提交中…' : archive ? '归档' : localOnly ? '保存' : '提交评审'}
+          {busy ? '提交中…' : localOnly ? '保存' : '提交评审'}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -112,7 +106,6 @@ export function ProjectSettingsReview({
             changes={changes}
             value={value}
             localOnly={localOnly}
-            archive={archive}
             disabled={disabled || Boolean(routePending || routeError)}
             onConfirm={() => {
               setOpen(false)

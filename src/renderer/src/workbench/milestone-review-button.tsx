@@ -1,3 +1,5 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { shareTip } from './share-managed-material'
 import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,7 +12,7 @@ import {
 import type { ProjectReviewScope } from './project-review-direction-port'
 
 export function MilestoneReviewButton({
-  archive,
+  share,
   scope,
   busy,
   writing,
@@ -26,7 +28,7 @@ export function MilestoneReviewButton({
   secondary = false,
   submit
 }: {
-  archive?: 'local' | 'team'
+  share?: boolean
   scope?: ProjectReviewScope
   writing: boolean
   busy: boolean
@@ -67,6 +69,28 @@ export function MilestoneReviewButton({
       }
     })
   const canViewReview = Boolean(reviewUrl || openReview)
+  if (share) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="xs"
+            variant={secondary ? 'outline' : 'default'}
+            data-contextual-tour-target="milestone-submit"
+            disabled={busy || conflict}
+            onClick={() => {
+              if (validate()) {
+                submit()
+              }
+            }}
+          >
+            {writing ? '共享中…' : '共享里程碑'}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{shareTip('milestones')}</TooltipContent>
+      </Tooltip>
+    )
+  }
   if (writing) {
     return (
       <Button size="xs" disabled aria-busy data-contextual-tour-target="milestone-submit">
@@ -116,7 +140,7 @@ export function MilestoneReviewButton({
             data-contextual-tour-target="milestone-submit"
             disabled={triggerDisabled}
           >
-            {archive ? '归档' : retry ? '重试提交' : hasReview ? '更新评审' : '提交评审'}
+            {retry ? '重试提交' : hasReview ? '更新评审' : '提交评审'}
           </Button>
         </PopoverTrigger>
       </span>
@@ -146,13 +170,6 @@ export function MilestoneReviewButton({
             <li key={i}>{text}</li>
           ))}
         </ul>
-        {archive && (
-          <p>
-            {archive === 'local'
-              ? '归档后保存在本机。'
-              : '归档后，持有项目地址的 W3 用户可查看这些资料。'}
-          </p>
-        )}
         {retry && <p>重试推送已提交内容并创建评审。</p>}
         {confirmDisabled && blockedReason && <p role="status">{blockedReason}</p>}
         {canViewReview && (
@@ -171,7 +188,7 @@ export function MilestoneReviewButton({
             }
           }}
         >
-          {archive ? '确认归档' : '确认提交'}
+          确认提交
         </Button>
       </PopoverContent>
     </Popover>

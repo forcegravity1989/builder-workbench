@@ -11,8 +11,7 @@ import { isVersionFlowWorkflow } from '../../../shared/workbench/version-workspa
 import { findVersionFlowWorktrees } from '../../../shared/workbench/version-workspace-match'
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
 import { activateVersionWorktree } from './version-worktree-host'
-import { notifyWorkbenchError } from './error-feedback'
-import { openManagedStage, readManagedEditBase, resumeManagedPlan } from './open-managed-workflow'
+import { openManagedStage } from './open-managed-workflow'
 import { openManagedProject, useManagedDestination } from './project-destination'
 import { getWorktreeHostIdentity } from '../../../shared/worktree/host-qualified-identity'
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
@@ -44,7 +43,6 @@ export function SharedVersionNav({
   const destination = useManagedDestination()
   const selected = destination?.id === project.id ? destination : null
   const confirm = useConfirmationDialog()
-  const [opening, setOpening] = useState(false)
   // The private material repo is intentionally absent from the wall and the
   // ordinary visible tree list. Only its local owner may project its flow trees.
   const materialId = project.anchorId ? projectMaterialRepoId(project.anchorId) : null
@@ -126,7 +124,7 @@ export function SharedVersionNav({
   if (!entries.length) {
     return null
   }
-  const openDraft = async (version: string, workflow: VersionWorkflow) => {
+  const openDraft = (version: string, workflow: VersionWorkflow) => {
     const candidates = findVersionFlowWorktrees(flows, { version, workflow })
     const tree = candidates[0]
     if (!tree) {
@@ -135,22 +133,6 @@ export function SharedVersionNav({
     }
     if (candidates.length > 1) {
       openWorkbenchWorkspaceChoice({ candidates, title: version })
-      return
-    }
-    const base = readManagedEditBase(tree.id)
-    if (
-      workflow === 'plan' &&
-      !project.local &&
-      (base?.associationKey !== project.associationKey || base.revision !== project.revision)
-    ) {
-      setOpening(true)
-      try {
-        await resumeManagedPlan(project, version, confirm)
-      } catch (error) {
-        notifyWorkbenchError('无法继续制定计划', error, '请回到项目总览刷新后重试。')
-      } finally {
-        setOpening(false)
-      }
       return
     }
     if (!activateVersionWorktree(tree)) {
@@ -189,7 +171,7 @@ export function SharedVersionNav({
                 guidePlanTarget={false}
                 expanded={expanded}
                 active={isActive}
-                busy={opening}
+                busy={false}
                 initializing={false}
                 worktrees={trees}
                 goalWorktrees={trees}
@@ -214,7 +196,7 @@ export function SharedVersionNav({
                 onOverview={() => openManagedProject(project.id, 'version', version)}
                 onNavigateWorkflow={(workflow) =>
                   draft
-                    ? void openDraft(version, workflow)
+                    ? openDraft(version, workflow)
                     : openManagedStage(project.id, workflow, version, confirm)
                 }
                 onOpenTasks={(goal) =>

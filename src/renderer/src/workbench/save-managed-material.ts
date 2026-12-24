@@ -10,10 +10,7 @@ export async function prepareManagedEdit(
   confirm: ConfirmationDialogContextValue,
   version?: string
 ) {
-  const edit = await prepareEdit(anchorId, target, version, confirm)
-  if (!edit) {
-    return null
-  }
+  const edit = await prepareEdit(anchorId, target, version)
   const { snapshot, content, selectedRaw: selected } = edit
   const resetAcceptance =
     content.kind === 'acceptance' &&
@@ -31,7 +28,6 @@ export async function prepareManagedEdit(
     return null
   }
   if (
-    edit.replaceDraft ||
     resetAcceptance ||
     (!snapshot.draft && (content.kind === 'plan' || content.kind === 'acceptance'))
   ) {
@@ -49,7 +45,6 @@ export async function prepareManagedEdit(
 
 export async function saveManagedMaterial({
   anchorId,
-  manifest,
   target,
   edit,
   action,
@@ -64,44 +59,25 @@ export async function saveManagedMaterial({
 }): Promise<Editing> {
   const { data, workflow } = target
   const { version, snapshot } = edit
-  const local = data.project.id.startsWith('local:')
+  if (data.project.id !== `local:${anchorId}`) {
+    throw new Error('请从本机项目编辑。')
+  }
   const archive = action === 'archive'
   const api = window.api.teamCollaboration
-  const saved = await api.projectMaterial(
-    {
-      action: archive ? 'archive' : 'save',
-      workflow,
-      anchorId,
-      version,
-      raw: raw ?? (await serializeEdit(edit, data.project.id, archive)),
-      expectedHead: snapshot.head,
-      expectedRevision: snapshot.draft?.revision ?? null
-    },
-    local ? undefined : data.project.id,
-    data.revision
-  )
+  const saved = await api.projectMaterial({
+    action: archive ? 'archive' : 'save',
+    workflow,
+    anchorId,
+    version,
+    raw: raw ?? (await serializeEdit(edit, data.project.id, archive)),
+    expectedHead: snapshot.head,
+    expectedRevision: snapshot.draft?.revision ?? null
+  })
   if (!saved) {
     throw new Error('未读回刚才保存的资料。')
   }
   if (saved.warning) {
     toast.warning(saved.warning)
-  }
-  if (archive && !local) {
-    try {
-      await api.project({
-        action: 'publish',
-        id: data.project.id,
-        base: data.revision,
-        head: saved.head,
-        path: edit.path,
-        anchorId,
-        manifest
-      })
-    } catch (error) {
-      throw new Error(
-        `本机已归档，团队还未更新。请核对后重试。${error instanceof Error ? error.message : ''}`
-      )
-    }
   }
   return { ...edit, snapshot: { ...snapshot, ...saved } }
 }

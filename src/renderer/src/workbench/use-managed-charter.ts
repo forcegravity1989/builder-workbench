@@ -1,126 +1,109 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { toast } from 'sonner'
-import { EDITABLE_CHARTER_FIELDS } from '../../../shared/workbench/project-charter-edit'
+import { parseProjectToml } from '../../../shared/workbench/project-charter'
+import {
+  EDITABLE_CHARTER_FIELDS,
+  editProjectToml
+} from '../../../shared/workbench/project-charter-edit'
 import { EMPTY_CHARTER, type ProjectCharter } from './project-charter'
 import type { ManagedProject } from './ManagedProjectContext'
-import { openManagedProject } from './project-destination'
-import type { Editing, EditTarget } from './project-material-edit'
+import type { EditTarget } from './project-material-edit'
 import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material'
+import { shareManagedMaterial } from './share-managed-material'
 
-type CharterDraft = {
-  target: EditTarget
-  edit: Editing
-  baseline: ProjectCharter
-  value: ProjectCharter
-}
 export function useManagedCharter(project: ManagedProject | null) {
   const confirm = useConfirmationDialog()
-  const [draft, setDraft] = useState<CharterDraft>()
+  const [draft, setDraft] = useState<{ baseline: ProjectCharter; value: ProjectCharter }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const [attempt, retry] = useState(0)
   const anchorId = project?.owner?.id
   const manifest = project?.current
-  const [initial, setInitial] = useState(project?.data)
-  useEffect(() => {
-    if (!initial || !anchorId) {
-      return
-    }
-    const controller = new AbortController()
-    const { signal } = controller
-    const target: EditTarget = { data: initial, workflow: 'charter', title: '项目信息' }
-    setError(undefined)
-    void prepareManagedEdit(anchorId, initial.manifest, target, (options) =>
-      confirm({ ...options, signal })
-    )
-      .then((edit) => {
-        if (signal.aborted) {
-          return
-        }
-        if (!edit) {
-          openManagedProject(initial.project.id)
-        } else if (edit.content.kind === 'charter') {
-          const baseline = initial.charter ?? { ...EMPTY_CHARTER, name: initial.project.name }
-          setDraft({ target, edit, baseline, value: edit.content.value })
-        }
-      })
-      .catch((reason) => {
-        if (!signal.aborted) {
-          setError(reason instanceof Error ? reason.message : '无法读取名片工作稿。')
-        }
-      })
-    return () => controller.abort()
-  }, [initial, anchorId, attempt, confirm])
   if (!project || !anchorId || !manifest) {
     return null
   }
-  const changes = draft
-    ? EDITABLE_CHARTER_FIELDS.filter((field) =>
-        !initial?.charter
-          ? Boolean(draft.value[field]?.trim())
-          : (draft.value[field] ?? '').trim() !== (draft.baseline[field] ?? '').trim()
-      )
-    : []
-  const dirty = Boolean(draft && changes.length)
-  const unsaved = Boolean(
-    draft &&
-    draft.edit.content.kind === 'charter' &&
-    JSON.stringify(draft.value) !== JSON.stringify(draft.edit.content.value)
+  const { data } = project
+  const current = data.charter ?? { ...EMPTY_CHARTER, name: data.project.name }
+  const form = draft ?? { baseline: current, value: current }
+  const dirty = EDITABLE_CHARTER_FIELDS.some(
+    (field) => (form.value[field] ?? '').trim() !== (form.baseline[field] ?? '').trim()
   )
-  const localOnly = project.id.startsWith('local:')
-  const persist = async (action: 'save' | 'archive') => {
-    if (!draft || busy) {
-      return false
+  const persist = async (share: boolean) => {
+    if (busy) {
+      return
     }
     setBusy(true)
     setError(undefined)
+    let savedLocally = false
     try {
-      const edit = await saveManagedMaterial({
+      const target: EditTarget = { data, workflow: 'charter', title: '项目信息' }
+      const edit = await prepareManagedEdit(anchorId, manifest, target, confirm)
+      if (!edit || edit.content.kind !== 'charter') {
+        return
+      }
+      const previous = edit.content.value
+      if (
+        EDITABLE_CHARTER_FIELDS.some(
+          (field) => (previous[field] ?? '') !== (form.baseline[field] ?? '')
+        )
+      ) {
+        if (
+          !(await confirm({
+            title: '本机项目信息已变化',
+            description: '本机有另一份修改。要用当前填写的信息替换它吗？',
+            confirmLabel: '替换本机信息',
+            confirmVariant: 'destructive'
+          }))
+        ) {
+          return
+        }
+      }
+      const raw = edit.selectedRaw ?? null
+      const { content } = editProjectToml(raw, raw, form.value)
+      const saved = await saveManagedMaterial({
+        raw: content,
         anchorId,
         manifest,
-        target: draft.target,
-        action,
-        edit: { ...draft.edit, content: { kind: 'charter', value: draft.value } }
+        target,
+        action: 'archive',
+        edit: { ...edit, content: { kind: 'charter', value: form.value } }
       })
-      setDraft({ ...draft, edit })
-      if (action === 'archive') {
-        toast.success(localOnly ? '项目信息已在本机归档' : '项目信息已归档，团队可以查看')
-        project.refresh()
-        openManagedProject(project.id)
+      savedLocally = true
+      const value = parseProjectToml(content)
+      setDraft({ baseline: value, value })
+      project.refresh()
+      if (share) {
+        await shareManagedMaterial(anchorId, manifest, saved.snapshot.head, edit.path, confirm)
       } else {
-        toast.success('名片工作稿已保存在本机')
+        toast.success('项目信息已保存在本机')
       }
-      return true
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '项目信息未保存。')
-      return false
+      const reason = cause instanceof Error ? cause.message : String(cause)
+      setError(savedLocally ? `项目信息已保存在本机，共享失败。${reason}` : reason)
     } finally {
       setBusy(false)
     }
   }
   return {
-    form: draft,
-    loading: !draft && !error,
-    canEdit: Boolean(draft),
+    form,
+    loading: false,
+    canEdit: true,
     busy,
     dirty,
-    unsaved,
     error,
-    changes,
-    localOnly,
-    pending: false,
-    merged: false,
-    status: null,
-    edit: (field: (typeof EDITABLE_CHARTER_FIELDS)[number], value: string) =>
-      setDraft((current) => current && { ...current, value: { ...current.value, [field]: value } }),
-    discard: () => setDraft((current) => current && { ...current, value: current.baseline }),
-    submit: () => persist('archive'),
-    save: () => persist('save'),
-    update: () => {
+    hasSaved: Boolean(data.charter || (draft && !dirty)),
+    edit: (field: (typeof EDITABLE_CHARTER_FIELDS)[number], value: string) => {
+      setError(undefined)
+      setDraft((current) => {
+        const previous = current ?? form
+        return { ...previous, value: { ...previous.value, [field]: value } }
+      })
+    },
+    discard: () => {
       setDraft(undefined)
-      setInitial(project.data)
-      retry((n) => n + 1)
-    }
+      setError(undefined)
+    },
+    share: () => persist(true),
+    save: () => persist(false)
   }
 }

@@ -11,10 +11,9 @@ import { WorkbenchIconButton } from './WorkbenchIconButton'
 
 export function ManagedOverviewActions({ project }: { project: ManagedProject }) {
   const { id, data, owner, current, edit, refresh } = project
-  const additions =
-    owner && current && current.repositories.length > data.manifest.repositories.length
+  const additions = project.hasRepositoryUpdate
   const draft =
-    owner && current && !additions
+    owner && current
       ? localStorage.getItem(`bw.project.draft.${data.project.associationKey}`)
       : null
   return (

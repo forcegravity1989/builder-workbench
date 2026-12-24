@@ -1,7 +1,7 @@
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { projectMaterialRequest } from './project-material'
 import { listProjectIssues } from './project-issues'
-import { publishProjectDocuments } from './publish-project-documents'
+import { publishProjectDocument } from './publish-project-documents'
 import { MaterialVersion } from '../../../shared/workbench/version-material-common'
 import type { ProjectMaterialRequest } from '../../../shared/workbench/project-material'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -31,34 +31,26 @@ const manifest = lazyZodSchema(() =>
     repositories: z.array(z.string().max(512)).min(2).max(100)
   })
 )
-const requestSchema = lazyZodSchema(() =>
-  z.union([
+const requestSchema = lazyZodSchema(() => {
+  const write = { id: z.uuidv4(), anchorId: z.string(), manifest }
+  const revision = z.string().regex(/^[a-f0-9]{40}$/)
+  return z.union([
     z.strictObject({
       action: z.literal('read'),
       id: z.uuidv4(),
-      revision: z
-        .string()
-        .regex(/^[a-f0-9]{40}$/)
-        .optional()
+      revision: revision.optional()
     }),
+    z.strictObject({ ...write, action: z.literal('prepare') }),
+    z.strictObject({ ...write, action: z.enum(['activate', 'update']), base: revision.nullable() }),
     z.strictObject({
-      action: z.enum(['prepare', 'activate', 'update', 'publish']),
-      base: z
-        .string()
-        .regex(/^[a-f0-9]{40}$/)
-        .nullable()
-        .optional(),
-      head: z
-        .string()
-        .regex(/^[a-f0-9]{40,64}$/)
-        .optional(),
-      path: z.string().max(512).optional(),
-      id: z.uuidv4(),
-      anchorId: z.string(),
-      manifest
+      ...write,
+      action: z.literal('publish'),
+      base: revision,
+      head: revision,
+      path: z.string().min(1).max(512)
     })
   ])
-)
+})
 const recordSchema = lazyZodSchema(() =>
   z.object({
     id: z.uuidv4(),
@@ -163,25 +155,9 @@ export function registerTeamProjectHandler(store: Store, runtime: OrcaRuntimeSer
   })
   ipcMain.handle(
     'teamCollaboration:projectMaterial',
-    async (event, input: ProjectMaterialRequest, id?: string, base?: string) => {
+    async (event, input: ProjectMaterialRequest) => {
       if (!isTrustedBrowserRenderer(event.sender)) {
         throw new Error('请从 Monica 打开项目。')
-      }
-      if (input?.action === 'import' || id) {
-        const published = await teamProjectRequest(store, runtime, { action: 'read', id })
-        const current = localInventory(store, input.anchorId)
-        const formal = manifest.parse(
-          JSON.parse(published.files?.['.bw/repositories.json'] ?? 'null')
-        )
-        if (
-          !published.canWrite ||
-          !current ||
-          published.revision !== base ||
-          JSON.stringify(current.repositories) !== JSON.stringify([...formal.repositories].sort())
-        ) {
-          throw new Error('账号或项目资料有变化，请刷新后核对。')
-        }
-        return projectMaterialRequest(store, runtime, input, published)
       }
       return projectMaterialRequest(store, runtime, input)
     }
@@ -373,13 +349,9 @@ async function teamProjectRequest(
   }
   async function publish(base: PublishedProject, files: Record<string, string>) {
     const body = { base: base.revision, operationId: randomUUID(), files }
-    const stage = req.action === 'activate' && !!req.head
     const { revision } = z
       .object({ revision: z.string().regex(/^[a-f0-9]{40}$/) })
-      .parse(await call('POST', stage ? { stage: body } : body))
-    if (stage) {
-      return { ...base, revision, files: { ...base.files, ...files } }
-    }
+      .parse(await call('POST', body))
     return verifyPublication(revision, files)
   }
   if (req.action === 'update') {
@@ -396,7 +368,6 @@ async function teamProjectRequest(
     const old = manifest.parse(JSON.parse(prepared.files?.[key] ?? 'null'))
     if (
       req.action === 'activate' &&
-      !req.head &&
       old.repositories.every((item) => current.repositories.includes(item)) &&
       req.base === prepared.revision
     ) {
@@ -407,27 +378,23 @@ async function teamProjectRequest(
   if (req.base !== prepared.revision) {
     throw new Error('正式资料已有更新，请刷新后核对。')
   }
-  // A lost activation response or re-registration must never replay local history over main.
-  if (req.action === 'activate' && prepared.revision) {
-    return prepared
+  if (req.action === 'activate') {
+    return prepared.revision ? prepared : publish(prepared, { [key]: raw })
   }
-  if (req.action === 'publish' && (!req.head || !req.path || !prepared.revision)) {
-    throw new Error('请先选择已确认的版本资料。')
+  if (req.action !== 'publish' || !prepared.revision) {
+    throw new Error('请先选择已保存的本机资料。')
   }
-  const snapshot = req.head
-    ? await projectMaterialRequest(store, runtime, { action: 'peek', anchorId: req.anchorId })
-    : null
-  if (req.head && snapshot?.head !== req.head) {
+  const snapshot = await projectMaterialRequest(store, runtime, {
+    action: 'peek',
+    anchorId: req.anchorId
+  })
+  if (snapshot?.head !== req.head) {
     throw new Error('本机资料已变化，请重新核对。')
   }
-  const active = prepared.revision ? prepared : await publish(prepared, { [key]: raw })
-  if (!snapshot) {
-    return active
-  }
-  const result = await publishProjectDocuments(
+  return publishProjectDocument(
     snapshot,
-    active,
-    req.action === 'publish' ? req.path : undefined,
+    prepared,
+    req.path,
     async (revision) => {
       const local = await projectMaterialRequest(store, runtime, {
         action: 'read',
@@ -442,12 +409,4 @@ async function teamProjectRequest(
     (revision) => read(`?revision=${revision}`),
     publish
   )
-  if (req.action !== 'activate') {
-    return result
-  }
-  if (!result.revision || !result.files) {
-    throw new Error('未能核对首次共享的资料，请重试。')
-  }
-  await call('POST', { activate: result.revision })
-  return verifyPublication(result.revision, result.files)
 }

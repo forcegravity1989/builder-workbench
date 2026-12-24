@@ -9,6 +9,7 @@ export type ManagedProject = {
   data: Loaded
   owner?: Repo
   current?: ProjectManifest
+  hasRepositoryUpdate?: boolean
   edit: (workflow: 'plan' | 'acceptance' | 'charter' | 'milestones', version?: string) => void
   refresh: () => void
 }
@@ -21,13 +22,14 @@ export function ManagedProvider({
   data,
   owner,
   current,
+  hasRepositoryUpdate,
   edit,
   refresh,
   children
 }: ManagedProject & { children: ReactNode }) {
   const value = useMemo(
-    () => ({ taskPort, id, data, owner, current, edit, refresh }),
-    [taskPort, id, data, owner, current, edit, refresh]
+    () => ({ taskPort, id, data, owner, current, hasRepositoryUpdate, edit, refresh }),
+    [taskPort, id, data, owner, current, hasRepositoryUpdate, edit, refresh]
   )
   return <ManagedProjectContext.Provider value={value}>{children}</ManagedProjectContext.Provider>
 }

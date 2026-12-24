@@ -13,7 +13,7 @@ import {
   sharedProjectVersions,
   projectExecutionRepos,
   projectPlanEntry,
-  useSharedProjectVersions,
+  useNavigableProjectVersions,
   type SharedProjectVersions
 } from './shared-project-versions'
 import { suggestedProjectBinding } from './version-tree-binding-state'
@@ -23,7 +23,7 @@ import { useVersionCatalogForRepo } from './use-version-catalog'
 
 export function useTreeBindingOptions(tree: Worktree) {
   const catalog = useVersionCatalogForRepo(tree.repoId, tree.hostId)
-  const sources = useSharedProjectVersions()
+  const sources = useNavigableProjectVersions()
   const initial = suggestedProjectBinding(tree)
   const [choice, setChoice] = useState<string>()
   const repos = useAppStore((state) => state.repos)
@@ -78,7 +78,7 @@ export function useTreeBindingOptions(tree: Worktree) {
         </Select>
         {!available && (
           <span className="text-xs text-muted-foreground">
-            项目资料不可读或已解除关联，请从项目墙重试。
+            项目资料不可读或本机仓库已变化，请从项目墙重试。
           </span>
         )}
       </div>

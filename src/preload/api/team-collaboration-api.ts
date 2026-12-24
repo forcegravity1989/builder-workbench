@@ -13,11 +13,7 @@ import type {
 import type { ProjectServiceRequest, PublishedProject } from '../../shared/workbench/team-project'
 
 export type TeamCollaborationApi = {
-  projectMaterial: (
-    input: ProjectMaterialRequest,
-    projectId?: string,
-    base?: string
-  ) => Promise<ProjectMaterialSnapshot | null>
+  projectMaterial: (input: ProjectMaterialRequest) => Promise<ProjectMaterialSnapshot | null>
   projectIssues: (input: ProjectIssuesRequest) => Promise<ProjectIssue[]>
   project: (input: ProjectServiceRequest) => Promise<PublishedProject>
   sendReview: (args: DirectReviewDelivery) => Promise<{ accepted: boolean; error?: string }>

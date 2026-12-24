@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -52,9 +52,20 @@ function locators(): string[] {
   }
 }
 
-// The registration survives removal of its team pointer, a sign-out, and a
-// restart before the first successful version read. A locator alone is not proof of ownership.
-export function projectRegistrations() {
+// A saved address is independent of team registration and never grants write access.
+let addressIndex: ReadonlyMap<string, string> | undefined
+
+export function rememberProjectAddress(id: string, anchorId: string) {
+  localStorage.setItem(`bw.project.local.${id}`, anchorId)
+  addressIndex = projectAddresses()
+  emit()
+}
+
+export function useProjectAddresses() {
+  return useSyncExternalStore(subscribe, () => (addressIndex ??= projectAddresses()))
+}
+
+function projectAddresses() {
   const anchors = new Map<string, string>()
   const prefix = 'bw.project.local.'
   try {
@@ -66,17 +77,69 @@ export function projectRegistrations() {
       }
     }
   } catch {
-    // When ownership cannot be checked, keep the native folder entrance only.
-    const repos = useAppStore.getState().repos.filter((repo) => repo.kind === 'folder')
-    return { anchors: new Set(repos.map((repo) => repo.id)), byId: new Map<string, string>() }
+    // Local project access is independent of browser storage.
   }
-  return { anchors: new Set(anchors.values()), byId: anchors }
+  return anchors
 }
 
-export function forgetRegisteredLocalVersions() {
-  for (const anchor of projectRegistrations().anchors) {
-    forgetSharedProjectVersions(`local:${anchor}`)
+// A member can import the same set via Orca's folder picker. Fold the
+// resulting empty shell only when one authorized project matches exactly.
+// Even a draft-only material repository already has a real Git head.
+export function emptyFolderSources(
+  projects: readonly SharedProjectVersions[],
+  addresses: ReadonlyMap<string, string>
+) {
+  const sources = new Map<string, string>()
+  const owners = new Set(addresses.values())
+  const shared = projects.filter((row) => !row.local && row.validUntil > Date.now())
+  for (const folder of projects) {
+    if (
+      !folder.local ||
+      !folder.anchorId ||
+      owners.has(folder.anchorId) ||
+      folder.revision !== 'empty'
+    ) {
+      continue
+    }
+    const matches = shared.filter(
+      (row) =>
+        row.repositories.length === folder.repositories.length &&
+        row.repositories.every((key) => folder.repositories.includes(key))
+    )
+    if (matches.length === 1) {
+      sources.set(folder.anchorId, matches[0].id)
+    }
   }
+  return sources
+}
+
+export function useEmptyFolderSources() {
+  const projects = useSharedProjectVersions()
+  const addresses = useProjectAddresses()
+  return useMemo(() => emptyFolderSources(projects, addresses), [projects, addresses])
+}
+
+// An explicit shared address still opens the published read-only snapshot.
+// Ordinary navigation and workspace binding use only one entry per project.
+function navigationProjects(
+  projects: readonly SharedProjectVersions[],
+  addresses: ReadonlyMap<string, string>
+) {
+  const aliases = emptyFolderSources(projects, addresses)
+  const local = new Set(projects.filter((project) => project.local).map((project) => project.id))
+  return projects.filter((project) => {
+    if (project.anchorId && aliases.has(project.anchorId)) {
+      return false
+    }
+    const anchorId = addresses.get(project.id)
+    return !anchorId || !local.has(`local:${anchorId}`)
+  })
+}
+
+export function useNavigableProjectVersions() {
+  const projects = useSharedProjectVersions()
+  const addresses = useProjectAddresses()
+  return useMemo(() => navigationProjects(projects, addresses), [projects, addresses])
 }
 
 function emit() {
@@ -116,18 +179,6 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
   if (!local && (!Number.isFinite(validUntil) || validUntil <= Date.now())) {
     forgetSharedProjectVersions(id)
     return
-  }
-  if (anchorId) {
-    if (local && projectRegistrations().anchors.has(anchorId)) {
-      forgetSharedProjectVersions(id)
-      return
-    }
-    if (local && snapshot.some((row) => !row.local && row.anchorId === anchorId)) {
-      return
-    }
-    if (!local) {
-      forgetSharedProjectVersions(`local:${anchorId}`)
-    }
   }
   cancel(id)
   if (!local) {
@@ -189,9 +240,6 @@ async function restore(id: string) {
       return
     }
     const data = decode(record)
-    const anchorId = record.canWrite
-      ? (localStorage.getItem(`bw.project.local.${id}`) ?? undefined)
-      : undefined
     publishSharedProjectVersions({
       id,
       name: managedDisplayName(data),
@@ -199,8 +247,7 @@ async function restore(id: string) {
       associationKey: record.associationKey,
       validUntil: record.validUntil,
       plans: data.plans,
-      repositories: data.manifest.repositories,
-      anchorId
+      repositories: data.manifest.repositories
     })
   } catch {
     if (pending.get(id) === token) {
@@ -214,7 +261,6 @@ export function useRestoreSharedProjectVersions() {
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   useEffect(() => {
     const anchors = new Set<string>()
-    const registered = projectRegistrations().anchors
     for (const repo of repos) {
       if (repo.kind !== 'folder' || getRepoExecutionHostId(repo) !== 'local') {
         continue
@@ -224,13 +270,13 @@ export function useRestoreSharedProjectVersions() {
         continue
       }
       const id = `local:${repo.id}`
-      if (registered.has(repo.id)) {
-        forgetSharedProjectVersions(id)
-        continue
-      }
       anchors.add(id)
       const cached = sharedProjectVersions(id)
-      if (cached && JSON.stringify(cached.repositories) === JSON.stringify(manifest.repositories)) {
+      if (
+        cached &&
+        cached.revision !== 'empty' &&
+        JSON.stringify(cached.repositories) === JSON.stringify(manifest.repositories)
+      ) {
         continue
       }
       const token = Symbol()
@@ -240,7 +286,7 @@ export function useRestoreSharedProjectVersions() {
         window.api.teamCollaboration.projectMaterial({ anchorId: repo.id, action: 'peek' })
       ])
         .then(([{ decode, localRecord }, material]) => {
-          if (!material || pending.get(id) !== token) {
+          if (pending.get(id) !== token) {
             return
           }
           const data = decode(localRecord(repo.id, manifest, material))
@@ -282,7 +328,6 @@ export function useRestoreSharedProjectVersions() {
       }
     }
     const clear = () => {
-      forgetRegisteredLocalVersions()
       for (const id of pending.keys()) {
         if (!id.startsWith('local:')) {
           pending.delete(id)
@@ -336,7 +381,7 @@ export function sharedBindingIsCurrent(
   binding: { version: string; goalId?: string; projectCycleId?: string }
 ) {
   return (
-    snapshot.filter(
+    navigationProjects(snapshot, projectAddresses()).filter(
       (project) =>
         project.validUntil > Date.now() &&
         project.plans.some(

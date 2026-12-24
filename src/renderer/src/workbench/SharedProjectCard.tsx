@@ -9,7 +9,7 @@ import { projectPrefix, projectRepositoryKey } from '../../../shared/workbench/t
 import { openProjectRepository } from './shared-project-issue-return'
 import { managedDisplayName } from './shared-project-versions'
 import { useSharedProjectIssues } from './shared-project-issues'
-import { useManagedProject } from './use-managed-project'
+import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
 import { openManagedProject } from './project-destination'
 import { recentProjectRepo } from './continue-project-work'
 import { ProjectWallCard, type WallCardMode } from './ProjectWallCard'
@@ -90,8 +90,9 @@ export function SharedProjectCard({
   const rows = localRepos.length ? localRepos : anchor && (local || owner) ? [anchor] : []
   const primaryRepo = rows[0]
   const repoIds = rows.map((item) => item.id)
-  const count = data?.manifest.repositories.length ?? 0
-  const additions = current ? current.repositories.length - count : 0
+  const { addressId, update } = useRepositoryUpdate(owner, current, refresh)
+  const shareId = local ? addressId : id
+  const additions = update?.additions.length ?? 0
   const available = new Map(rows.map((repo) => [projectRepositoryKey(repo), repo]))
   const missing = data?.manifest.repositories.filter((key) => !available.has(key)) ?? []
   const navigate = (view: 'update' | 'settings' | 'overview') =>
@@ -135,13 +136,13 @@ export function SharedProjectCard({
         }
       }}
       onOverview={() => navigate('overview')}
-      onConfigure={() => navigate(additions > 0 ? 'update' : 'settings')}
+      onConfigure={() => navigate('settings')}
       onStage={(stage) => leave(() => openManagedStage(id, stage, plan?.version, confirm))}
       nativeMenu={owner ? menu : null}
       managed={{
         canConfigure: !!owner,
         retry: failed ? reload : undefined,
-        menu: data && (!local || missing.length > 0) && (
+        menu: data && (!!shareId || missing.length > 0) && (
           <>
             {missing.map((repository) => (
               <DropdownMenuItem
@@ -152,10 +153,10 @@ export function SharedProjectCard({
                 打开或克隆 {repository}
               </DropdownMenuItem>
             ))}
-            {!local && (
+            {shareId && (
               <DropdownMenuItem
                 onSelect={() =>
-                  void navigator.clipboard.writeText(projectPrefix + id).then(
+                  void navigator.clipboard.writeText(projectPrefix + shareId).then(
                     () => toast.success('已复制，可粘贴到项目墙搜索框打开。'),
                     () => toast.error('复制失败')
                   )

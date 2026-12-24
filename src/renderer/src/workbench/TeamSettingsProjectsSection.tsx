@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { sharedProjectId, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
@@ -146,54 +146,7 @@ type TeamSettingsProjectsSectionProps = {
   onOpenRegister: () => void
   onCancelRegister: () => void
   onToggleProject: (repoId: string, checked: boolean) => void
-  onRegisterProjects: (heads: ReadonlyMap<string, string | null>) => void
-}
-
-// Inspect only a selected multi-repo project's confirmed main. Opening team settings should
-// neither create a local material repository nor log the user into the project service.
-function useRegistrationArchives(selection: string) {
-  const [attempt, retry] = useState(0)
-  const [preview, setPreview] = useState<{
-    selection: string
-    heads: Map<string, string | null> | null
-  } | null>(null)
-  useEffect(() => {
-    if (!selection) {
-      setPreview(null)
-      return
-    }
-    let active = true
-    const ids: string[] = JSON.parse(selection)
-    const inspect = async () => {
-      const heads = new Map<string, string | null>()
-      for (const anchorId of ids) {
-        const archived = await window.api.teamCollaboration.projectMaterial({
-          action: 'peek',
-          anchorId
-        })
-        if (!active) {
-          return
-        }
-        heads.set(anchorId, archived && Object.keys(archived.files).length ? archived.head : null)
-      }
-      setPreview({ selection, heads })
-    }
-    void inspect().catch(() => {
-      if (active) {
-        setPreview({ selection, heads: null })
-      }
-    })
-    return () => {
-      active = false
-    }
-  }, [selection, attempt])
-  return {
-    heads: preview?.selection === selection ? preview.heads : undefined,
-    reload: () => {
-      setPreview(null)
-      retry((n) => n + 1)
-    }
-  }
+  onRegisterProjects: () => void
 }
 
 export function TeamSettingsProjectsSection({
@@ -216,8 +169,6 @@ export function TeamSettingsProjectsSection({
   const [removing, setRemoving] = useState<string | null>(null)
   const multiIds = selectedProjectIds.filter((id) => manifests?.has(id))
   const sharing = projectRegisterOpen && multiIds.length > 0
-  const { heads, reload } = useRegistrationArchives(sharing ? JSON.stringify(multiIds) : '')
-  const archived = heads && Array.from(heads.values()).some(Boolean)
   return (
     <section className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -238,11 +189,10 @@ export function TeamSettingsProjectsSection({
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => onRegisterProjects(heads ?? new Map())}
+                onClick={onRegisterProjects}
                 disabled={
                   busy ||
                   editedLocally ||
-                  (sharing && !heads) ||
                   !availableProjects.some((repo) => selectedProjectIds.includes(repo.id))
                 }
               >
@@ -251,7 +201,7 @@ export function TeamSettingsProjectsSection({
                 ) : (
                   <Plus className="size-3.5" />
                 )}
-                {sharing ? '登记并共享' : '添加'}
+                {sharing ? '确认登记' : '添加'}
                 {selectedProjectIds.length ? `（${selectedProjectIds.length}）` : ''}
               </Button>
             </>
@@ -271,26 +221,8 @@ export function TeamSettingsProjectsSection({
       </div>
       {sharing && (
         <div className="space-y-1 text-xs text-muted-foreground" aria-live="polite">
-          {heads === null ? (
-            <div>
-              无法核对本机归档。
-              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={reload}>
-                重试
-              </Button>
-            </div>
-          ) : !heads ? (
-            '正在核对本机归档…'
-          ) : (
-            <>
-              <p>
-                {archived
-                  ? '首次共享或中断后重试会发布仓库清单和本机全部归档，包括项目信息、里程碑、计划与验收。工作稿不会共享。'
-                  : '首次共享只发布仓库清单，不含业务代码。'}
-                重新登记沿用原地址和正式资料。
-              </p>
-              <p>拿到项目地址的 W3 用户均可查看，只有创建人可以修改。代码仓权限不变。</p>
-            </>
-          )}
+          <p>团队可从项目墙找到项目。首次登记只共享项目名和仓库清单，不上传代码或本机归档。</p>
+          <p>持址 W3 用户可查看已共享的资料，只有创建人可更新。代码仓权限不变。</p>
         </div>
       )}
       {projectRegisterOpen && (

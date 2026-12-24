@@ -3,11 +3,12 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { ProjectManifest } from '../../../shared/workbench/team-project'
-import type { Loaded } from './shared-project-data'
+import type { RepositoryUpdate } from './use-managed-project'
 import { notifyWorkbenchError } from './error-feedback'
 
 export function ProjectRepositoriesDialog({
-  data,
+  update,
+  unavailable,
   owner,
   current,
   reload,
@@ -16,17 +17,15 @@ export function ProjectRepositoriesDialog({
   owner?: string
   current?: ProjectManifest
   reload: () => void
-  data: Loaded
+  update?: RepositoryUpdate
+  unavailable: boolean
   close: () => void
 }) {
   const [updating, setUpdating] = useState(false)
-  const additions =
-    owner && current
-      ? current.repositories.filter((item) => !data.manifest.repositories.includes(item))
-      : []
+  const additions = update?.additions ?? []
   const content = (
     <>
-      {owner && current && additions.length > 0 && (
+      {owner && current && update && additions.length > 0 && (
         <div className="rounded-lg border p-3 text-sm space-y-2">
           <strong>新增 {additions.length} 个代码仓</strong>
           {additions.map((item) => (
@@ -43,10 +42,10 @@ export function ProjectRepositoriesDialog({
               void window.api.teamCollaboration
                 .project({
                   action: 'update',
-                  id: data.project.id,
+                  id: update.id,
                   anchorId: owner,
                   manifest: current,
-                  base: data.revision
+                  base: update.revision
                 })
                 .then(
                   () => {
@@ -63,7 +62,15 @@ export function ProjectRepositoriesDialog({
           </Button>
         </div>
       )}
-      {!additions.length && <p>当前仓库清单已同步。</p>}
+      {!additions.length && (
+        <p>
+          {unavailable
+            ? '暂时无法读取共享清单，请刷新项目后重试。'
+            : update
+              ? '当前仓库清单已同步。'
+              : '正在读取共享清单…'}
+        </p>
+      )}
     </>
   )
   return (

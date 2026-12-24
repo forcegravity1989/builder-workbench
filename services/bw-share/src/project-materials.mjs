@@ -54,7 +54,7 @@ export function validatePublication(body) {
   )
   requireInput(body.files && typeof body.files === 'object' && !Array.isArray(body.files))
   const files = Object.entries(body.files)
-  requireInput(files.length > 0 && files.length <= 32)
+  requireInput(files.length === 1)
   if (body.base === null) {
     requireInput(Object.hasOwn(body.files, manifestPath))
   }

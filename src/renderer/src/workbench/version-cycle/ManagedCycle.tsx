@@ -5,7 +5,6 @@ import { getRepoExecutionHostId } from '../../../../shared/execution-host/execut
 import { ManagedProvider } from '../ManagedProjectContext'
 import { openManagedProject } from '../project-destination'
 import { openProjectMaterialSession } from '../project-material-session'
-import { projectRegistrations } from '../shared-project-versions'
 import { useManagedProject } from '../use-managed-project'
 import { useManagedTaskPort } from '../managed-task-port'
 import { notifyWorkbenchError } from '../error-feedback'
@@ -26,9 +25,7 @@ export function ManagedCycle(props: Props) {
   if (!anchor || scope?.hostId !== 'local' || scope.runtimeOwnerEnvironmentId) {
     return <p className="vc-notice">请从本机项目总览继续。</p>
   }
-  const id =
-    Array.from(projectRegistrations().byId).find(([, owner]) => owner === anchor.id)?.[0] ??
-    `local:${anchor.id}`
+  const id = `local:${anchor.id}`
   return <CycleSource {...props} id={id} key={id} />
 }
 

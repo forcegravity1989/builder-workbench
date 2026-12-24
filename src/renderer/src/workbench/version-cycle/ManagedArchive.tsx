@@ -1,6 +1,6 @@
 import { goalOrdinal } from '../version-labels'
-import { readManagedEditBase } from '../open-managed-workflow'
-import { useCycleWorkspace } from './cycle-workspace-context'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { shareManagedMaterial, shareTip } from '../share-managed-material'
 import {
   AcceptanceMaterialSchema,
   PlanningMaterialSchema
@@ -19,6 +19,50 @@ import { saveManagedMaterial } from '../save-managed-material'
 import { openManagedProject } from '../project-destination'
 import { notifyWorkbenchError } from '../error-feedback'
 
+export function ShareVersionMaterial({
+  workflow,
+  version,
+  disabled
+}: {
+  workflow: 'plan' | 'acceptance'
+  version: string
+  disabled?: boolean
+}) {
+  const project = useManagedProject()
+  const confirm = useConfirmationDialog()
+  const [busy, setBusy] = useState(false)
+  if (!project?.owner || !project.current) {
+    return null
+  }
+  const { owner, current, data } = project
+  const path = `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
+  if (!data.files[path]) {
+    return null
+  }
+  const label = workflow === 'plan' ? '共享计划' : '共享验收'
+  async function share() {
+    setBusy(true)
+    try {
+      await shareManagedMaterial(owner.id, current, data.revision, path, confirm)
+    } catch (error) {
+      notifyWorkbenchError(`${label}未完成`, error, '本机归档已保留。')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={busy || disabled}
+      title={shareTip(workflow)}
+      onClick={() => void share()}
+    >
+      {label}
+    </Button>
+  )
+}
+
 export function ManagedArchive({
   sectionRef,
   document,
@@ -30,7 +74,6 @@ export function ManagedArchive({
   disabled: boolean
   workflow: 'plan' | 'acceptance'
 }) {
-  const tree = useCycleWorkspace()?.context.worktreeId
   const project = useManagedProject()
   const [preview, setPreview] = useState<{ edit: Editing; raw: string; revision: string }>()
   const [busy, setBusy] = useState(false)
@@ -38,7 +81,6 @@ export function ManagedArchive({
     return null
   }
   const { id, owner, data, current } = project
-  const local = id.startsWith('local:')
   const label = workflow === 'plan' ? '计划' : '验收'
   async function archive() {
     if (!owner || !current || !document || busy) {
@@ -48,16 +90,7 @@ export function ManagedArchive({
     setBusy(true)
     try {
       if (!preview) {
-        const base = tree ? readManagedEditBase(tree) : undefined
-        if (
-          !local &&
-          (!base ||
-            base.associationKey !== data.project.associationKey ||
-            base.revision !== data.revision)
-        ) {
-          throw new Error('请从项目版本总览重新进入，核对当前团队归档后继续。')
-        }
-        const edit = await prepareEdit(owner.id, target, document.version, 'draft')
+        const edit = await prepareEdit(owner.id, target, document.version)
         if (
           !edit.snapshot.draft ||
           JSON.stringify(
@@ -95,7 +128,7 @@ export function ManagedArchive({
       ) {
         localStorage.removeItem(`bw.project.draft.${data.project.associationKey}`)
       }
-      toast.success(local ? '已在本机归档' : '已归档，团队可以查看')
+      toast.success('已在本机归档')
       setPreview(undefined)
       openManagedProject(id, workflow, document.version)
     } catch (error) {
@@ -107,7 +140,10 @@ export function ManagedArchive({
   return (
     <section id="archive" ref={sectionRef} className="g3-archive" aria-label="归档">
       <div className="flex items-center justify-between gap-3">
-        <h2>归档</h2>
+        <h2 className="mr-auto">归档</h2>
+        {document && (
+          <ShareVersionMaterial workflow={workflow} version={document.version} disabled={busy} />
+        )}
         <Button
           size="sm"
           disabled={disabled || busy || !owner || !document}
@@ -130,7 +166,7 @@ export function ManagedArchive({
               {document?.version} · 归档{label}
             </DialogTitle>
             <DialogDescription>
-              {local ? '确认后写入本机归档。' : '归档后，拿到项目地址的 W3 用户均可查看。'}
+              确认后写入本机归档，不会自动共享。
               {workflow === 'acceptance' ? '包含各仓的任务快照和人工结论。' : ''}
             </DialogDescription>
             <div className="max-h-[55vh] overflow-y-auto scrollbar-sleek space-y-2 text-sm">
@@ -156,7 +192,7 @@ export function ManagedArchive({
                 继续编辑
               </Button>
               <Button disabled={busy || disabled} onClick={() => void archive()}>
-                {local ? '确认归档' : '确认归档并共享'}
+                确认归档
               </Button>
             </div>
           </DialogContent>

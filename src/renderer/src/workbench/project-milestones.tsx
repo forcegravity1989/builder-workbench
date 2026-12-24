@@ -52,7 +52,7 @@ export function ProjectMilestones({
   const context = useManagedProject()
   const source = useManagedMilestones()
   const native = useMilestonePlanning(scope, refreshToken, source)
-  const actions = source && context && managedMilestoneActions(source, context.refresh)
+  const actions = source && context && managedMilestoneActions(source)
   const model = { ...native, ...actions }
   const catalog = useVersionCatalogForRepo(
     scope?.repoId ?? null,
@@ -126,7 +126,6 @@ export function ProjectMilestones({
   const editing = state.editing
   const project = state.data.project
   const retry = Boolean(state.retry || project?.pendingReview)
-  const hasReviewAction = editing || dirty || retry || !!state.data.review.pr
   const visible = state.draft
   const enabled = editing && !busy && !!project?.working
   const status =
@@ -136,7 +135,7 @@ export function ProjectMilestones({
         : '未保存'
       : dirty
         ? source
-          ? '本机工作稿 · 未归档'
+          ? '已保存在本机'
           : '已保存 · 未提交'
         : retry
           ? '待提交评审'
@@ -156,6 +155,9 @@ export function ProjectMilestones({
     datedMilestoneVersions(visible).length > 0 ||
     formalDraft.material.features.length > 0 ||
     datedMilestoneVersions(formalDraft).length > 0
+  const hasReviewAction = source
+    ? source.writable && (editing || dirty || hasPlanning)
+    : editing || dirty || retry || !!state.data.review.pr
   const navigate = (date: string) => {
     setLocate((previous) => ({
       date,
@@ -408,7 +410,7 @@ export function ProjectMilestones({
           {hasReviewAction && (
             <MilestoneReviewButton
               scope={scope ?? undefined}
-              archive={source ? (source.local ? 'local' : 'team') : undefined}
+              share={!!source}
               writing={model.writing}
               busy={busy || state.saving || !!project?.workingError}
               conflict={!!state.fileChanged || !!state.data.review.queryFailed}
@@ -504,7 +506,7 @@ export function ProjectMilestones({
       )}
       {state.submitError && (
         <details className="wb-ml-alert" role="status">
-          <summary>里程碑提交失败 · 查看详情</summary>
+          <summary>{source ? '里程碑共享失败' : '里程碑提交失败'} · 查看详情</summary>
           <p>{state.submitError}</p>
           <Button
             size="xs"
@@ -512,9 +514,9 @@ export function ProjectMilestones({
             disabled={
               busy || !!state.fileChanged || !!state.data.review.queryFailed || problems.length > 0
             }
-            onClick={() => (actions ? void actions.reload() : void model.submit())}
+            onClick={() => void model.submit()}
           >
-            {actions ? '重读工作稿' : '重试提交'}
+            {actions ? '重试共享' : '重试提交'}
           </Button>
         </details>
       )}

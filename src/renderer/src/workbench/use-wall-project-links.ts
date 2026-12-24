@@ -2,7 +2,8 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
   projectExecutionRepos,
-  projectRegistrations,
+  useProjectAddresses,
+  useEmptyFolderSources,
   useSharedProjectVersions
 } from './shared-project-versions'
 
@@ -33,7 +34,8 @@ export function useWallNameFilter(query: string) {
 // Use authorized manifests and live Orca rows even when filtering hides a card.
 export function useWallProjectLinks(repos: readonly Repo[]) {
   const projects = useSharedProjectVersions()
-  const { anchors, byId } = projectRegistrations()
+  const byId = useProjectAddresses()
+  const folderSources = useEmptyFolderSources()
   const anchorFor = (id: string) =>
     repos.find(
       (repo) =>
@@ -45,10 +47,10 @@ export function useWallProjectLinks(repos: readonly Repo[]) {
   const byProject = new Map<string, string[]>()
   for (const project of projects) {
     const ids = projectExecutionRepos(project, repos).map((repo) => repo.id)
-    if (!project.local && project.anchorId) {
-      ids.push(project.anchorId)
-    }
     byProject.set(project.id, ids)
   }
-  return { byProject, anchorFor, registeredAnchors: anchors }
+  for (const [anchor, id] of folderSources) {
+    byProject.get(id)?.push(anchor)
+  }
+  return { byProject, anchorFor, folderSources }
 }

@@ -7,6 +7,8 @@ import {
   compareMilestoneWindows,
   emptyMilestones,
   MilestoneMaterialSchema,
+  MilestoneWorkingMaterialSchema,
+  milestoneWorkingDraft,
   MILESTONES_PATH,
   type MilestoneRead,
   type MilestoneSnapshot,
@@ -15,6 +17,7 @@ import {
 import { useManagedProject, type ManagedProject } from './ManagedProjectContext'
 import type { Editing, EditTarget } from './project-material-edit'
 import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material'
+import { shareManagedMaterial } from './share-managed-material'
 import type { Loaded } from './shared-project-data'
 
 function formalSchedule(data: Loaded): MilestoneSnapshot {
@@ -61,12 +64,35 @@ function materialSource(
   const target: EditTarget = { data, workflow: 'milestones', title: '项目里程碑' }
   const formal = formalSchedule(data)
   const read: MilestoneRead = { formal, project: null, review: { pr: null, remoteAvailable: null } }
-  const writable =
-    !!owner && !!manifest && manifest.repositories.length === data.manifest.repositories.length
+  const writable = !!owner && !!manifest
   let edit: Editing | undefined
+  // Reopening an owner's overview can show incomplete local edits. A team
+  // reader must only see the shared snapshot. Don't create a worktree to read.
+  async function preview() {
+    if (!owner || !manifest) {
+      return
+    }
+    const api = window.api.teamCollaboration
+    if (
+      data.revision === 'empty' &&
+      !(await api.projectMaterial({ action: 'peek', anchorId: owner.id }))
+    ) {
+      return
+    }
+    const snapshot = await api.projectMaterial({
+      anchorId: owner.id,
+      action: 'read',
+      workflow: 'milestones'
+    })
+    if (!snapshot?.draft || (data.revision !== 'empty' && snapshot.head !== data.revision)) {
+      return
+    }
+    const material = MilestoneWorkingMaterialSchema.parse(JSON.parse(snapshot.draft.raw))
+    return milestoneWorkingDraft({ material, revision: snapshot.draft.revision }, formal)
+  }
   async function prepare(): Promise<MilestoneRead | null> {
     if (!owner || !manifest || !writable) {
-      throw new Error('请由项目创建人核对仓库清单后编辑。')
+      throw new Error('请由项目创建人在本机编辑。')
     }
     const prepared = await prepareManagedEdit(owner.id, manifest, target, confirm)
     if (!prepared) {
@@ -110,7 +136,18 @@ function materialSource(
     edit = saved
     return { revision: edit.snapshot.draft?.revision ?? null }
   }
-  return { key, read, prepare, write, writable, local: project.id.startsWith('local:') }
+  async function share(material: MilestoneMaterial, revision: string | null) {
+    if (!owner || !manifest || !edit) {
+      throw new Error('请先打开里程碑规划。')
+    }
+    await write('archive', material, revision)
+    try {
+      await shareManagedMaterial(owner.id, manifest, edit.snapshot.head, edit.path, confirm)
+    } finally {
+      project.refresh()
+    }
+  }
+  return { key, read, prepare, write, writable, preview, share }
 }
 
 export type ManagedMilestones = ReturnType<typeof materialSource>

@@ -210,7 +210,7 @@ const acceptance = fields({
   planRef: fields({ ...reference, kind: oneOf('committed') }),
   preparedArtifacts: (v) => Array.isArray(v) && !v.length,
   preparationReview: optional(fields(review)),
-  taskSnapshot: optional(list(isSnapshot)),
+  taskSnapshot: list(isSnapshot),
   workflow: workflow('preparation', 'showcase', 'archive'),
   minutes: minutes(false),
   results: list(
@@ -313,7 +313,7 @@ export function validateDocument(path, raw, repositories) {
       acceptance(data) &&
         data.planRef.version === data.version &&
         unique(data.results, 'goalId') &&
-        (data.taskSnapshot ?? []).every((row) => belongs(row.reference))
+        data.taskSnapshot.every((row) => belongs(row.reference))
     )
     return { ref: data.planRef, type: 'data', results: data.results }
   }

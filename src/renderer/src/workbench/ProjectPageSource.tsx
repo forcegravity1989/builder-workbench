@@ -2,7 +2,7 @@ import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirm
 import { Button } from '@/components/ui/button'
 import { notifyWorkbenchError } from './error-feedback'
 import { openManagedProject, useManagedDestination } from './project-destination'
-import { useManagedProject } from './use-managed-project'
+import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
 import { ManagedProvider, type ManagedProject } from './ManagedProjectContext'
 import { OverviewPage } from './OverviewPage'
 import { ManagedVersionPage } from './ManagedVersionPage'
@@ -22,7 +22,13 @@ export function ProjectPageSource() {
 function ProjectSource({ destination }: { destination: ManagedDestination }) {
   const confirm = useConfirmationDialog()
   const { id, view } = destination
-  const { data, anchor, current, owner, reload, failed } = useManagedProject(id)
+  const { data, anchor, current, owner, reload, failed, retry } = useManagedProject(id)
+  const versionPage = ['version', 'plan', 'acceptance', 'tasks'].includes(view)
+  const { update, unavailable } = useRepositoryUpdate(
+    versionPage ? undefined : owner,
+    current,
+    retry
+  )
   if (!data) {
     return (
       <div role="status" className="p-6 text-sm">
@@ -36,12 +42,7 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
       </div>
     )
   }
-  const additions = !!current && current.repositories.length > data.manifest.repositories.length
   const edit: ManagedProject['edit'] = (workflow, version) => {
-    if (additions) {
-      openManagedProject(id, 'update')
-      return
-    }
     if (workflow === 'charter' || workflow === 'milestones') {
       openManagedProject(id, workflow === 'charter' ? 'settings' : 'overview')
       return
@@ -52,21 +53,22 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
       )
     }
   }
-  const versionPage = ['version', 'plan', 'acceptance', 'tasks'].includes(view)
   return (
     <ManagedProvider
       id={id}
       data={data}
       owner={owner ? anchor : undefined}
       current={current}
+      hasRepositoryUpdate={!!update?.additions.length}
       edit={edit}
       refresh={reload}
     >
       {versionPage ? <ManagedVersionPage /> : <OverviewPage />}
-      {(view === 'update' || (view === 'settings' && additions)) && (
+      {view === 'update' && (
         <ProjectRepositoriesDialog
           key={data.project.associationKey + view}
-          data={data}
+          update={update}
+          unavailable={unavailable}
           owner={owner}
           current={current}
           reload={reload}

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { createHash } from 'node:crypto'
 import {
   PlanningMaterialSchema,
@@ -16,80 +17,71 @@ const fingerprint = (raw: string) => `sha256:${createHash('sha256').update(raw).
 const mismatch = () => new Error('资料与引用的归档不一致，请核对原计划和验收记录。')
 const jsonPath = /^\.bw\/planning\/([^/]+)\/(data|acceptance)\.json$/
 
-// A user's private commit IDs are meaningless on the service. Traverse only explicit
-// archived dependencies, publish them before their consumers, and preserve the original bytes.
-export async function publishProjectDocuments(
+// Only the selected file can be written. Its archived references must already
+// exist on the service, where Git commit IDs differ from the local repository.
+export async function publishProjectDocument(
   snapshot: ProjectMaterialSnapshot,
   project: PublishedProject,
-  path: string | undefined,
+  path: string,
   readLocal: (commit: string) => Promise<Source>,
   readRemote: (commit: string) => Promise<PublishedProject>,
   commit: (base: PublishedProject, files: Record<string, string>) => Promise<PublishedProject>
 ) {
-  const pending = new Set<string>()
-  const published = new Map<string, Ref>()
-  const written = new Map<string, string>()
-  let current = project
-  async function push(file: string, raw: string) {
-    if (current.files?.[file] !== raw) {
-      current = await commit(current, { [file]: raw })
-      if (current.revision) {
-        written.set(file, current.revision)
-      }
-    }
-    const revision =
-      current.fileRevisions?.[file]?.revision ?? written.get(file) ?? current.revision
-    if (!revision || current.files?.[file] !== raw) {
-      throw mismatch()
-    }
-    return revision
-  }
   async function pin(ref: Ref, kind: 'data' | 'acceptance'): Promise<Ref> {
     const file = `.bw/planning/${ref.version}/${kind}.json`
-    const key = JSON.stringify([file, ref.sourceCommit, ref.revision, ref.cycleId])
-    const previous = published.get(key)
-    if (previous) {
-      return previous
+    const raw = project.files?.[file]
+    const sourceCommit = project.fileRevisions?.[file]?.revision ?? project.revision
+    const missing = () =>
+      new Error(
+        kind === 'data'
+          ? '请先共享与此次验收对应的版本计划，再共享验收。'
+          : '请先共享计划引用的验收记录，再共享计划。'
+      )
+    if (!raw || !sourceCommit) {
+      throw missing()
     }
-    if (pending.has(key) || pending.size >= 100) {
-      throw mismatch()
-    }
-    pending.add(key)
-    try {
-      // Imported plans may already reference a service revision. Do not replace a
-      // newer plan with its predecessor when publishing an individual document.
-      const local = await readLocal(ref.sourceCommit).catch(() => null)
-      if (!local) {
-        const pinned = await readRemote(ref.sourceCommit)
-        const data = pinned.files?.[file]
-        if (
-          pinned.revision !== ref.sourceCommit ||
-          !data ||
-          fingerprint(data) !== ref.revision ||
-          JSON.parse(data).cycleId !== ref.cycleId
-        ) {
-          throw mismatch()
-        }
-        return ref
-      }
-      const data = local.files[file]
+    // A plan can itself cite a preceding acceptance. Compare the pinned chain,
+    // not the latest copies of those earlier files, which may have changed.
+    let local = ref
+    let remote = raw
+    let type = kind
+    for (let depth = 0; depth < 100; depth++) {
+      const key = `.bw/planning/${local.version}/${type}.json`
+      const archive = await readLocal(local.sourceCommit)
+      const data = archive.files[key]
       if (
-        local.head !== ref.sourceCommit ||
+        archive.head !== local.sourceCommit ||
         !data ||
-        fingerprint(data) !== ref.revision ||
-        JSON.parse(data).cycleId !== ref.cycleId ||
-        (path && current.files?.[file] !== data)
+        fingerprint(data) !== local.revision ||
+        JSON.parse(data).cycleId !== local.cycleId
       ) {
         throw mismatch()
       }
-      const canonical = path ? data : await rewriteReferences(file, data)
-      const sourceCommit = await push(file, canonical)
-      const result = { ...ref, sourceCommit, revision: fingerprint(canonical) }
-      published.set(key, result)
-      return result
-    } finally {
-      pending.delete(key)
+      if (data === remote) {
+        return { ...ref, sourceCommit, revision: fingerprint(raw) }
+      }
+      const before = JSON.parse(data)
+      const after = JSON.parse(remote)
+      const from = type === 'data' ? before.summary.progressSource : before.planRef
+      const to = type === 'data' ? after.summary.progressSource : after.planRef
+      if (!from || !to) {
+        throw missing()
+      }
+      local = { ...from }
+      from.sourceCommit = to.sourceCommit
+      from.revision = to.revision
+      if (!isDeepStrictEqual(before, after)) {
+        throw missing()
+      }
+      type = type === 'data' ? 'acceptance' : 'data'
+      const pinned = await readRemote(to.sourceCommit)
+      const prior = pinned.files?.[`.bw/planning/${to.version}/${type}.json`]
+      if (!prior || pinned.revision !== to.sourceCommit || fingerprint(prior) !== to.revision) {
+        throw mismatch()
+      }
+      remote = prior
     }
+    throw mismatch()
   }
   async function rewriteReferences(file: string, raw: string): Promise<string> {
     if (file === '.bw/project.toml') {
@@ -119,6 +111,12 @@ export async function publishProjectDocuments(
       }
       parsed.summary.progressSource = next
     } else {
+      if (
+        !Array.isArray(parsed.taskSnapshot) ||
+        parsed.taskSnapshot.some((row: { kind: string }) => row.kind !== 'ready')
+      ) {
+        throw new Error('任务读数不完整，请核对所有业务仓后重新归档验收。')
+      }
       const { planRef } = AcceptanceMaterialSchema.parse(parsed)
       if (planRef.kind !== 'committed') {
         throw mismatch()
@@ -131,37 +129,10 @@ export async function publishProjectDocuments(
     }
     return `${JSON.stringify(parsed, null, 2)}\n`
   }
-  const files = path
-    ? [path]
-    : Object.keys(snapshot.files).filter(
-        (file) => file === '.bw/project.toml' || file === MILESTONES_PATH || jsonPath.test(file)
-      )
-  // During activation only the private chain may contain intermediate snapshots.
-  // Restore every current document before promoting the chain.
-  const latest: Record<string, string> = {}
-  for (const file of files) {
-    const raw = snapshot.files[file]
-    if (!raw) {
-      throw mismatch()
-    }
-    latest[file] = await rewriteReferences(file, raw)
+  const data = snapshot.files[path]
+  if (!data) {
+    throw mismatch()
   }
-  // Dependencies above need individual commit IDs. Batch the remaining documents
-  // within the service's 32-file / 2 MiB JSON limits, including envelope overhead.
-  let batch: Record<string, string> = {}
-  let bytes = 0
-  for (const [file, raw] of Object.entries(latest)) {
-    if (current.files?.[file] === raw) {
-      continue
-    }
-    const size = Buffer.byteLength(JSON.stringify({ [file]: raw }))
-    if (bytes && (Object.keys(batch).length === 32 || bytes + size > 2 * 1024 * 1024 - 512)) {
-      current = await commit(current, batch)
-      batch = {}
-      bytes = 0
-    }
-    batch[file] = raw
-    bytes += size
-  }
-  return bytes ? commit(current, batch) : current
+  const raw = await rewriteReferences(path, data)
+  return project.files?.[path] === raw ? project : commit(project, { [path]: raw })
 }

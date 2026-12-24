@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { forgetSharedProjectVersions } from './shared-project-versions'
+import { rememberProjectAddress } from './shared-project-versions'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { TeamDirectory, TeamDirectoryProject } from '../../../shared/team-directory'
 import {
@@ -75,7 +75,7 @@ export async function changeProjectRegistration(
 
 // Keep the address when the team pointer was removed and the local project has since gained a repo.
 // Only the service can confirm the current W3 account owns the remembered project.
-function localRegistration(anchorId: string) {
+export function localRegistration(anchorId: string) {
   const prefix = 'bw.project.local.'
   const keys = Object.keys(localStorage).filter(
     (key) => key.startsWith(prefix) && localStorage.getItem(key) === anchorId
@@ -93,8 +93,7 @@ export async function shareNativeProject(
   directory: TeamDirectory,
   memberId: string,
   repo: Repo,
-  manifest: ProjectManifest,
-  confirmedHead: string | null
+  manifest: ProjectManifest
 ) {
   const existing = directory.projects.find(
     (item) =>
@@ -120,38 +119,17 @@ export async function shareNativeProject(
     }
     additions = manifest.repositories.length - formal.repositories.length
   }
-  const pendingKey = `bw.project.activating.${id}`
-  const pendingHead = localStorage.getItem(pendingKey)
-  // Never push a fresh local history over an already shared project on re-registration.
-  if (!revision && pendingHead && pendingHead !== 'manifest' && !confirmedHead) {
-    throw new Error('之前的归档尚未共享完成，请在原项目中重试。')
-  }
-  const head = revision ? null : confirmedHead
-  if (head) {
-    const current = await window.api.teamCollaboration.projectMaterial({
-      action: 'peek',
-      anchorId: repo.id
-    })
-    if (current?.head !== head) {
-      throw new Error('本机归档已变化，请重新勾选项目后再共享。')
-    }
-  }
   const entry = {
     repo_id: projectPrefix + id,
     name,
     source: { member_id: memberId, local_repo_id: repo.id }
   }
   await changeProjectRegistration(directory, memberId, entry, false)
-  // Once registered, a lost activation response must not expose a second local plan.
-  localStorage.setItem(pendingKey, head ?? 'manifest')
-  localStorage.setItem(`bw.project.local.${id}`, repo.id)
-  forgetSharedProjectVersions(`local:${repo.id}`)
   const result = await window.api.teamCollaboration.project({
     ...input,
     id,
     action: 'activate',
-    base: revision,
-    ...(head ? { head } : {})
+    base: revision
   })
   if (!result.revision) {
     throw new Error('项目还未共享，请重试。')
@@ -168,7 +146,7 @@ export async function shareNativeProject(
   ) {
     throw new Error('请刷新后核对团队登记。')
   }
-  localStorage.removeItem(pendingKey)
+  rememberProjectAddress(id, repo.id)
   if (additions > 0) {
     toast.info(`已恢复「${name}」的原地址。请在项目墙确认新增的 ${additions} 个仓库。`)
   }

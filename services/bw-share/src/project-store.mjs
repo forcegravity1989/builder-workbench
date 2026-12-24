@@ -15,7 +15,6 @@ import {
 } from './project-materials.mjs'
 
 const main = 'refs/heads/main'
-const staging = 'refs/monica/activation'
 const empty = '0'.repeat(40)
 const digest = (text) => createHash('sha256').update(text).digest('hex')
 const missing = () => new ShareError(404, 'project_not_found', 'Project or revision not found.')
@@ -80,8 +79,8 @@ async function metadata(dir) {
   }
 }
 
-async function head(dir, ref = main) {
-  const result = (await git(dir, ['for-each-ref', '--format=%(objectname)', ref])).trim()
+async function head(dir) {
+  const result = (await git(dir, ['for-each-ref', '--format=%(objectname)', main])).trim()
   return result || null
 }
 
@@ -171,15 +170,14 @@ async function checkDocument(dir, records, path, raw, repositories) {
   const pinned = JSON.parse(file)
   requireInput(pinned.version === ref.version && pinned.cycleId === ref.cycleId)
   if (results) {
+    requireInput(fileRevisions(records, 0)[requested]?.revision === ref.sourceCommit)
     const goals = new Set(pinned.goals.map((goal) => goal.goalId))
     requireInput(results.every((row) => goals.has(row.goalId)))
   }
 }
 
-async function publish(dir, body, previousTip, initialInventory, checkInventory, ref) {
+async function publish(dir, body, tip, initialInventory, checkInventory) {
   const { files } = validatePublication(body)
-  // A retry starts a fresh private chain. It must not inherit any file from the failed attempt.
-  const tip = ref === staging && body.base === null ? null : previousTip
   const records = await history(dir, tip)
   const hash = digest(JSON.stringify([body.base, files]))
   const prior = records.find((item) => item.operation === body.operationId)
@@ -200,7 +198,6 @@ async function publish(dir, body, previousTip, initialInventory, checkInventory,
     requireInput(inventoryOf(next) === initialInventory)
   }
   if (previous && previous !== next) {
-    requireInput(ref === main)
     requireInput(previous.repositories.every((repo) => next.repositories.includes(repo)))
     await checkInventory(inventoryOf(next))
   }
@@ -233,7 +230,7 @@ async function publish(dir, body, previousTip, initialInventory, checkInventory,
     const checked = await snapshot(dir, revision)
     requireInput(files.every(([path, raw]) => checked[path] === raw))
     // One atomic compare-and-swap publishes the complete tree. Unreachable objects cannot be read.
-    await git(dir, ['update-ref', ref, revision, previousTip ?? empty])
+    await git(dir, ['update-ref', main, revision, tip ?? empty])
     return revision
   } finally {
     await rm(index, { force: true })
@@ -353,40 +350,11 @@ export function createProjectStore(root) {
           throw denied()
         }
         const tip = await head(dir)
-        // Never serve private history, even by SHA. Promotion makes the complete
-        // chain reachable from main in one transaction and consumes this exact stage.
-        if (body?.activate !== undefined) {
-          const revision = body.activate
-          requireInput(typeof revision === 'string' && commitPattern.test(revision))
-          if (tip === revision) {
-            return { id, revision, current: tip }
-          }
-          if (tip || (await head(dir, staging)) !== revision) {
+        const revision = await publish(dir, body, tip, info.inventory, async (inventory) => {
+          if (await lookup(subject, inventory, id)) {
             throw conflict()
           }
-          await git(
-            dir,
-            ['update-ref', '--stdin'],
-            `create ${main} ${revision}\ndelete ${staging} ${revision}\n`
-          )
-          return { id, revision, current: revision }
-        }
-        const stage = body?.stage !== undefined
-        if (stage && tip) {
-          throw conflict()
-        }
-        const revision = await publish(
-          dir,
-          stage ? body.stage : body,
-          stage ? await head(dir, staging) : tip,
-          info.inventory,
-          async (inventory) => {
-            if (await lookup(subject, inventory, id)) {
-              throw conflict()
-            }
-          },
-          stage ? staging : main
-        )
+        })
         return { id, revision, current: await head(dir) }
       })
     },

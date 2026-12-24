@@ -12,8 +12,8 @@ import { closeProjectPage, getProjectPage, openWorkbenchGlobalPage } from './pro
 import { useProjectPage, type ManagedDestination } from './project-page-location'
 import { currentProjectRepo, resolveProjectSource } from './project-source-resolution'
 import {
-  useSharedProjectVersions,
-  projectRegistrations,
+  useNavigableProjectVersions,
+  useEmptyFolderSources,
   projectExecutionRepos,
   sharedProjectVersions
 } from './shared-project-versions'
@@ -24,9 +24,7 @@ export function openManagedProject(
   version?: string,
   goalId?: string
 ) {
-  const anchorId = id.startsWith('local:')
-    ? id.slice(6)
-    : (sharedProjectVersions(id)?.anchorId ?? projectRegistrations().byId.get(id))
+  const anchorId = id.startsWith('local:') ? id.slice(6) : undefined
   const open = () =>
     openWorkbenchGlobalPage({
       kind: 'project-overview',
@@ -111,7 +109,8 @@ export function useManagedDestination(): ManagedDestination | null {
   const page = useProjectPage()
   const repos = useAppStore((s) => s.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
-  const versions = useSharedProjectVersions()
+  const versions = useNavigableProjectVersions()
+  const folderSources = useEmptyFolderSources()
   const selected = useAppStore((s) => {
     if (page?.kind === 'project-overview') {
       return page.options?.hostId === 'local'
@@ -146,7 +145,7 @@ export function useManagedDestination(): ManagedDestination | null {
       projectExecutionRepos(row, repos).some((item) => item.id === repo.id)
   )
   const id =
-    Array.from(projectRegistrations().byId).find(([, anchor]) => anchor === repo.id)?.[0] ??
+    folderSources.get(repo.id) ??
     known?.id ??
     (!repo.projectGroupId && nativeProjectManifest(repo, repos, projects, setups)
       ? `local:${repo.id}`

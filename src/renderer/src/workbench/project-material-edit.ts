@@ -1,5 +1,4 @@
 import { useAppStore } from '@/store'
-import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type {
   ProjectMaterialWorkflow,
   ProjectMaterialSnapshot
@@ -43,33 +42,21 @@ type Content =
 
 export type Editing = {
   selectedRaw?: string
-  replaceDraft?: boolean
   snapshot: ProjectMaterialSnapshot
   path: string
   content: Content
   version?: string
 }
 
-export function prepareEdit(
-  anchorId: string,
-  target: EditTarget,
-  version: string | undefined,
-  source: 'draft'
-): Promise<Editing>
-export function prepareEdit(
-  anchorId: string,
-  target: EditTarget,
-  version: string | undefined,
-  source: ConfirmationDialogContextValue
-): Promise<Editing | null>
 export async function prepareEdit(
   anchorId: string,
   target: EditTarget,
-  version: string | undefined,
-  source: 'draft' | ConfirmationDialogContextValue
-): Promise<Editing | null> {
+  version?: string
+): Promise<Editing> {
   const { workflow, data } = target
-  const local = data.project.id.startsWith('local:')
+  if (data.project.id !== `local:${anchorId}`) {
+    throw new Error('请从本机项目编辑。')
+  }
   if (workflow === 'plan' || workflow === 'acceptance') {
     if (!MaterialVersion.safeParse(version).success) {
       throw new Error('请填写有效的版本号，例如 V1.0.0。')
@@ -82,20 +69,14 @@ export async function prepareEdit(
     }
   }
   const api = window.api.teamCollaboration
-  let base = await api.projectMaterial({ action: 'ensure', anchorId })
+  const base = await api.projectMaterial({ action: 'ensure', anchorId })
   if (!base) {
     throw new Error('无法准备本机项目资料。')
   }
   if (!useAppStore.getState().repos.some((repo) => repo.id === base?.repo.id)) {
     await useAppStore.getState().fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
   }
-  if (!local) {
-    base = await api.projectMaterial(
-      { action: 'import', anchorId, expectedHead: base.head },
-      data.project.id,
-      data.revision
-    )
-  } else if (data.revision !== 'empty' && data.revision !== base.head) {
+  if (data.revision !== 'empty' && data.revision !== base.head) {
     throw new Error('本机归档已更新，请刷新后重试。')
   }
   const snapshot = await api.projectMaterial({ action: 'prepare', anchorId, workflow, version })
@@ -117,38 +98,8 @@ export async function prepareEdit(
       : workflow === 'milestones'
         ? MILESTONES_PATH
         : `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
-  const official = local ? snapshot.files[file] : data.files[file]
-  let replaceDraft = false
-  if (
-    !local &&
-    source !== 'draft' &&
-    official &&
-    snapshot.draft &&
-    snapshot.draft.raw !== official
-  ) {
-    const label = { plan: '计划', acceptance: '验收', charter: '项目名片', milestones: '里程碑' }[
-      workflow
-    ]
-    let keepDraft = false
-    replaceDraft = await source({
-      title: `${version ? `${version} ` : ''}${label}有两份不同的内容`,
-      subtitle: data.project.name,
-      description: '使用团队归档会替换本机工作稿。继续本机工作稿时，请在归档前核对团队的改动。',
-      confirmLabel: '使用团队归档',
-      confirmVariant: 'destructive',
-      cancelLabel: '继续本机工作稿',
-      onCancelClicked: () => {
-        keepDraft = true
-      },
-      ignoresOpeningGesture: 'buttons'
-    })
-    // Only an explicit choice authorizes opening or replacing the draft.
-    if (!replaceDraft && !keepDraft) {
-      return null
-    }
-  }
-  const raw = replaceDraft ? official : (snapshot.draft?.raw ?? official)
-  const state = { snapshot, path: file, version, replaceDraft, selectedRaw: raw }
+  const raw = snapshot.draft?.raw ?? snapshot.files[file]
+  const state = { snapshot, path: file, version, selectedRaw: raw }
   if (workflow === 'charter') {
     return {
       ...state,
@@ -169,24 +120,13 @@ export async function prepareEdit(
   }
   const plan = data.plans.find((row) => row.version === version)
   if (workflow === 'plan') {
-    const scheduled = data.files[MILESTONES_PATH]
-      ? MilestoneMaterialSchema.parse(JSON.parse(data.files[MILESTONES_PATH])).versionPlans?.find(
-          (row) => row.version === version
-        )
-      : undefined
-    const value = PlanningMaterialSchema.parse(
-      raw
-        ? JSON.parse(raw)
-        : {
-            schema_version: 3,
-            version,
-            cycleId: scheduled?.cycleId ?? crypto.randomUUID(),
-            timeWindow: scheduled?.timeWindow,
-            summary: { progress: '', risks: '' },
-            goals: [],
-            tasks: []
-          }
-    )
+    if (!raw) {
+      const failure = snapshot.prepared?.problems.find(
+        (problem) => problem.workflow === 'plan' && problem.code !== 'prior-source-unavailable'
+      )
+      throw new Error(failure?.message ?? '本机计划初始化未完成，请核对里程碑后重试。')
+    }
+    const value = PlanningMaterialSchema.parse(JSON.parse(raw))
     if (value.version !== version || (plan && plan.cycleId !== value.cycleId)) {
       throw new Error('工作稿对应其他版本，请在原工作区核对。')
     }
@@ -256,7 +196,7 @@ export async function serializeEdit(edit: Editing, id: string, archive: boolean)
     const latest = await loadSharedProjectIssues(id, document.version)
     const decided = new Set(document.results.filter((row) => row.decision).map((row) => row.goalId))
     const frozen = acceptedIssueEvidence(document)
-    if (!id.startsWith('local:') && frozen.some((item) => item.kind === 'unavailable')) {
+    if (frozen.some((item) => item.kind === 'unavailable')) {
       throw new Error('判断时部分任务未能读取，请刷新任务后重新核对受影响的目标。')
     }
     document.taskSnapshot = [

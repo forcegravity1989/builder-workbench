@@ -66,15 +66,16 @@ export function OverviewPage(): React.JSX.Element {
   // Managed projects can have no local checkout. Never use an unrelated active
   // repository as their source for metrics, charter, history or write actions.
   const activeRepo = managed ? null : selectedRepo
-  const editable =
-    managed?.owner &&
-    managed.current &&
-    managed.data.manifest.repositories.length === managed.current.repositories.length
+  const editable = managed?.owner && managed.current
   const settingsRepo = managed ? (editable ? managed.owner : undefined) : activeRepo
+  const [editCharter, setEditCharter] = useState(false)
   const [open, setOpen] = useState(false)
   const settingsOpen = managed ? Boolean(editable && destination?.view === 'settings') : open
   const setSettingsOpen = (next: boolean) => {
     if (managed) {
+      if (!next) {
+        setEditCharter(false)
+      }
       openManagedProject(managed.id, next ? 'settings' : 'overview')
     } else {
       setOpen(next)
@@ -356,7 +357,10 @@ export function OverviewPage(): React.JSX.Element {
               onEdit={
                 managed
                   ? managed.owner
-                    ? () => managed.edit('charter')
+                    ? () => {
+                        setEditCharter(true)
+                        managed.edit('charter')
+                      }
                     : undefined
                   : settingsRepo && settingsRepo.kind !== 'folder'
                     ? () => setSettingsOpen(true)
@@ -423,7 +427,7 @@ export function OverviewPage(): React.JSX.Element {
             key={charterKey}
             repo={settingsRepo}
             displayName={projectName}
-            startEditing
+            startEditing={!managed || editCharter}
             onClose={() => {
               if (!settingsBusy) {
                 if (settingsDirty) {

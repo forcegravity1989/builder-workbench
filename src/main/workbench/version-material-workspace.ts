@@ -55,7 +55,8 @@ export type VersionMaterialWorkspace = { repoPath: string; worktreePath: string 
 export function createVersionMaterialWorkspace(
   target: VersionMaterialWorkspace,
   reauthorize?: () => Promise<void>,
-  binding?: WorkbenchVersionBinding | null
+  binding?: WorkbenchVersionBinding | null,
+  readSchedule = readWorkspaceScheduledVersion
 ) {
   const flowBinding = binding && isVersionFlowWorkflow(binding.workflow) ? binding : null
   function expectedBranchFor(scope: Pick<VersionMaterialScope, 'workflow'>): string {
@@ -160,7 +161,7 @@ export function createVersionMaterialWorkspace(
       if (existing) {
         return { created: false, revision: existing.revision }
       }
-      const scheduled = await readWorkspaceScheduledVersion(root, request.version)
+      const scheduled = await readSchedule(root, request.version)
       const document: PlanningMaterial = {
         schema_version: 3,
         version: request.version,

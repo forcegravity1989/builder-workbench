@@ -2,8 +2,8 @@ import { ManagedNewVersionDialog } from './NewVersionDialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import {
-  projectRegistrations,
-  useSharedProjectVersions,
+  useEmptyFolderSources,
+  useNavigableProjectVersions,
   projectExecutionRepos
 } from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
@@ -48,7 +48,8 @@ export function WorkbenchSidebarVersions({
   visibleWorktrees,
   visibleRepos
 }: VersionTreeDisplayInput & { visibleRepos: readonly Repo[] }): React.JSX.Element | null {
-  const shared = useSharedProjectVersions()
+  const shared = useNavigableProjectVersions()
+  const folderSources = useEmptyFolderSources()
   const page = useProjectPage()
   const cycleView = useCycleView()
   const fixedAcceptance = useFixedAcceptanceBrowseTarget(cycleView)
@@ -129,20 +130,20 @@ export function WorkbenchSidebarVersions({
   }, [visibleRepos, filterIds, versionRepo])
   const options = useMemo(() => [...projects.values()], [projects])
   const { projects: nativeProjects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
-  const registrations = projectRegistrations()
   // A linked repository may have other copies or be hidden by the current filter.
   // Keep its existing catalog, but create new versions only on the owning project.
   const managedKeys = new Set<string>()
   const filteredProjects = new Set<string>()
-  const sharedOwners = new Map<string, string>()
+  for (const [anchorId, id] of folderSources) {
+    if (filterIds.includes(anchorId)) {
+      filteredProjects.add(id)
+    }
+  }
   for (const project of shared) {
     for (const member of projectExecutionRepos(project, repos)) {
       const key = projectRepositoryKey(member)
       if (key) {
         managedKeys.add(key)
-        if (!project.local) {
-          sharedOwners.set(key, project.id)
-        }
       }
       if (filterIds.includes(member.id)) {
         filteredProjects.add(project.id)
@@ -165,14 +166,8 @@ export function WorkbenchSidebarVersions({
     for (const key of manifest.repositories) {
       managedKeys.add(key)
     }
-    const owner = shared.find((row) => row.anchorId === repo.id && !row.local)
-    if (registrations.anchors.has(repo.id) && !owner) {
-      return []
-    }
-    const id = owner?.id ?? `local:${repo.id}`
-    if (
-      manifest.repositories.some((key) => sharedOwners.has(key) && sharedOwners.get(key) !== id)
-    ) {
+    const id = `local:${repo.id}`
+    if (folderSources.has(repo.id)) {
       return []
     }
     if (filterIds.length && !filterIds.includes(repo.id) && !filteredProjects.has(id)) {

@@ -4,18 +4,19 @@ import { getProjectHostSetupProjectionFromState } from '@/store/projects/project
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
   nativeProjectManifest,
+  type ProjectManifest,
   projectExecutionRepos
 } from '../../../shared/workbench/team-project'
 import { decode, localRecord, type Loaded } from './shared-project-data'
 import {
   managedDisplayName,
-  projectRegistrations,
+  useProjectAddresses,
   forgetSharedProjectVersions,
   publishSharedProjectVersions
 } from './shared-project-versions'
 
-// The wall and full project pages publish the same verified snapshot. The local
-// folder is only an ownership candidate until its manifest and W3 grant match.
+// A local folder always opens its own materials. An explicit address is
+// read-only, including when opened on the machine that shared it.
 export function useManagedProject(id: string, refresh = 0) {
   const [record, setRecord] = useState<Loaded | null>(null)
   const [failedId, setFailed] = useState<string>()
@@ -23,7 +24,7 @@ export function useManagedProject(id: string, refresh = 0) {
   const repos = useAppStore((state) => state.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   const local = id.startsWith('local:')
-  const anchorId = local ? id.slice(6) : projectRegistrations().byId.get(id)
+  const anchorId = local ? id.slice(6) : undefined
   const anchor = repos.find(
     (row) => row.id === anchorId && row.kind === 'folder' && getRepoExecutionHostId(row) === 'local'
   )
@@ -35,12 +36,7 @@ export function useManagedProject(id: string, refresh = 0) {
     (!local || (localManifest && record.files['.bw/repositories.json'] === localManifest))
       ? record
       : null
-  const current =
-    data?.project.canWrite &&
-    manifest &&
-    data.manifest.repositories.every((key) => manifest.repositories.includes(key))
-      ? manifest
-      : undefined
+  const current = data && local ? data.manifest : undefined
   const owner = current ? anchorId : undefined
   const localRepos = data ? projectExecutionRepos(data.manifest, repos) : []
   useEffect(() => {
@@ -109,7 +105,7 @@ export function useManagedProject(id: string, refresh = 0) {
         if (!active || request !== generation) {
           return
         }
-        const loaded = decode(record)
+        const loaded = decode(local ? record : { ...record, canWrite: false })
         const ttl = record.validUntil - Date.now()
         if (ttl <= 0) {
           throw new Error('登录已过期')
@@ -155,10 +151,87 @@ export function useManagedProject(id: string, refresh = 0) {
     anchor,
     localRepos,
     failed: failedId === id,
+    retry,
     reload: () => setRetry((n) => n + 1)
   }
 }
 
 function isAuthorized(record: Loaded) {
   return record.project.validUntil > Date.now()
+}
+
+export type RepositoryUpdate = { id: string; revision: string; additions: string[] }
+
+// The shared manifest is used only to propose an explicit update. Never
+// replace local files or block local navigation on a network or W3 failure.
+export function useRepositoryUpdate(
+  owner: string | undefined,
+  current: ProjectManifest | undefined,
+  refresh = 0
+) {
+  const addresses = useProjectAddresses()
+  const ids = owner ? Array.from(addresses).filter(([, anchor]) => anchor === owner) : []
+  const id = ids.length === 1 ? ids[0][0] : undefined
+  const [published, setPublished] = useState<{
+    id: string
+    revision: string
+    repositories: string[]
+  } | null>()
+  useEffect(() => {
+    if (!id) {
+      return
+    }
+    let active = true
+    let generation = 0
+    const load = async () => {
+      const token = ++generation
+      try {
+        const record = await window.api.teamCollaboration.project({ action: 'read', id })
+        if (!active || token !== generation) {
+          return
+        }
+        if (
+          record.id !== id ||
+          !record.canWrite ||
+          !record.revision ||
+          record.validUntil <= Date.now()
+        ) {
+          setPublished(null)
+          return
+        }
+        const manifest: ProjectManifest = JSON.parse(
+          record.files?.['.bw/repositories.json'] ?? 'null'
+        )
+        if (!Array.isArray(manifest?.repositories)) {
+          throw new Error('无法读取共享仓库清单。')
+        }
+        setPublished({ id, revision: record.revision, repositories: manifest.repositories })
+      } catch {
+        if (active && token === generation) {
+          setPublished(null)
+        }
+      }
+    }
+    const unsubscribe = window.api.w3Account.onStatusChanged((status) => {
+      generation++
+      setPublished(null)
+      if (status.state === 'signed-in') {
+        void load()
+      }
+    })
+    void load()
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [id, refresh, addresses])
+  const update =
+    id && current && published?.id === id
+      ? {
+          id,
+          revision: published.revision,
+          additions: current.repositories.filter((key) => !published.repositories.includes(key))
+        }
+      : undefined
+  return { addressId: id, update, unavailable: !id || published === null }
 }

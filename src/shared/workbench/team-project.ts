@@ -25,16 +25,11 @@ export type PublishedProject = {
   name: string
   files?: Record<string, string>
 }
+type ProjectWriteTarget = { id: string; anchorId: string; manifest: ProjectManifest }
 export type ProjectServiceRequest =
-  | {
-      action: 'prepare' | 'activate' | 'update' | 'publish'
-      base?: string | null
-      head?: string
-      path?: string
-      id: string
-      anchorId: string
-      manifest: ProjectManifest
-    }
+  | (ProjectWriteTarget & { action: 'prepare' })
+  | (ProjectWriteTarget & { action: 'activate' | 'update'; base: string | null })
+  | (ProjectWriteTarget & { action: 'publish'; base: string; head: string; path: string })
   | { action: 'read'; id: string; revision?: string }
 
 // Orca's normalized key omits ports. Keep a non-default endpoint distinct when matching shared projects.

@@ -9,12 +9,12 @@ export type ProjectMaterialWorkflow = 'plan' | 'acceptance' | 'charter' | 'miles
 
 export type ProjectMaterialRequest = {
   anchorId: string
-  action: 'peek' | 'ensure' | 'read' | 'prepare' | 'save' | 'archive' | 'import'
+  action: 'peek' | 'ensure' | 'read' | 'prepare' | 'save' | 'archive'
   version?: string
   workflow?: ProjectMaterialWorkflow
   /** Only read a specific local main commit. */
   revision?: string
-  /** Current local main for save/archive/import. */
+  /** Current local main for save/archive. */
   expectedHead?: string
   /** Draft byte revision for save/archive. null means no working copy. */
   expectedRevision?: string | null

@@ -183,8 +183,9 @@ test('project publication binds the creator to SSO and only exposes committed re
   const rawAcceptance = JSON.stringify(acceptance)
   const accepted = await advance(publishedPlan, { [acceptancePath]: rawAcceptance })
   const amended = await advance(accepted, { [planPath]: raw.replace('共同目标', '新目标') })
-  const changed = await advance(amended, {
-    '.bw/project.toml': 'name = "项目"\n',
+  assert.equal((await send(amended, { [acceptancePath]: rawAcceptance })).status, 400)
+  const charter = await advance(amended, { '.bw/project.toml': 'name = "项目"\n' })
+  const changed = await advance(charter, {
     '.bw/milestones.json': JSON.stringify({ schema_version: 4, milestones: [], features: [] })
   })
   const later = await fetchRevision(changed)
@@ -211,45 +212,34 @@ test('project publication binds the creator to SSO and only exposes committed re
   }
   await advance(changed, { '.bw/planning/v2.0/data.json': JSON.stringify(nextPlan) })
 
-  // Initial sharing may need an old plan before its acceptance and the latest revision.
+  // Only the selected file becomes visible, even on first share.
   const otherUrl = base + other
-  const stage = async (base, files) => {
-    const response = await writeRequest(
-      otherUrl,
-      { stage: { base, files, operationId: randomUUID() } },
-      bob
-    )
-    assert.equal(response.status, 200)
-    const result = await response.json()
-    assert.equal(result.current, null)
-    return result.revision
-  }
-  const initial = { [manifestPath]: nextManifest, [planPath]: raw }
-  const abandoned = await stage(null, initial)
-  const historical = await stage(null, initial)
-  assert.equal((await writeRequest(otherUrl, { activate: abandoned }, bob)).status, 409)
-  assert.equal((await writeRequest(otherUrl, { activate: historical }, alice)).status, 403)
-  const pinned = JSON.stringify({
-    ...acceptance,
-    planRef: { ...planRef, sourceCommit: historical }
-  })
-  const evidence = await stage(historical, { [acceptancePath]: pinned })
+  const publish = (base, files) =>
+    writeRequest(otherUrl, { base, files, operationId: randomUUID() }, bob)
+  const initial = { [manifestPath]: nextManifest }
+  assert.equal((await publish(null, { ...initial, [planPath]: raw })).status, 400)
   assert.equal((await fetch(otherUrl, { headers: alice })).status, 404)
-  assert.equal((await fetch(`${otherUrl}?revision=${historical}`, { headers: alice })).status, 404)
-  assert.equal((await (await fetch(otherUrl, { headers: bob })).json()).revision, null)
-  const finalPlan = raw.replace('共同目标', '新目标')
-  const activate = await stage(evidence, { [planPath]: finalPlan })
-  assert.equal((await writeRequest(otherUrl, { activate: evidence }, bob)).status, 409)
-  assert.equal((await writeRequest(otherUrl, { activate }, bob)).status, 200)
-  assert.equal((await writeRequest(otherUrl, { activate }, bob)).status, 200)
-  assert.equal((await writeRequest(otherUrl, { stage: body }, bob)).status, 409)
+  const { revision: prepared } = await (await publish(null, initial)).json()
+  const shared = await (await fetch(otherUrl, { headers: alice })).json()
+  assert.deepEqual(shared.files, initial)
+  assert.equal((await publish(prepared, { [acceptancePath]: rawAcceptance })).status, 400)
+  const { revision: selected } = await (await publish(prepared, { [planPath]: raw })).json()
+  const pinned = { ...acceptance, planRef: { ...planRef, sourceCommit: selected } }
+  assert.equal(
+    (
+      await publish(selected, {
+        [acceptancePath]: JSON.stringify({ ...pinned, taskSnapshot: undefined })
+      })
+    ).status,
+    400
+  )
+  assert.equal((await publish(selected, { [acceptancePath]: JSON.stringify(pinned) })).status, 200)
   const formal = await (await fetch(otherUrl, { headers: alice })).json()
-  assert.equal(formal.revision, activate)
-  assert.equal(formal.files[planPath], finalPlan)
-  assert.equal(formal.files[acceptancePath], pinned)
-  assert.equal((await fetch(`${otherUrl}?revision=${abandoned}`, { headers: alice })).status, 404)
-  const prior = await (await fetch(`${otherUrl}?revision=${historical}`, { headers: alice })).json()
-  assert.equal(prior.files[planPath], raw)
+  assert.deepEqual(formal.files, {
+    ...initial,
+    [planPath]: raw,
+    [acceptancePath]: JSON.stringify(pinned)
+  })
 })
 
 const HTML = '<!doctype html><h1>Report</h1>'

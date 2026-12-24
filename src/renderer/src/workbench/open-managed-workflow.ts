@@ -11,13 +11,6 @@ import { decode, localRecord, type Loaded } from './shared-project-data'
 import { prepareManagedEdit } from './save-managed-material'
 import { closeProjectPage } from './project-page-state'
 
-// A later read of the team wall must never silently advance an open draft's base.
-const editBases = new Map<string, { associationKey: string; revision: string }>()
-
-export function readManagedEditBase(worktreeId: string) {
-  return editBases.get(worktreeId)
-}
-
 // Route from the wall, sidebar and overview through the same creator checks.
 export function openManagedStage(
   id: string,
@@ -59,16 +52,14 @@ export async function resumeManagedPlan(
   if (!current) {
     throw new Error('请核对项目仓库清单。')
   }
-  const record = project.local
-    ? localRecord(
-        latest.anchorId,
-        current,
-        await window.api.teamCollaboration.projectMaterial({
-          action: 'peek',
-          anchorId: latest.anchorId
-        })
-      )
-    : await window.api.teamCollaboration.project({ action: 'read', id: project.id })
+  const record = localRecord(
+    latest.anchorId,
+    current,
+    await window.api.teamCollaboration.projectMaterial({
+      action: 'peek',
+      anchorId: latest.anchorId
+    })
+  )
   if (
     !record.canWrite ||
     record.id !== project.id ||
@@ -78,12 +69,6 @@ export async function resumeManagedPlan(
     throw new Error('项目资料或登录状态已变化。')
   }
   const data = decode(record)
-  if (
-    !current ||
-    !data.manifest.repositories.every((repo) => current.repositories.includes(repo))
-  ) {
-    throw new Error('请核对项目仓库清单。')
-  }
   await openManagedWorkflow({
     owner: latest.anchorId,
     current,
@@ -112,9 +97,6 @@ export async function openManagedWorkflow({
   confirm: ConfirmationDialogContextValue
   creating?: boolean
 }) {
-  if (current.repositories.length !== data.manifest.repositories.length) {
-    throw new Error('请先在项目墙确认更新仓库清单。')
-  }
   const target = { workflow, data, title: version, version: creating ? undefined : version }
   const edit = await prepareManagedEdit(owner, current, target, confirm, version)
   if (!edit) {
@@ -137,8 +119,4 @@ export async function openManagedWorkflow({
   if (activateAndRevealWorktree(step.worktreeId, { executionHostId: 'local' }) === false) {
     throw new Error('工作区已就绪，请从版本侧栏打开。')
   }
-  editBases.set(step.worktreeId, {
-    associationKey: data.project.associationKey,
-    revision: data.revision === 'empty' ? snapshot.head : data.revision
-  })
 }

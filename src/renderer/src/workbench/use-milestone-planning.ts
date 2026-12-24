@@ -70,7 +70,21 @@ export function useMilestonePlanning(
     }
     mountedSource.current = managed
     if (!sessions.has(key)) {
-      put(key, fromMaterial(key, managed.read))
+      const initial = fromMaterial(key, managed.read)
+      put(key, initial)
+      void managed
+        .preview()
+        .then((draft) => {
+          const latest = sessions.get(key)
+          if (draft && latest?.data === initial.data && !operations.has(key)) {
+            put(key, { ...latest, draft, saved: draft })
+          }
+        })
+        .catch((reason) => {
+          if (sessions.get(key)?.data === initial.data) {
+            toast.error('本机里程碑读取失败，当前显示最近归档', { description: message(reason) })
+          }
+        })
     }
     return () => {
       mountedSource.current = null
