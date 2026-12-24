@@ -1,0 +1,28 @@
+import { defineConfig } from '@playwright/test'
+import path from 'node:path'
+// Playwright reloads this config in each worker. Keep attachments beside the runner's reports.
+if (!process.env.TEST_WORKER_INDEX) {
+  process.env.MONICA_W_RUN_ID = String(Date.now())
+}
+if (!process.env.MONICA_W_RUN_ID || !/^\d{13}$/.test(process.env.MONICA_W_RUN_ID)) {
+  throw new Error('运行编号无效')
+}
+const out = path.resolve('.bw/runtime/verification/w-evaluation', process.env.MONICA_W_RUN_ID)
+export default defineConfig({
+  testDir: './cases',
+  globalSetup: '../e2e/global-setup.ts',
+  globalTeardown: '../e2e/global-teardown.ts',
+  workers: 1,
+  retries: 0,
+  timeout: 90000,
+  expect: { timeout: 8000 },
+  outputDir: path.join(out, 'results'),
+  reporter: process.argv.includes('--list')
+    ? [['list']]
+    : [
+        ['list'],
+        ['./support/report.ts', { out }],
+        ['html', { outputFolder: path.join(out, 'playwright-report'), open: 'never' }],
+        ['json', { outputFile: path.join(out, 'results.json') }]
+      ]
+})
