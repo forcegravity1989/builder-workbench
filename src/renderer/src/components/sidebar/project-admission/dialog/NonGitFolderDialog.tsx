@@ -92,64 +92,82 @@ const NonGitFolderDialog = React.memo(function NonGitFolderDialog() {
         )
       : t('auto.components.sidebar.NonGitFolderDialog.8851b77327', 'This path was checked locally.')
 
+  const [submitting, setSubmitting] = React.useState(false)
   const handleConfirm = useCallback(() => {
-    if (connectionId && folderPath) {
-      void (async () => {
-        try {
-          const stateBeforeAdd = useAppStore.getState()
-          const { repo, ownerOptions } = await addSshFolderProject({
-            connectionId,
-            runtimeEnvironmentId: runtimeEnvironmentId || null,
-            remotePath: folderPath,
-            displayName
-          })
-          const state = useAppStore.getState()
-          const hadProjectBeforeAdd = stateBeforeAdd.repos.length > 0
-          const onboardingBeforeAdd = await markOnboardingProjectAdded('addedFolder')
-          await state.fetchWorktrees(repo.id, ownerOptions)
-          // Reveal the synthetic folder workspace so successful adds show a visible result, matching local folders.
-          const folderWorktree = selectWorktreesByRepo(useAppStore.getState())[repo.id]?.find(
-            (worktree) => worktree.hostId === ownerOptions.executionHostId
-          )
-          if (folderWorktree && !stayOnProjectWall) {
-            // SSH adds can bypass addNonGitFolder after onboarding dismissal; resolve the default agent here too.
-            const launch = await resolveDismissedOnboardingFolderAgentLaunch({
-              worktreeId: folderWorktree.id,
-              store: useAppStore.getState(),
-              onboarding: onboardingBeforeAdd,
-              hasExistingProject: hadProjectBeforeAdd,
-              executionHostId: ownerOptions.executionHostId ?? connectionId
-            })
-            await revealOnboardingFolderWithAgentLaunch({
-              worktreeId: folderWorktree.id,
-              executionHostId: ownerOptions.executionHostId,
-              launch
-            })
-          }
-        } catch (err) {
-          // Direct server calls bypass store error toasts; surface failures here.
-          toast.error(
-            err instanceof Error
-              ? err.message
-              : translate(
-                  'auto.components.sidebar.NonGitFolderDialog.c49fb13492',
-                  'Failed to add folder on this host'
-                )
-          )
+    // Keep the wall's add operation pending until its caller can read the new folder from the store.
+    const finish = (added: Promise<unknown>) => {
+      if (!stayOnProjectWall) {
+        closeModal()
+        return
+      }
+      setSubmitting(true)
+      const settled = () => {
+        setSubmitting(false)
+        if (useAppStore.getState().modalData === modalData) {
+          closeModal()
         }
-      })()
+      }
+      void added.then(settled, settled)
+    }
+    if (connectionId && folderPath) {
+      finish(
+        (async () => {
+          try {
+            const stateBeforeAdd = useAppStore.getState()
+            const { repo, ownerOptions } = await addSshFolderProject({
+              connectionId,
+              runtimeEnvironmentId: runtimeEnvironmentId || null,
+              remotePath: folderPath,
+              displayName
+            })
+            const state = useAppStore.getState()
+            const hadProjectBeforeAdd = stateBeforeAdd.repos.length > 0
+            const onboardingBeforeAdd = await markOnboardingProjectAdded('addedFolder')
+            await state.fetchWorktrees(repo.id, ownerOptions)
+            // Reveal the synthetic folder workspace so successful adds show a visible result, matching local folders.
+            const folderWorktree = selectWorktreesByRepo(useAppStore.getState())[repo.id]?.find(
+              (worktree) => worktree.hostId === ownerOptions.executionHostId
+            )
+            if (folderWorktree && !stayOnProjectWall) {
+              // SSH adds can bypass addNonGitFolder after onboarding dismissal; resolve the default agent here too.
+              const launch = await resolveDismissedOnboardingFolderAgentLaunch({
+                worktreeId: folderWorktree.id,
+                store: useAppStore.getState(),
+                onboarding: onboardingBeforeAdd,
+                hasExistingProject: hadProjectBeforeAdd,
+                executionHostId: ownerOptions.executionHostId ?? connectionId
+              })
+              await revealOnboardingFolderWithAgentLaunch({
+                worktreeId: folderWorktree.id,
+                executionHostId: ownerOptions.executionHostId,
+                launch
+              })
+            }
+          } catch (err) {
+            // Direct server calls bypass store error toasts; surface failures here.
+            toast.error(
+              err instanceof Error
+                ? err.message
+                : translate(
+                    'auto.components.sidebar.NonGitFolderDialog.c49fb13492',
+                    'Failed to add folder on this host'
+                  )
+            )
+          }
+        })()
+      )
     } else if (folderPath) {
       // Reported before closeModal, whose eviction would otherwise settle the waiting add as none.
-      reportNonGitFolderAdd(
-        modalData,
-        addNonGitFolder(folderPath, {
-          runtimeEnvironmentId: runtimeEnvironmentId || null,
-          ...(stayOnProjectWall ? { projectWallModal: modalData } : {}),
-          ...(displayName ? { displayName } : {})
-        })
-      )
+      const added = addNonGitFolder(folderPath, {
+        runtimeEnvironmentId: runtimeEnvironmentId || null,
+        ...(stayOnProjectWall ? { projectWallModal: modalData } : {}),
+        ...(displayName ? { displayName } : {})
+      })
+      reportNonGitFolderAdd(modalData, added)
+      finish(added)
+    } else {
+      closeModal()
     }
-    closeModal()
   }, [
     addNonGitFolder,
     closeModal,
@@ -163,11 +181,11 @@ const NonGitFolderDialog = React.memo(function NonGitFolderDialog() {
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
-      if (!open) {
+      if (!open && !submitting) {
         closeModal()
       }
     },
-    [closeModal]
+    [closeModal, submitting]
   )
 
   return (
@@ -197,10 +215,10 @@ const NonGitFolderDialog = React.memo(function NonGitFolderDialog() {
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+          <Button disabled={submitting} variant="outline" onClick={() => handleOpenChange(false)}>
             {t('auto.components.sidebar.NonGitFolderDialog.05b33a17a9', 'Cancel')}
           </Button>
-          <Button onClick={handleConfirm}>
+          <Button disabled={submitting} onClick={handleConfirm}>
             {t('auto.components.sidebar.NonGitFolderDialog.e52454b7f6', 'Open as Folder')}
           </Button>
         </DialogFooter>

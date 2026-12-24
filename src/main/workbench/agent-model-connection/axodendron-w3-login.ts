@@ -9,7 +9,8 @@ import {
 import {
   configureAxodendronSession,
   createAxodendronWindow,
-  isAxodendronSignInNavigation
+  isAxodendronSignInNavigation,
+  W3_SIGN_IN_ORIGINS
 } from './axodendron-login-window'
 import { mapAxodendronSessionCookie } from './axodendron-login-cookie'
 
@@ -86,17 +87,54 @@ export async function removeLinkedAxodendronSession(destination: Session): Promi
   })
 }
 
+// Restrict SSO state to the exact authentication hosts in this short-lived session.
+// In particular a domain cookie must never reach the gateway with its TLS exception.
+async function reuseW3Session(source: Session, destination: Session, signal: AbortSignal) {
+  let copied = false
+  const cookies = await source.cookies.get({ domain: 'huawei.com' })
+  // Install parent-domain cookies first so a more specific cookie wins on collision.
+  cookies.sort(
+    (a, b) =>
+      Number(!!a.hostOnly) - Number(!!b.hostOnly) ||
+      (a.domain?.length ?? 0) - (b.domain?.length ?? 0)
+  )
+  for (const origin of W3_SIGN_IN_ORIGINS) {
+    const hostname = new URL(origin).hostname
+    for (const cookie of cookies) {
+      signal.throwIfAborted()
+      if (
+        !cookie.domain ||
+        (cookie.expirationDate !== undefined && cookie.expirationDate <= Date.now() / 1000) ||
+        (cookie.domain !== hostname &&
+          cookie.domain !== `.${hostname}` &&
+          cookie.domain !== '.huawei.com')
+      ) {
+        continue
+      }
+      const { name, value, path, httpOnly, sameSite, expirationDate } = cookie
+      await destination.cookies.set({
+        url: origin + (path || '/'),
+        expirationDate,
+        name,
+        value,
+        path,
+        httpOnly,
+        sameSite,
+        secure: true
+      })
+      copied = true
+    }
+  }
+  return copied
+}
+
 export async function runAxodendronW3Login(options: {
   signal: AbortSignal
   readIdentity(
     partition: Session,
     signal: AbortSignal
   ): Promise<AxodendronLoginIdentity | undefined>
-  confirmIdentity(
-    partition: Session,
-    identity: AxodendronLoginIdentity,
-    signal: AbortSignal
-  ): Promise<boolean>
+  w3Partition: Session
 }): Promise<AttemptResult> {
   const timeout = AbortSignal.timeout(LOGIN_DEADLINE_MS)
   const signal = AbortSignal.any([options.signal, timeout])
@@ -115,6 +153,10 @@ export async function runAxodendronW3Login(options: {
   }
   signal.addEventListener('abort', close, { once: true })
   try {
+    if (!(await reuseW3Session(options.w3Partition, partition, signal))) {
+      return { kind: 'session-missing' }
+    }
+    signal.throwIfAborted()
     await login.loadURL(LOGIN_URL)
     while (login.webContents.getURL() === LOGIN_URL) {
       signal.throwIfAborted()
@@ -128,14 +170,21 @@ export async function runAxodendronW3Login(options: {
       }
       await wait(350, undefined, { signal })
     }
+    let loginPromptSince: number | undefined
     while (!login.isDestroyed()) {
       signal.throwIfAborted()
+      // SPES can briefly redirect through login1 even for a valid session.
+      const page = new URL(login.webContents.getURL())
+      if (page.origin === 'https://login.huawei.com' && page.pathname === '/login1') {
+        loginPromptSince ??= Date.now()
+        if (Date.now() - loginPromptSince >= 4000) {
+          return { kind: 'session-missing' }
+        }
+      } else {
+        loginPromptSince = undefined
+      }
       const identity = await options.readIdentity(partition, signal)
       if (identity) {
-        if (!(await options.confirmIdentity(partition, identity, signal))) {
-          signal.throwIfAborted()
-          return { kind: 'identity-unconfirmed' }
-        }
         const cookie = await captureAxodendronSession(partition)
         signal.throwIfAborted()
         return cookie ? { kind: 'verified', identity, cookie } : { kind: 'session-missing' }

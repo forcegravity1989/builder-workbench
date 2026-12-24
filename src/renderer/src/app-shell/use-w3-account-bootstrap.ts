@@ -1,4 +1,5 @@
 import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
+import { shouldShowOnboarding } from '@/components/onboarding/should-show-onboarding'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
@@ -33,6 +34,11 @@ export function useW3AccountBootstrap(): void {
     }
     const accountApi = window.api.w3Account
     let disposed = false
+    // During first launch only an explicit W3 action should start the linked login.
+    const allowStartup = window.api.onboarding.get().then(
+      (state) => !shouldShowOnboarding(state),
+      () => false
+    )
 
     const apply = (status: W3AccountStatus | null): void => {
       if (!status) {
@@ -45,7 +51,11 @@ export function useW3AccountBootstrap(): void {
         }
         signedInProfileRef.current = profile
         setW3LocalBrowserDefault(profile)
-        void window.api.agentModelConnection?.axodendronAutoStart?.().catch(() => {})
+        void allowStartup.then((allowed) => {
+          if (allowed && !disposed && signedInProfileRef.current === profile) {
+            void window.api.agentModelConnection?.axodendronAutoStart?.().catch(() => {})
+          }
+        })
       } else if (status.state === 'failed' && status.reason === 'sign-out-failed') {
         // Why keep everything: the sign-out cleanup failed, so the dedicated
         // session (and its cookies) is still alive. Dropping the local default
@@ -70,7 +80,15 @@ export function useW3AccountBootstrap(): void {
         }
         apply(status)
         // A restored session also consumes the startup attempt.
-        void accountApi.autoBridge(status.state === 'signed-out').catch(() => {})
+        // First-run users explicitly choose whether to use the browser session on the W3 step.
+        void allowStartup
+          .then((allowed) => {
+            if (!disposed) {
+              return accountApi.autoBridge(status.state === 'signed-out' && allowed)
+            }
+            return undefined
+          })
+          .catch(() => {})
       })
       .catch(() => {})
     const unsubscribe = accountApi.onStatusChanged((status) => {

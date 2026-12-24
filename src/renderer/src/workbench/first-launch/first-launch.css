@@ -376,3 +376,17 @@ html:not(.dark) [data-first-launch] .bg-primary:hover {
     overflow-wrap: anywhere;
   }
 }
+
+/* Keep the CLI's QR output inside the visible scroll area, including at higher OS scales. */
+[data-launch-integrations] {
+  container-type: size;
+  --setup-terminal-max-height: calc(100cqh - 32px);
+}
+@media (max-height: 900px) {
+  [data-launch-integrations]:has([data-welink-login]) {
+    margin-top: 12px;
+  }
+  [data-onboarding-modal] div:has(+ [data-launch-integrations] [data-welink-login]) {
+    display: none;
+  }
+}

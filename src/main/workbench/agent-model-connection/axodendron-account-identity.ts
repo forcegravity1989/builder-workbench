@@ -22,22 +22,21 @@ export async function hasConfirmedAxodendronIdentityConflict({
   generation: number
   getActivePartition: () => Session
   getGeneration: () => number
-}): Promise<boolean> {
+}): Promise<boolean | null> {
   if (!identity || blocked) {
-    return false
+    return null
   }
   const signal = AbortSignal.timeout(8000)
-  const [w3, axodendron] = await Promise.all([
-    readW3LinkSubject(w3Partition, signal),
-    linkVerifiedIdentity?.id === identity.id
-      ? linkVerifiedIdentity.subject
-      : readW3LinkSubject(partition, signal)
-  ])
-  return (
-    getActivePartition() === partition &&
+  // The persistent Jianmu partition can no longer authenticate to W3 after restart.
+  // Compare the W3 subject with the account returned by Jianmu /api/auth/me,
+  // as renewal does. A cached link, when present, must agree with both.
+  const w3 = await readW3LinkSubject(w3Partition, signal)
+  const axodendron =
+    linkVerifiedIdentity?.id === identity.id ? linkVerifiedIdentity.subject : identity.username
+  return getActivePartition() === partition &&
     getGeneration() === generation &&
     !!w3 &&
-    axodendron === identity.username &&
-    w3 !== axodendron
-  )
+    axodendron === identity.username
+    ? w3 !== axodendron
+    : null
 }

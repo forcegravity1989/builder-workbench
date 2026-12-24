@@ -92,7 +92,7 @@ export async function installAxodendronBridge({
     writeCookie: (cookie) => partition.cookies.set(cookie),
     readIdentity: async (readSignal) => {
       const result = await readIdentity(readSignal)
-      if (background && (await readW3LinkSubject(w3Partition, readSignal)) !== subject) {
+      if ((await readW3LinkSubject(w3Partition, readSignal)) !== subject) {
         return undefined
       }
       return result.identity

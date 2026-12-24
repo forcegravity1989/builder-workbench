@@ -144,7 +144,7 @@ export function ModelProviderEditor({
       return '端点返回模型列表'
     }
     if (builtIn && kind === 'missing-key') {
-      return '测试需要建木 API 密钥。先在「建木账户」确认登录'
+      return '测试需要建木 API 密钥。请在提供商列表使用 W3 授权。'
     }
     if (builtIn && kind === 'auth') {
       return '模型认证失败。在提供商列表右键选择「重新读取」，更新密钥后再试'

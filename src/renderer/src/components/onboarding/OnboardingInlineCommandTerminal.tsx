@@ -23,6 +23,7 @@ type OnboardingInlineCommandTerminalProps = {
   command: string
   prepareCommandForShell?: (command: string, shellOverride: string | undefined) => string
   title: string
+  autoRun?: boolean
   description?: string
   ariaLabel: string
   terminalHeightPx?: number
@@ -42,6 +43,7 @@ type OnboardingInlineCommandTerminalProps = {
 /** Run one setup command in an ephemeral floating-scoped terminal, inserting once its PTY is ready. */
 export function OnboardingInlineCommandTerminal({
   command,
+  autoRun = false,
   prepareCommandForShell,
   title,
   description,
@@ -68,12 +70,14 @@ export function OnboardingInlineCommandTerminal({
   const closeTab = appStoreActions.closeTab
   const setActiveTabForWorktree = appStoreActions.setActiveTabForWorktree
   const setTabCustomTitle = appStoreActions.setTabCustomTitle
-  const prefersReducedMotion = useMemo(
+  // Auto-run starts the CLI immediately. Give it the full viewport before its first prompt.
+  const enterImmediately = useMemo(
     () =>
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    []
+      autoRun ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+    [autoRun]
   )
   const [cwd, setCwd] = useState<string | null>(null)
   const [createdTab, setCreatedTab] = useState<{
@@ -82,7 +86,7 @@ export function OnboardingInlineCommandTerminal({
   } | null>(null)
   const tabId = createdTab?.id ?? null
   // Reduced-motion users start entered; others need a collapsed first paint for interpolation.
-  const [entered, setEntered] = useState(prefersReducedMotion)
+  const [entered, setEntered] = useState(enterImmediately)
   const terminalSectionRef = useRef<HTMLElement>(null)
   const autoInsertedRef = useRef<{ tabId: string; command: string } | null>(null)
 
@@ -121,9 +125,11 @@ export function OnboardingInlineCommandTerminal({
 
   useEffect(() => {
     const tab = createTab(worktreeId, undefined, shellOverride, {
+      ...(autoRun ? { pendingStartup: { command } } : {}),
       activate: false,
       recordInteraction: false,
-      forceHostRuntime
+      // The local setup tab has a synthetic ID that the main Git worktree resolver cannot open.
+      forceHostRuntime: autoRun || forceHostRuntime
     })
     setActiveTabForWorktree(worktreeId, tab.id)
     setTabCustomTitle(tab.id, title, { recordInteraction: false })
@@ -134,6 +140,8 @@ export function OnboardingInlineCommandTerminal({
     }
   }, [
     closeTab,
+    autoRun,
+    command,
     createTab,
     forceHostRuntime,
     setActiveTabForWorktree,
@@ -147,9 +155,9 @@ export function OnboardingInlineCommandTerminal({
     if (!autoScrollIntoView) {
       return undefined
     }
-    if (prefersReducedMotion) {
+    if (enterImmediately) {
       const scrollFrame = window.requestAnimationFrame(() => {
-        terminalSectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'center' })
+        terminalSectionRef.current?.scrollIntoView({ behavior: 'instant', block: 'center' })
       })
       return () => window.cancelAnimationFrame(scrollFrame)
     }
@@ -164,7 +172,7 @@ export function OnboardingInlineCommandTerminal({
         window.cancelAnimationFrame(enteredFrame)
       }
     }
-  }, [autoScrollIntoView, prefersReducedMotion])
+  }, [autoScrollIntoView, enterImmediately])
 
   useEffect(() => {
     if (autoScrollIntoView) {
@@ -184,7 +192,7 @@ export function OnboardingInlineCommandTerminal({
 
   // Wait for height to settle before one smooth scroll; per-frame geometry tracking would visibly step.
   useEffect(() => {
-    if (!autoScrollIntoView || !entered || prefersReducedMotion) {
+    if (!autoScrollIntoView || !entered || enterImmediately) {
       return
     }
     const section = terminalSectionRef.current
@@ -195,7 +203,7 @@ export function OnboardingInlineCommandTerminal({
       section.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 500)
     return () => window.clearTimeout(scrollTimer)
-  }, [autoScrollIntoView, entered, prefersReducedMotion])
+  }, [autoScrollIntoView, entered, enterImmediately])
 
   const insertCommand = useCallback(() => {
     if (!createdTab) {
@@ -227,7 +235,7 @@ export function OnboardingInlineCommandTerminal({
   }, [autoScrollIntoView, command, createdTab, prepareCommandForShell])
 
   useEffect(() => {
-    if (!tabId || !cwd) {
+    if (autoRun || !tabId || !cwd) {
       return
     }
     let canceled = false
@@ -285,7 +293,7 @@ export function OnboardingInlineCommandTerminal({
         window.clearTimeout(insertionTimer)
       }
     }
-  }, [cwd, insertCommand, tabId])
+  }, [autoRun, cwd, insertCommand, tabId])
 
   // Animate grid 0fr→1fr to natural height without max-height gaps, preserving xterm’s measurable mount container.
   return (
@@ -310,7 +318,7 @@ export function OnboardingInlineCommandTerminal({
         ) : null}
         <div
           className="relative min-h-0 bg-background"
-          style={{ height: terminalHeightPx }}
+          style={{ height: terminalHeightPx, maxHeight: 'var(--setup-terminal-max-height)' }}
           onKeyDownCapture={(event) => onInteracted?.('keyboard', event)}
           onPointerDownCapture={() => onInteracted?.('pointer')}
         >

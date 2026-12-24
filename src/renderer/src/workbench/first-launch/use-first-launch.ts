@@ -1,30 +1,42 @@
 import { useRef, useState } from 'react'
 import type { useOnboardingFlow } from '@/components/onboarding/use-onboarding-flow'
-import { STEPS } from '@/components/onboarding/use-onboarding-flow-types'
+
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
 import type { LaunchTask } from './Projects'
 
-const extra = [
-  { step: { id: 'team', label: '连接团队' }, index: STEPS.length },
-  { step: { id: 'projects', label: '添加项目' }, index: STEPS.length + 1 },
-  { step: { id: 'workspace', label: '工作区' }, index: STEPS.length + 2 }
-]
+import { useAppStore } from '@/store'
+
+const pages = {
+  w3: { label: 'W3 登录', title: 'W3 账户', subtitle: '使用 W3 账户登录。' },
+  projects: { label: '添加项目', title: '添加项目', subtitle: '选择项目类型。' },
+  team: {
+    label: '连接团队',
+    title: '连接团队',
+    subtitle:
+      '选择项目成员所在的 WeLink 群。连接后，你可以共享本机的团队项目，邀请群成员评审代码或原型。'
+  },
+  workspace: {
+    label: '工作区',
+    title: '体验工作区',
+    subtitle: '工作区是你编辑文件、运行终端和继续对话的地方。'
+  }
+}
+type Page = keyof typeof pages
+const extension = (id: Page) => ({ page: id, step: { id, label: pages[id].label }, index: -1 })
 export class LaunchError extends Error {}
 export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabled: boolean) {
-  const [page, setPage] = useState<'team' | 'projects' | 'workspace' | null>(null)
+  const [page, setPage] = useState<Page | null>(null)
+  const [installingClaude, setInstallingClaude] = useState(false)
   const [selected, select] = useState<string | null>(null)
-  const [review, onReview] = useState(false)
-  const [verified, setVerified] = useState(false)
+  const [projects, setProjects] = useState<Map<string, boolean>>(() => new Map())
+  const repos = useAppStore((s) => s.repos)
+  const hasTeam = repos.some((repo) => projects.get(repo.id))
+  const [returnTo, setReturnTo] = useState<'team' | 'agent' | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [loginPending, setLoginPending] = useState(false)
   const lock = useRef(false)
-  const [terminal, setTerminal] = useState(false)
-  const [resolvingTeam, setResolvingTeam] = useState(false)
-  const busyLabel =
-    busy ??
-    flow.busyLabel ??
-    (resolvingTeam ? '正在读取群信息…' : null) ??
-    (terminal ? '正在安装…' : null)
+  const busyLabel = busy ?? flow.busyLabel ?? (loginPending ? '正在登录…' : null)
   const run: LaunchTask = async (label, action) => {
     if (lock.current || busy || flow.busyLabel) {
       return
@@ -41,61 +53,79 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
       setBusy(null)
     }
   }
+  // Keep the persisted native step numbers independent of the conditional first-run sequence.
+  const steps = enabled
+    ? [
+        ...flow.progressSteps.slice(0, 1),
+        extension('w3'),
+        ...flow.progressSteps.slice(1),
+        extension('projects'),
+        ...(hasTeam ? [extension('team')] : []),
+        extension('workspace')
+      ]
+    : flow.progressSteps
+  const progressSteps = enabled ? steps.map(({ step }, index) => ({ step, index })) : steps
+  const current = page ?? flow.currentStep.id
+  const position = steps.findIndex(({ step }) => step.id === current)
+  const navigate = (index: number) => {
+    const target = steps[index]
+    if (!target) {
+      return
+    }
+    setPage('page' in target ? target.page : null)
+    if (target.index >= 0) {
+      flow.jumpToStep(target.index)
+    }
+  }
   function jump(index: number, via: 'button' | 'keyboard' = 'button') {
     if (lock.current || busyLabel || !flow.canNavigate()) {
       return
     }
-    setError('')
-    if (!enabled || index < STEPS.length) {
-      onReview(false)
-      setPage(null)
+    if (!enabled) {
       flow.jumpToStep(index)
       return
     }
-    if (review) {
-      setError('请先确认群组或返回重选。')
+    setError('')
+    setReturnTo(null)
+    if (!page && index > position) {
+      void run('正在保存…', async () => {
+        const saved = await flow.persistCurrentStep()
+        if (!saved.ok || !flow.canNavigate()) {
+          throw new LaunchError('无法保存当前设置，请重试。')
+        }
+        flow.trackCurrentStepCompleted(via)
+        navigate(index)
+      })
+    } else {
+      navigate(index)
+    }
+  }
+  function login(id: 'w3' | 'integrations') {
+    if (busyLabel) {
       return
     }
-    const target =
-      index === STEPS.length
-        ? 'team'
-        : index > STEPS.length + 1 && selected
-          ? 'workspace'
-          : 'projects'
-    if (page) {
-      setPage(target)
-      return
-    }
-    void run('正在保存…', async () => {
-      const saved = await flow.persistCurrentStep()
-      if (!saved.ok || !flow.canNavigate()) {
-        throw new LaunchError('无法保存当前设置，请重试。')
-      }
-      flow.trackCurrentStepCompleted(via)
-      flow.jumpToStep(STEPS.length - 1)
-      setPage(target)
-    })
+    setError('')
+    setReturnTo(page === 'team' ? 'team' : 'agent')
+    navigate(steps.findIndex((s) => s.step.id === id))
   }
   function next(via: 'button' | 'keyboard' = 'button') {
-    if (lock.current || busyLabel || page === 'workspace') {
+    if (lock.current || busyLabel) {
       return
     }
-    if (page === 'team') {
-      jump(STEPS.length + 1, via)
+    if (!enabled) {
+      void flow.next(via)
       return
     }
-    if (page === 'projects') {
-      if (selected && !review) {
-        jump(STEPS.length + 2, via)
-      }
+    if (page === 'workspace') {
+      void run('正在保存…', () => finish(false))
       return
     }
-    if (enabled && flow.currentStep.id === 'notifications') {
-      jump(STEPS.length, via)
-    } else {
+    if (!page && !returnTo && current !== 'agent_surface' && current !== 'notifications') {
       setError('')
       void flow.next(via)
+      return
     }
+    jump(returnTo ? steps.findIndex((s) => s.step.id === returnTo) : position + 1, via)
   }
   async function finish(opened = true) {
     if (
@@ -104,58 +134,41 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
       throw new LaunchError('未能保存引导状态，请重试。')
     }
   }
-  const stepIndex = page
-    ? STEPS.length + extra.findIndex((s) => s.step.id === page)
-    : flow.stepIndex
-  const progressSteps = enabled ? [...flow.progressSteps, ...extra] : flow.progressSteps
+
   return {
-    setResolvingTeam,
-    terminal,
-    setTerminal,
+    installingClaude,
+    setInstallingClaude,
+    setLoginPending,
     enabled,
     page,
     selected,
     select,
-    review,
-    onReview,
-    verified,
-    setVerified,
+    projects,
+    setProjects,
+    login,
+    returnTo,
     error,
     busyLabel,
     run,
     jump,
-    setup: () => jump(STEPS.findIndex((s) => s.id === 'agent')),
+    setup: () => jump(steps.findIndex((s) => s.step.id === 'agent')),
     next,
     finish,
-    stepIndex,
+    stepIndex: enabled ? position : flow.stepIndex,
     progressSteps,
-    progressStepIndex: progressSteps.findIndex((x) => x.index === stepIndex),
-    back: () => {
-      if (busyLabel) {
-        return
-      }
-      setError('')
-      if (page) {
-        jump(stepIndex - 1)
-      } else {
-        flow.back()
-      }
-    },
-    copy:
-      page === 'team'
-        ? {
-            title: '连接团队',
-            subtitle: '绑定一个 WeLink 群，查看团队成员和已登记的主机。个人使用可以跳过。'
-          }
-        : enabled && !page && flow.currentStep.id === 'agent'
-          ? {
-              title: '设置代理',
-              subtitle: '选择默认代理。首次使用 Claude Code，可在这里安装并通过建木接入模型。'
-            }
-          : page === 'projects'
-            ? { title: '添加项目', subtitle: '选择本机 Git 仓库，或按目录添加群组。' }
-            : page === 'workspace'
-              ? { title: '打开工作区', subtitle: '为项目创建工作树，或从代理会话历史继续。' }
-              : null
+    progressStepIndex: position,
+    back: () =>
+      enabled
+        ? jump(returnTo ? steps.findIndex((s) => s.step.id === returnTo) : position - 1)
+        : flow.back(),
+    copy: page
+      ? pages[page]
+      : !enabled
+        ? null
+        : current === 'agent'
+          ? { title: '选择默认智能体', subtitle: '选择新会话使用的工具，之后可以在设置中更改。' }
+          : current === 'integrations'
+            ? { title: '连接集成', subtitle: '按需连接。未登录的服务可以稍后在设置中补充。' }
+            : null
   }
 }
