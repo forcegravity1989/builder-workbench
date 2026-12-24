@@ -6,13 +6,18 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   normalizeCodeHubMrState,
   type CodeHubMrNormalizedState,
-  type CodeHubTaskDetail
+  type CodeHubTaskDetail,
+  type CodeHubTaskItem
 } from '../../../../shared/codehub-tasks'
+import type { TaskSourceContext } from '../../../../shared/work-items/task-source-context'
 import { summarizeProviderChecks } from '../../../../shared/source-control/checks/provider-check-summary'
 import {
   reviewRepoIdentity,
+  type ReviewRepoIdentity,
   type ReviewSendInput
 } from '../../../../shared/workbench/pr-review-request'
+import { classifyCyclePr } from '../../../../shared/workbench/cycle-pr-review'
+import { openCyclePrReview } from '../cycle-view-state'
 import { requireSourceContext } from '../task-reference-repo'
 import { codeHubTaskItemFromDetail } from '../codehub-task-item'
 import type { ReviewReadback, ReviewPrState } from './model'
@@ -95,24 +100,79 @@ export async function readCodeHubReviewTracking(
   }
 }
 
-export async function openCodeHubReview(repo: Repo, number: number): Promise<void> {
-  const sourceContext = requireSourceContext(repo, 'codehub')
-  const detail = await createTaskPageCodeHubApi(sourceContext).viewTask({
-    repoPath: repo.path,
-    repoId: repo.id,
-    kind: 'mr',
-    iid: number
-  })
-  parseCodeHubMrState(detail)
-  const item = codeHubTaskItemFromDetail({ repo, kind: 'mr', detail })
-  prefillCodehubDetailCache({ repoId: repo.id, kind: 'mr', iid: number, sourceContext }, detail)
+export function openRawCodeHubMrInTaskPage(args: {
+  repo: Repo
+  taskItem: CodeHubTaskItem
+  sourceContext: TaskSourceContext
+  detail?: CodeHubTaskDetail | null
+}): void {
+  if (args.detail) {
+    prefillCodehubDetailCache(
+      {
+        repoId: args.repo.id,
+        kind: 'mr',
+        iid: args.taskItem.iid,
+        sourceContext: args.sourceContext
+      },
+      args.detail
+    )
+  }
   useAppStore.getState().openTaskPage(
     {
       taskSource: 'codehub',
-      preselectedRepoId: repo.id,
-      openCodeHubTask: item,
-      openCodeHubSourceContext: sourceContext
+      preselectedRepoId: args.repo.id,
+      openCodeHubTask: args.taskItem,
+      openCodeHubSourceContext: args.sourceContext
     },
     { recordTasksInteraction: false, returnToPreviousView: true }
   )
+}
+
+export async function openCodeHubReview(
+  repo: Repo,
+  identity: ReviewRepoIdentity,
+  number: number
+): Promise<void> {
+  const sourceContext = requireSourceContext(repo, 'codehub')
+  const api = createTaskPageCodeHubApi(sourceContext)
+  const [detail, changes] = await Promise.all([
+    api.viewTask({
+      repoPath: repo.path,
+      repoId: repo.id,
+      kind: 'mr',
+      iid: number
+    }),
+    api
+      .mrChanges({
+        repoPath: repo.path,
+        repoId: repo.id,
+        iid: number
+      })
+      .catch(() => null)
+  ])
+  parseCodeHubMrState(detail)
+  const item = codeHubTaskItemFromDetail({ repo, kind: 'mr', detail })
+  const cycleTarget = classifyCyclePr({
+    headRefName: detail.sourceBranch,
+    files: changes?.map((change) => ({
+      path: change.path,
+      oldPath: change.oldPath,
+      status: change.status
+    }))
+  })
+  if (cycleTarget) {
+    openCyclePrReview({
+      provider: 'codehub',
+      target: cycleTarget,
+      repo,
+      identity,
+      prNumber: number,
+      taskItem: item,
+      sourceContext,
+      initialDetail: detail
+    })
+    useAppStore.getState().openArtifactsPage()
+    return
+  }
+  openRawCodeHubMrInTaskPage({ repo, taskItem: item, sourceContext, detail })
 }

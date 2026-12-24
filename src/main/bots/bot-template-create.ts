@@ -18,6 +18,7 @@ import {
   type BotPackageApply,
   type BotPackageApplyDeps
 } from './bot-package-apply'
+import { botHomeFolder } from './bot-home'
 import { installBundleSkills } from './bot-template-bundle-skills'
 import { BOT_TEMPLATE_SKILL_TEXT } from './bot-template-skill-text'
 
@@ -88,7 +89,11 @@ export function botTemplateCreation(
     origin: { templateId: template.id },
     finish: (bot) =>
       applyBotPackage(deps, bot, templatePackage(template, fromTemplate.skills), async (made) => {
-        await installBundleSkills(deps.filesystem, deps.botsRoot, made, bundleTopics)
+        await installBundleSkills(
+          deps.filesystem,
+          botHomeFolder(made, deps.botsRoot()),
+          bundleTopics
+        )
         return made
       })
   }

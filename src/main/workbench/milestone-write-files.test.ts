@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { expect, it } from 'vitest'
 import { readMilestoneDocument, saveMilestoneDocument } from './milestone-document'
 import { readMilestoneSnapshot } from './milestone-snapshot'
+import { validateMilestoneSubmission } from './milestone-submit-validation'
 import { milestoneDraft } from '../../shared/workbench/project-milestones'
 
 it('saves working input and refuses to overwrite a changed or unsafe document', async () => {
@@ -161,6 +162,29 @@ it('saves working input and refuses to overwrite a changed or unsafe document', 
     expect(await readdir(join(repo, '.bw/planning'))).not.toContain('v3')
     const active = await readMilestoneSnapshot(repo, scheduledHead, {}, new Set(['v3']))
     expect(active.snapshot.versions.find((v) => v.version === 'v3')?.started).toBe(true)
+    const draft = milestoneDraft(active.snapshot)
+    const local = { version: 'v4', cycleId: 'local' }
+    const started = new Set(['v1', 'v4'])
+    draft.versions = [
+      { ...roadmap.versionPlans[0], cycleId: 'stale' },
+      roadmap.versionPlans[1],
+      { ...local, timeWindow: plannedWindow }
+    ]
+    const validate = (plans: (typeof local)[]) =>
+      validateMilestoneSubmission(active, planned, draft, started, plans)
+    expect(validate([local])).toEqual(new Map([['stale', 'current']]))
+    expect(() => validate([])).toThrow('v4 已开始计划')
+    expect(() => validate([local, { ...local, cycleId: 'other' }])).toThrow('已存在')
+    draft.versions[2].version = 'renamed'
+    expect(() => validate([local])).toThrow('保留其版本身份')
+    draft.versions.pop()
+    draft.versions[0].cycleId = 'local'
+    expect(() => validate([local])).toThrow('不能删除')
+    draft.versions[0].cycleId = 'actual-only'
+    expect(() => validate([local])).toThrow('不能删除')
+    draft.versions[0].cycleId = 'current'
+    draft.versions[0].version = 'renamed'
+    expect(() => validate([local])).toThrow('保留其版本身份')
     await writeFile(
       join(repo, project),
       JSON.stringify({

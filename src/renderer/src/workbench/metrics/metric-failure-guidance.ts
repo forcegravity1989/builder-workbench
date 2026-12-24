@@ -27,7 +27,7 @@ export function metricFailureGuidance(
       return {
         summary: '找不到采集脚本的解释器或命令。',
         nextStep:
-          'Windows 上把 .bw/metrics.toml 的 collect.run 解释器改成 python（不要用 python3）并确认已安装，改完点「刷新」重试。'
+          '请确认采集脚本所需的解释器或命令（如 Python 3）已安装并在 PATH 中可用，安装或配置后点「刷新」重试。'
       }
     case 'collector-timeout':
       return {

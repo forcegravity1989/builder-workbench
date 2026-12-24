@@ -23,6 +23,63 @@ export type UsageStatusCopySource = {
   usageMetadata?: Pick<UsageRateLimitMetadata, 'ownerNotSetUp' | 'unverifiableOwner'> & {
     failureKind?: string
     credentialSource?: string
+    upstreamQuotaError?: string
+  }
+}
+
+function formatUpstreamQuotaError(p: UsageStatusCopySource, t: UsageCopyTranslate): string | null {
+  if (p.provider !== 'claude') {
+    return null
+  }
+  switch (p.usageMetadata?.upstreamQuotaError) {
+    case 'signed-out':
+      return t(
+        'auto.components.status.bar.upstreamQuota.signedOut',
+        'Sign in to Jianmu to read upstream quota.'
+      )
+    case 'auth':
+      return t(
+        'auto.components.status.bar.upstreamQuota.auth',
+        'Jianmu sign-in expired. Sign in again to read upstream quota.'
+      )
+    case 'account-changed':
+      return t(
+        'auto.components.status.bar.upstreamQuota.accountChanged',
+        'Jianmu account changed while reading upstream quota.'
+      )
+    case 'network':
+      return t(
+        'auto.components.status.bar.upstreamQuota.network',
+        'Could not reach the provider gateway to read upstream quota.'
+      )
+    case 'server':
+      return t(
+        'auto.components.status.bar.upstreamQuota.server',
+        'Provider gateway could not return upstream quota.'
+      )
+    case 'parse':
+      return t(
+        'auto.components.status.bar.upstreamQuota.parse',
+        'Provider returned an unreadable upstream quota response.'
+      )
+    case 'no-quota':
+      return t(
+        'auto.components.status.bar.upstreamQuota.noQuota',
+        'Provider has not enabled upstream quota for this channel.'
+      )
+    case 'no-channel':
+      return t(
+        'auto.components.status.bar.upstreamQuota.noChannel',
+        'No matching provider channel or provisioned key for upstream quota.'
+      )
+    case 'unavailable':
+      return t(
+        'auto.components.status.bar.upstreamQuota.unavailable',
+        'Upstream quota is unavailable right now.'
+      )
+    case undefined:
+    default:
+      return null
   }
 }
 
@@ -107,6 +164,19 @@ export function getProviderUsageStatusLabel(
   if (p.usageMetadata?.unverifiableOwner || isCodexUsageUnavailable(p)) {
     return t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')
   }
+  if (p.provider === 'claude' && p.usageMetadata?.upstreamQuotaError) {
+    const reason = p.usageMetadata.upstreamQuotaError
+    if (reason === 'signed-out' || reason === 'auth') {
+      return t('auto.components.status.bar.upstreamQuota.labelAuth', 'Jianmu sign-in needed')
+    }
+    if (reason === 'network') {
+      return t('auto.components.status.bar.tooltip.f8f0f9d8cc', 'Network issue')
+    }
+    return t(
+      'auto.components.status.bar.upstreamQuota.labelUnavailable',
+      'Upstream quota unavailable'
+    )
+  }
   const delegatedCliProvider = getDelegatedCliRefreshProvider(p)
   if (delegatedCliProvider === 'grok') {
     return t('auto.components.status.bar.tooltip.e2c6a4f917', 'Run Grok to refresh')
@@ -190,6 +260,9 @@ const CLAUDE_NOTICE_FAILURE_KINDS: ReadonlySet<string> = new Set([
 /** Not a failure (not set up, unavailable, no subscription, still resolving): the chip shows "--", not the alert. */
 export function isUsageStatusNotice(p: UsageStatusCopySource): boolean {
   const kind = p.usageMetadata?.failureKind
+  if (p.usageMetadata?.upstreamQuotaError) {
+    return false
+  }
   return (
     Boolean(p.usageMetadata?.ownerNotSetUp || p.usageMetadata?.unverifiableOwner) ||
     kind === 'no-subscription' ||
@@ -212,6 +285,10 @@ export function getProviderUsageErrorMessage(
   }
   if (p.usageMetadata?.unverifiableOwner) {
     return p.error
+  }
+  const upstreamQuotaError = formatUpstreamQuotaError(p, t)
+  if (upstreamQuotaError) {
+    return upstreamQuotaError
   }
   const delegatedCliProvider = getDelegatedCliRefreshProvider(p)
   if (delegatedCliProvider === 'grok') {

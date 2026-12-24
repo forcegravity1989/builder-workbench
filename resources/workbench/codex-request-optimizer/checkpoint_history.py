@@ -75,7 +75,18 @@ def legacy_scope(checkpoint, kind):
     return digest([VERSION, kind, fields])
 
 
+def null_reasoning(item):
+    return item.get("type") == "reasoning" and "content" in item and item["content"] is None
+
+
 def message_fields(item):
+    # Codex may serialize an absent reasoning payload as null after resume.
+    if null_reasoning(item):
+        return {k: v for k, v in item.items() if k != "content"}
+    return message_fields_v1(item)
+
+
+def message_fields_v1(item):
     if item.get("type") != "message" and not ("role" in item and "content" in item):
         return item
     fields = {k: v for k, v in item.items() if k not in ("id", "status")}
@@ -105,17 +116,20 @@ def rebuild_reason(cache, old):
 class History:
     """One incremental hash per history, snapshots only at candidate cuts."""
 
-    def __init__(self, value, cuts, *, legacy=False, key=None):
-        self.legacy = legacy
+    def __init__(self, value, cuts, *, legacy=False, key=None, fields=message_fields):
+        self.fields = None if legacy else fields
         self.key = key
         self.entry = diagnostic_entry() if key is not None else None
         self.items = value["input"]
         self.cuts = set(cuts)
         self.positions = []
         self.counts = [0]
+        self.first_null = len(self.items) + 1
         for i, item in enumerate(self.items, 1):
             if item.get("type") not in CATALOG_TYPES:
                 self.positions.append(i)
+                if i < self.first_null and null_reasoning(item):
+                    self.first_null = i
             self.counts.append(len(self.positions))
         self.prefix = hashlib.sha256()
         self.catalog = hashlib.sha256(canonical(value.get("tools")))
@@ -123,6 +137,7 @@ class History:
         self.index = 0
         self.snapshots = {}
         self.matches = []
+        self.replaced = None
 
     def diagnose(self, nodes, count, fingerprint):
         if self.entry is None:
@@ -151,7 +166,7 @@ class History:
                 self.catalog.update(canonical([self.index, item]))
             else:
                 # Canonical JSON objects delimited by LF cannot overlap.
-                self.prefix.update(canonical(item if self.legacy else message_fields(item)) + b"\n")
+                self.prefix.update(canonical(self.fields(item) if self.fields else item) + b"\n")
         self.snapshots[boundary] = self.prefix.hexdigest(), self.catalog.hexdigest()
 
     def node(self, scope, covered, summary):
@@ -162,8 +177,10 @@ class History:
         return dict(scope=scope, covered=covered, count=self.counts[covered],
                     fingerprint=fingerprint, catalog=catalog, summary=summary)
 
-    def select(self, nodes):
+    def select(self, nodes, previous_scope=None):
         matches = self.matches = []
+        self.replaced = None
+        rejected = []
         reason = "not_found"
         for node in sorted(nodes, key=lambda n: n["count"]):
             count = node["count"]
@@ -178,12 +195,26 @@ class History:
             fingerprint, catalog = self.snapshots[boundary]
             if fingerprint != node["fingerprint"]:
                 reason = "prefix_mismatch"
+                if boundary >= self.first_null and previous_scope is not None and node["scope"] == previous_scope:
+                    rejected.append((boundary, node, catalog == node["catalog"]))
                 continue
             matches.append((boundary, node, catalog == node["catalog"]))
+        # Only recheck older checkpoints that could improve the best verified cut.
+        previous = None
+        for boundary, node, exact in rejected:
+            if matches and boundary <= matches[-1][0]:
+                continue
+            if previous is None:
+                previous = History({"input": self.items}, self.cuts, fields=message_fields_v1)
+            previous.advance(boundary)
+            if previous.snapshots[boundary][0] == node["fingerprint"]:
+                matches.append((boundary, node, exact))
         selected = matches[-1][1] if matches else None
+        if selected and previous_scope is not None and selected["scope"] == previous_scope:
+            self.replaced = selected["checksum"]
         if nodes:
             self.diagnose(nodes, selected["count"] if selected else 0,
-                          selected["fingerprint"] if selected else None)
+                          self.snapshots[matches[-1][0]][0] if selected else None)
         if not matches:
             return 0, None, reason, "rebuild"
         boundary, node, exact = matches[-1]

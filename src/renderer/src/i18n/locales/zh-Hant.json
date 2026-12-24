@@ -7869,6 +7869,28 @@
             "splitShort": "（儲值 {{toppedUp}} · 贈送 {{granted}}）",
             "insufficientShort": "餘額不足"
           },
+          "upstreamQuota": {
+            "title": "上游額度",
+            "localSpendToday": "今日本機消耗：{{value}}",
+            "compactUncapped": "已用 {{used}} · 無上限",
+            "compactCapped": "餘 {{remaining}}/{{limit}}",
+            "usedValue": "已用 {{used}}",
+            "noDailyCap": "無每日上限",
+            "remainingPair": "剩餘 {{remaining}} / {{limit}}",
+            "unitNote": "供應商回傳的額度單位，非本機 Token 數",
+            "staleHint": "正在顯示上次讀取的額度，重新整理失敗",
+            "signedOut": "登入建木後可讀取上游額度。",
+            "auth": "建木登入已過期，請重新登入後讀取上游額度。",
+            "accountChanged": "建木帳戶已切換，請重新整理上游額度。",
+            "network": "無法連線至供應商閘道讀取上游額度。",
+            "server": "供應商閘道未能回傳上游額度。",
+            "parse": "供應商回傳的額度資料無法解析。",
+            "noQuota": "供應商未為此渠道啟用上游額度。",
+            "noChannel": "找不到對應的供應商渠道或預配金鑰。",
+            "unavailable": "暫時無法讀取上游額度。",
+            "labelAuth": "需登入建木",
+            "labelUnavailable": "上游額度不可用"
+          },
           "usageChipTitle": {
             "apiSpendTokens": "token",
             "apiSpendTokensToday": "今日 token",
@@ -10925,6 +10947,7 @@
           "appRail": {
             "title": "應用程式導覽列",
             "description": "位於左側邊緣的圖示列，用於在工作區和其他頁面之間切換。",
+            "workbenchCopy": "開啟後在視窗左側顯示 Monica 導覽。關閉後，導覽移到工作區清單底部。",
             "copy": "在工作區清單左側加入圖示列。「工作區」、「設定」和「說明」會移到圖示列上，且清單收合時圖示列仍會顯示。",
             "toggleLabel": "切換應用程式導覽列"
           },

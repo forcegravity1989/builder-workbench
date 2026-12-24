@@ -19,6 +19,12 @@ import {
 import type { GitWorktreeExecOptions } from '../../git/worktrees/worktree-operation-options'
 import { MetricCollectorError } from './collector-output'
 import { resolveTrunkBaseline } from '../trunk-baseline'
+import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
+import {
+  invalidateWindowsPython3Cache,
+  isBarePython3Token,
+  resolveMetricCollectorCommand
+} from './python-interpreter-resolution'
 
 export const METRICS_CONFIGURATION_PATH = '.bw/metrics.toml'
 /** Fixed branch the「配置指标」session edits. Must match the renderer maintenance branch. */
@@ -313,6 +319,9 @@ export async function executeMetricCollection(input: {
       throw new MetricCollectorError('execution-root-invalid', '执行根与指定配置修订不一致')
     }
     const args = [...input.run.slice(1), ...input.args]
+    const mergedEnv = { ...process.env, ...input.env }
+    const windowsPythonFallback =
+      !wsl && process.platform === 'win32' && isBarePython3Token(input.run[0] ?? '')
     outcome = await withSpan(
       'workbench.collector.exec',
       async (span) => {
@@ -320,37 +329,80 @@ export async function executeMetricCollection(input: {
         span.setAttribute('collector.interpreter', collectorInterpreterLabel(input.run[0]))
         span.setAttribute('collector.arg_count', args.length)
         span.setAttribute('cwd', wsl ? wsl.guestCwd : checkoutPath)
-        const result = wsl
-          ? await runWslProcess({
-              program: input.run[0],
-              args,
-              distro: wsl.distro,
-              cwd: wsl.guestCwd,
-              env: input.env,
-              loginPath: 'preferred',
-              timeoutMs: input.timeoutMs
-            }).then((mapped) => ({
-              stdout: mapped.stdout,
-              stderr: mapped.stderr,
-              code: mapped.code,
+        let result: MetricProcessOutcome
+        if (wsl) {
+          result = await runWslProcess({
+            program: input.run[0],
+            args,
+            distro: wsl.distro,
+            cwd: wsl.guestCwd,
+            env: input.env,
+            loginPath: 'preferred',
+            timeoutMs: input.timeoutMs
+          }).then((mapped) => ({
+            stdout: mapped.stdout,
+            stderr: mapped.stderr,
+            code: mapped.code,
+            signal: null,
+            timedOut: mapped.timedOut,
+            outputTruncated: mapped.outputTruncated === true
+          }))
+        } else {
+          const resolved = await resolveMetricCollectorCommand({
+            run: input.run,
+            args: input.args,
+            env: mergedEnv,
+            wsl: false
+          })
+          if (!resolved) {
+            result = {
+              stdout: '',
+              stderr:
+                '未在 Windows PATH 中找到可用的 Python 3 解释器（已依次尝试 python3、python、py -3）',
+              code: 9009,
               signal: null,
-              timedOut: mapped.timedOut,
-              outputTruncated: mapped.outputTruncated === true
-            }))
-          : await runProcess({
-              program: input.run[0],
-              args,
-              cwd: checkoutPath,
-              env: { ...process.env, ...input.env },
-              timeoutMs: input.timeoutMs
-            }).then((mapped) => ({
-              stdout: mapped.stdout,
-              stderr: mapped.stderr,
-              code: mapped.code,
-              signal: mapped.signal,
-              timedOut: mapped.timedOut,
-              outputTruncated: mapped.outputTruncated === true
-            }))
+              timedOut: false,
+              outputTruncated: false
+            }
+          } else {
+            span.setAttribute('collector.interpreter', collectorInterpreterLabel(resolved.program))
+            try {
+              const mapped = await runProcess({
+                program: resolved.program,
+                args: resolved.args,
+                cwd: checkoutPath,
+                env: mergedEnv,
+                timeoutMs: input.timeoutMs
+              })
+              result = {
+                stdout: mapped.stdout,
+                stderr: mapped.stderr,
+                code: mapped.code,
+                signal: mapped.signal,
+                timedOut: mapped.timedOut,
+                outputTruncated: mapped.outputTruncated === true
+              }
+              if (windowsPythonFallback && result.code === 9009) {
+                invalidateWindowsPython3Cache()
+              }
+            } catch (error) {
+              if (errnoCodeOrUnknown(error) !== 'ENOENT') {
+                throw error
+              }
+              if (windowsPythonFallback) {
+                invalidateWindowsPython3Cache()
+              }
+              result = {
+                stdout: '',
+                stderr: error instanceof Error ? error.message : String(error),
+                code: process.platform === 'win32' ? 9009 : 127,
+                signal: null,
+                timedOut: false,
+                outputTruncated: false
+              }
+            }
+          }
+        }
         if (typeof result.code === 'number') {
           span.setAttribute('exitCode', result.code)
         }

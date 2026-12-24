@@ -127,7 +127,10 @@ export class WelinkConversationStore {
   ): WelinkConversationEntry | 'SESSION_NOT_FOUND' | 'SESSION_AMBIGUOUS' {
     let target: WelinkConversationEntry | undefined
     for (const entry of this.load().values()) {
-      if (entry.groupId !== groupId || entry.chatReceived === false) {
+      if (
+        (entry.groupId !== groupId && groupAddress(entry.groupId).id !== groupId) ||
+        entry.chatReceived === false
+      ) {
         continue
       }
       // Before chatReceived, a reset direct chat looked just like a pending create_session.
@@ -257,4 +260,10 @@ function omitSender(sessions: Record<string, string>, sender: string): Record<st
   const rest = { ...sessions }
   delete rest[sender]
   return rest
+}
+
+// The gateway scopes a group to the current assistant. WeLink CLI takes the numeric ID alone.
+export function groupAddress(raw: string | null) {
+  const match = raw?.match(/^(\d+)#(dig_[\w.-]+)$/)
+  return { id: match?.[1] ?? raw, assistant: match?.[2] }
 }

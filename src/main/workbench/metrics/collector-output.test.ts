@@ -67,15 +67,17 @@ it('treats day boundaries as calendar days through both DST transitions', () => 
   expect(() => isoWeekStart('2025-W53')).toThrow('Invalid ISO week')
 })
 
-it.each([
-  '{"value":5}',
-  '{"points":[{"day":"2026-03-08","value":0},{"day":"2026-03-08","value":1}]}',
-  '{"points":[{"week":"2026-W10","value":1}]}',
-  '{"points":[{"day":"2026-02-30","value":1}]}',
-  '{"points":[{"day":"2026-03-16","value":1}]}',
-  '{"points":[]} {"value":1}'
-])('rejects mismatched or invalid historical output: %s', (stdout) => {
-  expect(() => decodeMetricOutput({ ...input, stdout })).toThrow()
+it('rejects mismatched or invalid historical output', () => {
+  for (const stdout of [
+    '{"value":5}',
+    '{"points":[{"day":"2026-03-08","value":0},{"day":"2026-03-08","value":1}]}',
+    '{"points":[{"week":"2026-W10","value":1}]}',
+    '{"points":[{"day":"2026-02-30","value":1}]}',
+    '{"points":[{"day":"2026-03-16","value":1}]}',
+    '{"points":[]} {"value":1}'
+  ]) {
+    expect(() => decodeMetricOutput({ ...input, stdout })).toThrow()
+  }
 })
 
 it('requires the source to declare its actual coverage for an in-progress bucket', () => {

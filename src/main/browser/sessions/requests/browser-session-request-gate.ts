@@ -43,6 +43,19 @@ const UNSPECIFIED_ADDRESS_FILTER: Electron.WebRequestFilter = {
 // must hold requests).
 const gateHoldsBySession = new Map<Session, number>()
 
+type RevokedCertificateRequestGuard = (
+  session: Session,
+  details: Electron.OnBeforeRequestListenerDetails
+) => boolean
+
+let revokedCertificateRequestGuard: RevokedCertificateRequestGuard | null = null
+
+export function setBrowserSessionRevokedCertificateGuard(
+  guard: RevokedCertificateRequestGuard | null
+): void {
+  revokedCertificateRequestGuard = guard
+}
+
 // Last committed main-frame URL per guest; unlike getURL(), a page's pushState cannot rewrite it.
 const committedUrlByGuest = new WeakMap<Electron.WebContents, string>()
 // Folder of the file the user or Orca last opened in the guest; set only when that load commits.
@@ -152,6 +165,10 @@ export function setBrowserSessionRedirectUnspecifiedToLoopback(
 function listen(session: Session): () => void {
   return holdBrowserSessionWebRequest(session, 'onBeforeRequest', (details, callback) => {
     reportBrowserSessionWebRequest(session, 'onBeforeRequest', details)
+    if (revokedCertificateRequestGuard?.(session, details)) {
+      callback({ cancel: true })
+      return
+    }
     const redirected = redirectUnspecifiedSessions.has(session)
       ? redirectUnspecifiedToLoopback(details.url)
       : null

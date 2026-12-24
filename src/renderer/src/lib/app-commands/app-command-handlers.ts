@@ -134,8 +134,7 @@ export function createAppCommandHandlers(
     [
       'worktree.history.back',
       () => {
-        const { activeModal } = useAppStore.getState()
-        if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
+        if (creationLayoutActive || !canNavigateWorktreeHistory(useAppStore.getState())) {
           return false
         }
         return claim('worktree.history.back', () => useAppStore.getState().goBackWorktree())
@@ -144,8 +143,7 @@ export function createAppCommandHandlers(
     [
       'worktree.history.forward',
       () => {
-        const { activeModal } = useAppStore.getState()
-        if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
+        if (creationLayoutActive || !canNavigateWorktreeHistory(useAppStore.getState())) {
           return false
         }
         return claim('worktree.history.forward', () => useAppStore.getState().goForwardWorktree())

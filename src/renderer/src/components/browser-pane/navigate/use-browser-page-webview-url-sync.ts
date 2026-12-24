@@ -28,7 +28,8 @@ export function useBrowserPageWebviewUrlSync({
   lastKnownWebviewUrlRef,
   keepAddressBarFocusRef,
   addressBarInputRef,
-  focusWebviewNow
+  focusWebviewNow,
+  hostInitiatedBlankNavigationRef
 }: {
   browserTabId: string
   browserTabUrl: string
@@ -42,6 +43,7 @@ export function useBrowserPageWebviewUrlSync({
   keepAddressBarFocusRef: MutableRefObject<boolean>
   addressBarInputRef: RefObject<HTMLInputElement | null>
   focusWebviewNow: () => boolean
+  hostInitiatedBlankNavigationRef: MutableRefObject<boolean>
 }): void {
   useLayoutEffect(() => {
     applyBrowserPageViewportLayout(browserTabId, { paintable: isPaintable, active: isActive })
@@ -93,6 +95,8 @@ export function useBrowserPageWebviewUrlSync({
       redactKagiSessionToken(webview.src) !== normalizedUrl &&
       declaredSrc !== normalizedUrl
     ) {
+      hostInitiatedBlankNavigationRef.current =
+        normalizedUrl === 'about:blank' || normalizedUrl === ORCA_BROWSER_BLANK_URL
       lastKnownWebviewUrlRef.current = normalizedUrl
       issueBrowserGuestNavigation(webview, () => {
         webview.src = normalizedUrl
@@ -109,6 +113,7 @@ export function useBrowserPageWebviewUrlSync({
     browserTabId,
     browserTabUrl,
     focusWebviewNow,
+    hostInitiatedBlankNavigationRef,
     keepAddressBarFocusRef,
     lastKnownWebviewUrlRef,
     webviewRef,

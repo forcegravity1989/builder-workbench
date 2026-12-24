@@ -155,6 +155,51 @@ html[data-skin='ds'] .wb-btn.wb-icon-button {
   min-height: 72px;
   resize: vertical;
 }
+.wb-owner-combobox {
+  position: relative;
+}
+.wb-owner-listbox {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--popover, var(--background));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+.wb-owner-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+  font-size: 12px;
+}
+.wb-owner-option:hover,
+.wb-owner-option-active {
+  background: var(--accent);
+}
+.wb-owner-option-name {
+  color: var(--foreground);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-owner-option-id {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  flex: none;
+}
 .wb-config-actions {
   display: flex;
   align-items: center;
