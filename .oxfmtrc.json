@@ -8,7 +8,6 @@
     "cloud/**",
     ".github/actions/cloud-sql-rollout-lease/**",
     ".anti-slop-plugin/**",
-    "resources/skills/released-digests.json",
-    "src/shared/plugins/languages/protected-copy-keys.json"
+    "resources/skills/released-digests.json"
   ]
 }

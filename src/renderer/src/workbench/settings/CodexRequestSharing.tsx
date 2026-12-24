@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
+import { CodexSecurityWarning } from './CodexSecurityWarning'
 
 type Kind = 'quota' | 'exit'
 type Row = CodexOptimizerSharingState['credentials'][number]
@@ -96,7 +97,17 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
   return (
     <div className="border-t border-border py-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">{t('codexSharing.title', 'LAN sharing')}</span>
+        <div className="flex items-center gap-1 text-sm font-medium">
+          {t('codexSharing.title', 'LAN sharing')}
+          <CodexSecurityWarning
+            label={t('codexSharing.securityLabel', 'LAN sharing security warning')}
+          >
+            {t(
+              'codexSharing.securityWarning',
+              'Borrowing quota uses the provider’s Codex authorization. Borrowing a network exit routes requests through the selected device. Anyone with the link may be able to use the shared quota or network exit. LAN sharing has not been security-hardened. We recommend using it in the blue zone only.'
+            )}
+          </CodexSecurityWarning>
+        </div>
         <Button
           size="xs"
           variant="ghost"
@@ -110,12 +121,6 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
       <div id={panelId} hidden={!open}>
         {open && (
           <>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t(
-                'codexSharing.scope',
-                'For your own devices. Keep links private. After changing quota, restart open Codex clients that use the default Windows configuration.'
-              )}
-            </p>
             {(error || readFailed) && (
               <p role="alert" className="mt-2 break-words text-xs text-destructive">
                 {error || unavailable}
@@ -209,17 +214,6 @@ function SharingSource({
           {t('codexSharing.import', 'Use a link')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {kind === 'quota'
-          ? t(
-              'codexSharing.quotaTip',
-              'Borrowing quota leaves your network exit selection as is. If you use a proxy, use the same proxy on both devices for a consistent network exit.'
-            )
-          : t(
-              'codexSharing.exitTip',
-              'Codex requests use the selected device’s network. “This device” means your current computer. When borrowing only the exit, requests to loopback addresses such as localhost still go to the custom Codex service on this computer.'
-            )}
-      </p>
       {mode && (
         <SharingForm
           key={mode}

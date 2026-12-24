@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Info } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   CODEX_OPTIMIZER_MAX_BYTES,
@@ -13,11 +13,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { CodexRequestDiagnostics } from './CodexRequestDiagnostics'
-
+import { CodexSecurityWarning } from './CodexSecurityWarning'
 import { CodexRequestSharing } from './CodexRequestSharing'
 
 const BYTES_PER_MB = 1_000_000
@@ -94,23 +93,14 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
         htmlFor={masterId}
         label={label}
         labelAccessory={
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={t('codexOptimizer.scopeLabel', 'Which Codex sessions are affected?')}
-                className="grid size-5 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Info className="size-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">
-              {t(
-                'codexOptimizer.scope',
-                'Compresses requests for Monica, Codex App and terminal sessions that share your default Windows Codex configuration. Restart an open Codex client to apply changes.'
-              )}
-            </TooltipContent>
-          </Tooltip>
+          <CodexSecurityWarning
+            label={t('codexOptimizer.securityLabel', 'Request optimization security warning')}
+          >
+            {t(
+              'codexOptimizer.securityWarning',
+              'Automatically compresses requests that use the current Windows user’s default Codex configuration. This feature has not been security-hardened. We recommend using it in the blue zone only.'
+            )}
+          </CodexSecurityWarning>
         }
         control={
           value ? (
