@@ -1,21 +1,38 @@
 tests/monica-e2e/cases/workspaces/quick-delete.spec.ts
   s_7c720e2ecf49e6::t_e0ec61bdee801c 1-50
+  s_11bd526f79f89b::t_0c6f19aa9bdd99 1-18,28-50
+  s_11bd526f79f89b::t_16992af822543e 19-27
 tests/monica-e2e/support/sleep.ts
   s_7c720e2ecf49e6::t_e0ec61bdee801c 12-22,24-55,57,60-64,66-68,77,87,96
+  s_11bd526f79f89b::t_a673caed475a2b 12-18,22,24-55,57,60-64,66-68,77,87,96
+  s_11bd526f79f89b::t_9ee88ec362c723 19-21
 tests/monica-e2e/README.md
   s_7c720e2ecf49e6::t_e0ec61bdee801c 43
+  s_11bd526f79f89b::t_a673caed475a2b 43
 tests/monica-e2e/cases/workspaces/sleep.spec.ts
   s_7c720e2ecf49e6::t_e0ec61bdee801c 10-14,20-24,35-40,43,49
+  s_11bd526f79f89b::t_a673caed475a2b 11-14,20-24,35-40,43,49
+  s_11bd526f79f89b::t_69c4179c91823d 10
 tests/monica-e2e/support/card.ts
   s_7c720e2ecf49e6::t_e0ec61bdee801c 2,60-62,64-67,70-71,77,94-114
+  s_11bd526f79f89b::t_16992af822543e 110-112
+  s_11bd526f79f89b::t_0c6f19aa9bdd99 60-62
+  s_11bd526f79f89b::t_ff11807414e3b5 2,64-67,70-71,77,94-99,102-109,113
+  s_11bd526f79f89b::t_0b80454b80ce1e 114
+  s_11bd526f79f89b::t_4314946950ec9c 100-101
 .gitignore
   s_7c720e2ecf49e6::t_e0ec61bdee801c 117-118
+  s_11bd526f79f89b::t_87098a28bcf3d5 117-118
 .claude/skills/monica-e2e/SKILL.md
   s_7c720e2ecf49e6::t_e0ec61bdee801c 1-27
+  s_11bd526f79f89b::t_26115fd61e18a3 1-7,9-12,14-27
+  s_11bd526f79f89b::t_87098a28bcf3d5 8,13
 .claude/skills/workbench-start/SKILL.md
   s_7c720e2ecf49e6::t_e0ec61bdee801c 80
+  s_11bd526f79f89b::t_26115fd61e18a3 80
 tests/monica-e2e/inventory.mjs
   s_7c720e2ecf49e6::t_e0ec61bdee801c 29-32
+  s_11bd526f79f89b::t_a673caed475a2b 29-32
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -23,6 +40,14 @@ tests/monica-e2e/inventory.mjs
   "base_commit_sha": "19d799c72e98bb9b6b1c791c73eccbe8a272a9b0",
   "prompts": {},
   "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
     "s_7c720e2ecf49e6": {
       "agent_id": {
         "tool": "codex",
