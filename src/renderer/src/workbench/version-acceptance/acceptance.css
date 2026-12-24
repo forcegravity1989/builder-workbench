@@ -1236,3 +1236,12 @@ html[data-skin='ds'].dark .acc-annotate-entry.acc-mode-on .acc-annotate-count {
     flex-wrap: wrap;
   }
 }
+
+@container (max-width: 580px) {
+  .acc-goal {
+    padding-inline: 0;
+  }
+  .acc-goal-body {
+    padding: 0 20px 20px;
+  }
+}

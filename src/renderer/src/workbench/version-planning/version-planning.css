@@ -1124,6 +1124,10 @@ html[data-skin='ds'].dark .g3-annotate-entry.g3-mode-on .g3-annotate-count {
   .g3-goal-body {
     padding: 0 20px 20px;
   }
+  .g3-acceptance textarea {
+    max-height: 8lh;
+    overflow-y: auto;
+  }
   .g3-goal-meta {
     padding-left: 66px;
   }
