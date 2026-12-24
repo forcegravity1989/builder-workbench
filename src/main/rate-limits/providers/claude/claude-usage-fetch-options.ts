@@ -1,6 +1,7 @@
 import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
 import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
+import type { ClaudeUpstreamQuotaResolver } from './claude-upstream-quota'
 
 /** A hash of the token the usage server rejected, never the token itself. */
 export type ClaudeRejectedToken = { fingerprint: string; error: unknown; rejectedAt: number }
@@ -16,6 +17,8 @@ export type ClaudeRateLimitFetchOptions = {
   ignoreRejectedTokenHold?: boolean
   /** Defaults true for the active host account; inactive account reads set false. */
   includeResetGrants?: boolean
+  /** Reads provider-reported remaining quota for API-key/gateway endpoints; absent keeps legacy copy. */
+  upstreamQuotaResolver?: ClaudeUpstreamQuotaResolver
   signal?: AbortSignal
 }
 
@@ -26,5 +29,6 @@ export type ClaudeManagedAccountUsageOptions = {
   readsByHome?: Map<string, Promise<ProviderRateLimits>>
   rejectedTokensByHome?: Map<string, ClaudeRejectedToken>
   ignoreRejectedTokenHold?: boolean
+  upstreamQuotaResolver?: ClaudeUpstreamQuotaResolver
   signal?: AbortSignal
 }

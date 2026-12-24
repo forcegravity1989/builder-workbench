@@ -29,6 +29,11 @@ import { DetailMetric } from './usage-roster-metrics'
 import { PrepaidBalanceRosterSummary } from './PrepaidBalanceDetails'
 import { UsageRosterRowSummary } from './UsageRosterRowSummary'
 import { UsageNoteInfo } from './UsageNoteInfo'
+import {
+  formatUpstreamQuotaCompact,
+  formatUpstreamQuotaScope,
+  formatUpstreamQuotaUnitNote
+} from './upstream-quota-format'
 
 type ProviderId = ProviderRateLimits['provider']
 
@@ -58,7 +63,7 @@ export function UsageRow({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const sections = usedSections(p, t)
-  const hasUsage = sections.length > 0 || Boolean(p.prepaidBalance)
+  const hasUsage = sections.length > 0 || Boolean(p.prepaidBalance) || Boolean(p.upstreamQuota)
   const name = getUsageRowProviderName(p)
   const plan = formatPlanLabel(p.planType, p.provider)
   const isCompact = mode === 'compact'
@@ -197,6 +202,20 @@ export function UsageRow({
       ) : showDetails && p.prepaidBalance ? (
         <div className={pulseClass}>
           <PrepaidBalanceRosterSummary balance={p.prepaidBalance} />
+        </div>
+      ) : showDetails && p.upstreamQuota ? (
+        <div
+          data-usage-upstream-quota
+          className={cn(
+            'flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[30px] text-[11px] text-muted-foreground',
+            pulseClass
+          )}
+        >
+          <span className="font-medium tabular-nums text-foreground">
+            {formatUpstreamQuotaCompact(p.upstreamQuota, t, intlLocale)}
+          </span>
+          <span>{formatUpstreamQuotaScope(p.upstreamQuota)}</span>
+          <span>{formatUpstreamQuotaUnitNote(t)}</span>
         </div>
       ) : null}
     </div>

@@ -29,9 +29,16 @@ const EXECUTOR_OR_REQUEST_ERROR =
 // agy's last words after its retries on a dropped stream run out; it ends the turn normally.
 const NETWORK_ISSUE_NOTICE =
   '\u26a0 There was a network issue connecting to the server, please try again.'
+const PROXY_407_ERROR =
+  /\b(?:Proxy Authentication Required|Proxy CONNECT rejected with status 407|407 Proxy Authentication Required)\b/i
 
 export const ANTIGRAVITY_LOST_MODELS_MESSAGE =
   'Antigravity lost track of its models. Send your message again to restart it and continue this chat.'
+export const ANTIGRAVITY_PROXY_407_MESSAGE =
+  '网络代理持续返回 407（需要代理认证），自动重试后仍未恢复。请检查系统/网络代理认证状态或稍后重试。'
+
+export const isAntigravityProxy407Error = (text: string | undefined): boolean =>
+  text !== undefined && text.length <= MAX_PARSED_LENGTH && PROXY_407_ERROR.test(text)
 
 export const isAntigravityPlaceholderModel = (value: string): boolean =>
   PLACEHOLDER_MODEL_ENUM.test(value.trim())
@@ -133,6 +140,9 @@ export function antigravityExecutorErrorWords(
 ): Pick<AcpTurnEnding, 'failureDetail' | 'failureFrame'> | undefined {
   if (isAntigravityUnknownPlaceholderModelError(notice)) {
     return { failureDetail: ANTIGRAVITY_LOST_MODELS_MESSAGE, failureFrame: notice }
+  }
+  if (isAntigravityProxy407Error(notice)) {
+    return { failureDetail: ANTIGRAVITY_PROXY_407_MESSAGE, failureFrame: notice }
   }
   // The lazy groups backtrack on a long line; agy's own lines are far shorter, and a longer one
   // keeps its raw words.

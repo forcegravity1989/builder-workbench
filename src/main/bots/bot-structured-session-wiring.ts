@@ -22,6 +22,7 @@ import type { BotChatJournal } from './bot-turn-rows'
 import type { BotRecentChatsSection } from './bot-recent-chats'
 import { botSessionAgent } from './bot-preamble'
 import { botFirstRun } from './bot-first-run'
+import { upgradeBundleSkills } from './bot-template-upgrade'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
@@ -227,6 +228,9 @@ export function botStructuredSessionWiring(deps: {
       const bot = botOfRecord(record)
       if (bot) {
         await deps.scrubToolSecrets?.(bot)
+        await upgradeBundleSkills(bot).catch((error: unknown) => {
+          console.warn('[bots] could not refresh bundled skills', bot.id, error)
+        })
         await linkBotOwnSkills(botHomeFolder(bot), {
           agent: botSessionAgent(bot.agent, record.provider)
         }).catch((error: unknown) => {

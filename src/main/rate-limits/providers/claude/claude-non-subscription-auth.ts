@@ -15,8 +15,16 @@ const BILLING_ENV = [
   'CLAUDE_CODE_USE_FOUNDRY'
 ]
 
-/** True when Claude is set up to bill an API key or other endpoint, which has no subscription windows. */
-export async function claudeUsesNonSubscriptionAuth(configDir?: string): Promise<boolean> {
+export type ClaudeNonSubscriptionAuth = {
+  nonSubscription: boolean
+  /** Effective ANTHROPIC_BASE_URL from Claude settings/launch env; non-sensitive. */
+  anthropicBaseUrl: string | null
+}
+
+/** Detect API-key/endpoint billing and expose only the non-sensitive effective base URL. */
+export async function readClaudeNonSubscriptionAuth(
+  configDir?: string
+): Promise<ClaudeNonSubscriptionAuth> {
   // The router resolves CLAUDE_CONFIG_DIR from the login shell, as the Keychain lookup does.
   const userDir = getClaudeProfileRouter()?.userConfigDir() ?? readUserClaudeConfigDir(process.env)
   const configEnv: Record<string, string> = userDir ? { CLAUDE_CONFIG_DIR: userDir } : {}
@@ -29,12 +37,6 @@ export async function claudeUsesNonSubscriptionAuth(configDir?: string): Promise
     readClaudeSettingsFile(claudeManagedSettingsFile()),
     readClaudeGlobalConfig(configEnv)
   ])
-  if (
-    [user, managed, globalConfig ?? {}].some((settings) => isSet(settings.apiKeyHelper)) ||
-    isSet(globalConfig?.primaryApiKey)
-  ) {
-    return true
-  }
   // Claude layers settings env over its launch env, managed settings last.
   const effective = new Map<string, unknown>()
   for (const env of [process.env, shellEnv, user.env, managed.env]) {
@@ -43,13 +45,24 @@ export async function claudeUsesNonSubscriptionAuth(configDir?: string): Promise
       effective.set(process.platform === 'win32' ? key.toUpperCase() : key, value)
     }
   }
+  const envKey = (name: string): string =>
+    process.platform === 'win32' ? name.toUpperCase() : name
+  const baseValue = effective.get(envKey('ANTHROPIC_BASE_URL'))
+  const anthropicBaseUrl =
+    typeof baseValue === 'string' && baseValue.trim() !== '' ? baseValue.trim() : null
+  if (
+    [user, managed, globalConfig ?? {}].some((settings) => isSet(settings.apiKeyHelper)) ||
+    isSet(globalConfig?.primaryApiKey)
+  ) {
+    return { nonSubscription: true, anthropicBaseUrl }
+  }
   for (const name of BILLING_ENV) {
-    const value = effective.get(name)
+    const value = effective.get(envKey(name))
     if (typeof value === 'string' && (await inUse(name, value))) {
-      return true
+      return { nonSubscription: true, anthropicBaseUrl }
     }
   }
-  return false
+  return { nonSubscription: false, anthropicBaseUrl }
 
   async function inUse(name: string, value: string): Promise<boolean> {
     if (name.startsWith('CLAUDE_CODE_USE_')) {
@@ -62,6 +75,11 @@ export async function claudeUsesNonSubscriptionAuth(configDir?: string): Promise
     const env = await withoutRejectedClaudeApiKey({ ...configEnv, ANTHROPIC_API_KEY: value })
     return isSet(env.ANTHROPIC_API_KEY)
   }
+}
+
+/** True when Claude is set up to bill an API key or other endpoint, which has no subscription windows. */
+export async function claudeUsesNonSubscriptionAuth(configDir?: string): Promise<boolean> {
+  return (await readClaudeNonSubscriptionAuth(configDir)).nonSubscription
 }
 
 function isSet(value: unknown): boolean {

@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import type { ClaudeUpstreamQuotaResolver } from '../providers/claude/claude-upstream-quota'
 import { RateLimitServiceTargetUsageRead } from './service-target-usage-read'
 import {
   bindRateLimitWindowListeners,
@@ -75,6 +76,11 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
 
   setClaudeAuthPreparationResolver(resolver: ClaudeAuthPreparationResolver): void {
     this.claudeAuthPreparationResolver = resolver
+  }
+
+  /** Reads provider-reported remaining quota for Claude API-key/gateway endpoints. */
+  setClaudeUpstreamQuotaResolver(resolver: ClaudeUpstreamQuotaResolver | null): void {
+    this.claudeUpstreamQuotaResolver = resolver
   }
 
   setClaudeFetchTarget(target?: ClaudeAccountSelectionTarget): void {

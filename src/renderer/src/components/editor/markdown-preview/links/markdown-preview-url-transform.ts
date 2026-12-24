@@ -1,4 +1,5 @@
 import { defaultUrlTransform } from 'react-markdown'
+import { MARKDOWN_IMAGE_DATA_URL } from './markdown-image-data-url'
 import { isWindowsAbsolutePathLike } from '../../../../../../shared/file-access/cross-platform-path'
 
 export function markdownPreviewUrlTransform(value: string, key: string): string {
@@ -8,7 +9,10 @@ export function markdownPreviewUrlTransform(value: string, key: string): string 
   ) {
     return value
   }
-  if (key === 'src' && value.toLowerCase().startsWith('attachment:')) {
+  if (
+    key === 'src' &&
+    (value.toLowerCase().startsWith('attachment:') || MARKDOWN_IMAGE_DATA_URL.test(value))
+  ) {
     return value
   }
 

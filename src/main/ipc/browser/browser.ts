@@ -41,6 +41,7 @@ import {
   registerBrowserSignInImportHandlers,
   type BrowserSignInImportSettingsSource
 } from './browser-sign-in-import-ipc'
+import { registerBrowserTrustedCertificatesHandlers } from './browser-trusted-certificates-ipc'
 
 let agentBrowserBridgeRef: AgentBrowserBridge | null = null
 
@@ -296,4 +297,5 @@ export function registerBrowserHandlers(
   registerLazyBrowserExtensionIpcHandlers()
   registerBrowserPasswordsHandlers(store)
   registerBrowserSignInImportHandlers(store)
+  registerBrowserTrustedCertificatesHandlers()
 }

@@ -1,4 +1,4 @@
-const MAX_CONCURRENT = 4
+const MAX_CONCURRENT = 6
 
 let running = 0
 

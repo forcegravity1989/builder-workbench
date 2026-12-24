@@ -18,11 +18,13 @@ import { acpReplyNoticeFailure } from './acp-reply-notice-failure'
 import { antigravityChildToolAgentId, antigravityChildUpdate } from './antigravity-child-sessions'
 import {
   ANTIGRAVITY_LOST_MODELS_MESSAGE,
+  ANTIGRAVITY_PROXY_407_MESSAGE,
   antigravityExecutorErrorWords,
   antigravityVerificationPromptWords,
   isAntigravityMissingPlanModelError,
   isAntigravityPlaceholderModel,
   isAntigravityProviderFailureNotice,
+  isAntigravityProxy407Error,
   isAntigravityUnknownModelIdError,
   isAntigravityUnknownPlaceholderModelError,
   unwrapAntigravityWarningFrame
@@ -135,6 +137,9 @@ function promptErrorDetail(error: AcpAgentError): string | undefined {
     return ANTIGRAVITY_LOST_MODELS_MESSAGE
   }
   const dataWords = acpErrorDataWords(error.data)
+  if (isAntigravityProxy407Error(dataWords) || isAntigravityProxy407Error(error.message)) {
+    return ANTIGRAVITY_PROXY_407_MESSAGE
+  }
   if (antigravityVerificationPromptWords(dataWords, error.message) !== undefined) {
     return ANTIGRAVITY_VERIFICATION_REQUIRED
   }
