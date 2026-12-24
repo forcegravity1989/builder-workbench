@@ -1,4 +1,3 @@
-import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import type { ActiveRightSidebarTab } from '../../../../../shared/ui-chrome/ui-chrome-types'
@@ -95,14 +94,7 @@ export function useRightSidebarTabRouting({
     }
     rememberedFolderTabByWorkspaceKeyRef.current[activeFolderWorkspaceKey] = effectiveTab
   }, [activeFolderWorkspaceKey, effectiveTab, visibleItems])
-  const confirmRisk = useBlueZoneConfirmation()
-  const selectActivityTab = async (
-    tab: ActiveRightSidebarTab,
-    fromKeyboard: boolean
-  ): Promise<void> => {
-    if (tab === 'vault' && confirmRisk && !(await confirmRisk())) {
-      return
-    }
+  const selectActivityTab = (tab: ActiveRightSidebarTab, fromKeyboard: boolean): void => {
     // The user picked another panel: a remembered shared-agent click no longer holds this one.
     if (tab !== effectiveTab) {
       endSharedBotPendingOpen()

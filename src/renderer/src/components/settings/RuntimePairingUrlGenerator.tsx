@@ -1,4 +1,3 @@
-import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { trackUsageAction } from '@/workbench/track-usage-action'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -31,7 +30,6 @@ export function RuntimePairingUrlGenerator({
   accessMode,
   teamBinding
 }: RuntimePairingUrlGeneratorProps): React.JSX.Element {
-  const confirmRisk = useBlueZoneConfirmation()
   const [networkInterfaces, setNetworkInterfaces] = useState<{ name: string; address: string }[]>(
     []
   )
@@ -255,9 +253,6 @@ export function RuntimePairingUrlGenerator({
   }, [loadRuntimeAccessAudit])
 
   const generateRuntimePairingUrl = async (): Promise<void> => {
-    if (confirmRisk && !(await confirmRisk())) {
-      return
-    }
     linkEditRevisionRef.current += 1
     const address = selectedAddress.trim()
     runtimePairingLinkCache.selectedAddress = address
@@ -393,9 +388,6 @@ export function RuntimePairingUrlGenerator({
     grant: RuntimeAccessGrant,
     accessMode: 'team-read' | 'full'
   ): Promise<void> => {
-    if (accessMode === 'full' && confirmRisk && !(await confirmRisk())) {
-      return
-    }
     setChangingAccessGrantId(grant.deviceId)
     try {
       const result = await window.api.mobile.setRuntimeAccessMode({
@@ -444,9 +436,6 @@ export function RuntimePairingUrlGenerator({
     }
   }
   const copyGeneratedUrl = async (target: 'web' | 'pairing', value: string): Promise<void> => {
-    if (confirmRisk && !(await confirmRisk())) {
-      return
-    }
     try {
       await window.api.ui.writeClipboardText(value)
       if (mountedRef.current) {
@@ -486,9 +475,6 @@ export function RuntimePairingUrlGenerator({
 
   // A link listed under shared access can be copied again later, not only right after generating it.
   const copyGrantLink = async (grant: RuntimeAccessGrant): Promise<void> => {
-    if (confirmRisk && !(await confirmRisk())) {
-      return
-    }
     try {
       const { pairingUrl } = await window.api.mobile.getRuntimeAccessLinkUrl({
         deviceId: grant.deviceId

@@ -1,4 +1,3 @@
-import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 // Settings → Shared links → Bots: one row per live bot link, with the same actions as its dialog.
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronRight, Link2Off, MoreHorizontal, RefreshCw } from 'lucide-react'
@@ -41,11 +40,7 @@ function BotSharedLinkRow({
   const created = new Date(share.createdAt)
   // A link whose bot isn't here goes by the name it was shared under.
   const name = bot?.name ?? share.displayName ?? share.name
-  const confirmRisk = useBlueZoneConfirmation()
   const copy = async (): Promise<void> => {
-    if (confirmRisk && !(await confirmRisk())) {
-      return
-    }
     await window.api.ui.writeClipboardText(share.url)
     toast.success(t('bots.share.linkCopied', 'Link copied'))
   }
@@ -111,7 +106,6 @@ export function BotSharedLinksList({
   const bots = useBots()
   const [shares, setShares] = useState<BotOwnedShare[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const confirmRisk = useBlueZoneConfirmation()
   const [acting, setActing] = useState<{
     share: BotOwnedShare
     bot: Bot | null
@@ -160,11 +154,7 @@ export function BotSharedLinksList({
               share={share}
               bot={bot}
               withdrawalOnly={withdrawalOnly}
-              onAct={async (start) => {
-                if (start === 'stop' || !confirmRisk || (await confirmRisk())) {
-                  setActing({ share, bot, start })
-                }
-              }}
+              onAct={(start) => setActing({ share, bot, start })}
             />
           )
         })}

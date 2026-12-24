@@ -1,4 +1,3 @@
-import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { useCallback, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
 import { Check, Copy, Share2 } from 'lucide-react'
@@ -22,8 +21,6 @@ function XIcon(): React.JSX.Element {
 export function ShareUsageButton(props: ShareUsageButtonProps): React.JSX.Element {
   const t = useTranslate()
   const cardRef = useRef<HTMLDivElement>(null)
-  const confirmRisk = useBlueZoneConfirmation()
-  const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [capturing, setCapturing] = useState(false)
   const copiedResetTimerRef = useRef<number | null>(null)
@@ -111,14 +108,7 @@ export function ShareUsageButton(props: ShareUsageButtonProps): React.JSX.Elemen
   }, [props])
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={async (next) => {
-        if (!next || !confirmRisk || (await confirmRisk())) {
-          setOpen(next)
-        }
-      }}
-    >
+    <Dialog>
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>

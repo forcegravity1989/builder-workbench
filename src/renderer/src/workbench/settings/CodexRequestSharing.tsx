@@ -1,4 +1,3 @@
-import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useEffect, useId, useRef, useState } from 'react'
 import type {
@@ -22,7 +21,6 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
   const [readFailed, setReadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const reading = useRef(false)
-  const confirmRisk = useBlueZoneConfirmation()
   const writing = useRef(false)
   const revision = useRef(0)
   const unavailable = t('codexSharing.unavailable', 'Could not read LAN sharing.')
@@ -68,13 +66,6 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
     if (writing.current || disabled) {
       return false
     }
-    if (
-      ['issue', 'use', 'copy'].includes(request.action) &&
-      confirmRisk &&
-      !(await confirmRisk())
-    ) {
-      return false
-    }
     writing.current = true
     revision.current++
     setBusy(true)
@@ -111,11 +102,7 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
           variant="ghost"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={async () => {
-            if (open || !confirmRisk || (await confirmRisk())) {
-              setOpen(!open)
-            }
-          }}
+          onClick={() => setOpen(!open)}
         >
           {open ? t('codexSharing.hide', 'Hide') : t('codexSharing.manage', 'Manage sharing')}
         </Button>

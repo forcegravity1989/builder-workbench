@@ -1,4 +1,3 @@
-import { useBlueZoneConfirmation } from '@/workbench/use-blue-zone-confirmation'
 // The settings view's root: the bot's card, then Agent, Schedule, Soul and memory, Access and Notifications, then Delete.
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useContext, useState } from 'react'
@@ -289,7 +288,6 @@ export function BotSettingsRoot({
   const deleteBot = useDeleteBot(bot)
   const controlsOff = useContext(SettingsControlsOffContext)
   const shareLabel = t('bots.settingsView.shareAction', 'Share')
-  const confirmRisk = useBlueZoneConfirmation()
   const sharingOffered = useTeamSharingOffered()
   const [sharingCopy, setSharingCopy] = useState(false)
   const picture = useBotPictureSetting(bot, update)
@@ -328,15 +326,7 @@ export function BotSettingsRoot({
                       className="size-7"
                       aria-label={shareLabel}
                       disabled={controlsOff}
-                      onClick={async () => {
-                        if (!confirmRisk || (await confirmRisk())) {
-                          if (sharingOffered) {
-                            open('sharing')
-                          } else {
-                            setSharingCopy(true)
-                          }
-                        }
-                      }}
+                      onClick={() => (sharingOffered ? open('sharing') : setSharingCopy(true))}
                     >
                       <Share2 className="size-3.5" />
                     </Button>
