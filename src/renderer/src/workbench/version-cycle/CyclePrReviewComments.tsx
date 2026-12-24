@@ -55,6 +55,65 @@ export function CyclePrReviewComments({
         <span className="cpr-comments-count">{comments.length}</span>
       </div>
 
+      <div className="cpr-composer">
+        <textarea
+          className="cpr-composer-input"
+          rows={3}
+          placeholder="填写评审意见…"
+          value={draft}
+          disabled={busy}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <div className="cpr-composer-actions">
+          <Button
+            type="button"
+            variant="outline"
+            size="toolbar"
+            disabled={busy || !draft.trim()}
+            onClick={() => void runComment()}
+          >
+            {busyAction === 'comment' ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Send className="size-3.5" />
+            )}
+            评论
+          </Button>
+          {canSubmitVerdict && isOpenPr ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="toolbar"
+                disabled={busy || !draft.trim()}
+                onClick={() => void runVerdict('REQUEST_CHANGES')}
+              >
+                {busyAction === 'request_changes' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <XCircle className="size-3.5" />
+                )}
+                请求修改
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="toolbar"
+                disabled={busy}
+                onClick={() => void runVerdict('APPROVE')}
+              >
+                {busyAction === 'approve' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Check className="size-3.5" />
+                )}
+                批准
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </div>
+
       <div className="cpr-comments-list">
         {comments.length === 0 ? (
           <div className="cpr-comments-empty">暂无评审意见</div>
@@ -69,63 +128,6 @@ export function CyclePrReviewComments({
             </article>
           ))
         )}
-      </div>
-
-      <div className="cpr-composer">
-        <textarea
-          className="cpr-composer-input"
-          rows={3}
-          placeholder="填写评审意见…"
-          value={draft}
-          disabled={busy}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <div className="cpr-composer-actions">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy || !draft.trim()}
-            onClick={() => void runComment()}
-          >
-            {busyAction === 'comment' ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Send className="size-3.5" />
-            )}
-            评论
-          </Button>
-          {canSubmitVerdict && isOpenPr ? (
-            <>
-              <button
-                type="button"
-                className="cpr-action-btn cpr-action-btn--changes"
-                disabled={busy || !draft.trim()}
-                onClick={() => void runVerdict('REQUEST_CHANGES')}
-              >
-                {busyAction === 'request_changes' ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <XCircle className="size-3.5" />
-                )}
-                请求修改
-              </button>
-              <button
-                type="button"
-                className="cpr-action-btn cpr-action-btn--approve"
-                disabled={busy}
-                onClick={() => void runVerdict('APPROVE')}
-              >
-                {busyAction === 'approve' ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Check className="size-3.5" />
-                )}
-                批准
-              </button>
-            </>
-          ) : null}
-        </div>
       </div>
     </aside>
   )

@@ -93,36 +93,43 @@ export function PlanningPrReviewBoard({
                     <small>{plan.version}</small>
                   </h2>
                 </div>
-                <div className="g3-goal open">
-                  <div className="g3-goal-body">
-                    {(diff.timeWindow.after || diff.timeWindow.before) && (
-                      <div className={`g3-acceptance${diffCardClass(diff.timeWindow.status)}`}>
-                        <h3>
-                          时间窗口 <ReviewDiffBadge status={diff.timeWindow.status} />
-                        </h3>
+                <div className="cpr-summary-card">
+                  {(diff.timeWindow.after || diff.timeWindow.before) && (
+                    <div className={`cpr-summary-row${diffCardClass(diff.timeWindow.status)}`}>
+                      <div className="cpr-summary-label">
+                        <span>时间窗口</span>
+                        <ReviewDiffBadge status={diff.timeWindow.status} />
+                      </div>
+                      <div className="cpr-summary-value">
                         <ReviewFieldDelta field={diff.timeWindow} />
                         <BoardLines text={diff.timeWindow.after ?? diff.timeWindow.before ?? ''} />
                       </div>
-                    )}
-                    {(diff.progress.after || diff.progress.before) && (
-                      <div className={`g3-acceptance${diffCardClass(diff.progress.status)}`}>
-                        <h3>
-                          前期进展 <ReviewDiffBadge status={diff.progress.status} />
-                        </h3>
+                    </div>
+                  )}
+                  {(diff.progress.after || diff.progress.before) && (
+                    <div className={`cpr-summary-row${diffCardClass(diff.progress.status)}`}>
+                      <div className="cpr-summary-label">
+                        <span>前期进展</span>
+                        <ReviewDiffBadge status={diff.progress.status} />
+                      </div>
+                      <div className="cpr-summary-value">
                         <ReviewFieldDelta field={diff.progress} />
                         <BoardLines text={diff.progress.after ?? diff.progress.before ?? ''} />
                       </div>
-                    )}
-                    {(diff.risks.after || diff.risks.before) && (
-                      <div className={`g3-acceptance${diffCardClass(diff.risks.status)}`}>
-                        <h3>
-                          风险与依赖 <ReviewDiffBadge status={diff.risks.status} />
-                        </h3>
+                    </div>
+                  )}
+                  {(diff.risks.after || diff.risks.before) && (
+                    <div className={`cpr-summary-row${diffCardClass(diff.risks.status)}`}>
+                      <div className="cpr-summary-label">
+                        <span>风险与依赖</span>
+                        <ReviewDiffBadge status={diff.risks.status} />
+                      </div>
+                      <div className="cpr-summary-value">
                         <ReviewFieldDelta field={diff.risks} />
                         <BoardLines text={diff.risks.after ?? diff.risks.before ?? ''} />
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </section>
             ) : null}

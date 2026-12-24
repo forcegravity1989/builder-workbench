@@ -301,6 +301,7 @@
   --divider-grab-reach: 7px;
   --divider-hover-delay: 200ms;
   --app-header-height: 36px;
+  --titlebar-button-radius: 4px;
   /* The app-rail shell: header row, rail, list, right sidebar, gutter and status bar share the sidebar color;
      the workspace panel floats on it as a rounded card. */
   --shell-frame: var(--worktree-sidebar);
@@ -2675,8 +2676,8 @@ html.native-shell .app-layout {
 }
 
 .workbench-titlebar-logo {
-  width: 20px;
-  height: 20px;
+  width: var(--workbench-titlebar-logo-size, 20px);
+  height: var(--workbench-titlebar-logo-size, 20px);
   flex-shrink: 0;
   margin: 0 4px 0 10px;
 }
@@ -2812,7 +2813,7 @@ html.native-shell .app-layout {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--titlebar-button-radius);
   transition: background 150ms;
 }
 
@@ -2882,7 +2883,7 @@ html.native-shell .app-layout {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--titlebar-button-radius);
   transition: background 150ms;
 }
 

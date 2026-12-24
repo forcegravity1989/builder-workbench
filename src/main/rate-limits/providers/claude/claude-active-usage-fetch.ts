@@ -23,7 +23,12 @@ import { CLAUDE_PROFILE_MISSING_MESSAGE } from '../../../../shared/agent-account
 import { withUsageReadingAccount } from '../usage-reading-account'
 import { resolveLoginShellEnvironment } from '../../../startup/shell-environment/login-shell-environment'
 import { findCopiedSystemDefaultMismatch } from './claude-copied-system-default'
-import { claudeUsesNonSubscriptionAuth } from './claude-non-subscription-auth'
+import { readClaudeNonSubscriptionAuth } from './claude-non-subscription-auth'
+import {
+  buildClaudeNonSubscriptionReading,
+  claudeUpstreamQuotaFailure,
+  type ClaudeUpstreamQuotaResolution
+} from './claude-upstream-quota'
 
 /** Usage observes the account; only a user-started Claude process may refresh its login. */
 export async function fetchActiveClaudeRateLimits(
@@ -77,13 +82,24 @@ async function readActiveClaudeRateLimits(
           attemptedSources: []
         })
       }
-      if (await claudeUsesNonSubscriptionAuth(options?.authPreparation?.configDir)) {
-        return makeClaudeUsageResult('error', CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE, {
-          ...metadata,
-          failureKind: 'usage-unavailable',
-          attemptedSources: [],
-          apiKeyBilling: true
-        })
+      const auth = await readClaudeNonSubscriptionAuth(options?.authPreparation?.configDir)
+      if (auth.nonSubscription) {
+        const resolver = options?.upstreamQuotaResolver
+        let resolution: ClaudeUpstreamQuotaResolution = { status: 'not-applicable' }
+        if (auth.anthropicBaseUrl && resolver) {
+          try {
+            resolution = await resolver({
+              anthropicBaseUrl: auth.anthropicBaseUrl,
+              signal: options?.signal
+            })
+          } catch {
+            resolution = claudeUpstreamQuotaFailure('unavailable')
+          }
+          if (options?.signal?.aborted) {
+            return abortedClaudeRateLimitResult()
+          }
+        }
+        return buildClaudeNonSubscriptionReading(metadata, resolution)
       }
     }
     return makeClaudeUsageResult('unavailable', CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE, {

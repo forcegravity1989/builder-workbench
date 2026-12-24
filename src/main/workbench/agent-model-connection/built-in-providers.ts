@@ -9,6 +9,7 @@ import {
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
 import type { createAxodendronAccount } from './axodendron-account'
+import { createAxodendronClaudeUpstreamQuotaResolver } from './axodendron-upstream-quota'
 import {
   createAxodendronProviderKeys,
   type AxodendronProviderKey
@@ -42,11 +43,29 @@ const specs = [
 ] as const
 type BuiltIn = (typeof specs)[number]
 
+function providerRoot(route: string): string {
+  return `https://api.maas.gts.huawei.com/${route}`
+}
+
+/** Resolves provider-reported remaining quota for built-in Claude endpoints via the gateway session. */
+export function createBuiltInClaudeUpstreamQuotaResolver(
+  account: ReturnType<typeof createAxodendronAccount>
+) {
+  return createAxodendronClaudeUpstreamQuotaResolver(
+    account,
+    specs.map(({ name, clusters, route }) => ({
+      name,
+      clusters,
+      anthropicBaseUrl: providerRoot(route)
+    }))
+  )
+}
+
 function endpointsFor(
   { route, chat, responses, anthropic }: BuiltIn,
   catalog: ProviderModel[] = []
 ): ProviderEndpoint[] {
-  const root = `https://api.maas.gts.huawei.com/${route}`
+  const root = providerRoot(route)
   const openAIBaseUrl = `${root}/v1`
   const endpoints = [
     { id: chat, protocol: 'openai-chat', baseUrl: openAIBaseUrl },

@@ -59,5 +59,14 @@ export function useInternalAccountLink() {
     }
   }
 
-  return { status, start, cancel, pending: status === 'w3' || status === 'jianmu' }
+  return {
+    status,
+    start,
+    cancel,
+    pending:
+      status === 'w3' ||
+      status === 'axodendron-chrome' ||
+      status === 'axodendron-builtin' ||
+      status === 'axodendron-manual'
+  }
 }

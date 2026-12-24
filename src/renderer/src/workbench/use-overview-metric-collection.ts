@@ -101,7 +101,7 @@ export function useOverviewMetricCollection(args: {
           const catalog = await nativeMetricsPort(owner).list(scope)
           const readings: Partial<Record<ZoneGranularity, OverviewReadResult>> = {}
           const oldReadings = entry.read().readings
-          const order: ZoneGranularity[] = [granularity, granularity === 'day' ? 'week' : 'day']
+          const order: ZoneGranularity[] = [granularity]
           const pendingReadings = new Set(catalog.definitions.map((def) => def.ref.definitionHash))
           const northKey = catalog.definitions.find((def) => def.role === 'north_star')?.ref
             .definitionHash
@@ -141,19 +141,16 @@ export function useOverviewMetricCollection(args: {
               now,
               onReading: mode === 'initial' && grain === granularity ? reportReading : undefined
             }
-            const previous =
-              mode === 'recollect' ? oldReadings[grain] : await readAllMetricReadings(request)
-            if (mode !== 'recollect') {
-              readings[grain] = previous
-              publish()
-            }
-            readings[grain] = await refreshMetricReadings({
-              ...request,
-              previous,
-              onlyMissing: mode !== 'recollect',
-              sharedNorth: grain === order[1] ? readings[order[0]]?.north : undefined
-            })
-            publish()
+            // Pure snapshot read: never auto-trigger local python3/worktree collection on overview load.
+            readings[grain] =
+              mode === 'recollect'
+                ? await refreshMetricReadings({
+                    ...request,
+                    previous: oldReadings[grain],
+                    onlyMissing: false
+                  })
+                : await readAllMetricReadings(request)
+            publish(null)
           }
         } catch (error) {
           entry.publish({

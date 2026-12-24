@@ -423,7 +423,12 @@
       "certificateVerificationFailed": "Orca couldn't verify the certificate for {{value0}}.",
       "retry": "Retry",
       "openExternally": "Open Externally",
+      "trustCertificate": "Trust this certificate",
       "proceedUnsafe": "Proceed Anyway (Unsafe)",
+      "certificateHost": "Domain / Subject",
+      "certificateIssuer": "Issuer",
+      "certificateValidity": "Valid period",
+      "certificateFingerprint": "SHA-256 fingerprint",
       "connecting": "Connecting…",
       "certificateChallengeExpired": "This certificate approval expired. Retry the page to request a new one.",
       "certificateChallengeChanged": "The certificate request changed. Retry the page and review the new warning.",
@@ -1423,6 +1428,32 @@
           "clipboard": "clipboard",
           "localNetwork": "local network",
           "apps": "apps"
+        }
+      },
+      "trustedCertificates": {
+        "title": "Trusted certificates",
+        "description": "Manage site certificates and custom CA certificates explicitly trusted by the built-in browser. Revoking a certificate immediately restores TLS interception.",
+        "importButton": "Import certificate",
+        "revokeButton": "Revoke",
+        "empty": "No trusted certificates yet. Trust a certificate from the security warning page or import a .crt, .cer, or .pem file.",
+        "kindCa": "CA certificate",
+        "kindSite": "Site certificate",
+        "sourceImported": "Imported",
+        "sourceInterstitial": "Trusted from warning",
+        "subjectAndIssuer": "Subject: {{subject}} · Issuer: {{issuer}}",
+        "fingerprint": "SHA-256: {{fingerprint}}",
+        "validity": "Valid: {{from}} ~ {{to}}",
+        "importAdded": "Imported {{count}} certificate(s).",
+        "importDuplicate": "The selected certificate is already trusted.",
+        "importInvalid": "Could not parse any valid X.509 certificate from the selected file (.crt / .cer / .pem).",
+        "importFailed": "Could not read the selected certificate file.",
+        "search": {
+          "certificate": "certificate",
+          "ca": "ca",
+          "tls": "tls",
+          "ssl": "ssl",
+          "https": "https",
+          "security": "security"
         }
       },
       "profileScope": {
@@ -8006,6 +8037,28 @@
             "localActive": "Local · Active",
             "localBadge": "Local",
             "noMachines": "No matching machines"
+          },
+          "upstreamQuota": {
+            "localSpendToday": "Today on this machine: {{value}}",
+            "compactUncapped": "{{used}} used · no cap",
+            "compactCapped": "{{remaining}}/{{limit}} left",
+            "usedValue": "{{used}} used",
+            "noDailyCap": "No daily cap",
+            "remainingPair": "{{remaining}} of {{limit}} left",
+            "unitNote": "Provider-reported quota units, not local tokens",
+            "staleHint": "Showing the last read quota; refresh failed",
+            "title": "Upstream quota",
+            "signedOut": "Sign in to Jianmu to read upstream quota.",
+            "auth": "Jianmu sign-in expired. Sign in again to read upstream quota.",
+            "accountChanged": "Jianmu account changed while reading upstream quota.",
+            "network": "Could not reach the provider gateway to read upstream quota.",
+            "server": "Provider gateway could not return upstream quota.",
+            "parse": "Provider returned an unreadable upstream quota response.",
+            "noQuota": "Provider has not enabled upstream quota for this channel.",
+            "noChannel": "No matching provider channel or provisioned key for upstream quota.",
+            "unavailable": "Upstream quota is unavailable right now.",
+            "labelAuth": "Jianmu sign-in needed",
+            "labelUnavailable": "Upstream quota unavailable"
           }
         }
       },
@@ -11042,6 +11095,7 @@
           "appRail": {
             "title": "App rail",
             "description": "Icon bar on the left edge for switching between workspaces and other pages.",
+            "workbenchCopy": "Show Monica navigation on the left edge. When off, find it at the bottom of the workspace list.",
             "copy": "Adds an icon bar to the left of the workspace list. Workspaces, Settings, and Help move onto it, and it stays visible when the list is collapsed.",
             "toggleLabel": "Toggle app rail"
           },

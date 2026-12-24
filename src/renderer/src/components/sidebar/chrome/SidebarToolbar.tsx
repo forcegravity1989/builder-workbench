@@ -22,34 +22,41 @@ type SidebarToolbarProps = WorkspaceBoardButtonProps & {
   /** False for profiles first loaded after the board was retired for new users. */
   workspaceBoardAvailable?: boolean
   projectScoped?: boolean
+  navigation?: React.ReactNode
+  workspaceToolsShown?: boolean
 }
 
 const SidebarToolbar = React.memo(function SidebarToolbar({
   workspaceBoardAvailable = true,
   projectScoped = false,
+  navigation,
+  workspaceToolsShown = true,
   ...boardProps
 }: SidebarToolbarProps) {
   // Subscribe across this memo boundary so asynchronously applied locale changes relabel the toolbar and its children.
   useTranslation()
   const workbenchShell = isWorkbenchShell()
   const appRailVisible = useAppStore(selectAppRailVisible)
-  // Monica's rail leaves Reveal current and the Workspace board in the footer.
-  if (appRailVisible && !workbenchShell) {
+  if (appRailVisible) {
     return null
   }
   return (
     <div className="mt-auto shrink-0">
-      <div className="flex items-center justify-between border-t border-worktree-sidebar-border px-2 py-1.5">
-        <div className="flex min-w-0 items-center gap-1">
-          {workbenchShell ? null : <SidebarSettingsHelpMenu projectScoped={projectScoped} />}
-        </div>
-        <div className="flex items-center gap-1">
-          <ScrollToCurrentWorkspaceToolbarButton />
-          {/* Unmounted for new profiles, so its one-time "moved" hint never runs either. */}
-          {workspaceBoardAvailable && !projectScoped ? (
-            <WorkspaceBoardToolbarButton {...boardProps} />
-          ) : null}
-        </div>
+      <div className="flex items-center justify-between gap-1 border-t border-worktree-sidebar-border px-2 py-1.5">
+        {navigation ?? (
+          <div className="flex min-w-0 items-center gap-1">
+            {workbenchShell ? null : <SidebarSettingsHelpMenu projectScoped={projectScoped} />}
+          </div>
+        )}
+        {workspaceToolsShown ? (
+          <div className="flex shrink-0 items-center gap-1">
+            <ScrollToCurrentWorkspaceToolbarButton />
+            {/* Unmounted for new profiles, so its one-time "moved" hint never runs either. */}
+            {workspaceBoardAvailable && !projectScoped ? (
+              <WorkspaceBoardToolbarButton {...boardProps} />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   )

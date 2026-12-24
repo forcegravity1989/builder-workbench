@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type * as PreflightCommandExec from '../../ipc/preflight/preflight-command-exec'
-import { _resetWelinkCliPacingForTests } from './welink-cli-pacing'
+import { _resetWelinkCliPacingForTests, isWelinkRateLimitCooldownActive } from './welink-cli-pacing'
+import {
+  _setLocalWelinkCliBinaryCacheForTests,
+  probeWindowsWelinkCliExe
+} from './welink-cli-executable'
 import {
   classifyWelinkErrorText,
   downloadOneboxFile,
@@ -13,6 +17,7 @@ import {
   uploadReportFile,
   WelinkReportError
 } from './welink-onebox-client'
+import { parseOneboxFileInfo, parseTeamDirectorySearchResult } from './welink-onebox-metadata'
 
 const { execLocalMock } = vi.hoisted(() => ({ execLocalMock: vi.fn() }))
 
@@ -23,10 +28,65 @@ vi.mock('../../ipc/preflight/preflight-command-exec', async (importOriginal) => 
 
 describe('welink onebox output protocol', () => {
   it('uses the CLI folder pagination and upload protocol without confusing parent flags', async () => {
+    _setLocalWelinkCliBinaryCacheForTests(null)
     // This case walks the protocol end to end, so it issues more CLI calls than
     // the gateway window allows. They are mocked and never reach OneBox, so
     // pacing is switched off here and asserted separately below.
     _resetWelinkCliPacingForTests(0)
+
+    // P1: Windows direct welink-cli.exe probing & fallback
+    await expect(
+      probeWindowsWelinkCliExe(
+        { PATH: 'C:\\npm', APPDATA: 'C:\\Users\\test\\AppData\\Roaming' },
+        (p) =>
+          p.endsWith('welink-cli.cmd') ||
+          (p.includes('node_modules') && p.endsWith('welink-cli.exe'))
+      )
+    ).resolves.toMatch(/node_modules[\\/]@welink[\\/]welink-cli[\\/]welink-cli\.exe$/)
+    await expect(probeWindowsWelinkCliExe({ PATH: 'C:\\empty' }, () => false)).resolves.toBeNull()
+
+    // P1: file-info & node-search --with-path metadata parsing
+    expect(
+      parseOneboxFileInfo({
+        id: 2,
+        name: 'team.json',
+        md5: '4de0696944c95eef90850924060d9328',
+        modifiedAt: 1797922080000,
+        parent: 1,
+        versions: 3
+      })
+    ).toEqual({
+      id: '2',
+      name: 'team.json',
+      md5: '4de0696944c95eef90850924060d9328',
+      modifiedAt: 1797922080000,
+      parent: '1',
+      versions: 3
+    })
+    expect(
+      parseTeamDirectorySearchResult(
+        {
+          files: [
+            {
+              id: 99,
+              name: 'team.json',
+              parent: 50,
+              md5: 'wrong-folder',
+              path: [{ id: 50, name: 'Other', parent: 0 }]
+            },
+            {
+              id: 2,
+              name: 'team.json',
+              parent: 1,
+              md5: 'abc123',
+              path: [{ id: 1, name: 'BW', parent: 0 }]
+            }
+          ]
+        },
+        'team.json',
+        'BW'
+      )
+    ).toEqual({ id: '2', name: 'team.json', md5: 'abc123', folderId: '1' })
     // Exact shape from the field research (调研 §2): trailing `File ID:` line.
     const uploadStdout = [
       'Computing file MD5...',
@@ -315,66 +375,69 @@ describe('welink onebox output protocol', () => {
       vi.useRealTimers()
     }
 
-    // Pacing at the measured ceiling: the gateway refuses the fifth request
-    // inside a rolling five seconds, so the fifth must wait for the window to
-    // slide instead of being sent and rejected. Calls inside the budget are
-    // never delayed — that is what keeps the normal three-command read fast.
-    _resetWelinkCliPacingForTests()
+    // Smooth token-bucket pacing + global 429 circuit breaker + AbortSignal cancellation:
+    // Requests are spaced by minGapMs (1.4s) so 4 concurrent callers never burst in 23ms,
+    // and a 429 triggers a shared global cooldown window.
+    _setLocalWelinkCliBinaryCacheForTests(null)
+    _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
     try {
-      // The queue gates slot CLAIMS, not command execution: four slow commands
-      // inside the budget must all be in flight at once. A queue that also
-      // serialized execution would have issued only the first by now, and one
-      // 90s upload would freeze every other welink-cli feature behind it.
-      execLocalMock.mockReset()
-      execLocalMock.mockImplementation(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve({ stdout: 'Download completed!', stderr: '' }), 2_000)
-          )
-      )
-      const slow = Array.from({ length: 4 }, () =>
-        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
-      )
-      await vi.advanceTimersByTimeAsync(10)
-      expect(execLocalMock).toHaveBeenCalledTimes(4)
-      await vi.advanceTimersByTimeAsync(2_000)
-      await expect(Promise.all(slow)).resolves.toHaveLength(4)
-
-      // Budget: six immediate calls, only four may go before the window slides.
-      _resetWelinkCliPacingForTests()
+      // Smooth spacing: 4 simultaneous callers are paced 1.4s apart (no 23ms burst).
       execLocalMock.mockReset()
       execLocalMock.mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
-      const downloads = Array.from({ length: 6 }, () =>
+      const spaced = Array.from({ length: 4 }, () =>
         downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
       )
       await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1_400)
+      expect(execLocalMock).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(1_400)
+      expect(execLocalMock).toHaveBeenCalledTimes(3)
+      await vi.advanceTimersByTimeAsync(1_400)
       expect(execLocalMock).toHaveBeenCalledTimes(4)
-      // CLI_WINDOW_MS (5.5s, the measured 5s plus spawn-latency margin) + 1.
-      await vi.advanceTimersByTimeAsync(5_501)
-      expect(execLocalMock).toHaveBeenCalledTimes(6)
-      await expect(Promise.all(downloads)).resolves.toHaveLength(6)
+      await expect(Promise.all(spaced)).resolves.toHaveLength(4)
 
-      _resetWelinkCliPacingForTests()
+      // AbortSignal cancels a queued caller without consuming a pacing slot.
+      _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
+      execLocalMock.mockReset()
+      execLocalMock.mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
+      const controller = new AbortController()
+      const first = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const aborted = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team', {
+        signal: controller.signal
+      })
+      const abortedAssertion = expect(aborted).rejects.toMatchObject({ name: 'AbortError' })
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+      controller.abort()
+      await abortedAssertion
+      await vi.advanceTimersByTimeAsync(2_000)
+      await expect(first).resolves.toBe('/tmp/bw-team')
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+
+      // Global 429 circuit breaker: a 429 opens the 6s shared cooldown so queued callers wait.
+      _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
       execLocalMock.mockReset()
       execLocalMock
-        .mockRejectedValueOnce(new WelinkReportError('rate-limit', 'first attempt'))
+        .mockRejectedValueOnce(new WelinkReportError('rate-limit', 'status 429'))
         .mockResolvedValue({ stdout: 'Download completed!', stderr: '' })
-      const queuedRetry = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
-      const expired = expect(queuedRetry).rejects.toMatchObject({ category: 'rate-limit' })
-      const backlog = Array.from({ length: 15 }, () =>
-        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
-      )
-      await vi.advanceTimersByTimeAsync(20_000)
-      await expired
-      expect(execLocalMock).toHaveBeenCalledTimes(16)
-      const following = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const tripped = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      const waiter = downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+      expect(isWelinkRateLimitCooldownActive()).toBe(true)
+      // At +3s, still inside 6s global cooldown: neither waiter nor retry has fired.
       await vi.advanceTimersByTimeAsync(3_000)
-      await expect(Promise.all([...backlog, following])).resolves.toHaveLength(16)
-      expect(execLocalMock).toHaveBeenCalledTimes(17)
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+      // After cooldown expires (+6s) + minGap, both complete cleanly.
+      await vi.advanceTimersByTimeAsync(10_000)
+      await expect(Promise.all([tripped, waiter])).resolves.toHaveLength(2)
+      expect(execLocalMock).toHaveBeenCalledTimes(3)
     } finally {
       vi.useRealTimers()
       _resetWelinkCliPacingForTests()
+      _setLocalWelinkCliBinaryCacheForTests(undefined)
     }
   })
 })

@@ -6,7 +6,8 @@ import type {
   PrepaidAccountBalance,
   ProviderRateLimits,
   RateLimitBucket,
-  RateLimitWindow
+  RateLimitWindow,
+  UpstreamQuota
 } from '../rate-limits/rate-limit-types'
 
 export const WEEKLY_WINDOW_MINUTES = 10_080
@@ -20,6 +21,7 @@ type ProviderUsageWindows = {
   monthly?: RateLimitWindow | null
   buckets?: readonly (RateLimitWindow & { name: string; group?: string })[]
   prepaidBalance?: PrepaidAccountBalance | null
+  upstreamQuota?: UpstreamQuota | null
 }
 
 export type UsageWindowSection =
@@ -60,7 +62,8 @@ export function hasUsageData(provider: ProviderUsageWindows): boolean {
     provider.fableWeekly ||
     provider.monthly ||
     (provider.buckets && provider.buckets.length > 0) ||
-    provider.prepaidBalance
+    provider.prepaidBalance ||
+    provider.upstreamQuota
   )
 }
 

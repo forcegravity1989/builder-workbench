@@ -34,7 +34,7 @@ type VersionNavGroupProps = {
   guideStartTarget: boolean
   guidePlanTarget: boolean
   expanded: boolean
-  browsed: boolean
+  active: boolean
   busy: boolean
   /** 本版「初始化工作区」正在执行（版本行图标转 spinner）。 */
   initializing: boolean
@@ -62,7 +62,7 @@ export function VersionNavGroup({
   guideStartTarget,
   guidePlanTarget,
   expanded,
-  browsed,
+  active,
   busy,
   initializing,
   worktrees,
@@ -119,22 +119,28 @@ export function VersionNavGroup({
           data-contextual-tour-target={guideStartTarget ? 'workbench-versions-start' : undefined}
           aria-label={`${entry.version} 展开或收起`}
           title={
-            retired ? '无存活工作区绑定（已清理或未准备）；材料可回看' : '在制（有存活绑定工作区）'
+            entry.material.acceptance && entry.workspaces.length > 0
+              ? '已验收归档（仍有未清理工作区）；材料可回看'
+              : entry.material.acceptance
+                ? '已验收归档；材料可回看'
+                : retired
+                  ? '无存活工作区绑定（已清理或未准备）；材料可回看'
+                  : '在制（有存活绑定工作区）'
           }
           className={cn(
             'flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-[13px] leading-none transition-colors hover:bg-worktree-sidebar-foreground/8',
-            browsed ? 'text-worktree-sidebar-foreground' : 'text-worktree-sidebar-foreground/70'
+            active ? 'text-worktree-sidebar-foreground' : 'text-worktree-sidebar-foreground/70'
           )}
         >
           <PackageCheck
             className={cn(
               'size-4 shrink-0',
-              retired
+              retired && !active
                 ? 'text-worktree-sidebar-foreground/30'
                 : 'text-worktree-sidebar-foreground/60'
             )}
           />
-          <strong className={cn('truncate', retired && 'font-medium opacity-70')}>
+          <strong className={cn('truncate', retired && !active && 'font-medium opacity-70')}>
             {entry.version}
           </strong>
           {retired ? (

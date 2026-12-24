@@ -152,6 +152,10 @@ export async function fetchPullRequestWorkItem(
         readOptions
       )
       // Best-effort merge metadata must not trigger a REST fallback that drops latestReviews.
+      // Only open/draft PRs can be merged; skip extra GraphQL round-trips for merged/closed PRs.
+      if (mapped.state !== 'open' && mapped.state !== 'draft') {
+        return mapped
+      }
       const baseRefName = typeof item.baseRefName === 'string' ? item.baseRefName : undefined
       const executionScope = githubPRStackExecutionScope(connectionId, localGitOptions)
       try {

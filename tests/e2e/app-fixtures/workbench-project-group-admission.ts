@@ -221,6 +221,8 @@ export async function verifyWallProjectGroupAdmission(
   if (await versionGuide.isVisible()) {
     await versionGuide.locator('[data-contextual-tour-skip]').click()
   }
+  const versionSection = page.locator('[data-workbench-version-section]')
+  await versionSection.getByText('版本', { exact: true }).hover()
   await page.getByRole('button', { name: '新建版本', exact: true }).click()
   const newVersion = page.getByRole('dialog', { name: '新建版本', exact: true })
   await expect(
@@ -299,8 +301,9 @@ export async function verifyWallProjectGroupAdmission(
 
     cloneOrigin = await serveCloneFixture(paths[6])
     const cloneUrl = cloneOrigin.url
-    const cloneParent = path.join(path.dirname(seededRepoPath), 'clone-target')
-    const workspaceDir = path.join(cloneParent, 'workspaces')
+    const cloneRoot = path.join(path.dirname(seededRepoPath), 'clone-target')
+    const cloneParent = path.join(cloneRoot, 'projects')
+    const workspaceDir = path.join(cloneRoot, 'workspaces')
     mkdirSync(workspaceDir, { recursive: true })
     await page.evaluate(
       (dir) => window.__store!.getState().updateSettings({ workspaceDir: dir, uiLanguage: 'zh' }),
@@ -343,7 +346,9 @@ export async function verifyWallProjectGroupAdmission(
     )
     const localRepo = await page.evaluate(
       async (checkoutPath) =>
-        (await window.api.repos.list()).find((repo) => repo.path === checkoutPath),
+        (await window.api.repos.list()).find(
+          (repo) => repo.path.replaceAll('\\', '/') === checkoutPath.replaceAll('\\', '/')
+        ),
       clonePath
     )
     expect(localRepo?.id).toBeTruthy()

@@ -3,28 +3,44 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { session, type CookiesSetDetails, type Session } from 'electron'
 import {
   AXODENDRON_BASE,
-  AXODENDRON_HOST,
+  AXODENDRON_COOKIE_NAME,
+  AXODENDRON_COOKIE_URL
+} from './axodendron-constants'
+import {
   configureAxodendronSession,
   createAxodendronWindow,
   isAxodendronSignInNavigation
 } from './axodendron-login-window'
+import { mapAxodendronSessionCookie } from './axodendron-login-cookie'
+
+export { mapAxodendronSessionCookie } from './axodendron-login-cookie'
 
 const LOGIN_URL = `${AXODENDRON_BASE}/login`
-const COOKIE_URL = `${AXODENDRON_BASE}/`
-const COOKIE_NAME = 'axodendron_session'
+const COOKIE_URL = AXODENDRON_COOKIE_URL
+const COOKIE_NAME = AXODENDRON_COOKIE_NAME
 const BUTTON_WORLD = 1206
 const LOGIN_DEADLINE_MS = 35_000
 
-type AttemptIdentity = { id: string; username: string }
+export type AxodendronLoginIdentity = { id: string; username: string }
+export type AxodendronLoginCookie = CookiesSetDetails
+export type AxodendronLoginCandidate = {
+  identity: AxodendronLoginIdentity
+  cookie: AxodendronLoginCookie
+}
 export type AxodendronLinkResult =
   | 'signed-in'
   | 'unavailable'
   | 'identity-unconfirmed'
+  | 'session-missing'
   | 'timeout'
   | 'cancelled'
+  | 'chrome-not-found'
+  | 'chrome-sso-failed'
+  | 'certificate-rejected'
+  | 'rollback-failed'
 
 type AttemptResult =
-  | { kind: 'verified'; identity: AttemptIdentity; cookie: CookiesSetDetails }
+  | ({ kind: 'verified' } & AxodendronLoginCandidate)
   | { kind: Exclude<AxodendronLinkResult, 'signed-in'> }
 
 function clickOfficialW3Button(url: string): boolean {
@@ -48,46 +64,37 @@ function clickOfficialW3Button(url: string): boolean {
   return true
 }
 
-async function captureJianmuSession(source: Session): Promise<CookiesSetDetails | undefined> {
+async function captureAxodendronSession(source: Session): Promise<CookiesSetDetails | undefined> {
   const candidates = await source.cookies.get({ url: COOKIE_URL, name: COOKIE_NAME })
   const [cookie] = candidates
-  if (
-    candidates.length !== 1 ||
-    !cookie.hostOnly ||
-    cookie.domain !== AXODENDRON_HOST ||
-    cookie.path !== '/axodendron' ||
-    !cookie.secure ||
-    !cookie.httpOnly ||
-    cookie.session ||
-    typeof cookie.expirationDate !== 'number' ||
-    !Number.isFinite(cookie.expirationDate) ||
-    cookie.expirationDate <= Date.now() / 1000
-  ) {
+  if (candidates.length !== 1 || !cookie.hostOnly) {
     return undefined
   }
-  // The official Jianmu session alone may persist. W3 authentication stays in the in-memory window.
-  return {
-    url: COOKIE_URL,
-    name: COOKIE_NAME,
-    value: cookie.value,
-    path: cookie.path,
-    secure: true,
-    httpOnly: true,
-    sameSite: cookie.sameSite,
-    expirationDate: cookie.expirationDate
-  }
+  // The official Axodendron session alone may persist. W3 authentication stays in the temporary session.
+  return mapAxodendronSessionCookie(cookie)
 }
 
-export async function removeLinkedJianmuSession(destination: Session): Promise<void> {
-  await destination.cookies.remove(COOKIE_URL, COOKIE_NAME)
+export async function removeLinkedAxodendronSession(destination: Session): Promise<void> {
+  await destination.cookies.set({
+    url: COOKIE_URL,
+    name: COOKIE_NAME,
+    value: '',
+    path: '/axodendron',
+    secure: true,
+    httpOnly: true,
+    expirationDate: 1
+  })
 }
 
 export async function runAxodendronW3Login(options: {
   signal: AbortSignal
-  readIdentity(partition: Session, signal: AbortSignal): Promise<AttemptIdentity | undefined>
+  readIdentity(
+    partition: Session,
+    signal: AbortSignal
+  ): Promise<AxodendronLoginIdentity | undefined>
   confirmIdentity(
     partition: Session,
-    identity: AttemptIdentity,
+    identity: AxodendronLoginIdentity,
     signal: AbortSignal
   ): Promise<boolean>
 }): Promise<AttemptResult> {
@@ -129,9 +136,9 @@ export async function runAxodendronW3Login(options: {
           signal.throwIfAborted()
           return { kind: 'identity-unconfirmed' }
         }
-        const cookie = await captureJianmuSession(partition)
+        const cookie = await captureAxodendronSession(partition)
         signal.throwIfAborted()
-        return cookie ? { kind: 'verified', identity, cookie } : { kind: 'unavailable' }
+        return cookie ? { kind: 'verified', identity, cookie } : { kind: 'session-missing' }
       }
       await wait(1000, undefined, { signal })
     }

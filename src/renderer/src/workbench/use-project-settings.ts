@@ -148,7 +148,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     if (!form) {
       return
     }
-    const next = { ...form, value: { ...form.value, [field]: value } }
+    const next = { ...form, value: { ...form.value, [field]: value }, pending: false }
     if (
       EDITABLE_CHARTER_FIELDS.some(
         (field) => (next.value[field] ?? '').trim() !== (next.baseline[field] ?? '').trim()
@@ -199,7 +199,6 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
       !dirty ||
       !form.value.name.trim() ||
       !canEdit ||
-      pending ||
       merged
     ) {
       return false
@@ -213,7 +212,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
       const tree = await ensureNamedWorktree(scope, CHARTER_BRANCH, 'project')
       const { groupId, ...charter } = form.value
       const outcome = await submitProjectCharter(
-        { ...scope, worktreeId: tree.id },
+        { repoId: scope.repoId, worktreeId: tree.id, hostId: scope.hostId },
         scope.runtimeOwnerEnvironmentId,
         { ...charter, ...(changes.includes('groupId') ? { groupId: groupId ?? '' } : {}) },
         false,
@@ -231,7 +230,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
         drafts.set(key, next)
         setForm(next)
         setStatus({ headHasCharter: Boolean(form.raw), pr: { ...outcome.pr, state: 'open' } })
-        setNotice('已提交，等待合入')
+        setNotice(outcome.pr.adopted ? '已更新评审，等待合入' : '已提交，等待合入')
       } else {
         drafts.delete(key)
         await reload()
@@ -263,7 +262,7 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     try {
       const { main, scope } = await mainScope()
       const result = await updateTrunkCode(
-        { ...scope, worktreeId: main.id },
+        { repoId: scope.repoId, worktreeId: main.id, hostId: scope.hostId },
         scope.runtimeOwnerEnvironmentId
       )
       if (!result.updated) {
@@ -358,16 +357,9 @@ export function useProjectSettings(repo: Repo, onChanged: (charterUpdated: boole
     const latest = await readCharterPrStatus(repo)
     setStatus(latest)
     setBusy(false)
-    if (
-      latest.pr?.state === 'open' ||
-      (latest.pr?.state === 'merged' && latest.headMatchesProposal !== true)
-    ) {
+    if (latest.pr?.state === 'merged' && latest.headMatchesProposal !== true) {
       setError(null)
-      setNotice(
-        latest.pr.state === 'open'
-          ? '发现已有评审，可先查看；当前输入已保留'
-          : '评审已合入，可以更新项目信息'
-      )
+      setNotice('评审已合入，可以更新项目信息')
       return
     }
     return submit()

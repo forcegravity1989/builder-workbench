@@ -45,7 +45,8 @@ export function useBrowserPageNavigationDownloads({
   setResourceNotice,
   addressBarValueRef,
   addressBarInputRef,
-  browserTabUrl
+  browserTabUrl,
+  hostInitiatedBlankNavigationRef
 }: {
   browserTabId: string
   worktreeId: string
@@ -61,6 +62,7 @@ export function useBrowserPageNavigationDownloads({
   addressBarValueRef: MutableRefObject<string>
   addressBarInputRef: MutableRefObject<HTMLInputElement | null>
   browserTabUrl: string
+  hostInitiatedBlankNavigationRef: MutableRefObject<boolean>
 }): {
   addressBarValue: string
   setAddressBarValue: Dispatch<SetStateAction<string>>
@@ -109,13 +111,15 @@ export function useBrowserPageNavigationDownloads({
         onUpdatePageStateRef,
         setAddressBarValue,
         setResourceNotice,
-        focusWebviewNow
+        focusWebviewNow,
+        hostInitiatedBlankNavigationRef
       })
     },
     [
       activeLoadFailureRef,
       browserTabId,
       focusWebviewNow,
+      hostInitiatedBlankNavigationRef,
       lastKnownWebviewUrlRef,
       onSetUrlRef,
       onUpdatePageStateRef,

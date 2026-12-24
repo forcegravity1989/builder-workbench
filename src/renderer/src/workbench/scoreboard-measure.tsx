@@ -18,13 +18,16 @@ export type MeasureView = {
 }
 
 function unknownHintOf(message: string): string | null {
+  if (/尚无仓内快照|snapshot-missing/.test(message)) {
+    return '仓内快照尚未生成，等待定时任务或后台同步'
+  }
   if (/BW_SHARE_OPERATIONS_PASSWORD|运营看板|401|403|未授权|未配置口令/.test(message)) {
     return '待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）'
   }
   if (/内网|网络不通|无法连接|超时|离线/.test(message)) {
     return '数据源当前离线或不可达'
   }
-  if (/没有.*样本|没有返回.*数据|暂无.*样本/.test(message)) {
+  if (/没有.*样本|没有返回.*数据|暂无.*样本|暂无可用样本/.test(message)) {
     return '当前窗口暂无样本'
   }
   return null

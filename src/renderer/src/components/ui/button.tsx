@@ -47,6 +47,9 @@ const buttonVariants = cva(
           'bg-theme-accent-fill text-theme-accent-foreground hover:bg-theme-accent-fill-hover',
         'notice-primary': 'bg-popover-foreground text-popover transition-none hover:underline',
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
+        // A rail or footer navigation icon: muted until it is the current page, then filled with sidebar ink.
+        'rail-nav':
+          'text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-worktree-sidebar-foreground/10 aria-[current=page]:text-worktree-sidebar-foreground dark:hover:bg-accent/50',
         // A quiet secondary action under a title, such as a toast's "Show list": muted until hovered.
         'ghost-muted': mutedGhostButtonClasses,
         // `ghost-muted` at the edge of a clipped pane, where an outset focus ring would lose a side.

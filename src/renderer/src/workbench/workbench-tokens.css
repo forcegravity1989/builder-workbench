@@ -5,6 +5,7 @@
    below is light-only so Orca's own `.dark` chrome vars own the dark shell. */
 
 html[data-skin='ds'][data-theme='claude'] {
+  --workbench-titlebar-logo-size: 20px;
   --color-bg: #faf9f5;
   --color-surface: #f0eee6;
   --color-card: #fefdfa;

@@ -6,6 +6,7 @@ export type TeamSavedHost = {
   name: string
   /** Saved earlier by team sync, not typed in by hand. */
   managed: boolean
+  canRefreshAddress?: boolean
   memberId: string | null
   endpoint?: string
   deviceToken?: string
@@ -21,7 +22,7 @@ export type TeamPublishedLink = {
 }
 
 export type TeamHostRefreshPlan = {
-  action: 'add' | 'update' | 'skip' | 'conflict'
+  action: 'add' | 'update' | 'address' | 'skip' | 'conflict'
   environmentId: string | null
   /** Previous team copies of this member whose address must not stay beside the new one. */
   removeEnvironmentIds: string[]
@@ -78,6 +79,25 @@ export function planTeamHostRefresh(
     : []
   const memberId = host.member_id
   const keyOwner = keyOwners[0]
+  // Personal pairings can share an address without sharing credentials or ownership.
+  if (
+    keyOwners.length === 1 &&
+    keyOwner?.canRefreshAddress &&
+    !keyOwner.managed &&
+    keyOwner.memberId === null &&
+    keyOwner.accessMode === undefined &&
+    keyOwner.publicKeys.length === 1 &&
+    keyOwner.endpoint &&
+    !(keyOwner.endpoint.startsWith('wss:') && !offer.endpoint.startsWith('wss:')) &&
+    (preserveOtherHosts || (memberMatches.length === 0 && legacy.length === 0)) &&
+    hostKeyUniqueInDirectory &&
+    offer.accessMode === 'team-read' &&
+    keyOwner.name === (host.name ?? host.member_id)
+  ) {
+    return keyOwner.endpoint === offer.endpoint
+      ? { action: 'skip', environmentId: null, removeEnvironmentIds: [], memberId }
+      : { action: 'address', environmentId: keyOwner.id, removeEnvironmentIds: [], memberId }
+  }
   if (preserveOtherHosts && keyOwners.length === 1 && keyOwner?.accessMode === 'full') {
     return { action: 'skip', environmentId: null, removeEnvironmentIds: [], memberId }
   }
