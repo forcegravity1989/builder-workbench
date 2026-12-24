@@ -18,13 +18,23 @@ const CLOUD_NODE_TEST_FILES = ['pretest', 'test']
   .flatMap((hook) => cloudScripts[hook].split(' ').filter((arg) => arg.endsWith('.test.mjs')))
   .map((file) => {
     const root = fileURLToPath(new URL('../', cloudPackageUrl))
-    return path.relative(root, fileURLToPath(new URL(file, cloudPackageUrl))).split(path.sep).join('/')
+    return path
+      .relative(root, fileURLToPath(new URL(file, cloudPackageUrl)))
+      .split(path.sep)
+      .join('/')
   })
 
 const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 
 // Mirror literals must appear in runner sources; list manual rows each run so their lack of CI remains visible.
 const NON_UNIT_TEST_RUNNERS = [
+  {
+    name: 'Monica W Playwright (tests/w-evaluation/playwright.config.ts)',
+    manual: true,
+    include: ['tests/w-evaluation/cases/**/*.spec.ts'],
+    sources: ['tests/w-evaluation/playwright.config.ts'],
+    mirrors: ["testDir: './cases'", "testMatch: '**/*.spec.ts'"]
+  },
   {
     name: 'Playwright e2e',
     include: ['tests/e2e/**/*.spec.ts'],

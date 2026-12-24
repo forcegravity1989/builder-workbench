@@ -10,6 +10,7 @@ if (!process.env.MONICA_W_RUN_ID || !/^\d{13}$/.test(process.env.MONICA_W_RUN_ID
 const out = path.resolve('.bw/runtime/verification/w-evaluation', process.env.MONICA_W_RUN_ID)
 export default defineConfig({
   testDir: './cases',
+  testMatch: '**/*.spec.ts',
   globalSetup: '../e2e/global-setup.ts',
   globalTeardown: '../e2e/global-teardown.ts',
   workers: 1,
