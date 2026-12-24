@@ -1,0 +1,81 @@
+CONTEXT.md
+  s_4f4e448de1a112::t_88e0a60a43228b 35
+docs/04-design-system/guidance.md
+  s_3e9c10a26964e9::t_65cb907d50f300 117
+docs/05-features/agent-model-connection/spec.md
+  s_4f4e448de1a112::t_ebe27753f9aa36 61,63,65-66,79-85
+docs/05-features/first-launch/spec.md
+  s_4f4e448de1a112::t_0ef5370efdffb3 23
+docs/05-features/w3-account/STATUS.md
+  s_4f4e448de1a112::t_84480dcf06bac2 8
+docs/05-features/w3-account/intent.md
+  s_4f4e448de1a112::t_107f3bbd77af4e 3,11,17,21,28
+docs/05-features/w3-account/spec.md
+  s_4f4e448de1a112::t_892035550cced0 3,7,11-13,20,28-29,33
+ref/orca-customizations/behaviors.js
+  s_3e9c10a26964e9::t_77d33fa2ff89ef 348,350,1061-1062
+ref/upstream.md
+  s_3e9c10a26964e9::t_a104adbe1e21f7 188,334
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_4f4e448de1a112::t_c2c5eb26e3315f 196-197
+src/main/ipc/w3-account-ipc.ts
+  s_4f4e448de1a112::t_07367172e88a8c 294-298,357-359
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_4f4e448de1a112::t_723620c682c0cc 89,198-220,302-324
+src/main/workbench/agent-model-connection/axodendron-account-bridge.ts
+  s_4f4e448de1a112::t_22708f2a843289 95
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  s_4f4e448de1a112::t_e6e4eb2442d911 4,158-166,174-179,220,226,246-256,283,300-301,303-304,306-307,309-310,312-313,315,317,319
+src/main/workbench/agent-model-connection/axodendron-login-window.ts
+  s_4f4e448de1a112::t_dd61b191a02f54 7-10
+src/main/workbench/agent-model-connection/axodendron-w3-login.ts
+  s_4f4e448de1a112::t_023a63e642c4e6 12-13,90-130,137,156-159,173,176-185
+src/main/workbench/agent-model-connection/internal-account-link.ts
+  s_4f4e448de1a112::t_ee5eb0bc81c3a1 4,78,91
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_4f4e448de1a112::t_1941b73b147a53 39
+src/renderer/src/components/settings/navigation/settings-navigation-w3-account.test.ts
+  s_4f4e448de1a112::t_02bcd851ad3219 38-42
+src/renderer/src/workbench/agent-model-connection/ModelProviderEditor.tsx
+  s_4f4e448de1a112::t_7fe19709ee05a9 147
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  s_4f4e448de1a112::t_d08fa8abcb4e53 206-207,244,246,251,255
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  s_4f4e448de1a112::t_63d56a6c5e5955 26
+src/renderer/src/workbench/agent-model-connection/use-model-provider-editor.ts
+  s_4f4e448de1a112::t_7760a6221b7a02 1-2,138-145
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_4f4e448de1a112::t_62c8086166d1c6 7-10,109-111,234-241,248,251
+src/renderer/src/workbench/internal-accounts/InternalAccountsSettings.tsx
+  s_4f4e448de1a112::t_cd5eb6705182f2 2-3,23-24
+src/renderer/src/workbench/internal-accounts/W3Login.tsx
+  s_4f4e448de1a112::t_9f7314a90717a5 1,9,16-17,54,68,83-95,103,132
+src/renderer/src/workbench/internal-accounts/internal-account-settings.ts
+  s_4f4e448de1a112::t_717e638a7e8ecf 5,12-21
+src/renderer/src/workbench/internal-accounts/use-internal-account-link.ts
+  s_4f4e448de1a112::t_a5381318cac096 1,6-14,19-20,23-31,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "836d4eed6b4a0f730680d935b7607c42c5e2aab4",
+  "prompts": {},
+  "sessions": {
+    "s_3e9c10a26964e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a713-2893-77d0-9633-ed7c557bfbd4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4f4e448de1a112": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cf-dc6f-7082-82b3-ac6f2a97c7bc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
