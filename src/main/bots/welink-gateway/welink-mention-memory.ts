@@ -31,7 +31,7 @@ function readMembers(file: string): Map<string, Member> | undefined {
       return new Map(Object.entries<Member>(data))
     }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       return new Map()
     }
     // Never overwrite unreadable memory or a partially edited file.
