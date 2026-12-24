@@ -10,7 +10,7 @@ description: >-
   Also use for reviewing real Issue sessions to improve this development workflow.
   Load historical week-screen context only when tracing its earlier decisions.
 metadata:
-  version: 0.4.19-pilot
+  version: 0.4.20-pilot
 ---
 
 # workbench-start — Workbench 开发与交付
@@ -28,10 +28,13 @@ metadata:
 
 ## 2. 起手：读依据，再给短判断
 
-1. 核对目标仓根、分支/worktree、HEAD、未提交改动、远端 URL、PR base、任务与授权。按 AGENTS 先查可复用 Issue，无则创建；使用当前任务的隔离工作树，不移动或删除他人的常驻树。更新用户指定目标分支，不默认只拉 main。
+1. 核对目标仓根、分支/worktree、HEAD、未提交改动、远端 URL、PR base、任务与授权。使用当前任务的隔离工作树，不移动或删除他人的常驻树。更新用户指定目标分支，不默认只拉 main。
 2. 完整读取目标 AGENTS 与 [BW 开发规范](../../../docs/development.md)，再按任务读取原则、architecture、CONTEXT、特性和实现入口。修改文档先读原文头部与原则 01。当前技术路线用目标树源码和构建入口核对，Orca 来源/边界读 ref/upstream.md，旧 Rust 只作按需历史依据。
-3. 合并读取 Issue、当次补充、已认可制品及受影响调用链。区分认可的目标、当前实现、已验证结果与历史证据；源码说明现在怎样，不能独自决定应当怎样。追溯周一屏早期决定时才读 [历史参考](references/week-screen-v04.md)。
-4. 简述**本次范围与依据、是否需要原型对齐、怎样验证、真正缺哪个决定**。信息充分就继续，用户只需补任务独有信息；能独立调查的先查，不要求人重述仓规或选择常规工程实现。
+3. 按 AGENTS 先查可复用 Issue，无则创建。合并读取 Issue、当次补充、已认可制品及受影响调用链。区分认可的目标、当前实现、已验证结果与历史证据；源码说明现在怎样，不能独自决定应当怎样。追溯周一屏早期决定时才读 [历史参考](references/week-screen-v04.md)。
+4. **认领开工时登记负责人**。仅查阅、提单、关联或评审时不认领。
+   - 用 `gh issue view <URL> --json state,assignees` 查实际处理的 Issue。已关闭或处理人已在列就跳过。已有他人且分工不明时先协调，避免重复开工。
+   - 用 `gh issue edit <URL> --add-assignee <login>` 追加实际处理人的 GitHub 登录名，保留其他负责人。只有用 `gh api user --jq .login` 确认当前账号就是处理人时才用 `'@me'`。写后用同一查询读回，身份不明、写入失败或读回不符时说明缺口，不声称已认领。
+5. 简述**本次范围与依据、是否需要原型对齐、怎样验证、真正缺哪个决定**。信息充分就继续，用户只需补任务独有信息；能独立调查的先查，不要求人重述仓规或选择常规工程实现。
 
 涉及 standard 读写协议时先读对应规范；改写 Issue 标签或版本归属前完整读取[通用 Issue 规范](../../../standard/references/issue-state.md)，按既有约束提出方案。
 
@@ -86,7 +89,27 @@ metadata:
 
 确定验收旅程时，先从[特性矩阵](../../../docs/05-features/README.md)进入对应 STATUS.md 查可复用的用例、项目与环境。准备环境或发布截图前完整读取[验证执行参考](references/verification.md)，Windows Codex 再按其中入口读取宿主操作；纯文档报告相应检查，不强启真壳。涉及桌面行为、持久化或真实窗口时，必须按该参考区分复用、可见 dev 与后台 CDP，并以实际加载结果作为验证依据；沿当前授权完成交付，用户明确只本地时才停在本地；完成、合入与发布仍由人决定。
 
-交付说明简述最终变化、产物入口、实际验证与证据、未验范围和必要剩余决定；不要将历史或模拟证据说成当前验收。依赖其他 PR 时核对真实基线，未合入不能称共享基线就绪。
+### PR 就绪后通知「Monica项目PR评审」
+
+按开发规范和第 6 节完成交付、跟进检查至 PR ready，最后发起一次流程外独立评审。保留流程内 subagent 检视，无需等待 Bot 结论，合入仍由人决定。免 PR 交付跳过通知。
+
+1. 用 `gh pr view <URL> --json url,state,isDraft,headRefOid` 确认 PR 仍开放、非草稿且 head 与已验证提交一致。按 PR URL 和完整 head SHA 查已有回执和可信作者的 PR 评论，同一版本已向该 Bot 发起请求或已有其评审结论就跳过。提交变化后等新版本就绪再请求。
+2. **优先直发**。用 `orca bot list` 核实目标主机和唯一可用的「Monica项目PR评审」。本机用下方命令，跨机按列表给出的 `--on <server> --to bot:<name>` 或 `--on-client <computer> --to bot:<id>` 替换目标参数。互联不保证有权投递。记录消息 ID，排队或待批准只报实际状态，不重复发评论。
+
+   ```sh
+   orca orchestration send --to "bot:Monica项目PR评审" --type handoff --subject "请独立评审 <PR URL>" --body "请核对当前 head 为 <完整 SHA>，如你已评审或提交已变化则跳过，否则独立评审并在 PR 评论中注明提交和结论。" --json
+   ```
+
+3. **无法直发时留普通 PR 评论**。找不到目标、无法唯一定位、不可用或未获发送回执时，重新核对第 1 步，仍符合条件才用 `gh pr comment <URL> --body-file <文件>` 单独发布以下两行并读回核对。替换占位符，供 Bot 按首行轮询。超时不盲重发，明确拒绝或禁止通知时不绕过。
+
+   ```text
+   <!-- monica-pr-review-request:v1 head=<完整 SHA> -->
+   请 Monica项目PR评审 独立评审 <PR URL> 的提交 `<完整 SHA>`，并在本 PR 留下评审结论。
+   ```
+
+### 交付说明
+
+简述最终变化、产物入口、实际验证与证据、未验范围和必要剩余决定，附通知回执、评论链接或未通知原因；不要将历史或模拟证据说成当前验收。依赖其他 PR 时核对真实基线，未合入不能称共享基线就绪。
 
 ## 6. 从真实开发反馈改方法
 
