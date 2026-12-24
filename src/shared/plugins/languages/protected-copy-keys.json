@@ -740,6 +740,11 @@
     "auto.store.slices.worktrees.e50495aae6",
     "automations.setupTrust.reviewBody",
     "automations.setupTrust.reviewTitle",
+    "blueZone.cancel",
+    "blueZone.confirm",
+    "blueZone.disclaimer",
+    "blueZone.title",
+    "blueZone.warning",
     "bots.access.confirm",
     "bots.access.confirmApproveMany",
     "bots.access.confirmApproveOne",
@@ -2486,7 +2491,5 @@
     "wslMove.orchestrator.removeNotFoundBody",
     "wslMove.orchestrator.removeNotFoundTitle"
   ],
-  "prefixes": [
-    "bots.access."
-  ]
+  "prefixes": ["bots.access."]
 }
