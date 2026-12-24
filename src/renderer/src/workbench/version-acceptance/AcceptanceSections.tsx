@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import { ArrowDownToLine, MessageSquare } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BoardActionButton } from '../board-ui'
@@ -27,6 +28,7 @@ export function AcceptanceHeader({
   /** 批注模式入口（#426：页头右上角常驻）。空板态与无计划时不传，不渲染。 */
   annotateEntry?: ReactNode
 }) {
+  const managed = useManagedProject()
   return (
     <header className="acc-header">
       <div>
@@ -54,9 +56,11 @@ export function AcceptanceHeader({
           </BoardActionButton>
           {annotateEntry}
           <BoardActionButton disabled={disabled} onClick={onRefresh}>
-            <ArrowDownToLine size={13} aria-hidden="true" /> 更新代码
+            <ArrowDownToLine size={13} aria-hidden="true" /> {managed ? '更新资料' : '更新代码'}
           </BoardActionButton>
-          <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          {!managed && (
+            <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          )}
         </div>
         <WorkbenchVersionResultHelp screen="workbench-acceptance" enabled={!disabled} />
       </div>
@@ -78,6 +82,7 @@ export function AcceptanceJourneyNav({
   readyToReview: boolean
   onNavigate(id: AcceptanceSectionId): void
 }) {
+  const managed = useManagedProject()
   return (
     <nav className="acc-journey" aria-label="验收旅程">
       {ACCEPTANCE_SECTIONS.map(([id, title, detail], index) => (
@@ -92,8 +97,8 @@ export function AcceptanceJourneyNav({
         >
           <span className="acc-stage-number">{index + 1}</span>
           <span className="acc-stage-copy">
-            <strong>{title}</strong>
-            <small>{detail}</small>
+            <strong>{managed && id === 'archive' ? '提交' : title}</strong>
+            <small>{managed && id === 'archive' ? '核对并提交到通用区' : detail}</small>
           </span>
         </button>
       ))}

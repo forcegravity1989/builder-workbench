@@ -360,16 +360,6 @@
 .pcard-source-dot.is-offline {
   background: var(--muted-foreground);
 }
-.pcard-menu-repo {
-  display: block;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 6px 8px;
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
 .pcard-host-more {
   flex: none;
   color: var(--muted-foreground);

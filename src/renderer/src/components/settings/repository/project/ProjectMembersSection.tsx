@@ -19,6 +19,7 @@ import type {
   ProjectMember,
   ProjectUpdateArgs
 } from '../../../../../../shared/project/project-types'
+import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { useAppStore } from '@/store/index'
@@ -77,35 +78,45 @@ export function ProjectMembersSection({
     return [defaultMemberForRepo(repo)]
   }, [project?.members, repo])
 
-  const repoById = useMemo(() => new Map(repos.map((r) => [r.id, r])), [repos])
+  const repoHostId = getRepoExecutionHostId(repo)
+  const isLocalHost = repoHostId === LOCAL_EXECUTION_HOST_ID
+  const hostRepos = useMemo(
+    () => repos.filter((candidate) => getRepoExecutionHostId(candidate) === repoHostId),
+    [repos, repoHostId]
+  )
+  const repoById = useMemo(() => new Map(hostRepos.map((r) => [r.id, r])), [hostRepos])
+  const repoAtPath = (path: string) => {
+    const key = normalizeRuntimePathForComparison(path)
+    return hostRepos.find((row) => normalizeRuntimePathForComparison(row.path) === key)
+  }
 
   const linkedRepoIds = useMemo(
     () => new Set(members.map((m) => m.repoId).filter((id): id is string => Boolean(id))),
     [members]
   )
 
-  const linkedPaths = useMemo(
-    () =>
-      new Set(
-        members
-          .map((m) => m.sourcePath ?? (m.repoId ? repoById.get(m.repoId)?.path : undefined))
-          .filter((p): p is string => Boolean(p))
-      ),
-    [members, repoById]
-  )
-
-  const repoHostId = getRepoExecutionHostId(repo)
-  const isLocalHost = repoHostId === LOCAL_EXECUTION_HOST_ID
+  const linkedPaths = useMemo(() => {
+    const paths = new Set<string>()
+    for (const member of members) {
+      if (member.sourceHostId && member.sourceHostId !== repoHostId) {
+        continue
+      }
+      const path = (member.repoId && repoById.get(member.repoId)?.path) || member.sourcePath
+      if (path) {
+        paths.add(normalizeRuntimePathForComparison(path))
+      }
+    }
+    return paths
+  }, [members, repoById, repoHostId])
 
   const availableRepos = useMemo(
     () =>
-      repos.filter(
+      hostRepos.filter(
         (candidate) =>
-          getRepoExecutionHostId(candidate) === repoHostId &&
           !linkedRepoIds.has(candidate.id) &&
-          !linkedPaths.has(candidate.path)
+          !linkedPaths.has(normalizeRuntimePathForComparison(candidate.path))
       ),
-    [repos, repoHostId, linkedRepoIds, linkedPaths]
+    [hostRepos, linkedRepoIds, linkedPaths]
   )
 
   if (!project || !updateProject) {
@@ -139,13 +150,14 @@ export function ProjectMembersSection({
     void window.api.repos
       .pickFolder()
       .then(async (pickedPath) => {
-        if (!pickedPath || linkedPaths.has(pickedPath)) {
+        if (!pickedPath || linkedPaths.has(normalizeRuntimePathForComparison(pickedPath))) {
           return
         }
         const probed = await window.api.projects.probeMemberPath({ path: pickedPath })
-        const matchingRepo = repos.find(
-          (r) => getRepoExecutionHostId(r) === repoHostId && r.path === probed.path
-        )
+        if (linkedPaths.has(normalizeRuntimePathForComparison(probed.path))) {
+          return
+        }
+        const matchingRepo = repoAtPath(probed.path)
         const resolvedRemote = matchingRepo?.gitRemoteIdentity ?? probed.gitRemoteIdentity
         const nextMember: ProjectMember = {
           id: `member_${Date.now()}`,
@@ -178,7 +190,15 @@ export function ProjectMembersSection({
     void window.api.projectGroups
       .scanNested({ path: repo.path })
       .then(async (scan) => {
-        const discovered = scan.repos.filter((entry) => !linkedPaths.has(entry.path))
+        const seen = new Set(linkedPaths)
+        const discovered = scan.repos.filter((entry) => {
+          const key = normalizeRuntimePathForComparison(entry.path)
+          if (seen.has(key)) {
+            return false
+          }
+          seen.add(key)
+          return true
+        })
         if (discovered.length === 0) {
           toast.info(
             t('settings.project.members.refreshNoneFound', 'No new repositories found in folder')
@@ -188,9 +208,7 @@ export function ProjectMembersSection({
         }
         const addedMembers: ProjectMember[] = []
         for (const entry of discovered) {
-          const matchingRepo = repos.find(
-            (r) => getRepoExecutionHostId(r) === repoHostId && r.path === entry.path
-          )
+          const matchingRepo = repoAtPath(entry.path)
           const probed = matchingRepo
             ? null
             : await window.api.projects.probeMemberPath({ path: entry.path }).catch(() => null)
@@ -205,7 +223,9 @@ export function ProjectMembersSection({
             ...(resolvedRemote ? { gitRemoteIdentity: resolvedRemote } : {})
           })
         }
-        await persistMembers([...members, ...addedMembers])
+        if (!(await persistMembers([...members, ...addedMembers]))) {
+          return
+        }
         toast.success(
           t('settings.project.members.refreshAdded', 'Added {{count}} repositories from folder', {
             count: addedMembers.length,

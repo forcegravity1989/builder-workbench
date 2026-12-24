@@ -1,11 +1,10 @@
-import { appStoreActions } from '@/store/actions'
+import { useTeamProjectRegistration } from './use-team-project-registration'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { TeamDirectory } from '../../../shared/team-directory'
 import { teamDirectorySwrCache, type WelinkOperation } from '../../../shared/team-settings-loading'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { useAppStore } from '@/store'
 import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
 import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsMembers } from './TeamSettingsMembers'
@@ -43,7 +42,6 @@ import {
   rememberTeamBindingName,
   type TeamBinding
 } from './team-hosts'
-import { availableTeamProjects, writeTeamProjectRegistrations } from './team-project-registration'
 import type { TeamBindingSelection } from './use-team-group-picker'
 import './team-settings-loading.css'
 
@@ -97,7 +95,6 @@ export function TeamSettingsDialog({
   const openGenerationRef = useRef(0)
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
-  const repos = useAppStore((state) => state.repos)
   const directoryFileIdRef = useRef<string | null | undefined>(cached?.fileId)
   const directoryRef = useRef<TeamDirectory | null>(directory)
   directoryRef.current = directory
@@ -105,6 +102,7 @@ export function TeamSettingsDialog({
   const editedLocallyRef = useRef(editedLocally)
   editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
+  const openFirstTeam = multiple && !primary.groupId && pendingSelections.length === 1
   const mutating = saving || bindingTeams || generatingHostId !== null
   const busy = loading || mutating
   const readWaitState = useWelinkWaitPhase(loading, loadOperation)
@@ -148,7 +146,7 @@ export function TeamSettingsDialog({
       if (remaining.length < pendingSelections.length) {
         void syncLoadedTeamHosts(true)
       }
-      if (!binding && !remaining.length) {
+      if (!savedBinding && !openFirstTeam && !remaining.length) {
         onOpenChange(false)
       }
     } finally {
@@ -271,7 +269,7 @@ export function TeamSettingsDialog({
         } else {
           rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
-        if (operation === 'bind') {
+        if (operation === 'bind' && !openFirstTeam) {
           return true
         }
         if (mountedRef.current) {
@@ -425,51 +423,23 @@ export function TeamSettingsDialog({
     }
   }
 
-  const availableProjects =
-    directory && currentMemberId && !loadFailed
-      ? availableTeamProjects(directory, currentMemberId, repos)
-      : []
-
-  const registerProjects = async (): Promise<void> => {
-    if (busy || !directory || !currentMemberId || editedLocally) {
-      return
-    }
-    const selected = availableProjects.filter((repo) => selectedProjectIds.includes(repo.id))
-    if (!selected.length) {
-      return
-    }
-    setSaving(true)
-    try {
-      const confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, selected)
-      directoryFileIdRef.current = confirmed.fileId
-      writeDirectoryCache(confirmed.directory, confirmed.fileId, currentMemberId)
-      setDirectory(confirmed.directory)
-      setDirectoryBase(JSON.stringify(confirmed.directory))
-      notifyTeamDirectoryChanged()
-      for (const repo of selected) {
-        if (repo.projectVisibility !== 'team') {
-          const updated = await appStoreActions.updateRepo(
-            repo.id,
-            { projectVisibility: 'team' },
-            { hostId: 'local' }
-          )
-          if (!updated) {
-            throw new Error('群目录已保存，但本机项目类型未更新。')
-          }
-        }
-      }
-      setSelectedProjectIds([])
-      setProjectRegisterOpen(false)
-    } catch (cause) {
-      notifyWorkbenchError(
-        '登记项目未完成',
-        cause,
-        formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
-      )
-    } finally {
-      setSaving(false)
-    }
-  }
+  const { registeredProjects, manifests, availableProjects, unregisterProject, registerProjects } =
+    useTeamProjectRegistration(
+      loadFailed ? null : directory,
+      currentMemberId,
+      busy || loadFailed || editedLocally,
+      selectedProjectIds,
+      setSaving,
+      (confirmed, ids) => {
+        directoryFileIdRef.current = confirmed.fileId
+        writeDirectoryCache(confirmed.directory, confirmed.fileId, confirmed.currentMemberId)
+        setDirectory(confirmed.directory)
+        setDirectoryBase(JSON.stringify(confirmed.directory))
+        setSelectedProjectIds((previous) => previous.filter((id) => !ids.includes(id)))
+        notifyTeamDirectoryChanged()
+      },
+      () => setProjectRegisterOpen(false)
+    )
 
   const hasSavedBinding = Boolean(savedBinding)
   const checkingBinding = !directory && !loadFailed && hasSavedBinding
@@ -518,7 +488,7 @@ export function TeamSettingsDialog({
             selections={pendingSelections}
             onSelectionChange={setPendingSelections}
             excludedSpaceIds={rememberedTeamBindings().map((team) => team.spaceId)}
-            multiple={multiple}
+            multiple={multiple && !switchingTeam}
             switching={switchingTeam}
             editedLocally={editedLocally}
             loading={loading || bindingTeams}
@@ -564,8 +534,11 @@ export function TeamSettingsDialog({
                 onGenerateHostAddress={(memberId) => void generateHostAddress(memberId)}
               />
               <TeamSettingsProjectsSection
-                projects={directory.projects}
+                projects={registeredProjects}
                 availableProjects={availableProjects}
+                manifests={manifests}
+                currentMemberId={currentMemberId}
+                onUnregister={(entry) => void unregisterProject(entry)}
                 selectedProjectIds={selectedProjectIds}
                 projectRegisterOpen={projectRegisterOpen}
                 busy={busy}

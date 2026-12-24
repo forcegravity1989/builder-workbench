@@ -1,3 +1,4 @@
+import { isProjectMaterialRepo } from '../../../../shared/workbench/project-material'
 import { notifyWorkbenchError } from '../error-feedback'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -59,7 +60,7 @@ export function CycleWorkspaceProvider({ children }: { children: ReactNode }) {
   const archivePort = useMemo(() => nativeArchivePrPort(owner), [owner])
   const releasePort = useMemo(() => nativeReleaseStatusPort(owner), [owner])
   useEnsureCycleAutomation({
-    cycleScope: scope,
+    cycleScope: scope && isProjectMaterialRepo({ id: scope.repoId }) ? null : scope,
     fixedId,
     onNotice: setNotice,
     version

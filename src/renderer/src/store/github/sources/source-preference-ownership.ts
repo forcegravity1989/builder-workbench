@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import type { StoreApi } from 'zustand'
 import type { AppState } from '../../types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -149,7 +150,9 @@ export abstract class GitHubSourceOwnership {
   /** 'save-failed': this press waited on a save whose own toast reports it; otherwise the final target check. */
   async awaitSave(repo: Repo): Promise<'save-failed' | (() => boolean)> {
     const key = bindingKey(repo)
-    const target = this.store.getState().repos.find((row) => bindingKey(row) === key)
+    const resolveTarget = () =>
+      taskSourceRepos(this.store.getState()).find((row) => bindingKey(row) === key)
+    const target = resolveTarget()
     if (!target || githubCandidateOwner(target) !== githubCandidateOwner(repo)) {
       return unsafeTarget
     }
@@ -167,7 +170,7 @@ export abstract class GitHubSourceOwnership {
     }
     const binding = this.store.getState().githubTaskCache.capture(target)
     return () => {
-      const current = this.store.getState().repos.find((row) => bindingKey(row) === key)
+      const current = resolveTarget()
       return (
         !!current &&
         this.owners.get(key) === owner &&

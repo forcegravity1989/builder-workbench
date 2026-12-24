@@ -856,7 +856,10 @@ html[data-skin='ds'].dark .g3-annotate-entry.g3-mode-on .g3-annotate-count {
   text-decoration: underline;
 }
 .g3-task .g3-id {
-  flex: 0 0 32px;
+  flex: none;
+  min-width: 40px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .g3-task-state {
   font-size: 12px;

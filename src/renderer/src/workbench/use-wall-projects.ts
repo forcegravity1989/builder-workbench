@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { formatTeamDisplayName } from '../../../shared/team-name'
 import {
+  pairedProjectId,
   buildWallProjects,
   isWallRowHostCurrent,
   isWallRowVisible,
@@ -27,7 +28,8 @@ export function useWallProjects(
     }
     const hosts = { environmentIds: new Set(environments.map((environment) => environment.id)) }
     const visible = repos.filter(
-      (repo) => isWallRowVisible(repo) && isWallRowHostCurrent(repo, hosts)
+      (repo) =>
+        isWallRowVisible(repo) && !pairedProjectId(repo) && isWallRowHostCurrent(repo, hosts)
     )
     // 先确定群归属，再筛主机，避免隐藏登记主机时同仓副本退回「团队项目」。
     const teamRows = visible.filter((repo) => repo.projectVisibility === 'team')
