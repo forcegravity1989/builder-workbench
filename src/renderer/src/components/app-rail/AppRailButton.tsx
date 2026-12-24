@@ -79,6 +79,28 @@ export function AppRailButton({
   )
 }
 
+export function useRailActionFocusFallback(
+  getFallback?: () => HTMLButtonElement | null
+): React.RefObject<HTMLButtonElement | null> {
+  const ref = React.useRef<HTMLButtonElement>(null)
+  /** Move focus before a list action is removed when its sidebar closes. */
+  React.useLayoutEffect(() => {
+    const button = ref.current
+    return () => {
+      if (!button || document.activeElement !== button) {
+        return
+      }
+      const fallback =
+        getFallback?.() ??
+        button
+          .closest('[role="toolbar"]')
+          ?.querySelector<HTMLButtonElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}="account"]`)
+      fallback?.focus({ preventScroll: true })
+    }
+  }, [getFallback])
+  return ref
+}
+
 /** Tooltip to the right of a rail button; it also shows on keyboard focus. */
 export function RailItem({
   tooltip,

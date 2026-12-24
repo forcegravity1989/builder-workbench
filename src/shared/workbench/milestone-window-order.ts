@@ -13,6 +13,16 @@ export function milestoneVersionConflict(
   previous: readonly ScheduledVersion[] = []
 ): string | undefined {
   const prior = new Map(previous.map((v) => [v.cycleId, v.timeWindow]))
+  // A saved draft may still carry a temporary ID. Only reuse an unclaimed, unique window.
+  for (const version of versions) {
+    if (prior.has(version.cycleId)) {
+      continue
+    }
+    const matches = previous.filter((old) => old.version === version.version)
+    if (matches.length === 1 && !versions.some((v) => v.cycleId === matches[0].cycleId)) {
+      prior.set(version.cycleId, matches[0].timeWindow)
+    }
+  }
   const dated = versions
     .filter((v) => v.timeWindow)
     .toSorted((a, b) => a.timeWindow!.start.localeCompare(b.timeWindow!.start))

@@ -38,9 +38,12 @@ import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 import { markRuntimeEnvironmentManuallyDisconnected } from './runtime-environments/connectivity/runtime-environment-manual-disconnect'
 import { invalidateRuntimeEnvironmentTransport } from './runtime-environments/runtime-environments'
 import { resolveSignedInW3Partition } from './w3-account-ipc'
-
-const NUMERIC_ID = /^\d{1,32}$/
-const TEXT_ID = /^.{1,256}$/u
+import {
+  NUMERIC_ID,
+  requireNumericId as requireId,
+  requireTeamDirectory as requireDirectory,
+  requireText
+} from './team-collaboration-validation'
 
 /** How long the hidden warm-up page may take to seed the CSRF cookie. */
 const ONEBOX_WARMUP_TIMEOUT_MS = 8_000
@@ -206,91 +209,6 @@ async function resolveMissingTeamGroupName(
   }
 }
 
-function requireId(value: unknown, name: string): string {
-  if (typeof value !== 'string' || !NUMERIC_ID.test(value)) {
-    throw new Error(`${name} must be a numeric WeLink ID.`)
-  }
-  return value
-}
-
-function requireText(value: unknown, name: string, maxLength = 4096): string {
-  if (typeof value !== 'string' || value.length === 0 || value.length > maxLength) {
-    throw new Error(`${name} must be a non-empty string.`)
-  }
-  return value
-}
-
-function requireDirectory(value: unknown): TeamDirectory {
-  if (!value || typeof value !== 'object') {
-    throw new Error('directory must be an object.')
-  }
-  const input = value as Partial<TeamDirectory>
-  const teamGroupId = requireId(input.team_group_id, 'team_group_id')
-  const teamSpaceId = requireId(input.team_space_id, 'team_space_id')
-  if (input.schema_version !== 1 || input.identity_source !== 'welink-cli') {
-    throw new Error('directory has an unsupported schema.')
-  }
-  if (!Array.isArray(input.hosts) || !Array.isArray(input.projects)) {
-    throw new Error('directory hosts and projects must be arrays.')
-  }
-  const hosts = input.hosts.map((host, index) => {
-    if (!host || typeof host !== 'object' || !TEXT_ID.test(host.member_id)) {
-      throw new Error(`hosts[${index}].member_id is invalid.`)
-    }
-    return {
-      member_id: host.member_id,
-      ...(host.name ? { name: requireText(host.name, `hosts[${index}].name`, 256) } : {}),
-      ...(host.avatar ? { avatar: requireText(host.avatar, `hosts[${index}].avatar`) } : {}),
-      ...(host.member_type
-        ? { member_type: requireText(host.member_type, `hosts[${index}].member_type`, 128) }
-        : {}),
-      ...(host.host_id
-        ? { host_id: requireText(host.host_id, `hosts[${index}].host_id`, 256) }
-        : {}),
-      identity_source: 'welink-cli' as const,
-      ...(host.orca_endpoint
-        ? { orca_endpoint: requireText(host.orca_endpoint, `hosts[${index}].orca_endpoint`) }
-        : {})
-    }
-  })
-  const projects = input.projects.map((project, index) => {
-    if (!project || typeof project !== 'object') {
-      throw new Error(`projects[${index}] is invalid.`)
-    }
-    return {
-      repo_id: requireText(project.repo_id, `projects[${index}].repo_id`, 512),
-      ...(project.source
-        ? {
-            source: {
-              member_id: requireText(
-                project.source.member_id,
-                `projects[${index}].source.member_id`,
-                256
-              ),
-              local_repo_id: requireText(
-                project.source.local_repo_id,
-                `projects[${index}].source.local_repo_id`,
-                256
-              )
-            }
-          }
-        : {}),
-      ...(project.name ? { name: requireText(project.name, `projects[${index}].name`, 256) } : {}),
-      ...(project.repository
-        ? { repository: requireText(project.repository, `projects[${index}].repository`, 512) }
-        : {})
-    }
-  })
-  return {
-    schema_version: 1,
-    team_group_id: teamGroupId,
-    team_space_id: teamSpaceId,
-    identity_source: 'welink-cli',
-    hosts,
-    projects
-  }
-}
-
 export function registerTeamCollaborationHandlers(store: Store): void {
   const userDataPath = app.getPath('userData')
   loadTeamIdentity(userDataPath)
@@ -301,6 +219,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
     return sendDirectReview(userDataPath, args)
   })
   let activeBinding: { groupId: string; spaceId: string; initializedByRead: boolean } | undefined
+  let activeReadController: AbortController | null = null
+  const resetActiveReadController = (): AbortSignal => {
+    activeReadController?.abort()
+    activeReadController = new AbortController()
+    return activeReadController.signal
+  }
   ipcMain.handle('teamCollaboration:resolveMemberName', (_event, memberId: unknown) =>
     resolveMemberName(requireText(memberId, 'memberId', 256))
   )
@@ -321,16 +245,20 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const spaceId = requireId(args?.spaceId, 'spaceId')
       const switching = args.switching === true
       const previousBinding = activeBinding
-      const route = await resolveWelinkRoute()
+      const signal = switching ? resetActiveReadController() : activeReadController?.signal
+      // Defer resolveWelinkRoute() until a cache miss so Disk SWR hits return in <5ms
+      // without waiting on CLI preflight probes.
       const result = await readTeamDirectory({
-        route,
+        resolveRoute: resolveWelinkRoute,
         groupId,
         spaceId,
+        userDataPath,
         // An explicit bind/switch validates the signed-in member against the
         // directory and rewrites the process binding, so it must not be served
         // the shared snapshot that background reads reuse.
         fresh: switching,
-        refresh: args.refresh === true
+        refresh: args.refresh === true,
+        signal
       })
       if (args.preview === true) {
         if (result.currentMemberId === null) {
@@ -341,7 +269,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         }
         const groupName =
           args.resolveName === true
-            ? await resolveMissingTeamGroupName(route, groupId, spaceId)
+            ? await resolveMissingTeamGroupName(await resolveWelinkRoute(), groupId, spaceId)
             : undefined
         return {
           ...result,
@@ -374,7 +302,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       rememberTeamIdentity(userDataPath, result.directory.hosts, result.currentMemberId)
       const groupName =
         args.resolveName === true
-          ? await resolveMissingTeamGroupName(route, groupId, spaceId)
+          ? await resolveMissingTeamGroupName(await resolveWelinkRoute(), groupId, spaceId)
           : undefined
       return {
         ...result,
@@ -413,19 +341,33 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       ) {
         return { added: 0, updated: 0, failed: 0 }
       }
-      const route = await resolveWelinkRoute()
-      const results = await Promise.allSettled(
-        teams.map(async (team) => {
-          const result = await readTeamDirectory({ route, ...team, refresh: args.refresh === true })
+      const signal = activeReadController?.signal
+      // Multi-team serial scheduling: process teams one by one instead of Promise.all bursting
+      // all teams into the gateway window simultaneously, and stop early if the binding changes.
+      const results: PromiseSettledResult<Awaited<ReturnType<typeof readTeamDirectory>>>[] = []
+      for (const team of teams) {
+        if (activeBinding !== previousBinding || signal?.aborted) {
+          return { added: 0, updated: 0, failed: 0 }
+        }
+        try {
+          const value = await readTeamDirectory({
+            resolveRoute: resolveWelinkRoute,
+            ...team,
+            userDataPath,
+            refresh: args.refresh === true,
+            signal
+          })
           if (
             multiTeam &&
-            !result.directory.hosts.some((host) => host.member_id === result.currentMemberId)
+            !value.directory.hosts.some((host) => host.member_id === value.currentMemberId)
           ) {
             throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
           }
-          return result
-        })
-      )
+          results.push({ status: 'fulfilled', value })
+        } catch (reason) {
+          results.push({ status: 'rejected', reason })
+        }
+      }
       if (activeBinding !== previousBinding) {
         return { added: 0, updated: 0, failed: 0 }
       }
@@ -437,11 +379,8 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         primary.status === 'fulfilled' &&
         (!previousBinding || previousBinding.groupId === groupId)
       ) {
-        rememberTeamIdentity(
-          userDataPath,
-          primary.value.directory.hosts,
-          primary.value.currentMemberId
-        )
+        const { directory, currentMemberId } = primary.value
+        rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
       }
       const hosts = results.flatMap((result) =>
         result.status === 'fulfilled'
@@ -451,9 +390,11 @@ export function registerTeamCollaborationHandlers(store: Store): void {
             )
           : []
       )
+      const failedTeams = results.filter(({ status }) => status === 'rejected').length
       const synced = await syncTeamHosts(hosts, null, {
         userDataPath,
         preserveOtherHosts: multiTeam,
+        refreshAddresses: args.refresh === true && failedTeams === 0,
         isCurrentBinding: () => activeBinding === previousBinding,
         holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
         invalidateTransport: invalidateRuntimeEnvironmentTransport,
@@ -489,21 +430,21 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       )
       const resolvedNames: Record<string, string> = {}
       if (missingNameSet.size > 0) {
-        await Promise.all(
-          teams.map(async (team, index) => {
-            if (!missingNameSet.has(team.groupId) || results[index]?.status !== 'fulfilled') {
-              return
-            }
-            const resolved = await resolveMissingTeamGroupName(route, team.groupId, team.spaceId)
-            if (resolved) {
-              resolvedNames[team.groupId] = resolved
-            }
-          })
-        )
+        const route = await resolveWelinkRoute()
+        for (let index = 0; index < teams.length; index += 1) {
+          const team = teams[index]
+          if (!missingNameSet.has(team.groupId) || results[index]?.status !== 'fulfilled') {
+            continue
+          }
+          const resolved = await resolveMissingTeamGroupName(route, team.groupId, team.spaceId)
+          if (resolved) {
+            resolvedNames[team.groupId] = resolved
+          }
+        }
       }
       return {
         ...synced,
-        failed: synced.failed + results.filter(({ status }) => status === 'rejected').length,
+        ...(failedTeams ? { failedTeams } : {}),
         ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
       }
     }
@@ -516,6 +457,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       return writeTeamDirectory({
         route: await resolveWelinkRoute(),
         directory: safeDirectory,
+        userDataPath,
         ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
       })
     }

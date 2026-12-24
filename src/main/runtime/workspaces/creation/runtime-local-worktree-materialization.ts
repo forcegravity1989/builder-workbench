@@ -103,7 +103,11 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
     requestedDisplayName,
     branchName,
     displayNameKind,
-    { requestedName: effectiveRequestedName, sanitizedName: effectiveSanitizedName }
+    {
+      originalName: request.name,
+      requestedName: effectiveRequestedName,
+      sanitizedName: effectiveSanitizedName
+    }
   )
   let meta: ReturnType<RuntimeStore['setWorktreeMeta']>
   try {

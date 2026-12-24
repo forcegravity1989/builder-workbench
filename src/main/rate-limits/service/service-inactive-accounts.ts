@@ -46,6 +46,7 @@ export abstract class RateLimitServiceInactiveAccounts extends RateLimitServiceP
         readsByHome: () => this.claudeReadsByHome(),
         allowUsagePanelSupplement: () => this.shouldAllowClaudeUsagePanelSupplement(),
         networkProxySettings: () => this.networkProxySettingsResolver?.(),
+        upstreamQuotaResolver: () => this.claudeUpstreamQuotaResolver ?? undefined,
         rejectedTokens: this.inactiveClaudeRejectedTokens,
         cache: this.inactiveClaudeCache,
         fetching: this.inactiveClaudeFetching,
@@ -290,7 +291,8 @@ export abstract class RateLimitServiceInactiveAccounts extends RateLimitServiceP
           allowUsagePanelSupplement: this.shouldAllowClaudeUsagePanelSupplement(),
           networkProxySettings: this.networkProxySettingsResolver?.(),
           readsByHome: this.claudeReadsByHome(),
-          rejectedTokensByHome: this.inactiveClaudeRejectedTokens
+          rejectedTokensByHome: this.inactiveClaudeRejectedTokens,
+          upstreamQuotaResolver: this.claudeUpstreamQuotaResolver ?? undefined
         }),
         networkProxySettings: () => this.networkProxySettingsResolver?.(),
         getCachedClaude: (id) => this.inactiveClaudeCache.get(id) ?? null,

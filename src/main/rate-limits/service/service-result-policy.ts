@@ -46,7 +46,8 @@ export function hasUsageWindows(limits: ProviderRateLimits): boolean {
     limits.fableWeekly ||
     limits.monthly ||
     (limits.buckets && limits.buckets.length > 0) ||
-    limits.prepaidBalance
+    limits.prepaidBalance ||
+    limits.upstreamQuota
   )
 }
 
@@ -253,12 +254,18 @@ export abstract class RateLimitServiceResultPolicy extends RateLimitServiceFetch
     }
 
     // Unavailability, a signed-out or API-key Claude setup, and a rejected or usage-less Codex login clear prior windows.
+    const quotaError =
+      fresh.provider === 'claude' ? fresh.usageMetadata?.upstreamQuotaError : undefined
+    // Network/server quota failures may stay stale briefly; auth/account/no-quota failures must not.
+    const quotaFailureClearsPrior =
+      quotaError !== undefined && quotaError !== 'network' && quotaError !== 'server'
     if (
       fresh.status === 'unavailable' ||
       (fresh.provider === 'claude' && fresh.usageMetadata?.failureKind === 'missing-credentials') ||
       isCodexUsageSignInRequired(fresh) ||
       isCodexUsageUnavailable(fresh) ||
-      isClaudeNonSubscriptionUsage(fresh)
+      isClaudeNonSubscriptionUsage(fresh) ||
+      quotaFailureClearsPrior
     ) {
       return fresh
     }

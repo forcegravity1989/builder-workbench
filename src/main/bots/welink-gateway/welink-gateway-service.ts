@@ -32,7 +32,7 @@ export function createWelinkGatewayService(
 ): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
 
-  const server = createWelinkPushServer((assistant, groupId, text) => {
+  const server = createWelinkPushServer((assistant, groupId, text, atList) => {
     const matches = runtime.bots.list().filter((bot) => bot.name === assistant)
     if (matches.length > 1) {
       return 'ASSISTANT_AMBIGUOUS'
@@ -41,7 +41,7 @@ export function createWelinkGatewayService(
       return 'ASSISTANT_NOT_FOUND'
     }
     const instance = instances.get(matches[0].id)
-    return instance ? instance.driver.push(groupId, text) : 'ASSISTANT_NOT_CONNECTED'
+    return instance ? instance.driver.push(groupId, text, atList) : 'ASSISTANT_NOT_CONNECTED'
   })
   server.on('error', (error) => console.warn('[welink-gateway] local push unavailable', error))
 
@@ -87,8 +87,8 @@ export function createWelinkGatewayService(
       connection,
       conversations: new WelinkConversationStore(bot.id),
       sessions: runtimeBotAutomationSessions(runtime),
-      watchTurns: async () =>
-        watchBotTurnEnds(await requireStructuredHost(runtime), { ownTurnOnly: true }),
+      watchTurns: async (waitForShared) =>
+        watchBotTurnEnds(await requireStructuredHost(runtime), { ownTurnOnly: !waitForShared }),
       sessionHost: getStructuredAgentSessionHost,
       stopTurn: async (sessionId) =>
         (await stopChat(getStructuredAgentSessionHost(), { sessionId })).outcome === 'accepted',

@@ -102,6 +102,8 @@ test.describe('BW first-run project handoff', () => {
     await onboarding.getByRole('button', { name: /^(Set up later|稍后设置)$/ }).click()
     await expect(onboarding).toBeHidden()
 
+    // Why: startup may leave the empty Workbench on its default page; the first-run handoff starts from the terminal landing surface.
+    await workbenchPage.evaluate(() => window.__store!.getState().setActiveView('terminal'))
     await expect(
       workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
     ).toBeVisible()

@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { MetricReferenceSchema, type MetricReadingEvidenceSchema } from './version-material'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import type { MetricCatalogSnapshotSummary, MetricSnapshotMeta } from './metrics-snapshot'
+
+export type { MetricCatalogSnapshotSummary, MetricSnapshotMeta } from './metrics-snapshot'
 
 export const MetricScopeSchema = lazyZodSchema(() =>
   z.strictObject({
@@ -94,6 +97,8 @@ export type MetricCatalog = {
   features: MetricFeature[]
   definitions: MetricDefinition[]
   problems: MetricProblem[]
+  /** Summary of committed repo snapshots under .bw/metrics/snapshots/. */
+  snapshots?: MetricCatalogSnapshotSummary
 }
 
 export type MetricRun = {
@@ -104,13 +109,19 @@ export type MetricRun = {
   dataTarget: { repository: string; commit: string; hostId: string }
 }
 export type MetricReading =
-  | { status: 'ready'; readings: MetricReadingEvidence[]; run: MetricRun }
+  | {
+      status: 'ready'
+      readings: MetricReadingEvidence[]
+      run: MetricRun
+      snapshot?: MetricSnapshotMeta
+    }
   | {
       status: 'unknown' | 'error'
       reason: MetricProblem
       /** Historical evidence keeps its original timestamps and is never a fresh reading. */
       previous?: Extract<MetricReading, { status: 'ready' }>
       run?: MetricRun
+      snapshot?: MetricSnapshotMeta
     }
 
 /** One service for all three screens; only refresh executes a collector. */

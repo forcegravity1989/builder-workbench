@@ -136,7 +136,6 @@ function createCharterService(runtime: CharterRuntimeHost) {
       const existing = await readCharterStatus(repo, execOptions)
       if (
         existing.queryFailed ||
-        existing.pr?.state === 'open' ||
         (existing.pr?.state === 'merged' && existing.headMatchesProposal !== true)
       ) {
         return {
@@ -144,7 +143,7 @@ function createCharterService(runtime: CharterRuntimeHost) {
           stage: 'validate',
           error: existing.queryFailed
             ? '未读到名片 PR 状态，请重试'
-            : '已有名片 PR 待处理，请先查看并更新代码',
+            : '已有名片 PR 合入，请先更新代码后再修改',
           filled: []
         }
       }

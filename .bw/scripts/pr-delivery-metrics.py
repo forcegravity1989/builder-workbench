@@ -124,18 +124,17 @@ def resolve_github_repo(data_root: Path) -> str:
     return f"{match.group(1)}/{match.group(2)}"
 
 
-def fetch_prs(repo: str, include_checks: bool) -> list[dict]:
-    fields = (
-        "number,title,headRefName,createdAt,mergedAt,state,reviews,statusCheckRollup"
-        if include_checks
-        else "number,title,headRefName,createdAt,mergedAt,state"
-    )
+def fetch_prs(repo: str, include_checks: bool, state: str = "all") -> list[dict]:
+    field_list = ["number", "title", "headRefName", "createdAt", "mergedAt", "state"]
+    if include_checks:
+        field_list.extend(["reviews", "statusCheckRollup"])
+    fields = ",".join(field_list)
     cmd = [
         "gh",
         "pr",
         "list",
         "--state",
-        "all",
+        state,
         "--repo",
         repo,
         "--json",
@@ -162,6 +161,87 @@ def fetch_prs(repo: str, include_checks: bool) -> list[dict]:
     if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
         die("gh 输出不是 PR 数组")
     return items
+
+
+def enrich_merged_pr_files(
+    repo: str,
+    prs: list[dict],
+    since: dt.date,
+    until: dt.date,
+    tz: ZoneInfo,
+    now: dt.datetime,
+    batch_size: int = 40,
+) -> None:
+    """Batch-fetch changed file paths via GraphQL for merged PRs in window not already matched by branch/title."""
+    if "/" not in repo:
+        return
+    owner, name = repo.split("/", 1)
+    span_start = dt.datetime.combine(since, dt.time.min, tz)
+    span_end = dt.datetime.combine(until, dt.time.min, tz)
+
+    candidates: list[dict] = []
+    for pr in prs:
+        if "files" in pr or is_plan_or_acceptance_pr(pr):
+            continue
+        number = pr.get("number")
+        merged = parse_instant(pr.get("mergedAt"))
+        if not isinstance(number, int) or not merged or merged > now:
+            continue
+        merged_local = merged.astimezone(tz)
+        if span_start <= merged_local < span_end:
+            candidates.append(pr)
+
+    for offset in range(0, len(candidates), batch_size):
+        chunk = candidates[offset : offset + batch_size]
+        aliases = "\n".join(
+            f"pr_{pr['number']}: pullRequest(number: {pr['number']}) {{ files(first: 100) {{ totalCount nodes {{ path }} }} }}"
+            for pr in chunk
+        )
+        query = f"query($owner: String!, $name: String!) {{ repository(owner: $owner, name: $name) {{ {aliases} }} }}"
+        try:
+            proc = subprocess.run(
+                [
+                    "gh",
+                    "api",
+                    "graphql",
+                    "-f",
+                    f"query={query}",
+                    "-F",
+                    f"owner={owner}",
+                    "-F",
+                    f"name={name}",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                stdin=subprocess.DEVNULL,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if proc.returncode != 0:
+            continue
+        try:
+            data = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            continue
+        repo_data = (data.get("data") or {}).get("repository") or {}
+        for pr in chunk:
+            pr_node = repo_data.get(f"pr_{pr['number']}")
+            if not isinstance(pr_node, dict):
+                continue
+            files_conn = pr_node.get("files") or {}
+            nodes = files_conn.get("nodes") or []
+            total = files_conn.get("totalCount")
+            if isinstance(total, int) and total > len(nodes):
+                # More than 100 files changed; mark with sentinel so it won't falsely match pure .bw/planning/.
+                pr["files"] = [{"path": "__truncated_non_planning__"}]
+            else:
+                pr["files"] = [
+                    {"path": str(n["path"])}
+                    for n in nodes
+                    if isinstance(n, dict) and isinstance(n.get("path"), str)
+                ]
 
 
 def first_feedback_instant(pr: dict, created_at: dt.datetime) -> dt.datetime | None:
@@ -349,12 +429,13 @@ def main() -> int:
 
     data_root = Path(os.environ.get("BW_METRICS_DATA_ROOT") or SCRIPT_ROOT)
     repo = resolve_github_repo(data_root)
-    prs = fetch_prs(repo, include_checks=args.metric == "first-feedback")
     now = dt.datetime.now(tz)
-
     if args.metric == "merge-cycle":
+        prs = fetch_prs(repo, include_checks=False, state="merged")
+        enrich_merged_pr_files(repo, prs, since, until, tz, now)
         points = build_merge_cycle_points(prs, repo, args.granularity, since, until, tz, now)
     else:
+        prs = fetch_prs(repo, include_checks=True, state="all")
         points = build_first_feedback_points(prs, repo, args.granularity, since, until, tz, now)
 
     if not points:

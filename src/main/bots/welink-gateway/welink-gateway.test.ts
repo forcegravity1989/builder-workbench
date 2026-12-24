@@ -125,6 +125,7 @@ describe('WelinkConversationStore', () => {
 function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const store = new WelinkConversationStore('bot-1', folder)
   const replies: string[] = []
+  const completions: unknown[] = []
   const sends: { sessionId: string; text: string; title?: string }[] = []
   const ends: ((end: BotTurnEnd) => void)[] = []
   const running = new Set<string>()
@@ -147,9 +148,18 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   }
 
   const driver = new WelinkBotDriver({
+    resolveNames: async (ids) => new Map(ids.map((id) => [id, id])),
     getBot: () => bot,
     connection: {
       send: (message) => {
+        const event = (message as WelinkToolEvent).event
+        if (!event) {
+          completions.push(message)
+          return true
+        }
+        if (event.type === 'text.done') {
+          replies.push(String(event.properties.content))
+        }
         const part = (message as WelinkToolEvent).event.properties.part as
           | { type?: string; text?: string }
           | undefined
@@ -183,6 +193,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const chat = (sender: string, text: string, groupId: string | null = '9001'): Promise<void> =>
     driver.handleInvoke({
       action: 'chat',
+      traceId: text,
       payload: {
         toolSessionId,
         ...(groupId ? { imGroupId: groupId } : {}),
@@ -205,6 +216,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   return {
     store,
     replies,
+    completions,
     sends,
     chat,
     settle,
@@ -446,6 +458,9 @@ describe('WelinkBotDriver group mode', () => {
     expect(h.sends).toHaveLength(BOT_TURN_CONCURRENCY)
     expect(h.replies).toEqual([`@e 已排队：前面还有 ${BOT_TURN_CONCURRENCY} 个请求。`])
 
+    expect(h.completions).toMatchObject([
+      { businessPushType: 'active_push', traceId: expect.not.stringMatching(/^问题 e$/) }
+    ])
     // e's question is waiting for a slot; their own command must not wait behind it.
     await h.chat('e', '/status')
     expect(h.replies[1]).toContain('群聊并行')
@@ -476,6 +491,12 @@ describe('WelinkBotDriver group mode', () => {
       await h.settle()
     }
     expect(h.replies).toContain('@e 答 e')
+    expect(
+      h.completions.filter(
+        (frame) =>
+          frame && typeof frame === 'object' && 'traceId' in frame && frame.traceId === '问题 e'
+      )
+    ).toMatchObject([{ businessPushType: 'q_a' }])
     await Promise.all([...all, again])
 
     const switched = driverHarness(tempDir('welink-driver-'))
@@ -619,7 +640,9 @@ describe('welink protocol', () => {
   })
 
   it('posts the whole reply text in the final text part', () => {
-    const frames = buildReplyFrames('ses_a', '你好 world')
+    const frames = buildReplyFrames('ses_a', '你好 world').filter(
+      (frame) => frame.type === 'tool_event'
+    )
     const textPart = frames
       .map((frame) => frame.event.properties.part as { type?: string; text?: string } | undefined)
       .findLast((part) => part?.type === 'text' && Boolean(part.text))

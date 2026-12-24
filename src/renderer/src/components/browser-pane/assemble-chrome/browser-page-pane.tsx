@@ -112,6 +112,7 @@ export function BrowserPagePane({
   const browserTabUrlRef = useRef(browserTab.url)
   // Most-recent observed webview URL; URL sync checks it to avoid force-navigating to an intermediate redirect (which would loop the redirect chain).
   const lastKnownWebviewUrlRef = useRef<string | null>(null)
+  const hostInitiatedBlankNavigationRef = useRef(false)
   const recoveryNavigationValidationRef = useRef<{
     committed: boolean
     started: boolean
@@ -223,7 +224,8 @@ export function BrowserPagePane({
     setResourceNotice,
     addressBarValueRef,
     addressBarInputRef,
-    browserTabUrl: browserTab.url
+    browserTabUrl: browserTab.url,
+    hostInitiatedBlankNavigationRef
   })
   const { documentGeneration } = useBrowserPageWebviewLifecycle({
     browserTabId: browserTab.id,
@@ -262,7 +264,8 @@ export function BrowserPagePane({
     activeLoadFailureRef,
     retryGuestRecoveryRef,
     onUpdatePageStateRef,
-    onSetUrlRef
+    onSetUrlRef,
+    hostInitiatedBlankNavigationRef
   })
   useBrowserPageWebviewUrlSync({
     browserTabId: browserTab.id,
@@ -276,7 +279,8 @@ export function BrowserPagePane({
     lastKnownWebviewUrlRef,
     keepAddressBarFocusRef,
     addressBarInputRef,
-    focusWebviewNow
+    focusWebviewNow,
+    hostInitiatedBlankNavigationRef
   })
   const reload = useBrowserPageReloadActions({
     browserTab,

@@ -1,3 +1,4 @@
+import { brotliDecompressSync } from 'node:zlib'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -17,7 +18,7 @@ import {
   createWorkbenchWorkspaceResolver,
   nativeWorkbenchWorkspaceHost
 } from './workspace-resolver'
-import bundle from '../../shared/workbench/skill-package.json'
+import bundle from '../../shared/workbench/workflows-skill-package.json'
 import improvementBundle from '../../shared/workbench/improvement-skill-package.json'
 
 export async function prepareWorkbenchSkill(
@@ -47,7 +48,10 @@ export async function prepareWorkbenchSkill(
     await runtime.beginSkillUpload({ package: archive.package })
   )
   try {
-    const bytes = Buffer.from(archive.archiveBase64, 'base64')
+    const bytes =
+      'archiveBrotliBase64' in archive
+        ? brotliDecompressSync(Buffer.from(archive.archiveBrotliBase64, 'base64'))
+        : Buffer.from(archive.archiveBase64, 'base64')
     const chunkBytes = Math.min(upload.chunkBytes, SKILL_UPLOAD_CHUNK_MAX_BYTES)
     if (upload.acknowledgedOffset > bytes.length) {
       throw new Error('技能包上传偏移无效')
