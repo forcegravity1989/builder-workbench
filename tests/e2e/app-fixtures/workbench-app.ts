@@ -190,18 +190,7 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
         // 'orca-data.json'); a workbench-data.json seed would never be read and
         // the onboarding overlay would swallow every click.
         path.join(userDataDir, 'orca-data.json'),
-        `${JSON.stringify(
-          {
-            ...profile,
-            // Why: these journeys exercise the docked Monica rail. Seed the
-            // new-profile default explicitly because a completed-onboarding
-            // seed is otherwise migrated as an existing profile, which keeps
-            // the native app rail off and moves navigation into the footer.
-            settings: { ...profile.settings, experimentalAppRail: true }
-          },
-          null,
-          2
-        )}\n`
+        `${JSON.stringify(profile, null, 2)}\n`
       )
     }
     const headful = shouldLaunchHeadful(testInfo)
