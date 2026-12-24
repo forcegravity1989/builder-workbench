@@ -1,0 +1,35 @@
+tests/monica-e2e/cases/workspaces/quick-delete.spec.ts
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 1-50
+tests/monica-e2e/support/sleep.ts
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 12-22,24-55,57,60-64,66-68,77,87,96
+tests/monica-e2e/README.md
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 43
+tests/monica-e2e/cases/workspaces/sleep.spec.ts
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 10-14,20-24,35-40,43,49
+tests/monica-e2e/support/card.ts
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 2,60-62,64-67,70-71,77,94-114
+.gitignore
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 117-118
+.claude/skills/monica-e2e/SKILL.md
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 1-27
+.claude/skills/workbench-start/SKILL.md
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 80
+tests/monica-e2e/inventory.mjs
+  s_7c720e2ecf49e6::t_e0ec61bdee801c 29-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "19d799c72e98bb9b6b1c791c73eccbe8a272a9b0",
+  "prompts": {},
+  "sessions": {
+    "s_7c720e2ecf49e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a81e-0ce0-7410-87dd-02e8127970d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
