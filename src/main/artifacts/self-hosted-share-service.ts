@@ -47,7 +47,6 @@ export function createShareService(options: {
   serverUrl?: string
   enrollKey?: string
   fetchImpl?: typeof fetch
-  projectFetchImpl?: typeof fetch
   /** Overrides the service's default cap so tests can exercise oversize without a huge string. */
   maxContentBytes?: number
 }): ShareService {
@@ -69,11 +68,11 @@ export function createShareService(options: {
     return { ok: false, error: { code: 'unknown', message } }
   }
 
-  function clientConfig(token: string, fetchImpl = options.fetchImpl): ShareClientConfig {
+  function clientConfig(token: string): ShareClientConfig {
     return {
       serverUrl,
       uploadToken: token,
-      ...(fetchImpl ? { fetchImpl } : {})
+      ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
     }
   }
 
@@ -81,7 +80,7 @@ export function createShareService(options: {
     const tokenStore = createShareTokenStore({ ...options, purpose })
     let enrollment: Promise<string> | null = null
 
-    function uploadToken(fetchImpl?: typeof fetch): Promise<string> {
+    function uploadToken(): Promise<string> {
       enrollment ??= (async () => {
         const stored = await tokenStore.read()
         if (stored) {
@@ -91,7 +90,7 @@ export function createShareService(options: {
           serverUrl,
           enrollKey,
           purpose,
-          ...(fetchImpl ? { fetchImpl } : {})
+          ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
         })
         await tokenStore.save(issued.token)
         return issued.token
@@ -102,18 +101,17 @@ export function createShareService(options: {
     }
 
     return async function withUploadToken<T>(
-      operation: (config: ShareClientConfig) => Promise<T>,
-      fetchImpl = options.fetchImpl
+      operation: (config: ShareClientConfig) => Promise<T>
     ): Promise<T> {
-      const token = await uploadToken(fetchImpl)
+      const token = await uploadToken()
       try {
-        return await operation(clientConfig(token, fetchImpl))
+        return await operation(clientConfig(token))
       } catch (error) {
         if (!(error instanceof ShareServiceError) || error.code !== 'unauthorized') {
           throw error
         }
         await tokenStore.save('')
-        return operation(clientConfig(await uploadToken(fetchImpl), fetchImpl))
+        return operation(clientConfig(await uploadToken()))
       }
     }
   }
@@ -239,8 +237,7 @@ export function createShareService(options: {
   }
 
   return {
-    project: (request) =>
-      withShareToken((config) => requestProject(config, request), options.projectFetchImpl),
+    project: (request) => withShareToken((config) => requestProject(config, request)),
     uploadUsageBatch: (body) => withUsageToken((config) => sendUsageBatch(config, body)),
     publish(request) {
       return serialized(request.sourceKey, () => publishOnce(request))

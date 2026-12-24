@@ -26,9 +26,6 @@ const fetchShare: typeof fetch = (input, init) => {
 export function nativeShareService(): ShareService {
   service ??= createShareService({
     fetchImpl: fetchShare,
-    // Project requests and their enrollment use the platform trust store.
-    projectFetchImpl: (input, init) =>
-      fetch(input, { ...init, credentials: 'omit', redirect: 'error' }),
     dataDir: () => join(getAppEnvironment().getPath('userData'), 'workbench-share')
   })
   return service
