@@ -45,6 +45,7 @@ export function createAxodendronAccount(
   let accountSession: Session | undefined
   let generation = 0
   let identity: Identity | undefined
+  let keysPaused = false
   let lastConfirmedIdentity: Identity | undefined
   let linkVerifiedIdentity: { id: string; subject: string } | undefined
   let lastStatus: AxodendronAccountStatus = { kind: 'unavailable' }
@@ -73,6 +74,7 @@ export function createAxodendronAccount(
       return
     }
     expired = true
+    keysPaused = false
     identity = undefined
     generation++
     publishStatus({ kind: 'signed-out', expired: true })
@@ -97,6 +99,7 @@ export function createAxodendronAccount(
     const previousSession = accountSession
     generation++
     profileId = current
+    keysPaused = false
     identity = undefined
     lastConfirmedIdentity = undefined
     linkVerifiedIdentity = undefined
@@ -171,6 +174,16 @@ export function createAxodendronAccount(
       return { kind: 'unavailable' }
     }
     const current = response.identity
+    if (current && !subject) {
+      // Pause key access until W3 can confirm the user again. Keep the Jianmu session.
+      publishStatus({ kind: 'unavailable' })
+      if (identity && !keysPaused) {
+        keysPaused = true
+        generation++
+        onIdentityInvalidated?.()
+      }
+      return { kind: 'unavailable' }
+    }
     if (current && current.username !== subject) {
       if (identity) {
         markExpired(owner)
@@ -191,6 +204,8 @@ export function createAxodendronAccount(
     explicitSignOut = false
   ): AxodendronAccountStatus {
     const previous = identity
+    const resumeKeys = keysPaused && !!current
+    keysPaused = false
     identity = current
     if (current) {
       lastConfirmedIdentity = current
@@ -208,6 +223,8 @@ export function createAxodendronAccount(
     publishStatus(next)
     if (previous?.id !== current?.id) {
       closeWebWindows()
+    }
+    if (previous?.id !== current?.id || resumeKeys) {
       onIdentityInvalidated?.()
     }
     return next
