@@ -7,10 +7,7 @@ import { clearHostSettingOverride } from '../../../shared/execution-host/host-se
 import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
 import { getDefaultWorkspaceDir } from '../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import {
-  isWorkbenchProduct,
-  WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
-} from '../../startup/workbench-product'
+import { isWorkbenchProduct, WORKBENCH_WINDOWS_SPACE_NAME } from '../../startup/workbench-product'
 
 const require = createRequire(import.meta.url)
 
@@ -66,9 +63,13 @@ export function defaultWorkspaceDirOutsideInstall(
   windowsDriveReady = process.platform === 'win32' && existsSync('D:\\')
 ): string {
   const candidates = [
-    isWorkbenchProduct() && windowsDriveReady ? WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR : null,
-    getDefaultWorkspaceDir(homedir()),
-    join(homedir(), 'Documents', 'monica-workspaces')
+    isWorkbenchProduct() && windowsDriveReady
+      ? win32.join('D:\\', WORKBENCH_WINDOWS_SPACE_NAME, 'workspaces')
+      : null,
+    isWorkbenchProduct()
+      ? join(homedir(), WORKBENCH_WINDOWS_SPACE_NAME, 'workspaces')
+      : getDefaultWorkspaceDir(homedir()),
+    join(homedir(), 'Documents', WORKBENCH_WINDOWS_SPACE_NAME, 'workspaces')
   ].filter((candidate): candidate is string => candidate !== null)
   return candidates.find((candidate) => !isPathInsideInstallDir(candidate, installDir)) ?? ''
 }
