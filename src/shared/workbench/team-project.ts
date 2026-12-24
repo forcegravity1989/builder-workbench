@@ -1,3 +1,4 @@
+import { normalizeRuntimePathForComparison } from '../file-access/cross-platform-path'
 import { versionRepoIdentity } from './version-repo-identity'
 import { getRepoExecutionHostId } from '../execution-host/execution-host'
 import type { Project, ProjectHostSetup } from '../project/project-types'
@@ -82,6 +83,7 @@ export function nativeProjectManifest(
     return null
   }
   const keys = new Set<string>()
+  const paths = new Map<string, string>()
   for (const member of members) {
     if (member.sourceHostId && member.sourceHostId !== 'local') {
       return null
@@ -95,10 +97,20 @@ export function nativeProjectManifest(
     if (!path || !key) {
       return null
     }
+    // Older folder scans could add the same checkout with a different path spelling.
+    // Ignore only exact checkout duplicates. Conflicting origins or clones remain ambiguous.
+    const normalized = normalizeRuntimePathForComparison(path)
+    if (paths.get(normalized) === key) {
+      continue
+    }
+    if (paths.has(normalized) || keys.has(key)) {
+      return null
+    }
+    paths.set(normalized, key)
     observeSource?.(path, key)
     keys.add(key)
   }
-  if (keys.size !== members.length) {
+  if (keys.size < 2) {
     return null
   }
   return { schema_version: 1, name: project.displayName, repositories: [...keys].sort() }

@@ -311,6 +311,32 @@ it('uses the same checkout identity, then Orca host preference when no local cop
   })
   const clone = { ...repo('second', 'local'), addedAt: 2 }
   const manifest = inventory([sameIdPeer, local])!
+  const windows = { ...local, path: 'D:/Code/Web' }
+  const duplicate = {
+    id: 'rescan',
+    kind: 'git' as const,
+    displayName: 'Web',
+    sourcePath: 'd:\\code\\web\\',
+    gitRemoteIdentity: local.gitRemoteIdentity
+  }
+  const rescan = (extra: typeof duplicate, members = project.members) => {
+    const observed: string[] = []
+    const result = nativeProjectManifest(
+      anchor,
+      [sameIdPeer, windows],
+      [{ ...project, members: [...members, extra] }],
+      projection.setups,
+      (path) => observed.push(path)
+    )
+    return { result, observed }
+  }
+  expect(rescan(duplicate)).toEqual({ result: manifest, observed: [windows.path, fork.path] })
+  expect(rescan(duplicate, project.members.slice(0, 1)).result).toBeNull()
+  expect(rescan({ ...duplicate, sourcePath: 'D:/Code/Another' }).result).toBeNull()
+  expect(
+    rescan({ ...duplicate, gitRemoteIdentity: repo('other', 'local', 'other').gitRemoteIdentity })
+      .result
+  ).toBeNull()
   expect(
     projectExecutionRepos(manifest, [
       peer,

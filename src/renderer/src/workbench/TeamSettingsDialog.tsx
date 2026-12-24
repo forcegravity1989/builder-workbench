@@ -101,6 +101,7 @@ export function TeamSettingsDialog({
   const editedLocallyRef = useRef(editedLocally)
   editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
+  const openFirstTeam = multiple && !primary.groupId && pendingSelections.length === 1
   const mutating = saving || bindingTeams || generatingHostId !== null
   const busy = loading || mutating
   const readWaitState = useWelinkWaitPhase(loading, loadOperation)
@@ -144,7 +145,7 @@ export function TeamSettingsDialog({
       if (remaining.length < pendingSelections.length) {
         void syncLoadedTeamHosts(true)
       }
-      if (!binding && !remaining.length) {
+      if (!savedBinding && !openFirstTeam && !remaining.length) {
         onOpenChange(false)
       }
     } finally {
@@ -274,7 +275,7 @@ export function TeamSettingsDialog({
         } else {
           rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
-        if (operation === 'bind') {
+        if (operation === 'bind' && !openFirstTeam) {
           return true
         }
         if (mountedRef.current) {
@@ -493,7 +494,7 @@ export function TeamSettingsDialog({
             selections={pendingSelections}
             onSelectionChange={setPendingSelections}
             excludedSpaceIds={rememberedTeamBindings().map((team) => team.spaceId)}
-            multiple={multiple}
+            multiple={multiple && !switchingTeam}
             switching={switchingTeam}
             editedLocally={editedLocally}
             loading={loading || bindingTeams}
