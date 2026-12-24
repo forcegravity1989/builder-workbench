@@ -20,6 +20,7 @@ import type {
   MetricDefinition,
   MetricReading
 } from '../../../shared/workbench/metrics'
+import { formatSnapshotAge } from '../../../shared/workbench/metrics-snapshot'
 import type { PlanningMaterial } from '../../../shared/workbench/version-planning-material'
 import { buildScoreboardScenes, type ScoreboardScene } from './overview-scoreboard-model'
 import { zoneBucketLabels, zoneChartRange } from './overview-zone-series'
@@ -43,6 +44,61 @@ export const SCOREBOARD_ALL_TAB = '__scorecard__' as const
 
 /** Stable empty default so the array literal isn't re-created on every render. */
 const EMPTY_FAILURES: readonly MetricCollectionFailure[] = []
+
+const SNAPSHOT_REFRESH_COMMAND =
+  'python .bw/scripts/metrics-snapshot.py collect --domain all-public --write-manifest'
+
+function buildSnapshotNotice(
+  catalog: MetricCatalog | null,
+  readings: Record<string, MetricReading | null>,
+  anchorMs: number
+): { tone: 'neutral' | 'stale'; summary: string; freshnessPill: string | null } {
+  const summary = catalog?.snapshots
+  if (!catalog || catalog.definitions.length === 0 || !summary) {
+    return { tone: 'neutral', summary: '', freshnessPill: null }
+  }
+  if (!summary.available) {
+    return {
+      tone: 'neutral',
+      summary:
+        '尚未发现仓内指标快照（.bw/metrics/snapshots/），无数据项保持灰「—」。等待 GitHub Actions / 定时任务写入，或手动执行刷新命令生成。',
+      freshnessPill: '快照待生成'
+    }
+  }
+  const newestGeneratedAt = summary.domains
+    .map((item) => item.generatedAt)
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
+  const freshnessPill = newestGeneratedAt
+    ? `更新于 ${formatSnapshotAge(newestGeneratedAt, anchorMs)}`
+    : null
+
+  const parts: string[] = []
+  const staleDomains = summary.domains.filter((item) => item.stale)
+  if (staleDomains.length > 0) {
+    const desc = staleDomains
+      .map((item) => `${item.sourceDomain}（${formatSnapshotAge(item.generatedAt, anchorMs)}）`)
+      .join('、')
+    parts.push(`部分指标快照已滞后：${desc}，以下保留上次真实读数`)
+  }
+  if (summary.missingMetrics.length > 0) {
+    parts.push(`${summary.missingMetrics.join('、')} 尚未生成快照，等待对应采集通道同步`)
+  }
+  const changedNames = catalog.definitions
+    .filter((def) => readings[def.ref.definitionHash]?.snapshot?.definitionChanged)
+    .map((def) => def.name)
+  if (changedNames.length > 0) {
+    parts.push(`${changedNames.join('、')} 口径已变更，等待下一次快照刷新`)
+  }
+  if (summary.invalidFiles.length > 0) {
+    parts.push(`以下快照文件格式异常已跳过：${summary.invalidFiles.join('、')}`)
+  }
+
+  return {
+    tone: staleDomains.length > 0 || summary.invalidFiles.length > 0 ? 'stale' : 'neutral',
+    summary: parts.join('；'),
+    freshnessPill
+  }
+}
 
 export function OverviewScoreboard({
   managed = false,
@@ -103,8 +159,16 @@ export function OverviewScoreboard({
   const lastLabel = labels.at(-1)
   const spanLabel =
     labels.length >= 2 && lastLabel
-      ? `${labels[0]} → ${shortWeekLabel(lastLabel)} · 全部现算，读不到就是灰`
+      ? `${labels[0]} → ${shortWeekLabel(lastLabel)} · 仓内快照`
       : null
+  const [fallbackNowMs] = useState(() => Date.now())
+  const parsedAnchorMs = anchor ? Date.parse(anchor) : Number.NaN
+  const anchorMs = Number.isFinite(parsedAnchorMs) ? parsedAnchorMs : fallbackNowMs
+  const snapshotNotice = useMemo(
+    () => buildSnapshotNotice(catalog, readings, anchorMs),
+    [catalog, readings, anchorMs]
+  )
+  const [copiedRefreshCmd, setCopiedRefreshCmd] = useState(false)
   const viewFor = (def: MetricDefinition) =>
     measureView(
       def,
@@ -253,6 +317,13 @@ export function OverviewScoreboard({
           记分牌
         </h2>
         {spanLabel && <span className="wb-sb-span">{spanLabel}</span>}
+        {snapshotNotice.freshnessPill && (
+          <span
+            className={`wb-sb-snapshot-pill${catalog?.snapshots?.available ? '' : ' is-pending'}`}
+          >
+            {snapshotNotice.freshnessPill}
+          </span>
+        )}
         {catalog?.draft && <span className="wb-sb-draft">草稿</span>}
         {!managed && (
           <div className="wb-ov-tools">
@@ -285,6 +356,30 @@ export function OverviewScoreboard({
           </div>
         )}
       </header>
+      {snapshotNotice.summary && (
+        <div
+          className={`wb-sb-snapshot-notice${snapshotNotice.tone === 'stale' ? ' is-stale' : ''}`}
+          role="status"
+          data-testid="scoreboard-snapshot-notice"
+        >
+          <span>{snapshotNotice.summary}</span>
+          <button
+            type="button"
+            className="wb-sb-snapshot-copy"
+            onClick={() => {
+              void window.api?.ui
+                ?.writeClipboardText(SNAPSHOT_REFRESH_COMMAND)
+                .then(() => {
+                  setCopiedRefreshCmd(true)
+                  setTimeout(() => setCopiedRefreshCmd(false), 2000)
+                })
+                .catch(() => {})
+            }}
+          >
+            {copiedRefreshCmd ? '已复制刷新命令' : '复制刷新命令'}
+          </button>
+        </div>
+      )}
       <MetricCollectionFailureCard
         failures={failures}
         className="wb-metric-failure-card wb-sb-failure-card"

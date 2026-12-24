@@ -10,6 +10,44 @@ export function markBrowserPageOpenedByPage(pageId: string): void {
   pagesOpenedByPage.add(pageId)
 }
 
+function closeBrowserPageOrTab(pageId: string): boolean {
+  const state = useAppStore.getState()
+  const owner = resolveBrowserWorkspaceOwner(state, pageId)
+  if (!owner) {
+    return false
+  }
+  const page = (state.browserPagesByWorkspace[owner.workspaceId] ?? []).find(
+    (candidate) => candidate.id === pageId
+  )
+  if (!page || page.docLocation) {
+    return false
+  }
+  const tab = (state.unifiedTabsByWorktree[owner.worktreeId] ?? []).find(
+    (candidate) => candidate.contentType === 'browser' && candidate.entityId === owner.workspaceId
+  )
+  // A script may not discard what the user pinned or left unsent; the page's notes are all it closes.
+  if (tab?.isPinned || (state.browserAnnotationsByPageId[pageId]?.length ?? 0) > 0) {
+    return false
+  }
+  pagesOpenedByPage.delete(pageId)
+  if ((state.browserPagesByWorkspace[owner.workspaceId] ?? []).length > 1) {
+    state.closeBrowserPage(pageId)
+    return true
+  }
+  // Why the tab itself: the page may sit in an unfocused split.
+  dispatchWorkspaceTabCommand({
+    type: 'close',
+    target: tab
+      ? { kind: 'tab', worktreeId: owner.worktreeId, tabId: tab.id }
+      : { kind: 'browser-source', sourceId: pageId }
+  })
+  return true
+}
+
+export function closeBrowserPageAfterScriptBlankNavigation(pageId: string): boolean {
+  return closeBrowserPageOrTab(pageId)
+}
+
 export function handleGuestWindowCloseMessage(
   pageId: string,
   webview: Pick<Electron.WebviewTag, 'canGoBack' | 'canGoForward'>,
@@ -24,28 +62,5 @@ export function handleGuestWindowCloseMessage(
   if (!closable) {
     return
   }
-  const state = useAppStore.getState()
-  const owner = resolveBrowserWorkspaceOwner(state, pageId)
-  if (!owner) {
-    return
-  }
-  const tab = (state.unifiedTabsByWorktree[owner.worktreeId] ?? []).find(
-    (candidate) => candidate.contentType === 'browser' && candidate.entityId === owner.workspaceId
-  )
-  // A script may not discard what the user pinned or left unsent; the page's notes are all it closes.
-  if (tab?.isPinned || (state.browserAnnotationsByPageId[pageId]?.length ?? 0) > 0) {
-    return
-  }
-  pagesOpenedByPage.delete(pageId)
-  if ((state.browserPagesByWorkspace[owner.workspaceId] ?? []).length > 1) {
-    state.closeBrowserPage(pageId)
-    return
-  }
-  // Why the tab itself: the page may sit in an unfocused split.
-  dispatchWorkspaceTabCommand({
-    type: 'close',
-    target: tab
-      ? { kind: 'tab', worktreeId: owner.worktreeId, tabId: tab.id }
-      : { kind: 'browser-source', sourceId: pageId }
-  })
+  closeBrowserPageOrTab(pageId)
 }

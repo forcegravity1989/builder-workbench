@@ -7,6 +7,7 @@ import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
+import { MARKDOWN_IMAGE_DATA_URL } from '../links/markdown-image-data-url'
 import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-links'
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
@@ -100,7 +101,7 @@ const markdownPreviewSanitizeSchema = {
     // Why: keep file:// through sanitize so the click handler can open the target.
     href: [...(defaultSchema.protocols?.href ?? []), 'file'],
     // attachment: is inert in a browser; notebook cells map it to the cell's own image data.
-    src: [...(defaultSchema.protocols?.src ?? []), 'file', 'attachment']
+    src: [...(defaultSchema.protocols?.src ?? []), 'file', 'attachment', 'data']
   },
   attributes: {
     ...defaultSchema.attributes,
@@ -127,7 +128,14 @@ const markdownPreviewSanitizeSchema = {
     h4: [...(defaultSchema.attributes?.h4 ?? []), 'id'],
     h5: [...(defaultSchema.attributes?.h5 ?? []), 'id'],
     h6: [...(defaultSchema.attributes?.h6 ?? []), 'id'],
-    img: [...(defaultSchema.attributes?.img ?? []), 'src', 'alt', 'title', 'width', 'height'],
+    img: [
+      ...(defaultSchema.attributes?.img ?? []).filter((attribute) => attribute !== 'src'),
+      ['src', /^(?!data:)/i, MARKDOWN_IMAGE_DATA_URL],
+      'alt',
+      'title',
+      'width',
+      'height'
+    ],
     input: [...(defaultSchema.attributes?.input ?? []), 'type', 'checked', 'disabled'],
     pre: [...(defaultSchema.attributes?.pre ?? []), ['className', /^language-[\w-]+$/]],
     span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs(?:-[\w-]+)?$/]],

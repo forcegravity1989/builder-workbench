@@ -63,7 +63,8 @@ export function useBrowserPageWebviewLifecycle({
   activeLoadFailureRef,
   retryGuestRecoveryRef,
   onUpdatePageStateRef,
-  onSetUrlRef
+  onSetUrlRef,
+  hostInitiatedBlankNavigationRef
 }: {
   browserTabId: string
   browserTabUrl: string
@@ -102,6 +103,7 @@ export function useBrowserPageWebviewLifecycle({
   retryGuestRecoveryRef: MutableRefObject<() => void>
   onUpdatePageStateRef: MutableRefObject<(tabId: string, updates: BrowserTabPageState) => void>
   onSetUrlRef: MutableRefObject<BrowserPageUrlSetter>
+  hostInitiatedBlankNavigationRef: MutableRefObject<boolean>
 }): { documentGeneration: number } {
   const [documentGeneration, setDocumentGeneration] = useState(0)
   const [guestRecoveryGeneration, setGuestRecoveryGeneration] = useState(0)
@@ -210,7 +212,8 @@ export function useBrowserPageWebviewLifecycle({
       initialBrowserUrlRef,
       validateVisibleGuestRegistrationRef,
       retryGuestRecoveryRef,
-      setFindOpen
+      setFindOpen,
+      hostInitiatedBlankNavigationRef
     })
     // Exclude URL changes to avoid cancelling navigation; callbacks read refs. Include partition changes because Electron requires a new guest.
     // eslint-disable-next-line react-hooks/exhaustive-deps
