@@ -65,6 +65,7 @@ export function useInternalAccountLink() {
     cancel,
     pending:
       status === 'w3' ||
+      status === 'axodendron-startup' ||
       status === 'axodendron-chrome' ||
       status === 'axodendron-builtin' ||
       status === 'axodendron-manual'
