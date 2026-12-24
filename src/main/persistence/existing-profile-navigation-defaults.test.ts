@@ -59,9 +59,16 @@ describe('Monica existing-profile navigation defaults', () => {
     expect(readPersistedState().settings).toMatchObject(initial)
     const reopened = createStore()
     expect(reopened.getSettings()).toMatchObject(initial)
-    const disabled = { experimentalAppRail: false, experimentalActivityCenter: false }
-    reopened.updateSettings(disabled)
+    const activityHidden = { ...initial, experimentalActivityCenter: false }
+    reopened.updateSettings({ experimentalActivityCenter: false })
     await reopened.flushAsync()
+    await closeTestStores()
+    expect(readPersistedState().settings).toMatchObject(activityHidden)
+    const withLeftRail = createStore()
+    expect(withLeftRail.getSettings()).toMatchObject(activityHidden)
+    const disabled = { ...activityHidden, experimentalAppRail: false }
+    withLeftRail.updateSettings({ experimentalAppRail: false })
+    await withLeftRail.flushAsync()
     await closeTestStores()
     expect(readPersistedState().settings).toMatchObject(disabled)
     expect(createStore().getSettings()).toMatchObject(disabled)
