@@ -70,6 +70,7 @@ function ChevronSpacer(): React.JSX.Element {
 export { VersionNativeTrees as BoundTreeRows } from './VersionNativeTrees'
 
 type WorkflowRowProps = {
+  sharedProject?: boolean
   guideTarget?: boolean
   version: string
   workflow: VersionWorkflow
@@ -86,6 +87,7 @@ type WorkflowRowProps = {
  * ≥2 棵=展开每棵实际工作树，每行沿同一个原生右键菜单。
  */
 export function WorkflowRow({
+  sharedProject = false,
   version,
   guideTarget = true,
   workflow,
@@ -109,11 +111,13 @@ export function WorkflowRow({
   const Icon = workflow === 'plan' ? CalendarRange : ClipboardCheck
   const label = WORKFLOW_SCREEN_LABELS[workflow]
   const onlyTree = trees.length === 1 ? (trees[0] ?? null) : null
-  const branchTitle = onlyTree
-    ? `${branchName(onlyTree.branch)} · 本版固定工作区 · 右击出工作区维护菜单`
-    : trees.length > 1
-      ? `${trees.length} 个绑定实例 · 点击选择`
-      : `未准备 · 点击只读回看${label}材料（初始化在版本行）`
+  const branchTitle = sharedProject
+    ? `查看项目${label}`
+    : onlyTree
+      ? `${branchName(onlyTree.branch)} · 本版固定工作区 · 右击出工作区维护菜单`
+      : trees.length > 1
+        ? `${trees.length} 个绑定实例 · 点击选择`
+        : `未准备 · 点击只读回看${label}材料（初始化在版本行）`
   const row = (
     <div className={cn(ROW_CLASS, active ? ROW_ACTIVE : ROW_IDLE)}>
       {trees.length > 0 ? (
@@ -141,7 +145,7 @@ export function WorkflowRow({
         />
         <span className="truncate">{label}</span>
         {onlyTree ? <VersionWorktreeHostGlyph tree={onlyTree} /> : null}
-        {trees.length === 0 ? (
+        {trees.length === 0 && !sharedProject ? (
           <span className="shrink-0 text-[10px] text-worktree-sidebar-foreground/40">未准备</span>
         ) : null}
       </button>
@@ -167,7 +171,7 @@ type GoalRowProps = {
   active: boolean
   busy: boolean
   onOpenTasks: () => void
-  onPrepareStart: () => void
+  onPrepareStart?: () => void
   onOpenWorkspace: () => void
 }
 
@@ -232,10 +236,12 @@ export function GoalDirectoryRow({
             </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={onPrepareStart} disabled={busy}>
-              <GitBranch className="size-4" />
-              目标开工
-            </DropdownMenuItem>
+            {onPrepareStart && (
+              <DropdownMenuItem onSelect={onPrepareStart} disabled={busy}>
+                <GitBranch className="size-4" />
+                目标开工
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={onOpenTasks} disabled={busy}>
               <ListTodo className="size-4" />
               查看目标任务

@@ -44,7 +44,7 @@ import {
 } from './project-review-remotes'
 import { readCharterStatus } from './charter-pr-status'
 import { oneLine } from './charter-remote-probe'
-import { readMilestoneSnapshot } from './milestone-snapshot'
+import { readMilestoneSnapshot, readMilestoneWorktrees } from './milestone-snapshot'
 import {
   assertMilestoneRevision,
   readMilestoneDocument,
@@ -88,21 +88,6 @@ export function nativeMilestoneService(runtime: Runtime) {
     return { ...c, root, git, authorize }
   }
 
-  async function readWorktrees(repoId: string) {
-    const result = await runtime.listManagedWorktrees(`id:${repoId}`, 10_000)
-    if (result.truncated || result.totalCount > result.worktrees.length) {
-      throw new Error('项目工作树未完整读取，请重试。')
-    }
-    return {
-      trees: result.worktrees,
-      started: new Set(
-        result.worktrees.flatMap((t) =>
-          t.workbenchVersionBinding ? [t.workbenchVersionBinding.version] : []
-        )
-      )
-    }
-  }
-
   async function read(
     scope: WorkbenchWorkspaceScope,
     includeProject = false
@@ -112,7 +97,7 @@ export function nativeMilestoneService(runtime: Runtime) {
       gitExecFileAsync(args, { ...c.options, cwd: c.repo.path, timeout: 30_000 })
     const [reviewRemotes, { trees, started }] = await Promise.all([
       resolveProjectReviewRemotes(exec),
-      readWorktrees(c.repo.id)
+      readMilestoneWorktrees(runtime, c.repo.id)
     ])
     const baseline = await resolveProjectReviewBase(
       exec,
@@ -308,7 +293,7 @@ export function nativeMilestoneService(runtime: Runtime) {
           await c.authorize()
           const workingFile = await readMilestoneDocument(c.root)
           assertMilestoneRevision(workingFile, input.expectedRevision)
-          const { trees, started } = await readWorktrees(c.repo.id)
+          const { trees, started } = await readMilestoneWorktrees(runtime, c.repo.id)
           const head = await git(['rev-parse', 'HEAD'])
           const committed = await readMilestoneSnapshot(c.repo.path, head, c.options, started)
           const draft = milestoneWorkingDraft(workingFile, committed.snapshot)

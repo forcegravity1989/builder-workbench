@@ -13,11 +13,22 @@ export type VersionOverviewOptions = {
   selection?: VersionMaterialSelection
 }
 
+export type ManagedDestination = {
+  id: string
+  view: 'overview' | 'settings' | 'tasks' | 'version'
+  version?: string
+  goalId?: string
+}
+
 export type ProjectSource = Pick<VersionOverviewOptions, 'repoId' | 'hostId'>
 
 export type WorkbenchGlobalPage =
   | { kind: 'wall' }
-  | { kind: 'project-overview' | 'knowledge'; options: ProjectSource | null }
+  | {
+      kind: 'project-overview' | 'knowledge'
+      managed?: ManagedDestination
+      options: ProjectSource | null
+    }
 
 export type ProjectPage =
   | WorkbenchGlobalPage

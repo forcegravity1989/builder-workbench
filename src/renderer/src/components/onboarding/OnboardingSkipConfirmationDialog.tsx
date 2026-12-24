@@ -31,10 +31,22 @@ export const ONBOARDING_SKIP_CONFIRMATION_COPY = {
 } as const
 
 export function OnboardingSkipConfirmationDialog(props: {
+  firstLaunch?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onSkip: () => void
 }): React.JSX.Element {
+  const copy = props.firstLaunch
+    ? {
+        title: translate('components.onboarding.firstLaunch.exitTitle', 'Exit onboarding?'),
+        description: translate(
+          'components.onboarding.firstLaunch.exitDetail',
+          'Your completed settings will be saved. You can reopen setup from the Help menu.'
+        ),
+        skipLabel: translate('components.onboarding.firstLaunch.exit', 'Exit onboarding'),
+        keepGoingLabel: translate('components.onboarding.firstLaunch.keepGoing', 'Continue setup')
+      }
+    : ONBOARDING_SKIP_CONFIRMATION_COPY
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
@@ -43,15 +55,15 @@ export function OnboardingSkipConfirmationDialog(props: {
         className="z-[130] sm:max-w-[360px]"
       >
         <DialogHeader>
-          <DialogTitle>{ONBOARDING_SKIP_CONFIRMATION_COPY.title}</DialogTitle>
-          <DialogDescription>{ONBOARDING_SKIP_CONFIRMATION_COPY.description}</DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={props.onSkip}>
-            {ONBOARDING_SKIP_CONFIRMATION_COPY.skipLabel}
+            {copy.skipLabel}
           </Button>
           <Button type="button" onClick={() => props.onOpenChange(false)}>
-            {ONBOARDING_SKIP_CONFIRMATION_COPY.keepGoingLabel}
+            {copy.keepGoingLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

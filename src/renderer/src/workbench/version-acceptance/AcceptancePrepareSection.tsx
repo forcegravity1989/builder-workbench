@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -53,6 +54,7 @@ export function AcceptancePrepareSection({
   sectionRef: Ref<HTMLElement>
   reviewMode?: boolean
 }) {
+  const managed = useManagedProject()
   const reviewDiff = useAcceptanceReviewDiff()
   const [packageOpen, setPackageOpen] = useState(false)
   const [latest, setLatest] = useState<PackageLatest | null>(null)
@@ -82,7 +84,7 @@ export function AcceptancePrepareSection({
                     ? '已登记包'
                     : '未登记包'
                 }`
-              : reviewMode && document?.planRef
+              : (managed || reviewMode) && document?.planRef
                 ? `计划依据 ${document.planRef.version}${
                     document.planRef.kind === 'committed'
                       ? ` @ ${document.planRef.sourceCommit.slice(0, 7)}`
@@ -93,7 +95,7 @@ export function AcceptancePrepareSection({
         </h2>
       </div>
 
-      {!reviewMode && (
+      {!managed && !reviewMode && (
         <div className="acc-package-block">
           <button
             type="button"
@@ -137,12 +139,13 @@ export function AcceptancePrepareSection({
             </span>
           ) : (
             <span className="acc-muted">
-              {reviewMode ? '未记录' : '未部署 · 点「部署」注入请求'}
+              {managed || reviewMode ? '未记录' : '未部署 · 点「部署」注入请求'}
             </span>
           )}
           <ReviewDiffBadge status={reviewDiff?.diff.demoEnv.status} />
           <ReviewFieldDelta field={reviewDiff?.diff.demoEnv} label="原演示环境" />
-          {!reviewMode &&
+          {!managed &&
+            !reviewMode &&
             onSendAction(
               '下载最新安装包，按项目自有部署入口部署启动，完成后给出本次演示环境',
               '部署请求',
@@ -195,10 +198,11 @@ export function AcceptancePrepareSection({
             </div>
           ) : (
             <span className="acc-muted">
-              {reviewMode ? '未记录' : '未预订 · 点「预订会议」注入请求'}
+              {managed || reviewMode ? '未记录' : '未预订 · 点「预订会议」注入请求'}
             </span>
           )}
-          {!reviewMode &&
+          {!managed &&
+            !reviewMode &&
             onSendAction(
               '预订本周五的版本验收会议。先给我完整预览：起止时间、与会人、议题；与会人默认取本项目绑定项目群的全部成员，没有绑定项目群就问我群号；时间或与会人缺失先问我，不要猜。确认后用 welink-cli meeting create 创建，再用 meeting info 读回会议 ID 与链接，向项目群发一条会议通知（标题、时间、会议号、入会链接、议题，单独预览确认），把会议信息写回验收材料的 meeting 字段。',
               '预订会议请求',
@@ -219,7 +223,7 @@ export function AcceptancePrepareSection({
           onSendAction={onSendAction}
           prepareReportPrompt={prepareReportPrompt}
           onOpenMaterial={onOpenMaterial}
-          reviewMode={reviewMode}
+          reviewMode={reviewMode || !!managed}
         />
       </div>
     </section>

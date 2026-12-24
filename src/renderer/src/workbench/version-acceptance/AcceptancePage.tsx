@@ -1,3 +1,6 @@
+import { useManagedProject } from '../ManagedProjectContext'
+import { projectFileRevision } from '../shared-project-data'
+import type { VersionHistoryPort } from '../../../../shared/workbench/version-history'
 import { useMemo } from 'react'
 import type { AcceptanceMaterialDiff } from '../../../../shared/workbench/cycle-material-diff'
 import type { PlanningMaterial } from '../../../../shared/workbench/version-material'
@@ -28,7 +31,40 @@ export function AcceptancePage({
   }
 }) {
   const owner = context.scope?.runtimeOwnerEnvironmentId
-  const history = useMemo(() => nativeVersionHistoryPort(owner), [owner])
+  const project = useManagedProject()?.data
+  const history = useMemo<VersionHistoryPort>(() => {
+    const port = nativeVersionHistoryPort(owner)
+    if (!project) {
+      return port
+    }
+    return {
+      ...port,
+      async readPlan({ planRef }) {
+        const raw = project.files[`.bw/planning/${planRef.version}/data.json`]
+        const document = project.plans.find((row) => row.version === planRef.version)
+        if (
+          !raw ||
+          !document ||
+          planRef.kind !== 'committed' ||
+          planRef.cycleId !== document.cycleId ||
+          planRef.revision !== (await projectFileRevision(raw))
+        ) {
+          throw new Error('工作稿引用的计划与当前归档不同，请返回版本总览核对后继续验收。')
+        }
+        return {
+          document,
+          planRef,
+          revision: planRef.revision,
+          source: {
+            kind: 'committed',
+            sourceCommit: planRef.sourceCommit,
+            baselineCommit: project.revision,
+            baselineRef: 'main'
+          }
+        }
+      }
+    }
+  }, [owner, project])
   const packages = useMemo(() => nativePackagePipelinePort(owner), [owner])
   useWorkbenchScreenUsage('workbench-acceptance', true)
   if (reviewData) {

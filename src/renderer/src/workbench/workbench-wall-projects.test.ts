@@ -4,6 +4,8 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import {
   buildWallProjects,
   isWallRowVisible,
+  pairedProjectId,
+  unregisteredRepoAction,
   wallProjectVisibility,
   wallProjectVersionRows
 } from './workbench-wall-projects'
@@ -152,6 +154,19 @@ describe('buildWallProjects', () => {
     const [project] = buildWallProjects([own, privateCopy, sharedCopy].filter(isWallRowVisible), [])
     expect(project.hostIds).toEqual(['local', 'runtime:e2'])
     expect(wallProjectVisibility(project)).toBe('personal')
+    const workbenchProjectId = '4aad31dd-8a09-420d-892e-aa292b15aa30'
+    expect(pairedProjectId({ ...privateCopy, kind: 'folder', workbenchProjectId })).toBeNull()
+    expect(pairedProjectId({ ...sharedCopy, kind: 'folder', workbenchProjectId })).toBe(
+      workbenchProjectId
+    )
+    expect(pairedProjectId({ ...sharedCopy, kind: 'git', workbenchProjectId })).toBeNull()
+    expect(unregisteredRepoAction('codehub-dg-g.huawei.com/team/Web')).toMatchObject({
+      href: 'https://codehub-g.huawei.com/team/Web',
+      remoteUrl: 'https://codehub-dg-g.huawei.com/team/Web.git',
+      hostIds: []
+    })
+    expect(unregisteredRepoAction('github.com/../app').remoteUrl).toBeNull()
+    expect(unregisteredRepoAction('github.com/acme/app', true).hostIds).toEqual(['local'])
     expect(isWallRowVisible(repo({ ...own, connectionId: 'ssh1' }))).toBe(true)
     expect(buildWallProjects([privateCopy].filter(isWallRowVisible), [])).toEqual([])
   })

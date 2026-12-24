@@ -58,6 +58,11 @@ describe('createShareService', () => {
           createdAt: '2026-11-16T00:00:00.000Z'
         })
       }
+      if (request.url.includes('/api/projects/')) {
+        expect(request.credentials).toBe('omit')
+        expect(request.redirect).toBe('error')
+        return jsonResponse(200, { revision: null })
+      }
       if (request.url.endsWith('/api/usage-batches')) {
         return jsonResponse(200, { stored: true })
       }
@@ -86,17 +91,21 @@ describe('createShareService', () => {
     await share.uploadUsageBatch('[]')
     await share.publish({ sourceKey: '/repo/a.html', content: '<h1>A</h1>', fileName: 'a.html' })
     await service().uploadUsageBatch('[]')
+    await service().project({ id: 'project', method: 'GET' })
 
     expect(calls.map((call) => new URL(call.url).pathname)).toEqual([
       '/api/usage-client-tokens',
       '/api/usage-batches',
       '/api/client-tokens',
       '/api/shares',
-      '/api/usage-batches'
+      '/api/usage-batches',
+      '/api/projects/project'
     ])
     expect(calls[1].headers.get('x-upload-token')).toBe('enrolled-token-1')
     expect(calls[3].headers.get('x-upload-token')).toBe('enrolled-token-2')
     expect(calls[4].headers.get('x-upload-token')).toBe('enrolled-token-1')
+    expect(calls[5].headers.get('x-upload-token')).toBe('enrolled-token-2')
+    expect(calls[5].headers.has('cookie')).toBe(false)
   })
 
   it('enrolls on first use and reuses the token for later shares', async () => {

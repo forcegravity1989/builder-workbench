@@ -19,6 +19,9 @@ import {
 import type { MilestoneScope } from './milestone-port'
 import { openVersionOverview } from './project-page-state'
 import { useMilestonePlanning } from './use-milestone-planning'
+import { openManagedMilestoneVersion } from './managed-milestone-actions'
+import type { ManagedMilestones } from './managed-milestones'
+import { useManagedProject } from './ManagedProjectContext'
 import { useVersionCatalogForRepo } from './use-version-catalog'
 import { MilestoneTimeline, type MilestoneLocation } from './milestone-timeline'
 import { createMilestoneFeature } from './milestone-add-feature'
@@ -40,13 +43,16 @@ import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 import './project-milestones.css'
 
 export function ProjectMilestones({
+  source,
   scope,
   refreshToken
 }: {
+  source: ManagedMilestones | null
   scope: MilestoneScope | null
   refreshToken: number
 }) {
-  const model = useMilestonePlanning(scope, refreshToken)
+  const context = useManagedProject()
+  const model = useMilestonePlanning(scope, refreshToken, source)
   const catalog = useVersionCatalogForRepo(
     scope?.repoId ?? null,
     scope?.runtimeOwnerEnvironmentId
@@ -67,7 +73,7 @@ export function ProjectMilestones({
   const [validationAttempt, setValidationAttempt] = useState(false)
   const [newFeature, setNewFeature] = useState<string | null>(null)
   const restored = useRef<string | null>(null)
-  const restoreScope = scope ? JSON.stringify(scope) : null
+  const restoreScope = source?.key ?? (scope ? JSON.stringify(scope) : null)
   const pageY = state?.pageY
   useWorkbenchScreenGuide(
     'workbench-milestones',
@@ -91,7 +97,7 @@ export function ProjectMilestones({
       }
     }
   }, [model.confirmed, restoreScope, pageY])
-  if (!scope) {
+  if (!scope && !source) {
     return (
       <section className="card wb-ml">
         <strong>项目里程碑</strong>
@@ -119,7 +125,6 @@ export function ProjectMilestones({
   const editing = state.editing
   const project = state.data.project
   const retry = Boolean(state.retry || project?.pendingReview)
-  const hasReviewAction = editing || dirty || retry || !!state.data.review.pr
   const visible = state.draft
   const enabled = editing && !busy && !!project?.working
   const status =
@@ -128,7 +133,9 @@ export function ProjectMilestones({
         ? '正在保存…'
         : '未保存'
       : dirty
-        ? '已保存 · 未提交'
+        ? source
+          ? '已保存在本机'
+          : '已保存 · 未提交'
         : retry
           ? '待提交评审'
           : project?.incorporated
@@ -147,6 +154,9 @@ export function ProjectMilestones({
     datedMilestoneVersions(visible).length > 0 ||
     formalDraft.material.features.length > 0 ||
     datedMilestoneVersions(formalDraft).length > 0
+  const hasReviewAction = source
+    ? source.writable && (editing || dirty || hasPlanning)
+    : editing || dirty || retry || !!state.data.review.pr
   const navigate = (date: string) => {
     setLocate((previous) => ({
       date,
@@ -251,7 +261,9 @@ export function ProjectMilestones({
   }
   const openProjectWorktree = () => {
     const tree =
-      project && useAppStore.getState().getKnownWorktreeById(project.worktreeId, scope.hostId)
+      project &&
+      scope &&
+      useAppStore.getState().getKnownWorktreeById(project.worktreeId, scope.hostId)
     if (!tree || !activateVersionWorktree(tree)) {
       toast.error('项目材料工作树暂不可用。请检查项目连接。')
     }
@@ -267,6 +279,11 @@ export function ProjectMilestones({
     }
   }
   function open(version: ScheduledVersion) {
+    if (context) {
+      patch({ pageY: root.current?.closest('.content')?.scrollTop ?? 0 })
+      openManagedMilestoneVersion(context, version)
+      return
+    }
     if (
       !catalog.catalog?.entries.some(
         (entry) =>
@@ -367,7 +384,7 @@ export function ProjectMilestones({
               }}
             />
           )}
-          {!editing && (
+          {!editing && (!context || context.owner) && (
             <span
               className="inline-flex"
               title={busy || project?.workingError ? busyReason : undefined}
@@ -379,7 +396,11 @@ export function ProjectMilestones({
                 data-contextual-tour-target={
                   hasReviewAction ? 'milestone-start' : 'milestone-start milestone-submit'
                 }
-                onClick={model.beginEditing}
+                onClick={
+                  source && !source.writable
+                    ? () => context?.edit('milestones')
+                    : model.beginEditing
+                }
               >
                 规划里程碑
               </Button>
@@ -388,6 +409,7 @@ export function ProjectMilestones({
           {hasReviewAction && (
             <MilestoneReviewButton
               scope={scope ?? undefined}
+              share={!!source}
               writing={model.writing}
               busy={busy || state.saving || !!project?.workingError}
               conflict={!!state.fileChanged || !!state.data.review.queryFailed}
@@ -404,13 +426,15 @@ export function ProjectMilestones({
               }}
             />
           )}
-          <MilestoneIconButton
-            label={model.updating ? '正在更新项目材料工作树' : '更新代码 · 项目材料工作树'}
-            disabled={busy}
-            onClick={() => void model.update()}
-          >
-            {model.updating ? <LoaderCircle className="animate-spin" /> : <ArrowDownToLine />}
-          </MilestoneIconButton>
+          {!source && (
+            <MilestoneIconButton
+              label={model.updating ? '正在更新项目材料工作树' : '更新代码 · 项目材料工作树'}
+              disabled={busy}
+              onClick={() => void model.update()}
+            >
+              {model.updating ? <LoaderCircle className="animate-spin" /> : <ArrowDownToLine />}
+            </MilestoneIconButton>
+          )}
         </div>
       </header>
       {state.data.review.queryFailed && (

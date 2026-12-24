@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { getWorkItemRepo } from '@/lib/work-items/work-item-repo-row'
 import {
   buildTaskPageGitHubWorkItemMutationPatch,
@@ -126,9 +127,10 @@ export function useTaskPageGitHubWorkItemMutation(args: UseTaskPageGitHubWorkIte
         return 'stale'
       }
       const skipMeQualifiers = shouldSkipLocalViewerQualifiers(input.sourceContext)
-      const cache = useAppStore.getState().githubTaskCache
+      const state = useAppStore.getState()
+      const cache = state.githubTaskCache
       const binding = cache?.capture(
-        getWorkItemRepo(useAppStore.getState().repos ?? [], input.item),
+        getWorkItemRepo(taskSourceRepos(state) ?? [], input.item),
         input.sourceContext
       )
       const common =

@@ -1,11 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { InternalAccountLinkStatus } from '../../../../shared/workbench/internal-account-link'
 import { modelConnectionCall } from '../agent-model-connection/model-connection-data'
 
+const linkFailures: Partial<Record<InternalAccountLinkStatus, string>> = {
+  'axodendron-session-missing': '当前 W3 会话无法授权建木，请在内网账户中重新登录 W3。',
+  'axodendron-certificate-rejected': '无法连接建木网关，请检查内网连接后重试。',
+  'axodendron-rollback-failed': '建木会话恢复失败，请在内网账户中退出并重新登录 W3。',
+  'w3-unconfirmed': '无法确认 W3 登录，请检查内网连接后重试。',
+  'w3-failed': '请先在「内网账户」登录 W3。',
+  'axodendron-timeout': '建木授权超时，请检查内网连接和 W3 登录状态后重试。',
+  'identity-unconfirmed': '无法确认建木与 W3 是同一人，请在内网账户中退出并重新登录 W3。',
+  cancelled: '已取消建木授权。'
+}
+
+const linkProgress: Partial<Record<InternalAccountLinkStatus, string>> = {
+  w3: '正在确认 W3 登录…',
+  'axodendron-startup': '正在恢复建木会话…',
+  'axodendron-builtin': '正在使用 W3 账户获取建木授权…'
+}
+
+export async function authorizeJianmu(): Promise<string | null> {
+  const result = await modelConnectionCall((api) => api.startInternalAccountLink())
+  if (result.ok && result.value === 'signed-in') {
+    return null
+  }
+  return (
+    (result.ok && linkFailures[result.value]) ||
+    '建木授权失败，请检查内网连接和建木访问权限后重试。'
+  )
+}
+
 export function useInternalAccountLink() {
   const [status, setStatus] = useState<InternalAccountLinkStatus | null>(null)
-  const starting = useRef(false)
   const api = window.api?.agentModelConnection
 
   useEffect(() => {
@@ -31,27 +58,6 @@ export function useInternalAccountLink() {
     }
   }, [api])
 
-  async function start() {
-    if (starting.current) {
-      return
-    }
-    starting.current = true
-    try {
-      const result = await modelConnectionCall((connection) =>
-        connection.startInternalAccountLink()
-      )
-      if (!result.ok) {
-        toast.error('无法开始一键登录，请重试。')
-      } else if (result.value === 'signed-in') {
-        toast.success('登录已完成')
-      } else if (result.value === 'cancelled') {
-        toast.info('已取消登录')
-      }
-    } finally {
-      starting.current = false
-    }
-  }
-
   async function cancel() {
     const result = await modelConnectionCall((connection) => connection.cancelInternalAccountLink())
     if (!result.ok) {
@@ -59,5 +65,6 @@ export function useInternalAccountLink() {
     }
   }
 
-  return { status, start, cancel, pending: status === 'w3' || status === 'jianmu' }
+  const progress = status ? linkProgress[status] : undefined
+  return { cancel, pending: Boolean(progress), progress }
 }

@@ -1,5 +1,6 @@
 .workbench-navigation--rail {
-  --workbench-rail-button-size: var(--workbench-titlebar-logo-size, 20px);
+  --workbench-rail-button-size: 40px;
+  --workbench-navigation-icon-size: 18px;
   display: flex;
   width: var(--workbench-rail-width);
   flex: 1;
@@ -7,7 +8,7 @@
   flex-direction: column;
   align-items: center;
   overflow: auto;
-  padding-block: 6px 10px;
+  padding-block: 10px;
   scrollbar-width: none;
   background: var(--worktree-sidebar);
   box-shadow: inset -1px 0 var(--worktree-sidebar-border);
@@ -68,15 +69,19 @@
 }
 
 .workbench-navigation--rail .workbench-navigation__destinations {
-  --workbench-rail-divider-gap: 8px;
   width: 100%;
-  margin-top: var(--workbench-rail-divider-gap);
-  padding-block: var(--workbench-rail-divider-gap);
+  margin-top: 4px;
+  padding-top: 8px;
   border-top: 1px solid var(--worktree-sidebar-border);
 }
 
 .workbench-navigation--rail .workbench-navigation__utilities {
   margin-top: auto;
+}
+
+.workbench-navigation--rail .workbench-navigation__utilities,
+.workbench-navigation--rail .workbench-navigation__utilities > div {
+  gap: 2px;
 }
 
 .workbench-navigation button {
@@ -96,13 +101,13 @@
 }
 
 .workbench-navigation button > svg {
-  width: 14px;
-  height: 14px;
+  width: var(--workbench-navigation-icon-size, 14px);
+  height: var(--workbench-navigation-icon-size, 14px);
 }
 
 .workbench-navigation--rail button[data-app-rail-item='activity'] > span[aria-hidden='true'] {
-  top: 1px;
-  right: 1px;
+  top: 7px;
+  right: 7px;
   width: 5px;
   height: 5px;
 }
@@ -110,7 +115,7 @@
 .workbench-navigation--rail button[aria-current='page']::before {
   position: absolute;
   pointer-events: none;
-  inset: 4px auto 4px calc((var(--workbench-rail-button-size) - var(--workbench-rail-width)) / 2);
+  inset: 10px auto 10px calc((var(--workbench-rail-button-size) - var(--workbench-rail-width)) / 2);
   width: 2px;
   border-radius: 1px;
   background: currentColor;

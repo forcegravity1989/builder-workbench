@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/telemetry-settings-types'
 import { homedir } from 'node:os'
 import { normalizeProxyUrl } from '../../../../shared/network/network-proxy'
@@ -12,13 +11,11 @@ import { pruneWorkspaceSessionBrowserHistory } from '../../../../shared/workspac
 import { clearMissingProjectGroupMemberships } from '../../../../shared/project/groups/project-groups'
 import { migrateWorkspaceSessionTerminalScrollbackSnapshots } from '../../../pty/scrollback/terminal-scrollback-snapshots'
 import {
+  defaultWorkspaceDirOutsideInstall,
   packagedWindowsInstallDir,
   relocateWorkspaceSettingsOutOfInstall
 } from '../../../runtime/repositories/install-dir-project-location'
-import {
-  isWorkbenchProduct,
-  WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
-} from '../../../startup/workbench-product'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import { syncBrowserLinkPlacementSettings } from '../../../../shared/browser/navigation/browser-link-opening-settings'
 import { logStartupMilestone } from '../../../startup/diagnostics/startup-diagnostics'
 import {
@@ -228,8 +225,10 @@ export class LoadedStateParsingOperations {
         this.runtime.loadNeedsSave = true
       }
       // The authority has already resolved any existing profile or retained recovery evidence.
-      if (process.platform === 'win32' && isWorkbenchProduct() && existsSync('D:\\')) {
-        result.settings.workspaceDir = WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
+      if (process.platform === 'win32' && isWorkbenchProduct()) {
+        result.settings.workspaceDir = defaultWorkspaceDirOutsideInstall(
+          packagedWindowsInstallDir()
+        )
         this.runtime.loadNeedsSave = true
       }
       // A first run has no profile file, so the load-time migration never sees it; without this the
@@ -306,7 +305,7 @@ export class LoadedStateParsingOperations {
       ...this.cohorts.carryChatUiChoices(
         this.cohorts.seedDeleteOrcaChatsWithWorkspace(
           this.cohorts.keepMobileButtonForExistingProfiles(
-            this.cohorts.keepAppRailAndActivityCenterOffForExistingProfiles(
+            this.cohorts.seedAppRailAndActivityCenterForExistingProfiles(
               this.cohorts.seedWorktreeCardStyle(
                 this.cohorts.keepResumeOnRestartOffForExistingProfiles(
                   this.cohorts.migrateTelemetry(

@@ -45,7 +45,8 @@ function capturePageRequest(requestState: AppState, r: GitHubWorkItemRepoArg) {
     r.sourceContext
   )
   const attempt = requestState.githubSourceCollections.capture(repo, r.sourceContext)
-  return { requestContext, attempt, requestRepos: requestState.repos }
+  const repoHostId = getGitHubWorkItemRowHostId(requestState, r.repoId, r.path, r.sourceContext)
+  return { requestContext, attempt, repoHostId }
 }
 
 export const createWorkItemAggregateActions = (
@@ -145,7 +146,7 @@ export const createWorkItemAggregateActions = (
     const errorTypes: ClassifiedError['type'][] = []
     const perProjectResults = await Promise.all(
       repos.map(async (r) => {
-        const { requestContext, attempt, requestRepos } = capturePageRequest(get(), r)
+        const { requestContext, attempt, repoHostId } = capturePageRequest(get(), r)
         if (r.hostUnreachable) {
           failedCount += 1
           return [] as GitHubWorkItem[]
@@ -183,12 +184,6 @@ export const createWorkItemAggregateActions = (
             failedCount += 1
             return [] as GitHubWorkItem[]
           }
-          const repoHostId = getGitHubWorkItemRowHostId(
-            { repos: requestRepos },
-            r.repoId,
-            r.path,
-            r.sourceContext
-          )
           const items = envelope.items.map((item): GitHubWorkItem => ({
             ...item,
             repoId: r.repoId,

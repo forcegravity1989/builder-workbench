@@ -33,6 +33,10 @@ import type { WorkerStartInput } from './start/worker-start-input'
 import { withTerminalUsage } from './start/worker-start-terminal-usage'
 import { snapshotCoordinatorChatPermission } from './start/worker-chat-permission'
 import { prepareWorkerQuestionLink } from './start/worker-question-link'
+import {
+  applyBotWorkerRulesToStartParams,
+  withInheritedBotWorkerRules
+} from './start/bot-worker-rules'
 
 type WorkerStartContext = Pick<RpcContext, 'runtime' | 'orchestrationMutation' | 'callerScope'> &
   Pick<RpcContext, 'orchestrationCompatibilityEvidence' | 'orchestrationCaller'>
@@ -84,11 +88,11 @@ export async function startWorker(
     startParams.origin !== undefined
       ? await checkedWorkerOrigin(startParams.origin, ctx, startFollowUp?.of)
       : undefined
-  const prepared = await prepareWorkerStart(
+  const { params: rulesParams, inheritedRules } = await applyBotWorkerRulesToStartParams(
     checked ? { ...startParams, origin: checked.origin } : startParams,
-    ctx,
-    startFollowUp
+    ctx
   )
+  const prepared = await prepareWorkerStart(rulesParams, ctx, startFollowUp)
   const { params, followUp, coordinator, bindRun, helperCreator, taskDeps, existingTask, withRun } =
     prepared
   const db = runtime.getOrchestrationDb()
@@ -114,7 +118,10 @@ export async function startWorker(
     })
     await stopHelperAfterStart(runtime, receipt, orchestrationMutation)
     const placed = receipt && typeof receipt === 'object' ? { ...receipt, mode } : receipt
-    return withLink(withRun(withKeepOpenDefault(runtime, params.worktree, placed)))
+    return withInheritedBotWorkerRules(
+      withLink(withRun(withKeepOpenDefault(runtime, params.worktree, placed))),
+      inheritedRules
+    )
   }
   const receipt = await startLocalWorker({
     params: {
@@ -140,7 +147,10 @@ export async function startWorker(
   const note = { itemUid: checked?.itemUid, chatLineage, terminal: params.terminal }
   void noteTerminalFallbackOnItem(runtime, note, receipt).catch(warnItemNote)
   const next = withKeepOpenDefault(runtime, params.worktree, withWorkerStartNext(receipt))
-  const started = withTerminalUsage(runtime, withLink(withRun(next)))
+  const started = withInheritedBotWorkerRules(
+    withTerminalUsage(runtime, withLink(withRun(next))),
+    inheritedRules
+  )
   return checked && started && typeof started === 'object'
     ? { ...started, linkedItem: checked.linkedItem }
     : started

@@ -43,6 +43,10 @@ const specs = [
 ] as const
 type BuiltIn = (typeof specs)[number]
 
+export const builtInProviderNames: ReadonlyMap<string, string> = new Map(
+  specs.map(({ id, name }) => [id, name])
+)
+
 function providerRoot(route: string): string {
   return `https://api.maas.gts.huawei.com/${route}`
 }

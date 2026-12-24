@@ -41,6 +41,7 @@ export function LanguagePickerDialog({ open, onOpenChange }) {
 }
 const noop = async () => {}
 export const useAppStore = create(() => ({
+  settingsSearchQuery: '',
   preflightStatus: {
     gh: { installed: false },
     codehub: { installed: false },

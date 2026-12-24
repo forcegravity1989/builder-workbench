@@ -14,6 +14,7 @@ export type WorkbenchCreationContext = {
   version: string
   workflow: 'goal' | 'issue'
   goalId?: string
+  projectCycleId?: string
   /** 打开上下文时的项目仓库；提交时仓库不一致则整体失效。 */
   repoId: string
 }
@@ -46,6 +47,7 @@ export function resolveWorkbenchCreationBinding(
             version: context.version,
             workflow: 'issue' as const,
             ...(context.goalId ? { goalId: context.goalId } : {}),
+            ...(context.projectCycleId ? { projectCycleId: context.projectCycleId } : {}),
             taskSource: submit.taskSourceContext
           }
         : null
