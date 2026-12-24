@@ -2,7 +2,7 @@
 // 以 / 开头的文本送进 routeCommand，图片标记不匹配任何已知命令、落到 default 被吞成「未知命令」，
 // 群聊与私聊同分支同时命中（bridge 的同类守卫 MR #48 只修了私聊，因其群聊走命令白名单）。
 // 这里看护：图片标记交回会话链路，真命令路由不受影响。
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +47,9 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     folder = mkdtempSync(join(tmpdir(), 'welink-driver-'))
     sent = []
     sessionTexts = []
+    mkdirSync(join(folder, 'memory'))
     deps = {
+      mentionHome: folder,
       resolveNames: async (ids: string[]) =>
         new Map(ids.map((id) => [id, id.startsWith('dig_') ? '助手' : '小张'])),
       getBot: (): Bot => ({
@@ -146,13 +148,33 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       await driver.push('123', 'a@dig_peer.com @dig_peer2 @助手', ['dig_peer', 'a'])
     ).toBeNull()
     expect(JSON.stringify(sent)).toContain('"content":"@小张 a@dig_peer.com @dig_peer2 @助手"')
-    const before = sent.length
-    deps.resolveNames = async () => new Map()
-    expect(await driver.push('123', 'hi', ['unknown'])).toBe('MENTION_NAME_UNKNOWN')
-    expect(sent).toHaveLength(before)
+    const file = join(folder, 'memory', 'welink-mentions-123.json')
+    const memory = JSON.parse(readFileSync(file, 'utf8'))
+    expect(memory.dig_peer.name).toBe('助手')
+    memory.dig_other = { name: '另一位', memberType: 'TYPE_AGENT_ASSISTANT' }
+    writeFileSync(file, JSON.stringify(memory))
+    const offline = vi.fn(async () => {
+      throw new Error('CLI unavailable')
+    })
+    deps.resolveNames = offline
+    const restarted = new WelinkBotDriver({
+      ...deps,
+      conversations: new WelinkConversationStore('bot-1', folder)
+    })
+    expect(await restarted.push('123', 'again', ['dig_peer', 'dig_other'])).toBeNull()
+    expect(offline).not.toHaveBeenCalled()
+    expect(await restarted.push('123', 'hi', ['dig_peer', 'unknown'])).toBeNull()
+    expect(offline).toHaveBeenCalledWith(['unknown'])
+    expect(JSON.stringify(sent)).toContain('"content":"@助手 @unknown hi"')
+    expect(JSON.stringify(sent)).toContain('"atList":["dig_peer","unknown"]')
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+      unknown: {},
+      dig_other: { memberType: 'TYPE_AGENT_ASSISTANT', name: '另一位' }
+    })
+    restarted.dispose()
     writeWelinkGroupParallel('bot-1', true, folder)
     await driver.handleInvoke(chatInvoke('/help', '123#dig_self'))
-    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('@提问人'))
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('@user-1'))
     expect(JSON.stringify(sent)).toContain('"atList":["user-1"]')
     await driver.handleInvoke({ ...msg, payload: { ...msg.payload, toolSessionId: 'tool-2' } })
     expect(await driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
