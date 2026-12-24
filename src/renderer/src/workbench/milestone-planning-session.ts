@@ -119,7 +119,8 @@ export function fromMaterial(
   key: string,
   data: MilestoneRead,
   previous?: Session,
-  useFile = false
+  useFile = false,
+  managed = false
 ): Session {
   const committed = data.project?.committed ?? data.formal
   const baseline = milestoneDraft(committed)
@@ -130,7 +131,12 @@ export function fromMaterial(
   const seekingSave = !useFile && previous && unsaved(previous)
   const inputOnDisk = previous && file && sameDraft(previous.draft, saved)
   const retainInput = seekingSave && !inputOnDisk
-  const fileChanged = retainInput && (!sameTree || !file || revision !== previous.revision)
+  const fileChanged =
+    retainInput &&
+    (!sameTree ||
+      !file ||
+      revision !== previous.revision ||
+      (managed && (previous.fileChanged || previous.data.formal.head !== data.formal.head)))
   const keepHistory =
     !useFile && sameTree && previous && (retainInput || sameDraft(previous.draft, saved))
   const preferences = previous ?? readView(key)

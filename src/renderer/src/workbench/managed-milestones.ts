@@ -16,11 +16,11 @@ import { prepareManagedEdit, saveManagedMaterial } from './save-managed-material
 import { shareManagedMaterial } from './share-managed-material'
 
 function materialSource(
-  project: ManagedProject,
-  key: string,
+  project: Pick<ManagedProject, 'data' | 'current' | 'refresh' | 'owner'>,
   confirm: ConfirmationDialogContextValue
 ) {
   const { data, current: manifest, owner } = project
+  const key = JSON.stringify(['managed-milestones', data.project.associationKey, owner?.id])
   const target: EditTarget = { data, workflow: 'milestones', title: '项目里程碑' }
   const review = { pr: null, remoteAvailable: null }
   const writable = !!owner && !!manifest
@@ -111,7 +111,7 @@ function materialSource(
       project.refresh()
     }
   }
-  return { key, prepare, write, writable, preview, share }
+  return { key, prepare, write, writable, preview, share, prepared: () => !!edit }
 }
 
 export type ManagedMilestones = ReturnType<typeof materialSource>
@@ -119,19 +119,16 @@ export type ManagedMilestones = ReturnType<typeof materialSource>
 export function useManagedMilestones() {
   const confirm = useConfirmationDialog()
   const project = useManagedProject()
-  const key =
-    project &&
-    JSON.stringify([
-      'managed-milestones',
-      project.data.project.associationKey,
-      project.data.revision,
-      project.owner?.id,
-      project.current?.repositories.length
-    ])
-  const source = useRef(project)
-  source.current = project
+  const data = project?.data
+  const current = project?.current
+  const owner = project?.owner
+  const refresh = useRef(project?.refresh)
+  refresh.current = project?.refresh
   return useMemo(
-    () => (key && source.current ? materialSource(source.current, key, confirm) : null),
-    [key, confirm]
+    () =>
+      data
+        ? materialSource({ data, current, owner, refresh: () => refresh.current?.() }, confirm)
+        : null,
+    [data, current, owner, confirm]
   )
 }

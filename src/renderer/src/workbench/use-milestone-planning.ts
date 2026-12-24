@@ -66,7 +66,6 @@ export function useMilestonePlanning(
   const [error, setError] = useState<string | null>(null)
   const [updateError, setUpdateError] = useState<string | null>(null)
   const generation = useRef(0)
-  const mountedSource = useRef<ManagedMilestones | null>(null)
 
   const reload = useCallback(
     async (useFile = false, background = false) => {
@@ -80,27 +79,28 @@ export function useMilestonePlanning(
       }
       const ticket = ++generation.current
       const active = () => ticket === generation.current && current.current.key === key
-      const started = background ? sessions.get(key) : undefined
-      if (!started) {
+      if (managed || !background || !sessions.has(key)) {
         setReading(true)
       }
       setError(null)
       try {
-        if (managed) {
-          if (!started) {
-            const { read, draft } = await managed.preview()
-            if (active()) {
-              const initial = fromMaterial(key, read)
-              put(key, draft ? { ...initial, draft, saved: draft } : initial)
-            }
+        if (managed && sessions.get(key)?.saving) {
+          await flush(key, managed)
+          if (!active() || operations.has(key)) {
+            return
+          }
+        }
+        const started = background ? sessions.get(key) : undefined
+        if (managed && !started?.data.project) {
+          const { read, draft } = await managed.preview()
+          if (active() && !operations.has(key) && !sessions.get(key)?.data.project) {
+            const initial = fromMaterial(key, read, started)
+            put(key, draft ? { ...initial, draft, saved: draft } : initial)
           }
           return
         }
-        if (!target) {
-          return
-        }
-        const full = readMilestones(target)
-        if (!sessions.has(key)) {
+        const full = managed ? managed.prepare() : target && readMilestones(target)
+        if (target && !managed && !sessions.has(key)) {
           void readFormalMilestones(target)
             .then(({ formal }) => {
               if (active() && !sessions.has(key)) {
@@ -119,7 +119,7 @@ export function useMilestonePlanning(
             })
         }
         const data = await full
-        if (!active()) {
+        if (!data || !active()) {
           return
         }
         const previous = sessions.get(key)
@@ -135,9 +135,9 @@ export function useMilestonePlanning(
         ) {
           return
         }
-        put(key, fromMaterial(key, data, previous, useFile))
+        put(key, fromMaterial(key, data, previous, useFile, !!managed))
         setPreview(null)
-        if (!previous) {
+        if (!previous && !managed) {
           void readLegacyMilestoneDraft(key)
             .then((legacy) => {
               const latest = sessions.get(key)
@@ -224,20 +224,12 @@ export function useMilestonePlanning(
 
   useEffect(() => {
     const target = current.current.scope
-    mountedSource.current = managed ?? null
     return () => {
-      mountedSource.current = null
       saveView(key)
       const s = sessions.get(key)
-      const project = managed ?? (target && savedScope(target, s))
+      const project = managed ? managed.prepared() && managed : target && savedScope(target, s)
       if (project && s && unsaved(s) && !operations.has(key)) {
-        void flush(key, project).finally(() => {
-          if (managed && mountedSource.current !== managed) {
-            sessions.delete(key)
-          }
-        })
-      } else if (managed) {
-        sessions.delete(key)
+        void flush(key, project)
       }
     }
   }, [key, managed])
@@ -249,12 +241,19 @@ export function useMilestonePlanning(
     const target = current.current.scope
     const s = sessions.get(key)
     const project = managed ?? (target && savedScope(target, s))
-    if (!project || !s || !unsaved(s) || s.fileChanged || operation) {
+    if (
+      !project ||
+      !s ||
+      !unsaved(s) ||
+      s.fileChanged ||
+      operation ||
+      (managed && (reading || !managed.prepared()))
+    ) {
       return
     }
     const timer = setTimeout(() => void flush(key, project), 600)
     return () => clearTimeout(timer)
-  }, [key, state?.draft, state?.fileChanged, projectId, operation, managed])
+  }, [key, state?.draft, state?.fileChanged, projectId, operation, managed, reading])
 
   const patch = (update: Partial<Session>) => {
     const s = sessions.get(key)
@@ -317,7 +316,7 @@ export function useMilestonePlanning(
     notify()
     try {
       if (managed) {
-        if (prepare || !existing.data.project) {
+        if (prepare || !managed.prepared() || !existing.data.project) {
           if (!(await prepareManagedMilestoneSession(managed, prepare ?? 'submit'))) {
             return
           }

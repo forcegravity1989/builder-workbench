@@ -56,7 +56,7 @@ export async function prepareManagedMilestoneSession(
   if (!data || !previous) {
     return false
   }
-  const next = fromMaterial(key, data, previous, intent === 'reload')
+  const next = fromMaterial(key, data, previous, intent === 'reload', true)
   put(key, next)
   if (intent === 'submit' && !sameDraft(existing.draft, next.draft)) {
     throw new Error('本机里程碑已更新，请核对后再提交。')

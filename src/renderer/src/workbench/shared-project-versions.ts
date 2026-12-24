@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import type { WorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
@@ -203,10 +205,20 @@ function publishSharedProjectVersions(project: SharedProjectVersions) {
   }
   cancel(id)
   if (!local) {
+    // Keep discovered versions available to the sidebar even when a filter hides their card.
     const remaining = validUntil - Date.now()
     deadlines.set(
       id,
-      window.setTimeout(() => forgetSharedProjectVersions(id), remaining)
+      window.setTimeout(
+        () => {
+          if (remaining > 15000) {
+            void restoreProjectPreview(id)
+          } else {
+            forgetSharedProjectVersions(id)
+          }
+        },
+        remaining > 15000 ? remaining - 15000 : remaining
+      )
     )
   }
   const previous = snapshot.find((row) => row.id === id)
@@ -363,25 +375,24 @@ export function projectRepoKey(project: SharedProjectVersions | undefined, repos
   )
 }
 
-export function sharedBindingIsCurrent(
+export function bindingProject(
   repoId: string,
   binding: { version: string; goalId?: string; projectCycleId?: string }
 ) {
-  return (
-    navigationProjects(snapshot, projectAddresses()).filter(
-      (project) =>
-        project.validUntil > Date.now() &&
-        project.plans.some(
-          (plan) =>
-            plan.cycleId === binding.projectCycleId &&
-            plan.version === binding.version &&
-            (!binding.goalId || plan.goals.some((goal) => goal.goalId === binding.goalId))
-        ) &&
-        projectExecutionRepos(project, useAppStore.getState().repos).some(
-          (repo) => repo.id === repoId
-        )
-    ).length === 1
+  const matches = navigationProjects(snapshot, projectAddresses()).filter(
+    (project) =>
+      project.validUntil > Date.now() &&
+      project.plans.some(
+        (plan) =>
+          plan.cycleId === binding.projectCycleId &&
+          plan.version === binding.version &&
+          (!binding.goalId || plan.goals.some((goal) => goal.goalId === binding.goalId))
+      ) &&
+      projectExecutionRepos(project, useAppStore.getState().repos).some(
+        (repo) => repo.id === repoId
+      )
   )
+  return matches.length === 1 ? matches[0] : undefined
 }
 
 export function projectPlanEntry(plan: PlanningMaterial): VersionCatalogEntry {
@@ -393,5 +404,31 @@ export function projectPlanEntry(plan: PlanningMaterial): VersionCatalogEntry {
     goals: plan.goals,
     workspaces: [],
     state: 'working'
+  }
+}
+
+export async function prepareProjectBinding(
+  project: SharedProjectVersions | undefined,
+  repoId: string,
+  binding: WorkbenchVersionBinding,
+  goalId = binding.goalId
+) {
+  if (!project?.preview || !binding.projectCycleId) {
+    return
+  }
+  const { prepareBindingCopy } = await import('./managed-project-copy')
+  const publish = await prepareBindingCopy(
+    project,
+    repoId,
+    binding.version,
+    binding.projectCycleId,
+    goalId
+  )
+  return () => {
+    try {
+      publish()
+    } catch {
+      toast.warning('已绑定，但未能在本机记住项目。重启后请从项目墙重新打开。')
+    }
   }
 }

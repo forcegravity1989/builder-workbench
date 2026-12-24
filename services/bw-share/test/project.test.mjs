@@ -178,7 +178,14 @@ test('project publication uses device authentication across devices, preserving 
     400
   )
   const northStar = config.replace('[[lagging]]', '[north_star]')
-  const firstMetric = await advance(charter, { [definitions]: northStar })
+  assert.equal(
+    (await send(charter, { [definitions]: 'schema_version=2\n[north_star]\n' })).status,
+    400
+  )
+  const inline =
+    'schema_version=2\nnorth_star={name="count",def="total",collect={kind="script",run=["python","collect.py"],retro=true}}'
+  const initialMetric = await advance(charter, { [definitions]: inline })
+  const firstMetric = await advance(initialMetric, { [definitions]: northStar })
   assert.equal((await fetchRevision(firstMetric)).files[definitions], northStar)
   const metrics = await advance(firstMetric, { [definitions]: config, [snapshot]: readings })
   assert.equal((await fetchRevision(metrics)).files[snapshot], readings)

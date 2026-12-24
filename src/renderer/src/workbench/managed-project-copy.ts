@@ -5,12 +5,19 @@ import {
   type ProjectMaterialSnapshot
 } from '../../../shared/workbench/project-material'
 import {
+  projectExecutionRepos,
   normalizeProjectRepositories,
   projectPrefix,
   sharedProjectId,
   type ProjectManifest
 } from '../../../shared/workbench/team-project'
-import { localRecord } from './shared-project-data'
+import {
+  publishLocalProject,
+  rememberProjectAddress,
+  sharedProjectVersions,
+  type SharedProjectVersions
+} from './shared-project-versions'
+import { decode, localRecord } from './shared-project-data'
 
 export function virtualAddress(anchorId: string | undefined) {
   return anchorId?.startsWith('shared:') ? sharedProjectId(projectPrefix + anchorId.slice(7)) : null
@@ -78,4 +85,42 @@ export async function readManagedCopy(
     record: localRecord(anchorId, manifest, material),
     virtual: materialAnchor(anchorId, material, manifest)
   }
+}
+
+export async function prepareSharedCopy(anchorId: string) {
+  const address = virtualAddress(anchorId)
+  if (!address) {
+    throw new Error('无法识别团队项目。')
+  }
+  const { record, virtual } = await readManagedCopy(anchorId, undefined, true)
+  const data = decode(record)
+  return {
+    data,
+    publish: () => {
+      rememberProjectAddress(address, anchorId)
+      publishLocalProject(data, anchorId, virtual)
+    }
+  }
+}
+
+export async function prepareBindingCopy(
+  project: SharedProjectVersions,
+  repoId: string,
+  version: string,
+  cycleId: string,
+  goalId?: string
+) {
+  const copy = await prepareSharedCopy(`shared:${project.id}`)
+  const plan = copy.data.plans.find((row) => row.version === version && row.cycleId === cycleId)
+  if (
+    !plan ||
+    (goalId && !plan.goals.some((goal) => goal.goalId === goalId)) ||
+    sharedProjectVersions(project.id)?.associationKey !== project.associationKey ||
+    !projectExecutionRepos(copy.data.manifest, useAppStore.getState().repos).some(
+      (repo) => repo.id === repoId
+    )
+  ) {
+    throw new Error('团队计划或本机代码仓已变化，请重新核对后绑定。')
+  }
+  return copy.publish
 }

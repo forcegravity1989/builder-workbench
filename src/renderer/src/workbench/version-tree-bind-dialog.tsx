@@ -1,4 +1,5 @@
 import {
+  prepareProjectBinding,
   useRestoreSharedProjectVersions,
   type SharedProjectVersions
 } from './shared-project-versions'
@@ -228,6 +229,7 @@ export function VersionTreeBindDialog({
     let remoteIssueUpdated = false
     try {
       checkSource()
+      const publish = await prepareProjectBinding(project, tree.repoId, binding, goalId)
       const ownerScope = nativeWorkspaceScope(tree)
       if (workflow === 'goal') {
         binding = { ...binding, goalId }
@@ -360,6 +362,7 @@ export function VersionTreeBindDialog({
         binding,
         linkedWorkItem
       )
+      publish?.()
       if (linkedWorkItem) {
         trackUsageAction('task.link_workspace')
       }

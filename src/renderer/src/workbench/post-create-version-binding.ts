@@ -1,4 +1,4 @@
-import { sharedBindingIsCurrent } from './shared-project-versions'
+import { bindingProject, prepareProjectBinding } from './shared-project-versions'
 import { createElement } from 'react'
 import { ErrorDetails } from './error-feedback'
 import { toast } from 'sonner'
@@ -41,14 +41,15 @@ export async function writeWorkbenchCreationBinding(
       return
     }
     try {
-      if (
-        binding.projectCycleId &&
-        (hostId !== 'local' ||
-          worktree.runtimeOwnerEnvironmentId ||
-          !sharedBindingIsCurrent(worktree.repoId, binding))
-      ) {
+      const cycleId = binding.projectCycleId
+      const project =
+        cycleId && hostId === 'local' && !worktree.runtimeOwnerEnvironmentId
+          ? bindingProject(worktree.repoId, binding)
+          : undefined
+      if (cycleId && !project) {
         throw new Error('团队计划或本机代码仓已变化，请重新核对后绑定。')
       }
+      const publish = await prepareProjectBinding(project, worktree.repoId, binding)
       await nativeVersionBindingPort({
         hostId,
         ...(worktree.runtimeOwnerEnvironmentId
@@ -64,6 +65,7 @@ export async function writeWorkbenchCreationBinding(
         },
         binding
       )
+      publish?.()
     } catch (reason) {
       toast.error(`工作树 ${label} 已创建，版本绑定未写入`, {
         description: createElement(

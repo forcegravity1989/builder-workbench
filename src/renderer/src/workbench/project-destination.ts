@@ -13,8 +13,6 @@ import { useProjectPage, type ManagedDestination } from './project-page-location
 import { currentProjectRepo, resolveProjectSource } from './project-source-resolution'
 import {
   editableProjectId,
-  rememberProjectAddress,
-  publishLocalProject,
   useNavigableProjectVersions,
   useEmptyFolderSources,
   projectExecutionRepos,
@@ -45,19 +43,12 @@ export function openManagedProject(
     const current = () =>
       useAppStore.getState().activeView === viewAtOpen && getProjectPage() === origin
     void import('./managed-project-copy')
-      .then(async ({ readManagedCopy, virtualAddress }) => {
-        const address = virtualAddress(anchorId)
-        if (!address) {
-          throw new Error('无法识别团队项目。')
-        }
-        const { record, virtual } = await readManagedCopy(anchorId, undefined, true)
-        const { decode } = await import('./shared-project-data')
-        const data = decode(record)
+      .then(async ({ prepareSharedCopy }) => {
+        const copy = await prepareSharedCopy(anchorId)
         if (!current()) {
           return
         }
-        rememberProjectAddress(address, anchorId)
-        publishLocalProject(data, anchorId, virtual)
+        copy.publish()
         openManagedProject(id, view, version, goalId)
       })
       .catch(() => {

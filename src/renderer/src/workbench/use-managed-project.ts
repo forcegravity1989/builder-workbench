@@ -32,18 +32,6 @@ export function useManagedProject(id: string, refresh = 0) {
   useSharedProjectVersions()
   const preview = sharedProjectVersions(id)?.preview
   const record: (Loaded & { virtual?: Repo }) | null = local ? copy : (preview ?? null)
-  const expires = preview?.project.validUntil
-  useEffect(() => {
-    if (!expires || local) {
-      return
-    }
-    const delay = expires - Date.now() - 15000
-    if (delay <= 0) {
-      return
-    }
-    const timer = window.setTimeout(() => void restoreProjectPreview(id), delay)
-    return () => window.clearTimeout(timer)
-  }, [id, local, expires])
   const previous = useRef({ id, refresh, retry })
   const anchorId = local ? id.slice(6) : undefined
   const address = virtualAddress(anchorId)
