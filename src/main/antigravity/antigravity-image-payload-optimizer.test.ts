@@ -5,6 +5,7 @@ import {
   AntigravityImageTranscodeCache,
   mayContainInlineImages,
   optimizeAntigravityImagePayload,
+  sanitizeAntigravityFunctionResponseParts,
   type AntigravityImageTranscoder
 } from './antigravity-image-payload-optimizer'
 
@@ -367,5 +368,164 @@ describe('optimizeAntigravityImagePayload', () => {
     expect('parts' in fnResp).toBe(false)
     expect(fnResp.response?.omitted_images).toContain('Image omitted from earlier context')
     expect(decoded.request.contents[2]!.parts[0]!.inlineData?.data).toBe(latestImg)
+  })
+
+  it('sanitizes pre-existing illegal text in function_response.parts even when no inline images exist', () => {
+    const dirtyPayload = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { path: 'screen.png' },
+                    parts: [
+                      {
+                        text: '[Image omitted from earlier context to stay within network upload limit (original: image/png, 42 KB)]'
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+
+    const result = optimizeAntigravityImagePayload(dirtyPayload, { targetWireBytes: 100_000 })
+    expect(result.optimized).toBe(true)
+    expect(result.imagesFound).toBe(0)
+    expect(result.sanitizedParts).toBe(1)
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected request shape.
+    const decoded = JSON.parse(gunzipSync(result.gzipBody).toString('utf8')) as {
+      request: {
+        contents: {
+          parts: {
+            function_response?: {
+              name: string
+              response: { path?: string; omitted_images?: string }
+              parts?: Record<string, unknown>[]
+            }
+          }[]
+        }[]
+      }
+    }
+    const fnResp = decoded.request.contents[0]!.parts[0]!.function_response!
+    expect('parts' in fnResp).toBe(false)
+    expect(fnResp.response.path).toBe('screen.png')
+    expect(fnResp.response.omitted_images).toContain('Image omitted from earlier context')
+  })
+})
+
+describe('sanitizeAntigravityFunctionResponseParts', () => {
+  it('returns original buffer untouched when function_response.parts only contains valid media', () => {
+    const clean = Buffer.from(
+      JSON.stringify({
+        request: {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  function_response: {
+                    name: 'read_file',
+                    response: { status: 'ok' },
+                    parts: [{ inline_data: { mime_type: 'image/png', data: 'AAAA' } }]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }),
+      'utf8'
+    )
+
+    const result = sanitizeAntigravityFunctionResponseParts(clean)
+    expect(result.sanitized).toBe(false)
+    expect(result.sanitizedParts).toBe(0)
+    expect(result.rawBody).toBe(clean)
+  })
+
+  it('migrates illegal text and strips disallowed fields across camelCase, snake_case, and batch requests idempotently', () => {
+    const dirty = Buffer.from(
+      JSON.stringify({
+        requests: [
+          {
+            request: {
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      functionResponse: {
+                        name: 'capture_screen',
+                        response: 'legacy-non-object-response',
+                        parts: [
+                          {
+                            text: 'caption attached to image',
+                            inlineData: { mimeType: 'image/png', data: 'BBBB' },
+                            unexpectedKey: true
+                          },
+                          {
+                            text: 'orphan text part'
+                          },
+                          {
+                            fileData: { mimeType: 'application/pdf', fileUri: 'gs://b/a.pdf' }
+                          },
+                          {
+                            emptyInvalidKey: 123
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }),
+      'utf8'
+    )
+
+    const first = sanitizeAntigravityFunctionResponseParts(dirty)
+    expect(first.sanitized).toBe(true)
+    expect(first.sanitizedParts).toBe(3)
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture JSON matches the expected batch request shape.
+    const decoded = JSON.parse(first.rawBody.toString('utf8')) as {
+      requests: {
+        request: {
+          contents: {
+            parts: {
+              functionResponse: {
+                response: { value?: string; migratedPartText?: string }
+                parts: Record<string, unknown>[]
+              }
+            }[]
+          }[]
+        }
+      }[]
+    }
+    const fnResp = decoded.requests[0]!.request.contents[0]!.parts[0]!.functionResponse
+    expect(fnResp.response.value).toBe('legacy-non-object-response')
+    expect(fnResp.response.migratedPartText).toBe('caption attached to image\norphan text part')
+    expect(fnResp.parts).toEqual([
+      { inlineData: { mimeType: 'image/png', data: 'BBBB' } },
+      { fileData: { mimeType: 'application/pdf', fileUri: 'gs://b/a.pdf' } }
+    ])
+
+    // Second pass is a pure no-op (strictly idempotent).
+    const second = sanitizeAntigravityFunctionResponseParts(first.rawBody)
+    expect(second.sanitized).toBe(false)
+    expect(second.sanitizedParts).toBe(0)
+    expect(second.rawBody).toBe(first.rawBody)
   })
 })
