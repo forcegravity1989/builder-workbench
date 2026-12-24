@@ -1,0 +1,21 @@
+ref/orca-customizations/paths.tsv
+  s_50adf077434849::t_80bfba08eb8aca 827
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoCloneStep.tsx
+  s_50adf077434849::t_8b4a383d6ae125 1,54-69,149-154,183,242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "346d409cc4157f640e5b74cd8ee7887575eb3dc9",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
