@@ -14,7 +14,7 @@ import { isMaterialPath } from './project-material-files'
 const commitPattern = /^[a-f0-9]{40}$/
 const conflict = () => new Error('资料主干已变化或存在本机修改，请核对后重试。')
 
-async function git(cwd: string, args: string[], stdin?: string, index?: string) {
+export async function git(cwd: string, args: string[], stdin?: string, index?: string) {
   if (hasRelocatingGitEnv()) {
     throw new Error('Git 环境指定了其他仓库，请清除后重试。')
   }
@@ -70,7 +70,7 @@ async function initialize(root: string, path: string, key: string) {
 
 export async function materialRepository(
   store: Store,
-  anchor: Repo,
+  anchor: Pick<Repo, 'id' | 'displayName'>,
   profileDirectory: string,
   peek: boolean,
   check: () => void
@@ -153,16 +153,28 @@ export async function readMain(repo: Repo, revision?: string) {
     if (!commitPattern.test(revision)) {
       throw conflict()
     }
+    const cached = await run([
+      'rev-parse',
+      '--verify',
+      '--quiet',
+      `refs/monica/history/${revision}`
+    ]).catch(() => '')
+    if (cached.trim()) {
+      return readTree(repo, cached.trim(), revision)
+    }
     await run(['merge-base', '--is-ancestor', revision, head])
   }
-  const commit = revision ?? head
+  return readTree(repo, revision ?? head, revision ?? head)
+}
+async function readTree(repo: Repo, commit: string, identity: string) {
+  const run = (args: string[]) => git(repo.path, args)
   const listing = await run(['ls-tree', '-r', '-z', '--long', commit, '--', '.bw'])
   const files: Record<string, string> = {}
   let bytes = 0
   const entries: { oid: string; path: string }[] = []
   for (const line of listing.split('\0')) {
     const [meta, path] = line.split('\t')
-    if (!path || !isMaterialPath(path)) {
+    if (!path || (!isMaterialPath(path) && path !== '.bw/repositories.json')) {
       continue
     }
     const [mode, kind, oid, size] = meta.trim().split(/\s+/)
@@ -194,7 +206,7 @@ export async function readMain(repo: Repo, revision?: string) {
       offset = next + 1
     }
   }
-  return { repo, head: commit, files }
+  return { repo, head: identity, files }
 }
 
 // A workflow branch can be behind main, or contain work of its own. Only advance a clean ancestor.
@@ -219,20 +231,7 @@ export async function archiveMain(
   message: string,
   check: () => Promise<void>
 ) {
-  const index = join(repo.path, '.git', `material-${randomUUID()}.index`)
-  const run = (args: string[], input?: string) => git(repo.path, args, input, index)
-  let commit: string
-  try {
-    await run(['read-tree', head])
-    for (const [path, raw] of Object.entries(updates)) {
-      const blob = (await run(['hash-object', '-w', '--stdin'], raw)).trim()
-      await run(['update-index', '--add', '--cacheinfo', '100644', blob, path])
-    }
-    const tree = (await run(['write-tree'])).trim()
-    commit = (await run(['commit-tree', tree, '-p', head, '-m', message])).trim()
-  } finally {
-    await rm(index, { force: true })
-  }
+  const commit = await materialCommit(repo, head, updates, message)
   await check()
   if (
     !commitPattern.test(commit) ||
@@ -251,4 +250,26 @@ export async function archiveMain(
     throw conflict()
   }
   return result
+}
+export async function materialCommit(
+  repo: Repo,
+  head: string | null,
+  updates: Record<string, string>,
+  message: string
+) {
+  const index = join(repo.path, '.git', `material-${randomUUID()}.index`)
+  const run = (args: string[], input?: string) => git(repo.path, args, input, index)
+  let commit: string
+  try {
+    await run(['read-tree', head ?? '--empty'])
+    for (const [path, raw] of Object.entries(updates)) {
+      const blob = (await run(['hash-object', '-w', '--stdin'], raw)).trim()
+      await run(['update-index', '--add', '--cacheinfo', '100644', blob, path])
+    }
+    const tree = (await run(['write-tree'])).trim()
+    commit = (await run(['commit-tree', tree, ...(head ? ['-p', head] : []), '-m', message])).trim()
+  } finally {
+    await rm(index, { force: true })
+  }
+  return commit
 }

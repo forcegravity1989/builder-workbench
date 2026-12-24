@@ -7,7 +7,10 @@ import {
   projectExecutionRepos
 } from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
-import { isProjectMaterialRepo } from '../../../shared/workbench/project-material'
+import {
+  isProjectMaterialRepo,
+  projectMaterialRepoId
+} from '../../../shared/workbench/project-material'
 import { Layers, Plus, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -134,12 +137,18 @@ export function WorkbenchSidebarVersions({
   // Keep its existing catalog, but create new versions only on the owning project.
   const managedKeys = new Set<string>()
   const filteredProjects = new Set<string>()
+  if (page?.kind === 'project-overview' && page.managed) {
+    filteredProjects.add(page.managed.id)
+  }
   for (const [anchorId, id] of folderSources) {
     if (filterIds.includes(anchorId)) {
       filteredProjects.add(id)
     }
   }
   for (const project of shared) {
+    if (project.anchorId && filterIds.includes(projectMaterialRepoId(project.anchorId))) {
+      filteredProjects.add(project.id)
+    }
     for (const member of projectExecutionRepos(project, repos)) {
       const key = projectRepositoryKey(member)
       if (key) {
@@ -175,6 +184,15 @@ export function WorkbenchSidebarVersions({
     }
     return [{ repo, id, repositories: manifest.repositories }]
   })
+  for (const project of shared) {
+    if (project.virtual && (!filterIds.length || filteredProjects.has(project.id))) {
+      folders.push({
+        id: project.id,
+        repo: project.virtual,
+        repositories: [...project.repositories]
+      })
+    }
+  }
   const singles = options.filter((repo) => {
     const key = projectRepositoryKey(repo)
     return !key || !managedKeys.has(key)

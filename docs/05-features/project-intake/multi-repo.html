@@ -25,12 +25,12 @@ form .row{margin-top:16px;justify-content:end}.tabs{margin-bottom:16px}.tag{colo
 <main>
 <header><div><small>V1.6.0　/　G4　 ·　旅程评审</small><h1>一个项目，三个代码仓</h1></div>
 <div class="row"><button id="theme">明暗</button><button id="reset">重置</button></div></header>
-<p class="note">从「添加项目」开始，或载入已共享样例。切换成员模拟不同电脑。项目墙、团队登记、工作区绑定沿用现有入口，按 Git 远端自动识别本机仓库。体验缺仓开工时，可在评审区选择「本机尚无代码仓」。</p>
+<p class="note">从「添加项目」开始，或载入通用区样例。切换成员模拟不同电脑。首次打开自动取回资料，后续点「更新资料」获取他人的提交。项目墙、团队登记、工作区绑定沿用现有入口，按 Git 远端自动识别本机仓库。体验缺仓开工时，可在评审区选择「本机尚无代码仓」。</p>
 <nav><select id="role" aria-label="模拟桌面"><option>林安 · Builder</option><option>沈青 · 前端</option><option>陈远 · 后端</option></select>
-<button id="sample">载入已共享样例</button>
-<select id="error" aria-label="模拟异常"><option>正常</option><option>无法确认 W3 身份</option><option>正式材料读取失败</option><option>项目服务暂不可用</option><option>本机尚无代码仓</option></select></nav>
+<button id="sample">载入通用区样例</button>
+<select id="error" aria-label="模拟异常"><option>正常</option><option>项目地址无效</option><option>通用区资料读取失败</option><option>项目服务暂不可用</option><option>本机尚无代码仓</option></select></nav>
 <section id="screen"></section><p role="status" id="status"></p>
-<footer>局部交互样例 · a41c99fb3e8 · 演示数据，仅使用静态主题。目录选择、账号、服务调用及归档合入均为模拟。省略通用外壳和原生开发窗口，真机对照待验。<br>
+<footer>局部交互样例 · 55f2a0ce49d · 演示数据，仅使用静态主题。目录选择、账号、服务调用及归档合入均为模拟。省略通用外壳和原生开发窗口，真机对照待验。<br>
 <a href="../team-collaboration/prototype.html">团队设置</a>　<a href="project-settings-prototype.html">项目墙</a>　<a href="../version-workspace/prototype.html">版本侧栏</a></footer>
 </main>
 <dialog id="dialog"><form id="form"></form></dialog>
@@ -38,7 +38,8 @@ form .row{margin-top:16px;justify-content:end}.tabs{margin-bottom:16px}.tag{colo
 const $=id=>document.getElementById(id), view=$('screen'), d=$('dialog'), form=$('form')
 const b=(key,title,primary=false)=>'<button type="button" data-act="'+key+'" class="'+(primary?'primary':'')+'">'+title+'</button>'
 const options=['web','server','ops'], actor=()=>$('role').selectedIndex, fail=()=>$('error').selectedIndex
-let added=false,registered=false,shared=false,archived=false,planShared=false,page='wall',chosen=[],local=[[],[],[]],bound=[{}, {}, {}],created=[{}, {}, {}]
+let added=false,registered=false,shared=false,planShared=0,page='wall',chosen=[],local=[[],[],[]],bound=[{}, {}, {}],created=[{}, {}, {}]
+const copies=[0,null,null],plans=[0,0,0]
 const msg=t=>$('status').textContent=t
 function modal(title,content,label,ok){
  form.innerHTML='<h2>'+title+'</h2>'+content+'<div role="alert" id="warn"></div><div class="row">'+b('cancel','取消')+'<button class="primary">'+label+'</button></div>'
@@ -62,23 +63,23 @@ function matchRepos(){
 }
 function render(){
  matchRepos()
- const published = actor() ? planShared : archived
- const i=actor(), member=i>0, available=member?(registered||(page==='work'&&shared)):added
+ const i=actor(), member=i>0, available=member?(registered||copies[i]!==null||(page==='work'&&shared)):added
+ const published = copies[i]===null?planShared:plans[i]
  const wall=b('wall','返回项目墙')
- if(page==='work' && shared && member && [1,2,3].includes(fail())){
+ if(page==='work' && shared && member && copies[i]===null && [1,2,3].includes(fail())){
  view.innerHTML=wall+'<h2>本机工作区</h2><p>暂时无法读取项目资料，版本和目标未知。</p>'+local[i].map(n=>'<p>maas-'+n+' · 部署优化</p>'+(created[i][n]?'<p>maas-'+n+' · 新工作区</p>':'')).join('')+b('retry','重试');return
  }
  if(page==='work' && available){
  view.innerHTML='<header>'+wall+'<strong>MaaS 运维运营</strong><small>'+(member?'Builder 主机离线':'本机')+'</small></header><div class="columns"><aside><h3>版本工作区</h3>'+
  (published?'<b>⌄　v1.6.0</b><p class="line">G1　提升部署效率</p>'+groupRows(i,'G1')+'<p>G2　提升服务稳定性</p>'+groupRows(i,'G2'):'<p>尚未制定版本计划</p>')+
  '<small>其他工作区</small>'+local[i].filter(n=>!bound[i][n]).map(n=>'<div class="line">maas-'+n+' · 部署优化　'+(published?b('bind'+n,'绑定版本…'):'')+'</div>').join('')+'</aside><div><h2>项目总览</h2>'+
- (published?'<p>v1.6.0　计划已归档 · 验收未开始</p><p>G1　提升部署效率</p><p class="note">将人工部署步骤减到 2 步以内。</p>':'<p>可以直接在本机仓库中开发。</p>')+
- '<div class="row">'+(member?'':!archived?b('plan','新建版本',true):b('publish','共享计划'))+
+ (published?'<p>v1.6.0　计划已归档 · 验收未开始 · 示例修订 '+published+'</p><p>G1　提升部署效率</p><p class="note">将人工部署步骤减到 2 步以内。</p>':'<p>可以直接在本机仓库中开发。</p>')+
+ '<div class="row">'+b('plan',published?'编辑计划':'新建版本',true)+(published?b('publish','提交到通用区'):'')+(shared?b('update','更新资料'):'')+
  (published?'<div style="width:100%"><h3>G1 关联任务 · 0 / '+chosen.length+' 已关闭</h3>'+chosen.map(n=>'<div class="line">maas-'+n+'　#32 部署优化　'+(b('issue-'+n,created[i][n]?'打开工作区':'开工',!created[i][n]))+'</div>').join('')+'</div>':'')+'</div></div></div>';return
  }
- view.innerHTML='<header><h2>项目墙</h2><div class="row">'+(!member?b('share','团队设置')+b('add','＋ 添加项目',!added):'<small>Builder 主机离线</small>')+'</div></header><p class="note">'+(registered||member?'神盾局组':'本机项目')+'</p>'+
+ view.innerHTML='<header><h2>项目墙</h2><div class="row">'+(!member?b('share','团队设置')+b('add','＋ 添加项目',!added):'<small>Builder 主机离线</small>')+'</div></header><p class="note">'+(registered?'神盾局组':'本机项目')+'</p>'+
  (available?'<article><header><strong>MaaS 运维运营</strong><small>林安</small></header>'+
- (shared&&member&&[1,2,3].includes(fail())?'<p>暂时无法读取项目资料，请检查团队账号或稍后重试。</p>'+b('retry','重试')+(local[i].length?b('work','本机工作区'):''):
+ (shared&&member&&copies[i]===null&&[1,2,3].includes(fail())?'<p>暂时无法读取项目资料，请核对地址或稍后重试。</p>'+b('retry','重试')+(local[i].length?b('work','本机工作区'):''):
  (published?'<h3>v1.6.0</h3><p>G1　提升部署效率<br>G2　提升服务稳定性</p><p class="note">计划已归档　·　任务 0 / '+chosen.length+'　·　验收未开始</p>':'<p>尚无正式版本</p>')+
  '<div class="row">'+b('work','项目总览',true)+(member&&chosen.some(n=>!local[i].includes(n))?b('repos','代码仓操作'):'')+(shared?b('copy','复制项目地址'):'')+'</div>')+'</article>':'<p>'+(member?(shared?'项目未在团队墙登记。'+b('work','通过原地址打开'):'团队还没有登记这个项目。'):'选择已有父目录，保留子仓的工作区和会话。')+'</p>')
 }
@@ -98,18 +99,18 @@ document.addEventListener('click',ev=>{
  if(key==='share'){
  if(!added)return msg('请先添加本机项目。')
  if(registered){
- modal('取消登记','<p>仅从神盾局组项目墙撤下，历史和代码保留。拿到原地址的 W3 用户仍可阅读。</p>','确认取消登记',()=>{
+ modal('取消登记','<p>仅从神盾局组项目墙撤下，历史和代码保留。持有原地址的人仍可查看和提交资料。</p>','确认取消登记',()=>{
  if(fail()===1||fail()===3)return invalid('未能确认取消登记，请稍后重试。')
  registered=false;msg('已从团队项目墙撤下。')
  });return
  }
- modal('团队设置 · 神盾局组','<h3>登记项目</h3><p>让成员从团队项目墙找到「MaaS 运维运营」。登记只公开项目名和仓库清单，其他资料按需共享。</p><p class="note">拿到项目地址的 W3 用户均可查看正式资料，只有创建人可以修改。业务代码留在原仓库。</p>','登记项目',()=>{
+ modal('团队设置 · 神盾局组','<h3>登记项目</h3><p>让成员从团队项目墙找到「MaaS 运维运营」。首次登记只提交项目名和仓库清单，其他资料可单独提交。</p><p class="note">持有项目地址的人均可查看和更新项目资料。业务代码留在原仓库。</p>','登记项目',()=>{
  if(fail()===3)return invalid('暂时无法连接项目服务。项目仍可在本机使用，请稍后重试。')
- if(fail()===1)return invalid('W3 身份未确认，项目暂未共享。请稍后重试。')
+ if(fail()===1)return invalid('项目地址无效，请核对后重试。')
  registered=shared=true;msg('已登记。成员打开项目时自动识别本机仓库。')
  });return
  }
- if(key==='copy')return msg('模拟复制项目地址。成员可粘贴到项目墙搜索框查看已共享资料。')
+ if(key==='copy')return msg('模拟复制项目地址。成员可粘贴到项目墙搜索框查看和更新项目资料。')
  if(key==='repos'){
  modal('代码仓操作',chosen.filter(n=>!local[i].includes(n)).map(n=>b('add-'+n,'打开或克隆 maas-'+n)).join(''),'完成',()=>{});return
  }
@@ -122,14 +123,24 @@ document.addEventListener('click',ev=>{
  if(issue)requestAnimationFrame(()=>document.querySelector('[data-act="issue-'+n+'"]')?.click())
  });return
  }
+ if(key==='work'&&i>0&&copies[i]===null&&![1,2,3].includes(fail())){
+ copies[i]=plans[i]=planShared
+ }
  if(key==='plan'){
- modal('新建版本 · v1.6.0','<p>G1　提升部署效率<br>G2　提升服务稳定性</p><small>确认后仅在本机归档，可随后单独共享计划。</small>','确认归档',()=>{archived=true;msg('计划已在本机归档。')});return
+ modal((plans[i]?'编辑计划':'新建版本')+' · v1.6.0','<p>G1　提升部署效率<br>G2　提升服务稳定性</p><small>此处模拟一次修改。确认后保存在本机，可随后单独提交到通用区。</small>','仅本机归档',()=>{plans[i]++;msg('计划已在本机归档。')});return
  }
  if(key==='publish'){
- modal('共享计划','<p>持址 W3 用户可查看本版计划。首次共享包含项目名和仓库清单，不含业务代码。</p>','共享计划',()=>{
- if([1,3].includes(fail()))return invalid('未能共享。本机归档已保留，请稍后重试。')
- shared=planShared=true;msg('计划已共享，项目地址已复制。')
+ modal('提交到通用区','<p>持有项目地址的人可查看并更新本版计划。首次提交包含项目名和仓库清单，不含业务代码。</p>','提交到通用区',()=>{
+ if([1,2,3].includes(fail()))return invalid('未能提交。本机归档已保留，请稍后重试。')
+ if(copies[i]!==planShared)return invalid('通用区已有其他提交。请先核对本机和通用区的修改。')
+ shared=true;planShared=copies[i]=plans[i];msg('计划已提交到通用区，项目地址已复制。')
  });return
+ }
+ if(key==='update'){
+ if([1,2,3].includes(fail()))return msg('更新失败，请核对项目地址或通用区连接。本机资料保留。')
+ if(copies[i]===planShared)return msg('通用区暂无新提交。')
+ if(plans[i]!==copies[i])return msg('本机和通用区都有修改，请先核对差异。')
+ plans[i]=copies[i]=planShared;msg('已从通用区更新资料。');render();return
  }
  if(key.startsWith('issue-')||key.startsWith('bind')){
  const start=key.startsWith('issue-'), list=[key.slice(start?6:4)]
@@ -146,7 +157,7 @@ document.addEventListener('click',ev=>{
 })
 $('theme').onclick=()=>document.documentElement.classList.toggle('dark')
 $('reset').onclick=()=>location.reload()
-$('sample').onclick=()=>{opened.forEach(a=>a.length=0);chosen=[...options];local=[chosen,[],[]];bound=[{},{},{}];created=[{},{},{}];added=registered=shared=archived=planShared=true;$('role').selectedIndex=1;page='wall';msg('样例已加载。可切换两位成员分别体验。');render()}
+$('sample').onclick=()=>{opened.forEach(a=>a.length=0);chosen=[...options];local=[chosen,[],[]];bound=[{},{},{}];created=[{},{},{}];added=registered=shared=true;planShared=1;copies.splice(0,3,1,null,null);plans.splice(0,3,1,0,0);$('role').selectedIndex=1;page='wall';msg('样例已加载。可切换两位成员分别体验。');render()}
 $('role').onchange=$('error').onchange=()=>{page='wall';msg('');render()}
 render()
 </script></html>

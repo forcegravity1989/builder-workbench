@@ -53,8 +53,6 @@ function formalSchedule(data: Loaded): MilestoneSnapshot {
   }
 }
 
-// Reading a team timeline never prepares a repository. The Builder opens the
-// existing Orca project worktree only on the first explicit edit.
 function materialSource(
   project: ManagedProject,
   key: string,
@@ -66,8 +64,6 @@ function materialSource(
   const read: MilestoneRead = { formal, project: null, review: { pr: null, remoteAvailable: null } }
   const writable = !!owner && !!manifest
   let edit: Editing | undefined
-  // Reopening an owner's overview can show incomplete local edits. A team
-  // reader must only see the shared snapshot. Don't create a worktree to read.
   async function preview() {
     if (!owner || !manifest) {
       return
@@ -92,7 +88,7 @@ function materialSource(
   }
   async function prepare(): Promise<MilestoneRead | null> {
     if (!owner || !manifest || !writable) {
-      throw new Error('请由项目创建人在本机编辑。')
+      throw new Error('请先打开项目资料。')
     }
     const prepared = await prepareManagedEdit(owner.id, manifest, target, confirm)
     if (!prepared) {
@@ -142,12 +138,12 @@ function materialSource(
     }
     await write('archive', material, revision)
     try {
-      await shareManagedMaterial(owner.id, manifest, edit.snapshot.head, edit.path, confirm)
+      await shareManagedMaterial(owner.id, manifest, edit.snapshot.head, edit.path)
     } finally {
       project.refresh()
     }
   }
-  return { key, read, prepare, write, writable, preview, share }
+  return { anchorId: owner?.id, key, read, prepare, write, writable, preview, share }
 }
 
 export type ManagedMilestones = ReturnType<typeof materialSource>
@@ -166,7 +162,6 @@ export function useManagedMilestones() {
     ])
   const source = useRef(project)
   source.current = project
-  // A grant renewal for unchanged material must not discard the user's edits.
   return useMemo(
     () => (key && source.current ? materialSource(source.current, key, confirm) : null),
     [key, confirm]

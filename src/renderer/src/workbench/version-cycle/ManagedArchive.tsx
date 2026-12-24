@@ -1,5 +1,4 @@
 import { goalOrdinal } from '../version-labels'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { shareManagedMaterial, shareTip } from '../share-managed-material'
 import {
   AcceptanceMaterialSchema,
@@ -17,7 +16,7 @@ import { useManagedProject } from '../ManagedProjectContext'
 import { prepareEdit, serializeEdit, type Editing } from '../project-material-edit'
 import { saveManagedMaterial } from '../save-managed-material'
 import { openManagedProject } from '../project-destination'
-import { notifyWorkbenchError } from '../error-feedback'
+import { notifyMaterialFailure } from '../managed-material-feedback'
 
 export function ShareVersionMaterial({
   workflow,
@@ -29,7 +28,6 @@ export function ShareVersionMaterial({
   disabled?: boolean
 }) {
   const project = useManagedProject()
-  const confirm = useConfirmationDialog()
   const [busy, setBusy] = useState(false)
   if (!project?.owner || !project.current) {
     return null
@@ -39,13 +37,19 @@ export function ShareVersionMaterial({
   if (!data.files[path]) {
     return null
   }
-  const label = workflow === 'plan' ? '共享计划' : '共享验收'
+  const label = workflow === 'plan' ? '计划' : '验收'
   async function share() {
     setBusy(true)
     try {
-      await shareManagedMaterial(owner.id, current, data.revision, path, confirm)
+      await shareManagedMaterial(owner.id, current, data.revision, path)
     } catch (error) {
-      notifyWorkbenchError(`${label}未完成`, error, '本机归档已保留。')
+      notifyMaterialFailure(
+        owner.id,
+        `${label}提交未完成`,
+        error,
+        '本机归档已保留，请核对后重试。',
+        { workflow, version }
+      )
     } finally {
       setBusy(false)
     }
@@ -58,7 +62,7 @@ export function ShareVersionMaterial({
       title={shareTip(workflow)}
       onClick={() => void share()}
     >
-      {label}
+      {busy ? '提交中…' : '提交到通用区'}
     </Button>
   )
 }
@@ -82,14 +86,15 @@ export function ManagedArchive({
   }
   const { id, owner, data, current } = project
   const label = workflow === 'plan' ? '计划' : '验收'
-  async function archive() {
+  async function archive(destination?: 'local' | 'team') {
     if (!owner || !current || !document || busy) {
       return
     }
     const target = { workflow, data, version: document.version, title: label }
+    let archived = false
     setBusy(true)
     try {
-      if (!preview) {
+      if (!destination) {
         const edit = await prepareEdit(owner.id, target, document.version)
         if (
           !edit.snapshot.draft ||
@@ -111,10 +116,14 @@ export function ManagedArchive({
         setPreview({ edit, raw, revision: data.revision })
         return
       }
-      if (data.revision !== preview.revision) {
+      if (
+        !preview ||
+        data.revision !== preview.revision ||
+        JSON.stringify(document) !== JSON.stringify(preview.edit.content.value)
+      ) {
         throw new Error('项目已更新，请重新核对。')
       }
-      await saveManagedMaterial({
+      const saved = await saveManagedMaterial({
         anchorId: owner.id,
         manifest: current,
         target,
@@ -122,34 +131,45 @@ export function ManagedArchive({
         raw: preview.raw,
         action: 'archive'
       })
+      archived = true
       if (
         workflow === 'plan' &&
         localStorage.getItem(`bw.project.draft.${data.project.associationKey}`) === document.version
       ) {
         localStorage.removeItem(`bw.project.draft.${data.project.associationKey}`)
       }
-      toast.success('已在本机归档')
-      setPreview(undefined)
-      openManagedProject(id, workflow, document.version)
+      if (destination === 'team') {
+        await shareManagedMaterial(owner.id, current, saved.snapshot.head, preview.edit.path)
+      } else {
+        toast.success('已在本机归档')
+      }
     } catch (error) {
-      notifyWorkbenchError(`无法归档${label}`, error, '请核对工作稿后重试。')
+      setPreview(undefined)
+      notifyMaterialFailure(
+        owner.id,
+        archived ? `${label}提交未完成` : `无法归档${label}`,
+        error,
+        archived ? '已在本机归档，可从归档页重新提交。' : '请核对工作稿后重试。',
+        target
+      )
     } finally {
       setBusy(false)
+      if (archived) {
+        setPreview(undefined)
+        openManagedProject(id, workflow, document.version)
+      }
     }
   }
   return (
-    <section id="archive" ref={sectionRef} className="g3-archive" aria-label="归档">
+    <section id="archive" ref={sectionRef} className="g3-archive" aria-label="提交">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="mr-auto">归档</h2>
-        {document && (
-          <ShareVersionMaterial workflow={workflow} version={document.version} disabled={busy} />
-        )}
+        <h2 className="mr-auto">提交{label}</h2>
         <Button
           size="sm"
           disabled={disabled || busy || !owner || !document}
           onClick={() => void archive()}
         >
-          预览归档
+          预览提交
         </Button>
       </div>
       {preview && (
@@ -163,11 +183,10 @@ export function ManagedArchive({
         >
           <DialogContent>
             <DialogTitle>
-              {document?.version} · 归档{label}
+              {document?.version} · 提交{label}
             </DialogTitle>
             <DialogDescription>
-              确认后写入本机归档，不会自动共享。
-              {workflow === 'acceptance' ? '包含各仓的任务快照和人工结论。' : ''}
+              提交前会先在本机归档下方内容。{shareTip(workflow)}
             </DialogDescription>
             <div className="max-h-[55vh] overflow-y-auto scrollbar-sleek space-y-2 text-sm">
               {preview.edit.content.kind === 'plan' &&
@@ -187,12 +206,19 @@ export function ManagedArchive({
                 <pre className="whitespace-pre-wrap break-all text-xs">{preview.raw}</pre>
               </details>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" disabled={busy} onClick={() => setPreview(undefined)}>
                 继续编辑
               </Button>
-              <Button disabled={busy || disabled} onClick={() => void archive()}>
-                确认归档
+              <Button
+                variant="outline"
+                disabled={busy || disabled}
+                onClick={() => void archive('local')}
+              >
+                仅本机归档
+              </Button>
+              <Button disabled={busy || disabled} onClick={() => void archive('team')}>
+                {busy ? '处理中…' : '提交到通用区'}
               </Button>
             </div>
           </DialogContent>

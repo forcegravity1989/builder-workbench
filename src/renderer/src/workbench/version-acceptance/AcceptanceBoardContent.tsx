@@ -220,8 +220,8 @@ export function AcceptanceBoardContent({
         onSessionToggle={onSessionToggle}
         onRefresh={() =>
           void act(async () => {
-            if (managed) {
-              managed.refresh()
+            if (context.updateMaterials) {
+              await context.updateMaterials()
             } else {
               notifyTrunkUpdate(await context.updateCode())
             }
@@ -244,8 +244,8 @@ export function AcceptanceBoardContent({
         onConfigure={() => void entry.configure()}
         onRefresh={() =>
           void act(async () => {
-            if (managed) {
-              managed.refresh()
+            if (context.updateMaterials) {
+              await context.updateMaterials()
             } else {
               notifyTrunkUpdate(await context.updateCode())
             }

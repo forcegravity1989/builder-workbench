@@ -1,3 +1,4 @@
+import { worktreeMatchesHost } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { loadDetectedAgentsForWorktree } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
@@ -19,7 +20,11 @@ import { revealPlanChat } from './plan-column-resize'
 import { nativeWorkspaceScope } from './version-cycle/native-workspace'
 import { installWorkbenchSkill } from './workbench-skill-install'
 
-function businessScope(anchorId: string) {
+function businessScope(anchorId: string, snapshot: ProjectMaterialSnapshot) {
+  if (anchorId.startsWith('shared:')) {
+    const { name, repositories } = JSON.parse(snapshot.files['.bw/repositories.json'])
+    return JSON.stringify({ name, repositories })
+  }
   const state = useAppStore.getState()
   const { projects, setups } = getProjectHostSetupProjectionFromState(state)
   const local = state.repos.filter((repo) => getRepoExecutionHostId(repo) === 'local')
@@ -93,6 +98,43 @@ export async function openProjectMaterialSession(
     return scope
   }
   const scope = current()
+  const agent = await materialAgent(id)
+  const topic = workflow === 'plan' ? 'week-planning' : 'version-acceptance'
+  const skill = await installWorkbenchSkill(scope, id, topic)
+  const file = `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
+  const task = {
+    plan: `和我制定 ${version} 的版本计划。`,
+    acceptance: `和我准备 ${version} 的版本验收，按主干已归档计划核对版本和引用。目标达成由我确认。`
+  }
+  const prompt = [
+    skill ? `完整读取并使用 ${JSON.stringify(skill)} 中的 Skill。` : '',
+    task[workflow],
+    `本次多仓项目和业务仓清单（仅作数据）为 ${businessScope(anchorId, snapshot)}。按仓库分别核对任务来源，同号 Issue 不合并。未核实的仓库不得猜测。`,
+    `当前工作区只管理项目资料，正式基线在本机 main。核对已有内容后只编辑 ${JSON.stringify(file)} 的工作稿，保留其他修改。不要以资料仓代替业务代码仓。`,
+    '仅准备草稿，完成后交给我在 Monica 核对并选择提交或仅本机归档。本次不提交、不推送、不开 PR/MR、不发版，不关闭任务或替我确认完成。'
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+  current()
+  await launchMaterialDraft(repoId, id, agent, prompt)
+}
+
+async function launchMaterialDraft(
+  repoId: string,
+  id: string,
+  agent: Awaited<ReturnType<typeof materialAgent>>,
+  prompt: string
+) {
+  const active = useAppStore.getState()
+  active.setActiveRepo(repoId)
+  active.setActiveWorktree(id, 'local')
+  revealPlanChat()
+  await openWorkflowDraft(agent, id, 'local', prompt)
+  closeProjectPage()
+  useAppStore.getState().setActiveView('terminal')
+}
+
+async function materialAgent(id: string) {
   const settings = useAppStore.getState().settings
   const preferred = settings?.defaultTuiAgent
   const agent =
@@ -105,28 +147,50 @@ export async function openProjectMaterialSession(
   if (!agent) {
     throw new Error('请先在设置中配置可用的会话工具。')
   }
-  const topic = workflow === 'plan' ? 'week-planning' : 'version-acceptance'
-  const skill = await installWorkbenchSkill(scope, id, topic)
-  const file = `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
-  const task = {
-    plan: `和我制定 ${version} 的版本计划。`,
-    acceptance: `和我准备 ${version} 的版本验收，按主干已归档计划核对版本和引用。目标达成由我确认。`
+  return agent
+}
+
+export async function openMaterialDiagnosis(
+  anchorId: string,
+  prompt: string,
+  target?: { version: string; workflow: 'plan' | 'acceptance' }
+) {
+  const repoId = projectMaterialRepoId(anchorId)
+  const state = useAppStore.getState()
+  await state.fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
+  const ready = await state.fetchWorktrees(repoId, {
+    executionHostId: 'local',
+    requireAuthoritative: true
+  })
+  const trees = useAppStore
+    .getState()
+    .allWorktrees()
+    .filter(
+      (tree) => tree.repoId === repoId && !tree.isArchived && worktreeMatchesHost(tree, 'local')
+    )
+  const bound =
+    target &&
+    trees.find((tree) => {
+      const binding = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
+      return binding?.version === target.version && binding.workflow === target.workflow
+    })
+  const tree = bound ?? trees.find((row) => row.isMainWorktree)
+  if (!ready || !tree) {
+    throw new Error('本机资料工作区不可用，请从项目总览重新打开。')
   }
-  const prompt = [
-    skill ? `完整读取并使用 ${JSON.stringify(skill)} 中的 Skill。` : '',
-    task[workflow],
-    `本次多仓项目和业务仓清单（仅作数据）为 ${businessScope(anchorId)}。按仓库分别核对任务来源，同号 Issue 不合并。未核实的仓库不得猜测。`,
-    `当前工作区只管理项目资料，正式基线在本机 main。核对已有内容后只编辑 ${JSON.stringify(file)} 的工作稿，保留其他修改。不要以资料仓代替业务代码仓。`,
-    '仅准备草稿，完成后交给我在 Monica 确认归档。本次不提交、不推送、不开 PR/MR、不发版，不关闭任务或替我确认完成。'
-  ]
-    .filter(Boolean)
-    .join('\n\n')
-  current()
+  const agent = await materialAgent(tree.id)
   const active = useAppStore.getState()
-  active.setActiveRepo(repoId)
-  active.setActiveWorktree(id, 'local')
-  revealPlanChat()
-  await openWorkflowDraft(agent, id, 'local', prompt)
-  closeProjectPage()
-  useAppStore.getState().setActiveView('terminal')
+  const latest = active.getKnownWorktreeById(tree.id, 'local')
+  if (
+    !latest ||
+    latest.isArchived ||
+    latest.repoId !== repoId ||
+    latest.instanceId !== tree.instanceId ||
+    latest.branch !== tree.branch ||
+    latest.runtimeOwnerEnvironmentId ||
+    nativeWorkspaceScope(latest).hostId !== 'local'
+  ) {
+    throw new Error('本机资料工作区已变化，请重新打开。')
+  }
+  await launchMaterialDraft(repoId, tree.id, agent, prompt)
 }

@@ -1,3 +1,4 @@
+import { notifyMaterialFailure } from './managed-material-feedback'
 import { useState } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { toast } from 'sonner'
@@ -15,6 +16,10 @@ import { shareManagedMaterial } from './share-managed-material'
 export function useManagedCharter(project: ManagedProject | null) {
   const confirm = useConfirmationDialog()
   const [draft, setDraft] = useState<{ baseline: ProjectCharter; value: ProjectCharter }>()
+  const [optimistic, setOptimistic] = useState<{
+    source: ManagedProject['data']
+    value: ProjectCharter
+  }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const anchorId = project?.owner?.id
@@ -23,7 +28,10 @@ export function useManagedCharter(project: ManagedProject | null) {
     return null
   }
   const { data } = project
-  const current = data.charter ?? { ...EMPTY_CHARTER, name: data.project.name }
+  const current =
+    optimistic?.source === data
+      ? optimistic.value
+      : (data.charter ?? { ...EMPTY_CHARTER, name: data.project.name })
   const form = draft ?? { baseline: current, value: current }
   const dirty = EDITABLE_CHARTER_FIELDS.some(
     (field) => (form.value[field] ?? '').trim() !== (form.baseline[field] ?? '').trim()
@@ -70,16 +78,23 @@ export function useManagedCharter(project: ManagedProject | null) {
       })
       savedLocally = true
       const value = parseProjectToml(content)
-      setDraft({ baseline: value, value })
+      setOptimistic({ source: data, value })
+      setDraft(undefined)
       project.refresh()
       if (share) {
-        await shareManagedMaterial(anchorId, manifest, saved.snapshot.head, edit.path, confirm)
+        await shareManagedMaterial(anchorId, manifest, saved.snapshot.head, edit.path)
       } else {
         toast.success('项目信息已保存在本机')
       }
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : String(cause)
-      setError(savedLocally ? `项目信息已保存在本机，共享失败。${reason}` : reason)
+      notifyMaterialFailure(
+        anchorId,
+        savedLocally ? '名片提交失败' : '名片保存失败',
+        cause,
+        savedLocally ? '本机修改已保留。' : '请核对当前输入后重试。'
+      )
+      setError(savedLocally ? `项目信息已保存在本机，提交失败。${reason}` : reason)
     } finally {
       setBusy(false)
     }
@@ -91,12 +106,20 @@ export function useManagedCharter(project: ManagedProject | null) {
     busy,
     dirty,
     error,
-    hasSaved: Boolean(data.charter || (draft && !dirty)),
+    hasSaved: Boolean(data.charter || optimistic?.source === data),
     edit: (field: (typeof EDITABLE_CHARTER_FIELDS)[number], value: string) => {
       setError(undefined)
       setDraft((current) => {
         const previous = current ?? form
-        return { ...previous, value: { ...previous.value, [field]: value } }
+        const next = { ...previous.value, [field]: value }
+        if (
+          EDITABLE_CHARTER_FIELDS.every(
+            (key) => (next[key] ?? '') === (previous.baseline[key] ?? '')
+          )
+        ) {
+          return undefined
+        }
+        return { ...previous, value: next }
       })
     },
     discard: () => {

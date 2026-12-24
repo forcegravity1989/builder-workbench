@@ -75,7 +75,7 @@ function CycleBoard({
     >
       {context.syncing && (
         <p role="status" className="vc-notice">
-          正在同步主干，现有材料暂时只读…
+          {context.updateMaterials ? '正在更新资料…' : '正在同步主干，现有材料暂时只读…'}
         </p>
       )}
       <div className="vc-board-content" inert={context.syncing}>

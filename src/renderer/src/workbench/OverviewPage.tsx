@@ -1,6 +1,9 @@
+import { useManagedMaterialUpdate } from './managed-material-feedback'
+import { useManagedMilestones } from './managed-milestones'
+import { flushManagedMilestones } from './managed-milestone-actions'
 import { useManagedProject } from './ManagedProjectContext'
 import { openManagedProject, useManagedDestination } from './project-destination'
-import { ManagedOverviewActions } from './managed-overview-actions'
+import { ManagedOverviewActions, OverviewUpdateButton } from './managed-overview-actions'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
@@ -47,7 +50,7 @@ import {
   compareMaterialVersions,
   compareVersionDisplayOrder
 } from '../../../shared/workbench/version-catalog'
-import { ArrowDownToLine, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import './workbench-overview.css'
 
 export function OverviewPage(): React.JSX.Element {
@@ -62,6 +65,13 @@ export function OverviewPage(): React.JSX.Element {
     return current && resolveProjectSource(state, current)
   })
   const managed = useManagedProject()
+  const milestoneSource = useManagedMilestones()
+  const { syncing, updateMaterials } = useManagedMaterialUpdate(
+    managed?.owner?.id,
+    managed?.id ?? '',
+    managed?.current,
+    () => managed?.refresh()
+  )
   const destination = useManagedDestination()
   // Managed projects can have no local checkout. Never use an unrelated active
   // repository as their source for metrics, charter, history or write actions.
@@ -321,29 +331,27 @@ export function OverviewPage(): React.JSX.Element {
 
   return (
     <TooltipProvider>
-      <div className="wb-overview-with-settings">
+      <div className="wb-overview-with-settings" inert={syncing} aria-busy={syncing || undefined}>
         <div className="wb-ov">
           <header className="page-head">
             <h1>总览</h1>
             <div className="flex items-center gap-2">
               {managed ? (
-                <ManagedOverviewActions project={managed} />
+                <>
+                  <ManagedOverviewActions project={managed} />
+                  <OverviewUpdateButton
+                    managed
+                    busy={syncing}
+                    disabled={settingsBusy || settingsDirty}
+                    onUpdate={() => updateMaterials(() => flushManagedMilestones(milestoneSource))}
+                  />
+                </>
               ) : (
-                <button
-                  type="button"
-                  className="wb-btn wb-btn-secondary wb-btn-sm"
-                  disabled={updatingTrunk || !baseScope || !baseWorktreeId}
-                  title="把主检出快进到主干最新，并重读总览数据；快进不了会保持原样并说明原因"
-                  onClick={() => void updateTrunk()}
-                >
-                  {updatingTrunk ? (
-                    '正在更新…'
-                  ) : (
-                    <>
-                      <ArrowDownToLine size={14} aria-hidden="true" /> 更新代码
-                    </>
-                  )}
-                </button>
+                <OverviewUpdateButton
+                  busy={updatingTrunk}
+                  disabled={!baseScope || !baseWorktreeId}
+                  onUpdate={updateTrunk}
+                />
               )}
               <WorkbenchOverviewHelp
                 milestones={scoreboardAvailable || Boolean(editable)}
@@ -390,7 +398,11 @@ export function OverviewPage(): React.JSX.Element {
                 detail={versionProblem}
               />
             )}
-            <ProjectMilestones scope={milestoneScope} refreshToken={historyState.retry} />
+            <ProjectMilestones
+              source={milestoneSource}
+              scope={milestoneScope}
+              refreshToken={historyState.retry}
+            />
 
             <OverviewScoreboard
               catalog={catalog}

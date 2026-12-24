@@ -1,4 +1,4 @@
-import { ChevronDown, FilePenLine, ListRestart, RefreshCw } from 'lucide-react'
+import { ArrowDownToLine, ChevronDown, FilePenLine, ListRestart } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,7 @@ import { openManagedProject } from './project-destination'
 import { WorkbenchIconButton } from './WorkbenchIconButton'
 
 export function ManagedOverviewActions({ project }: { project: ManagedProject }) {
-  const { id, data, owner, current, edit, refresh } = project
+  const { id, data, owner, current, edit } = project
   const additions = project.hasRepositoryUpdate
   const draft =
     owner && current
@@ -54,7 +54,40 @@ export function ManagedOverviewActions({ project }: { project: ManagedProject })
           onClick={() => openManagedProject(id, 'update')}
         />
       )}
-      <WorkbenchIconButton icon={RefreshCw} label="刷新项目资料" onClick={refresh} />
     </>
+  )
+}
+
+export function OverviewUpdateButton({
+  managed,
+  busy,
+  disabled,
+  onUpdate
+}: {
+  managed?: boolean
+  busy: boolean
+  disabled?: boolean
+  onUpdate(): Promise<void>
+}) {
+  return (
+    <button
+      type="button"
+      className="wb-btn wb-btn-secondary wb-btn-sm"
+      disabled={busy || disabled}
+      title={
+        managed
+          ? '从通用区更新项目资料，不会修改业务代码仓。'
+          : '把主检出快进到主干最新，并重读总览数据；快进不了会保持原样并说明原因'
+      }
+      onClick={() => void onUpdate()}
+    >
+      {busy ? (
+        '正在更新…'
+      ) : (
+        <>
+          <ArrowDownToLine size={14} aria-hidden="true" /> {managed ? '更新资料' : '更新代码'}
+        </>
+      )}
+    </button>
   )
 }

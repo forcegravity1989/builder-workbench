@@ -26,7 +26,6 @@ export function localRecord(
   return {
     id,
     associationKey: id,
-    canWrite: true,
     validUntil: Infinity,
     revision: snapshot?.head ?? 'empty',
     name: manifest.name,
@@ -36,7 +35,7 @@ export function localRecord(
 
 export function decode(project: PublishedProject) {
   if (!project.files || !project.revision) {
-    throw new Error('项目登记尚未完成，请由创建人继续登记。')
+    throw new Error('项目资料尚未就绪，请稍后重试。')
   }
   const files = project.files
   const manifest: ProjectManifest = JSON.parse(files['.bw/repositories.json'])

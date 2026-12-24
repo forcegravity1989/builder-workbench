@@ -1,6 +1,10 @@
+import type { PublishedProject } from '../../../shared/workbench/team-project'
+import { sharedProjectId, projectPrefix } from '../../../shared/workbench/team-project'
+import { withMaterialQueue, syncPublishedProject } from './project-material-sync'
 import { z } from 'zod'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
 import type {
   ProjectMaterialRequest,
   ProjectMaterialSnapshot
@@ -38,7 +42,9 @@ const requestSchema = lazyZodSchema(() => {
   const commit = z.string().regex(/^[a-f0-9]{40}$/)
   return z.strictObject({
     anchorId: z.string().min(1).max(512),
-    action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive']),
+    action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive', 'sync']),
+    projectId: z.string().uuid().optional(),
+    keepLocalAt: commit.optional(),
     workflow: z.enum(['plan', 'acceptance', 'charter', 'milestones']).optional(),
     version: MaterialVersion.optional(),
     revision: commit.optional(),
@@ -49,6 +55,12 @@ const requestSchema = lazyZodSchema(() => {
 })
 
 function resolveAnchor(store: Store, anchorId: string) {
+  if (anchorId.startsWith('shared:')) {
+    const projectId = sharedProjectId(projectPrefix + anchorId.slice(7))
+    return projectId
+      ? { projectId, anchor: { id: anchorId, path: '', displayName: '团队项目' } }
+      : null
+  }
   const anchor = store
     .getRepos()
     .find(
@@ -69,12 +81,11 @@ function resolveAnchor(store: Store, anchorId: string) {
   return { anchor, projectId: project.id }
 }
 
-const pending = new Map<string, Promise<unknown>>()
-
 export async function projectMaterialRequest(
   store: Store,
   runtime: ProjectMaterialRuntime,
-  input: unknown
+  input: unknown,
+  readRemote?: (id: string, revision?: string) => Promise<PublishedProject>
 ): Promise<ProjectMaterialSnapshot | null> {
   const request: ProjectMaterialRequest = requestSchema.parse(input)
   const profile = ensureActiveOrcaProfile()
@@ -86,7 +97,7 @@ export async function projectMaterialRequest(
   if (!owner) {
     throw new Error('请先选择本机多仓项目。')
   }
-  const key = JSON.stringify([profile.profile.id, anchorId])
+
   const check = () => {
     const current = resolveAnchor(store, anchorId)
     if (
@@ -102,9 +113,24 @@ export async function projectMaterialRequest(
     if (request.revision && action !== 'read') {
       throw new Error('历史修订只能读取。')
     }
+    if (
+      action === 'sync' &&
+      (!request.projectId ||
+        !readRemote ||
+        (anchorId.startsWith('shared:') && owner.projectId !== request.projectId))
+    ) {
+      throw new Error('请核对项目地址。')
+    }
+    const remote =
+      action === 'sync' && request.projectId && readRemote
+        ? await readRemote(request.projectId)
+        : null
+    check()
     const repo = await materialRepository(
       store,
-      owner.anchor,
+      remote && anchorId.startsWith('shared:')
+        ? { ...owner.anchor, displayName: remote.name }
+        : owner.anchor,
       profile.profileDirectory,
       action === 'peek',
       check
@@ -114,6 +140,16 @@ export async function projectMaterialRequest(
     }
     const snapshot = await readMain(repo, request.revision)
     check()
+    if (remote && readRemote) {
+      return syncPublishedProject(
+        runtime,
+        request,
+        snapshot,
+        remote,
+        (revision) => readRemote(remote.id, revision),
+        check
+      )
+    }
     if (action === 'peek' || action === 'ensure' || request.revision) {
       return snapshot
     }
@@ -192,8 +228,6 @@ export async function projectMaterialRequest(
         })
         result.projectWorktreeId = worktree.id
       } else if (version) {
-        // Native initialization runs before the renderer reads a new plan. Only
-        // the creator's local project can use the unshared schedule as its source.
         const executor = versionMaterialExecutor(async (_root, name) => {
           const draft = await readDraft(runtime, repo, {
             action: 'read',
@@ -230,13 +264,5 @@ export async function projectMaterialRequest(
     check()
     return result
   }
-  const operation = (pending.get(key) ?? Promise.resolve()).then(run, run)
-  pending.set(key, operation)
-  try {
-    return await operation
-  } finally {
-    if (pending.get(key) === operation) {
-      pending.delete(key)
-    }
-  }
+  return withMaterialQueue(projectMaterialRepoId(anchorId), run)
 }

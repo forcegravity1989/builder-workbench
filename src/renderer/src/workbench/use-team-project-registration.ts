@@ -2,6 +2,7 @@ import { formatTeamCollaborationError } from '../../../shared/team-collaboration
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
+import { useNavigableProjectVersions, useEmptyFolderSources } from './shared-project-versions'
 import { shareNativeProject, changeProjectRegistration } from './team-project-sharing'
 import { appStoreActions } from '@/store/actions'
 import type { TeamDirectory } from '../../../shared/team-directory'
@@ -22,28 +23,36 @@ export function useTeamProjectRegistration(
 ) {
   const repos = useAppStore((state) => state.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
+  const sources = useNavigableProjectVersions()
+  const aliases = useEmptyFolderSources()
   const manifests = new Map(
     repos.flatMap((repo) => {
       const material = nativeProjectManifest(repo, repos, projects, setups)
-      return material ? [[repo.id, material] as const] : []
+      return material && !aliases.has(repo.id) ? [[repo.id, material] as const] : []
     })
   )
+  const copies = sources.flatMap((source) => {
+    if (!source.virtual) {
+      return []
+    }
+    manifests.set(source.virtual.id, {
+      schema_version: 1,
+      name: source.name,
+      repositories: [...source.repositories]
+    })
+    return [source.virtual]
+  })
   const availableProjects =
     directory && currentMemberId
       ? [
           ...availableTeamProjects(directory, currentMemberId, repos),
-          ...repos.filter(
+          ...[...repos, ...copies].filter(
             (repo) =>
               getRepoExecutionHostId(repo) === 'local' &&
               manifests.has(repo.id) &&
               !directory.projects.some((entry) => {
                 const id = sharedProjectId(entry.repo_id)
-                return (
-                  id &&
-                  entry.source?.member_id === currentMemberId &&
-                  entry.source.local_repo_id === repo.id &&
-                  localStorage.getItem(`bw.project.local.${id}`) === repo.id
-                )
+                return id && localStorage.getItem(`bw.project.local.${id}`) === repo.id
               })
           )
         ]

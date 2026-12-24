@@ -247,7 +247,7 @@ export function ProjectSettingsRail({
                     disabled={charter.busy || !charter.form.value.name.trim()}
                     onClick={() => void charter.share()}
                   >
-                    信息团队共享
+                    提交到通用区
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>{shareTip('charter')}</TooltipContent>

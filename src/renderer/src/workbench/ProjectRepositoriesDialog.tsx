@@ -49,7 +49,7 @@ export function ProjectRepositoriesDialog({
                 })
                 .then(
                   () => {
-                    toast.success('团队仓库清单已更新')
+                    toast.success('仓库清单已提交到通用区')
                     reload()
                     close()
                   },
@@ -58,7 +58,7 @@ export function ProjectRepositoriesDialog({
                 .finally(() => setUpdating(false))
             }}
           >
-            {updating ? '正在更新…' : '确认更新团队清单'}
+            {updating ? '正在更新…' : '提交到通用区'}
           </Button>
         </div>
       )}
@@ -85,7 +85,9 @@ export function ProjectRepositoriesDialog({
       <DialogContent className="sm:max-w-2xl">
         <div className="grid min-w-0 gap-4 max-h-[75vh] overflow-y-auto scrollbar-sleek">
           <DialogTitle>更新仓库清单</DialogTitle>
-          <DialogDescription>拿到地址的 W3 用户可查看正式资料。</DialogDescription>
+          <DialogDescription>
+            提交后，持有项目地址的人可查看和更新项目资料。业务代码仍留在原仓库。
+          </DialogDescription>
           {content}
         </div>
       </DialogContent>

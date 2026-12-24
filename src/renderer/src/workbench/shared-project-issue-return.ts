@@ -108,7 +108,7 @@ export function startProjectIssue(
   }
   const origin = getProjectPage()
   // Native admission calls back only on successful registration. A clone may
-  // take minutes, so check the original destination, W3 grant and task again.
+  // take minutes, so check the original destination, project revision and task again.
   openProjectRepository(repository, async (repoId) => {
     if (getProjectPage() !== origin) {
       return

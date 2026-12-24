@@ -221,8 +221,8 @@ export function TeamSettingsProjectsSection({
       </div>
       {sharing && (
         <div className="space-y-1 text-xs text-muted-foreground" aria-live="polite">
-          <p>团队可从项目墙找到项目。首次登记只共享项目名和仓库清单，不上传代码或本机归档。</p>
-          <p>持址 W3 用户可查看已共享的资料，只有创建人可更新。代码仓权限不变。</p>
+          <p>团队可从项目墙找到项目。首次登记只提交项目名和仓库清单，不上传代码或本机归档。</p>
+          <p>持有地址的人均可查看和更新项目资料。代码仓权限不变。</p>
         </div>
       )}
       {projectRegisterOpen && (

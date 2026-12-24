@@ -21,7 +21,7 @@ const keyOf = (ref: CycleTaskReference) =>
   JSON.stringify([ref.provider, ref.repository, ref.number])
 
 // The board asks for membership first, then reads the individual rows. Keep
-// both views on the same CLI response for this mount and W3 grant only.
+// both views on the same CLI response for this mount and project revision only.
 export function useManagedTaskPort(
   id: string,
   version: string | null,
@@ -40,7 +40,7 @@ export function useManagedTaskPort(
         live.revision !== revision ||
         projectRepoKey(live, useAppStore.getState().repos) !== sources
       ) {
-        throw new Error('项目或登录状态已变化，请刷新后重试。')
+        throw new Error('项目资料或任务来源已变化，请刷新后重试。')
       }
       return live
     }

@@ -4,7 +4,7 @@ import { ErrorDetails } from './error-feedback'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import type { CycleTaskRead } from './version-cycle/ports'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, ClipboardCheck, ListTodo, RefreshCw } from 'lucide-react'
+import { ArrowDownToLine, CalendarDays, ClipboardCheck, ListTodo, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -358,6 +358,8 @@ export function VersionOverviewContent({
     openProject: () => void
     openVersion: () => void
     actions?: ReactNode
+    updating?: boolean
+    update?(): void
     priorPlan?: boolean
   }
   children?: ReactNode
@@ -415,32 +417,42 @@ export function VersionOverviewContent({
         <div className="ml-auto flex gap-1">
           {managed?.actions}
           {[
-            { label: '版本计划', Icon: CalendarDays, action: () => workflow('plan') },
-            { label: '版本任务', Icon: ListTodo, action: () => tasks() },
-            { label: '版本验收', Icon: ClipboardCheck, action: () => workflow('acceptance') },
+            { view: 'plan', label: '版本计划', Icon: CalendarDays, action: () => workflow('plan') },
+            { view: 'tasks', label: '版本任务', Icon: ListTodo, action: () => tasks() },
             {
-              label: '刷新来源',
-              Icon: RefreshCw,
-              action: refresh,
+              view: 'acceptance',
+              label: '版本验收',
+              Icon: ClipboardCheck,
+              action: () => workflow('acceptance')
+            },
+            {
+              label: managed ? '更新资料' : '刷新来源',
+              Icon: managed ? ArrowDownToLine : RefreshCw,
+              action: managed?.update ?? refresh,
               target: 'workbench-version-overview-refresh',
-              busy: loading || membership.busy || taskReads.busy || materials.refreshing
+              busy: managed
+                ? managed.updating
+                : loading || membership.busy || taskReads.busy || materials.refreshing
             }
-          ].map(({ label, Icon, action, busy, target }) => (
-            <Tooltip key={label}>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={label}
-                  data-contextual-tour-target={target}
-                  onClick={action}
-                >
-                  <Icon className={busy ? 'animate-spin' : undefined} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{label}</TooltipContent>
-            </Tooltip>
-          ))}
+          ]
+            .filter(({ view }) => !managed || view !== managed.view)
+            .map(({ label, Icon, action, busy, target }) => (
+              <Tooltip key={label}>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={label}
+                    data-contextual-tour-target={target}
+                    onClick={action}
+                    disabled={managed?.updating}
+                  >
+                    <Icon className={busy ? 'animate-spin' : undefined} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{label}</TooltipContent>
+              </Tooltip>
+            ))}
         </div>
         <WorkbenchVersionResultHelp
           screen="workbench-version-overview"

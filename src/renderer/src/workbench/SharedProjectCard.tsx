@@ -7,7 +7,7 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectPrefix, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { openProjectRepository } from './shared-project-issue-return'
-import { managedDisplayName } from './shared-project-versions'
+import { editableProjectId, managedDisplayName } from './shared-project-versions'
 import { useSharedProjectIssues } from './shared-project-issues'
 import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
 import { openManagedProject } from './project-destination'
@@ -113,7 +113,10 @@ export function SharedProjectCard({
     ? failed
       ? {
           kind: 'unknown',
-          reason: local ? '请检查本机项目资料后重试。' : '请核对 W3 登录和团队登记后重试。'
+          reason:
+            local && !id.startsWith('local:shared:')
+              ? '请检查本机项目资料后重试。'
+              : '请核对项目地址和通用区连接后重试。'
         }
       : { kind: 'loading' }
     : !plan
@@ -135,7 +138,11 @@ export function SharedProjectCard({
               : null,
           taskProblem
         }
-  const rows = localRepos.length ? localRepos : anchor && (local || owner) ? [anchor] : []
+  const rows = localRepos.length
+    ? localRepos
+    : anchor && !owner?.startsWith('shared:')
+      ? [anchor]
+      : []
   const primaryRepo = rows[0]
   const repoIds = rows.map((item) => item.id)
   const { addressId, update } = useRepositoryUpdate(owner, current, refresh)
@@ -183,11 +190,13 @@ export function SharedProjectCard({
         }
       }}
       onOverview={() => navigate('overview')}
-      onConfigure={(button) => onConfigure(button, { key, project: { id, reload } })}
+      onConfigure={(button) =>
+        onConfigure(button, { key, project: { id: editableProjectId(id), reload } })
+      }
       onStage={(stage) => leave(() => openManagedStage(id, stage, plan?.version, confirm))}
       nativeMenu={owner ? menu : null}
       managed={{
-        canConfigure: !!owner,
+        canConfigure: !!data,
         retry: failed ? reload : undefined,
         menu: data && (!!shareId || missing.length > 0) && (
           <>

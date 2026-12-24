@@ -9,7 +9,9 @@ export type ProjectMaterialWorkflow = 'plan' | 'acceptance' | 'charter' | 'miles
 
 export type ProjectMaterialRequest = {
   anchorId: string
-  action: 'peek' | 'ensure' | 'read' | 'prepare' | 'save' | 'archive'
+  action: 'peek' | 'ensure' | 'read' | 'prepare' | 'save' | 'archive' | 'sync'
+  projectId?: string
+  keepLocalAt?: string
   version?: string
   workflow?: ProjectMaterialWorkflow
   /** Only read a specific local main commit. */
@@ -29,5 +31,6 @@ export type ProjectMaterialSnapshot = {
   draft?: { path: string; raw: string; revision: string }
   prepared?: VersionWorkspacePrepareResult
   projectWorktreeId?: string
+  conflicts?: { paths: string[]; revision: string }
   warning?: string
 }

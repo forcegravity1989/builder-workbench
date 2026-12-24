@@ -303,8 +303,8 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
         onConfigure={() => void entry.configure()}
         onRefresh={() =>
           void act(async () => {
-            if (managed) {
-              managed.refresh()
+            if (context.updateMaterials) {
+              await context.updateMaterials()
             } else {
               notifyTrunkUpdate(await context.updateCode())
             }
@@ -412,7 +412,7 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
                 workflow="plan"
                 sectionRef={sectionRefs.archive}
                 document={plan}
-                disabled={state !== '已保存'}
+                disabled={Boolean(context.syncing) || state !== '已保存'}
               />
             ) : (
               <PlanningArchiveCard

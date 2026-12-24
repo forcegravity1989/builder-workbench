@@ -8,7 +8,6 @@ import {
   commitPattern,
   manifestPath,
   projectIdPattern,
-  projectName,
   readManifest,
   requireInput,
   validatePublication
@@ -20,8 +19,6 @@ const digest = (text) => createHash('sha256').update(text).digest('hex')
 const missing = () => new ShareError(404, 'project_not_found', 'Project or revision not found.')
 const conflict = () =>
   new ShareError(409, 'project_conflict', 'Reload the published project before saving.')
-const denied = () =>
-  new ShareError(403, 'project_read_only', 'Only the project creator can publish.')
 
 // A private bare repository per project. No arbitrary Git command, file selector or ref from the client.
 function git(dir, args, input = '', index) {
@@ -178,6 +175,11 @@ async function checkDocument(dir, records, path, raw, repositories) {
 
 async function publish(dir, body, tip, initialInventory, checkInventory) {
   const { files } = validatePublication(body)
+  const author =
+    (typeof body.author === 'string' ? body.author : '')
+      .replace(/[<>\p{Cc}]/gu, '')
+      .trim()
+      .slice(0, 128) || 'Monica'
   const records = await history(dir, tip)
   const hash = digest(JSON.stringify([body.base, files]))
   const prior = records.find((item) => item.operation === body.operationId)
@@ -197,9 +199,11 @@ async function publish(dir, body, tip, initialInventory, checkInventory) {
   if (!previous) {
     requireInput(inventoryOf(next) === initialInventory)
   }
-  if (previous && previous !== next) {
-    requireInput(previous.repositories.every((repo) => next.repositories.includes(repo)))
-    await checkInventory(inventoryOf(next))
+  if (previous !== next) {
+    if (previous) {
+      requireInput(previous.repositories.every((repo) => next.repositories.includes(repo)))
+    }
+    await checkInventory(next)
   }
   for (const [path, raw] of files) {
     if (path !== manifestPath) {
@@ -220,6 +224,9 @@ async function publish(dir, body, tip, initialInventory, checkInventory) {
     const tree = (await git(dir, ['write-tree'], '', index)).trim()
     const revision = (
       await git(dir, [
+        // Attribution is supplied by the desktop and is never an authorization check.
+        '-c',
+        `user.name=${author}`,
         'commit-tree',
         tree,
         ...(tip ? ['-p', tip] : []),
@@ -254,71 +261,63 @@ export function createProjectStore(root) {
 
   // project.json holds only the initial reservation. Once published, the committed inventory
   // is authoritative even after a crash between advancing main and returning the response.
-  async function lookup(subject, inventory, except) {
+  async function lookup(manifest, except) {
+    const inventory = inventoryOf(manifest)
+    const keys = new Set(manifest.repositories)
+    let match
     for (const candidate of await readdir(root)) {
       if (candidate === except || !projectIdPattern.test(candidate)) {
         continue
       }
       const dir = join(root, candidate)
       const prior = await metadata(dir)
-      if (prior?.creator !== subject) {
+      if (!prior) {
         continue
       }
       const revision = await head(dir)
       const latest = revision ? await publishedManifest(dir, revision) : null
-      if ((latest ? inventoryOf(latest) : prior.inventory) === inventory) {
-        return { id: candidate, name: latest?.name ?? prior.name, revision }
+      if (latest) {
+        if (!latest.repositories.some((repo) => keys.has(repo))) {
+          continue
+        }
+        if (!latest.repositories.every((repo) => keys.has(repo))) {
+          throw conflict()
+        }
+      } else if (prior.inventory !== inventory) {
+        continue
       }
+      if (match) {
+        throw conflict()
+      }
+      match = { id: candidate, name: latest?.name ?? prior.name, revision }
     }
-    return null
+    return match
   }
 
   return {
-    async owned(subject) {
-      await mkdir(root, { recursive: true, mode: 0o700 })
-      const projects = []
-      for (const id of await readdir(root)) {
-        if (!projectIdPattern.test(id)) {
-          continue
-        }
-        const info = await metadata(join(root, id))
-        if (info?.creator === subject) {
-          const dir = join(root, id)
-          const tip = await head(dir)
-          const published = tip ? await publishedManifest(dir, tip) : null
-          projects.push({
-            id,
-            name: published?.name ?? info.name,
-            repositories: published?.repositories ?? []
-          })
-        }
-      }
-      return { projects }
-    },
-    async prepare(id, subject, body) {
+    async prepare(id, body) {
       requireInput(projectIdPattern.test(id))
-      const name = projectName(body?.name)
-      const inventory = body?.inventory
-      requireInput(typeof inventory === 'string' && /^[0-9a-f]{64}$/.test(inventory))
-      return write(subject, async () => {
+      const manifest = readManifest(JSON.stringify(body))
+      const { name } = manifest
+      const inventory = inventoryOf(manifest)
+      return write('inventory', async () => {
         await mkdir(root, { recursive: true, mode: 0o700 })
         const dir = join(root, id)
         const existing = await metadata(dir)
         if (existing) {
-          if (existing.creator !== subject) {
-            throw denied()
-          }
           const revision = await head(dir)
-          if (!revision && existing.inventory !== inventory) {
+          const saved = revision ? await publishedManifest(dir, revision) : null
+          if (
+            saved
+              ? !saved.repositories.every((repo) => manifest.repositories.includes(repo)) &&
+                !manifest.repositories.every((repo) => saved.repositories.includes(repo))
+              : existing.inventory !== inventory
+          ) {
             throw conflict()
           }
-          return {
-            id,
-            name: revision ? (await publishedManifest(dir, revision)).name : existing.name,
-            revision
-          }
+          return { id, name: saved?.name ?? existing.name, revision }
         }
-        const matching = await lookup(subject, inventory, id)
+        const matching = await lookup(manifest, id)
         if (matching) {
           return matching
         }
@@ -326,11 +325,10 @@ export function createProjectStore(root) {
         await mkdir(staging, { mode: 0o700 })
         try {
           await git(staging, ['init', '--bare', '--initial-branch=main', '--object-format=sha1'])
-          await writeFile(
-            join(staging, 'project.json'),
-            JSON.stringify({ creator: subject, name, inventory }),
-            { mode: 0o600, flag: 'wx' }
-          )
+          await writeFile(join(staging, 'project.json'), JSON.stringify({ name, inventory }), {
+            mode: 0o600,
+            flag: 'wx'
+          })
           await rename(staging, dir)
         } finally {
           await rm(staging, { recursive: true, force: true })
@@ -338,45 +336,42 @@ export function createProjectStore(root) {
         return { id, name, revision: await head(dir) }
       })
     },
-    async publish(id, subject, body) {
+    async publish(id, body) {
       requireInput(projectIdPattern.test(id))
-      return write(subject, async () => {
-        const dir = join(root, id)
-        const info = await metadata(dir)
-        if (!info) {
-          throw missing()
-        }
-        if (info.creator !== subject) {
-          throw denied()
-        }
-        const tip = await head(dir)
-        const revision = await publish(dir, body, tip, info.inventory, async (inventory) => {
-          if (await lookup(subject, inventory, id)) {
-            throw conflict()
+      const publishOne = () =>
+        write(id, async () => {
+          const dir = join(root, id)
+          const info = await metadata(dir)
+          if (!info) {
+            throw missing()
           }
+          const tip = await head(dir)
+          const revision = await publish(dir, body, tip, info.inventory, async (manifest) => {
+            if (await lookup(manifest, id)) {
+              throw conflict()
+            }
+          })
+          return { id, revision, current: await head(dir) }
         })
-        return { id, revision, current: await head(dir) }
-      })
+      return body?.files && Object.hasOwn(body.files, manifestPath)
+        ? write('inventory', publishOne)
+        : publishOne()
     },
-    async read(id, subject, requested, known) {
+    async read(id, requested, known) {
       requireInput(projectIdPattern.test(id))
       const dir = join(root, id)
       const info = await metadata(dir)
       if (!info) {
         throw missing()
       }
-      const canWrite = info.creator === subject
       const tip = await head(dir)
       if (!tip) {
-        if (!canWrite) {
-          throw missing()
-        }
-        return { id, canWrite, revision: null, name: info.name }
+        return { id, revision: null, name: info.name }
       }
       const revision = requested ?? tip
       requireInput(commitPattern.test(revision))
       if (known === tip && revision === tip) {
-        return { id, canWrite, revision, unchanged: true }
+        return { id, revision, unchanged: true }
       }
       const records = await history(dir, tip)
       const index = records.findIndex((item) => item.revision === revision)
@@ -388,7 +383,6 @@ export function createProjectStore(root) {
       const { name } = readManifest(files[manifestPath])
       return {
         id,
-        canWrite,
         revision,
         name,
         files,

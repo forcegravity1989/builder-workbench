@@ -34,10 +34,7 @@ export async function changeProjectRegistration(
   const latest = await read()
   const current = latest.directory.projects
   const match = (item: TeamDirectoryProject) => item.repo_id === entry.repo_id
-  const owner = await window.api.teamCollaboration.project({ action: 'read', id })
-  if (!owner.canWrite) {
-    throw new Error('只有创建人可以修改登记。')
-  }
+  await window.api.teamCollaboration.project({ action: 'read', id })
   const old = current.find(match)
   if (remove && !old) {
     return latest
@@ -74,8 +71,10 @@ export async function changeProjectRegistration(
 }
 
 // Keep the address when the team pointer was removed and the local project has since gained a repo.
-// Only the service can confirm the current W3 account owns the remembered project.
 export function localRegistration(anchorId: string) {
+  if (anchorId.startsWith('shared:')) {
+    return sharedProjectId(projectPrefix + anchorId.slice(7))
+  }
   const prefix = 'bw.project.local.'
   const keys = Object.keys(localStorage).filter(
     (key) => key.startsWith(prefix) && localStorage.getItem(key) === anchorId
@@ -95,13 +94,26 @@ export async function shareNativeProject(
   repo: Repo,
   manifest: ProjectManifest
 ) {
+  const sourceId = localRegistration(repo.id)
+  if (repo.id.startsWith('shared:') && sourceId) {
+    return changeProjectRegistration(
+      directory,
+      memberId,
+      {
+        repo_id: projectPrefix + sourceId,
+        name: manifest.name,
+        source: { member_id: memberId, local_repo_id: repo.id }
+      },
+      false
+    )
+  }
   const existing = directory.projects.find(
     (item) =>
       sharedProjectId(item.repo_id) &&
       item.source?.member_id === memberId &&
       item.source.local_repo_id === repo.id
   )
-  const original = existing ? sharedProjectId(existing.repo_id) : localRegistration(repo.id)
+  const original = existing ? sharedProjectId(existing.repo_id) : sourceId
   const input = { anchorId: repo.id, manifest }
   const { id, name, revision, files } = await window.api.teamCollaboration.project({
     ...input,
@@ -132,7 +144,7 @@ export async function shareNativeProject(
     base: revision
   })
   if (!result.revision) {
-    throw new Error('项目还未共享，请重试。')
+    throw new Error('项目地址尚未就绪，请重试。')
   }
   const confirmed = await window.api.teamCollaboration.readDirectory({
     groupId: directory.team_group_id,

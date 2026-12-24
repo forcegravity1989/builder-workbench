@@ -66,11 +66,8 @@ export function loadConfig(env = process.env) {
   const trustProxy = readBoolean(env.BW_SHARE_TRUST_PROXY)
   const sso = loadSsoConfig(env, publicBaseUrl)
   const projectDir = env.BW_SHARE_PROJECTS_DIR?.trim()
-  if (
-    projectDir &&
-    (!sso.enabled || !path.isAbsolute(projectDir) || path.resolve(projectDir) === dataDir)
-  ) {
-    throw new Error('BW_SHARE_PROJECTS_DIR requires W3 SSO and a separate absolute data directory.')
+  if (projectDir && (!path.isAbsolute(projectDir) || path.resolve(projectDir) === dataDir)) {
+    throw new Error('BW_SHARE_PROJECTS_DIR requires a separate absolute data directory.')
   }
   return {
     host,

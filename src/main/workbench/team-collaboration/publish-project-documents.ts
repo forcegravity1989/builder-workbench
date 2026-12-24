@@ -34,8 +34,8 @@ export async function publishProjectDocument(
     const missing = () =>
       new Error(
         kind === 'data'
-          ? '请先共享与此次验收对应的版本计划，再共享验收。'
-          : '请先共享计划引用的验收记录，再共享计划。'
+          ? '请先提交与此次验收对应的版本计划，再提交验收。'
+          : '请先提交计划引用的验收记录，再提交计划。'
       )
     if (!raw || !sourceCommit) {
       throw missing()

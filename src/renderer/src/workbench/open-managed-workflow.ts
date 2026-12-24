@@ -7,7 +7,8 @@ import { getProjectHostSetupProjectionFromState } from '@/store/projects/project
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { nativeProjectManifest, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { sharedProjectVersions, type SharedProjectVersions } from './shared-project-versions'
-import { decode, localRecord, type Loaded } from './shared-project-data'
+import { readManagedCopy } from './managed-project-copy'
+import { decode, type Loaded } from './shared-project-data'
 import { prepareManagedEdit } from './save-managed-material'
 import { closeProjectPage } from './project-page-state'
 
@@ -41,37 +42,26 @@ export async function resumeManagedPlan(
     latest.associationKey !== project.associationKey ||
     latest.revision !== project.revision
   ) {
-    throw new Error('项目资料或登录状态已变化。')
+    throw new Error('本机项目资料已变化，请刷新后重试。')
   }
   const state = useAppStore.getState()
   const anchor = state.repos.find(
     (repo) => repo.id === latest.anchorId && getRepoExecutionHostId(repo) === 'local'
   )
   const { projects, setups } = getProjectHostSetupProjectionFromState(state)
-  const current = anchor && nativeProjectManifest(anchor, state.repos, projects, setups)
-  if (!current) {
-    throw new Error('请核对项目仓库清单。')
-  }
-  const record = localRecord(
-    latest.anchorId,
-    current,
-    await window.api.teamCollaboration.projectMaterial({
-      action: 'peek',
-      anchorId: latest.anchorId
-    })
-  )
+  const native = anchor && nativeProjectManifest(anchor, state.repos, projects, setups)
+  const { record } = await readManagedCopy(latest.anchorId, native ?? undefined)
   if (
-    !record.canWrite ||
     record.id !== project.id ||
     record.associationKey !== project.associationKey ||
     record.revision !== project.revision
   ) {
-    throw new Error('项目资料或登录状态已变化。')
+    throw new Error('本机项目资料已变化，请刷新后重试。')
   }
   const data = decode(record)
   await openManagedWorkflow({
     owner: latest.anchorId,
-    current,
+    current: data.manifest,
     data,
     version,
     workflow,

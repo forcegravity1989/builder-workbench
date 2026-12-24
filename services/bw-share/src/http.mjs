@@ -63,8 +63,7 @@ export function createRequestHandler({
   const allowWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const allowUsageWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const bodyBudget = createBodyBudget(MAX_IN_FLIGHT_BODY_BYTES)
-  const projects =
-    config.projectDir && config.sso?.enabled ? createProjectStore(config.projectDir) : null
+  const projects = config.projectDir ? createProjectStore(config.projectDir) : null
   const sso = createSsoRuntime({ sso: config.sso ?? { enabled: false }, log, now })
 
   return function handle(req, res) {
@@ -127,31 +126,21 @@ export function createRequestHandler({
         if (!projects) {
           throw new ShareError(404, 'not_found', 'Project service disabled.')
         }
-        const user = sso.readSession(request)
-        if (!user?.sub || !user.username) {
-          throw new ShareError(401, 'login_required', 'Sign in with W3.')
+        // Unlike public HTML shares, project addresses always require an enrolled device.
+        if (clientTokens.isDegraded()) {
+          throw new ShareError(503, 'registry_unavailable', 'Device registry is unreadable.')
         }
-        // The account supplied by the desktop is only a mismatch guard. Authorization uses signed sub.
-        if (request.headers['x-monica-account'] !== user.username) {
-          throw new ShareError(401, 'account_changed', 'Sign in again with the current W3 account.')
+        if (!clientTokens.matches(headerValue(request.headers['x-upload-token']))) {
+          throw new ShareError(401, 'unauthorized', 'Device token required.')
         }
         const id = pathname.slice('/api/projects/'.length)
         if (method === 'GET') {
-          const result =
-            id === 'mine'
-              ? await projects.owned(user.sub)
-              : await projects.read(
-                  id,
-                  user.sub,
-                  url.searchParams.get('revision'),
-                  url.searchParams.get('known')
-                )
-          sendJson(
-            response,
-            200,
-            { ...result, validUntil: Math.min(user.expiresAt, now() + 300000) },
-            method
+          const result = await projects.read(
+            id,
+            url.searchParams.get('revision'),
+            url.searchParams.get('known')
           )
+          sendJson(response, 200, { ...result, validUntil: now() + 300000 }, method)
           return
         }
         if (method !== 'PUT' && method !== 'POST') {
@@ -162,21 +151,15 @@ export function createRequestHandler({
         }
         const origin = request.headers.origin
         if (
-          (origin && origin !== new URL(config.publicBaseUrl).origin) ||
+          (origin && (!config.publicBaseUrl || origin !== new URL(config.publicBaseUrl).origin)) ||
           headerValue(request.headers['content-type']).split(';')[0].trim().toLowerCase() !==
             'application/json'
         ) {
           throw new ShareError(403, 'invalid_request', 'Expected a same-origin JSON request.')
         }
         const body = await readJsonBody(request, 2 * 1024 * 1024, bodyBudget)
-        const current = sso.readSession(request)
-        if (current?.sub !== user.sub) {
-          throw new ShareError(401, 'login_required', 'Sign in with W3.')
-        }
         const result =
-          method === 'PUT'
-            ? await projects.prepare(id, user.sub, body)
-            : await projects.publish(id, user.sub, body)
+          method === 'PUT' ? await projects.prepare(id, body) : await projects.publish(id, body)
         sendJson(response, 200, result, method)
         return
       }

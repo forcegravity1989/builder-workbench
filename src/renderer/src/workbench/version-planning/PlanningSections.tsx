@@ -74,7 +74,7 @@ export function PlanningHeader({
           </BoardActionButton>
           {annotateEntry}
           <BoardActionButton disabled={disabled} onClick={onRefresh}>
-            <ArrowDownToLine size={13} aria-hidden="true" /> {managed ? '刷新资料' : '更新代码'}
+            <ArrowDownToLine size={13} aria-hidden="true" /> {managed ? '更新资料' : '更新代码'}
           </BoardActionButton>
           {!managed && (
             <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
@@ -146,8 +146,8 @@ export function PlanningJourneyNav({
         >
           <span className="g3-stage-number">{index + 1}</span>
           <span className="g3-stage-copy">
-            <strong>{managed && id === 'archive' ? '归档' : title}</strong>
-            <small>{managed && id === 'archive' ? '核对并确认归档' : detail}</small>
+            <strong>{managed && id === 'archive' ? '提交' : title}</strong>
+            <small>{managed && id === 'archive' ? '核对并提交到通用区' : detail}</small>
           </span>
         </button>
       ))}

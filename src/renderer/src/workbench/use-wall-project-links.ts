@@ -1,6 +1,9 @@
+import { sharedProjectId } from '../../../shared/workbench/team-project'
+import type { TeamDirectorySnapshot } from './use-team-directory-snapshots'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
+  editableProjectId,
   projectExecutionRepos,
   useProjectAddresses,
   useEmptyFolderSources,
@@ -32,7 +35,13 @@ export function useWallNameFilter(query: string) {
 }
 
 // Use authorized manifests and live Orca rows even when filtering hides a card.
-export function useWallProjectLinks(repos: readonly Repo[]) {
+export function useWallProjectLinks(
+  repos: readonly Repo[],
+  teams: readonly TeamDirectorySnapshot[] | undefined,
+  location: string,
+  type: string,
+  address: string | null
+) {
   const projects = useSharedProjectVersions()
   const byId = useProjectAddresses()
   const folderSources = useEmptyFolderSources()
@@ -52,5 +61,56 @@ export function useWallProjectLinks(repos: readonly Repo[]) {
   for (const [anchor, id] of folderSources) {
     byProject.get(id)?.push(anchor)
   }
-  return { byProject, anchorFor, folderSources }
+  const shared = new Map<
+    string,
+    { id: string; key: string; name: string; section: string; anchor?: Repo }
+  >()
+  const registered = new Set<string>()
+  for (const team of teams ?? []) {
+    for (const item of team.directory?.projects ?? []) {
+      const remote = sharedProjectId(item.repo_id)
+      if (!remote) {
+        continue
+      }
+      const anchor = anchorFor(remote)
+      const id =
+        anchor || byId.get(remote)?.startsWith('shared:') ? editableProjectId(remote) : remote
+      registered.add(id)
+      const key = `${team.binding.groupId}:${remote}`
+      shared.set(key, {
+        key,
+        id,
+        name: item.name ?? '团队项目',
+        section: team.binding.groupId,
+        anchor
+      })
+    }
+  }
+  // An address can be used independently of the group directory. A member
+  // with no code checkout must still be able to reopen their local copy.
+  for (const project of projects) {
+    if (project.virtual && !registered.has(project.id)) {
+      shared.set(project.id, {
+        key: project.id,
+        id: project.id,
+        name: project.name,
+        section: 'personal'
+      })
+    }
+  }
+  const sharedRows = address
+    ? []
+    : [...shared.values()].filter(
+        (row) =>
+          (type === 'all' || (row.section === 'personal') === (type === 'personal')) &&
+          (location !== 'local' || row.id.startsWith('local:') || byProject.get(row.id)?.length) &&
+          (location !== 'remote' || !row.id.startsWith('local:'))
+      )
+  return {
+    byProject,
+    folderSources,
+    sharedRows,
+    hasShared: shared.size > 0,
+    addressId: address ? editableProjectId(address) : undefined
+  }
 }

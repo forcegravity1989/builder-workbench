@@ -1,3 +1,4 @@
+import { useManagedMaterialUpdate } from './managed-material-feedback'
 import { ShareVersionMaterial } from './version-cycle/ManagedArchive'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -61,6 +62,17 @@ function ManagedVersion({
   const { id, data, owner, edit, refresh } = project
   const { version } = plan
   const [retry, setRetry] = useState(0)
+  const reload = () => {
+    setRetry((n) => n + 1)
+    refresh()
+  }
+  const { syncing, updateMaterials } = useManagedMaterialUpdate(
+    owner?.id,
+    id,
+    project.current,
+    reload,
+    view === 'plan' || view === 'acceptance' ? { workflow: view, version } : undefined
+  )
   useWorkbenchScreenUsage('workbench-version-overview', view === 'version')
   const live = view !== 'acceptance'
   const list = useSharedProjectIssues(id, live ? version : undefined, retry)
@@ -146,8 +158,8 @@ function ManagedVersion({
   const actions =
     owner && (view === 'plan' || view === 'acceptance') ? (
       <>
-        <ShareVersionMaterial workflow={view} version={version} />
-        <Button size="sm" variant="outline" onClick={() => edit(view, version)}>
+        <ShareVersionMaterial workflow={view} version={version} disabled={syncing} />
+        <Button size="sm" variant="outline" disabled={syncing} onClick={() => edit(view, version)}>
           {view === 'plan' ? '编辑计划' : accepted.kind === 'missing' ? '开始验收' : '编辑验收'}
         </Button>
       </>
@@ -159,10 +171,7 @@ function ManagedVersion({
       materials={materials}
       workflow={(kind) => (owner ? edit(kind, version) : navigate(kind))}
       tasks={(goal) => navigate('tasks', goal?.goalId)}
-      refresh={() => {
-        setRetry((n) => n + 1)
-        refresh()
-      }}
+      refresh={reload}
       membership={membership}
       taskReads={{
         reads:
@@ -175,6 +184,8 @@ function ManagedVersion({
         openProject: () => openManagedProject(id),
         openVersion: () => navigate('version'),
         actions,
+        updating: syncing,
+        update: () => void updateMaterials(),
         priorPlan: !!priorPlan
       }}
     >

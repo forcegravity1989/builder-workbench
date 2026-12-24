@@ -20,7 +20,7 @@ import type { MilestoneScope } from './milestone-port'
 import { openVersionOverview } from './project-page-state'
 import { useMilestonePlanning } from './use-milestone-planning'
 import { managedMilestoneActions, openManagedMilestoneVersion } from './managed-milestone-actions'
-import { useManagedMilestones } from './managed-milestones'
+import type { ManagedMilestones } from './managed-milestones'
 import { useManagedProject } from './ManagedProjectContext'
 import { useVersionCatalogForRepo } from './use-version-catalog'
 import { MilestoneTimeline, type MilestoneLocation } from './milestone-timeline'
@@ -43,14 +43,15 @@ import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 import './project-milestones.css'
 
 export function ProjectMilestones({
+  source,
   scope,
   refreshToken
 }: {
+  source: ManagedMilestones | null
   scope: MilestoneScope | null
   refreshToken: number
 }) {
   const context = useManagedProject()
-  const source = useManagedMilestones()
   const native = useMilestonePlanning(scope, refreshToken, source)
   const actions = source && context && managedMilestoneActions(source)
   const model = { ...native, ...actions }
@@ -506,7 +507,7 @@ export function ProjectMilestones({
       )}
       {state.submitError && (
         <details className="wb-ml-alert" role="status">
-          <summary>{source ? '里程碑共享失败' : '里程碑提交失败'} · 查看详情</summary>
+          <summary>里程碑提交失败 · 查看详情</summary>
           <p>{state.submitError}</p>
           <Button
             size="xs"
@@ -516,7 +517,7 @@ export function ProjectMilestones({
             }
             onClick={() => void model.submit()}
           >
-            {actions ? '重试共享' : '重试提交'}
+            重试提交
           </Button>
         </details>
       )}

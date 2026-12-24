@@ -74,37 +74,14 @@ export function ProjectWallPage() {
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
   const projection = useAppStore(getProjectHostSetupProjectionFromState)
   const sections = useWallProjects({ location, type }, teams)
-  const { anchorFor, byProject, folderSources } = useWallProjectLinks(repos)
-  const shared = new Map<
-    string,
-    { id: string; name: string; section: string; anchor?: (typeof repos)[number] }
-  >()
-  for (const team of teams ?? []) {
-    for (const item of team.directory?.projects ?? []) {
-      const id = sharedProjectId(item.repo_id)
-      if (!id) {
-        continue
-      }
-      const candidate = location === 'remote' ? undefined : anchorFor(id)
-      const anchor =
-        candidate && nativeProjectManifest(candidate, repos, projection.projects, projection.setups)
-          ? candidate
-          : undefined
-      shared.set(`${team.binding.groupId}:${id}`, {
-        id: anchor ? `local:${anchor.id}` : id,
-        name: item.name ?? '团队项目',
-        section: team.binding.groupId,
-        anchor
-      })
-    }
-  }
-  const hasProjects = repos.some(isWallRowVisible) || shared.size > 0 || Boolean(address)
-  const sharedRows =
-    type === 'personal' || address
-      ? []
-      : [...shared.values()].filter(
-          (row) => location !== 'local' || row.anchor || byProject.get(row.id)?.length
-        )
+  const { byProject, folderSources, sharedRows, hasShared, addressId } = useWallProjectLinks(
+    repos,
+    teams,
+    location,
+    type,
+    address
+  )
+  const hasProjects = repos.some(isWallRowVisible) || hasShared || Boolean(address)
   const matches = useWallNameFilter(query)
   const visibleShared = sharedRows.filter((row) => matches(row.name, row.id))
   const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
@@ -435,9 +412,9 @@ export function ProjectWallPage() {
             </span>
           </div>
 
-          {address ? (
+          {addressId ? (
             <div className="wall-grid">
-              <SharedProjectCard {...managedProps} key={address} id={address} name="团队项目" />
+              <SharedProjectCard {...managedProps} key={addressId} id={addressId} name="团队项目" />
             </div>
           ) : !hasProjects ? (
             <div className="empty-center">
@@ -487,10 +464,10 @@ export function ProjectWallPage() {
                       {published.map((row) => (
                         <SharedProjectCard
                           {...managedProps}
-                          key={row.id}
+                          key={row.key}
                           id={row.id}
                           name={row.name}
-                          cardKey={`${id}:${row.id}`}
+                          cardKey={row.key}
                           menu={row.anchor ? native.repoMenu(row.anchor) : null}
                         />
                       ))}

@@ -1,3 +1,4 @@
+import { notifyMaterialFailure } from './managed-material-feedback'
 import { toast } from 'sonner'
 import type { ManagedProject } from './ManagedProjectContext'
 import { openManagedProject } from './project-destination'
@@ -36,6 +37,21 @@ export function openManagedMilestoneVersion(project: ManagedProject, version: Sc
   toast(
     project.owner ? '该版本只有里程碑排期。请在侧栏用同一版本名新建计划。' : '该版本尚无正式计划。'
   )
+}
+
+// Finish the pending debounced write against its original HEAD before syncing.
+export async function flushManagedMilestones(source: ManagedMilestones | null) {
+  if (!source) {
+    return
+  }
+  const { key } = source
+  if (operations.has(key)) {
+    throw new Error('里程碑操作进行中，请稍后再更新。')
+  }
+  const session = sessions.get(key)
+  if (session && (session.saving || unsaved(session)) && !(await flush(key, source))) {
+    throw new Error('里程碑尚未保存，请先核对当前输入再更新资料。')
+  }
 }
 
 export function managedMilestoneActions(source: ManagedMilestones) {
@@ -102,7 +118,7 @@ export function managedMilestoneActions(source: ManagedMilestones) {
         const prepared = fromMaterial(key, read, existing)
         put(key, prepared)
         if (!sameDraft(existing.draft, prepared.draft)) {
-          throw new Error('本机里程碑已更新，请核对后再共享。')
+          throw new Error('本机里程碑已更新，请核对后再提交。')
         }
       }
       if (!(await flush(key, source))) {
@@ -119,8 +135,16 @@ export function managedMilestoneActions(source: ManagedMilestones) {
       }
     } catch (cause) {
       const description = cause instanceof Error ? cause.message : String(cause)
-      toast.error('里程碑操作未完成', { description })
       const current = sessions.get(key)
+      if (source.anchorId && action === 'share') {
+        const hint =
+          current && unsaved(current)
+            ? '修改尚未保存，请先核对当前输入。'
+            : '请核对本机里程碑后重试。'
+        notifyMaterialFailure(source.anchorId, '里程碑提交失败', cause, hint)
+      } else {
+        toast.error('里程碑操作未完成', { description })
+      }
       if (current && action === 'share') {
         put(key, { ...current, submitError: description })
       }

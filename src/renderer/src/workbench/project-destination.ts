@@ -12,6 +12,7 @@ import { closeProjectPage, getProjectPage, openWorkbenchGlobalPage } from './pro
 import { useProjectPage, type ManagedDestination } from './project-page-location'
 import { currentProjectRepo, resolveProjectSource } from './project-source-resolution'
 import {
+  editableProjectId,
   useNavigableProjectVersions,
   useEmptyFolderSources,
   projectExecutionRepos,
@@ -19,16 +20,20 @@ import {
 } from './shared-project-versions'
 
 export function openManagedProject(
-  id: string,
+  sourceId: string,
   view: ManagedDestination['view'] = 'overview',
   version?: string,
   goalId?: string
 ) {
-  const anchorId = id.startsWith('local:') ? id.slice(6) : undefined
+  const id = editableProjectId(sourceId)
+  const anchorId = id.slice(6)
   const open = () =>
     openWorkbenchGlobalPage({
       kind: 'project-overview',
-      options: anchorId ? { hostId: 'local', repoId: anchorId } : null,
+      options: {
+        hostId: 'local',
+        repoId: anchorId.startsWith('shared:') ? projectMaterialRepoId(anchorId) : anchorId
+      },
       managed: { id, view, version, goalId }
     })
   const project = view === 'tasks' && version ? sharedProjectVersions(id) : undefined
@@ -142,6 +147,7 @@ export function useManagedDestination(): ManagedDestination | null {
   const known = versions.find(
     (row) =>
       row.anchorId === repo.id ||
+      (row.anchorId && projectMaterialRepoId(row.anchorId) === repo.id) ||
       projectExecutionRepos(row, repos).some((item) => item.id === repo.id)
   )
   const id =
@@ -150,5 +156,5 @@ export function useManagedDestination(): ManagedDestination | null {
     (!repo.projectGroupId && nativeProjectManifest(repo, repos, projects, setups)
       ? `local:${repo.id}`
       : null)
-  return id ? { id, view: 'overview' } : null
+  return id ? { id: editableProjectId(id), view: 'overview' } : null
 }

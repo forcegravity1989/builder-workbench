@@ -17,7 +17,6 @@ export type ProjectManifest = { schema_version: 1; name: string; repositories: s
 export type PublishedProject = {
   id: string
   revision: string | null
-  canWrite: boolean
   associationKey: string
   fileRevisions?: Record<string, { revision: string; publishedAt: string }>
   publishedAt?: string
