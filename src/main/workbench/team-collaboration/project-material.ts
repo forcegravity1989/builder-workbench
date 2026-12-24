@@ -1,7 +1,11 @@
 import { readMilestoneSnapshot, readMilestoneWorktrees } from '../milestone-snapshot'
 import { validateMilestoneSubmission } from '../milestone-submit-validation'
 import type { PublishedProject } from '../../../shared/workbench/team-project'
-import { sharedProjectId, projectPrefix } from '../../../shared/workbench/team-project'
+import {
+  sharedProjectId,
+  projectPrefix,
+  hasProjectMaterials
+} from '../../../shared/workbench/team-project'
 import { withMaterialQueue, syncPublishedProject } from './project-material-sync'
 import { z } from 'zod'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -78,10 +82,12 @@ function resolveAnchor(store: Store, anchorId: string) {
     .getProjectHostSetups()
     .find((row) => row.repoId === anchorId && row.hostId === 'local')
   const project = setup && store.getProjects().find((row) => row.id === setup.projectId)
+  const members = project?.members?.filter((row) => row.kind === 'git')
   if (
     !anchor ||
     !project ||
-    (project.members?.filter((row) => row.kind === 'git').length ?? 0) < 2
+    !members?.length ||
+    (members.length < 2 && !hasProjectMaterials(anchor, store.getRepos()))
   ) {
     return null
   }

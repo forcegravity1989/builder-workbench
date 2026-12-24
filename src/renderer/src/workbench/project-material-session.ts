@@ -35,7 +35,7 @@ function businessScope(anchorId: string, snapshot: ProjectMaterialSnapshot) {
   const setup = setups.find((row) => row.repoId === anchorId && row.hostId === 'local')
   const project = projects.find((row) => row.id === setup?.projectId)
   const members = project?.members?.filter((row) => row.kind === 'git')
-  if (!anchor || !project || !members || members.length < 2) {
+  if (!anchor || !project || !members?.length) {
     throw new Error('多仓项目登记已变化，请刷新后重试。')
   }
   const manifest = nativeProjectManifest(anchor, local, projects, setups)

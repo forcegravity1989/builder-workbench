@@ -49,6 +49,7 @@ function ProjectRepositoriesDialog({
 }) {
   const [updating, setUpdating] = useState(false)
   const { additions, removals } = update
+  const tooFew = current.repositories.length < 2
   const submit = async () => {
     setUpdating(true)
     try {
@@ -80,7 +81,9 @@ function ProjectRepositoriesDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogTitle>更新仓库清单</DialogTitle>
         <DialogDescription>
-          按本机项目更新团队清单，提交后共 {current.repositories.length} 个仓库。
+          {tooFew
+            ? '团队清单至少需要两个代码仓。本机资料仍可正常使用。'
+            : `按本机项目更新团队清单，提交后共 ${current.repositories.length} 个仓库。`}
         </DialogDescription>
         <div className="grid min-w-0 gap-3 max-h-[45vh] overflow-y-auto scrollbar-sleek">
           {[
@@ -102,7 +105,7 @@ function ProjectRepositoriesDialog({
               )
           )}
         </div>
-        {removals.length > 0 && (
+        {!tooFew && removals.length > 0 && (
           <p className="text-sm text-muted-foreground">
             移除后，团队不再统计这些仓库的任务。历史记录、代码和工作区都会保留。请先提交引用这些仓库的计划和验收。
           </p>
@@ -113,7 +116,7 @@ function ProjectRepositoriesDialog({
           </Button>
           <Button
             size="sm"
-            disabled={updating || !(additions.length || removals.length)}
+            disabled={updating || tooFew || !(additions.length || removals.length)}
             onClick={() => void submit()}
           >
             {updating ? '正在更新…' : '提交到通用区'}

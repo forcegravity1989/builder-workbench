@@ -2,7 +2,11 @@ import {
   getInitialTaskRepoSelection,
   getTaskEligibleRepos
 } from '../../../shared/work-items/task-repo-selection'
-import { projectExecutionRepos, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import {
+  projectExecutionRepos,
+  projectRemoteKey,
+  projectRepositoryKey
+} from '../../../shared/workbench/team-project'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { TaskPageData } from '@/store/slices/ui/ui-slice-contract-core'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -15,7 +19,9 @@ export function projectTaskRepos(
 ) {
   const eligible = getTaskEligibleRepos(projectExecutionRepos(project, repos))
   return project.repositories.flatMap((key) => {
-    const candidates = eligible.filter((repo) => projectRepositoryKey(repo) === key)
+    const candidates = eligible.filter(
+      (repo) => projectRepositoryKey(repo) === projectRemoteKey(key)
+    )
     const selected = getInitialTaskRepoSelection(candidates, undefined, undefined)
     const repo = candidates.find((candidate) => selected.has(candidate.id))
     return repo ? [repo] : []

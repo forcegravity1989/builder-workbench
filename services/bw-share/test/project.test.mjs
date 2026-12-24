@@ -83,6 +83,16 @@ test('project publication uses device authentication across devices, preserving 
   const recover = async (repositories, headers) =>
     (await updateRequest(base + randomUUID(), { ...manifest, repositories }, headers)).json()
   assert.equal((await recover(nextRepositories, alice)).id, id)
+  assert.equal((await recover(['github.com/A/Server', ...nextRepositories.slice(1)], bob)).id, id)
+  assert.equal(
+    (
+      await recover(
+        nextRepositories.map((key) => key.toUpperCase()),
+        bob
+      )
+    ).id,
+    id
+  )
   assert.equal((await recover([...nextRepositories, 'github.com/a/docs'], bob)).id, id)
   assert.equal((await updateRequest(base + randomUUID(), manifest, bob)).status, 409)
   assert.equal((await prepare(alice)).status, 200)

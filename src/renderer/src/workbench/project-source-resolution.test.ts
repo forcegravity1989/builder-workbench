@@ -1,6 +1,7 @@
-import { resolveReferenceRepo } from './task-reference-repo'
+import { gitHubIdentityForTaskReference, resolveReferenceRepo } from './task-reference-repo'
 import { projectTaskRepos } from './shared-task-selection'
 import { expect, it, vi } from 'vitest'
+import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
 import { taskSourceParent, taskSourceRepos } from './project-task-sources'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
@@ -331,6 +332,23 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     repositories: ['github.com/acme/app', 'github.com/contributor/app']
   })
   const clone = { ...repo('second', 'local'), addedAt: 2 }
+  const remaining = (rows: Repo[]) =>
+    nativeProjectManifest(
+      anchor,
+      rows,
+      [{ ...project, members: project.members.slice(0, 1) }],
+      projection.setups
+    )
+  expect(remaining([local])).toBeNull()
+  expect(
+    remaining([local, { ...local, id: projectMaterialRepoId(anchor.id) }])?.repositories
+  ).toEqual(['github.com/acme/app'])
+  expect(projectExecutionRepos({ repositories: ['github.com/Acme/App'] }, [local, fork])).toEqual([
+    local
+  ])
+  expect(
+    normalizeProjectRepositories(['github.com:443/Acme/App', 'codehub.example.com:222/Acme/App'])
+  ).toEqual(['github.com/acme/app', 'codehub.example.com/Acme/App'])
   const manifest = inventory([sameIdPeer, local])!
   const windows = { ...local, path: 'D:/Code/Web' }
   const duplicate = {
@@ -413,6 +431,27 @@ it('uses the same checkout identity, then Orca host preference when no local cop
       { provider: 'codehub', repository: 'codehub.example.com/group/repo', number: 17 }
     )
   ).toBe(ssh)
+
+  const mixedFork = {
+    ...fork,
+    gitRemoteIdentity: {
+      ...fork.gitRemoteIdentity,
+      originUrl: 'https://github.com/Contributor/App.git'
+    }
+  }
+  for (const repository of ['github.com/contributor/app', 'github.com/Contributor/App']) {
+    expect(projectTaskRepos({ repositories: [repository] }, [local, mixedFork])).toEqual([
+      mixedFork
+    ])
+    expect(
+      resolveReferenceRepo(
+        { repos: () => [local, mixedFork] },
+        { repoId: local.id, hostId: 'local', projectRepoIds: [local.id, mixedFork.id] },
+        { provider: 'github', repository, number: 17 }
+      )
+    ).toBe(mixedFork)
+    expect(gitHubIdentityForTaskReference(mixedFork, repository)).toBeTruthy()
+  }
 
   const pairedSsh: Repo = {
     ...peer,

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { randomUUID, createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { validateDocument } from './project-documents.mjs'
+import { projectRepositoryKey, validateDocument } from './project-documents.mjs'
 import { ShareError } from './errors.mjs'
 import {
   commitPattern,
@@ -152,7 +152,7 @@ async function snapshot(dir, revision) {
 // without rewriting history or collapsing two members of the same inventory.
 function canonicalManifest(raw, matchingKeys) {
   const manifest = readManifest(raw)
-  const repositories = manifest.repositories.map((key) => key.replace(/^([^/]+):\d+\//, '$1/'))
+  const repositories = manifest.repositories.map(projectRepositoryKey)
   if (matchingKeys && !repositories.some((key) => matchingKeys.has(key))) {
     return null
   }

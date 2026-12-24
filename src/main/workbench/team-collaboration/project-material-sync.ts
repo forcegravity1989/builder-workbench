@@ -280,10 +280,12 @@ export async function syncPublishedProject(
       metricsChanged = true
     }
     const formal = await merge(repo, path, local, base?.local, remote, false)
-    const working =
-      !draft || draft.raw === local
-        ? formal
-        : await merge(repo, path, draft.raw, base?.local, remote, true)
+    // The working copy branches from the local archive, not the last team revision.
+    let working = formal
+    if (formal !== null && draft && draft.raw !== local) {
+      working =
+        formal === local ? draft.raw : await merge(repo, path, draft.raw, local, formal, true)
+    }
     if (formal === null || working === null) {
       conflicts.push(path)
     } else {

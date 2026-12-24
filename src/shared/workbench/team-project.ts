@@ -1,4 +1,5 @@
 import { normalizeRuntimePathForComparison } from '../file-access/cross-platform-path'
+import { projectMaterialRepoId } from './project-material'
 import { versionRepoIdentity } from './version-repo-identity'
 import { getRepoExecutionHostId } from '../execution-host/execution-host'
 import type { Project, ProjectHostSetup } from '../project/project-types'
@@ -37,13 +38,33 @@ export type ProjectServiceRequest =
     })
   | { action: 'read'; id: string; revision?: string }
 
-// Use exactly the same origin and normalized host/path as version tasks.
-export const projectRepositoryKey = versionRepoIdentity
+export function githubProjectKey(key: string) {
+  return /^github\.com\//i.test(key) ? key.toLowerCase() : key
+}
+
+export function projectRemoteKey(key: string) {
+  const remote = key.replace(/^([^/]+):\d+\//, '$1/')
+  return githubProjectKey(remote)
+}
+
+export function projectRepositoryKey(repo: Parameters<typeof versionRepoIdentity>[0]) {
+  const key = versionRepoIdentity(repo)
+  return key && projectRemoteKey(key)
+}
+
+// An existing folder keeps its materials if Orca removes the second checkout.
+export function hasProjectMaterials(anchor: Repo, repos: readonly Repo[]) {
+  const id = projectMaterialRepoId(anchor.id)
+  return (
+    !!anchor.workbenchProjectId ||
+    repos.some((repo) => repo.id === id && getRepoExecutionHostId(repo) === 'local')
+  )
+}
 
 // Local snapshots saved by earlier builds can outlive a server upgrade.
 // Keep path spelling intact for CodeHub, and reject ambiguous old manifests.
 export function normalizeProjectRepositories(keys: string[]): string[] {
-  const repositories = keys.map((key) => key.replace(/^([^/]+):\d+\//, '$1/'))
+  const repositories = keys.map(projectRemoteKey)
   if (new Set(repositories.map((key) => key.toLowerCase())).size !== repositories.length) {
     throw new Error('清单中有重复的仓库标识，请核对仓库地址。')
   }
@@ -56,7 +77,7 @@ export function projectExecutionRepos(
   project: { repositories: readonly string[] },
   repos: readonly Repo[]
 ): Repo[] {
-  const identities = new Set(project.repositories)
+  const identities = new Set(project.repositories.map(projectRemoteKey))
   return repos.filter((repo) => {
     if (repo.kind === 'folder' || getRepoExecutionHostId(repo) !== 'local') {
       return false
@@ -79,7 +100,7 @@ export function nativeProjectManifest(
   const setup = setups.find((item) => item.hostId === 'local' && item.repoId === anchor.id)
   const project = projects.find((item) => item.id === setup?.projectId)
   const members = project?.members?.filter((member) => member.kind === 'git')
-  if (!members || members.length < 2 || !project) {
+  if (!members?.length || !project) {
     return null
   }
   const keys = new Set<string>()
@@ -110,7 +131,7 @@ export function nativeProjectManifest(
     observeSource?.(path, key)
     keys.add(key)
   }
-  if (keys.size < 2) {
+  if (keys.size < 2 && !hasProjectMaterials(anchor, repos)) {
     return null
   }
   return { schema_version: 1, name: project.displayName, repositories: [...keys].sort() }

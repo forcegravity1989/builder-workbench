@@ -288,6 +288,11 @@ function document(raw) {
   return data
 }
 
+export function projectRepositoryKey(key) {
+  const remote = key.replace(/^([^/]+):\d+\//, '$1/')
+  return /^github\.com\//i.test(remote) ? remote.toLowerCase() : remote
+}
+
 export function validateDocument(path, raw, repositories) {
   check(typeof raw === 'string' && raw.isWellFormed())
   if (path === '.bw/metrics/snapshots/project.json') {
@@ -340,7 +345,7 @@ export function validateDocument(path, raw, repositories) {
   check(parts && version(parts[1]))
   const data = document(raw)
   check(data?.version === parts[1])
-  const belongs = (ref) => repositories.includes(ref.repository)
+  const belongs = (ref) => repositories.includes(projectRepositoryKey(ref.repository))
   if (parts[2] === 'data') {
     check(plan(data) && unique(data.goals, 'goalId') && (data.tasks ?? []).every(belongs))
     if (data.summary.progressSource) {

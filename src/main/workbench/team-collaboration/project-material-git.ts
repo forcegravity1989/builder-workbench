@@ -232,9 +232,11 @@ export async function archiveMain(
   check: () => Promise<void>
 ) {
   const commit = await materialCommit(repo, head, updates, message)
+  // Read and validate the entire candidate while main still points to the last usable version.
+  const result = await readTree(repo, commit, commit)
   await check()
   if (
-    !commitPattern.test(commit) ||
+    Object.entries(updates).some(([path, raw]) => result.files[path] !== raw) ||
     (await git(repo.path, ['status', '--porcelain', '--untracked-files=no'])).trim() ||
     (await git(repo.path, ['symbolic-ref', 'HEAD'])).trim() !== 'refs/heads/main' ||
     (await git(repo.path, ['rev-parse', 'HEAD'])).trim() !== head
@@ -242,11 +244,7 @@ export async function archiveMain(
     throw conflict()
   }
   await git(repo.path, ['merge', '--ff-only', '--no-overwrite-ignore', commit])
-  const result = await readMain(repo)
-  if (
-    result.head !== commit ||
-    Object.entries(updates).some(([path, raw]) => result.files[path] !== raw)
-  ) {
+  if ((await mainHead(repo)) !== commit) {
     throw conflict()
   }
   return result
@@ -268,6 +266,9 @@ export async function materialCommit(
     }
     const tree = (await run(['write-tree'])).trim()
     commit = (await run(['commit-tree', tree, ...(head ? ['-p', head] : []), '-m', message])).trim()
+    if (!commitPattern.test(commit)) {
+      throw conflict()
+    }
   } finally {
     await rm(index, { force: true })
   }

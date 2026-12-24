@@ -28,7 +28,7 @@ const manifest = lazyZodSchema(() =>
   z.object({
     schema_version: z.literal(1),
     name: z.string().max(128),
-    repositories: z.array(z.string().max(512)).min(2).max(100)
+    repositories: z.array(z.string().max(512)).min(1).max(100)
   })
 )
 const requestSchema = lazyZodSchema(() => {
@@ -99,6 +99,7 @@ async function projectRequest(
   if (record.revision) {
     const data = manifest.parse(JSON.parse(record.files?.['.bw/repositories.json'] ?? 'null'))
     if (
+      data.repositories.length < 2 ||
       data.repositories.some(
         (key) => !/^[-a-zA-Z0-9.]+(:\d+)?(\/[\p{L}\p{N}_-][\p{L}\p{N}._-]*){2,}$/u.test(key)
       )
@@ -289,6 +290,12 @@ async function writeTeamProject(
   }
   const key = '.bw/repositories.json'
   const current = req.manifest
+  if (
+    current.repositories.length < 2 &&
+    (req.action === 'update' || !req.id || !registeredProject(store, req.anchorId, req.id))
+  ) {
+    throw new Error('团队清单至少需要两个代码仓。本机资料仍可正常使用。')
+  }
   const checkInventory = (inventory: ReturnType<typeof localInventory>) => {
     if (
       inventory?.name !== current.name ||
