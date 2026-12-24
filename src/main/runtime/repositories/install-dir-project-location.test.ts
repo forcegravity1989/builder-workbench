@@ -1,27 +1,32 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { homedir } from 'node:os'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { getDefaultWorkspaceDir } from '../../../shared/orca-profiles/constants'
 import { getDefaultCreateProjectParent } from './default-create-project-parent'
 import {
   chooseProjectPickerStart,
   defaultWorkspaceDirOutsideInstall,
-  isPathInsideInstallDir,
+  shouldAvoidInstallPath,
   relocateWorkspaceSettingsOutOfInstall
 } from './install-dir-project-location'
 
 const installDir = 'C:\\Users\\a\\AppData\\Local\\Programs\\Monica'
 
 describe('project locations outside the install directory', () => {
+  // Synthetic drives in these policy tests need not be mounted on the runner.
+  beforeEach(() => {
+    vi.spyOn(realpathSync, 'native').mockImplementation((path) => String(path))
+  })
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
 
   it('treats the install directory and its children as the same root', () => {
-    expect(isPathInsideInstallDir(installDir, installDir)).toBe(true)
-    expect(isPathInsideInstallDir(`${installDir}\\repo`, installDir)).toBe(true)
-    expect(isPathInsideInstallDir(`${installDir}-other`, installDir)).toBe(false)
-    expect(isPathInsideInstallDir('D:\\builders-workbench\\workspaces', installDir)).toBe(false)
+    expect(shouldAvoidInstallPath(installDir, installDir)).toBe(true)
+    expect(shouldAvoidInstallPath(`${installDir}\\repo`, installDir)).toBe(true)
+    expect(shouldAvoidInstallPath(`${installDir}-other`, installDir)).toBe(false)
+    expect(shouldAvoidInstallPath('D:\\MonicaSpace\\workspaces', installDir)).toBe(false)
   })
 
   it('moves a workspace and worktree root out of the install directory', () => {
@@ -40,7 +45,7 @@ describe('project locations outside the install directory', () => {
 
     expect(relocateWorkspaceSettingsOutOfInstall(settings, installDir, true)).toBe(true)
     expect(settings.hostSettingOverrides['ssh:server'].defaultWorktreeLocation).toBe(installDir)
-    expect(settings.workspaceDir).toBe('D:\\builders-workbench\\workspaces')
+    expect(settings.workspaceDir).toBe('D:\\MonicaSpace\\workspaces')
     expect(settings.hostSettingOverrides?.local).toEqual({ displayLabel: 'This computer' })
   })
 
@@ -52,7 +57,7 @@ describe('project locations outside the install directory', () => {
         { workspaceDir: installDir },
         { installDir, windowsDriveReady: true }
       )
-    ).toBe('D:\\builders-workbench\\projects')
+    ).toBe('D:\\MonicaSpace\\projects')
     expect(
       getDefaultCreateProjectParent(
         { workspaceDir: 'E:\\chosen' },
@@ -61,41 +66,95 @@ describe('project locations outside the install directory', () => {
     ).toBe('E:\\chosen')
     expect(
       getDefaultCreateProjectParent(
-        { workspaceDir: 'D:/builders-workbench/workspaces' },
-        { installDir: 'D:/builders-workbench/projects', windowsDriveReady: true }
+        { workspaceDir: 'D:/MonicaSpace/workspaces' },
+        { installDir: 'D:/MonicaSpace/projects', windowsDriveReady: true }
       )
-    ).toBe(join(homedir(), 'orca', 'projects'))
+    ).toBe(join(homedir(), 'MonicaSpace', 'projects'))
     expect(
       getDefaultCreateProjectParent(
         {},
-        { installDir: join(homedir(), 'orca', 'projects'), windowsDriveReady: false }
+        { installDir: join(homedir(), 'MonicaSpace', 'projects'), windowsDriveReady: false }
       )
-    ).toBe(join(homedir(), 'Documents', 'monica-projects'))
+    ).toBe(join(homedir(), 'Documents', 'MonicaSpace', 'projects'))
+    expect(
+      getDefaultCreateProjectParent(
+        { workspaceDir: 'd:/BUILDERS-workbench/workspaces/' },
+        { installDir }
+      )
+    ).toBe('d:\\BUILDERS-workbench\\projects')
+    expect(
+      getDefaultCreateProjectParent(
+        {
+          workspaceDir: 'D:/MonicaSpace/workspaces',
+          hostSettingOverrides: { local: { defaultWorktreeLocation: 'E:\\team\\workspaces' } }
+        },
+        { installDir }
+      )
+    ).toBe('E:\\team\\projects')
+    expect(defaultWorkspaceDirOutsideInstall('D:\\Monica', true)).toBe(
+      'D:\\MonicaSpace\\workspaces'
+    )
+    expect(defaultWorkspaceDirOutsideInstall('D:\\MonicaSpace', true)).toBe(
+      join(homedir(), 'MonicaSpace', 'workspaces')
+    )
+    expect(
+      getDefaultCreateProjectParent(
+        { workspaceDir: 'D:/MonicaSpace/workspaces' },
+        { installDir: 'D:/MonicaSpace', windowsDriveReady: true }
+      )
+    ).toBe(join(homedir(), 'MonicaSpace', 'projects'))
     expect(defaultWorkspaceDirOutsideInstall(installDir, false)).toBe(
-      getDefaultWorkspaceDir(homedir())
+      join(homedir(), 'MonicaSpace', 'workspaces')
     )
     expect(
       getDefaultCreateProjectParent(
         { workspaceDir: installDir },
         { installDir, windowsDriveReady: false }
       )
-    ).toBe(join(homedir(), 'orca', 'projects'))
+    ).toBe(join(homedir(), 'MonicaSpace', 'projects'))
   })
 
   it('opens the folder picker beside an existing project, not inside the install directory', () => {
-    const outside = 'D:\\builders-workbench\\projects'
-    expect(chooseProjectPickerStart(outside, 'D:\\builders-workbench\\projects', installDir)).toBe(
-      outside
+    const outside = 'D:\\MonicaSpace\\projects'
+    expect(chooseProjectPickerStart(outside, 'D:\\MonicaSpace\\projects', installDir)).toBe(outside)
+    expect(
+      chooseProjectPickerStart(`${installDir}\\added`, 'D:\\MonicaSpace\\projects', installDir)
+    ).toBe('D:\\MonicaSpace\\projects')
+    expect(chooseProjectPickerStart(undefined, 'D:\\MonicaSpace\\projects', installDir)).toBe(
+      'D:\\MonicaSpace\\projects'
     )
-    expect(
-      chooseProjectPickerStart(
-        `${installDir}\\added`,
-        'D:\\builders-workbench\\projects',
-        installDir
-      )
-    ).toBe('D:\\builders-workbench\\projects')
-    expect(
-      chooseProjectPickerStart(undefined, 'D:\\builders-workbench\\projects', installDir)
-    ).toBe('D:\\builders-workbench\\projects')
   })
 })
+
+it.runIf(process.platform === 'win32')(
+  'avoids junctions into the installation even for missing descendants',
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'monica-junction-'))
+    try {
+      vi.stubEnv('WORKBENCH_SHELL', '1')
+      vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
+      const root = join(dir, 'Monica')
+      const alias = join(dir, 'installed')
+      const projects = join(dir, 'projects')
+      const workspaceDir = join(dir, 'workspaces')
+      mkdirSync(join(root, 'resources'), { recursive: true })
+      symlinkSync(root, alias, 'junction')
+      symlinkSync(join(root, 'resources'), projects, 'junction')
+      expect(shouldAvoidInstallPath(projects, alias)).toBe(true)
+      expect(shouldAvoidInstallPath(join(projects, 'missing', 'repo'), alias)).toBe(true)
+      expect(shouldAvoidInstallPath(join(dir, 'MonicaSpace', 'projects'), alias)).toBe(false)
+      expect(getDefaultCreateProjectParent({ workspaceDir }, { installDir: alias })).not.toBe(
+        projects
+      )
+      const settings = { workspaceDir: join(projects, 'missing') }
+      expect(relocateWorkspaceSettingsOutOfInstall(settings, alias, false)).toBe(true)
+      symlinkSync(join(dir, 'missing'), join(dir, 'broken'), 'junction')
+      const offline = { workspaceDir: join(dir, 'broken', 'repo') }
+      expect(shouldAvoidInstallPath(offline.workspaceDir, alias)).toBe(true)
+      expect(relocateWorkspaceSettingsOutOfInstall(offline, alias)).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+)

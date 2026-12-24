@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react'
+import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { Folder } from 'lucide-react'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -51,6 +51,22 @@ export function CloneStep({
   const urlFieldId = useId()
   const destinationFieldId = useId()
   const [browsingDestination, setBrowsingDestination] = useState(false)
+  const destinationRef = useRef<HTMLInputElement>(null)
+  const cloneButtonRef = useRef<HTMLButtonElement>(null)
+  const initialFocusPending = useRef(cloneFromWall && !cloneDestination)
+  const cancelInitialFocus = (): void => {
+    initialFocusPending.current = false
+  }
+  // The local parent may arrive after Radix has focused the empty field.
+  useLayoutEffect(() => {
+    if (!initialFocusPending.current || !cloneDestination) {
+      return
+    }
+    initialFocusPending.current = false
+    if (cloneFromWall && destinationRef.current === document.activeElement) {
+      cloneButtonRef.current?.focus()
+    }
+  }, [cloneDestination, cloneFromWall])
   const canBrowseRemoteDestination = Boolean(runtimeEnvironmentId)
   const canClone =
     !!cloneUrl.trim() &&
@@ -130,7 +146,12 @@ export function CloneStep({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-3 pt-1">
+      <div
+        className="space-y-3 pt-1"
+        onPointerDownCapture={cancelInitialFocus}
+        onKeyDownCapture={cancelInitialFocus}
+        onChangeCapture={cancelInitialFocus}
+      >
         <div className="space-y-1">
           <label htmlFor={urlFieldId} className="text-[11px] font-medium text-muted-foreground">
             {t('auto.components.sidebar.AddRepoSteps.3d4acbe693', 'Git URL')}
@@ -159,6 +180,7 @@ export function CloneStep({
           </label>
           <div className="flex gap-2">
             <Input
+              ref={destinationRef}
               id={destinationFieldId}
               value={cloneDestination}
               data-add-repo-initial-focus={(cloneFromWall && !cloneDestination) || undefined}
@@ -217,6 +239,7 @@ export function CloneStep({
         )}
 
         <Button
+          ref={cloneButtonRef}
           onClick={onClone}
           disabled={!canClone}
           data-add-repo-initial-focus={cloneFromWall || undefined}
