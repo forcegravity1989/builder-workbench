@@ -35993,7 +35993,7 @@
     "hide": "Hide",
     "manage": "Manage sharing",
     "securityLabel": "LAN sharing security warning",
-    "securityWarning": "Borrowing quota uses the provider’s Codex authorization. Borrowing a network exit routes requests through the selected device. Anyone with the link may be able to use the shared quota or network exit. LAN sharing has not been security-hardened. We recommend using it in the blue zone only.",
+    "securityWarning": "Borrowing quota uses the provider’s Codex authorization. Borrowing a network exit routes requests through the selected device. Anyone with the link may be able to use the shared quota or network exit. LAN sharing has not been security-hardened.",
     "unavailable": "Could not read LAN sharing.",
     "failed": "Sharing action failed.",
     "reading": "Reading sharing status…",
@@ -36085,7 +36085,7 @@
   "codexOptimizer": {
     "title": "Request optimization",
     "securityLabel": "Request optimization security warning",
-    "securityWarning": "Automatically compresses requests that use the current Windows user’s default Codex configuration. This feature has not been security-hardened. We recommend using it in the blue zone only.",
+    "securityWarning": "Automatically compresses requests that use the current Windows user’s default Codex configuration. This feature has not been security-hardened.",
     "enabling": "Enabling…",
     "disabling": "Disabling…",
     "increase": "Increase by 0.1 MB",

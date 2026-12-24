@@ -104,7 +104,7 @@ export function CodexRequestSharing({ disabled }: { disabled: boolean }): React.
           >
             {t(
               'codexSharing.securityWarning',
-              'Borrowing quota uses the provider’s Codex authorization. Borrowing a network exit routes requests through the selected device. Anyone with the link may be able to use the shared quota or network exit. LAN sharing has not been security-hardened. We recommend using it in the blue zone only.'
+              'Borrowing quota uses the provider’s Codex authorization. Borrowing a network exit routes requests through the selected device. Anyone with the link may be able to use the shared quota or network exit. LAN sharing has not been security-hardened.'
             )}
           </CodexSecurityWarning>
         </div>

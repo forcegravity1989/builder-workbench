@@ -35838,7 +35838,7 @@
     "hide": "收起",
     "manage": "管理共享",
     "securityLabel": "局域网共享安全提示",
-    "securityWarning": "借用额度时使用提供方的 Codex 授权，借用出口时通过所选设备转发请求。链接泄露可能导致他人使用你的额度或网络出口。局域网共享尚未做安全加固，建议仅在蓝区使用。",
+    "securityWarning": "借用额度时使用提供方的 Codex 授权，借用出口时通过所选设备转发请求。链接泄露可能导致他人使用你的额度或网络出口。局域网共享尚未做安全加固。",
     "unavailable": "暂时无法读取共享状态。",
     "failed": "共享操作失败，请重试。",
     "reading": "正在读取共享状态…",
@@ -35930,7 +35930,7 @@
   "codexOptimizer": {
     "title": "请求优化",
     "securityLabel": "请求优化安全提示",
-    "securityWarning": "自动压缩使用当前 Windows 用户默认 Codex 配置的请求。此功能仅实现了请求优化，尚未做安全加固，建议仅在蓝区使用。",
+    "securityWarning": "自动压缩使用当前 Windows 用户默认 Codex 配置的请求。此功能仅实现了请求优化，尚未做安全加固。",
     "enabling": "正在开启…",
     "disabling": "正在关闭…",
     "increase": "增加 0.1 MB",

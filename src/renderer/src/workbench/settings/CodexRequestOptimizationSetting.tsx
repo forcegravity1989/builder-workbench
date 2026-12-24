@@ -98,7 +98,7 @@ export function CodexRequestOptimizationSetting(): React.JSX.Element {
           >
             {t(
               'codexOptimizer.securityWarning',
-              'Automatically compresses requests that use the current Windows user’s default Codex configuration. This feature has not been security-hardened. We recommend using it in the blue zone only.'
+              'Automatically compresses requests that use the current Windows user’s default Codex configuration. This feature has not been security-hardened.'
             )}
           </CodexSecurityWarning>
         }
