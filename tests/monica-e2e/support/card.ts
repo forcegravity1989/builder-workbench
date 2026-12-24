@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 
 function git(dir: string, ...args: string[]) {
@@ -57,17 +57,24 @@ export async function prepareCard(page: Page, repo: string) {
     const trees = Object.values(window.__store!.getState().worktreesByRepo).flat()
     return paths.map((path) => trees.find((tree) => tree.path.replaceAll('\\', '/') === path)?.id)
   }, paths)
-  expect(ids).toContain(id)
+  // Git lists the main worktree first, regardless of sidebar sorting.
+  expect(ids[1]).toBe(id)
+  expect(ids[0]).not.toBe(id)
   const sidebar = page.locator('[data-worktree-sidebar]')
+  const rowFor = (key: string | undefined) => {
+    expect(key).toBeTruthy()
+    return sidebar.locator(`[role=option][data-worktree-id="${key}"]`)
+  }
   return {
     sidebar,
+    main: rowFor(ids[0]),
+    card: rowFor(id),
     async verify() {
       const rows = sidebar.locator('[role=option][data-worktree-id]')
       await expect(rows).toHaveCount(paths.length)
       const labels: string[] = []
       for (const key of ids) {
-        expect(key).toBeTruthy()
-        const row = sidebar.locator(`[role=option][data-worktree-id="${key}"]`)
+        const row = rowFor(key)
         await expect(row).toHaveCount(1)
         await expect(row).toBeInViewport()
         const heading = row.locator('[data-worktree-title-inline-rename]')
@@ -83,4 +90,24 @@ export async function prepareCard(page: Page, repo: string) {
       return `Git 列出 ${paths.length} 棵工作树。侧栏「${labels.join('」「')}」各有一张卡片，每张卡片的标题只出现一次。`
     }
   }
+}
+
+export async function checkDeleteAction(row: Locator, allowed: boolean) {
+  await row.locator('[data-worktree-card-hover-trigger]').hover({ modifiers: [] })
+  const actions = row.locator('[data-worktree-card-quick-actions]')
+  await expect(actions).toHaveCSS('opacity', '1')
+  await expect(actions.getByRole('button', { name: /^(休眠|Sleep)$/i })).toBeVisible()
+  const button = row.getByRole('button', { name: /^(删除工作区|Delete workspace)$/i })
+  if (allowed) {
+    await expect(button).toBeVisible()
+    await expect(button).toHaveCSS('opacity', '1')
+    await button.click({ trial: true })
+  } else {
+    await expect(button).toHaveCount(0)
+  }
+  const title = await row.locator('[data-worktree-title-inline-rename]').innerText()
+  const labels = await actions
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
+  return `「${title}」显示的快捷操作为${labels.join('、')}。删除按钮数量为 ${await button.count()}。`
 }
