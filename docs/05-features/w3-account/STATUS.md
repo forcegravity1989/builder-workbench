@@ -7,6 +7,8 @@
 
 **Issue #1253 implementation**: one-click Axodendron login now tries controlled temporary system Chrome, then the existing temporary Electron automatic login, then the visible manual Axodendron window. The Chrome path verifies the W3 subject, clicks the official Axodendron W3 button once, confirms Axodendron identity, and copies only the scoped Axodendron session cookie. Automatic writes are identity-checked and rolled back on cancellation, profile change, or failed confirmation. A failed rollback stops the fallback chain and exposes a recovery status. This environment cannot reach or sign in to the intranet, so real Electron E2E was not run; intranet acceptance remains outstanding.
 
+**[#1275 建木后台登录](https://github.com/forcegravity1989/builder-workbench/issues/1275)**：沿[后台登录规格](spec.md#建木后台登录与续期)新增启动补登和静默续期。Windows 开发真壳已观测新档案无需点击、两边身份接口均为 200 且同人；退出建木后重启仍未登录，主动一键登录后可恢复。25 分钟调度与跨档案抑制有受控时钟和数据验证；实际跑满续期周期、升级旧档案、多账号及正式安装包仍待验。
+
 **一键登录真壳**：Windows Electron `45.6.1`（`2a34b34c1d` 加当前工作树）的隔离档案中，分别在仅 W3 已登录、两边均未登录的情况下，从合并页只点击一次「一键登录」，未手动点官网按钮或输入密码/验证码。两边各自的身份接口均返回 `200`，该样本的标识相等；重启后独立读回仍为 `200`。建木持久分区请求 W3 门户身份接口在联动前、联动后、重启后均为 `421`。取消建木步骤后，已确认的 W3 保持登录，建木仍可手动登录。独立退出已实测：退出 W3 保留建木，一键只补 W3 后再退出建木，W3 仍有效；两边均未登录时取消 W3 步骤，不会打开建木窗口。脱敏证据见 `.bw/runtime/verification/issue-1168/` 下的 `*product-completed-w3.json`、`*product-clean-final.json`、`*product-cancel.json`、`*product-clean-exits.json` 和 `*product-clean-cancel.json`。这不证明身份字段对所有账号都可比；未获可靠互证的账号不自动接受。真实不同身份、档案切换、周期续期后建木不恢复仍待验。
 
 **官方网页登录对照**：从建木项手动打开官网登录窗口时，有既能免密成功也会要求密码的样本。免密成功的样本里，建木分区在当次运行中也能访问 W3 门户；直接按认证来源清理并未移除这一访问能力。重启后 W3 门户请求返回 `421`、建木自身仍返回 `200`。该对照说明为什么自动路径使用临时内存会话，不直接用建木持久分区走 W3 认证。

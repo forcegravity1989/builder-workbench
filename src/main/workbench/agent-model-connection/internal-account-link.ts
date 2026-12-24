@@ -111,7 +111,7 @@ export function createInternalAccountLink(
       const result = await axodendron.signInWithW3(
         session.fromPartition(w3.sessionPartition),
         run.signal,
-        (stage) => publish(statusForAxodendronStage(stage))
+        { onStage: (stage) => publish(statusForAxodendronStage(stage)) }
       )
       if (result === 'unavailable') {
         return finish('axodendron-failed')
@@ -140,5 +140,23 @@ export function createInternalAccountLink(
     }
   }
 
-  return { snapshot, start, cancel }
+  function setStartupProgress(pending: boolean): void {
+    refreshOwner()
+    if (pending) {
+      publish('axodendron-startup')
+    } else if (last === 'axodendron-startup') {
+      publish('idle')
+    }
+  }
+
+  return {
+    snapshot,
+    start,
+    cancel,
+    setStartupProgress,
+    reportRollbackFailure: () => {
+      refreshOwner()
+      publish('axodendron-rollback-failed')
+    }
+  }
 }

@@ -25,6 +25,7 @@ type AgentChoice = { value: string; label: string; legacy?: boolean }
 
 export function AgentChoiceMenu({
   label,
+  labelContent,
   hint,
   value,
   choices,
@@ -34,6 +35,7 @@ export function AgentChoiceMenu({
   onOpenChange
 }: {
   label: string
+  labelContent?: React.ReactNode
   hint?: string | null
   value: string
   /** Legacy choices fold under one row that expands them in place. */
@@ -88,7 +90,7 @@ export function AgentChoiceMenu({
     )
     return (
       <div className="flex min-h-7 min-w-0 items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="text-xs text-muted-foreground">{labelContent ?? label}</span>
         <DropdownMenu
           onOpenChange={(open) => {
             if (open) {

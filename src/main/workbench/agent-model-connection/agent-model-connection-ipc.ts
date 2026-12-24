@@ -8,6 +8,7 @@ import {
   ModelConnectionAgentSchema,
   ModelConnectionCommitSchema,
   ModelConnectionPreviewInputSchema,
+  ModelConnectionReviewSchema,
   ProviderDeleteSchema,
   ProviderProbeSchema,
   ProviderRevisionSchema,
@@ -19,10 +20,21 @@ import type { Store } from '../../persistence/loading-store/store'
 import { mainWindowWebContents } from '../../window/app-window-registry'
 import { createModelConnections } from './connections'
 import {
+  builtInProviderNames,
   createBuiltInClaudeUpstreamQuotaResolver,
   createBuiltInProviders
 } from './built-in-providers'
+import { createProviderImports } from './provider-import'
+import {
+  ProviderImportCommitSchema,
+  ProviderImportSourceSchema
+} from '../../../shared/workbench/provider-import'
 import { createAxodendronAccount } from './axodendron-account'
+import { createAxodendronAutoSession } from './axodendron-auto-session'
+import {
+  isAxodendronAutoSignInSuppressed,
+  setAxodendronAutoSignInSuppressed
+} from './axodendron-auto-session-store'
 import { createInternalAccountLink } from './internal-account-link'
 import { ModelConnectionFailure } from './native-transaction'
 import { createModelProviderStore, ProviderStoreError } from './provider-store'
@@ -78,19 +90,35 @@ export function registerAgentModelConnectionHandlers(
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
+  const imports = createProviderImports(app.getPath('home'), providers, builtInProviderNames)
+  register('scan-provider-imports', z.boolean().optional(), (refresh) => imports.scan(refresh))
+  register('preview-provider-import', ProviderImportSourceSchema, (source, _main, sender) =>
+    imports.preview(source, sender.id)
+  )
+  register('commit-provider-import', ProviderImportCommitSchema, (input, _main, sender) =>
+    connections.transaction(() => imports.commit(input, sender.id))
+  )
   let invalidateProviderKeys: (() => void) | undefined
+  const profileId = () => ensureActiveOrcaProfile().profile.id
   const axodendron = createAxodendronAccount(
     () => invalidateProviderKeys?.(),
-    (status) =>
+    (status) => {
+      if (status.kind === 'signed-in') {
+        autoSession.confirm()
+      }
       mainWindowWebContents()?.send(
         'workbench:agent-model-connection:axodendron-status-changed',
         status
       )
+    }
   )
   const builtIns = createBuiltInProviders(axodendron, providers, (id) => {
+    connections.invalidateReviews()
     mainWindowWebContents()?.send('workbench:agent-model-connection:provider-keys-changed', id)
   })
+  const invalidateProviderReview = () => connections.invalidateReviews()
   invalidateProviderKeys = () => {
+    invalidateProviderReview()
     builtIns.invalidate()
     if (axodendron.snapshot().kind === 'signed-in') {
       void builtIns.warm(true).catch(() => undefined)
@@ -103,16 +131,26 @@ export function registerAgentModelConnectionHandlers(
     getProvider: (id) => (builtIns.has(id) ? builtIns.read(id) : providers.read(id)),
     verifyProvider: builtIns.verify
   })
+  const startupMigration = connections.migrateLegacyClaude().then(
+    () => false,
+    () => true
+  )
   register(
     'list',
     z.enum(['providers', 'refresh-providers']).optional(),
     async (scope, mainWindow) => {
       const custom = await (scope === 'providers' ? providers.listPrepared() : providers.list())
+      const startupMigrationFailed = await startupMigration
       const [active, builtIn] = await Promise.all([
         connections.list(mainWindow),
         builtIns.list(mainWindow, mainWindow && scope !== undefined, custom.length > 0)
       ])
-      return { ...active, ...builtIn, providers: [...builtIn.providers, ...custom] }
+      return {
+        ...active,
+        ...builtIn,
+        providers: [...builtIn.providers, ...custom],
+        ...(startupMigrationFailed ? { startupMigrationFailed: true } : {})
+      }
     },
     'full'
   )
@@ -122,6 +160,27 @@ export function registerAgentModelConnectionHandlers(
       status
     )
   )
+  const autoSession = createAxodendronAutoSession({
+    profileId,
+    isSuppressed: isAxodendronAutoSignInSuppressed,
+    setSuppressed: setAxodendronAutoSignInSuppressed,
+    readW3: readW3StatusForAccountLink,
+    readAxodendron: axodendron.status,
+    bridge: (partition, background, signal, onStart) =>
+      axodendron.signInWithW3(session.fromPartition(partition), signal, {
+        background,
+        onStage: onStart
+      }),
+    startupProgress: internalAccountLink.setStartupProgress,
+    reportRollbackFailure: () => {
+      axodendron.markUnconfirmed()
+      internalAccountLink.reportRollbackFailure()
+    }
+  })
+  register('axodendron-auto-start', z.undefined(), async () => {
+    void autoSession.startOnce()
+    return null
+  })
   register('internal-account-link-status', z.undefined(), async () =>
     internalAccountLink.snapshot()
   )
@@ -136,12 +195,23 @@ export function registerAgentModelConnectionHandlers(
     }
     return axodendron.hasConfirmedIdentityConflict(session.fromPartition(w3.sessionPartition))
   })
-  register('internal-account-link-start', z.undefined(), internalAccountLink.start)
+  register('internal-account-link-start', z.undefined(), async () =>
+    autoSession.withUserAction('axodendron-unconfirmed' as const, async (profile) => {
+      if (axodendron.snapshot().kind !== 'signed-in') {
+        autoSession.resume(profile)
+      }
+      return internalAccountLink.start()
+    })
+  )
   register('internal-account-link-cancel', z.undefined(), async () => {
+    autoSession.cancelStartup()
     internalAccountLink.cancel()
     return null
   })
-  app.once('will-quit', internalAccountLink.cancel)
+  app.once('will-quit', () => {
+    autoSession.dispose()
+    internalAccountLink.cancel()
+  })
   register('axodendron-open-web', z.undefined(), axodendron.openWeb)
   register('axodendron-status', z.undefined(), async () => axodendron.snapshot(), 'full')
   register('axodendron-refresh', z.undefined(), async () => {
@@ -153,21 +223,26 @@ export function registerAgentModelConnectionHandlers(
     void rateLimits.refresh().catch(() => undefined)
     return result
   })
-  register('axodendron-sign-in', z.undefined(), async () => {
-    const result = await axodendron.signIn()
-    if (result.kind === 'signed-in') {
-      builtIns.invalidate()
-      void builtIns.warm(true).catch(() => undefined)
-    }
-    void rateLimits.refresh().catch(() => undefined)
-    return result
-  })
+  register('axodendron-sign-in', z.undefined(), async () =>
+    autoSession.withUserAction({ kind: 'unavailable' } as const, async (profile) => {
+      autoSession.resume(profile)
+      const result = await axodendron.signIn()
+      if (result.kind === 'signed-in') {
+        autoSession.confirm()
+        builtIns.invalidate()
+        void builtIns.warm(true).catch(() => undefined)
+      }
+      void rateLimits.refresh().catch(() => undefined)
+      return result
+    })
+  )
   register('axodendron-cancel-sign-in', z.undefined(), async () => {
+    autoSession.cancelStartup()
     axodendron.cancelSignIn()
     return null
   })
   register('axodendron-sign-out', z.undefined(), async () => {
-    const result = await connections.transaction(axodendron.signOut)
+    const result = await autoSession.signOut(() => connections.transaction(axodendron.signOut))
     void rateLimits.refresh().catch(() => undefined)
     return result
   })
@@ -220,10 +295,16 @@ export function registerAgentModelConnectionHandlers(
       ? builtIns.probe(input, signal)
       : probeModelProvider(input, providers, signal)
   })
-  register('inspect', ModelConnectionAgentSchema, connections.inspect, 'full')
+  register(
+    'inspect',
+    z.object({ agent: ModelConnectionAgentSchema, refresh: z.boolean().optional() }),
+    ({ agent, refresh }) => connections.inspect(agent, refresh),
+    'full'
+  )
   register('preview', ModelConnectionPreviewInputSchema, connections.preview)
+  register('review', ModelConnectionReviewSchema, connections.review)
   register('commit', ModelConnectionCommitSchema, connections.commit)
+  void imports.scan()
   void providers.list().catch(() => undefined)
   void builtIns.warm().catch(() => undefined)
-  void connections.recover().catch(() => undefined)
 }

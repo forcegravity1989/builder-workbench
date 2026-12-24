@@ -1,4 +1,4 @@
-import { Server } from 'lucide-react'
+import { Box } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
@@ -34,7 +34,7 @@ export function ProviderIcon({ builtIn }: { builtIn: boolean }): React.JSX.Eleme
   return builtIn ? (
     <img className="amc-provider-icon" src={maasMark} alt="" />
   ) : (
-    <Server className="amc-provider-icon" aria-hidden="true" />
+    <Box className="amc-provider-icon" aria-hidden="true" />
   )
 }
 
@@ -42,7 +42,9 @@ export const AGENT_NAME: Record<ModelConnectionAgent, string> = {
   claude: 'Claude Code',
   opencode: 'OpenCode 1.x',
   opencode2: 'OpenCode 2.x',
-  dsh: 'DeepSeek Harness'
+  dsh: 'DeepSeek Harness',
+  copilot: 'Copilot CLI',
+  grok: 'Grok Build'
 }
 
 export const PROTOCOL_NAME: Record<ProviderProtocol, string> = {
@@ -53,49 +55,49 @@ export const PROTOCOL_NAME: Record<ProviderProtocol, string> = {
 }
 
 export const NATIVE_UNAVAILABLE: Record<NativeUnavailableReason, string> = {
-  'not-installed': '未找到本机 CLI。确认默认命令可在本机运行后重新检测。',
-  'unknown-version': '无法识别 CLI 版本。核对启动命令或更新客户端后重新检测。',
-  'launch-override': '当前启动命令、参数或环境改变了默认配置。核对本行的启动设置后重新读取。',
+  'not-installed': '未找到本机 CLI。确认默认命令可在本机运行后重新检测',
+  'unknown-version': '无法识别 CLI 版本。核对启动命令或更新客户端后重新检测',
+  'launch-override': '当前启动命令、参数或环境改变了默认配置。核对本行的启动设置后重新读取',
   'shell-override':
-    '终端 Shell 或启动配置存在覆盖，暂不能确认两边读取同一份配置。核对「设置 → 终端」选择的 Shell、启动脚本或命令覆盖后重新读取。',
+    '终端 Shell 或启动配置存在覆盖，暂不能确认两边读取同一份配置。核对「设置 → 终端」选择的 Shell、启动脚本或命令覆盖后重新读取',
   'config-override':
-    'Monica 与外部 CLI 未确认读取同一份配置。核对账户目录、环境或项目配置后重新读取。',
+    'Monica 与外部 CLI 未确认读取同一份配置。核对账户目录、环境或项目配置后重新读取',
   'session-environment':
-    '无法确认 Monica 终端与外部 CLI 使用相同环境。核对所选 Shell 的初始化和环境设置后重新读取；若终端服务仍沿用旧环境，先保存工作，再重启该服务。',
-  'unsupported-platform': '当前执行位置不能与本机 CLI 共用配置。',
-  chat: '当前使用 Chat 启动，不能和外部 CLI 共用配置。可在本行切换到 CLI 后重新读取。',
-  unknown: '无法确认原生配置。检查文件访问权限后重新读取。'
+    '无法确认 Monica 终端与外部 CLI 使用相同环境。核对所选 Shell 的初始化和环境设置后重新读取；若终端服务仍沿用旧环境，先保存工作，再重启该服务',
+  'unsupported-platform': '当前执行位置不能与本机 CLI 共用配置',
+  chat: '当前使用 Chat 启动，不能和外部 CLI 共用配置。可在本行切换到 CLI 后重新读取',
+  unknown: '无法确认原生配置。检查文件访问权限后重新读取'
 }
 
 export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
-  'invalid-input': '输入不完整或格式不正确。核对后重试。',
-  conflict: '接入相关的配置存在冲突，未覆盖现有内容。核对相关字段后重新读取。',
-  'missing-key': '缺少 API 密钥。若要在新地址测试，请输入 API 密钥。',
-  unknown: '无法确认操作结果。重新读取后再试。',
-  'in-use': '此提供商仍被智能体使用。先解除接入或更换提供商。',
-  incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览。',
-  unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取。',
-  'stale-preview': '预览已失效。重新读取配置并核对新的预览。',
-  'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试。',
+  'invalid-input': '输入不完整或格式不正确。核对后重试',
+  conflict: '接入相关的配置存在冲突，未覆盖现有内容。核对相关字段后重新读取',
+  'missing-key': '缺少 API 密钥。若要在新地址测试，请输入 API 密钥',
+  unknown: '无法确认操作结果。重新读取后再试',
+  'in-use': '此提供商仍被智能体使用。先解除接入或更换提供商',
+  incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览',
+  unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取',
+  'stale-preview': '预览已失效。重新读取配置并核对新的预览',
+  'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试',
   'dsh-selection-unknown':
-    '无法确认本次改动会怎样影响 /model 保存的选择，未写入。核对 DeepSeek Harness 的原生选择后重新读取配置。',
+    '无法确认本次改动会怎样影响 /model 保存的选择，未写入。核对 DeepSeek Harness 的原生选择后重新读取配置',
   'dsh-selection-dependent':
-    '本次改动会使 /model 保存的选择失效，未写入。先在 DeepSeek Harness 改选不依赖本次接入的可用模型，然后重新读取配置。',
-  'not-found': '找不到原有设置。重新读取最新设置后重试。'
+    '本次改动会使 /model 保存的选择失效，未写入。先在 DeepSeek Harness 改选不依赖本次接入的可用模型，然后重新读取配置',
+  'not-found': '找不到原有设置。重新读取最新设置后重试'
 }
 
 export const PROBE_ERROR: Record<
   Exclude<ProviderProbeResult['kind'], 'model-list' | 'model-response'>,
   string
 > = {
-  cancelled: '已停止测试。',
+  cancelled: '已停止测试',
   'missing-key': CONNECTION_ERROR['missing-key'],
-  'provider-changed': '提供商已在其他窗口更改。重新打开编辑后再测试。',
-  auth: '密钥未通过认证。核对 API 密钥后重试。',
-  'no-list': '此端点未提供可用的模型列表。可手填模型 ID。',
-  'rate-limit': '端点暂时限制请求。稍后重试。',
-  unavailable: '无法访问端点。核对地址和网络后重试。',
-  'invalid-response': '端点返回的内容无法识别。核对协议和地址后重试。'
+  'provider-changed': '提供商已在其他窗口更改。重新打开编辑后再测试',
+  auth: '密钥未通过认证。核对 API 密钥后重试',
+  'no-list': '此端点未提供可用的模型列表。可手填模型 ID',
+  'rate-limit': '端点暂时限制请求。稍后重试',
+  unavailable: '无法访问端点。核对地址和网络后重试',
+  'invalid-response': '端点返回的内容无法识别。核对协议和地址后重试'
 }
 
 export type OperationFailure = Extract<ModelConnectionResult<unknown>, { ok: false }>
