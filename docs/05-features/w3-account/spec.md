@@ -32,8 +32,8 @@
 
 ### 交付边界与验收
 
-- 沿用两个独立会话和官方认证路径；保留[建木现有证书例外](../agent-model-connection/spec.md#登录取钥与失败恢复)：仅在建木分区中，对建木主机跳过证书校验，W3 及其他主机走默认校验。不读取或填写表单、处理密码或 OTP，也不在建木分区长期保存第二份 W3 凭据。单账号 Chrome 调研不能证明 Monica 环境的官方认证与同人校验：真实方案须用授权测试账号验证身份依据及现有证书校验。若无法在这些边界内走通，保留现行独立登录入口并暂停本次交付，交认证/安全负责人确认；不先上线仅合并页面的版本，也不放宽权限或报假成功。
-- 自动建木登录在本次专用的内存会话中走建木官方 W3 入口。先用两侧的账号接口和本次 W3 认证结果核对身份，再只接收建木自己签发、限制在建木主机与路径的会话；保留服务端的有效期，不接收 W3 认证状态。建木持久会话独立读回后才显示已登录。账号字段缺失或无法互证时不判断、也不覆盖既有登录。
+- Keep W3 and Axodendron in separate official sessions. TLS verification may be bypassed for the exact Axodendron gateway host; no SPKI pin is required. The controlled Chrome CDP handler continues certificate errors only for `https://ai.maas.gts.huawei.com` and cancels certificate errors from every other origin. The Electron Axodendron partition uses the same exact-host exception. Do not read or submit passwords or OTPs, store a second W3 credential, or export cookies.
+- The one-click Axodendron route starts with a controlled temporary system Chrome profile. Confirm the W3 account API subject, open Axodendron `/axodendron/login`, click the single visible official W3 button once, and confirm Axodendron `GET /api/auth/me`. Copy only the host-only `axodendron_session` cookie for `ai.maas.gts.huawei.com` at `/axodendron` into the current profile's persistent Axodendron partition; require Secure, HttpOnly, and a future finite expiry, and preserve SameSite and expiry. Confirm the Axodendron identity against the W3 subject after the write. On Chrome failure, use the existing temporary Electron automatic login; if that fails, open the existing visible manual Axodendron login. Roll back automatic cookie writes on failed confirmation, cancellation, or profile change. The W3 login flow remains unchanged.
 - Windows 内网真壳用干净档案只点一次，分别读回 W3 和建木身份并核对同人。另核对已有一项、两项均已登录、W3 免密失败、建木超时、取消、身份冲突、状态未知和档案切换；重启后各自重新读回，分别退出，跨一次 W3 续期确认不会恢复已退出的建木。证据不记录凭据或真实身份值。不以原型、模拟或 Chrome 调研代替真壳验收。
 - 引导由页内说明、分项状态与恢复动作承载，不新增入门必做项、自动弹窗、教程或遥测。交付时核对 [F06、F08 和 F29](../../04-design-system/guidance.md#探索-bw-矩阵) 的模型接入、内网复用和团队设置恢复入口；[模型接入规格](../agent-model-connection/spec.md#登录取钥与失败恢复)继续维护建木登录后的取钥及失败恢复。
 

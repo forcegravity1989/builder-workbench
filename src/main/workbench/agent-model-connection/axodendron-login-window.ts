@@ -1,8 +1,8 @@
 import { BrowserWindow, type Session } from 'electron'
 import { showWindowWithoutStealingFocus } from '../../window/activation/foreground-activation-policy'
+import { AXODENDRON_BASE, AXODENDRON_HOST } from './axodendron-constants'
 
-export const AXODENDRON_BASE = 'https://ai.maas.gts.huawei.com/axodendron'
-export const AXODENDRON_HOST = new URL(AXODENDRON_BASE).hostname
+export { AXODENDRON_BASE, AXODENDRON_HOST } from './axodendron-constants'
 const ORIGIN = new URL(AXODENDRON_BASE).origin
 const W3_SIGN_IN_ORIGINS = new Set(['https://uniportal.huawei.com', 'https://login.huawei.com'])
 
@@ -29,12 +29,50 @@ export function isAxodendronSignInNavigation(url: string): boolean {
 }
 
 export function configureAxodendronSession(partition: Session): void {
-  // Only the existing Jianmu gateway exception applies; the authentication hosts keep default TLS.
+  // Only the existing Axodendron gateway exception applies; the authentication hosts keep default TLS.
   partition.setCertificateVerifyProc((request, callback) => {
     callback(request.hostname === AXODENDRON_HOST ? 0 : -3)
   })
   partition.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   partition.setPermissionCheckHandler(() => false)
+}
+
+export function bindAxodendronLoginWindowCancellation(
+  window: BrowserWindow,
+  signal: AbortSignal,
+  closeRequest: AbortController
+): () => void {
+  const destroy = () => {
+    if (!window.isDestroyed()) {
+      window.destroy()
+    }
+  }
+  const closeOnAbort = () => queueMicrotask(destroy)
+  const cancelOnClosed = () => {
+    if (!signal.aborted) {
+      closeRequest.abort()
+    }
+  }
+  signal.addEventListener('abort', closeOnAbort, { once: true })
+  window.once('close', (event) => {
+    if (!signal.aborted) {
+      // loadURL can reject before 'closed'; record cancellation before teardown.
+      event.preventDefault()
+      closeRequest.abort()
+    }
+  })
+  window.once('closed', cancelOnClosed)
+  if (signal.aborted) {
+    closeOnAbort()
+  }
+
+  return () => {
+    signal.removeEventListener('abort', closeOnAbort)
+    if (!window.isDestroyed()) {
+      window.removeListener('closed', cancelOnClosed)
+      destroy()
+    }
+  }
 }
 
 export function createAxodendronWindow(
