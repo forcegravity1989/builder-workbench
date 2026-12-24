@@ -37,7 +37,7 @@ import { ProjectWallTeamSettings } from './ProjectWallTeamSettings'
 import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
+import { nativeProjectManifest } from '../../../shared/workbench/team-project'
 import {
   SharedProjectCard,
   ManagedWallSettings,
@@ -70,18 +70,17 @@ export function ProjectWallPage() {
   const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null)
   const discard = useRef<(() => void) | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
-  const address = sharedProjectId(query.trim())
   const teams = useTeamDirectorySnapshots(teamSettingsOpen, refresh.allRevision)
   const projection = useAppStore(getProjectHostSetupProjectionFromState)
   const sections = useWallProjects({ location, type }, teams)
-  const { byProject, folderSources, sharedRows, hasShared, addressId } = useWallProjectLinks(
+  const { byProject, folderSources, sharedRows, hasShared } = useWallProjectLinks(
     repos,
     teams,
+    environments,
     location,
-    type,
-    address
+    type
   )
-  const hasProjects = repos.some(isWallRowVisible) || hasShared || Boolean(address)
+  const hasProjects = repos.some(isWallRowVisible) || hasShared
   const matches = useWallNameFilter(query)
   const visibleShared = sharedRows.filter((row) => matches(row.name, row.id))
   const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
@@ -114,14 +113,15 @@ export function ProjectWallPage() {
   const statuses = useAppStore(
     useShallow((state) => {
       const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
-      for (const project of projects) {
-        for (const hostId of project.hostIds) {
-          const host = parseExecutionHostId(hostId)
-          if (host?.kind === 'runtime') {
-            const status = state.runtimeStatusByEnvironmentId.get(host.environmentId)
-            if (status) {
-              byEnvironmentId.set(host.environmentId, status)
-            }
+      for (const hostId of [
+        ...projects.flatMap((project) => project.hostIds),
+        ...visibleShared.flatMap((row) => row.hosts.map(getRepoExecutionHostId))
+      ]) {
+        const host = parseExecutionHostId(hostId)
+        if (host?.kind === 'runtime') {
+          const status = state.runtimeStatusByEnvironmentId.get(host.environmentId)
+          if (status) {
+            byEnvironmentId.set(host.environmentId, status)
           }
         }
       }
@@ -149,6 +149,15 @@ export function ProjectWallPage() {
   const cardReadFailed =
     charters.failed || Object.values(readStatuses).some((status) => status.failed)
   const readingsRefreshing = Object.values(readStatuses).some((status) => status.refreshing)
+  const hostTag = (hostId: string) => {
+    const fact = buildWallHostFact(hostId, environments, statuses, sshLabels)
+    return {
+      ...fact,
+      hostId,
+      isLocal: hostId === 'local',
+      avatar: hostId === 'local' ? localAvatar : avatarByName.get(fact.label)
+    }
+  }
   const cards: WallCardView[] = projects
     .filter(
       (project) =>
@@ -167,15 +176,7 @@ export function ProjectWallPage() {
         ownerAvatar: owner ? avatarByName.get(owner) : undefined,
         displayName: project.group?.name || charter?.name?.trim() || project.name,
         readings: { kind: 'loading' },
-        hostTags: project.hostIds.map((hostId) => {
-          const fact = buildWallHostFact(hostId, environments, statuses, sshLabels)
-          return {
-            ...fact,
-            hostId,
-            isLocal: hostId === 'local',
-            avatar: hostId === 'local' ? localAvatar : avatarByName.get(fact.label)
-          }
-        })
+        hostTags: project.hostIds.map(hostTag)
       }
     })
   const managed = selected?.project
@@ -216,7 +217,16 @@ export function ProjectWallPage() {
     onDirtyChange: setDirty,
     onBusyChange: setBusy
   }
+  const onClone = (slot: { remoteUrl: string | null }) =>
+    leave(() => {
+      if (slot.remoteUrl) {
+        useAppStore.getState().openModal('add-repo', {
+          entryRequest: createCloneEntryRequest(LOCAL_EXECUTION_HOST_ID, slot.remoteUrl)
+        })
+      }
+    })
   const managedProps = {
+    onClone,
     configuredKey: selected?.key,
     onConfigure,
     mode: cardMode,
@@ -300,10 +310,7 @@ export function ProjectWallPage() {
         <main className="wb-wall">
           <header className="page-head">
             <div>
-              <h1>
-                项目墙{' '}
-                {teams && <small>{address ? 1 : cards.length + sharedRows.length} 个项目</small>}
-              </h1>
+              <h1>项目墙 {teams && <small>{cards.length + sharedRows.length} 个项目</small>}</h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
               <WorkbenchWallGuide enabled={!selected && !teamSettingsOpen && !leaveAction} />
@@ -333,7 +340,7 @@ export function ProjectWallPage() {
           <div className="wallbar">
             <Input
               aria-label="搜索项目"
-              placeholder="搜索项目或粘贴项目地址"
+              placeholder="搜索项目"
               data-contextual-tour-target={
                 filtered.length || !hasFilters ? 'workbench-wall-start' : undefined
               }
@@ -412,11 +419,7 @@ export function ProjectWallPage() {
             </span>
           </div>
 
-          {addressId ? (
-            <div className="wall-grid">
-              <SharedProjectCard {...managedProps} key={addressId} id={addressId} name="团队项目" />
-            </div>
-          ) : !hasProjects ? (
+          {!hasProjects ? (
             <div className="empty-center">
               <h2>从一个项目开始</h2>
 
@@ -467,6 +470,10 @@ export function ProjectWallPage() {
                           key={row.key}
                           id={row.id}
                           name={row.name}
+                          pairedSources={row.hosts.map((repo) => ({
+                            ...hostTag(getRepoExecutionHostId(repo)),
+                            repo
+                          }))}
                           cardKey={row.key}
                           menu={row.anchor ? native.repoMenu(row.anchor) : null}
                         />
@@ -509,18 +516,7 @@ export function ProjectWallPage() {
                             }
                             onMembersRevealed={clearMemberReveal}
                             repoMenu={native.repoMenu}
-                            onClone={(slot) =>
-                              leave(() => {
-                                if (slot.remoteUrl) {
-                                  useAppStore.getState().openModal('add-repo', {
-                                    entryRequest: createCloneEntryRequest(
-                                      LOCAL_EXECUTION_HOST_ID,
-                                      slot.remoteUrl
-                                    )
-                                  })
-                                }
-                              })
-                            }
+                            onClone={onClone}
                             onOpen={(repo = card.primaryRepo, filterRepoIds = [repo.id]) =>
                               onContinue(card.project.key, repo, filterRepoIds)
                             }

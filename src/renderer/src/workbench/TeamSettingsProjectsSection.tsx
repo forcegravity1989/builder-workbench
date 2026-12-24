@@ -222,7 +222,7 @@ export function TeamSettingsProjectsSection({
       {sharing && (
         <div className="space-y-1 text-xs text-muted-foreground" aria-live="polite">
           <p>团队可从项目墙找到项目。首次登记只提交项目名和仓库清单，不上传代码或本机归档。</p>
-          <p>持有地址的人均可查看和更新项目资料。代码仓权限不变。</p>
+          <p>团队成员可查看和更新项目资料。代码仓权限不变。</p>
         </div>
       )}
       {projectRegisterOpen && (

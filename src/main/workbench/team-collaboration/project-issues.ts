@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { parseCodeHubRemote } from '../../../shared/codehub'
 import { MaterialVersion } from '../../../shared/workbench/version-material-common'
 import { workbenchVersionTaskLabel } from '../../../shared/workbench/task-scope'
-import type { ProjectIssue } from '../../../shared/workbench/project-issues'
+import type { ProjectIssue, ProjectIssueResult } from '../../../shared/workbench/project-issues'
 import { listCodeHubTasks } from '../../codehub/work-items'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
 import { acquire, release } from '../../github/execution/github-operation-slots'
@@ -23,12 +23,33 @@ const githubIssues = lazyZodSchema(() =>
   )
 )
 
-// The IPC owner already verified this remote against the current manifest. Read
-// through the user's CLI, never through a temporary clone or Builder credentials.
+// Validate the batch against one manifest in the IPC handler. Keep individual
+// CLI failures separate so an incomplete read cannot become a zero count.
 export async function listProjectIssues(
-  repository: string,
+  repositories: string[],
   version: string
-): Promise<ProjectIssue[]> {
+): Promise<ProjectIssueResult[]> {
+  const results: ProjectIssueResult[] = []
+  const queue = [...new Set(repositories)]
+  const read = async () => {
+    while (queue.length) {
+      const repository = queue.shift()
+      if (!repository) {
+        return
+      }
+      try {
+        const issues = await listRepositoryIssues(repository, version)
+        results.push({ repository, issues, readAt: new Date().toISOString() })
+      } catch (error) {
+        results.push({ repository, error: error instanceof Error ? error.message : '读取失败' })
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, queue.length) }, read))
+  return results
+}
+
+async function listRepositoryIssues(repository: string, version: string): Promise<ProjectIssue[]> {
   const label = workbenchVersionTaskLabel(MaterialVersion.parse(version))
   if (
     label.includes(',') ||

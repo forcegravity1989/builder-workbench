@@ -312,7 +312,7 @@ export function ManagedNewVersionDialog({
   repo: Repo
   selection: CreateVersionSelection
 }) {
-  const { owner, current, data } = useManagedProject(id)
+  const { owner, data } = useManagedProject(id)
   const confirm = useConfirmationDialog()
   const key = getRepoRowIdentity(repo)
   return (
@@ -324,13 +324,12 @@ export function ManagedNewVersionDialog({
       selection={selection}
       onCreated={() => {}}
       createManaged={async (version) => {
-        if (!owner || !current || !data) {
+        if (!owner || !data) {
           throw new Error('未能读取项目或没有编辑权限，请刷新后重试。')
         }
         await openManagedWorkflow({
           confirm,
           owner,
-          current,
           data,
           version,
           workflow: 'plan',

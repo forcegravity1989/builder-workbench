@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { formatTeamDisplayName } from '../../../shared/team-name'
 import {
+  pairedProjectId,
   buildWallProjects,
   isWallRowVisible,
   wallProjectVisibility
@@ -26,6 +27,7 @@ export function useWallProjects(
     const rows = repos.filter(
       (repo) =>
         isWallRowVisible(repo) &&
+        !pairedProjectId(repo) &&
         (location === 'all' ||
           (getRepoExecutionHostId(repo) === 'local') === (location === 'local'))
     )

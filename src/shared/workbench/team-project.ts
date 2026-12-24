@@ -28,34 +28,25 @@ type ProjectWriteTarget = { id: string; anchorId: string; manifest: ProjectManif
 export type ProjectServiceRequest =
   | (ProjectWriteTarget & { action: 'prepare' })
   | (ProjectWriteTarget & { action: 'activate' | 'update'; base: string | null })
-  | (ProjectWriteTarget & { action: 'publish'; base: string; head: string; path: string })
+  | (Omit<ProjectWriteTarget, 'id'> & {
+      action: 'publish'
+      id?: string
+      head: string
+      path: string
+    })
   | { action: 'read'; id: string; revision?: string }
 
-// Orca's normalized key omits ports. Keep a non-default endpoint distinct when matching shared projects.
-export function projectRepositoryKey(repo: Pick<Repo, 'gitRemoteIdentity'>) {
-  const identity = repo.gitRemoteIdentity
-  const key = versionRepoIdentity(repo)
-  const remote =
-    identity?.remoteName === 'upstream'
-      ? (identity.originUrl ?? identity.remoteUrl)
-      : identity?.remoteUrl
-  if (!key || !remote?.includes('://')) {
-    return key
+// Use exactly the same origin and normalized host/path as version tasks.
+export const projectRepositoryKey = versionRepoIdentity
+
+// Local snapshots saved by earlier builds can outlive a server upgrade.
+// Keep path spelling intact for CodeHub, and reject ambiguous old manifests.
+export function normalizeProjectRepositories(keys: string[]): string[] {
+  const repositories = keys.map((key) => key.replace(/^([^/]+):\d+\//, '$1/'))
+  if (new Set(repositories.map((key) => key.toLowerCase())).size !== repositories.length) {
+    throw new Error('清单中有重复的仓库标识，请核对仓库地址。')
   }
-  try {
-    const { protocol, port } = new URL(remote)
-    if (
-      !port ||
-      (protocol === 'ssh:' && port === '22') ||
-      (protocol === 'git:' && port === '9418')
-    ) {
-      return key
-    }
-    const slash = key.indexOf('/')
-    return slash > 0 ? `${key.slice(0, slash)}:${port}${key.slice(slash)}` : null
-  } catch {
-    return null
-  }
+  return repositories
 }
 
 // Look up every local checkout by the Git remote in the manifest. Recompute

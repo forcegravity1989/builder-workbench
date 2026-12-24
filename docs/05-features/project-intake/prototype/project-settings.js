@@ -220,7 +220,6 @@
     },
     config: openConfig,
     'open-repo': (id, el) => openRepo('open-repo', id, el),
-    'repo-settings': (id, el) => openRepo('repo-settings', id, el),
     'choose-repo': (index) => {
       if (repoMenu) {
         const { target, id, repos } = repoMenu

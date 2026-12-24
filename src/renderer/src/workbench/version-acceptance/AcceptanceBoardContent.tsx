@@ -358,6 +358,8 @@ export function AcceptanceBoardContent({
           />
           {managed ? (
             <ManagedArchive
+              draftRevision={board.draft?.expectedRevision}
+              readBack={board.refreshData}
               workflow="acceptance"
               sectionRef={spy.sectionRefs.archive}
               document={document}

@@ -115,6 +115,7 @@ export function OverviewScoreboard({
   version,
   setupBusy,
   onSetup,
+  onSubmit,
   worktreeId,
   baseScope,
   guideHeaderRef,
@@ -134,6 +135,7 @@ export function OverviewScoreboard({
   version: string | null
   setupBusy: boolean
   onSetup(): void
+  onSubmit?(): void
   worktreeId: string | null
   baseScope: NativeWorkspaceScope | null
   guideHeaderRef?: Ref<HTMLElement>
@@ -325,36 +327,45 @@ export function OverviewScoreboard({
           </span>
         )}
         {catalog?.draft && <span className="wb-sb-draft">草稿</span>}
-        {!managed && (
-          <div className="wb-ov-tools">
-            {redCount > 0 && <span className="wb-sb-red-pill">本周 {redCount} 条见红</span>}
-            <BoardActionButton
-              className={`wb-sb-annot-entry${notes.annotating ? ' wb-sb-annot-on' : ''}`}
-              aria-pressed={notes.annotating}
-              onClick={notes.toggleMode}
-            >
-              <MessageSquarePlus size={14} aria-hidden="true" /> 批注
-              {notes.annotations.length > 0 && (
-                <span className="wb-sb-annot-count">{notes.annotations.length}</span>
-              )}
-            </BoardActionButton>
+        <div className="wb-ov-tools">
+          {redCount > 0 && <span className="wb-sb-red-pill">本周 {redCount} 条见红</span>}
+          <BoardActionButton
+            className={`wb-sb-annot-entry${notes.annotating ? ' wb-sb-annot-on' : ''}`}
+            aria-pressed={notes.annotating}
+            onClick={notes.toggleMode}
+          >
+            <MessageSquarePlus size={14} aria-hidden="true" /> 批注
+            {notes.annotations.length > 0 && (
+              <span className="wb-sb-annot-count">{notes.annotations.length}</span>
+            )}
+          </BoardActionButton>
+          <button
+            type="button"
+            className="wb-btn wb-btn-secondary wb-btn-sm"
+            disabled={setupBusy}
+            onClick={onSetup}
+            data-contextual-tour-target={guideReady ? 'workbench-scoreboard-setup' : undefined}
+          >
+            <MessageSquarePlus size={14} aria-hidden="true" /> 配置指标
+          </button>
+          {onSubmit && (
             <button
               type="button"
               className="wb-btn wb-btn-secondary wb-btn-sm"
               disabled={setupBusy}
-              onClick={onSetup}
-              data-contextual-tour-target={guideReady ? 'workbench-scoreboard-setup' : undefined}
+              onClick={onSubmit}
+              title="共享项目指标定义和读数快照，不上传采集脚本。首次提交包含项目名称和仓库清单。"
             >
-              <MessageSquarePlus size={14} aria-hidden="true" /> 配置指标
+              提交到通用区
             </button>
-            <OverviewRefresh
-              label="刷新"
-              busy={busy}
-              onClick={onRefresh}
-              tourTarget={guideReady ? 'workbench-scoreboard-refresh' : undefined}
-            />
-          </div>
-        )}
+          )}
+          <OverviewRefresh
+            label="刷新"
+            busy={busy}
+            onClick={onRefresh}
+            tourTarget={guideReady ? 'workbench-scoreboard-refresh' : undefined}
+          />
+        </div>
       </header>
       {snapshotNotice.summary && (
         <div
@@ -362,22 +373,28 @@ export function OverviewScoreboard({
           role="status"
           data-testid="scoreboard-snapshot-notice"
         >
-          <span>{snapshotNotice.summary}</span>
-          <button
-            type="button"
-            className="wb-sb-snapshot-copy"
-            onClick={() => {
-              void window.api?.ui
-                ?.writeClipboardText(SNAPSHOT_REFRESH_COMMAND)
-                .then(() => {
-                  setCopiedRefreshCmd(true)
-                  setTimeout(() => setCopiedRefreshCmd(false), 2000)
-                })
-                .catch(() => {})
-            }}
-          >
-            {copiedRefreshCmd ? '已复制刷新命令' : '复制刷新命令'}
-          </button>
+          <span>
+            {managed && !catalog?.snapshots?.available
+              ? '暂无项目读数。配置指标后提交最新快照，成员更新资料即可查看。'
+              : snapshotNotice.summary}
+          </span>
+          {!managed && (
+            <button
+              type="button"
+              className="wb-sb-snapshot-copy"
+              onClick={() => {
+                void window.api?.ui
+                  ?.writeClipboardText(SNAPSHOT_REFRESH_COMMAND)
+                  .then(() => {
+                    setCopiedRefreshCmd(true)
+                    setTimeout(() => setCopiedRefreshCmd(false), 2000)
+                  })
+                  .catch(() => {})
+              }}
+            >
+              {copiedRefreshCmd ? '已复制刷新命令' : '复制刷新命令'}
+            </button>
+          )}
         </div>
       )}
       <MetricCollectionFailureCard

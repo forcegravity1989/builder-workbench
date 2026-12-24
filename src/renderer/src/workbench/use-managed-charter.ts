@@ -1,4 +1,4 @@
-import { notifyMaterialFailure } from './managed-material-feedback'
+import { notifyWorkbenchError } from './error-feedback'
 import { useState } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { toast } from 'sonner'
@@ -45,7 +45,7 @@ export function useManagedCharter(project: ManagedProject | null) {
     let savedLocally = false
     try {
       const target: EditTarget = { data, workflow: 'charter', title: '项目信息' }
-      const edit = await prepareManagedEdit(anchorId, manifest, target, confirm)
+      const edit = await prepareManagedEdit(anchorId, target, confirm)
       if (!edit || edit.content.kind !== 'charter') {
         return
       }
@@ -71,7 +71,6 @@ export function useManagedCharter(project: ManagedProject | null) {
       const saved = await saveManagedMaterial({
         raw: content,
         anchorId,
-        manifest,
         target,
         action: 'archive',
         edit: { ...edit, content: { kind: 'charter', value: form.value } }
@@ -88,8 +87,7 @@ export function useManagedCharter(project: ManagedProject | null) {
       }
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : String(cause)
-      notifyMaterialFailure(
-        anchorId,
+      notifyWorkbenchError(
         savedLocally ? '名片提交失败' : '名片保存失败',
         cause,
         savedLocally ? '本机修改已保留。' : '请核对当前输入后重试。'

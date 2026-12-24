@@ -147,8 +147,7 @@ export function safeShareRedirect(raw, prefix = '') {
   if (
     url.origin !== 'http://share.local' ||
     !url.pathname.startsWith(`${prefix}/`) ||
-    (!/^\/s\/[A-Za-z0-9_-]{22}$/.test(url.pathname.slice(prefix.length)) &&
-      value !== `${prefix}/api/auth/session`)
+    !/^\/s\/[A-Za-z0-9_-]{22}$/.test(url.pathname.slice(prefix.length))
   ) {
     return '/'
   }
@@ -245,7 +244,7 @@ export function createSsoRuntime({
 
   /**
    * @param {import('node:http').IncomingMessage} request
-   * @returns {{ sub: string, username: string, name: string, expiresAt: number } | null}
+   * @returns {{ sub: string, username: string, name: string } | null}
    */
   function readSession(request) {
     if (!sso.enabled || !sso.sessionSecret) {
@@ -426,7 +425,7 @@ function sign(payload, secret) {
  * @param {string} token
  * @param {string} secret
  * @param {() => number} now
- * @returns {{ sub: string, username: string, name: string, expiresAt: number } | null}
+ * @returns {{ sub: string, username: string, name: string } | null}
  */
 function openCookie(token, secret, now) {
   const parts = token.split('.')
@@ -458,7 +457,6 @@ function openCookie(token, secret, now) {
   }
   return {
     sub: data.sub,
-    expiresAt: data.exp * 1000,
     username: typeof data.username === 'string' ? data.username : '',
     name: data.name
   }

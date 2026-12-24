@@ -1,12 +1,9 @@
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { openManagedStage } from './open-managed-workflow'
 import { useEffect, type ComponentProps, type ReactNode } from 'react'
-import { Copy, FolderPlus } from 'lucide-react'
-import { toast } from 'sonner'
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectPrefix, projectRepositoryKey } from '../../../shared/workbench/team-project'
-import { openProjectRepository } from './shared-project-issue-return'
 import { editableProjectId, managedDisplayName } from './shared-project-versions'
 import { useSharedProjectIssues } from './shared-project-issues'
 import { useManagedProject, useRepositoryUpdate } from './use-managed-project'
@@ -14,11 +11,11 @@ import { openManagedProject } from './project-destination'
 import { recentProjectRepo } from './continue-project-work'
 import { ProjectSettingsRail } from './ProjectSettingsRail'
 import { ManagedProvider } from './ManagedProjectContext'
-import { ProjectWallCard, type WallCardMode } from './ProjectWallCard'
+import { ProjectWallCard, type WallCardMode, type CardHostTag } from './ProjectWallCard'
 import type { WallReadStatus } from './LiveProjectWallCard'
 import type { TeamMemberAvatars } from './use-team-member-avatars'
 import type { WallCardDisplay } from './wall-card-readings'
-import { toSlotFromRows } from './workbench-wall-projects'
+import { toSlotFromRows, unregisteredRepoAction } from './workbench-wall-projects'
 
 export type WallSettingsTarget = { key: string; project?: { id: string; reload: () => void } }
 type RailProps = Pick<
@@ -62,12 +59,14 @@ export function ManagedWallSettings({
   )
 }
 
+const NO_SOURCES: (CardHostTag & { repo: Repo })[] = []
 export function SharedProjectCard({
   id,
   name,
   mode,
   refresh,
   menu,
+  pairedSources = NO_SOURCES,
   cardKey,
   configuredKey,
   onConfigure,
@@ -75,6 +74,7 @@ export function SharedProjectCard({
   leave,
   onReadStatus,
   onContinue,
+  onClone,
   switching
 }: {
   id: string
@@ -82,12 +82,14 @@ export function SharedProjectCard({
   mode: WallCardMode
   refresh: number
   menu?: ReactNode
+  pairedSources?: (CardHostTag & { repo: Repo })[]
   cardKey?: string
   configuredKey?: string
   onConfigure(button: HTMLButtonElement, target: WallSettingsTarget): void
   avatars: TeamMemberAvatars
   leave(action: () => void): void
   onReadStatus(key: string, status: WallReadStatus | null): void
+  onClone: ComponentProps<typeof ProjectWallCard>['onClone']
   onContinue(key: string, repo: Repo, ids: readonly string[]): void
   switching: string | null
 }) {
@@ -116,7 +118,7 @@ export function SharedProjectCard({
           reason:
             local && !id.startsWith('local:shared:')
               ? '请检查本机项目资料后重试。'
-              : '请核对项目地址和通用区连接后重试。'
+              : '请检查通用区连接后重试。'
         }
       : { kind: 'loading' }
     : !plan
@@ -145,11 +147,17 @@ export function SharedProjectCard({
       : []
   const primaryRepo = rows[0]
   const repoIds = rows.map((item) => item.id)
-  const { addressId, update } = useRepositoryUpdate(owner, current, refresh)
-  const shareId = local ? addressId : id
+  const { update } = useRepositoryUpdate(owner, current, refresh)
   const additions = update?.additions.length ?? 0
-  const available = new Map(rows.map((repo) => [projectRepositoryKey(repo), repo]))
-  const missing = data?.manifest.repositories.filter((key) => !available.has(key)) ?? []
+  const available = new Map(
+    localRepos.map((repo) => [projectRepositoryKey(repo), toSlotFromRows([repo])])
+  )
+  // Folder members can be local source paths without separate Orca registrations.
+  const nativeFolder = !!owner && !owner.startsWith('shared:')
+  const repositories =
+    data?.manifest.repositories.map(
+      (key) => available.get(key) ?? unregisteredRepoAction(key, nativeFolder)
+    ) ?? []
   const navigate = (view: 'update' | 'overview') => leave(() => openManagedProject(id, view))
   const ownerName = data?.charter?.owner?.trim()
   return (
@@ -160,6 +168,7 @@ export function SharedProjectCard({
         ownerAvatar: ownerName ? avatars.avatarByName.get(ownerName) : undefined,
         hostTags: primaryRepo
           ? [
+              ...pairedSources,
               {
                 hostId: 'local',
                 label: '本机',
@@ -168,23 +177,29 @@ export function SharedProjectCard({
                 avatar: avatars.localAvatar
               }
             ]
-          : [],
+          : pairedSources,
         primaryRepo,
         readings,
         project: {
           key,
           repoIds,
-          rows,
-          slots: [...available.values()].map((row) => toSlotFromRows([row]))
+          rows: [...rows, ...pairedSources.map((source) => source.repo)],
+          slots: [...available.values()]
         }
       }}
       mode={mode}
       switching={switching === key}
       configured={configuredKey === key}
+      onClone={onClone}
       onOpen={(repo) => {
         const selected = repo ?? recentProjectRepo(rows)
         if (selected) {
-          onContinue(key, selected, repoIds)
+          // Paired hosts expose one multi-repo folder per project, not the local checkout list.
+          onContinue(
+            key,
+            selected,
+            getRepoExecutionHostId(selected) === 'local' ? repoIds : [selected.id]
+          )
         } else {
           navigate('overview')
         }
@@ -198,32 +213,7 @@ export function SharedProjectCard({
       managed={{
         canConfigure: !!data,
         retry: failed ? reload : undefined,
-        menu: data && (!!shareId || missing.length > 0) && (
-          <>
-            {missing.map((repository) => (
-              <DropdownMenuItem
-                key={repository}
-                onSelect={() => leave(() => openProjectRepository(repository))}
-              >
-                <FolderPlus />
-                打开或克隆 {repository}
-              </DropdownMenuItem>
-            ))}
-            {shareId && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  void navigator.clipboard.writeText(projectPrefix + shareId).then(
-                    () => toast.success('已复制，可粘贴到项目墙搜索框打开。'),
-                    () => toast.error('复制失败')
-                  )
-                }
-              >
-                <Copy />
-                复制项目地址
-              </DropdownMenuItem>
-            )}
-          </>
-        ),
+        repositories,
         identity: additions > 0 && (
           <button type="button" className="pcard-members" onClick={() => navigate('update')}>
             更新仓库清单 (+{additions})

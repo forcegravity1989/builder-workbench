@@ -14,6 +14,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -24,7 +27,7 @@ import { WallSourceAvatarGroup } from './WallSourceAvatarGroup'
 import type { ProjectCharter } from './project-charter'
 import type { WallCardDisplay, WallCardReadings } from './wall-card-readings'
 import type { VersionWorkflowProgress } from './version-workflow-progress'
-import type { WallProject, WallRepoSlot } from './workbench-wall-projects'
+import type { WallProject, WallRepoAction } from './workbench-wall-projects'
 
 export type WallCardMode = 'compact' | 'detail'
 export type CardHostTag = {
@@ -88,7 +91,7 @@ export function ProjectWallCard({
 }: {
   card: DisplayCard
   managed?: {
-    menu: ReactNode
+    repositories: WallRepoAction[]
     identity: ReactNode
     canConfigure: boolean
     retry?: () => void
@@ -98,7 +101,7 @@ export function ProjectWallCard({
   configured: boolean
   onOpen(repo?: Repo, filterRepoIds?: readonly string[]): void
   onOverview(): void
-  onClone?(slot: WallRepoSlot): void
+  onClone?(slot: WallRepoAction): void
   onConfigure(trigger: HTMLButtonElement): void
   onStage(stage: 'plan' | 'tasks' | 'acceptance'): void
   nativeMenu: ReactNode
@@ -135,12 +138,52 @@ export function ProjectWallCard({
           : null
   const goals = readings.kind === 'version' ? readings.goals : []
   const brief = !goals.length ? card.charter?.brief?.trim() : undefined
-  const openRepository = (slot: WallRepoSlot) => {
+  const repositories = managed?.repositories ?? project.slots
+  const openRepository = (slot: WallRepoAction) => {
     if (slot?.href) {
       void window.api.shell.openUrl(slot.href)
-    } else if (getRepoExecutionHostId(slot.repo) === 'local') {
+    } else if (slot.repo && getRepoExecutionHostId(slot.repo) === 'local') {
       void window.api.shell.openPath(slot.repo.path, getRepoExecutionHostId(slot.repo))
     }
+  }
+  const repoAction = (
+    label: string,
+    icon: ReactNode,
+    disabled: (slot: WallRepoAction) => boolean,
+    run: (slot: WallRepoAction) => void
+  ) => {
+    if (repositories.length === 1) {
+      const slot = repositories[0]
+      return (
+        <DropdownMenuItem disabled={disabled(slot)} onSelect={() => run(slot)}>
+          {icon}
+          {label}
+        </DropdownMenuItem>
+      )
+    }
+    return (
+      repositories.length > 1 && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            {icon}
+            {label}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {repositories.map((slot) => (
+              <DropdownMenuItem
+                key={slot.repo ? `${getRepoExecutionHostId(slot.repo)}:${slot.repo.id}` : slot.name}
+                disabled={disabled(slot)}
+                onSelect={() => run(slot)}
+              >
+                <span className="max-w-72 truncate" title={slot.name}>
+                  {slot.name}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )
+    )
   }
   return (
     <article
@@ -171,32 +214,25 @@ export function ProjectWallCard({
               <WorkbenchIconButton
                 label="代码仓操作"
                 icon={FolderGit2}
-                disabled={!project.slots.length && !managed?.menu}
+                disabled={!repositories.length}
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {managed?.menu}
-              {project.slots.map((slot) => (
-                <div key={`${getRepoExecutionHostId(slot.repo)}:${slot.repoId}`}>
-                  {project.slots.length > 1 && <span className="pcard-menu-repo">{slot.name}</span>}
-                  <DropdownMenuItem
-                    disabled={!slot.href && getRepoExecutionHostId(slot.repo) !== 'local'}
-                    onSelect={() => openRepository(slot)}
-                  >
-                    <ExternalLink />
-                    {slot.repo.kind === 'folder' ? '打开文件夹' : '打开代码仓'}
-                  </DropdownMenuItem>
-                  {!managed && (
-                    <DropdownMenuItem
-                      disabled={!slot.remoteUrl || slot.hostIds.includes('local')}
-                      onSelect={() => onClone?.(slot)}
-                    >
-                      <Download />
-                      克隆到本机
-                    </DropdownMenuItem>
-                  )}
-                </div>
-              ))}
+              {repoAction(
+                repositories.length === 1 && repositories[0].repo?.kind === 'folder'
+                  ? '打开文件夹'
+                  : '打开代码仓',
+                <ExternalLink />,
+                (slot) =>
+                  !slot.href && (!slot.repo || getRepoExecutionHostId(slot.repo) !== 'local'),
+                openRepository
+              )}
+              {repoAction(
+                '克隆到本机',
+                <Download />,
+                (slot) => !slot.remoteUrl || slot.hostIds.includes('local'),
+                (slot) => onClone?.(slot)
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           <WorkbenchIconButton

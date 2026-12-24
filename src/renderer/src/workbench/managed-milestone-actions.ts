@@ -1,4 +1,4 @@
-import { notifyMaterialFailure } from './managed-material-feedback'
+import { notifyWorkbenchError } from './error-feedback'
 import { toast } from 'sonner'
 import type { ManagedProject } from './ManagedProjectContext'
 import { openManagedProject } from './project-destination'
@@ -136,12 +136,12 @@ export function managedMilestoneActions(source: ManagedMilestones) {
     } catch (cause) {
       const description = cause instanceof Error ? cause.message : String(cause)
       const current = sessions.get(key)
-      if (source.anchorId && action === 'share') {
+      if (action === 'share') {
         const hint =
           current && unsaved(current)
             ? '修改尚未保存，请先核对当前输入。'
             : '请核对本机里程碑后重试。'
-        notifyMaterialFailure(source.anchorId, '里程碑提交失败', cause, hint)
+        notifyWorkbenchError('里程碑提交失败', cause, hint)
       } else {
         toast.error('里程碑操作未完成', { description })
       }

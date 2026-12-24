@@ -1,3 +1,7 @@
+import {
+  PROJECT_METRICS_PATH,
+  PROJECT_SNAPSHOT_PATH
+} from '../../../shared/workbench/project-material'
 import { createHash } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -12,7 +16,7 @@ import { MILESTONES_PATH } from '../../../shared/workbench/project-milestones'
 import { archiveMain, git, mainHead, materialCommit, readMain } from './project-material-git'
 import {
   draftWorkspace,
-  readDraft,
+  readFileDraft,
   saveDraft,
   validateMaterial,
   type ProjectMaterialRuntime
@@ -67,7 +71,10 @@ export function publishTrackedDocument(
       throw new Error('本机资料已变化，请重新核对。')
     }
     const readLocal = (revision: string) => readMain(snapshot.repo, revision)
-    const base = tracking(snapshot.repo, project.id, path)
+    const paths =
+      path === PROJECT_METRICS_PATH && snapshot.files[PROJECT_SNAPSHOT_PATH]
+        ? [path, PROJECT_SNAPSHOT_PATH]
+        : [path]
     const published = await publishProjectDocument(
       snapshot,
       project,
@@ -75,9 +82,15 @@ export function publishTrackedDocument(
       readLocal,
       readRemote,
       async (server, files) => {
-        const old = server.files?.[path]
-        if (old && old !== (await base.read())?.remote) {
-          throw changed()
+        for (const key of paths) {
+          const old = server.files?.[key]
+          if (
+            old &&
+            old !== files[key] &&
+            old !== (await tracking(snapshot.repo, project.id, key).read())?.remote
+          ) {
+            throw changed()
+          }
         }
         if ((await mainHead(snapshot.repo)) !== snapshot.head) {
           throw new Error('本机资料已变化，请重新核对。')
@@ -85,11 +98,13 @@ export function publishTrackedDocument(
         return commit(server, files)
       }
     )
-    const raw = published.files?.[path]
-    if (!raw) {
-      throw changed()
+    for (const key of paths) {
+      const raw = published.files?.[key]
+      if (!raw) {
+        throw changed()
+      }
+      await tracking(snapshot.repo, project.id, key).record(raw, snapshot.files[key])
     }
-    await base.record(raw, snapshot.files[path])
     return published
   })
 }
@@ -124,6 +139,12 @@ async function merge(
 
 function scopeFor(anchorId: string, path: string): ProjectMaterialRequest {
   const common = { anchorId, action: 'save' as const }
+  if (path === PROJECT_SNAPSHOT_PATH) {
+    return { ...common, workflow: 'snapshot' }
+  }
+  if (path === PROJECT_METRICS_PATH) {
+    return { ...common, workflow: 'metrics' }
+  }
   if (path === PROJECT_TOML_REL) {
     return { ...common, workflow: 'charter' }
   }
@@ -204,7 +225,12 @@ export async function syncPublishedProject(
   const updates: Record<string, string> = {}
   const conflicts: string[] = []
   const apply: ((next: string) => Promise<void>)[] = []
+  const metricWrites: typeof apply = []
+  const metricPaths = new Set([PROJECT_METRICS_PATH, PROJECT_SNAPSHOT_PATH])
+  let metricsConflict = false
+  let metricsChanged = false
 
+  let listing: ReturnType<ProjectMaterialRuntime['listManagedWorktrees']> | undefined
   let bytes = 0
   for (const [path, remote] of Object.entries(incoming)) {
     bytes += Buffer.byteLength(remote)
@@ -220,12 +246,29 @@ export async function syncPublishedProject(
     validateMaterial(path, remote)
     const track = tracking(repo, project.id, path)
     const base = await track.read()
-    if (remote === base?.remote) {
+    const metric = metricPaths.has(path)
+    if (remote === base?.remote && !metric) {
       continue
     }
     const local = files[path]
     const scope = scopeFor(request.anchorId, path)
-    const draft = await readDraft(runtime, repo, scope)
+    listing ??= runtime.listManagedWorktrees(`id:${repo.id}`, 10000)
+    const workspace = await draftWorkspace(runtime, repo, scope, listing)
+    const draft = workspace && (await readFileDraft(workspace.root, scope))
+    if (
+      metric &&
+      [local, draft?.raw].some(
+        (value) => value !== undefined && value !== remote && value !== base?.local
+      )
+    ) {
+      metricsConflict = true
+    }
+    if (remote === base?.remote) {
+      continue
+    }
+    if (metric) {
+      metricsChanged = true
+    }
     const formal = await merge(repo, path, local, base?.local, remote, false)
     const working =
       !draft || draft.raw === local
@@ -237,11 +280,9 @@ export async function syncPublishedProject(
       if (formal !== local) {
         updates[path] = formal
       }
-      if (
-        (draft && draft.raw !== working) ||
-        (!draft && (await draftWorkspace(runtime, repo, scope)))
-      ) {
-        apply.push(async (next) => {
+      if ((draft && draft.raw !== working) || (!draft && workspace)) {
+        const writes = metric ? metricWrites : apply
+        writes.push(async (next) => {
           await saveDraft(
             runtime,
             repo,
@@ -258,6 +299,16 @@ export async function syncPublishedProject(
       }
     }
     apply.push(() => track.record(remote, remote))
+  }
+  if (metricsConflict && metricsChanged) {
+    for (const path of metricPaths) {
+      delete updates[path]
+      if (incoming[path] && !conflicts.includes(path)) {
+        conflicts.push(path)
+      }
+    }
+  } else {
+    apply.push(...metricWrites)
   }
   check()
   if (conflicts.length && !request.keepLocalAt) {

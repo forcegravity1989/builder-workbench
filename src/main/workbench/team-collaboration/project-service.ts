@@ -13,6 +13,7 @@ import { ipcMain } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store'
+import type { ProjectRequest } from '../../artifacts/self-hosted-share-client'
 import { nativeShareService } from '../../artifacts/self-hosted-share-runtime'
 import { getCurrentW3DisplayName } from '../../ipc/w3-account-ipc'
 import { readInstallId } from '../../telemetry/install-id'
@@ -44,7 +45,7 @@ const requestSchema = lazyZodSchema(() => {
     z.strictObject({
       ...write,
       action: z.literal('publish'),
-      base: revision,
+      id: z.uuidv4().optional(),
       head: revision,
       path: z.string().min(1).max(512)
     })
@@ -59,6 +60,7 @@ const recordSchema = lazyZodSchema(() =>
       .regex(/^[a-f0-9]{40}$/)
       .nullable(),
     validUntil: z.number(),
+    current: z.string().optional(),
     fileRevisions: z
       .record(
         z.string(),
@@ -69,18 +71,29 @@ const recordSchema = lazyZodSchema(() =>
     files: z.record(z.string(), z.string()).optional()
   })
 )
-export async function readPublishedProject(
+export function readPublishedProject(
   store: Store,
   id: string,
   revision?: string,
   syncAnchorId?: string
+) {
+  return projectRequest(store, { method: 'GET', id: z.uuidv4().parse(id), revision }, syncAnchorId)
+}
+
+async function projectRequest(
+  store: Store,
+  request: ProjectRequest,
+  syncAnchorId?: string
 ): Promise<PublishedProject> {
   const profile = ensureActiveOrcaProfile().profile.id
-  const projectId = z.uuidv4().parse(id)
-  const record = recordSchema.parse(
-    await nativeShareService().project({ method: 'GET', id: projectId, revision })
-  )
-  if (record.id !== id || (revision && record.revision !== revision)) {
+  const record = recordSchema.parse(await nativeShareService().project(request))
+  const { id } = record
+  const { revision } = request
+  if (
+    (request.method !== 'PUT' && id !== request.id) ||
+    (revision && record.revision !== revision) ||
+    (request.method === 'POST' && record.current !== record.revision)
+  ) {
     throw new Error('未读回指定的项目资料。')
   }
   if (record.revision) {
@@ -169,10 +182,10 @@ export function registerTeamProjectHandler(store: Store, runtime: OrcaRuntimeSer
     if (!isTrustedBrowserRenderer(event.sender)) {
       throw new Error('请从 Monica 打开任务。')
     }
-    const { id, repository, version } = z
+    const { id, repositories, version } = z
       .strictObject({
         id: z.string().max(200),
-        repository: z.string().max(512),
+        repositories: z.array(z.string().min(1).max(512)).min(1).max(100),
         version: MaterialVersion
       })
       .parse(input)
@@ -185,10 +198,13 @@ export function registerTeamProjectHandler(store: Store, runtime: OrcaRuntimeSer
               (await readPublishedProject(store, shared)).files?.['.bw/repositories.json'] ?? 'null'
             )
           )
-    if (!inventory?.repositories.includes(repository)) {
+    if (
+      !inventory ||
+      !repositories.every((repository) => inventory.repositories.includes(repository))
+    ) {
       throw new Error('该仓库不在项目清单内。')
     }
-    return listProjectIssues(repository, version)
+    return listProjectIssues(repositories, version)
   })
   ipcMain.handle(
     'teamCollaboration:projectMaterial',
@@ -215,47 +231,67 @@ async function teamProjectRequest(
   input: unknown
 ): Promise<PublishedProject> {
   const req = requestSchema.parse(input)
-  const profile = ensureActiveOrcaProfile().profile.id
   if (req.action === 'read') {
     return readPublishedProject(store, req.id, req.revision)
   }
+  const profile = ensureActiveOrcaProfile().profile.id
+  const result = await writeTeamProject(store, runtime, req, profile)
+  // Paired clients see the same published project as the group directory.
+  // Never expose a draft or an unactivated project via the folder registration.
+  if (
+    result.revision &&
+    !req.anchorId.startsWith('shared:') &&
+    profile === ensureActiveOrcaProfile().profile.id
+  ) {
+    const folder = store
+      .getRepos()
+      .find(
+        (repo) =>
+          repo.id === req.anchorId &&
+          repo.kind === 'folder' &&
+          getRepoExecutionHostId(repo) === 'local'
+      )
+    if (folder && folder.workbenchProjectId !== result.id) {
+      store.updateRepo(folder, { workbenchProjectId: result.id })
+    }
+  }
+  return result
+}
+
+async function writeTeamProject(
+  store: Store,
+  runtime: OrcaRuntimeService,
+  req: Exclude<z.infer<typeof requestSchema>, { action: 'read' }>,
+  profile: string
+): Promise<PublishedProject> {
   const checkProfile = () => {
     if (ensureActiveOrcaProfile().profile.id !== profile) {
       throw new Error('当前环境已变化，请刷新项目。')
     }
   }
-  let id = req.id
-  const read = async (revision?: string) => {
-    checkProfile()
-    return readPublishedProject(store, id, revision)
-  }
   const key = '.bw/repositories.json'
+  const current = req.manifest
   const virtual = req.anchorId.startsWith('shared:')
   if (virtual) {
-    if (req.anchorId !== `shared:${id}` || req.action === 'update') {
+    if (!req.id || req.anchorId !== `shared:${req.id}` || req.action === 'update') {
       throw new Error('请从对应项目打开资料，在本机父目录更新仓库清单。')
     }
   } else {
-    const current = await verifiedInventory(store, req.anchorId)
+    const inventory = await verifiedInventory(store, req.anchorId)
     if (
-      current.name !== req.manifest.name ||
-      JSON.stringify(current.repositories) !== JSON.stringify(req.manifest.repositories)
+      inventory.name !== current.name ||
+      JSON.stringify(inventory.repositories) !== JSON.stringify(current.repositories)
     ) {
       throw new Error('项目仓库已变化，请重新选择。')
     }
-    if (req.action === 'prepare') {
-      checkProfile()
-      id = z.object({ id: z.uuidv4() }).parse(
-        await nativeShareService().project({
-          method: 'PUT',
-          id,
-          body: current
-        })
-      ).id
-    }
   }
-  const prepared = await read()
-  const current = req.manifest
+
+  checkProfile()
+  const prepared =
+    !req.id || (req.action === 'prepare' && !virtual)
+      ? await projectRequest(store, { method: 'PUT', id: req.id ?? randomUUID(), body: current })
+      : await readPublishedProject(store, req.id)
+  const { id } = prepared
   if (virtual && (!prepared.revision || prepared.files?.[key] !== JSON.stringify(current))) {
     throw new Error('共享项目的仓库清单已变化，请刷新后核对。')
   }
@@ -263,24 +299,18 @@ async function teamProjectRequest(
     return prepared
   }
   const raw = JSON.stringify({ ...current, name: prepared.name })
-  async function verifyPublication(revision: string, files: Record<string, string>) {
-    const latest = await read()
+  async function publish(base: PublishedProject, files: Record<string, string>) {
+    checkProfile()
+    const author = getCurrentW3DisplayName() || readInstallId(store)
+    const body = { base: base.revision, operationId: randomUUID(), files, author }
+    const latest = await projectRequest(store, { method: 'POST', id, body })
     if (
-      latest.revision !== revision ||
+      !latest.revision ||
       Object.entries(files).some(([path, value]) => latest.files?.[path] !== value)
     ) {
       throw new Error('项目已变化，未能核对刚才的更新。请刷新后查看。')
     }
     return latest
-  }
-  async function publish(base: PublishedProject, files: Record<string, string>) {
-    checkProfile()
-    const author = getCurrentW3DisplayName() || readInstallId(store)
-    const body = { base: base.revision, operationId: randomUUID(), files, author }
-    const { revision } = z
-      .object({ revision: z.string().regex(/^[a-f0-9]{40}$/) })
-      .parse(await nativeShareService().project({ method: 'POST', id, body }))
-    return verifyPublication(revision, files)
   }
   if (req.action === 'update') {
     if (!prepared.revision || req.base !== prepared.revision) {
@@ -294,25 +324,18 @@ async function teamProjectRequest(
   }
   if (prepared.revision && prepared.files?.[key] !== raw) {
     const old = manifest.parse(JSON.parse(prepared.files?.[key] ?? 'null'))
-    if (
-      req.action === 'activate' &&
-      old.repositories.every((item) => current.repositories.includes(item)) &&
-      req.base === prepared.revision
-    ) {
-      return prepared
-    }
     // A member may still be checking out repositories newly added to the team.
     if (!current.repositories.every((item) => old.repositories.includes(item))) {
       throw new Error('请先在项目墙确认更新团队仓库清单。')
     }
   }
-  if (req.base !== prepared.revision) {
+  if (req.action === 'activate' && req.base !== prepared.revision) {
     throw new Error('正式资料已有更新，请刷新后核对。')
   }
   if (req.action === 'activate') {
     return prepared.revision ? prepared : publish(prepared, { [key]: raw })
   }
-  if (req.action !== 'publish' || !prepared.revision) {
+  if (req.action !== 'publish') {
     throw new Error('请先选择已保存的本机资料。')
   }
   const snapshot = await projectMaterialRequest(store, runtime, {
@@ -322,5 +345,19 @@ async function teamProjectRequest(
   if (snapshot?.head !== req.head) {
     throw new Error('本机资料已变化，请重新核对。')
   }
-  return publishTrackedDocument(snapshot, prepared, req.path, read, publish)
+  // Resolve all references before exposing the initial manifest. No extra
+  // material or private history is included if the selected file is invalid.
+  return publishTrackedDocument(
+    snapshot,
+    prepared,
+    req.path,
+    (revision) => {
+      checkProfile()
+      return readPublishedProject(store, id, revision)
+    },
+    async (base, files) => {
+      const active = base.revision ? base : await publish(base, { [key]: raw })
+      return publish(active, files)
+    }
+  )
 }

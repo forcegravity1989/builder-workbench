@@ -1,4 +1,3 @@
-import { worktreeMatchesHost } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { loadDetectedAgentsForWorktree } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
@@ -11,7 +10,11 @@ import {
   projectMaterialRepoId,
   type ProjectMaterialSnapshot
 } from '../../../shared/workbench/project-material'
-import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
+import {
+  nativeProjectManifest,
+  projectRepositoryKey,
+  normalizeProjectRepositories
+} from '../../../shared/workbench/team-project'
 import { normalizeStoredWorkbenchVersionBinding } from '../../../shared/workbench/version-binding'
 import { versionFlowBranch } from '../../../shared/workbench/version-workspace-prepare'
 import { openWorkflowDraft } from './open-workflow-draft'
@@ -23,7 +26,7 @@ import { installWorkbenchSkill } from './workbench-skill-install'
 function businessScope(anchorId: string, snapshot: ProjectMaterialSnapshot) {
   if (anchorId.startsWith('shared:')) {
     const { name, repositories } = JSON.parse(snapshot.files['.bw/repositories.json'])
-    return JSON.stringify({ name, repositories })
+    return JSON.stringify({ name, repositories: normalizeProjectRepositories(repositories) })
   }
   const state = useAppStore.getState()
   const { projects, setups } = getProjectHostSetupProjectionFromState(state)
@@ -116,15 +119,6 @@ export async function openProjectMaterialSession(
     .filter(Boolean)
     .join('\n\n')
   current()
-  await launchMaterialDraft(repoId, id, agent, prompt)
-}
-
-async function launchMaterialDraft(
-  repoId: string,
-  id: string,
-  agent: Awaited<ReturnType<typeof materialAgent>>,
-  prompt: string
-) {
   const active = useAppStore.getState()
   active.setActiveRepo(repoId)
   active.setActiveWorktree(id, 'local')
@@ -134,7 +128,7 @@ async function launchMaterialDraft(
   useAppStore.getState().setActiveView('terminal')
 }
 
-async function materialAgent(id: string) {
+export async function materialAgent(id: string) {
   const settings = useAppStore.getState().settings
   const preferred = settings?.defaultTuiAgent
   const agent =
@@ -148,49 +142,4 @@ async function materialAgent(id: string) {
     throw new Error('请先在设置中配置可用的会话工具。')
   }
   return agent
-}
-
-export async function openMaterialDiagnosis(
-  anchorId: string,
-  prompt: string,
-  target?: { version: string; workflow: 'plan' | 'acceptance' }
-) {
-  const repoId = projectMaterialRepoId(anchorId)
-  const state = useAppStore.getState()
-  await state.fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
-  const ready = await state.fetchWorktrees(repoId, {
-    executionHostId: 'local',
-    requireAuthoritative: true
-  })
-  const trees = useAppStore
-    .getState()
-    .allWorktrees()
-    .filter(
-      (tree) => tree.repoId === repoId && !tree.isArchived && worktreeMatchesHost(tree, 'local')
-    )
-  const bound =
-    target &&
-    trees.find((tree) => {
-      const binding = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
-      return binding?.version === target.version && binding.workflow === target.workflow
-    })
-  const tree = bound ?? trees.find((row) => row.isMainWorktree)
-  if (!ready || !tree) {
-    throw new Error('本机资料工作区不可用，请从项目总览重新打开。')
-  }
-  const agent = await materialAgent(tree.id)
-  const active = useAppStore.getState()
-  const latest = active.getKnownWorktreeById(tree.id, 'local')
-  if (
-    !latest ||
-    latest.isArchived ||
-    latest.repoId !== repoId ||
-    latest.instanceId !== tree.instanceId ||
-    latest.branch !== tree.branch ||
-    latest.runtimeOwnerEnvironmentId ||
-    nativeWorkspaceScope(latest).hostId !== 'local'
-  ) {
-    throw new Error('本机资料工作区已变化，请重新打开。')
-  }
-  await launchMaterialDraft(repoId, tree.id, agent, prompt)
 }

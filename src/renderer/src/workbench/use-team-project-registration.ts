@@ -1,3 +1,4 @@
+import type { Repo } from '../../../shared/repository/repo-types'
 import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
@@ -88,16 +89,7 @@ export function useTeamProjectRegistration(
         const confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, single)
         completed(confirmed, [])
         for (const repo of single) {
-          if (
-            repo.projectVisibility !== 'team' &&
-            !(await appStoreActions.updateRepo(
-              repo.id,
-              { projectVisibility: 'team' },
-              { hostId: 'local' }
-            ))
-          ) {
-            throw new Error('群目录已保存，但本机项目类型未更新。')
-          }
+          await markTeam(repo)
         }
         completed(
           confirmed,
@@ -107,7 +99,11 @@ export function useTeamProjectRegistration(
       for (const repo of selected) {
         const manifest = manifests.get(repo.id)
         if (manifest) {
-          completed(await shareNativeProject(directory, currentMemberId, repo, manifest), [repo.id])
+          const confirmed = await shareNativeProject(directory, currentMemberId, repo, manifest)
+          completed(confirmed, [repo.id])
+          if (!repo.id.startsWith('shared:')) {
+            await markTeam(repo)
+          }
         }
       }
       close()
@@ -123,4 +119,13 @@ export function useTeamProjectRegistration(
   }
 
   return { manifests, availableProjects, unregisterProject, registerProjects }
+}
+
+async function markTeam(repo: Repo) {
+  if (
+    repo.projectVisibility !== 'team' &&
+    !(await appStoreActions.updateRepo(repo.id, { projectVisibility: 'team' }, { hostId: 'local' }))
+  ) {
+    throw new Error('群目录已保存，但本机项目类型未更新。')
+  }
 }

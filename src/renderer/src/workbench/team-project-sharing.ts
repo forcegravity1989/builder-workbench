@@ -34,7 +34,6 @@ export async function changeProjectRegistration(
   const latest = await read()
   const current = latest.directory.projects
   const match = (item: TeamDirectoryProject) => item.repo_id === entry.repo_id
-  await window.api.teamCollaboration.project({ action: 'read', id })
   const old = current.find(match)
   if (remove && !old) {
     return latest
@@ -83,7 +82,7 @@ export function localRegistration(anchorId: string) {
     .map((key) => sharedProjectId(projectPrefix + key.slice(prefix.length)))
     .filter(Boolean)
   if (ids.length > 1) {
-    throw new Error('本机项目有多个历史登记，请先核对原项目地址。')
+    throw new Error('本机项目有多个历史登记，请先核对团队登记。')
   }
   return ids[0] ?? null
 }
@@ -96,6 +95,10 @@ export async function shareNativeProject(
 ) {
   const sourceId = localRegistration(repo.id)
   if (repo.id.startsWith('shared:') && sourceId) {
+    const published = await window.api.teamCollaboration.project({ action: 'read', id: sourceId })
+    if (!published.revision) {
+      throw new Error('团队项目尚未就绪，请刷新后重试。')
+    }
     return changeProjectRegistration(
       directory,
       memberId,
@@ -114,6 +117,32 @@ export async function shareNativeProject(
       item.source.local_repo_id === repo.id
   )
   const original = existing ? sharedProjectId(existing.repo_id) : sourceId
+  const confirmed = await ensureTeamProject(repo, manifest, original, (id, name) =>
+    changeProjectRegistration(
+      directory,
+      memberId,
+      {
+        repo_id: projectPrefix + id,
+        name,
+        source: { member_id: memberId, local_repo_id: repo.id }
+      },
+      false
+    )
+  )
+  if (!confirmed) {
+    throw new Error('请刷新后核对团队登记。')
+  }
+  return confirmed
+}
+
+// Both visibility and group registration initialize only the name and repository list.
+// When registering, wait for directory confirmation before activating a new project.
+export async function ensureTeamProject(
+  repo: Repo,
+  manifest: ProjectManifest,
+  original: string | null,
+  register?: (id: string, name: string) => ReturnType<typeof changeProjectRegistration>
+) {
   const input = { anchorId: repo.id, manifest }
   const { id, name, revision, files } = await window.api.teamCollaboration.project({
     ...input,
@@ -131,36 +160,21 @@ export async function shareNativeProject(
     }
     additions = manifest.repositories.length - formal.repositories.length
   }
-  const entry = {
-    repo_id: projectPrefix + id,
-    name,
-    source: { member_id: memberId, local_repo_id: repo.id }
-  }
-  await changeProjectRegistration(directory, memberId, entry, false)
-  const result = await window.api.teamCollaboration.project({
-    ...input,
-    id,
-    action: 'activate',
-    base: revision
-  })
-  if (!result.revision) {
-    throw new Error('项目地址尚未就绪，请重试。')
-  }
-  const confirmed = await window.api.teamCollaboration.readDirectory({
-    groupId: directory.team_group_id,
-    spaceId: directory.team_space_id,
-    preview: true,
-    refresh: true
-  })
-  if (
-    confirmed.currentMemberId !== memberId ||
-    !confirmed.directory.projects.some((item) => item.repo_id === entry.repo_id)
-  ) {
-    throw new Error('请刷新后核对团队登记。')
+  const confirmed = await register?.(id, name)
+  if (!revision) {
+    const result = await window.api.teamCollaboration.project({
+      ...input,
+      id,
+      action: 'activate',
+      base: null
+    })
+    if (!result.revision) {
+      throw new Error('团队项目尚未就绪，请重试。')
+    }
   }
   rememberProjectAddress(id, repo.id)
   if (additions > 0) {
-    toast.info(`已恢复「${name}」的原地址。请在项目墙确认新增的 ${additions} 个仓库。`)
+    toast.info(`请在项目墙确认「${name}」新增的 ${additions} 个仓库。`)
   }
   return confirmed
 }

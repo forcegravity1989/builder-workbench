@@ -1,5 +1,6 @@
 import { ErrorDetails } from '../error-feedback'
-import { useVersionMembership, type VersionMembership } from './use-version-membership'
+import { useManagedProject } from '../ManagedProjectContext'
+import { useVersionMembership } from './use-version-membership'
 import { useCycleTaskReads } from './use-cycle-task-reads'
 import { nativeTaskPort } from '../native-task-port'
 import type { CycleScope, CycleTaskReference, CycleTaskRead } from './ports'
@@ -30,21 +31,21 @@ export type ViewState =
 
 export function ReadonlyMaterialSections({
   state,
-  scope,
-  sharedMembership
+  scope
 }: {
   state: ViewState
   scope: CycleScope | null
-  sharedMembership?: Pick<VersionMembership, 'references' | 'error'>
 }): React.JSX.Element {
   const plan =
     state.kind === 'plan' ? state.document : state.kind === 'acceptance' ? state.plan : null
-  const scopedMembership = useVersionMembership(scope, plan)
-  const membership = sharedMembership ?? scopedMembership
-  const sharedProject = !!sharedMembership
+  const sharedProject = !!useManagedProject()
+  const membership = useVersionMembership(scope, plan)
   const { reads } = useCycleTaskReads({
     scope,
-    tasks: state.kind === 'acceptance' ? (membership.references ?? undefined) : undefined,
+    tasks:
+      !sharedProject && state.kind === 'acceptance'
+        ? (membership.references ?? undefined)
+        : undefined,
     taskPort: nativeTaskPort()
   })
   const references =

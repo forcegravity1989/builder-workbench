@@ -54,7 +54,12 @@ export function validatePublication(body) {
   )
   requireInput(body.files && typeof body.files === 'object' && !Array.isArray(body.files))
   const files = Object.entries(body.files)
-  requireInput(files.length === 1)
+  const snapshot = Object.hasOwn(body.files, '.bw/metrics/snapshots/project.json')
+  requireInput(
+    snapshot
+      ? files.length === 2 && Object.hasOwn(body.files, '.bw/metrics.toml')
+      : files.length === 1
+  )
   if (body.base === null) {
     requireInput(Object.hasOwn(body.files, manifestPath))
   }

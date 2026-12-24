@@ -1,11 +1,9 @@
 import { toast } from 'sonner'
 import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
-import type { ProjectManifest } from '../../../shared/workbench/team-project'
 import { prepareEdit, serializeEdit, type Editing, type EditTarget } from './project-material-edit'
 
 export async function prepareManagedEdit(
   anchorId: string,
-  manifest: ProjectManifest,
   target: EditTarget,
   confirm: ConfirmationDialogContextValue,
   version?: string
@@ -33,7 +31,6 @@ export async function prepareManagedEdit(
   ) {
     return saveManagedMaterial({
       anchorId,
-      manifest,
       target,
       edit,
       action: 'save',
@@ -51,7 +48,6 @@ export async function saveManagedMaterial({
   raw
 }: {
   anchorId: string
-  manifest: ProjectManifest
   target: EditTarget
   edit: Editing
   action: 'save' | 'archive'

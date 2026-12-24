@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -12,21 +12,27 @@ import { notifyWorkbenchError } from './error-feedback'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { decode, type Loaded } from './shared-project-data'
 import {
-  managedDisplayName,
+  restoreProjectPreview,
+  sharedProjectVersions,
+  useSharedProjectVersions,
   rememberProjectAddress,
   useProjectAddresses,
   forgetSharedProjectVersions,
-  publishSharedProjectVersions
+  publishLocalProject
 } from './shared-project-versions'
 
 // Team cards can preview a shared project before the first explicit open.
 export function useManagedProject(id: string, refresh = 0) {
-  const [record, setRecord] = useState<(Loaded & { virtual?: Repo }) | null>(null)
-  const [failedId, setFailed] = useState<string>()
+  const [copy, setRecord] = useState<(Loaded & { virtual?: Repo }) | null>(null)
+  const [settledId, setSettledId] = useState<string>()
   const [retry, setRetry] = useState(0)
   const repos = useAppStore((state) => state.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   const local = id.startsWith('local:')
+  useSharedProjectVersions()
+  const preview = sharedProjectVersions(id)?.preview
+  const record: (Loaded & { virtual?: Repo }) | null = local ? copy : (preview ?? null)
+  const previous = useRef({ id, refresh, retry })
   const anchorId = local ? id.slice(6) : undefined
   const address = virtualAddress(anchorId)
   const folder = repos.find(
@@ -46,88 +52,56 @@ export function useManagedProject(id: string, refresh = 0) {
   const owner = current ? anchorId : undefined
   const localRepos = data ? projectExecutionRepos(data.manifest, repos) : []
   useEffect(() => {
-    if (!data) {
-      return
+    if (data && owner) {
+      publishLocalProject(data, owner, data.virtual)
     }
-    publishSharedProjectVersions({
-      id,
-      name: managedDisplayName(data),
-      local,
-      anchorId: owner,
-      virtual: data.virtual,
-      associationKey: data.project.associationKey,
-      revision: data.revision,
-      validUntil: data.project.validUntil,
-      plans: data.plans,
-      repositories: data.manifest.repositories
-    })
-  }, [id, data, owner, local])
-  const validUntil = record?.project.id === id ? record.project.validUntil : undefined
-  useEffect(() => {
-    if (!validUntil || !Number.isFinite(validUntil)) {
-      return
-    }
-    const expire = () => {
-      if (Date.now() >= validUntil) {
-        setRecord(null)
-        setFailed(id)
-      }
-    }
-    const timer = window.setTimeout(expire, Math.max(0, validUntil - Date.now()))
-    document.addEventListener('visibilitychange', expire)
-    return () => {
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', expire)
-    }
-  }, [id, validUntil])
+  }, [data, owner])
+
   useEffect(() => {
     let active = true
-    let generation = 0
-    let timer: number | undefined
-    const clear = () => {
-      forgetSharedProjectVersions(id)
-      generation++
-      setRecord(null)
-      setFailed(id)
-      window.clearTimeout(timer)
+    const last = previous.current
+    previous.current = { id, refresh, retry }
+    if (!anchorId) {
+      const force = last.id === id && (last.refresh !== refresh || last.retry !== retry)
+      const request =
+        !force && sharedProjectVersions(id)?.preview
+          ? Promise.resolve()
+          : restoreProjectPreview(id, true)
+      void request.then(() => {
+        if (active) {
+          setSettledId(id)
+        }
+      })
+      return () => {
+        active = false
+      }
     }
+    let generation = 0
     const load = async () => {
       const request = ++generation
-      window.clearTimeout(timer)
       try {
-        const copy = anchorId
-          ? await readManagedCopy(
-              anchorId,
-              localManifest ? JSON.parse(localManifest) : undefined,
-              true
-            )
-          : {
-              record: await window.api.teamCollaboration.project({ action: 'read', id }),
-              virtual: undefined
-            }
-        const { record, virtual } = copy
+        const { record, virtual } = await readManagedCopy(
+          anchorId,
+          localManifest ? JSON.parse(localManifest) : undefined,
+          true
+        )
         if (!active || request !== generation) {
           return
         }
         const loaded = decode(record)
-        if (address && anchorId) {
+        if (address) {
           rememberProjectAddress(address, anchorId)
         }
-        const ttl = record.validUntil - Date.now()
-        if (ttl <= 0) {
-          throw new Error('项目预览已过期，请刷新后重试。')
-        }
-        setFailed(undefined)
+        setSettledId(undefined)
         setRecord({ ...loaded, virtual })
-        if (!local && ttl > 15000) {
-          timer = window.setTimeout(() => void load(), ttl - 15000)
-        }
       } catch (cause) {
         if (active && request === generation) {
           if (address) {
-            notifyWorkbenchError('无法打开项目资料', cause, '请核对项目地址和通用区连接后重试。')
+            notifyWorkbenchError('无法打开项目资料', cause, '请检查通用区连接后重试。')
           }
-          clear()
+          forgetSharedProjectVersions(id)
+          setRecord(null)
+          setSettledId(id)
         }
       }
     }
@@ -140,10 +114,9 @@ export function useManagedProject(id: string, refresh = 0) {
     void load()
     return () => {
       active = false
-      window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [id, refresh, retry, local, localManifest, anchorId, address])
+  }, [id, refresh, retry, localManifest, anchorId, address])
 
   return {
     data,
@@ -151,7 +124,7 @@ export function useManagedProject(id: string, refresh = 0) {
     current,
     anchor,
     localRepos,
-    failed: failedId === id,
+    failed: settledId === id && !data,
     retry,
     reload: () => setRetry((n) => n + 1)
   }

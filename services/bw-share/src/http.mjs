@@ -135,11 +135,7 @@ export function createRequestHandler({
         }
         const id = pathname.slice('/api/projects/'.length)
         if (method === 'GET') {
-          const result = await projects.read(
-            id,
-            url.searchParams.get('revision'),
-            url.searchParams.get('known')
-          )
+          const result = await projects.read(id, url.searchParams.get('revision'))
           sendJson(response, 200, { ...result, validUntil: now() + 300000 }, method)
           return
         }
@@ -160,7 +156,10 @@ export function createRequestHandler({
         const body = await readJsonBody(request, 2 * 1024 * 1024, bodyBudget)
         const result =
           method === 'PUT' ? await projects.prepare(id, body) : await projects.publish(id, body)
-        sendJson(response, 200, result, method)
+        // Return the actual stored revision, including the single-file write receipt.
+        // A retried operation can point to an earlier revision than the current tip.
+        const snapshot = result.revision ? await projects.read(result.id, result.revision) : result
+        sendJson(response, 200, { ...result, ...snapshot, validUntil: now() + 300000 }, method)
         return
       }
 

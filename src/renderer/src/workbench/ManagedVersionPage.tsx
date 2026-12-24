@@ -1,5 +1,4 @@
 import { useManagedMaterialUpdate } from './managed-material-feedback'
-import { ShareVersionMaterial } from './version-cycle/ManagedArchive'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { PlanningMaterial } from '../../../shared/workbench/version-material'
@@ -8,12 +7,12 @@ import { openManagedProject, useManagedDestination } from './project-destination
 import { acceptanceView } from './shared-project-data'
 import { useSharedProjectIssues } from './shared-project-issues'
 import { SharedProjectTasks } from './SharedProjectTasks'
-import { ReadonlyMaterialSections, type ViewState } from './version-cycle/ReadonlyMaterialSections'
+import type { ViewState } from './version-cycle/ReadonlyMaterialSections'
 import type { VersionOverviewMaterials } from './version-overview-materials'
 import { VersionOverviewContent } from './version-overview-page'
 import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 
-type View = 'version' | 'plan' | 'tasks' | 'acceptance'
+type View = 'version' | 'tasks'
 
 export function ManagedVersionPage() {
   const project = useManagedProject()
@@ -22,7 +21,7 @@ export function ManagedVersionPage() {
     return null
   }
   const { view, version, goalId } = destination
-  if (view !== 'version' && view !== 'plan' && view !== 'tasks' && view !== 'acceptance') {
+  if (view !== 'version' && view !== 'tasks') {
     return null
   }
   const { data, id } = project
@@ -70,16 +69,14 @@ function ManagedVersion({
     owner?.id,
     id,
     project.current,
-    reload,
-    view === 'plan' || view === 'acceptance' ? { workflow: view, version } : undefined
+    reload
   )
   useWorkbenchScreenUsage('workbench-version-overview', view === 'version')
-  const live = view !== 'acceptance'
-  const list = useSharedProjectIssues(id, live ? version : undefined, retry)
+  const list = useSharedProjectIssues(id, version, retry)
   const membership = {
     references: list && !list.failures.length ? list.issues.map((task) => task.reference) : null,
     error: list?.failures.join('\n') || null,
-    busy: live && !list
+    busy: !list
   }
   const planPath = `.bw/planning/${version}/data.json`
   const acceptancePath = `.bw/planning/${version}/acceptance.json`
@@ -113,11 +110,7 @@ function ManagedVersion({
   }, [data, version, acceptancePath, retry])
 
   // Use the same fixed plan as the single-repository overview for human conclusions.
-  // Opening the plan itself still shows the current archive.
-  const pinned =
-    (view === 'version' || view === 'acceptance') && accepted.kind === 'acceptance'
-      ? accepted
-      : null
+  const pinned = view === 'version' && accepted.kind === 'acceptance' ? accepted : null
   const priorPlan = pinned && JSON.stringify(pinned.plan) !== JSON.stringify(plan)
   const materials: VersionOverviewMaterials = {
     plan: {
@@ -145,31 +138,13 @@ function ManagedVersion({
             : { kind: 'loading' },
     prStatuses: { plan: null, acceptance: null }
   }
-  const readonly: ViewState =
-    view === 'plan'
-      ? {
-          kind: 'plan',
-          document: plan,
-          sourceCommit: planRef?.revision ?? data.revision,
-          committedAt: planRef?.publishedAt ?? ''
-        }
-      : accepted
   const navigate = (target: View, goal?: string) => openManagedProject(id, target, version, goal)
-  const actions =
-    owner && (view === 'plan' || view === 'acceptance') ? (
-      <>
-        <ShareVersionMaterial workflow={view} version={version} disabled={syncing} />
-        <Button size="sm" variant="outline" disabled={syncing} onClick={() => edit(view, version)}>
-          {view === 'plan' ? '编辑计划' : accepted.kind === 'missing' ? '开始验收' : '编辑验收'}
-        </Button>
-      </>
-    ) : null
   return (
     <VersionOverviewContent
       version={version}
       projectName={data.project.name}
       materials={materials}
-      workflow={(kind) => (owner ? edit(kind, version) : navigate(kind))}
+      workflow={(kind) => edit(kind, version)}
       tasks={(goal) => navigate('tasks', goal?.goalId)}
       refresh={reload}
       membership={membership}
@@ -177,13 +152,12 @@ function ManagedVersion({
         reads:
           list?.issues.map((task) => ({ kind: 'ready', reference: task.reference, task })) ?? null,
         error: null,
-        busy: live && !list
+        busy: !list
       }}
       managed={{
         view,
         openProject: () => openManagedProject(id),
         openVersion: () => navigate('version'),
-        actions,
         updating: syncing,
         update: () => void updateMaterials(),
         priorPlan: !!priorPlan
@@ -191,13 +165,7 @@ function ManagedVersion({
     >
       {view === 'tasks' ? (
         <SharedProjectTasks projectId={id} plan={plan} list={list} goalId={goalId} />
-      ) : view === 'version' ? null : (
-        readonly.kind !== 'error' && (
-          <div className="vc-readonly">
-            <ReadonlyMaterialSections scope={null} sharedMembership={membership} state={readonly} />
-          </div>
-        )
-      )}
+      ) : null}
     </VersionOverviewContent>
   )
 }

@@ -148,10 +148,27 @@ async function snapshot(dir, revision) {
   return files
 }
 
+// Legacy desktop manifests included transport ports. Match Orca's host/path
+// without rewriting history or collapsing two members of the same inventory.
+function canonicalManifest(raw, matchingKeys) {
+  const manifest = readManifest(raw)
+  const repositories = manifest.repositories.map((key) => key.replace(/^([^/]+):\d+\//, '$1/'))
+  if (matchingKeys && !repositories.some((key) => matchingKeys.has(key))) {
+    return null
+  }
+  if (new Set(repositories.map((key) => key.toLowerCase())).size !== repositories.length) {
+    throw conflict()
+  }
+  return { ...manifest, repositories }
+}
+
 const inventoryOf = (manifest) => digest(JSON.stringify([...manifest.repositories].sort()))
 
-async function publishedManifest(dir, tip) {
-  return readManifest(await git(dir, ['cat-file', 'blob', `${tip}:${manifestPath}`]))
+async function publishedManifest(dir, tip, matchingKeys) {
+  return canonicalManifest(
+    await git(dir, ['cat-file', 'blob', `${tip}:${manifestPath}`]),
+    matchingKeys
+  )
 }
 
 async function checkDocument(dir, records, path, raw, repositories) {
@@ -194,7 +211,7 @@ async function publish(dir, body, tip, initialInventory, checkInventory) {
   }
   const previous = tip ? await publishedManifest(dir, tip) : null
   const next = Object.hasOwn(body.files, manifestPath)
-    ? readManifest(body.files[manifestPath])
+    ? canonicalManifest(body.files[manifestPath])
     : previous
   if (!previous) {
     requireInput(inventoryOf(next) === initialInventory)
@@ -275,9 +292,9 @@ export function createProjectStore(root) {
         continue
       }
       const revision = await head(dir)
-      const latest = revision ? await publishedManifest(dir, revision) : null
-      if (latest) {
-        if (!latest.repositories.some((repo) => keys.has(repo))) {
+      const latest = revision ? await publishedManifest(dir, revision, keys) : null
+      if (revision) {
+        if (!latest) {
           continue
         }
         if (!latest.repositories.every((repo) => keys.has(repo))) {
@@ -297,7 +314,7 @@ export function createProjectStore(root) {
   return {
     async prepare(id, body) {
       requireInput(projectIdPattern.test(id))
-      const manifest = readManifest(JSON.stringify(body))
+      const manifest = canonicalManifest(JSON.stringify(body))
       const { name } = manifest
       const inventory = inventoryOf(manifest)
       return write('inventory', async () => {
@@ -357,7 +374,7 @@ export function createProjectStore(root) {
         ? write('inventory', publishOne)
         : publishOne()
     },
-    async read(id, requested, known) {
+    async read(id, requested) {
       requireInput(projectIdPattern.test(id))
       const dir = join(root, id)
       const info = await metadata(dir)
@@ -370,9 +387,6 @@ export function createProjectStore(root) {
       }
       const revision = requested ?? tip
       requireInput(commitPattern.test(revision))
-      if (known === tip && revision === tip) {
-        return { id, revision, unchanged: true }
-      }
       const records = await history(dir, tip)
       const index = records.findIndex((item) => item.revision === revision)
       const record = records[index]
@@ -380,7 +394,8 @@ export function createProjectStore(root) {
         throw missing()
       }
       const files = await snapshot(dir, revision)
-      const { name } = readManifest(files[manifestPath])
+      const { name, repositories } = canonicalManifest(files[manifestPath])
+      files[manifestPath] = JSON.stringify({ schema_version: 1, name, repositories })
       return {
         id,
         revision,

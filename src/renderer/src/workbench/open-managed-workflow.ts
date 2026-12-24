@@ -5,9 +5,13 @@ import type { ConfirmationDialogContextValue } from '@/components/dismiss/confir
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { nativeProjectManifest, type ProjectManifest } from '../../../shared/workbench/team-project'
-import { sharedProjectVersions, type SharedProjectVersions } from './shared-project-versions'
-import { readManagedCopy } from './managed-project-copy'
+import { nativeProjectManifest } from '../../../shared/workbench/team-project'
+import {
+  sharedProjectVersions,
+  editableProjectId,
+  rememberProjectAddress
+} from './shared-project-versions'
+import { readManagedCopy, virtualAddress } from './managed-project-copy'
 import { decode, type Loaded } from './shared-project-data'
 import { prepareManagedEdit } from './save-managed-material'
 import { closeProjectPage } from './project-page-state'
@@ -18,60 +22,55 @@ export function openManagedStage(
   version: string | undefined,
   confirm: ConfirmationDialogContextValue
 ) {
-  const project = sharedProjectVersions(id)
-  if (!project?.anchorId || !version || workflow === 'tasks') {
-    openManagedProject(id, workflow, version)
+  if (!version) {
+    openManagedProject(id)
     return
   }
-  void resumeManagedPlan(project, version, confirm, workflow).catch((cause) =>
+  if (workflow === 'tasks') {
+    openManagedProject(id, 'tasks', version)
+    return
+  }
+  void resumeManagedWorkflow(id, version, confirm, workflow).catch((cause) =>
     notifyWorkbenchError('无法打开工作区', cause, '请刷新项目后再试。')
   )
 }
 
-export async function resumeManagedPlan(
-  project: SharedProjectVersions,
+async function resumeManagedWorkflow(
+  id: string,
   version: string,
   confirm: ConfirmationDialogContextValue,
-  workflow: 'plan' | 'acceptance' = 'plan'
+  workflow: 'plan' | 'acceptance'
 ) {
-  const latest = sharedProjectVersions(project.id)
-  if (
-    !latest?.anchorId ||
-    latest.anchorId !== project.anchorId ||
-    latest.associationKey !== project.associationKey ||
-    latest.revision !== project.revision
-  ) {
-    throw new Error('本机项目资料已变化，请刷新后重试。')
-  }
+  const localId = editableProjectId(id)
+  const owner = localId.slice(6)
+  const project = sharedProjectVersions(localId)
   const state = useAppStore.getState()
   const anchor = state.repos.find(
-    (repo) => repo.id === latest.anchorId && getRepoExecutionHostId(repo) === 'local'
+    (repo) => repo.id === owner && getRepoExecutionHostId(repo) === 'local'
   )
   const { projects, setups } = getProjectHostSetupProjectionFromState(state)
   const native = anchor && nativeProjectManifest(anchor, state.repos, projects, setups)
-  const { record } = await readManagedCopy(latest.anchorId, native ?? undefined)
+  const { record } = await readManagedCopy(owner, native ?? undefined, true)
   if (
-    record.id !== project.id ||
-    record.associationKey !== project.associationKey ||
-    record.revision !== project.revision
+    record.id !== localId ||
+    (project &&
+      (project.associationKey !== record.associationKey || project.revision !== record.revision))
   ) {
     throw new Error('本机项目资料已变化，请刷新后重试。')
   }
   const data = decode(record)
-  await openManagedWorkflow({
-    owner: latest.anchorId,
-    current: data.manifest,
-    data,
-    version,
-    workflow,
-    confirm,
-    creating: !project.plans.some((plan) => plan.version === version)
-  })
+  const address = virtualAddress(owner)
+  if (address) {
+    rememberProjectAddress(address, owner)
+  }
+  if (!data.plans.some((plan) => plan.version === version)) {
+    throw new Error('未找到该版本，请更新资料后重试。')
+  }
+  await openManagedWorkflow({ owner, data, version, workflow, confirm })
 }
 
 export async function openManagedWorkflow({
   owner,
-  current,
   data,
   version,
   workflow,
@@ -79,7 +78,6 @@ export async function openManagedWorkflow({
   creating
 }: {
   owner: string
-  current: ProjectManifest
   data: Loaded
   version: string
   workflow: 'plan' | 'acceptance'
@@ -87,7 +85,7 @@ export async function openManagedWorkflow({
   creating?: boolean
 }) {
   const target = { workflow, data, title: version, version: creating ? undefined : version }
-  const edit = await prepareManagedEdit(owner, current, target, confirm, version)
+  const edit = await prepareManagedEdit(owner, target, confirm, version)
   if (!edit) {
     return
   }

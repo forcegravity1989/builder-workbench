@@ -132,58 +132,46 @@ export async function queryIssues(
     const latest = sharedProjectVersions(projectId)
     return latest?.associationKey === project.associationKey && latest.revision === project.revision
   }
-  // Bound parallelism for teams with many repositories. Each remote has its
-  // own identity; issue numbers are only unique within that remote.
-  const read = async () => {
-    while (remaining.length && current()) {
-      const repository = remaining.shift()
-      if (!repository) {
-        return
-      }
-      if (conflicts.has(repository)) {
-        failures.push(`${repository} · 已有同名版本的独立工作区，无法区分任务归属。`)
-        continue
-      }
-      const provider = parseCodeHubRemote(repository) ? 'codehub' : 'github'
-      try {
-        const rows = await window.api.teamCollaboration.projectIssues({
-          id: projectId,
-          repository,
-          version
-        })
-        const readAt = new Date().toISOString()
-        for (const { number, title, state, url, labels, assignee } of rows) {
-          const sourceVersion =
-            provider === 'github'
-              ? labels
-                  .find((name) => name.toLowerCase() === `bw:plan:${version}`.toLowerCase())
-                  ?.slice('bw:plan:'.length)
-              : undefined
-          const goalId =
-            resolveMemberGoalId(title, version, goalIds) ??
-            (sourceVersion ? resolveMemberGoalId(title, sourceVersion, goalIds) : undefined)
-          issues.push({
-            reference: { provider, repository, number, ...(goalId ? { goalId } : {}) },
-            source: { kind: 'task-source', hostId: 'local', provider, projectId: repository },
-            iid: number,
-            title,
-            state,
-            url,
-            labels,
-            ...(assignee ? { assignee } : {}),
-            readAt
-          })
-        }
-      } catch (error) {
-        const reason =
-          error instanceof Error
-            ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
-            : '读取失败'
-        failures.push(`${repository} · ${reason}`)
-      }
+  const repositories = remaining.filter((repository) => {
+    if (!conflicts.has(repository)) {
+      return true
+    }
+    failures.push(`${repository} · 已有同名版本的独立工作区，无法区分任务归属。`)
+    return false
+  })
+  const results = repositories.length
+    ? await window.api.teamCollaboration.projectIssues({ id: projectId, repositories, version })
+    : []
+  for (const result of results) {
+    const { repository } = result
+    if ('error' in result) {
+      failures.push(`${repository} · ${result.error}`)
+      continue
+    }
+    const provider = parseCodeHubRemote(repository) ? 'codehub' : 'github'
+    for (const { number, title, state, url, labels, assignee } of result.issues) {
+      const sourceVersion =
+        provider === 'github'
+          ? labels
+              .find((name) => name.toLowerCase() === `bw:plan:${version}`.toLowerCase())
+              ?.slice('bw:plan:'.length)
+          : undefined
+      const goalId =
+        resolveMemberGoalId(title, version, goalIds) ??
+        (sourceVersion ? resolveMemberGoalId(title, sourceVersion, goalIds) : undefined)
+      issues.push({
+        reference: { provider, repository, number, ...(goalId ? { goalId } : {}) },
+        source: { kind: 'task-source', hostId: 'local', provider, projectId: repository },
+        iid: number,
+        title,
+        state,
+        url,
+        labels,
+        ...(assignee ? { assignee } : {}),
+        readAt: result.readAt
+      })
     }
   }
-  await Promise.all(Array.from({ length: Math.min(3, remaining.length) }, read))
   if (!current()) {
     throw new Error('项目资料已变化，请重新读取。')
   }

@@ -4,7 +4,10 @@ import { withMaterialQueue, syncPublishedProject } from './project-material-sync
 import { z } from 'zod'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
+import {
+  projectMaterialRepoId,
+  PROJECT_SNAPSHOT_PATH
+} from '../../../shared/workbench/project-material'
 import type {
   ProjectMaterialRequest,
   ProjectMaterialSnapshot
@@ -45,7 +48,7 @@ const requestSchema = lazyZodSchema(() => {
     action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive', 'sync']),
     projectId: z.string().uuid().optional(),
     keepLocalAt: commit.optional(),
-    workflow: z.enum(['plan', 'acceptance', 'charter', 'milestones']).optional(),
+    workflow: z.enum(['plan', 'acceptance', 'charter', 'milestones', 'metrics']).optional(),
     version: MaterialVersion.optional(),
     revision: commit.optional(),
     expectedHead: commit.optional(),
@@ -170,9 +173,17 @@ export async function projectMaterialRequest(
         }
         return { ...snapshot, draft: await save(snapshot.head, request.raw) }
       }
+      const readSnapshot = () =>
+        request.workflow === 'metrics'
+          ? readDraft(runtime, repo, { ...request, workflow: 'snapshot' })
+          : undefined
+      const readings = await readSnapshot()
       const verifyDraft = async () => {
         const draft = await readDraft(runtime, repo, request)
-        if ((draft?.revision ?? null) !== request.expectedRevision) {
+        if (
+          (draft?.revision ?? null) !== request.expectedRevision ||
+          (await readSnapshot())?.revision !== readings?.revision
+        ) {
           throw new Error('工作稿已变化，请重新核对后归档。')
         }
         return draft
@@ -184,13 +195,19 @@ export async function projectMaterialRequest(
         throw new Error('尚无可归档的资料。')
       }
       validateMaterial(path, raw)
-      const result: ProjectMaterialSnapshot =
-        snapshot.files[path] !== raw
-          ? await archiveMain(repo, snapshot.head, { [path]: raw }, `归档 ${path}`, async () => {
-              await verifyDraft()
-              check()
-            })
-          : snapshot
+      const updates = { [path]: raw }
+      if (readings) {
+        validateMaterial(PROJECT_SNAPSHOT_PATH, readings.raw)
+        updates[PROJECT_SNAPSHOT_PATH] = readings.raw
+      }
+      const result: ProjectMaterialSnapshot = Object.keys(updates).some(
+        (key) => snapshot.files[key] !== updates[key]
+      )
+        ? await archiveMain(repo, snapshot.head, updates, `归档 ${path}`, async () => {
+            await verifyDraft()
+            check()
+          })
+        : snapshot
       try {
         result.draft = await save(result.head, result.files[path])
       } catch {
@@ -204,7 +221,7 @@ export async function projectMaterialRequest(
     const result: ProjectMaterialSnapshot = snapshot
     if (action === 'prepare') {
       const { version, workflow } = request
-      const project = workflow === 'charter' || workflow === 'milestones'
+      const project = workflow === 'charter' || workflow === 'milestones' || workflow === 'metrics'
       const selected: ProjectMaterialRequest[] = project
         ? [request]
         : [
@@ -223,7 +240,7 @@ export async function projectMaterialRequest(
       if (project) {
         const { worktree } = await runtime.ensureWorkbenchFixedWorkspace({
           ...scope,
-          kind: 'project',
+          kind: workflow === 'metrics' ? 'metrics' : 'project',
           setupDecision: 'skip'
         })
         result.projectWorktreeId = worktree.id

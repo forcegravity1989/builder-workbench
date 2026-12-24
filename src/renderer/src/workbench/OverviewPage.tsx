@@ -1,3 +1,4 @@
+import { useManagedMetrics } from './managed-metrics'
 import { useManagedMaterialUpdate } from './managed-material-feedback'
 import { useManagedMilestones } from './managed-milestones'
 import { flushManagedMilestones } from './managed-milestone-actions'
@@ -155,10 +156,13 @@ export function OverviewPage(): React.JSX.Element {
     activeRepo?.gitRemoteIdentity,
     baseWorktree?.path
   ])
+  const projectMetrics = useManagedMetrics(managed)
+  const metricScope = projectMetrics.home?.baseScope ?? baseScope
+  const metricTree = projectMetrics.home?.baseWorktreeId ?? baseWorktreeId
   const metrics = useOverviewMetricCollection({
-    baseScope,
-    baseWorktreeId,
-    identity: dataIdentity,
+    baseScope: metricScope,
+    baseWorktreeId: metricTree,
+    identity: managed ? JSON.stringify([managed.id, managed.data.revision]) : dataIdentity,
     granularity: SCOREBOARD_GRANULARITY
   })
   const { catalog, zoneReadings, busy, refreshing, refreshReadings, reloadCatalog, failures } =
@@ -417,10 +421,17 @@ export function OverviewPage(): React.JSX.Element {
               plan={latest ?? minutes?.planDocument ?? null}
               version={latest?.version ?? version}
               managed={Boolean(managed)}
-              setupBusy={metricsSetup.busy || !baseScope}
-              onSetup={() => void metricsSetup.prepareMetrics()}
-              worktreeId={baseWorktreeId}
-              baseScope={baseScope}
+              setupBusy={
+                managed ? !editable || projectMetrics.busy : metricsSetup.busy || !baseScope
+              }
+              onSetup={managed ? projectMetrics.setup : () => void metricsSetup.prepareMetrics()}
+              onSubmit={
+                editable && (catalog?.draft || catalog?.definitions.length)
+                  ? projectMetrics.submit
+                  : undefined
+              }
+              worktreeId={metricTree}
+              baseScope={metricScope}
               guideHeaderRef={scoreboardAvailable ? scoreboardHeader : undefined}
               guideReady={scoreboardGuideReady}
             />

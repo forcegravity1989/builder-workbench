@@ -23,7 +23,7 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
   const confirm = useConfirmationDialog()
   const { id, view } = destination
   const { data, anchor, current, owner, reload, failed, retry } = useManagedProject(id)
-  const versionPage = ['version', 'plan', 'acceptance', 'tasks'].includes(view)
+  const versionPage = view === 'version' || view === 'tasks'
   const { update, unavailable } = useRepositoryUpdate(
     versionPage ? undefined : owner,
     current,
@@ -47,8 +47,8 @@ function ProjectSource({ destination }: { destination: ManagedDestination }) {
       openManagedProject(id, workflow === 'charter' ? 'settings' : 'overview')
       return
     }
-    if (owner && current && version) {
-      void openManagedWorkflow({ owner, current, data, version, workflow, confirm }).catch((e) =>
+    if (owner && version) {
+      void openManagedWorkflow({ owner, data, version, workflow, confirm }).catch((e) =>
         notifyWorkbenchError('无法打开工作区', e, '请刷新后重试。')
       )
     }

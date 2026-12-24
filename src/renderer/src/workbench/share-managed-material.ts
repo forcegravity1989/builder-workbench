@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { projectPrefix, type ProjectManifest } from '../../../shared/workbench/team-project'
+import type { ProjectManifest } from '../../../shared/workbench/team-project'
 import type { ProjectMaterialWorkflow } from '../../../shared/workbench/project-material'
 import { localRegistration } from './team-project-sharing'
 import { rememberProjectAddress } from './shared-project-versions'
@@ -11,7 +11,7 @@ export function shareTip(kind: ProjectMaterialWorkflow) {
     plan: '本版计划',
     acceptance: '本版验收（含任务快照和人工结论）'
   }[kind]
-  return `将${subject}提交到通用区。首次提交包含项目名和仓库清单，不含本机路径、代码或其他资料。能访问服务并持有地址的人可查看和修改，无需登记群。`
+  return `将${subject}提交到通用区。首次提交包含项目名和仓库清单，不含本机路径、代码或其他资料。可访问该共享项目的人都能查看和修改，无需登记群。`
 }
 
 export async function shareManagedMaterial(
@@ -20,52 +20,21 @@ export async function shareManagedMaterial(
   head: string,
   path: string
 ) {
-  const api = window.api.teamCollaboration
   const original = localRegistration(anchorId)
-  const local = await api.projectMaterial({ action: 'peek', anchorId })
-  const raw = local?.files[path]
-  if (!raw || local?.head !== head) {
-    throw new Error('本机资料已变化，请刷新后重新提交。')
-  }
-  const input = { anchorId, manifest }
-  const prepared = await api.project({
-    ...input,
-    id: original ?? crypto.randomUUID(),
-    action: 'prepare'
-  })
-  const { id } = prepared
-  if (original && original !== id) {
-    throw new Error('项目地址已变化，请重新核对。')
-  }
-  if (
-    path.endsWith('/acceptance.json') &&
-    !prepared.files?.[path.replace(/acceptance\.json$/, 'data.json')]
-  ) {
-    throw new Error('请先提交本版计划，再提交验收。')
-  }
-  const active = prepared.revision
-    ? prepared
-    : await api.project({ ...input, id, action: 'activate', base: prepared.revision })
-  if (!active.revision) {
-    throw new Error('项目地址尚未就绪，请重试。')
-  }
-  rememberProjectAddress(id, anchorId)
-  const published = await api.project({
-    ...input,
-    id,
+  const { id, revision, files } = await window.api.teamCollaboration.project({
     action: 'publish',
-    base: active.revision,
+    anchorId,
+    manifest,
     head,
-    path
+    path,
+    id: original ?? undefined
   })
-  if (!published.revision || !published.files?.[path]) {
+  if (!revision || !files?.[path]) {
     throw new Error('尚未读回提交结果，请核对后重试。')
   }
-  try {
-    await navigator.clipboard.writeText(projectPrefix + id)
-    toast.success('已提交到通用区，项目地址已复制')
-  } catch {
-    toast.success('已提交到通用区，可从项目卡菜单复制地址')
+  if (!original) {
+    rememberProjectAddress(id, anchorId)
   }
+  toast.success('已提交到通用区')
   return true
 }

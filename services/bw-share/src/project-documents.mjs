@@ -151,7 +151,7 @@ function isSnapshot(v) {
   const url = new URL(v.url)
   return (
     ['http:', 'https:'].includes(url.protocol) &&
-    url.host.toLowerCase() === v.reference.repository.split('/')[0].toLowerCase() &&
+    url.hostname.toLowerCase() === v.reference.repository.split('/')[0].toLowerCase() &&
     !url.username &&
     !url.password &&
     !url.search &&
@@ -290,6 +290,41 @@ function document(raw) {
 
 export function validateDocument(path, raw, repositories) {
   check(typeof raw === 'string' && raw.isWellFormed())
+  if (path === '.bw/metrics/snapshots/project.json') {
+    const data = parseJson(raw)
+    check(
+      data?.schema === 'bw/metrics-snapshot/v1' &&
+        typeof data.sourceDomain === 'string' &&
+        typeof data.timezone === 'string' &&
+        Number.isFinite(Date.parse(data.generatedAt)) &&
+        Array.isArray(data.metrics) &&
+        data.metrics.every(
+          (entry) =>
+            typeof entry?.name === 'string' &&
+            entry.name.trim() &&
+            entry.series &&
+            ['week', 'day'].every(
+              (unit) =>
+                entry.series[unit] === undefined ||
+                (Array.isArray(entry.series[unit]) &&
+                  entry.series[unit].every(
+                    (point) =>
+                      Number.isFinite(point?.value) ||
+                      (typeof point?.value === 'string' && point.value.trim())
+                  ))
+            )
+        )
+    )
+    return
+  }
+  if (path === '.bw/metrics.toml') {
+    check(
+      !raw.includes('\0') &&
+        /^\s*schema_version\s*=\s*2\b/m.test(raw) &&
+        /^\s*\[\[\s*(?:leading|lagging)\s*\]\]/m.test(raw)
+    )
+    return
+  }
   if (path === '.bw/project.toml') {
     checkCharter(raw)
     return

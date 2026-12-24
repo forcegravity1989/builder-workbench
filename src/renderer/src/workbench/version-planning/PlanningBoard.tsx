@@ -409,6 +409,8 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
             />
             {managed ? (
               <ManagedArchive
+                draftRevision={material.draft?.expectedRevision}
+                readBack={material.refresh}
                 workflow="plan"
                 sectionRef={sectionRefs.archive}
                 document={plan}

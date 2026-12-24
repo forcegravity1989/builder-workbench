@@ -1,3 +1,4 @@
+import { MetricSnapshotFileSchema } from '../../../shared/workbench/metrics-snapshot'
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { lock } from 'proper-lockfile'
@@ -8,7 +9,12 @@ import {
   PROJECT_TOML_REL,
   parseProjectToml
 } from '../../../shared/workbench/project-charter'
-import type { ProjectMaterialRequest } from '../../../shared/workbench/project-material'
+import { decodeMetricDefinitions } from '../metrics/definitions'
+import {
+  PROJECT_METRICS_PATH,
+  PROJECT_SNAPSHOT_PATH,
+  type ProjectMaterialRequest
+} from '../../../shared/workbench/project-material'
 import {
   MILESTONES_PATH,
   MilestoneMaterialSchema,
@@ -30,6 +36,7 @@ import {
 import {
   isMissingFile,
   resolveMilestoneDocumentPath,
+  resolveMetricSnapshotDirectory,
   resolveVersionDocumentPath
 } from '../version-document-path'
 import { historySnapshotRevision, planningMaterialGitPath } from '../version-history-snapshot'
@@ -40,12 +47,29 @@ export const materialLimit = 2 * 1024 * 1024
 const versionFile = /^\.bw\/planning\/([^/]+)\/(data|acceptance)\.json$/
 
 export function isMaterialPath(path: string) {
-  return path === PROJECT_TOML_REL || path === MILESTONES_PATH || versionFile.test(path)
+  return (
+    path === PROJECT_SNAPSHOT_PATH ||
+    path === PROJECT_METRICS_PATH ||
+    path === PROJECT_TOML_REL ||
+    path === MILESTONES_PATH ||
+    versionFile.test(path)
+  )
 }
 
 export function validateMaterial(path: string, raw: string, draft = false) {
   if (typeof raw !== 'string' || !raw.trim() || Buffer.byteLength(raw) > materialLimit) {
     throw new Error('资料为空或超过大小限制。')
+  }
+  if (path === PROJECT_SNAPSHOT_PATH) {
+    MetricSnapshotFileSchema.parse(JSON.parse(raw))
+    return
+  }
+  if (path === PROJECT_METRICS_PATH) {
+    const { problems, definitions } = decodeMetricDefinitions(raw, '0'.repeat(40))
+    if (problems.length || !definitions.length) {
+      throw new Error(problems[0]?.message ?? '请先配置项目指标。')
+    }
+    return
   }
   if (path === PROJECT_TOML_REL) {
     parseProjectToml(raw)
@@ -76,6 +100,12 @@ export function validateMaterial(path: string, raw: string, draft = false) {
 }
 
 export function selectedFile({ version, workflow }: ProjectMaterialRequest) {
+  if (workflow === 'metrics' || workflow === 'snapshot') {
+    return {
+      path: workflow === 'metrics' ? PROJECT_METRICS_PATH : PROJECT_SNAPSHOT_PATH,
+      branch: 'bw/metrics-refresh'
+    }
+  }
   if (workflow === 'charter' || workflow === 'milestones') {
     if (version) {
       throw new Error('项目资料不按版本区分。')
@@ -98,10 +128,11 @@ export function selectedFile({ version, workflow }: ProjectMaterialRequest) {
 export async function draftWorkspace(
   runtime: ProjectMaterialRuntime,
   repo: Repo,
-  request: ProjectMaterialRequest
+  request: ProjectMaterialRequest,
+  listing?: ReturnType<ProjectMaterialRuntime['listManagedWorktrees']>
 ) {
   const { branch } = selectedFile(request)
-  const { worktrees } = await runtime.listManagedWorktrees(`id:${repo.id}`, 10000)
+  const { worktrees } = await (listing ?? runtime.listManagedWorktrees(`id:${repo.id}`, 10000))
   const matches = worktrees.filter((tree) => {
     if (
       tree.repoId !== repo.id ||
@@ -110,7 +141,7 @@ export async function draftWorkspace(
     ) {
       return false
     }
-    if (branch === CHARTER_BRANCH) {
+    if (branch === CHARTER_BRANCH || branch === 'bw/metrics-refresh') {
       return tree.branch.replace(/^refs\/heads\//, '') === branch
     }
     const binding = normalizeStoredWorkbenchVersionBinding(tree.workbenchVersionBinding)
@@ -141,11 +172,14 @@ async function fileInWorkspace(root: string, request: ProjectMaterialRequest, cr
   if ((workflow === 'plan' || workflow === 'acceptance') && version) {
     return resolveVersionDocumentPath(root, workflow, version, create)
   }
+  if (workflow === 'snapshot') {
+    await resolveMetricSnapshotDirectory(root, create)
+  }
   const milestone = await resolveMilestoneDocumentPath(root, create)
   if (workflow === 'milestones') {
     return milestone
   }
-  const file = join(root, PROJECT_TOML_REL)
+  const file = join(root, selectedFile(request).path)
   const lease = await lstat(`${file}.lock`).catch((error: unknown) => {
     if (isMissingFile(error)) {
       return null
@@ -158,7 +192,7 @@ async function fileInWorkspace(root: string, request: ProjectMaterialRequest, cr
   return file
 }
 
-async function readFileDraft(root: string, request: ProjectMaterialRequest) {
+export async function readFileDraft(root: string, request: ProjectMaterialRequest) {
   const { path } = selectedFile(request)
   try {
     const file = await fileInWorkspace(root, request, false)

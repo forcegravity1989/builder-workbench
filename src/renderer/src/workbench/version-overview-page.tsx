@@ -354,19 +354,16 @@ export function VersionOverviewContent({
   featureProblems?: ReactNode
   productivity?: ReactNode
   managed?: {
-    view: 'version' | 'plan' | 'acceptance' | 'tasks'
+    view: 'version' | 'tasks'
     openProject: () => void
     openVersion: () => void
-    actions?: ReactNode
     updating?: boolean
     update?(): void
     priorPlan?: boolean
   }
   children?: ReactNode
 }) {
-  const heading = managed
-    ? { version: '总览', plan: '计划', acceptance: '验收', tasks: '任务' }[managed.view]
-    : '总览'
+  const heading = managed?.view === 'tasks' ? '任务' : '总览'
   const { plan, acceptance } = materials
   const planDocument = plan.kind === 'ready' ? plan.document : null
   const acceptanceDocument = acceptance.kind === 'ready' ? acceptance.document : null
@@ -415,7 +412,6 @@ export function VersionOverviewContent({
         </h1>
         <span className="bwo-badge">{status}</span>
         <div className="ml-auto flex gap-1">
-          {managed?.actions}
           {[
             { view: 'plan', label: '版本计划', Icon: CalendarDays, action: () => workflow('plan') },
             { view: 'tasks', label: '版本任务', Icon: ListTodo, action: () => tasks() },
@@ -490,7 +486,7 @@ export function VersionOverviewContent({
         </p>
       )}
       {managed?.priorPlan && (
-        <p className="vc-notice">此处按验收时的计划展示，打开版本计划可查看最新归档。</p>
+        <p className="vc-notice">此处按验收时的计划展示，打开版本计划可查看当前工作稿。</p>
       )}
       {children ?? (
         <>

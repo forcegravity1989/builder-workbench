@@ -90,7 +90,7 @@ function materialSource(
     if (!owner || !manifest || !writable) {
       throw new Error('请先打开项目资料。')
     }
-    const prepared = await prepareManagedEdit(owner.id, manifest, target, confirm)
+    const prepared = await prepareManagedEdit(owner.id, target, confirm)
     if (!prepared) {
       return null
     }
@@ -124,7 +124,6 @@ function materialSource(
     }
     const saved = await saveManagedMaterial({
       anchorId: owner.id,
-      manifest,
       target,
       action,
       edit: { ...edit, content: { kind: 'milestones', value: material } }
@@ -143,7 +142,7 @@ function materialSource(
       project.refresh()
     }
   }
-  return { anchorId: owner?.id, key, read, prepare, write, writable, preview, share }
+  return { key, read, prepare, write, writable, preview, share }
 }
 
 export type ManagedMilestones = ReturnType<typeof materialSource>

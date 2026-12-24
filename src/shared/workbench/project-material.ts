@@ -5,6 +5,9 @@ const materialPrefix = 'bw-material-'
 export const projectMaterialRepoId = (anchorId: string) => materialPrefix + anchorId
 export const isProjectMaterialRepo = (repo: Pick<Repo, 'id'>) => repo.id.startsWith(materialPrefix)
 
+export const PROJECT_SNAPSHOT_PATH = '.bw/metrics/snapshots/project.json'
+export const PROJECT_METRICS_PATH = '.bw/metrics.toml'
+
 export type ProjectMaterialWorkflow = 'plan' | 'acceptance' | 'charter' | 'milestones'
 
 export type ProjectMaterialRequest = {
@@ -13,7 +16,7 @@ export type ProjectMaterialRequest = {
   projectId?: string
   keepLocalAt?: string
   version?: string
-  workflow?: ProjectMaterialWorkflow
+  workflow?: ProjectMaterialWorkflow | 'metrics' | 'snapshot'
   /** Only read a specific local main commit. */
   revision?: string
   /** Current local main for save/archive. */

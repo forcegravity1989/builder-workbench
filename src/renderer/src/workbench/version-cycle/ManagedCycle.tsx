@@ -41,13 +41,7 @@ function CycleSource({ id, workspace, children }: Props & { id: string }) {
   const { owner, current, data, failed, anchor, reload } = useManagedProject(id)
   const { context, workflow } = workspace
   const version = context.version
-  const sync = useManagedMaterialUpdate(
-    owner,
-    id,
-    current,
-    reload,
-    version ? { workflow, version } : undefined
-  )
+  const { refreshMaterials, ...sync } = useManagedMaterialUpdate(owner, id, current, reload)
   const taskPort = useManagedTaskPort(id, version, context.taskPort)
   const start = useCallback(async () => {
     if (!owner || !version) {
@@ -85,7 +79,7 @@ function CycleSource({ id, workspace, children }: Props & { id: string }) {
       owner={anchor}
       current={current}
       edit={() => openManagedProject(id)}
-      refresh={reload}
+      refresh={refreshMaterials}
     >
       {children({ ...workspace, start, context: { ...context, taskPort, ...sync } })}
     </ManagedProvider>

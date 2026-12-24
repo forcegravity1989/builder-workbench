@@ -48,7 +48,9 @@ test('project publication uses device authentication across devices, preserving 
   )
   const first = await writeRequest(url, body, alice)
   assert.equal(first.status, 200)
-  const { revision } = await first.json()
+  const { revision, files: written, current } = await first.json()
+  assert.deepEqual(written, files)
+  assert.equal(current, revision)
   assert.match(revision, /^[a-f0-9]{40}$/)
   assert.equal((await (await writeRequest(url, body, alice)).json()).revision, revision)
   assert.equal((await writeRequest(url, { ...body, operationId: randomUUID() }, alice)).status, 409)
@@ -57,10 +59,6 @@ test('project publication uses device authentication across devices, preserving 
   assert.deepEqual(read.files, files)
   assert.equal((await fetch(`${base}mine`, { headers: bob })).status, 400)
   assert.equal((await fetch(`${url}?revision=${'0'.repeat(40)}`, { headers: bob })).status, 404)
-  assert.equal(
-    (await (await fetch(`${url}?known=${revision}`, { headers: bob })).json()).unchanged,
-    true
-  )
   const manifestPath = '.bw/repositories.json'
   const version = 'v1.0 团队版'
   const planPath = `.bw/planning/${version}/data.json`
@@ -124,7 +122,7 @@ test('project publication uses device authentication across devices, preserving 
           repository: nextRepositories[0],
           goalId: 'G1'
         },
-        url: 'https://github.com/a/server/issues/32',
+        url: 'https://github.com:8443/a/server/issues/32',
         source: { kind: 'task-source', provider: 'github', hostId: 'local', projectId: 'server' }
       }
     ],
@@ -163,7 +161,25 @@ test('project publication uses device authentication across devices, preserving 
   const amended = await advance(accepted, { [planPath]: raw.replace('共同目标', '新目标') })
   assert.equal((await send(amended, { [acceptancePath]: rawAcceptance })).status, 400)
   const charter = await advance(amended, { '.bw/project.toml': 'name = "项目"\n' })
-  const changed = await advance(charter, {
+  const definitions = '.bw/metrics.toml'
+  const snapshot = '.bw/metrics/snapshots/project.json'
+  const config =
+    'schema_version = 2\n[[lagging]]\nname="count"\ndef="total"\ncollect={kind="script",run=["python","collect.py"],retro=true}\n'
+  const readings = JSON.stringify({
+    schema: 'bw/metrics-snapshot/v1',
+    sourceDomain: 'project',
+    timezone: 'UTC',
+    generatedAt: new Date().toISOString(),
+    metrics: []
+  })
+  assert.equal((await send(charter, { [snapshot]: readings })).status, 400)
+  assert.equal(
+    (await send(charter, { [definitions]: config, '.bw/scripts/collect.py': 'pass' })).status,
+    400
+  )
+  const metrics = await advance(charter, { [definitions]: config, [snapshot]: readings })
+  assert.equal((await fetchRevision(metrics)).files[snapshot], readings)
+  const changed = await advance(metrics, {
     '.bw/milestones.json': JSON.stringify({ schema_version: 4, milestones: [], features: [] })
   })
   const later = await fetchRevision(changed)
@@ -219,6 +235,46 @@ test('project publication uses device authentication across devices, preserving 
   )
   assert.equal((await publish(selected, { [acceptancePath]: JSON.stringify(pinned) })).status, 200)
   const formal = await (await fetch(otherUrl, { headers: alice })).json()
+  const legacy = ['codehub.example.com:2222/org/app', 'codehub.example.com:2222/org/lib']
+  const normalized = ['codehub.example.com/org/app', 'codehub.example.com/org/lib']
+  const prior = await recover(legacy, alice)
+  const legacyManifest = JSON.stringify({ ...manifest, repositories: legacy })
+  const legacyWrite = await writeRequest(
+    base + prior.id,
+    { base: null, operationId: randomUUID(), files: { [manifestPath]: legacyManifest } },
+    alice
+  )
+  assert.equal(legacyWrite.status, 200)
+  const restored = await recover(normalized, bob)
+  assert.equal(restored.id, prior.id)
+  assert.deepEqual(JSON.parse(restored.files[manifestPath]).repositories, normalized)
+  const priorUrl = base + prior.id
+  const priorRead = await (await fetch(priorUrl, { headers: alice })).json()
+  assert.deepEqual(JSON.parse(priorRead.files[manifestPath]).repositories, normalized)
+  const expanded = [...normalized, 'codehub.example.com/org/tool']
+  const expandedFile = JSON.stringify({ ...manifest, repositories: expanded })
+  const addition = await writeRequest(
+    priorUrl,
+    {
+      base: priorRead.revision,
+      operationId: randomUUID(),
+      files: { [manifestPath]: expandedFile }
+    },
+    bob
+  )
+  assert.equal(addition.status, 200)
+  assert.equal((await addition.json()).files[manifestPath], expandedFile)
+  assert.equal((await recover(expanded, alice)).id, prior.id)
+  assert.equal(
+    (
+      await updateRequest(
+        base + randomUUID(),
+        { ...manifest, repositories: [legacy[0], normalized[0]] },
+        bob
+      )
+    ).status,
+    409
+  )
   assert.deepEqual(formal.files, {
     ...initial,
     [planPath]: raw,

@@ -29,6 +29,7 @@ export type SharedProjectVersions = {
   anchorId?: string
   local?: boolean
   virtual?: Repo
+  preview?: Loaded
 }
 
 // Only preview locators survive a restart. Edits use the separate local Git copy.
@@ -37,6 +38,7 @@ const listeners = new Set<() => void>()
 let snapshot: readonly SharedProjectVersions[] = []
 const deadlines = new Map<string, number>()
 const pending = new Map<string, symbol>()
+const previews = new Map<string, Promise<void>>()
 const renewals = new Map<string, number>()
 
 function locators(): string[] {
@@ -173,6 +175,7 @@ export function sharedProjectVersions(id: string) {
 }
 function cancel(id: string) {
   pending.delete(id)
+  previews.delete(id)
   window.clearTimeout(deadlines.get(id))
   window.clearTimeout(renewals.get(id))
   deadlines.delete(id)
@@ -215,7 +218,7 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
     if (remaining > 15000) {
       renewals.set(
         id,
-        window.setTimeout(() => void restore(id), remaining - 15000)
+        window.setTimeout(() => void restoreProjectPreview(id), remaining - 15000)
       )
     }
   }
@@ -226,6 +229,7 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
   if (
     !previous ||
     previous.revision !== project.revision ||
+    previous.validUntil !== validUntil ||
     previous.associationKey !== project.associationKey ||
     previous.anchorId !== anchorId ||
     previous.name !== project.name ||
@@ -235,7 +239,22 @@ export function publishSharedProjectVersions(project: SharedProjectVersions) {
   }
 }
 
-async function restore(id: string) {
+// The wall, version catalog and background renewal share one preview and one timer.
+export function restoreProjectPreview(id: string, explicit = false) {
+  const existing = previews.get(id)
+  if (existing) {
+    return existing
+  }
+  const request = loadPreview(id, explicit).finally(() => {
+    if (previews.get(id) === request) {
+      previews.delete(id)
+    }
+  })
+  previews.set(id, request)
+  return request
+}
+
+async function loadPreview(id: string, explicit: boolean) {
   const token = Symbol()
   pending.set(id, token)
   try {
@@ -247,13 +266,14 @@ async function restore(id: string) {
     if (pending.get(id) !== token || record.id !== id) {
       return
     }
-    if (localStorage.getItem(`bw.project.subject.${id}`) !== record.associationKey) {
+    if (!explicit && localStorage.getItem(`bw.project.subject.${id}`) !== record.associationKey) {
       forgetSharedProjectVersions(id)
       return
     }
     const data = decode(record)
     publishSharedProjectVersions({
       id,
+      preview: data,
       name: managedDisplayName(data),
       revision: data.revision,
       associationKey: record.associationKey,
@@ -266,6 +286,21 @@ async function restore(id: string) {
       forgetSharedProjectVersions(id)
     }
   }
+}
+
+export function publishLocalProject(data: Loaded, anchorId: string, virtual?: Repo) {
+  publishSharedProjectVersions({
+    id: data.project.id,
+    associationKey: data.project.associationKey,
+    revision: data.revision,
+    validUntil: Infinity,
+    local: true,
+    anchorId,
+    virtual,
+    name: managedDisplayName(data),
+    repositories: data.manifest.repositories,
+    plans: data.plans
+  })
 }
 
 export function useRestoreSharedProjectVersions() {
@@ -314,18 +349,7 @@ export function useRestoreSharedProjectVersions() {
             return
           }
           const data = decode(record)
-          publishSharedProjectVersions({
-            id,
-            associationKey: id,
-            revision: data.revision,
-            validUntil: Infinity,
-            local: true,
-            anchorId,
-            virtual,
-            name: managedDisplayName(data),
-            repositories: data.manifest.repositories,
-            plans: data.plans
-          })
+          publishLocalProject(data, anchorId, virtual)
         })
         .catch(() => {
           if (pending.get(id) === token) {
@@ -352,14 +376,14 @@ export function useRestoreSharedProjectVersions() {
           !sharedProjectVersions(id) &&
           !pending.has(id)
         ) {
-          void restore(id)
+          void restoreProjectPreview(id)
         }
       }
     }
     const clear = () => {
       for (const id of pending.keys()) {
         if (!id.startsWith('local:')) {
-          pending.delete(id)
+          cancel(id)
         }
       }
       for (const item of snapshot) {

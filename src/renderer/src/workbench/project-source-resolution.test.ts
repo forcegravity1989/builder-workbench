@@ -1,9 +1,11 @@
+import { resolveReferenceRepo } from './task-reference-repo'
 import { projectTaskRepos } from './shared-task-selection'
 import { expect, it } from 'vitest'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
 import {
   nativeProjectManifest,
+  normalizeProjectRepositories,
   projectExecutionRepos,
   projectRepositoryKey
 } from '../../../shared/workbench/team-project'
@@ -333,7 +335,35 @@ it('uses the same checkout identity, then Orca host preference when no local cop
         originUrl: 'https://github.com:8443/contributor/app.git'
       }
     })
-  ).toBe('github.com:8443/contributor/app')
+  ).toBe('github.com/contributor/app')
+  const ssh = {
+    ...repo('codehub-ssh', 'local'),
+    gitRemoteIdentity: {
+      remoteName: 'origin',
+      remoteUrl: 'ssh://git@codehub.example.com:2222/group/repo.git',
+      canonicalKey: 'codehub.example.com/group/repo'
+    }
+  }
+  expect(projectRepositoryKey(ssh)).toBe('codehub.example.com/group/repo')
+  expect(normalizeProjectRepositories(['codehub.example.com:2222/group/repo'])).toEqual([
+    'codehub.example.com/group/repo'
+  ])
+  expect(() =>
+    normalizeProjectRepositories([
+      'codehub.example.com:2222/group/repo',
+      'codehub.example.com/group/repo'
+    ])
+  ).toThrow()
+  expect(
+    projectExecutionRepos({ repositories: ['codehub.example.com/group/repo'] }, [local, ssh])
+  ).toEqual([ssh])
+  expect(
+    resolveReferenceRepo(
+      { repos: () => [local, ssh] },
+      { repoId: ssh.id, hostId: 'local', projectRepoIds: [local.id, ssh.id] },
+      { provider: 'codehub', repository: 'codehub.example.com/group/repo', number: 17 }
+    )
+  ).toBe(ssh)
 
   const pairedSsh: Repo = {
     ...peer,

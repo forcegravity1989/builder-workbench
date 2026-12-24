@@ -22,7 +22,7 @@ export async function syncProjectMaterials(
       !confirm ||
       !(await confirm({
         title: '有修改无法自动合并',
-        description: `以下资料两边都改过：${list}。保留本机版本后，下次提交这些资料将替换通用区对应内容。取消后可开会话对照修改。`,
+        description: `以下资料两边都改过：${list}。保留本机版本后，下次提交这些资料将替换通用区对应内容。取消将保留本机修改。`,
         confirmLabel: '保留本机版本',
         confirmVariant: 'destructive'
       }))

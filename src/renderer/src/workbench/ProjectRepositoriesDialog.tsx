@@ -86,7 +86,7 @@ export function ProjectRepositoriesDialog({
         <div className="grid min-w-0 gap-4 max-h-[75vh] overflow-y-auto scrollbar-sleek">
           <DialogTitle>更新仓库清单</DialogTitle>
           <DialogDescription>
-            提交后，持有项目地址的人可查看和更新项目资料。业务代码仍留在原仓库。
+            提交后，团队成员可查看和更新项目资料。业务代码仍留在原仓库。
           </DialogDescription>
           {content}
         </div>

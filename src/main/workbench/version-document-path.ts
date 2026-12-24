@@ -67,9 +67,25 @@ export async function resolveVersionPlanningRoot(
       'The registered workspace must have an absolute path'
     )
   }
+  return resolveMaterialDirectory(
+    trustedWorkspacePath,
+    ['.bw', 'planning', ...(version === undefined ? [] : [version])],
+    createDirectories
+  )
+}
+
+export function resolveMetricSnapshotDirectory(root: string, create: boolean) {
+  return resolveMaterialDirectory(root, ['.bw', 'metrics', 'snapshots'], create)
+}
+
+async function resolveMaterialDirectory(
+  trustedWorkspacePath: string,
+  segments: string[],
+  createDirectories: boolean
+) {
   let path = await realpath(trustedWorkspacePath)
   await inspectPath(path, true)
-  for (const segment of ['.bw', 'planning', ...(version === undefined ? [] : [version])]) {
+  for (const segment of segments) {
     path = join(path, segment)
     if (!(await inspectPath(path, true)) && createDirectories) {
       try {

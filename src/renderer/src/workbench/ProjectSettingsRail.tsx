@@ -20,6 +20,7 @@ import { ProjectSettingsReview } from './ProjectSettingsReview'
 import { ProjectCharterFields } from './ProjectCharterFields'
 import { useProjectSettings } from './use-project-settings'
 import { useManagedProject } from './ManagedProjectContext'
+import { ensureTeamProject, localRegistration } from './team-project-sharing'
 import { shareTip } from './share-managed-material'
 import { useManagedCharter } from './use-managed-charter'
 import { CHARTER_LABELS } from './project-charter'
@@ -104,6 +105,9 @@ export function ProjectSettingsRail({
     }
     setSavingType(true)
     try {
+      if (value === 'team' && managed?.owner?.id === repo.id && managed.current) {
+        await ensureTeamProject(repo, managed.current, localRegistration(repo.id))
+      }
       for (const row of ownRows) {
         const updated = await useAppStore
           .getState()
@@ -144,7 +148,7 @@ export function ProjectSettingsRail({
         />
       </header>
       <div className="wb-config-scroll">
-        {!charter && (
+        {!managed?.owner?.id.startsWith('shared:') && (
           <div className="wb-config-type">
             <label htmlFor="project-visibility">项目类型</label>
             <Tooltip>
@@ -154,7 +158,9 @@ export function ProjectSettingsRail({
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                个人项目不显示在其他客户端的共享项目墙。此设置保存在项目所属主机，不提交评审。
+                {charter
+                  ? '团队项目会显示在已连接此主机的成员的项目墙。首次设置只提交项目名和仓库清单，不上传代码或本机归档。改回个人不取消群登记。'
+                  : '个人项目不显示在其他客户端的共享项目墙。此设置保存在项目所属主机，不提交评审。'}
               </TooltipContent>
             </Tooltip>
             <Select

@@ -9,7 +9,11 @@ import {
   MilestoneMaterialSchema
 } from '../../../shared/workbench/project-milestones'
 import type { PublishedProject } from '../../../shared/workbench/team-project'
-import type { ProjectMaterialSnapshot } from '../../../shared/workbench/project-material'
+import {
+  PROJECT_METRICS_PATH,
+  PROJECT_SNAPSHOT_PATH,
+  type ProjectMaterialSnapshot
+} from '../../../shared/workbench/project-material'
 
 type Ref = { version: string; cycleId: string; sourceCommit: string; revision: string }
 type Source = { files: Record<string, string>; head: string }
@@ -84,7 +88,7 @@ export async function publishProjectDocument(
     throw mismatch()
   }
   async function rewriteReferences(file: string, raw: string): Promise<string> {
-    if (file === '.bw/project.toml') {
+    if (file === '.bw/project.toml' || file === PROJECT_METRICS_PATH) {
       return raw
     }
     if (file === MILESTONES_PATH) {
@@ -134,5 +138,11 @@ export async function publishProjectDocument(
     throw mismatch()
   }
   const raw = await rewriteReferences(path, data)
-  return project.files?.[path] === raw ? project : commit(project, { [path]: raw })
+  const files = { [path]: raw }
+  if (path === PROJECT_METRICS_PATH && snapshot.files[PROJECT_SNAPSHOT_PATH]) {
+    files[PROJECT_SNAPSHOT_PATH] = snapshot.files[PROJECT_SNAPSHOT_PATH]
+  }
+  return Object.keys(files).every((key) => project.files?.[key] === files[key])
+    ? project
+    : commit(project, files)
 }

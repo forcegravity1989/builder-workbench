@@ -1,4 +1,4 @@
-export type ProjectIssuesRequest = { id: string; repository: string; version: string }
+export type ProjectIssuesRequest = { id: string; repositories: string[]; version: string }
 
 export type ProjectIssue = {
   number: number
@@ -8,3 +8,8 @@ export type ProjectIssue = {
   labels: string[]
   assignee?: string
 }
+
+export type ProjectIssueResult = { repository: string } & (
+  | { issues: ProjectIssue[]; readAt: string }
+  | { error: string }
+)

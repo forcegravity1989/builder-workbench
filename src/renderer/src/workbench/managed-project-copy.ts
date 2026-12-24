@@ -5,6 +5,7 @@ import {
   type ProjectMaterialSnapshot
 } from '../../../shared/workbench/project-material'
 import {
+  normalizeProjectRepositories,
   projectPrefix,
   sharedProjectId,
   type ProjectManifest
@@ -28,9 +29,9 @@ function materialAnchor(
 function manifestOf(files?: Record<string, string>): ProjectManifest {
   const value = JSON.parse(files?.['.bw/repositories.json'] ?? 'null')
   if (!value?.name || !Array.isArray(value.repositories) || !value.repositories.length) {
-    throw new Error('项目缺少仓库清单，请核对项目地址。')
+    throw new Error('项目缺少仓库清单，请核对团队登记。')
   }
-  return value
+  return { ...value, repositories: normalizeProjectRepositories(value.repositories) }
 }
 
 const preparing = new Map<string, Promise<void>>()

@@ -15,76 +15,43 @@ import type {
 import { useManagedProject } from '../ManagedProjectContext'
 import { prepareEdit, serializeEdit, type Editing } from '../project-material-edit'
 import { saveManagedMaterial } from '../save-managed-material'
-import { openManagedProject } from '../project-destination'
-import { notifyMaterialFailure } from '../managed-material-feedback'
-
-export function ShareVersionMaterial({
-  workflow,
-  version,
-  disabled
-}: {
-  workflow: 'plan' | 'acceptance'
-  version: string
-  disabled?: boolean
-}) {
-  const project = useManagedProject()
-  const [busy, setBusy] = useState(false)
-  if (!project?.owner || !project.current) {
-    return null
-  }
-  const { owner, current, data } = project
-  const path = `.bw/planning/${version}/${workflow === 'plan' ? 'data' : 'acceptance'}.json`
-  if (!data.files[path]) {
-    return null
-  }
-  const label = workflow === 'plan' ? '计划' : '验收'
-  async function share() {
-    setBusy(true)
-    try {
-      await shareManagedMaterial(owner.id, current, data.revision, path)
-    } catch (error) {
-      notifyMaterialFailure(
-        owner.id,
-        `${label}提交未完成`,
-        error,
-        '本机归档已保留，请核对后重试。',
-        { workflow, version }
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      disabled={busy || disabled}
-      title={shareTip(workflow)}
-      onClick={() => void share()}
-    >
-      {busy ? '提交中…' : '提交到通用区'}
-    </Button>
-  )
-}
+import { notifyWorkbenchError } from '../error-feedback'
 
 export function ManagedArchive({
   sectionRef,
+  draftRevision,
+  readBack,
   document,
   disabled,
   workflow
 }: {
   sectionRef: Ref<HTMLElement>
+  draftRevision: string | null | undefined
+  readBack(): Promise<void> | undefined
   document?: PlanningMaterial | AcceptanceMaterial
   disabled: boolean
   workflow: 'plan' | 'acceptance'
 }) {
   const project = useManagedProject()
   const [preview, setPreview] = useState<{ edit: Editing; raw: string; revision: string }>()
+  const [receipt, setReceipt] = useState<{
+    path: string
+    raw: string
+    draftRevision: string
+    published: boolean
+  }>()
   const [busy, setBusy] = useState(false)
   if (!project) {
     return null
   }
-  const { id, owner, data, current } = project
+  const { id, owner, data, current, refresh } = project
+  const currentReceipt =
+    receipt &&
+    data.files[receipt.path] === receipt.raw &&
+    !disabled &&
+    receipt.draftRevision === draftRevision
+      ? receipt
+      : null
   const label = workflow === 'plan' ? '计划' : '验收'
   async function archive(destination?: 'local' | 'team') {
     if (!owner || !current || !document || busy) {
@@ -92,6 +59,8 @@ export function ManagedArchive({
     }
     const target = { workflow, data, version: document.version, title: label }
     let archived = false
+    let published = false
+    let savedRevision: string | undefined
     setBusy(true)
     try {
       if (!destination) {
@@ -108,7 +77,7 @@ export function ManagedArchive({
         }
         if (edit.content.kind === 'acceptance' && 'planRef' in document) {
           if (document.planRef.revision !== edit.content.value.planRef.revision) {
-            throw new Error('计划已经更新，请从版本总览重新打开验收。')
+            throw new Error('计划已更新，请从版本侧栏重新打开验收。')
           }
           edit.content.value = document
         }
@@ -125,13 +94,15 @@ export function ManagedArchive({
       }
       const saved = await saveManagedMaterial({
         anchorId: owner.id,
-        manifest: current,
         target,
         edit: preview.edit,
         raw: preview.raw,
         action: 'archive'
       })
       archived = true
+      if (saved.snapshot.draft?.raw === preview.raw) {
+        savedRevision = saved.snapshot.draft.revision
+      }
       if (
         workflow === 'plan' &&
         localStorage.getItem(`bw.project.draft.${data.project.associationKey}`) === document.version
@@ -140,33 +111,49 @@ export function ManagedArchive({
       }
       if (destination === 'team') {
         await shareManagedMaterial(owner.id, current, saved.snapshot.head, preview.edit.path)
+        published = true
       } else {
         toast.success('已在本机归档')
       }
     } catch (error) {
-      setPreview(undefined)
-      notifyMaterialFailure(
-        owner.id,
+      notifyWorkbenchError(
         archived ? `${label}提交未完成` : `无法归档${label}`,
         error,
-        archived ? '已在本机归档，可从归档页重新提交。' : '请核对工作稿后重试。',
-        target
+        archived ? '本机归档已保留，可在此核对后重试。' : '请核对工作稿后重试。'
       )
     } finally {
-      setBusy(false)
-      if (archived) {
-        setPreview(undefined)
-        openManagedProject(id, workflow, document.version)
+      if (savedRevision && preview) {
+        setReceipt({
+          path: preview.edit.path,
+          raw: preview.raw,
+          draftRevision: savedRevision,
+          published
+        })
       }
+      if (destination) {
+        setPreview(undefined)
+        refresh()
+        try {
+          await readBack()
+        } catch (error) {
+          notifyWorkbenchError('工作稿读取失败', error, '请更新资料后再次核对。')
+        }
+      }
+      setBusy(false)
     }
   }
   return (
     <section id="archive" ref={sectionRef} className="g3-archive" aria-label="提交">
       <div className="flex items-center justify-between gap-3">
         <h2 className="mr-auto">提交{label}</h2>
+        {currentReceipt && (
+          <span role="status" className="text-xs text-muted-foreground">
+            {currentReceipt.published ? '已提交到通用区' : '已在本机归档'}
+          </span>
+        )}
         <Button
           size="sm"
-          disabled={disabled || busy || !owner || !document}
+          disabled={disabled || busy || !owner || !document || currentReceipt?.published}
           onClick={() => void archive()}
         >
           预览提交
