@@ -306,7 +306,7 @@ export class LoadedStateParsingOperations {
       ...this.cohorts.carryChatUiChoices(
         this.cohorts.seedDeleteOrcaChatsWithWorkspace(
           this.cohorts.keepMobileButtonForExistingProfiles(
-            this.cohorts.keepAppRailAndActivityCenterOffForExistingProfiles(
+            this.cohorts.seedAppRailAndActivityCenterForExistingProfiles(
               this.cohorts.seedWorktreeCardStyle(
                 this.cohorts.keepResumeOnRestartOffForExistingProfiles(
                   this.cohorts.migrateTelemetry(
