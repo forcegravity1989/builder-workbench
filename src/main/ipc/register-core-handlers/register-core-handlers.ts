@@ -193,8 +193,8 @@ export async function registerCoreHandlers(
     if (isWorkbenchProduct()) {
       const { registerAgentModelConnectionHandlers } =
         await import('../../workbench/agent-model-connection/agent-model-connection-ipc')
-      registerAgentModelConnectionHandlers(store, rateLimits)
-      registerW3AccountHandlers()
+      const signOutTogether = registerAgentModelConnectionHandlers(store, rateLimits)
+      registerW3AccountHandlers(signOutTogether)
       registerAntigravityRequestOptimizerHandlers(store)
       if (process.platform === 'win32') {
         registerCodexRequestOptimizerHandlers()

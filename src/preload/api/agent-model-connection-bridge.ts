@@ -31,11 +31,6 @@ export const agentModelConnectionApi = {
       ipcRenderer.removeListener(channel, handler)
     }
   },
-  axodendronSignIn: () => ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-in'),
-  axodendronCancelSignIn: () =>
-    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-cancel-sign-in'),
-  axodendronSignOut: () =>
-    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-sign-out'),
   internalAccountLinkStatus: () =>
     ipcRenderer.invoke('workbench:agent-model-connection:internal-account-link-status'),
   internalAccountIdentityConflict: () =>

@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import { authorizeJianmu } from '../internal-accounts/use-internal-account-link'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type {
   ModelConnectionOverview,
@@ -133,6 +135,14 @@ export function useModelProviderEditor(
   async function retry(provider: ProviderSummary): Promise<void> {
     setRow(provider.id, 'pending')
     if (provider.builtIn) {
+      if (provider.builtIn !== 'ready') {
+        const failure = await authorizeJianmu()
+        if (failure) {
+          toast.error(failure)
+          setRow(provider.id)
+          return
+        }
+      }
       await modelConnectionCall((api) => api.retryProviderKey(provider.id))
     }
     const result = await reload()

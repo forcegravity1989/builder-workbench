@@ -4,7 +4,10 @@ import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { AgentPickerButton } from '@/components/onboarding/AgentPickerButton'
 import { YoloPermissionsControl } from '@/components/onboarding/YoloPermissionsControl'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
-import { useInternalAccountLink } from '../internal-accounts/use-internal-account-link'
+import {
+  authorizeJianmu,
+  useInternalAccountLink
+} from '../internal-accounts/use-internal-account-link'
 import { LaunchError } from './use-first-launch'
 import { useState } from 'react'
 import { appStoreActions } from '@/store/actions'
@@ -103,11 +106,9 @@ export function ClaudeSetup({
     })
   }
   async function configure() {
-    if (
-      (await w3.refresh()).state !== 'signed-in' ||
-      read(await modelConnectionCall((api) => api.axodendronRefresh())).kind !== 'signed-in'
-    ) {
-      throw new LaunchError('请返回 W3 登录页完成账户同步。')
+    const failure = await authorizeJianmu()
+    if (failure) {
+      throw new LaunchError(failure)
     }
     const conflict = read(await modelConnectionCall((api) => api.internalAccountIdentityConflict()))
     if (conflict === null) {
@@ -230,17 +231,24 @@ export function ClaudeSetup({
                     <div className="grow">
                       2　配置建木<p>将建木模型配置写入 Claude Code 的 settings.json。</p>
                     </div>
-                    {w3.status?.state !== 'signed-in' ? (
+                    {link.pending ? (
+                      <>
+                        <span role="status">{link.progress}</span>
+                        <Button variant="outline" onClick={() => void link.cancel()}>
+                          取消授权
+                        </Button>
+                      </>
+                    ) : w3.status?.state !== 'signed-in' ? (
                       <Button disabled={busy} variant="outline" onClick={login}>
                         前往 W3 登录
                       </Button>
                     ) : (
                       <Button
                         variant="outline"
-                        disabled={busy || !installed || link.pending}
+                        disabled={busy || !installed}
                         onClick={() => void run('正在配置建木…', configure)}
                       >
-                        {link.pending ? '正在同步建木…' : '配置建木'}
+                        配置建木
                       </Button>
                     )}
                   </div>

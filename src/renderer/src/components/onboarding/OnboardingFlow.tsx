@@ -36,7 +36,7 @@ import { ClaudeSetup } from '@/workbench/first-launch/ClaudeSetup'
 import { Team } from '@/workbench/first-launch/Team'
 import { Projects } from '@/workbench/first-launch/Projects'
 import { Workspace } from '@/workbench/first-launch/Workspace'
-import { W3Login } from '@/workbench/first-launch/W3Login'
+import { W3Login } from '@/workbench/internal-accounts/W3Login'
 import { useAppStore } from '@/store'
 import '@/workbench/first-launch/first-launch.css'
 

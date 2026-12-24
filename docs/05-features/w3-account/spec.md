@@ -1,32 +1,23 @@
 # 规格 — 内网账户
 
-> **状态：内网账户原型与规格已确认，Windows 真壳已核对联动主路径。** 本篇维护 Monica 桌面上的内网账户入口、登录与身份核验、退出、W3 内网复用及验收；行为或验收点变化时更新。价值见[意图](intent.md)，目标交互见[可点击原型](prototype.html)，现有实现与验证边界见[状态](STATUS.md)。
+> **状态：一次登录待内网真壳验收。** 本篇维护 Monica 桌面上的内网账户入口、登录与身份核验、退出、W3 内网复用及验收；行为或验收点变化时更新。价值见[意图](intent.md)，旧版交互见[可点击原型](prototype.html)，现有实现与验证边界见[状态](STATUS.md)。
 
 ## 内网账户与一键登录
 
-[#1168](https://github.com/forcegravity1989/builder-workbench/issues/1168) 原提案保留两处设置入口。本规格的目标是合并成一页，但服务和会话继续独立。下面原有 W3 章节是现行基线，旧入口和页面文案由本节目标替代，后台行为不变。
-
-在仓库根目录运行 `pnpm exec vite --config docs/05-features/w3-account/prototype/vite.config.mjs`，打开[本地评审原型](http://127.0.0.1:14382/prototype.html)。[原型入口](prototype.html)与[可编辑源码](prototype/)归本特性。原型加载 Monica 真实的设置侧栏、搜索、页头、设置分组、按钮、徽标、退出确认弹窗和轻量通知；头像按现有账户样式呈现。登录、身份、超时及官网登录窗口为本地演示，不运行桌面宿主或访问内网。
+首屏与「设置 → 初始设置 → 内网账户」共用一张 W3 账户卡。旧版[双账户原型](prototype.html)仅供历史对照，当前首屏见[首次设置](../first-launch/spec.md)。
 
 ### 入口与完整旅程
 
-1. 在 Monica 本机桌面打开「设置 → 初始设置 → 内网账户」。初始设置只显示一个账户入口；搜索「W3 账户」「建木账户」都找到同一页。团队设置中「打开 W3 账户设置」的恢复入口仍能直达，定位到 W3 项；建木相关引导指向同页的建木项。非 Monica 壳、Web、配对与远端宿主不新增账户能力。
-2. 页面分两项展示状态和经各自服务确认的登录人。两项未登录时提供一个主按钮「一键登录」；点击按 W3、建木顺序完成，在免密可用时无需再点官方按钮。只有一项未登录时只补该项：W3 已登录就不重做 W3；建木已登录就只登录 W3。两项已登录不再提供一键操作，不重开网页、不切换账号。每项保留自己的「手动登录」，已登录时保留对应官网快捷入口和「退出登录」。
-3. 等待时说明正在处理 W3 还是建木，提供「取消」，同一档案不重复提交。只有各自服务确认身份才显示「已登录」。打不开接口或读不到身份时显示「暂未确认」，提供「重试确认」；状态未确认时不发起一键登录，防止覆盖可能有效的登录。
-4. 失败留在本页。受影响的一项显示原因和下一步；可以重试，或主动点「手动登录」打开对应的官方页面。W3 未就绪时不自动打开建木网页，但用户仍可单独使用建木官方密码或页面提供的 W3 登录。手动操作只影响选中的一项。
-
-### 账户卡片与反馈
-
-- 已登录项保留 Monica 现有圆形头像（姓名首字、缺名时用图标）及右下绿点。卡片内保留账号、登录人、「已登录／未登录」常态徽标与账户动作。两个官网按钮的可见文案都用「打开首页」，可访问名称保留 W3 或建木以区分目标；各自打开原有会话中的首页。
-- 卡片下方集中显示登录进度、免密失败、超时、身份不一致及「暂未确认」。共用提示行的排版，用图标及文字区分状态；「取消」「重试确认」与相应提示同处。登录中的项不重复展示「登录中」徽标。持续问题直到重试或实际状态变化才清除，不重复弹出相同内容。
-- 主动登录成功、取消、退出及打开首页的短暂结果使用 Monica 的轻量通知（Toast），不在卡片下方留回执。退出前的确认仍用原有弹窗；启动读回不弹成功通知。
+1. 首装由用户选择从系统浏览器复用登录或在 W3 官方页面登录。确认 W3 身份后即可继续，无需等待建木。取消、重试和打开 W3 首页沿用账户卡。
+2. 首屏点「配置建木」或在设置中为内置提供商授权时，由主进程核对当前 W3 与建木身份。已登录且同人则直接复用。需要建木会话时，在临时内存分区走官方 W3 授权，不再要求用户登录第二个账户。
+3. 仅向两个官方登录主机提供匹配的 W3 登录数据，保留路径和有效期。建木网关的证书例外仅限该网关，不扩到 W3。临时分区用完清空。持久建木分区只接收核验通过的建木会话，重新读回并确认同人才允许取钥。
 
 ### 建木后台登录与续期
 
 [#1275](https://github.com/forcegravity1989/builder-workbench/issues/1275) 沿用本页布局和取消按钮。在[可点击原型](prototype.html)中选择「建木启动补登」或「建木后台补登失败」，查看启动反馈和人工恢复；原型不执行真实登录或定时续期。
 
 1. 每次启动，在本机确认 W3 已登录后，若建木确定未登录且当前档案未主动退出，后台免密尝试一次。有效会话保持原样；无法确认建木状态时不尝试。应用不为建木补登主动建立 W3 会话，刷新 UI 或打开设置不会重新触发。
-2. 仅在启动尝试期间，内网账户页显示「正在从系统浏览器复用建木登录…」和「取消」。后台只走免密路径，不弹登录窗口或成功通知；失败仍可主动点「一键登录」或「手动登录」。
+2. 启动补登不弹登录窗口或成功通知，不阻塞 W3 登录。失败时用户可在使用建木时再次授权。
 3. 本次运行确认建木已登录后，每 25 分钟静默尝试续期。只有能确认当前建木会话和 W3 同人、新会话也属于同一建木账户，才替换原会话。失败重新核对现有会话：仍有效则保留，明确失效才显示未登录，无法确认显示暂未确认。W3 未确认、正在进行用户操作或已主动退出时不启动续期。
 4. 主动退出按档案记住，重启不恢复，主动再次登录后恢复自动能力。全新档案与升级后的旧档案默认允许启动登录；旧版没有退出记录，之前退出的人升级后可能被自动登回一次。切档案、取消或退出不得留下过期尝试的结果。
 
@@ -34,19 +25,12 @@
 
 ### 异常与账户边界
 
-| 场景                                         | 可观察结果                                                                                                                                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 已有两个有效登录，可靠身份信息显示不是同一人 | 显示两边的登录人并提示「W3 和建木当前登录的不是同一人」。保留两边，不自动替换或退出。不用姓名、缺失字段或猜测算法判断冲突。                                                                  |
-| 自动建立的建木身份不同或无法确认同一人       | 一键流程不报成功，不接受本次未通过确认的建木登录；仅清理本次尝试产生的未确认状态，保留已确认的 W3 和既有登录。提示原因，仍可手动登录。                                                       |
-| 取消、关登录窗口、超时或切换档案             | 停止未完成步骤，关闭本次登录窗口，清理本次未确认的状态。已经确认的登录保持有效；切换档案后旧结果不得写入或展示在新档案。                                                                     |
-| 退出一项                                     | 对话框写清退出哪项，确认后仅退出当前档案的该项。退出 W3 不退出建木；退出建木不影响 W3、内网页面或已写入 CLI 的配置。用户主动退出建木后，建木不因 W3 启动或续期而恢复，直到用户再次主动登录。 |
+- 建木授权失败时保留 W3 登录，在发起位置说明原因和下一步。身份不同或无法确认时不向智能体提供未核验的个人密钥。取消、切换档案或退出时停止在途授权，旧结果不得写入新档案。
+- 确认退出后，一并退出当前档案的 W3 和建木，保留其他档案、系统浏览器和已写入智能体的配置。失败时提示重试。
 
 ### 交付边界与验收
 
-- Keep W3 and Axodendron in separate official sessions. TLS verification may be bypassed for the exact Axodendron gateway host; no SPKI pin is required. The controlled Chrome CDP handler continues certificate errors only for `https://ai.maas.gts.huawei.com` and cancels certificate errors from every other origin. The Electron Axodendron partition uses the same exact-host exception. Do not read or submit passwords or OTPs, store a second W3 credential, or export cookies.
-- The one-click Axodendron route starts with a controlled temporary system Chrome profile. Confirm the W3 account API subject, open Axodendron `/axodendron/login`, click the single visible official W3 button once, and confirm Axodendron `GET /api/auth/me`. Copy only the host-only `axodendron_session` cookie for `ai.maas.gts.huawei.com` at `/axodendron` into the current profile's persistent Axodendron partition; require Secure, HttpOnly, and a future finite expiry, and preserve SameSite and expiry. Confirm the Axodendron identity against the W3 subject after the write. On Chrome failure, use the existing temporary Electron automatic login; if that fails, open the existing visible manual Axodendron login. Roll back automatic cookie writes on failed confirmation, cancellation, or profile change. The W3 login flow remains unchanged.
-- Windows 内网真壳用干净档案只点一次，分别读回 W3 和建木身份并核对同人。另核对已有一项、两项均已登录、W3 免密失败、建木超时、取消、身份冲突、状态未知和档案切换；重启后各自重新读回，分别退出，跨一次 W3 续期确认不会恢复已退出的建木。证据不记录凭据或真实身份值。不以原型、模拟或 Chrome 调研代替真壳验收。
-- 引导由页内说明、分项状态与恢复动作承载，不新增入门必做项、自动弹窗、教程或遥测。交付时核对 [F06、F08 和 F29](../../04-design-system/guidance.md#探索-bw-矩阵) 的模型接入、内网复用和团队设置恢复入口；[模型接入规格](../agent-model-connection/spec.md#登录取钥与失败恢复)继续维护建木登录后的取钥及失败恢复。
+在 Windows 内网干净档案只登录一次 W3，核对 W3 可立即使用，配置建木时无第二个登录窗口，读回双方身份和智能体配置。另测已有会话、身份冲突、超时、取消、重试、切档案与退出后重启。后台续期另按上节核对。
 
 ## 现有 W3 行为基线
 

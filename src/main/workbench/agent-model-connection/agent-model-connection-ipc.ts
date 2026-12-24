@@ -86,7 +86,7 @@ export type ModelConnectionRateLimits = {
 export function registerAgentModelConnectionHandlers(
   store: Store,
   rateLimits: ModelConnectionRateLimits
-): void {
+) {
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))
@@ -195,14 +195,29 @@ export function registerAgentModelConnectionHandlers(
     }
     return axodendron.hasConfirmedIdentityConflict(session.fromPartition(w3.sessionPartition))
   })
-  register('internal-account-link-start', z.undefined(), async () =>
-    autoSession.withUserAction('axodendron-unconfirmed' as const, async (profile) => {
-      if (axodendron.snapshot().kind !== 'signed-in') {
-        autoSession.resume(profile)
-      }
-      return internalAccountLink.start()
-    })
-  )
+  let authorizing: Promise<ReturnType<typeof internalAccountLink.snapshot>> | undefined
+  let signingOut = false
+  register('internal-account-link-start', z.undefined(), async () => {
+    if (signingOut) {
+      return 'cancelled'
+    }
+    authorizing ??= autoSession
+      .withUserAction('axodendron-unconfirmed' as const, async (profile) => {
+        if (signingOut) {
+          return 'cancelled' as const
+        }
+        const result = await internalAccountLink.start()
+        if (result === 'signed-in' && profileId() === profile) {
+          autoSession.resume(profile)
+          autoSession.confirm()
+        }
+        return result
+      })
+      .finally(() => {
+        authorizing = undefined
+      })
+    return authorizing
+  })
   register('internal-account-link-cancel', z.undefined(), async () => {
     autoSession.cancelStartup()
     internalAccountLink.cancel()
@@ -220,29 +235,6 @@ export function registerAgentModelConnectionHandlers(
       builtIns.invalidate()
       void builtIns.warm(true).catch(() => undefined)
     }
-    void rateLimits.refresh().catch(() => undefined)
-    return result
-  })
-  register('axodendron-sign-in', z.undefined(), async () =>
-    autoSession.withUserAction({ kind: 'unavailable' } as const, async (profile) => {
-      autoSession.resume(profile)
-      const result = await axodendron.signIn()
-      if (result.kind === 'signed-in') {
-        autoSession.confirm()
-        builtIns.invalidate()
-        void builtIns.warm(true).catch(() => undefined)
-      }
-      void rateLimits.refresh().catch(() => undefined)
-      return result
-    })
-  )
-  register('axodendron-cancel-sign-in', z.undefined(), async () => {
-    autoSession.cancelStartup()
-    axodendron.cancelSignIn()
-    return null
-  })
-  register('axodendron-sign-out', z.undefined(), async () => {
-    const result = await autoSession.signOut(() => connections.transaction(axodendron.signOut))
     void rateLimits.refresh().catch(() => undefined)
     return result
   })
@@ -307,4 +299,27 @@ export function registerAgentModelConnectionHandlers(
   void imports.scan()
   void providers.list().catch(() => undefined)
   void builtIns.warm().catch(() => undefined)
+
+  return async function signOutTogether<T>(signOutW3: () => Promise<T>): Promise<T> {
+    if (signingOut) {
+      throw new Error('Sign-out in progress')
+    }
+    signingOut = true
+    const owner = profileId()
+    try {
+      internalAccountLink.cancel()
+      await authorizing
+      if (owner !== profileId()) {
+        throw new Error('Profile changed')
+      }
+      const result = await autoSession.signOut(() => connections.transaction(axodendron.signOut))
+      if (result.kind !== 'signed-out' || owner !== profileId()) {
+        throw new Error('Sign-out failed')
+      }
+      void rateLimits.refresh().catch(() => undefined)
+      return await signOutW3()
+    } finally {
+      signingOut = false
+    }
+  }
 }

@@ -5,7 +5,7 @@
 
 **#1168 统一入口**：用户确认了[高保真原型](prototype.html)和[联动规格](spec.md#内网账户与一键登录)，按完整范围推进，不拆出只合并页面的交付。当前工作树已接入「内网账户」和「一键登录」；两边可继续独立手动登录。Windows Electron `45.6.1` 已核对统一入口、两个搜索词、两边真实登录状态、同名「打开首页」及分别取消退出确认。联动的实际验收以以下读回为准。
 
-**Issue #1253 implementation**: one-click Axodendron login now tries controlled temporary system Chrome, then the existing temporary Electron automatic login, then the visible manual Axodendron window. The Chrome path verifies the W3 subject, clicks the official Axodendron W3 button once, confirms Axodendron identity, and copies only the scoped Axodendron session cookie. Automatic writes are identity-checked and rolled back on cancellation, profile change, or failed confirmation. A failed rollback stops the fallback chain and exposes a recovery status. This environment cannot reach or sign in to the intranet, so real Electron E2E was not run; intranet acceptance remains outstanding.
+**[#1148 一次登录](../first-launch/spec.md)**：首屏与设置共用 W3 登录。配置建木时按需核验身份。以下旧版双账户和免密实验只说明当时环境，当前版本仍需内网实测。
 
 **[#1275 建木后台登录](https://github.com/forcegravity1989/builder-workbench/issues/1275)**：沿[后台登录规格](spec.md#建木后台登录与续期)新增启动补登和静默续期。Windows 开发真壳已观测新档案无需点击、两边身份接口均为 200 且同人；退出建木后重启仍未登录，主动一键登录后可恢复。25 分钟调度与跨档案抑制有受控时钟和数据验证；实际跑满续期周期、升级旧档案、多账号及正式安装包仍待验。
 
