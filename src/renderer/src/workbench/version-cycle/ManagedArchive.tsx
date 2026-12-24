@@ -185,9 +185,7 @@ export function ManagedArchive({
             <DialogTitle>
               {document?.version} · 提交{label}
             </DialogTitle>
-            <DialogDescription>
-              提交前会先在本机归档下方内容。{shareTip(workflow)}
-            </DialogDescription>
+            <DialogDescription>两种操作都会在本机归档。{shareTip(workflow)}</DialogDescription>
             <div className="max-h-[55vh] overflow-y-auto scrollbar-sleek space-y-2 text-sm">
               {preview.edit.content.kind === 'plan' &&
                 preview.edit.content.value.goals.map((g, index) => (

@@ -8,14 +8,12 @@ export function shareTip(kind: ProjectMaterialWorkflow) {
   const subject = {
     charter: '当前项目名片',
     milestones: '当前里程碑',
-    plan: '最近一次本机归档的本版计划',
-    acceptance: '最近一次本机归档的本版验收（含任务快照和人工结论）'
+    plan: '本版计划',
+    acceptance: '本版验收（含任务快照和人工结论）'
   }[kind]
   return `将${subject}提交到通用区。首次提交包含项目名和仓库清单，不含本机路径、代码或其他资料。能访问服务并持有地址的人可查看和修改，无需登记群。`
 }
 
-// Only a deliberate share publishes the selected document. Group registration
-// can advertise the same address but never selects documents to publish.
 export async function shareManagedMaterial(
   anchorId: string,
   manifest: ProjectManifest,

@@ -12,7 +12,6 @@ import { decode, type Loaded } from './shared-project-data'
 import { prepareManagedEdit } from './save-managed-material'
 import { closeProjectPage } from './project-page-state'
 
-// Route from the wall, sidebar and overview through the same creator checks.
 export function openManagedStage(
   id: string,
   workflow: 'plan' | 'acceptance' | 'tasks',

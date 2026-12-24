@@ -36,7 +36,6 @@ export function useManagedProject(id: string, refresh = 0) {
   const localManifest = local && manifest ? JSON.stringify(manifest) : undefined
   const data =
     record?.project.id === id &&
-    isAuthorized(record) &&
     (!local ||
       address ||
       (localManifest && record.files['.bw/repositories.json'] === localManifest))
@@ -63,7 +62,6 @@ export function useManagedProject(id: string, refresh = 0) {
       repositories: data.manifest.repositories
     })
   }, [id, data, owner, local])
-  // Refresh can overlap the previous grant. Retire the old data even if its replacement hangs.
   const validUntil = record?.project.id === id ? record.project.validUntil : undefined
   useEffect(() => {
     if (!validUntil || !Number.isFinite(validUntil)) {
@@ -157,10 +155,6 @@ export function useManagedProject(id: string, refresh = 0) {
     retry,
     reload: () => setRetry((n) => n + 1)
   }
-}
-
-function isAuthorized(record: Loaded) {
-  return record.project.validUntil > Date.now()
 }
 
 export type RepositoryUpdate = { id: string; revision: string; additions: string[] }

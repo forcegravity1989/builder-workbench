@@ -10,7 +10,7 @@ export async function syncProjectMaterials(
 ) {
   const projectId = id.startsWith('local:') ? localRegistration(anchorId) : id
   if (!projectId) {
-    throw new Error('此项目还没有通用区地址。首次提交资料后即可更新。')
+    return false
   }
   const api = window.api.teamCollaboration
   const input = { action: 'sync' as const, anchorId, projectId }
@@ -38,4 +38,5 @@ export async function syncProjectMaterials(
   if (!updated || updated.conflicts) {
     throw new Error(`未读回更新结果，请核对${manifest?.name ?? '项目地址'}后重试。`)
   }
+  return true
 }

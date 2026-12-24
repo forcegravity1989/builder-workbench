@@ -76,7 +76,7 @@ export function OverviewUpdateButton({
       disabled={busy || disabled}
       title={
         managed
-          ? '从通用区更新项目资料，不会修改业务代码仓。'
+          ? '更新项目资料，未提交到通用区时只刷新本机。不会修改业务代码仓。'
           : '把主检出快进到主干最新，并重读总览数据；快进不了会保持原样并说明原因'
       }
       onClick={() => void onUpdate()}

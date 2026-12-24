@@ -69,8 +69,8 @@ export function useManagedMaterialUpdate(
     try {
       await beforeUpdate?.()
       started = true
-      await syncProjectMaterials(anchorId, id, current, confirm)
-      toast.success('项目资料已更新')
+      const pulled = await syncProjectMaterials(anchorId, id, current, confirm)
+      toast.success(pulled ? '项目资料已更新' : '已刷新本机资料')
     } catch (error) {
       notifyMaterialFailure(anchorId, '资料更新未完成', error, '请核对本机修改后再试。', target)
     } finally {

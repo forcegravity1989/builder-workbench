@@ -52,7 +52,6 @@ function locators(): string[] {
   }
 }
 
-// A saved address is independent of team registration and never grants write access.
 let addressIndex: ReadonlyMap<string, string> | undefined
 
 export function rememberProjectAddress(id: string, anchorId: string) {
