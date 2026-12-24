@@ -8,6 +8,7 @@ import {
   ModelConnectionAgentSchema,
   ModelConnectionCommitSchema,
   ModelConnectionPreviewInputSchema,
+  ModelConnectionReviewSchema,
   ProviderDeleteSchema,
   ProviderProbeSchema,
   ProviderRevisionSchema,
@@ -88,9 +89,12 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
       )
   )
   const builtIns = createBuiltInProviders(axodendron, providers, (id) => {
+    connections.invalidateReviews()
     mainWindowWebContents()?.send('workbench:agent-model-connection:provider-keys-changed', id)
   })
+  const invalidateProviderReview = () => connections.invalidateReviews()
   invalidateProviderKeys = () => {
+    invalidateProviderReview()
     builtIns.invalidate()
     if (axodendron.snapshot().kind === 'signed-in') {
       void builtIns.warm(true).catch(() => undefined)
@@ -102,16 +106,26 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
     getProvider: (id) => (builtIns.has(id) ? builtIns.read(id) : providers.read(id)),
     verifyProvider: builtIns.verify
   })
+  const startupMigration = connections.migrateLegacyClaude().then(
+    () => false,
+    () => true
+  )
   register(
     'list',
     z.enum(['providers', 'refresh-providers']).optional(),
     async (scope, mainWindow) => {
       const custom = await (scope === 'providers' ? providers.listPrepared() : providers.list())
+      const startupMigrationFailed = await startupMigration
       const [active, builtIn] = await Promise.all([
         connections.list(mainWindow),
         builtIns.list(mainWindow, mainWindow && scope !== undefined, custom.length > 0)
       ])
-      return { ...active, ...builtIn, providers: [...builtIn.providers, ...custom] }
+      return {
+        ...active,
+        ...builtIn,
+        providers: [...builtIn.providers, ...custom],
+        ...(startupMigrationFailed ? { startupMigrationFailed: true } : {})
+      }
     },
     'full'
   )
@@ -213,11 +227,16 @@ export function registerAgentModelConnectionHandlers(store: Store): void {
       ? builtIns.probe(input, signal)
       : probeModelProvider(input, providers, signal)
   })
-  register('inspect', ModelConnectionAgentSchema, connections.inspect, 'full')
+  register(
+    'inspect',
+    z.object({ agent: ModelConnectionAgentSchema, refresh: z.boolean().optional() }),
+    ({ agent, refresh }) => connections.inspect(agent, refresh),
+    'full'
+  )
   register('preview', ModelConnectionPreviewInputSchema, connections.preview)
+  register('review', ModelConnectionReviewSchema, connections.review)
   register('commit', ModelConnectionCommitSchema, connections.commit)
   void imports.scan()
   void providers.list().catch(() => undefined)
   void builtIns.warm().catch(() => undefined)
-  void connections.recover().catch(() => undefined)
 }

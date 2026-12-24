@@ -6,6 +6,8 @@ import {
   readField,
   readPrivateRegularFile
 } from './native-config'
+import { copilotRegistryKey } from './copilot-registry'
+import { parseGrokConfig, readGrokField } from './grok-config'
 import { readManagedCredential } from './native-credential'
 
 export async function managedCredentialMatches(
@@ -14,13 +16,24 @@ export async function managedCredentialMatches(
   if (credential.kind === 'unmanaged' || credential.kind === 'environment') {
     return true
   }
+  if (credential.kind === 'inline-byok') {
+    const raw = await readPrivateRegularFile(credential.path)
+    const grok = credential.format === 'grok' ? parseGrokConfig(raw) : null
+    return credential.names.every((name) => {
+      const key = grok
+        ? readGrokField(grok, ['model', name, 'api_key'])
+        : copilotRegistryKey(raw, name)
+      return typeof key === 'string' && credentialDigest(key) === credential.digest
+    })
+  }
   if (credential.kind === 'settings') {
     const raw = await readPrivateRegularFile(credential.path)
-    const key = readField(parseNativeConfig(raw), [
-      'env',
-      credential.field ?? 'ANTHROPIC_AUTH_TOKEN'
-    ])
-    return typeof key === 'string' && credentialDigest(key) === credential.digest
+    const config = parseNativeConfig(raw)
+    const fields = credential.fields ?? [credential.field ?? 'ANTHROPIC_AUTH_TOKEN']
+    return fields.every((field) => {
+      const key = readField(config, ['env', field])
+      return typeof key === 'string' && credentialDigest(key) === credential.digest
+    })
   }
   const raw =
     credential.kind === 'dsh-ref'

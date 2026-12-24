@@ -1,3 +1,5 @@
+import type { TuiAgent } from '../../../../../src/shared/agent-launch/catalog/tui-agent'
+import { mockAgentDetection } from './review-agent-detection'
 import { getDefaultSettings } from '../../../../../src/shared/orca-profiles/constants'
 import type {
   ModelConnectionApi,
@@ -340,7 +342,7 @@ export async function applyReview(
   return results
 }
 
-export function installReviewHost() {
+export function installReviewHost(installedAgents: TuiAgent[] = []) {
   const ok = <T>(value: T) => ({ ok: true as const, value })
   const emptyList = async () => []
   const noListener = () => () => {}
@@ -462,11 +464,14 @@ export function installReviewHost() {
       minimaxCredentials: unconfigured,
       deepseekCredentials: unconfigured,
       zcodePlanCredentials: unconfigured,
-      agents: { detect: emptyList },
+      ...mockAgentDetection(installedAgents),
       runtimeEnvironments: { list: emptyList },
       speech: { getModelStates: emptyList },
       runtime: {
         call: async ({ method }: { method: string }) => {
+          if (method === 'agentCliUpdate.check') {
+            return { ok: true, result: { updates: [], current: [], channelLags: [] } }
+          }
           if (method === 'bots.list') {
             return { ok: true, result: { bots: [], waits: {} } }
           }
@@ -501,4 +506,5 @@ export function installReviewHost() {
     }
   })
   resetReview('normal')
+  return agentModelConnection
 }

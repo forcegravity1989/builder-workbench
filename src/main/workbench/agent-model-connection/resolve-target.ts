@@ -25,6 +25,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import { nativeFileNotices } from './native-file-notices'
 import { credentialDigest } from './native-config'
 import { resolveClaudeTarget } from './claude'
+import { resolveByokTarget } from './byok-target'
 import { resolveDshTarget } from './dsh'
 import type { NativeAvailability } from './native-target'
 import { resolveOpenCodeTarget } from './opencode'
@@ -126,7 +127,9 @@ export async function resolveModelConnectionTarget(
         ? await resolveClaudeTarget(input, workdirs)
         : agent === 'dsh'
           ? await resolveDshTarget(input, workdirs)
-          : await resolveOpenCodeTarget(input, workdirs)
+          : agent === 'copilot' || agent === 'grok'
+            ? await resolveByokTarget(input, agent)
+            : await resolveOpenCodeTarget(input, workdirs)
     if (availability.kind === 'ready') {
       availability.target.notices = [...notices, ...(availability.target.notices ?? [])]
       availability.target.runtimeRevision = credentialDigest(

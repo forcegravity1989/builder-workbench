@@ -70,7 +70,9 @@ export const agentModelConnectionApi = {
   stopProviderTest: (id) =>
     ipcRenderer.invoke('workbench:agent-model-connection:stop-provider-test', id),
   probe: (input) => ipcRenderer.invoke('workbench:agent-model-connection:probe', input),
-  inspect: (agent) => ipcRenderer.invoke('workbench:agent-model-connection:inspect', agent),
+  inspect: (agent, refresh) =>
+    ipcRenderer.invoke('workbench:agent-model-connection:inspect', { agent, refresh }),
   preview: (input) => ipcRenderer.invoke('workbench:agent-model-connection:preview', input),
+  review: (input) => ipcRenderer.invoke('workbench:agent-model-connection:review', input),
   commit: (input) => ipcRenderer.invoke('workbench:agent-model-connection:commit', input)
 } satisfies ModelConnectionApi

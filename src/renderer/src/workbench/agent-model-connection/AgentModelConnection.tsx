@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FileDiff } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentRowMeta } from '@/components/settings/agents/launch/AgentRowMeta'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -7,7 +10,10 @@ import {
   isOpenCodeModelConnectionId,
   isProviderModelEnabled,
   prioritizeAutoModels,
+  supportsConnectionModelList,
   type ModelConnectionAgent,
+  type ModelConnectionMappings,
+  type ModelConnectionSelection,
   type ModelConnectionInspection,
   type ModelConnectionPreview,
   type ModelConnectionSummary,
@@ -21,6 +27,7 @@ import {
   useModelConnectionOverview
 } from './model-connection-data'
 import {
+  AGENT_NAME,
   CONNECTION_ERROR,
   ModelSettingSelect,
   ProviderIcon,
@@ -29,12 +36,16 @@ import {
 } from './model-connection-ui'
 import { ModelConnectionSkeleton } from './ModelConnectionSkeletons'
 import { ModelConnectionPreviewDialog, type PreviewTarget } from './ModelConnectionPreviewDialog'
+import { ModelConnectionReviewDialog, type ReviewTarget } from './ModelConnectionReviewDialog'
 import { useAgentConnectionDraft, type AgentConnectionDraft } from './agent-connection-draft'
 import {
   AgentConnectionDetails,
   connectionDetailFields,
-  connectionDetailMappings
+  connectionDetailMappings,
+  requiredConnectionModels
 } from './AgentConnectionDetails'
+
+let startupMigrationReported = false
 
 const choiceKey = (endpointId: string, model: string) => `${endpointId}:${model}`
 function choices(
@@ -80,6 +91,13 @@ export function AgentModelConnection({
     result: ModelConnectionInspection
   } | null>(null)
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
+  useEffect(() => {
+    if (agent === 'claude' && data?.startupMigrationFailed && !startupMigrationReported) {
+      startupMigrationReported = true
+      toast.error('未能更新旧版接入。重新读取配置后再试。')
+    }
+  }, [agent, data?.startupMigrationFailed])
   const [readbackFailure, setReadbackFailure] = useState<OperationFailure | null>(null)
   const recordNativeFailure = useCallback((failure: OperationFailure) => {
     if (failure.code === 'unknown' || failure.code === 'conflict') {
@@ -87,20 +105,23 @@ export function AgentModelConnection({
     }
   }, [])
   const clearNativeFailure = useCallback(() => setReadbackFailure(null), [])
-  const readInspection = useCallback(async () => {
-    const request = ++generation.current.value
-    setCheckingInspection(true)
-    const result = await modelConnectionCall((api) => api.inspect(agent))
-    if (request === generation.current.value) {
-      setInspectionRead({
-        settings,
-        result: result.ok ? result.value : { kind: 'unavailable', reason: 'unknown' }
-      })
-      setCheckingInspection(false)
-    }
-  }, [agent, settings])
+  const readInspection = useCallback(
+    async (refreshNative = false) => {
+      const request = ++generation.current.value
+      setCheckingInspection(true)
+      const result = await modelConnectionCall((api) => api.inspect(agent, refreshNative))
+      if (request === generation.current.value) {
+        setInspectionRead({
+          settings,
+          result: result.ok ? result.value : { kind: 'unavailable', reason: 'unknown' }
+        })
+        setCheckingInspection(false)
+      }
+    },
+    [agent, settings]
+  )
   const reread = useCallback(async (): Promise<void> => {
-    const [result] = await Promise.all([refresh(), readInspection()])
+    const [result] = await Promise.all([refresh(), readInspection(true)])
     if (result.ok) {
       const connection = result.value.connections.find(
         (item) =>
@@ -148,29 +169,44 @@ export function AgentModelConnection({
     providerId: active?.providerId ?? '',
     option: active ? choiceKey(active.endpointId, active.model) : '',
     mappings: active?.mappings ?? {},
+    models: active?.models,
     detailsOpen: false
   }
-  const state = { ...draft, mappings: connectionDetailMappings(agent, draft.mappings) }
+  const fields = connectionDetailFields(agent, ready?.version ?? '')
+  const hasModelList = ready ? supportsConnectionModelList(agent, ready.version) : false
   const compatible = ready
     ? (data?.providers ?? []).flatMap((provider) => {
         const available = choices(provider, ready, agent)
         return available.length ? [{ provider, available }] : []
       })
     : []
-  const selected = compatible.find(({ provider }) => provider.id === state.providerId)
-  const selectedChoice = selected?.available.find(({ value }) => value === state.option)
-  const detailModels =
-    selected && selectedChoice
-      ? selected.available
-          .filter(({ endpoint }) => endpoint.id === selectedChoice.endpoint.id)
-          .map(({ model, protocol }) => ({ value: model, label: model, protocol }))
-      : []
-  const invalidMappings = connectionDetailFields(agent).some(
-    ({ id }) =>
-      state.mappings[id] &&
-      state.mappings[id] !== '$default' &&
-      !detailModels.some(({ value }) => value === state.mappings[id])
-  )
+  const selected = compatible.find(({ provider }) => provider.id === draft.providerId)
+  const selectedChoice = selected?.available.find(({ value }) => value === draft.option)
+  const missingGrokKey = agent === 'grok' && selected && !selected.provider.keyConfigured
+  const endpoint = selected?.provider.endpoints.find(({ id }) => draft.option.startsWith(`${id}:`))
+  const detailModels = (selected?.available ?? [])
+    .filter((choice) => choice.endpoint.id === endpoint?.id)
+    .map(({ model, protocol }) => ({ value: model, label: model, protocol }))
+  const availableIds = detailModels.map(({ value }) => value)
+  const state = {
+    ...draft,
+    mappings: connectionDetailMappings(fields, draft.mappings),
+    models: hasModelList ? (draft.models ?? availableIds) : undefined
+  }
+  const selection: ModelConnectionSelection | undefined =
+    canApply &&
+    selected &&
+    selectedChoice &&
+    !missingGrokKey &&
+    validSelectionOptions(state, availableIds)
+      ? {
+          providerId: selected.provider.id,
+          endpointId: selectedChoice.endpoint.id,
+          model: selectedChoice.model,
+          mappings: state.mappings,
+          models: state.models
+        }
+      : undefined
   const canDisconnect =
     !!ready &&
     !inspectionLoading &&
@@ -180,20 +216,11 @@ export function AgentModelConnection({
     !pathChanged
 
   function previewApply(opener: HTMLButtonElement): void {
-    if (!selected || !selectedChoice || !canApply || invalidMappings) {
+    if (!selection) {
       return
     }
     setPreviewTarget({
-      input: {
-        agent,
-        action: 'apply',
-        selection: {
-          providerId: selected.provider.id,
-          endpointId: selectedChoice.endpoint.id,
-          model: selectedChoice.model,
-          mappings: state.mappings
-        }
-      },
+      input: { agent, action: 'apply', selection },
       update: !!active,
       opener
     })
@@ -230,23 +257,30 @@ export function AgentModelConnection({
     if (automaticWrite.current) {
       return
     }
-    cache.update(next)
-    if (!active || !canApply || previewTarget) {
-      return
-    }
     const provider = compatible.find(({ provider }) => provider.id === next.providerId)
     const choice = provider?.available.find(({ value }) => value === next.option)
+    const available = (provider?.available ?? [])
+      .filter((item) => item.endpoint.id === choice?.endpoint.id)
+      .map((item) => item.model)
+    const models =
+      hasModelList && choice
+        ? [
+            ...new Set([
+              ...(next.models ?? available),
+              ...requiredConnectionModels(agent, choice.model, next.mappings).keys()
+            ])
+          ]
+        : undefined
+    cache.update({ ...next, models })
     if (
+      !active ||
+      !canApply ||
+      previewTarget ||
+      reviewTarget ||
       !provider ||
       !choice ||
-      connectionDetailFields(agent).some(
-        ({ id }) =>
-          next.mappings[id] &&
-          next.mappings[id] !== '$default' &&
-          !provider.available.some(
-            (item) => item.endpoint.id === choice.endpoint.id && item.model === next.mappings[id]
-          )
-      )
+      (agent === 'grok' && !provider.provider.keyConfigured) ||
+      !validSelectionOptions({ ...next, models }, available)
     ) {
       return
     }
@@ -254,7 +288,8 @@ export function AgentModelConnection({
       providerId: provider.provider.id,
       endpointId: choice.endpoint.id,
       model: choice.model,
-      mappings: next.mappings
+      mappings: next.mappings,
+      models
     }
     if ((active.managesKey !== false) !== (provider.provider.keyConfigured !== false)) {
       const opener = connectionSwitch.current
@@ -292,6 +327,33 @@ export function AgentModelConnection({
             模型接入
           </p>
           <div className="amc-actions ml-auto flex-nowrap">
+            {!showSkeleton && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-xs"
+                    aria-label={`预览 ${AGENT_NAME[agent]} 配置差异`}
+                    disabled={
+                      saving ||
+                      !!previewTarget ||
+                      !!reviewTarget ||
+                      (active ? !canDisconnect : !selection)
+                    }
+                    onClick={(event) =>
+                      setReviewTarget({
+                        input: { agent, selection: active ? undefined : selection },
+                        opener: event.currentTarget
+                      })
+                    }
+                  >
+                    <FileDiff />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top">预览配置差异</TooltipContent>
+              </Tooltip>
+            )}
             {showSkeleton ? (
               <span aria-hidden="true" className="amc-skeleton h-4 w-7" />
             ) : (
@@ -302,7 +364,8 @@ export function AgentModelConnection({
                 disabled={
                   saving ||
                   !!previewTarget ||
-                  (active ? !canDisconnect : !canApply || !selectedChoice || invalidMappings)
+                  (active ? !canDisconnect : !selection) ||
+                  !!reviewTarget
                 }
                 onCheckedChange={(checked) => {
                   const opener = connectionSwitch.current
@@ -350,7 +413,12 @@ export function AgentModelConnection({
                 onChange={(providerId) => {
                   const first = compatible.find(({ provider }) => provider.id === providerId)
                     ?.available[0]
-                  void updateDraft({ ...state, providerId, option: first?.value ?? '' })
+                  void updateDraft({
+                    ...state,
+                    providerId,
+                    option: first?.value ?? '',
+                    models: undefined
+                  })
                 }}
               />
             )}
@@ -368,20 +436,39 @@ export function AgentModelConnection({
                 value={state.option}
                 placeholder="选择默认模型"
                 disabled={!canApply || saving || !selected}
-                onChange={(option) => void updateDraft({ ...state, option })}
+                onChange={(option) =>
+                  void updateDraft({
+                    ...state,
+                    option,
+                    models:
+                      endpoint && option.startsWith(`${endpoint.id}:`) ? state.models : undefined
+                  })
+                }
               />
             )}
           </SettingField>
+          {missingGrokKey && (
+            <p className="text-xs text-muted-foreground">
+              Grok Build 需要此提供商的 API 密钥。请在提供商设置中补充，或选择其他提供商。
+            </p>
+          )}
           <AgentConnectionDetails
             agent={agent}
+            fields={fields}
             mappings={state.mappings}
             models={detailModels}
+            defaultModel={selectedChoice?.model}
+            modelList={state.models}
             open={state.detailsOpen}
             disabled={!canApply || saving}
             onOpenChange={(detailsOpen) => cache.update({ ...state, detailsOpen })}
             onChange={(mappings) => void updateDraft({ ...state, mappings })}
+            onModelListChange={(models) => void updateDraft({ ...state, models })}
           />
         </div>
+      )}
+      {reviewTarget && (
+        <ModelConnectionReviewDialog target={reviewTarget} onClose={() => setReviewTarget(null)} />
       )}
       {previewTarget && (
         <ModelConnectionPreviewDialog
@@ -402,6 +489,17 @@ export function AgentModelConnection({
   )
 }
 
+function validSelectionOptions(
+  { mappings, models }: { mappings: ModelConnectionMappings; models?: string[] },
+  available: string[]
+): boolean {
+  return (
+    Object.values(mappings).every(
+      (value) => value === '$auto' || value === '$default' || available.includes(value)
+    ) && !models?.some((id) => !available.includes(id))
+  )
+}
+
 function sameConnection(
   left: ModelConnectionSummary | undefined,
   right: ModelConnectionSummary
@@ -415,6 +513,7 @@ function sameConnection(
     left.baseUrl === right.baseUrl &&
     left.appliedRevision === right.appliedRevision &&
     left.path === right.path &&
+    JSON.stringify(left.models ?? []) === JSON.stringify(right.models ?? []) &&
     JSON.stringify(left.mappings ?? {}) === JSON.stringify(right.mappings ?? {})
   )
 }

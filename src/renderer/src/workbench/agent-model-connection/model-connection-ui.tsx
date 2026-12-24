@@ -42,7 +42,9 @@ export const AGENT_NAME: Record<ModelConnectionAgent, string> = {
   claude: 'Claude Code',
   opencode: 'OpenCode 1.x',
   opencode2: 'OpenCode 2.x',
-  dsh: 'DeepSeek Harness'
+  dsh: 'DeepSeek Harness',
+  copilot: 'Copilot CLI',
+  grok: 'Grok Build'
 }
 
 export const PROTOCOL_NAME: Record<ProviderProtocol, string> = {
