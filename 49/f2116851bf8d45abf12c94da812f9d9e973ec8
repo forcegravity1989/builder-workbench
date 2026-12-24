@@ -1,0 +1,207 @@
+ref/orca-customizations/README.md
+  s_7329119b17aa98::t_83ec898767282f 31-112
+src/shared/workbench/internal-account-link.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 4
+src/shared/workbench/provider-import.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-65
+src/main/workbench/agent-model-connection/axodendron-account-bridge.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-103
+docs/05-features/agent-model-connection/intent.md
+  s_7329119b17aa98::t_08319b32c5f3b6 15-18,21,25,29,37,45
+src/renderer/src/app-shell/use-w3-account-bootstrap.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 48
+docs/05-features/agent-model-connection/spec.md
+  s_7329119b17aa98::t_08319b32c5f3b6 3,7,9,11,17-27,37-39,67,86,92-93,95,108-122,124,126,128-144,148-154,178,180,183,187-192
+src/renderer/src/workbench/agent-model-connection/ModelProviderEditor.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 112,128,144,147,150,192,249,267,275,279,283,295,483,584
+src/renderer/src/workbench/agent-model-connection/ProviderImportDialog.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-200
+src/main/workbench/agent-model-connection/connection-review.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-145
+docs/05-features/agent-model-connection/prototype/import/review-import-plan.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-65
+src/renderer/src/workbench/agent-model-connection/ProviderImportSourceIcon.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-19
+docs/05-features/agent-model-connection/prototype/connection/ReviewDiffDialog.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-104
+src/main/workbench/agent-model-connection/axodendron-manual-link.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-93
+src/main/workbench/agent-model-connection/native-transaction.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 24-31,73,92-94,244,274-276,288-296,327-328,330-336,350-352,379-381,398-400
+src/main/workbench/agent-model-connection/opencode.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 51
+docs/05-features/w3-account/prototype/AccountPreview.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 68,223-231
+docs/05-features/agent-model-connection/prototype/prototype.css
+  s_7329119b17aa98::t_08319b32c5f3b6 944
+src/main/workbench/agent-model-connection/native-target.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 16,19-21,49-53
+docs/05-features/agent-model-connection/prototype/connection/vite.config.mjs
+  s_7329119b17aa98::t_08319b32c5f3b6 1-51
+src/preload/api/agent-model-connection-bridge.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 21-22,62-67,75-76,78
+src/renderer/src/workbench/agent-model-connection/agent-connection-draft.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 8
+docs/05-features/agent-model-connection/prototype/built-in-providers.js
+  s_7329119b17aa98::t_08319b32c5f3b6 102
+docs/05-features/agent-model-connection/prototype/connection/review.css
+  s_7329119b17aa98::t_08319b32c5f3b6 1-2
+src/renderer/src/workbench/agent-model-connection/ProviderImportCandidate.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-197
+docs/05-features/agent-model-connection/prototype/import/entry.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-104
+src/renderer/src/workbench/agent-model-connection/ConnectionModelList.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-80
+src/renderer/src/workbench/agent-model-connection/ModelConnectionPreviewDialog.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 13,138
+src/renderer/src/workbench/agent-model-connection/provider-list-toasts.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 7
+docs/05-features/w3-account/prototype/account-demo.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 9,18-22,53-61
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 31,137,157,173-182,202,295,332,335-336
+src/main/workbench/agent-model-connection/native-config.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 20,24,26,61-63,135-136,141-143,152-174,177-192
+src/main/workbench/agent-model-connection/native-notices.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 23,77
+docs/05-features/agent-model-connection/prototype/connection/review-context.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-21
+docs/05-features/w3-account/intent.md
+  s_7329119b17aa98::t_08319b32c5f3b6 11,22-23,28
+ref/orca-customizations/behaviors.js
+  s_7329119b17aa98::t_08319b32c5f3b6 345-350,1061,1205
+docs/05-features/agent-model-connection/prototype/import/review-data.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-514
+docs/05-features/agent-model-connection/prototype/connection/ReviewConnectionPanel.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-463
+src/main/workbench/agent-model-connection/axodendron-auto-session.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-219
+docs/05-features/w3-account/spec.md
+  s_7329119b17aa98::t_08319b32c5f3b6 24-34,37-42
+docs/05-features/agent-model-connection/prototype/import/vite.config.mjs
+  s_7329119b17aa98::t_08319b32c5f3b6 1-19
+src/renderer/src/workbench/agent-model-connection/ModelConnectionDiffView.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-34
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 11,23,27-31,33-37,93-100,102,105-108,113,116,119,121,134-137,143,148-153,163-183,198-205,207,211-214,226-238,240,245,298-303,305,307
+docs/05-features/README.md
+  s_7329119b17aa98::t_08319b32c5f3b6 13-34
+docs/05-features/agent-model-connection/prototype/import/index.html
+  s_7329119b17aa98::t_08319b32c5f3b6 1-13
+src/main/workbench/agent-model-connection/claude.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 3-6,23-27,29,37-47,50-65,67-80
+src/main/workbench/agent-model-connection/connections.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 4,17-20,23-24,51-56,72-73,120,166-264,270-321,323-335,397-398,401,443
+src/main/workbench/agent-model-connection/provider-import-sources.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-266
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1,37,45-47,58-60,62,64,66-69,73-81,83,85-86,93,95-100
+src/renderer/src/workbench/internal-accounts/InternalAccountsSettings.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 333-341
+src/main/workbench/agent-model-connection/copilot-connection-plan.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-64
+src/main/workbench/agent-model-connection/connection-plan.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 3,5-8,10-12,18,20-22,97,103,105,109-110,112,115-120,125-153,156-157,169-185,194,224-234,239-240,249,252-257,259,395-412,433-434,442-443,449-450,483
+docs/05-features/w3-account/prototype/AccountNotices.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 77-81
+docs/05-features/agent-model-connection/STATUS.md
+  s_7329119b17aa98::t_08319b32c5f3b6 7-24,27-30
+docs/05-features/agent-model-connection/prototype/connection/entry.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-295
+docs/05-features/agent-model-connection/prototype/connection/index.html
+  s_7329119b17aa98::t_08319b32c5f3b6 1-13
+src/shared/agent-icons/cc-switch.svg
+  s_7329119b17aa98::t_08319b32c5f3b6 1-27
+src/main/workbench/agent-model-connection/grok-config.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-200
+src/shared/workbench/agent-model-connection.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 3,5-11,20,238-242,250-253,264-265,270-321,334-342,401,446,467,488-494,499-502,506
+docs/06-module/会话与执行.md
+  s_7329119b17aa98::t_08319b32c5f3b6 29-30
+src/main/workbench/agent-model-connection/built-in-providers.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 46-49
+docs/05-features/agent-model-connection/prototype/import/review.css
+  s_7329119b17aa98::t_08319b32c5f3b6 1-4
+src/main/workbench/agent-model-connection/byok-target.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-109
+src/shared/agent-icons/magpie.svg
+  s_7329119b17aa98::t_08319b32c5f3b6 1
+docs/05-features/w3-account/STATUS.md
+  s_7329119b17aa98::t_08319b32c5f3b6 10-11
+src/main/workbench/agent-model-connection/native-credential-state.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 9-10,19-28,31-36
+src/main/workbench/agent-model-connection/provider-import.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-269
+src/main/workbench/agent-model-connection/resolve-target.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 28,130-132
+ref/upstream.md
+  s_7329119b17aa98::t_08319b32c5f3b6 188,332
+src/renderer/src/workbench/agent-model-connection/ProviderImportSelect.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-194
+docs/04-design-system/guidance.md
+  s_7329119b17aa98::t_83ec898767282f 77-117,120-123
+src/main/workbench/agent-model-connection/review-revisions.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-60
+docs/05-features/agent-model-connection/prototype/connection/ReviewModelList.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-80
+src/main/workbench/agent-model-connection/axodendron-auto-session-store.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-29
+docs/05-features/agent-model-connection/prototype/import/icons/NOTICE.md
+  s_7329119b17aa98::t_08319b32c5f3b6 1-28
+src/main/workbench/agent-model-connection/internal-account-link.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 114,143-161
+src/renderer/src/workbench/agent-model-connection/AgentModelConnection.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 2,4-5,13,15-16,30,39,44-45,48-49,94-100,108-122,124,172,175-176,183-209,219,223,262-274,276-279,282-283,291-292,330-356,367-368,416-421,439-446,450-454,457,460-461,466,470-472,492-502,516
+src/renderer/src/workbench/agent-model-connection/ModelConnectionReviewDialog.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 1-139
+src/renderer/src/workbench/internal-accounts/use-internal-account-link.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 68
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1,15,19-20,22-26,53,60,106,126,131-132,148-151,153-162,166-168,174,182-185,188-190,194,212-215,217,219-224,229-231,237,242,249-250,253-291,296,317-323,327-330,347-357,360,367,445,449,458-462,471
+docs/05-features/agent-model-connection/prototype/connection/review-fixtures.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-307
+docs/05-features/agent-model-connection/prototype/import/review-agent-detection.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-13
+src/main/workbench/agent-model-connection/connection-diff.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 4,9-12,14-16,20,22-23,25,27,29-33,37,43,47,49,52,58,63,67,69-108,119-127,129-137,139-150
+src/main/workbench/agent-model-connection/connection-journal.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 13-15,30-38,55-80,88,91-92,104-105
+src/main/workbench/agent-model-connection/provider-store.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 11,68-90,177-223,226,237
+src/main/workbench/agent-model-connection/provider-import-parsers.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-221
+src/renderer/src/components/agent/launch-settings/AgentChoiceMenu.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 28,38,93
+docs/05-features/agent-model-connection/prototype.html
+  s_7329119b17aa98::t_08319b32c5f3b6 129-130,198
+src/main/workbench/agent-model-connection/copilot-registry.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-230
+src/renderer/src/workbench/agent-model-connection/AgentConnectionDetails.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 2,6-13,15-16,18-43,47,50-69,71,76,79-80,84-85,88,91-92,97,99,102-139,141-188
+src/main/workbench/agent-model-connection/copilot-registry-publication.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-158
+src/shared/workbench/improvement-skill-package.json
+  s_7329119b17aa98::t_08319b32c5f3b6 4-7,9
+docs/05-features/agent-model-connection/prototype/prototype.js
+  s_7329119b17aa98::t_08319b32c5f3b6 1166
+src/renderer/src/workbench/agent-model-connection/ProviderAddSelect.tsx
+  s_7329119b17aa98::t_08319b32c5f3b6 2,12,29,34,37,44,54-66,92,94
+src/renderer/src/workbench/agent-model-connection/provider-import-copy.ts
+  s_7329119b17aa98::t_08319b32c5f3b6 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "49f2116851bf8d45abf12c94da812f9d9e973ec8",
+  "prompts": {},
+  "sessions": {
+    "s_7329119b17aa98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6ea-da19-7d72-abdc-2473037041fa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
