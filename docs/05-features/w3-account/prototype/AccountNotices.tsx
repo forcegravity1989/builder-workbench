@@ -74,7 +74,11 @@ export function AccountNotices({
             </Button>
           }
         >
-          正在登录 {accountNames[step]}…
+          {state.startup
+            ? '正在从系统浏览器复用建木登录…'
+            : step === 'w3'
+              ? '正在确认 W3 登录…'
+              : '正在确认建木登录…'}
         </Notice>
       )}
       {state.reason && <Notice tone="error">{state.reason.message}</Notice>}

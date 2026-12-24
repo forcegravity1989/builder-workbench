@@ -63,6 +63,7 @@ export type AttachBrowserPageWebviewArgs = {
   validateVisibleGuestRegistrationRef: MutableRefObject<() => void>
   retryGuestRecoveryRef: MutableRefObject<() => void>
   setFindOpen: Dispatch<SetStateAction<boolean>>
+  hostInitiatedBlankNavigationRef: MutableRefObject<boolean>
 }
 
 export function attachBrowserPageWebview(

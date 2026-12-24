@@ -18,6 +18,8 @@ export const agentModelConnectionApi = {
   axodendronStatus: () => ipcRenderer.invoke('workbench:agent-model-connection:axodendron-status'),
   axodendronRefresh: () =>
     ipcRenderer.invoke('workbench:agent-model-connection:axodendron-refresh'),
+  axodendronAutoStart: () =>
+    ipcRenderer.invoke('workbench:agent-model-connection:axodendron-auto-start'),
   onAxodendronStatusChanged: (listener) => {
     const channel = 'workbench:agent-model-connection:axodendron-status-changed'
     const handler = (

@@ -42,6 +42,7 @@ export type NavigateBrowserPageToUrlArgs = {
   setAddressBarValue: (value: string) => void
   setResourceNotice: (notice: string | null) => void
   focusWebviewNow: () => boolean
+  hostInitiatedBlankNavigationRef?: MutableRefObject<boolean>
 }
 
 export function navigateBrowserPageToUrl({
@@ -57,12 +58,17 @@ export function navigateBrowserPageToUrl({
   onUpdatePageStateRef,
   setAddressBarValue,
   setResourceNotice,
-  focusWebviewNow
+  focusWebviewNow,
+  hostInitiatedBlankNavigationRef
 }: NavigateBrowserPageToUrlArgs): void {
   const navigateBrowserUrl = (targetUrl: string): void => {
     const browserModelUrl = redactKagiSessionToken(targetUrl)
     const normalizedBrowserModelUrl =
       normalizeBrowserNavigationUrl(browserModelUrl) ?? browserModelUrl
+    if (hostInitiatedBlankNavigationRef) {
+      hostInitiatedBlankNavigationRef.current =
+        targetUrl === 'about:blank' || targetUrl === ORCA_BROWSER_BLANK_URL
+    }
     const recoveryLoadError =
       activeLoadFailureRef.current?.code === BROWSER_GUEST_RECOVERY_ERROR_CODE
         ? activeLoadFailureRef.current

@@ -36,6 +36,7 @@ import type { WallCardMode, WallCardView } from './ProjectWallCard'
 import { LiveProjectWallCard, type WallReadStatus } from './LiveProjectWallCard'
 import { useWallProjects } from './use-wall-projects'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
+import { useTeamDirectoryRevision } from './team-hosts'
 import { refreshProjectWall, useWallRefresh } from './wall-refresh'
 import { useWallNativeProjectActions } from './wall-native-project-actions'
 import './workbench-wall.css'
@@ -82,10 +83,11 @@ export function ProjectWallPage() {
     })
   )
   const charters = useWallCharters(projects, refresh)
-  // Wall refresh re-reads the directory per spec; avatars follow the same reload key
-  // so a throttled mount read can recover on the next manual refresh.
+  const teamDirectoryRevision = useTeamDirectoryRevision()
+  // Wall refresh and actual team-directory mutations reload avatars; merely opening or
+  // closing the team settings dialog must not trigger redundant WeLink reads.
   const { avatarByName, localAvatar } = useTeamMemberAvatars(
-    `${teamSettingsOpen}|${updatedAt ?? ''}`
+    `${teamDirectoryRevision}|${updatedAt ?? ''}`
   )
   const [readStatuses, setReadStatuses] = useState<Record<string, WallReadStatus>>({})
   const onReadStatus = useCallback((key: string, status: WallReadStatus | null) => {

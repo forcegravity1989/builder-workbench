@@ -1,0 +1,18 @@
+{
+  "schema": "bw/metrics-snapshot-manifest/v1",
+  "updatedAt": "2026-12-24T10:18:00+08:00",
+  "domains": {
+    "pr-delivery": {
+      "file": "pr-delivery.json",
+      "generatedAt": "2026-12-24T10:18:00+08:00",
+      "sha256": "sha256:a5cf0e35334e541e9ad3cac6c1346da554866ddc03a5894c395bd3038d4d4e76",
+      "metrics": ["PR 合入周期（P50）", "PR 首检/首评耗时（P50）"]
+    },
+    "version-ops": {
+      "file": "version-ops.json",
+      "generatedAt": "2026-12-24T10:18:00+08:00",
+      "sha256": "sha256:3a0a31e96e4065154833a512a358d5836103aa1dd09585c25a3fe5ffb50ee0bd",
+      "metrics": ["版本端到端周期", "版本关键节点留痕率"]
+    }
+  }
+}
