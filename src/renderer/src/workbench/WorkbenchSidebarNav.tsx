@@ -14,7 +14,7 @@ import {
 import { Layers, Plus, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { projectVersionKey } from './project-remote-key'
 import { isWallRowVisible } from './workbench-wall-projects'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { replayWorkbenchGuide } from './WorkbenchScreenGuide'
@@ -124,7 +124,7 @@ export function WorkbenchSidebarVersions({
         continue
       }
       const rowKey = getRepoRowIdentity(repo)
-      const identity = versionRepoIdentity(repo) ?? rowKey
+      const identity = projectVersionKey(repo) ?? rowKey
       if (!byIdentity.has(identity) || rowKey === currentRowKey) {
         byIdentity.set(identity, repo)
       }
@@ -208,7 +208,7 @@ export function WorkbenchSidebarVersions({
       (selectedKey && row.repositories.includes(selectedKey))
   )
   const current =
-    versionRepo && projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))
+    versionRepo && projects.get(projectVersionKey(versionRepo) ?? getRepoRowIdentity(versionRepo))
   const createDefault =
     preferred?.repo ??
     (current && singles.includes(current) ? current : undefined) ??

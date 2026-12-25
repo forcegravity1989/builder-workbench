@@ -1,5 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { publishTeamHostMembers } from './team-host-labels'
 import { useAppStore } from '@/store'
+import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
 import {
   backfillStoredTeamBindingName,
@@ -130,6 +132,8 @@ export function hasTeamBinding(): boolean {
 /** Saves the other members' published links as disconnected remote hosts; null without a binding. */
 export async function syncTeamHosts(options?: {
   refresh?: boolean
+  preloadedDirectories?: PreloadedTeamDirectory[]
+  directoryAlreadyChanged?: boolean
 }): Promise<TeamHostSyncResult | null> {
   const teams = rememberedTeamBindings()
   if (!teams.length) {
@@ -144,8 +148,21 @@ export async function syncTeamHosts(options?: {
     spaceId: primary.spaceId,
     additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
     ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
+    ...(options?.preloadedDirectories?.length
+      ? { preloadedDirectories: options.preloadedDirectories }
+      : {}),
     refresh: options?.refresh
   })
+  const current = rememberedTeamBindings()
+  if (
+    current.length === teams.length &&
+    teams.every(
+      ({ groupId, spaceId }, index) =>
+        current[index]?.groupId === groupId && current[index]?.spaceId === spaceId
+    )
+  ) {
+    publishTeamHostMembers(total.hostMembers ?? [])
+  }
   if (total.resolvedNames) {
     for (const team of teams) {
       const resolvedName = total.resolvedNames[team.groupId]
@@ -156,7 +173,9 @@ export async function syncTeamHosts(options?: {
   }
   if (total.added + total.updated > 0) {
     await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
-    notifyTeamDirectoryChanged()
+    if (!options?.directoryAlreadyChanged) {
+      notifyTeamDirectoryChanged()
+    }
   }
   return total
 }

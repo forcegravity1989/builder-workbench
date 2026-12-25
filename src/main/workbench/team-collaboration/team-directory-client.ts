@@ -71,7 +71,7 @@ function toReadResult(entry: PersistedTeamEntry): TeamDirectoryReadResult {
   }
 }
 
-type ReadTeamDirectoryArgs = {
+type TeamDirectoryReadArgs = {
   route?: WelinkRoute
   resolveRoute?: () => Promise<WelinkRoute>
   groupId: string
@@ -87,7 +87,7 @@ type ReadTeamDirectoryArgs = {
 }
 
 export async function readTeamDirectory(
-  args: ReadTeamDirectoryArgs
+  args: TeamDirectoryReadArgs
 ): Promise<TeamDirectoryReadResult> {
   const key = `${args.groupId}|${args.spaceId}`
   const persisted = args.fresh
@@ -131,7 +131,7 @@ export async function readTeamDirectory(
 }
 
 function startSingleFlightRead(
-  args: ReadTeamDirectoryArgs,
+  args: TeamDirectoryReadArgs,
   persisted: PersistedTeamEntry | null
 ): Promise<TeamDirectoryReadResult> {
   const key = `${args.groupId}|${args.spaceId}`
@@ -186,7 +186,7 @@ export function invalidateTeamDirectorySnapshot(spaceId: string, userDataPath?: 
 }
 
 function readTeamDirectoryTraced(
-  args: ReadTeamDirectoryArgs,
+  args: TeamDirectoryReadArgs,
   persisted: PersistedTeamEntry | null,
   epochAtStart: number
 ): Promise<TeamDirectoryReadResult> {
@@ -204,7 +204,7 @@ function readTeamDirectoryTraced(
 }
 
 async function performReadTeamDirectory(
-  args: ReadTeamDirectoryArgs & { route: WelinkRoute },
+  args: TeamDirectoryReadArgs & { route: WelinkRoute },
   persisted: PersistedTeamEntry | null,
   epochAtStart: number
 ): Promise<TeamDirectoryReadResult> {

@@ -6,6 +6,7 @@ import {
 } from '@/components/ui/context-menu'
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { useTranslate } from '@/i18n/use-translate'
+import { CloseTabsToRightMenuItem } from '../pane-actions/CloseTabsToRightMenuItem'
 import { TabWorkspaceLayoutMenuSection } from '../pane-actions/TabWorkspaceLayoutMenuSection'
 import { BrowserTabOpenExternallyItem } from './browser-tab-open-externally-item'
 
@@ -23,6 +24,8 @@ export function BrowserTabContextMenu({
   onTogglePin,
   onClose,
   onCloseOthers,
+  hasTabsToRight,
+  onCloseToRight,
   onOpenExternally
 }: {
   tab: BrowserWorkspace
@@ -30,6 +33,7 @@ export function BrowserTabContextMenu({
   groupId: string
   isPinned: boolean
   tabCount: number
+  hasTabsToRight: boolean
   showAudioControl: boolean
   audioMuted: boolean
   toggleAudioMutedLabel: string
@@ -38,6 +42,7 @@ export function BrowserTabContextMenu({
   onTogglePin: () => void
   onClose: () => void
   onCloseOthers: () => void
+  onCloseToRight: () => void
   onOpenExternally: (url: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -79,6 +84,13 @@ export function BrowserTabContextMenu({
         <CopyX className="size-3.5" />
         {t('components.tab.bar.BrowserTab.closeOthers', 'Close others')}
       </ContextMenuItem>
+      <CloseTabsToRightMenuItem
+        worktreeId={tab.worktreeId}
+        groupId={groupId}
+        unifiedTabId={unifiedTabId}
+        hasTabsToRight={hasTabsToRight}
+        onCloseToRight={onCloseToRight}
+      />
     </ContextMenuContent>
   )
 }

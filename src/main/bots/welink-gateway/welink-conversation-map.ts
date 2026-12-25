@@ -216,7 +216,7 @@ export class WelinkConversationStore {
     this.put(next)
   }
 
-  /** `/new` and `/clear`: the next message starts fresh. In parallel mode that is this sender alone;
+  /** `/new`: the next message starts fresh. In parallel mode that is this sender alone;
    *  in serial mode the conversation has only the one session to reset. */
   resetOrcaSession(toolSessionId: string, sender: string, mode: WelinkGroupMode): void {
     const entry = this.entryForMode(toolSessionId, mode)

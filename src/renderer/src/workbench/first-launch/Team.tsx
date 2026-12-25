@@ -4,6 +4,7 @@ import { IntegrationStatusPill } from '@/components/integrations/presentation/in
 import { getWeLinkSetupState } from '@/components/onboarding/WeLinkRow'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
+import type { PreloadedTeamDirectory } from '../../../../preload/api/team-collaboration-api'
 import { TeamBindingForm } from '../TeamBindingForm'
 import { Button } from '@/components/ui/button'
 import { teamDirectorySwrCache } from '../../../../shared/team-settings-loading'
@@ -73,9 +74,11 @@ export function Team({
       throw new LaunchError('请重新检查 WeLink 登录。')
     }
   }
-  async function sync() {
+  async function sync(preloadedDirectories?: PreloadedTeamDirectory[]) {
     setRetry(true)
-    const sync = await syncTeamHosts().catch((cause) => {
+    const sync = await syncTeamHosts(
+      preloadedDirectories?.length ? { preloadedDirectories } : undefined
+    ).catch((cause) => {
       const { reason } = resolveTeamCollaborationError(cause)
       throw new LaunchError(
         reason ? `团队已绑定，主机同步失败：${reason}` : '团队已绑定，主机同步失败，请重新加载。'
@@ -92,6 +95,7 @@ export function Team({
   }
   async function bind() {
     await verify()
+    const preloaded: PreloadedTeamDirectory[] = []
     for (const { groupId, spaceId, name } of choices) {
       if (isTeamBound(groupId, spaceId)) {
         throw new LaunchError('此群已绑定。')
@@ -120,6 +124,12 @@ export function Team({
         currentMemberId: result.currentMemberId
       }
       teamDirectorySwrCache.write(groupId, spaceId, next, { storage })
+      preloaded.push({
+        groupId,
+        spaceId,
+        directory: result.directory,
+        currentMemberId: result.currentMemberId
+      })
 
       const binding = {
         groupId,
@@ -139,7 +149,7 @@ export function Team({
       setChoices((prev) => prev.filter((c) => c.spaceId !== spaceId))
       setRetry(true)
     }
-    await sync()
+    await sync(preloaded)
   }
   if (!w3.status || !checked) {
     return <p>正在检查登录状态…</p>

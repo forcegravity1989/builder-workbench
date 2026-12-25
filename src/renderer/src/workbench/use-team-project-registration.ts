@@ -27,7 +27,7 @@ export function useTeamProjectRegistration(
   completed: (
     confirmed: Confirmed,
     ids: string[],
-    options?: { suppressSuccessNotice?: boolean; unregistered?: boolean }
+    options?: { fromSave?: boolean; suppressSuccessNotice?: boolean; unregistered?: boolean }
   ) => void,
   close: () => void
 ) {
@@ -91,7 +91,7 @@ export function useTeamProjectRegistration(
         directory,
         currentMemberId,
         [],
-        [],
+        undefined,
         project
       )
       completed(result, [], { unregistered: true })
@@ -103,9 +103,9 @@ export function useTeamProjectRegistration(
   }
 
   const registerProjects = async (options?: {
-    bypassEditedCheck?: boolean
+    fromSave?: boolean
   }): Promise<TeamProjectRegistrationOutcome> => {
-    if ((!options?.bypassEditedCheck && disabled) || !directory || !currentMemberId) {
+    if ((!options?.fromSave && disabled) || !directory || !currentMemberId) {
       return { ok: false, registeredIds: [] }
     }
     const selected = availableProjects.filter((repo) => selectedProjectIds.includes(repo.id))
@@ -118,20 +118,22 @@ export function useTeamProjectRegistration(
     try {
       const single = selected.filter((repo) => !manifests.has(repo.id))
       const prepared = new Map<string, Awaited<ReturnType<typeof prepareRegistration>>>()
-      for (const repo of selected) {
-        const manifest = manifests.get(repo.id)
-        if (manifest) {
-          prepared.set(
-            repo.id,
-            await prepareRegistration(directory, currentMemberId, repo, manifest)
-          )
-        }
-      }
       confirmed = await writeTeamProjectRegistrations(
         directory,
         currentMemberId,
         single,
-        [...prepared.values()].map((item) => item.entry)
+        async (latest) => {
+          for (const repo of selected) {
+            const manifest = manifests.get(repo.id)
+            if (manifest) {
+              prepared.set(
+                repo.id,
+                await prepareRegistration(latest, currentMemberId, repo, manifest)
+              )
+            }
+          }
+          return [...prepared.values()].map((item) => item.entry)
+        }
       )
       for (const repo of selected) {
         await prepared.get(repo.id)?.activate?.()
@@ -140,21 +142,16 @@ export function useTeamProjectRegistration(
         }
         done.push(repo.id)
       }
-      completed(confirmed, done)
+      completed(confirmed, done, options)
       close()
       return { ok: true, confirmed, registeredIds: done }
     } catch (cause) {
-      // Only sync partially activated entries without flashing a success notice;
-      // if activation/markTeam failed before any item completed, preserve all selections.
-      if (confirmed && done.length > 0) {
-        completed(confirmed, done, { suppressSuccessNotice: true })
+      if (confirmed) {
+        completed(confirmed, done, { ...options, suppressSuccessNotice: true })
       }
-      notifyWorkbenchError(
-        '登记项目未完成',
-        cause,
-        formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
-      )
-      return { ok: false, registeredIds: done }
+      const reason = formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
+      notifyWorkbenchError('登记项目未完成', cause, reason)
+      return { ok: false, confirmed, registeredIds: done, reason }
     } finally {
       setSaving(false)
     }

@@ -32,7 +32,7 @@ export async function writeTeamProjectRegistrations(
   directory: TeamDirectory,
   memberId: string,
   repos: readonly Repo[],
-  shared: Project[] = [],
+  prepareShared?: (latest: TeamDirectory) => Promise<Project[]>,
   remove?: Project
 ) {
   const target = {
@@ -68,9 +68,10 @@ export async function writeTeamProjectRegistrations(
     entry.repo_id === project.repo_id &&
     entry.source?.member_id === project.source?.member_id &&
     entry.source?.local_repo_id === project.source?.local_repo_id
+  // Prepare against the same remote revision used for the write, not the cached dialog draft.
   const latest = await read()
   const current = latest.directory.projects
-  const projects = [...single, ...shared]
+  const projects = [...single, ...((await prepareShared?.(latest.directory)) ?? [])]
   const missing = projects.filter(
     (project) =>
       !current.some((row) =>

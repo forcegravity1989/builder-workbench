@@ -1,0 +1,287 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { useAppStore } from '@/store'
+import { TeamSettingsDialog } from '@/workbench/TeamSettingsDialog'
+import { rememberTeamBinding, teamDirectoryRevision } from '@/workbench/team-hosts'
+import type { TeamDirectory } from '../../../../../shared/team-directory'
+import { teamDirectorySwrCache } from '../../../../../shared/team-settings-loading'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type {
+  ProjectServiceRequest,
+  PublishedProject
+} from '../../../../../shared/workbench/team-project'
+
+let sequence = 0
+const original = useAppStore.getState()
+afterEach(() => {
+  cleanup()
+  useAppStore.setState({
+    repos: original.repos,
+    projects: original.projects,
+    projectHostSetups: original.projectHostSetups
+  })
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'host-write') {
+  const key = ++sequence
+  const memberId = 'sample-member'
+  const binding = { groupId: `${1000 + key}`, spaceId: `${2000 + key}`, name: '示例团队' }
+  const repo: Repo = {
+    id: `folder-${key}`,
+    path: `/samples/folder-${key}`,
+    kind: 'folder',
+    displayName: '多仓样例',
+    badgeColor: 'blue',
+    addedAt: 0
+  }
+  const project: Project = {
+    id: `project-${key}`,
+    displayName: repo.displayName,
+    badgeColor: 'blue',
+    kind: 'folder',
+    sourceRepoIds: [repo.id],
+    createdAt: 0,
+    updatedAt: 0,
+    members: ['one', 'two'].map((name) => ({
+      id: name,
+      kind: 'git',
+      displayName: name,
+      sourcePath: `${repo.path}/${name}`,
+      gitRemoteIdentity: {
+        remoteName: 'origin',
+        remoteUrl: `https://example.test/demo/${name}.git`,
+        canonicalKey: `example.test/demo/${name}`
+      }
+    }))
+  }
+  const hostSetup: ProjectHostSetup = {
+    id: `setup-${key}`,
+    projectId: project.id,
+    hostId: 'local',
+    repoId: repo.id,
+    path: repo.path,
+    displayName: repo.displayName,
+    kind: 'folder',
+    setupState: 'ready',
+    setupMethod: 'imported-existing-folder',
+    createdAt: 0,
+    updatedAt: 0
+  }
+  useAppStore.setState({ repos: [repo], projects: [project], projectHostSetups: [hostSetup] })
+  rememberTeamBinding(binding.groupId, binding.spaceId, binding.name)
+  const initialRevision = teamDirectoryRevision()
+  let directory: TeamDirectory = {
+    schema_version: 1,
+    team_group_id: binding.groupId,
+    team_space_id: binding.spaceId,
+    identity_source: 'welink-cli',
+    projects: [],
+    hosts: [{ member_id: memberId, name: '成员甲', identity_source: 'welink-cli' }]
+  }
+  let fileVersion = 1
+  let failNext = failure
+  const readDirectory = vi.fn(async (args: { skipMembersRefresh?: boolean }) => {
+    if (args.skipMembersRefresh && (failNext === 'readback' || failNext === 'timeout')) {
+      const reason =
+        failNext === 'timeout' ? 'WeLink readback timed out' : '群空间未读回项目变更，请重试。'
+      failNext = undefined
+      throw new Error(reason)
+    }
+    return {
+      directory: structuredClone(directory),
+      fileId: `file-${fileVersion}`,
+      currentMemberId: memberId
+    }
+  })
+  const writeDirectory = vi.fn(async (next: TeamDirectory, base: string) => {
+    if (failNext === 'host-write' || base !== `file-${fileVersion}`) {
+      throw new Error('团队目录刚被其他成员更新，你的修改没有保存。')
+    }
+    directory = structuredClone(next)
+    fileVersion += 1
+    return { fileId: `file-${fileVersion}` }
+  })
+  // Deliberately don't model the server's inventory dedupe. Verify the renderer reuses the ID itself.
+  const published = new Map<string, PublishedProject>()
+  const projectRequest = vi.fn(async (args: ProjectServiceRequest) => {
+    if (args.action === 'prepare') {
+      const row = published.get(args.id) ?? {
+        id: args.id,
+        name: args.manifest.name,
+        revision: null,
+        validUntil: Date.now() + 60000,
+        associationKey: 'demo'
+      }
+      published.set(args.id, row)
+      return row
+    }
+    if (args.action !== 'activate' || !published.has(args.id)) {
+      throw new Error('Unexpected project request')
+    }
+    if (failNext === 'activate') {
+      failNext = undefined
+      throw new Error('示例项目发布连接失败，请重试。')
+    }
+    const row = {
+      ...published.get(args.id)!,
+      revision: 'published',
+      files: { '.bw/repositories.json': JSON.stringify(args.manifest) }
+    }
+    published.set(args.id, row)
+    return row
+  })
+  const updateRepo = vi.fn(async () => {
+    if (failNext === 'markTeam') {
+      failNext = undefined
+      throw new Error('Fixture local project update failed')
+    }
+    return { ...repo, projectVisibility: 'team' as const }
+  })
+  const syncHosts = vi.fn(
+    async (_args: Parameters<typeof window.api.teamCollaboration.syncHosts>[0]) => ({
+      added: 1,
+      updated: 0,
+      failed: 0
+    })
+  )
+  const listHosts = vi.fn(async () => [])
+  vi.stubGlobal('api', {
+    teamCollaboration: { readDirectory, writeDirectory, project: projectRequest, syncHosts },
+    repos: { update: updateRepo },
+    runtimeEnvironments: { list: listHosts }
+  })
+  render(
+    <TooltipProvider>
+      <TeamSettingsDialog open binding={binding} onOpenChange={() => {}} />
+    </TooltipProvider>
+  )
+  return {
+    binding,
+    readDirectory,
+    writeDirectory,
+    projectRequest,
+    syncHosts,
+    listHosts,
+    updateRepo,
+    remote: () => directory,
+    notifications: () => teamDirectoryRevision() - initialRevision
+  }
+}
+
+async function editHost() {
+  fireEvent.change(await screen.findByRole('textbox', { name: '成员甲 的 Orca 地址' }), {
+    target: { value: 'orca://pair/example-new' }
+  })
+}
+
+async function selectProject() {
+  fireEvent.click(await screen.findByRole('button', { name: '登记项目' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /多仓样例/ }))
+  expect(screen.getByRole('checkbox', { name: /多仓样例/, checked: true })).toBeTruthy()
+}
+
+function clickSave() {
+  fireEvent.click(screen.getByRole('button', { name: '确认登记并保存到群空间' }))
+}
+
+async function expectSaved(fixture: ReturnType<typeof setup>, notifications = 1) {
+  await screen.findByText('已登记团队项目并保存到 WeLink 群空间')
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(fixture.remote().projects).toHaveLength(1)
+  await waitFor(() => expect(fixture.listHosts).toHaveBeenCalledTimes(notifications))
+  expect(fixture.notifications()).toBe(notifications)
+}
+
+it.each(['先改主机', '先勾项目'])('%s后点底部保存：登记、读回及通知各一次', async (order) => {
+  const fixture = setup()
+  if (order === '先改主机') {
+    await editHost()
+    await selectProject()
+  } else {
+    await selectProject()
+    await editHost()
+  }
+  clickSave()
+  await expectSaved(fixture)
+  expect(fixture.writeDirectory.mock.calls.map(([, version]) => version)).toEqual([
+    'file-1',
+    'file-2'
+  ])
+  expect(fixture.remote().hosts[0].orca_endpoint).toBe('orca://pair/example-new')
+  expect(fixture.syncHosts.mock.calls[0][0].preloadedDirectories?.[0].directory).toEqual(
+    fixture.remote()
+  )
+})
+
+it.each(['activate', 'markTeam'] as const)(
+  '首项 %s 失败采用已确认目录、保留选择并安全重试',
+  async (failure) => {
+    const fixture = setup(failure)
+    if (failure === 'activate') {
+      await editHost()
+    }
+    await selectProject()
+    clickSave()
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(
+      failure === 'activate'
+        ? '主机配置已保存到群空间，但项目登记未完成。示例项目发布连接失败'
+        : '群目录已保存，但本机项目类型未更新'
+    )
+    expect(screen.queryByText('已登记团队项目并保存到 WeLink 群空间')).toBeNull()
+    expect(screen.getByRole('checkbox', { name: /多仓样例/, checked: true })).toBeTruthy()
+    const { groupId, spaceId } = fixture.binding
+    const cached = teamDirectorySwrCache.read(groupId, spaceId, { storage: localStorage })
+    expect(cached?.fileId).toBe(failure === 'activate' ? 'file-3' : 'file-2')
+    expect(cached?.directory).toEqual(fixture.remote())
+    expect(fixture.syncHosts.mock.calls[0][0].preloadedDirectories?.[0].directory).toEqual(
+      fixture.remote()
+    )
+    const [entry] = fixture.remote().projects
+    clickSave()
+    await expectSaved(fixture, 2)
+    expect(fixture.remote().projects).toEqual([entry])
+    expect(fixture.writeDirectory).toHaveBeenCalledTimes(failure === 'activate' ? 2 : 1)
+    expect(new Set(fixture.projectRequest.mock.calls.map(([request]) => request.id)).size).toBe(1)
+  }
+)
+
+it.each(['readback', 'timeout'] as const)(
+  '远端写成功但 %s 失败：不报成功，重试采用远端 ID 而不重写',
+  async (failure) => {
+    const fixture = setup(failure)
+    await selectProject()
+    clickSave()
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(failure === 'timeout' ? '响应超时' : '群空间未读回项目变更')
+    expect(screen.getByRole('checkbox', { name: /多仓样例/, checked: true })).toBeTruthy()
+    expect(fixture.notifications()).toBe(0)
+    expect(fixture.updateRepo).not.toHaveBeenCalled()
+    expect(fixture.projectRequest.mock.calls.map(([args]) => args.action)).toEqual(['prepare'])
+    expect(screen.queryByText('已登记团队项目并保存到 WeLink 群空间')).toBeNull()
+    const [entry] = fixture.remote().projects
+    clickSave()
+    await expectSaved(fixture)
+    expect(fixture.remote().projects).toEqual([entry])
+    expect(fixture.writeDirectory).toHaveBeenCalledTimes(1)
+    expect(new Set(fixture.projectRequest.mock.calls.map(([request]) => request.id)).size).toBe(1)
+  }
+)
+
+it('主机写冲突先停止，保留主机编辑与项目勾选', async () => {
+  const fixture = setup('host-write')
+  await editHost()
+  await selectProject()
+  await act(async () => clickSave())
+  expect((await screen.findByRole('alert')).textContent).toContain('团队目录刚被其他成员更新')
+  expect(screen.getByRole('checkbox', { name: /多仓样例/, checked: true })).toBeTruthy()
+  const hostInput = screen.getByRole('textbox', { name: '成员甲 的 Orca 地址' })
+  expect(hostInput instanceof HTMLInputElement && hostInput.value).toBe('orca://pair/example-new')
+  expect(fixture.projectRequest).not.toHaveBeenCalled()
+  expect(fixture.notifications()).toBe(0)
+})

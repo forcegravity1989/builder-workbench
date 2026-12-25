@@ -63,6 +63,7 @@ vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
 describe('automatic install held for live sessions', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubEnv('WORKBENCH_SHELL', '1')
     // The reported platform; macOS adds a Squirrel staging step this harness does not emulate.
     vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
     autoUpdater.removeAllListeners()
@@ -78,6 +79,7 @@ describe('automatic install held for live sessions', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
     vi.useRealTimers()
   })
@@ -104,7 +106,7 @@ describe('automatic install held for live sessions', () => {
     hasAutomaticInstallBlockingWork.mockReturnValue(false)
     await downloadAutomatically(updater)
     expect(prepareRendererForUpdate).toHaveBeenCalledWith(secondary)
-    expect(autoUpdater.quitAndInstall).toHaveBeenCalledTimes(1)
+    expect(autoUpdater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true)
   })
 
   it('aborts a manual install when another window fails to save, then allows a retry', async () => {
@@ -169,7 +171,7 @@ describe('automatic install held for live sessions', () => {
 
     expect(updater.quitAndInstall('manual', undefined, sender)).toEqual({ accepted: true })
     await vi.advanceTimersByTimeAsync(1000)
-    expect(autoUpdater.quitAndInstall).toHaveBeenCalledOnce()
+    expect(autoUpdater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(false, true)
     expect(prepareRendererForUpdate).toHaveBeenCalledWith(lateWindow)
   })
 })

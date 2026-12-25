@@ -71,17 +71,12 @@ export async function fetchAndPersistTeamDirectory(args: {
   return { result, backfilledName, earlyReturn: false }
 }
 
-export type TeamProjectRegistrationOutcome =
-  | {
-      ok: true
-      confirmed: {
-        directory: TeamDirectory
-        fileId: string | null
-        currentMemberId: string | null
-      }
-      registeredIds: string[]
-    }
-  | { ok: false; registeredIds: string[] }
+type ConfirmedRegistration = Awaited<ReturnType<typeof window.api.teamCollaboration.readDirectory>>
+
+export type TeamProjectRegistrationOutcome = { registeredIds: string[] } & (
+  | { ok: true; confirmed: ConfirmedRegistration }
+  | { ok: false; confirmed?: ConfirmedRegistration | null; reason?: string }
+)
 
 export type TeamSettingsSaveResult =
   | {
@@ -98,6 +93,7 @@ export type TeamSettingsSaveResult =
       latestDirectory: TeamDirectory
       errorBanner: string
     }
+  | { outcome: 'registration-failed'; errorBanner?: string }
   | {
       outcome: 'failed'
       hostSaved: false
@@ -122,7 +118,7 @@ export async function executeTeamSettingsSave(args: {
   registerProjects: () => Promise<TeamProjectRegistrationOutcome>
   onHostWritten: (directory: TeamDirectory, fileId: string) => void
   onNotifyChanged: () => void
-  onSyncHosts: (latestDirectory: TeamDirectory) => void
+  onSyncHosts: (latestDirectory: TeamDirectory, currentMemberId?: string | null) => void
 }): Promise<TeamSettingsSaveResult> {
   const plan = computeTeamSavePlan({
     editedLocally: args.editedLocally,
@@ -155,29 +151,23 @@ export async function executeTeamSettingsSave(args: {
 
   if (plan.registerSelectedProjects) {
     const reg = await args.registerProjects()
+    latestDirectory = reg.confirmed?.directory ?? latestDirectory
+    if (hostSaved || reg.confirmed) {
+      args.onNotifyChanged()
+      args.onSyncHosts(latestDirectory, reg.confirmed?.currentMemberId)
+    }
     if (!reg.ok) {
-      if (hostSaved && args.editedLocally) {
-        args.onNotifyChanged()
-        args.onSyncHosts(latestDirectory)
+      if (hostSaved) {
         return {
           outcome: 'partial',
           hostSaved: true,
           projectsRegistered: false,
           latestDirectory,
-          errorBanner: '主机配置已保存到群空间，但项目登记未完成；已保留你的项目勾选，可直接重试。'
+          errorBanner: `主机配置已保存到群空间，但项目登记未完成。${reg.reason ?? '已保留项目勾选，可直接重试。'}`
         }
       }
-      return {
-        outcome: 'failed',
-        hostSaved: false,
-        projectsRegistered: false,
-        latestDirectory
-      }
+      return { outcome: 'registration-failed', errorBanner: reg.reason }
     }
-    // Always sync hosts using the latest confirmed directory returned after project registration.
-    latestDirectory = reg.confirmed.directory
-    args.onNotifyChanged()
-    args.onSyncHosts(latestDirectory)
     return {
       outcome: 'saved',
       hostSaved,

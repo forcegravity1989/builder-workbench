@@ -334,6 +334,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         refresh?: boolean
         additionalTeams?: { groupId: string; spaceId: string }[]
         missingNameGroupIds?: string[]
+        preloadedDirectories?: {
+          groupId: string
+          spaceId: string
+          directory: TeamDirectory
+          currentMemberId: string | null
+        }[]
       }
     ) => {
       const groupId = requireId(args?.groupId, 'groupId')
@@ -345,6 +351,35 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           spaceId: requireId(team.spaceId, 'spaceId')
         }))
       ]
+      const preloadedByKey = new Map<
+        string,
+        { directory: TeamDirectory; fileId: string | null; currentMemberId: string | null }
+      >()
+      if (args.refresh !== true && Array.isArray(args.preloadedDirectories)) {
+        for (const entry of args.preloadedDirectories) {
+          if (!entry || typeof entry !== 'object') {
+            continue
+          }
+          const preloadedGroupId = requireId(entry.groupId, 'groupId')
+          const preloadedSpaceId = requireId(entry.spaceId, 'spaceId')
+          const validated = requireDirectory(entry.directory)
+          if (
+            validated.team_group_id !== preloadedGroupId ||
+            validated.team_space_id !== preloadedSpaceId
+          ) {
+            continue
+          }
+          const currentMemberId =
+            typeof entry.currentMemberId === 'string' && entry.currentMemberId.trim()
+              ? entry.currentMemberId.trim()
+              : null
+          preloadedByKey.set(`${preloadedGroupId}|${preloadedSpaceId}`, {
+            directory: validated,
+            fileId: null,
+            currentMemberId
+          })
+        }
+      }
       const multiTeam = teams.length > 1
       const previousBinding = activeBinding
       if (
@@ -361,6 +396,11 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       for (const team of teams) {
         if (activeBinding !== previousBinding || signal?.aborted) {
           return { added: 0, updated: 0, failed: 0 }
+        }
+        const preloaded = preloadedByKey.get(`${team.groupId}|${team.spaceId}`)
+        if (preloaded) {
+          results.push({ status: 'fulfilled', value: preloaded })
+          continue
         }
         try {
           const value = await readTeamDirectory({

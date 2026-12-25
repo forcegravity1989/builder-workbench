@@ -27,6 +27,7 @@ import type {
   TeamGroupSpaceOption,
   TeamGroupSpaceResolveResult
 } from '../../../shared/team-group-discovery'
+import { decodeTeamNameEntities } from '../../../shared/team-name'
 
 export const ONEBOX_ORIGIN = 'https://onebox.huawei.com'
 /** Entry route whose page JS seeds the WAPCSRFTOKEN cookie via the SSO handshake. */
@@ -118,7 +119,7 @@ function toMemberCount(value: unknown): number {
 }
 
 function toText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
+  return typeof value === 'string' ? decodeTeamNameEntities(value).trim() : ''
 }
 
 export function isMeetingSpaceName(name: string): boolean {
