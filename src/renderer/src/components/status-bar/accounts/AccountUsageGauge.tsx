@@ -30,8 +30,7 @@ import type { ClaudeStatusSwitchTarget } from './status-bar-runtime-targets'
 import {
   formatUpstreamQuotaCompact,
   formatUpstreamQuotaRemainingLine,
-  formatUpstreamQuotaScope,
-  formatUpstreamQuotaUnitNote
+  formatUpstreamQuotaScope
 } from '../usage/upstream-quota-format'
 
 export function useNotCheckedDescription(): string {
@@ -119,8 +118,7 @@ export function AccountUsageGauge({
     const quota = limits.upstreamQuota
     const quotaTitle = [
       formatUpstreamQuotaScope(quota),
-      formatUpstreamQuotaRemainingLine(quota, t, intlLocale),
-      formatUpstreamQuotaUnitNote(t)
+      formatUpstreamQuotaRemainingLine(quota, t, intlLocale)
     ].join(' · ')
     return (
       <span

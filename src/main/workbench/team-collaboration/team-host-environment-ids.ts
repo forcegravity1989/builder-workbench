@@ -1,4 +1,9 @@
-﻿import type { TeamDirectoryMember } from '../../../shared/team-directory'
+import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../../shared/team-directory'
+import type {
+  TeamDirectoryMember,
+  TeamDirectory,
+  TeamHostGroup
+} from '../../../shared/team-directory'
 import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
 import { sameHostKeyB64 } from '../../../shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 
@@ -20,4 +25,43 @@ export function readTeamHostEnvironmentIds(
     }
   }
   return Object.fromEntries(ids)
+}
+
+type DirectoryRead = { directory: TeamDirectory; currentMemberId: string | null }
+
+export function requireTeamMembership({ directory, currentMemberId }: DirectoryRead): void {
+  if (!currentMemberId) {
+    throw new Error('暂时无法确认 WeLink 登录身份，请重试。')
+  }
+  if (!directory.hosts.some((host) => host.member_id === currentMemberId)) {
+    throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
+  }
+}
+
+/** Map every publishing group to saved devices without sending pairing links to the menu. */
+export function teamHostGroup(
+  team: Pick<TeamHostGroup, 'spaceId' | 'groupId'>,
+  result: PromiseSettledResult<DirectoryRead>,
+  environments: Parameters<typeof readTeamHostEnvironmentIds>[1]
+): TeamHostGroup {
+  if (result.status === 'rejected') {
+    const revoked =
+      result.reason instanceof Error &&
+      result.reason.message.includes(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
+    return { ...team, failed: true, revoked, members: [] }
+  }
+  const { directory, currentMemberId } = result.value
+  const others = directory.hosts.filter(
+    (host) => host.member_id.toLowerCase() !== currentMemberId?.toLowerCase()
+  )
+  const ids = readTeamHostEnvironmentIds(others, environments)
+  return {
+    ...team,
+    members: others.map((host) => ({
+      memberId: host.member_id,
+      name: host.name,
+      registered: Boolean(host.orca_endpoint),
+      environmentIds: Object.hasOwn(ids, host.member_id) ? ids[host.member_id] : []
+    }))
+  }
 }

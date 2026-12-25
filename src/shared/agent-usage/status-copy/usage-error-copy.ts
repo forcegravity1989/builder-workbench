@@ -31,7 +31,46 @@ function formatUpstreamQuotaError(p: UsageStatusCopySource, t: UsageCopyTranslat
   if (p.provider !== 'claude') {
     return null
   }
-  switch (p.usageMetadata?.upstreamQuotaError) {
+  const errorText = p.error?.trim() ?? ''
+  const reason = p.usageMetadata?.upstreamQuotaError
+  if (reason === 'network') {
+    const timeoutMatch = errorText.match(/timed out \((\d+)s\)/i)
+    if (timeoutMatch) {
+      return t(
+        'auto.components.status.bar.upstreamQuota.timeout',
+        'Upstream quota request timed out ({{seconds}}s).',
+        { seconds: timeoutMatch[1] }
+      )
+    }
+    const detailPrefix = 'Could not reach provider gateway: '
+    if (errorText.startsWith(detailPrefix)) {
+      const detail = errorText.slice(detailPrefix.length).trim()
+      if (detail) {
+        return t(
+          'auto.components.status.bar.upstreamQuota.networkDetail',
+          'Could not reach the provider gateway: {{detail}}',
+          { detail }
+        )
+      }
+    }
+  }
+  if (reason === 'server') {
+    if (/\bHTTP 429\b/i.test(errorText)) {
+      return t(
+        'auto.components.status.bar.upstreamQuota.rateLimited',
+        'Provider gateway rate limited the request (HTTP 429).'
+      )
+    }
+    const statusMatch = errorText.match(/\bHTTP (\d{3})\b/i)
+    if (statusMatch) {
+      return t(
+        'auto.components.status.bar.upstreamQuota.httpError',
+        'Provider gateway returned HTTP {{status}}.',
+        { status: statusMatch[1] }
+      )
+    }
+  }
+  switch (reason) {
     case 'signed-out':
       return t(
         'auto.components.status.bar.upstreamQuota.signedOut',
@@ -173,6 +212,9 @@ export function getProviderUsageStatusLabel(
     const reason = p.usageMetadata.upstreamQuotaError
     if (reason === 'signed-out' || reason === 'auth') {
       return t('auto.components.status.bar.upstreamQuota.labelAuth', 'Jianmu sign-in needed')
+    }
+    if (reason === 'server' && /\bHTTP 429\b/i.test(p.error ?? '')) {
+      return t('auto.components.status.bar.tooltip.7ad719c4bf', 'Limited')
     }
     if (reason === 'network') {
       return t('auto.components.status.bar.tooltip.f8f0f9d8cc', 'Network issue')
