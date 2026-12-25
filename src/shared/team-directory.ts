@@ -1,7 +1,16 @@
+export type TeamHostGroup = {
+  groupId: string
+  spaceId: string
+  members: { memberId: string; name?: string; registered: boolean; environmentIds: string[] }[]
+  failed?: boolean
+  revoked?: boolean
+}
+
 export type TeamHostSyncResult = {
   added: number
   updated: number
   failed: number
+  groups?: TeamHostGroup[]
   failedTeams?: number
   /** User-facing reasons, without gateway diagnostics or identifiers. */
   directoryFailures?: string[]

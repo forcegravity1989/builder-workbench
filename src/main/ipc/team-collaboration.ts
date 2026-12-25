@@ -1,4 +1,8 @@
-import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
+import {
+  readTeamHostEnvironmentIds,
+  teamHostGroup,
+  requireTeamMembership
+} from '../workbench/team-collaboration/team-host-environment-ids'
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
 import { formatTeamHostDirectoryFailure } from '../../shared/team-host-refresh'
 import { withSpan } from '../observability/tracer'
@@ -280,12 +284,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         signal
       })
       if (args.preview === true) {
-        if (result.currentMemberId === null) {
-          throw new Error('暂时无法确认 WeLink 登录身份，请重试。')
-        }
-        if (!result.directory.hosts.some((host) => host.member_id === result.currentMemberId)) {
-          throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-        }
+        requireTeamMembership(result)
         const groupName =
           args.resolveName === true
             ? await resolveMissingTeamGroupName(await resolveTeamWelinkRoute(), groupId, spaceId)
@@ -339,6 +338,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         groupId: string
         spaceId: string
         refresh?: boolean
+        automatic?: boolean
         additionalTeams?: { groupId: string; spaceId: string }[]
         missingNameGroupIds?: string[]
         preloadedDirectories?: {
@@ -363,6 +363,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           args.refresh === true ? undefined : args.preloadedDirectories
         )
         const multiTeam = teams.length > 1
+        const fromMenu = args.automatic !== undefined
         const previousBinding = activeBinding
         const cancelled = { added: 0, updated: 0, failed: 0, cancelled: true } as const
         if (
@@ -378,42 +379,36 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           activeBinding === previousBinding &&
           generation === hostRefreshGeneration &&
           !signal?.aborted
-        const readTeam = async (team: (typeof teams)[number]) => {
-          const preloaded = preloadedByKey.get(`${team.groupId}|${team.spaceId}`)
-          if (preloaded) {
-            return preloaded
-          }
-          const value = await readTeamDirectory({
-            resolveRoute: resolveTeamWelinkRoute,
-            ...team,
-            userDataPath,
-            refresh: args.refresh === true,
-            forHostRefresh: args.refresh === true,
-            signal
-          })
-          if (
-            multiTeam &&
-            !value.directory.hosts.some((host) => host.member_id === value.currentMemberId)
-          ) {
-            throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-          }
-          return value
-        }
-        const results: PromiseSettledResult<Awaited<ReturnType<typeof readTeam>>>[] = []
-        const width = args.refresh === true ? 2 : 1
-        for (let index = 0; index < teams.length; index += width) {
+        // Process teams one by one instead of bursting all teams into the gateway window
+        // simultaneously, and stop early if the binding or refresh generation changes.
+        const results: PromiseSettledResult<Awaited<ReturnType<typeof readTeamDirectory>>>[] = []
+        for (const team of teams) {
           if (!isCurrent()) {
             return cancelled
           }
-          results.push(
-            ...(await Promise.allSettled(teams.slice(index, index + width).map(readTeam)))
-          )
+          const preloaded = preloadedByKey.get(`${team.groupId}|${team.spaceId}`)
+          try {
+            const value =
+              preloaded ??
+              (await readTeamDirectory({
+                resolveRoute: resolveTeamWelinkRoute,
+                ...team,
+                userDataPath,
+                refresh: args.refresh === true,
+                forHostRefresh: args.refresh === true,
+                signal
+              }))
+            requireTeamMembership(value)
+            results.push({ status: 'fulfilled', value })
+          } catch (reason) {
+            results.push({ status: 'rejected', reason })
+          }
         }
         if (!isCurrent()) {
           return cancelled
         }
         const primary = results[0]
-        if (!multiTeam && primary.status === 'rejected') {
+        if (!multiTeam && !fromMenu && primary.status === 'rejected') {
           throw primary.reason
         }
         if (
@@ -439,8 +434,8 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         const synced = await withSpan('workbench.team.applyHosts', () =>
           syncTeamHosts(hosts, null, {
             userDataPath,
-            preserveOtherHosts: multiTeam,
-            refreshAddresses: args.refresh === true && failedTeams === 0,
+            preserveOtherHosts: multiTeam || failedTeams > 0,
+            refreshAddresses: args.refresh === true && !args.automatic && failedTeams === 0,
             isCurrentBinding: isCurrent,
             holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
             invalidateTransport: invalidateRuntimeEnvironmentTransport,
@@ -474,6 +469,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         if (!isCurrent()) {
           return cancelled
         }
+        // Resolve each directory against the same post-sync list. A device can be
+        // published in several groups even though sync saves it only once.
+        const environments = await listEnvironments(userDataPath)
+        const groups = results.map((result, index) =>
+          teamHostGroup(teams[index], result, environments)
+        )
         const missingNameSet = new Set(
           Array.isArray(args.missingNameGroupIds)
             ? args.missingNameGroupIds.filter(
@@ -500,6 +501,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         }
         return {
           ...synced,
+          groups,
           ...(failedTeams ? { failedTeams, directoryFailures } : {}),
           ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
         }

@@ -1,9 +1,10 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { createSnapshotCache, useSnapshotCache } from './snapshot-cache'
 import { publishTeamHostMembers } from './team-host-labels'
 import { useAppStore } from '@/store'
 import { refreshRuntimeEnvironmentCatalogWithResult } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
 import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
-import type { TeamHostSyncResult } from '../../../shared/team-directory'
+import type { TeamHostGroup, TeamHostSyncResult } from '../../../shared/team-directory'
 import {
   backfillStoredTeamBindingName,
   formatTeamDisplayName,
@@ -137,9 +138,36 @@ export function shouldRunStartupTeamHostSync(): boolean {
   return activeHostSyncCount === 0 && !completedHostSyncInSession
 }
 
+const hostGroups = createSnapshotCache<TeamHostGroup[]>(() => [])('groups')
+export function useHostGroups(): TeamHostGroup[] {
+  return useSnapshotCache(hostGroups)
+}
+
+let refresh: { key: string; request: Promise<TeamHostSyncResult | null> } | undefined
+
+export function refreshHostGroups(automatic: boolean): Promise<TeamHostSyncResult | null> {
+  const key = JSON.stringify(
+    rememberedTeamBindings().map(({ groupId, spaceId }) => [groupId, spaceId])
+  )
+  if (refresh?.key === key) {
+    return refresh.request
+  }
+  const request = syncTeamHosts({ refresh: true, automatic }).finally(() => {
+    if (refresh?.request === request) {
+      refresh = undefined
+    }
+  })
+  refresh = { key, request }
+  return request
+}
+
+let syncSequence = 0
+let lastPublished = 0
+
 /** Saves the other members' published links as disconnected remote hosts; null without a binding. */
 export async function syncTeamHosts(options?: {
   refresh?: boolean
+  automatic?: boolean
   preloadedDirectories?: PreloadedTeamDirectory[]
   directoryAlreadyChanged?: boolean
 }): Promise<TeamHostSyncResult | null> {
@@ -153,6 +181,7 @@ export async function syncTeamHosts(options?: {
     const missingNameGroupIds = teams
       .filter((team) => isPlaceholderTeamName(team.name, team.groupId))
       .map((team) => team.groupId)
+    const sequence = ++syncSequence
     const total = await window.api.teamCollaboration.syncHosts({
       groupId: primary.groupId,
       spaceId: primary.spaceId,
@@ -161,6 +190,7 @@ export async function syncTeamHosts(options?: {
       ...(options?.preloadedDirectories?.length
         ? { preloadedDirectories: options.preloadedDirectories }
         : {}),
+      automatic: options?.automatic,
       refresh: options?.refresh
     })
     const current = rememberedTeamBindings()
@@ -176,9 +206,39 @@ export async function syncTeamHosts(options?: {
     }
     if (!total.failedTeams) {
       completedHostSyncInSession = true
-      publishTeamHostMembers(total.hostMembers ?? [])
-    } else if (total.hostMembers?.length) {
-      publishTeamHostMembers(total.hostMembers, { preserveOthers: true })
+    }
+    if (sequence > lastPublished) {
+      lastPublished = sequence
+      if (total.groups) {
+        const previous = hostGroups.read()
+        hostGroups.publish(
+          total.groups.map((group) => {
+            if (!group.failed || group.revoked) {
+              return group
+            }
+            const old = previous.find(
+              (entry) => entry.groupId === group.groupId && entry.spaceId === group.spaceId
+            )
+            return old ? { ...old, failed: true } : group
+          })
+        )
+      }
+      const retained = new Set<string>()
+      const members = [...(total.hostMembers ?? [])]
+      for (const group of hostGroups.read()) {
+        if (!group.failed || group.revoked) {
+          continue
+        }
+        for (const { memberId, name, environmentIds } of group.members) {
+          for (const environmentId of environmentIds) {
+            if (!members.some((entry) => entry.environmentId === environmentId)) {
+              retained.add(memberId)
+              members.push({ memberId, name, environmentId })
+            }
+          }
+        }
+      }
+      publishTeamHostMembers(members, retained)
     }
     if (total.resolvedNames) {
       for (const team of teams) {
@@ -192,7 +252,7 @@ export async function syncTeamHosts(options?: {
       // Publish the changed rows before waiting on any host's reachability.
       const catalog = await refreshRuntimeEnvironmentCatalogWithResult()
       if (!catalog) {
-        if (options?.refresh) {
+        if (options?.refresh && options.automatic === undefined) {
           throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
         }
         await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()

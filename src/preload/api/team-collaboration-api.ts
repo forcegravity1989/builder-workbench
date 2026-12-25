@@ -47,6 +47,7 @@ export type TeamCollaborationApi = {
     groupId: string
     spaceId: string
     refresh?: boolean
+    automatic?: boolean
     additionalTeams?: { groupId: string; spaceId: string }[]
     missingNameGroupIds?: string[]
     preloadedDirectories?: PreloadedTeamDirectory[]
