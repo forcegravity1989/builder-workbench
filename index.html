@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:"><title>团队链接重启验证</title><style>
+*{box-sizing:border-box}body{background:#edf3f6;color:#142d41;margin:0;font:17px/1.65 "Microsoft YaHei",sans-serif}main{max-width:1020px;margin:auto;padding:4vw 5%}header,strong{color:#00554f;font-weight:bold}h1{font-size:clamp(25px,3vw,36px);line-height:1.35;margin:12px 0}section{background:white;border-top:4px solid #00554f;padding:12px 20px;margin:24px 0}div{display:grid;grid-template-columns:2fr 1.5fr 1fr;gap:6px;padding:12px 0}div+div{border-top:1px solid #8b9faa}b{color:#942716}code{font:16px/1.7 Consolas,monospace}small{font-size:15px}img{width:100%}@media(max-width:680px){div{grid-template-columns:1fr 1fr}span{grid-column:1/-1}main{padding:24px 16px}section{padding:8px 12px}}
+</style><main><header>MONICA　/　团队设置　·　#372</header><h1>首次连接前重启，原链接仍可用</h1>在同一台 Windows 主机上，分别启动独立服务进程。通过非回环网卡地址连接原端口，检查 TCP 连接和链接摘要。<section>
+<div><span>生成长期团队链接</span><code>0.0.0.0 :60356</code><strong>连接成功</strong></div>
+<div><span>修复前 · 重启</span><code>127.0.0.1 :60356</code><b>拒绝连接</b></div>
+<div><span>修复后 · 原配置重启</span><code>0.0.0.0 :60356</code><strong>连接成功</strong></div>
+<div><span>修复后 · 新配置生成并重启</span><code>0.0.0.0 :52793</code><strong>两次均成功</strong></div></section>
+<p>所有阶段的首次访问记录均为 0，各配置的链接摘要保持一致。固定仅本机时仍监听 127.0.0.1。撤销团队授权后，普通未使用邀请不会在重启时开启网络监听。</p>
+<small>后台服务读数整理 · 复现基线 39b13d03f6b · 临时配置与模拟密钥库。未验证双机登录、桌面界面或现场网络。</small></main></html>
