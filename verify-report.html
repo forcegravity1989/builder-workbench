@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Issue #1317 · 使用量精简模式与 Claude 额度详情验证报告</title>
+  <style>
+    :root {
+      --bg: #f7f3eb;
+      --card: #faf6ee;
+      --ink: #2b241c;
+      --muted: #6b6154;
+      --border: #dfd7c8;
+      --ok: #1f7a5a;
+      --bad: #b43c2e;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; line-height: 1.5; overflow-x: hidden; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 24px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p, li { font-size: 13px; color: var(--ink); margin: 4px 0; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+    .pill strong { color: var(--ink); }
+    .table-wrap { width: 100%; overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f2ece0; font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    .ok { color: var(--ok); font-weight: 600; }
+    .bad { color: var(--bad); font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .shot-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-width: 0; }
+    .shot-card h3 { font-size: 13px; margin: 0 0 8px; }
+    .shot-card img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .shot-card .cap { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Issue #1317 · 使用量精简模式与 Claude 额度详情验证报告</h1>
+    <div class="meta">
+      <span class="pill"><strong>环境</strong>：隔离隐藏桌面 Electron CDP</span>
+      <span class="pill"><strong>视口</strong>：1440×900 · 390×844（零溢出）</span>
+      <span class="pill"><strong>外链</strong>：0</span>
+      <span class="pill"><strong>泄露检查</strong>：leaked_to_default_desktop = []</span>
+      <span class="pill"><strong>数据</strong>：全脱敏构造样本</span>
+    </div>
+
+    <h2>1. 问题根因与修复要点</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>项目</th><th>改动前</th><th>改动后</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>默认精简模式首刷/恢复</td>
+            <td>启动延迟首刷若早于网关会话登录完成，返回 <code>signed-out</code>（<code>usage-unavailable</code>）且不会自动重试；打开弹窗也不触发补刷。</td>
+            <td>网关会话进入已登录时主动调用 <code>rateLimits.refresh()</code>；本地打开使用量弹窗且存在 <code>idle</code> / <code>error</code> 提供商时触发受节流保护的 <code>refreshOnOwnerReturn()</code>。</td>
+          </tr>
+          <tr>
+            <td>缓存/失败重复提示</td>
+            <td>同时显示「正在显示上次读取的额度，刷新失败」与「刷新失败——显示缓存数据」。</td>
+            <td>移除重复 <code>staleHint</code>，统一由单一提示区显示「刷新失败——显示缓存数据」与真实原因。</td>
+          </tr>
+          <tr>
+            <td>本机消耗重复措辞</td>
+            <td>「今日本机消耗：今日 188.7M tok」重复两次「今日」。</td>
+            <td>修正为「本机今日消耗 188.7M tok」。</td>
+          </tr>
+          <tr>
+            <td>冗余解说小字</td>
+            <td>详细模式行与详情卡片显示「供应商返回的额度单位，非本机 Token 数」。</td>
+            <td>移除冗余说明小字，保留清晰数值与单位。</td>
+          </tr>
+          <tr>
+            <td>真实失败原因直显</td>
+            <td>超时与 HTTP 429/5xx 被吞成空泛模板。</td>
+            <td>主提示直接展示「读取上游额度超时（8s）。」「供应商网关限流（HTTP 429）」「HTTP 502」及网络错误详情。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>2. 精简模式（默认）与 Claude 详情卡片前后对照</h2>
+    <div class="grid">
+      <div class="shot-card">
+        <h3>改前 · 1440×900 · 精简模式 + 网络失败</h3>
+        <img src="./before-1440-compact-network.png" alt="改前 1440x900 精简模式" />
+        <div class="cap">可见三处问题：冗余单位小字、重复缓存失败提示、「今日本机消耗：今日 188.7M tok」。</div>
+      </div>
+      <div class="shot-card">
+        <h3>改后 · 1440×900 · 精简模式 + HTTP 429 限流</h3>
+        <img src="./after-1440-compact-429.png" alt="改后 1440x900 精简模式 429 限流" />
+        <div class="cap">单一缓存失败提示直显「HTTP 429」，消耗文案修正为「本机今日消耗 188.7M tok」，已移除冗余小字。</div>
+      </div>
+    </div>
+
+    <h2>3. 详细模式与开关切换前后对照</h2>
+    <div class="grid">
+      <div class="shot-card">
+        <h3>改前 · 1440×900 · 详细模式</h3>
+        <img src="./before-1440-detailed-network.png" alt="改前 1440x900 详细模式" />
+        <div class="cap">Claude 列表项与详情卡片均带有冗余解说小字。</div>
+      </div>
+      <div class="shot-card">
+        <h3>改后 · 1440×900 · 详细模式</h3>
+        <img src="./after-1440-detailed-network.png" alt="改后 1440x900 详细模式" />
+        <div class="cap">列表项与详情卡片紧凑自解释，Antigravity / Codex / Cursor 保持完整正常。</div>
+      </div>
+      <div class="shot-card">
+        <h3>改后 · 1440×900 · 切换「详细 + 已用」</h3>
+        <img src="./after-1440-toggle-flow.png" alt="改后切换详细与已用模式" />
+        <div class="cap">切换视图与显示后百分比切至 48%，余量 519.91/1,000 稳定一致。</div>
+      </div>
+      <div class="shot-card">
+        <h3>改后 · 1440×900 · 超时失败直显</h3>
+        <img src="./after-1440-compact-timeout.png" alt="改后超时失败直显" />
+        <div class="cap">请求超时时直接展示「读取上游额度超时（8s）。」。</div>
+      </div>
+    </div>
+
+    <h2>4. 窄视口 390×844 对照（零溢出）</h2>
+    <div class="grid">
+      <div class="shot-card">
+        <h3>改前 · 390×844</h3>
+        <img src="./before-390-compact-network.png" alt="改前 390x844" />
+        <div class="cap">scrollWidth = 390 / clientWidth = 390。</div>
+      </div>
+      <div class="shot-card">
+        <h3>改后 · 390×844</h3>
+        <img src="./after-390-compact-429.png" alt="改后 390x844" />
+        <div class="cap">scrollWidth = 390 / clientWidth = 390，文案精简、无溢出。</div>
+      </div>
+    </div>
+
+    <h2>5. 自动化断言汇总</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>用例</th><th>视口</th><th>水平溢出</th><th>外链</th><th>冗余小字</th><th>重复缓存提示</th><th>重复「今日」</th><th>真实原因直显</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>before-1440-compact-network</td><td>1440×900</td><td class="ok">否 (1440/1440)</td><td class="ok">0</td><td class="bad">存在</td><td class="bad">存在</td><td class="bad">存在</td><td>模板文案</td></tr>
+          <tr><td>after-1440-compact-network</td><td>1440×900</td><td class="ok">否 (1440/1440)</td><td class="ok">0</td><td class="ok">已清除</td><td class="ok">单一提示</td><td class="ok">已修正</td><td class="ok">网络原因</td></tr>
+          <tr><td>after-1440-compact-429</td><td>1440×900</td><td class="ok">否 (1440/1440)</td><td class="ok">0</td><td class="ok">已清除</td><td class="ok">单一提示</td><td class="ok">已修正</td><td class="ok">HTTP 429</td></tr>
+          <tr><td>after-1440-compact-timeout</td><td>1440×900</td><td class="ok">否 (1440/1440)</td><td class="ok">0</td><td class="ok">已清除</td><td class="ok">单一提示</td><td class="ok">已修正</td><td class="ok">超时（8s）</td></tr>
+          <tr><td>after-1440-detailed-network</td><td>1440×900</td><td class="ok">否 (1440/1440)</td><td class="ok">0</td><td class="ok">已清除</td><td class="ok">单一提示</td><td class="ok">已修正</td><td class="ok">网络原因</td></tr>
+          <tr><td>after-1440-toggle-flow</td><td>1440×900</td><td class="ok">否 (1440/1440)</td><td class="ok">0</td><td class="ok">已清除</td><td class="ok">单一提示</td><td class="ok">已修正</td><td class="ok">HTTP 429</td></tr>
+          <tr><td>after-390-compact-429</td><td>390×844</td><td class="ok">否 (390/390)</td><td class="ok">0</td><td class="ok">已清除</td><td class="ok">单一提示</td><td class="ok">已修正</td><td class="ok">HTTP 429</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
