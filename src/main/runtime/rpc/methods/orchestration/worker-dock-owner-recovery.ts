@@ -201,7 +201,7 @@ async function stopStoppingDockWorkerWithProof(
             runtime.notifyMessageArrived(`dispatch:${dispatchId}`, 'status')
           }
         })
-        return withStoppedHelpers(runtime, dispatchId, mutation, {
+        return await withStoppedHelpers(runtime, dispatchId, mutation, {
           dispatchId,
           state: db.getWorkerDispatch(dispatchId)?.state ?? 'stopping',
           alreadySettled: false,
@@ -210,7 +210,7 @@ async function stopStoppingDockWorkerWithProof(
         })
       }
       if (!stop.stopped) {
-        return returnUnknownDockStop(
+        return await returnUnknownDockStop(
           runtime,
           db,
           dispatchId,
@@ -220,7 +220,7 @@ async function stopStoppingDockWorkerWithProof(
         )
       }
       const settledState = settleDockVerifiedStop(runtime, db, dispatchId)
-      return withStoppedHelpers(runtime, dispatchId, mutation, {
+      return await withStoppedHelpers(runtime, dispatchId, mutation, {
         dispatchId,
         state: settledState,
         alreadySettled: false,
@@ -409,7 +409,7 @@ export function stopWorkerFromOwnerDock(
         }
         const settled = forceSettleLocalDockWorkerInDb(db, dispatchId, runtime)
         await closeStoppedWorkerTerminals(runtime, db, dispatchId).catch(() => undefined)
-        return withStoppedHelpers(runtime, dispatchId, mutation, {
+        return await withStoppedHelpers(runtime, dispatchId, mutation, {
           dispatchId,
           state: settled.state,
           alreadySettled: false,
