@@ -35943,6 +35943,12 @@
     }
   },
   "codexDiagnostics": {
+    "retention": "Metadata stays on this device for up to 7 days. Collection resumes after restart until stopped.",
+    "started": "Started",
+    "total": "Collected since clearing",
+    "latest": "Last collected",
+    "clear": "Clear all records",
+    "unsaved": "Local storage failed. Previous settings and records may return after restart.",
     "calls": "Summary calls",
     "lastWire": "Last local request size (bytes)",
     "reason": "Stopped because",

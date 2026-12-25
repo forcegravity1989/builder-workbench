@@ -2,6 +2,7 @@
 import argparse
 import base64
 from contextlib import closing, contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -46,7 +47,7 @@ def history(seed, count):
 
 
 @contextmanager
-def running(program, directory, config, env):
+def running(program, directory, config, env, expected=None):
     # Exercise only the local service, without the installer's OS integration.
     child = subprocess.Popen([program, "serve", "--data-dir", directory], env=env)
     try:
@@ -61,7 +62,11 @@ def running(program, directory, config, env):
                 time.sleep(.05)
         diagnostics(directory, op="apply", patch={"enabled": True, "budgetBytes": BUDGET,
                                                  "isolatedVision": False})
-        diagnostics(directory, enabled=True)
+        if expected is None:
+            assert not diagnostics(directory)["enabled"]
+            diagnostics(directory, enabled=True)
+        else:
+            assert diagnostics(directory, retention=True) == expected
         try:
             yield tomllib.loads(config.read_text(encoding="utf8"))["model_providers"]["existing"]["base_url"]
         finally:
@@ -183,6 +188,11 @@ def exercise(program, before, root, origin, upgrade=None, short=False):
         disk = db.stat().st_size if db else 0
         cut, reused, cold_calls, _ = send("G-cold", base)
         assert not reused and (cold_calls > 0 and cut > 100 if short else cold_calls > 8 and cut > 1700)
+        expected = None
+        if not before and not upgrade:
+            expected = diagnostics(directory, retention=True)
+            assert expected["saved"] and expected["enabled"] and expected["total"] == 1
+            assert expected["started"] <= expected["latest"] and expected["records"]
     db = next(directory.rglob("overflow-context.sqlite"))
     key, scope, covered, fp, raw, updated = read_row(db)
     output = json.loads(raw)
@@ -206,7 +216,7 @@ def exercise(program, before, root, origin, upgrade=None, short=False):
     moved.insert(60, {"type": "tool_definition", "name": "new"})
     changed = items.copy()
     changed[cut - 1] = message("assistant", "changed result")
-    with running(program, directory, config, env) as route:
+    with running(program, directory, config, env, expected) as route:
         if upgrade:
             _, reused, calls, match = send("upgrade", base if isinstance(output, dict) else dict(base, model="new"), cut)
             assert match == "legacy" and reused == cut and calls == 0
@@ -255,6 +265,29 @@ def exercise(program, before, root, origin, upgrade=None, short=False):
                 assert match == "normalized" and reused == cut + 1 and calls == 0
             else:
                 assert reused == cut and calls == 0
+        if not before:
+            cleared = diagnostics(directory, clear=True, retention=True)
+            assert cleared["enabled"] and not cleared["records"] and cleared["total"] == 0
+            assert cleared["latest"] is None and cleared["saved"]
+            retained = diagnostics(directory, enabled=False, retention=True)
+    if not before:
+        pending = directory / "diagnostics.pending"
+        pending.write_bytes(b"interrupted")
+        with running(program, directory, config, env, retained):
+            assert not pending.exists()
+            assert not diagnostics(directory)["enabled"]
+
+        snapshot = directory / "diagnostics.snapshot"
+        data = json.loads(snapshot.read_bytes().split(b"\n", 1)[1])
+        expired = dict(expected["records"][0], time=1)
+        payload = json.dumps(dict(data, records=[expired], total=1)).encode()
+        snapshot.write_bytes(hashlib.sha256(payload).hexdigest().encode() + b"\n" + payload)
+        with running(program, directory, config, env, dict(retained, total=1)):
+            assert not diagnostics(directory)["records"]
+
+        snapshot.write_bytes(snapshot.read_bytes()[:-1])
+        with running(program, directory, config, env, dict(retained, started=None, saved=False)):
+            assert diagnostics(directory, clear=True, retention=True)["saved"]
 
 
 if __name__ == "__main__":
