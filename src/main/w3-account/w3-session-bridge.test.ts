@@ -86,6 +86,29 @@ it('cancels System Chrome proxy authentication after a missing or rejected crede
   })
 })
 
+it('continues ordinary requests paused by the CDP Fetch domain', async () => {
+  const listeners = new Map<string, (params: Record<string, unknown>) => void>()
+  const client: W3CdpClient = {
+    send: vi.fn(async () => ({})),
+    on: (method, listener) => {
+      listeners.set(method, listener)
+      return () => listeners.delete(method)
+    },
+    close: vi.fn()
+  }
+  const authentication = installSystemChromeProxyAuthentication(client)
+
+  await authentication.enable
+  listeners.get('Fetch.requestPaused')?.({ requestId: 'request-1' })
+
+  expect(client.send).toHaveBeenCalledWith('Fetch.continueRequest', {
+    requestId: 'request-1'
+  })
+  expect(authentication.failed()).toBe(false)
+  authentication.dispose()
+  expect(listeners.size).toBe(0)
+})
+
 it('fails a System Chrome operation after an unanswered proxy challenge', async () => {
   let onAuthRequired: ((params: Record<string, unknown>) => void) | undefined
   const client: W3CdpClient = {

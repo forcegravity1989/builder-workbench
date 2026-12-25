@@ -46,6 +46,13 @@ export function installSystemChromeProxyAuthentication(
     notifyFailure = resolve
   })
   const challengedRequests = new Set<string>()
+  const unlistenRequestPaused = client.on('Fetch.requestPaused', (params) => {
+    const requestId = typeof params.requestId === 'string' ? params.requestId : undefined
+    if (!requestId) {
+      return
+    }
+    void client.send('Fetch.continueRequest', { requestId }).catch(() => undefined)
+  })
   const unlisten = client.on('Fetch.authRequired', (params) => {
     const requestId = typeof params.requestId === 'string' ? params.requestId : undefined
     const challenge =
@@ -92,6 +99,9 @@ export function installSystemChromeProxyAuthentication(
     enable,
     failure,
     failed: () => failed,
-    dispose: unlisten
+    dispose: () => {
+      unlistenRequestPaused()
+      unlisten()
+    }
   }
 }
