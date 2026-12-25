@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
@@ -141,8 +142,13 @@ export default function NewWorkspaceComposerCard(
       void loadSetProjectLocationDialog().catch(() => {})
     }
   }, [hasSetLocationOption])
+  const { denied } = useExecutionAccess()
+  const onlyLocal =
+    denied.size > 0 &&
+    readyProjectHostSetupOptions.length === 1 &&
+    readyProjectHostSetupOptions[0].hostId === 'local'
   const shouldShowRunTargetPicker =
-    readyProjectHostSetupOptions.length > 0 ||
+    (!onlyLocal && readyProjectHostSetupOptions.length > 0) ||
     ephemeralVmRecipes.length > 0 ||
     needsSetupProjectHostSetupOptions.length > 0
   const sshStatusLabel = selectedRepoSshStatus

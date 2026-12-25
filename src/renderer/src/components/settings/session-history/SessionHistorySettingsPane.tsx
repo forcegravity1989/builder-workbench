@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
@@ -69,7 +70,10 @@ export function SessionHistorySettingsPane({
     }
   }, [])
 
-  const servers = isWebClient ? [] : environments
+  const { denied } = useExecutionAccess()
+  const servers = isWebClient
+    ? []
+    : environments.filter((env) => !denied.has(toRuntimeExecutionHostId(env.id)))
   const localEntry: SessionSearchComputerEntry = {
     id: LOCAL_EXECUTION_HOST_ID,
     name: translateLocalExecutionHostLabel(getLocalExecutionHostLabel()),

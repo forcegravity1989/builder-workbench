@@ -1,3 +1,5 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { useMemo } from 'react'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
@@ -136,13 +138,19 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
 
   const sshConnectedGeneration = useAppStore((s) => s.sshConnectedGeneration)
 
-  const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const { runtimeEnvironments, denied } = useExecutionAccess()
 
   const runtimeStatusByEnvironmentId = useRuntimeStatusByEnvironmentId()
 
   const workspaceHostScope = useAppStore((s) => s.workspaceHostScope)
 
-  const eligibleRepos = useMemo(() => getNewWorkspaceDialogEligibleRepos(repos), [repos])
+  const eligibleRepos = useMemo(
+    () =>
+      getNewWorkspaceDialogEligibleRepos(repos).filter(
+        (repo) => !denied.has(getRepoExecutionHostId(repo))
+      ),
+    [repos, denied]
+  )
 
   const hostOptions = useMemo(
     () =>
@@ -155,8 +163,9 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
         runtimeEnvironments,
         runtimeStatusByEnvironmentId,
         hostLabelOverrides: getHostDisplayLabelOverrides(settings)
-      }),
+      }).filter((host) => !denied.has(host.id)),
     [
+      denied,
       repos,
       settings,
       sshConnectionStates,
@@ -172,13 +181,17 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
   )
 
   const defaultWorktreeHostId = useMemo(() => {
-    if (initialEphemeralVmRecipeId || !rawDefaultWorktreeHostId) {
+    if (
+      initialEphemeralVmRecipeId ||
+      !rawDefaultWorktreeHostId ||
+      denied.has(rawDefaultWorktreeHostId)
+    ) {
       return null
     }
     // Resolve managed-server aliases so a saved SSH or server id follows the machine's active route.
     const hostById = indexExecutionHostsById(hostOptions)
     return hostById.get(rawDefaultWorktreeHostId)?.id ?? rawDefaultWorktreeHostId
-  }, [hostOptions, initialEphemeralVmRecipeId, rawDefaultWorktreeHostId])
+  }, [denied, hostOptions, initialEphemeralVmRecipeId, rawDefaultWorktreeHostId])
 
   const projectWindowClaim = useCurrentWindowProjectClaim()
   const effectiveActiveRepoId = projectWindowClaim?.repoId ?? activeRepoId

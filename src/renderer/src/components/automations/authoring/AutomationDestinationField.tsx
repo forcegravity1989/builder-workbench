@@ -22,7 +22,7 @@ export function AutomationDestinationField({
   labelClassName?: string
   /** A bot is a target too, so a host with no projects still has something to pick. */
   hasBots?: boolean
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const selected = control.resolution.status === 'ready' ? control.resolution.entry : null
   // Keep ineligible hosts visible with reasons, including connected hosts on older servers without host-scoping support.
@@ -32,36 +32,42 @@ export function AutomationDestinationField({
   const updateRequiredAuthorities = automationCreateUpdateRequiredAuthorityLabels(control.entries)
   const label = t('auto.components.automations.createDestination.label', 'Host')
 
+  const localOnly =
+    selected?.stableRef.authority.kind === 'desktop' &&
+    selected.kind === 'self' &&
+    groups.flatMap((group) => group.entries).length === 1
   return (
     <Field label={label} labelClassName={labelClassName}>
-      <HostCombobox
-        notifyOnReselect
-        value={selected?.stableKey ?? ''}
-        onChange={control.onSelect}
-        ariaLabel={label}
-        placeholder={t(
-          'auto.components.automations.createDestination.placeholder',
-          'Select a host'
-        )}
-        className="min-w-0"
-        options={groups.flatMap((group) =>
-          group.entries.map((entry) => ({
-            id: entry.stableKey,
-            label: entry.label,
-            group: group.authorityLabel,
-            disabled: !automationCreateHostEligible(entry),
-            content: (
-              <span
-                className="flex min-w-0 flex-1 items-center gap-2"
-                data-host-stable-key={entry.stableKey}
-              >
-                <AutomationHostLabel entry={entry} className="min-w-0" />
-                <AutomationHostStatusBadges entry={entry} />
-              </span>
-            )
-          }))
-        )}
-      />
+      {!localOnly && (
+        <HostCombobox
+          notifyOnReselect
+          value={selected?.stableKey ?? ''}
+          onChange={control.onSelect}
+          ariaLabel={label}
+          placeholder={t(
+            'auto.components.automations.createDestination.placeholder',
+            'Select a host'
+          )}
+          className="min-w-0"
+          options={groups.flatMap((group) =>
+            group.entries.map((entry) => ({
+              id: entry.stableKey,
+              label: entry.label,
+              group: group.authorityLabel,
+              disabled: !automationCreateHostEligible(entry),
+              content: (
+                <span
+                  className="flex min-w-0 flex-1 items-center gap-2"
+                  data-host-stable-key={entry.stableKey}
+                >
+                  <AutomationHostLabel entry={entry} className="min-w-0" />
+                  <AutomationHostStatusBadges entry={entry} />
+                </span>
+              )
+            }))
+          )}
+        />
+      )}
       {selected && control.projects.length === 0 && !control.recordedProject && !hasBots ? (
         // Otherwise Create is disabled for an empty project list with nothing said.
         <p className="text-xs text-destructive" data-testid="automation-create-no-projects">
