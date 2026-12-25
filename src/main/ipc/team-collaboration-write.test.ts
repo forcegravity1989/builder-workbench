@@ -1,3 +1,4 @@
+import { TEAM_DIRECTORY_WRITE_CONFLICT } from '../workbench/team-collaboration/team-directory-merge'
 import {
   makeTeamJson,
   mockColdReadCli,
@@ -12,6 +13,59 @@ import {
 
 describe('team directory write verification', () => {
   const fixture = setupTeamCollaborationTest()
+
+  it('keeps both updates when a host and project are saved from the same old snapshot', async () => {
+    const team = { groupId: '1013', spaceId: '2013', route: {}, userDataPath: fixture.userDataDir }
+    mockColdReadCli({
+      ...team,
+      teamJson: makeTeamJson(team.groupId, team.spaceId),
+      uploadFileId: '2'
+    })
+    const { fileId, directory } = await readTeamDirectory({ ...team, memberSessionId: 'save' })
+    const base = { ...team, baseFileId: fileId, baseDirectory: directory, memberId: 'u001' }
+    const host = { ...directory.hosts[0], host_id: 'alice-host', orca_endpoint: 'alice-endpoint' }
+    const project = {
+      repo_id: 'checkout',
+      source: { member_id: 'u001', local_repo_id: 'checkout' }
+    }
+    await writeTeamDirectory({ ...base, directory: { ...directory, hosts: [host] } })
+    await writeTeamDirectory({
+      ...base,
+      directory: { ...directory, projects: [...directory.projects, project] }
+    })
+    const refreshed = await readTeamDirectory({ ...team, refresh: true, skipMembersRefresh: true })
+    expect(refreshed.directory.hosts).toContainEqual(host)
+    expect(refreshed.directory.projects).toContainEqual(project)
+  })
+
+  it('does not upload over a competing remote change to the same host', async () => {
+    const team = { groupId: '1014', spaceId: '2014', route: {}, userDataPath: fixture.userDataDir }
+    let uploads = 0
+    const remote = mockColdReadCli({
+      ...team,
+      teamJson: makeTeamJson(team.groupId, team.spaceId),
+      uploadFileId: '2',
+      onUpload: () => {
+        uploads++
+      }
+    })
+    const { fileId, directory } = await readTeamDirectory({ ...team, memberSessionId: 'save' })
+    const draft = (endpoint: string) => ({
+      ...directory,
+      hosts: [{ ...directory.hosts[0], orca_endpoint: endpoint }]
+    })
+    remote.replaceDirectory(JSON.stringify(draft('other-device')))
+    await expect(
+      writeTeamDirectory({
+        ...team,
+        baseFileId: fileId,
+        baseDirectory: directory,
+        memberId: 'u001',
+        directory: draft('this-device')
+      })
+    ).rejects.toThrow(TEAM_DIRECTORY_WRITE_CONFLICT)
+    expect(uploads).toBe(0)
+  })
 
   it('preserves independent remote edits and serializes simultaneous saves from the same draft', async () => {
     const team = { groupId: '1010', spaceId: '2010', route: {}, userDataPath: fixture.userDataDir }
