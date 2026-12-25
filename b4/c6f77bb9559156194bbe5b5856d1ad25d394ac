@@ -1,0 +1,58 @@
+config/nsis/orca-installer-hooks.nsh
+  h_d0d195a8c70989 96-112,128-137
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 23-25
+docs/05-features/project-intake/spec.md
+  h_d0d195a8c70989 36
+docs/05-features/workbench-release/spec.md
+  h_d0d195a8c70989 16-17
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 44
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 291,663,1059,1264
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 79,1275
+ref/upstream.md
+  h_d0d195a8c70989 163
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 8,150-156,175
+src/main/bots/welink-gateway/welink-commands.ts
+  h_d0d195a8c70989 1-14,29-48,62,65,86-99,108,115,127,131-263
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  h_d0d195a8c70989 219
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  h_d0d195a8c70989 132-150,168-206,245-249,279-280,292-370,395,397
+src/main/bots/welink-gateway/welink-model.ts
+  h_d0d195a8c70989 1-108
+src/main/updater/lifecycle/updater-automatic-install-hold.test.ts
+  h_d0d195a8c70989 66,82,109,174
+src/main/updater/lifecycle/updater-install-execution.ts
+  h_d0d195a8c70989 177
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  h_d0d195a8c70989 17,127,211
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  h_d0d195a8c70989 46,125,128
+src/renderer/src/workbench/project-remote-key.ts
+  h_d0d195a8c70989 1-12
+src/renderer/src/workbench/project-source-resolution.ts
+  h_d0d195a8c70989 13,79,81
+src/renderer/src/workbench/project-version-catalog.tsx
+  h_d0d195a8c70989 10,71,78
+src/renderer/src/workbench/version-catalog-source.ts
+  h_d0d195a8c70989 10,41,44,56
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  h_d0d195a8c70989 2-3,110-145
+src/renderer/src/workbench/workbench-wall-projects.ts
+  h_d0d195a8c70989 15,125,131-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "b4c6f77bb9559156194bbe5b5856d1ad25d394ac",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
