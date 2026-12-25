@@ -20,7 +20,7 @@ globalThis.monicaBehaviorDisplay = {
   M230: {},
   M231: {},
   M232: {},
-  M234: {},
+  M233: {},
   M213: {
     intent: 'Monica 只让匹配建木内置 Claude 渠道的账户展示上游剩余额度，不是所有代理商通用。',
     points:
