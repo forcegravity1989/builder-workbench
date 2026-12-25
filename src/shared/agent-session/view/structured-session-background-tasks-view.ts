@@ -4,7 +4,11 @@ import type {
   AgentSessionBackgroundTask,
   AgentSessionBackgroundTaskState
 } from '../background-tasks/agent-session-background-task-wire'
-import { agentChildWorkLiveness } from '../../agent-status/child-work/agent-status-child-work-liveness'
+import { agentChildWorkViewOffersStop } from '../../agent-status/child-work/agent-child-work-stop-targets'
+import {
+  agentChildWorkLiveness,
+  isLiveChildWork
+} from '../../agent-status/child-work/agent-status-child-work-liveness'
 import type { AgentChildWorkView } from '../../agent-status/child-work/agent-status-child-work-view'
 
 export type StructuredSessionBackgroundTasksView = {
@@ -53,18 +57,29 @@ export function structuredSessionBackgroundTasksView(
     foregroundCommands,
     (task) => task.id
   )
-  // Older rosters with only finished rows cannot hold the strip open.
-  const onlyFinished = !children && !tasks.length && Boolean(backgroundTasks?.settledTasks?.length)
-  const onlyForeground =
-    foregroundCommands.size > 0 &&
-    !children?.length &&
-    !tasks.length &&
-    Boolean(backgroundTasks?.children?.length || backgroundTasks?.tasks?.length)
+  const hasListedWork = Boolean(children?.length || tasks.length)
   const incomplete = monitoring && backgroundTasks.incomplete === true
-  const show = monitoring && (incomplete || (!onlyFinished && !onlyForeground))
-  // Commands and rewind follow the listed records, as the host's own admission does.
-  const liveWork = children ? agentChildWorkLiveness(children) !== null : show
+  const show = monitoring && (incomplete || hasListedWork)
+  // Commands and rewind follow genuinely active records; lost-contact or failed rows must not lock /clear.
+  const activeChildren = children?.filter(
+    (child) =>
+      child.membership !== 'settled' && child.state !== 'blocked' && child.state !== 'unverifiable'
+  )
+  const liveWork = children ? agentChildWorkLiveness(activeChildren) !== null : show
+  const anyOpenWork = children ? agentChildWorkLiveness(children) !== null : show
   const supportsStop = backgroundTasks?.supportsTaskStop === true
+  const hasUnstoppableIdleWork =
+    turnId === null &&
+    anyOpenWork &&
+    (!supportsStop ||
+      (children
+        ? children.some(
+            (child) =>
+              child.membership !== 'settled' &&
+              isLiveChildWork(child) &&
+              !agentChildWorkViewOffersStop(child)
+          )
+        : tasks.some((task) => task.stoppable === false)))
   return {
     show,
     isMonitoring: turnId === null && liveWork,
@@ -73,10 +88,13 @@ export function structuredSessionBackgroundTasksView(
     settledTasks: NO_TASKS,
     ...(children ? { children } : {}),
     supportsStop,
-    // Missing supportsStopAll is legacy support; only explicit false means no untargeted Stop.
+    // Missing supportsStopAll is legacy support; only explicit false means no untargeted Stop, except at idle where ending the agent reaches unstoppable open work.
     offersStopAll:
-      ((liveWork || incomplete) && !supportsStop && backgroundTasks?.supportsStopAll !== false) ||
-      (incomplete && turnId === null),
+      ((anyOpenWork || incomplete) &&
+        !supportsStop &&
+        backgroundTasks?.supportsStopAll !== false) ||
+      (incomplete && turnId === null) ||
+      hasUnstoppableIdleWork,
     incomplete,
     ...(backgroundTasks?.workerDock ? { workerDock: backgroundTasks.workerDock } : {})
   }

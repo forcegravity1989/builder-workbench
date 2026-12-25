@@ -24,6 +24,7 @@ import {
   readProviderFailureIdentities,
   readProviderFailureRows
 } from './worker-dock-provider-failures'
+import { isWorkerDockRowOwnerStoppable } from './worker-dock-stale-recovery'
 import { workerDockCurrentRowsSql, workerDockEligibleSql } from '../db/worker-dock-eligibility'
 import { readWorkerDockActivity, workerDockActivityRevision } from './worker-dock-activity'
 import {
@@ -237,7 +238,7 @@ function readWorkerDockOnce(
             }
           : {}),
         resultId: row.report_id ?? null,
-        stoppable: row.state === 'ready' || row.state === 'start_unknown',
+        stoppable: isWorkerDockRowOwnerStoppable(String(row.state)),
         ownerActionsAvailable: row.remote !== 1
       })
     })

@@ -98,8 +98,13 @@ export async function conversationCommandBlocked(
       'Resolve the pending question or approval before using this command.'
     )
   }
-  // Closed generations’ leftover child work must not block admission.
-  if (work.liveFence !== null && childWork?.open) {
+  // Closed generations’ or at-rest/lost-contact leftover child work must not block admission.
+  if (
+    admission !== 'at-rest' &&
+    work.liveFence !== null &&
+    childWork?.open &&
+    hasActiveBlockingChildWork(childWork.views)
+  ) {
     return blocked(
       'backgroundTasksRunning',
       stripOffersStop(childWork.views ?? [], ctx.adapter.backgroundTaskStops?.(ctx.sessionId))
@@ -119,6 +124,20 @@ export async function conversationCommandBlocked(
     )
   }
   return null
+}
+
+function hasActiveBlockingChildWork(views: readonly AgentChildWorkView[] | undefined): boolean {
+  if (!views || views.length === 0) {
+    return true
+  }
+  return views.some(
+    (view) =>
+      view.membership !== 'settled' &&
+      view.state !== 'done' &&
+      view.state !== 'idle' &&
+      view.state !== 'blocked' &&
+      view.state !== 'unverifiable'
+  )
 }
 
 /** Ask for Stop only when the strip exposes a usable targeted or untargeted control. */
