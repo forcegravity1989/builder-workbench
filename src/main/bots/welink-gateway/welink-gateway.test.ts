@@ -129,7 +129,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const sends: { sessionId: string; text: string; title?: string }[] = []
   const ends: ((end: BotTurnEnd) => void)[] = []
   const running = new Set<string>()
-  const bot = { id: 'bot-1', paused: false } as unknown as Bot
+  const bot = { id: 'bot-1', name: '助手', paused: false } as unknown as Bot
   /** Holds new-session sends until the test opens the gate, to put a switch inside a wait. */
   let sendGate: Promise<void> = Promise.resolve()
   const holdSends = (): (() => void) => {
@@ -147,6 +147,24 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     return { sessionId, clientMessageId: `m${index}`, fingerprint: `f${index}` }
   }
 
+  const commands: unknown[] = []
+  const host = {
+    deps: {
+      store: { getConversation: () => ({ provider: 'codex', currentFence: 7 }) },
+      agents: { capabilities: () => ({ compact: true, compactInstructions: false }) }
+    },
+    conversationCommand: async (_caller: unknown, request: unknown) => {
+      commands.push(request)
+      await sendGate
+      return {
+        ok: true,
+        value: {
+          state: 'completed',
+          replacementSessionId: toolSessionId === 'ses_dm' ? undefined : 'next'
+        }
+      }
+    }
+  }
   const driver = new WelinkBotDriver({
     resolveNames: async (ids) => new Map(ids.map((id) => [id, id])),
     getBot: () => bot,
@@ -185,7 +203,10 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
         }),
       dispose: () => {}
     }),
-    sessionHost: () => null,
+    sessionHost: () =>
+      host as unknown as NonNullable<
+        ReturnType<ConstructorParameters<typeof WelinkBotDriver>[0]['sessionHost']>
+      >,
     stopTurn: async () => true,
     turnRunning: (sessionId) => running.has(sessionId)
   })
@@ -215,6 +236,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
 
   return {
     store,
+    commands,
     replies,
     completions,
     sends,
@@ -225,6 +247,54 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     holdSends
   }
 }
+
+it('dispatches native context commands for the group sender and direct chat', async () => {
+  const h = driverHarness(tempDir('welink-driver-'))
+  h.setMode(true)
+  await h.chat('li', 'hello')
+  await h.chat('wu', 'hello')
+  await h.settle()
+  await h.chat('li', '@dig_assistant /clear', '9001#dig_assistant')
+  expect(h.replies.at(-1)).toContain('/cancel')
+  h.finish(0, 'ok')
+  h.finish(1, 'ok')
+  await h.settle()
+  const release = h.holdSends()
+  const clearing = h.chat('li', '@助手\u200b /CLEAR')
+  await h.settle()
+  const following = h.chat('li', 'again')
+  await h.settle()
+  expect(h.sends).toHaveLength(2)
+  release()
+  await Promise.all([clearing, following])
+  expect(h.commands).toMatchObject([
+    { command: 'clear', envelope: { sessionId: 'orca-1', expectedRuntimeFence: 7 } }
+  ])
+  await h.chat('wu', 'again')
+  await h.settle()
+  expect(h.sends.slice(2).map((s) => s.sessionId)).toEqual(['next', 'orca-2'])
+  h.finish(2, 'ok')
+  h.finish(3, 'ok')
+  const dm = driverHarness(tempDir('welink-driver-'), 'ses_dm')
+  await dm.chat('li', 'hello', null)
+  await dm.settle()
+  dm.finish(0, 'ok')
+  await dm.settle()
+  await dm.chat('li', '/help', null)
+  expect(dm.replies.at(-1)).toContain('/compact')
+  await dm.chat('li', '/compact extra', null)
+  expect(dm.commands).toHaveLength(0)
+  await dm.chat('li', '/compact', null)
+  expect(dm.replies.at(-1)).toContain('已提交')
+  await dm.chat('li', '/clear', null)
+  await dm.chat('li', '/compact', null)
+  expect(dm.commands).toMatchObject([
+    { command: 'compact' },
+    { command: 'clear' },
+    { command: 'compact', envelope: { sessionId: 'orca-1' } }
+  ])
+  expect(dm.sends).toHaveLength(1)
+})
 
 describe('WelinkBotDriver group mode', () => {
   it('leaves a bot that never touched the switch on one shared session, replies unnamed', async () => {
