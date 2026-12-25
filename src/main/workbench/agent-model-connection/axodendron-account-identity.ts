@@ -30,7 +30,12 @@ export async function hasConfirmedAxodendronIdentityConflict({
   // The persistent Jianmu partition can no longer authenticate to W3 after restart.
   // Compare the W3 subject with the account returned by Jianmu /api/auth/me,
   // as renewal does. A cached link, when present, must agree with both.
-  const w3 = await readW3LinkSubject(w3Partition, signal)
+  let w3: string | undefined
+  try {
+    w3 = await readW3LinkSubject(w3Partition, signal)
+  } catch {
+    return null
+  }
   const axodendron =
     linkVerifiedIdentity?.id === identity.id ? linkVerifiedIdentity.subject : identity.username
   return getActivePartition() === partition &&

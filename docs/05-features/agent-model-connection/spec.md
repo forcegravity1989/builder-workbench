@@ -65,6 +65,14 @@ Google Gemini 未配置。首次使用默认加入两家预设并尝试分别读
 - 区分「未登录建木」「当前账号未分配密钥」「无法获取密钥」「已取得密钥」。会话过期时在提供商行使用 W3 授权。取钥失败可直接重试；未分配时可查看目录或在建木确认权限。只要有兼容模型且目标允许无钥接入，内置项在没有可用密钥时仍可接入。Grok Build 要求专用密钥。对允许无钥接入的目标，空密钥表示 Monica 不修改智能体的认证字段，不保证请求匿名。切换已接入智能体的密钥托管方式须先看一次 diff。由托管切到空密钥时，同一预览恢复此前托管的认证字段并切换；取消保持旧接入。用户自己的配置不自动清理。普通有效选择沿现行自动保存逻辑；刷新和登录动作本身不重写智能体配置。
 - 退出或切换建木账号时，清除旧账号会话数据及待用凭据，忽略在途旧响应；退出 W3 时一起退出当前档案的建木，不影响 Chrome 和其他档案。已写入原生 CLI 的接入不自动变更，提示用户到「智能体」页按原流程解除或重新接入；不能把建木退出说成外部 CLI 密钥已撤销。
 
+### Network proxy
+
+[Issue #1310](https://github.com/forcegravity1989/builder-workbench/issues/1310) adds this network behavior. Workbench model-provider discovery and endpoint probes use the existing app-wide HTTP proxy and bypass rules. Axodendron identity, BYOK, plaintext-key, upstream-usage, and account-page requests use the persistent account partition, which applies the same configured policy. The temporary login partition applies it before opening the login page. The W3 account partition already follows the app-wide policy.
+
+Proxy URL or bypass-rule changes immediately reapply to existing Axodendron account partitions, including an active temporary login partition. W3 and Axodendron account API calls use the main HTTP client so proxy credentials can answer 407 challenges. Proxy authentication failures surface through the existing account message, built-in provider status, endpoint-probe result, or quota message, and never retry directly. With no Settings proxy, Electron connections retain the existing environment-proxy → system-proxy → direct fallback.
+
+The W3 bridge and Axodendron background login launch controlled temporary System Chrome with the Settings proxy and bypass rules when configured. With no Settings proxy, Chrome continues to use its operating-system proxy policy. CDP supplies configured proxy credentials; a missing or rejected credential fails the operation explicitly. Only the Axodendron gateway hostname keeps the existing certificate-verification exception; W3 login hosts continue to validate certificates. No settings controls or layout change.
+
 ### Claude 上游剩余额度（建木接口适配）
 
 Claude 使用内置建木提供商（AI PDU Coding / GTS 专业智能体）且 `~/.claude/settings.json` 的 `ANTHROPIC_BASE_URL` 与固定内置地址匹配时，用户从状态栏 Claude 用量入口打开面板，可以看到建木上游返回的该账户剩余额度，并与本机今日估算消耗分开显示。当前只适配建木已确认接口与两条内置 Claude 渠道映射（AI PDU Coding → `AI PDU` / `内部-黄区`，GTS 专业智能体 → `cowork` / `cowork-external`），不适用于所有代理商、自定义网关或任意第三方 API 密钥账户；未匹配的自定义 base URL 不发起上游额度请求，继续显示本机消耗或原有「用量不可用」。官方 Claude 订阅账户分支保持原有逻辑。

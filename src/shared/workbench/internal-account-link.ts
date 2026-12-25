@@ -9,6 +9,7 @@ export type InternalAccountLinkStatus =
   | 'w3-failed'
   | 'axodendron-unconfirmed'
   | 'axodendron-failed'
+  | 'proxy-auth-failed'
   | 'axodendron-timeout'
   | 'axodendron-session-missing'
   | 'axodendron-certificate-rejected'

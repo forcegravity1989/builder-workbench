@@ -5,18 +5,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 type CapturedCall = { url: string; credentials?: RequestCredentials; auth: string | null }
 type FakeSession = {
   calls: CapturedCall[]
+  proxyConfigs: unknown[]
   setProxy: (config: unknown) => Promise<void>
   resolveProxy: (url: string) => Promise<string>
   fetch: (url: string, init?: RequestInit) => Promise<Response>
 }
 
 const nativeCalls: CapturedCall[] = []
+const answeredProxyChallenges: { username?: string; password?: string }[] = []
+let proxyAuthChallenges = 0
 
 function makeFakeSession(): FakeSession {
   const calls: CapturedCall[] = []
+  const proxyConfigs: unknown[] = []
   return {
     calls,
-    setProxy: async () => {},
+    proxyConfigs,
+    setProxy: async (config) => {
+      proxyConfigs.push(config)
+    },
     resolveProxy: async () => 'DIRECT',
     fetch: async (url, init) => {
       calls.push({
@@ -61,6 +68,19 @@ vi.mock('electron', () => ({
         }
       )
       req.on('finish', () => {
+        while (proxyAuthChallenges > 0) {
+          proxyAuthChallenges -= 1
+          req.emit(
+            'login',
+            { isProxy: true, host: 'proxy.example', port: 8080 },
+            (username?: string, password?: string) => {
+              answeredProxyChallenges.push({ username, password })
+              if (!username && !password) {
+                req.emit('error', new Error('proxy-auth-failed'))
+              }
+            }
+          )
+        }
         nativeCalls.push({
           url: options.url,
           credentials: options.credentials,
@@ -99,6 +119,8 @@ describe('electronHttpClient cookie isolation', () => {
     defaultSession = makeFakeSession()
     partitions.clear()
     nativeCalls.length = 0
+    answeredProxyChallenges.length = 0
+    proxyAuthChallenges = 0
   })
 
   afterEach(() => {
@@ -164,6 +186,50 @@ describe('electronHttpClient cookie isolation', () => {
     )
     expect(nativeCalls).toEqual([
       { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null }
+    ])
+  })
+
+  it('applies the app proxy to an existing cookie session and answers its proxy-auth challenge', async () => {
+    const target = session.fromPartition('persist:monica-axodendron-account-test')
+    proxyAuthChallenges = 1
+    await electronHttpClient.fetchFromSession!(
+      target,
+      'https://axodendron.example/api/auth/me',
+      { credentials: 'include' },
+      {
+        httpProxyUrl: 'http://proxy-user:proxy-password@proxy.example:8080',
+        httpProxyBypassRules: '*.huawei.com'
+      }
+    )
+    expect(partitions.get('persist:monica-axodendron-account-test')?.proxyConfigs).toEqual([
+      {
+        mode: 'fixed_servers',
+        proxyRules: 'http://proxy.example:8080',
+        proxyBypassRules: '*.huawei.com'
+      }
+    ])
+    expect(nativeCalls).toEqual([
+      { url: 'https://axodendron.example/api/auth/me', credentials: 'include', auth: null }
+    ])
+    expect(answeredProxyChallenges).toEqual([
+      { username: 'proxy-user', password: 'proxy-password' }
+    ])
+  })
+
+  it('fails closed after a proxy rejects the configured credentials', async () => {
+    proxyAuthChallenges = 2
+    const target = session.fromPartition('persist:monica-axodendron-account-auth-failure')
+    await expect(
+      electronHttpClient.fetchFromSession!(
+        target,
+        'https://axodendron.example/api/auth/me',
+        { credentials: 'include' },
+        { httpProxyUrl: 'http://proxy-user:proxy-password@proxy.example:8080' }
+      )
+    ).rejects.toMatchObject({ name: 'ProxyAuthenticationError' })
+    expect(answeredProxyChallenges).toEqual([
+      { username: 'proxy-user', password: 'proxy-password' },
+      {}
     ])
   })
 })

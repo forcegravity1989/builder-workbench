@@ -47,6 +47,11 @@ function formatUpstreamQuotaError(p: UsageStatusCopySource, t: UsageCopyTranslat
         'auto.components.status.bar.upstreamQuota.accountChanged',
         'Jianmu account changed while reading upstream quota.'
       )
+    case 'proxy-auth-failed':
+      return t(
+        'auto.components.status.bar.upstreamQuota.proxyAuthFailed',
+        'Proxy authentication failed. Check the proxy username and password.'
+      )
     case 'network':
       return t(
         'auto.components.status.bar.upstreamQuota.network',

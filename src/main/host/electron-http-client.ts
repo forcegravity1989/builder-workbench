@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto'
 import { session, type Session } from 'electron'
 import type { MainHttpClient } from '../network/http-client'
-import { hasElectronProxyCredentialsForSession } from '../network/electron-proxy-credentials'
+import {
+  hasElectronProxyCredentialsForSession,
+  ProxyAuthenticationError
+} from '../network/electron-proxy-credentials'
 import {
   applyProxySettingsToSession,
   getProxySessionApplicationReadiness
@@ -43,7 +46,12 @@ async function fetchFromSession(
   ) {
     return fetchWithElectronClientRequest(new Request(url, init), proxySession, init?.credentials)
   }
-  return proxySession.fetch(url, init)
+  const response = await proxySession.fetch(url, init)
+  if (response.status === 407) {
+    await response.body?.cancel().catch(() => undefined)
+    throw new ProxyAuthenticationError()
+  }
+  return response
 }
 
 async function fetchFromDefaultSession(url: string, init?: RequestInit): Promise<Response> {
@@ -105,11 +113,19 @@ async function fetchFromPartition(
   init?: RequestInit,
   proxy?: NetworkProxySettings
 ): Promise<Response> {
+  return fetchFromElectronSession(session.fromPartition(partition), url, init, proxy)
+}
+
+async function fetchFromElectronSession(
+  targetSession: Session,
+  url: string,
+  init?: RequestInit,
+  proxy?: NetworkProxySettings
+): Promise<Response> {
   const signal = init?.signal ?? undefined
   if (signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError')
   }
-  const targetSession = session.fromPartition(partition)
   const applied = await waitForPromiseWithSignal(
     applyPartitionProxyCoalesced(targetSession, proxy, url),
     signal
@@ -129,6 +145,7 @@ export const electronHttpClient: MainHttpClient = {
   appliesConfiguredProxy: true,
   fetchThroughProxy,
   fetchFromPartition,
+  fetchFromSession: fetchFromElectronSession,
   proxySession: () => session.defaultSession,
   partitionSession: (partition) => session.fromPartition(partition)
 }

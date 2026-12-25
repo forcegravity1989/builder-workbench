@@ -79,6 +79,9 @@ export function createInternalAccountLink(
       if (!isCurrent()) {
         return finish('cancelled')
       }
+      if (w3.state === 'failed' && w3.reason === 'proxy-auth-failed') {
+        return finish('proxy-auth-failed')
+      }
       if (w3.state === 'unavailable') {
         return finish('w3-unconfirmed')
       }
@@ -101,6 +104,9 @@ export function createInternalAccountLink(
       }
       if (result === 'certificate-rejected') {
         return finish('axodendron-certificate-rejected')
+      }
+      if (result === 'proxy-auth-failed') {
+        return finish('proxy-auth-failed')
       }
       if (result === 'rollback-failed') {
         return finish('axodendron-rollback-failed')

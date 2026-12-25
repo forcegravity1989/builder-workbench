@@ -7,7 +7,7 @@ type BridgeOutcome =
       state: 'confirmed'
       identity: Extract<W3AccountPollResult, { state: 'authenticated' }>['identity']
     }
-  | { state: 'failed' | 'cancelled' }
+  | { state: 'failed' | 'cancelled'; reason?: 'proxy-auth-failed' }
 
 export async function confirmW3SessionBridge(options: {
   deps: W3AccountServiceDeps
@@ -43,5 +43,11 @@ export async function confirmW3SessionBridge(options: {
   if (!result.ok && !signal.aborted && isCurrent()) {
     console.warn(`[w3-account] session bridge failed: ${result.reason}`)
   }
-  return { state: signal.aborted ? 'cancelled' : 'failed' }
+  const proxyAuthFailed =
+    (!result.ok && result.reason === 'proxy-auth-failed') ||
+    identity?.state === 'proxy-auth-failed'
+  return {
+    state: signal.aborted ? 'cancelled' : 'failed',
+    ...(proxyAuthFailed ? { reason: 'proxy-auth-failed' } : {})
+  }
 }

@@ -1,6 +1,9 @@
 import { Readable, Writable } from 'node:stream'
 import { net, type Session } from 'electron'
-import { answerProxyLoginOnce } from '../network/electron-proxy-credentials'
+import {
+  answerProxyLoginOnce,
+  ProxyAuthenticationError
+} from '../network/electron-proxy-credentials'
 import { NULL_BODY_STATUSES, toWebBody } from '../network/readable-web-body'
 import { abortSignalReason } from '../../shared/concurrency/abort-signal-reason'
 
@@ -75,7 +78,10 @@ export function fetchWithElectronClientRequest(
       native.abort()
     }
     signal.addEventListener('abort', onPreResponseAbort, { once: true })
-    answerProxyLoginOnce(native, proxySession)
+    let proxyAuthenticationFailed = false
+    answerProxyLoginOnce(native, proxySession, () => {
+      proxyAuthenticationFailed = true
+    })
     if (request.redirect === 'manual') {
       native.on('redirect', (statusCode, _method, redirectUrl, responseHeaders) => {
         try {
@@ -93,6 +99,12 @@ export function fetchWithElectronClientRequest(
       if (!(response instanceof Readable)) {
         native.abort()
         settle(() => reject(new TypeError('Electron response is not a readable stream')))
+        return
+      }
+      if (response.statusCode === 407) {
+        response.destroy()
+        native.abort()
+        settle(() => reject(new ProxyAuthenticationError()))
         return
       }
       // Why: a throw here escapes through Electron's emitter and quits main (e.g. a proxy's status 0).
@@ -122,7 +134,9 @@ export function fetchWithElectronClientRequest(
       }
     })
     native.on('error', (error) => {
-      settle(() => reject(error))
+      settle(() =>
+        reject(proxyAuthenticationFailed ? new ProxyAuthenticationError() : error)
+      )
     })
     if (request.mode && (request.mode !== 'cors' || origin)) {
       native.setHeader('Sec-Fetch-Mode', request.mode)

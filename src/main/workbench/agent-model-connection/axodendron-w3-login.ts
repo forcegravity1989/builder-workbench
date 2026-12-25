@@ -13,6 +13,7 @@ import {
   W3_SIGN_IN_ORIGINS
 } from './axodendron-login-window'
 import { mapAxodendronSessionCookie } from './axodendron-login-cookie'
+import { registerAccountProxySession } from './account-proxy-session-registry'
 
 export { mapAxodendronSessionCookie } from './axodendron-login-cookie'
 
@@ -37,12 +38,18 @@ export type AxodendronLinkResult =
   | 'cancelled'
   | 'chrome-not-found'
   | 'chrome-sso-failed'
+  | 'proxy-auth-failed'
   | 'certificate-rejected'
   | 'rollback-failed'
 
 type AttemptResult =
   | ({ kind: 'verified' } & AxodendronLoginCandidate)
   | { kind: Exclude<AxodendronLinkResult, 'signed-in'> }
+
+export type AxodendronIdentityCheck =
+  | AxodendronLoginIdentity
+  | { proxyAuthenticationFailed: true }
+  | undefined
 
 function clickOfficialW3Button(url: string): boolean {
   if (location.href !== url) {
@@ -133,7 +140,7 @@ export async function runAxodendronW3Login(options: {
   readIdentity(
     partition: Session,
     signal: AbortSignal
-  ): Promise<AxodendronLoginIdentity | undefined>
+  ): Promise<AxodendronIdentityCheck>
   w3Partition: Session
 }): Promise<AttemptResult> {
   const timeout = AbortSignal.timeout(LOGIN_DEADLINE_MS)
@@ -145,6 +152,7 @@ export async function runAxodendronW3Login(options: {
     cache: false
   })
   configureAxodendronSession(partition)
+  const proxyRegistration = registerAccountProxySession(partition)
   const login = createAxodendronWindow(partition, '建木账户', isAxodendronSignInNavigation, false)
   const close = () => {
     if (!login.isDestroyed()) {
@@ -153,6 +161,7 @@ export async function runAxodendronW3Login(options: {
   }
   signal.addEventListener('abort', close, { once: true })
   try {
+    await proxyRegistration.ready
     if (!(await reuseW3Session(options.w3Partition, partition, signal))) {
       return { kind: 'session-missing' }
     }
@@ -184,6 +193,9 @@ export async function runAxodendronW3Login(options: {
         loginPromptSince = undefined
       }
       const identity = await options.readIdentity(partition, signal)
+      if (identity && 'proxyAuthenticationFailed' in identity) {
+        return { kind: 'proxy-auth-failed' }
+      }
       if (identity) {
         const cookie = await captureAxodendronSession(partition)
         signal.throwIfAborted()
@@ -199,6 +211,7 @@ export async function runAxodendronW3Login(options: {
   } finally {
     signal.removeEventListener('abort', close)
     close()
+    proxyRegistration.dispose()
     await partition.clearStorageData().catch(() => undefined)
   }
 }

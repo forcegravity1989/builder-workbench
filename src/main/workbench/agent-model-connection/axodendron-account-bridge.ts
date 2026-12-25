@@ -1,4 +1,5 @@
 import type { Session } from 'electron'
+import { isProxyAuthenticationError } from '../../network/electron-proxy-credentials'
 import { getW3AccountConfig } from '../../w3-account/w3-account-config'
 import { readW3LinkSubject } from '../../w3-account/w3-account-link-subject'
 import { createSystemChromeSourceDeps } from '../../w3-account/system-chrome-runtime'
@@ -56,12 +57,19 @@ export async function installAxodendronBridge({
   renewing: AxodendronLoginIdentity | null | undefined
   readIdentity(
     signal: AbortSignal
-  ): Promise<{ status: number; identity: AxodendronLoginIdentity | undefined }>
+  ): Promise<{
+    status: number
+    identity: AxodendronLoginIdentity | undefined
+    proxyAuthenticationFailed?: true
+  }>
 }): Promise<AxodendronLinkResult> {
   if (background) {
     const latest = await readIdentity(signal)
     if (!isCurrent()) {
       return 'cancelled'
+    }
+    if (latest.proxyAuthenticationFailed) {
+      return 'proxy-auth-failed'
     }
     if (!renewing) {
       if (latest.status !== 401) {
@@ -92,7 +100,17 @@ export async function installAxodendronBridge({
     writeCookie: (cookie) => partition.cookies.set(cookie),
     readIdentity: async (readSignal) => {
       const result = await readIdentity(readSignal)
-      if ((await readW3LinkSubject(w3Partition, readSignal)) !== subject) {
+      if (result.proxyAuthenticationFailed) {
+        return { proxyAuthenticationFailed: true }
+      }
+      try {
+        if ((await readW3LinkSubject(w3Partition, readSignal)) !== subject) {
+          return undefined
+        }
+      } catch (error) {
+        if (isProxyAuthenticationError(error)) {
+          return { proxyAuthenticationFailed: true }
+        }
         return undefined
       }
       return result.identity

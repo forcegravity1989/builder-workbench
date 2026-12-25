@@ -23,6 +23,10 @@
 
 **验收**：在 Windows 真壳分别核对新档案、升级档案、已有会话、状态未知和主动退出的档案；独立读回同人和重启后状态。至少跨一个续期周期，确认有效会话不被错误替换、失败和取消不弹窗口，以及用户退出后跨重启、跨一次 W3 续期仍不自动登录。不新增遥测。
 
+### Network proxy
+
+W3 account requests and session bridging follow the shared HTTP proxy, bypass, fallback, and System Chrome authentication behavior defined in [the model-provider connection specification](../agent-model-connection/spec.md#network-proxy). W3 Electron sessions continue to use the existing app-wide session registry, which reapplies the saved policy when proxy settings change. Only the Axodendron gateway hostname keeps its existing certificate-verification exception; W3 login and account hosts continue to validate certificates.
+
 ### 异常与账户边界
 
 - 建木授权失败时保留 W3 登录，在发起位置说明原因和下一步。身份不同或无法确认时不向智能体提供未核验的个人密钥。取消、切换档案或退出时停止在途授权，旧结果不得写入新档案。

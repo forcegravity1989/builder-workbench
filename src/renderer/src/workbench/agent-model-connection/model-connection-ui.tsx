@@ -27,6 +27,7 @@ export const BUILT_IN_KEY_STATUS: Record<NonNullable<ProviderSummary['builtIn']>
   expired: '建木登录已过期，请重新登录',
   unassigned: '当前账号未分配密钥',
   failed: '无法获取密钥',
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
   ready: 'API 密钥不可用'
 }
 
@@ -78,6 +79,7 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览',
   unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取',
   'stale-preview': '预览已失效。重新读取配置并核对新的预览',
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
   'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试',
   'dsh-selection-unknown':
     '无法确认本次改动会怎样影响 /model 保存的选择，未写入。核对 DeepSeek Harness 的原生选择后重新读取配置',
@@ -94,6 +96,7 @@ export const PROBE_ERROR: Record<
   'missing-key': CONNECTION_ERROR['missing-key'],
   'provider-changed': '提供商已在其他窗口更改。重新打开编辑后再测试',
   auth: '密钥未通过认证。核对 API 密钥后重试',
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
   'no-list': '此端点未提供可用的模型列表。可手填模型 ID',
   'rate-limit': '端点暂时限制请求。稍后重试',
   unavailable: '无法访问端点。核对地址和网络后重试',

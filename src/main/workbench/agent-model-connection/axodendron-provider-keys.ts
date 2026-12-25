@@ -96,15 +96,15 @@ export function createAxodendronProviderKeys(
     if (response?.status === 401) {
       account.markExpired(owner)
     }
-    return {
-      kind:
-        response?.status === 401 || (status.kind === 'signed-out' && status.expired)
+    const kind: Missing =
+      response?.proxyAuthenticationFailed || status.kind === 'proxy-auth-failed'
+        ? 'proxy-auth-failed'
+        : response?.status === 401 || (status.kind === 'signed-out' && status.expired)
           ? 'expired'
           : status.kind === 'signed-out'
             ? 'signed-out'
-            : 'failed',
-      owner
-    }
+            : 'failed'
+    return { kind, owner }
   }
 
   function loadListing(knownIdentity: boolean): Promise<ListingSnapshot> {
@@ -136,6 +136,9 @@ export function createAxodendronProviderKeys(
     const response = await account.request(
       `/api/workspace/byok/${selected.channel}/plaintext?slot_id=${selected.slot}`
     )
+    if (response.proxyAuthenticationFailed) {
+      return noKey('proxy-auth-failed')
+    }
     if (response.status === 401) {
       account.markExpired(snapshot.owner)
       return noKey('expired')

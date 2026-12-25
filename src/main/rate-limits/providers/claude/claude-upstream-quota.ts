@@ -146,6 +146,7 @@ export const CLAUDE_UPSTREAM_QUOTA_FAILURE_MESSAGES: Record<UpstreamQuotaError, 
   'signed-out': 'Sign in to Jianmu to read upstream quota',
   auth: 'Jianmu sign-in expired — sign in again to read upstream quota',
   'account-changed': 'Jianmu account changed while reading upstream quota',
+  'proxy-auth-failed': 'Proxy authentication failed. Check the proxy username and password.',
   network: 'Could not reach the provider gateway to read upstream quota',
   server: 'Provider gateway could not return upstream quota',
   parse: 'Provider returned an unreadable upstream quota response',
@@ -157,6 +158,9 @@ export const CLAUDE_UPSTREAM_QUOTA_FAILURE_MESSAGES: Record<UpstreamQuotaError, 
 function failureKindFor(reason: UpstreamQuotaError): UsageRateLimitFailureKind {
   if (reason === 'network' || reason === 'server' || reason === 'parse') {
     return reason
+  }
+  if (reason === 'proxy-auth-failed') {
+    return 'network'
   }
   return 'usage-unavailable'
 }

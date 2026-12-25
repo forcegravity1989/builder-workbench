@@ -44,6 +44,9 @@ export function createAxodendronClaudeUpstreamQuotaResolver(
     if (status.kind === 'signed-out') {
       return claudeUpstreamQuotaFailure(status.expired ? 'auth' : 'signed-out')
     }
+    if (status.kind === 'proxy-auth-failed') {
+      return claudeUpstreamQuotaFailure('proxy-auth-failed')
+    }
     if (status.kind !== 'signed-in') {
       return claudeUpstreamQuotaFailure('unavailable')
     }
@@ -58,6 +61,9 @@ export function createAxodendronClaudeUpstreamQuotaResolver(
     if (listing.status === 401 || usage.status === 401) {
       account.markExpired(owner)
       return claudeUpstreamQuotaFailure('auth')
+    }
+    if (listing.proxyAuthenticationFailed || usage.proxyAuthenticationFailed) {
+      return claudeUpstreamQuotaFailure('proxy-auth-failed')
     }
     if (listing.status === 0 || usage.status === 0) {
       return claudeUpstreamQuotaFailure('network')
