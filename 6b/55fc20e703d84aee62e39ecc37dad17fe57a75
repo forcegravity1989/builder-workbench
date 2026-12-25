@@ -1,0 +1,36 @@
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_a1f148267aec1f::t_9bcafae57243f9 387-395
+src/renderer/src/components/bots/use-delete-bot.ts
+  s_a1f148267aec1f::t_21baae58ebb87a 6,69-100
+src/renderer/src/lib/bot-catalog-snapshot.ts
+  s_a1f148267aec1f::t_59e8aa4e790f02 182-210
+src/renderer/src/lib/bot-catalog.ts
+  s_a1f148267aec1f::t_6a1d0cd1712fa0 45-46,334-342
+src/renderer/src/components/bots/BotRow.tsx
+  h_d0d195a8c70989 30,93,183-195
+src/renderer/src/components/settings/tasks/TaskSourceCodeHubCard.tsx
+  h_d0d195a8c70989 59
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 16873,27692-27696,30404
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.6",
+  "base_commit_sha": "6b55fc20e703d84aee62e39ecc37dad17fe57a75",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_a1f148267aec1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d2ee018-96ef-4168-9679-fadd7de53ea4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

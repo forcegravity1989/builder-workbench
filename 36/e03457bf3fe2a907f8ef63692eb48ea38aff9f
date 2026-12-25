@@ -1,0 +1,23 @@
+docs/05-features/connectors/STATUS.md
+  s_6044af3338c3a9::t_5d2c6a85eeda04 46
+src/shared/workbench/skill-package.json
+  s_6044af3338c3a9::t_e9622b1e405fdb 4-7,9
+standard/skills/welink-push/SKILL.md
+  s_6044af3338c3a9::t_3600e7438c1ea2 21,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "36e03457bf3fe2a907f8ef63692eb48ea38aff9f",
+  "prompts": {},
+  "sessions": {
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
