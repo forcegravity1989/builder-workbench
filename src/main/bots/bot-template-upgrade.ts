@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
 import { BOT_OWN_SKILLS_FOLDER } from '../../shared/bots/bot-package'
 import {
+  COMMON_WELINK_SKILLS,
   botTemplate,
   isBotTemplateBundleSkill,
   type BotTemplateBundleSkill
@@ -129,10 +130,10 @@ export async function upgradeBundleSkills(bot: Bot, root?: string): Promise<void
   ) {
     return
   }
-  const topics = botTemplate(bot.templateId)?.skills.filter(isBotTemplateBundleSkill)
-  if (!topics?.length) {
-    return
-  }
+  const topics = [
+    ...COMMON_WELINK_SKILLS,
+    ...(botTemplate(bot.templateId)?.skills.filter(isBotTemplateBundleSkill) ?? [])
+  ]
   const home = botHomeFolder(bot, root)
   const active = pending.get(home)
   if (active) {
