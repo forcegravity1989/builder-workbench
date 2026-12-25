@@ -87,11 +87,13 @@ function formatUpstreamQuotaError(p: UsageStatusCopySource, t: UsageCopyTranslat
         'Jianmu account changed while reading upstream quota.'
       )
     case 'proxy-auth-failed':
+      // Reuse the existing localized 407 guidance and remove its Antigravity-specific lead sentence.
       return t(
-        'auto.components.status.bar.upstreamQuota.networkDetail',
-        'Could not reach the provider gateway: {{detail}}',
-        { detail: 'HTTP 407: proxy authentication failed. Check the proxy username and password.' }
+        'auto.lib.rateLimits.errors.antigravityProxyAuthRequired',
+        'Antigravity usage is not available. The network proxy requires authentication (HTTP 407). Configure proxy credentials under Settings → Advanced → Network.'
       )
+        .replace(/^[^.!?。？！]*[.!?。？！]\s*/u, '')
+        .trim()
     case 'network':
       return t(
         'auto.components.status.bar.upstreamQuota.network',
