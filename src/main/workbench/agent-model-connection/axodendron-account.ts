@@ -171,8 +171,13 @@ export function createAxodendronAccount(
         : { kind: 'unavailable' }
     }
     const owner = generation
+    const isCurrentRead = () =>
+      activePartition() === partition && generation === owner && !linking.has(partition)
     const response = await readIdentity(partition)
     if (response.proxyAuthenticationFailed) {
+      if (!isCurrentRead()) {
+        return { kind: 'unavailable' }
+      }
       const result: AxodendronAccountStatus = { kind: 'proxy-auth-failed' }
       publishStatus(result)
       return result
@@ -188,6 +193,9 @@ export function createAxodendronAccount(
         )
       } catch (error) {
         if (isProxyAuthenticationError(error)) {
+          if (!isCurrentRead()) {
+            return { kind: 'unavailable' }
+          }
           const result: AxodendronAccountStatus = { kind: 'proxy-auth-failed' }
           publishStatus(result)
           return result
@@ -198,7 +206,7 @@ export function createAxodendronAccount(
     if (renewalCommits.has(partition)) {
       return readStatus(partition, reportUnavailable)
     }
-    if (activePartition() !== partition || generation !== owner || linking.has(partition)) {
+    if (!isCurrentRead()) {
       return { kind: 'unavailable' }
     }
     const current = response.identity
