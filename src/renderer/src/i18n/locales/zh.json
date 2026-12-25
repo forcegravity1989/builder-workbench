@@ -24440,6 +24440,7 @@
           "failed": "无法复制标签页 ID",
           "copy": "复制标签页 ID"
         },
+        "closeTabsToRight": "关闭右侧标签",
         "bulkClose": {
           "others": "关闭其他标签页？",
           "right": "关闭右侧标签页？",
