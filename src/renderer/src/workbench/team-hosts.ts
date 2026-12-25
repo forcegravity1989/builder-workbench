@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { publishTeamHostMembers } from './team-host-labels'
 import { useAppStore } from '@/store'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
 import {
@@ -146,6 +147,16 @@ export async function syncTeamHosts(options?: {
     ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
     refresh: options?.refresh
   })
+  const current = rememberedTeamBindings()
+  if (
+    current.length === teams.length &&
+    teams.every(
+      ({ groupId, spaceId }, index) =>
+        current[index]?.groupId === groupId && current[index]?.spaceId === spaceId
+    )
+  ) {
+    publishTeamHostMembers(total.hostMembers ?? [])
+  }
   if (total.resolvedNames) {
     for (const team of teams) {
       const resolvedName = total.resolvedNames[team.groupId]
