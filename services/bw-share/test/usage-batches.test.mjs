@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { readdir, readFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import test from 'node:test'
 import { startTestServer, writeRequest } from './helpers.mjs'
 
@@ -207,4 +208,48 @@ test('operations links keep the deployment path prefix from publicBaseUrl', asyn
   })
   assert.equal(search.status, 303)
   assert.match(search.headers.get('location'), /^\/monica\/operations\?/)
+})
+
+test('operations resolves only unambiguous anonymous installs at read time', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'usage-map-'))
+  const usageMapFile = join(dir, 'users.json')
+  const server = await startTestServer({ operationsPassword: 'test', usageMapFile })
+  t.after(async () => {
+    await server.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  const { token } = await server.usageTokens.issue()
+  const at = new Date().toISOString()
+  const rows = ['a', 'a2', 'shared', 'changed', 'unknown', 'changed'].map((install, i) => ({
+    at,
+    install,
+    id: String(i),
+    version: '1',
+    event: 'bw_usage_action',
+    attributes: { action_id: 'worktree.create' },
+    ...(i === 5 ? { user: 'Direct' } : {})
+  }))
+  assert.equal(
+    (await writeRequest(`${server.base}/api/usage-batches`, rows, { 'x-upload-token': token }))
+      .status,
+    200
+  )
+  const headers = { authorization: `Basic ${Buffer.from('operations:test').toString('base64')}` }
+  const summary = async () => (await fetch(`${server.base}/api/usage-summary`, { headers })).json()
+  assert.equal((await summary()).activeUsers, 1)
+  await writeFile(
+    usageMapFile,
+    JSON.stringify({ a: ['Demo'], a2: ['Demo'], shared: ['A', 'B'], changed: ['Stale'] })
+  )
+  const report = await summary()
+  assert.equal(report.activeUsers, 2)
+  assert.equal(report.activeInstalls, 5)
+  assert.equal(report.installsWithUnidentifiedActivity, 3)
+  assert.doesNotMatch(JSON.stringify(report), /Direct|Demo|Stale/)
+  const page = await (await fetch(`${server.base}/operations`, { headers })).text()
+  assert.match(page, /Demo/)
+  assert.match(page, /含推断/)
+  assert.doesNotMatch(page, /Stale/)
+  await writeFile(usageMapFile, '{')
+  assert.equal((await summary()).activeUsers, 1)
 })
