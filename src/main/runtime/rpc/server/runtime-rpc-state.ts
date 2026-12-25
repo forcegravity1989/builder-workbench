@@ -62,9 +62,7 @@ import { AuthenticatedSourceRecorder } from './network-source-policy-store'
 import type { ServeNetworkSourceOptions } from './serve-network-source-policy'
 import type { WebSocketSourceGuard } from '../transports/websocket/source-admission/ws-network-source-guard'
 
-import { ProjectShares } from '../../project-share/project-shares'
 export class RuntimeRpcState {
-  readonly projectShares: ProjectShares
   private readonly runtimeAccessAudit: RuntimeAccessAudit
 
   getRuntimeAccessAudit(): RuntimeAccessAudit {
@@ -203,15 +201,6 @@ export class RuntimeRpcState {
     ])
     this.userDataPath = userDataPath
     this.runtimeAccessAudit = new RuntimeAccessAudit(userDataPath)
-    this.projectShares = new ProjectShares(userDataPath, (entry) => {
-      const device = this.deviceRegistry?.getDevice(entry.deviceId)
-      this.runtimeAccessAudit.record({
-        ...entry,
-        deviceName: device?.name,
-        memberId: device?.teamBinding?.memberId,
-        teamGroupId: device?.teamBinding?.teamGroupId
-      })
-    })
     this.pid = pid
     this.platform = platform
     this.enableWebSocket = enableWebSocket

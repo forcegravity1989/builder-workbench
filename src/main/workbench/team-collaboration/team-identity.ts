@@ -1,9 +1,7 @@
-import { createHmac, randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   getRemoteRuntimeCallerIdentity,
-  setProjectTokenProvider,
   parseRemoteRuntimeCallerIdentity,
   setRemoteRuntimeCallerIdentity,
   type RemoteRuntimeCallerIdentity
@@ -14,24 +12,8 @@ import { resolveCurrentWelinkProfile } from './team-membership-client'
 
 const IDENTITY_FILE = 'workbench-team-identity.json'
 
-// A shared pairing link and a display name alone cannot authenticate a member.
-function bindProjectDevice(data: string): void {
-  setProjectTokenProvider((host) => {
-    const file = join(data, 'project-device.key')
-    if (!existsSync(file)) {
-      writeFileSync(file, randomBytes(32), { flag: 'wx', mode: 0o600 })
-    }
-    const key = readFileSync(file)
-    if (key.length !== 32) {
-      throw new Error('项目设备凭据不可用')
-    }
-    return createHmac('sha256', key).update(host).digest('hex')
-  })
-}
-
 /** Restores the member identity saved by the last team directory read, before any host connects. */
 export function loadTeamIdentity(userDataPath: string): void {
-  bindProjectDevice(userDataPath)
   try {
     const parsed = JSON.parse(readFileSync(join(userDataPath, IDENTITY_FILE), 'utf8')) as unknown
     setRemoteRuntimeCallerIdentity(parseRemoteRuntimeCallerIdentity(parsed))
@@ -82,7 +64,6 @@ export function rememberTeamIdentity(
   if (!identity) {
     return
   }
-  bindProjectDevice(userDataPath)
   setRemoteRuntimeCallerIdentity(identity)
   try {
     writeFileSync(join(userDataPath, IDENTITY_FILE), JSON.stringify(identity))

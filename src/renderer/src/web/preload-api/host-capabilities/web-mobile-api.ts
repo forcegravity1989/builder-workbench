@@ -94,7 +94,6 @@ export function createWebMobileApi(): Partial<PreloadApi> {
       getRuntimeAccessLinkUrl: () => Promise.resolve({ pairingUrl: null }),
       listDevices,
       revokeDevice,
-      projectShare: () => Promise.reject(new Error('请使用桌面端管理项目共享')),
       listRuntimeAccessGrants: () => Promise.resolve({ grants: [] }),
       setRuntimeAccessMode: () => Promise.resolve({ accessMode: null }),
       clearRuntimeAccessAudit: () => Promise.resolve({ cleared: false }),

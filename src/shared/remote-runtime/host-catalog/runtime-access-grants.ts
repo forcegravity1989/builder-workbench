@@ -16,7 +16,6 @@ export type RuntimeAccessGrant = {
   connected?: boolean
   /** Set on a per-member record; names the shared team link the member connected through. */
   parentDeviceId?: string
-  projectFingerprint?: string
   /** The link's address was recorded when it was created, so its pairing link can be copied again. */
   canCopyLink?: boolean
   usesLegacyEncryption?: boolean

@@ -447,8 +447,6 @@ module.exports = {
   // Keep out/package.json’s CommonJS boundary and remote CLI WebSocket/E2EE deps. Electron-only workers may stay packed.
   // Renderer assets need real paths: swept temporary asar extracts are not recreated (#27976).
   asarUnpack: [
-    'node_modules/@microsoft/mxc-sdk/**',
-    'node_modules/koffi/**',
     'out/package.json',
     'out/cli/**',
     'out/shared/**',

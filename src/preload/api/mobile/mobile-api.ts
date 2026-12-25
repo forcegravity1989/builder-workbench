@@ -1,4 +1,3 @@
-import type { ProjectEdit, ProjectSettings } from '../../../shared/project-share'
 import type {
   RuntimePairingLinkReference,
   RuntimePairingLink,
@@ -103,7 +102,6 @@ export type MobileApi = {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
-  projectShare: (edit: ProjectEdit) => Promise<ProjectSettings>
   setRuntimeAccessMode: (args: {
     deviceId: string
     accessMode: 'team-read' | 'full'

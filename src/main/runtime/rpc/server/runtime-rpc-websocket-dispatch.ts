@@ -1,4 +1,9 @@
-import { projectStatus } from '../../project-share/project-status'
+import {
+  isQuietTeamReadDenial,
+  teamReadDenialReason,
+  teamReadParamsDenialReason,
+  teamReadRequestParams
+} from './runtime-rpc-team-read-policy'
 import type { WebSocket } from 'ws'
 import {
   botShareCallerScopeOf,
@@ -205,76 +210,12 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     }
     const principal = devicePrincipalOf(device, token ?? authenticatedSocket?.device.deviceToken)
     const accessMode = this.pairedAccessMode(device)
-    // Team links prove membership of a channel only. Never stage, relay or dispatch
-    // a host request on the strength of that link, including legacy full grants.
-    if (device.teamBinding || accessMode === 'team-read') {
-      let delegated = false
-      try {
-        if (
-          authenticatedSocket &&
-          request.method === 'status.get' &&
-          device.scope === 'runtime' &&
-          request.executionHost === undefined
-        ) {
-          const runtimeId = this.runtime.getRuntimeId()
-          reply(
-            JSON.stringify({
-              id: request.id,
-              ok: true,
-              result: projectStatus(runtimeId),
-              _meta: { runtimeId }
-            })
-          )
-          return
-        }
-        const parent = authenticatedSocket?.device.teamLinkPrincipal?.deviceId
-        if (
-          !parent ||
-          !device.projectDeviceHash ||
-          device.parentDeviceId !== parent ||
-          device.scope !== 'runtime' ||
-          request.method !== 'project.share' ||
-          request.executionHost !== undefined
-        ) {
-          throw new Error('项目操作被拒绝')
-        }
-        delegated = true
-        const result = await this.projectShares.request(device.deviceId, parent, request.params)
-        reply(
-          JSON.stringify({
-            id: request.id,
-            ok: true,
-            result,
-            _meta: { runtimeId: this.runtime.getRuntimeId() }
-          })
-        )
-      } catch {
-        if (!delegated) {
-          this.getRuntimeAccessAudit().record({
-            at: Date.now(),
-            deviceId: device.deviceId,
-            deviceName: device.name,
-            memberId: device.teamBinding?.memberId,
-            teamGroupId: device.teamBinding?.teamGroupId,
-            accessMode,
-            method: 'project.blocked',
-            result: 'denied'
-          })
-        }
-        reply(
-          JSON.stringify(
-            this.buildError(request.id, 'forbidden', '请升级客户端并核对项目授权和主机沙箱状态')
-          )
-        )
-      }
-      return
-    }
     // The owner's own device naming a teammate's workspace acts there as his window's view does.
     const route = routeOwnerDeviceViewRequest(
       request,
       {
         deviceId: device.deviceId,
-        view: authenticatedSocket?.device.teammateView
+        view: accessMode === 'team-read' ? undefined : authenticatedSocket?.device.teammateView
       },
       this.runtime.bots.list()
     )
@@ -309,13 +250,40 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       return
     }
     request = admitted.request
-    const raw = admitted.rawMessage
+    let raw = admitted.rawMessage
     // Use authenticated scope for dispatcher permissions, never request scope.
     const transport = authenticatedSocket?.transport
     const callerScope = callerScopeOf(
       device,
       transport?.transport === 'direct' && transport.hasUpgradeOrigin === true
     )
+
+    const teamReadDenial =
+      teamReadDenialReason(accessMode, request.method) ??
+      teamReadParamsDenialReason(accessMode, request.method, request.params)
+    if (teamReadDenial) {
+      if (!isQuietTeamReadDenial(request.method)) {
+        this.getRuntimeAccessAudit().record({
+          at: Date.now(),
+          deviceId: device.deviceId,
+          deviceName: device.name,
+          accessMode,
+          ...(device.teamBinding
+            ? { teamGroupId: device.teamBinding.teamGroupId, memberId: device.teamBinding.memberId }
+            : undefined),
+          method: request.method,
+          result: 'denied',
+          requestId: request.id
+        })
+      }
+      reply(JSON.stringify(this.buildError(request.id, 'forbidden', teamReadDenial)))
+      return
+    }
+    const teamReadParams = teamReadRequestParams(accessMode, request.method, request.params)
+    if (teamReadParams !== request.params) {
+      request = { ...request, params: teamReadParams }
+      raw = JSON.stringify(request)
+    }
 
     // Relay bypasses local dispatcher checks; admit only mobile-allowlisted methods.
     if (device.scope === 'mobile' && MOBILE_RPC_METHOD_ALLOWLIST.has(request.method)) {
@@ -338,7 +306,11 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         return
       }
       request = localRequest
-    } else if (device.scope === 'runtime' && request.executionHost !== undefined) {
+    } else if (
+      device.scope === 'runtime' &&
+      accessMode !== 'team-read' &&
+      request.executionHost !== undefined
+    ) {
       const runHere = await relayRuntimeClientCall(
         {
           relay: this.mobileDesktopRelay,

@@ -2,7 +2,7 @@ import { Copy, Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { RuntimeAccessGrant } from '../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { Button } from '../ui/button'
-
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 
@@ -40,9 +40,12 @@ type RuntimeAccessGrantListProps = {
   currentGrantId: string | null
   isLoading: boolean
   revokingGrantId: string | null
+  /** The member whose access is being switched, so only that row waits. */
+  changingAccessGrantId: string | null
   onRefresh: () => void
   onRevoke: (grant: RuntimeAccessGrant) => void
   onCopyLink: (grant: RuntimeAccessGrant) => void
+  onChangeAccessMode: (grant: RuntimeAccessGrant, accessMode: 'team-read' | 'full') => void
 }
 
 export function RuntimeAccessGrantList({
@@ -51,9 +54,11 @@ export function RuntimeAccessGrantList({
   currentGrantId,
   isLoading,
   revokingGrantId,
+  changingAccessGrantId,
   onRefresh,
   onRevoke,
-  onCopyLink
+  onCopyLink,
+  onChangeAccessMode
 }: RuntimeAccessGrantListProps): React.JSX.Element {
   // A shared team link has one record per connected member, so the list is always split into who
   // connected and the links themselves (a leaked link can still be revoked as a whole). The tabs stay
@@ -151,8 +156,8 @@ export function RuntimeAccessGrantList({
                       <>
                         {grant.accessMode === 'team-read'
                           ? translate(
-                              'auto.components.settings.RuntimeAccessGrantList.projectAccess',
-                              'Per-project access'
+                              'auto.components.settings.RuntimeAccessGrantList.teamReadonly',
+                              'Team read-only'
                             )
                           : translate(
                               'auto.components.settings.RuntimeAccessGrantList.fullAccess',
@@ -178,6 +183,49 @@ export function RuntimeAccessGrantList({
                           )}
                   </div>
                 </div>
+                {isMember ? (
+                  <ToggleGroup
+                    type="single"
+                    size="sm"
+                    variant="outline"
+                    value={grant.accessMode}
+                    disabled={changingAccessGrantId === grant.deviceId}
+                    onValueChange={(value) => {
+                      if (value === 'team-read' || value === 'full') {
+                        if (value !== grant.accessMode) {
+                          onChangeAccessMode(grant, value)
+                        }
+                      }
+                    }}
+                    className="ml-auto shrink-0"
+                    aria-label={grant.name}
+                  >
+                    <ToggleGroupItem value="team-read" className="px-2 text-xs">
+                      {translate(
+                        'auto.components.settings.RuntimeAccessGrantList.accessReadOnly',
+                        'Read-only'
+                      )}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="full"
+                      className="px-2 text-xs"
+                      disabled={grant.accessMode === 'team-read' && grant.connected !== true}
+                      title={
+                        grant.accessMode === 'team-read' && grant.connected !== true
+                          ? translate(
+                              'auto.components.settings.RuntimeAccessGrantList.fullAccessNeedsConnection',
+                              'Full access can only be given to a connected member.'
+                            )
+                          : undefined
+                      }
+                    >
+                      {translate(
+                        'auto.components.settings.RuntimeAccessGrantList.fullAccess',
+                        'Full access'
+                      )}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                ) : null}
                 {grant.parentDeviceId === undefined ? (
                   <Tooltip>
                     <TooltipTrigger asChild>

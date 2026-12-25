@@ -23,13 +23,11 @@ describe('shared host access', () => {
 
   it('records a revoked runtime link', () => {
     const record = vi.fn()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the invoked IPC handler uses only the server methods mocked below.
     registerMobileHandlers({
       getDeviceRegistry: () => ({
         getDevice: () => ({ deviceId: 'runtime-1', name: '安迪', scope: 'runtime' })
       }),
       getRuntimeAccessAudit: () => ({ record }),
-      projectShares: { revoke: vi.fn() },
       revokeRuntimeAccess: () => true
     } as never)
     expect(handlers.get('mobile:revokeRuntimeAccess')?.(null, { deviceId: 'runtime-1' })).toEqual({
@@ -40,20 +38,51 @@ describe('shared host access', () => {
     )
   })
 
-  it('refuses legacy host-wide grants even for a connected member', () => {
-    const setAccessMode = vi.fn()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the invoked IPC handler uses only the server methods mocked below.
-    registerMobileHandlers({
-      getDeviceRegistry: () => ({ setAccessMode }),
-      getMobileSocketWiring: () => ({ isDeviceConnected: () => true })
-    } as never)
-    expect(
-      handlers.get('mobile:setRuntimeAccessMode')?.(null, {
-        deviceId: 'runtime-1',
-        accessMode: 'full'
-      })
-    ).toEqual({ accessMode: null })
-    expect(setAccessMode).not.toHaveBeenCalled()
+  it('switches a connected team member between full access and read-only, and logs both', () => {
+    const teamBinding = { teamGroupId: 'team-1', memberId: 'member-1' }
+    const device = {
+      deviceId: 'runtime-1',
+      name: '安迪',
+      scope: 'runtime',
+      accessMode: 'team-read',
+      parentDeviceId: 'team-link',
+      teamBinding
+    }
+    const setAccessMode = vi.fn((_id: string, mode: string) => {
+      device.accessMode = mode as 'team-read'
+      return true
+    })
+    const record = vi.fn()
+    let connected = true
+    const rpcServer = {
+      getDeviceRegistry: () => ({ getDevice: () => device, setAccessMode }),
+      getMobileSocketWiring: () => ({ isDeviceConnected: () => connected }),
+      getRuntimeAccessAudit: () => ({ record })
+    }
+    registerMobileHandlers(rpcServer as never)
+    const setMode = handlers.get('mobile:setRuntimeAccessMode')!
+
+    expect(setMode(null, { deviceId: 'runtime-1', accessMode: 'full' })).toEqual({
+      accessMode: 'full'
+    })
+    expect(record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ method: 'access.grant.full', accessMode: 'full' })
+    )
+    // Going back needs no connection and keeps the member's team record.
+    connected = false
+    expect(setMode(null, { deviceId: 'runtime-1', accessMode: 'team-read' })).toEqual({
+      accessMode: 'team-read'
+    })
+    expect(setAccessMode).toHaveBeenLastCalledWith('runtime-1', 'team-read', teamBinding)
+    expect(record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ method: 'access.restore.readonly', accessMode: 'team-read' })
+    )
+    // Full access is refused for a member who is not connected, and nothing is logged for it.
+    record.mockClear()
+    expect(setMode(null, { deviceId: 'runtime-1', accessMode: 'full' })).toEqual({
+      accessMode: 'team-read'
+    })
+    expect(record).not.toHaveBeenCalled()
   })
 
   it('lists team members and root links while excluding relayed devices', () => {
@@ -112,7 +141,7 @@ describe('shared host access', () => {
         {
           deviceId: 'full-member',
           parentDeviceId: 'team-link',
-          accessMode: 'team-read',
+          accessMode: 'full',
           connected: true
         },
         { deviceId: 'desktop' }

@@ -11,7 +11,6 @@ const LAZY_MOBILE_CHANNELS = [
   'mobile:getRuntimePairingUrl',
   'mobile:getRuntimeAccessLinkUrl',
   'mobile:restoreRuntimePairingUrl',
-  'mobile:projectShare',
   'mobile:setRuntimeAccessMode',
   'mobile:listRuntimeAccessAudit',
   'mobile:clearRuntimeAccessAudit',

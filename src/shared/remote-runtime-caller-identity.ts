@@ -1,10 +1,11 @@
-// Names and member IDs are self-declared labels. A shared link and these labels
-// cannot authenticate a project grant. Bind it to the per-host credential too.
+// Why: a team host is shared through one link, so the host cannot tell members apart by the link alone.
+// The connecting client names the member in its authentication frame, and the host keeps one record per
+// member for the access log, annotation authors and full-access grants. The name is self-declared, which
+// is enough inside a trusted team; it is not an authentication factor.
 export type RemoteRuntimeCallerIdentity = {
   memberId: string
   name: string
   avatar?: string
-  projectDeviceToken?: string
 }
 
 const MAX_ID_CHARS = 256
@@ -22,22 +23,8 @@ export function getRemoteRuntimeCallerIdentity(): RemoteRuntimeCallerIdentity | 
 }
 
 /** Frame fields to spread into an e2ee_auth payload; empty until the user's team identity is known. */
-let tokenForHost: ((host: string) => string) | undefined
-export function setProjectTokenProvider(provider: (host: string) => string): void {
-  tokenForHost = provider
-}
-
-export function remoteRuntimeAuthCallerFields(host?: string): {
-  callerIdentity?: RemoteRuntimeCallerIdentity
-} {
-  return currentIdentity
-    ? {
-        callerIdentity:
-          host && tokenForHost
-            ? { ...currentIdentity, projectDeviceToken: tokenForHost(host) }
-            : currentIdentity
-      }
-    : {}
+export function remoteRuntimeAuthCallerFields(): { callerIdentity?: RemoteRuntimeCallerIdentity } {
+  return currentIdentity ? { callerIdentity: currentIdentity } : {}
 }
 
 export function parseRemoteRuntimeCallerIdentity(
@@ -46,7 +33,7 @@ export function parseRemoteRuntimeCallerIdentity(
   if (!value || typeof value !== 'object') {
     return null
   }
-  const { memberId, name, avatar, projectDeviceToken } = value as Record<string, unknown>
+  const { memberId, name, avatar } = value as Record<string, unknown>
   if (
     typeof memberId !== 'string' ||
     memberId.length === 0 ||
@@ -59,9 +46,6 @@ export function parseRemoteRuntimeCallerIdentity(
   }
   return {
     memberId,
-    ...(typeof projectDeviceToken === 'string' && /^[a-f0-9]{64}$/.test(projectDeviceToken)
-      ? { projectDeviceToken }
-      : {}),
     name,
     ...(typeof avatar === 'string' && avatar.length > 0 && avatar.length <= MAX_AVATAR_CHARS
       ? { avatar }

@@ -1,4 +1,3 @@
-import type { ProjectEdit } from '../../../shared/project-share'
 import type {
   RuntimePairingLinkReference,
   RuntimePairingLink,
@@ -98,7 +97,6 @@ export const mobileApi = {
 
   listRuntimeAccessGrants: () => ipcRenderer.invoke('mobile:listRuntimeAccessGrants'),
 
-  projectShare: (edit: ProjectEdit) => ipcRenderer.invoke('mobile:projectShare', edit),
   setRuntimeAccessMode: (args: {
     deviceId: string
     accessMode: 'team-read' | 'full'

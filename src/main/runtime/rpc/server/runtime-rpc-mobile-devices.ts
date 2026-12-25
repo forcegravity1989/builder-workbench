@@ -174,11 +174,6 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     registry.removeDevices(revokedIds)
     for (const deviceId of revokedIds) {
       this.mobileSocketWiring?.terminateDeviceConnections(deviceId)
-      try {
-        this.projectShares.revoke(deviceId)
-      } catch {
-        console.warn('Project grant cleanup failed for revoked device')
-      }
     }
     for (const device of plan) {
       const { deviceId } = device
