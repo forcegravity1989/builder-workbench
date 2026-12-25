@@ -1,0 +1,33 @@
+src/main/rate-limits/providers/claude/axodendron-account-request.test.ts
+  s_c8ea4503889785::t_b5919b3c2964bb 26
+  s_c8ea4503889785::t_c8be8a3dbc5d19 27-29
+  s_c8ea4503889785::t_30f2409abfa43a 51-54,67-70,79-82,88-91
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  s_c8ea4503889785::t_b5919b3c2964bb 119
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  s_c8ea4503889785::t_b5919b3c2964bb 21,133-136,156-157,159
+  s_c8ea4503889785::t_a273928ffb776f 162
+src/main/workbench/agent-model-connection/axodendron-provider-keys.test.ts
+  s_c8ea4503889785::t_b5919b3c2964bb 153
+  s_c8ea4503889785::t_be7de4f4dcbabe 38-39,228-234
+  s_c8ea4503889785::t_8dbf639bdfaca6 40-41
+  s_c8ea4503889785::t_8c3493a7d9203f 154-156
+  s_c8ea4503889785::t_1f4c37ecb9681d 235-237
+  s_c8ea4503889785::t_ab129cb58dd45d 88-91,140-143,167-170,238-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "bf786e1d8ea78e24d34d2d004a9cff097359b106",
+  "prompts": {},
+  "sessions": {
+    "s_c8ea4503889785": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aac4-5287-7d32-b516-f80f1798d100",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
