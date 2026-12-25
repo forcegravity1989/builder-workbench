@@ -7,7 +7,7 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { getWorktreeHostIdentity } from '../../../shared/worktree/host-qualified-identity'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { projectVersionKey } from './project-remote-key'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import {
   worktreeHostMatchOptions,
@@ -38,10 +38,10 @@ export function versionCatalogSources(
   if (!target) {
     return []
   }
-  const identity = versionRepoIdentity(target)
+  const identity = projectVersionKey(target)
   return repos.filter(
     (repo) =>
-      (identity ? versionRepoIdentity(repo) === identity : repo.id === repoId) &&
+      (identity ? projectVersionKey(repo) === identity : repo.id === repoId) &&
       (!hostId || getRepoExecutionHostId(repo) === hostId)
   )
 }
@@ -53,7 +53,7 @@ export function versionCatalogSourceKey(sources: readonly Repo[]): string {
         repo.id,
         getRepoExecutionHostId(repo),
         repo.path,
-        versionRepoIdentity(repo),
+        projectVersionKey(repo),
         repo.pairedRegistration,
         repo.worktreeBaseRef
       ])
