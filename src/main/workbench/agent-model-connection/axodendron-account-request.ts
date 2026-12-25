@@ -2,8 +2,8 @@ import type { Session } from 'electron'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import { AXODENDRON_BASE, isAxodendronUrl } from './axodendron-login-window'
 
-export const AXODENDRON_REQUEST_TIMEOUT_MS = 8_000
-export const AXODENDRON_BYOK_REQUEST_TIMEOUT_MS = 35_000
+export const AXODENDRON_REQUEST_TIMEOUT_MS = 30_000
+export const AXODENDRON_BYOK_REQUEST_TIMEOUT_MS = 90_000
 
 const BYOK_LISTING_PATH = '/api/workspace/byok'
 const CHROMIUM_NET_ERROR_RE = /\bnet::ERR_[A-Z0-9_]+\b/u

@@ -4,11 +4,7 @@ import {
   BuiltInKeyFailureSchema,
   formatBuiltInKeyStatus
 } from '../../../shared/workbench/built-in-key-status'
-import {
-  AXODENDRON_BYOK_REQUEST_TIMEOUT_MS,
-  AXODENDRON_REQUEST_TIMEOUT_MS,
-  createAxodendronAccountRequest
-} from './axodendron-account-request'
+import { createAxodendronAccountRequest } from './axodendron-account-request'
 import { createAxodendronProviderKeys, selectAxodendronSlot } from './axodendron-provider-keys'
 
 function makeSession(fetchImpl: Session['fetch']): Session {
@@ -57,14 +53,16 @@ function makeKeysAccount() {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('Axodendron BYOK key fetch and error fidelity', () => {
   it('uses extended timeout for BYOK routes, coalesces concurrent listings per session, and redacts unsafe network errors', async () => {
-    const timeouts: number[] = []
+    vi.useFakeTimers()
     vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
-      timeouts.push(ms)
-      return new AbortController().signal
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(), ms)
+      return controller.signal
     })
 
     let fetchCalls = 0
@@ -87,15 +85,15 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
 
     const request = createAxodendronAccountRequest(() => session)
     await request('/api/auth/me')
-    expect(timeouts).toEqual([AXODENDRON_REQUEST_TIMEOUT_MS])
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(30_000)
 
     // Concurrent BYOK listing reads on the same session share one underlying fetch;
-    // cancelling one caller must not abort the remaining caller waiting on a ~21s listing.
+    // cancelling one caller must not abort the remaining caller waiting just below the timeout.
     const quotaAbort = new AbortController()
     const warmPromise = request('/api/workspace/byok', session)
     const quotaPromise = request('/api/workspace/byok', session, quotaAbort.signal)
     expect(fetchCalls).toBe(2)
-    expect(timeouts).toEqual([AXODENDRON_REQUEST_TIMEOUT_MS, AXODENDRON_BYOK_REQUEST_TIMEOUT_MS])
+    await vi.advanceTimersByTimeAsync(89_999)
 
     quotaAbort.abort()
     expect(await quotaPromise).toEqual({ status: 0 })
@@ -116,19 +114,18 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
     expect(await cancelledOnly).toEqual({ status: 0 })
 
     // Timeout vs allowlisted network code redaction (never leaks internal hostnames, IPs, or HTML bodies).
-    const timeoutCtrl = new AbortController()
-    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeoutCtrl.signal)
-    const timedOutSession = makeSession(
-      (_url, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(new Error('TimeoutError')))
-        })
-    )
-    const timedOutReq = createAxodendronAccountRequest(() => timedOutSession)('/api/workspace/byok')
-    timeoutCtrl.abort()
-    expect(await timedOutReq).toEqual({ status: 0, timedOut: true })
+    const listing = request('/api/workspace/byok')
+    const plaintext = request('/api/workspace/byok/channel/plaintext?slot_id=slot')
+    expect(fetchCalls).toBe(5)
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(await listing).toEqual({ status: 0, timedOut: true })
+    expect(await plaintext).toEqual({ status: 0, timedOut: true })
 
-    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(new AbortController().signal)
+    const denied = makeSession(async () => new Response(null, { status: 403 }))
+    expect(await request('/api/workspace/byok/channel/plaintext?slot_id=slot', denied)).toEqual({
+      status: 403
+    })
+    expect(AbortSignal.timeout).toHaveBeenLastCalledWith(90_000)
     const netErrSession = makeSession(async () => {
       throw new Error(
         'Failed to fetch https://internal-gateway.example.corp:8443/byok (10.20.30.40): net::ERR_CONNECTION_TIMED_OUT'

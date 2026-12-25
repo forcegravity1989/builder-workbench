@@ -109,7 +109,7 @@ describe('axodendron Claude upstream quota adapter', () => {
     expect(await resolver({ anthropicBaseUrl: provider.anthropicBaseUrl })).toMatchObject({
       status: 'error',
       reason: 'network',
-      message: 'Upstream quota request timed out (35s)'
+      message: 'Upstream quota request timed out (90s)'
     })
 
     account.request.mockResolvedValue({ status: 0, error: 'net::ERR_CONNECTION_REFUSED' })
