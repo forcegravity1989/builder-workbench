@@ -14,6 +14,7 @@ import type { TeamDirectory } from '../../../shared/team-directory'
 import { useAppStore } from '@/store'
 import { notifyWorkbenchError } from './error-feedback'
 import { availableTeamProjects, writeTeamProjectRegistrations } from './team-project-registration'
+import type { TeamProjectRegistrationOutcome } from './team-settings-save-flow'
 
 type Confirmed = Awaited<ReturnType<typeof writeTeamProjectRegistrations>>
 
@@ -23,7 +24,11 @@ export function useTeamProjectRegistration(
   disabled: boolean,
   selectedProjectIds: string[],
   setSaving: (saving: boolean) => void,
-  completed: (confirmed: Confirmed, ids: string[]) => void,
+  completed: (
+    confirmed: Confirmed,
+    ids: string[],
+    options?: { suppressSuccessNotice?: boolean; unregistered?: boolean }
+  ) => void,
   close: () => void
 ) {
   const repos = useAppStore((state) => state.repos)
@@ -89,7 +94,7 @@ export function useTeamProjectRegistration(
         [],
         project
       )
-      completed(result, [])
+      completed(result, [], { unregistered: true })
     } catch (cause) {
       notifyWorkbenchError('取消登记未完成', cause, '请刷新团队目录后重试。')
     } finally {
@@ -97,15 +102,19 @@ export function useTeamProjectRegistration(
     }
   }
 
-  const registerProjects = async (options?: { bypassEditedCheck?: boolean }): Promise<boolean> => {
+  const registerProjects = async (options?: {
+    bypassEditedCheck?: boolean
+  }): Promise<TeamProjectRegistrationOutcome> => {
     if ((!options?.bypassEditedCheck && disabled) || !directory || !currentMemberId) {
-      return false
+      return { ok: false, registeredIds: [] }
     }
     const selected = availableProjects.filter((repo) => selectedProjectIds.includes(repo.id))
     if (!selected.length) {
-      return false
+      return { ok: false, registeredIds: [] }
     }
     setSaving(true)
+    const done: string[] = []
+    let confirmed: Confirmed | null = null
     try {
       const single = selected.filter((repo) => !manifests.has(repo.id))
       const prepared = new Map<string, Awaited<ReturnType<typeof prepareRegistration>>>()
@@ -118,33 +127,34 @@ export function useTeamProjectRegistration(
           )
         }
       }
-      const confirmed = await writeTeamProjectRegistrations(
+      confirmed = await writeTeamProjectRegistrations(
         directory,
         currentMemberId,
         single,
         [...prepared.values()].map((item) => item.entry)
       )
-      const done: string[] = []
-      try {
-        for (const repo of selected) {
-          await prepared.get(repo.id)?.activate?.()
-          if (!repo.id.startsWith('shared:')) {
-            await markTeam(repo)
-          }
-          done.push(repo.id)
+      for (const repo of selected) {
+        await prepared.get(repo.id)?.activate?.()
+        if (!repo.id.startsWith('shared:')) {
+          await markTeam(repo)
         }
-      } finally {
-        completed(confirmed, done)
+        done.push(repo.id)
       }
+      completed(confirmed, done)
       close()
-      return true
+      return { ok: true, confirmed, registeredIds: done }
     } catch (cause) {
+      // Only sync partially activated entries without flashing a success notice;
+      // if activation/markTeam failed before any item completed, preserve all selections.
+      if (confirmed && done.length > 0) {
+        completed(confirmed, done, { suppressSuccessNotice: true })
+      }
       notifyWorkbenchError(
         '登记项目未完成',
         cause,
         formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
       )
-      return false
+      return { ok: false, registeredIds: done }
     } finally {
       setSaving(false)
     }

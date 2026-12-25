@@ -107,7 +107,7 @@ export async function readTeamDirectory(
     if (snapshot && now - snapshot.at < DIRECTORY_FRESH_TTL_MS) {
       return snapshot.result
     }
-    if (persisted) {
+    if (persisted && persisted.currentMemberId) {
       const age = now - persisted.syncedAt
       const cachedResult = toReadResult(persisted)
       if (age < DIRECTORY_FRESH_TTL_MS) {
@@ -503,18 +503,20 @@ async function performWriteTeamDirectory(args: {
         at: now,
         result: { directory: args.directory, fileId, currentMemberId }
       })
-    }
-    if (args.userDataPath) {
-      await writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
-        directory: args.directory,
-        fileId,
-        bwFolderId: folderId,
-        fileMd5: writtenMd5,
-        currentMemberId,
-        syncedAt: now,
-        membersSyncedAt: existing?.membersSyncedAt ?? now,
-        members: existing?.members ?? args.directory.hosts
-      }).catch(() => undefined)
+      if (args.userDataPath) {
+        await writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
+          directory: args.directory,
+          fileId,
+          bwFolderId: folderId,
+          fileMd5: writtenMd5,
+          currentMemberId,
+          syncedAt: now,
+          membersSyncedAt: existing?.membersSyncedAt ?? now,
+          members: existing?.members ?? args.directory.hosts
+        }).catch(() => undefined)
+      }
+    } else if (args.userDataPath) {
+      await invalidateCachedTeamSpace(args.userDataPath, spaceId).catch(() => undefined)
     }
     return { fileId }
   } finally {

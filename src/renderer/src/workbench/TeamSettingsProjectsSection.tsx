@@ -153,6 +153,7 @@ type TeamSettingsProjectsSectionProps = {
   saving: boolean
   editedLocally: boolean
   canRegister: boolean
+  canOpenRegister?: boolean
   onOpenRegister: () => void
   onCancelRegister: () => void
   onToggleProject: (repoId: string, checked: boolean) => void
@@ -171,6 +172,7 @@ export function TeamSettingsProjectsSection({
   saving,
   editedLocally,
   canRegister,
+  canOpenRegister,
   onOpenRegister,
   onCancelRegister,
   onToggleProject,
@@ -221,7 +223,7 @@ export function TeamSettingsProjectsSection({
               variant="ghost"
               size="sm"
               onClick={onOpenRegister}
-              disabled={!canRegister}
+              disabled={!(canOpenRegister ?? canRegister)}
             >
               <Plus className="size-3.5" />
               登记项目

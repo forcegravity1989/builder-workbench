@@ -68,9 +68,6 @@ const TRANSIENT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
 // multiplying the worst-case wait (#854: a read is 6+ CLI calls, and the
 // renderer awaits the whole round).
 const TRANSIENT_RETRY_BUDGET_MS = 20_000
-// When the shared 429 cooldown window (6s..12s) is active, allow enough room
-// for up to two cooldown-paced retries so users do not have to retry manually (#1296).
-const RATE_LIMIT_COOLDOWN_RETRY_BUDGET_MS = 35_000
 
 /** Fast transient failures worth another attempt; everything else is deterministic. */
 const TRANSIENT_FAILURE_CATEGORIES: ReadonlySet<WelinkFailureCategory> =
@@ -259,6 +256,7 @@ async function withTransientRetry<T>(
   signal?: AbortSignal
 ): Promise<T> {
   const startedAt = Date.now()
+  const deadline = startedAt + TRANSIENT_RETRY_BUDGET_MS
   let retry: { at: number; error: unknown } | undefined
   for (let attempt = 0; ; attempt++) {
     try {
@@ -273,15 +271,14 @@ async function withTransientRetry<T>(
         error instanceof WelinkReportError &&
         error.category === 'rate-limit' &&
         isWelinkRateLimitCooldownActive(now)
-      const effectiveBudget = cooldownActive
-        ? RATE_LIMIT_COOLDOWN_RETRY_BUDGET_MS
-        : TRANSIENT_RETRY_BUDGET_MS
-      const deadline = startedAt + effectiveBudget
+      // When the shared 429 cooldown window is already active, skip extra local sleep
+      // so we stay within the 20s retry budget while letting the pacer wait out cooldown.
       const sleepMs = cooldownActive ? 0 : delay
-      const retryAllowed = cooldownActive
-        ? attempt < TRANSIENT_RETRY_DELAYS_MS.length && now - startedAt < effectiveBudget
-        : shouldRetryWelinkFailure(error, attempt, now - startedAt, createsServerSideState)
-      if (!retryAllowed || sleepMs === undefined || now + sleepMs >= deadline) {
+      if (
+        !shouldRetryWelinkFailure(error, attempt, now - startedAt, createsServerSideState) ||
+        sleepMs === undefined ||
+        now + sleepMs >= deadline
+      ) {
         throw error
       }
       if (sleepMs > 0) {
