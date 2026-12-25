@@ -205,7 +205,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
               {snapshot.started != null && (
                 <span>
                   {t('codexDiagnostics.started', 'Started')}{' '}
-                  {new Date(snapshot.started).toLocaleString()}
+                  {uiDateTimeFormat(DATE_TIME_OPTIONS).format(new Date(snapshot.started))}
                 </span>
               )}
               <span>
@@ -214,7 +214,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
               {snapshot.latest != null && (
                 <span>
                   {t('codexDiagnostics.latest', 'Last collected')}{' '}
-                  {new Date(snapshot.latest).toLocaleString()}
+                  {uiDateTimeFormat(DATE_TIME_OPTIONS).format(new Date(snapshot.latest))}
                 </span>
               )}
               <Button
@@ -274,6 +274,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
 }
 
 const NUMBER_OPTIONS: Intl.NumberFormatOptions = {}
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'medium' }
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = { timeStyle: 'medium' }
 
 function DiagnosticSession({
