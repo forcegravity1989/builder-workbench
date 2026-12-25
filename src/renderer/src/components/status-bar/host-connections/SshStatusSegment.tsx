@@ -33,6 +33,7 @@ import { moreSshHostsLabel } from './ssh-status-segment-copy'
 import { SshHostFindPopover } from './SshHostFindPopover'
 import { splitSshStatusMenuRows } from './ssh-status-menu-rows'
 import { SshTargetStatusRow } from './SshTargetStatusRow'
+import { useTeamHostLabels } from '../../../workbench/team-host-labels'
 import { TeamHostRefreshMenuItem } from '../../../workbench/TeamHostRefreshMenuItem'
 import { syncSshConfigTargetsPassively } from '../../../runtime/hosts/ssh/ssh-config-passive-sync'
 import { connectRuntimeHostAndReloadProjects } from './runtime-environment-explicit-connect'
@@ -82,9 +83,14 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
     [repos]
   )
   const hostLabelOverrides = useMemo(() => getHostDisplayLabelOverrides(settings), [settings])
+  const teamLabels = useTeamHostLabels(runtimeEnvironments)
   const userManagedEnvironments = useMemo(
-    () => runtimeEnvironments.filter(isListedRemoteServer),
-    [runtimeEnvironments]
+    () =>
+      runtimeEnvironments.filter(isListedRemoteServer).map((environment) => {
+        const name = teamLabels.get(environment.id)
+        return name ? { ...environment, name } : environment
+      }),
+    [runtimeEnvironments, teamLabels]
   )
   // Why the registry: a managed server and its SSH host are one machine, shown on its active route.
   const visibleHosts = useMemo(
