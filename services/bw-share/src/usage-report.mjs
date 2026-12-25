@@ -48,28 +48,42 @@ export function isUsageDay(day) {
 
 async function loadUsageMap(file) {
   const candidates = new Map()
+  const aliases = new Map()
+  const validName = (name) =>
+    typeof name === 'string' && name.trim().length > 0 && name.trim().length <= 256
   if (!file) {
-    return candidates
+    return { candidates, aliases }
   }
   try {
     const data = JSON.parse(await readFile(file, 'utf8'))
     if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const table = data.$aliases
+      if (table && typeof table === 'object' && !Array.isArray(table)) {
+        for (const [alias, name] of Object.entries(table)) {
+          // Only direct, explicit aliases. Never follow chains or cycles.
+          if (
+            validName(alias) &&
+            alias === alias.trim() &&
+            validName(name) &&
+            !Object.hasOwn(table, name.trim())
+          ) {
+            aliases.set(alias, name.trim())
+          }
+        }
+      }
       for (const [install, names] of Object.entries(data)) {
-        if (
-          Array.isArray(names) &&
-          names.length === 1 &&
-          typeof names[0] === 'string' &&
-          names[0].trim() &&
-          names[0].trim().length <= 256
-        ) {
-          candidates.set(install, names[0].trim())
+        if (Array.isArray(names) && names.length && names.every(validName)) {
+          const normalized = names.map((name) => aliases.get(name.trim()) ?? name.trim())
+          if (normalized.every((name) => name === normalized[0])) {
+            candidates.set(install, normalized[0])
+          }
         }
       }
     }
   } catch {
     // The optional file may be absent or unavailable during rotation.
   }
-  return candidates
+  return { candidates, aliases }
 }
 
 export async function readUsageReport(
@@ -78,7 +92,7 @@ export async function readUsageReport(
   end,
   { profiles = false, person, usageMapFile } = {}
 ) {
-  const candidates = await loadUsageMap(usageMapFile)
+  const { candidates, aliases } = await loadUsageMap(usageMapFile)
   const people = new Map()
   const totals = new Map()
   const daily = new Map()
@@ -145,8 +159,9 @@ export async function readUsageReport(
         const batch = await readWhileRetained(() => readFile(join(directory, file), 'utf8'))
         for (const line of batch?.trim().split('\n') ?? []) {
           const row = JSON.parse(line)
+          const user = aliases.get(row.user) ?? row.user
           // Even a later observation outside the selected window can disprove a mapping.
-          if (row.user && candidates.get(row.install) !== row.user) {
+          if (user && candidates.get(row.install) !== user) {
             candidates.delete(row.install)
           }
           const day = shanghaiDay.format(new Date(row.at))
@@ -194,6 +209,10 @@ export async function readUsageReport(
   async function* attributedRows() {
     const pending = []
     for await (const item of usageRows()) {
+      // Keep historical session pairing on the original event identity.
+      if (aliases.has(item.row.user)) {
+        item.row.user = aliases.get(item.row.user)
+      }
       // Preserve first-observed terminal attribution even if this row is deferred.
       if (item.actions.some(({ id }) => id === 'terminal.active_day')) {
         const key = JSON.stringify([item.row.install, item.day])

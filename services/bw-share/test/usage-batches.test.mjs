@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import test from 'node:test'
@@ -250,6 +250,31 @@ test('operations resolves only unambiguous anonymous installs at read time', asy
   assert.match(page, /Demo/)
   assert.match(page, /含推断/)
   assert.doesNotMatch(page, /Stale/)
+  await writeFile(
+    usageMapFile,
+    JSON.stringify({
+      $aliases: { Direct: 'Demo', A: 'Demo' },
+      a: ['Direct', 'Demo'],
+      a2: ['Direct'],
+      shared: ['A', 'B'],
+      changed: ['Demo']
+    })
+  )
+  const merged = await summary()
+  assert.equal(merged.activeUsers, 1)
+  assert.equal(merged.installsWithUnidentifiedActivity, 2)
+  const mergedPage = await (await fetch(`${server.base}/operations`, { headers })).text()
+  assert.match(mergedPage, /Demo/)
+  assert.doesNotMatch(mergedPage, /Direct/)
+  // A different person outside the query window still disqualifies the installation.
+  const later = new Date(Date.now() + 3 * 86400000).toISOString()
+  const folder = join(server.dataDir, 'usage-batches', later.slice(0, 10))
+  await mkdir(folder, { recursive: true })
+  await writeFile(
+    join(folder, 'later.ndjson'),
+    JSON.stringify({ ...rows[0], id: 'later', at: later, user: 'Other' })
+  )
+  assert.equal((await summary()).installsWithUnidentifiedActivity, 3)
   await writeFile(usageMapFile, '{')
   assert.equal((await summary()).activeUsers, 1)
 })
