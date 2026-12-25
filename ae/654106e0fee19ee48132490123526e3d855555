@@ -1,0 +1,23 @@
+src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx
+  s_4cecdd33c6e218::t_25681bd698bac3 22-28,38,40,42-44,46,49-54,59-63,68,70,72,75-76,78-89,91-98,104-109,111-116,121,124,132-142,144-150,153-159,163-197
+tests/monica-e2e/cases/workspaces/send-review.spec.ts
+  s_4cecdd33c6e218::t_2d6e95b718ebb5 1-65
+tests/monica-e2e/support/send-review.ts
+  s_4cecdd33c6e218::t_7076b61da27d05 1-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "ae654106e0fee19ee48132490123526e3d855555",
+  "prompts": {},
+  "sessions": {
+    "s_4cecdd33c6e218": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad02-967d-7e72-8c6d-92cd33977a6f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
