@@ -174,6 +174,8 @@ git rev-parse 'v1.4.310^{commit}'
 
 每项按用户场景记录 Orca 提供的能力、BW 保留的差异、源码挂载位置和升级时的验收依据。产品规格与验证结果沿原入口查阅。
 
+- **组内关闭右侧标签**。Monica 在浏览器、终端、聊天和编辑器标签右键提供「关闭右侧标签」。沿用 Orca 的[方向关闭与批量确认](../src/renderer/src/components/tab-group/workspace-model/useTabGroupCloseScopeCommands.ts)，不跨组、不关闭固定标签，保留原有草稿保护。同步时按行为矩阵 M233 核对菜单入口及候选为空时的置灰。
+
 - **桌面窗口与重复入口**。BW 标题栏用原色 20px 图标，浅色主题下也保留其原色。Windows 三点应用菜单收起原生帮助子菜单，桌面左下帮助提供「关于 BW」和「报告崩溃」。[关于弹窗](../src/main/startup/gpu-recovery/gpu-lifecycle.ts)沿用 BW 产品名，版本显示安装包实际写入的 BW 版本。试用包版本来源见 [BW 发布规格](../docs/05-features/workbench-release/spec.md)。主机状态入口在 BW 左侧导航，底部状态栏只在其他壳显示同一入口。升级时核对[标题栏](../src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx)、[桌面帮助](../src/renderer/src/components/sidebar/chrome/help-menu-controller.tsx)和[底部状态栏](../src/renderer/src/components/status-bar/StatusBarSurface.tsx)的实际显示位置。
 
 - **升级时选择本机配置**。同一配置的 JSON 与 SQLite 出现分歧时，BW 的[恢复弹窗](../src/main/persistence/profile-state/startup/profile-state-startup-recovery-dialog.ts)默认选中保存时间较新的副本。时间相同或任一时间未知时不标推荐，默认退出。用户仍可选任一副本，归档和恢复沿原生流程。

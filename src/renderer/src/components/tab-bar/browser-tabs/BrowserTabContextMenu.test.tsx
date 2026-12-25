@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useAppStore } from '@/store'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { BrowserTabContextMenu } from './BrowserTabContextMenu'
@@ -41,6 +42,7 @@ function renderOpenMenu(
     groupId: 'group-1',
     isPinned: false,
     tabCount: 3,
+    hasTabsToRight: true,
     showAudioControl: false,
     audioMuted: false,
     toggleAudioMutedLabel: 'Mute',
@@ -49,9 +51,37 @@ function renderOpenMenu(
     onTogglePin: vi.fn(),
     onClose: vi.fn(),
     onCloseOthers: vi.fn(),
+    onCloseToRight: vi.fn(),
     onOpenExternally: vi.fn(),
     ...overrides
   }
+
+  useAppStore.setState({
+    groupsByWorktree: {
+      'wt-1': [
+        {
+          id: 'group-1',
+          worktreeId: 'wt-1',
+          activeTabId: 'unified-1',
+          tabOrder: ['unified-1', 'unified-2']
+        }
+      ]
+    },
+    unifiedTabsByWorktree: {
+      'wt-1': ['unified-1', 'unified-2'].map((id, i) => ({
+        id,
+        entityId: `browser-tab-${i + 1}`,
+        worktreeId: 'wt-1',
+        groupId: 'group-1',
+        contentType: 'browser',
+        label: id,
+        customLabel: null,
+        color: null,
+        createdAt: i,
+        sortOrder: i
+      }))
+    }
+  })
 
   return render(
     <ContextMenu open>
@@ -89,10 +119,11 @@ function readMenuChildren(): (
 
 afterEach(() => {
   cleanup()
+  useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
 describe('BrowserTabContextMenu', () => {
-  it('renders the 6 minimal items in order with a single divider and no Copy Tab ID or Close split pane', () => {
+  it('renders the 7 minimal items in order with a single divider and no Copy Tab ID or Close split pane', () => {
     renderOpenMenu()
     const entries = readMenuChildren()
 
@@ -103,7 +134,8 @@ describe('BrowserTabContextMenu', () => {
       { kind: 'item', label: 'Open in browser', disabled: false },
       { kind: 'separator' },
       { kind: 'item', label: 'Close', disabled: false },
-      { kind: 'item', label: 'Close others', disabled: false }
+      { kind: 'item', label: 'Close others', disabled: false },
+      { kind: 'item', label: 'Close Tabs to the Right', disabled: false }
     ])
   })
 
@@ -124,7 +156,8 @@ describe('BrowserTabContextMenu', () => {
       'Duplicate',
       'Open in browser',
       'Close',
-      'Close others'
+      'Close others',
+      'Close Tabs to the Right'
     ])
 
     cleanup()
@@ -145,7 +178,8 @@ describe('BrowserTabContextMenu', () => {
       'Duplicate',
       'Open in browser',
       'Close',
-      'Close others'
+      'Close others',
+      'Close Tabs to the Right'
     ])
   })
 
@@ -153,13 +187,15 @@ describe('BrowserTabContextMenu', () => {
     renderOpenMenu({
       tab: makeBrowserTab({ url: 'about:blank' }),
       isPinned: true,
-      tabCount: 1
+      tabCount: 1,
+      hasTabsToRight: false
     })
     const items = readMenuChildren().filter((e) => e.kind === 'item')
     const byLabel = Object.fromEntries(items.map((item) => [item.label, item.disabled]))
 
     expect(byLabel['Close']).toBe(true)
     expect(byLabel['Close others']).toBe(true)
+    expect(byLabel['Close Tabs to the Right']).toBe(true)
     expect(byLabel['Open in browser']).toBe(true)
     expect(byLabel['Unpin']).toBe(false)
     expect(byLabel['Duplicate']).toBe(false)

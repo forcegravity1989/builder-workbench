@@ -9,6 +9,7 @@ import type { TerminalTab } from '../../../../../shared/workspace-layout/termina
 import { useAppStore } from '../../../store/index'
 import { formatShortcutLabel, useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
+import { CloseTabsToRightMenuItem } from '../pane-actions/CloseTabsToRightMenuItem'
 import { TerminalTabSplitMenuSection } from '../pane-actions/TerminalTabSplitMenuSection'
 import { TabSessionSurfaceSwitchMenuItems } from '../session-actions/TabSessionSurfaceSwitchMenuItems'
 import type { NativeChatTabSession } from '../session-actions/tab-session-history-switch'
@@ -69,6 +70,8 @@ export function SortableTabContextMenu({
   onActivate,
   onClose,
   onCloseOthers,
+  hasTabsToRight,
+  onCloseToRight,
   onCloseSplitPane,
   onRenameOpen,
   onSetTabColor,
@@ -170,6 +173,13 @@ export function SortableTabContextMenu({
         <CopyX className="size-3.5" />
         {t('auto.components.tab.bar.SortableTabContextMenu.8d16f9cd30', 'Close Others')}
       </ContextMenuItem>
+      <CloseTabsToRightMenuItem
+        worktreeId={tab.worktreeId}
+        groupId={groupId}
+        unifiedTabId={unifiedTabId}
+        hasTabsToRight={hasTabsToRight}
+        onCloseToRight={() => onCloseToRight(tab.id)}
+      />
       <CloseSplitPaneMenuItem menuKind="context" onCloseSplitPane={onCloseSplitPane} />
       <ContextMenuSeparator />
       {closable ? (
