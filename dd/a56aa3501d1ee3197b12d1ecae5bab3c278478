@@ -1,0 +1,79 @@
+ref/orca-customizations/paths.tsv
+  s_c3417867fcb97e::t_bdc89d1fba9099 932-933
+src/renderer/src/workbench/team-hosts.ts
+  s_c3417867fcb97e::t_0419764d7b4fe0 210,219,225
+  s_c3417867fcb97e::t_0325126087a4c9 2,6,133-158,162,174,183,188,195-209,211-212,216-218,220-224
+  s_c3417867fcb97e::t_00d7af06b850fb 213-215
+docs/05-features/team-collaboration/prototype/hosts.html
+  s_c3417867fcb97e::t_c95dfa26becf07 22,25,317,324
+  s_c3417867fcb97e::t_3b24fae891b82c 156-160
+  s_c3417867fcb97e::t_1c1ecc8f4be3e2 1-2,666
+  s_c3417867fcb97e::t_28d8335f165e07 3-4,6-21,23-24,26-44,46-49,51-93,95-133,135-155,162-167,179-180,182-198,201,203-245,247-253,289-299,301-316,318-323,325-347,349-368,370,372-382,384-386,390-419,425,428-434,436-438,442-443,448-464,504,510,512-524,526,542-543,545-549,553,556-558,563-565,567-569,585-590,592,594-597,599,603,605-612,614-645,647-658,661,663-665
+  s_c3417867fcb97e::t_5c3b4a2625be56 134,254-259,262-265,267-268,276-277,280,282-283,287,371,383,444-447,498,577-579
+  s_c3417867fcb97e::t_0f13b060b63ee9 45,50,94,161,199-200,202,246,300,348,511,527,530,532-541,544,554,559-562,566,570-574,580,582-583,600-602,646,659-660,662
+  s_c3417867fcb97e::t_1a8018c1e7afe0 260-261,266,269-275,278-279,281,284-286,288,387,389,435,439-441,465-477,480-497,499-503,505-509,528-529,531,550-552,555,575-576,613
+  s_c3417867fcb97e::t_d3a6bc0a2f4300 168-178,181,420-424,426-427,593,598,604
+  s_c3417867fcb97e::t_0675c9b8549b5c 478-479
+  s_c3417867fcb97e::t_bdceeaf0483869 525,581,584
+  s_c3417867fcb97e::t_e5325c0a0772c9 591
+  s_c3417867fcb97e::t_4ca1433ecf925b 5,369
+  s_c3417867fcb97e::t_51e336800e9ca2 388
+docs/05-features/team-collaboration/spec.md
+  s_c3417867fcb97e::t_d5c2c77e82e6c3 31,45,164-171,190-191
+src/renderer/src/components/status-bar/host-connections/RuntimeHostStatusRow.tsx
+  s_c3417867fcb97e::t_3faee5b8fc1ed2 245-251
+  s_c3417867fcb97e::t_5b8db3adff260d 149,159
+src/preload/api/team-collaboration-api.ts
+  s_c3417867fcb97e::t_e811808b582806 50
+src/renderer/src/workbench/TeamHostMenu.tsx
+  s_c3417867fcb97e::t_0325126087a4c9 1,69-70,80-81,91-96,215
+  s_c3417867fcb97e::t_cf67d97921a53f 2,13-17,22-24,51-52,64-65,148-149,151,159,161-163,211,293
+  s_c3417867fcb97e::t_fcaf61add80749 3-12,18-21,25-26,35-36,40-41,45-50,53-60,62,66-68,71-79,82-90,97-113,115,123-124,128,130-131,133-136,142-147,150,158,160,164-166,173-179,181-195,197-210,212-214,216-221,225-241,243-267,273-292,294-296
+  s_c3417867fcb97e::t_3faee5b8fc1ed2 27-34,37-39,42-44,61,63,125-127,137-141,152-157,167-172,180,196,222-224,268-272
+  s_c3417867fcb97e::t_00f8d9feefc784 116-122
+  s_c3417867fcb97e::t_5b8db3adff260d 114,129,132,242
+src/main/ipc/team-collaboration.ts
+  s_c3417867fcb97e::t_00d7af06b850fb 3-4,474-476
+  s_c3417867fcb97e::t_0325126087a4c9 1-2,5,334,384,422,443-444,471-473,500
+  s_c3417867fcb97e::t_00f8d9feefc784 403-411
+  s_c3417867fcb97e::t_4a40184854d04d 412
+  s_c3417867fcb97e::t_0419764d7b4fe0 281
+src/shared/team-directory.ts
+  s_c3417867fcb97e::t_90e4e5db7e9bc9 1-8,13
+ref/orca-customizations/behaviors.js
+  s_c3417867fcb97e::t_4ca1433ecf925b 777,1197
+ref/upstream.md
+  s_c3417867fcb97e::t_d5c2c77e82e6c3 45
+src/main/workbench/team-collaboration/team-host-environment-ids.ts
+  s_c3417867fcb97e::t_3faee5b8fc1ed2 3-6,42-43,45-46,54-66
+  s_c3417867fcb97e::t_0419764d7b4fe0 1,30-40,44,47,51-53,67
+  s_c3417867fcb97e::t_00d7af06b850fb 2,48-50
+  s_c3417867fcb97e::t_5b8db3adff260d 29,41
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_c3417867fcb97e::t_00d7af06b850fb 344-346,381-383
+  s_c3417867fcb97e::t_46be0ccb4c1b08 384-388
+  s_c3417867fcb97e::t_0325126087a4c9 36-38,64-66,283-310,371-380,389-393,401-412,414-426
+docs/05-features/README.md
+  s_c3417867fcb97e::t_4ca1433ecf925b 30
+src/renderer/src/workbench/team-host-labels.ts
+  s_c3417867fcb97e::t_00d7af06b850fb 33-36
+  s_c3417867fcb97e::t_0419764d7b4fe0 29-30
+docs/04-design-system/guidance.md
+  s_c3417867fcb97e::t_4ca1433ecf925b 114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "dda56aa3501d1ee3197b12d1ecae5bab3c278478",
+  "prompts": {},
+  "sessions": {
+    "s_c3417867fcb97e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac35-5296-7233-8f62-9b21a27d7ec6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
