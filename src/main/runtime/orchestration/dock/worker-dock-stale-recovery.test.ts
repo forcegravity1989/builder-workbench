@@ -287,6 +287,7 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
   })
   expect(db.getWorkerDispatch(inFlightStarting.dispatchId)?.state).toBe('starting')
 
+  const fixedNow = 1_800_000_000_000
   const unattachedReady = createDockDispatch({ state: 'ready' })
   const unattachedStartUnknown = createDockDispatch()
   db.db
@@ -295,11 +296,11 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
   db.db
     .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id IN (?, ?)')
     .run(
-      Date.now() - WORKER_DOCK_UNKNOWN_MS - WORKER_DOCK_STALE_STARTING_MS - 5_000,
+      fixedNow - WORKER_DOCK_UNKNOWN_MS - WORKER_DOCK_STALE_STARTING_MS - 5_000,
       unattachedReady.dispatchId,
       unattachedStartUnknown.dispatchId
     )
-  await reconcileStaleWorkerDockDispatches(db, source, runtime, Date.now())
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, fixedNow)
   expect(db.getWorkerDispatch(unattachedStartUnknown.dispatchId)?.state).toBe('start_unknown')
   expect(db.getWorkerDispatch(unattachedReady.dispatchId)?.state).toBe('ready')
   expect(await checkClearBlocked()).toMatchObject({ details: { reason: 'workerTaskOpen' } })
@@ -312,11 +313,11 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
   db.db
     .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id IN (?, ?)')
     .run(
-      Date.now() - WORKER_DOCK_UNKNOWN_MS - WORKER_DOCK_STALE_STOPPING_MS - 5_000,
+      fixedNow - WORKER_DOCK_UNKNOWN_MS - WORKER_DOCK_STALE_STOPPING_MS - 5_000,
       unattachedReady.dispatchId,
       unattachedStartUnknown.dispatchId
     )
-  await reconcileStaleWorkerDockDispatches(db, source, runtime, Date.now())
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, fixedNow)
   expect(db.getWorkerDispatch(unattachedStartUnknown.dispatchId)?.state).toBe('stop_unknown')
   expect(db.getWorkerDispatch(unattachedReady.dispatchId)?.state).toBe('stop_unknown')
   expect(await checkClearBlocked()).toMatchObject({ details: { reason: 'workerTaskOpen' } })
