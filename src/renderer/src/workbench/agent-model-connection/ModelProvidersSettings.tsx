@@ -42,6 +42,7 @@ import {
   BUILT_IN_KEY_STATUS,
   CONNECTION_ERROR,
   FailureDetails,
+  formatBuiltInKeyStatus,
   ProviderIcon,
   type OperationFailure
 } from './model-connection-ui'
@@ -400,15 +401,22 @@ function ProviderMetadata({
     )
   }
 
+  const statusCopy =
+    keyRead === 'pending'
+      ? BUILT_IN_KEY_STATUS.pending
+      : provider.builtIn === 'failed'
+        ? formatBuiltInKeyStatus('failed', provider.builtInFailure)
+        : keyRead
+          ? BUILT_IN_KEY_STATUS[keyRead]
+          : provider.builtIn
+            ? BUILT_IN_KEY_STATUS[provider.builtIn]
+            : provider.keyConfigured === false
+              ? '不托管密钥'
+              : '密钥已保存'
+
   return (
-    <span className="amc-note block leading-4">
-      {keyRead
-        ? BUILT_IN_KEY_STATUS[keyRead]
-        : provider.builtIn
-          ? BUILT_IN_KEY_STATUS[provider.builtIn]
-          : provider.keyConfigured === false
-            ? '不托管密钥'
-            : '密钥已保存'}
+    <span className="amc-note block break-words leading-4">
+      {statusCopy}
       {' · '}
       {counts}
     </span>

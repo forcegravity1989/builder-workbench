@@ -10,7 +10,7 @@ import {
 } from '../../../../../shared/secure-storage/secret-store'
 import { OrcaRuntimeService } from '../../../orca-runtime'
 import { OrcaRuntimeRpcServer } from '../runtime-rpc'
-import { createOwnerPairingOffer } from './pairing-offer-requests'
+import { createOwnerPairingOffer, requestRuntimePairingOffer } from './pairing-offer-requests'
 
 const RELAY_HOST_ID = 'relayHostId00001'
 const NOW = 1_800_000_000_000
@@ -87,7 +87,7 @@ describe('pairing a loopback-pinned server', () => {
   })
 })
 
-it('recalls the exact issued Monica pairing URL with its descriptor after restart', async () => {
+function installWorkbenchSecretStore() {
   vi.stubEnv('ORCA_PRODUCT_NAME', 'Workbench')
   setSecretStore({
     isEncryptionAvailable: () => true,
@@ -96,6 +96,60 @@ it('recalls the exact issued Monica pairing URL with its descriptor after restar
     encryptString: (token) => Buffer.from(Buffer.from(token).toReversed()),
     decryptString: (sealed) => Buffer.from(sealed.toReversed()).toString()
   })
+}
+
+it('keeps a team link reachable before first use across restart until revoked', async () => {
+  installWorkbenchSecretStore()
+  const userDataPath = mkdtempSync(join(tmpdir(), 'monica-team-link-'))
+  const newServer = (wsPort = 0, pinnedBindHost?: string) =>
+    new OrcaRuntimeRpcServer({
+      runtime: new OrcaRuntimeService(),
+      userDataPath,
+      enableWebSocket: true,
+      wsPort,
+      pinnedBindHost
+    })
+  let server = newServer()
+  try {
+    await server.start()
+    const options = { address: '10.0.0.1', reach: 'network' } as const
+    const issued = await requestRuntimePairingOffer(server, {
+      ...options,
+      accessMode: 'team-read',
+      teamBinding: { teamGroupId: 'team', memberId: 'owner' }
+    })
+    if (!issued.available) {
+      throw new Error(issued.reason)
+    }
+    const port = Number(new URL(issued.endpoint).port)
+    expect(server.getBoundWebSocketHost()).toBe('0.0.0.0')
+    await server.stop()
+    server = newServer(port, '127.0.0.1')
+    await server.start()
+    expect(server.getBoundWebSocketHost()).toBe('127.0.0.1')
+    await server.stop()
+    server = newServer(port)
+    await server.start()
+    expect(server.getDeviceRegistry()!.getDevice(issued.deviceId)?.lastSeenAt).toBe(0)
+    expect(server.getBoundWebSocketHost()).toBe('0.0.0.0')
+    expect(server.getRuntimeAccessLinkUrl(issued.deviceId)).toBe(issued.pairingUrl)
+    expect(server.getDeviceRegistry()!.removeDevice(issued.deviceId)).toBe(true)
+    expect((await requestRuntimePairingOffer(server, options)).available).toBe(true)
+    await server.stop()
+    server = newServer(port)
+    await server.start()
+    expect(server.getBoundWebSocketHost()).toBe('127.0.0.1')
+    expect(server.getRuntimeAccessLinkUrl(issued.deviceId)).toBeNull()
+  } finally {
+    await server.stop()
+    rmSync(userDataPath, { recursive: true, force: true })
+    _resetSecretStoreForTests()
+    vi.unstubAllEnvs()
+  }
+})
+
+it('recalls the exact issued Monica pairing URL with its descriptor after restart', async () => {
+  installWorkbenchSecretStore()
   const userDataPath = mkdtempSync(join(tmpdir(), 'monica-pairing-link-'))
   const newServer = () =>
     new OrcaRuntimeRpcServer({

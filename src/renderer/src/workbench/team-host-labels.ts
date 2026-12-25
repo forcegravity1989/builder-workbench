@@ -26,10 +26,14 @@ export function publishTeamMemberNames(
   }
 }
 
-export function publishTeamHostMembers(next: Members): void {
+export function publishTeamHostMembers(next: Members, retained = new Set<string>()): void {
+  const previousNames = names.read()
   members.publish(next)
   publishTeamMemberNames(
-    next.map(({ memberId, name }) => ({ member_id: memberId, name })),
+    next.map(({ memberId, name }) => ({
+      member_id: memberId,
+      name: retained.has(memberId) ? (previousNames.get(memberId.toLowerCase()) ?? name) : name
+    })),
     true
   )
   for (const { memberId } of next) {
