@@ -1,0 +1,42 @@
+src/renderer/src/workbench/team-hosts.ts
+  s_7da07278dfaa64::t_b58f5e018252da 2,150-159
+src/shared/team-directory.ts
+  s_7da07278dfaa64::t_3318c3035820ba 7
+src/shared/team-host-refresh.test.ts
+  s_7da07278dfaa64::t_b58f5e018252da 3-8,46-79
+docs/05-features/team-collaboration/design.md
+  s_7da07278dfaa64::t_43daaccb1af52f 7
+  s_7da07278dfaa64::t_a44aee126a9d8f 24
+src/renderer/src/workbench/team-host-labels.ts
+  s_7da07278dfaa64::t_b58f5e018252da 1-55
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_7da07278dfaa64::t_b58f5e018252da 21-26,205-210,219-220,266-281,335
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_7da07278dfaa64::t_b58f5e018252da 36,86,88-93
+ref/orca-customizations/behaviors.js
+  s_7da07278dfaa64::t_a44aee126a9d8f 775,1193
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  s_7da07278dfaa64::t_b58f5e018252da 2,67-71,84
+src/shared/team-host-refresh.ts
+  s_7da07278dfaa64::t_b58f5e018252da 50-107
+ref/orca-customizations/paths.tsv
+  s_7da07278dfaa64::t_a44aee126a9d8f 927
+ref/upstream.md
+  s_7da07278dfaa64::t_a44aee126a9d8f 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "82e8939bdad24286a9a2aa8a3d411d7d8f9e164c",
+  "prompts": {},
+  "sessions": {
+    "s_7da07278dfaa64": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac31-ded6-7dd1-ac05-5f4889dcd79b",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
