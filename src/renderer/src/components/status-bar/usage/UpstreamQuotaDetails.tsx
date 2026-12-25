@@ -4,25 +4,20 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   formatUpstreamQuotaRemainingLine,
   formatUpstreamQuotaScope,
-  formatUpstreamQuotaUnitNote,
   formatUpstreamQuotaUsed
 } from './upstream-quota-format'
 import { UsageBar, UsageValue } from './usage-meter'
 
 export function UpstreamQuotaDetails({
   quota,
-  stale = false,
   textClass,
   mutedClass,
-  faintClass,
   emptyBarClass,
   usagePercentageDisplay
 }: {
   quota: UpstreamQuota
-  stale?: boolean
   textClass: string
   mutedClass: string
-  faintClass: string
   emptyBarClass: string
   usagePercentageDisplay: UsagePercentageDisplay
 }): React.JSX.Element {
@@ -61,15 +56,6 @@ export function UpstreamQuotaDetails({
         </span>
         <span data-usage-upstream-quota-used>{formatUpstreamQuotaUsed(quota, t, locale)}</span>
       </div>
-      <div className={`text-[11px] ${faintClass}`}>{formatUpstreamQuotaUnitNote(t)}</div>
-      {stale ? (
-        <div className={`text-[11px] ${faintClass}`} data-usage-upstream-quota-stale>
-          {t(
-            'auto.components.status.bar.upstreamQuota.staleHint',
-            'Showing the last read quota; refresh failed'
-          )}
-        </div>
-      ) : null}
     </div>
   )
 }

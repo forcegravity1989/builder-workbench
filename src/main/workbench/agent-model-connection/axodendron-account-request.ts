@@ -2,7 +2,17 @@ import type { Session } from 'electron'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import { AXODENDRON_BASE, isAxodendronUrl } from './axodendron-login-window'
 
-type Response = { status: number; body?: unknown }
+const AXODENDRON_REQUEST_TIMEOUT_MS = 8000
+
+type Response = { status: number; body?: unknown; error?: string; timedOut?: boolean }
+
+function formatNetworkErrorDetail(error: unknown): string | undefined {
+  if (!(error instanceof Error)) {
+    return undefined
+  }
+  const message = error.message.trim()
+  return message ? message.slice(0, 120) : undefined
+}
 
 export function createAxodendronAccountRequest(getSession: () => Session) {
   return async function request(
@@ -14,7 +24,7 @@ export function createAxodendronAccountRequest(getSession: () => Session) {
     if (!isAxodendronUrl(url)) {
       return { status: 0 }
     }
-    const timeout = AbortSignal.timeout(8000)
+    const timeout = AbortSignal.timeout(AXODENDRON_REQUEST_TIMEOUT_MS)
     try {
       const response = await partition.fetch(url.href, {
         method: 'GET',
@@ -33,8 +43,12 @@ export function createAxodendronAccountRequest(getSession: () => Session) {
         status: response.status,
         body: await readFetchResponseJsonWithinLimit(response, 2 * 1024 * 1024)
       }
-    } catch {
-      return { status: 0 }
+    } catch (error) {
+      if (timeout.aborted && !signal?.aborted) {
+        return { status: 0, timedOut: true }
+      }
+      const detail = formatNetworkErrorDetail(error)
+      return detail ? { status: 0, error: detail } : { status: 0 }
     }
   }
 }
