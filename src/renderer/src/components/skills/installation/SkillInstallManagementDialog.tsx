@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { useAppStore } from '@/store/index'
@@ -29,7 +30,7 @@ export function SkillInstallManagementDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const copy = skillInstallManagementCopy(t)
-  const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
+  const { runtimeEnvironments } = useExecutionAccess()
   const [environmentId, setEnvironmentId] = useState('local')
   const [installs, setInstalls] = useState<ManagedSkillInstall[]>([])
   const [selectedKey, setSelectedKey] = useState('')

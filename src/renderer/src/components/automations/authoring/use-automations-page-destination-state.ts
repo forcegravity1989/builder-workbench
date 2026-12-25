@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useMemo } from 'react'
 import type {
   AutomationAuthorityRef,
@@ -106,10 +107,22 @@ export function useAutomationsPageDestinationState({
       : null
   }, [activeWorktreeId, repos, worktreesByRepo])
   const activeWorkspaceHostStableKey = automationCreateHostStableKey(activeWorkspaceOwner?.hostId)
+  const { denied } = useExecutionAccess()
+  const createEntries = useMemo(
+    () =>
+      hostCatalog.entries.filter((entry) => {
+        const authority = entry.stableRef.authority
+        return (
+          authority.kind !== 'runtime' ||
+          !denied.has(toRuntimeExecutionHostId(authority.environmentId))
+        )
+      }),
+    [hostCatalog.entries, denied]
+  )
   const createDestination = useAutomationCreateDestination({
     open: createOpen && editingAutomationId === null,
     catalog: hostCatalog.catalog,
-    entries: hostCatalog.entries,
+    entries: createEntries,
     initialStableKey: local.createHostStableKey,
     filterStableKey: hostCatalog.resolution.entry?.stableKey ?? null,
     activeWorkspaceStableKey: activeWorkspaceHostStableKey,
@@ -267,7 +280,7 @@ export function useAutomationsPageDestinationState({
     invalidateRowHost,
     isAutomationRowActionEnabled,
     getDefaultTarget,
-    canCreateAutomation: hostCatalog.entries.some(automationCreateHostOffered),
+    canCreateAutomation: createEntries.some(automationCreateHostOffered),
     setOwnerAction
   }
 }
