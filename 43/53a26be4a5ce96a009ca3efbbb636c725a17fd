@@ -1,0 +1,38 @@
+services/bw-share/src/usage-dashboard.mjs
+  s_b7395ee0937aff::t_dfb62cd1cb45da 133-135,153-157
+docs/05-features/monica-product-usage/spec.md
+  s_b7395ee0937aff::t_dfb62cd1cb45da 12,17
+services/bw-share/src/config.mjs
+  s_b7395ee0937aff::t_dfb62cd1cb45da 22,79
+services/bw-share/src/usage-report.mjs
+  s_b7395ee0937aff::t_dfb62cd1cb45da 49-81,148-151,194-211
+  s_b7395ee0937aff::t_82baddfbb8cd8f 212-214
+  s_b7395ee0937aff::t_113ed05220c0d2 215-219,222-224,252-254,267,275-276,280,324,330,371
+services/bw-share/test/usage-batches.test.mjs
+  s_b7395ee0937aff::t_dfb62cd1cb45da 2,4,212-254
+  s_b7395ee0937aff::t_47bdf761a7893a 255
+services/bw-share/usage-report.mjs
+  s_b7395ee0937aff::t_dfb62cd1cb45da 7-15
+docs/06-module/产品使用遥测.md
+  s_b7395ee0937aff::t_dfb62cd1cb45da 9
+services/bw-share/src/usage-operations-view.mjs
+  s_b7395ee0937aff::t_dfb62cd1cb45da 193,270,272,288,308,311
+services/bw-share/README.md
+  s_b7395ee0937aff::t_dfb62cd1cb45da 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4353a26be4a5ce96a009ca3efbbb636c725a17fd",
+  "prompts": {},
+  "sessions": {
+    "s_b7395ee0937aff": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26501-189d-7953-b0ce-f90719600d38",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
