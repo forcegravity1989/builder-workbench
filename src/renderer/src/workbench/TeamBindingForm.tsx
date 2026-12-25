@@ -1,5 +1,6 @@
 import { LoaderCircle, Pencil, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { resolveTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import { TeamAuthStatusBar, TeamCollaborationErrorAlert } from './TeamAuthStatusBar'
 import { TeamGroupSpaceCombobox } from './TeamGroupSpaceCombobox'
 import { WelinkSyncBanner } from './TeamSettingsSkeleton'
@@ -21,9 +22,13 @@ export function TeamDirectoryReadFailure({
   onRetry: () => void
   onCloseDialog?: () => void
 }): React.JSX.Element {
+  const alertAction = resolveTeamCollaborationError(error).action
   return (
     <div className="space-y-3">
-      <TeamAuthStatusBar onNavigateAway={onCloseDialog} />
+      <TeamAuthStatusBar
+        hideCliAction={alertAction === 'open-welink-integration'}
+        onNavigateAway={onCloseDialog}
+      />
       <TeamCollaborationErrorAlert
         prefix="WeLink 团队目录读取失败，已保留当前团队绑定。"
         error={error}
@@ -84,6 +89,7 @@ export function TeamBindingForm({
   const submitWaitState = useWelinkWaitPhase(loading, switching ? 'switch' : 'bind')
   const canSubmit = selections.length > 0 && !loading && !picker.resolving
   const action = switching ? '确认修改' : '绑定团队'
+  const alertAction = failed ? resolveTeamCollaborationError(failureError).action : null
   return (
     <form
       className="space-y-3"
@@ -94,7 +100,10 @@ export function TeamBindingForm({
         }
       }}
     >
-      <TeamAuthStatusBar onNavigateAway={onCloseDialog} />
+      <TeamAuthStatusBar
+        hideCliAction={alertAction === 'open-welink-integration'}
+        onNavigateAway={onCloseDialog}
+      />
       <div className="grid min-w-0 gap-1">
         <span className="text-sm">WeLink 群名称</span>
         <TeamGroupSpaceCombobox

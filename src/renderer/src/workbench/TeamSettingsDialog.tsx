@@ -25,6 +25,11 @@ import {
 import { useTimedNotice, useWelinkWaitPhase } from './use-welink-wait-phase'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
 import {
+  computeTeamSavePlan,
+  patchTeamDirectoryHost,
+  resolveTeamLoadOperation
+} from '../../../shared/team-save-plan'
+import {
   formatTeamCollaborationError,
   formatTeamDirectoryRefreshError,
   formatTeamDirectorySaveError,
@@ -218,17 +223,7 @@ export function TeamSettingsDialog({
     reading.current = true
     const generationAtStart = openGenerationRef.current
     const hadVisibleDirectory = Boolean(directoryRef.current)
-    const nextOp: WelinkOperation =
-      operation === 'refresh'
-        ? 'refresh'
-        : operation === 'switch'
-          ? 'switch'
-          : operation === 'bind'
-            ? 'bind'
-            : hadVisibleDirectory
-              ? 'revalidate'
-              : 'initial-load'
-    setLoadOperation(nextOp)
+    setLoadOperation(resolveTeamLoadOperation(operation, hadVisibleDirectory))
     setLoading(true)
     setLoadFailed(false)
     setLoadFailureReason(null)
@@ -341,7 +336,11 @@ export function TeamSettingsDialog({
       setLoadError(cause)
       setLoadFailureReason(primaryReason)
       setLoadFailed(true)
-      notifyWorkbenchError('团队目录读取失败', cause, primaryReason)
+      if (operation === 'bind') {
+        logWorkbenchError('团队绑定读取失败', cause)
+      } else {
+        notifyWorkbenchError('团队目录读取失败', cause, primaryReason)
+      }
       return false
     } finally {
       reading.current = false
@@ -366,72 +365,6 @@ export function TeamSettingsDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const saveDirectory = async (): Promise<void> => {
-    if (!directory?.team_group_id || !directory.team_space_id) {
-      notifyWorkbenchError('团队信息不完整', null, '重新绑定团队后再保存。')
-      return
-    }
-    setSaving(true)
-    setSaveErrorNotice(null)
-    justSavedNotice.clear()
-    try {
-      const written = await window.api.teamCollaboration.writeDirectory(
-        directory,
-        directoryFileIdRef.current
-      )
-      directoryFileIdRef.current = written.fileId
-      writeDirectoryCache(directory, written.fileId, currentMemberId)
-      if (mountedRef.current) {
-        setDirectoryBase(JSON.stringify(directory))
-        justSavedNotice.flash(true, 2_600)
-        syncedNotice.flash('已保存到 WeLink 群空间', 2_600)
-      }
-      notifyTeamDirectoryChanged()
-      void syncLoadedTeamHosts(true)
-    } catch (cause) {
-      const copy = formatTeamDirectorySaveError(cause)
-      if (mountedRef.current) {
-        setSaveErrorNotice(copy.banner)
-      }
-      notifyWorkbenchError('WeLink 群空间写入失败', cause, copy.toast)
-    } finally {
-      if (mountedRef.current) {
-        setSaving(false)
-      }
-    }
-  }
-
-  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void =>
-    setDirectory((current) =>
-      current
-        ? {
-            ...current,
-            hosts: current.hosts.map((host) =>
-              host.member_id === memberId ? { ...host, ...patch } : host
-            )
-          }
-        : current
-    )
-  const generateHostAddress = async (memberId: string): Promise<void> => {
-    const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
-    if (!directory?.team_group_id || currentMemberId !== memberId || !host) {
-      return
-    }
-    setGeneratingHostId(memberId)
-    try {
-      const result = await mintTeamHostPairingLink(directory, host, memberId)
-      patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
-    } catch (cause) {
-      notifyWorkbenchError(
-        'Orca 共享地址生成失败',
-        cause,
-        '检查网络和共享主机配置后重试。仍无法生成时，可以问 Monica。'
-      )
-    } finally {
-      setGeneratingHostId(null)
-    }
-  }
-
   const { registeredProjects, manifests, availableProjects, unregisterProject, registerProjects } =
     useTeamProjectRegistration(
       loadFailed ? null : directory,
@@ -453,6 +386,88 @@ export function TeamSettingsDialog({
       },
       () => setProjectRegisterOpen(false)
     )
+
+  const savePlan = computeTeamSavePlan({
+    editedLocally,
+    selectedProjectIds,
+    availableProjectIds: new Set(availableProjects.map((repo) => repo.id)),
+    sharedProjectIds: new Set(manifests.keys())
+  })
+
+  const saveDirectory = async (): Promise<void> => {
+    if (busy) {
+      return
+    }
+    if (!directory?.team_group_id || !directory.team_space_id) {
+      notifyWorkbenchError('团队信息不完整', null, '重新绑定团队后再保存。')
+      return
+    }
+    setSaving(true)
+    setSaveErrorNotice(null)
+    justSavedNotice.clear()
+    try {
+      if (savePlan.writeDirectoryChanges) {
+        const written = await window.api.teamCollaboration.writeDirectory(
+          directory,
+          directoryFileIdRef.current
+        )
+        directoryFileIdRef.current = written.fileId
+        writeDirectoryCache(directory, written.fileId, currentMemberId)
+        if (mountedRef.current) {
+          setDirectoryBase(JSON.stringify(directory))
+        }
+      }
+      if (
+        savePlan.registerSelectedProjects &&
+        !(await registerProjects({ bypassEditedCheck: true }))
+      ) {
+        return
+      }
+      if (mountedRef.current) {
+        justSavedNotice.flash(true, 2_600)
+        syncedNotice.flash(
+          savePlan.registerSelectedProjects
+            ? '已登记团队项目并保存到 WeLink 群空间'
+            : '已保存到 WeLink 群空间',
+          2_600
+        )
+      }
+      notifyTeamDirectoryChanged()
+      void syncLoadedTeamHosts(true)
+    } catch (cause) {
+      const copy = formatTeamDirectorySaveError(cause)
+      if (mountedRef.current) {
+        setSaveErrorNotice(copy.banner)
+      }
+      notifyWorkbenchError('WeLink 群空间写入失败', cause, copy.toast)
+    } finally {
+      if (mountedRef.current) {
+        setSaving(false)
+      }
+    }
+  }
+
+  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void =>
+    setDirectory((cur) => patchTeamDirectoryHost(cur, memberId, patch))
+  const generateHostAddress = async (memberId: string): Promise<void> => {
+    const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
+    if (!directory?.team_group_id || currentMemberId !== memberId || !host) {
+      return
+    }
+    setGeneratingHostId(memberId)
+    try {
+      const result = await mintTeamHostPairingLink(directory, host, memberId)
+      patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
+    } catch (cause) {
+      notifyWorkbenchError(
+        'Orca 共享地址生成失败',
+        cause,
+        '检查网络和共享主机配置后重试。仍无法生成时，可以问 Monica。'
+      )
+    } finally {
+      setGeneratingHostId(null)
+    }
+  }
 
   const hasSavedBinding = Boolean(savedBinding)
   const checkingBinding = !directory && !loadFailed && hasSavedBinding
@@ -578,7 +593,8 @@ export function TeamSettingsDialog({
             <TeamSettingsFooter
               saving={saving}
               justSaved={justSavedNotice.value}
-              editedLocally={editedLocally}
+              pendingNotice={savePlan.pendingNotice}
+              saveLabel={savePlan.saveButtonLabel}
               disabled={busy || loadFailed || !currentMemberId}
               onPreviewFile={() => setFilePreviewOpen(true)}
               onSave={() => void saveDirectory()}

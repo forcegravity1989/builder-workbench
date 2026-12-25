@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy, ExternalLink, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
@@ -16,15 +16,17 @@ import { openW3AccountSettings, openWelinkIntegrationSettings } from './open-w3-
  * 2. Local `welink-cli` auth (independent CLI session used to read/write team directories).
  */
 export function TeamAuthStatusBar({
+  hideCliAction = false,
   onNavigateAway
 }: {
+  /** Suppress the status-bar CLI CTA when an inline error alert already shows it. */
+  hideCliAction?: boolean
   onNavigateAway?: () => void
 }): React.JSX.Element {
   const w3 = useW3AccountStatus()
   const preflightStatus = useAppStore((state) => state.preflightStatus)
   const preflightStatusLoading = useAppStore((state) => state.preflightStatusLoading)
   const preflightStatusError = useAppStore((state) => state.preflightStatusError)
-  const [copiedCmd, setCopiedCmd] = useState(false)
 
   useEffect(() => {
     if (!preflightStatus && !preflightStatusLoading) {
@@ -51,19 +53,44 @@ export function TeamAuthStatusBar({
     openWelinkIntegrationSettings()
   }
 
-  const handleCopyLoginCommand = (): void => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText('welink-cli auth login').then(() => {
-        setCopiedCmd(true)
-        window.setTimeout(() => setCopiedCmd(false), 1_800)
-      })
-    }
+  if (w3SignedIn && cliConnected) {
+    return (
+      <div
+        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 text-xs"
+        data-team-auth-status-bar="ready"
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="font-medium text-foreground">客户端 W3</span>
+            <IntegrationStatusPill tone="connected">已登录</IntegrationStatusPill>
+          </span>
+          <span className="text-muted-foreground" aria-hidden="true">
+            ·
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="font-medium text-foreground">本机 welink-cli</span>
+            <IntegrationStatusPill tone="connected">已鉴权</IntegrationStatusPill>
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          title="重新检查 welink-cli 状态"
+          aria-label="重新检查 welink-cli 状态"
+          disabled={preflightStatusLoading}
+          onClick={() => void appStoreActions.refreshPreflightStatus({ force: true })}
+        >
+          <RefreshCw className={preflightStatusLoading ? 'size-3.5 animate-spin' : 'size-3.5'} />
+        </Button>
+      </div>
+    )
   }
 
   return (
     <div
       className="grid grid-cols-1 gap-1.5 rounded-lg border border-border bg-muted/30 p-2 text-xs"
-      data-team-auth-status-bar
+      data-team-auth-status-bar="attention"
     >
       <div className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-background/80 px-2.5 py-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -73,11 +100,11 @@ export function TeamAuthStatusBar({
           >
             {w3SignedIn ? '已登录' : w3Checking ? '检查中' : '未登录'}
           </IntegrationStatusPill>
-          <span className="truncate text-[11px] text-muted-foreground">
-            {w3.status?.state === 'signed-in'
-              ? w3.status.identity?.displayName || '用于拉取群列表'
-              : '用于拉取 OneBox 群列表'}
-          </span>
+          {w3.status?.state === 'signed-in' && w3.status.identity?.displayName ? (
+            <span className="truncate text-[11px] text-muted-foreground">
+              {w3.status.identity.displayName}
+            </span>
+          ) : null}
         </div>
         {!w3SignedIn && !w3Checking ? (
           <Button type="button" variant="outline" size="sm" onClick={handleOpenW3}>
@@ -102,28 +129,9 @@ export function TeamAuthStatusBar({
                     ? '检查失败'
                     : '未登录'}
           </IntegrationStatusPill>
-          <span className="truncate text-[11px] text-muted-foreground">
-            {cliConnected
-              ? '独立于 W3，用于读写目录'
-              : cliState === 'not-installed'
-                ? '读写目录必需（独立于 W3）'
-                : '独立于 W3，需单独鉴权'}
-          </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {cliState === 'not-authenticated' ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              title="复制 welink-cli auth login"
-              aria-label="复制 welink-cli auth login"
-              onClick={handleCopyLoginCommand}
-            >
-              {copiedCmd ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-            </Button>
-          ) : null}
-          {!cliConnected && cliState !== 'checking' ? (
+          {!hideCliAction && !cliConnected && cliState !== 'checking' ? (
             <Button type="button" variant="outline" size="sm" onClick={handleOpenWelinkCli}>
               {cliState === 'not-installed' ? '去安装' : '去登录'}
             </Button>
@@ -159,17 +167,35 @@ export function TeamCollaborationErrorAlert({
   onRetry?: () => void
 }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
   const resolved = resolveTeamCollaborationError(error)
   const primaryReason = resolved.reason ?? fallbackReason
   const showIntegrationAction = resolved.action === 'open-welink-integration'
   const showW3Action = resolved.action === 'open-w3-settings'
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
   const copyCliCommand = (): void => {
     if (resolved.cliCommand && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(resolved.cliCommand).then(() => {
-        setCopied(true)
-        window.setTimeout(() => setCopied(false), 1_800)
-      })
+      void navigator.clipboard
+        .writeText(resolved.cliCommand)
+        .then(() => {
+          setCopied(true)
+          if (copyTimerRef.current !== null) {
+            window.clearTimeout(copyTimerRef.current)
+          }
+          copyTimerRef.current = window.setTimeout(() => {
+            setCopied(false)
+            copyTimerRef.current = null
+          }, 1_800)
+        })
+        .catch(() => {})
     }
   }
 
@@ -187,7 +213,7 @@ export function TeamCollaborationErrorAlert({
         </p>
       </div>
       {(showIntegrationAction || showW3Action || resolved.cliCommand || onRetry) && (
-        <div className="flex flex-wrap items-center gap-1.5 pl-6">
+        <div className="flex flex-wrap items-center gap-1.5 pl-6 text-foreground">
           {showIntegrationAction ? (
             <Button
               type="button"
@@ -217,7 +243,7 @@ export function TeamCollaborationErrorAlert({
             </Button>
           ) : null}
           {resolved.cliCommand ? (
-            <Button type="button" variant="ghost" size="sm" onClick={copyCliCommand}>
+            <Button type="button" variant="secondary" size="sm" onClick={copyCliCommand}>
               {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               {copied ? '已复制命令' : `复制 ${resolved.cliCommand}`}
             </Button>

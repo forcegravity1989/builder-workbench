@@ -101,6 +101,8 @@ export function TeamSettingsFooter({
   saving,
   justSaved,
   editedLocally = false,
+  pendingNotice,
+  saveLabel = '保存到群空间',
   disabled,
   onPreviewFile,
   onSave
@@ -108,10 +110,13 @@ export function TeamSettingsFooter({
   saving: boolean
   justSaved: boolean
   editedLocally?: boolean
+  pendingNotice?: string | null
+  saveLabel?: string
   disabled: boolean
   onPreviewFile: () => void
   onSave: () => void
 }): React.JSX.Element {
+  const notice = pendingNotice ?? (editedLocally ? '有未保存的主机更改' : null)
   return (
     <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
       <div className="flex items-center gap-2">
@@ -120,9 +125,7 @@ export function TeamSettingsFooter({
         </Button>
       </div>
       <div className="flex items-center gap-2.5">
-        {editedLocally && !saving ? (
-          <span className="text-xs text-muted-foreground">有未保存的主机更改</span>
-        ) : null}
+        {notice && !saving ? <span className="text-xs text-muted-foreground">{notice}</span> : null}
         <Button type="button" onClick={onSave} disabled={disabled}>
           {saving ? (
             <LoaderCircle className="size-3.5 animate-spin" />
@@ -131,7 +134,7 @@ export function TeamSettingsFooter({
           ) : (
             <Save className="size-3.5" />
           )}
-          {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : '保存到群空间'}
+          {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : saveLabel}
         </Button>
       </div>
     </div>

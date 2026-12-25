@@ -97,13 +97,13 @@ export function useTeamProjectRegistration(
     }
   }
 
-  const registerProjects = async (): Promise<void> => {
-    if (disabled || !directory || !currentMemberId) {
-      return
+  const registerProjects = async (options?: { bypassEditedCheck?: boolean }): Promise<boolean> => {
+    if ((!options?.bypassEditedCheck && disabled) || !directory || !currentMemberId) {
+      return false
     }
     const selected = availableProjects.filter((repo) => selectedProjectIds.includes(repo.id))
     if (!selected.length) {
-      return
+      return false
     }
     setSaving(true)
     try {
@@ -137,12 +137,14 @@ export function useTeamProjectRegistration(
         completed(confirmed, done)
       }
       close()
+      return true
     } catch (cause) {
       notifyWorkbenchError(
         '登记项目未完成',
         cause,
         formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
       )
+      return false
     } finally {
       setSaving(false)
     }
