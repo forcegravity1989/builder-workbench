@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseTeamGroupId } from '../main/workbench/team-collaboration/onebox-group-space-client'
+import {
+  parseTeamGroupId,
+  parseTeamSpacePage
+} from '../main/workbench/team-collaboration/onebox-group-space-client'
 import {
   backfillStoredTeamBindingName,
+  decodeTeamNameEntities,
   formatTeamDisplayName,
   isPlaceholderTeamName,
   normalizeTeamName,
@@ -136,5 +140,71 @@ ${JSON.stringify({
       groupId: '938583054774198541',
       name: '神盾局（大模型应用优化组）'
     })
+  })
+
+  it('decodes HTML entities in team names across OneBox payloads, recent conversations, and legacy cached bindings', () => {
+    expect(decodeTeamNameEntities('示例协作组（Alpha&amp;Beta）')).toBe('示例协作组（Alpha&Beta）')
+    expect(
+      decodeTeamNameEntities('&lt;R&amp;D&gt; &quot;Core&quot; &#39;A&#x27;&#x2f;B&#47;C&nbsp;组')
+    ).toBe('<R&D> "Core" \'A\'/B/C 组')
+    // Single-pass decoding must not double-unescape `&amp;lt;` into `<`.
+    expect(decodeTeamNameEntities('A&amp;lt;B')).toBe('A&lt;B')
+
+    const page = parseTeamSpacePage(
+      JSON.stringify({
+        data: {
+          content: [
+            {
+              id: '5001',
+              name: '协同示例小队（Alpha&amp;Beta）',
+              curNumbers: 8,
+              ownedByUserName: 'Alice &amp; Co'
+            }
+          ]
+        }
+      })
+    )
+    expect(page?.options).toEqual([
+      {
+        spaceId: '5001',
+        name: '协同示例小队（Alpha&Beta）',
+        memberCount: 8,
+        ownerName: 'Alice & Co'
+      }
+    ])
+
+    const info = parseTeamGroupId(
+      JSON.stringify({
+        data: {
+          name: '协同示例小队（Alpha&amp;Beta）',
+          extendedAttributes: [{ name: 'customId', value: '6001' }]
+        }
+      })
+    )
+    expect(info).toEqual({
+      kind: 'group',
+      groupId: '6001',
+      name: '协同示例小队（Alpha&Beta）'
+    })
+
+    const recent = parseRecentConversationGroupNames(
+      JSON.stringify({
+        conversation_info: [{ group_id: '6001', group_name: '协同示例小队（Alpha&amp;Beta）' }]
+      })
+    )
+    expect(recent.get('6001')).toBe('协同示例小队（Alpha&Beta）')
+
+    const legacyStorage = memoryStorage({
+      [TEAM_GROUP_STORAGE_KEY]: '6001',
+      [TEAM_SPACE_STORAGE_KEY]: '5001',
+      [TEAM_NAME_STORAGE_KEY]: '协同示例小队（Alpha&amp;Beta）',
+      [TEAM_BINDINGS_STORAGE_KEY]: JSON.stringify([
+        { groupId: '6002', spaceId: '5002', name: '云网&#x2f;研发&amp;测试组' }
+      ])
+    })
+    expect(readStoredTeamBindings(legacyStorage)).toEqual([
+      { groupId: '6001', spaceId: '5001', name: '协同示例小队（Alpha&Beta）' },
+      { groupId: '6002', spaceId: '5002', name: '云网/研发&测试组' }
+    ])
   })
 })
