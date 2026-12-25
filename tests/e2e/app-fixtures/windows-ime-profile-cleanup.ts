@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
+import { expect } from '@stablyai/playwright-test'
 
 export async function removeUserDataDirAfterShutdown(userDataDir: string): Promise<void> {
   const root = path.resolve(userDataDir)
@@ -19,18 +19,10 @@ export async function removeUserDataDirAfterShutdown(userDataDir: string): Promi
   }
   // Retrying recursive rm at each parent of an IME lock can exceed teardown's
   // deadline. Use one traversal at a time and bound retries for the whole tree.
-  for (let attempt = 0; ; attempt++) {
-    try {
-      removeProfileKeepingLockedHelperFiles(root)
-      return
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
-      if (attempt >= 4 || !code || !['EPERM', 'EBUSY', 'ENOENT', 'ENOTEMPTY'].includes(code)) {
-        throw error
-      }
-      await delay(250 * (attempt + 1))
-    }
-  }
+  await expect(() => removeProfileKeepingLockedHelperFiles(root)).toPass({
+    intervals: [250, 500, 750, 1000],
+    timeout: 3000
+  })
 }
 
 /** Windows input helpers can keep their own log or telemetry file open after Electron exits. */
