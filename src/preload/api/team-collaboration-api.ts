@@ -33,6 +33,7 @@ export type TeamCollaborationApi = {
     spaceId: string
     switching?: boolean
     refresh?: boolean
+    skipMembersRefresh?: boolean
     preview?: boolean
     resolveName?: boolean
   }) => Promise<{

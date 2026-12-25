@@ -14,6 +14,7 @@ import type { TeamDirectory } from '../../../shared/team-directory'
 import { useAppStore } from '@/store'
 import { notifyWorkbenchError } from './error-feedback'
 import { availableTeamProjects, writeTeamProjectRegistrations } from './team-project-registration'
+import type { TeamProjectRegistrationOutcome } from './team-settings-save-flow'
 
 type Confirmed = Awaited<ReturnType<typeof writeTeamProjectRegistrations>>
 
@@ -23,7 +24,11 @@ export function useTeamProjectRegistration(
   disabled: boolean,
   selectedProjectIds: string[],
   setSaving: (saving: boolean) => void,
-  completed: (confirmed: Confirmed, ids: string[]) => void,
+  completed: (
+    confirmed: Confirmed,
+    ids: string[],
+    options?: { fromSave?: boolean; suppressSuccessNotice?: boolean; unregistered?: boolean }
+  ) => void,
   close: () => void
 ) {
   const repos = useAppStore((state) => state.repos)
@@ -86,10 +91,10 @@ export function useTeamProjectRegistration(
         directory,
         currentMemberId,
         [],
-        [],
+        undefined,
         project
       )
-      completed(result, [])
+      completed(result, [], { unregistered: true })
     } catch (cause) {
       notifyWorkbenchError('取消登记未完成', cause, '请刷新团队目录后重试。')
     } finally {
@@ -97,52 +102,56 @@ export function useTeamProjectRegistration(
     }
   }
 
-  const registerProjects = async (): Promise<void> => {
-    if (disabled || !directory || !currentMemberId) {
-      return
+  const registerProjects = async (options?: {
+    fromSave?: boolean
+  }): Promise<TeamProjectRegistrationOutcome> => {
+    if ((!options?.fromSave && disabled) || !directory || !currentMemberId) {
+      return { ok: false, registeredIds: [] }
     }
     const selected = availableProjects.filter((repo) => selectedProjectIds.includes(repo.id))
     if (!selected.length) {
-      return
+      return { ok: false, registeredIds: [] }
     }
     setSaving(true)
+    const done: string[] = []
+    let confirmed: Confirmed | null = null
     try {
       const single = selected.filter((repo) => !manifests.has(repo.id))
       const prepared = new Map<string, Awaited<ReturnType<typeof prepareRegistration>>>()
-      for (const repo of selected) {
-        const manifest = manifests.get(repo.id)
-        if (manifest) {
-          prepared.set(
-            repo.id,
-            await prepareRegistration(directory, currentMemberId, repo, manifest)
-          )
-        }
-      }
-      const confirmed = await writeTeamProjectRegistrations(
+      confirmed = await writeTeamProjectRegistrations(
         directory,
         currentMemberId,
         single,
-        [...prepared.values()].map((item) => item.entry)
-      )
-      const done: string[] = []
-      try {
-        for (const repo of selected) {
-          await prepared.get(repo.id)?.activate?.()
-          if (!repo.id.startsWith('shared:')) {
-            await markTeam(repo)
+        async (latest) => {
+          for (const repo of selected) {
+            const manifest = manifests.get(repo.id)
+            if (manifest) {
+              prepared.set(
+                repo.id,
+                await prepareRegistration(latest, currentMemberId, repo, manifest)
+              )
+            }
           }
-          done.push(repo.id)
+          return [...prepared.values()].map((item) => item.entry)
         }
-      } finally {
-        completed(confirmed, done)
-      }
-      close()
-    } catch (cause) {
-      notifyWorkbenchError(
-        '登记项目未完成',
-        cause,
-        formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
       )
+      for (const repo of selected) {
+        await prepared.get(repo.id)?.activate?.()
+        if (!repo.id.startsWith('shared:')) {
+          await markTeam(repo)
+        }
+        done.push(repo.id)
+      }
+      completed(confirmed, done, options)
+      close()
+      return { ok: true, confirmed, registeredIds: done }
+    } catch (cause) {
+      if (confirmed) {
+        completed(confirmed, done, { ...options, suppressSuccessNotice: true })
+      }
+      const reason = formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
+      notifyWorkbenchError('登记项目未完成', cause, reason)
+      return { ok: false, confirmed, registeredIds: done, reason }
     } finally {
       setSaving(false)
     }

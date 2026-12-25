@@ -32,7 +32,7 @@ export async function writeTeamProjectRegistrations(
   directory: TeamDirectory,
   memberId: string,
   repos: readonly Repo[],
-  shared: Project[] = [],
+  prepareShared?: (latest: TeamDirectory) => Promise<Project[]>,
   remove?: Project
 ) {
   const target = {
@@ -54,8 +54,11 @@ export async function writeTeamProjectRegistrations(
         ]
       : []
   })
-  const read = async () => {
-    const result = await window.api.teamCollaboration.readDirectory(target)
+  const read = async (skipMembersRefresh = false) => {
+    const result = await window.api.teamCollaboration.readDirectory({
+      ...target,
+      ...(skipMembersRefresh ? { skipMembersRefresh: true } : {})
+    })
     if (result.currentMemberId !== memberId) {
       throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
     }
@@ -65,9 +68,10 @@ export async function writeTeamProjectRegistrations(
     entry.repo_id === project.repo_id &&
     entry.source?.member_id === project.source?.member_id &&
     entry.source?.local_repo_id === project.source?.local_repo_id
+  // Prepare against the same remote revision used for the write, not the cached dialog draft.
   const latest = await read()
   const current = latest.directory.projects
-  const projects = [...single, ...shared]
+  const projects = [...single, ...((await prepareShared?.(latest.directory)) ?? [])]
   const missing = projects.filter(
     (project) =>
       !current.some((row) =>
@@ -96,11 +100,13 @@ export async function writeTeamProjectRegistrations(
       )
   )
   const next = [...retained, ...missing]
+  // Optimistic-concurrency conflicts intentionally surface to the caller so the
+  // user's draft/selection is preserved rather than silently overwritten.
   await window.api.teamCollaboration.writeDirectory(
     { ...latest.directory, projects: next },
     latest.fileId
   )
-  const confirmed = await read()
+  const confirmed = await read(true)
   const saved = confirmed.directory.projects
   if (
     saved.some((row) => row.repo_id === remove?.repo_id) ||

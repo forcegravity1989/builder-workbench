@@ -22,6 +22,11 @@ import {
   readTeamDirectory,
   writeTeamDirectory
 } from '../workbench/team-collaboration/team-directory-client'
+import {
+  listTeamGroupSpaces,
+  ONEBOX_ORIGIN,
+  SSO_LOGIN_MARKER
+} from '../workbench/team-collaboration/onebox-group-space-client'
 import { invalidateCurrentMemberCache } from '../workbench/team-collaboration/team-membership-client'
 import { readLocalWelinkCredentials } from '../workbench/team-collaboration/welink-credentials-reader'
 
@@ -442,6 +447,286 @@ describe('WeLink P0+P1 team sync architecture', () => {
     // Advance past minGapMs: the queued sibling `onebox node-search` must have been aborted and never spawned.
     await vi.advanceTimersByTimeAsync(5_000)
     expect(startedCommands).toEqual(['im query-group-member'])
+  })
+
+  it('seeds in-memory snapshot on fresh bind reads and skips member queries on skipMembersRefresh readback (#1296)', async () => {
+    const teamJson = makeTeamJson('1006', '2006', 'bind-once')
+    const commands: string[] = []
+    mockColdReadCli({
+      groupId: '1006',
+      spaceId: '2006',
+      teamJson,
+      onCommand: (cmd) => commands.push(cmd)
+    })
+
+    const bound = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir,
+      fresh: true
+    })
+    expect(bound.directory.projects[0]?.name).toBe('bind-once')
+
+    // Immediate post-bind sync read hits the seeded in-memory snapshot with 0 extra CLI calls.
+    commands.length = 0
+    const followUp = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir
+    })
+    expect(followUp.directory.projects[0]?.name).toBe('bind-once')
+    expect(commands).toHaveLength(0)
+
+    // Post-write readback confirmation with skipMembersRefresh validates OneBox file without
+    // re-running `im query-group-member` or `contact detail`.
+    commands.length = 0
+    const confirmed = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir,
+      refresh: true,
+      skipMembersRefresh: true
+    })
+    expect(confirmed.directory.projects[0]?.name).toBe('bind-once')
+    expect(commands).not.toContain('im query-group-member')
+    expect(commands).not.toContain('contact detail')
+    expect(commands).toContain('onebox file-info')
+  })
+
+  it('survives two consecutive 429 rate-limit cooldowns automatically without failing early (#1296)', async () => {
+    _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    const teamJson = makeTeamJson('1007', '2007', 'auto-recovered')
+    let memberAttempts = 0
+    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
+      const sub = cliArgs.slice(0, 2).join(' ')
+      if (sub === 'im query-group-member') {
+        memberAttempts += 1
+        if (memberAttempts <= 2) {
+          throw new WelinkReportError('rate-limit', 'Error: status 429 Frequency Control')
+        }
+        return {
+          stdout: JSON.stringify({
+            members: [{ memberAccount: 'u001', memberType: 'TYPE_USER' }]
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'contact detail') {
+        return {
+          stdout: JSON.stringify({
+            code: '0',
+            users: [{ personAccount: 'u001', chineseName: 'Alice' }]
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'onebox node-search') {
+        return {
+          stdout: JSON.stringify({
+            files: [
+              {
+                id: 2,
+                name: 'team.json',
+                parent: 1,
+                md5: md5Of(teamJson),
+                path: [{ id: 1, name: 'BW', parent: 0 }]
+              }
+            ],
+            folders: [],
+            limit: 100,
+            offset: 0,
+            totalCount: 1
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'onebox file-download') {
+        const outIdx = cliArgs.indexOf('--output')
+        await writeFile(join(cliArgs[outIdx + 1], 'team.json'), teamJson, 'utf8')
+        return { stdout: 'Download completed!', stderr: '' }
+      }
+      throw new Error(`Unexpected CLI call: ${cliArgs.join(' ')}`)
+    })
+
+    const pending = readTeamDirectory({
+      route: {},
+      groupId: '1007',
+      spaceId: '2007',
+      userDataPath: userDataDir
+    })
+    // Advance in steps so real fs I/O (cache read/write & temp file download) settles between fake timers.
+    let settled = false
+    void pending.finally(() => {
+      settled = true
+    })
+    for (let i = 0; i < 20 && !settled; i += 1) {
+      await vi.advanceTimersByTimeAsync(2_000)
+    }
+    const result = await pending
+    expect(memberAttempts).toBe(3)
+    expect(result.directory.projects[0]?.name).toBe('auto-recovered')
+  })
+
+  it('does not poison memory or disk SWR with null currentMemberId on cold writeTeamDirectory — ordinary read (refresh: false) resolves real memberId (Item ①)', async () => {
+    const nextDir = {
+      schema_version: 1 as const,
+      team_group_id: '1008',
+      team_space_id: '2008',
+      identity_source: 'welink-cli' as const,
+      hosts: [{ member_id: 'u001', name: 'Alice', identity_source: 'welink-cli' as const }],
+      projects: [{ repo_id: 'repo-8', name: 'cold-write-proj' }]
+    }
+    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
+      const sub = cliArgs.slice(0, 2).join(' ')
+      if (sub === 'onebox folder-list') {
+        return {
+          stdout: JSON.stringify({
+            files: [],
+            folders: [{ id: 1, name: 'BW' }],
+            limit: 20,
+            offset: 0,
+            totalCount: 1
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'onebox file-upload') {
+        return { stdout: 'Upload completed!\nFile ID: 88\n', stderr: '' }
+      }
+      throw new Error(`Unexpected CLI call: ${cliArgs.join(' ')}`)
+    })
+
+    // Cold write with no prior cached currentMemberId must NOT seed memory or disk SWR with null.
+    const written = await writeTeamDirectory({
+      route: {},
+      directory: nextDir,
+      userDataPath: userDataDir,
+      baseFileId: null
+    })
+    expect(written.fileId).toBe('88')
+
+    // Ordinary read (refresh: false) must NOT return a poisoned null currentMemberId from disk SWR.
+    const teamJson = makeTeamJson('1008', '2008', 'cold-write-proj')
+    mockColdReadCli({ groupId: '1008', spaceId: '2008', fileId: '88', folderId: '1', teamJson })
+    const readBack = await readTeamDirectory({
+      route: {},
+      groupId: '1008',
+      spaceId: '2008',
+      userDataPath: userDataDir,
+      refresh: false
+    })
+    expect(readBack.currentMemberId).toBe('u001')
+    expect(readBack.directory.projects[0]?.name).toBe('cold-write-proj')
+  })
+
+  it('Item ③: covers cold first open, stale-cookie delayed update, real signed-out states, and persistent 401/403 with actual HTTP requests', async () => {
+    // Scenario 1: Cold first open (no prior CSRF) succeeds without reopening dropdown.
+    let coldFetchCalls = 0
+    let coldCsrf: string | null = null
+    const coldOpen = await listTeamGroupSpaces({
+      resolvePartition: async () => ({ partition: 'persist:w3-demo' }),
+      warmSession: async () => {
+        coldCsrf = 'csrf-fresh-1'
+        return { finalUrl: `https://${SSO_LOGIN_MARKER}/sso-redirect` }
+      },
+      readCsrfCookie: async () => coldCsrf,
+      fetch: async () => {
+        coldFetchCalls += 1
+        if (coldFetchCalls === 1) {
+          coldCsrf = 'csrf-fresh-2'
+          return { status: 403, url: `${ONEBOX_ORIGIN}/api`, text: async () => '' }
+        }
+        return {
+          status: 200,
+          url: `${ONEBOX_ORIGIN}/api`,
+          text: async () =>
+            JSON.stringify({
+              data: {
+                content: [
+                  { id: 200001, name: 'Alpha Team', curNumbers: 8, ownedByUserName: 'Member A' }
+                ]
+              }
+            })
+        }
+      },
+      sleep: async () => {}
+    })
+    expect(coldOpen).toEqual({
+      ok: true,
+      spaces: [{ spaceId: '200001', name: 'Alpha Team', memberCount: 8, ownerName: 'Member A' }],
+      truncated: false
+    })
+    expect(coldFetchCalls).toBe(2)
+
+    // Scenario 2: Stale cookie exists before open -> 401 -> warm-up -> delayed cookie commit -> retry succeeds.
+    let staleCsrf = 'csrf-stale-old'
+    let staleFetchCalls = 0
+    const staleRecovered = await listTeamGroupSpaces({
+      resolvePartition: async () => ({ partition: 'persist:w3-demo' }),
+      warmSession: async () => ({ finalUrl: `${ONEBOX_ORIGIN}/` }),
+      readCsrfCookie: async () => staleCsrf,
+      fetch: async (_part, _url, init) => {
+        staleFetchCalls += 1
+        if (staleFetchCalls === 1) {
+          return { status: 401, url: `${ONEBOX_ORIGIN}/api`, text: async () => '' }
+        }
+        if (staleFetchCalls === 2) {
+          staleCsrf = 'csrf-delayed-new'
+          return { status: 403, url: `${ONEBOX_ORIGIN}/api`, text: async () => '' }
+        }
+        expect(init?.headers?.csrftoken).toBe('csrf-delayed-new')
+        return {
+          status: 200,
+          url: `${ONEBOX_ORIGIN}/api`,
+          text: async () =>
+            JSON.stringify({
+              data: {
+                content: [
+                  { id: 200002, name: 'Beta Team', curNumbers: 5, ownedByUserName: 'Member B' }
+                ]
+              }
+            })
+        }
+      },
+      sleep: async () => {}
+    })
+    expect(staleRecovered).toEqual({
+      ok: true,
+      spaces: [{ spaceId: '200002', name: 'Beta Team', memberCount: 5, ownerName: 'Member B' }],
+      truncated: false
+    })
+    expect(staleFetchCalls).toBe(3)
+
+    // Scenario 3: Real auth failures (w3-not-signed-in) still surface clearly.
+    expect(
+      await listTeamGroupSpaces({
+        resolvePartition: async () => ({ failure: 'w3-not-signed-in' }),
+        warmSession: async () => ({ finalUrl: `${ONEBOX_ORIGIN}/` }),
+        readCsrfCookie: async () => null,
+        fetch: async () => ({ status: 200, url: `${ONEBOX_ORIGIN}/api`, text: async () => '' }),
+        sleep: async () => {}
+      })
+    ).toEqual({ ok: false, reason: 'w3-not-signed-in' })
+
+    // Scenario 4: Persistent 401/403 WITH a valid non-null CSRF cookie must actually send HTTP requests
+    // (not short-circuit on null cookie) and still return onebox-unauthorized.
+    let persistentFetchCalls = 0
+    const persistentUnauthorized = await listTeamGroupSpaces({
+      resolvePartition: async () => ({ partition: 'persist:w3-demo' }),
+      warmSession: async () => ({ finalUrl: `${ONEBOX_ORIGIN}/` }),
+      readCsrfCookie: async () => 'csrf-present-but-rejected',
+      fetch: async () => {
+        persistentFetchCalls += 1
+        return { status: 401, url: `${ONEBOX_ORIGIN}/api`, text: async () => '' }
+      },
+      sleep: async () => {}
+    })
+    expect(persistentFetchCalls).toBeGreaterThanOrEqual(2)
+    expect(persistentUnauthorized).toEqual({ ok: false, reason: 'onebox-unauthorized' })
   })
 
   it('warms in-memory snapshot on fresh bind/switch reads and writeTeamDirectory without waiting for background disk flush', async () => {
