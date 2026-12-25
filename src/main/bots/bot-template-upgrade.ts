@@ -1,4 +1,4 @@
-import { lstat, mkdtemp, readdir, rename, rm } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
 import { BOT_OWN_SKILLS_FOLDER } from '../../shared/bots/bot-package'
@@ -12,7 +12,7 @@ import history from '../../shared/workbench/bot-skill-digests.json'
 import { isWorkbenchProduct } from '../startup/workbench-product'
 import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
 import { digestSkillTree } from './bot-skill-copy-tree'
-import { installBundleSkills } from './bot-template-bundle-skills'
+import { installBundleSkills, WELINK_INITIALIZED } from './bot-template-bundle-skills'
 
 const pending = new Map<string, Promise<void>>()
 
@@ -28,9 +28,29 @@ async function digest(path: string): Promise<string | undefined> {
   return tree.status === 'ok' ? tree.digest : undefined
 }
 
+async function missing(path: string): Promise<boolean> {
+  return lstat(path).then(
+    () => false,
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') {
+        return true
+      }
+      throw error
+    }
+  )
+}
+
 async function refresh(home: string, topics: BotTemplateBundleSkill[]): Promise<void> {
   const skills = join(home, BOT_OWN_SKILLS_FOLDER)
-  if (!(await directory(home)) || !(await directory(skills))) {
+  if (!(await directory(home))) {
+    return
+  }
+  const marker = join(home, WELINK_INITIALIZED)
+  const initialize = await missing(marker)
+  if (initialize && (await missing(skills))) {
+    await mkdir(skills)
+  }
+  if (!(await directory(skills))) {
     return
   }
   // A killed process may have moved the original but not yet installed the
@@ -47,12 +67,8 @@ async function refresh(home: string, topics: BotTemplateBundleSkill[]): Promise<
     for (const topic of topics) {
       const target = join(skills, topic)
       const previous = join(stage, topic)
-      const missing = await lstat(target).then(
-        () => false,
-        (err: NodeJS.ErrnoException) => err.code === 'ENOENT'
-      )
       if (
-        missing &&
+        (await missing(target)) &&
         (await directory(previous)) &&
         (await directory(join(stagedSkills, topic))) &&
         history[topic].includes((await digest(previous)) ?? '')
@@ -73,7 +89,12 @@ async function refresh(home: string, topics: BotTemplateBundleSkill[]): Promise<
       upgrades.set(topic, installed)
     }
   }
-  if (!upgrades.size) {
+  // Old homes have no selection history. Seed once so later deletions persist.
+  const additions = initialize ? COMMON_WELINK_SKILLS.filter((topic) => !names.has(topic)) : []
+  if (!upgrades.size && !additions.length) {
+    if (initialize) {
+      await localBotHomeFilesystem.writeText(marker, '', { exclusive: true })
+    }
     return
   }
 
@@ -81,7 +102,19 @@ async function refresh(home: string, topics: BotTemplateBundleSkill[]): Promise<
   const stage = await mkdtemp(join(home, '.monica-upgrade-'))
   let preserve = false
   try {
-    await installBundleSkills(localBotHomeFilesystem, stage, [...upgrades.keys()])
+    await installBundleSkills(localBotHomeFilesystem, stage, [...additions, ...upgrades.keys()])
+    for (const topic of additions) {
+      const target = join(skills, topic)
+      if (!(await directory(home)) || !(await directory(skills))) {
+        return
+      }
+      if (await missing(target)) {
+        await rename(join(stage, BOT_OWN_SKILLS_FOLDER, topic), target)
+      }
+    }
+    if (initialize) {
+      await localBotHomeFilesystem.writeText(marker, '', { exclusive: true })
+    }
     for (const [topic, expected] of upgrades) {
       const next = join(stage, BOT_OWN_SKILLS_FOLDER, topic)
       const target = join(skills, topic)
@@ -124,6 +157,7 @@ export async function upgradeBundleSkills(bot: Bot, root?: string): Promise<void
   if (
     !isWorkbenchProduct() ||
     bot.sharedFrom ||
+    bot.importedFrom ||
     !bot.folder ||
     basename(bot.folder) !== bot.folder ||
     ['.', '..'].includes(bot.folder)

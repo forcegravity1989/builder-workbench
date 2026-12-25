@@ -101,6 +101,9 @@ describe('bots made from Workbench templates', () => {
       'group-history',
       'welink-push'
     ])
+    await rm(join(root, blank.folder, 'skills', 'welink-push'), { recursive: true })
+    await upgradeBundleSkills(blank, root)
+    expect(await readdir(join(root, blank.folder, 'skills'))).toEqual(['group-history'])
     const skills = [
       'project-bot-conduct',
       'codehub-issues',
@@ -123,6 +126,32 @@ describe('bots made from Workbench templates', () => {
     for (const skill of skills) {
       expect(await readFile(join(directory, skill, 'SKILL.md'), 'utf8')).toContain(`name: ${skill}`)
     }
+  })
+
+  it('seeds old homes once and preserves custom skills and subsequent deletions', async () => {
+    const bot = makeBot()
+    const home = join(root, bot.folder)
+    await mkdir(home)
+    await upgradeBundleSkills({ ...bot, importedFrom: { app: 'export', path: 'source' } }, root)
+    expect(await readdir(home)).toEqual([])
+    await Promise.all([upgradeBundleSkills(bot, root), upgradeBundleSkills(bot, root)])
+    const skills = join(home, 'skills')
+    expect((await readdir(skills)).sort()).toEqual(['group-history', 'welink-push'])
+    await rm(skills, { recursive: true })
+    await upgradeBundleSkills(bot, root)
+    await expect(readdir(skills)).rejects.toMatchObject({ code: 'ENOENT' })
+
+    const project = { ...bot, folder: 'project', templateId: 'bw-project-bot' }
+    const path = join(root, project.folder, 'skills')
+    await mkdir(join(path, 'group-history'), { recursive: true })
+    const custom = join(path, 'group-history', 'SKILL.md')
+    await writeFile(custom, 'custom')
+    await upgradeBundleSkills(project, root)
+    expect(await readFile(custom, 'utf8')).toBe('custom')
+    expect(await readFile(join(path, 'welink-push', 'SKILL.md'), 'utf8')).toContain(
+      'name: welink-push'
+    )
+    expect((await readdir(path)).sort()).toEqual(['group-history', 'welink-push'])
   })
 
   it('refreshes only intact older template skills before concurrent launches', async () => {
