@@ -6,7 +6,10 @@ import {
   type ClaudeUpstreamQuotaResolver
 } from '../../rate-limits/providers/claude/claude-upstream-quota'
 import type { createAxodendronAccount } from './axodendron-account'
+import { AXODENDRON_BYOK_REQUEST_TIMEOUT_MS } from './axodendron-account-request'
 import { selectAxodendronSlot } from './axodendron-provider-keys'
+
+const UPSTREAM_QUOTA_TIMEOUT_SECONDS = Math.round(AXODENDRON_BYOK_REQUEST_TIMEOUT_MS / 1000)
 
 export type AxodendronUpstreamQuotaProvider = {
   name: string
@@ -61,7 +64,10 @@ export function createAxodendronClaudeUpstreamQuotaResolver(
     }
     if (listing.status === 0 || usage.status === 0) {
       if (listing.timedOut || usage.timedOut) {
-        return claudeUpstreamQuotaFailure('network', 'Upstream quota request timed out (8s)')
+        return claudeUpstreamQuotaFailure(
+          'network',
+          `Upstream quota request timed out (${UPSTREAM_QUOTA_TIMEOUT_SECONDS}s)`
+        )
       }
       const detail = listing.status === 0 ? listing.error : usage.error
       return detail
