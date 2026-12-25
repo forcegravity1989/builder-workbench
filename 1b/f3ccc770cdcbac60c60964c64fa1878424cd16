@@ -1,0 +1,42 @@
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 446-567
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 240,262
+src/main/workbench/reporting/welink-onebox-client.ts
+  h_d0d195a8c70989 10,38,40-41,71-73,272-284,287-289
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 74,84-85,87-91,134,141-143,189,206,220,282,497-505,507
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 29
+src/renderer/src/workbench/TeamAuthStatusBar.tsx
+  h_d0d195a8c70989 1-238
+src/renderer/src/workbench/TeamBindingForm.tsx
+  h_d0d195a8c70989 3,12,14-15,19,22,26-32,56,59,76,78-79,97,121,141-151
+src/renderer/src/workbench/TeamGroupSpaceCombobox.tsx
+  h_d0d195a8c70989 36,48-51,53-56,59,82-83,87,99-102,226-227,315-321
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 91,106,150,167,235,275,308-310,320,337-339,341,448-451,492,494,512,515,581
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 103,110,116-117,122-136
+src/renderer/src/workbench/first-launch/Team.tsx
+  h_d0d195a8c70989 3,113,150-163,165
+src/renderer/src/workbench/open-w3-account-settings.ts
+  h_d0d195a8c70989 2,17-26
+src/renderer/src/workbench/team-project-registration.ts
+  h_d0d195a8c70989 57-61,72-106,108-124,126
+src/shared/team-collaboration-error.test.ts
+  h_d0d195a8c70989 11,37-41,45,54-57,62-63,70-71,92-93,102-103,112-113,124-126,149,160-161,163-165,191-192,195-196,211-213,216-227
+src/shared/team-collaboration-error.ts
+  h_d0d195a8c70989 16-21,24,26-29,104,111-113,126-127,139-140,152-153,166-167,175,182-187,199-202,211,223-224,237,247-252,256,263,268,283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "1bf3ccc770cdcbac60c60964c64fa1878424cd16",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
