@@ -1,0 +1,22 @@
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 23,25
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 663,1264
+src/main/bots/welink-gateway/welink-commands.ts
+  h_d0d195a8c70989 1-2,86-99,108,115,127,146-147,151-166,254-258
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  h_d0d195a8c70989 169,171-185,187-192,246,280,292-322,395,397
+src/main/bots/welink-gateway/welink-model.ts
+  h_d0d195a8c70989 1-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "22ede63d2de6bcb6d868983fe193a1e5a1adf232",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

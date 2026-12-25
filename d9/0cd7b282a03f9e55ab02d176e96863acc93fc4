@@ -1,0 +1,21 @@
+report-check.json
+  s_5390a6364cf730::t_2cb2f13a522160 1-21
+report.html
+  s_5390a6364cf730::t_69c3614f9b3d9d 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d90cd7b282a03f9e55ab02d176e96863acc93fc4",
+  "prompts": {},
+  "sessions": {
+    "s_5390a6364cf730": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1146eb-91e2-44fe-a5db-5bfeebe0b7c4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

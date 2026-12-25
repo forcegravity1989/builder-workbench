@@ -1,0 +1,65 @@
+docs/04-design-system/guidance.md
+  s_a6c5daff4e3672::t_36c30579dafd84 109
+docs/05-features/README.md
+  s_a6c5daff4e3672::t_c67a447cea3894 30
+docs/05-features/team-collaboration/design.md
+  s_a6c5daff4e3672::t_96b0fe4d6fdaf3 9,26-27,31,33,35,51
+docs/05-features/team-collaboration/prototype.html
+  s_a6c5daff4e3672::t_eda58909775ec6 274
+docs/06-module/团队共享访问策略.md
+  s_a6c5daff4e3672::t_4e35d13e961389 5,7,9-11,13,15,17-29,39-54
+pnpm-lock.yaml
+  s_a6c5daff4e3672::t_71b9a5428b3a52 777-787,6719-6721,8058-8066,12658,13636-13637
+ref/orca-customizations/behaviors.js
+  s_a6c5daff4e3672::t_62f279207cc408 457-458,460,1158
+ref/orca-customizations/paths.tsv
+  s_a6c5daff4e3672::t_6a23c8327b9973 76,119-120,273,279,425,428,430,433,440,442-443,514-515,804,1106,1179,1181
+ref/upstream.md
+  s_a6c5daff4e3672::t_29fe0445bd2431 45,270
+src/main/ipc/mobile.test.ts
+  s_a6c5daff4e3672::t_92aad12c9248c3 41-85,144
+src/main/ipc/mobile.ts
+  s_a6c5daff4e3672::t_5a8e8d64a6b811 272-319
+src/main/runtime/rpc/server/delegated-runtime-devices.test.ts
+  s_a6c5daff4e3672::t_8aa848693cf0c3 8,32
+src/main/runtime/rpc/server/pairing/device-entry.ts
+  s_a6c5daff4e3672::t_6eefcf105d1ca7 268
+src/main/runtime/rpc/server/pairing/device-registry.ts
+  s_a6c5daff4e3672::t_d662cf6d684498 9,264,298
+src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts
+  s_a6c5daff4e3672::t_01afbf00d305f5 1-6,218,253,261-287,309-313
+src/main/workbench/team-collaboration/team-identity.ts
+  s_a6c5daff4e3672::t_b7e35f47016c42 1
+src/renderer/src/components/settings/RuntimeAccessGrantList.tsx
+  s_a6c5daff4e3672::t_b505e5d0675222 5,43-44,48,57,60-61,159-160,186-228
+src/renderer/src/components/settings/RuntimePairingUrlGenerator.tsx
+  s_a6c5daff4e3672::t_b2ad814fb835fb 56,387-437,587,591
+src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx
+  s_a6c5daff4e3672::t_0d24d49bd85fe2 167
+src/renderer/src/i18n/locales/en.json
+  s_a6c5daff4e3672::t_1e39b0f7074653 11881-11882,11895,12009-12010,12019
+src/renderer/src/i18n/locales/zh.json
+  s_a6c5daff4e3672::t_b812a972040de0 10713,10715-10716,10727,10843-10844,10853
+src/shared/remote-runtime-caller-identity.ts
+  s_a6c5daff4e3672::t_e660db80e387dc 1-4,26-27,36
+src/shared/remote-runtime/e2ee/paired-e2ee-client-handshake.ts
+  s_a6c5daff4e3672::t_c1d2dde2322208 160,212
+src/shared/workbench/improvement-skill-package.json
+  s_a6c5daff4e3672::t_f586be9dc70e03 4-6,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "d14f969529561a9994d18496f0ec41710db64f73",
+  "prompts": {},
+  "sessions": {
+    "s_a6c5daff4e3672": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d05-0bf1-7a23-9457-62240b0c2a48",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

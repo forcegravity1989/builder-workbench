@@ -1,0 +1,29 @@
+docs/04-design-system/guidance.md
+  s_474ae207a2034f::t_915cd68903fe00 53,58-59,63
+docs/05-features/README.md
+  s_474ae207a2034f::t_568b2308c65825 43-47
+docs/05-features/first-launch/intent.md
+  s_474ae207a2034f::t_5078e5db21b451 1-5
+docs/05-features/first-launch/spec.md
+  s_474ae207a2034f::t_e4eff159288da9 1-54
+docs/05-features/project-intake/spec.md
+  s_474ae207a2034f::t_e4815a9d6a764d 14,89
+ref/upstream.md
+  s_474ae207a2034f::t_f8544923962b1b 190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "07854db952de575aae74c4647d8b9dde762ce15c",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+src/renderer/src/components/settings/general/GeneralPane.tsx
+  s_c28fcdf1d84c3a::t_028ae7d3f37c9e 114-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d1e3de45a8cd03d86fe1e13e541e081c501e0d62",
+  "prompts": {},
+  "sessions": {
+    "s_c28fcdf1d84c3a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "fd38541e-b570-412f-978a-855f216394f0",
+        "model": "grok-4.7"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
