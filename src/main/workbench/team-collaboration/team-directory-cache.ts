@@ -10,7 +10,7 @@ export const TEAM_CACHE_VERSION = 1
 export const DIRECTORY_FRESH_TTL_MS = 10 * 60_000
 /** Between 10 minutes and 24 hours, return stale snapshot in 0ms and revalidate in background. */
 export const DIRECTORY_STALE_TTL_MS = 24 * 60 * 60_000
-/** Group roster & contact profiles are low-frequency metadata; refresh every 6h or on force refresh. */
+/** Contact profile TTL only. Group membership is refreshed on entering team settings. */
 export const MEMBERS_CACHE_TTL_MS = 6 * 60 * 60_000
 
 const MAX_PERSISTED_TEAMS = 24
@@ -23,8 +23,11 @@ export type PersistedTeamEntry = {
   fileMd5: string | null
   currentMemberId: string | null
   syncedAt: number
+  accountId?: string
   membersSyncedAt: number
   members: TeamDirectoryMember[]
+  // Preserve remote hosts absent from the selected roster without exposing them to host sync.
+  remoteHosts?: TeamDirectoryMember[]
 }
 
 export type PersistedMemberProfile = {

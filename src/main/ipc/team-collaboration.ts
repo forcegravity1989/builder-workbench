@@ -235,6 +235,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       args: {
         groupId: string
         spaceId: string
+        memberSessionId?: string
         switching?: boolean
         refresh?: boolean
         preview?: boolean
@@ -246,8 +247,6 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const switching = args.switching === true
       const previousBinding = activeBinding
       const signal = switching ? resetActiveReadController() : activeReadController?.signal
-      // Defer resolveWelinkRoute() until a cache miss so Disk SWR hits return in <5ms
-      // without waiting on CLI preflight probes.
       const result = await readTeamDirectory({
         resolveRoute: resolveWelinkRoute,
         groupId,
@@ -257,6 +256,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         // directory and rewrites the process binding, so it must not be served
         // the shared snapshot that background reads reuse.
         fresh: switching,
+        memberSessionId: args.memberSessionId,
         refresh: args.refresh === true,
         signal
       })

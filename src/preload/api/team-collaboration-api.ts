@@ -24,6 +24,7 @@ export type TeamCollaborationApi = {
   readDirectory: (args: {
     groupId: string
     spaceId: string
+    memberSessionId?: string
     switching?: boolean
     refresh?: boolean
     preview?: boolean

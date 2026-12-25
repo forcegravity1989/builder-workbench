@@ -41,6 +41,7 @@ export function Team({
 }) {
   const w3 = useW3AccountStatus()
   const status = useAppStore((s) => s.preflightStatus)
+  const [memberSessionId] = useState(() => crypto.randomUUID())
   const [checked, setChecked] = useState(false)
   const [ready, setReady] = useState(false)
   const [teams, setTeams] = useState(rememberedTeamBindings)
@@ -101,6 +102,7 @@ export function Team({
         .readDirectory({
           groupId,
           spaceId,
+          memberSessionId,
           switching: true,
           ...(additional ? { preview: true } : {}),
           resolveName: isPlaceholderTeamName(name, groupId)

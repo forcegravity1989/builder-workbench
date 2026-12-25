@@ -252,7 +252,8 @@ export async function uploadOneboxFile(
 async function withTransientRetry<T>(
   fn: (deadline?: { at: number; error: unknown }) => Promise<T>,
   createsServerSideState: boolean,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  retryEnabled = true
 ): Promise<T> {
   const startedAt = Date.now()
   const deadline = startedAt + TRANSIENT_RETRY_BUDGET_MS
@@ -261,7 +262,7 @@ async function withTransientRetry<T>(
     try {
       return await fn(retry)
     } catch (error) {
-      if (isAbortError(error) || signal?.aborted) {
+      if (!retryEnabled || isAbortError(error) || signal?.aborted) {
         throw error
       }
       const now = Date.now()
@@ -287,7 +288,7 @@ export function runWelinkCliWithRetry(
   route: WelinkRoute,
   args: string[],
   timeoutMs: number,
-  options?: { createsServerSideState?: boolean; signal?: AbortSignal }
+  options?: { createsServerSideState?: boolean; signal?: AbortSignal; retry?: boolean }
 ): Promise<{ stdout: string; stderr: string }> {
   const signal = options?.signal
   return withTransientRetry(
@@ -309,7 +310,8 @@ export function runWelinkCliWithRetry(
         { deadline, signal }
       ),
     options?.createsServerSideState === true,
-    signal
+    signal,
+    options?.retry
   )
 }
 
