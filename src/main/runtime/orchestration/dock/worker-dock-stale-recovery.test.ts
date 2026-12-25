@@ -14,6 +14,8 @@ import {
   WORKER_DOCK_STALE_STARTING_MS,
   WORKER_DOCK_STALE_STOPPING_MS,
   hasUnsettledWorkerDockDispatch,
+  isWorkerDockRowOwnerStoppable,
+  probeLocalDockWorkerProvenExited,
   reconcileStaleWorkerDockDispatches
 } from './worker-dock-stale-recovery'
 
@@ -173,7 +175,7 @@ function makeRuntime(
   } as unknown as OrcaRuntimeService
 }
 
-async function checkClearBlocked() {
+async function checkClearBlocked(targetDb: OrchestrationDb = db) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: conversationCommandBlocked inspects only readWork, adapter, and hasUnsettledWorkerDockDispatches.
   const journal = {} as AgentSessionJournal
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: conversationCommandBlocked inspects only lease/rewind fields on record.
@@ -184,7 +186,7 @@ async function checkClearBlocked() {
       fence: 1,
       journal,
       adapter: { backgroundTaskStops: () => ({ supportsTaskStop: true, supportsStopAll: true }) },
-      hasUnsettledWorkerDockDispatches: (sid) => hasUnsettledWorkerDockDispatch(db, sid),
+      hasUnsettledWorkerDockDispatches: (sid) => hasUnsettledWorkerDockDispatch(targetDb, sid),
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: provides idle at-rest state fields.
       readWork: (async () => ({
         state: {
@@ -200,102 +202,92 @@ async function checkClearBlocked() {
   )
 }
 
-it('retains stop_unknown visibility, terminal ownership, and /clear blocking when close throws, ptyKilled is false, or structured stop throws, and settles only once exit or kill is proven', async () => {
+function createTerminalDispatch(
+  terminals: Map<string, TerminalMockState>,
+  handle: string,
+  closeMode: TerminalMockState['closeMode'],
+  options?: {
+    originRef?: string
+    state?: 'starting' | 'ready'
+    verdict?: TerminalMockState['verdict']
+  }
+) {
+  const paneKey = `pane_${handle}`
+  const processIncarnation = `inc_${handle}`
+  terminals.set(handle, {
+    paneKey,
+    processIncarnation,
+    verdict: options?.verdict ?? 'live',
+    closeMode
+  })
+  return createDockDispatch({
+    originRef: options?.originRef,
+    terminalHandle: handle,
+    paneKey,
+    processIncarnation,
+    state: options?.state
+  })
+}
+
+it('retains stop_unknown visibility, terminal ownership, and /clear blocking when close throws, ptyKilled is false, or structured stop fails, and settles only once exit or kill is proven', async () => {
   const terminals = new Map<string, TerminalMockState>()
-  const closeThrows = createDockDispatch({
-    terminalHandle: 'term_throw',
-    paneKey: 'pane_throw',
-    processIncarnation: 'inc_throw',
+  const closeThrows = createTerminalDispatch(terminals, 'term_throw', 'throw', { state: 'ready' })
+  const ptyNotKilled = createTerminalDispatch(terminals, 'term_not_killed', 'not-killed', {
     state: 'ready'
   })
-  terminals.set('term_throw', {
-    paneKey: 'pane_throw',
-    processIncarnation: 'inc_throw',
-    verdict: 'live',
-    closeMode: 'throw'
-  })
-
-  const ptyNotKilled = createDockDispatch({
-    terminalHandle: 'term_not_killed',
-    paneKey: 'pane_not_killed',
-    processIncarnation: 'inc_not_killed',
-    state: 'ready'
-  })
-  terminals.set('term_not_killed', {
-    paneKey: 'pane_not_killed',
-    processIncarnation: 'inc_not_killed',
-    verdict: 'live',
-    closeMode: 'not-killed'
-  })
-
   const structSessionId = '22222222-2222-4222-8222-222222222222'
-  const structHandle = `${STRUCTURED_WORKER_HANDLE_PREFIX}${structSessionId}`
   const structuredThrows = createDockDispatch({
-    terminalHandle: structHandle,
+    terminalHandle: `${STRUCTURED_WORKER_HANDLE_PREFIX}${structSessionId}`,
     paneKey: `agent-session:${structSessionId}`,
     processIncarnation: `structured-agent-session:${structSessionId}`,
     state: 'ready'
   })
-
   const runtime = makeRuntime(terminals, { structuredHostThrows: true })
+  const stop = (id: string, rt = runtime) => stopWorkerFromOwnerDock(rt, id, undefined)
 
-  // 1. closeTerminal throws -> remains stop_unknown, visible, owned, /clear blocked
-  const throwReceipt = await stopWorkerFromOwnerDock(runtime, closeThrows.dispatchId, undefined)
-  expect(throwReceipt.state).toBe('stop_unknown')
+  // 1. closeTerminal throws -> remains stop_unknown, visible, owned
+  expect((await stop(closeThrows.dispatchId)).state).toBe('stop_unknown')
   expect(db.getWorkerDispatch(closeThrows.dispatchId)?.state).toBe('stop_unknown')
   expect(db.getWorkerTerminalResourceByOwner(closeThrows.dispatchId)?.ownership_state).toBe('owned')
 
-  // 2. closeTerminal returns ptyKilled: false (initial, unremintable retry, & reminted retry) -> remains stop_unknown, visible, owned
-  const notKilledReceipt = await stopWorkerFromOwnerDock(
-    runtime,
-    ptyNotKilled.dispatchId,
-    undefined
-  )
-  expect(notKilledReceipt.state).toBe('stop_unknown')
+  // 2. closeTerminal returns ptyKilled: false (initial, unremintable retry, & reminted retry) -> remains stop_unknown, owned
+  expect((await stop(ptyNotKilled.dispatchId)).state).toBe('stop_unknown')
   terminals.get('term_not_killed')!.unremintable = true
-  const unremintableLiveRetry = await stopWorkerFromOwnerDock(
-    runtime,
-    ptyNotKilled.dispatchId,
-    undefined
-  )
-  expect(unremintableLiveRetry.state).toBe('stop_unknown')
+  expect((await stop(ptyNotKilled.dispatchId)).state).toBe('stop_unknown')
   terminals.get('term_not_killed')!.unremintable = false
-  const notKilledRetry = await stopWorkerFromOwnerDock(runtime, ptyNotKilled.dispatchId, undefined)
-  expect(notKilledRetry.state).toBe('stop_unknown')
+  expect((await stop(ptyNotKilled.dispatchId)).state).toBe('stop_unknown')
   expect(db.getWorkerTerminalResourceByOwner(ptyNotKilled.dispatchId)?.ownership_state).toBe(
     'owned'
   )
 
-  // 3. Structured worker stop returns { stopped: false } AND structured host throw -> remains stop_unknown, visible, owned
+  // 3. Structured worker stop returns { stopped: false } AND structured host throw -> remains stop_unknown, owned
   const runtimeNormalHost = makeRuntime(terminals)
-  const structNotStopped = await stopWorkerFromOwnerDock(
-    runtimeNormalHost,
-    structuredThrows.dispatchId,
-    undefined
-  )
-  expect(structNotStopped.state).toBe('stop_unknown')
-  const structNotStoppedRetry = await stopWorkerFromOwnerDock(
-    runtimeNormalHost,
-    structuredThrows.dispatchId,
-    undefined
-  )
-  expect(structNotStoppedRetry.state).toBe('stop_unknown')
-  const structThrowRetry = await stopWorkerFromOwnerDock(
-    runtime,
-    structuredThrows.dispatchId,
-    undefined
-  )
-  expect(structThrowRetry.state).toBe('stop_unknown')
+  expect((await stop(structuredThrows.dispatchId, runtimeNormalHost)).state).toBe('stop_unknown')
+  expect((await stop(structuredThrows.dispatchId, runtimeNormalHost)).state).toBe('stop_unknown')
+  expect((await stop(structuredThrows.dispatchId)).state).toBe('stop_unknown')
   expect(db.getWorkerTerminalResourceByOwner(structuredThrows.dispatchId)?.ownership_state).toBe(
     'owned'
   )
 
-  // 4. Same-runtime non-awaiting_agent starting worker (!handle && !resource) must NOT blindly settle to stopped
+  // 4. Same-runtime early starting (!handle && !resource && !incarnation) and unattached dispatches never count as proven exited or blindly settle to stopped
+  expect(isWorkerDockRowOwnerStoppable('starting')).toBe(false)
+  expect(isWorkerDockRowOwnerStoppable('starting', 'launching_agent')).toBe(false)
+  expect(isWorkerDockRowOwnerStoppable('starting', 'awaiting_agent')).toBe(true)
   const inFlightStarting = createDockDispatch()
-  await expect(
-    stopWorkerFromOwnerDock(runtime, inFlightStarting.dispatchId, undefined)
-  ).rejects.toMatchObject({ code: 'dispatch_inactive' })
+  expect(await probeLocalDockWorkerProvenExited(runtime, db, inFlightStarting.dispatchId)).toBe(
+    false
+  )
+  await expect(stop(inFlightStarting.dispatchId)).rejects.toMatchObject({
+    code: 'dispatch_inactive'
+  })
   expect(db.getWorkerDispatch(inFlightStarting.dispatchId)?.state).toBe('starting')
+
+  const unattachedReady = createDockDispatch({ state: 'ready' })
+  expect(await probeLocalDockWorkerProvenExited(runtime, db, unattachedReady.dispatchId)).toBe(
+    false
+  )
+  expect((await stop(unattachedReady.dispatchId)).state).toBe('stop_unknown')
+  expect((await stop(unattachedReady.dispatchId)).state).toBe('stop_unknown')
 
   // All failed stops remain visible & retryable in dock, while in-flight starting is visible & non-stoppable, and /clear remains blocked!
   const rowsWhileFailed = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
@@ -304,7 +296,8 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
       closeThrows.dispatchId,
       inFlightStarting.dispatchId,
       ptyNotKilled.dispatchId,
-      structuredThrows.dispatchId
+      structuredThrows.dispatchId,
+      unattachedReady.dispatchId
     ].sort()
   )
   expect(rowsWhileFailed.find((r) => r.dispatchId === inFlightStarting.dispatchId)?.stoppable).toBe(
@@ -340,10 +333,10 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
     details: { reason: 'workerTaskOpen' }
   })
 
-  // Once structuredThrows & inFlightStarting are settled, dock empties and /clear is admitted
+  // Once remaining unsettled rows are settled, dock empties and /clear is admitted
   db.db
-    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id IN (?, ?)")
-    .run(structuredThrows.dispatchId, inFlightStarting.dispatchId)
+    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id IN (?, ?, ?)")
+    .run(structuredThrows.dispatchId, inFlightStarting.dispatchId, unattachedReady.dispatchId)
   expect(readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows).toEqual([])
   expect(await checkClearBlocked()).toBeNull()
 })
@@ -352,64 +345,26 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
   const now = 1_800_000_000_000
   const terminals = new Map<string, TerminalMockState>()
 
-  const timedOutStarting = createDockDispatch({
-    terminalHandle: 'term_start_live',
-    paneKey: 'pane_start_live',
-    processIncarnation: 'inc_start_live'
-  })
-  terminals.set('term_start_live', {
-    paneKey: 'pane_start_live',
-    processIncarnation: 'inc_start_live',
-    verdict: 'live',
-    closeMode: 'kill'
-  })
+  const timedOutStarting = createTerminalDispatch(terminals, 'term_start_live', 'kill')
   db.db
     .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id = ?')
     .run(now - WORKER_DOCK_STALE_STARTING_MS - 1_000, timedOutStarting.dispatchId)
 
-  const timedOutStopping = createDockDispatch({
-    terminalHandle: 'term_stop_live',
-    paneKey: 'pane_stop_live',
-    processIncarnation: 'inc_stop_live',
+  const timedOutStopping = createTerminalDispatch(terminals, 'term_stop_live', 'kill', {
     state: 'ready'
-  })
-  terminals.set('term_stop_live', {
-    paneKey: 'pane_stop_live',
-    processIncarnation: 'inc_stop_live',
-    verdict: 'live',
-    closeMode: 'kill'
   })
   db.beginWorkerStop(timedOutStopping.dispatchId, 'epoch-live')
   db.db
     .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id = ?')
     .run(now - WORKER_DOCK_STALE_STOPPING_MS - 1_000, timedOutStopping.dispatchId)
 
-  const canceledItemDispatch = createDockDispatch({
+  const canceledItemDispatch = createTerminalDispatch(terminals, 'term_cancel', 'kill', {
     originRef: 'bot-item:item_cancel_1',
-    terminalHandle: 'term_cancel',
-    paneKey: 'pane_cancel',
-    processIncarnation: 'inc_cancel',
     state: 'ready'
   })
-  terminals.set('term_cancel', {
-    paneKey: 'pane_cancel',
-    processIncarnation: 'inc_cancel',
-    verdict: 'live',
-    closeMode: 'kill'
-  })
-
-  const doneItemLiveDispatch = createDockDispatch({
+  const doneItemLiveDispatch = createTerminalDispatch(terminals, 'term_done_live', 'kill', {
     originRef: 'bot-item:item_done_1',
-    terminalHandle: 'term_done_live',
-    paneKey: 'pane_done_live',
-    processIncarnation: 'inc_done_live',
     state: 'ready'
-  })
-  terminals.set('term_done_live', {
-    paneKey: 'pane_done_live',
-    processIncarnation: 'inc_done_live',
-    verdict: 'live',
-    closeMode: 'kill'
   })
 
   const heavySetupStarting = createDockDispatch()
@@ -479,8 +434,12 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
     db.getWorkerTerminalResourceByOwner(doneItemLiveDispatch.dispatchId)?.ownership_state
   ).toBe('owned')
 
-  // Closed DB throws instead of returning false from hasUnsettledWorkerDockDispatch
-  const closedDb = new OrchestrationDb(':memory:')
-  closedDb.close()
-  expect(() => hasUnsettledWorkerDockDispatch(closedDb, source)).toThrow()
+  // Idle chat with unsettled dispatch fails closed when hasUnsettledWorkerDockDispatch throws an SQLite read error
+  const brokenDb = new OrchestrationDb(':memory:')
+  brokenDb.close()
+  expect(() => hasUnsettledWorkerDockDispatch(brokenDb, source)).toThrow()
+  expect(await checkClearBlocked(brokenDb)).toMatchObject({
+    code: 'agent_session_journal_unreadable',
+    details: { reason: 'journalUnavailable' }
+  })
 })

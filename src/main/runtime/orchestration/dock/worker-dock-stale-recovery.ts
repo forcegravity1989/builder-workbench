@@ -76,8 +76,7 @@ export function isWorkerDockRowOwnerStoppable(workerState: string, workerStage?:
     workerState === 'ready' ||
     workerState === 'start_unknown' ||
     workerState === 'stop_unknown' ||
-    (workerState === 'starting' &&
-      (workerStage === undefined || workerStage === WORKER_AWAITING_AGENT_STAGE))
+    (workerState === 'starting' && workerStage === WORKER_AWAITING_AGENT_STAGE)
   )
 }
 
@@ -125,40 +124,28 @@ export async function probeLocalDockWorkerProvenExited(
     runtime,
     resource?.host_scope ?? dispatch.host_scope ?? null
   )
-  const runtimeId = typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : null
-  const sameRuntimeStarting =
-    worker.state === 'starting' &&
-    !(runtimeId !== null && Boolean(worker.runtime_epoch) && worker.runtime_epoch !== runtimeId)
   if (!handle) {
-    if (!resource && !incarnation) {
-      return !sameRuntimeStarting
-    }
-    if (incarnation && typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function') {
-      return (
-        (await runtime.inspectTerminalProcessIncarnationLiveness(incarnation, hostScopeRaw)) ===
+    return Boolean(
+      incarnation &&
+      typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function' &&
+      (await runtime.inspectTerminalProcessIncarnationLiveness(incarnation, hostScopeRaw)) ===
         'exited'
-      )
-    }
-    return false
+    )
   }
   const chat = chatAssigneeSessionId(handle)
   if (chat) {
-    if (typeof runtime.ensureStructuredAgentSessionHost === 'function') {
-      try {
-        await runtime.ensureStructuredAgentSessionHost()
-      } catch {
-        return false
-      }
+    try {
+      await runtime.ensureStructuredAgentSessionHost?.()
+    } catch {
+      return false
     }
     return observeChatAssignee(chat, db).status === 'exited'
   }
   if (isStructuredWorkerHandle(handle)) {
-    if (typeof runtime.ensureStructuredAgentSessionHost === 'function') {
-      try {
-        await runtime.ensureStructuredAgentSessionHost()
-      } catch {
-        return false
-      }
+    try {
+      await runtime.ensureStructuredAgentSessionHost?.()
+    } catch {
+      return false
     }
     if (incarnation && (await structuredWorkerSessionForgotten(incarnation))) {
       return true
@@ -221,22 +208,16 @@ export async function probeLocalDockWorkerProvenExited(
     runtime.getOrchestrationDispatchAuthority?.(effectiveHandle)?.hostScope ?? null
   const isSshScope = persistedHostScope?.kind === 'ssh' || currentHostScope?.kind === 'ssh'
   if (!terminal) {
-    if (incarnation) {
-      if (typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function') {
-        return (
-          (await runtime.inspectTerminalProcessIncarnationLiveness(incarnation, hostScopeRaw)) ===
-          'exited'
-        )
-      }
-      return !nonMissingShowError && !isSshScope
-    }
-    if (nonMissingShowError || isSshScope || resource) {
+    if (!incarnation) {
       return false
     }
-    return !(
-      dispatch.assignee_pane_key &&
-      runtime.getTerminalHandleForPaneKey?.(dispatch.assignee_pane_key)
-    )
+    if (typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function') {
+      return (
+        (await runtime.inspectTerminalProcessIncarnationLiveness(incarnation, hostScopeRaw)) ===
+        'exited'
+      )
+    }
+    return !nonMissingShowError && !isSshScope
   }
   const hasBoundIdentity = Boolean(dispatch.assignee_pane_key && dispatch.process_incarnation)
   const exact = hasBoundIdentity

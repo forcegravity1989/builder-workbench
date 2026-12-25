@@ -220,10 +220,11 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         bindWorkerRuntime(sessionId, context.getExistingOrchestrationDb),
       readWorkerDockPresence: (sessionId) =>
         context.readWorkerDockSource(workerDockSourceOfSession(sessionId)),
-      hasUnsettledWorkerDockDispatches: (sessionId) => {
-        const db = context.getExistingOrchestrationDb()
-        return db ? hasUnsettledWorkerDockDispatch(db, workerDockSourceOfSession(sessionId)) : false
-      },
+      hasUnsettledWorkerDockDispatches: (sessionId) =>
+        hasUnsettledWorkerDockDispatch(
+          context.getOrchestrationDb(),
+          workerDockSourceOfSession(sessionId)
+        ),
       // Structured chat has no CLI hooks; this projection drives first-work renaming.
       onSessionStatusChanged: (summary, options) => {
         context.notifyCrewChanges(crewChatStatusChange(summary.sessionId))
