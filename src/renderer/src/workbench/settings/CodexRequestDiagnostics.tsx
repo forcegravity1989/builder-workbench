@@ -70,7 +70,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
     }
   }, [open])
 
-  async function toggle(): Promise<void> {
+  async function update(clear = false): Promise<void> {
     if (!snapshot || updating.current) {
       return
     }
@@ -78,7 +78,9 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
     updating.current = true
     setSaving(true)
     try {
-      setSnapshot(await window.api.codexRequestOptimizer.diagnostics(!snapshot.enabled))
+      setSnapshot(
+        await window.api.codexRequestOptimizer.diagnostics(clear ? 'clear' : !snapshot.enabled)
+      )
       setError(false)
     } catch {
       setError(true)
@@ -185,13 +187,54 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
               variant="outline"
               size="xs"
               disabled={!snapshot || saving || error}
-              onClick={() => void toggle()}
+              onClick={() => void update()}
             >
               {snapshot?.enabled
                 ? t('codexDiagnostics.stop', 'Stop collection')
                 : t('codexDiagnostics.start', 'Start collection')}
             </Button>
           </div>
+          {snapshot && !error && snapshot.total !== undefined && (
+            <div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                {t(
+                  'codexDiagnostics.retention',
+                  'Metadata stays on this device for up to 7 days. Collection resumes after restart until stopped.'
+                )}
+              </span>
+              {snapshot.started != null && (
+                <span>
+                  {t('codexDiagnostics.started', 'Started')}{' '}
+                  {uiDateTimeFormat(DATE_TIME_OPTIONS).format(new Date(snapshot.started))}
+                </span>
+              )}
+              <span>
+                {t('codexDiagnostics.total', 'Collected since clearing')} {snapshot.total}
+              </span>
+              {snapshot.latest != null && (
+                <span>
+                  {t('codexDiagnostics.latest', 'Last collected')}{' '}
+                  {uiDateTimeFormat(DATE_TIME_OPTIONS).format(new Date(snapshot.latest))}
+                </span>
+              )}
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={saving || (!snapshot.total && snapshot.saved !== false)}
+                onClick={() => void update(true)}
+              >
+                {t('codexDiagnostics.clear', 'Clear all records')}
+              </Button>
+              {snapshot.saved === false && (
+                <span role="alert" className="text-destructive">
+                  {t(
+                    'codexDiagnostics.unsaved',
+                    'Local storage failed. Previous settings and records may return after restart.'
+                  )}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <div className="scrollbar-sleek min-h-32 overflow-auto px-4 pb-4 sm:px-6">
           {error && (
@@ -231,6 +274,7 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
 }
 
 const NUMBER_OPTIONS: Intl.NumberFormatOptions = {}
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'medium' }
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = { timeStyle: 'medium' }
 
 function DiagnosticSession({

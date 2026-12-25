@@ -15,6 +15,13 @@ import type {
 
 import type { ProjectServiceRequest, PublishedProject } from '../../shared/workbench/team-project'
 
+export type PreloadedTeamDirectory = {
+  groupId: string
+  spaceId: string
+  directory: TeamDirectory
+  currentMemberId: string | null
+}
+
 export type TeamCollaborationApi = {
   projectMaterial: (input: ProjectMaterialRequest) => Promise<ProjectMaterialSnapshot | null>
   projectIssues: (input: ProjectIssuesRequest) => Promise<ProjectIssueResult[]>
@@ -41,6 +48,7 @@ export type TeamCollaborationApi = {
     refresh?: boolean
     additionalTeams?: { groupId: string; spaceId: string }[]
     missingNameGroupIds?: string[]
+    preloadedDirectories?: PreloadedTeamDirectory[]
   }) => Promise<TeamHostSyncResult>
   writeDirectory: (
     directory: TeamDirectory,

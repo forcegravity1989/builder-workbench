@@ -71,7 +71,7 @@ function toReadResult(entry: PersistedTeamEntry): TeamDirectoryReadResult {
   }
 }
 
-export async function readTeamDirectory(args: {
+type TeamDirectoryReadArgs = {
   route?: WelinkRoute
   resolveRoute?: () => Promise<WelinkRoute>
   groupId: string
@@ -82,7 +82,11 @@ export async function readTeamDirectory(args: {
   /** An explicit refresh must validate against OneBox and refresh members. */
   refresh?: boolean
   signal?: AbortSignal
-}): Promise<TeamDirectoryReadResult> {
+}
+
+export async function readTeamDirectory(
+  args: TeamDirectoryReadArgs
+): Promise<TeamDirectoryReadResult> {
   const key = `${args.groupId}|${args.spaceId}`
   const persisted = args.fresh
     ? null
@@ -125,23 +129,14 @@ export async function readTeamDirectory(args: {
 }
 
 function startSingleFlightRead(
-  args: {
-    route?: WelinkRoute
-    resolveRoute?: () => Promise<WelinkRoute>
-    groupId: string
-    spaceId: string
-    userDataPath?: string
-    fresh?: boolean
-    refresh?: boolean
-    signal?: AbortSignal
-  },
+  args: TeamDirectoryReadArgs,
   persisted: PersistedTeamEntry | null
 ): Promise<TeamDirectoryReadResult> {
   const key = `${args.groupId}|${args.spaceId}`
   const epochAtStart = snapshotEpoch
   const pending = readTeamDirectoryTraced(args, persisted)
     .then((result) => {
-      if (!args.fresh && epochAtStart === snapshotEpoch) {
+      if (epochAtStart === snapshotEpoch) {
         directorySnapshots.set(key, { at: Date.now(), result })
       }
       return result
@@ -187,16 +182,7 @@ export function invalidateTeamDirectorySnapshot(spaceId: string, userDataPath?: 
 }
 
 function readTeamDirectoryTraced(
-  args: {
-    route?: WelinkRoute
-    resolveRoute?: () => Promise<WelinkRoute>
-    groupId: string
-    spaceId: string
-    userDataPath?: string
-    fresh?: boolean
-    refresh?: boolean
-    signal?: AbortSignal
-  },
+  args: TeamDirectoryReadArgs,
   persisted: PersistedTeamEntry | null
 ): Promise<TeamDirectoryReadResult> {
   return withSpan('workbench.team.readDirectory', async (span) => {
@@ -297,7 +283,7 @@ async function performReadTeamDirectory(
     }
 
     if (args.userDataPath) {
-      void writeCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId, {
+      await writeCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId, {
         directory,
         fileId: saved?.fileId ?? null,
         bwFolderId: saved?.bwFolderId ?? persisted?.bwFolderId ?? null,
@@ -306,7 +292,7 @@ async function performReadTeamDirectory(
         syncedAt,
         membersSyncedAt,
         members
-      })
+      }).catch(() => undefined)
     }
     return result
   } finally {
@@ -512,16 +498,27 @@ async function performWriteTeamDirectory(args: {
       spaceId
     )
     const now = Date.now()
+    const currentMemberId = existing?.currentMemberId ?? null
     if (args.userDataPath) {
-      void writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
+      await writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
         directory: args.directory,
         fileId,
         bwFolderId: folderId,
         fileMd5: writtenMd5,
-        currentMemberId: existing?.currentMemberId ?? null,
+        currentMemberId,
         syncedAt: now,
         membersSyncedAt: existing?.membersSyncedAt ?? now,
         members: existing?.members ?? args.directory.hosts
+      }).catch(() => undefined)
+    }
+    if (currentMemberId) {
+      directorySnapshots.set(`${args.directory.team_group_id}|${spaceId}`, {
+        at: now,
+        result: {
+          directory: args.directory,
+          fileId,
+          currentMemberId
+        }
       })
     }
     return { fileId }

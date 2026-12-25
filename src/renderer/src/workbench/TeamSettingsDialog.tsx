@@ -1,6 +1,7 @@
 import { useTeamProjectRegistration } from './use-team-project-registration'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import type { TeamDirectory } from '../../../shared/team-directory'
 import { teamDirectorySwrCache, type WelinkOperation } from '../../../shared/team-settings-loading'
 import { Button } from '@/components/ui/button'
@@ -128,6 +129,7 @@ export function TeamSettingsDialog({
     }
     setBindingTeams(true)
     const remaining: TeamBindingSelection[] = []
+    const preloaded: PreloadedTeamDirectory[] = []
     try {
       for (const selection of pendingSelections) {
         const { groupId, spaceId, name } = selection
@@ -139,12 +141,14 @@ export function TeamSettingsDialog({
         )
         if (!loaded) {
           remaining.push(selection)
+        } else {
+          preloaded.push(loaded)
         }
       }
       setPendingSelections(remaining)
       setSwitchFailed(remaining.length > 0)
-      if (remaining.length < pendingSelections.length) {
-        void syncLoadedTeamHosts(true)
+      if (preloaded.length > 0) {
+        void syncLoadedTeamHosts(true, preloaded)
       }
       if (!savedBinding && !openFirstTeam && !remaining.length) {
         onOpenChange(false)
@@ -203,15 +207,15 @@ export function TeamSettingsDialog({
     requestedSpaceId: string,
     operation: 'read' | 'bind' | 'switch' | 'refresh' = 'read',
     name?: string
-  ): Promise<boolean> {
+  ): Promise<PreloadedTeamDirectory | null> {
     if (reading.current) {
-      return false
+      return null
     }
     const nextGroupId = requestedGroupId.trim()
     const nextSpaceId = requestedSpaceId.trim()
     if (!nextGroupId || !nextSpaceId) {
       notifyWorkbenchError('团队信息不完整', null, '重新选择 WeLink 群后重试。')
-      return false
+      return null
     }
     reading.current = true
     const generationAtStart = openGenerationRef.current
@@ -262,6 +266,12 @@ export function TeamSettingsDialog({
         nextGroupId,
         nextSpaceId
       )
+      const loadedEntry: PreloadedTeamDirectory = {
+        groupId: nextGroupId,
+        spaceId: nextSpaceId,
+        directory: result.directory,
+        currentMemberId: result.currentMemberId
+      }
       if (isBindingChange) {
         const next = { groupId: nextGroupId, spaceId: nextSpaceId, name: resolvedName }
         if (isolated) {
@@ -270,7 +280,7 @@ export function TeamSettingsDialog({
           rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
         if (operation === 'bind' && !openFirstTeam) {
-          return true
+          return loadedEntry
         }
         if (mountedRef.current) {
           setSavedBinding(next)
@@ -285,7 +295,7 @@ export function TeamSettingsDialog({
         }
       }
       if (!mountedRef.current || openGenerationRef.current !== generationAtStart) {
-        return true
+        return loadedEntry
       }
       // Preserve an active local draft if background SWR revalidation finishes while user is typing.
       if (!(operation === 'read' && hadVisibleDirectory && editedLocallyRef.current)) {
@@ -305,17 +315,17 @@ export function TeamSettingsDialog({
       if (hadVisibleDirectory || operation === 'refresh') {
         syncedNotice.flash('已与 WeLink 同步', 2_400)
       }
-      return true
+      return loadedEntry
     } catch (cause) {
       if (!mountedRef.current || openGenerationRef.current !== generationAtStart) {
-        return false
+        return null
       }
       if (operation === 'switch') {
         logWorkbenchError('团队切换读取失败', cause)
         setLoadFailureReason(resolveTeamCollaborationError(cause).reason)
         setLoadFailed(true)
         setSwitchFailed(true)
-        return false
+        return null
       }
       if (hadVisibleDirectory && directoryRef.current) {
         logWorkbenchError('团队目录后台同步失败', cause)
@@ -324,7 +334,7 @@ export function TeamSettingsDialog({
         if (operation === 'refresh') {
           notifyWorkbenchError('WeLink 刷新失败', cause, copy.toast)
         }
-        return false
+        return null
       }
       const primaryReason = formatTeamCollaborationError(
         cause,
@@ -333,7 +343,7 @@ export function TeamSettingsDialog({
       setLoadFailureReason(primaryReason)
       setLoadFailed(true)
       notifyWorkbenchError('团队目录读取失败', cause, primaryReason)
-      return false
+      return null
     } finally {
       reading.current = false
       if (mountedRef.current) {
@@ -378,7 +388,14 @@ export function TeamSettingsDialog({
         syncedNotice.flash('已保存到 WeLink 群空间', 2_600)
       }
       notifyTeamDirectoryChanged()
-      void syncLoadedTeamHosts(true)
+      void syncLoadedTeamHosts(true, [
+        {
+          groupId: directory.team_group_id,
+          spaceId: directory.team_space_id,
+          directory,
+          currentMemberId
+        }
+      ])
     } catch (cause) {
       const copy = formatTeamDirectorySaveError(cause)
       if (mountedRef.current) {
@@ -478,8 +495,8 @@ export function TeamSettingsDialog({
             reason={loadFailureReason}
             onSwitch={beginSwitch}
             onRetry={() =>
-              void loadDirectory(savedBinding.groupId, savedBinding.spaceId).then(
-                syncLoadedTeamHosts
+              void loadDirectory(savedBinding.groupId, savedBinding.spaceId).then((loaded) =>
+                syncLoadedTeamHosts(Boolean(loaded), loaded ? [loaded] : undefined)
               )
             }
           />
