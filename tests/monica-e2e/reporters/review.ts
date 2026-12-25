@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter'
@@ -59,7 +60,9 @@ function panels(id: string, steps: Step[], pre: string) {
   return `<section>${tabs}${figures}</section>`
 }
 
-function render(test: TestCase, result: TestResult, steps: Step[]) {
+type Point = { id: string; label: string; expected: string }
+
+function render(test: TestCase, result: TestResult, steps: Step[], points: Point[]) {
   const note = (type: string) =>
     html(test.annotations.find((a) => a.type === type)?.description ?? '')
   const passed = result.status === 'passed'
@@ -81,18 +84,46 @@ function render(test: TestCase, result: TestResult, steps: Step[]) {
   const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。详情见本机 Playwright 报告。`
 
   const [id, ...title] = test.title.split(' · ')
-  return `<article id="case-${html(test.id)}"><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
+  const state = passed ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
+  const criteria = points.map((p) => `<p><b>${html(p.label)}</b>${html(p.expected)}</p>`).join('')
+  return `<article id="case-${html(test.id)}" data-state="${state}" data-module="${note('模块')}" data-type="${note('改动类型')}" data-env="${note('环境')}" data-points="${html(JSON.stringify(points.map(({ id, label }) => [id, label])))}">
+ <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small></summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
  <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
- <h2>${html(title.join(' · '))}　<small>${html(id)}</small></h2><p class="lead">${note('场景')}</p>
- <aside>改动依据　${note('改动依据')}</aside>
+ <p class="lead">${note('场景')}</p>
+ <details class="basis"><summary>改动依据与验收点</summary>${note('改动依据')}${criteria}</details>
  ${panels(html(test.id), steps, note('前提'))}
  ${passed ? `<strong class="ok">本轮结果　</strong>${html(steps.at(-1)?.actual ?? '')}` : `<p class="bad">${html(safe)}</p>`}
- <footer>环境　${note('环境')}　·　${note('范围')}</footer></article>`
+ <footer>环境　${note('环境')}　·　${note('范围')}</footer></details></article>`
+}
+
+// 复用 W 正式页面，离线查看不依赖原工作树路径。
+function exportMatrix(out: string) {
+  const read = (name: string) => readFileSync(path.resolve(__dirname, '../../..', name), 'utf8')
+  function inline(source: string, reference: string, content: string) {
+    if (!source.includes(reference)) {
+      throw new Error(`离线矩阵缺少资源入口 ${reference}`)
+    }
+    return source.replace(reference, () => content)
+  }
+  const font = 'src/renderer/src/assets/fonts/Geist-Variable.woff2'
+  const bytes = readFileSync(path.resolve(__dirname, '../../..', font)).toString('base64')
+  const tokens = inline(
+    read('docs/04-design-system/tokens.css'),
+    `../../${font}`,
+    `data:font/woff2;base64,${bytes}`
+  )
+  const css = inline(read('docs/04-design-system/styles.css'), "@import url('tokens.css');", tokens)
+  const styled = inline(
+    read('ref/orca-customizations/matrix.html'),
+    '<link rel="stylesheet" href="../../docs/04-design-system/styles.css">',
+    `<style>${css}</style>`
+  )
+  const data = read('ref/orca-customizations/behaviors.js').replace(/<\/script/gi, '<\\/script')
+  const page = inline(styled, '<script src="behaviors.js"></script>', `<script>${data}</script>`)
+  writeFileSync(path.join(out, 'matrix.html'), page)
 }
 
 export default class Review implements Reporter {
-  private links: string[] = []
-  private coverage = new Map<string, { label: string; expected: string; links: string[] }>()
   private sections: string[] = []
   private count = 0
   private maxSteps = 0
@@ -103,8 +134,7 @@ export default class Review implements Reporter {
   onTestEnd(test: TestCase, result: TestResult) {
     const steps = collect(result)
     this.maxSteps = Math.max(this.maxSteps, steps.length)
-    this.links.push(`<a href="#case-${html(test.id)}">${html(test.title)}</a>`)
-    this.sections.push(render(test, result, steps))
+    const points: Point[] = []
     for (const note of test.annotations) {
       if (note.type !== '修改点' || !note.description) {
         continue
@@ -123,15 +153,9 @@ export default class Review implements Reporter {
         throw new Error(`修改点判据格式无效 ${id}`)
       }
       const [label, expected] = data
-      const links: string[] = []
-      const entry = this.coverage.get(id) ?? { label, expected, links }
-      const state =
-        result.status === 'passed' ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
-      entry.links.push(
-        `<a href="#case-${html(test.id)}">${html(test.title.split(' · ')[0])} · ${state}</a>`
-      )
-      this.coverage.set(id, entry)
+      points.push({ id, label, expected })
     }
+    this.sections.push(render(test, result, steps, points))
     if (result.status === 'passed') {
       this.count++
     }
@@ -146,25 +170,28 @@ export default class Review implements Reporter {
       (_, i) =>
         `section>input:nth-of-type(${i + 1}):checked~figure:nth-of-type(${i + 1}){display:grid}`
     ).join('')
-    const coverage = [...this.coverage.values()]
-      .map(
-        ({ label, expected, links }) =>
-          `<p><b>${html(label)}</b>　${html(expected)}<br>${links.join('　')}</p>`
-      )
-      .join('')
+    const script = readFileSync(path.join(__dirname, 'review.js'), 'utf8').replace(/\r\n/g, '\n')
+    const digest = createHash('sha256').update(script).digest('base64')
     const file = path.join(this.out, 'review.html')
     mkdirSync(this.out, { recursive: true })
+    exportMatrix(this.out)
     writeFileSync(
       file,
       `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${digest}'">
  <title>Monica · 工作台行为复核</title>
  <style>${css}${selectors}</style>
  <main><header><h1>Monica　工作台真机测试</h1><strong>${this.count} / ${this.sections.length} 通过</strong></header>
- <nav>${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间　${this.links.join('')}</nav>
+ <div class="meta"><small>${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
+ <form hidden><input type="search" placeholder="搜索用例或编号" aria-label="搜索用例或编号">
+ <select name="state" aria-label="结果"><option value="">全部结果</option></select>
+ <select name="module" aria-label="模块"><option value="">全部模块</option></select>
+ <select name="type" aria-label="改动类型"><option value="">改动类型</option></select>
+ <select name="points" aria-label="修改点"><option value="">修改点</option></select>
+ <select name="env" aria-label="环境"><option value="">全部环境</option></select>
+ <button type="button">重置</button><output></output></form>
  ${run.status === 'passed' && this.sections.length ? '' : '<p class="bad">本轮未成功完成，请同时检查运行日志和环境清理结果。</p>'}
- ${coverage ? `<article class="coverage"><h3>本轮用例关联的修改点</h3><small>结果只对应各用例的验证范围。共用用例在总数中只算一次。</small>${coverage}</article>` : ''}
- ${this.sections.join('')}</main></html>`
+ ${this.sections.join('')}</main><script>${script}</script></html>`
     )
     console.log('中文报告', file)
   }
