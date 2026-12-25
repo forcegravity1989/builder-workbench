@@ -1,0 +1,32 @@
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  h_d0d195a8c70989 5-126,129-130,135-138,143-154,156-164,166-201
+src/main/workbench/agent-model-connection/axodendron-provider-keys.test.ts
+  h_d0d195a8c70989 1-308
+src/main/workbench/agent-model-connection/axodendron-provider-keys.ts
+  h_d0d195a8c70989 5,8,11,32,34-37,40-41,44-72,126-133,136,138,141-143,164,171-173,182-184,186-189,236
+src/main/workbench/agent-model-connection/built-in-providers.ts
+  h_d0d195a8c70989 101-104
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  h_d0d195a8c70989 45,404-416,418-419
+src/renderer/src/workbench/agent-model-connection/ProviderKeyField.tsx
+  h_d0d195a8c70989 12,124-128
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  h_d0d195a8c70989 18,20-23,27
+src/renderer/src/workbench/version-cycle/ensure-cycle-automation.test.ts
+  h_d0d195a8c70989 161-170,178-180
+src/shared/workbench/agent-model-connection.ts
+  h_d0d195a8c70989 4-8,193-194,198
+src/shared/workbench/built-in-key-status.ts
+  h_d0d195a8c70989 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "1e752f633dc2fda87d18296d23bcec60d109e637",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

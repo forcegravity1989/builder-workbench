@@ -1,0 +1,40 @@
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 41-47,49-53,55-106,107-122,124
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 1042-1046
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 318,320,398,415,424,1148-1149
+src/main/native-chat/agent-session-wire/operations/structured-agent-session-host-mutations.ts
+  h_d0d195a8c70989 8-9,168,172-175,323-335
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.test.ts
+  h_d0d195a8c70989 1-74
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.ts
+  h_d0d195a8c70989 101-107,129-142
+src/main/runtime/orchestration/dock/worker-dock-read.ts
+  h_d0d195a8c70989 27,241
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.test.ts
+  h_d0d195a8c70989 1-159
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.ts
+  h_d0d195a8c70989 1-232
+src/main/runtime/rpc/methods/bots-items-write-methods.ts
+  h_d0d195a8c70989 21,129-134,209-211
+src/main/runtime/rpc/methods/orchestration/worker-dock-methods.ts
+  h_d0d195a8c70989 28-29,60-62,127,149-163,168,171
+src/main/runtime/rpc/methods/orchestration/worker-dock-owner-recovery.ts
+  h_d0d195a8c70989 1-178
+src/shared/agent-session/view/structured-session-background-tasks-view.test.ts
+  h_d0d195a8c70989 58-126
+src/shared/agent-session/view/structured-session-background-tasks-view.ts
+  h_d0d195a8c70989 7-11,60,62-69,71-82,91,93-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c7e6ad456c6f1b46dc3437963d5b9635f6e7c938",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
