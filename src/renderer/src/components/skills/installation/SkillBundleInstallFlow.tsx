@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useMemo, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -54,7 +55,7 @@ export function SkillBundleInstallFlow(props: {
   onBusyChange(busy: boolean): void
 }): React.JSX.Element {
   const t = useTranslate()
-  const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
+  const { runtimeEnvironments } = useExecutionAccess()
   const runtimeStatus = useRuntimeStatusByEnvironmentId()
   const worktreesByRepo = useAppStore((state) => selectWorktreesByRepo(state))
   const repos = useAppStore((state) => state.repos)
