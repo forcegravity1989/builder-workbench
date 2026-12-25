@@ -17,7 +17,42 @@ import {
   readCachedMemberProfiles,
   writeCachedMemberProfiles
 } from './team-directory-cache'
+import { withSpan } from '../../observability/tracer'
 import { readLocalWelinkCredentials } from './welink-credentials-reader'
+
+export function startTeamMembershipRead(
+  route: WelinkRoute,
+  groupId: string,
+  options: {
+    cachedRoster?: TeamDirectoryMember[]
+    userDataPath?: string
+    forceProfiles?: boolean
+    cachedProfilesOnly?: boolean
+    signal?: AbortSignal
+  }
+) {
+  const { signal } = options
+  const identity = withSpan('workbench.team.lookupIdentity', () => queryCurrentMemberId(route))
+  const roster = options.cachedRoster
+    ? Promise.resolve(options.cachedRoster)
+    : queryGroupMembers(route, groupId, { signal })
+  const members = options.cachedRoster
+    ? roster
+    : roster.then((rows) =>
+        withMemberProfiles(route, rows, {
+          userDataPath: options.userDataPath,
+          signal,
+          forceRefresh: options.forceProfiles,
+          cachedOnly: options.cachedProfilesOnly
+        })
+      )
+  const currentMemberId = Promise.all([roster, identity]).then(([rows, memberId]) =>
+    withSpan('workbench.team.matchIdentity', () =>
+      resolveCurrentTeamMemberId(route, rows, memberId, { signal })
+    )
+  )
+  return { members, currentMemberId }
+}
 
 export async function queryGroupMembers(
   route: WelinkRoute,
@@ -243,7 +278,12 @@ export async function resolveMemberName(memberId: string): Promise<string | unde
 export async function withMemberProfiles(
   route: WelinkRoute,
   members: TeamDirectoryMember[],
-  options?: { userDataPath?: string; signal?: AbortSignal; forceRefresh?: boolean }
+  options?: {
+    userDataPath?: string
+    signal?: AbortSignal
+    forceRefresh?: boolean
+    cachedOnly?: boolean
+  }
 ): Promise<TeamDirectoryMember[]> {
   const now = Date.now()
   if (options?.userDataPath && !options.forceRefresh) {
@@ -261,12 +301,15 @@ export async function withMemberProfiles(
       }
     }
   }
-  const missing = members
-    .map((member) => member.member_id)
-    .filter(
-      (account) =>
-        options?.forceRefresh || (profileCache.get(account.toLowerCase())?.expiresAt ?? 0) <= now
-    )
+  const missing = options?.cachedOnly
+    ? []
+    : members
+        .map((member) => member.member_id)
+        .filter(
+          (account) =>
+            options?.forceRefresh ||
+            (profileCache.get(account.toLowerCase())?.expiresAt ?? 0) <= now
+        )
   const newlyResolved = new Map<string, MemberProfile>()
   for (let index = 0; index < missing.length; index += CONTACT_DETAIL_BATCH) {
     if (options?.signal?.aborted) {

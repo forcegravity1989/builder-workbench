@@ -266,6 +266,102 @@ describe('WeLink P0+P1 team sync architecture', () => {
     expect(commands).toContain('onebox file-info')
     expect(commands).toContain('onebox file-download')
 
+    // Host refresh (`forHostRefresh: true`) skips blocking `contact detail`, backfills saved names,
+    // and leaves unhydrated members eligible for `contact detail` when Team Settings reads later.
+    const emptyHostDir = await mkdtemp(join(tmpdir(), 'bw-team-host-refresh-'))
+    try {
+      commands.length = 0
+      execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
+        const sub = cliArgs.slice(0, 2).join(' ')
+        commands.push(sub)
+        if (sub === 'im query-group-member') {
+          return {
+            stdout: JSON.stringify({
+              members: [
+                { memberAccount: 'u001', memberType: 'TYPE_USER' },
+                { memberAccount: 'u002', memberType: 'TYPE_USER' }
+              ]
+            }),
+            stderr: ''
+          }
+        }
+        if (sub === 'contact detail') {
+          return {
+            stdout: JSON.stringify({
+              code: '0',
+              users: [
+                { personAccount: 'u001', chineseName: 'Alice' },
+                { personAccount: 'u002', chineseName: 'Bob' }
+              ]
+            }),
+            stderr: ''
+          }
+        }
+        if (sub === 'onebox node-search') {
+          return {
+            stdout: JSON.stringify({
+              files: [
+                {
+                  id: 2,
+                  name: 'team.json',
+                  parent: 1,
+                  md5: md5Of(v2),
+                  path: [{ id: 1, name: 'BW', parent: 0 }]
+                }
+              ]
+            }),
+            stderr: ''
+          }
+        }
+        if (sub === 'onebox file-info') {
+          return {
+            stdout: JSON.stringify({ id: 2, name: 'team.json', md5: md5Of(v2), parent: 1 }),
+            stderr: ''
+          }
+        }
+        if (sub === 'onebox file-download') {
+          const outDir = cliArgs[cliArgs.indexOf('--output') + 1]
+          await writeFile(join(outDir, 'team.json'), v2, 'utf8')
+          return { stdout: 'Download completed!', stderr: '' }
+        }
+        throw new Error(`Unexpected CLI call: ${cliArgs.join(' ')}`)
+      })
+
+      const hostRefreshed = await readTeamDirectory({
+        route: {},
+        groupId: '1002',
+        spaceId: '2002',
+        userDataPath: emptyHostDir,
+        refresh: true,
+        forHostRefresh: true
+      })
+      await flushTeamCacheWritesForTests(emptyHostDir)
+      expect(commands).not.toContain('contact detail')
+      expect(hostRefreshed.directory.hosts.find((m) => m.member_id === 'u001')?.name).toBe('Alice')
+
+      // Opening Team Settings after `DIRECTORY_FRESH_TTL_MS` still hydrates u002's missing name.
+      const tBase = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(tBase + DIRECTORY_FRESH_TTL_MS + 1_000)
+      try {
+        _resetTeamDirectoryClientForTests()
+        commands.length = 0
+        await readTeamDirectory({
+          route: {},
+          groupId: '1002',
+          spaceId: '2002',
+          userDataPath: emptyHostDir
+        })
+        await vi.waitFor(() => {
+          expect(commands).toContain('contact detail')
+        })
+      } finally {
+        clock.mockRestore()
+      }
+    } finally {
+      await flushTeamCacheWritesForTests(emptyHostDir)
+      await rm(emptyHostDir, { recursive: true, force: true })
+    }
+
     // After 6h member cache expires, background refresh re-fetches group members.
     const baseNow = Date.now()
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(baseNow + MEMBERS_CACHE_TTL_MS + 1_000)

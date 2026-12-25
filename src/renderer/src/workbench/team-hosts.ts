@@ -130,6 +130,13 @@ export function hasTeamBinding(): boolean {
   return Boolean(binding.groupId && binding.spaceId)
 }
 
+let activeHostSyncCount = 0
+let completedHostSyncInSession = false
+
+export function shouldRunStartupTeamHostSync(): boolean {
+  return activeHostSyncCount === 0 && !completedHostSyncInSession
+}
+
 /** Saves the other members' published links as disconnected remote hosts; null without a binding. */
 export async function syncTeamHosts(options?: {
   refresh?: boolean
@@ -139,52 +146,58 @@ export async function syncTeamHosts(options?: {
   if (!teams.length) {
     return null
   }
-  const [primary, ...additionalTeams] = teams
-  const missingNameGroupIds = teams
-    .filter((team) => isPlaceholderTeamName(team.name, team.groupId))
-    .map((team) => team.groupId)
-  const total = await window.api.teamCollaboration.syncHosts({
-    groupId: primary.groupId,
-    spaceId: primary.spaceId,
-    additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
-    ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
-    ...(options?.preloadedDirectories?.length
-      ? { preloadedDirectories: options.preloadedDirectories }
-      : {}),
-    refresh: options?.refresh
-  })
-  const current = rememberedTeamBindings()
-  if (
-    total.cancelled ||
-    current.length !== teams.length ||
-    teams.some(
-      ({ groupId, spaceId }, index) =>
-        current[index]?.groupId !== groupId || current[index]?.spaceId !== spaceId
-    )
-  ) {
-    return null
-  }
-  if (!total.failedTeams) {
-    publishTeamHostMembers(total.hostMembers ?? [])
-  } else if (total.hostMembers?.length) {
-    publishTeamHostMembers(total.hostMembers, { preserveOthers: true })
-  }
-  if (total.resolvedNames) {
-    for (const team of teams) {
-      const resolvedName = total.resolvedNames[team.groupId]
-      if (resolvedName) {
-        rememberTeamBindingName(team.groupId, team.spaceId, resolvedName)
+  activeHostSyncCount += 1
+  try {
+    const [primary, ...additionalTeams] = teams
+    const missingNameGroupIds = teams
+      .filter((team) => isPlaceholderTeamName(team.name, team.groupId))
+      .map((team) => team.groupId)
+    const total = await window.api.teamCollaboration.syncHosts({
+      groupId: primary.groupId,
+      spaceId: primary.spaceId,
+      additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
+      ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
+      ...(options?.preloadedDirectories?.length
+        ? { preloadedDirectories: options.preloadedDirectories }
+        : {}),
+      refresh: options?.refresh
+    })
+    const current = rememberedTeamBindings()
+    if (
+      total.cancelled ||
+      current.length !== teams.length ||
+      teams.some(
+        ({ groupId, spaceId }, index) =>
+          current[index]?.groupId !== groupId || current[index]?.spaceId !== spaceId
+      )
+    ) {
+      return null
+    }
+    if (!total.failedTeams) {
+      completedHostSyncInSession = true
+      publishTeamHostMembers(total.hostMembers ?? [])
+    } else if (total.hostMembers?.length) {
+      publishTeamHostMembers(total.hostMembers, { preserveOthers: true })
+    }
+    if (total.resolvedNames) {
+      for (const team of teams) {
+        const resolvedName = total.resolvedNames[team.groupId]
+        if (resolvedName) {
+          rememberTeamBindingName(team.groupId, team.spaceId, resolvedName)
+        }
       }
     }
-  }
-  if (total.added + total.updated > 0) {
-    // Publish the changed rows before waiting on any host's reachability.
-    const catalog = await refreshRuntimeEnvironmentCatalogWithResult()
-    notifyTeamDirectoryChanged()
-    if (!catalog && options?.refresh) {
-      throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
+    if (total.added + total.updated > 0) {
+      // Publish the changed rows before waiting on any host's reachability.
+      const catalog = await refreshRuntimeEnvironmentCatalogWithResult()
+      notifyTeamDirectoryChanged()
+      if (!catalog && options?.refresh) {
+        throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
+      }
+      useAppStore.getState().probeUnprobedRuntimeEnvironments()
     }
-    useAppStore.getState().probeUnprobedRuntimeEnvironments()
+    return total
+  } finally {
+    activeHostSyncCount -= 1
   }
-  return total
 }
