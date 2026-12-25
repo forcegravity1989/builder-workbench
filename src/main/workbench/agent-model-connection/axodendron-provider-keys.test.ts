@@ -211,10 +211,7 @@ async function expectTemporaryLoginWaitsForProxy() {
 
   harness.proxyApply.mockClear()
   await applyProxyToAccountSessions({ httpProxyUrl: 'http://next-proxy.example:8080' })
-  expect(harness.proxyApply).not.toHaveBeenCalledWith(
-    harness.loginPartition,
-    expect.anything()
-  )
+  expect(harness.proxyApply).not.toHaveBeenCalledWith(harness.loginPartition, expect.anything())
 }
 
 describe('Axodendron proxy behavior', () => {
@@ -346,4 +343,3 @@ describe('Axodendron proxy behavior', () => {
     expect(harness.modelFetch).toHaveBeenCalledOnce()
   })
 })
-

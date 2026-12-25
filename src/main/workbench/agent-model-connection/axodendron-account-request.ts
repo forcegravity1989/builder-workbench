@@ -151,7 +151,7 @@ async function executeRequest(
 
 export function createAxodendronAccountRequest(
   getSession: () => Session,
-  getGeneration: () => number = () => 0
+  getGeneration: () => number
 ) {
   const inflightListings = new WeakMap<Session, InflightByokFetch>()
 
@@ -172,6 +172,7 @@ export function createAxodendronAccountRequest(
       return executeRequest(partition, url.href, timeoutMs, signal)
     }
 
+    // Switching accounts can reuse the same Electron partition while an old fetch settles.
     const generation = getGeneration()
     let entry = inflightListings.get(partition)
     if (entry?.generation !== generation) {
@@ -230,4 +231,3 @@ export function createAxodendronAccountRequest(
     })
   }
 }
-

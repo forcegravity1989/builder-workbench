@@ -9,7 +9,7 @@ import type {
 } from '../../../../shared/workbench/agent-model-connection'
 import type { ProviderKeyHint } from '../../../../shared/workbench/provider-key-mask'
 import { MaskedProviderKey } from './MaskedProviderKey'
-import { BUILT_IN_KEY_STATUS, SettingField } from './model-connection-ui'
+import { formatBuiltInKeyStatus, SettingField } from './model-connection-ui'
 
 export function ProviderFieldAction({
   label,
@@ -121,7 +121,11 @@ export function ProviderKeyField({
             disabled={!builtIn && busy}
             aria-describedby={hint ? `${fieldId}-mask` : undefined}
             data-masked={hint ? '' : undefined}
-            placeholder={status ? BUILT_IN_KEY_STATUS[status] : '留空则由智能体自行管理认证'}
+            placeholder={
+              status
+                ? formatBuiltInKeyStatus(status, builtIn?.builtInFailure)
+                : '留空则由智能体自行管理认证'
+            }
             onKeyDown={(event) => {
               if (!builtIn || !overlay.current) {
                 return

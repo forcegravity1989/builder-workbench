@@ -15,21 +15,16 @@ import type {
   ModelConnectionResult,
   NativeUnavailableReason,
   ProviderProbeResult,
-  ProviderProtocol,
-  ProviderSummary
+  ProviderProtocol
 } from '../../../../shared/workbench/agent-model-connection'
+import {
+  BUILT_IN_KEY_STATUS,
+  formatBuiltInKeyStatus
+} from '../../../../shared/workbench/built-in-key-status'
 import maasMark from './maas-mark.svg'
 import './agent-model-connection.css'
 
-export const BUILT_IN_KEY_STATUS: Record<NonNullable<ProviderSummary['builtIn']>, string> = {
-  pending: '正在读取 API 密钥…',
-  'signed-out': '待 W3 授权',
-  expired: '建木登录已过期，请重新登录',
-  unassigned: '当前账号未分配密钥',
-  failed: '无法获取密钥',
-  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
-  ready: 'API 密钥不可用'
-}
+export { BUILT_IN_KEY_STATUS, formatBuiltInKeyStatus }
 
 export function ProviderIcon({ builtIn }: { builtIn: boolean }): React.JSX.Element {
   return builtIn ? (
@@ -78,8 +73,8 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   'in-use': '此提供商仍被智能体使用。先解除接入或更换提供商',
   incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览',
   unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取',
-  'stale-preview': '预览已失效。重新读取配置并核对新的预览',
   'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
+  'stale-preview': '预览已失效。重新读取配置并核对新的预览',
   'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试',
   'dsh-selection-unknown':
     '无法确认本次改动会怎样影响 /model 保存的选择，未写入。核对 DeepSeek Harness 的原生选择后重新读取配置',

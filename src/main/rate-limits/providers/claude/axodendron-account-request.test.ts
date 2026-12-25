@@ -56,7 +56,10 @@ describe('createAxodendronAccountRequest', () => {
           init?.signal?.addEventListener('abort', () => reject(timeoutError))
         })
     )
-    const request = createAxodendronAccountRequest(() => partition)
+    const request = createAxodendronAccountRequest(
+      () => partition,
+      () => 0
+    )
 
     const timedOutPromise = request('/api/workspace/byok')
     timeoutController.abort(timeoutError)
@@ -82,9 +85,7 @@ describe('createAxodendronAccountRequest', () => {
     const regularRequest = request('/api/auth/me', partition)
     await expect(regularRequest).resolves.toEqual({ status: 200, body: { ok: true } })
     expect(timeoutSpy.mock.calls.map(([milliseconds]) => milliseconds)).toEqual([
-      90_000,
-      90_000,
-      30_000
+      90_000, 90_000, 30_000
     ])
   })
 
@@ -97,7 +98,10 @@ describe('createAxodendronAccountRequest', () => {
         headers: { 'content-type': 'text/html' }
       })
     )
-    const request = createAxodendronAccountRequest(() => partition)
+    const request = createAxodendronAccountRequest(
+      () => partition,
+      () => 0
+    )
     const result = await request('/api/workspace/byok/upstream-usage')
 
     expect(result).toEqual({ status: 200 })
@@ -121,7 +125,10 @@ describe('createAxodendronAccountRequest', () => {
         'Failed to fetch https://secret.internal.corp:8443/api (10.12.34.56): net::ERR_CONNECTION_REFUSED'
       )
     )
-    const request = createAxodendronAccountRequest(() => partition)
+    const request = createAxodendronAccountRequest(
+      () => partition,
+      () => 0
+    )
     const netResult = await request('/api/workspace/byok')
     expect(netResult).toEqual({ status: 0, error: 'net::ERR_CONNECTION_REFUSED' })
 
@@ -156,12 +163,13 @@ describe('createAxodendronAccountRequest', () => {
         new Promise<Response>((resolve, reject) => {
           finishListing = resolve
           fetchSignal = init?.signal
-          init?.signal?.addEventListener('abort', () =>
-            reject(new Error('shared request aborted'))
-          )
+          init?.signal?.addEventListener('abort', () => reject(new Error('shared request aborted')))
         })
     )
-    const request = createAxodendronAccountRequest(() => partition)
+    const request = createAxodendronAccountRequest(
+      () => partition,
+      () => 0
+    )
     const shared = request('/api/workspace/byok')
     const cancellation = new AbortController()
     const cancelled = request('/api/workspace/byok', partition, cancellation.signal)
@@ -189,4 +197,3 @@ describe('createAxodendronAccountRequest', () => {
     await expect(shared).resolves.toEqual({ status: 200, body: { channels: [] } })
   })
 })
-

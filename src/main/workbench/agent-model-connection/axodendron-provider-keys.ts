@@ -2,10 +2,13 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   ProviderSaveSchema,
+  type BuiltInKeyFailure,
   type ProviderSummary
 } from '../../../shared/workbench/agent-model-connection'
+import { SafeBuiltInNetworkErrorCodeSchema } from '../../../shared/workbench/built-in-key-status'
 import { maskProviderKey, type ProviderKeyHint } from '../../../shared/workbench/provider-key-mask'
 import type { createAxodendronAccount } from './axodendron-account'
+import type { AxodendronAccountResponse } from './axodendron-account-request'
 
 const safeId = lazyZodSchema(() => z.string().regex(/^[a-z0-9_-]{1,128}$/iu))
 const Slot = lazyZodSchema(() => z.object({ id: safeId, credential_api_cluster: z.string() }))
@@ -21,20 +24,52 @@ const Channel = lazyZodSchema(() =>
 const ChannelName = lazyZodSchema(() => Channel.pick({ channel_name: true }))
 
 type Status = NonNullable<ProviderSummary['builtIn']>
-type Missing = Exclude<Status, 'ready' | 'pending'>
 type Provider = { id: string; name: string; clusters: readonly string[] }
 export type AxodendronProviderKey = {
   status: Status
   key: string | null
   keyHint: ProviderKeyHint | null
+  failure?: BuiltInKeyFailure
 }
-const noKey = (status: Exclude<Status, 'ready'>): AxodendronProviderKey => ({
+const noKey = (
+  status: Exclude<Status, 'ready'>,
+  failure?: BuiltInKeyFailure
+): AxodendronProviderKey => ({
   status,
   key: null,
-  keyHint: null
+  keyHint: null,
+  ...(status === 'failed' && failure ? { failure } : {})
 })
 
-type ListingSnapshot = { owner: number } & ({ kind: 'listed'; body: unknown } | { kind: Missing })
+type ListingSnapshot = { owner: number } & (
+  | { kind: 'listed'; body: unknown }
+  | { kind: 'signed-out' | 'expired' | 'proxy-auth-failed' }
+  | { kind: 'failed'; failure: BuiltInKeyFailure }
+)
+
+export function classifyAxodendronRequestFailure(
+  response: AxodendronAccountResponse
+): BuiltInKeyFailure {
+  if (response.timedOut) {
+    return { kind: 'timeout' }
+  }
+  if (response.status === 429) {
+    return { kind: 'rate-limit' }
+  }
+  if (response.status === 403) {
+    return { kind: 'forbidden' }
+  }
+  if (response.status >= 100 && response.status <= 599 && response.status !== 200) {
+    return { kind: 'http', status: response.status }
+  }
+  if (response.status === 200) {
+    return { kind: 'invalid-response' }
+  }
+  const safeCode = response.error
+    ? SafeBuiltInNetworkErrorCodeSchema.safeParse(response.error)
+    : null
+  return safeCode?.success ? { kind: 'network', code: safeCode.data } : { kind: 'network' }
+}
 
 export function selectAxodendronSlot(data: unknown, name: string, clusters: readonly string[]) {
   const parsed = Listing.safeParse(data)
@@ -88,23 +123,31 @@ export function createAxodendronProviderKeys(
   async function readListing(knownIdentity: boolean): Promise<ListingSnapshot> {
     const status = knownIdentity ? account.snapshot() : await account.status()
     const owner = account.generation()
-    const response =
-      status.kind === 'signed-in' ? await account.request('/api/workspace/byok') : null
-    if (response?.status === 200) {
+    if (status.kind === 'signed-out') {
+      return { kind: status.expired ? 'expired' : 'signed-out', owner }
+    }
+    if (status.kind === 'proxy-auth-failed') {
+      return { kind: 'proxy-auth-failed', owner }
+    }
+    if (status.kind !== 'signed-in') {
+      return { kind: 'failed', owner, failure: { kind: 'account-unconfirmed' } }
+    }
+    const response = await account.request('/api/workspace/byok')
+    if (response.proxyAuthenticationFailed) {
+      return { kind: 'proxy-auth-failed', owner }
+    }
+    if (response.status === 200 && response.body !== undefined) {
       return { kind: 'listed', owner, body: response.body }
     }
-    if (response?.status === 401) {
+    if (response.status === 401) {
       account.markExpired(owner)
+      return { kind: 'expired', owner }
     }
-    const kind: Missing =
-      response?.proxyAuthenticationFailed || status.kind === 'proxy-auth-failed'
-        ? 'proxy-auth-failed'
-        : response?.status === 401 || (status.kind === 'signed-out' && status.expired)
-          ? 'expired'
-          : status.kind === 'signed-out'
-            ? 'signed-out'
-            : 'failed'
-    return { kind, owner }
+    return {
+      kind: 'failed',
+      owner,
+      failure: classifyAxodendronRequestFailure(response)
+    }
   }
 
   function loadListing(knownIdentity: boolean): Promise<ListingSnapshot> {
@@ -124,14 +167,16 @@ export function createAxodendronProviderKeys(
     snapshot: ListingSnapshot
   ): Promise<AxodendronProviderKey> {
     if (snapshot.kind !== 'listed') {
-      return noKey(snapshot.kind)
+      return snapshot.kind === 'failed' ? noKey('failed', snapshot.failure) : noKey(snapshot.kind)
     }
     if (snapshot.owner !== account.generation()) {
       return noKey('signed-out')
     }
     const selected = selectAxodendronSlot(snapshot.body, provider.name, provider.clusters)
     if (selected.kind !== 'ready') {
-      return noKey(selected.kind)
+      return selected.kind === 'failed'
+        ? noKey('failed', { kind: 'invalid-response' })
+        : noKey(selected.kind)
     }
     const response = await account.request(
       `/api/workspace/byok/${selected.channel}/plaintext?slot_id=${selected.slot}`
@@ -143,9 +188,14 @@ export function createAxodendronProviderKeys(
       account.markExpired(snapshot.owner)
       return noKey('expired')
     }
+    if (response.status !== 200) {
+      return noKey('failed', classifyAxodendronRequestFailure(response))
+    }
     const parsed = Key.safeParse(response.body)
-    const key = response.status === 200 && parsed.success ? parsed.data.plaintext : null
-    return key ? { status: 'ready', key, keyHint: maskProviderKey(key) } : noKey('failed')
+    const key = parsed.success ? parsed.data.plaintext : null
+    return key
+      ? { status: 'ready', key, keyHint: maskProviderKey(key) }
+      : noKey('failed', { kind: 'invalid-response' })
   }
 
   function prepared(id: string) {
@@ -192,7 +242,7 @@ export function createAxodendronProviderKeys(
       })
       .catch(() => {
         if (pending.get(provider.id) === job && owner === account.generation()) {
-          records.set(provider.id, { owner, value: noKey('failed') })
+          records.set(provider.id, { owner, value: noKey('failed', { kind: 'network' }) })
         }
       })
       .finally(() => {

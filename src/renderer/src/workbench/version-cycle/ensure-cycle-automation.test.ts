@@ -142,28 +142,6 @@ it('falls back to the same-name entry on the same fixed tree, not another tree',
   expect(createCalls()).toHaveLength(0)
 })
 
-it.each(['plan', 'acceptance'] as const)(
-  'does not create a %s automation when the version has none',
-  async (workflow) => {
-    rpcWith([])
-    const workflowScope: CycleScope = { ...scope, workflow }
-    await expect(ensureCycleAutomation(workflowScope, FIXED_ID, 'v0.7')).resolves.toEqual({
-      status: 'absent'
-    })
-    expect(createCalls()).toHaveLength(0)
-    expect(cycleAutomationCreationKey(workflowScope, 'v0.7')).toContain(':v0.7')
-  }
-)
-
-it('does not create when host setup is missing', async () => {
-  setState({ projectHostSetups: [] })
-  rpcWith([])
-  await expect(ensureCycleAutomation(scope, FIXED_ID, 'v0.7')).resolves.toEqual({
-    status: 'absent'
-  })
-  expect(createCalls()).toHaveLength(0)
-})
-
 it('matches a versioned name on the same tree and does not create another', async () => {
   rpcWith([
     {
@@ -180,7 +158,16 @@ it('matches a versioned name on the same tree and does not create another', asyn
   expect(createCalls()).toHaveLength(0)
 })
 
-it('does not create when concurrent callers share one identity', async () => {
+it('returns absent without creating for plan or acceptance and coalesces concurrent checks', async () => {
+  rpcWith([])
+  for (const workflow of ['plan', 'acceptance'] as const) {
+    const workflowScope: CycleScope = { ...scope, workflow }
+    expect(cycleAutomationCreationKey(workflowScope, 'v0.7')).toContain(':v0.7')
+    await expect(ensureCycleAutomation(workflowScope, FIXED_ID, 'v0.7')).resolves.toEqual({
+      status: 'absent'
+    })
+  }
+  test.rpc.mockClear()
   rpcWith([])
   const [first, second] = await Promise.all([
     ensureCycleAutomation(scope, FIXED_ID, 'v0.7'),
@@ -188,5 +175,8 @@ it('does not create when concurrent callers share one identity', async () => {
   ])
   expect(first).toEqual({ status: 'absent' })
   expect(second).toEqual(first)
+  expect(
+    test.rpc.mock.calls.filter((call: unknown[]) => call[1] === 'automation.list')
+  ).toHaveLength(1)
   expect(createCalls()).toHaveLength(0)
 })

@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { hasReachedAppVersion } from '../app-lifecycle/identity/app-version'
+import {
+  BuiltInKeyFailureSchema,
+  BuiltInProviderKeyStateSchema,
+  type BuiltInKeyFailure
+} from './built-in-key-status'
 import { ProviderKeyHintSchema, type ProviderKeyHint } from './provider-key-mask'
 import type {
   ProviderImportCommit,
@@ -185,20 +190,12 @@ export const ProviderSummarySchema = lazyZodSchema(() =>
     revision: z.number().int().positive(),
     keyHint: ProviderKeyHintSchema.nullable(),
     keyConfigured: z.boolean().optional(),
-    builtIn: z
-      .enum([
-        'pending',
-        'signed-out',
-        'expired',
-        'unassigned',
-        'failed',
-        'proxy-auth-failed',
-        'ready'
-      ])
-      .optional()
+    builtIn: BuiltInProviderKeyStateSchema.optional(),
+    builtInFailure: BuiltInKeyFailureSchema.optional()
   })
 )
 export type ProviderSummary = z.infer<typeof ProviderSummarySchema>
+export type { BuiltInKeyFailure }
 
 export const ProviderRevisionSchema = lazyZodSchema(() =>
   z.object({
