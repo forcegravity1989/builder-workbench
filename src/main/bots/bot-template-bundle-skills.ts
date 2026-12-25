@@ -11,6 +11,8 @@ import projectBot from '../../shared/workbench/project-bot-skill-package.json'
 import { extractSkillBundleArchive } from '../skills/bundle-archive/skill-bundle-extraction'
 import type { BotHomeFilesystem } from './bot-home'
 
+export const WELINK_INITIALIZED = '.monica-welink-v1'
+
 export async function installBundleSkills(
   filesystem: BotHomeFilesystem,
   home: string,
