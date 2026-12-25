@@ -126,7 +126,7 @@ export function createAxodendronAccount(
     return accountSession
   }
 
-  const request = createAxodendronAccountRequest(activePartition)
+  const request = createAxodendronAccountRequest(activePartition, () => generation)
 
   function status(reportUnavailable = false): Promise<AxodendronAccountStatus> {
     const partition = activePartition()
@@ -468,3 +468,4 @@ export function createAxodendronAccount(
     }
   }
 }
+

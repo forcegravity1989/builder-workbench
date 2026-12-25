@@ -1,8 +1,7 @@
 import type {
   AxodendronIdentityCheck,
   AxodendronLinkResult,
-  AxodendronLoginCandidate,
-  AxodendronLoginIdentity
+  AxodendronLoginCandidate
 } from './axodendron-w3-login'
 
 export type AxodendronCandidateResult =
@@ -80,3 +79,4 @@ export async function installAndConfirmAxodendronCandidate(options: {
   }
   return rollbackFailed ? 'rollback-failed' : result
 }
+

@@ -68,5 +68,19 @@ describe('Claude upstream quota failure copy', () => {
         interpolate
       )
     ).toBe('Could not reach the provider gateway: net::ERR_CONNECTION_REFUSED')
+
+    expect(
+      getProviderUsageErrorMessage(
+        {
+          provider: 'claude',
+          error: 'Proxy authentication failed. Check the proxy username and password.',
+          usageMetadata: { upstreamQuotaError: 'proxy-auth-failed', failureKind: 'network' }
+        },
+        interpolate
+      )
+    ).toBe(
+      'Could not reach the provider gateway: HTTP 407: proxy authentication failed. Check the proxy username and password.'
+    )
   })
 })
+

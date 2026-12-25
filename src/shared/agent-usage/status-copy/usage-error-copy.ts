@@ -88,8 +88,9 @@ function formatUpstreamQuotaError(p: UsageStatusCopySource, t: UsageCopyTranslat
       )
     case 'proxy-auth-failed':
       return t(
-        'auto.components.status.bar.upstreamQuota.proxyAuthFailed',
-        'Proxy authentication failed. Check the proxy username and password.'
+        'auto.components.status.bar.upstreamQuota.networkDetail',
+        'Could not reach the provider gateway: {{detail}}',
+        { detail: 'HTTP 407: proxy authentication failed. Check the proxy username and password.' }
       )
     case 'network':
       return t(
@@ -450,3 +451,4 @@ export function getProviderUsageErrorMessage(
   }
   return formatRateLimitUserFacingError(p.error, t) || p.error
 }
+

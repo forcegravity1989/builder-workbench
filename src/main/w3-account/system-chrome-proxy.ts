@@ -6,6 +6,10 @@ export type W3ChromeProxy = {
   credentials?: { username: string; password: string }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 export function systemChromeProxyArguments(proxy?: W3ChromeProxy): string[] {
   return proxy
     ? [
@@ -55,12 +59,7 @@ export function installSystemChromeProxyAuthentication(
   })
   const unlisten = client.on('Fetch.authRequired', (params) => {
     const requestId = typeof params.requestId === 'string' ? params.requestId : undefined
-    const challenge =
-      typeof params.authChallenge === 'object' &&
-      params.authChallenge !== null &&
-      !Array.isArray(params.authChallenge)
-        ? (params.authChallenge as Record<string, unknown>)
-        : undefined
+    const challenge = isRecord(params.authChallenge) ? params.authChallenge : undefined
     if (!requestId || challenge?.source !== 'Proxy') {
       if (challenge?.source === 'Proxy') {
         failed = true
@@ -105,3 +104,4 @@ export function installSystemChromeProxyAuthentication(
     }
   }
 }
+

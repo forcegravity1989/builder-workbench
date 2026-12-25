@@ -6,11 +6,11 @@ import { join } from 'node:path'
 import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
 import { buildProxyApplyTarget } from '../network/proxy-policy-resolution'
 import { normalizeProxyUrl } from '../../shared/network/network-proxy'
+import type { W3ChromeProxy } from './system-chrome-proxy'
 import type {
   W3CdpSocket,
   W3ChromeProcess,
-  W3ChromeSourceDeps,
-  W3ChromeProxy
+  W3ChromeSourceDeps
 } from './w3-system-chrome-session-source'
 
 const liveChromeProcesses = new Set<{ kill(): void }>()
@@ -127,3 +127,4 @@ export function stopSystemChromeProcesses(): void {
   }
   liveChromeProcesses.clear()
 }
+
