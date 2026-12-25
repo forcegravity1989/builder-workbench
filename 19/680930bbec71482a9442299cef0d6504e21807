@@ -1,0 +1,19 @@
+src/shared/workbench/improvement-skill-package.json
+  s_c3417867fcb97e::t_00626bf8eaf657 4-6,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "19680930bbec71482a9442299cef0d6504e21807",
+  "prompts": {},
+  "sessions": {
+    "s_c3417867fcb97e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac35-5296-7233-8f62-9b21a27d7ec6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
