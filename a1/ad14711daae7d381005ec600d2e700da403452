@@ -1,0 +1,19 @@
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_c3417867fcb97e::t_fa47c1bd5a86fe 389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a1ad14711daae7d381005ec600d2e700da403452",
+  "prompts": {},
+  "sessions": {
+    "s_c3417867fcb97e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac35-5296-7233-8f62-9b21a27d7ec6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
