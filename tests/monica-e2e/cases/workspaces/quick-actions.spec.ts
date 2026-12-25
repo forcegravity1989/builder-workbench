@@ -17,7 +17,11 @@ test(
         type: '前提',
         description: '临时 Git 项目有主工作树和普通工作树「审阅草稿」，普通工作树已有活动时间。'
       },
-      { type: '范围', description: '仅检查鼠标悬停与移开，未执行快捷操作或测试键盘聚焦。' }
+      {
+        type: '范围',
+        description:
+          '验证悬停和移出时的鼠标命中与可见性。时间文字是否透出需看局部截图。未执行快捷操作或测试键盘聚焦。'
+      }
     ]
   },
   async ({ workbenchPage, seededRepoPath }, info) => {
@@ -38,29 +42,34 @@ test(
     const proof = await evidence(workbenchPage, info)
     try {
       await proof.check('将鼠标放在卡片外', '卡片右侧显示活动时间，快捷操作收起。', card, showTime)
-      await proof.check('悬停卡片', '固定、休眠和删除同时可用，覆盖时间位置。', card, async () => {
-        await workspace.reveal()
-        const sleep = actions.getByRole('button', { name: /^(休眠|Sleep)$/i })
-        const labels = []
-        for (const button of [pin, sleep, remove]) {
-          await button.click({ trial: true })
-          labels.push(await button.getAttribute('aria-label'))
+      await proof.check(
+        '悬停卡片',
+        '固定、休眠和删除同时可用，时间位置响应快捷操作。',
+        card,
+        async () => {
+          await workspace.reveal()
+          const sleep = actions.getByRole('button', { name: /^(休眠|Sleep)$/i })
+          const labels = []
+          for (const button of [pin, sleep, remove]) {
+            await button.click({ trial: true })
+            labels.push(await button.getAttribute('aria-label'))
+          }
+          // 时间仍在布局中，核对时间位置上实际接收鼠标的元素。
+          await expect
+            .poll(() =>
+              time.evaluate((slot) => {
+                const rect = slot.getBoundingClientRect()
+                const top = document.elementFromPoint(
+                  rect.x + rect.width / 2,
+                  rect.y + rect.height / 2
+                )
+                return Boolean(top?.closest('[data-worktree-card-quick-actions]'))
+              })
+            )
+            .toBe(true)
+          return `时间位置命中快捷操作，可点击的按钮为${labels.join('、')}。`
         }
-        // 时间仍在布局中，核对时间位置上实际接收鼠标的元素。
-        await expect
-          .poll(() =>
-            time.evaluate((slot) => {
-              const rect = slot.getBoundingClientRect()
-              const top = document.elementFromPoint(
-                rect.x + rect.width / 2,
-                rect.y + rect.height / 2
-              )
-              return Boolean(top?.closest('[data-worktree-card-quick-actions]'))
-            })
-          )
-          .toBe(true)
-        return `时间位置由快捷操作覆盖，可点击的按钮为${labels.join('、')}。`
-      })
+      )
       await proof.check('移开鼠标', '快捷操作收起，卡片重新显示活动时间。', card, showTime)
     } finally {
       await proof.close()
