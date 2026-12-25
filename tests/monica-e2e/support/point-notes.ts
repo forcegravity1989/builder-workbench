@@ -10,14 +10,17 @@ type Point = {
   exit: string
 }
 
+// behaviors.js supplies the same two globals to the HTML matrix and Playwright.
+declare const monicaBehaviors: string
+declare const monicaBehaviorDisplay: Record<
+  string,
+  { feature: string; changes: Record<string, Point> }
+>
+
 // Keep point IDs independent of test numbers. One gesture can check several actions.
 export function pointNotes(keys: string[], behavior = 'M039') {
-  const matrix = globalThis as typeof globalThis & {
-    monicaBehaviors: string
-    monicaBehaviorDisplay: Record<string, { feature: string; changes: Record<string, Point> }>
-  }
-  const row = matrix.monicaBehaviors.split('\n').find((line) => line.startsWith(`${behavior}\t`))
-  const item = matrix.monicaBehaviorDisplay[behavior]
+  const row = monicaBehaviors.split('\n').find((line) => line.startsWith(`${behavior}\t`))
+  const item = monicaBehaviorDisplay[behavior]
   if (!row || !item?.feature || !keys.length || new Set(keys).size !== keys.length) {
     throw new Error(`修改点关联无效 ${behavior}`)
   }

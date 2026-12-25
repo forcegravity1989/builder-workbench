@@ -114,8 +114,17 @@ export default class Review implements Reporter {
       if (!change?.description) {
         throw new Error(`未找到修改点判据 ${id}`)
       }
-      const [label, expected] = JSON.parse(change.description) as [string, string]
-      const entry = this.coverage.get(id) ?? { label, expected, links: [] as string[] }
+      const data: unknown = JSON.parse(change.description)
+      if (
+        !Array.isArray(data) ||
+        data.length !== 2 ||
+        !data.every((value) => typeof value === 'string' && value.trim())
+      ) {
+        throw new Error(`修改点判据格式无效 ${id}`)
+      }
+      const [label, expected] = data
+      const links: string[] = []
+      const entry = this.coverage.get(id) ?? { label, expected, links }
       const state =
         result.status === 'passed' ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
       entry.links.push(
