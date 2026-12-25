@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { ensureTerminalVisible } from '../../e2e/desktop/renderer-probes/store'
-import { prepareWorktree } from './card'
+import { hoverActions, prepareWorktree } from './card'
 
 export async function prepareSleep(page: Page, repo: string) {
   const { card, id, dir, before, read } = await prepareWorktree(page, repo, '校对文稿')
@@ -67,7 +67,7 @@ export async function prepareSleep(page: Page, repo: string) {
       expect(ids.some((k) => retained.includes(k))).toBe(false)
       expect(await running(mainId, retained), '两棵树的终端应同时运行').toEqual(retained)
       await expect(dim).toHaveCount(0)
-      await card.locator('[data-worktree-card-hover-trigger]').hover()
+      await hoverActions(card, button)
       await expect(actions).toHaveCSS('opacity', '1')
       await expect(button).toBeVisible()
       return `「校对文稿」有 ${ids.length} 个本机终端会话，休眠按钮可见。分支 ${before.branch}，提交 ${before.head.slice(0, 10)}。`

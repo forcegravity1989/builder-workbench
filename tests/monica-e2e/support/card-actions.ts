@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
-import { prepareWorktree } from './card'
+import { hoverActions, prepareWorktree } from './card'
 
 export async function prepareActions(page: Page, repo: string) {
   const tree = await prepareWorktree(page, repo, '审阅草稿')
@@ -13,12 +13,6 @@ export async function prepareActions(page: Page, repo: string) {
   const title = card.locator('[data-worktree-title-inline-rename]')
   const editor = card.locator('[data-worktree-title-rename-input]')
   const group = 'data-worktree-section-key'
-
-  async function reveal() {
-    await card.locator('[data-worktree-card-hover-trigger]').hover({ modifiers: [] })
-    await expect(actions).toHaveCSS('opacity', '1')
-    await expect(actions).toHaveCSS('pointer-events', 'auto')
-  }
 
   async function showTime() {
     await page.mouse.move(1, 1)
@@ -40,10 +34,9 @@ export async function prepareActions(page: Page, repo: string) {
         )
       )
       .toBe(pinned)
-    await reveal()
     const button = pinned ? unpin : pin
+    await hoverActions(card, button)
     await expect(button).toBeVisible()
-    await button.click({ trial: true })
     expect(tree.read()).toEqual(tree.before)
     return `「审阅草稿」在${pinned ? '已固定区' : '普通列表'}，按钮为「${await button.getAttribute('aria-label')}」，Git 分支 ${tree.before.branch}，提交 ${tree.before.head.slice(0, 10)}。`
   }
@@ -58,7 +51,7 @@ export async function prepareActions(page: Page, repo: string) {
     title,
     editor,
     group,
-    reveal,
+    reveal: () => hoverActions(card, pin),
     showTime,
     checkGroup
   }
