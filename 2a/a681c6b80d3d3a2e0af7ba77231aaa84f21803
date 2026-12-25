@@ -1,0 +1,39 @@
+docs/05-features/first-launch/spec.md
+  s_4f4e448de1a112::t_a5fae92b488123 23,26
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_4f4e448de1a112::t_8e4933892acfe3 161,166
+src/main/workbench/agent-model-connection/axodendron-account-identity.ts
+  s_4f4e448de1a112::t_0b88f47d9f3527 25,27,30-36,39-41
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  s_4f4e448de1a112::t_7687d21634dcb5 391
+src/renderer/src/app-shell/use-w3-account-bootstrap.ts
+  s_4f4e448de1a112::t_efad31161150d5 37-41,54-58,84-85,87
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_4f4e448de1a112::t_066ae9707f4498 7,77,108,112-116,240,243
+src/renderer/src/workbench/first-launch/W3Login.tsx
+  s_4f4e448de1a112::t_d9569f1a4cd36d 9-13,22,24-25,27,31,34,37-44,58-60,66-67,85,95-104,106-117,119-120,150,158-161,171
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_4f4e448de1a112::t_db96f046948a71 15-16
+src/renderer/src/workbench/internal-accounts/InternalAccountsSettings.tsx
+  s_4f4e448de1a112::t_dcbfc350d8bff9 15,24-28,161,291,301
+src/renderer/src/workbench/internal-accounts/use-internal-account-link.ts
+  s_4f4e448de1a112::t_9619dd8799d481 3-4,8-53,82,93,110-111
+src/shared/workbench/agent-model-connection.ts
+  s_4f4e448de1a112::t_88457d19d0b6bb 397-398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "2aa681c6b80d3d3a2e0af7ba77231aaa84f21803",
+  "prompts": {},
+  "sessions": {
+    "s_4f4e448de1a112": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cf-dc6f-7082-82b3-ac6f2a97c7bc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

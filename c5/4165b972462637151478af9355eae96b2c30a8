@@ -1,0 +1,35 @@
+docs/05-features/team-collaboration/STATUS.md
+  s_2b249429e6ca5b::t_6d6037f8131b84 12
+docs/05-features/team-collaboration/spec.md
+  s_2b249429e6ca5b::t_014aa6d0e42a4c 19
+src/main/workbench/reporting/welink-onebox-client.test.ts
+  s_2b249429e6ca5b::t_8c909d18009bc7 5,11,238-298
+src/main/workbench/reporting/welink-onebox-client.ts
+  s_2b249429e6ca5b::t_ef6665f771da39 52-58,64-102,190,212,255,258-259,268-272,277-279,282,287-306,404-418,458-462,510-514,532-535
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_38269b08f01b66::t_3cc4e4cc320526 11,29,131-135,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "c54165b972462637151478af9355eae96b2c30a8",
+  "prompts": {},
+  "sessions": {
+    "s_2b249429e6ca5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fed69ca5-ae5f-44a8-aa54-596531f484db",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_38269b08f01b66": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a3470fe6a24b240f6",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

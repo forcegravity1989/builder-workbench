@@ -1,0 +1,189 @@
+config/nsis/orca-installer-hooks.nsh
+  s_992d562a56f805::t_95e308ec62525e 96-112,128-137
+docs/04-design-system/guidance.md
+  s_992d562a56f805::t_ed1f2f7a1f7aa7 117-118
+docs/05-features/codex-request-optimization/diagnostics.js
+  s_992d562a56f805::t_f5bdc52b013f8f 119,150-152,217-219,223-225,227,238,247,267-272
+docs/05-features/codex-request-optimization/prototype.html
+  s_992d562a56f805::t_c2135e8e15a085 26
+docs/05-features/codex-request-optimization/spec.md
+  s_992d562a56f805::t_b5c821462dcb81 35,62
+docs/05-features/connectors/spec.md
+  s_992d562a56f805::t_402094d92604d7 17,19,23-25
+docs/05-features/project-intake/spec.md
+  s_992d562a56f805::t_b44ccfcadc1234 36
+docs/05-features/team-collaboration/design.md
+  s_992d562a56f805::t_c01056c8817a20 7,24
+docs/05-features/workbench-release/spec.md
+  s_992d562a56f805::t_1918a604c7a0bb 16-17
+ref/orca-customizations/README.md
+  s_992d562a56f805::t_e2cc254c5614b5 44,53
+ref/orca-customizations/behaviors.js
+  s_992d562a56f805::t_203360bbcc076d 6,292,664,776,1019,1060,1128,1195,1252,1266
+ref/orca-customizations/paths.tsv
+  s_992d562a56f805::t_bb4e790dd16de4 79,180,928,931-935,1281
+ref/upstream.md
+  s_992d562a56f805::t_4a8b19ab4fa1e9 45,163,177-178,227,267-277
+resources/workbench/codex-request-optimizer/README.md
+  s_992d562a56f805::t_7b70dfb0de232f 28
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_992d562a56f805::t_994cb6d0090cb1 68-69,82,205,338-339
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_992d562a56f805::t_cb56b07013823b 1,6,16-17,20,27-98,100-108,112-113,119-131,135,208-210
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_992d562a56f805::t_5dec2bc1011584 5,50,65-69,191-195,219,268-290
+src/main/bots/bot-home-workspace.ts
+  s_992d562a56f805::t_2e90a7839aa01d 9-11,41-47
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_992d562a56f805::t_a6e495ad5c7034 8-9,39-55,99-106,116-118,131-156,177-178,199-202
+src/main/bots/bot-template-bundle-skills.ts
+  s_992d562a56f805::t_2b1844337228a2 14-15
+src/main/bots/bot-template-upgrade.ts
+  s_992d562a56f805::t_447f1352e7cf1a 1,6,15,31-42,45-53,71,92-97,105-117,160,167-170
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_992d562a56f805::t_0af6cbcd586a75 8,150-156,175
+src/main/bots/welink-gateway/welink-commands.ts
+  s_992d562a56f805::t_0a3bbd5c5b3f4a 1-14,29-48,62,65,86-99,108,115,127,131-263
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_992d562a56f805::t_8cfdc5f8308b3f 219
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_992d562a56f805::t_f0c16f29e1afcd 132-150,168-206,245-249,279-280,292-370,395,397
+src/main/bots/welink-gateway/welink-model.ts
+  s_992d562a56f805::t_d93a81e2b2b2fd 1-108
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_992d562a56f805::t_3fb43d879a49fb 35,39-47,49
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_992d562a56f805::t_e7415453d08971 106
+src/main/ipc/team-collaboration.test.ts
+  s_992d562a56f805::t_6fcb4be8426b97 731-801
+src/main/ipc/team-collaboration.ts
+  s_992d562a56f805::t_c2eab075a34d7a 337-342,354-382,400-404
+src/main/updater/lifecycle/updater-automatic-install-hold.test.ts
+  s_992d562a56f805::t_0adfbde2bf4fa4 66,82,109,174
+src/main/updater/lifecycle/updater-install-execution.ts
+  s_992d562a56f805::t_9d50c8526fe498 177
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  s_992d562a56f805::t_4e9495160093cf 30,122
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_992d562a56f805::t_4931980436f2eb 74,90,134,189,207
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_992d562a56f805::t_bed103cbbbd215 21-26,205-210,219-220,266-281,335
+src/preload/api/team-collaboration-api.ts
+  s_992d562a56f805::t_c6e0a1e0dbc4f1 18-24,52
+src/renderer/src/assets/main.css
+  s_992d562a56f805::t_a69f6c3c0d9013 966-978
+src/renderer/src/components/settings/integrations/team-settings-save-flow.test.tsx
+  s_992d562a56f805::t_5ad6e9aa3922e0 1-7,9-15,17-78,80-81,84,86-149,151-156,158-174,176-180,182-186,188-190,192-198,200-219,221-252,254-274,276-286
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_992d562a56f805::t_aad3f3b5248557 36,86,88-93
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTab.tsx
+  s_992d562a56f805::t_f3add96a290338 53-54,268-269
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTabContextMenu.test.tsx
+  s_992d562a56f805::t_c1e1bf650d845c 4,45,54,59-85,122,126,137-138,159-160,181-182,190-191,198
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTabContextMenu.tsx
+  s_992d562a56f805::t_36592a502eba12 9,27-28,36,45,87-93
+src/renderer/src/components/tab-bar/editor-tabs/EditorFileTabContextMenu.tsx
+  s_992d562a56f805::t_6e156f5cd0083f 12,78-79,154-160
+src/renderer/src/components/tab-bar/model/tab-bar-item-surface.tsx
+  s_992d562a56f805::t_cf43b8ab938519 105,145
+src/renderer/src/components/tab-bar/pane-actions/CloseTabsToRightMenuItem.tsx
+  s_992d562a56f805::t_5254e492f6330d 1-55
+src/renderer/src/components/tab-bar/terminal-tabs/SortableTabContextMenu.tsx
+  s_992d562a56f805::t_865360429d2846 12,73-74,176-182
+src/renderer/src/components/tab-group/workspace-model/directional-close-ids.test.ts
+  s_992d562a56f805::t_a43f96f873e4dc 17-25
+src/renderer/src/components/ui/sonner.test.tsx
+  s_992d562a56f805::t_733b5167c99f2e 1-87
+src/renderer/src/components/ui/sonner.tsx
+  s_992d562a56f805::t_abcb63f8743dc7 57-62,109,111-113
+src/renderer/src/i18n/locales/en.json
+  s_992d562a56f805::t_946bfca2c37ebf 25772,35947-35952
+src/renderer/src/i18n/locales/zh.json
+  s_992d562a56f805::t_4be21b90c512fd 24443,35792-35797
+src/renderer/src/lib/workspace/tabs/close/workspace-tab-close-commands.test.ts
+  s_992d562a56f805::t_b3652b3ff2bb65 18,89-162
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_992d562a56f805::t_e5f6f5e1a2d3c3 4,124,136-137,142-143,203,205,211,235-240,242,254,276,279,287,296,312,344-347,351,354,360-362,385,395,404-416,424-425,498-499
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  s_992d562a56f805::t_dd9e43b541a42d 2,67-71,84
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_992d562a56f805::t_bd44cfebcd5534 2-3,23-33,38-53
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_992d562a56f805::t_ce6bc5f801e465 17,127,211
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  s_992d562a56f805::t_843554b88b4bd7 46,125,128
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_992d562a56f805::t_e767d59b3c0ee4 7,77,79-81,98,127-132,152
+src/renderer/src/workbench/project-remote-key.ts
+  s_992d562a56f805::t_e0c26299fcd63c 1-12
+src/renderer/src/workbench/project-source-resolution.ts
+  s_992d562a56f805::t_4ab6b375964355 13,79,81
+src/renderer/src/workbench/project-version-catalog.tsx
+  s_992d562a56f805::t_5722b702406909 10,71,78
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  s_992d562a56f805::t_541a897843a093 73,81-83,190,197-237,277
+src/renderer/src/workbench/team-host-labels.ts
+  s_992d562a56f805::t_ece1a3cba48b46 1-55
+src/renderer/src/workbench/team-hosts.ts
+  s_992d562a56f805::t_6555d3116ccd93 2,4,135-136,151-153,156-165,176-178
+src/renderer/src/workbench/team-project-registration.ts
+  s_992d562a56f805::t_b0c6759e9fd475 35,71,74
+src/renderer/src/workbench/team-project-sharing.ts
+  s_992d562a56f805::t_9042ad803a4bc5 30-36,38-40,44
+src/renderer/src/workbench/team-settings-save-flow.ts
+  s_1ffb0f4c8a9001::t_ec4619de82e76e 74-79,96,121,154-158,160,166,169
+src/renderer/src/workbench/use-team-project-registration.ts
+  s_992d562a56f805::t_d5623550226816 30,94,106,108,125-136,145,149-150,152-154
+src/renderer/src/workbench/version-catalog-source.ts
+  s_992d562a56f805::t_d5a2f0da61a007 10,41,44,56
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  s_992d562a56f805::t_e8ebc76bafe485 2-3,110-145
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_992d562a56f805::t_7628e92c5dd0d6 15,125,131-132
+src/shared/bots/bot-template-catalog/planning.ts
+  s_992d562a56f805::t_99798916f317f2 148
+src/shared/bots/bot-templates.ts
+  s_992d562a56f805::t_dbb5ef71ee3992 48-49,57,59
+src/shared/team-directory.ts
+  s_992d562a56f805::t_b4be1396fab341 7
+src/shared/team-host-refresh.test.ts
+  s_992d562a56f805::t_6181662ee2545c 3-8,46-79
+src/shared/team-host-refresh.ts
+  s_992d562a56f805::t_b5116b183c5358 50-107
+src/shared/team-name.test.ts
+  s_992d562a56f805::t_2b561ffc4ef78c 2-5,8,144-209
+src/shared/team-name.ts
+  s_992d562a56f805::t_702874446c901f 103-138,140
+src/shared/workbench/bot-skill-digests.json
+  s_992d562a56f805::t_7b958cf5900862 24-25
+src/shared/workbench/codex-request-optimizer.ts
+  s_992d562a56f805::t_87fff04c9402e2 24,188-191
+src/shared/workbench/project-bot-skill-package.json
+  s_992d562a56f805::t_9f513cdffed5a2 4-6,9
+standard/skills/welink-push/SKILL.md
+  s_992d562a56f805::t_1c1a82f14205ff 3,5,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5f7ca7d0795b46f5f651a30779bd048a428b009b",
+  "prompts": {},
+  "sessions": {
+    "s_1ffb0f4c8a9001": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c4076465-cb87-4f04-9e84-ede4821174a9",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_992d562a56f805": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d5990e35-680e-44eb-8ab8-15a03f072252",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
