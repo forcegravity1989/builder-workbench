@@ -1,0 +1,66 @@
+src/renderer/src/components/editor/presentation/PresentationSlideStage.tsx
+  s_b9f1f5daa18564::t_f10168c91e6b8a 35,41,48-52,69-77,111-115,119,130-136,149,159-160,172,175-176,200-201,225,227,346
+src/shared/presentation/pptx-zip-archive.ts
+  s_b9f1f5daa18564::t_3a9f2d161b7249 118-138
+.github/workflows/pr.yml
+  h_d0d195a8c70989 264
+src/main/ipc/presentation-ipc.ts
+  h_d0d195a8c70989 5,7,45-54
+src/main/ipc/register-lazy-presentation-handlers.ts
+  h_d0d195a8c70989 3,10-11
+src/main/presentation/office-pdf-converter.test.ts
+  h_d0d195a8c70989 200-219
+src/main/presentation/office-pdf-converter.ts
+  h_d0d195a8c70989 8,154,348-379,382-383
+src/preload/api/document-preview/presentation-bridge.ts
+  h_d0d195a8c70989 4,6,14,19-21
+src/renderer/src/components/editor/panel/EditorEditFileSurface.tsx
+  h_d0d195a8c70989 2,123-125,210
+src/renderer/src/components/editor/presentation/PresentationViewer.tsx
+  h_d0d195a8c70989 22,27,31,55,72-73,76-80,87,92,95-97,115,258,264-273,513,557
+src/renderer/src/components/editor/presentation/SlidePdfLayer.test.tsx
+  h_d0d195a8c70989 2,4,26,28-51,89-147
+src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx
+  h_d0d195a8c70989 35,401
+src/renderer/src/components/settings/editor/PresentationSettingsSection.test.tsx
+  h_d0d195a8c70989 1-57
+src/renderer/src/components/settings/editor/PresentationSettingsSection.tsx
+  h_d0d195a8c70989 1-229
+src/renderer/src/components/settings/editor/general-editor-search.ts
+  h_d0d195a8c70989 258-318
+src/renderer/src/components/settings/general/general-setting-anchors.ts
+  h_d0d195a8c70989 36-40,86-89
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 17100-17119
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 15962-15981
+src/shared/presentation/pptx-ooxml-parser.test.ts
+  h_d0d195a8c70989 3-7,255-269
+src/shared/presentation/presentation-types.ts
+  h_d0d195a8c70989 7-41
+src/shared/settings/default-global-settings.ts
+  h_d0d195a8c70989 272-274
+src/shared/settings/global-settings-types.ts
+  h_d0d195a8c70989 421-426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "50ecde1d21a23a1b982a024c47e08af739adaf69",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b9f1f5daa18564": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9e0e6ef-4208-4476-a2a2-1cb5ca0f6e2d",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

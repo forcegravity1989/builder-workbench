@@ -1,0 +1,21 @@
+ref/orca-customizations/README.md
+  s_a6c5daff4e3672::t_d97a8456affef8 53
+ref/upstream.md
+  s_a6c5daff4e3672::t_0b34c000a7d744 265-268,270-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d9aa25293eff554015dd15a84ef9d145350f5b52",
+  "prompts": {},
+  "sessions": {
+    "s_a6c5daff4e3672": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d05-0bf1-7a23-9457-62240b0c2a48",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

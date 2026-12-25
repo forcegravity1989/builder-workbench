@@ -1,0 +1,392 @@
+.bw/metrics.toml
+  h_d0d195a8c70989 22-23,32,40,49,57,66
+.bw/scripts/pr-delivery-metrics.py
+  h_d0d195a8c70989 5-8,41-70,129,131,243-244,252,263
+.bw/scripts/test_key_feature_metrics.py
+  h_d0d195a8c70989 39-86,91-92,102-103,112-120,123-124,138,140
+.claude/skills/orca-sync/SKILL.md
+  h_d0d195a8c70989 3,6,8,10,12,14,16,18-21,23-27,29,31,33-35,37,39,41-46,48-66
+.claude/skills/orca-sync/assets/report.md
+  h_d0d195a8c70989 1-32
+.claude/skills/orca-sync/scripts/catalog.mjs
+  h_d0d195a8c70989 1-81
+.claude/skills/orca-sync/scripts/check-index.mjs
+  h_d0d195a8c70989 9-15,25-52
+.claude/skills/orca-sync/scripts/inventory.mjs
+  h_d0d195a8c70989 24-26,30-35,41-42,46-48,74,88
+.claude/skills/orca-sync/scripts/review.mjs
+  h_d0d195a8c70989 1-165
+AGENTS.md
+  h_d0d195a8c70989 18
+CONTEXT.md
+  h_d0d195a8c70989 16-36
+config/scripts/native-build/node-addons/ensure-native-runtime.mjs
+  h_d0d195a8c70989 336-339
+config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+  h_d0d195a8c70989 574-576
+config/tsconfig.tc.web.json
+  h_d0d195a8c70989 18
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 87,90,92,104,108,113,116,174
+docs/04-design-system/guidelines.md
+  h_d0d195a8c70989 23-37,40,73-86,94-95,97-100,126-131,168-169,172-185
+docs/05-features/artifact-sharing/spec.md
+  h_d0d195a8c70989 38,75-76
+docs/05-features/codex-request-optimization/spec.md
+  h_d0d195a8c70989 31-32
+docs/05-features/connectors/STATUS.md
+  h_d0d195a8c70989 11-12,24-31,35,42,44-52
+docs/05-features/connectors/intent.md
+  h_d0d195a8c70989 9,28-29
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 17-26,74-101
+docs/05-features/pr-review-notify/STATUS.md
+  h_d0d195a8c70989 7
+docs/05-features/pr-review-notify/design.md
+  h_d0d195a8c70989 9-15,31
+docs/05-features/pr-review-notify/intent.md
+  h_d0d195a8c70989 7,16
+docs/05-features/pr-review-notify/plan.md
+  h_d0d195a8c70989 11-13,16,32,63
+docs/05-features/pr-review-notify/prototype/README.md
+  h_d0d195a8c70989 5,7,9
+docs/05-features/pr-review-notify/prototype/index.html
+  h_d0d195a8c70989 2,5-10,13-95
+docs/05-features/pr-review-notify/prototype/review.css
+  h_d0d195a8c70989 1-199
+docs/05-features/pr-review-notify/prototype/review.js
+  h_d0d195a8c70989 1-250
+docs/05-features/pr-review-notify/spec.md
+  h_d0d195a8c70989 28-30,54
+docs/05-features/project-intake/intent.md
+  h_d0d195a8c70989 11
+docs/05-features/project-intake/spec.md
+  h_d0d195a8c70989 89
+docs/05-features/team-collaboration/intent.md
+  h_d0d195a8c70989 28-34
+docs/05-features/team-collaboration/prototype.html
+  h_d0d195a8c70989 288,312
+docs/05-features/team-collaboration/prototype/multi-team.css
+  h_d0d195a8c70989 1-16,18-22,24-25,27-44,48-52,55,57-58,60-62,64-69,71-73,75-79,81-92,94-100,102-106,108-113,115-120,122,124-131,133-134,136-139,141-143,145-146,148-160,162-175,177-179,182-187,189-192,194-195,197-206,208-215,217-220,222-225,227-228,230-244,246-249,251-253,255-256,258-263,265-267,269-272,274-275,277-281,283-286,288-295,297-301,303-309,311-312,314-318,320-322,324-326,328-329,331-334,336-340,342-344,346-349,351-358,360-361,363-376,378-382,384-385,387-392,394-400,402-404,406-407,409-411,413-414,416-421,423-427,429-431,433-436,438-441,443-444,446-448,450-455,457-460,462-466,468-469,471-472,474-475,477-480,482-486,488-490,492-495,497-498,500-506,508-514,516-517,519-521,523-524,526-527,529-531,533-535,537-541,543-547,549-550,552-556,558-560,562-564,566-568,570-572,574-575,577-578,580-581
+docs/05-features/team-collaboration/prototype/multi-team.html
+  h_d0d195a8c70989 1-118
+docs/05-features/team-collaboration/prototype/multi-team.js
+  h_d0d195a8c70989 1-832
+docs/05-features/team-collaboration/spec.md
+  h_d0d195a8c70989 20,23,25-29,34,36,38,40-41,144-195
+docs/06-module/会话与执行.md
+  h_d0d195a8c70989 19-20,23-25
+docs/architecture.md
+  h_d0d195a8c70989 70
+docs/development.md
+  h_d0d195a8c70989 25-29,104-111
+native/windows-registry/index.d.ts
+  h_d0d195a8c70989 18,21-22
+native/windows-registry/index.js
+  h_d0d195a8c70989 22-23
+native/windows-registry/src/addon.cc
+  h_d0d195a8c70989 38-44
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 9-17,29-112
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 1-192
+ref/orca-customizations/matrix.html
+  h_d0d195a8c70989 1-111
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 99,120,146,215,218-219,366,377-378,382,498,635,638,645,771-781,893,900,992-1024
+ref/upstream.md
+  h_d0d195a8c70989 14,189,211-214,257,295-296,301-320
+resources/workbench/codex-request-optimizer/README.md
+  h_d0d195a8c70989 18-19
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  h_d0d195a8c70989 18,64,204,210,300-301
+resources/workbench/codex-request-optimizer/proxy_retry.py
+  h_d0d195a8c70989 1-74
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  h_d0d195a8c70989 74-78,81-82,90-91
+resources/workbench/codex-request-optimizer/smoke.py
+  h_d0d195a8c70989 10,30-31,63,90-99,164,170,173,185,196,266,297-303,325-328,330-375,388
+resources/workbench/codex-request-optimizer/upstream.patch
+  h_d0d195a8c70989 110-177,180-195,210,219,228-236
+services/bw-share/README.md
+  h_d0d195a8c70989 74-95
+services/bw-share/src/annotation-context.mjs
+  h_d0d195a8c70989 1-18
+services/bw-share/src/annotations-store.mjs
+  h_d0d195a8c70989 1,18,402-409
+services/bw-share/src/bridge.js
+  h_d0d195a8c70989 112-114,127,189-190,192-212,214,216-296,298-386,389-392,394-401,420,424,429-441,451-452,462
+services/bw-share/src/viewer-template.mjs
+  h_d0d195a8c70989 8
+services/bw-share/src/viewer.html
+  h_d0d195a8c70989 738,880-886,892,966-967,1031,1071,1080-1081,1101-1104,1133,1221,1240,1264,1281,1509,1515-1516
+services/bw-share/test/annotations-http.test.mjs
+  h_d0d195a8c70989 31,41
+skill-guides/bw.md
+  h_d0d195a8c70989 5,39-53
+src/cli/skills/bundled-skill-guides.ts
+  h_d0d195a8c70989 22,56-70,5644
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  h_d0d195a8c70989 5,193-194,206,279,284-302,309,321,337
+src/main/acp/launch/acp-structured-launch-skill-roots.ts
+  h_d0d195a8c70989 6-9,28-31
+src/main/antigravity/antigravity-auto-compact-host.ts
+  h_d0d195a8c70989 1-189
+src/main/antigravity/antigravity-auto-compact.test.ts
+  h_d0d195a8c70989 1-613
+src/main/antigravity/antigravity-auto-compact.ts
+  h_d0d195a8c70989 1-392
+src/main/antigravity/antigravity-gzip-relay-launch.ts
+  h_d0d195a8c70989 1-121
+src/main/antigravity/antigravity-gzip-relay.test.ts
+  h_d0d195a8c70989 1-352
+src/main/antigravity/antigravity-gzip-relay.ts
+  h_d0d195a8c70989 1-406
+src/main/antigravity/antigravity-incremental-gzip.test.ts
+  h_d0d195a8c70989 1-242
+src/main/antigravity/antigravity-incremental-gzip.ts
+  h_d0d195a8c70989 1-441
+src/main/antigravity/antigravity-relay-upstream.ts
+  h_d0d195a8c70989 1-308
+src/main/antigravity/antigravity-request-diagnostics.test.ts
+  h_d0d195a8c70989 1-144
+src/main/antigravity/antigravity-request-diagnostics.ts
+  h_d0d195a8c70989 1-209
+src/main/antigravity/antigravity-request-optimizer-config.ts
+  h_d0d195a8c70989 1-35
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 15,79-155
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 1-5,8,15,20-24,45-52,67-94,99,101-108,113,146,151-155,173-191,194,198-199,201,212-216,220-221,225-231,233-244,248-268,270-279,281-283,291-296,298,300-302,305-306,308,311-314,328-329,331-332,334-336,340,351,361,379,407,412,415,420,429,433-435,438-439,442,445,447,450-457,459-460,463,465,468,479-487,490-497,501-511,513-517,520-523,527-536,542,551,555-560
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  h_d0d195a8c70989 1-5,7-8,17-26,31,38-46,56-59,63-77,82-85,89-93,101-109,115,125-156,162-166,169-170,172-179,182-221,223-226,238-240,247-252,255-260
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  h_d0d195a8c70989 15,32,37,46-58,65-68,109-111
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  h_d0d195a8c70989 1,5,9,11,18-19,36-55,60-61,66-69,73,77-78,82,85-86,90-94,98-104,113-116,124-536
+src/main/bots/welink-gateway/welink-group-mode.ts
+  h_d0d195a8c70989 1-72
+src/main/bots/welink-gateway/welink-push-server.ts
+  h_d0d195a8c70989 1-70
+src/main/claude/child-process/claude-child-process-environment.ts
+  h_d0d195a8c70989 6,80
+src/main/daemon/pty-subprocess/spawn-environment.ts
+  h_d0d195a8c70989 33,95,180
+src/main/ipc/antigravity-request-optimizer-ipc.test.ts
+  h_d0d195a8c70989 1-118
+src/main/ipc/antigravity-request-optimizer-ipc.ts
+  h_d0d195a8c70989 1-134
+src/main/ipc/codex-optimizer-diagnostics.ts
+  h_d0d195a8c70989 3-4,7-8,12-28
+src/main/ipc/codex-request-optimizer-ipc.ts
+  h_d0d195a8c70989 16-19,89-97
+src/main/ipc/pty/spawn/spawn-options-assembly.ts
+  h_d0d195a8c70989 22-23,101-104
+src/main/ipc/pty/spawn/windows-spawn-environment.ts
+  h_d0d195a8c70989 1-5,7-23,26-32,35
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  h_d0d195a8c70989 29,178
+src/main/ipc/repos/repo-clone-lifecycle.ts
+  h_d0d195a8c70989 13,36,134,209-211,263-269
+src/main/ipc/repos/repo-clone-progress.ts
+  h_d0d195a8c70989 2,4-19,22-24
+src/main/ipc/settings/renderer-settings-update.ts
+  h_d0d195a8c70989 21
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 1,61-64,107-113,235-240
+src/main/ipc/welink-project-bot.ts
+  h_d0d195a8c70989 15-18,193-211
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts
+  h_d0d195a8c70989 28-34,37-41,77,147-190,289
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-controller.ts
+  h_d0d195a8c70989 17-18,21,24-28,31
+src/main/native-chat/agent-session-wire/publication/subscribers/agent-session-context-usage-delivery.ts
+  h_d0d195a8c70989 21-23,27-35,46-48
+src/main/provider-process/provider-process-launch.ts
+  h_d0d195a8c70989 2-5,22-25,27
+src/main/providers/local-pty/local-pty-spawn-environment.ts
+  h_d0d195a8c70989 18,64,83,104
+src/main/pty/environment/windows-path-registry-reader.ts
+  h_d0d195a8c70989 13-15
+src/main/pty/environment/windows-persisted-environment.test.ts
+  h_d0d195a8c70989 1-50
+src/main/pty/environment/windows-persisted-environment.ts
+  h_d0d195a8c70989 1-131
+src/main/runtime/agent-session/environment/structured-session-child-env.ts
+  h_d0d195a8c70989 49-59,75,96
+src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts
+  h_d0d195a8c70989 29-32,85-86,208,210-219,230-235,290-291,295-299
+src/main/runtime/agent-session/launch/structured-agent-launch-support.ts
+  h_d0d195a8c70989 35-38,144-149
+src/main/runtime/rpc/methods/projects/repo.test.ts
+  h_d0d195a8c70989 1-73
+src/main/runtime/rpc/methods/projects/repo.ts
+  h_d0d195a8c70989 1,19,42-80,86-87
+src/main/runtime/rpc/workspace-client-views/repo-visibility-projection.ts
+  h_d0d195a8c70989 9-11
+src/main/windows/windows-native-registry.ts
+  h_d0d195a8c70989 13-14
+src/main/workbench/review-delivery.ts
+  h_d0d195a8c70989 1-89
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  h_d0d195a8c70989 73-76,199-202,207-219,226,230-232,247-251,280-283,285-286,308,332
+src/preload/antigravity-request-optimizer.ts
+  h_d0d195a8c70989 1-9
+src/preload/api-types.ts
+  h_d0d195a8c70989 13,134
+src/preload/api/projects/repos-bridge.ts
+  h_d0d195a8c70989 2,46-47
+src/preload/api/projects/repository-api.ts
+  h_d0d195a8c70989 6-8,104,114
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 1,9
+src/preload/api/team-collaboration-bridge.ts
+  h_d0d195a8c70989 6-7
+src/preload/api/welink-project-bot-api.ts
+  h_d0d195a8c70989 16-18
+src/preload/api/welink-project-bot-bridge.ts
+  h_d0d195a8c70989 15-19
+src/preload/codex-request-optimizer.ts
+  h_d0d195a8c70989 5
+src/preload/index.ts
+  h_d0d195a8c70989 38,156
+src/renderer/src/components/activity/thread-list/activity-scope-filter-controls.tsx
+  h_d0d195a8c70989 89
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  h_d0d195a8c70989 2,12,87-89,140-159,217-247,386-404
+src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts
+  h_d0d195a8c70989 1,166-170,173-174
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx
+  h_d0d195a8c70989 14,322-327
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  h_d0d195a8c70989 1-186
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoCloneStep.tsx
+  h_d0d195a8c70989 2,18,59-64,222-227
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialogStepContent.tsx
+  h_d0d195a8c70989 2,38
+src/renderer/src/components/sidebar/project-admission/dialog/useAddRepoCloneFlow.ts
+  h_d0d195a8c70989 1-2,4,55,74,166-191
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarFilter.tsx
+  h_d0d195a8c70989 37,41-46,75,101-103,108-114,118-120,124-125,129-139,141,143-144,146,148-149,311-312,315-317,322-324,327
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarProjectFilterPanel.tsx
+  h_d0d195a8c70989 19,37,43-47,53-67,69-70,72-73,78-79,81-82,86,95-97,100,106-108,111,117-119,122,141-148,154,157,161,190,192-195,200-202,205,220-221,223-224,227,233,235,240-242,252,256
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarRepositoryFilterSection.tsx
+  h_d0d195a8c70989 9,13-19,24,27,34-35,49-50,62,69,73-86,88-94,96-101,144-145,147-148
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
+  h_d0d195a8c70989 1-165
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.ts
+  h_d0d195a8c70989 1-232
+src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-project-filter-options.ts
+  h_d0d195a8c70989 1-57
+src/renderer/src/components/sidebar/worktree-list/controls/use-workspace-options-filter-badge.ts
+  h_d0d195a8c70989 6,15,21-26,31,36,42
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  h_d0d195a8c70989 24,271,285
+src/renderer/src/i18n/locales/de.json
+  h_d0d195a8c70989 7571-7572
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 63-66,101-161,7985-7986,31591-31596
+src/renderer/src/i18n/locales/es.json
+  h_d0d195a8c70989 6922-6923
+src/renderer/src/i18n/locales/fr.json
+  h_d0d195a8c70989 7309-7310
+src/renderer/src/i18n/locales/ja.json
+  h_d0d195a8c70989 6684-6685
+src/renderer/src/i18n/locales/ko.json
+  h_d0d195a8c70989 6770-6771
+src/renderer/src/i18n/locales/pt.json
+  h_d0d195a8c70989 13925-13926
+src/renderer/src/i18n/locales/ru.json
+  h_d0d195a8c70989 7851-7852
+src/renderer/src/i18n/locales/tr.json
+  h_d0d195a8c70989 7571-7572
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_d0d195a8c70989 7445-7446
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 63-66,101-161,6896-6897,30215-30220
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  h_d0d195a8c70989 6-8
+src/renderer/src/workbench/TeamBindingForm.tsx
+  h_d0d195a8c70989 1,22-23,60,97
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 2,25,103,112,114,165-166,196,418,453-459,607
+src/renderer/src/workbench/TeamSettingsIdentity.tsx
+  h_d0d195a8c70989 1-92
+src/renderer/src/workbench/overview-scoreboard.tsx
+  h_d0d195a8c70989 26-34,41-43,88-97,101-105,115-116,135-198,253,256,309-321,325-333,335-376
+src/renderer/src/workbench/overview-zone-series.test.ts
+  h_d0d195a8c70989 15-23,67-68,73,171-178,180-240,252
+src/renderer/src/workbench/overview-zone-series.ts
+  h_d0d195a8c70989 10-11
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialog.tsx
+  h_d0d195a8c70989 74-77,97,125-128
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialogHost.tsx
+  h_d0d195a8c70989 10,54
+src/renderer/src/workbench/pr-review-notifications/prototype-store.ts
+  h_d0d195a8c70989 93-120,124-127,140
+src/renderer/src/workbench/pr-review-notifications/prototype-transport.ts
+  h_d0d195a8c70989 1,55,59
+src/renderer/src/workbench/pr-review-notifications/store.ts
+  h_d0d195a8c70989 132
+src/renderer/src/workbench/pr-review-notifications/transport.ts
+  h_d0d195a8c70989 1-5,32-48,55,58-67,72-73,75,79-119,122-124
+src/renderer/src/workbench/scoreboard-measure.tsx
+  h_d0d195a8c70989 1,7,68,80,102-115,121-123,131-132,134-151,153-261,263-276,278-298,335-336,338-355,357-360,363-382,389-390
+src/renderer/src/workbench/scoreboard-table.tsx
+  h_d0d195a8c70989 1-5,7-15,18-20,22-23,25-26,28-30,32-47,51-55,57-64,66-97,99-123,125-159,161-170,174-187,189-191,194
+src/renderer/src/workbench/scoreboard-trend.ts
+  h_d0d195a8c70989 1-303
+src/renderer/src/workbench/settings/AntigravityRequestDiagnostics.tsx
+  h_d0d195a8c70989 1-231
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsBody.tsx
+  h_d0d195a8c70989 1-239
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsFormat.ts
+  h_d0d195a8c70989 1-55
+src/renderer/src/workbench/settings/AntigravityRequestOptimizationSetting.tsx
+  h_d0d195a8c70989 1-2,4-14,16-21,23-25,27-92,95-101,104-108,110,112-137,139-174,179-182,184-186,188-201,203-269,271-347,350-354,356-368,371-384,386
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 6,8,12-13,16,20,22-24,27
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  h_d0d195a8c70989 1-144
+src/renderer/src/workbench/workbench-overview.css
+  h_d0d195a8c70989 220-241,292-294,301-304,307,313-325,331-356,365-367,370,376,387-407,409-414,417,426-428,430-479,481-487,492-560,563-569,571-586,592,600,606-615,637-639,641-642,644-716,718-747,749-764,766-771,773-778,781-938,963,965-969
+src/shared/git/clone/clone-target-check.ts
+  h_d0d195a8c70989 12-18
+src/shared/git/commands/git-credential-prompt-env.ts
+  h_d0d195a8c70989 2,10-11,13-16
+src/shared/keybindings/definitions-core-3.ts
+  h_d0d195a8c70989 11-12
+src/shared/settings/global-settings-base.ts
+  h_d0d195a8c70989 3,55
+src/shared/shell/launch/environment-overlay.ts
+  h_d0d195a8c70989 23-61
+src/shared/workbench/antigravity-request-optimizer.ts
+  h_d0d195a8c70989 1-124
+src/shared/workbench/codex-request-optimizer.ts
+  h_d0d195a8c70989 18,67-73,84-85
+src/shared/workbench/review-delivery.ts
+  h_d0d195a8c70989 1-19
+src/shared/workbench/skill-package.json
+  h_d0d195a8c70989 4-7,9
+standard/skills/project-bot-conduct/SKILL.md
+  h_d0d195a8c70989 41-45
+standard/skills/welink-push/SKILL.md
+  h_d0d195a8c70989 3,5,10,12-15,17,19,21-27,29,31-33,35,37
+tests/e2e/helpers/windows-cli-launchers.ts
+  h_d0d195a8c70989 1-51
+tests/e2e/helpers/workbench-fixed-workspace-fixture.ts
+  h_d0d195a8c70989 2,7,188
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  h_d0d195a8c70989 10,37-38,87,89,149,208,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "97cdf61518ca2c5d28c5ec51acf6391cdcd56c0a",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

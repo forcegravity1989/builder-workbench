@@ -1,0 +1,19 @@
+src/renderer/src/workbench/settings/CodexSecurityWarning.tsx
+  s_6b599d358c2e9f::t_2d6ee1901af067 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "f508a1afa49dcb29f4626b8c1d4ce781769716d6",
+  "prompts": {},
+  "sessions": {
+    "s_6b599d358c2e9f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6f5-63a3-7cd0-90e3-d3c9fd43fb7b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

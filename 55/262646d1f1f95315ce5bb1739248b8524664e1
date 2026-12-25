@@ -1,0 +1,39 @@
+docs/05-features/connectors/STATUS.md
+  s_6044af3338c3a9::t_647c65e70caeab 27,30,35,42,46
+docs/05-features/connectors/intent.md
+  s_26806f187f502c::t_3dbf5c7c91ad3a 13-14
+docs/05-features/connectors/spec.md
+  s_6044af3338c3a9::t_1fc77430c61b92 21,33-53,122
+ref/orca-customizations/behaviors.js
+  s_6044af3338c3a9::t_0ba5605da2c95a 592,606,608,1180,1183
+standard/skills/group-history/SKILL.md
+  s_6044af3338c3a9::t_c916dac23e59c4 5,10-12,15,19-20,31
+standard/skills/project-bot-conduct/SKILL.md
+  s_6044af3338c3a9::t_28c52c23c94d37 5,40,45
+standard/skills/welink-push/SKILL.md
+  s_6044af3338c3a9::t_4c9bf52d5a38a0 3,5,17-37,40,46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "55262646d1f1f95315ce5bb1739248b8524664e1",
+  "prompts": {},
+  "sessions": {
+    "s_26806f187f502c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2985d-66ca-73d3-bd80-2faaf44416ea",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

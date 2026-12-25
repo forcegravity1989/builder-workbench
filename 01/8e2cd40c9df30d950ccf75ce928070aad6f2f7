@@ -1,0 +1,36 @@
+src/main/runtime/rpc/methods/projects/repo.test.ts
+  h_d0d195a8c70989 1-73
+src/main/runtime/rpc/methods/projects/repo.ts
+  h_d0d195a8c70989 1,19,42-80,86-87
+src/main/runtime/rpc/workspace-client-views/repo-visibility-projection.ts
+  h_d0d195a8c70989 9-11
+src/renderer/src/components/activity/thread-list/activity-scope-filter-controls.tsx
+  h_d0d195a8c70989 89
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarFilter.tsx
+  h_d0d195a8c70989 37,41-46,75,101-103,108-114,118-120,124-125,129-139,141,143-144,146,148-149,311-312,315-317,322-324,327
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarProjectFilterPanel.tsx
+  h_d0d195a8c70989 19,37,43-47,53-67,69-70,72-73,78-79,81-82,86,95-97,100,106-108,111,117-119,122,141-148,154,157,161,190,192-195,200-202,205,220-221,223-224,227,233,235,240-242,252,256
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarRepositoryFilterSection.tsx
+  h_d0d195a8c70989 9,13-19,24,27,34-35,49-50,62,69,73-86,88-94,96-101,144-145,147-148
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
+  h_d0d195a8c70989 1-165
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.ts
+  h_d0d195a8c70989 1-232
+src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-project-filter-options.ts
+  h_d0d195a8c70989 1-57
+src/renderer/src/components/sidebar/worktree-list/controls/use-workspace-options-filter-badge.ts
+  h_d0d195a8c70989 6,15,21-26,31,36,42
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  h_d0d195a8c70989 24,271,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "018e2cd40c9df30d950ccf75ce928070aad6f2f7",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

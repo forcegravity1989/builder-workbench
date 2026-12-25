@@ -1,0 +1,200 @@
+.bw/metrics.toml
+  s_c2f792ae6f57cc::t_2f185f2ebcf3c9 22-23,32,40,49,57,66
+.bw/scripts/pr-delivery-metrics.py
+  s_c2f792ae6f57cc::t_9d6b232e8b0d56 5-8,41-70,129,131,243-244,252,263
+.bw/scripts/test_key_feature_metrics.py
+  s_c2f792ae6f57cc::t_614e752fa03edb 39-86,91-92,102-103,112-120,123-124,138,140
+CONTEXT.md
+  s_c2f792ae6f57cc::t_10bb8e8b3ce904 16-36
+config/scripts/native-build/node-addons/ensure-native-runtime.mjs
+  s_c2f792ae6f57cc::t_b3783f9579e57f 336-339
+config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+  s_c2f792ae6f57cc::t_72fa1899c25a6f 574-576
+docs/04-design-system/guidance.md
+  s_c2f792ae6f57cc::t_4c02b2fd303f91 92,104,113,116,174
+docs/05-features/connectors/STATUS.md
+  s_c2f792ae6f57cc::t_ea88a14ccaedcb 11-12,24-31,35,42,44-52
+docs/05-features/connectors/intent.md
+  s_c2f792ae6f57cc::t_c45fbacb4a6ee5 9,28-29
+docs/05-features/connectors/spec.md
+  s_c2f792ae6f57cc::t_8160ff51a5c19e 19-26,74-101
+docs/06-module/会话与执行.md
+  s_c2f792ae6f57cc::t_9ad91e591ee49f 23-25
+native/windows-registry/index.d.ts
+  s_c2f792ae6f57cc::t_8f648395f878f8 18,21-22
+native/windows-registry/index.js
+  s_c2f792ae6f57cc::t_211a2713c61752 22-23
+native/windows-registry/src/addon.cc
+  s_c2f792ae6f57cc::t_5416eabe5852de 38-44
+ref/orca-customizations/README.md
+  s_c2f792ae6f57cc::t_18719ed4f22b0b 29-108
+ref/orca-customizations/behaviors.js
+  s_c2f792ae6f57cc::t_a3d2de5ee3efe5 40,133,178,181
+ref/orca-customizations/paths.tsv
+  s_c2f792ae6f57cc::t_1182f3b3192db4 218-219,377-378,635,638,645,771-781,893,900
+ref/upstream.md
+  s_c2f792ae6f57cc::t_130d3a4f8b7392 257,295-296,301-320
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_c2f792ae6f57cc::t_c7d629171902fd 193-194,206
+src/main/acp/launch/acp-structured-launch-skill-roots.ts
+  s_c2f792ae6f57cc::t_ad5e5a3adddf20 6-9,28-31
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_c2f792ae6f57cc::t_721b4ee5cfc6e0 1-5,8,15,20-24,45-52,67-94,99,101-108,113,146,151-154,172-185,188-193,197-198,200,212-215,224-225,227-228,232-238,241-282,290-295,297,299-301,304-305,307,310-313,327-328,330-331,333-335,339,350,360,378,406,411,414,419,428,432-434,437-438,441,444,446,449-456,458-459,462,464,467,478-486,489-496,500,519-531,534,544,553,557-562
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_c2f792ae6f57cc::t_62fdba7fb2336f 1-5,7-8,18-26,31,38-46,56-59,63-77,82-85,89-93,101-109,115,130-133,137-144,150-154,157-158,160-167,170-192,194-214,226-228,235-240,243-248
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  s_c2f792ae6f57cc::t_ecdc525919e27e 32,37
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_c2f792ae6f57cc::t_6614402277a42a 1,5,9,11,18-19,36-55,60-61,66-69,73,77-78,82,85-86,90-94,98-104,113-116,124-536
+src/main/bots/welink-gateway/welink-group-mode.ts
+  s_c2f792ae6f57cc::t_777d6f36178a7d 1-72
+src/main/claude/child-process/claude-child-process-environment.ts
+  s_c2f792ae6f57cc::t_9613213acfbf4a 6,80
+src/main/daemon/pty-subprocess/spawn-environment.ts
+  s_c2f792ae6f57cc::t_a5cd8f098ac622 33,95,180
+src/main/ipc/pty/spawn/spawn-options-assembly.ts
+  s_c2f792ae6f57cc::t_486dca6c90cf66 22-23,101-104
+src/main/ipc/pty/spawn/windows-spawn-environment.ts
+  s_c2f792ae6f57cc::t_eeac78d57cf3c5 1-36
+src/main/ipc/repos/repo-clone-lifecycle.ts
+  s_c2f792ae6f57cc::t_6e05ee70f9dfd4 13,36,134,209-211,263-269
+src/main/ipc/repos/repo-clone-progress.ts
+  s_c2f792ae6f57cc::t_3bfc6eeff0c9e3 2,4-19,22-24
+src/main/ipc/welink-project-bot.ts
+  s_c2f792ae6f57cc::t_d013b359499a07 15-18,193-211
+src/main/provider-process/provider-process-launch.ts
+  s_c2f792ae6f57cc::t_29147556f6d909 2-5,22-25,27
+src/main/providers/local-pty/local-pty-spawn-environment.ts
+  s_c2f792ae6f57cc::t_8509134100de9d 18,64,83,104
+src/main/pty/environment/windows-path-registry-reader.ts
+  s_c2f792ae6f57cc::t_fa1ecf4800d86b 13-15
+src/main/pty/environment/windows-persisted-environment.test.ts
+  s_c2f792ae6f57cc::t_10e4dbab82c40f 1-50
+src/main/pty/environment/windows-persisted-environment.ts
+  s_c2f792ae6f57cc::t_276a7935ba8685 1-131
+src/main/runtime/agent-session/environment/structured-session-child-env.ts
+  s_c2f792ae6f57cc::t_efe5a230bf8e3a 49-59,75,96
+src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts
+  s_c2f792ae6f57cc::t_6e14f53401a4a9 29-32,85-86,208,210-219,230-235,290-291,295-299
+src/main/runtime/agent-session/launch/structured-agent-launch-support.ts
+  s_c2f792ae6f57cc::t_0179d717a8e2f3 35-38,144-149
+src/main/runtime/rpc/methods/projects/repo.test.ts
+  s_c2f792ae6f57cc::t_eb6475503afa8b 1-73
+src/main/runtime/rpc/methods/projects/repo.ts
+  s_c2f792ae6f57cc::t_f2afa99bf73e2e 1,19,42-80,86-87
+src/main/runtime/rpc/workspace-client-views/repo-visibility-projection.ts
+  s_c2f792ae6f57cc::t_a937bed40e5432 9-11
+src/main/windows/windows-native-registry.ts
+  s_c2f792ae6f57cc::t_6971e7a75019a9 13-14
+src/preload/api/projects/repos-bridge.ts
+  s_c2f792ae6f57cc::t_da7e3eeed2af33 2,46-47
+src/preload/api/projects/repository-api.ts
+  s_c2f792ae6f57cc::t_c84d8a65026754 6-8,104,114
+src/preload/api/welink-project-bot-api.ts
+  s_c2f792ae6f57cc::t_dceefaad98854f 16-18
+src/preload/api/welink-project-bot-bridge.ts
+  s_c2f792ae6f57cc::t_db5f1d7a9b8190 15-19
+src/renderer/src/components/activity/thread-list/activity-scope-filter-controls.tsx
+  s_c2f792ae6f57cc::t_37d9841b4e85a3 89
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_c2f792ae6f57cc::t_dfa4d7e751ec45 2,12,87-89,140-159,217-247,386-404
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoCloneStep.tsx
+  s_c2f792ae6f57cc::t_624c882df0ea29 2,18,59-64,222-227
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialogStepContent.tsx
+  s_c2f792ae6f57cc::t_bda6850c7ed73b 2,38
+src/renderer/src/components/sidebar/project-admission/dialog/useAddRepoCloneFlow.ts
+  s_c2f792ae6f57cc::t_64826caeee458e 1-2,4,55,74,166-191
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarFilter.tsx
+  s_c2f792ae6f57cc::t_1bbbe9e7c98e8b 37,41-46,75,101-103,108-114,118-120,124-125,129-139,141,143-144,146,148-149,311-312,315-317,322-324,327
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarProjectFilterPanel.tsx
+  s_c2f792ae6f57cc::t_48c4f53b67aec7 19,37,43-47,53-67,69-70,72-73,78-79,81-82,86,95-97,100,106-108,111,117-119,122,141-148,154,157,161,190,192-195,200-202,205,220-221,223-224,227,233,235,240-242,252,256
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarRepositoryFilterSection.tsx
+  s_c2f792ae6f57cc::t_4039dbc14cd868 9,13-19,24,27,34-35,49-50,62,69,73-86,88-94,96-101,144-145,147-148
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
+  s_c2f792ae6f57cc::t_208637db414837 1-165
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.ts
+  s_c2f792ae6f57cc::t_c954c0399206db 1-232
+src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-project-filter-options.ts
+  s_c2f792ae6f57cc::t_578490daa3f3aa 1-57
+src/renderer/src/components/sidebar/worktree-list/controls/use-workspace-options-filter-badge.ts
+  s_c2f792ae6f57cc::t_707970fbc9e9e7 6,15,21-26,31,36,42
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  s_c2f792ae6f57cc::t_a170cddd11b881 24,271,285
+src/renderer/src/i18n/locales/de.json
+  s_c2f792ae6f57cc::t_0ecdd6d107bf4c 7571-7572
+src/renderer/src/i18n/locales/en.json
+  s_c2f792ae6f57cc::t_13468ec5c8a070 7985-7986,31591-31596
+src/renderer/src/i18n/locales/es.json
+  s_c2f792ae6f57cc::t_2835cdd6fe03a3 6922-6923
+src/renderer/src/i18n/locales/fr.json
+  s_c2f792ae6f57cc::t_8bfc14bef5e802 7309-7310
+src/renderer/src/i18n/locales/ja.json
+  s_c2f792ae6f57cc::t_d9009d1447840d 6684-6685
+src/renderer/src/i18n/locales/ko.json
+  s_c2f792ae6f57cc::t_f60a145e94a100 6770-6771
+src/renderer/src/i18n/locales/pt.json
+  s_c2f792ae6f57cc::t_295aa9bf0f3c18 13925-13926
+src/renderer/src/i18n/locales/ru.json
+  s_c2f792ae6f57cc::t_25e7705de2fec1 7851-7852
+src/renderer/src/i18n/locales/tr.json
+  s_c2f792ae6f57cc::t_9393c8b8d95955 7571-7572
+src/renderer/src/i18n/locales/zh-Hant.json
+  s_c2f792ae6f57cc::t_45589ade97619d 7445-7446
+src/renderer/src/i18n/locales/zh.json
+  s_c2f792ae6f57cc::t_80bfde80f489fe 6896-6897,30215-30220
+src/renderer/src/workbench/overview-scoreboard.tsx
+  s_c2f792ae6f57cc::t_b67be078e406b5 26-34,41-43,88-97,101-105,115-116,135-198,253,256,309-321,325-333,335-376
+src/renderer/src/workbench/overview-zone-series.test.ts
+  s_c2f792ae6f57cc::t_a0786e266777b1 15-23,67-68,73,171-178,180-240,252
+src/renderer/src/workbench/overview-zone-series.ts
+  s_c2f792ae6f57cc::t_17d081a0d4eb98 10-11
+src/renderer/src/workbench/scoreboard-measure.tsx
+  s_c2f792ae6f57cc::t_463776258184e2 1,7,68,80,102-115,121-123,131-132,134-151,153-261,263-276,278-298,335-336,338-355,357-360,363-382,389-390
+src/renderer/src/workbench/scoreboard-table.tsx
+  s_c2f792ae6f57cc::t_2e0780db578a04 1-196
+src/renderer/src/workbench/scoreboard-trend.ts
+  s_c2f792ae6f57cc::t_c58bfd726eefc1 1-303
+src/renderer/src/workbench/workbench-overview.css
+  s_c2f792ae6f57cc::t_ef02aff16c188f 220-241,292-294,301-304,307,313-325,331-356,365-367,370,376,387-407,409-414,417,426-428,430-479,481-487,492-560,563-569,571-586,592,600,606-615,637-639,641-642,644-716,718-747,749-764,766-771,773-778,781-938,963,965-969
+src/shared/git/clone/clone-target-check.ts
+  s_c2f792ae6f57cc::t_317c414463f98d 12-18
+src/shared/git/commands/git-credential-prompt-env.ts
+  s_c2f792ae6f57cc::t_b85729031e808c 2,10-11,13-16
+src/shared/keybindings/definitions-core-3.ts
+  s_c2f792ae6f57cc::t_565fafd8852b66 11-12
+src/shared/shell/launch/environment-overlay.ts
+  s_c2f792ae6f57cc::t_d3c1820bb8453b 23-61
+src/shared/workbench/skill-package.json
+  s_2a70e55abc60ba::t_b5e55a2ee3602a 4-7,9
+standard/skills/project-bot-conduct/SKILL.md
+  s_c2f792ae6f57cc::t_3529867d7d1225 41-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d4e9363aaa1aae45e1948355a6359a9338637f96",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_2a70e55abc60ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27951-7fe1-7842-a3ea-c92458c10a17",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_c2f792ae6f57cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e5-b259-7012-a394-c3b84626e143",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

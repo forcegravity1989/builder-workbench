@@ -1,0 +1,54 @@
+docs/05-features/codex-request-optimization/spec.md
+  h_d0d195a8c70989 7,9-11
+ref/upstream.md
+  h_d0d195a8c70989 217
+src/renderer/src/components/bots/BotSearchResultRow.tsx
+  h_d0d195a8c70989 1,62,75-81,84
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  h_d0d195a8c70989 1,292,331-339
+src/renderer/src/components/bots/settings-view/BotSharingPage.tsx
+  h_d0d195a8c70989 1,57,73-77
+src/renderer/src/components/bots/sharing/BotSharedLinksList.tsx
+  h_d0d195a8c70989 1,44,46-48,114,163-167
+src/renderer/src/components/bots/team-share/use-bot-panel-sharing.ts
+  h_d0d195a8c70989 1,14,21-35
+src/renderer/src/components/bots/team-share/use-bot-team-share-list.tsx
+  h_d0d195a8c70989 5,67,108-111,183-186,193-194
+src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-tab-routing.ts
+  h_d0d195a8c70989 1,98-105
+src/renderer/src/components/settings/RuntimePairingUrlGenerator.tsx
+  h_d0d195a8c70989 1,34,258-260,396-398,447-449,489-491
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  h_d0d195a8c70989 10,108,112,114-118,156-168
+src/renderer/src/components/settings/page/settings-view-model.ts
+  h_d0d195a8c70989 1,75,99-106,143,166-173,195
+src/renderer/src/components/settings/page/use-settings-store-model.ts
+  h_d0d195a8c70989 7-8,73,75-104
+src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx
+  h_d0d195a8c70989 1,32,75-78
+src/renderer/src/components/stats/ShareUsageButton.tsx
+  h_d0d195a8c70989 1,25-26,114-121
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 35836-35842
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  h_d0d195a8c70989 1,58,171-175
+src/renderer/src/workbench/settings/AntigravityRequestOptimizationSetting.tsx
+  h_d0d195a8c70989 1,36,72-74
+src/renderer/src/workbench/settings/CodexRequestOptimizationSetting.tsx
+  h_d0d195a8c70989 1,34,68-70
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  h_d0d195a8c70989 1,25,71-77,114-118
+src/renderer/src/workbench/use-blue-zone-confirmation.ts
+  h_d0d195a8c70989 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "86a9f10c2d62aa7f6a68cfb0d22d19db6e31a797",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

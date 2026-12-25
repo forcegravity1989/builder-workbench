@@ -1,0 +1,25 @@
+ref/orca-customizations/paths.tsv
+  s_86308579a6d3c2::t_58bbb941810ab5 712
+ref/upstream.md
+  s_86308579a6d3c2::t_62df4138b0c59a 182
+src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+  s_86308579a6d3c2::t_add5147f100e3e 5,105,108-110
+src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts
+  s_86308579a6d3c2::t_7a8169df002a18 3,83,88-90,109-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "67cfc5b28d8dba1dbcb9e5c6c73b1da1eef60868",
+  "prompts": {},
+  "sessions": {
+    "s_86308579a6d3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26f47fa3-0b12-4fe8-9f18-ae295acf798e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

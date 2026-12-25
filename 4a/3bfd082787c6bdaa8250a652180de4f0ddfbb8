@@ -1,0 +1,36 @@
+ref/upstream.md
+  s_c1382630305dda::t_4a267bb97fed9c 303
+src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts
+  s_c1382630305dda::t_bfd272b281e59a 130
+src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+  s_c1382630305dda::t_a641f393d2d848 15,172-203
+src/renderer/src/components/terminal-pane/links/files/terminal-file-link-actions.ts
+  s_c1382630305dda::t_00b5e45d721999 1-5,14,50-51,207-217,221
+src/renderer/src/i18n/locales/en.json
+  s_c1382630305dda::t_6f016029c4b66d 1112
+src/renderer/src/i18n/locales/zh.json
+  s_c1382630305dda::t_900d929fe5f92e 368
+src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts
+  h_d0d195a8c70989 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4a3bfd082787c6bdaa8250a652180de4f0ddfbb8",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_c1382630305dda": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e694927-6170-4b46-ac8b-453669b3a5f5",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

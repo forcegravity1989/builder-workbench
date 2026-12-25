@@ -1,0 +1,42 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 53,58-59
+docs/05-features/README.md
+  h_d0d195a8c70989 43-47
+docs/05-features/first-launch/intent.md
+  h_d0d195a8c70989 1-5
+docs/05-features/first-launch/prototype/build.mjs
+  h_d0d195a8c70989 1-84
+docs/05-features/first-launch/prototype/demo.jsx
+  h_d0d195a8c70989 1-29
+docs/05-features/first-launch/prototype/extend.mjs
+  h_d0d195a8c70989 1-44
+docs/05-features/first-launch/prototype/host.jsx
+  h_d0d195a8c70989 1-112
+docs/05-features/first-launch/prototype/index.html
+  h_d0d195a8c70989 1-142
+docs/05-features/first-launch/prototype/next.html
+  h_d0d195a8c70989 1-150
+docs/05-features/first-launch/prototype/proposal.css
+  h_d0d195a8c70989 1-228
+docs/05-features/first-launch/prototype/proposal.jsx
+  h_d0d195a8c70989 1-728
+docs/05-features/first-launch/prototype/shell.html
+  h_d0d195a8c70989 1-31
+docs/05-features/first-launch/spec.md
+  h_d0d195a8c70989 1-40
+docs/05-features/project-intake/spec.md
+  h_d0d195a8c70989 14,89
+ref/upstream.md
+  h_d0d195a8c70989 189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "73441c47bb7b61c8adb7460ad228b2ab52ef924f",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

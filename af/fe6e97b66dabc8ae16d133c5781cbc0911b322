@@ -1,0 +1,47 @@
+docs/04-design-system/guidance.md
+  s_5390a6364cf730::t_07d14acd5d7d87 117-118
+ref/orca-customizations/behaviors.js
+  s_5390a6364cf730::t_6902010aa91e43 6,1128
+ref/orca-customizations/paths.tsv
+  s_5390a6364cf730::t_ce4660ea4880be 930-934
+ref/upstream.md
+  s_5390a6364cf730::t_fe8052c99aeaae 177-178
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTab.tsx
+  s_5390a6364cf730::t_fca7ee13ee8518 53-54,268-269
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTabContextMenu.test.tsx
+  s_5390a6364cf730::t_d1baed24d1af78 4,45,54,59-85,122,126,137-138,159-160,181-182,190-191,198
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTabContextMenu.tsx
+  s_5390a6364cf730::t_7082b035fddd60 9,27-28,36,45,87-93
+src/renderer/src/components/tab-bar/editor-tabs/EditorFileTabContextMenu.tsx
+  s_5390a6364cf730::t_0fa88903bee128 12,78-79,154-160
+src/renderer/src/components/tab-bar/model/tab-bar-item-surface.tsx
+  s_5390a6364cf730::t_63df421a5e1859 105,145
+src/renderer/src/components/tab-bar/pane-actions/CloseTabsToRightMenuItem.tsx
+  s_5390a6364cf730::t_f9214c5afd3e08 1-55
+src/renderer/src/components/tab-bar/terminal-tabs/SortableTabContextMenu.tsx
+  s_5390a6364cf730::t_9b53e99485642a 12,73-74,176-182
+src/renderer/src/components/tab-group/workspace-model/directional-close-ids.test.ts
+  s_5390a6364cf730::t_0363267291ca51 17-25
+src/renderer/src/i18n/locales/en.json
+  s_5390a6364cf730::t_a17a8ede43f275 25772
+src/renderer/src/i18n/locales/zh.json
+  s_5390a6364cf730::t_5fe25d5c9d9059 24443
+src/renderer/src/lib/workspace/tabs/close/workspace-tab-close-commands.test.ts
+  s_5390a6364cf730::t_810cce5714f2c1 18,89-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "affe6e97b66dabc8ae16d133c5781cbc0911b322",
+  "prompts": {},
+  "sessions": {
+    "s_5390a6364cf730": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1146eb-91e2-44fe-a5db-5bfeebe0b7c4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

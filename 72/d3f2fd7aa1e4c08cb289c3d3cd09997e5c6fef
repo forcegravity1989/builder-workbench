@@ -1,0 +1,138 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 117-118
+docs/05-features/codex-request-optimization/diagnostics.js
+  h_d0d195a8c70989 119,150-152,217-219,223-225,227,238,247,267-272
+docs/05-features/codex-request-optimization/prototype.html
+  h_d0d195a8c70989 26
+docs/05-features/codex-request-optimization/spec.md
+  h_d0d195a8c70989 35,62
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 17,19
+docs/05-features/team-collaboration/design.md
+  h_d0d195a8c70989 7,24
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 48,54
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 6,23,777,1020,1102,1130,1197,1254
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 2-5,184,932,935-939
+ref/upstream.md
+  h_d0d195a8c70989 45,177-178,227,267-277,322
+resources/workbench/codex-request-optimizer/README.md
+  h_d0d195a8c70989 28
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  h_d0d195a8c70989 68-69,82,205,338-339
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  h_d0d195a8c70989 1,6,16-17,20,27-98,100-108,112-113,119-131,135,208-210
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  h_d0d195a8c70989 5,50,65-69,191-195,219,268-290
+src/main/bots/bot-home-workspace.ts
+  h_d0d195a8c70989 9-11,41-47
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 8-9,39-55,99-106,116-118,131-156,177-178,199-202
+src/main/bots/bot-template-bundle-skills.ts
+  h_d0d195a8c70989 14-15
+src/main/bots/bot-template-upgrade.ts
+  h_d0d195a8c70989 1,6,15,31-42,45-53,71,92-97,105-117,160,167-170
+src/main/claude/structured/claude-structured-session-state.ts
+  h_d0d195a8c70989 130-131
+src/main/claude/structured/launch/claude-structured-message-options.test.ts
+  h_d0d195a8c70989 8,38,61,248-332
+src/main/claude/structured/launch/claude-structured-message-options.ts
+  h_d0d195a8c70989 57,61-63
+src/main/claude/structured/launch/claude-structured-options.ts
+  h_d0d195a8c70989 138-169,197
+src/main/ipc/codex-optimizer-diagnostics.ts
+  h_d0d195a8c70989 35,39-47,49
+src/main/ipc/codex-request-optimizer-ipc.ts
+  h_d0d195a8c70989 106
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 446-516
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 324-329,341-369,387-391
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  h_d0d195a8c70989 30,122
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 74,85-89,132,139,185,286,295,501,503,508,512-521
+src/main/workbench/team-collaboration/team-host-sync.ts
+  h_d0d195a8c70989 21-26,205-210,219-220,266-281,335
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 18-24,51
+src/renderer/src/assets/main.css
+  h_d0d195a8c70989 966-978
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  h_d0d195a8c70989 36,86,88-93
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTab.tsx
+  h_d0d195a8c70989 53-54,268-269
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTabContextMenu.test.tsx
+  h_d0d195a8c70989 4,45,54,59-85,122,126,137-138,159-160,181-182,190-191,198
+src/renderer/src/components/tab-bar/browser-tabs/BrowserTabContextMenu.tsx
+  h_d0d195a8c70989 9,27-28,36,45,87-93
+src/renderer/src/components/tab-bar/editor-tabs/EditorFileTabContextMenu.tsx
+  h_d0d195a8c70989 12,78-79,154-160
+src/renderer/src/components/tab-bar/model/tab-bar-item-surface.tsx
+  h_d0d195a8c70989 105,145
+src/renderer/src/components/tab-bar/pane-actions/CloseTabsToRightMenuItem.tsx
+  h_d0d195a8c70989 1-55
+src/renderer/src/components/tab-bar/terminal-tabs/SortableTabContextMenu.tsx
+  h_d0d195a8c70989 12,73-74,176-182
+src/renderer/src/components/tab-group/workspace-model/directional-close-ids.test.ts
+  h_d0d195a8c70989 17-25
+src/renderer/src/components/ui/sonner.test.tsx
+  h_d0d195a8c70989 1-87
+src/renderer/src/components/ui/sonner.tsx
+  h_d0d195a8c70989 57-62,109,111-113
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 25772,35947-35952
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 24443,35792-35797
+src/renderer/src/lib/workspace/tabs/close/workspace-tab-close-commands.test.ts
+  h_d0d195a8c70989 18,89-162
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 4,132,144-145,150-151,210,212,218,269-274,283,298,318,321,328,337,346,391-398,498-499
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  h_d0d195a8c70989 2,67-71,84
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 2-3,23-32,37-54
+src/renderer/src/workbench/first-launch/Team.tsx
+  h_d0d195a8c70989 6,76,78-80,97,126-131,151
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  h_d0d195a8c70989 73,81-83,190,197-237,277
+src/renderer/src/workbench/team-host-labels.ts
+  h_d0d195a8c70989 1-55
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 2,4,135,150-152,155-164
+src/shared/bots/bot-template-catalog/planning.ts
+  h_d0d195a8c70989 148
+src/shared/bots/bot-templates.ts
+  h_d0d195a8c70989 48-49,57,59
+src/shared/team-directory.ts
+  h_d0d195a8c70989 7
+src/shared/team-host-refresh.test.ts
+  h_d0d195a8c70989 3-8,46-79
+src/shared/team-host-refresh.ts
+  h_d0d195a8c70989 50-107
+src/shared/team-name.test.ts
+  h_d0d195a8c70989 2-5,8,144-209
+src/shared/team-name.ts
+  h_d0d195a8c70989 103-138,140
+src/shared/workbench/bot-skill-digests.json
+  h_d0d195a8c70989 24-25
+src/shared/workbench/codex-request-optimizer.ts
+  h_d0d195a8c70989 24,188-191
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-6,9
+standard/skills/welink-push/SKILL.md
+  h_d0d195a8c70989 3,5,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "72d3f2fd7aa1e4c08cb289c3d3cd09997e5c6fef",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
