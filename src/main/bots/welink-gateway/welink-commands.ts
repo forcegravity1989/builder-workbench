@@ -1,3 +1,5 @@
+import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
+import { modelCommand } from './welink-model'
 import { CompactInstructions } from '../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
 import { randomUUID } from 'node:crypto'
 import { dispatchStructuredAgentSessionComposerCommand } from '../../../shared/agent-session/view/structured-agent-session-composer'
@@ -81,6 +83,20 @@ export async function routeCommand(
     }
     case '/status': {
       const status = deps.connection.currentStatus
+      const host = deps.sessionHost()
+      const scope = turn.groupId ? (parallel ? '群聊 · 个人会话' : '群聊 · 全群共享') : '私聊'
+      const model =
+        sessionId && host
+          ? await withTimeout(
+              host
+                .readOptions(sessionId)
+                .then((options) => options.current.model)
+                .catch(() => undefined),
+              500,
+              undefined
+            )
+          : undefined
+      const detail = `${scope} · 当前模型：${model || '未知'}`
       const connection =
         status.state === 'open'
           ? '网关已连接'
@@ -89,13 +105,14 @@ export async function routeCommand(
             : status.state === 'unconfigured'
               ? '未配置凭据'
               : `网关未连接${status.reason ? `（${status.reason}）` : ''}`
+      const report = (summary: string) => reply([connection, detail, summary].join('\n'))
       if (!parallel) {
         const session = sessionId
           ? deps.turnRunning(sessionId)
             ? '会话在途执行中'
             : '会话空闲'
           : '尚无会话（下一条消息开始）'
-        reply(`${connection}\n${session}`)
+        report(session)
         return
       }
       const session = sessionId
@@ -107,7 +124,7 @@ export async function routeCommand(
       const parallelLine = `群聊并行，在途请求 ${admitted - waiting}/${limit}${
         waiting ? `，排队 ${waiting} 个` : ''
       }`
-      reply(`${connection}\n${session}\n${parallelLine}`)
+      report(`${session}\n${parallelLine}`)
       return
     }
   }
@@ -126,10 +143,27 @@ export async function routeCommand(
         : []
     ),
     '/cancel 中止在途任务',
-    '/status 查看网关与会话状态',
+    '/model 查看候选，/model 模型ID 切换当前会话模型',
+    '/status 查看模型、会话范围和执行状态',
     '/help 显示本帮助'
   ].join('\n')
   const name = command.slice(1)
+  if (command === '/model') {
+    if (!sessionId) {
+      return reply('尚无会话，请先发送消息。')
+    }
+    if (deps.getBot()?.paused) {
+      return reply(COPY.unavailable)
+    }
+    if (deps.turnRunning(sessionId) && text.trim().length > 6) {
+      return reply('当前有任务正在执行，请等待完成或先 /cancel。')
+    }
+    return reply(
+      await modelCommand(turn, deps, sessionId).catch(
+        () => '无法读取或切换模型，请在 Monica 查看。'
+      )
+    )
+  }
   if (isAgentSessionConversationCommand(name)) {
     if (!sessionId) {
       return reply('尚无会话，请先发送消息。')
@@ -217,7 +251,11 @@ export async function routeCommand(
 
 // Context changes must finish before a following message selects its session.
 export function independentCommand(text: string): boolean {
-  return isCommand(text) && !isAgentSessionConversationCommand(commandToken(text).slice(1))
+  return (
+    isCommand(text) &&
+    commandToken(text) !== '/model' &&
+    !isAgentSessionConversationCommand(commandToken(text).slice(1))
+  )
 }
 
 function commandToken(text: string): string {

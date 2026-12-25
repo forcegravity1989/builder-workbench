@@ -166,9 +166,30 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   }
 
   const commands: unknown[] = []
+  const models: string[] = []
   const host = {
+    readOptions: async () => ({
+      current: { model: models.at(-1) ?? 'alpha' },
+      models: ['alpha', 'beta'].map((id) => ({
+        id,
+        label: `${id} label`,
+        efforts: [],
+        isDefault: false
+      }))
+    }),
+    mutations: {
+      setOption: async (_: unknown, { value }: { value: string }) => {
+        models.push(value)
+        return { ok: true }
+      }
+    },
     deps: {
-      store: { getConversation: () => ({ provider: 'codex', currentFence: 7 }) },
+      store: {
+        getConversation: () => ({
+          provider: 'codex',
+          currentFence: 7
+        })
+      },
       agents: { capabilities: () => ({ compact: true, compactInstructions: false }) }
     },
     conversationCommand: async (_caller: unknown, request: unknown) => {
@@ -222,7 +243,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
       dispose: () => {}
     }),
     sessionHost: () =>
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: This isolated driver uses only the conversation lookup, capabilities and command stub above.
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: This isolated driver uses only the conversation lookup, capabilities, options and command stubs above.
       host as unknown as NonNullable<
         ReturnType<ConstructorParameters<typeof WelinkBotDriver>[0]['sessionHost']>
       >,
@@ -256,6 +277,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   return {
     store,
     commands,
+    models,
     replies,
     completions,
     sends,
@@ -266,6 +288,37 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
     holdSends
   }
 }
+
+it('selects a listed model through the native chat command and reports shared scope', async () => {
+  const h = driverHarness(tempDir('welink-model-'))
+  await h.chat('li', 'hello')
+  await h.settle()
+  await h.chat('li', '/model beta')
+  expect(h.replies.at(-1)).toContain('/cancel')
+  h.finish(0, 'ok')
+  await h.settle()
+  await h.chat('li', '@助手 /model')
+  expect(h.replies.at(-1)).toContain('beta label')
+  await h.chat('li', '/model invalid')
+  expect(h.models).toEqual([])
+  await h.chat('li', '/model BETA label')
+  expect(h.models).toEqual(['beta'])
+  await h.chat('wu', '/status')
+  expect(h.replies.at(-1)).toContain('全群共享')
+  expect(h.replies.at(-1)).toContain('beta')
+  expect(h.sends).toHaveLength(1)
+  const dm = driverHarness(tempDir('welink-model-dm-'), 'ses_dm')
+  await dm.chat('li', '/model', null)
+  expect(dm.replies.at(-1)).toContain('尚无会话')
+  await dm.chat('li', 'hello', null)
+  await dm.settle()
+  dm.finish(0, 'ok')
+  await dm.settle()
+  await dm.chat('li', '/model beta', null)
+  expect(dm.models).toEqual(['beta'])
+  await dm.chat('li', '/status', null)
+  expect(dm.replies.at(-1)).toContain('私聊')
+})
 
 it('dispatches native context commands for the group sender and direct chat', async () => {
   const h = driverHarness(tempDir('welink-driver-'))
@@ -339,9 +392,9 @@ describe('WelinkBotDriver group mode', () => {
     await h.settle()
     expect(h.replies).toEqual(['答甲', '答乙'])
 
-    // Serial commands keep the conversation-wide scope and wording they always had.
+    // Serial commands keep the conversation-wide scope in status and help.
     await h.chat('li', '/status')
-    expect(h.replies[2]).toBe('网关已连接\n会话空闲')
+    expect(h.replies[2]).toBe('网关已连接\n群聊 · 全群共享 · 当前模型：alpha\n会话空闲')
     await h.chat('zhang', '/help')
     expect(h.replies[3]).toContain('/new 开始新会话')
     expect(h.replies[3]).not.toContain('只影响你自己')
