@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { publishTeamHostMembers } from './team-host-labels'
 import { useAppStore } from '@/store'
 import { refreshRuntimeEnvironmentCatalogWithResult } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
+import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
 import {
   backfillStoredTeamBindingName,
@@ -132,6 +133,7 @@ export function hasTeamBinding(): boolean {
 /** Saves the other members' published links as disconnected remote hosts; null without a binding. */
 export async function syncTeamHosts(options?: {
   refresh?: boolean
+  preloadedDirectories?: PreloadedTeamDirectory[]
 }): Promise<TeamHostSyncResult | null> {
   const teams = rememberedTeamBindings()
   if (!teams.length) {
@@ -146,6 +148,9 @@ export async function syncTeamHosts(options?: {
     spaceId: primary.spaceId,
     additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
     ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
+    ...(options?.preloadedDirectories?.length
+      ? { preloadedDirectories: options.preloadedDirectories }
+      : {}),
     refresh: options?.refresh
   })
   const current = rememberedTeamBindings()

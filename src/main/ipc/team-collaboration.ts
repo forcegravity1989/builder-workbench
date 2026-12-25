@@ -44,6 +44,7 @@ import {
   NUMERIC_ID,
   requireNumericId as requireId,
   requireTeamDirectory as requireDirectory,
+  readPreloadedTeamDirectories,
   requireText
 } from './team-collaboration-validation'
 
@@ -324,6 +325,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         refresh?: boolean
         additionalTeams?: { groupId: string; spaceId: string }[]
         missingNameGroupIds?: string[]
+        preloadedDirectories?: {
+          groupId: string
+          spaceId: string
+          directory: TeamDirectory
+          currentMemberId: string | null
+        }[]
       }
     ) =>
       withSpan('workbench.team.syncHosts', async () => {
@@ -336,6 +343,9 @@ export function registerTeamCollaborationHandlers(store: Store): void {
             spaceId: requireId(team.spaceId, 'spaceId')
           }))
         ]
+        const preloadedByKey = readPreloadedTeamDirectories(
+          args.refresh === true ? undefined : args.preloadedDirectories
+        )
         const multiTeam = teams.length > 1
         const previousBinding = activeBinding
         const cancelled = { added: 0, updated: 0, failed: 0, cancelled: true } as const
@@ -357,6 +367,11 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         for (const team of teams) {
           if (!isCurrent()) {
             return cancelled
+          }
+          const preloaded = preloadedByKey.get(`${team.groupId}|${team.spaceId}`)
+          if (preloaded) {
+            results.push({ status: 'fulfilled', value: preloaded })
+            continue
           }
           try {
             const value = await readTeamDirectory({

@@ -91,3 +91,29 @@ export function requireTeamDirectory(value: unknown): TeamDirectory {
     projects
   }
 }
+
+export function readPreloadedTeamDirectories(entries: unknown) {
+  const byKey = new Map<
+    string,
+    { directory: TeamDirectory; fileId: null; currentMemberId: string | null }
+  >()
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (!isObjectRecord(entry)) {
+      continue
+    }
+    const groupId = requireNumericId(entry.groupId, 'groupId')
+    const spaceId = requireNumericId(entry.spaceId, 'spaceId')
+    const directory = requireTeamDirectory(entry.directory)
+    if (directory.team_group_id !== groupId || directory.team_space_id !== spaceId) {
+      continue
+    }
+    const currentMemberId =
+      typeof entry.currentMemberId === 'string' ? entry.currentMemberId.trim() : ''
+    byKey.set(`${groupId}|${spaceId}`, {
+      directory,
+      fileId: null,
+      currentMemberId: currentMemberId || null
+    })
+  }
+  return byKey
+}
