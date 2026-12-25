@@ -17,7 +17,10 @@ import { maybeAutoRenameWorkspaceOnFirstStructuredTurn } from '../../../agent-ho
 import { firstWorkRenameDeps } from '../../../agent-hooks/first-work/first-work-rename-runtime'
 import { createStructuredChatNamingHandler } from '../../../native-chat/structured-chat-naming'
 import { structuredChatNamingDeps } from '../naming/structured-chat-naming-runtime'
+import { statSync } from 'node:fs'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
+import { isHostShuttingDown } from '../../../startup/quit/host-shutdown-state'
+import { orchestrationDbFile } from '../../orchestration/db/orchestration-db-file'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { chatWorkerTurnStopReporter } from '../../orchestration/workers/turn-stops/chat-worker-turn-stops'
 import {
@@ -141,6 +144,40 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   redriveRestoredStructuredMail: () => void
 }
 
+export function readSessionUnsettledWorkerDockDispatches(
+  context: Pick<
+    RuntimeStructuredAgentSessionHostBootstrapContext,
+    'getOrchestrationDbIfAvailable' | 'getExistingOrchestrationDb'
+  >,
+  sessionId: string,
+  dbPath = orchestrationDbFile(getProfileUserDataPath())
+): boolean {
+  if (isHostShuttingDown()) {
+    throw new Error('The orchestration database is closed for quit.')
+  }
+  const openDb = context.getOrchestrationDbIfAvailable()
+  if (openDb) {
+    return hasUnsettledWorkerDockDispatch(openDb, workerDockSourceOfSession(sessionId))
+  }
+  let existsOnDisk = false
+  try {
+    statSync(dbPath)
+    existsOnDisk = true
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+      throw error
+    }
+  }
+  const db = context.getExistingOrchestrationDb()
+  if (!db) {
+    if (existsOnDisk) {
+      throw new Error('The orchestration database is closed for quit.')
+    }
+    return false
+  }
+  return hasUnsettledWorkerDockDispatch(db, workerDockSourceOfSession(sessionId))
+}
+
 export async function ensureRuntimeStructuredAgentSessionHost(
   context: RuntimeStructuredAgentSessionHostBootstrapContext,
   request?: StructuredAgentSessionHostRequest
@@ -221,10 +258,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       readWorkerDockPresence: (sessionId) =>
         context.readWorkerDockSource(workerDockSourceOfSession(sessionId)),
       hasUnsettledWorkerDockDispatches: (sessionId) =>
-        hasUnsettledWorkerDockDispatch(
-          context.getOrchestrationDb(),
-          workerDockSourceOfSession(sessionId)
-        ),
+        readSessionUnsettledWorkerDockDispatches(context, sessionId),
       // Structured chat has no CLI hooks; this projection drives first-work renaming.
       onSessionStatusChanged: (summary, options) => {
         context.notifyCrewChanges(crewChatStatusChange(summary.sessionId))

@@ -1,8 +1,13 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { WORKER_DOCK_UNKNOWN_MS } from '../../../../shared/orchestration/dock/worker-dock'
 import { STRUCTURED_WORKER_HANDLE_PREFIX } from '../../../../shared/orchestration/workers/structured-worker-handle'
 import type { AgentSessionJournal } from '../../../native-chat/agent-session-journal/journal-store'
 import { conversationCommandBlocked } from '../../../native-chat/agent-session-wire/operations/structured-conversation-command-admission'
+import { readSessionUnsettledWorkerDockDispatches } from '../../agent-session/installation/runtime-structured-agent-session-bootstrap'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { OrchestrationDb } from '../db/orchestration-db'
 import {
@@ -283,21 +288,49 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
   expect(db.getWorkerDispatch(inFlightStarting.dispatchId)?.state).toBe('starting')
 
   const unattachedReady = createDockDispatch({ state: 'ready' })
+  const unattachedStartUnknown = createDockDispatch()
+  db.db
+    .prepare("UPDATE worker_dispatches SET state = 'start_unknown' WHERE dispatch_id = ?")
+    .run(unattachedStartUnknown.dispatchId)
+  db.db
+    .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id IN (?, ?)')
+    .run(
+      Date.now() - WORKER_DOCK_UNKNOWN_MS - WORKER_DOCK_STALE_STARTING_MS - 5_000,
+      unattachedReady.dispatchId,
+      unattachedStartUnknown.dispatchId
+    )
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, Date.now())
+  expect(db.getWorkerDispatch(unattachedStartUnknown.dispatchId)?.state).toBe('start_unknown')
+  expect(db.getWorkerDispatch(unattachedReady.dispatchId)?.state).toBe('ready')
+  expect(await checkClearBlocked()).toMatchObject({ details: { reason: 'workerTaskOpen' } })
   expect(await probeLocalDockWorkerProvenExited(runtime, db, unattachedReady.dispatchId)).toBe(
     false
   )
+  expect((await stop(unattachedStartUnknown.dispatchId)).state).toBe('stop_unknown')
   expect((await stop(unattachedReady.dispatchId)).state).toBe('stop_unknown')
   expect((await stop(unattachedReady.dispatchId)).state).toBe('stop_unknown')
+  db.db
+    .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id IN (?, ?)')
+    .run(
+      Date.now() - WORKER_DOCK_UNKNOWN_MS - WORKER_DOCK_STALE_STOPPING_MS - 5_000,
+      unattachedReady.dispatchId,
+      unattachedStartUnknown.dispatchId
+    )
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, Date.now())
+  expect(db.getWorkerDispatch(unattachedStartUnknown.dispatchId)?.state).toBe('stop_unknown')
+  expect(db.getWorkerDispatch(unattachedReady.dispatchId)?.state).toBe('stop_unknown')
+  expect(await checkClearBlocked()).toMatchObject({ details: { reason: 'workerTaskOpen' } })
 
   // All failed stops remain visible & retryable in dock, while in-flight starting is visible & non-stoppable, and /clear remains blocked!
-  const rowsWhileFailed = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
+  const rowsWhileFailed = readWorkerDock(db, { party, direction: 'around' }).rows
   expect(rowsWhileFailed.map((r) => r.dispatchId).sort()).toEqual(
     [
       closeThrows.dispatchId,
       inFlightStarting.dispatchId,
       ptyNotKilled.dispatchId,
       structuredThrows.dispatchId,
-      unattachedReady.dispatchId
+      unattachedReady.dispatchId,
+      unattachedStartUnknown.dispatchId
     ].sort()
   )
   expect(rowsWhileFailed.find((r) => r.dispatchId === inFlightStarting.dispatchId)?.stoppable).toBe(
@@ -335,8 +368,13 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
 
   // Once remaining unsettled rows are settled, dock empties and /clear is admitted
   db.db
-    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id IN (?, ?, ?)")
-    .run(structuredThrows.dispatchId, inFlightStarting.dispatchId, unattachedReady.dispatchId)
+    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id IN (?, ?, ?, ?)")
+    .run(
+      structuredThrows.dispatchId,
+      inFlightStarting.dispatchId,
+      unattachedReady.dispatchId,
+      unattachedStartUnknown.dispatchId
+    )
   expect(readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows).toEqual([])
   expect(await checkClearBlocked()).toBeNull()
 })
@@ -384,13 +422,10 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
   await reconcileStaleWorkerDockDispatches(db, source, runtime, now + 15_000)
   expect(db.getWorkerDispatch(timedOutStarting.dispatchId)?.state).toBe('starting')
   expect(db.getWorkerDispatch(timedOutStopping.dispatchId)?.state).toBe('stopping')
+  const ownership = (id: string) => db.getWorkerTerminalResourceByOwner(id)?.ownership_state
   expect(db.getWorkerDispatch(heavySetupStarting.dispatchId)?.state).toBe('starting')
-  expect(db.getWorkerTerminalResourceByOwner(timedOutStarting.dispatchId)?.ownership_state).toBe(
-    'owned'
-  )
-  expect(db.getWorkerTerminalResourceByOwner(timedOutStopping.dispatchId)?.ownership_state).toBe(
-    'owned'
-  )
+  expect(ownership(timedOutStarting.dispatchId)).toBe('owned')
+  expect(ownership(timedOutStopping.dispatchId)).toBe('owned')
   const visibleWhileLive = readWorkerDock(db, {
     party,
     direction: 'around',
@@ -414,27 +449,19 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
   await reconcileStaleWorkerDockDispatches(db, source, runtime, now + 30_000)
   expect(db.getWorkerDispatch(timedOutStarting.dispatchId)?.state).toBe('stopped')
   expect(db.getWorkerDispatch(timedOutStopping.dispatchId)?.state).toBe('stopped')
-  expect(db.getWorkerTerminalResourceByOwner(timedOutStarting.dispatchId)?.ownership_state).toBe(
-    'released'
-  )
-  expect(db.getWorkerTerminalResourceByOwner(timedOutStopping.dispatchId)?.ownership_state).toBe(
-    'released'
-  )
+  expect(ownership(timedOutStarting.dispatchId)).toBe('released')
+  expect(ownership(timedOutStopping.dispatchId)).toBe('released')
 
   // Closed Bot Item: canceled kills & settles; done preserves live worker & owned resource
   await settleDispatchesForClosedBotItem(runtime, 'item_cancel_1', 'canceled')
   expect(db.getWorkerDispatch(canceledItemDispatch.dispatchId)?.state).toBe('stopped')
-  expect(
-    db.getWorkerTerminalResourceByOwner(canceledItemDispatch.dispatchId)?.ownership_state
-  ).toBe('released')
+  expect(ownership(canceledItemDispatch.dispatchId)).toBe('released')
 
   await settleDispatchesForClosedBotItem(runtime, 'item_done_1', 'done')
   expect(db.getWorkerDispatch(doneItemLiveDispatch.dispatchId)?.state).toBe('ready')
-  expect(
-    db.getWorkerTerminalResourceByOwner(doneItemLiveDispatch.dispatchId)?.ownership_state
-  ).toBe('owned')
+  expect(ownership(doneItemLiveDispatch.dispatchId)).toBe('owned')
 
-  // Idle chat with unsettled dispatch fails closed when hasUnsettledWorkerDockDispatch throws an SQLite read error
+  // Idle chat with unsettled dispatch fails closed on SQLite read error and bootstrap quit/stat errors while keeping ENOENT cold-chat safe
   const brokenDb = new OrchestrationDb(':memory:')
   brokenDb.close()
   expect(() => hasUnsettledWorkerDockDispatch(brokenDb, source)).toThrow()
@@ -442,4 +469,24 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
     code: 'agent_session_journal_unreadable',
     details: { reason: 'journalUnavailable' }
   })
+  const tempDir = mkdtempSync(join(tmpdir(), 'dock-bootstrap-'))
+  try {
+    const nullCtx = {
+      getOrchestrationDbIfAvailable: () => null,
+      getExistingOrchestrationDb: () => null
+    }
+    expect(
+      readSessionUnsettledWorkerDockDispatches(nullCtx, source, join(tempDir, 'missing.db'))
+    ).toBe(false)
+    const quitDbFile = join(tempDir, 'orchestration.db')
+    writeFileSync(quitDbFile, '')
+    expect(() => readSessionUnsettledWorkerDockDispatches(nullCtx, source, quitDbFile)).toThrow(
+      /closed for quit/
+    )
+    expect(() =>
+      readSessionUnsettledWorkerDockDispatches(nullCtx, source, join(tempDir, 'io\0err.db'))
+    ).toThrow()
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true })
+  }
 })

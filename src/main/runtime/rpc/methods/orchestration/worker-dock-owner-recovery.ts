@@ -380,15 +380,9 @@ export function stopWorkerFromOwnerDock(
         if (receipt.state !== 'stop_unknown') {
           return receipt
         }
-        const afterAttempt = db.getWorkerDispatch(dispatchId)
-        const recordedHandle =
-          afterAttempt?.agent_terminal_handle ??
-          db.getDispatchContextById(dispatchId)?.assignee_handle ??
-          db.getWorkerTerminalResourceByOwner(dispatchId)?.terminal_handle ??
-          null
         const closeFailedOrUnconfirmed =
           receipt.processAction === 'closed_agent_terminal' ||
-          (receipt.processAction === 'unknown' && recordedHandle !== null) ||
+          receipt.processAction === 'unknown' ||
           resolveStructuredWorkerForDispatch(db, dispatchId) !== null
         if (
           closeFailedOrUnconfirmed ||

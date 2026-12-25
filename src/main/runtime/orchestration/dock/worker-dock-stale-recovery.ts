@@ -63,14 +63,6 @@ export type WorkerDockProbeRuntime = Partial<
   >
 >
 
-function isMissingTerminalHandleError(error: unknown): boolean {
-  const reason = error instanceof Error ? error.message : String(error)
-  return (
-    !/disposed/i.test(reason) &&
-    /handle_stale|stale handle|not found|no such terminal/i.test(reason)
-  )
-}
-
 export function isWorkerDockRowOwnerStoppable(workerState: string, workerStage?: string): boolean {
   return (
     workerState === 'ready' ||
@@ -124,13 +116,15 @@ export async function probeLocalDockWorkerProvenExited(
     runtime,
     resource?.host_scope ?? dispatch.host_scope ?? null
   )
-  if (!handle) {
-    return Boolean(
+  const provenExitedByIncarnation = async (): Promise<boolean> =>
+    Boolean(
       incarnation &&
       typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function' &&
       (await runtime.inspectTerminalProcessIncarnationLiveness(incarnation, hostScopeRaw)) ===
         'exited'
     )
+  if (!handle) {
+    return provenExitedByIncarnation()
   }
   const chat = chatAssigneeSessionId(handle)
   if (chat) {
@@ -177,48 +171,24 @@ export async function probeLocalDockWorkerProvenExited(
     return false
   }
   let effectiveHandle = handle
-  let terminal: Awaited<ReturnType<OrcaRuntimeService['showTerminal']>> | null = null
-  let nonMissingShowError = false
-  try {
-    terminal = await runtime.showTerminal(effectiveHandle)
-  } catch (error) {
-    if (!isMissingTerminalHandleError(error)) {
-      nonMissingShowError = true
-    }
-  }
+  let terminal = await runtime.showTerminal(effectiveHandle).catch(() => null)
   if (!terminal && incarnation) {
     const reminted = runtime.resolveTerminalHandleByProcessIncarnation(incarnation, hostScopeRaw)
     if (reminted) {
-      try {
-        const remintedTerminal = await runtime.showTerminal(reminted)
-        if (remintedTerminal) {
-          effectiveHandle = reminted
-          terminal = remintedTerminal
-          nonMissingShowError = false
-        }
-      } catch (error) {
-        if (!isMissingTerminalHandleError(error)) {
-          nonMissingShowError = true
-        }
+      const remintedTerminal = await runtime.showTerminal(reminted).catch(() => null)
+      if (remintedTerminal) {
+        effectiveHandle = reminted
+        terminal = remintedTerminal
       }
     }
+  }
+  if (!terminal) {
+    return provenExitedByIncarnation()
   }
   const persistedHostScope = parseWorkerTerminalHostScope(hostScopeRaw)
   const currentHostScope =
     runtime.getOrchestrationDispatchAuthority?.(effectiveHandle)?.hostScope ?? null
   const isSshScope = persistedHostScope?.kind === 'ssh' || currentHostScope?.kind === 'ssh'
-  if (!terminal) {
-    if (!incarnation) {
-      return false
-    }
-    if (typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function') {
-      return (
-        (await runtime.inspectTerminalProcessIncarnationLiveness(incarnation, hostScopeRaw)) ===
-        'exited'
-      )
-    }
-    return !nonMissingShowError && !isSshScope
-  }
   const hasBoundIdentity = Boolean(dispatch.assignee_pane_key && dispatch.process_incarnation)
   const exact = hasBoundIdentity
     ? db.isDispatchProcessCurrent({
