@@ -1,0 +1,18 @@
+src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx
+  h_d0d195a8c70989 77
+tests/monica-e2e/cases/workspaces/send-review.spec.ts
+  h_d0d195a8c70989 36,39-40,55-56,58-63
+tests/monica-e2e/support/send-review.ts
+  h_d0d195a8c70989 4-34,36-67,69-85,88-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "c6d7beb1b0e95b2c904d40e83a4f833e44aedabf",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
