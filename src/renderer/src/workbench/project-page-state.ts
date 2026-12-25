@@ -21,7 +21,7 @@ export {
   type VersionOverviewOptions
 } from './project-page-location'
 
-function openWorkbenchGlobalPage(page: WorkbenchGlobalPage): void {
+export function openWorkbenchGlobalPage(page: WorkbenchGlobalPage): void {
   const state = useAppStore.getState()
   if (page.kind === 'knowledge') {
     state.openSpacePage('inline')

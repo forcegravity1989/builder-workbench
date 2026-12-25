@@ -23,7 +23,7 @@
     const status = unknown ? '无' : ''
     const repoActionsId = `repo-actions-${p.id}`
     return `<article class="project-card${s.config === p.id ? ' selected' : ''}" data-card-mode="${s.cardMode}" data-project="${esc(p.id)}">
-      <div class="card-top"><button class="project-name" title="${esc(p.name)}" data-action="open" data-id="${esc(p.id)}">${p.group ? icon('folder') : ''}${esc(p.name)}</button><div class="card-tools"><button type="button" class="icon-btn" aria-label="代码仓操作" popovertarget="${repoActionsId}">${icon('git')}</button><div id="${repoActionsId}" class="member-popover repo-action-popover" popover="auto"><button data-action="open-repo" data-id="${p.id}">${icon('external')}打开代码仓</button><button data-action="repo-settings" data-id="${p.id}">${icon('settings')}仓库设置</button><button data-action="clone-local" data-id="${p.id}"${W.project(p.id).hosts.includes('local') || !p.remote ? ' disabled' : ''}>${icon('download')}克隆到本机</button></div>${button('overview', 'overview', `项目总览 ${p.name}`, p.id, '', p.kind !== 'git')}${button('config', 'edit', `项目信息 ${p.name}`, p.id)}${p.group ? W.renderGroupMenu(p) : button('native-menu', 'more', 'Orca 项目操作', p.id)}</div></div>
+      <div class="card-top"><button class="project-name" title="${esc(p.name)}" data-action="open" data-id="${esc(p.id)}">${p.group ? icon('folder') : ''}${esc(p.name)}</button><div class="card-tools"><button type="button" class="icon-btn" aria-label="代码仓操作" popovertarget="${repoActionsId}">${icon('git')}</button><div id="${repoActionsId}" class="member-popover repo-action-popover" popover="auto"><button data-action="open-repo" data-id="${p.id}">${icon('external')}打开代码仓</button><button data-action="clone-local" data-id="${p.id}"${W.project(p.id).hosts.includes('local') || !p.remote ? ' disabled' : ''}>${icon('download')}克隆到本机</button></div>${button('overview', 'overview', `项目总览 ${p.name}`, p.id, '', p.kind !== 'git')}${button('config', 'edit', `项目信息 ${p.name}`, p.id)}${p.group ? W.renderGroupMenu(p) : button('native-menu', 'more', 'Orca 项目操作', p.id)}</div></div>
       <div class="identity-row"><span class="owner-row"><span class="person-avatar owner-avatar" title="项目负责人：${esc(p.builder?.trim() || '未设置')}" aria-label="项目负责人：${esc(p.builder?.trim() || '未设置')}">${personFace}</span><span class="owner-value">${esc(p.builder?.trim() || '—')}</span></span>${p.participants?.length ? renderPeople(p) : `<span class="host-sources">${W.sourceTags(p)}</span>`}${p.group ? `<button class="inline-link" popovertarget="${membersId}">成员</button><div id="${membersId}" class="member-popover" popover="auto">${W.renderMembers(p)}</div>` : ''}</div>
       <div class="version-heading"><span class="version-value">${esc(p.version || '—')}</span><span class="release-month" title="发布日期（原型样例）">发布 ${esc(p.releaseDate || '—')}</span>${status ? `<span class="version-muted">${status}</span>` : ''}${p.pending ? `<span class="pending-mark">项目信息待合入</span>` : ''}</div>
       <div class="version-goals">${
@@ -184,10 +184,6 @@
       help: [
         '复用 Orca 帮助菜单',
         '保留原生问号菜单的帮助、快捷键和反馈等能力，调整侧栏按钮尺寸，不改菜单内容。'
-      ],
-      'repo-settings': [
-        '复用 Orca 仓库设置 UI',
-        '直接打开原生仓库设置，沿用所选仓库的 repoId 和所属主机 hostId；本机有副本时优先本机，不落入其他主机。这里修改原生本地配置，不提交项目名片 PR。'
       ],
       'open-repo': [
         '复用现有仓库打开动作',

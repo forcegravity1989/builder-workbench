@@ -17,12 +17,13 @@ import {
   renderDshProfileConfig,
   type DshProfileConfig
 } from './dsh-profile-config'
+import { renderGrokConfig, readGrokField, type GrokConfig } from './grok-config'
 import type { JsonValue, NativeField } from './native-target'
 
 export type FieldReading = { path: string[]; value?: JsonValue }
-export type ManagedField = { path: string[]; before?: JsonValue; after: JsonValue }
+export type ManagedField = { path: string[]; before?: JsonValue; after?: JsonValue }
 type JsoncConfig = { kind: 'jsonc'; text: string | null; root: Node }
-export type NativeConfig = JsoncConfig | DshProfileConfig
+export type NativeConfig = JsoncConfig | DshProfileConfig | GrokConfig
 
 export const MAX_NATIVE_CONFIG_BYTES = 2 * 1024 * 1024
 const RESTRICTED_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -56,6 +57,9 @@ export function parseNativeConfig(text: string | null): JsoncConfig {
 export function readField(config: NativeConfig, path: string[]): JsonValue | undefined {
   if (config.kind === 'dsh-profile') {
     return readDshProfileField(config, path)
+  }
+  if (config.kind === 'grok-toml') {
+    return readGrokField(config, path)
   }
   const node = findNodeAtLocation(config.root, path)
   // The parser builds null-prototype objects; normalize them to the journal's JSON representation.
@@ -128,10 +132,14 @@ export function renderConfig(
   config: NativeConfig,
   edits: FieldReading[],
   missingParents: string[][],
-  mayRemoveFile: boolean
+  mayRemoveFile: boolean,
+  orderClaudeFields = false
 ): string | null {
   if (config.kind === 'dsh-profile') {
     return renderDshProfileConfig(config, edits, missingParents, mayRemoveFile)
+  }
+  if (config.kind === 'grok-toml') {
+    return renderGrokConfig(config, edits, missingParents, mayRemoveFile)
   }
   let text = config.text ?? '{}\n'
   const formattingOptions = {
@@ -141,14 +149,47 @@ export function renderConfig(
   }
   const update = (path: string[], value?: JsonValue): void => {
     const parsed = parseNativeConfig(text)
-    if (sameValue(readField(parsed, path), value)) {
+    const current = findNodeAtLocation(parsed.root, path)
+    const key = orderClaudeFields && path.length === 1 ? path[0] : undefined
+    const fable =
+      orderClaudeFields &&
+      path.length === 2 &&
+      path[0] === 'env' &&
+      path[1] === 'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    const anchor = fable
+      ? 'ANTHROPIC_DEFAULT_OPUS_MODEL'
+      : key === 'advisorModel' || key === 'modelPicker'
+        ? 'model'
+        : undefined
+    const members = (current?.parent?.parent?.children ?? []).map((item) =>
+      String(item.children?.[0]?.value)
+    )
+    const move =
+      (key === 'advisorModel' || fable) &&
+      current &&
+      value !== undefined &&
+      anchor !== undefined &&
+      members.includes(anchor) &&
+      members.indexOf(path.at(-1)!) !== members.indexOf(anchor) + 1
+    if (!move && sameValue(readField(parsed, path), value)) {
       return
     }
-    const current = findNodeAtLocation(parsed.root, path)
-    text =
-      value === undefined && current
-        ? removeProperty(text, current)
-        : applyEdits(text, modify(text, path, value, { formattingOptions }))
+    if (value === undefined && current) {
+      text = removeProperty(text, current)
+      return
+    }
+    if (move) {
+      text = removeProperty(text, current)
+    }
+    const getInsertionIndex = anchor
+      ? (keys: string[]) => {
+          const predecessor =
+            key === 'modelPicker' && keys.includes('advisorModel') ? 'advisorModel' : anchor
+          const index = keys.indexOf(predecessor)
+          return index === -1 ? keys.length : index + 1
+        }
+      : undefined
+    text = applyEdits(text, modify(text, path, value, { formattingOptions, getInsertionIndex }))
   }
   for (const { path, value } of edits) {
     update(path, value)

@@ -141,7 +141,9 @@ export function useProjectVersionCatalog(
     () => [
       ...new Map(
         sources.flatMap(({ state }) =>
-          state.worktrees.map((tree) => [versionTreeKey(tree), tree] as const)
+          state.worktrees
+            .filter((tree) => !tree.workbenchVersionBinding?.projectCycleId)
+            .map((tree) => [versionTreeKey(tree), tree] as const)
         )
       ).values()
     ],

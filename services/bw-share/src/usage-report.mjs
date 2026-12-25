@@ -46,7 +46,53 @@ export function isUsageDay(day) {
   return new Date(Date.parse(day)).toISOString().slice(0, 10) === day
 }
 
-export async function readUsageReport(root, start, end, { profiles = false, person } = {}) {
+async function loadUsageMap(file) {
+  const candidates = new Map()
+  const aliases = new Map()
+  const validName = (name) =>
+    typeof name === 'string' && name.trim().length > 0 && name.trim().length <= 256
+  if (!file) {
+    return { candidates, aliases }
+  }
+  try {
+    const data = JSON.parse(await readFile(file, 'utf8'))
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const table = data.$aliases
+      if (table && typeof table === 'object' && !Array.isArray(table)) {
+        for (const [alias, name] of Object.entries(table)) {
+          // Only direct, explicit aliases. Never follow chains or cycles.
+          if (
+            validName(alias) &&
+            alias === alias.trim() &&
+            validName(name) &&
+            !Object.hasOwn(table, name.trim())
+          ) {
+            aliases.set(alias, name.trim())
+          }
+        }
+      }
+      for (const [install, names] of Object.entries(data)) {
+        if (Array.isArray(names) && names.length && names.every(validName)) {
+          const normalized = names.map((name) => aliases.get(name.trim()) ?? name.trim())
+          if (normalized.every((name) => name === normalized[0])) {
+            candidates.set(install, normalized[0])
+          }
+        }
+      }
+    }
+  } catch {
+    // The optional file may be absent or unavailable during rotation.
+  }
+  return { candidates, aliases }
+}
+
+export async function readUsageReport(
+  root,
+  start,
+  end,
+  { profiles = false, person, usageMapFile } = {}
+) {
+  const { candidates, aliases } = await loadUsageMap(usageMapFile)
   const people = new Map()
   const totals = new Map()
   const daily = new Map()
@@ -113,6 +159,11 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
         const batch = await readWhileRetained(() => readFile(join(directory, file), 'utf8'))
         for (const line of batch?.trim().split('\n') ?? []) {
           const row = JSON.parse(line)
+          const user = aliases.get(row.user) ?? row.user
+          // Even a later observation outside the selected window can disprove a mapping.
+          if (user && candidates.get(row.install) !== user) {
+            candidates.delete(row.install)
+          }
           const day = shanghaiDay.format(new Date(row.at))
           const identity = JSON.stringify([row.install, row.id])
           if (day > end || observed.has(identity)) {
@@ -155,9 +206,41 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
       }
     }
   }
-  for await (const { row, day, actions } of usageRows()) {
+  async function* attributedRows() {
+    const pending = []
+    for await (const item of usageRows()) {
+      // Keep historical session pairing on the original event identity.
+      if (aliases.has(item.row.user)) {
+        item.row.user = aliases.get(item.row.user)
+      }
+      // Preserve first-observed terminal attribution even if this row is deferred.
+      if (item.actions.some(({ id }) => id === 'terminal.active_day')) {
+        const key = JSON.stringify([item.row.install, item.day])
+        item.repeatTerminal = terminalDays.has(key)
+        terminalDays.add(key)
+      }
+      if (!item.row.user && candidates.has(item.row.install)) {
+        pending.push(item)
+      } else {
+        yield item
+      }
+    }
+    // Wait for the complete retained history before attributing anonymous events.
+    for (const item of pending) {
+      const user = candidates.get(item.row.install)
+      if (user) {
+        item.row.user = user
+      }
+      yield { ...item, inferred: Boolean(user) }
+    }
+  }
+  let hasInferredActivity = false
+  for await (const { row, day, actions, inferred, repeatTerminal } of attributedRows()) {
     const active =
       row.event === 'meaningful_activity_day' || actions.some((a) => a.actor !== 'system')
+    if (inferred && (active || (day >= start && row.event === 'agent_error'))) {
+      hasInferredActivity = true
+    }
     receivedDays.add(day)
     if (active && row.user) {
       const history = userHistory.get(row.user) ?? new Set()
@@ -185,6 +268,9 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
       profiles && row.user && (active || row.event === 'agent_error')
         ? getProfile(row.user)
         : undefined
+    if (profile && inferred) {
+      profile.inferred = true
+    }
     if (profile && active) {
       profile.days.add(day)
       profile.installs.add(row.install)
@@ -197,6 +283,7 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
         profile.timeline.push({
           at: row.at,
           version: row.version,
+          inferred,
           error: true,
           agent: row.attributes.agent_kind
         })
@@ -204,16 +291,12 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
     }
     let actionLogged = false
     for (const base of actions) {
-      if (base.id === 'terminal.active_day') {
-        const installDay = JSON.stringify([row.install, day])
-        if (terminalDays.has(installDay)) {
-          continue
-        }
-        terminalDays.add(installDay)
+      if (base.id === 'terminal.active_day' && repeatTerminal) {
+        continue
       }
       count(totals, base.id, base.actor === 'system' ? { ...row, user: undefined } : row, day)
       if (profile && base.actor !== 'system') {
-        countProfileAction(profile, base, row)
+        countProfileAction(profile, base, row, inferred)
         if (!actionLogged) {
           profile.actions++
           actionLogged = true
@@ -257,13 +340,13 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
     return people.get(user)
   }
 
-  function countProfileAction(profile, action, row) {
+  function countProfileAction(profile, action, row, inferred) {
     const feature = profile.features.get(action.id) ?? { count: 0, versions: new Set() }
     feature.count++
     feature.versions.add(row.version)
     profile.features.set(action.id, feature)
     if (profile.key === person && !action.derivedFrom) {
-      profile.timeline.push({ at: row.at, version: row.version, feature: action.name })
+      profile.timeline.push({ inferred, at: row.at, version: row.version, feature: action.name })
     }
   }
 
@@ -304,6 +387,7 @@ export async function readUsageReport(root, start, end, { profiles = false, pers
     start,
     end,
     timezone: 'Asia/Shanghai',
+    ...(hasInferredActivity && { hasInferredActivity }),
     receivedEvents,
     dataAvailableFrom,
     firstObservedUsers: receivedEvents ? current.first.size : null,

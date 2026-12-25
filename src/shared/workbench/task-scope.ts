@@ -33,13 +33,14 @@ export function workbenchGoalMutationQuery(
 export const WorkbenchTaskScopeSchema = lazyZodSchema(() =>
   z.strictObject({
     version: MaterialVersion,
+    project: z.object({ cycleId: Id, repoIds: z.array(Id) }).optional(),
     homeHostId: z
       .custom<ExecutionHostId>(
         (value) => typeof value === 'string' && normalizeExecutionHostId(value) === value
       )
       .optional(),
     runtimeOwnerEnvironmentId: Id.optional(),
-    /** Only a selected goal uses the complete reference set. */
+    /** A project keeps all references when switching between goal and version. */
     goalId: Id.nullish(),
     /** 仅展示（如「G2 · 目标句」）；业务身份只认 goalId。 */
     goalLabel: z.string().nullish(),
@@ -157,6 +158,7 @@ export function matchesWorkbenchTaskQuery(
 export function workbenchTaskScopeKey(scope: WorkbenchTaskScope): string {
   return JSON.stringify([
     scope.version,
+    ...(scope.project ? [scope.project] : []),
     scope.goalId ?? '',
     scope.references.map((reference) => [
       reference.provider,

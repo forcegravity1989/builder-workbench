@@ -1,3 +1,5 @@
+import { sharedProjectId, projectPrefix } from '../../../shared/workbench/team-project'
+import { isProjectMaterialRepo } from '../../../shared/workbench/project-material'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { stripCredentialsFromMessage } from '../../../shared/git/remotes/git-remote-error'
@@ -12,6 +14,24 @@ import {
 } from '../../../shared/project/host-setup/project-host-setup-projection'
 import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
 import { remoteUrlToWebHref, repoLinkLabel } from './wall-repo-links'
+
+export type WallRepoAction = Pick<WallRepoSlot, 'name' | 'href' | 'remoteUrl' | 'hostIds'> & {
+  repo?: Repo
+}
+
+export function unregisteredRepoAction(repository: string, local = false): WallRepoAction {
+  const remoteUrl =
+    /^[a-z0-9.-]+(?:\/[\w.-]+)+$/i.test(repository) &&
+    !repository.split('/').some((part) => part === '.' || part === '..')
+      ? `https://${repository}.git`
+      : null
+  return {
+    name: repository,
+    remoteUrl,
+    href: remoteUrl && remoteUrlToWebHref(remoteUrl),
+    hostIds: local ? [LOCAL_EXECUTION_HOST_ID] : []
+  }
+}
 
 export type WallRepoSlot = {
   /** 展示行(优先本机注册)的 repo id。 */
@@ -101,7 +121,7 @@ function dedupeWallRows(repos: readonly Repo[], hosts: WallHostCatalog | null): 
 }
 
 /** 稳定身份键:远端身份键可跨主机匹配;host-local 项目各主机不可匹配,退化为按行独立。 */
-function wallIdentityKey(repo: Repo): string {
+export function wallIdentityKey(repo: Repo): string {
   const key = getProjectIdentityKey(repo)
   return isHostLocalProjectId(key) ? `row:${rowHostId(repo)}::${repo.id}` : `id:${key}`
 }
@@ -127,7 +147,7 @@ function distinctHostIds(repos: readonly Repo[]): string[] {
   return ordered
 }
 
-function toSlotFromRows(rows: readonly Repo[]): WallRepoSlot {
+export function toSlotFromRows(rows: readonly Repo[]): WallRepoSlot {
   // 展示优先本机注册行(有删除入口、路径对用户最有意义),否则首行。
   const preferred = rows.find(isLocalRow) ?? rows[0]
   const remoteUrl = preferred.gitRemoteIdentity?.remoteUrl
@@ -171,8 +191,21 @@ const rowKey = (repo: Repo): string => `${rowHostId(repo)}::${repo.id}`
 const groupKey = (group: ProjectGroup): string => `${getRepoExecutionHostId(group)}::${group.id}`
 const rowGroupKey = (repo: Repo): string => `${rowHostId(repo)}::${repo.projectGroupId}`
 
+export function pairedProjectId(repo: Repo) {
+  return repo.kind === 'folder' &&
+    !repo.projectGroupId &&
+    repo.projectVisibility === 'team' &&
+    parseExecutionHostId(rowHostId(repo))?.kind === 'runtime' &&
+    repo.workbenchProjectId
+    ? sharedProjectId(projectPrefix + repo.workbenchProjectId)
+    : null
+}
+
 /** Shared-host visibility is only a wall filter, never an execution permission. */
 export function isWallRowVisible(repo: Repo): boolean {
+  if (isProjectMaterialRepo(repo)) {
+    return false
+  }
   return (
     parseExecutionHostId(rowHostId(repo))?.kind !== 'runtime' || repo.projectVisibility === 'team'
   )

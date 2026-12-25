@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 export function useProviderListToasts(phase: 'loading' | 'ready' | 'unknown'): void {
   useEffect(() => {
     if (phase === 'unknown') {
-      const id = toast.error('无法读取本机模型提供商', { description: '请在列表中重新读取。' })
+      const id = toast.error('无法读取本机模型提供商', { description: '请在列表中重新读取' })
       return () => toast.dismiss(id)
     }
     if (phase !== 'loading') {

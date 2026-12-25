@@ -4,57 +4,9 @@ import type {
   AxodendronLoginIdentity
 } from './axodendron-w3-login'
 
-export type AxodendronLinkStage = 'chrome' | 'builtin' | 'manual'
 export type AxodendronCandidateResult =
   | { kind: 'verified'; candidate: AxodendronLoginCandidate }
   | { kind: Exclude<AxodendronLinkResult, 'signed-in'> }
-
-export async function runAxodendronLoginFlow(options: {
-  signal: AbortSignal
-  expectedSubject: string
-  runChrome(signal: AbortSignal): Promise<AxodendronCandidateResult>
-  runBuiltIn(signal: AbortSignal): Promise<AxodendronCandidateResult>
-  installAndConfirm(
-    candidate: AxodendronLoginCandidate,
-    expectedSubject: string,
-    signal: AbortSignal
-  ): Promise<AxodendronLinkResult>
-  runManual(expectedSubject: string, signal: AbortSignal): Promise<AxodendronLinkResult>
-  onStage(stage: AxodendronLinkStage): void
-}): Promise<AxodendronLinkResult> {
-  for (const [stage, run] of [
-    ['chrome', options.runChrome],
-    ['builtin', options.runBuiltIn]
-  ] as const) {
-    if (options.signal.aborted) {
-      return 'cancelled'
-    }
-    options.onStage(stage)
-    const result = await run(options.signal)
-    if (options.signal.aborted || result.kind === 'cancelled') {
-      return 'cancelled'
-    }
-    if (result.kind === 'verified') {
-      const installed = await options.installAndConfirm(
-        result.candidate,
-        options.expectedSubject,
-        options.signal
-      )
-      if (
-        installed === 'signed-in' ||
-        installed === 'cancelled' ||
-        installed === 'rollback-failed'
-      ) {
-        return installed
-      }
-    }
-  }
-  if (options.signal.aborted) {
-    return 'cancelled'
-  }
-  options.onStage('manual')
-  return options.runManual(options.expectedSubject, options.signal)
-}
 
 export async function installAndConfirmAxodendronCandidate(options: {
   candidate: AxodendronLoginCandidate

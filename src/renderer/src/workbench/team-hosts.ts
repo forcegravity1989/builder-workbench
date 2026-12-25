@@ -56,6 +56,13 @@ export function rememberedTeamBindings(): TeamBinding[] {
   }
 }
 
+export function isTeamBound(groupId: string, spaceId: string, replacingGroupId?: string): boolean {
+  return rememberedTeamBindings().some(
+    (team) =>
+      team.groupId !== replacingGroupId && (team.groupId === groupId || team.spaceId === spaceId)
+  )
+}
+
 export function useTeamBindings(): TeamBinding[] {
   const revision = useTeamDirectoryRevision()
   // Binding storage is mutable outside React. Its revision invalidates this read.

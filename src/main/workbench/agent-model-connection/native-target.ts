@@ -13,9 +13,12 @@ export type JsonValue =
   | string
   | JsonValue[]
   | { [key: string]: JsonValue }
-export type NativeField = { path: string[]; value: JsonValue }
+export type NativeField = { path: string[]; value?: JsonValue }
 export type NativeSelection = {
   providerId: string
+  providerName?: string
+  nativeNamespace?: string
+  models?: string[]
   protocol: ProviderProtocol
   baseUrl: string
   model: string
@@ -43,7 +46,11 @@ export type NativeTarget = {
   models?: readonly string[]
   notices?: ModelConnectionNotice[]
   runtimeRevision?: string
-  credential: { kind: 'settings' } | { kind: 'managed' } | { kind: 'dsh-ref'; path: string }
+  credential:
+    | { kind: 'settings' }
+    | { kind: 'managed' }
+    | { kind: 'dsh-ref'; path: string }
+    | { kind: 'inline-byok' }
   patches(
     selection: NativeSelection,
     credentialSource: string | null,

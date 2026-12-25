@@ -8,6 +8,8 @@ import {
 } from '../../shared/workbench/share'
 import {
   sendUsageBatch,
+  type ProjectRequest,
+  requestProject,
   createShare,
   deleteShare,
   enrollClient,
@@ -24,6 +26,7 @@ import { previewAssetReader } from './share-preview-assets'
 import { inlineLocalHtmlAssets } from './share-html-inline'
 
 export type ShareService = {
+  project: (request: ProjectRequest) => Promise<unknown>
   uploadUsageBatch: (body: string) => Promise<void>
   publish: (request: {
     sourceKey: string
@@ -234,6 +237,7 @@ export function createShareService(options: {
   }
 
   return {
+    project: (request) => withShareToken((config) => requestProject(config, request)),
     uploadUsageBatch: (body) => withUsageToken((config) => sendUsageBatch(config, body)),
     publish(request) {
       return serialized(request.sourceKey, () => publishOnce(request))

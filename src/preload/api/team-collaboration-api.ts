@@ -1,3 +1,11 @@
+import type {
+  ProjectMaterialRequest,
+  ProjectMaterialSnapshot
+} from '../../shared/workbench/project-material'
+import type {
+  ProjectIssueResult,
+  ProjectIssuesRequest
+} from '../../shared/workbench/project-issues'
 import type { DirectReviewDelivery } from '../../shared/workbench/review-delivery'
 import type { TeamDirectory, TeamHostSyncResult } from '../../shared/team-directory'
 import type {
@@ -5,7 +13,12 @@ import type {
   TeamGroupSpaceResolveResult
 } from '../../shared/team-group-discovery'
 
+import type { ProjectServiceRequest, PublishedProject } from '../../shared/workbench/team-project'
+
 export type TeamCollaborationApi = {
+  projectMaterial: (input: ProjectMaterialRequest) => Promise<ProjectMaterialSnapshot | null>
+  projectIssues: (input: ProjectIssuesRequest) => Promise<ProjectIssueResult[]>
+  project: (input: ProjectServiceRequest) => Promise<PublishedProject>
   sendReview: (args: DirectReviewDelivery) => Promise<{ accepted: boolean; error?: string }>
   resolveMemberName: (memberId: string) => Promise<string | undefined>
   readDirectory: (args: {

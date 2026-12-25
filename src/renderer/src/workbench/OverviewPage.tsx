@@ -1,3 +1,10 @@
+import { useManagedMetrics } from './managed-metrics'
+import { useManagedMaterialUpdate } from './managed-material-feedback'
+import { useManagedMilestones } from './managed-milestones'
+import { flushManagedMilestones } from './managed-milestone-actions'
+import { useManagedProject } from './ManagedProjectContext'
+import { openManagedProject, useManagedDestination } from './project-destination'
+import { ManagedOverviewActions, OverviewUpdateButton } from './managed-overview-actions'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
@@ -44,13 +51,13 @@ import {
   compareMaterialVersions,
   compareVersionDisplayOrder
 } from '../../../shared/workbench/version-catalog'
-import { ArrowDownToLine, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import './workbench-overview.css'
 
 export function OverviewPage(): React.JSX.Element {
   const repos = useAppStore((s) => s.repos)
   const projectPage = useProjectPage()
-  const activeRepo = useAppStore((state) => {
+  const selectedRepo = useAppStore((state) => {
     if (projectPage?.kind === 'project-overview') {
       const options = projectPage.options
       return options ? findRepoForHost(state.repos, options.repoId, options) : null
@@ -58,6 +65,33 @@ export function OverviewPage(): React.JSX.Element {
     const current = currentProjectRepo(state)
     return current && resolveProjectSource(state, current)
   })
+  const managed = useManagedProject()
+  const milestoneSource = useManagedMilestones()
+  const { syncing, updateMaterials } = useManagedMaterialUpdate(
+    managed?.owner?.id,
+    managed?.id ?? '',
+    managed?.current,
+    () => managed?.refresh()
+  )
+  const destination = useManagedDestination()
+  // Managed projects can have no local checkout. Never use an unrelated active
+  // repository as their source for metrics, charter, history or write actions.
+  const activeRepo = managed ? null : selectedRepo
+  const editable = managed?.owner && managed.current
+  const settingsRepo = managed ? (editable ? managed.owner : undefined) : activeRepo
+  const [editCharter, setEditCharter] = useState(false)
+  const [open, setOpen] = useState(false)
+  const settingsOpen = managed ? Boolean(editable && destination?.view === 'settings') : open
+  const setSettingsOpen = (next: boolean) => {
+    if (managed) {
+      if (!next) {
+        setEditCharter(false)
+      }
+      openManagedProject(managed.id, next ? 'settings' : 'overview')
+    } else {
+      setOpen(next)
+    }
+  }
   const activeRepoId = activeRepo?.id ?? null
   const hostId = activeRepo ? getRepoExecutionHostId(activeRepo) : null
   const registeredWorktrees = useAppStore((s) =>
@@ -70,7 +104,6 @@ export function OverviewPage(): React.JSX.Element {
     const options = worktreeHostMatchOptions({ repos }, activeRepoId, hostId)
     return registeredWorktrees?.filter((tree) => worktreeMatchesHost(tree, hostId, options)) ?? []
   }, [activeRepoId, hostId, registeredWorktrees, repos])
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsDirty, setSettingsDirty] = useState(false)
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
@@ -100,14 +133,16 @@ export function OverviewPage(): React.JSX.Element {
     [baseScope, baseWorktreeId]
   )
 
-  const charterKey = activeRepo ? charterSourceKey(activeRepo) : 'none'
+  const charterKey =
+    managed?.data.project.associationKey ?? (activeRepo ? charterSourceKey(activeRepo) : 'none')
   const charterRead = useRepoCharterSnapshot(activeRepo ?? undefined)
-  const charter = charterRead?.charter ?? null
+  const charter = managed?.data.charter ?? charterRead?.charter ?? null
+  const latest = managed?.data.plans[0]
   const versionCatalog = useVersionCatalogForRepo(activeRepoId, hostId)
   const charterVersion = versionCatalog.planOrderPending
     ? null
     : (versionCatalog.catalog?.entries.toSorted(compareVersionDisplayOrder)[0]?.version ?? null)
-  const identity = baseScope ? nativeWorkspaceScopeKey(baseScope) : (activeRepoId ?? 'none')
+  const identity = baseScope ? nativeWorkspaceScopeKey(baseScope) : (activeRepoId ?? charterKey)
   const fixedTrees = overviewWorkflowTrees(baseScope, versionCatalog.worktrees, charterVersion)
   // 「更新代码」后 history/metrics 快照由按钮 handler 各自的 force reload 就地刷新，
   // 不换键、不清空显示。
@@ -121,10 +156,13 @@ export function OverviewPage(): React.JSX.Element {
     activeRepo?.gitRemoteIdentity,
     baseWorktree?.path
   ])
+  const projectMetrics = useManagedMetrics(managed)
+  const metricScope = projectMetrics.home?.baseScope ?? baseScope
+  const metricTree = projectMetrics.home?.baseWorktreeId ?? baseWorktreeId
   const metrics = useOverviewMetricCollection({
-    baseScope,
-    baseWorktreeId,
-    identity: dataIdentity,
+    baseScope: metricScope,
+    baseWorktreeId: metricTree,
+    identity: managed ? JSON.stringify([managed.id, managed.data.revision]) : dataIdentity,
     granularity: SCOREBOARD_GRANULARITY
   })
   const { catalog, zoneReadings, busy, refreshing, refreshReadings, reloadCatalog, failures } =
@@ -227,7 +265,7 @@ export function OverviewPage(): React.JSX.Element {
   const scoreboardAvailable = Boolean(milestoneScope && activeRepo?.kind !== 'folder')
   const scoreboardGuideReady = scoreboardAvailable && !busy && !refreshing && !settingsOpen
 
-  useWorkbenchScreenGuide('workbench-overview', Boolean(activeRepo && !settingsOpen))
+  useWorkbenchScreenGuide('workbench-overview', Boolean((activeRepo || managed) && !settingsOpen))
   useWorkbenchScreenGuide(
     'workbench-scoreboard',
     scoreboardAvailable && !settingsOpen && !refreshing,
@@ -235,7 +273,7 @@ export function OverviewPage(): React.JSX.Element {
   )
   // Why: counting waits only on the screen being the user's surface; guide readiness
   // mixes in transient data states that must not gate usage counting.
-  useWorkbenchScreenUsage('workbench-overview', Boolean(activeRepo))
+  useWorkbenchScreenUsage('workbench-overview', Boolean(activeRepo || managed))
   useWorkbenchScreenUsage('workbench-scoreboard', scoreboardAvailable && visibleScoreboard !== null)
   useEffect(() => {
     const header = scoreboardHeader.current
@@ -256,7 +294,7 @@ export function OverviewPage(): React.JSX.Element {
     return () => observer.disconnect()
   }, [dataIdentity, scoreboardAvailable])
 
-  if (!activeRepo) {
+  if (!activeRepo && !managed) {
     return (
       <TooltipProvider>
         <div className="wb-ov">
@@ -288,32 +326,39 @@ export function OverviewPage(): React.JSX.Element {
       </TooltipProvider>
     )
   }
-  const projectName = charter?.name?.trim() || activeRepo.displayName || activeRepo.id
+  const projectName =
+    charter?.name?.trim() ||
+    managed?.data.project.name ||
+    activeRepo?.displayName ||
+    activeRepo?.id ||
+    ''
 
   return (
     <TooltipProvider>
-      <div className="wb-overview-with-settings">
+      <div className="wb-overview-with-settings" inert={syncing} aria-busy={syncing || undefined}>
         <div className="wb-ov">
           <header className="page-head">
             <h1>总览</h1>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="wb-btn wb-btn-secondary wb-btn-sm"
-                disabled={updatingTrunk || !baseScope || !baseWorktreeId}
-                title="把主检出快进到主干最新，并重读总览数据；快进不了会保持原样并说明原因"
-                onClick={() => void updateTrunk()}
-              >
-                {updatingTrunk ? (
-                  '正在更新…'
-                ) : (
-                  <>
-                    <ArrowDownToLine size={14} aria-hidden="true" /> 更新代码
-                  </>
-                )}
-              </button>
+              {managed ? (
+                <>
+                  <ManagedOverviewActions project={managed} />
+                  <OverviewUpdateButton
+                    managed
+                    busy={syncing}
+                    disabled={settingsBusy || settingsDirty}
+                    onUpdate={() => updateMaterials(() => flushManagedMilestones(milestoneSource))}
+                  />
+                </>
+              ) : (
+                <OverviewUpdateButton
+                  busy={updatingTrunk}
+                  disabled={!baseScope || !baseWorktreeId}
+                  onUpdate={updateTrunk}
+                />
+              )}
               <WorkbenchOverviewHelp
-                milestones={scoreboardAvailable}
+                milestones={scoreboardAvailable || Boolean(editable)}
                 scoreboard={scoreboardAvailable}
               />
             </div>
@@ -321,12 +366,23 @@ export function OverviewPage(): React.JSX.Element {
 
           <div className="content">
             <ProjectCard
-              onEdit={activeRepo.kind !== 'folder' ? () => setSettingsOpen(true) : undefined}
+              onEdit={
+                managed
+                  ? managed.owner
+                    ? () => {
+                        setEditCharter(true)
+                        managed.edit('charter')
+                      }
+                    : undefined
+                  : settingsRepo && settingsRepo.kind !== 'folder'
+                    ? () => setSettingsOpen(true)
+                    : undefined
+              }
               projectName={projectName}
               charter={charter}
-              version={charterVersion}
+              version={latest?.version ?? charterVersion}
               notice={
-                !charter ? (
+                !managed && !charter ? (
                   <CharterPrNotice
                     status={charterStatus}
                     variant="overview"
@@ -339,14 +395,18 @@ export function OverviewPage(): React.JSX.Element {
               }
             />
 
-            {versionProblem && (
+            {!managed && versionProblem && (
               <ErrorDetails
                 className="wb-muted"
                 summary="版本材料读取失败，可更新代码后重试 · 查看详情"
                 detail={versionProblem}
               />
             )}
-            <ProjectMilestones scope={milestoneScope} refreshToken={historyState.retry} />
+            <ProjectMilestones
+              source={milestoneSource}
+              scope={milestoneScope}
+              refreshToken={historyState.retry}
+            />
 
             <OverviewScoreboard
               catalog={catalog}
@@ -358,12 +418,20 @@ export function OverviewPage(): React.JSX.Element {
               onRefresh={() => void refreshReadings()}
               anchor={metrics.anchor}
               identity={identity}
-              plan={minutes?.planDocument ?? null}
-              version={version}
-              setupBusy={metricsSetup.busy || !baseScope}
-              onSetup={() => void metricsSetup.prepareMetrics()}
-              worktreeId={baseWorktreeId}
-              baseScope={baseScope}
+              plan={latest ?? minutes?.planDocument ?? null}
+              version={latest?.version ?? version}
+              managed={Boolean(managed)}
+              setupBusy={
+                managed ? !editable || projectMetrics.busy : metricsSetup.busy || !baseScope
+              }
+              onSetup={managed ? projectMetrics.setup : () => void metricsSetup.prepareMetrics()}
+              onSubmit={
+                editable && (catalog?.draft || catalog?.definitions.length)
+                  ? projectMetrics.submit
+                  : undefined
+              }
+              worktreeId={metricTree}
+              baseScope={metricScope}
               guideHeaderRef={scoreboardAvailable ? scoreboardHeader : undefined}
               guideReady={scoreboardGuideReady}
             />
@@ -377,12 +445,12 @@ export function OverviewPage(): React.JSX.Element {
             </div>
           )}
         </div>
-        {settingsOpen && activeRepo.kind !== 'folder' && (
+        {settingsOpen && settingsRepo && (managed || settingsRepo.kind !== 'folder') && (
           <ProjectSettingsRail
             key={charterKey}
-            repo={activeRepo}
+            repo={settingsRepo}
             displayName={projectName}
-            startEditing
+            startEditing={!managed || editCharter}
             onClose={() => {
               if (!settingsBusy) {
                 if (settingsDirty) {

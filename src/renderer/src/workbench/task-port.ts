@@ -13,6 +13,7 @@ import {
   type TaskReferenceReader
 } from './task-reference-reader'
 import {
+  type TaskReadHome,
   knownGitHubIssueSource,
   requireSourceContext,
   gitHubIdentityForTaskReference,
@@ -24,7 +25,6 @@ import type {
   CycleTaskRead,
   CycleTaskReference,
   CycleTaskSnapshot,
-  TaskOrigin,
   TaskPort
 } from './version-cycle/ports'
 
@@ -73,10 +73,10 @@ export async function readReference(
   return read.task
 }
 
-async function openDetail(
+export async function openTaskDetail(
   deps: TaskPortDeps,
   task: CycleTaskSnapshot,
-  origin: TaskOrigin
+  origin: TaskReadHome
 ): Promise<void> {
   const repo = resolveReferenceRepo(deps, origin, task.reference)
   if (!repo) {
@@ -157,6 +157,6 @@ export function createTaskPort(
         ?.map((value, index) => cycleTaskRead(references[index]!, value)) ?? null,
     listVersion: (scope, references) => readAll(scope, references),
     refresh: (scope, references) => readAll(scope, references, true),
-    openDetail: (task, origin) => openDetail(deps, task, origin)
+    openDetail: (task, origin) => openTaskDetail(deps, task, origin)
   }
 }

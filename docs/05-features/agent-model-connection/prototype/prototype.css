@@ -941,17 +941,7 @@ select.input {
   font-size: 18px;
   margin-bottom: 4px;
 }
-.dialog-frame dl {
-  font-size: 13px;
-}
-.dialog-frame dl div {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px;
-  padding: 5px 0;
-}
-.dialog-frame dd {
-  margin: 0;
+#confirm-title {
   overflow-wrap: anywhere;
 }
 .confirm-check {

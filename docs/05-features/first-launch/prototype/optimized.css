@@ -1,0 +1,223 @@
+.frame {
+  background: #e8e4da;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: var(--foreground);
+}
+.dark .frame {
+  background: #101012;
+}
+.frame > section {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100vw - 32px);
+  height: min(960px, 100dvh - 32px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 36px 32px 32px;
+}
+.content > div:has(> #w3-account) {
+  display: grid;
+  grid-template-rows: 1fr auto 3fr;
+  min-height: 100%;
+}
+#w3-account {
+  grid-row: 2;
+}
+.brand,
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.brand span {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 400;
+}
+.progress {
+  gap: 8px;
+  margin: 40px 0 32px;
+}
+.frame:not(.native) > section > h1,
+.finish h1 {
+  font-size: 34px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.sub {
+  font-size: 15px;
+  color: var(--muted-foreground);
+  margin: 12px 0 36px;
+}
+.content {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding: 2px 5px 6px 2px;
+}
+.proposal h3 {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(204px, 1fr));
+  gap: 12px;
+}
+.proposal .tiles .choice {
+  font-size: 14px;
+  padding: 16px;
+}
+.proposal .pick {
+  cursor: pointer;
+  text-align: left;
+}
+.proposal .pick:hover {
+  background: var(--accent);
+}
+.proposal .row {
+  flex-wrap: wrap;
+}
+.proposal .row .grow {
+  min-width: 130px;
+}
+.proposal .item + .row {
+  border-top: 1px solid var(--border);
+}
+.proposal .pick > p {
+  margin: 12px 0 0;
+}
+.proposal.done.finish {
+  margin: 32vh auto;
+  padding: 20px;
+}
+
+.native .sub {
+  line-height: 1.625;
+  margin-bottom: 40px;
+}
+.native .content {
+  padding: 0 4px 0 0;
+}
+.native .brand {
+  min-height: 32px;
+  letter-spacing: -0.025em;
+}
+.native .progress {
+  font-weight: 400;
+}
+.cmd {
+  background: #0c0c0c;
+  color: #eee;
+  font:
+    14px/1.35 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.cmdBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 14px;
+  background: #242424;
+  font:
+    12px/22px 'Microsoft YaHei UI',
+    sans-serif;
+}
+.cmdBar button {
+  font-size: 18px;
+  width: 26px;
+}
+.stdout {
+  padding: 10px 16px;
+  min-height: 88px;
+}
+.stdout button {
+  color: #95d5ff;
+  cursor: pointer;
+}
+.stdout pre {
+  display: block;
+  width: fit-content;
+  font:
+    clamp(10px, 1.9vh, 16px)/1.1 Consolas,
+    monospace;
+  color: black;
+  background: white;
+  padding: 1em;
+  margin: 7px 0;
+}
+@media (max-height: 680px) {
+  .stdout {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+  .stdout pre {
+    font-size: 10px;
+    margin: 4px 0;
+    padding: 6px;
+  }
+}
+[role='dialog']:not([data-onboarding-modal]) {
+  max-height: 94dvh;
+  overflow: auto;
+}
+#review aside {
+  max-height: 94vh;
+  overflow: auto;
+}
+@media (max-height: 820px) {
+  .frame:not(.native) > section {
+    padding: 22px 28px;
+  }
+  .frame:not(.native) .progress {
+    margin: 22px 0;
+  }
+  .frame:not(.native) .sub {
+    margin: 8px 0 20px;
+  }
+  .frame:not(.native) footer {
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+}
+@media (max-height: 680px) {
+  #w3-account .shadow-xs {
+    padding-block: 16px;
+  }
+  #w3-account .mt-6 {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 710px) {
+  .frame:not(.native) > section {
+    padding: 18px;
+  }
+  .frame:not(.native) > section > h1 {
+    font-size: 26px;
+  }
+  .progress span {
+    white-space: nowrap;
+  }
+  .frame:not(.native) .progress {
+    gap: 5px;
+  }
+  .proposal .pairs {
+    grid-template-columns: 1fr;
+  }
+  .frame:not(.native) footer button span {
+    display: none;
+  }
+  .frame:not(.native) footer button {
+    padding-inline: 8px;
+  }
+  .proposal select {
+    min-width: 100px;
+  }
+}

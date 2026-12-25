@@ -1,3 +1,4 @@
+import { githubProjectKey, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import { githubRepoIdentityKey } from '../../../shared/github/repositories/repository-identity-key'
 import { githubTaskLinkIdentities } from '../../../shared/task-item-link'
 import { getRepoTaskSourceContext } from './task-source-context'
@@ -21,7 +22,9 @@ function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason)
 }
 
-export type TaskReadHome = Pick<CycleScope, 'repoId' | 'hostId' | 'runtimeOwnerEnvironmentId'>
+export type TaskReadHome = Pick<CycleScope, 'repoId' | 'hostId' | 'runtimeOwnerEnvironmentId'> & {
+  projectRepoIds?: readonly string[]
+}
 
 export function repoOnTaskHost(
   repo: Repo,
@@ -132,7 +135,7 @@ function repoMatchesReference(repo: Repo, reference: CycleTaskReference): boolea
       return Boolean(registeredGitHubEndpoint(repo, reference.repository))
     }
     return (
-      Boolean(knownGitHubIssueSource(repo, reference.repository)) ||
+      Boolean(gitHubIdentityForTaskReference(repo, reference.repository)) ||
       exactIdentityMatch(repo, reference.repository)
     )
   }
@@ -149,8 +152,17 @@ export function resolveReferenceRepo(
     reference.provider === 'github'
       ? gitHubReferenceKey(reference.repository)
       : (normalizeGitRemoteUrl(reference.repository) ?? reference.repository)
+  // A managed scope already selected one local checkout per origin. Do not
+  // let registration order swap in a second clone or a fork's upstream.
   const matches = deps
     .repos()
+    .filter(
+      (repo) =>
+        !scope.projectRepoIds ||
+        (repoOnTaskHost(repo, scope) &&
+          scope.projectRepoIds.includes(repo.id) &&
+          projectRepositoryKey(repo) === githubProjectKey(reference.repository))
+    )
     .filter((repo) => repo.path && repoMatchesReference(repo, { ...reference, repository: wanted }))
   if (matches.length === 0) {
     return null
@@ -174,16 +186,21 @@ export function gitHubIdentityForTaskReference(
   if (known) {
     return known
   }
+  const matches = (candidate: string | null | undefined) =>
+    !!candidate && githubProjectKey(candidate) === githubProjectKey(key)
   const remote = repo.gitRemoteIdentity
-  if (remote?.originUrl && normalizeGitRemoteUrl(remote.originUrl) === key) {
+  if (remote?.originUrl && matches(normalizeGitRemoteUrl(remote.originUrl))) {
     return parseGitHubRemoteUrl(remote.originUrl, true) ?? undefined
   }
-  if (remote && (remote.canonicalKey === key || normalizeGitRemoteUrl(remote.remoteUrl) === key)) {
+  if (
+    remote &&
+    (matches(remote.canonicalKey) || matches(normalizeGitRemoteUrl(remote.remoteUrl)))
+  ) {
     return parseGitHubRemoteUrl(remote.remoteUrl, true) ?? undefined
   }
   const upstream = repo.upstream
   return upstream &&
-    key === [upstream.host ?? 'github.com', upstream.owner, upstream.repo].join('/')
+    matches([upstream.host ?? 'github.com', upstream.owner, upstream.repo].join('/'))
     ? upstream
     : undefined
 }

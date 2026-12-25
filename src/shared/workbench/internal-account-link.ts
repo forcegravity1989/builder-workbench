@@ -1,9 +1,8 @@
 export type InternalAccountLinkStatus =
   | 'idle'
   | 'w3'
-  | 'axodendron-chrome'
+  | 'axodendron-startup'
   | 'axodendron-builtin'
-  | 'axodendron-manual'
   | 'signed-in'
   | 'cancelled'
   | 'w3-unconfirmed'

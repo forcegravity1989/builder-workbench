@@ -10,8 +10,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
-import { NativeChatDiffView } from '@/components/native-chat/tools/diffs/NativeChatDiffView'
-import { diffFromText } from '../../../../shared/native-chat/tools/native-chat-diff'
+import { ModelConnectionDiffView } from './ModelConnectionDiffView'
 import type {
   ModelConnectionPreview,
   ModelConnectionPreviewInput
@@ -136,27 +135,7 @@ export function ModelConnectionPreviewDialog({
           {working === 'reading' && (
             <LoaderCircle className="size-4 animate-spin" aria-label="正在读取配置差异" />
           )}
-          {preview?.diffs
-            ?.filter((diff) => !diff.private)
-            .map((diff) => (
-              <section key={diff.path} className="amc-stack">
-                <h4 className="amc-literal">{diff.path}</h4>
-                <div
-                  className="amc-native-diff amc-preview-diff scrollbar-sleek"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="原生配置差异"
-                >
-                  <NativeChatDiffView
-                    lines={(
-                      diffFromText(diff.text.replace(/^Index:[^\n]*\r?\n=+\r?\n/u, ''), 2000) ?? []
-                    ).filter(
-                      ({ kind, text }) => kind !== 'meta' || !/^(?:--- |\+\+\+ )/u.test(text)
-                    )}
-                  />
-                </div>
-              </section>
-            ))}
+          {preview && <ModelConnectionDiffView diffs={preview.diffs ?? []} />}
         </div>
         <DialogFooter
           className="mt-0 shrink-0"

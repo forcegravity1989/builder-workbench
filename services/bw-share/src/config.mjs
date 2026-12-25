@@ -17,7 +17,9 @@ export const DEFAULT_ENROLL_KEY = 'bwshare-enroll-7d41c9ab6e2f5083'
  * @property {string} host
  * @property {number} port
  * @property {string} dataDir
+ * @property {string} [projectDir] Persistent bare Git repositories. Disabled by default.
  * @property {string} uploadToken  Static upload/admin token; empty disables the check (development only).
+ * @property {string} [usageMapFile] Optional private install-to-user JSON file.
  * @property {string} [operationsPassword] Password for the usage dashboard.
  * @property {string} enrollKey  Required by POST /api/client-tokens to mint per-device tokens.
  * @property {string} publicBaseUrl  Empty string derives links from the request Host header.
@@ -64,11 +66,17 @@ export function loadConfig(env = process.env) {
   )
   const trustProxy = readBoolean(env.BW_SHARE_TRUST_PROXY)
   const sso = loadSsoConfig(env, publicBaseUrl)
+  const projectDir = env.BW_SHARE_PROJECTS_DIR?.trim()
+  if (projectDir && (!path.isAbsolute(projectDir) || path.resolve(projectDir) === dataDir)) {
+    throw new Error('BW_SHARE_PROJECTS_DIR requires a separate absolute data directory.')
+  }
   return {
     host,
     port,
     dataDir,
+    ...(projectDir ? { projectDir: path.resolve(projectDir) } : {}),
     uploadToken,
+    usageMapFile: env.BW_SHARE_USAGE_USER_MAP?.trim(),
     operationsPassword: (env.BW_SHARE_OPERATIONS_PASSWORD ?? '').trim(),
     enrollKey,
     publicBaseUrl,

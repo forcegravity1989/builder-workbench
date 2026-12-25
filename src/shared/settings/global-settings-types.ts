@@ -418,6 +418,12 @@ export type GlobalSettings = GlobalSettingsBase & {
   confirmClosePinnedTab: boolean
   /** Why: preview tabs reuse one slot per group, so browsing replaces the open file; off makes every open its own tab. Defaults on. */
   editorPreviewTabsEnabled: boolean
+  /** Enable native presentation (.pptx/.pptm/.ppsx) viewer inside the editor. Defaults on. */
+  presentationPreviewEnabled?: boolean
+  /** Default render mode when opening a presentation: fast built-in renderer or silent Windows Office HD upgrade. */
+  presentationDefaultRenderMode?: 'fast' | 'office-hd'
+  /** Show interactive shape hotspot & annotation overlay by default when opening a presentation. Defaults on. */
+  presentationShowHotspotsByDefault?: boolean
   /** When true, Orca requests local awake assertions while hook-reported agents are working. */
   keepComputerAwakeWhileAgentsRun: boolean
   /** Optional for mixed-version compatibility; the legacy boolean maps true to Auto. */
@@ -461,6 +467,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalAgentDashboardEverEnabled?: boolean
   /** Experimental: panel beside chats and terminals listing the agents each agent works with; off mounts nothing. */
   experimentalOrchestrationPanel?: boolean
+  /** Set after Monica first initializes the switches that control its navigation position. */
+  workbenchLeftNavigationMigrated?: boolean
   /** Experimental: icon-only app rail left of the workspace list for switching between Orca destinations; on for new profiles, off for profiles saved before this default. */
   experimentalAppRail?: boolean
   /** App rail slides off-screen and peeks back on left-edge hover or keyboard focus, like the macOS Dock's auto-hide. */
