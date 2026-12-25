@@ -35,8 +35,10 @@ function makeKeysAccount() {
     .fn<KeysAccount['snapshot']>()
     .mockReturnValue({ kind: 'signed-in', name: 'Tester' })
   const request = vi.fn<KeysAccount['request']>().mockResolvedValue({ status: 0 })
-  const markExpired = vi.fn<KeysAccount['markExpired']>(() => {
-    owner += 1
+  const markExpired = vi.fn<KeysAccount['markExpired']>((expectedOwner) => {
+    if (owner === expectedOwner) {
+      owner += 1
+    }
   })
   const generation = vi.fn<KeysAccount['generation']>(() => owner)
   return {
@@ -83,7 +85,10 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
       })
     })
 
-    const request = createAxodendronAccountRequest(() => session)
+    const request = createAxodendronAccountRequest(
+      () => session,
+      () => 0
+    )
     await request('/api/auth/me')
     expect(AbortSignal.timeout).toHaveBeenCalledWith(30_000)
 
@@ -132,7 +137,10 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
       )
     })
     expect(
-      await createAxodendronAccountRequest(() => netErrSession)('/api/workspace/byok')
+      await createAxodendronAccountRequest(
+        () => netErrSession,
+        () => 0
+      )('/api/workspace/byok')
     ).toEqual({
       status: 0,
       error: 'net::ERR_CONNECTION_TIMED_OUT'
@@ -142,7 +150,10 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
       throw new Error('TLS failure at https://internal-gateway.example.corp/secret (10.20.30.40)')
     })
     expect(
-      await createAxodendronAccountRequest(() => unsafeErrSession)('/api/workspace/byok')
+      await createAxodendronAccountRequest(
+        () => unsafeErrSession,
+        () => 0
+      )('/api/workspace/byok')
     ).toEqual({ status: 0 })
 
     const html200Session = makeSession(
@@ -153,7 +164,10 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
         })
     )
     expect(
-      await createAxodendronAccountRequest(() => html200Session)('/api/workspace/byok')
+      await createAxodendronAccountRequest(
+        () => html200Session,
+        () => 0
+      )('/api/workspace/byok')
     ).toEqual({ status: 200 })
   })
 
@@ -210,6 +224,33 @@ describe('Axodendron BYOK key fetch and error fidelity', () => {
     const mock = makeKeysAccount()
     const changed = vi.fn()
     const keys = createAxodendronProviderKeys(mock.account, changed)
+
+    // A sign-out and re-login can reuse the same Electron partition.
+    for (const oldStatus of [401, 200]) {
+      const switched = makeKeysAccount()
+      let finishOld!: (response: Response) => void
+      const oldListing = new Promise<Response>((resolve) => {
+        finishOld = resolve
+      })
+      const fetch = vi
+        .fn<Session['fetch']>()
+        .mockReturnValueOnce(oldListing)
+        .mockResolvedValueOnce(Response.json(validListing))
+        .mockResolvedValueOnce(Response.json({ plaintext: 'sk-test-demo-key-1234567890abcdef' }))
+      const session = makeSession(fetch)
+      const request = createAxodendronAccountRequest(() => session, switched.account.generation)
+      const providers = createAxodendronProviderKeys({ ...switched.account, request }, vi.fn())
+      const old = providers.prepare(aiPdu, true, true)
+      switched.bumpGeneration()
+      providers.invalidate()
+      const freshOwner = switched.account.generation()
+      const fresh = providers.prepare(aiPdu, true, true)
+      finishOld(Response.json({ channels: [] }, { status: oldStatus }))
+      await Promise.all([old, fresh])
+      expect(switched.markExpired).not.toHaveBeenCalledWith(freshOwner)
+      expect(providers.current(aiPdu.id).status).toBe('ready')
+      expect(fetch).toHaveBeenCalledTimes(3)
+    }
 
     // 1. Listing rate limit (HTTP 429) surfaces rate-limit failure to both providers sharing the listing.
     mock.request.mockResolvedValueOnce({ status: 429 })

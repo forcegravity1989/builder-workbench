@@ -18,6 +18,7 @@ export type AxodendronAccountResponse = {
 }
 
 type InflightByokFetch = {
+  generation: number
   promise: Promise<AxodendronAccountResponse>
   controller: AbortController
   waiters: number
@@ -129,7 +130,10 @@ async function executeRequest(
   }
 }
 
-export function createAxodendronAccountRequest(getSession: () => Session) {
+export function createAxodendronAccountRequest(
+  getSession: () => Session,
+  getGeneration: () => number
+) {
   const inflightListings = new WeakMap<Session, InflightByokFetch>()
 
   return async function request(
@@ -149,10 +153,13 @@ export function createAxodendronAccountRequest(getSession: () => Session) {
       return executeRequest(partition, url.href, timeoutMs, signal)
     }
 
+    // Switching accounts can reuse the same Electron partition while an old fetch settles.
+    const generation = getGeneration()
     let entry = inflightListings.get(partition)
-    if (!entry) {
+    if (entry?.generation !== generation) {
       const controller = new AbortController()
       const created: InflightByokFetch = {
+        generation,
         controller,
         waiters: 0,
         promise: Promise.resolve({ status: 0 })

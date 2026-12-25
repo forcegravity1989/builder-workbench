@@ -23,7 +23,10 @@ describe('createAxodendronAccountRequest', () => {
           init?.signal?.addEventListener('abort', () => reject(timeoutError))
         })
     )
-    const request = createAxodendronAccountRequest(() => session)
+    const request = createAxodendronAccountRequest(
+      () => session,
+      () => 0
+    )
 
     const timedOutPromise = request('/api/workspace/byok')
     timeoutController.abort(timeoutError)
@@ -45,7 +48,10 @@ describe('createAxodendronAccountRequest', () => {
           headers: { 'content-type': 'text/html' }
         })
     )
-    const request = createAxodendronAccountRequest(() => session)
+    const request = createAxodendronAccountRequest(
+      () => session,
+      () => 0
+    )
     const result = await request('/api/workspace/byok/upstream-usage')
     expect(result).toEqual({ status: 200 })
     expect(result.error).toBeUndefined()
@@ -58,9 +64,10 @@ describe('createAxodendronAccountRequest', () => {
         'Failed to fetch https://secret.internal.corp:8443/api (10.12.34.56): net::ERR_CONNECTION_REFUSED'
       )
     })
-    const netResult = await createAxodendronAccountRequest(() => netErrorSession)(
-      '/api/workspace/byok'
-    )
+    const netResult = await createAxodendronAccountRequest(
+      () => netErrorSession,
+      () => 0
+    )('/api/workspace/byok')
     expect(netResult).toEqual({ status: 0, error: 'net::ERR_CONNECTION_REFUSED' })
 
     const errnoSession = makeSession(async () => {
@@ -69,17 +76,19 @@ describe('createAxodendronAccountRequest', () => {
       })
       throw new TypeError('fetch failed https://secret.internal.corp/api', { cause })
     })
-    const errnoResult = await createAxodendronAccountRequest(() => errnoSession)(
-      '/api/workspace/byok'
-    )
+    const errnoResult = await createAxodendronAccountRequest(
+      () => errnoSession,
+      () => 0
+    )('/api/workspace/byok')
     expect(errnoResult).toEqual({ status: 0, error: 'ECONNREFUSED' })
 
     const unsafeSession = makeSession(async () => {
       throw new Error('Gateway https://secret.internal.corp/path at 10.12.34.56 refused handshake')
     })
-    const unsafeResult = await createAxodendronAccountRequest(() => unsafeSession)(
-      '/api/workspace/byok'
-    )
+    const unsafeResult = await createAxodendronAccountRequest(
+      () => unsafeSession,
+      () => 0
+    )('/api/workspace/byok')
     expect(unsafeResult).toEqual({ status: 0 })
     expect(unsafeResult.error).toBeUndefined()
   })
