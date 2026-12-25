@@ -190,13 +190,13 @@
       <span class="badge badge-warn">上游跟踪 stablyai/orca#69863 · 矩阵 M235</span>
     </div>
     <h1>Bot 主聊天被失效后台运行锁住无法 /clear · 根因修复与真机验证报告</h1>
-    <p class="lead">当 Bot 主聊天存在进程已退出/失联的后台派发（<code>stop_unknown</code> / <code>starting</code> / 超时 <code>stopping</code>）、失联子任务（<code>unverifiable</code>）或仅残留 <code>workerDock</code> 存在标记时，用户现可在底部运行栏一键停止并落盘结清残留运行，立即执行 <code>/clear</code> 清空主聊天，同时保留正常执行中任务的防误清保护。</p>
+    <p class="lead">当 Bot 主聊天存在已证明退出的残留后台派发（<code>stop_unknown</code> / <code>starting</code> / 超时 <code>stopping</code>）或仅残留 <code>workerDock</code> 空标记时，用户现可在底部运行栏一键停止落盘结清并执行 <code>/clear</code>；同时当停止失败（关闭异常、<code>ptyKilled: false</code>、结构化停止抛错或保持打开拒绝）或超时重探测进程仍存活时，严格保持列表可见、资源 <code>owned</code> 不释放并继续以 <code>workerTaskOpen</code> 阻止 <code>/clear</code>。</p>
   </header>
 
   <div class="kpi-grid">
     <div class="kpi">
       <div class="kpi-label">对比基线 / 修复提交</div>
-      <div class="kpi-val"><code>016a75bacd</code> → <code>9de5fafa0d</code></div>
+      <div class="kpi-val"><code>016a75bacd</code> → <code>823ab8587e</code></div>
     </div>
     <div class="kpi">
       <div class="kpi-label">隔离桌面窗口泄漏</div>
@@ -204,123 +204,134 @@
     </div>
     <div class="kpi">
       <div class="kpi-label">单测与门禁</div>
-      <div class="kpi-val">8 套件 70/70 通过 · Ratchet 208/208</div>
+      <div class="kpi-val">9 套件 70/70 通过 · Ratchet 208/208</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">SQLite 独立读回</div>
-      <div class="kpi-val">2/2 残留派发落盘 <code>stopped</code></div>
+      <div class="kpi-val">2/2 结清 <code>stopped</code> + <code>released</code></div>
     </div>
   </div>
 
   <section>
-    <h2>一、改前 vs 改后真机 Electron 实测对比（同一持久化档案快照）</h2>
+    <h2>一、改前 vs 改后真机 Electron 实测对比（含存活/停止失败保护分支）</h2>
     <div class="shot-grid">
       <div class="shot-card">
         <div class="shot-head before">
-          <span>改前基线（016a75bacd）</span>
-          <span>运行栏无按钮 + /clear 被拒</span>
+          <span>1. 改前基线（016a75bacd）</span>
+          <span>运行栏无按钮 + /clear 被拒死锁</span>
         </div>
         <img src="./before.png" alt="改前基线：Bot 主聊天被残留运行锁住，运行栏无停止按钮且 /clear 被拒绝" width="1440" height="900">
         <div class="shot-note">
-          点击已退出终端的 <code>ready</code> 派发停止后落入 <code>stop_unknown</code>（状态不可用），与既有 <code>stop_unknown</code> 派发行、无独立停止句柄的残留后台命令均无可用停止/清除按钮；输入 <code>/clear</code> 被红框拒绝（提示「在使用此命令之前，请等待挂起的工作和消息完成」），历史对话与「正在监控后台任务」状态锁死。
+          点击已退出终端的 <code>ready</code> 派发停止后落入 <code>stop_unknown</code>（状态不可用），与既有 <code>stop_unknown</code> 派发行、无独立停止句柄的残留后台命令均无可用停止/清除按钮；输入 <code>/clear</code> 被红框拒绝，主聊天永久锁死。
+        </div>
+      </div>
+      <div class="shot-card">
+        <div class="shot-head mid">
+          <span>2. 改后中间态（823ab8587e）</span>
+          <span>滞留派发行开放「停止」入口</span>
+        </div>
+        <img src="./after-stoppable.png" alt="改后中间态：运行栏对卡住的派发行展示停止按钮" width="1440" height="900">
+        <div class="shot-note">
+          与改前相同的持久化种子档案下，改后展开底部运行栏可见残留派发行右侧直接提供「停止」操作按钮且头部开放「全部停止」（共暴露 <strong>3</strong> 个操作入口）。
+        </div>
+      </div>
+      <div class="shot-card">
+        <div class="shot-head mid">
+          <span>3. 改后未结清派发防误清保护（823ab8587e）</span>
+          <span>保留可见与 owned + /clear 受阻</span>
+        </div>
+        <img src="./after-live-protected.png" alt="改后未结清派发保护：未结清工作者仍保持可见、资源保留 owned 且 /clear 被 workerTaskOpen 拦截" width="1440" height="900">
+        <div class="shot-note">
+          真机先单独停止子命令使主聊天回到空闲（<code>at-rest</code>），运行栏仍保留未结清派发（含保持打开保护 <code>kept=true</code>、终端资源保留 <code>ownershipState=owned</code>）：输入 <code>/clear</code> 被红框拦截（提示「此对话仍有未完成的工作任务。命令未运行。请在该任务结束后重试。」，<code>liveWorkerClearBlocked=true</code>）。
         </div>
       </div>
       <div class="shot-card">
         <div class="shot-head after">
-          <span>改后版本（9de5fafa0d）</span>
-          <span>一键停止落盘 + /clear 清空成功</span>
+          <span>4. 改后终态（823ab8587e）</span>
+          <span>确认退出后结清释放 + /clear 成功</span>
         </div>
-        <img src="./after.png" alt="改后版本：残留运行全部停止结清且 Bot 主聊天成功执行 /clear 清空对话" width="1440" height="900">
+        <img src="./after.png" alt="改后版本：确认退出与成功停止后结清释放且 Bot 主聊天成功执行 /clear 清空对话" width="1440" height="900">
         <div class="shot-note">
-          运行栏开放停止入口（清理前可操作停止按钮数：<strong>3</strong>），点击后立即将失联派发落盘结清为 <code>stopped</code> 并收起胶囊（残留胶囊数：<strong>0</strong>）；空闲主聊天执行 <code>/clear</code> 立即清空历史对话，活跃回合执行中仍正常保护（<code>activeTurnClearProtected=true</code>）。
+          解除保持打开并点击停止后，确认已退出或成功终止的工作者全部落盘 <code>stopped</code> 并释放终端资源 <code>released</code>，底部胶囊清零收起（残留胶囊数：<strong>0</strong>）；执行 <code>/clear</code> 立即清空历史对话，活跃慢回合执行中仍正常保护（<code>activeTurnClearProtected=true</code>）。
         </div>
-      </div>
-    </div>
-    <div style="margin-top: 16px;" class="shot-card">
-      <div class="shot-head mid">
-        <span>改后中间态取证：失联/卡住的运行栏条目现已开放「停止」按钮</span>
-        <span>点击前实拍</span>
-      </div>
-      <img src="./after-stoppable.png" alt="改后中间态：运行栏对卡住的派发行展示停止按钮" width="1440" height="900">
-      <div class="shot-note">
-        与改前完全相同的持久化种子档案下，改后展开底部运行栏可见残留派发行右侧直接提供「停止」操作按钮，无需重启客户端即可当场结清。
       </div>
     </div>
   </section>
 
   <section>
-    <h2>二、三层互锁根因与修复机制图解</h2>
+    <h2>二、三层互锁根因与精确身份/存活证明修复机制</h2>
     <div class="svg-box">
-      <svg viewBox="0 0 920 270" role="img" aria-label="三层根因与修复流向图">
-        <rect x="10" y="16" width="280" height="236" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
-        <text x="26" y="44" font-size="14" font-weight="700" fill="#7f1d1d">改前死锁链路（stablyai/orca#69863）</text>
-        <text x="26" y="74" font-size="12.5" fill="#1e293b">1. 视图假阳性：仅含 workerDock 标记</text>
-        <text x="26" y="94" font-size="12.5" fill="#475569">   或失联 unverifiable 子项 → isMonitoring=true</text>
-        <text x="26" y="126" font-size="12.5" fill="#1e293b">2. 运行栏死胡同：进程已退出的派发点</text>
-        <text x="26" y="146" font-size="12.5" fill="#475569">   停止转入 stop_unknown，无停止也无清除</text>
-        <text x="26" y="178" font-size="12.5" fill="#1e293b">3. 主进程命令准入：会话已静止 at-rest</text>
-        <text x="26" y="198" font-size="12.5" fill="#475569">   仍因残留 childWork.open 拒绝 /clear</text>
-        <text x="26" y="230" font-size="12.5" font-weight="600" fill="#991b1b">结果：主聊天永久锁死，只能杀进程重启</text>
+      <svg viewBox="0 0 920 278" role="img" aria-label="三层根因与存活证明修复流向图">
+        <rect x="10" y="16" width="280" height="244" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+        <text x="26" y="44" font-size="14" font-weight="700" fill="#7f1d1d">改前死锁与盲结算风险</text>
+        <text x="26" y="74" font-size="12.5" fill="#1e293b">1. 视图假阳性：仅含 workerDock 空标记</text>
+        <text x="26" y="94" font-size="12.5" fill="#475569">   误点亮监控条；无单停句柄子项无全停</text>
+        <text x="26" y="126" font-size="12.5" fill="#1e293b">2. 运行栏死胡同：已退出终端派发点停止</text>
+        <text x="26" y="146" font-size="12.5" fill="#475569">   落入 stop_unknown 后失去停止重试入口</text>
+        <text x="26" y="178" font-size="12.5" fill="#1e293b">3. 安全边界：若停止失败或仅凭超时盲结</text>
+        <text x="26" y="198" font-size="12.5" fill="#475569">   会隐藏存活任务并导致误 /clear 或重派</text>
+        <text x="26" y="234" font-size="12.5" font-weight="600" fill="#991b1b">要求：失效可回收，存活/不明绝不盲结清</text>
 
-        <path d="M 300 134 L 336 134" stroke="#475569" stroke-width="2" fill="none"/>
-        <polygon points="336,129 346,134 336,139" fill="#475569"/>
+        <path d="M 300 138 L 336 138" stroke="#475569" stroke-width="2" fill="none"/>
+        <polygon points="336,133 346,138 336,143" fill="#475569"/>
 
-        <rect x="356" y="16" width="276" height="236" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
-        <text x="372" y="44" font-size="14" font-weight="700" fill="#1e3a8a">本仓最小薄挂载修复（5 处接入）</text>
-        <text x="372" y="74" font-size="12.5" fill="#1e293b">• 背景任务视图：show 要求真实子项或</text>
-        <text x="372" y="94" font-size="12.5" fill="#475569">  incomplete；失联/阻塞子项不锁 /clear</text>
-        <text x="372" y="126" font-size="12.5" fill="#1e293b">• 运行栏停止与自动回收：starting 与</text>
-        <text x="372" y="146" font-size="12.5" fill="#475569">  stop_unknown 可停止；超时 10m/60s 自动结清</text>
-        <text x="372" y="178" font-size="12.5" fill="#1e293b">• 工作项联动与准入：取消工作项同步结清</text>
-        <text x="372" y="198" font-size="12.5" fill="#475569">  关联派发；静止会话放行残留子项下的 /clear</text>
-        <text x="372" y="230" font-size="12.5" font-weight="600" fill="#1d4ed8">并发保护：同运行期双击停止幂等合并</text>
+        <rect x="356" y="16" width="276" height="244" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+        <text x="372" y="44" font-size="14" font-weight="700" fill="#1e3a8a">精确身份核验与存活重探测</text>
+        <text x="372" y="74" font-size="12.5" fill="#1e293b">• 手动与重试停止：关闭抛错、ptyKilled</text>
+        <text x="372" y="94" font-size="12.5" fill="#475569">  为 false 或结构化停止抛错保留可见可重试</text>
+        <text x="372" y="126" font-size="12.5" fill="#1e293b">• 超时仅触发重探测：10m/60s 调用进程代次</text>
+        <text x="372" y="146" font-size="12.5" fill="#475569">  盘点，仅在证明已退出时结清释放资源</text>
+        <text x="372" y="178" font-size="12.5" fill="#1e293b">• 命令准入双锁：未结清派发（workerTaskOpen）</text>
+        <text x="372" y="198" font-size="12.5" fill="#475569">  与活跃/不明子项继续拦截 /clear</text>
+        <text x="372" y="234" font-size="12.5" font-weight="600" fill="#1d4ed8">薄挂载：2 份独立模块 + 12 个原生挂载点</text>
 
-        <path d="M 642 134 L 678 134" stroke="#475569" stroke-width="2" fill="none"/>
-        <polygon points="678,129 688,134 678,139" fill="#475569"/>
+        <path d="M 642 138 L 678 138" stroke="#475569" stroke-width="2" fill="none"/>
+        <polygon points="678,133 688,138 678,143" fill="#475569"/>
 
-        <rect x="698" y="16" width="212" height="236" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+        <rect x="698" y="16" width="212" height="244" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
         <text x="714" y="44" font-size="14" font-weight="700" fill="#14532d">用户可见验收结果</text>
-        <text x="714" y="80" font-size="12.5" fill="#1e293b">✓ 活跃回合仍拦截 /clear</text>
-        <text x="714" y="112" font-size="12.5" fill="#1e293b">✓ 失联/卡住派发一键停止</text>
-        <text x="714" y="144" font-size="12.5" fill="#1e293b">✓ SQLite 持久落盘重启一致</text>
-        <text x="714" y="176" font-size="12.5" fill="#1e293b">✓ 空闲主聊天 /clear 即时清空</text>
-        <text x="714" y="208" font-size="12.5" fill="#1e293b">✓ 取消 Bot 工作项自动清场</text>
+        <text x="714" y="78" font-size="12.5" fill="#1e293b">✓ 停止失败保持可见不丢任务</text>
+        <text x="714" y="108" font-size="12.5" fill="#1e293b">✓ 超时仍存活不释放不放行</text>
+        <text x="714" y="138" font-size="12.5" fill="#1e293b">✓ 未结清派发拦截 /clear</text>
+        <text x="714" y="168" font-size="12.5" fill="#1e293b">✓ 已退出派发一键结清释放</text>
+        <text x="714" y="198" font-size="12.5" fill="#1e293b">✓ SQLite 持久落盘重启一致</text>
+        <text x="714" y="228" font-size="12.5" fill="#1e293b">✓ 结清后空闲 /clear 即时清空</text>
       </svg>
     </div>
   </section>
 
   <section>
-    <h2>三、SQLite 持久化独立读回与复现边界说明</h2>
+    <h2>三、SQLite 持久化独立读回（含终端资源所有权状态）与复现边界</h2>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>派发 ID</th>
-            <th>初始种子状态</th>
-            <th>改前点击停止后（orchestration.db 读回）</th>
-            <th>改后点击停止后（orchestration.db 读回）</th>
+            <th>派发 ID / 名称</th>
+            <th>初始状态与终端资源</th>
+            <th>改前点击停止后（orchestration.db）</th>
+            <th>改后验证终态（orchestration.db）</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-                <td><code>ctx_dead_ready_01</code></td>
-                <td>worker=ready（终端已退出） / dispatch=dispatched</td>
+                <td><code>ctx_dead_ready_01</code><br><span>build-log-worker</span></td>
+                <td>worker=ready（进程已退出） / resource=owned</td>
                 <td><code>worker=stop_unknown</code> · <code>dispatch=dispatched</code></td>
-                <td><code>worker=stopped</code> · <code>dispatch=failed</code></td>
+                <td><code>worker=stopped</code> · <code>dispatch=failed</code> · <code>ownership=released</code></td>
               </tr>
 <tr>
-                <td><code>ctx_stuck_start_02</code></td>
-                <td>worker=stop_unknown（停止失联残留） / dispatch=dispatched</td>
+                <td><code>ctx_stuck_start_02</code><br><span>report-archive-worker</span></td>
+                <td>worker=stop_unknown（残留） / resource=owned</td>
                 <td><code>worker=stop_unknown</code> · <code>dispatch=dispatched</code></td>
-                <td><code>worker=stopped</code> · <code>dispatch=failed</code></td>
+                <td><code>worker=stopped</code> · <code>dispatch=failed</code> · <code>ownership=released</code></td>
               </tr>
         </tbody>
       </table>
     </div>
     <h3>真机复现范围与边界（如实区分，不夸大）</h3>
     <ul>
-      <li><strong>真实桌面全链路已覆盖</strong>：真实 Electron 二进制（隔离隐藏桌面 <code>CreateDesktopW</code>，前景零泄漏）、Workbench 渲染层、Bot 主聊天创建与真实消息流、常驻 Claude 会话下无独立停止句柄的后台任务残留 + <code>orchestration.db</code> 失联派发（<code>ready</code> 终端已退出与 <code>stop_unknown</code>）在底部运行栏展开/点击停止、输入框提交 <code>/clear</code> 清空对话、活跃慢回合执行中 <code>/clear</code> 保护，以及进程退出后的 SQLite 独立读回。</li>
-      <li><strong>受控夹具与单测覆盖边界</strong>：为保证离线确定性并避免依赖外网模型限流或崩溃时机，Claude CLI 由本地同协议 stream-json 桩进程驱动；配对旧端经 <code>withoutChildViews</code> 裁剪产生的「仅含 <code>workerDock</code> 无 <code>children</code> 字段」协议帧、子进程意外退出后的 <code>unverifiable</code> 失联态、60 秒 <code>stopping</code> / 10 分钟 <code>starting</code> 超时时钟推进，以及取消 Bot 工作项联动回收，由专项 Vitest 单测确定性验证。</li>
+      <li><strong>真实桌面全链路已覆盖</strong>：Windows 隔离隐藏桌面（<code>CreateDesktopW</code>，<code>leaked_to_default_desktop = []</code>）启动真实 Electron 与 <code>pty-host</code> 守护进程、创建并打开 Bot 主聊天、验证真实存活工作者在停止被拒时保持列表可见且以 <code>workerTaskOpen</code>（「此对话仍有未完成的工作任务」）拦截空闲主聊天 <code>/clear</code>、解除后停止及回收已证明退出派发、释放 <code>worker_terminal_resources</code> 为 <code>released</code>、执行 <code>/clear</code> 清空主聊天、活跃慢回合 <code>/clear</code> 保护，以及进程退出后的 SQLite 独立读回。</li>
+      <li><strong>受控夹具与单测覆盖边界</strong>：真机复现中 Claude CLI 采用本地同协议 <code>stream-json</code> 确定性桩进程驱动；<code>closeTerminal</code> 底层传输异常、<code>ptyKilled: false</code>（标签关闭但进程未确认退出，含句柄不可重铸与代次重铸重试）、结构化停止宿主抛错，以及 <code>10m starting</code> / <code>60s stopping</code> 两个超时阈值到达后 PTY 仍存活 vs 已退出的重探测分支，由专项 Vitest 单测确定性覆盖。</li>
     </ul>
   </section>
 
@@ -338,22 +349,22 @@
         <tbody>
           <tr>
             <td><code>structured-session-background-tasks-view.test.ts</code></td>
-            <td>仅含 <code>workerDock</code> 存在标记不误点亮监控条或阻塞 <code>/clear</code>；失联 <code>unverifiable</code> / 阻塞 <code>blocked</code> 子项不锁死空闲 <code>/clear</code> 且开放全部停止；活跃运行子任务继续保护。</td>
+            <td>仅含 <code>workerDock</code> 空标记不误点亮监控条；<code>running</code> 与无法确认存活的 <code>unverifiable</code> 子任务保持监控并拦截 <code>/clear</code>，无独立停止句柄时开放全部停止。</td>
             <td>5/5 通过</td>
           </tr>
           <tr>
             <td><code>structured-conversation-command-admission.test.ts</code></td>
-            <td>会话静止（<code>at-rest</code>）或仅剩失联/阻塞子项时放行 <code>/clear</code>；活跃回合与真实运行中后台子任务继续拦截。</td>
+            <td>未结清后台派发存在时以 <code>workerTaskOpen</code> 拒绝空闲会话 <code>/clear</code>；<code>running</code> / <code>unverifiable</code> 子项以 <code>backgroundTasksRunning</code> 拒绝 <code>/clear</code>；派发全部结清且仅余阻塞/完成子项时放行 <code>/clear</code>。</td>
             <td>1/1 通过</td>
           </tr>
           <tr>
             <td><code>worker-dock-stale-recovery.test.ts</code> + <code>worker-dock-methods.test.ts</code></td>
-            <td><code>starting</code> / <code>stop_unknown</code> 开放停止、双击停止并发幂等合并、超时自动回收、取消 Bot 工作项同步结清且保护已完成工作项下的活跃终端。</td>
+            <td>覆盖关闭抛错、<code>ptyKilled: false</code>（首次与重试）、结构化停止抛错（首次与重试）、<code>10m starting</code> 与 <code>60s stopping</code> 超时后进程仍存活——断言任务保持列表可见、资源 <code>owned</code> 未释放、<code>/clear</code> 持续受阻（<code>workerTaskOpen</code>）；同时验证进程确认退出或终止成功后结清释放的正例、并发双击幂等合并与工作项关闭联动。</td>
             <td>8/8 通过</td>
           </tr>
           <tr>
             <td><code>ref/upstream.md</code> · <code>behaviors.js (M235)</code> · <code>paths.tsv</code></td>
-            <td>登记与上游 <code>stablyai/orca#69863</code> 的 7 个同路径文件薄挂载差异。待上游合入 <code>#69863</code> 修复后，在整版同步时按 <code>M235</code> 复验运行栏停止、工作项取消清场与 <code>/clear</code> 放行，确认等价覆盖后删除自有 <code>worker-dock-stale-recovery.ts</code> / <code>worker-dock-owner-recovery.ts</code> 并还原原生薄挂载点。</td>
+            <td>登记与上游 <code>stablyai/orca#69863</code> 的 12 个同路径文件薄挂载差异。待上游合入 <code>#69863</code> 等效修复后，在整版同步时按 <code>M235</code> 复验失败保留、超时重探测、工作项取消清场与 <code>/clear</code> 准入边界，确认等价覆盖后删除两份自有恢复模块并还原原生薄挂载点。</td>
             <td><code>review.mjs matrix</code> 校验通过</td>
           </tr>
         </tbody>
