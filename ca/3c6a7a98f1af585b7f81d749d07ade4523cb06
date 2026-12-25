@@ -1,0 +1,19 @@
+live/report.html
+  s_a6c5daff4e3672::t_42fbb097eb1795 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "ca3c6a7a98f1af585b7f81d749d07ade4523cb06",
+  "prompts": {},
+  "sessions": {
+    "s_a6c5daff4e3672": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d05-0bf1-7a23-9457-62240b0c2a48",
+        "model": "unknown"
+      },
+      "human_author": "andi (E) <a30030291@china.huawei.com>"
+    }
+  }
+}
