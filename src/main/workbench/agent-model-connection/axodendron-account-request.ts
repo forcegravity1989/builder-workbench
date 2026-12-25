@@ -2,12 +2,27 @@ import type { Session } from 'electron'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
 import { AXODENDRON_BASE, isAxodendronUrl } from './axodendron-login-window'
 
-const AXODENDRON_REQUEST_TIMEOUT_MS = 8000
-const CHROMIUM_NET_ERROR_RE = /\bnet::ERR_[A-Z0-9_]+\b/
-const SAFE_SYSTEM_ERROR_CODE_RE =
-  /\b(?:ECONNREFUSED|ECONNRESET|ECONNABORTED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|EPIPE|ESOCKETTIMEDOUT|EPROTO|ERR_[A-Z0-9_]+)\b/
+export const AXODENDRON_REQUEST_TIMEOUT_MS = 30_000
+export const AXODENDRON_BYOK_REQUEST_TIMEOUT_MS = 90_000
 
-type Response = { status: number; body?: unknown; error?: string; timedOut?: boolean }
+const BYOK_LISTING_PATH = '/api/workspace/byok'
+const CHROMIUM_NET_ERROR_RE = /\bnet::ERR_[A-Z0-9_]+\b/u
+const SAFE_SYSTEM_ERROR_CODE_RE =
+  /\b(?:ECONNREFUSED|ECONNRESET|ECONNABORTED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|ENETRESET|EACCES|EPIPE|ESOCKETTIMEDOUT|EPROTO|ERR_[A-Z0-9_]+)\b/u
+
+export type AxodendronAccountResponse = {
+  status: number
+  body?: unknown
+  error?: string
+  timedOut?: boolean
+}
+
+type InflightByokFetch = {
+  generation: number
+  promise: Promise<AxodendronAccountResponse>
+  controller: AbortController
+  waiters: number
+}
 
 function readErrorCode(value: unknown): string | undefined {
   if (!value || typeof value !== 'object' || !('code' in value)) {
@@ -54,12 +69,78 @@ function formatNetworkErrorDetail(error: unknown): string | undefined {
   return msgCodeMatch ? msgCodeMatch[0] : undefined
 }
 
-export function createAxodendronAccountRequest(getSession: () => Session) {
+function requestTimeoutForPath(path: string): number {
+  return path === BYOK_LISTING_PATH || path.startsWith(`${BYOK_LISTING_PATH}/`)
+    ? AXODENDRON_BYOK_REQUEST_TIMEOUT_MS
+    : AXODENDRON_REQUEST_TIMEOUT_MS
+}
+
+async function executeRequest(
+  partition: Session,
+  href: string,
+  timeoutMs: number,
+  signal?: AbortSignal
+): Promise<AxodendronAccountResponse> {
+  if (signal?.aborted) {
+    return { status: 0 }
+  }
+  const timeout = AbortSignal.timeout(timeoutMs)
+  let response: globalThis.Response
+  try {
+    response = await partition.fetch(href, {
+      method: 'GET',
+      credentials: 'include',
+      redirect: 'error',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+      headers: { Accept: 'application/json' }
+    })
+  } catch (error) {
+    if (signal?.aborted) {
+      return { status: 0 }
+    }
+    if (timeout.aborted) {
+      return { status: 0, timedOut: true }
+    }
+    const detail = formatNetworkErrorDetail(error)
+    return detail ? { status: 0, error: detail } : { status: 0 }
+  }
+  if (signal?.aborted) {
+    await response.body?.cancel().catch(() => undefined)
+    return { status: 0 }
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined)
+    return { status: response.status }
+  }
+  try {
+    return {
+      status: response.status,
+      body: await readFetchResponseJsonWithinLimit(response, 2 * 1024 * 1024)
+    }
+  } catch {
+    if (signal?.aborted) {
+      return { status: 0 }
+    }
+    if (timeout.aborted) {
+      return { status: 0, timedOut: true }
+    }
+    return { status: response.status }
+  }
+}
+
+export function createAxodendronAccountRequest(
+  getSession: () => Session,
+  getGeneration: () => number
+) {
+  const inflightListings = new WeakMap<Session, InflightByokFetch>()
+
   return async function request(
     path: string,
     partition = getSession(),
     signal?: AbortSignal
-  ): Promise<Response> {
+  ): Promise<AxodendronAccountResponse> {
     if (signal?.aborted) {
       return { status: 0 }
     }
@@ -67,49 +148,67 @@ export function createAxodendronAccountRequest(getSession: () => Session) {
     if (!isAxodendronUrl(url)) {
       return { status: 0 }
     }
-    const timeout = AbortSignal.timeout(AXODENDRON_REQUEST_TIMEOUT_MS)
-    let response: globalThis.Response
-    try {
-      response = await partition.fetch(url.href, {
-        method: 'GET',
-        credentials: 'include',
-        redirect: 'error',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer',
-        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
-        headers: { Accept: 'application/json' }
+    const timeoutMs = requestTimeoutForPath(path)
+    if (path !== BYOK_LISTING_PATH) {
+      return executeRequest(partition, url.href, timeoutMs, signal)
+    }
+
+    // Switching accounts can reuse the same Electron partition while an old fetch settles.
+    const generation = getGeneration()
+    let entry = inflightListings.get(partition)
+    if (entry?.generation !== generation) {
+      const controller = new AbortController()
+      const created: InflightByokFetch = {
+        generation,
+        controller,
+        waiters: 0,
+        promise: Promise.resolve({ status: 0 })
+      }
+      created.promise = executeRequest(partition, url.href, timeoutMs, controller.signal).finally(
+        () => {
+          if (inflightListings.get(partition) === created) {
+            inflightListings.delete(partition)
+          }
+        }
+      )
+      inflightListings.set(partition, created)
+      entry = created
+    }
+
+    const current = entry
+    current.waiters += 1
+    if (!signal) {
+      return current.promise.finally(() => {
+        current.waiters = Math.max(0, current.waiters - 1)
       })
-    } catch (error) {
-      if (signal?.aborted) {
-        return { status: 0 }
-      }
-      if (timeout.aborted) {
-        return { status: 0, timedOut: true }
-      }
-      const detail = formatNetworkErrorDetail(error)
-      return detail ? { status: 0, error: detail } : { status: 0 }
     }
-    if (signal?.aborted) {
-      await response.body?.cancel().catch(() => undefined)
-      return { status: 0 }
-    }
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined)
-      return { status: response.status }
-    }
-    try {
-      return {
-        status: response.status,
-        body: await readFetchResponseJsonWithinLimit(response, 2 * 1024 * 1024)
+
+    return new Promise<AxodendronAccountResponse>((resolve) => {
+      let settled = false
+      const onAbort = (): void => {
+        if (settled) {
+          return
+        }
+        settled = true
+        current.waiters = Math.max(0, current.waiters - 1)
+        if (current.waiters === 0) {
+          if (inflightListings.get(partition) === current) {
+            inflightListings.delete(partition)
+          }
+          current.controller.abort()
+        }
+        resolve({ status: 0 })
       }
-    } catch {
-      if (signal?.aborted) {
-        return { status: 0 }
-      }
-      if (timeout.aborted) {
-        return { status: 0, timedOut: true }
-      }
-      return { status: response.status }
-    }
+      signal.addEventListener('abort', onAbort, { once: true })
+      void current.promise.then((result) => {
+        if (settled) {
+          return
+        }
+        settled = true
+        current.waiters = Math.max(0, current.waiters - 1)
+        signal.removeEventListener('abort', onAbort)
+        resolve(result)
+      })
+    })
   }
 }
