@@ -1,0 +1,19 @@
+report.html
+  s_5ed33ce825711b::t_14d97ab2547a4e 1-2,4-12,15,17,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "55dd127f2d64b5c6c826c767e7d16c9d9a81a595",
+  "prompts": {},
+  "sessions": {
+    "s_5ed33ce825711b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad85-189d-7b91-aff9-3255edfcdfdd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
