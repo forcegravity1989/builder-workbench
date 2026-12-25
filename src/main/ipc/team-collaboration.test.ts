@@ -283,7 +283,8 @@ describe('WeLink P0+P1 team sync architecture', () => {
     const select = { route: {}, userDataPath: userDataDir, memberSessionId: 'dialog-1' }
     const queriedGroups = () =>
       execLocalMock.mock.calls
-        .map(([, args]) => args as string[])
+        .map(([, args]) => args)
+        .filter(Array.isArray)
         .filter(([cmd, sub]) => cmd === 'im' && sub === 'query-group-member')
         .map((args) => args[args.indexOf('--group-id') + 1])
     let concurrentRefresh: ReturnType<typeof readTeamDirectory> | undefined
