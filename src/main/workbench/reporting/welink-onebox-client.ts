@@ -7,6 +7,7 @@ import { quotePosixShell as shellQuote } from '../../../shared/shell/launch/shel
 import { toLinuxPath } from '../../../shared/file-access/wsl-paths'
 import {
   isAbortError,
+  isWelinkRateLimitCooldownActive,
   notifyWelinkRateLimit,
   notifyWelinkSuccess,
   runPacedWelinkTask,
@@ -34,10 +35,10 @@ export type WelinkFailureCategory =
   | 'unknown'
 
 const CATEGORY_MESSAGES: Record<WelinkFailureCategory, string> = {
-  'not-installed': '未检测到 welink-cli,无法发送;请在 设置 → 集成 安装后重试。',
+  'not-installed': '未检测到 welink-cli，无法连接 WeLink；请在「设置 → 集成」安装后重试。',
   'cli-incompatible':
-    'Monica 与当前 welink-cli 的命令参数不兼容,请更新 Monica 和 welink-cli;仍失败请联系 Monica 管理员。',
-  auth: 'welink-cli 未登录或登录已过期;请运行 welink-cli auth login 后重试。',
+    'Monica 与当前 welink-cli 的命令参数不兼容，请更新 Monica 和 welink-cli；仍失败请联系 Monica 管理员。',
+  auth: '本机 welink-cli 未登录或登录已过期（与客户端 W3 登录相互独立）；请前往「设置 → 集成」完成 welink-cli 登录或运行 welink-cli auth login 后重试。',
   config: 'WeLink 群空间 ID 配置无效(空间不存在或无权限);请联系 Monica 管理员核对上报群空间。',
   'rate-limit': 'WeLink 接口限流,请稍后重试。',
   network: '无法访问 WeLink 内网接口(上报仅内网可达);请检查网络后重试。',
@@ -266,13 +267,23 @@ async function withTransientRetry<T>(
       }
       const now = Date.now()
       const delay = TRANSIENT_RETRY_DELAYS_MS[attempt]
+      const cooldownActive =
+        error instanceof WelinkReportError &&
+        error.category === 'rate-limit' &&
+        isWelinkRateLimitCooldownActive(now)
+      // When the shared 429 cooldown window is already active, skip extra local sleep
+      // so we stay within the 20s retry budget while letting the pacer wait out cooldown.
+      const sleepMs = cooldownActive ? 0 : delay
       if (
         !shouldRetryWelinkFailure(error, attempt, now - startedAt, createsServerSideState) ||
-        now + delay >= deadline
+        sleepMs === undefined ||
+        now + sleepMs >= deadline
       ) {
         throw error
       }
-      await sleepAbortable(delay, signal)
+      if (sleepMs > 0) {
+        await sleepAbortable(sleepMs, signal)
+      }
       retry = { at: deadline, error }
     }
   }

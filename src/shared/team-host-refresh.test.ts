@@ -37,10 +37,10 @@ function saved(overrides: Partial<TeamSavedHost> & Pick<TeamSavedHost, 'id'>): T
 describe('team host refresh', () => {
   it('keeps the real directory failure reason without exposing gateway diagnostics', () => {
     expect(formatTeamHostDirectoryFailure(new Error('HTTP 429 https://private.invalid/path'))).toBe(
-      'WeLink 接口限流，请稍后重试。'
+      'WeLink 接口触发限流（HTTP 429），请稍等几秒后重试。'
     )
     expect(formatTeamHostDirectoryFailure(new Error('ECONNRESET private.invalid'))).toBe(
-      '无法连接 WeLink，请检查内网连接后重试。'
+      '无法连接 WeLink 内网接口，请确认已接入内网/VPN 且网络代理正常后重试。'
     )
     expect(formatTeamHostDirectoryFailure(new Error('HTTP 403 private.invalid'))).toContain(
       '访问权限'

@@ -141,6 +141,7 @@ export function shouldRunStartupTeamHostSync(): boolean {
 export async function syncTeamHosts(options?: {
   refresh?: boolean
   preloadedDirectories?: PreloadedTeamDirectory[]
+  directoryAlreadyChanged?: boolean
 }): Promise<TeamHostSyncResult | null> {
   const teams = rememberedTeamBindings()
   if (!teams.length) {
@@ -190,11 +191,17 @@ export async function syncTeamHosts(options?: {
     if (total.added + total.updated > 0) {
       // Publish the changed rows before waiting on any host's reachability.
       const catalog = await refreshRuntimeEnvironmentCatalogWithResult()
-      notifyTeamDirectoryChanged()
-      if (!catalog && options?.refresh) {
-        throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
+      if (!catalog) {
+        if (options?.refresh) {
+          throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
+        }
+        await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
+      } else {
+        useAppStore.getState().probeUnprobedRuntimeEnvironments()
       }
-      useAppStore.getState().probeUnprobedRuntimeEnvironments()
+      if (!options?.directoryAlreadyChanged) {
+        notifyTeamDirectoryChanged()
+      }
     }
     return total
   } finally {

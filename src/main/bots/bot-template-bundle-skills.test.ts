@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
 import history from '../../shared/workbench/bot-skill-digests.json'
 import { localBotHomeFilesystem as fs } from './bot-home'
+import { allocateBotHome } from './bot-home-workspace'
+import { botTemplate } from '../../shared/bots/bot-templates'
 import { createBotFromTemplate, type BotTemplateCreateDeps } from './bot-template-create'
 import { digestSkillTree } from './bot-skill-copy-tree'
 import { upgradeBundleSkills } from './bot-template-upgrade'
@@ -34,7 +36,23 @@ function makeBot(): Bot {
 function deps(root: string): BotTemplateCreateDeps {
   return {
     bots: {
-      create: async () => makeBot(),
+      create: async (input, origin) => {
+        const draft = { ...makeBot(), name: input.name, ...origin }
+        const home = await allocateBotHome(
+          {
+            filesystem: fs,
+            botsRoot: () => root,
+            createFolderWorkspace: vi.fn().mockResolvedValue({ id: 'fw-1' })
+          },
+          {
+            getProjectGroups: () => [],
+            createProjectGroup: vi.fn().mockReturnValue({ id: 'bots' })
+          },
+          draft,
+          input
+        )
+        return { ...draft, ...home }
+      },
       delete: async () => ({ deleted: true })
     },
     filesystem: fs,
@@ -78,6 +96,14 @@ describe('bots made from Workbench templates', () => {
   })
 
   it('installs all seven project skills without the meeting or workflow skills', async () => {
+    const blank = await deps(root).bots.create({ name: 'Blank' })
+    expect((await readdir(join(root, blank.folder, 'skills'))).sort()).toEqual([
+      'group-history',
+      'welink-push'
+    ])
+    await rm(join(root, blank.folder, 'skills', 'welink-push'), { recursive: true })
+    await upgradeBundleSkills(blank, root)
+    expect(await readdir(join(root, blank.folder, 'skills'))).toEqual(['group-history'])
     const skills = [
       'project-bot-conduct',
       'codehub-issues',
@@ -87,6 +113,9 @@ describe('bots made from Workbench templates', () => {
       'repo-research',
       'welink-push'
     ]
+    expect(botTemplate('bw-project-bot')?.skills).toEqual(
+      skills.filter((skill) => !['group-history', 'welink-push'].includes(skill))
+    )
     const bot = await createBotFromTemplate(deps(root), {
       name: 'Project assistant',
       agent: 'claude',
@@ -97,6 +126,32 @@ describe('bots made from Workbench templates', () => {
     for (const skill of skills) {
       expect(await readFile(join(directory, skill, 'SKILL.md'), 'utf8')).toContain(`name: ${skill}`)
     }
+  })
+
+  it('seeds old homes once and preserves custom skills and subsequent deletions', async () => {
+    const bot = makeBot()
+    const home = join(root, bot.folder)
+    await mkdir(home)
+    await upgradeBundleSkills({ ...bot, importedFrom: { app: 'export', path: 'source' } }, root)
+    expect(await readdir(home)).toEqual([])
+    await Promise.all([upgradeBundleSkills(bot, root), upgradeBundleSkills(bot, root)])
+    const skills = join(home, 'skills')
+    expect((await readdir(skills)).sort()).toEqual(['group-history', 'welink-push'])
+    await rm(skills, { recursive: true })
+    await upgradeBundleSkills(bot, root)
+    await expect(readdir(skills)).rejects.toMatchObject({ code: 'ENOENT' })
+
+    const project = { ...bot, folder: 'project', templateId: 'bw-project-bot' }
+    const path = join(root, project.folder, 'skills')
+    await mkdir(join(path, 'group-history'), { recursive: true })
+    const custom = join(path, 'group-history', 'SKILL.md')
+    await writeFile(custom, 'custom')
+    await upgradeBundleSkills(project, root)
+    expect(await readFile(custom, 'utf8')).toBe('custom')
+    expect(await readFile(join(path, 'welink-push', 'SKILL.md'), 'utf8')).toContain(
+      'name: welink-push'
+    )
+    expect((await readdir(path)).sort()).toEqual(['group-history', 'welink-push'])
   })
 
   it('refreshes only intact older template skills before concurrent launches', async () => {
@@ -119,7 +174,8 @@ describe('bots made from Workbench templates', () => {
       await writeFile(join(skills, 'project-bot-conduct', 'SKILL.md'), 'custom')
       const push = join(skills, 'welink-push', 'SKILL.md')
       await upgradeBundleSkills(makeBot(), root)
-      expect(await readFile(push, 'utf8')).toBe('old')
+      expect(await readFile(push, 'utf8')).toContain('name: welink-push')
+      await writeFile(push, 'old')
       const interrupted = await mkdtemp(join(root, bot.folder, '.monica-upgrade-'))
       await mkdir(join(interrupted, 'skills', 'welink-push'), { recursive: true })
       await rename(join(skills, 'welink-push'), join(interrupted, 'welink-push'))
@@ -140,9 +196,10 @@ describe('bots made from Workbench templates', () => {
       agent: 'claude',
       fromTemplate: { id: 'bw-meeting', skills: [] }
     })
-    await expect(
-      readFile(join(root, bot.folder, 'skills', 'welink-meeting', 'SKILL.md'), 'utf8')
-    ).rejects.toThrow()
+    expect((await readdir(join(root, bot.folder, 'skills'))).sort()).toEqual([
+      'group-history',
+      'welink-push'
+    ])
   })
 
   it('installs the standalone review skill without creating a schedule', async () => {

@@ -182,7 +182,9 @@ async function claimWindowSlot(
   signal?: AbortSignal
 ): Promise<() => void> {
   for (;;) {
-    await waitForActiveInFlight(deadline, signal)
+    if (activeInFlight) {
+      await waitForActiveInFlight(deadline, signal)
+    }
     if (signal?.aborted) {
       throw createAbortError()
     }

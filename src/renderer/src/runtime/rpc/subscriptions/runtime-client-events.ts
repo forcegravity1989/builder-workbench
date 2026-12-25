@@ -33,7 +33,12 @@ export async function subscribeRuntimeClientEvents(
   onReplayedAfterReconnect?: () => void,
   // Managed SSH hosts reach this desktop's browser through the desktop browser bridge instead.
   // onReady: the host admitted the stream (its `ready`); a refusal arrives as ok:false instead.
-  options: { hostsBrowserPages: boolean; onClose?: () => void; onReady?: () => void } = {
+  options: {
+    hostsBrowserPages: boolean
+    onClose?: () => void
+    onReady?: () => void
+    onAccessChanged?: (snapshotMode?: string) => void
+  } = {
     hostsBrowserPages: false
   }
 ): Promise<RuntimeClientEventSubscription> {
@@ -60,7 +65,8 @@ export async function subscribeRuntimeClientEvents(
             onError,
             flushSleepDrops,
             onReplayedAfterReconnect,
-            options.onReady
+            options.onReady,
+            options.onAccessChanged
           )
         },
         onError: (error) => {
@@ -92,7 +98,8 @@ function handleRuntimeClientEventResponse(
   onError: (error: unknown) => void,
   flushSleepDrops: () => void,
   onReplayedAfterReconnect?: () => void,
-  onReady?: () => void
+  onReady?: () => void,
+  onAccessChanged?: (snapshotMode?: string) => void
 ): void {
   if (response.ok === false) {
     flushSleepDrops()
@@ -103,7 +110,14 @@ function handleRuntimeClientEventResponse(
     onReplayedAfterReconnect?.()
   }
   const message = response.result as RuntimeClientEventStreamMessage
+  if (message.type === 'runtimeAccessChanged') {
+    onAccessChanged?.()
+    return
+  }
   if (message.type === 'ready') {
+    if (message.snapshot?.accessMode) {
+      onAccessChanged?.(message.snapshot.accessMode)
+    }
     flushSleepDrops()
     onReady?.()
     const hostId = toRuntimeExecutionHostId(environmentId)

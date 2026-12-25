@@ -27,16 +27,21 @@ export async function prepareRegistration(
       activate: undefined
     }
   }
-  const existing = directory.projects.find(
-    (item) =>
-      sharedProjectId(item.repo_id) &&
-      item.source?.member_id === memberId &&
-      item.source.local_repo_id === repo.id
+  const existingIds = new Set(
+    directory.projects.flatMap((item) => {
+      const id = sharedProjectId(item.repo_id)
+      return id && item.source?.member_id === memberId && item.source.local_repo_id === repo.id
+        ? [id]
+        : []
+    })
   )
+  if (existingIds.size > 1) {
+    throw new Error('此项目已有多个团队登记，请核对群空间目录后重试。')
+  }
   const { id, activate } = await prepareTeamProject(
     repo,
     manifest,
-    existing ? sharedProjectId(existing.repo_id) : sourceId
+    existingIds.values().next().value ?? sourceId
   )
   return { entry: { repo_id: projectPrefix + id, name: repo.displayName, source }, activate }
 }
