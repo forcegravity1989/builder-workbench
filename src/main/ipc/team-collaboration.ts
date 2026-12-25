@@ -247,7 +247,10 @@ export function registerTeamCollaborationHandlers(store: Store): void {
     return activeReadController.signal
   }
   ipcMain.handle('teamCollaboration:resolveMemberName', (_event, memberId: unknown) =>
-    resolveMemberName(requireText(memberId, 'memberId', 256))
+    resolveMemberName(requireText(memberId, 'memberId', 256), {
+      resolveRoute: resolveTeamWelinkRoute,
+      userDataPath
+    })
   )
   ipcMain.handle(
     'teamCollaboration:readDirectory',

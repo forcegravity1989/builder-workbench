@@ -185,6 +185,17 @@ export function mergeTeamMembers(
   return current.map((member) => ({ ...savedById.get(member.member_id), ...member }))
 }
 
+export function hasResolvedMemberName(member: { member_id: string; name?: string }): boolean {
+  const trimmed = member.name?.trim()
+  return Boolean(trimmed && trimmed.toLowerCase() !== member.member_id.toLowerCase())
+}
+
+export function hasAllMemberNames(
+  members: readonly { member_id: string; name?: string }[]
+): boolean {
+  return members.every(hasResolvedMemberName)
+}
+
 export function backfillRosterDisplayProfiles(
   roster: TeamDirectoryMember[],
   sources: readonly (readonly TeamDirectoryMember[])[]
@@ -195,13 +206,13 @@ export function backfillRosterDisplayProfiles(
       const key = entry.member_id.toLowerCase()
       const prev = known.get(key)
       known.set(key, {
-        name: entry.name?.trim() ? entry.name : prev?.name,
+        name: hasResolvedMemberName(entry) ? entry.name : prev?.name,
         avatar: entry.avatar?.trim() ? entry.avatar : prev?.avatar
       })
     }
   }
   const enriched = roster.map((member) => {
-    if (member.name?.trim()) {
+    if (hasResolvedMemberName(member)) {
       return member
     }
     const fallback = known.get(member.member_id.toLowerCase())
@@ -215,7 +226,7 @@ export function backfillRosterDisplayProfiles(
   })
   return {
     roster: enriched,
-    allNamed: enriched.every((member) => Boolean(member.name?.trim()))
+    allNamed: hasAllMemberNames(enriched)
   }
 }
 

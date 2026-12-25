@@ -13,6 +13,7 @@ import {
 } from '../reporting/welink-onebox-client'
 import {
   backfillRosterDisplayProfiles,
+  hasAllMemberNames,
   hasTeamFile,
   mergeTeamMembers,
   readSavedTeamDirectory,
@@ -29,7 +30,11 @@ import {
   writeCachedTeamEntry,
   type PersistedTeamEntry
 } from './team-directory-cache'
-import { invalidateCurrentMemberCache, startTeamMembershipRead } from './team-membership-client'
+import {
+  _resetTeamMembershipClientForTests,
+  invalidateCurrentMemberCache,
+  startTeamMembershipRead
+} from './team-membership-client'
 import type { TeamDirectory } from '../../../shared/team-directory'
 export type { TeamDirectory } from '../../../shared/team-directory'
 
@@ -54,9 +59,13 @@ type InFlightDirectoryRead = {
   promise: Promise<TeamDirectoryReadResult>
   controller: AbortController
   background: boolean
+  forHostRefresh: boolean
 }
 
-const directorySnapshots = new Map<string, { at: number; result: TeamDirectoryReadResult }>()
+const directorySnapshots = new Map<
+  string,
+  { at: number; result: TeamDirectoryReadResult; profilesHydrated: boolean }
+>()
 const directoryInFlight = new Map<string, InFlightDirectoryRead>()
 let snapshotEpoch = 0
 
@@ -114,17 +123,29 @@ export async function readTeamDirectory(
   } else {
     const now = Date.now()
     const snapshot = directorySnapshots.get(key)
-    if (snapshot && now - snapshot.at < DIRECTORY_FRESH_TTL_MS) {
+    if (
+      snapshot &&
+      (Boolean(args.forHostRefresh) || snapshot.profilesHydrated) &&
+      now - snapshot.at < DIRECTORY_FRESH_TTL_MS
+    ) {
       return snapshot.result
     }
     if (persisted && persisted.currentMemberId) {
       const age = now - persisted.syncedAt
       const cachedResult = toReadResult(persisted)
-      if (age < DIRECTORY_FRESH_TTL_MS) {
-        directorySnapshots.set(key, { at: persisted.syncedAt, result: cachedResult })
+      const profilesHydrated = Boolean(args.forHostRefresh) || persisted.membersSyncedAt > 0
+      if (profilesHydrated && age < DIRECTORY_FRESH_TTL_MS) {
+        directorySnapshots.set(key, {
+          at: persisted.syncedAt,
+          result: cachedResult,
+          profilesHydrated: persisted.membersSyncedAt > 0
+        })
         return cachedResult
       }
-      if (age < DIRECTORY_STALE_TTL_MS || isWelinkRateLimitCooldownActive(now)) {
+      if (
+        (profilesHydrated && age < DIRECTORY_STALE_TTL_MS) ||
+        isWelinkRateLimitCooldownActive(now)
+      ) {
         if (!isWelinkRateLimitCooldownActive(now) && !directoryInFlight.has(key)) {
           void startSingleFlightRead(args, persisted, true).catch(() => undefined)
         }
@@ -133,7 +154,11 @@ export async function readTeamDirectory(
     }
     const running = directoryInFlight.get(key)
     if (running) {
-      return running.promise
+      if (!running.forHostRefresh || args.forHostRefresh) {
+        return running.promise
+      }
+      await running.promise.catch(() => undefined)
+      return readTeamDirectory(args)
     }
   }
 
@@ -162,8 +187,11 @@ function startSingleFlightRead(
     .then((result) => {
       // Also seed the in-memory snapshot after fresh bind/switch reads so an immediate
       // post-bind syncTeamHosts() hits the fresh snapshot instead of firing a second CLI burst (#1296).
+      // When `forHostRefresh` leaves any member unnamed, mark profiles unhydrated so an ordinary
+      // directory read within 10 minutes still hydrates missing display profiles.
       if (epochAtStart === snapshotEpoch) {
-        directorySnapshots.set(key, { at: Date.now(), result })
+        const profilesHydrated = !args.forHostRefresh || hasAllMemberNames(result.directory.hosts)
+        directorySnapshots.set(key, { at: Date.now(), result, profilesHydrated })
       }
       return result
     })
@@ -183,7 +211,12 @@ function startSingleFlightRead(
       args.signal?.removeEventListener('abort', onCallerAbort)
     })
   if (!args.fresh) {
-    const entry: InFlightDirectoryRead = { promise: pending, controller, background }
+    const entry: InFlightDirectoryRead = {
+      promise: pending,
+      controller,
+      background,
+      forHostRefresh: Boolean(args.forHostRefresh)
+    }
     directoryInFlight.set(key, entry)
     const clear = (): void => {
       if (directoryInFlight.get(key) === entry) {
@@ -249,17 +282,18 @@ async function performReadTeamDirectory(
 
   const canReuseMembers =
     !args.fresh &&
-    (!args.refresh || args.skipMembersRefresh === true) &&
+    (!args.refresh || Boolean(args.skipMembersRefresh)) &&
     persisted !== null &&
     persisted.members.length > 0 &&
+    persisted.membersSyncedAt > 0 &&
     now - persisted.membersSyncedAt < MEMBERS_CACHE_TTL_MS
 
   try {
     const { members, currentMemberId } = startTeamMembershipRead(args.route, args.groupId, {
       cachedRoster: canReuseMembers ? persisted.members : undefined,
       userDataPath: args.userDataPath,
-      forceProfiles: args.refresh === true && !args.forHostRefresh,
-      cachedProfilesOnly: args.forHostRefresh === true,
+      forceProfiles: Boolean(args.refresh) && !args.forHostRefresh,
+      cachedProfilesOnly: Boolean(args.forHostRefresh),
       signal: childController.signal
     })
     const savedPromise = readSavedTeamDirectory({
@@ -291,11 +325,14 @@ async function performReadTeamDirectory(
       saved?.directory.hosts ?? []
     ])
     const syncedAt = Date.now()
-    const membersSyncedAt = canReuseMembers
-      ? persisted.membersSyncedAt
-      : args.forHostRefresh && !allNamed
-        ? (persisted?.membersSyncedAt ?? 0)
-        : syncedAt
+    const profilesHydrated = !args.forHostRefresh || allNamed
+    const membersSyncedAt = !profilesHydrated
+      ? 0
+      : canReuseMembers
+        ? persisted.membersSyncedAt
+        : args.forHostRefresh
+          ? persisted?.membersSyncedAt || syncedAt
+          : syncedAt
 
     const directory: TeamDirectory = saved
       ? { ...saved.directory, hosts: mergeTeamMembers(roster, saved.directory.hosts) }
@@ -429,10 +466,13 @@ async function performWriteTeamDirectory(args: {
     const now = Date.now()
     const key = `${args.directory.team_group_id}|${spaceId}`
     const currentMemberId = existing?.currentMemberId ?? null
+    const profilesHydrated =
+      (existing?.membersSyncedAt ?? 0) > 0 || hasAllMemberNames(args.directory.hosts)
     if (currentMemberId) {
       directorySnapshots.set(key, {
         at: now,
-        result: { directory: args.directory, fileId, currentMemberId }
+        result: { directory: args.directory, fileId, currentMemberId },
+        profilesHydrated
       })
       if (args.userDataPath) {
         await writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
@@ -442,7 +482,7 @@ async function performWriteTeamDirectory(args: {
           fileMd5: writtenMd5,
           currentMemberId,
           syncedAt: now,
-          membersSyncedAt: existing?.membersSyncedAt ?? now,
+          membersSyncedAt: profilesHydrated ? existing?.membersSyncedAt || now : 0,
           members: existing?.members ?? args.directory.hosts
         }).catch(() => undefined)
       }
@@ -460,4 +500,5 @@ export function _resetTeamDirectoryClientForTests(): void {
   directorySnapshots.clear()
   directoryInFlight.clear()
   teamFileCache.clear()
+  _resetTeamMembershipClientForTests()
 }
