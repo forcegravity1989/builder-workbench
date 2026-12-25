@@ -85,7 +85,7 @@ it('keeps live ready workers untouched while marking starting and stop_unknown r
 
   const stuckStarting = createDockDispatch()
 
-  reconcileStaleWorkerDockDispatches(db, source, runtime, Date.now())
+  reconcileStaleWorkerDockDispatches(db, source, runtime)
   const beforeRows = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
   expect(beforeRows.find((r) => r.dispatchId === live.dispatchId)?.stoppable).toBe(true)
   expect(beforeRows.find((r) => r.dispatchId === deadReady.dispatchId)?.stoppable).toBe(true)
