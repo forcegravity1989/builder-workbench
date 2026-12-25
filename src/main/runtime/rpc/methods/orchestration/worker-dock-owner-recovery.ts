@@ -4,7 +4,10 @@ import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { reconcileTaskAfterDispatchInterruption } from '../../../orchestration/db/dispatch-context/task-dispatch-reconciliation'
 import { transitionLifecycleWithDb } from '../../../orchestration/db/lifecycle-transition'
 import type { OrchestrationDb } from '../../../orchestration/db/orchestration-db'
-import { isWorkerStoppable } from '../../../orchestration/db/worker-dispatch/worker-awaiting-agent-stage'
+import {
+  isWorkerAwaitingAgent,
+  isWorkerStoppable
+} from '../../../orchestration/db/worker-dispatch/worker-awaiting-agent-stage'
 import { isStopStrandedByAnotherRuntime } from '../../../orchestration/db/worker-dispatch/worker-dispatch-stop'
 import { refuseStopWhileKeptOpen } from '../../../orchestration/db/worker-terminal/worker-terminal-user-keep'
 import {
@@ -136,6 +139,30 @@ function recordDockStopUnknown(
   return { state: cur?.state ?? 'stop_unknown', last_error: reason }
 }
 
+function settledReceipt(
+  dispatchId: string,
+  state: string,
+  alreadySettled = true
+): WorkerStopReceipt {
+  return { dispatchId, state, alreadySettled, processAction: 'none' }
+}
+
+async function settleProvenExitedDockWorker(
+  runtime: OrcaRuntimeService,
+  db: OrchestrationDb,
+  dispatchId: string,
+  mutation: StopMutation
+): Promise<WorkerStopReceipt> {
+  const settled = forceSettleLocalDockWorkerInDb(db, dispatchId, runtime)
+  await closeStoppedWorkerTerminals(runtime, db, dispatchId).catch(() => undefined)
+  return withStoppedHelpers(
+    runtime,
+    dispatchId,
+    mutation,
+    settledReceipt(dispatchId, settled.state, false)
+  )
+}
+
 function returnUnknownDockStop(
   runtime: OrcaRuntimeService,
   db: OrchestrationDb,
@@ -181,12 +208,12 @@ async function stopStoppingDockWorkerWithProof(
   wasEarlyStarting: boolean
 ): Promise<WorkerStopReceipt> {
   cancelWorkerStartWait(dispatchId)
+  const unknown = (reason: string, action = 'none'): Promise<WorkerStopReceipt> =>
+    returnUnknownDockStop(runtime, db, dispatchId, mutation, reason, action)
   const structured = resolveStructuredWorkerForDispatch(db, dispatchId)
   if (structured) {
     try {
-      if (typeof runtime.ensureStructuredAgentSessionHost === 'function') {
-        await runtime.ensureStructuredAgentSessionHost()
-      }
+      await runtime.ensureStructuredAgentSessionHost?.()
       const stop = await stopStructuredWorker(structured, runtime)
       if (!stop.stopped && stop.whenStartEnds) {
         void stop.whenStartEnds.then((stopped) => {
@@ -210,11 +237,7 @@ async function stopStoppingDockWorkerWithProof(
         })
       }
       if (!stop.stopped) {
-        return await returnUnknownDockStop(
-          runtime,
-          db,
-          dispatchId,
-          mutation,
+        return await unknown(
           stop.reason ?? 'The close was not proven.',
           stop.closeAttempted ? 'closed_agent_terminal' : 'none'
         )
@@ -230,10 +253,9 @@ async function stopStoppingDockWorkerWithProof(
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       const cur = db.getWorkerDispatch(dispatchId)
-      if (cur && SETTLED_STATES.has(cur.state)) {
-        return { dispatchId, state: cur.state, alreadySettled: true, processAction: 'none' }
-      }
-      return returnUnknownDockStop(runtime, db, dispatchId, mutation, reason, 'unknown')
+      return cur && SETTLED_STATES.has(cur.state)
+        ? settledReceipt(dispatchId, cur.state)
+        : unknown(reason, 'unknown')
     }
   }
 
@@ -243,48 +265,31 @@ async function stopStoppingDockWorkerWithProof(
   const handle =
     worker?.agent_terminal_handle ?? dispatch?.assignee_handle ?? resource?.terminal_handle ?? null
 
-  if (!handle && !resource) {
-    const settledState = settleDockVerifiedStop(runtime, db, dispatchId)
-    return withStoppedHelpers(runtime, dispatchId, mutation, {
-      dispatchId,
-      state: settledState,
-      alreadySettled: false,
-      processAction: 'none'
-    })
-  }
-
   if (await probeLocalDockWorkerProvenExited(runtime, db, dispatchId)) {
     const settledState = settleDockVerifiedStop(runtime, db, dispatchId)
     await closeStoppedWorkerTerminals(runtime, db, dispatchId).catch(() => undefined)
-    return withStoppedHelpers(runtime, dispatchId, mutation, {
+    return withStoppedHelpers(
+      runtime,
       dispatchId,
-      state: settledState,
-      alreadySettled: false,
-      processAction: 'none'
-    })
+      mutation,
+      settledReceipt(dispatchId, settledState, false)
+    )
   }
 
   if (!handle || chatAssigneeSessionId(handle)) {
-    return returnUnknownDockStop(
-      runtime,
-      db,
-      dispatchId,
-      mutation,
-      'The worker session is still active or could not be verified stopped.',
-      'none'
-    )
+    return unknown('The worker session is still active or could not be verified stopped.')
   }
 
   const observation = await inspectWorkerTerminal(runtime, db, dispatchId)
   if (db.getWorkerDispatch(dispatchId)?.state === 'stopped') {
     bounceStoppedWorkerUnreadMail(runtime, db, dispatchId)
     runtime.notifyMessageArrived(`dispatch:${dispatchId}`, 'status')
-    return withStoppedHelpers(runtime, dispatchId, mutation, {
+    return withStoppedHelpers(
+      runtime,
       dispatchId,
-      state: 'stopped',
-      alreadySettled: false,
-      processAction: 'none'
-    })
+      mutation,
+      settledReceipt(dispatchId, 'stopped', false)
+    )
   }
   const liveHandle = observation.terminalHandle ?? handle
   const awaitingCustody =
@@ -296,24 +301,11 @@ async function stopStoppingDockWorkerWithProof(
     (!observation.exact && !awaitingCustody) ||
     (observation.status !== 'live' && observation.status !== 'unverifiable')
   ) {
-    return returnUnknownDockStop(
-      runtime,
-      db,
-      dispatchId,
-      mutation,
-      `The recorded worker process is ${observation.status}; no terminal was closed.`,
-      'none'
-    )
+    return unknown(`The recorded worker process is ${observation.status}; no terminal was closed.`)
   }
   if (!resource || resource.ownership_state !== 'owned') {
-    const ownership = resource?.ownership_state ?? 'unproven'
-    return returnUnknownDockStop(
-      runtime,
-      db,
-      dispatchId,
-      mutation,
-      `The worker terminal is ${ownership}; no terminal was closed.`,
-      'none'
+    return unknown(
+      `The worker terminal is ${resource?.ownership_state ?? 'unproven'}; no terminal was closed.`
     )
   }
   if (worker) {
@@ -334,17 +326,10 @@ async function stopStoppingDockWorkerWithProof(
     )
   if (db.getWorkerDispatch(dispatchId)?.state !== 'stopped') {
     if ('error' in closed) {
-      return returnUnknownDockStop(runtime, db, dispatchId, mutation, closed.error, 'unknown')
+      return unknown(closed.error, 'unknown')
     }
     if (!closed.close.ptyKilled) {
-      return returnUnknownDockStop(
-        runtime,
-        db,
-        dispatchId,
-        mutation,
-        describeUnconfirmedAgentStop(closed.close),
-        'closed_agent_terminal'
-      )
+      return unknown(describeUnconfirmedAgentStop(closed.close), 'closed_agent_terminal')
     }
     settleDockVerifiedStop(runtime, db, dispatchId)
   } else {
@@ -373,12 +358,16 @@ export function stopWorkerFromOwnerDock(
     }
     const before = db.getWorkerDispatch(dispatchId)
     if (before && SETTLED_STATES.has(before.state)) {
-      return {
-        dispatchId,
-        state: before.state,
-        alreadySettled: true,
-        processAction: 'none'
+      return settledReceipt(dispatchId, before.state)
+    }
+    if (before?.state === 'starting' && !isWorkerAwaitingAgent(before)) {
+      if (!(await probeLocalDockWorkerProvenExited(runtime, db, dispatchId))) {
+        throw new OrchestrationError(
+          'dispatch_inactive',
+          `Dispatch ${dispatchId} cannot stop from ${before.state}.`
+        )
       }
+      return settleProvenExitedDockWorker(runtime, db, dispatchId, mutation)
     }
     if (
       !before ||
@@ -401,20 +390,13 @@ export function stopWorkerFromOwnerDock(
           receipt.processAction === 'closed_agent_terminal' ||
           (receipt.processAction === 'unknown' && recordedHandle !== null) ||
           resolveStructuredWorkerForDispatch(db, dispatchId) !== null
-        if (closeFailedOrUnconfirmed) {
+        if (
+          closeFailedOrUnconfirmed ||
+          !(await probeLocalDockWorkerProvenExited(runtime, db, dispatchId))
+        ) {
           return receipt
         }
-        if (!(await probeLocalDockWorkerProvenExited(runtime, db, dispatchId))) {
-          return receipt
-        }
-        const settled = forceSettleLocalDockWorkerInDb(db, dispatchId, runtime)
-        await closeStoppedWorkerTerminals(runtime, db, dispatchId).catch(() => undefined)
-        return await withStoppedHelpers(runtime, dispatchId, mutation, {
-          dispatchId,
-          state: settled.state,
-          alreadySettled: false,
-          processAction: 'none'
-        })
+        return await settleProvenExitedDockWorker(runtime, db, dispatchId, mutation)
       } catch (error) {
         if (error instanceof OrchestrationError) {
           if (error.code !== 'dispatch_inactive') {
@@ -443,12 +425,7 @@ export function stopWorkerFromOwnerDock(
       runtimeId ?? before?.runtime_epoch ?? 'local'
     )
     if (begun.state === 'already_settled') {
-      return {
-        dispatchId,
-        state: begun.workerState,
-        alreadySettled: true,
-        processAction: 'none'
-      }
+      return settledReceipt(dispatchId, begun.workerState)
     }
     return stopStoppingDockWorkerWithProof(
       runtime,
@@ -471,27 +448,21 @@ export async function settleDispatchesForClosedBotItem(
   if (!db) {
     return
   }
-  const ids = new Set<string>()
   const originRows = db.db
     .prepare(
-      `SELECT d.id FROM dispatch_contexts d
-       JOIN worker_dispatches w ON w.dispatch_id = d.id
-       WHERE d.origin_ref = ?
-         AND w.state IN ('starting', 'ready', 'stopping', 'start_unknown', 'stop_unknown')`
+      `SELECT d.id FROM dispatch_contexts d JOIN worker_dispatches w ON w.dispatch_id = d.id
+       WHERE d.origin_ref = ? AND w.state IN ('starting', 'ready', 'stopping', 'start_unknown', 'stop_unknown')`
     )
     .all(`bot-item:${itemUid}`)
-  for (const row of originRows) {
-    if (typeof row.id === 'string') {
-      ids.add(row.id)
-    }
-  }
-  const itemsStore = await runtime.botItems?.existingStore?.().catch(() => null)
-  if (itemsStore) {
-    const links = await itemsStore.links(itemUid).catch(() => [])
-    for (const link of links) {
-      if (link.kind === 'dispatch') {
-        ids.add(link.ref)
-      }
+  const ids = new Set(originRows.flatMap((row) => (typeof row.id === 'string' ? [row.id] : [])))
+  const links = await (
+    await runtime.botItems?.existingStore?.().catch(() => null)
+  )
+    ?.links(itemUid)
+    .catch(() => [])
+  for (const link of links ?? []) {
+    if (link.kind === 'dispatch') {
+      ids.add(link.ref)
     }
   }
   for (const dispatchId of ids) {

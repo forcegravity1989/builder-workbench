@@ -15,6 +15,7 @@ import {
   type AgentSessionWireRefusal
 } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionRefusalReason } from '../../../../shared/agent-session/failures/agent-session-refusal-details'
+import { storageCapacityErrorCode } from '../../../../shared/errors/storage-capacity-error'
 import type { StructuredAgentRegistry } from '../providers/structured-agent-registry'
 import type { StructuredAgentSessionMutationContext } from './structured-agent-session-mutation-context'
 
@@ -99,16 +100,24 @@ export async function conversationCommandBlocked(
       'Resolve the pending question or approval before using this command.'
     )
   }
-  if (ctx.hasUnsettledWorkerDockDispatches?.(ctx.sessionId) === true) {
-    return blocked('workerTaskOpen', 'This chat still has an open worker task.')
+  if (ctx.hasUnsettledWorkerDockDispatches) {
+    let hasUnsettledDock = false
+    try {
+      hasUnsettledDock = ctx.hasUnsettledWorkerDockDispatches(ctx.sessionId)
+    } catch (error) {
+      const reason = storageCapacityErrorCode(error) ? 'journalStorageFull' : 'journalUnavailable'
+      return refuse(
+        'agent_session_journal_unreadable',
+        { reason },
+        "Orca couldn't read this chat's worker task state right now. Try again."
+      )
+    }
+    if (hasUnsettledDock) {
+      return blocked('workerTaskOpen', 'This chat still has an open worker task.')
+    }
   }
   // Closed generations’ or at-rest/proven-failed leftover child work must not block admission.
-  if (
-    admission !== 'at-rest' &&
-    work.liveFence !== null &&
-    childWork?.open &&
-    hasActiveBlockingChildWork(childWork.views)
-  ) {
+  if (work.liveFence !== null && childWork?.open && hasActiveBlockingChildWork(childWork.views)) {
     return blocked(
       'backgroundTasksRunning',
       stripOffersStop(childWork.views ?? [], ctx.adapter.backgroundTaskStops?.(ctx.sessionId))

@@ -266,31 +266,61 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
     'owned'
   )
 
-  // 3. Structured worker stop throws (initial & retry) -> transitions to stop_unknown, visible, owned
-  const structReceipt = await stopWorkerFromOwnerDock(
+  // 3. Structured worker stop returns { stopped: false } AND structured host throw -> remains stop_unknown, visible, owned
+  const runtimeNormalHost = makeRuntime(terminals)
+  const structNotStopped = await stopWorkerFromOwnerDock(
+    runtimeNormalHost,
+    structuredThrows.dispatchId,
+    undefined
+  )
+  expect(structNotStopped.state).toBe('stop_unknown')
+  const structNotStoppedRetry = await stopWorkerFromOwnerDock(
+    runtimeNormalHost,
+    structuredThrows.dispatchId,
+    undefined
+  )
+  expect(structNotStoppedRetry.state).toBe('stop_unknown')
+  const structThrowRetry = await stopWorkerFromOwnerDock(
     runtime,
     structuredThrows.dispatchId,
     undefined
   )
-  expect(structReceipt.state).toBe('stop_unknown')
-  const structRetry = await stopWorkerFromOwnerDock(runtime, structuredThrows.dispatchId, undefined)
-  expect(structRetry.state).toBe('stop_unknown')
+  expect(structThrowRetry.state).toBe('stop_unknown')
   expect(db.getWorkerTerminalResourceByOwner(structuredThrows.dispatchId)?.ownership_state).toBe(
     'owned'
   )
 
-  // All three failed stops remain visible & retryable in dock, and /clear remains blocked!
+  // 4. Same-runtime non-awaiting_agent starting worker (!handle && !resource) must NOT blindly settle to stopped
+  const inFlightStarting = createDockDispatch()
+  await expect(
+    stopWorkerFromOwnerDock(runtime, inFlightStarting.dispatchId, undefined)
+  ).rejects.toMatchObject({ code: 'dispatch_inactive' })
+  expect(db.getWorkerDispatch(inFlightStarting.dispatchId)?.state).toBe('starting')
+
+  // All failed stops remain visible & retryable in dock, while in-flight starting is visible & non-stoppable, and /clear remains blocked!
   const rowsWhileFailed = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
   expect(rowsWhileFailed.map((r) => r.dispatchId).sort()).toEqual(
-    [closeThrows.dispatchId, ptyNotKilled.dispatchId, structuredThrows.dispatchId].sort()
+    [
+      closeThrows.dispatchId,
+      inFlightStarting.dispatchId,
+      ptyNotKilled.dispatchId,
+      structuredThrows.dispatchId
+    ].sort()
   )
-  expect(rowsWhileFailed.every((r) => r.stoppable)).toBe(true)
+  expect(rowsWhileFailed.find((r) => r.dispatchId === inFlightStarting.dispatchId)?.stoppable).toBe(
+    false
+  )
+  expect(
+    rowsWhileFailed
+      .filter((r) => r.dispatchId !== inFlightStarting.dispatchId)
+      .every((r) => r.stoppable)
+  ).toBe(true)
   expect(await checkClearBlocked()).toMatchObject({
     code: 'agent_session_operation_invalid',
     details: { reason: 'workerTaskOpen' }
   })
 
-  // 4. Positive settlement once kill succeeds or process is proven exited/missing
+  // 5. Positive settlement once kill succeeds or process is proven exited/missing
   terminals.get('term_throw')!.verdict = 'exited'
   terminals.get('term_not_killed')!.closeMode = 'kill'
   const settledExited = await stopWorkerFromOwnerDock(runtime, closeThrows.dispatchId, undefined)
@@ -305,15 +335,15 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
     'released'
   )
 
-  // Still blocked while structuredThrows remains stop_unknown
+  // Still blocked while structuredThrows & inFlightStarting remain unsettled
   expect(await checkClearBlocked()).toMatchObject({
     details: { reason: 'workerTaskOpen' }
   })
 
-  // Once structuredThrows is settled, dock empties and /clear is admitted
+  // Once structuredThrows & inFlightStarting are settled, dock empties and /clear is admitted
   db.db
-    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id = ?")
-    .run(structuredThrows.dispatchId)
+    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id IN (?, ?)")
+    .run(structuredThrows.dispatchId, inFlightStarting.dispatchId)
   expect(readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows).toEqual([])
   expect(await checkClearBlocked()).toBeNull()
 })
@@ -382,12 +412,24 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
     closeMode: 'kill'
   })
 
+  const heavySetupStarting = createDockDispatch()
+  db.db
+    .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id = ?')
+    .run(now - WORKER_DOCK_STALE_STARTING_MS - 1_000, heavySetupStarting.dispatchId)
+
   const runtime = makeRuntime(terminals)
 
-  // Both timeout thresholds exceeded, but PTYs are STILL LIVE -> must NOT reclaim!
+  // Both timeout thresholds exceeded, but PTYs are LIVE or UNVERIFIABLE (or heavy setup in same runtime) -> must NOT reclaim!
   await reconcileStaleWorkerDockDispatches(db, source, runtime, now)
   expect(db.getWorkerDispatch(timedOutStarting.dispatchId)?.state).toBe('starting')
   expect(db.getWorkerDispatch(timedOutStopping.dispatchId)?.state).toBe('stopping')
+  expect(db.getWorkerDispatch(heavySetupStarting.dispatchId)?.state).toBe('starting')
+  terminals.get('term_start_live')!.verdict = 'unverifiable'
+  terminals.get('term_stop_live')!.verdict = 'unverifiable'
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, now + 15_000)
+  expect(db.getWorkerDispatch(timedOutStarting.dispatchId)?.state).toBe('starting')
+  expect(db.getWorkerDispatch(timedOutStopping.dispatchId)?.state).toBe('stopping')
+  expect(db.getWorkerDispatch(heavySetupStarting.dispatchId)?.state).toBe('starting')
   expect(db.getWorkerTerminalResourceByOwner(timedOutStarting.dispatchId)?.ownership_state).toBe(
     'owned'
   )
@@ -400,7 +442,11 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
     currentOnly: true
   }).rows
   expect(visibleWhileLive.map((r) => r.dispatchId)).toEqual(
-    expect.arrayContaining([timedOutStarting.dispatchId, timedOutStopping.dispatchId])
+    expect.arrayContaining([
+      timedOutStarting.dispatchId,
+      timedOutStopping.dispatchId,
+      heavySetupStarting.dispatchId
+    ])
   )
   expect(await checkClearBlocked()).toMatchObject({
     code: 'agent_session_operation_invalid',
@@ -432,4 +478,9 @@ it('re-probes timed-out starting and stopping dispatches before reclaiming, keep
   expect(
     db.getWorkerTerminalResourceByOwner(doneItemLiveDispatch.dispatchId)?.ownership_state
   ).toBe('owned')
+
+  // Closed DB throws instead of returning false from hasUnsettledWorkerDockDispatch
+  const closedDb = new OrchestrationDb(':memory:')
+  closedDb.close()
+  expect(() => hasUnsettledWorkerDockDispatch(closedDb, source)).toThrow()
 })

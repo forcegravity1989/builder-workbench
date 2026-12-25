@@ -14,6 +14,7 @@ import {
 import type { OrchestrationDb } from '../db/orchestration-db'
 import { reconcileTaskAfterDispatchInterruption } from '../db/dispatch-context/task-dispatch-reconciliation'
 import { markUnreadFollowUpMail } from '../db/dispatch-context/worker-follow-up-lineage'
+import { WORKER_AWAITING_AGENT_STAGE } from '../db/worker-dispatch/worker-awaiting-agent-stage'
 import { releaseExitedWorkerTerminalInTransaction } from '../db/worker-terminal/worker-terminal-release'
 import {
   holdStructuredWorker,
@@ -70,30 +71,20 @@ function isMissingTerminalHandleError(error: unknown): boolean {
   )
 }
 
-export function isWorkerDockRowOwnerStoppable(workerState: string): boolean {
+export function isWorkerDockRowOwnerStoppable(workerState: string, workerStage?: string): boolean {
   return (
-    workerState === 'starting' ||
     workerState === 'ready' ||
     workerState === 'start_unknown' ||
-    workerState === 'stop_unknown'
+    workerState === 'stop_unknown' ||
+    (workerState === 'starting' &&
+      (workerStage === undefined || workerStage === WORKER_AWAITING_AGENT_STAGE))
   )
 }
 
 export function hasUnsettledWorkerDockDispatch(db: OrchestrationDb, source: string): boolean {
-  try {
-    return (
-      db.db
-        .prepare(
-          `SELECT 1 FROM worker_dock_facts INDEXED BY worker_dock_source_state
-           WHERE source = ?
-             AND state IN ('starting', 'ready', 'stopping', 'start_unknown', 'stop_unknown')
-           LIMIT 1`
-        )
-        .get(source) !== undefined
-    )
-  } catch {
-    return false
-  }
+  const sql = `SELECT 1 FROM worker_dock_facts INDEXED BY worker_dock_source_state
+    WHERE source = ? AND state IN ('starting', 'ready', 'stopping', 'start_unknown', 'stop_unknown') LIMIT 1`
+  return db.db.prepare(sql).get(source) !== undefined
 }
 
 function resolveHostScopeForExitProof(
@@ -134,9 +125,13 @@ export async function probeLocalDockWorkerProvenExited(
     runtime,
     resource?.host_scope ?? dispatch.host_scope ?? null
   )
+  const runtimeId = typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : null
+  const sameRuntimeStarting =
+    worker.state === 'starting' &&
+    !(runtimeId !== null && Boolean(worker.runtime_epoch) && worker.runtime_epoch !== runtimeId)
   if (!handle) {
     if (!resource && !incarnation) {
-      return true
+      return !sameRuntimeStarting
     }
     if (incarnation && typeof runtime.inspectTerminalProcessIncarnationLiveness === 'function') {
       return (
@@ -411,6 +406,14 @@ function staleWindowForState(state: string): number | null {
         : null
 }
 
+function isCandidateTerminal(row: StaleDockCandidate): boolean {
+  return (
+    (row.dispatch_status !== 'pending' && row.dispatch_status !== 'dispatched') ||
+    row.task_status === 'completed' ||
+    row.task_status === 'failed'
+  )
+}
+
 export function peekNextStaleWorkerDockCheckAt(
   db: OrchestrationDb,
   source: string,
@@ -423,10 +426,7 @@ export function peekNextStaleWorkerDockCheckAt(
   let dueNow = false
   let nextCheckAt: number | undefined
   for (const row of readStaleDockCandidates(db, source)) {
-    const dispatchTerminal =
-      row.dispatch_status !== 'pending' && row.dispatch_status !== 'dispatched'
-    const taskTerminal = row.task_status === 'completed' || row.task_status === 'failed'
-    if (dispatchTerminal || taskTerminal) {
+    if (isCandidateTerminal(row)) {
       dueNow = true
       continue
     }
@@ -463,7 +463,6 @@ export async function reconcileStaleWorkerDockDispatches(
     return {}
   }
   const runtimeId = typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : null
-  const rows = readStaleDockCandidates(db, source)
   const getRuntimeId =
     typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId.bind(runtime) : null
   const notifyMessageArrived =
@@ -482,12 +481,8 @@ export async function reconcileStaleWorkerDockDispatches(
       scheduleAt(now + WORKER_DOCK_REPROBE_INTERVAL_MS)
     }
   }
-
-  for (const row of rows) {
-    const dispatchTerminal =
-      row.dispatch_status !== 'pending' && row.dispatch_status !== 'dispatched'
-    const taskTerminal = row.task_status === 'completed' || row.task_status === 'failed'
-    if (dispatchTerminal || taskTerminal) {
+  for (const row of readStaleDockCandidates(db, source)) {
+    if (isCandidateTerminal(row)) {
       await settleIfExited(row.dispatch_id)
       continue
     }
