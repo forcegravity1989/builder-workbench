@@ -25,7 +25,11 @@ import {
   workerDockElsewhereActivitySource
 } from '../../../orchestration/dock/worker-dock-elsewhere-activity'
 import { subscribeWorkerDock } from '../../../orchestration/dock/worker-dock-stream'
-import { reconcileStaleWorkerDockDispatches } from '../../../orchestration/dock/worker-dock-stale-recovery'
+import {
+  WORKER_DOCK_REPROBE_INTERVAL_MS,
+  peekNextStaleWorkerDockCheckAt,
+  reconcileStaleWorkerDockDispatches
+} from '../../../orchestration/dock/worker-dock-stale-recovery'
 import { stopWorkerFromOwnerDock } from './worker-dock-owner-recovery'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { isPersonCaller } from './access/worker-approval-access'
@@ -50,7 +54,7 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
     share: 'not-shared',
     access: { kind: 'localOnly', targets: { party: 'party' } },
     params: WorkerDockRead,
-    handler: (request, { runtime }) => {
+    handler: async (request, { runtime }) => {
       const db = runtime.getOrchestrationDb()
       const source = workerDockSession(request.party)
       if (request.seed && !db.workerDockSources.needsSeed(source)) {
@@ -58,7 +62,7 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
       }
       if (!request.seed) {
         if (request.currentOnly) {
-          reconcileStaleWorkerDockDispatches(db, source, runtime)
+          await reconcileStaleWorkerDockDispatches(db, source, runtime)
         }
         refreshWorkerDockActivity(db, request.party, runtime)
       }
@@ -148,10 +152,28 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
         const db = runtime.getOrchestrationDb()
         const source = workerDockSession(party)
         const baseActivity = workerDockActivitySource(db, party, runtime)
+        let reconcileInFlight: Promise<void> | null = null
         const activitySource = currentOnly
           ? {
               refresh: () => {
-                const { nextCheckAt } = reconcileStaleWorkerDockDispatches(db, source, runtime)
+                const now = Date.now()
+                const runtimeId =
+                  typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : null
+                const peek = peekNextStaleWorkerDockCheckAt(db, source, runtimeId, now)
+                if (peek.dueNow && !reconcileInFlight) {
+                  reconcileInFlight = reconcileStaleWorkerDockDispatches(db, source, runtime, now)
+                    .then(() => undefined)
+                    .catch(() => undefined)
+                    .finally(() => {
+                      reconcileInFlight = null
+                    })
+                }
+                const nextCheckAt = peek.dueNow
+                  ? Math.min(
+                      peek.nextCheckAt ?? now + WORKER_DOCK_REPROBE_INTERVAL_MS,
+                      now + WORKER_DOCK_REPROBE_INTERVAL_MS
+                    )
+                  : peek.nextCheckAt
                 const activityExpiry = baseActivity.refresh()
                 if (nextCheckAt === undefined) {
                   return activityExpiry

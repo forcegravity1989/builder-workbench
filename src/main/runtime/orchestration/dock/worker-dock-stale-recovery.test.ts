@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { STRUCTURED_WORKER_HANDLE_PREFIX } from '../../../../shared/orchestration/workers/structured-worker-handle'
+import type { AgentSessionJournal } from '../../../native-chat/agent-session-journal/journal-store'
+import { conversationCommandBlocked } from '../../../native-chat/agent-session-wire/operations/structured-conversation-command-admission'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { OrchestrationDb } from '../db/orchestration-db'
 import {
@@ -9,6 +13,7 @@ import { readWorkerDock } from './worker-dock-read'
 import {
   WORKER_DOCK_STALE_STARTING_MS,
   WORKER_DOCK_STALE_STOPPING_MS,
+  hasUnsettledWorkerDockDispatch,
   reconcileStaleWorkerDockDispatches
 } from './worker-dock-stale-recovery'
 
@@ -26,7 +31,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function createDockDispatch(options?: { originRef?: string; runtimeEpoch?: string }) {
+function createDockDispatch(options?: {
+  originRef?: string
+  runtimeEpoch?: string
+  terminalHandle?: string
+  paneKey?: string
+  processIncarnation?: string
+  state?: 'starting' | 'ready'
+}) {
   const task = db.createTask({ runId: 'run_legacy_local', spec: 'Investigate stuck bot chat' })
   const { dispatch } = db.createStartingWorkerDispatch({
     creator: { kind: 'system' },
@@ -43,117 +55,381 @@ function createDockDispatch(options?: { originRef?: string; runtimeEpoch?: strin
       .prepare('UPDATE dispatch_contexts SET origin_ref = ? WHERE id = ?')
       .run(options.originRef, dispatch.id)
   }
+  if (options?.terminalHandle) {
+    const paneKey = options.paneKey ?? `pane_${dispatch.id}`
+    const incarnation = options.processIncarnation ?? `inc_${dispatch.id}`
+    db.db
+      .prepare('UPDATE worker_dispatches SET agent_terminal_handle = ? WHERE dispatch_id = ?')
+      .run(options.terminalHandle, dispatch.id)
+    db.db
+      .prepare(
+        'UPDATE dispatch_contexts SET assignee_handle = ?, assignee_pane_key = ?, process_incarnation = ? WHERE id = ?'
+      )
+      .run(options.terminalHandle, paneKey, incarnation, dispatch.id)
+    db.createWorkerTerminalResourceStatement({
+      dispatchId: dispatch.id,
+      worktreeId: null,
+      terminalHandle: options.terminalHandle,
+      paneKey,
+      processIncarnation: incarnation,
+      ownership: 'owned'
+    })
+  }
+  if (options?.state === 'ready') {
+    db.db
+      .prepare("UPDATE worker_dispatches SET state = 'ready' WHERE dispatch_id = ?")
+      .run(dispatch.id)
+    db.db
+      .prepare("UPDATE dispatch_contexts SET status = 'dispatched' WHERE id = ?")
+      .run(dispatch.id)
+    db.db.prepare("UPDATE tasks SET status = 'dispatched' WHERE id = ?").run(task.id)
+  }
   return { taskId: task.id, dispatchId: dispatch.id }
 }
 
-function makeRuntime(runtimeId = 'epoch-live'): OrcaRuntimeService {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: supplies the exact runtime hooks used by dock recovery and stopSingleWorker.
+type TerminalMockState = {
+  paneKey: string
+  processIncarnation: string
+  verdict: 'live' | 'exited' | 'unverifiable'
+  closeMode: 'kill' | 'not-killed' | 'throw'
+  tabRetired?: boolean
+  unremintable?: boolean
+}
+
+function resolveMockTerminalEntry(
+  terminals: Map<string, TerminalMockState>,
+  handle: string
+): { entry: TerminalMockState; viaRemintedPtyHandle: boolean } | null {
+  if (handle.startsWith('pty_')) {
+    const base = terminals.get(handle.slice(4))
+    return base ? { entry: base, viaRemintedPtyHandle: true } : null
+  }
+  const entry = terminals.get(handle)
+  return entry ? { entry, viaRemintedPtyHandle: false } : null
+}
+
+function makeRuntime(
+  terminals: Map<string, TerminalMockState>,
+  options?: { runtimeId?: string; structuredHostThrows?: boolean }
+): OrcaRuntimeService {
+  const runtimeId = options?.runtimeId ?? 'epoch-live'
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: supplies the exact runtime hooks used by dock recovery, observation, and stopSingleWorker.
   return {
     getOrchestrationDb: () => db,
     getExistingOrchestrationDb: () => db,
     getRuntimeId: () => runtimeId,
     notifyMessageArrived: vi.fn(),
-    ensureStructuredAgentSessionHost: async () => undefined,
-    showTerminal: async () => null,
-    closeTerminal: async () => ({ closed: false, ptyKilled: false }),
-    resolveTerminalHandleByProcessIncarnation: () => null,
-    getTerminalPaneKey: () => null,
-    getTerminalProcessIncarnation: () => null
+    getExactWorkerProviderSession: () => null,
+    ensureStructuredAgentSessionHost: async () => {
+      if (options?.structuredHostThrows) {
+        throw new Error('structured host transport failed')
+      }
+    },
+    showTerminal: async (handle: string) => {
+      const resolved = resolveMockTerminalEntry(terminals, handle)
+      if (!resolved || (!resolved.viaRemintedPtyHandle && resolved.entry.tabRetired)) {
+        throw new Error('terminal_handle_stale')
+      }
+      return {
+        connected: resolved.entry.verdict === 'live',
+        verdict: resolved.entry.verdict
+      }
+    },
+    closeTerminal: async (handle: string) => {
+      const resolved = resolveMockTerminalEntry(terminals, handle)
+      if (!resolved) {
+        return { closed: false, ptyKilled: false }
+      }
+      if (resolved.entry.closeMode === 'throw') {
+        throw new Error('closeTerminal transport failure')
+      }
+      if (resolved.entry.closeMode === 'not-killed') {
+        resolved.entry.tabRetired = true
+        return { closed: true, ptyKilled: false }
+      }
+      resolved.entry.verdict = 'exited'
+      return { closed: true, ptyKilled: true }
+    },
+    resolveTerminalHandleByProcessIncarnation: (incarnation: string) => {
+      for (const [handle, entry] of terminals.entries()) {
+        if (entry.processIncarnation === incarnation && !entry.unremintable) {
+          return entry.tabRetired ? `pty_${handle}` : handle
+        }
+      }
+      return null
+    },
+    inspectTerminalProcessIncarnationLiveness: async (incarnation: string) => {
+      for (const entry of terminals.values()) {
+        if (entry.processIncarnation === incarnation) {
+          return entry.verdict
+        }
+      }
+      return 'exited'
+    },
+    getTerminalPaneKey: (handle: string) =>
+      resolveMockTerminalEntry(terminals, handle)?.entry.paneKey ?? null,
+    getTerminalProcessIncarnation: (handle: string) =>
+      resolveMockTerminalEntry(terminals, handle)?.entry.processIncarnation ?? null
   } as unknown as OrcaRuntimeService
 }
 
-it('keeps live ready workers untouched while marking starting and stop_unknown rows stoppable and settling unconfirmed owner stops', async () => {
-  const runtime = makeRuntime('epoch-live')
-  const live = createDockDispatch()
+async function checkClearBlocked() {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: conversationCommandBlocked inspects only readWork, adapter, and hasUnsettledWorkerDockDispatches.
+  const journal = {} as AgentSessionJournal
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: conversationCommandBlocked inspects only lease/rewind fields on record.
+  const record = { lease: {} } as AgentSessionRecord
+  return conversationCommandBlocked(
+    {
+      sessionId: source,
+      fence: 1,
+      journal,
+      adapter: { backgroundTaskStops: () => ({ supportsTaskStop: true, supportsStopAll: true }) },
+      hasUnsettledWorkerDockDispatches: (sid) => hasUnsettledWorkerDockDispatch(db, sid),
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: provides idle at-rest state fields.
+      readWork: (async () => ({
+        state: {
+          liveFence: null,
+          activeTurn: null,
+          commandAdmission: { promptPending: false, owesSend: false, handoverOwesSend: false }
+        }
+      })) as unknown as NonNullable<Parameters<typeof conversationCommandBlocked>[0]['readWork']>
+    },
+    record,
+    { views: [], open: false },
+    'at-rest'
+  )
+}
+
+it('retains stop_unknown visibility, terminal ownership, and /clear blocking when close throws, ptyKilled is false, or structured stop throws, and settles only once exit or kill is proven', async () => {
+  const terminals = new Map<string, TerminalMockState>()
+  const closeThrows = createDockDispatch({
+    terminalHandle: 'term_throw',
+    paneKey: 'pane_throw',
+    processIncarnation: 'inc_throw',
+    state: 'ready'
+  })
+  terminals.set('term_throw', {
+    paneKey: 'pane_throw',
+    processIncarnation: 'inc_throw',
+    verdict: 'live',
+    closeMode: 'throw'
+  })
+
+  const ptyNotKilled = createDockDispatch({
+    terminalHandle: 'term_not_killed',
+    paneKey: 'pane_not_killed',
+    processIncarnation: 'inc_not_killed',
+    state: 'ready'
+  })
+  terminals.set('term_not_killed', {
+    paneKey: 'pane_not_killed',
+    processIncarnation: 'inc_not_killed',
+    verdict: 'live',
+    closeMode: 'not-killed'
+  })
+
+  const structSessionId = '22222222-2222-4222-8222-222222222222'
+  const structHandle = `${STRUCTURED_WORKER_HANDLE_PREFIX}${structSessionId}`
+  const structuredThrows = createDockDispatch({
+    terminalHandle: structHandle,
+    paneKey: `agent-session:${structSessionId}`,
+    processIncarnation: `structured-agent-session:${structSessionId}`,
+    state: 'ready'
+  })
+
+  const runtime = makeRuntime(terminals, { structuredHostThrows: true })
+
+  // 1. closeTerminal throws -> remains stop_unknown, visible, owned, /clear blocked
+  const throwReceipt = await stopWorkerFromOwnerDock(runtime, closeThrows.dispatchId, undefined)
+  expect(throwReceipt.state).toBe('stop_unknown')
+  expect(db.getWorkerDispatch(closeThrows.dispatchId)?.state).toBe('stop_unknown')
+  expect(db.getWorkerTerminalResourceByOwner(closeThrows.dispatchId)?.ownership_state).toBe('owned')
+
+  // 2. closeTerminal returns ptyKilled: false (initial, unremintable retry, & reminted retry) -> remains stop_unknown, visible, owned
+  const notKilledReceipt = await stopWorkerFromOwnerDock(
+    runtime,
+    ptyNotKilled.dispatchId,
+    undefined
+  )
+  expect(notKilledReceipt.state).toBe('stop_unknown')
+  terminals.get('term_not_killed')!.unremintable = true
+  const unremintableLiveRetry = await stopWorkerFromOwnerDock(
+    runtime,
+    ptyNotKilled.dispatchId,
+    undefined
+  )
+  expect(unremintableLiveRetry.state).toBe('stop_unknown')
+  terminals.get('term_not_killed')!.unremintable = false
+  const notKilledRetry = await stopWorkerFromOwnerDock(runtime, ptyNotKilled.dispatchId, undefined)
+  expect(notKilledRetry.state).toBe('stop_unknown')
+  expect(db.getWorkerTerminalResourceByOwner(ptyNotKilled.dispatchId)?.ownership_state).toBe(
+    'owned'
+  )
+
+  // 3. Structured worker stop throws (initial & retry) -> transitions to stop_unknown, visible, owned
+  const structReceipt = await stopWorkerFromOwnerDock(
+    runtime,
+    structuredThrows.dispatchId,
+    undefined
+  )
+  expect(structReceipt.state).toBe('stop_unknown')
+  const structRetry = await stopWorkerFromOwnerDock(runtime, structuredThrows.dispatchId, undefined)
+  expect(structRetry.state).toBe('stop_unknown')
+  expect(db.getWorkerTerminalResourceByOwner(structuredThrows.dispatchId)?.ownership_state).toBe(
+    'owned'
+  )
+
+  // All three failed stops remain visible & retryable in dock, and /clear remains blocked!
+  const rowsWhileFailed = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
+  expect(rowsWhileFailed.map((r) => r.dispatchId).sort()).toEqual(
+    [closeThrows.dispatchId, ptyNotKilled.dispatchId, structuredThrows.dispatchId].sort()
+  )
+  expect(rowsWhileFailed.every((r) => r.stoppable)).toBe(true)
+  expect(await checkClearBlocked()).toMatchObject({
+    code: 'agent_session_operation_invalid',
+    details: { reason: 'workerTaskOpen' }
+  })
+
+  // 4. Positive settlement once kill succeeds or process is proven exited/missing
+  terminals.get('term_throw')!.verdict = 'exited'
+  terminals.get('term_not_killed')!.closeMode = 'kill'
+  const settledExited = await stopWorkerFromOwnerDock(runtime, closeThrows.dispatchId, undefined)
+  expect(settledExited.state).toBe('stopped')
+  expect(db.getWorkerTerminalResourceByOwner(closeThrows.dispatchId)?.ownership_state).toBe(
+    'released'
+  )
+
+  const settledKilled = await stopWorkerFromOwnerDock(runtime, ptyNotKilled.dispatchId, undefined)
+  expect(settledKilled.state).toBe('stopped')
+  expect(db.getWorkerTerminalResourceByOwner(ptyNotKilled.dispatchId)?.ownership_state).toBe(
+    'released'
+  )
+
+  // Still blocked while structuredThrows remains stop_unknown
+  expect(await checkClearBlocked()).toMatchObject({
+    details: { reason: 'workerTaskOpen' }
+  })
+
+  // Once structuredThrows is settled, dock empties and /clear is admitted
   db.db
-    .prepare("UPDATE worker_dispatches SET state = 'ready' WHERE dispatch_id = ?")
-    .run(live.dispatchId)
-  db.db
-    .prepare("UPDATE dispatch_contexts SET status = 'dispatched' WHERE id = ?")
-    .run(live.dispatchId)
-  db.db.prepare("UPDATE tasks SET status = 'dispatched' WHERE id = ?").run(live.taskId)
-
-  const deadReady = createDockDispatch()
-  db.db
-    .prepare(
-      "UPDATE worker_dispatches SET state = 'ready', agent_terminal_handle = 'term_gone' WHERE dispatch_id = ?"
-    )
-    .run(deadReady.dispatchId)
-  db.db
-    .prepare("UPDATE dispatch_contexts SET status = 'dispatched' WHERE id = ?")
-    .run(deadReady.dispatchId)
-
-  const stuckStarting = createDockDispatch()
-
-  reconcileStaleWorkerDockDispatches(db, source, runtime)
-  const beforeRows = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
-  expect(beforeRows.find((r) => r.dispatchId === live.dispatchId)?.stoppable).toBe(true)
-  expect(beforeRows.find((r) => r.dispatchId === deadReady.dispatchId)?.stoppable).toBe(true)
-  expect(beforeRows.find((r) => r.dispatchId === stuckStarting.dispatchId)?.stoppable).toBe(true)
-
-  const deadStop = await stopWorkerFromOwnerDock(runtime, deadReady.dispatchId, undefined)
-  expect(deadStop.state).toBe('stopped')
-  const startingStop = await stopWorkerFromOwnerDock(runtime, stuckStarting.dispatchId, undefined)
-  expect(startingStop.state).toBe('stopped')
-
-  const afterRows = readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
-  expect(afterRows.map((r) => r.dispatchId)).toEqual([live.dispatchId])
-  expect(db.getWorkerDispatch(live.dispatchId)?.state).toBe('ready')
+    .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id = ?")
+    .run(structuredThrows.dispatchId)
+  expect(readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows).toEqual([])
+  expect(await checkClearBlocked()).toBeNull()
 })
 
-it('auto-reclaims timed-out stopping/starting dispatches and canceled bot-item dispatches while preserving live dispatches on done items', async () => {
+it('re-probes timed-out starting and stopping dispatches before reclaiming, keeping live processes visible, owned, and blocking /clear while reclaiming proven-exited ones', async () => {
   const now = 1_800_000_000_000
-  const runtime = makeRuntime('epoch-live')
+  const terminals = new Map<string, TerminalMockState>()
 
-  const stuckStopping = createDockDispatch()
-  db.db
-    .prepare("UPDATE worker_dispatches SET state = 'ready' WHERE dispatch_id = ?")
-    .run(stuckStopping.dispatchId)
-  db.beginWorkerStop(stuckStopping.dispatchId, 'epoch-live')
-  db.db
-    .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id = ?')
-    .run(now - WORKER_DOCK_STALE_STOPPING_MS - 1_000, stuckStopping.dispatchId)
-
-  const timedOutStarting = createDockDispatch()
+  const timedOutStarting = createDockDispatch({
+    terminalHandle: 'term_start_live',
+    paneKey: 'pane_start_live',
+    processIncarnation: 'inc_start_live'
+  })
+  terminals.set('term_start_live', {
+    paneKey: 'pane_start_live',
+    processIncarnation: 'inc_start_live',
+    verdict: 'live',
+    closeMode: 'kill'
+  })
   db.db
     .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id = ?')
     .run(now - WORKER_DOCK_STALE_STARTING_MS - 1_000, timedOutStarting.dispatchId)
 
-  const canceledItemDispatch = createDockDispatch({ originRef: 'bot-item:item_cancel_1' })
+  const timedOutStopping = createDockDispatch({
+    terminalHandle: 'term_stop_live',
+    paneKey: 'pane_stop_live',
+    processIncarnation: 'inc_stop_live',
+    state: 'ready'
+  })
+  terminals.set('term_stop_live', {
+    paneKey: 'pane_stop_live',
+    processIncarnation: 'inc_stop_live',
+    verdict: 'live',
+    closeMode: 'kill'
+  })
+  db.beginWorkerStop(timedOutStopping.dispatchId, 'epoch-live')
   db.db
-    .prepare("UPDATE worker_dispatches SET state = 'ready' WHERE dispatch_id = ?")
-    .run(canceledItemDispatch.dispatchId)
+    .prepare('UPDATE worker_dock_facts SET changed_at = ? WHERE dispatch_id = ?')
+    .run(now - WORKER_DOCK_STALE_STOPPING_MS - 1_000, timedOutStopping.dispatchId)
 
-  const doneItemLiveDispatch = createDockDispatch({ originRef: 'bot-item:item_done_1' })
-  db.db
-    .prepare("UPDATE worker_dispatches SET state = 'ready' WHERE dispatch_id = ?")
-    .run(doneItemLiveDispatch.dispatchId)
-  // Simulate a live terminal worker so marking item done must not kill it.
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: overrides terminal inspection hooks for live PTY check.
-  const runtimeWithLivePty = {
-    ...runtime,
-    showTerminal: async () => ({ connected: true, verdict: 'live' as const }),
-    getTerminalPaneKey: () => 'pane_live',
-    getTerminalProcessIncarnation: () => 'inc_live'
-  } as unknown as OrcaRuntimeService
-  db.db
-    .prepare(
-      "UPDATE worker_dispatches SET agent_terminal_handle = 'term_live' WHERE dispatch_id = ?"
-    )
-    .run(doneItemLiveDispatch.dispatchId)
-  db.db
-    .prepare(
-      "UPDATE dispatch_contexts SET status = 'dispatched', assignee_handle = 'term_live', assignee_pane_key = 'pane_live', process_incarnation = 'inc_live' WHERE id = ?"
-    )
-    .run(doneItemLiveDispatch.dispatchId)
+  const canceledItemDispatch = createDockDispatch({
+    originRef: 'bot-item:item_cancel_1',
+    terminalHandle: 'term_cancel',
+    paneKey: 'pane_cancel',
+    processIncarnation: 'inc_cancel',
+    state: 'ready'
+  })
+  terminals.set('term_cancel', {
+    paneKey: 'pane_cancel',
+    processIncarnation: 'inc_cancel',
+    verdict: 'live',
+    closeMode: 'kill'
+  })
 
-  reconcileStaleWorkerDockDispatches(db, source, runtime, now)
-  expect(db.getWorkerDispatch(stuckStopping.dispatchId)?.state).toBe('stopped')
+  const doneItemLiveDispatch = createDockDispatch({
+    originRef: 'bot-item:item_done_1',
+    terminalHandle: 'term_done_live',
+    paneKey: 'pane_done_live',
+    processIncarnation: 'inc_done_live',
+    state: 'ready'
+  })
+  terminals.set('term_done_live', {
+    paneKey: 'pane_done_live',
+    processIncarnation: 'inc_done_live',
+    verdict: 'live',
+    closeMode: 'kill'
+  })
+
+  const runtime = makeRuntime(terminals)
+
+  // Both timeout thresholds exceeded, but PTYs are STILL LIVE -> must NOT reclaim!
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, now)
+  expect(db.getWorkerDispatch(timedOutStarting.dispatchId)?.state).toBe('starting')
+  expect(db.getWorkerDispatch(timedOutStopping.dispatchId)?.state).toBe('stopping')
+  expect(db.getWorkerTerminalResourceByOwner(timedOutStarting.dispatchId)?.ownership_state).toBe(
+    'owned'
+  )
+  expect(db.getWorkerTerminalResourceByOwner(timedOutStopping.dispatchId)?.ownership_state).toBe(
+    'owned'
+  )
+  const visibleWhileLive = readWorkerDock(db, {
+    party,
+    direction: 'around',
+    currentOnly: true
+  }).rows
+  expect(visibleWhileLive.map((r) => r.dispatchId)).toEqual(
+    expect.arrayContaining([timedOutStarting.dispatchId, timedOutStopping.dispatchId])
+  )
+  expect(await checkClearBlocked()).toMatchObject({
+    code: 'agent_session_operation_invalid',
+    details: { reason: 'workerTaskOpen' }
+  })
+
+  // Once timed-out PTYs actually exit, re-probe reclaims them and releases terminal resources
+  terminals.get('term_start_live')!.verdict = 'exited'
+  terminals.get('term_stop_live')!.verdict = 'exited'
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, now + 30_000)
   expect(db.getWorkerDispatch(timedOutStarting.dispatchId)?.state).toBe('stopped')
+  expect(db.getWorkerDispatch(timedOutStopping.dispatchId)?.state).toBe('stopped')
+  expect(db.getWorkerTerminalResourceByOwner(timedOutStarting.dispatchId)?.ownership_state).toBe(
+    'released'
+  )
+  expect(db.getWorkerTerminalResourceByOwner(timedOutStopping.dispatchId)?.ownership_state).toBe(
+    'released'
+  )
 
+  // Closed Bot Item: canceled kills & settles; done preserves live worker & owned resource
   await settleDispatchesForClosedBotItem(runtime, 'item_cancel_1', 'canceled')
   expect(db.getWorkerDispatch(canceledItemDispatch.dispatchId)?.state).toBe('stopped')
+  expect(
+    db.getWorkerTerminalResourceByOwner(canceledItemDispatch.dispatchId)?.ownership_state
+  ).toBe('released')
 
-  await settleDispatchesForClosedBotItem(runtimeWithLivePty, 'item_done_1', 'done')
+  await settleDispatchesForClosedBotItem(runtime, 'item_done_1', 'done')
   expect(db.getWorkerDispatch(doneItemLiveDispatch.dispatchId)?.state).toBe('ready')
+  expect(
+    db.getWorkerTerminalResourceByOwner(doneItemLiveDispatch.dispatchId)?.ownership_state
+  ).toBe('owned')
 })

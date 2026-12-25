@@ -4,8 +4,8 @@ import type { AgentChildWorkView } from '../../../../shared/agent-status/child-w
 import type { AgentSessionJournal } from '../../agent-session-journal/journal-store'
 import { conversationCommandBlocked } from './structured-conversation-command-admission'
 
-function makeContext(liveFence: number | null) {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: conversationCommandBlocked reads only readWork and adapter.backgroundTaskStops.
+function makeContext(liveFence: number | null, hasUnsettledDock = false) {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: conversationCommandBlocked reads only readWork, adapter.backgroundTaskStops, and hasUnsettledWorkerDockDispatches.
   const journal = {} as AgentSessionJournal
   return {
     sessionId: 'session-1',
@@ -14,6 +14,7 @@ function makeContext(liveFence: number | null) {
     adapter: {
       backgroundTaskStops: () => ({ supportsTaskStop: true, supportsStopAll: false })
     },
+    hasUnsettledWorkerDockDispatches: () => hasUnsettledDock,
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: supplies the exact state fields conversationCommandBlocked inspects.
     readWork: (async () => ({
       state: {
@@ -46,8 +47,8 @@ function childView(state: AgentChildWorkView['state'], stoppable = false): Agent
   }
 }
 
-it('protects genuinely active child work while allowing /clear at-rest or when remaining children lost contact or failed', async () => {
-  const ctx = makeContext(1)
+it('blocks /clear on unsettled worker dispatches and active or unverifiable child work while allowing /clear once work is settled or proven blocked', async () => {
+  const ctx = makeContext(1, false)
 
   const activeBlocked = await conversationCommandBlocked(ctx, record, {
     views: [childView('working', true)],
@@ -58,11 +59,31 @@ it('protects genuinely active child work while allowing /clear at-rest or when r
     details: { reason: 'backgroundTasksRunning' }
   })
 
-  const lostContactAllowed = await conversationCommandBlocked(ctx, record, {
-    views: [childView('unverifiable'), childView('blocked')],
+  const unverifiableBlocked = await conversationCommandBlocked(ctx, record, {
+    views: [childView('unverifiable')],
     open: true
   })
-  expect(lostContactAllowed).toBeNull()
+  expect(unverifiableBlocked).toMatchObject({
+    code: 'agent_session_operation_invalid',
+    details: { reason: 'backgroundTasksRunning' }
+  })
+
+  const unsettledDockBlockedAtRest = await conversationCommandBlocked(
+    makeContext(null, true),
+    record,
+    { views: [], open: false },
+    'at-rest'
+  )
+  expect(unsettledDockBlockedAtRest).toMatchObject({
+    code: 'agent_session_operation_invalid',
+    details: { reason: 'workerTaskOpen' }
+  })
+
+  const provenFailedAllowed = await conversationCommandBlocked(ctx, record, {
+    views: [childView('blocked')],
+    open: true
+  })
+  expect(provenFailedAllowed).toBeNull()
 
   const atRestAllowed = await conversationCommandBlocked(
     ctx,

@@ -128,6 +128,7 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   onSessionStatusChanged?: StructuredAgentSessionHostDeps['onSessionStatusChanged']
   bindWorkerRuntime?: StructuredAgentSessionHostDeps['bindWorkerRuntime']
   readWorkerDockPresence?: StructuredAgentSessionHostDeps['readWorkerDockPresence']
+  hasUnsettledWorkerDockDispatches?: StructuredAgentSessionHostDeps['hasUnsettledWorkerDockDispatches']
   sessionMembershipCurrent?: StructuredAgentSessionHostDeps['sessionMembershipCurrent']
   conversationNaming?: StructuredAgentSessionHostDeps['conversationNaming']
   /** See `StructuredAgentSessionHostDeps.turnContext`. */

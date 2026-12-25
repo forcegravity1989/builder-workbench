@@ -60,10 +60,9 @@ export function structuredSessionBackgroundTasksView(
   const hasListedWork = Boolean(children?.length || tasks.length)
   const incomplete = monitoring && backgroundTasks.incomplete === true
   const show = monitoring && (incomplete || hasListedWork)
-  // Commands and rewind follow genuinely active records; lost-contact or failed rows must not lock /clear.
+  // Commands and rewind follow active or unconfirmed records; proven-failed rows must not lock /clear.
   const activeChildren = children?.filter(
-    (child) =>
-      child.membership !== 'settled' && child.state !== 'blocked' && child.state !== 'unverifiable'
+    (child) => child.membership !== 'settled' && child.state !== 'blocked'
   )
   const liveWork = children ? agentChildWorkLiveness(activeChildren) !== null : show
   const anyOpenWork = children ? agentChildWorkLiveness(children) !== null : show

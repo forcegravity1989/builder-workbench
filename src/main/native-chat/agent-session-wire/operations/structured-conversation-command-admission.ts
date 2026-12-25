@@ -38,6 +38,7 @@ export type ConversationCommandAdmissionContext = {
   journal: AgentSessionJournal
   readWork?: JournalWorkReader
   adapter: Pick<StructuredAgentSessionAdapter, 'backgroundTaskStops'>
+  hasUnsettledWorkerDockDispatches?: (sessionId: string) => boolean
 }
 
 function blocked(
@@ -98,7 +99,10 @@ export async function conversationCommandBlocked(
       'Resolve the pending question or approval before using this command.'
     )
   }
-  // Closed generations’ or at-rest/lost-contact leftover child work must not block admission.
+  if (ctx.hasUnsettledWorkerDockDispatches?.(ctx.sessionId) === true) {
+    return blocked('workerTaskOpen', 'This chat still has an open worker task.')
+  }
+  // Closed generations’ or at-rest/proven-failed leftover child work must not block admission.
   if (
     admission !== 'at-rest' &&
     work.liveFence !== null &&
@@ -135,8 +139,7 @@ function hasActiveBlockingChildWork(views: readonly AgentChildWorkView[] | undef
       view.membership !== 'settled' &&
       view.state !== 'done' &&
       view.state !== 'idle' &&
-      view.state !== 'blocked' &&
-      view.state !== 'unverifiable'
+      view.state !== 'blocked'
   )
 }
 

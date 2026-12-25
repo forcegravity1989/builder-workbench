@@ -34,6 +34,7 @@ import { prWatchWorkspaceSources } from '../lifecycle/pr-watch-workspace-sources
 import { startPRWatchRuntime } from '../lifecycle/pr-watch-runtime'
 import { workerDockFailureSink } from '../../orchestration/dock/worker-dock-provider-failures'
 import { workerDockSourceOfSession } from '../../orchestration/dock/worker-dock-source'
+import { hasUnsettledWorkerDockDispatch } from '../../orchestration/dock/worker-dock-stale-recovery'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
@@ -219,6 +220,10 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         bindWorkerRuntime(sessionId, context.getExistingOrchestrationDb),
       readWorkerDockPresence: (sessionId) =>
         context.readWorkerDockSource(workerDockSourceOfSession(sessionId)),
+      hasUnsettledWorkerDockDispatches: (sessionId) => {
+        const db = context.getOrchestrationDbIfAvailable()
+        return db ? hasUnsettledWorkerDockDispatch(db, workerDockSourceOfSession(sessionId)) : false
+      },
       // Structured chat has no CLI hooks; this projection drives first-work renaming.
       onSessionStatusChanged: (summary, options) => {
         context.notifyCrewChanges(crewChatStatusChange(summary.sessionId))

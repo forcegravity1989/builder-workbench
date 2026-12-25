@@ -68,8 +68,31 @@ it('does not hold /clear or show provider strip when only workerDock presence is
   expect(structuredSessionBackgroundTasksHoldWork(dockWithoutChildren)).toBe(false)
 })
 
-it('releases idle /clear monitoring for lost-contact or blocked children while protecting active tasks and offering idle Stop all for unstoppable work', () => {
-  const lostContact = structuredSessionBackgroundTasksView(
+it('releases idle /clear monitoring for proven-blocked children while retaining protection and offering idle Stop all for unverifiable or unstoppable work', () => {
+  const blockedOnly = structuredSessionBackgroundTasksView(
+    {
+      state: 'monitoring',
+      supportsStopAll: false,
+      children: [
+        {
+          id: 'child-blocked',
+          kind: 'agent',
+          state: 'blocked',
+          membership: 'live',
+          firstObservedAt: 1,
+          observedAt: 2,
+          stoppable: false,
+          invocation: { invocationId: 'inv-blocked', generation: 1 }
+        }
+      ]
+    },
+    null
+  )
+  expect(blockedOnly.show).toBe(true)
+  expect(blockedOnly.isMonitoring).toBe(false)
+  expect(blockedOnly.offersStopAll).toBe(true)
+
+  const unverifiableOrActive = structuredSessionBackgroundTasksView(
     {
       state: 'monitoring',
       supportsStopAll: false,
@@ -85,29 +108,6 @@ it('releases idle /clear monitoring for lost-contact or blocked children while p
           invocation: { invocationId: 'inv-lost', generation: 1 }
         },
         {
-          id: 'child-blocked',
-          kind: 'agent',
-          state: 'blocked',
-          membership: 'live',
-          firstObservedAt: 1,
-          observedAt: 2,
-          stoppable: false,
-          invocation: { invocationId: 'inv-blocked', generation: 1 }
-        }
-      ]
-    },
-    null
-  )
-  expect(lostContact.show).toBe(true)
-  expect(lostContact.isMonitoring).toBe(false)
-  expect(lostContact.offersStopAll).toBe(true)
-
-  const activeUnstoppable = structuredSessionBackgroundTasksView(
-    {
-      state: 'monitoring',
-      supportsStopAll: false,
-      children: [
-        {
           id: 'child-working',
           kind: 'command',
           state: 'working',
@@ -121,6 +121,6 @@ it('releases idle /clear monitoring for lost-contact or blocked children while p
     },
     null
   )
-  expect(activeUnstoppable.isMonitoring).toBe(true)
-  expect(activeUnstoppable.offersStopAll).toBe(true)
+  expect(unverifiableOrActive.isMonitoring).toBe(true)
+  expect(unverifiableOrActive.offersStopAll).toBe(true)
 })
