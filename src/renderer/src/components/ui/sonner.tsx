@@ -54,6 +54,12 @@ const TOASTER_OFFSET = {
   right: '1rem'
 }
 
+// Why top-center when raised over a modal: dialog primary actions (e.g. "保存到群空间") sit at
+// bottom-right, and close buttons sit at top-right; top-center keeps every modal control clickable.
+const MODAL_RAISED_TOASTER_OFFSET = {
+  top: '1rem'
+}
+
 const TOASTER_STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--normal-bg': 'var(--notice-surface)',
   '--normal-text': 'var(--popover-foreground)',
@@ -100,10 +106,11 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
     >
       <Sonner
         theme={theme as ToasterProps['theme']}
-        position="bottom-right"
+        position={raised ? 'top-center' : 'bottom-right'}
         // Clear the status bar, then any notification cards in this corner, at both breakpoints.
-        offset={TOASTER_OFFSET}
-        mobileOffset={TOASTER_OFFSET}
+        // While raised over an open modal, move to top-center so bottom-right dialog actions stay unobstructed.
+        offset={raised ? MODAL_RAISED_TOASTER_OFFSET : TOASTER_OFFSET}
+        mobileOffset={raised ? MODAL_RAISED_TOASTER_OFFSET : TOASTER_OFFSET}
         className="toaster group"
         icons={{
           success: <CircleCheckIcon className="size-4" />,

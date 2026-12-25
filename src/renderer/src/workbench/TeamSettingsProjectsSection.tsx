@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
+import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import { sharedProjectId, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
@@ -18,12 +20,38 @@ import { formatTeamCollaborationError } from '../../../shared/team-collaboration
 import { notifyWorkbenchError } from './error-feedback'
 import { rememberedTeamBinding, syncTeamHosts } from './team-hosts'
 
-export async function syncLoadedTeamHosts(loaded: boolean): Promise<void> {
+const HOST_SYNC_FAILURE_REASONS = {
+  conflict: '无法确认主机归属',
+  preserved: '旧主机仍在使用或已变更',
+  save: '保存失败'
+} as const
+
+export async function syncLoadedTeamHosts(
+  loaded: boolean,
+  preloadedDirectories?: PreloadedTeamDirectory[]
+): Promise<void> {
   if (!loaded) {
     return
   }
   try {
-    await syncTeamHosts()
+    const result = await syncTeamHosts(
+      preloadedDirectories?.length ? { preloadedDirectories } : undefined
+    )
+    if (result?.failed || result?.failedTeams) {
+      const details = result.failures
+        ?.slice(0, 3)
+        .map(({ name, reason }) => `${name}（${HOST_SYNC_FAILURE_REASONS[reason]}）`)
+        .join('、')
+      const description = [
+        result.failedTeams &&
+          `${result.failedTeams} 个其他团队目录暂未读取，可稍后从「管理远程主机」刷新。`,
+        result.failed &&
+          `${result.failed} 台主机未同步${details ? `，${details}` : ''}，可在「管理远程主机」核对后重试。`
+      ]
+        .filter(Boolean)
+        .join('')
+      toast.warning('部分团队主机暂未同步', { description, duration: 8000 })
+    }
   } catch (cause) {
     notifyWorkbenchError(
       '团队主机同步失败',
