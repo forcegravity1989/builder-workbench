@@ -386,7 +386,7 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
                 'input,button:not(:disabled):not([aria-selected="false"]),[role="menuitem"]:not([aria-disabled="true"])'
               )
             )
-            const index = items.indexOf(event.target as HTMLElement)
+            const index = event.target instanceof HTMLElement ? items.indexOf(event.target) : -1
             event.preventDefault()
             event.stopPropagation()
             items[(index + (event.shiftKey ? -1 : 1) + items.length) % items.length]?.focus()
