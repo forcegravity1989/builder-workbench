@@ -33,6 +33,9 @@ import { moreSshHostsLabel } from './ssh-status-segment-copy'
 import { SshHostFindPopover } from './SshHostFindPopover'
 import { splitSshStatusMenuRows } from './ssh-status-menu-rows'
 import { SshTargetStatusRow } from './SshTargetStatusRow'
+import { TeamHostMenu } from '../../../workbench/TeamHostMenu'
+import { useTeamBindings } from '../../../workbench/team-hosts'
+import type { SshStatusMenuTarget } from './ssh-status-menu-rows'
 import { useTeamHostLabels } from '../../../workbench/team-host-labels'
 import { TeamHostRefreshMenuItem } from '../../../workbench/TeamHostRefreshMenuItem'
 import { syncSshConfigTargetsPassively } from '../../../runtime/hosts/ssh/ssh-config-passive-sync'
@@ -58,6 +61,9 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
   variant?: 'status-bar' | 'rail'
   railTooltipSide?: 'top' | 'right'
 } = {}): React.JSX.Element | null {
+  const [hostSearch, setHostSearch] = useState('')
+  const teams = useTeamBindings()
+  const grouped = variant === 'rail' && teams.length > 0
   const rail = variant === 'rail'
   const t = useTranslate()
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
@@ -274,6 +280,34 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
     'auto.components.status.bar.SshStatusSegment.fdc57e9970',
     'Remote host connection status'
   )
+  const renderHost = (host: (typeof runtimeHostRows)[number]) => (
+    <RuntimeHostStatusRow
+      compact={grouped}
+      key={host.id}
+      label={host.label}
+      state={host.state}
+      detail={runtimeHostConnectionDetail(host.remoteControl, t)}
+      diagnostics={host.remoteControl}
+      blocked={host.blocked}
+      onConnect={() => connectRuntimeHost(host.id)}
+      onDisconnect={() => disconnectRuntimeHost(host.id)}
+      onRecover={() => openRecovery(host)}
+    />
+  )
+  const renderTarget = (target: SshStatusMenuTarget) => (
+    <SshTargetStatusRow
+      key={target.id}
+      targetId={target.id}
+      label={target.label}
+      status={target.status}
+    />
+  )
+  const more = (count: number) =>
+    count > 0 ? (
+      <DropdownMenuItem onSelect={() => setFindOpen(true)}>
+        {moreSshHostsLabel(count, t)}
+      </DropdownMenuItem>
+    ) : null
   const trigger = rail ? (
     <Button
       ref={triggerRef}
@@ -307,6 +341,9 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
       open={menuOpen}
       onOpenChange={(open) => {
         setMenuOpen(open)
+        if (!open) {
+          setHostSearch('')
+        }
         if (open) {
           void hydrateRuntimeEnvironmentStatuses()
           void syncSshConfigTargetsPassively()
@@ -331,7 +368,29 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
           side={rail ? 'right' : 'top'}
           align="start"
           sideOffset={8}
-          className="w-[min(20rem,calc(100vw-1rem))]"
+          className={
+            grouped ? 'w-[min(392px,calc(100vw-1rem))]' : 'w-[min(20rem,calc(100vw-1rem))]'
+          }
+          onEscapeKeyDown={(event) => {
+            if (grouped && hostSearch) {
+              event.preventDefault()
+              setHostSearch('')
+            }
+          }}
+          onKeyDownCapture={(event) => {
+            if (!grouped || event.key !== 'Tab') {
+              return
+            }
+            const items = Array.from(
+              event.currentTarget.querySelectorAll<HTMLElement>(
+                'input,button:not(:disabled):not([aria-selected="false"]),[role="menuitem"]:not([aria-disabled="true"])'
+              )
+            )
+            const index = items.indexOf(event.target as HTMLElement)
+            event.preventDefault()
+            event.stopPropagation()
+            items[(index + (event.shiftKey ? -1 : 1) + items.length) % items.length]?.focus()
+          }}
           onCloseAutoFocus={(event) => {
             // Why: the host search takes focus as the menu closes; the trigger must not take it back.
             if (findOpen) {
@@ -339,58 +398,32 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
             }
           }}
         >
-          <div className="px-2 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            {t('auto.components.status.bar.SshStatusSegment.6e8a9a4242', 'Remote Hosts')}
-          </div>
-          <TeamHostRefreshMenuItem />
-          {menuRows.connectedRuntimeHosts.map((host) => (
-            <RuntimeHostStatusRow
-              key={host.id}
-              label={host.label}
-              state={host.state}
-              detail={runtimeHostConnectionDetail(host.remoteControl, t)}
-              diagnostics={host.remoteControl}
-              blocked={host.blocked}
-              onConnect={() => connectRuntimeHost(host.id)}
-              onDisconnect={() => disconnectRuntimeHost(host.id)}
-              onRecover={() => openRecovery(host)}
+          {grouped ? (
+            <TeamHostMenu
+              teams={teams}
+              search={hostSearch}
+              setSearch={setHostSearch}
+              connected={menuRows.connectedRuntimeHosts}
+              inactive={menuRows.inactiveRuntimeHosts}
+              targets={targets}
+              projectHostIds={projectHostIds}
+              renderHost={renderHost}
+              renderTarget={renderTarget}
+              more={more}
             />
-          ))}
-          {menuRows.connectedTargets.map((target) => (
-            <SshTargetStatusRow
-              key={target.id}
-              targetId={target.id}
-              label={target.label}
-              status={target.status}
-            />
-          ))}
-          {menuRows.inactiveRuntimeHosts.map((host) => (
-            <RuntimeHostStatusRow
-              key={host.id}
-              label={host.label}
-              state={host.state}
-              detail={runtimeHostConnectionDetail(host.remoteControl, t)}
-              diagnostics={host.remoteControl}
-              blocked={host.blocked}
-              onConnect={() => connectRuntimeHost(host.id)}
-              onDisconnect={() => disconnectRuntimeHost(host.id)}
-              onRecover={() => openRecovery(host)}
-            />
-          ))}
-          {menuRows.disconnectedTargets.map((target) => (
-            <SshTargetStatusRow
-              key={target.id}
-              targetId={target.id}
-              label={target.label}
-              status={target.status}
-            />
-          ))}
-          {menuRows.hiddenIdleCount > 0 ? (
-            // Why a search and not a Settings link: web clients connect hosts here but have no SSH pane.
-            <DropdownMenuItem onSelect={() => setFindOpen(true)}>
-              {moreSshHostsLabel(menuRows.hiddenIdleCount, t)}
-            </DropdownMenuItem>
-          ) : null}
+          ) : (
+            <>
+              <div className="px-2 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                {t('auto.components.status.bar.SshStatusSegment.6e8a9a4242', 'Remote Hosts')}
+              </div>
+              <TeamHostRefreshMenuItem />
+              {menuRows.connectedRuntimeHosts.map(renderHost)}
+              {menuRows.connectedTargets.map(renderTarget)}
+              {menuRows.inactiveRuntimeHosts.map(renderHost)}
+              {menuRows.disconnectedTargets.map(renderTarget)}
+              {more(menuRows.hiddenIdleCount)}
+            </>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={() => {
