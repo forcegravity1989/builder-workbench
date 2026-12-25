@@ -1,0 +1,129 @@
+docs/05-features/team-collaboration/spec.md
+  s_2ee96e42951242::t_d158f4d2f11d26 31,45,164-171,190-191
+docs/04-design-system/guidance.md
+  s_2ee96e42951242::t_cc6372665c9a7a 114
+docs/05-features/README.md
+  s_2ee96e42951242::t_72be3a605d5b74 30
+docs/05-features/pr-review-notify/spec.md
+  s_2ee96e42951242::t_09b4d3369a78df 12,57
+docs/05-features/team-collaboration/prototype/hosts.html
+  s_2ee96e42951242::t_0933d95f89ecb4 1-666
+ref/orca-customizations/behaviors.js
+  s_2ee96e42951242::t_627f4879a7a2fa 757-758,778,929,1175,1190,1194
+ref/orca-customizations/paths.tsv
+  s_2ee96e42951242::t_7419a350ceb825 932-933,1237
+ref/upstream.md
+  s_2ee96e42951242::t_dd5ad911eb0e00 45,202
+src/main/ipc/team-collaboration.ts
+  s_2ee96e42951242::t_4d78d7b0529e73 1-5,281,334,384,403-412,422,443-444,471-476,500
+src/main/rate-limits/providers/claude/axodendron-account-request.test.ts
+  s_2ee96e42951242::t_21e9fd258e2512 1-95
+src/main/rate-limits/providers/claude/axodendron-upstream-quota-adapter.test.ts
+  s_2ee96e42951242::t_7f2ab381b72534 108-135
+src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
+  s_2ee96e42951242::t_32eaea72b18907 13,90,99-152
+src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
+  s_2ee96e42951242::t_a9899737db8a4e 20,193,201-216
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_2ee96e42951242::t_7f9acbc6a6784e 108
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  s_2ee96e42951242::t_25000bb5572686 5-137,143-146,151-165,167-175,177-212
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  s_2ee96e42951242::t_aa7eef92d8b900 119
+src/main/workbench/agent-model-connection/axodendron-provider-keys.test.ts
+  s_2ee96e42951242::t_7e1a9419bfd06c 1-346
+src/main/workbench/agent-model-connection/axodendron-provider-keys.ts
+  s_2ee96e42951242::t_34c5a821c261d7 5,8,11,32,34-37,40-41,44-72,126-133,136,138,141-143,164,171-173,182-184,186-189,236
+src/main/workbench/agent-model-connection/axodendron-upstream-quota.ts
+  s_2ee96e42951242::t_2bbce933595be4 9,12-13,66-75,78-88
+src/main/workbench/agent-model-connection/built-in-providers.ts
+  s_2ee96e42951242::t_23d2920c1af7a2 101-104
+src/main/workbench/team-collaboration/team-host-environment-ids.ts
+  s_2ee96e42951242::t_127abc02732eee 1-6,29-67
+src/preload/api/team-collaboration-api.ts
+  s_2ee96e42951242::t_bab2708a3610da 51
+src/renderer/src/components/status-bar/accounts/AccountUsageGauge.tsx
+  s_2ee96e42951242::t_69c2f9ab9dde11 33,121
+src/renderer/src/components/status-bar/composition/use-status-bar-controller.test.tsx
+  s_2ee96e42951242::t_52ac1d114e38cd 1-158
+src/renderer/src/components/status-bar/composition/use-status-bar-controller.ts
+  s_2ee96e42951242::t_b13569cd575d5b 269-275
+src/renderer/src/components/status-bar/host-connections/RuntimeHostStatusRow.tsx
+  s_2ee96e42951242::t_324cdab9e7df44 149,159,245-251
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_5ed33ce825711b::t_7b8c400952bda6 36-38,64-66,283-310,344-346,371-393,401-412,414-426
+src/renderer/src/components/status-bar/usage/UpstreamQuotaChip.tsx
+  s_5ed33ce825711b::t_0aca2f6acb2166 11,43,47-49
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.test.tsx
+  s_5ed33ce825711b::t_27b85cd5b8bf65 2,4-6,9,176-271
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.tsx
+  s_5ed33ce825711b::t_cec8c1658b16bb 32
+src/renderer/src/components/status-bar/usage/UsageRosterRowSummary.tsx
+  s_5ed33ce825711b::t_cc9db72b691dac 21,67
+src/renderer/src/components/status-bar/usage/provider-usage-panel.tsx
+  s_5ed33ce825711b::t_a345b9bcac4815 42,303-304,418-420,424,437
+src/renderer/src/components/status-bar/usage/upstream-quota-format.ts
+  s_5ed33ce825711b::t_c31bdac24229f7 1-5,67-76
+src/renderer/src/i18n/locales/en.json
+  s_2ee96e42951242::t_4d0d09468f8477 8042,8054-8057
+src/renderer/src/i18n/locales/zh-Hant.json
+  s_2ee96e42951242::t_1e60945ba096e6 7874,7885-7888
+src/renderer/src/i18n/locales/zh.json
+  s_2ee96e42951242::t_65de6ae4b09edd 6906,6917-6920
+src/renderer/src/workbench/TeamHostMenu.tsx
+  s_5ed33ce825711b::t_b54b09190b44e2 1-296
+src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx
+  s_5ed33ce825711b::t_e861bd8c198525 22-25,35,37,39-41,43,46-51,56-60,65,67,69,72-73,75-83,89-94,96-101,106,109,117-127,129-135,138-144,148-182
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  s_5ed33ce825711b::t_6346c3b1f825ad 45,404-416,418-419
+src/renderer/src/workbench/agent-model-connection/ProviderKeyField.tsx
+  s_5ed33ce825711b::t_41fc4343a24f82 12,124-128
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  s_5ed33ce825711b::t_692d12c37da294 18,20-23,27
+src/renderer/src/workbench/team-host-labels.ts
+  s_5ed33ce825711b::t_d6e321f9bd50dc 29-30,33-36
+src/renderer/src/workbench/team-hosts.ts
+  s_5ed33ce825711b::t_84c25ea4370363 2,6,133-158,162,174,183,188,195-225
+src/renderer/src/workbench/version-cycle/ensure-cycle-automation.test.ts
+  s_5ed33ce825711b::t_38b6c3a4950c21 161-170,178-180
+src/shared/agent-usage/status-copy/usage-error-copy.test.ts
+  s_5ed33ce825711b::t_d95c2e0c04e069 23-72
+src/shared/agent-usage/status-copy/usage-error-copy.ts
+  s_5ed33ce825711b::t_52fbff623697aa 34-73,211-213
+src/shared/team-directory.ts
+  s_5ed33ce825711b::t_03d973178c9cef 1-8,13
+src/shared/workbench/agent-model-connection.ts
+  s_5ed33ce825711b::t_686f7b7e3930de 4-8,193-194,198
+src/shared/workbench/built-in-key-status.ts
+  s_5ed33ce825711b::t_5275bb92ae0c34 1-65
+src/shared/workbench/improvement-skill-package.json
+  s_2ee96e42951242::t_da274b5b7f31fa 4-6,9
+tests/monica-e2e/cases/workspaces/send-review.spec.ts
+  s_5ed33ce825711b::t_d8a041bc2bb399 1-71
+tests/monica-e2e/support/send-review.ts
+  s_5ed33ce825711b::t_bbcf6971b221ee 1-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2003665207d65f1b07d718479d9f82b0225701fd",
+  "prompts": {},
+  "sessions": {
+    "s_2ee96e42951242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad4d-cb24-79c1-998f-72a874549f93",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_5ed33ce825711b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad85-189d-7b91-aff9-3255edfcdfdd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
