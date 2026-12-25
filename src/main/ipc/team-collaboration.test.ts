@@ -443,4 +443,126 @@ describe('WeLink P0+P1 team sync architecture', () => {
     await vi.advanceTimersByTimeAsync(5_000)
     expect(startedCommands).toEqual(['im query-group-member'])
   })
+
+  it('seeds in-memory snapshot on fresh bind reads and skips member queries on skipMembersRefresh readback (#1296)', async () => {
+    const teamJson = makeTeamJson('1006', '2006', 'bind-once')
+    const commands: string[] = []
+    mockColdReadCli({
+      groupId: '1006',
+      spaceId: '2006',
+      teamJson,
+      onCommand: (cmd) => commands.push(cmd)
+    })
+
+    const bound = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir,
+      fresh: true
+    })
+    expect(bound.directory.projects[0]?.name).toBe('bind-once')
+
+    // Immediate post-bind sync read hits the seeded in-memory snapshot with 0 extra CLI calls.
+    commands.length = 0
+    const followUp = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir
+    })
+    expect(followUp.directory.projects[0]?.name).toBe('bind-once')
+    expect(commands).toHaveLength(0)
+
+    // Post-write readback confirmation with skipMembersRefresh validates OneBox file without
+    // re-running `im query-group-member` or `contact detail`.
+    commands.length = 0
+    const confirmed = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir,
+      refresh: true,
+      skipMembersRefresh: true
+    })
+    expect(confirmed.directory.projects[0]?.name).toBe('bind-once')
+    expect(commands).not.toContain('im query-group-member')
+    expect(commands).not.toContain('contact detail')
+    expect(commands).toContain('onebox file-info')
+  })
+
+  it('survives two consecutive 429 rate-limit cooldowns automatically without failing early (#1296)', async () => {
+    _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    const teamJson = makeTeamJson('1007', '2007', 'auto-recovered')
+    let memberAttempts = 0
+    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
+      const sub = cliArgs.slice(0, 2).join(' ')
+      if (sub === 'im query-group-member') {
+        memberAttempts += 1
+        if (memberAttempts <= 2) {
+          throw new WelinkReportError('rate-limit', 'Error: status 429 Frequency Control')
+        }
+        return {
+          stdout: JSON.stringify({
+            members: [{ memberAccount: 'u001', memberType: 'TYPE_USER' }]
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'contact detail') {
+        return {
+          stdout: JSON.stringify({
+            code: '0',
+            users: [{ personAccount: 'u001', chineseName: 'Alice' }]
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'onebox node-search') {
+        return {
+          stdout: JSON.stringify({
+            files: [
+              {
+                id: 2,
+                name: 'team.json',
+                parent: 1,
+                md5: md5Of(teamJson),
+                path: [{ id: 1, name: 'BW', parent: 0 }]
+              }
+            ],
+            folders: [],
+            limit: 100,
+            offset: 0,
+            totalCount: 1
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'onebox file-download') {
+        const outIdx = cliArgs.indexOf('--output')
+        await writeFile(join(cliArgs[outIdx + 1], 'team.json'), teamJson, 'utf8')
+        return { stdout: 'Download completed!', stderr: '' }
+      }
+      throw new Error(`Unexpected CLI call: ${cliArgs.join(' ')}`)
+    })
+
+    const pending = readTeamDirectory({
+      route: {},
+      groupId: '1007',
+      spaceId: '2007',
+      userDataPath: userDataDir
+    })
+    // Advance in steps so real fs I/O (cache read/write & temp file download) settles between fake timers.
+    let settled = false
+    void pending.finally(() => {
+      settled = true
+    })
+    for (let i = 0; i < 20 && !settled; i += 1) {
+      await vi.advanceTimersByTimeAsync(2_000)
+    }
+    const result = await pending
+    expect(memberAttempts).toBe(3)
+    expect(result.directory.projects[0]?.name).toBe('auto-recovered')
+  })
 })

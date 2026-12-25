@@ -88,6 +88,7 @@ export function TeamSettingsDialog({
   const [filePreviewOpen, setFilePreviewOpen] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadFailureReason, setLoadFailureReason] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [switchingTeam, setSwitchingTeam] = useState(false)
   const [switchFailed, setSwitchFailed] = useState(false)
   const reading = useRef(false)
@@ -102,7 +103,7 @@ export function TeamSettingsDialog({
   const editedLocallyRef = useRef(editedLocally)
   editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
-  const openFirstTeam = multiple && !primary.groupId && pendingSelections.length === 1
+  const openBoundTeam = pendingSelections.length === 1
   const mutating = saving || bindingTeams || generatingHostId !== null
   const busy = loading || mutating
   const readWaitState = useWelinkWaitPhase(loading, loadOperation)
@@ -146,7 +147,7 @@ export function TeamSettingsDialog({
       if (remaining.length < pendingSelections.length) {
         void syncLoadedTeamHosts(true)
       }
-      if (!savedBinding && !openFirstTeam && !remaining.length) {
+      if (!savedBinding && !openBoundTeam && !remaining.length) {
         onOpenChange(false)
       }
     } finally {
@@ -163,6 +164,7 @@ export function TeamSettingsDialog({
     setPendingSelections([])
     setSwitchFailed(false)
     setLoadFailureReason(null)
+    setLoadError(null)
     setSwitchingTeam(true)
   }
 
@@ -230,6 +232,7 @@ export function TeamSettingsDialog({
     setLoading(true)
     setLoadFailed(false)
     setLoadFailureReason(null)
+    setLoadError(null)
     setSwitchFailed(false)
     setSyncErrorNotice(null)
     syncedNotice.clear()
@@ -269,7 +272,7 @@ export function TeamSettingsDialog({
         } else {
           rememberTeamBinding(nextGroupId, nextSpaceId, resolvedName)
         }
-        if (operation === 'bind' && !openFirstTeam) {
+        if (operation === 'bind' && !openBoundTeam) {
           return true
         }
         if (mountedRef.current) {
@@ -302,7 +305,9 @@ export function TeamSettingsDialog({
         setProjectRegisterOpen(false)
         cancelSwitch()
       }
-      if (hadVisibleDirectory || operation === 'refresh') {
+      if (operation === 'bind') {
+        syncedNotice.flash('已绑定团队并同步目录', 2_600)
+      } else if (hadVisibleDirectory || operation === 'refresh') {
         syncedNotice.flash('已与 WeLink 同步', 2_400)
       }
       return true
@@ -312,6 +317,7 @@ export function TeamSettingsDialog({
       }
       if (operation === 'switch') {
         logWorkbenchError('团队切换读取失败', cause)
+        setLoadError(cause)
         setLoadFailureReason(resolveTeamCollaborationError(cause).reason)
         setLoadFailed(true)
         setSwitchFailed(true)
@@ -328,8 +334,11 @@ export function TeamSettingsDialog({
       }
       const primaryReason = formatTeamCollaborationError(
         cause,
-        hasTeamBinding() ? '检查 WeLink 连接后重试。' : '检查 WeLink 连接，再重新选择 WeLink 群。'
+        hasTeamBinding()
+          ? '请检查本机 welink-cli 登录状态与内网连接后重试。'
+          : '请检查本机 welink-cli 登录状态与内网连接，再重新选择 WeLink 群。'
       )
+      setLoadError(cause)
       setLoadFailureReason(primaryReason)
       setLoadFailed(true)
       notifyWorkbenchError('团队目录读取失败', cause, primaryReason)
@@ -436,6 +445,10 @@ export function TeamSettingsDialog({
         setDirectory(confirmed.directory)
         setDirectoryBase(JSON.stringify(confirmed.directory))
         setSelectedProjectIds((previous) => previous.filter((id) => !ids.includes(id)))
+        syncedNotice.flash(
+          ids.length > 0 ? '已登记团队项目并同步到群空间' : '已更新团队项目目录',
+          2_600
+        )
         notifyTeamDirectoryChanged()
       },
       () => setProjectRegisterOpen(false)
@@ -476,7 +489,9 @@ export function TeamSettingsDialog({
           <TeamDirectoryReadFailure
             switchButtonRef={switchButton}
             reason={loadFailureReason}
+            error={loadError}
             onSwitch={beginSwitch}
+            onCloseDialog={() => onOpenChange(false)}
             onRetry={() =>
               void loadDirectory(savedBinding.groupId, savedBinding.spaceId).then(
                 syncLoadedTeamHosts
@@ -494,8 +509,10 @@ export function TeamSettingsDialog({
             loading={loading || bindingTeams}
             failed={switchFailed}
             failureReason={loadFailureReason}
+            failureError={loadError}
             onCancel={cancelSwitch}
             onSubmit={() => void enterTeam()}
+            onCloseDialog={() => onOpenChange(false)}
           />
         ) : (
           <div className={fadeDirectoryIn ? 'wb-team-fade-in space-y-3' : 'space-y-3'}>
@@ -561,6 +578,7 @@ export function TeamSettingsDialog({
             <TeamSettingsFooter
               saving={saving}
               justSaved={justSavedNotice.value}
+              editedLocally={editedLocally}
               disabled={busy || loadFailed || !currentMemberId}
               onPreviewFile={() => setFilePreviewOpen(true)}
               onSave={() => void saveDirectory()}

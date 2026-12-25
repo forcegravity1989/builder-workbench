@@ -237,6 +237,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         spaceId: string
         switching?: boolean
         refresh?: boolean
+        skipMembersRefresh?: boolean
         preview?: boolean
         resolveName?: boolean
       }
@@ -258,6 +259,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         // the shared snapshot that background reads reuse.
         fresh: switching,
         refresh: args.refresh === true,
+        skipMembersRefresh: args.skipMembersRefresh === true,
         signal
       })
       if (args.preview === true) {

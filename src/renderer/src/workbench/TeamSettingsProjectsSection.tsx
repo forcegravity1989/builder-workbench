@@ -100,33 +100,40 @@ export async function mintTeamHostPairingLink(
 export function TeamSettingsFooter({
   saving,
   justSaved,
+  editedLocally = false,
   disabled,
   onPreviewFile,
   onSave
 }: {
   saving: boolean
   justSaved: boolean
+  editedLocally?: boolean
   disabled: boolean
   onPreviewFile: () => void
   onSave: () => void
 }): React.JSX.Element {
   return (
-    <div className="flex items-center justify-between border-t border-border pt-2">
-      <div className="flex items-center gap-1">
+    <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+      <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" onClick={onPreviewFile}>
           查看群空间文件
         </Button>
       </div>
-      <Button type="button" onClick={onSave} disabled={disabled}>
-        {saving ? (
-          <LoaderCircle className="size-3.5 animate-spin" />
-        ) : justSaved ? (
-          <Check className="size-3.5" />
-        ) : (
-          <Save className="size-3.5" />
-        )}
-        {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : '保存到群空间'}
-      </Button>
+      <div className="flex items-center gap-2.5">
+        {editedLocally && !saving ? (
+          <span className="text-xs text-muted-foreground">有未保存的主机更改</span>
+        ) : null}
+        <Button type="button" onClick={onSave} disabled={disabled}>
+          {saving ? (
+            <LoaderCircle className="size-3.5 animate-spin" />
+          ) : justSaved ? (
+            <Check className="size-3.5" />
+          ) : (
+            <Save className="size-3.5" />
+          )}
+          {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : '保存到群空间'}
+        </Button>
+      </div>
     </div>
   )
 }

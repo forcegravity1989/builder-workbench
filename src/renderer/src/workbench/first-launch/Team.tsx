@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
+import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
 import { getWeLinkSetupState } from '@/components/onboarding/WeLinkRow'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
@@ -109,7 +110,7 @@ export function Team({
           throw new LaunchError(
             formatTeamCollaborationError(
               cause,
-              '无法读取团队目录，请检查网络、W3 登录状态和群权限后重试。'
+              '无法读取团队目录，请检查本机 welink-cli 登录状态、内网连接与群权限后重试。'
             )
           )
         })
@@ -146,10 +147,22 @@ export function Team({
   if (w3.status.state !== 'signed-in' || !connected) {
     const needW3 = w3.status.state !== 'signed-in'
     return (
-      <div className="rounded-xl border bg-card p-5 text-sm">
-        <p className="mb-4">请先登录 {needW3 ? 'W3' : 'WeLink'}，再选择要绑定的 WeLink 群。</p>
+      <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
+        <div className="flex flex-wrap gap-2 text-xs">
+          <IntegrationStatusPill tone={needW3 ? 'attention' : 'connected'}>
+            客户端 W3：{needW3 ? '未登录' : '已登录'}
+          </IntegrationStatusPill>
+          <IntegrationStatusPill tone={connected ? 'connected' : 'attention'}>
+            本机 welink-cli：{connected ? '已鉴权' : '未登录或未安装'}
+          </IntegrationStatusPill>
+        </div>
+        <p>
+          {needW3
+            ? '客户端 W3 尚未登录（用于拉取可见群列表），请先完成 W3 登录。'
+            : '客户端 W3 已登录，但本机 welink-cli 鉴权独立于 W3，请先前往集成设置完成 welink-cli 登录。'}
+        </p>
         <Button disabled={busy} onClick={() => login(needW3 ? 'w3' : 'integrations')}>
-          {needW3 ? '前往 W3 登录' : '前往连接集成'}
+          {needW3 ? '前往 W3 登录' : '前往集成设置登录 welink-cli'}
         </Button>
       </div>
     )
