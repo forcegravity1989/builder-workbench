@@ -29,7 +29,7 @@
 | [primitives/](primitives/)                               | 15 个 Orca React 原语：`<名>.md` 使用说明、`<名>.html` 静态预览（加 `data-theme="dark"` 看深色）、`primitives.css` 预览样式；接口与行为以实际 TSX 为准                                                          |
 | [components/](components/)、[foundations/](foundations/) | 通用 HTML 控件与排版示例（纯 HTML、无脚本，浏览器直接开）；不作为 BW 外壳或完整交互模板                                                                                                                         |
 
-图标从 `lucide-react` 引入，不进本目录；产品标志统一使用 [`resources/icon-source/workbench.png`](../../resources/icon-source/workbench.png)，保留原图颜色与构图，浅色/深色主题均不反色；界面引用生成的 `resources/icon.png`，应用图标也在 [`resources/`](../../resources/)；Geist 字体文件在 `src/renderer/src/assets/fonts/`。
+图标从 `lucide-react` 引入，不进本目录；产品标志统一使用 [`resources/app-icons/monica.png`](../../resources/app-icons/monica.png)，保留原图颜色与构图，浅色/深色主题均不反色；需要跟随主题颜色的单色标志使用 [`resources/logo.svg`](../../resources/logo.svg)（如应用菜单栏）；界面引用生成的 `resources/icon.png`，应用图标也在 [`resources/`](../../resources/)；Geist 字体文件在 `src/renderer/src/assets/fonts/`。
 
 ## 值从哪来、怎么不漂
 

@@ -2676,10 +2676,21 @@ html.native-shell .app-layout {
 }
 
 .workbench-titlebar-logo {
+  display: inline-block;
   width: var(--workbench-titlebar-logo-size, 20px);
-  height: var(--workbench-titlebar-logo-size, 20px);
+  height: auto;
+  /* Match resources/logo.svg's tight viewBox so height follows the width at any size. */
+  aspect-ratio: 774.75 / 742.24;
   flex-shrink: 0;
   margin: 0 4px 0 10px;
+  background-color: currentColor;
+  opacity: 0.75;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 
 /* Custom titlebars hide native app identity; invert the white SVG in light mode for contrast. */
