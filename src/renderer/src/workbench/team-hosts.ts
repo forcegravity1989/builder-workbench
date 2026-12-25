@@ -133,6 +133,7 @@ export function hasTeamBinding(): boolean {
 export async function syncTeamHosts(options?: {
   refresh?: boolean
   preloadedDirectories?: PreloadedTeamDirectory[]
+  directoryAlreadyChanged?: boolean
 }): Promise<TeamHostSyncResult | null> {
   const teams = rememberedTeamBindings()
   if (!teams.length) {
@@ -172,7 +173,9 @@ export async function syncTeamHosts(options?: {
   }
   if (total.added + total.updated > 0) {
     await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
-    notifyTeamDirectoryChanged()
+    if (!options?.directoryAlreadyChanged) {
+      notifyTeamDirectoryChanged()
+    }
   }
   return total
 }

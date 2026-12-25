@@ -1,3 +1,5 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
+import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { useSupportedGroupHookSettings } from '@/components/settings/repository/hooks/use-supported-group-hook-settings'
 import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
@@ -43,7 +45,10 @@ import {
   buildSettingsProjectList,
   removeSettingsProjectFromAllHosts
 } from '../navigation/settings-project-list'
-import { resolveSettingsHostScope } from '../host-scope/settings-host-scope'
+import {
+  LOCAL_SETTINGS_HOST_SCOPE,
+  resolveSettingsHostScope
+} from '../host-scope/settings-host-scope'
 import { useSettingsHostNavigation } from '../host-scope/use-settings-host-navigation'
 import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
 import {
@@ -78,7 +83,8 @@ export function useSettingsStoreModel() {
   const setSettingsSearchQuery = appStoreActions.setSettingsSearchQuery
   const modelStates = useAppStore((s) => s.modelStates)
   const refreshModelStates = appStoreActions.refreshModelStates
-  const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const allEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const access = useExecutionAccess()
   const runtimeEnvironmentCatalogHydrated = useAppStore((s) => s.runtimeEnvironmentCatalogHydrated)
 
   const projectHostSetupProjection = useProjectHostSetupProjection()
@@ -193,16 +199,29 @@ export function useSettingsStoreModel() {
     releaseNativeAccounts,
     consumeSettingsNavigation
   } = useSettingsHostNavigation(settingsNavigationTarget)
+  const restrictHost =
+    !isWebClient && ['accounts', 'agents', 'share-skills'].includes(activeSectionId)
+  const runtimeEnvironments = restrictHost ? access.runtimeEnvironments : allEnvironments
   const defaultScope = defaultScopeHost(settings)
   const defaultRuntimeEnvironmentId =
     defaultScope.kind === 'environment' ? defaultScope.environmentId : null
+  const selectedId =
+    settingsHostChoice?.kind === 'environment'
+      ? settingsHostChoice.environmentId
+      : settingsHostChoice
+        ? null
+        : defaultRuntimeEnvironmentId
+  const effectiveChoice =
+    restrictHost && selectedId && access.denied.has(toRuntimeExecutionHostId(selectedId))
+      ? LOCAL_SETTINGS_HOST_SCOPE.target
+      : settingsHostChoice
   // Key by IDs so status-only catalog changes cannot restart host-scoped loads.
   const savedEnvironmentIdsKey = runtimeEnvironments.map((environment) => environment.id).join('\n')
   // Web clients use their serving host and cannot offer host selection.
   const settingsHostScope = useMemo(
     () =>
       resolveSettingsHostScope({
-        choice: isWebClient ? null : settingsHostChoice,
+        choice: isWebClient ? null : effectiveChoice,
         defaultEnvironmentId: defaultRuntimeEnvironmentId,
         savedEnvironmentIds: savedEnvironmentIdsKey ? savedEnvironmentIdsKey.split('\n') : [],
         catalogHydrated: runtimeEnvironmentCatalogHydrated
@@ -212,7 +231,7 @@ export function useSettingsStoreModel() {
       isWebClient,
       runtimeEnvironmentCatalogHydrated,
       savedEnvironmentIdsKey,
-      settingsHostChoice
+      effectiveChoice
     ]
   )
 

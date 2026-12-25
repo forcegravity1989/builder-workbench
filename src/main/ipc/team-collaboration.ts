@@ -46,8 +46,10 @@ import {
 } from './team-collaboration-validation'
 
 /** How long the hidden warm-up page may take to seed the CSRF cookie. */
-const ONEBOX_WARMUP_TIMEOUT_MS = 8_000
+const ONEBOX_WARMUP_TIMEOUT_MS = 12_000
 const ONEBOX_WARMUP_POLL_INTERVAL_MS = 250
+/** If the SPA lands on OneBox with an unchanged CSRF cookie, allow brief settle before accepting. */
+const ONEBOX_SAME_CSRF_SETTLE_MS = 1_500
 /** Bound for each OneBox API round trip; a hung response must not wedge the IPC. */
 const ONEBOX_REQUEST_TIMEOUT_MS = 15_000
 
@@ -114,18 +116,27 @@ async function warmOneboxSession(
       )
     })
     const deadline = Date.now() + ONEBOX_WARMUP_TIMEOUT_MS
+    let sameCsrfSeenAt: number | null = null
     for (;;) {
       const cookies = await session
         .fromPartition(partition)
         .cookies.get({ name: CSRF_COOKIE_NAME, url: ONEBOX_ORIGIN })
       // A stale cookie can already be present before the SPA starts the SSO hop.
       const csrf = cookies[0]?.value
-      if (
-        window.webContents.getURL().startsWith(`${ONEBOX_ORIGIN}/`) &&
-        csrf &&
-        csrf !== previousCsrf
-      ) {
-        break
+      const onOnebox = window.webContents.getURL().startsWith(`${ONEBOX_ORIGIN}/`)
+      if (onOnebox && csrf) {
+        if (csrf !== previousCsrf) {
+          break
+        }
+        // OneBox SSO can refresh the session while keeping the same CSRF token value;
+        // do not spin the full timeout once the page has settled on OneBox.
+        if (sameCsrfSeenAt === null) {
+          sameCsrfSeenAt = Date.now()
+        } else if (Date.now() - sameCsrfSeenAt >= ONEBOX_SAME_CSRF_SETTLE_MS) {
+          break
+        }
+      } else {
+        sameCsrfSeenAt = null
       }
       if (Date.now() >= deadline) {
         break
@@ -238,6 +249,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         memberSessionId?: string
         switching?: boolean
         refresh?: boolean
+        skipMembersRefresh?: boolean
         preview?: boolean
         resolveName?: boolean
       }
@@ -258,6 +270,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         fresh: switching,
         memberSessionId: args.memberSessionId,
         refresh: args.refresh === true,
+        skipMembersRefresh: args.skipMembersRefresh === true,
         signal
       })
       if (args.preview === true) {

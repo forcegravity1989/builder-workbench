@@ -60,22 +60,24 @@ export function SkillInstallTargetFields(props: {
   return (
     <>
       <section className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor={`${fieldId}-machine`}>
-            {t('auto.components.skills.SkillInstallTargetFields.b8a0b706ad', 'Machine')}
-          </Label>
-          <HostCombobox
-            id={`${fieldId}-machine`}
-            value={props.environmentId}
-            onChange={(value) => {
-              props.onEnvironmentChange(value)
-              props.onWorkspaceChange('')
-              props.onExecutionTargetChange(null)
-            }}
-            options={skillInstallMachineOptions(props, t)}
-            className="min-w-0"
-          />
-        </div>
+        {(props.runtimeEnvironments.length > 0 || props.environmentId !== 'local') && (
+          <div className="space-y-2">
+            <Label htmlFor={`${fieldId}-machine`}>
+              {t('auto.components.skills.SkillInstallTargetFields.b8a0b706ad', 'Machine')}
+            </Label>
+            <HostCombobox
+              id={`${fieldId}-machine`}
+              value={props.environmentId}
+              onChange={(value) => {
+                props.onEnvironmentChange(value)
+                props.onWorkspaceChange('')
+                props.onExecutionTargetChange(null)
+              }}
+              options={skillInstallMachineOptions(props, t)}
+              className="min-w-0"
+            />
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor={`${fieldId}-destination`}>
             {t('auto.components.skills.SkillInstallTargetFields.63cc9e31fe', 'Destination')}

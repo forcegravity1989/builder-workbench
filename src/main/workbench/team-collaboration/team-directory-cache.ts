@@ -1,3 +1,4 @@
+import type { WelinkRoute } from '../reporting/welink-onebox-client'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
@@ -28,6 +29,52 @@ export type PersistedTeamEntry = {
   members: TeamDirectoryMember[]
   // Preserve remote hosts absent from the selected roster without exposing them to host sync.
   remoteHosts?: TeamDirectoryMember[]
+}
+
+export type TeamDirectoryReadResult = {
+  directory: TeamDirectory
+  fileId: string | null
+  currentMemberId: string | null
+}
+
+export const directorySnapshots = new Map<string, { at: number; result: TeamDirectoryReadResult }>()
+
+export function snapshotKey(
+  userDataPath: string | undefined,
+  route: WelinkRoute,
+  account: string,
+  groupId: string,
+  spaceId: string
+): string {
+  return `${JSON.stringify([userDataPath, route.wslDistro, account, groupId])}|${spaceId}`
+}
+
+export function toReadResult(entry: PersistedTeamEntry): TeamDirectoryReadResult {
+  return {
+    directory: entry.directory,
+    fileId: entry.fileId,
+    currentMemberId: entry.currentMemberId
+  }
+}
+
+export async function cacheWrittenDirectory(
+  userDataPath: string | undefined,
+  route: WelinkRoute,
+  entry: PersistedTeamEntry
+): Promise<void> {
+  if (!userDataPath || !entry.currentMemberId) {
+    return
+  }
+  const { team_group_id: groupId, team_space_id: spaceId } = entry.directory
+  const key = snapshotKey(
+    userDataPath,
+    route,
+    entry.accountId ?? entry.currentMemberId,
+    groupId,
+    spaceId
+  )
+  directorySnapshots.set(key, { at: entry.syncedAt, result: toReadResult(entry) })
+  await writeCachedTeamEntry(userDataPath, groupId, spaceId, entry)
 }
 
 export type PersistedMemberProfile = {

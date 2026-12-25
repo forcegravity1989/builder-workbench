@@ -34,6 +34,7 @@ export type TeamCollaborationApi = {
     memberSessionId?: string
     switching?: boolean
     refresh?: boolean
+    skipMembersRefresh?: boolean
     preview?: boolean
     resolveName?: boolean
   }) => Promise<{

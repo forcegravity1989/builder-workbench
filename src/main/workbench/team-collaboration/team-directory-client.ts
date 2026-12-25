@@ -23,6 +23,11 @@ import {
   resolveTeamFolder
 } from './team-directory-parse'
 import {
+  type TeamDirectoryReadResult,
+  directorySnapshots,
+  snapshotKey,
+  toReadResult,
+  cacheWrittenDirectory,
   DIRECTORY_FRESH_TTL_MS,
   DIRECTORY_STALE_TTL_MS,
   findCachedBwFolderId,
@@ -42,13 +47,8 @@ import {
   TEAM_DIRECTORY_MEMBER_NOT_MATCHED,
   type TeamDirectory
 } from '../../../shared/team-directory'
+export type { TeamDirectoryReadResult } from './team-directory-cache'
 export type { TeamDirectory } from '../../../shared/team-directory'
-
-export type TeamDirectoryReadResult = {
-  directory: TeamDirectory
-  fileId: string | null
-  currentMemberId: string | null
-}
 
 /** Team-link failures must be readable from the trace bundle like workbench.reporting.* (#870). */
 function failTeamSpan(span: ActiveSpan, error: unknown): void {
@@ -61,7 +61,6 @@ function failTeamSpan(span: ActiveSpan, error: unknown): void {
   span.setAttribute('errorCode', 'unexpected')
 }
 
-const directorySnapshots = new Map<string, { at: number; result: TeamDirectoryReadResult }>()
 const selectingGroups = new Map<
   string,
   { session?: string; pending: Promise<TeamDirectoryReadResult> }
@@ -70,14 +69,6 @@ const directoryInFlight = new Map<string, Promise<TeamDirectoryReadResult>>()
 // A refresh in one group must not discard another group's verified membership.
 const spaceEpochs = new Map<string, symbol>()
 
-function toReadResult(entry: PersistedTeamEntry): TeamDirectoryReadResult {
-  return {
-    directory: entry.directory,
-    fileId: entry.fileId,
-    currentMemberId: entry.currentMemberId
-  }
-}
-
 type ReadTeamDirectoryArgs = {
   route?: WelinkRoute
   resolveRoute?: () => Promise<WelinkRoute>
@@ -85,6 +76,7 @@ type ReadTeamDirectoryArgs = {
   spaceId: string
   userDataPath?: string
   fresh?: boolean
+  skipMembersRefresh?: boolean
   memberSessionId?: string
   refresh?: boolean
   signal?: AbortSignal
@@ -96,10 +88,14 @@ export async function readTeamDirectory(
 ): Promise<TeamDirectoryReadResult> {
   const route = input.route ?? (await input.resolveRoute?.()) ?? {}
   const account = await currentAccount(route)
-  const key = `${JSON.stringify([input.userDataPath, route.wslDistro, account, input.groupId])}|${
-    input.spaceId
-  }`
-  const args = { ...input, route, account, key }
+  const key = snapshotKey(input.userDataPath, route, account, input.groupId, input.spaceId)
+  const args = {
+    ...input,
+    route,
+    account,
+    key,
+    ...(input.skipMembersRefresh ? { fresh: false, memberSessionId: undefined } : {})
+  }
   const selecting = args.fresh || args.memberSessionId
   const persisted = await readCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId)
   const active = selectingGroups.get(key)
@@ -158,7 +154,7 @@ function startSingleFlightRead(
   const epochAtStart = spaceEpochs.get(args.spaceId)
   const pending = readTeamDirectoryTraced(args, persisted, epochAtStart)
     .then((result) => {
-      if (!args.fresh && epochAtStart === spaceEpochs.get(args.spaceId)) {
+      if (epochAtStart === spaceEpochs.get(args.spaceId)) {
         directorySnapshots.set(key, { at: Date.now(), result })
       }
       return result
@@ -498,21 +494,18 @@ async function performWriteTeamDirectory(args: {
       bwFolderId: folderId,
       expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS
     })
-    const now = Date.now()
-    if (args.userDataPath && existing?.currentMemberId) {
-      await writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
-        directory: args.directory,
-        remoteHosts,
-        fileId,
-        bwFolderId: folderId,
-        fileMd5: writtenMd5,
-        currentMemberId: existing.currentMemberId,
-        accountId: existing.accountId,
-        syncedAt: now,
-        membersSyncedAt: existing.membersSyncedAt,
-        members: existing.members
-      })
-    }
+    await cacheWrittenDirectory(args.userDataPath, args.route, {
+      directory: args.directory,
+      remoteHosts,
+      fileId,
+      bwFolderId: folderId,
+      fileMd5: writtenMd5,
+      currentMemberId: existing.currentMemberId,
+      accountId: existing.accountId,
+      syncedAt: Date.now(),
+      membersSyncedAt: existing.membersSyncedAt,
+      members: existing.members
+    })
     return { fileId }
   } finally {
     await rm(root, { recursive: true, force: true })

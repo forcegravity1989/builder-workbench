@@ -54,10 +54,13 @@ export async function applyClaudeMessageOptions(
   const model = options.model
   // Claude owns the model after a refusal fallback until a pick, which is sent even if unchanged.
   const fallback = session.modelFallback
+  const observedModel = claudeExecutionObservations(session).model
   if (
     model &&
     (fallback?.picked ||
-      (session.appliedInputOptions.get('model') !== model && model !== fallback?.replaced))
+      (session.appliedInputOptions.get('model') !== model &&
+        observedModel !== model &&
+        model !== fallback?.replaced))
   ) {
     await waitForPromiseWithSignal(
       setClaudeStructuredOption(session, { key: 'model', value: model }, timeoutMs),

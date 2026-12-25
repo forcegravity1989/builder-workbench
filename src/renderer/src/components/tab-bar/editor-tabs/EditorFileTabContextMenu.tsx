@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/index'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import type { OpenFile } from '../../../store/slices/editor/types/open-file'
 import { useTranslate } from '@/i18n/use-translate'
+import { CloseTabsToRightMenuItem } from '../pane-actions/CloseTabsToRightMenuItem'
 import { LocalOnlyMenuHint } from '@/components/ui/local-only-menu-hint'
 import {
   getRevealInFileManagerLabel,
@@ -74,6 +75,8 @@ export function EditorFileTabContextMenu({
   onTogglePin,
   onClose,
   onCloseOthers,
+  hasTabsToRight,
+  onCloseToRight,
   onCloseAll,
   onCloseSplitPane,
   onOpenMarkdownPreview
@@ -148,6 +151,13 @@ export function EditorFileTabContextMenu({
         <CopyX className="size-3.5" />
         {t('components.tab.bar.EditorFileTabContextMenu.closeOthers', 'Close Others')}
       </ContextMenuItem>
+      <CloseTabsToRightMenuItem
+        worktreeId={file.worktreeId}
+        groupId={groupId}
+        unifiedTabId={unifiedTabId}
+        hasTabsToRight={hasTabsToRight}
+        onCloseToRight={onCloseToRight}
+      />
       <ContextMenuItem onSelect={onCloseAll}>
         <ListX className="size-3.5" />
         {t('auto.components.tab.bar.EditorFileTabContextMenu.ba1369dd24', 'Close All Editor Tabs')}

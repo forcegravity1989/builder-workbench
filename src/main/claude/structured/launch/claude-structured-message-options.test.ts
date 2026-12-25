@@ -5,6 +5,7 @@ import type {
   ClaudeStreamJsonConnection,
   ClaudeStreamJsonConnectionHandlers
 } from '../../claude-stream-json-connection'
+import { ClaudeControlRequestError } from '../../sdk-transport/claude-agent-sdk-control-requests'
 import { ClaudeStructuredSessionAdapter } from '../claude-structured-session-adapter'
 import { CLAUDE_STRUCTURED_BASE_OPTIONS } from './claude-structured-launch-resolution'
 
@@ -34,7 +35,7 @@ const EXECUTION_OPTIONS = {
   interactionMode: 'plan'
 } as const
 
-function openHarness() {
+function openHarness(env?: Record<string, string>) {
   let handlers: ClaudeStreamJsonConnectionHandlers = {}
   const sent: Record<string, unknown>[] = []
   const setModel = vi.fn(async (_model?: string) => {})
@@ -57,6 +58,7 @@ function openHarness() {
       cwd: '/tmp/claude-mail-options',
       claudeConfigDir: '/tmp/claude-mail-options-config',
       providerSessionId: SESSION,
+      ...(env ? { env } : {}),
       resumeLeafUuid: null,
       resumesTranscript: false,
       cliFlag: async () => 'supported',
@@ -242,6 +244,91 @@ describe('dispatchClaudeMessage mail-notice option handling', () => {
     expect(h.applyFlagSettings).toHaveBeenCalledWith({ fastMode: true }, expect.any(Object))
     expect(h.setPermissionMode).toHaveBeenCalledWith('plan', expect.any(Object))
   })
+
+  it('sends a follow-up through a gateway without the CLI model validation request', async () => {
+    const h = openHarness({ ANTHROPIC_BASE_URL: 'https://gateway.example.invalid' })
+    h.setModel.mockRejectedValueOnce(
+      new ClaudeControlRequestError(
+        'set_model',
+        "Invalid 'max_output_tokens': integer below minimum value. Expected a value = 16, but got 1 instead."
+      )
+    )
+    await h.startSession()
+    h.finishTurn(await h.startFirstTurn())
+
+    const outcome = await h.adapter.dispatch({
+      sessionId: 'chat-1',
+      clientMessageId: 'follow-up',
+      body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: 'follow up' }] },
+      executionOptions: { model: EXECUTION_OPTIONS.model },
+      fence: 1
+    })
+
+    expect(outcome.state).toBe('admitted')
+    expect(h.setModel).not.toHaveBeenCalled()
+    expect(h.applyFlagSettings).toHaveBeenCalledWith(
+      { model: EXECUTION_OPTIONS.model },
+      expect.any(Object)
+    )
+    expect(h.sent).toHaveLength(2)
+  })
+
+  it('continues on the reported model without sending any model control', async () => {
+    const h = openHarness({ ANTHROPIC_BASE_URL: 'https://gateway.example.invalid' })
+    await h.startSession()
+    h.finishTurn(await h.startFirstTurn())
+
+    const outcome = await h.adapter.dispatch({
+      sessionId: 'chat-1',
+      clientMessageId: 'same-model',
+      body: MAIL_NOTICE_BODY,
+      executionOptions: { model: 'claude-sonnet-4-6' },
+      fence: 1
+    })
+
+    expect(outcome.state).toBe('admitted')
+    expect(h.setModel).not.toHaveBeenCalled()
+    expect(h.applyFlagSettings).not.toHaveBeenCalled()
+    expect(h.sent).toHaveLength(2)
+  })
+
+  it.each([
+    {
+      detail:
+        "Invalid 'max_output_tokens': integer below minimum value. Expected a value = 16, but got 1 instead.",
+      state: 'admitted'
+    },
+    { detail: 'Unknown model ID', state: 'rejected' }
+  ])(
+    'applies the late-discovered gateway fallback only for the token budget ($state)',
+    async ({ detail, state }) => {
+      const h = openHarness()
+      h.setModel.mockRejectedValueOnce(new ClaudeControlRequestError('set_model', detail))
+      await h.startSession()
+      h.finishTurn(await h.startFirstTurn())
+
+      const outcome = await h.adapter.dispatch({
+        sessionId: 'chat-1',
+        clientMessageId: 'late-gateway',
+        body: MAIL_NOTICE_BODY,
+        executionOptions: { model: EXECUTION_OPTIONS.model },
+        fence: 1
+      })
+
+      expect(outcome.state).toBe(state)
+      if (state === 'admitted') {
+        expect(h.applyFlagSettings).toHaveBeenCalledWith(
+          { model: EXECUTION_OPTIONS.model },
+          expect.any(Object)
+        )
+        expect(h.sent).toHaveLength(2)
+      } else {
+        expect(outcome).toMatchObject({ reason: expect.stringContaining(detail) })
+        expect(h.applyFlagSettings).not.toHaveBeenCalled()
+        expect(h.sent).toHaveLength(1)
+      }
+    }
+  )
 
   it('skips executionOptions and does not steer foreground work when a turn is active', async () => {
     const h = openHarness()
