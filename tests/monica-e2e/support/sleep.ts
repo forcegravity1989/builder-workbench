@@ -75,6 +75,7 @@ export async function prepareSleep(page: Page, repo: string) {
     async sleep() {
       expect(ids.length).toBeGreaterThan(0)
       expect(retained.length).toBeGreaterThan(0)
+      await hoverActions(card, button)
       await button.click()
       await expect(dim).toBeVisible()
       await expect

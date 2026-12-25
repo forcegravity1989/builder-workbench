@@ -1,5 +1,6 @@
 import { pointNotes } from '../../support/point-notes'
 import { test, evidence } from '../../support/evidence'
+import { hoverActions } from '../../support/card'
 import { prepareActions } from '../../support/card-actions'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 
@@ -32,11 +33,14 @@ test(
         '同一张卡片进入已固定区，提供取消固定按钮。',
         card,
         async () => {
+          // The screenshot from the previous step can span a sidebar reflow.
+          await hoverActions(card, pin)
           await pin.click()
           return checkGroup('pinned')
         }
       )
       await proof.check('点击取消固定', '卡片回到原分组，重新提供固定按钮。', card, async () => {
+        await hoverActions(card, unpin)
         await unpin.click()
         return checkGroup(original)
       })
