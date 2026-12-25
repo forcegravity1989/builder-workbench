@@ -60,10 +60,26 @@ export function createAxodendronClaudeUpstreamQuotaResolver(
       return claudeUpstreamQuotaFailure('auth')
     }
     if (listing.status === 0 || usage.status === 0) {
-      return claudeUpstreamQuotaFailure('network')
+      if (listing.timedOut || usage.timedOut) {
+        return claudeUpstreamQuotaFailure('network', 'Upstream quota request timed out (8s)')
+      }
+      const detail = listing.status === 0 ? listing.error : usage.error
+      return detail
+        ? claudeUpstreamQuotaFailure('network', `Could not reach provider gateway: ${detail}`)
+        : claudeUpstreamQuotaFailure('network')
     }
     if (listing.status !== 200 || usage.status !== 200) {
-      return claudeUpstreamQuotaFailure('server')
+      const badStatus = listing.status !== 200 ? listing.status : usage.status
+      if (badStatus === 429) {
+        return claudeUpstreamQuotaFailure(
+          'server',
+          'Upstream quota request rate limited (HTTP 429)'
+        )
+      }
+      return claudeUpstreamQuotaFailure(
+        'server',
+        `Provider gateway returned HTTP ${badStatus} for upstream quota`
+      )
     }
     const slot = selectAxodendronSlot(listing.body, provider.name, provider.clusters)
     if (slot.kind === 'failed') {
