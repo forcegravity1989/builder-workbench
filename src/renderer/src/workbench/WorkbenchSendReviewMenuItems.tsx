@@ -23,9 +23,6 @@ import {
   resolveWorktreeCardReview
 } from '@/components/sidebar/workspace-card/review/worktree-card-review-resolution'
 import type { WorktreeCardPrDisplay } from '@/components/sidebar/workspace-card/review/worktree-card-pr-display'
-import { useWorkspaceReferenceDetails } from '@/components/sidebar/workspace-card/review/use-workspace-reference-details'
-import { matchWorkspaceReferenceReview } from '@/components/sidebar/workspace-card/review/workspace-reference-details'
-import { getWorkspaceLinkedItemRows } from '@/components/sidebar/workspace-card/review/workspace-hover-attachments'
 
 type ReviewTarget = {
   repo: ReviewRepoIdentity
@@ -77,19 +74,7 @@ function GitHubMenuItem({ worktree, repo, disabled }: MenuProps): React.JSX.Elem
   )
   const github = useAppStore((state) => (prCacheKey ? state.prCache[prCacheKey] : undefined))
   const { prDisplay } = resolveWorktreeCardReview(worktree, hosted, github)
-  // Read the hover card's existing details without starting a hover refresh.
-  const details = useWorkspaceReferenceDetails(worktree, repo, prDisplay, false)
-  const card = prDisplay?.provider === 'github' ? prDisplay : undefined
-  // Let Orca resolve the hover rows. An older attachment may still be saved after switching PRs.
-  const rows = getWorkspaceLinkedItemRows(worktree, { review: prDisplay }, details).filter(
-    ({ item }) =>
-      item.provider === 'github' &&
-      item.type === 'pr' &&
-      item.number === card?.number &&
-      (!card?.url || matchWorkspaceReferenceReview(item, card))
-  )
-  const review = rows.length === 1 ? rows[0].live : null
-  const result = githubTarget(review ?? card, branch)
+  const result = githubTarget(prDisplay?.provider === 'github' ? prDisplay : undefined, branch)
   return <SendItem disabled={disabled} result={result} />
 }
 

@@ -33,9 +33,11 @@ test(
         await showReview(card, 'open')
         return '当前 PR #42 开放，卡片仍保留 #41。'
       })
-      for (const label of ['首次', '再次', '草稿']) {
+      for (const label of ['首次', '再次', '草稿', '卡片开放且旧详情已关闭']) {
         if (label === '草稿') {
           await showReview(card, 'draft')
+        } else if (label === '卡片开放且旧详情已关闭') {
+          await showReview(card, 'open', 'closed')
         }
         await proof.check(`${label}右键工作树`, '发送评审首次显示即能点击。', menu, () =>
           openMenu(card)
@@ -50,11 +52,15 @@ test(
       }
       for (const [state, reason] of [
         ['merged', 'PR 已合入'],
-        ['closed', 'PR 已关闭']
+        ['closed', 'PR 已关闭'],
+        ['unknown', 'PR 状态未知']
       ] as const) {
-        await showReview(card, state)
-        await proof.check(`${reason}后右键工作树`, '发送评审不可点击并说明原因。', menu, () =>
-          openMenu(card, reason)
+        await showReview(card, state, 'open')
+        await proof.check(
+          `旧详情开放、卡片${reason}时右键工作树`,
+          '发送评审不可点击并说明原因。',
+          menu,
+          () => openMenu(card, reason)
         )
         await page.keyboard.press('Escape')
       }
