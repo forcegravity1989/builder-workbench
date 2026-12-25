@@ -1,7 +1,9 @@
 import { toast } from 'sonner'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
+import { useAppStore } from '@/store'
+import { formatTeamHostDirectoryFailure } from '../../../shared/team-host-refresh'
 import { ErrorDetails } from './error-feedback'
+import { hasSavedTeamHosts } from './team-host-labels'
 import { hasTeamBinding, syncTeamHosts } from './team-hosts'
 
 let refreshing = false
@@ -11,7 +13,6 @@ const reasons = {
   save: '保存失败'
 }
 
-/** Remote host menu entry that re-reads the team directory; hidden until a team is bound. */
 export function TeamHostRefreshMenuItem(): React.JSX.Element | null {
   if (!hasTeamBinding()) {
     return null
@@ -21,55 +22,64 @@ export function TeamHostRefreshMenuItem(): React.JSX.Element | null {
       return
     }
     refreshing = true
-    const id = toast.loading('正在刷新团队主机…')
+    const hasSavedHosts = hasSavedTeamHosts(useAppStore.getState().runtimeEnvironments)
+    const id = toast.message(
+      hasSavedHosts ? '本机已保存的团队主机可用' : '本机暂无已确认的团队主机',
+      { description: '正在后台检查团队目录。', duration: 3500 }
+    )
     try {
       const result = await syncTeamHosts({ refresh: true })
-      if (result?.failed || result?.failedTeams) {
+      if (!result) {
+        toast.dismiss(id)
+        return
+      }
+      if (result.failed || result.failedTeams) {
         const details = result.failures
           ?.slice(0, 3)
           .map(({ name, reason }) => `${name}（${reasons[reason]}）`)
           .join('、')
         const description = [
-          result.failedTeams &&
-            `${result.failedTeams} 个团队目录读取失败，请稍后重试，若持续失败请检查 WeLink 登录和群空间权限。`,
+          result.failedTeams && `${result.failedTeams} 个团队目录未读回。`,
           result.failed &&
-            `${result.failed} 台主机未同步${details ? `，${details}` : ''}。请在「管理远程主机」核对后重试。`
+            `${result.failed} 台主机未同步${details ? `，${details}` : ''}。请在「管理远程主机」核对后重试。`,
+          `新增 ${result.added} 台，刷新 ${result.updated} 台。`
         ]
           .filter(Boolean)
           .join('')
-        toast.warning(
-          `团队主机刷新未全部完成，新增 ${result.added} 台，刷新 ${result.updated} 台。`,
-          { id, description, duration: 10000 }
-        )
+        const summary = [...new Set(result.directoryFailures)].slice(0, 3).join(' ')
+        toast.warning(`团队主机刷新未全部完成${summary ? `：${summary}` : '。'}`, {
+          id,
+          description,
+          duration: 10000
+        })
         return
       }
-      const changed = (result?.added ?? 0) + (result?.updated ?? 0)
       toast.success(
-        changed > 0
-          ? `团队主机已更新：新增 ${result?.added ?? 0} 台，刷新 ${result?.updated ?? 0} 台。`
+        result.added + result.updated > 0
+          ? `团队主机已更新：新增 ${result.added} 台，刷新 ${result.updated} 台。`
           : '团队主机已是最新。',
         { id, duration: 4000 }
       )
     } catch (cause) {
-      // The IPC wrapper text ("Error invoking remote method") is internal; keep it out of the primary copy.
       console.error('[team] refresh hosts failed', cause)
-      const description = formatTeamCollaborationError(
-        cause,
-        '请确认已登录 WeLink 且网络可用，然后重试。'
-      )
-      toast.error('刷新团队主机失败', {
+      const reason = formatTeamHostDirectoryFailure(cause)
+      toast.error(`刷新团队主机失败：${reason}`, {
         id,
         duration: 6000,
-        description: (
-          <div>
-            <div>{description}</div>
-            <ErrorDetails detail={cause} />
-          </div>
-        )
+        description: <ErrorDetails detail={cause} />
       })
     } finally {
       refreshing = false
     }
   }
-  return <DropdownMenuItem onSelect={() => void refresh()}>刷新团队主机</DropdownMenuItem>
+  return (
+    <DropdownMenuItem
+      onSelect={(event) => {
+        event.preventDefault()
+        void refresh()
+      }}
+    >
+      刷新团队主机
+    </DropdownMenuItem>
+  )
 }

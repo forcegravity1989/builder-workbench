@@ -1,5 +1,7 @@
 import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
+import { formatTeamHostDirectoryFailure } from '../../shared/team-host-refresh'
+import { withSpan } from '../observability/tracer'
 import { normalizeTeamName } from '../../shared/team-name'
 import { sendDirectReview } from '../workbench/review-delivery'
 import { BrowserWindow, app, ipcMain, session } from 'electron'
@@ -311,6 +313,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
     }
   )
 
+  let hostRefreshGeneration = 0
   ipcMain.handle(
     'teamCollaboration:syncHosts',
     async (
@@ -322,132 +325,153 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         additionalTeams?: { groupId: string; spaceId: string }[]
         missingNameGroupIds?: string[]
       }
-    ) => {
-      const groupId = requireId(args?.groupId, 'groupId')
-      const spaceId = requireId(args?.spaceId, 'spaceId')
-      const teams = [
-        { groupId, spaceId },
-        ...(args.additionalTeams ?? []).map((team) => ({
-          groupId: requireId(team.groupId, 'groupId'),
-          spaceId: requireId(team.spaceId, 'spaceId')
-        }))
-      ]
-      const multiTeam = teams.length > 1
-      const previousBinding = activeBinding
-      if (
-        !multiTeam &&
-        previousBinding &&
-        (previousBinding.groupId !== groupId || previousBinding.spaceId !== spaceId)
-      ) {
-        return { added: 0, updated: 0, failed: 0 }
-      }
-      const signal = activeReadController?.signal
-      // Multi-team serial scheduling: process teams one by one instead of Promise.all bursting
-      // all teams into the gateway window simultaneously, and stop early if the binding changes.
-      const results: PromiseSettledResult<Awaited<ReturnType<typeof readTeamDirectory>>>[] = []
-      for (const team of teams) {
-        if (activeBinding !== previousBinding || signal?.aborted) {
-          return { added: 0, updated: 0, failed: 0 }
+    ) =>
+      withSpan('workbench.team.syncHosts', async () => {
+        const groupId = requireId(args?.groupId, 'groupId')
+        const spaceId = requireId(args?.spaceId, 'spaceId')
+        const teams = [
+          { groupId, spaceId },
+          ...(args.additionalTeams ?? []).map((team) => ({
+            groupId: requireId(team.groupId, 'groupId'),
+            spaceId: requireId(team.spaceId, 'spaceId')
+          }))
+        ]
+        const multiTeam = teams.length > 1
+        const previousBinding = activeBinding
+        const cancelled = { added: 0, updated: 0, failed: 0, cancelled: true } as const
+        if (
+          !multiTeam &&
+          previousBinding &&
+          (previousBinding.groupId !== groupId || previousBinding.spaceId !== spaceId)
+        ) {
+          return cancelled
         }
-        try {
-          const value = await readTeamDirectory({
-            resolveRoute: resolveWelinkRoute,
-            ...team,
+        const signal = activeReadController?.signal
+        const generation = args.refresh ? ++hostRefreshGeneration : hostRefreshGeneration
+        const isCurrent = () =>
+          activeBinding === previousBinding &&
+          generation === hostRefreshGeneration &&
+          !signal?.aborted
+        const results: PromiseSettledResult<Awaited<ReturnType<typeof readTeamDirectory>>>[] = []
+        // Preserve team priority and avoid dispatching multiple team reads into one gateway window.
+        for (const team of teams) {
+          if (!isCurrent()) {
+            return cancelled
+          }
+          try {
+            const value = await readTeamDirectory({
+              resolveRoute: resolveWelinkRoute,
+              ...team,
+              userDataPath,
+              refresh: args.refresh === true,
+              signal
+            })
+            if (
+              multiTeam &&
+              !value.directory.hosts.some((host) => host.member_id === value.currentMemberId)
+            ) {
+              throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
+            }
+            results.push({ status: 'fulfilled', value })
+          } catch (reason) {
+            results.push({ status: 'rejected', reason })
+          }
+        }
+        if (!isCurrent()) {
+          return cancelled
+        }
+        const primary = results[0]
+        if (!multiTeam && primary.status === 'rejected') {
+          throw primary.reason
+        }
+        if (
+          primary.status === 'fulfilled' &&
+          (!previousBinding || previousBinding.groupId === groupId)
+        ) {
+          const { directory, currentMemberId } = primary.value
+          rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
+        }
+        const hosts = results.flatMap((result) =>
+          result.status === 'fulfilled'
+            ? result.value.directory.hosts.filter(
+                ({ member_id }) =>
+                  member_id.toLowerCase() !== result.value.currentMemberId?.toLowerCase()
+              )
+            : []
+        )
+        const failedDirectories = results.flatMap((result) =>
+          result.status === 'rejected' ? [result.reason] : []
+        )
+        const directoryFailures = failedDirectories.map(formatTeamHostDirectoryFailure)
+        const failedTeams = failedDirectories.length
+        const synced = await withSpan('workbench.team.applyHosts', () =>
+          syncTeamHosts(hosts, null, {
             userDataPath,
-            refresh: args.refresh === true,
-            signal
+            preserveOtherHosts: multiTeam,
+            refreshAddresses: args.refresh === true && failedTeams === 0,
+            isCurrentBinding: isCurrent,
+            holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
+            invalidateTransport: invalidateRuntimeEnvironmentTransport,
+            removeStaleHost: async (environmentId, expectedPairingRevision) => {
+              if (store.getSettings().activeRuntimeEnvironmentId === environmentId) {
+                return false
+              }
+              await runBeforeRuntimeEnvironmentRemoval(environmentId)
+              if (
+                !isCurrent() ||
+                store.getSettings().activeRuntimeEnvironmentId === environmentId
+              ) {
+                return false
+              }
+              await removeEnvironment(userDataPath, environmentId, { expectedPairingRevision })
+              await retireRemovedRuntimeEnvironment(
+                environmentId,
+                invalidateRuntimeEnvironmentTransport,
+                store,
+                userDataPath
+              ).catch((error: unknown) => {
+                console.warn(
+                  '[workbench-team-hosts] Failed to retire removed host transport:',
+                  error
+                )
+              })
+              return true
+            }
           })
-          if (
-            multiTeam &&
-            !value.directory.hosts.some((host) => host.member_id === value.currentMemberId)
-          ) {
-            throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-          }
-          results.push({ status: 'fulfilled', value })
-        } catch (reason) {
-          results.push({ status: 'rejected', reason })
+        )
+        if (!isCurrent()) {
+          return cancelled
         }
-      }
-      if (activeBinding !== previousBinding) {
-        return { added: 0, updated: 0, failed: 0 }
-      }
-      const primary = results[0]
-      if (!multiTeam && primary.status === 'rejected') {
-        throw primary.reason
-      }
-      if (
-        primary.status === 'fulfilled' &&
-        (!previousBinding || previousBinding.groupId === groupId)
-      ) {
-        const { directory, currentMemberId } = primary.value
-        rememberTeamIdentity(userDataPath, directory.hosts, currentMemberId)
-      }
-      const hosts = results.flatMap((result) =>
-        result.status === 'fulfilled'
-          ? result.value.directory.hosts.filter(
-              ({ member_id }) =>
-                member_id.toLowerCase() !== result.value.currentMemberId?.toLowerCase()
-            )
-          : []
-      )
-      const failedTeams = results.filter(({ status }) => status === 'rejected').length
-      const synced = await syncTeamHosts(hosts, null, {
-        userDataPath,
-        preserveOtherHosts: multiTeam,
-        refreshAddresses: args.refresh === true && failedTeams === 0,
-        isCurrentBinding: () => activeBinding === previousBinding,
-        holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
-        invalidateTransport: invalidateRuntimeEnvironmentTransport,
-        removeStaleHost: async (environmentId, expectedPairingRevision) => {
-          if (store.getSettings().activeRuntimeEnvironmentId === environmentId) {
-            return false
+        const missingNameSet = new Set(
+          Array.isArray(args.missingNameGroupIds)
+            ? args.missingNameGroupIds.filter(
+                (id): id is string => typeof id === 'string' && NUMERIC_ID.test(id)
+              )
+            : []
+        )
+        const resolvedNames: Record<string, string> = {}
+        if (missingNameSet.size > 0) {
+          const route = await resolveWelinkRoute()
+          for (let index = 0; index < teams.length; index += 1) {
+            const team = teams[index]
+            if (!missingNameSet.has(team.groupId) || results[index]?.status !== 'fulfilled') {
+              continue
+            }
+            const resolved = await resolveMissingTeamGroupName(route, team.groupId, team.spaceId)
+            if (resolved) {
+              resolvedNames[team.groupId] = resolved
+            }
           }
-          await runBeforeRuntimeEnvironmentRemoval(environmentId)
-          if (
-            activeBinding !== previousBinding ||
-            store.getSettings().activeRuntimeEnvironmentId === environmentId
-          ) {
-            return false
-          }
-          await removeEnvironment(userDataPath, environmentId, { expectedPairingRevision })
-          await retireRemovedRuntimeEnvironment(
-            environmentId,
-            invalidateRuntimeEnvironmentTransport,
-            store,
-            userDataPath
-          ).catch((error: unknown) => {
-            console.warn('[workbench-team-hosts] Failed to retire removed host transport:', error)
-          })
-          return true
+        }
+        if (!isCurrent()) {
+          return cancelled
+        }
+        return {
+          ...synced,
+          ...(failedTeams ? { failedTeams, directoryFailures } : {}),
+          ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
         }
       })
-      const missingNameSet = new Set(
-        Array.isArray(args.missingNameGroupIds)
-          ? args.missingNameGroupIds.filter(
-              (id): id is string => typeof id === 'string' && NUMERIC_ID.test(id)
-            )
-          : []
-      )
-      const resolvedNames: Record<string, string> = {}
-      if (missingNameSet.size > 0) {
-        const route = await resolveWelinkRoute()
-        for (let index = 0; index < teams.length; index += 1) {
-          const team = teams[index]
-          if (!missingNameSet.has(team.groupId) || results[index]?.status !== 'fulfilled') {
-            continue
-          }
-          const resolved = await resolveMissingTeamGroupName(route, team.groupId, team.spaceId)
-          if (resolved) {
-            resolvedNames[team.groupId] = resolved
-          }
-        }
-      }
-      return {
-        ...synced,
-        ...(failedTeams ? { failedTeams } : {}),
-        ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
-      }
-    }
   )
 
   ipcMain.handle(

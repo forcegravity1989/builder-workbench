@@ -26,7 +26,14 @@ export function publishTeamMemberNames(
   }
 }
 
-export function publishTeamHostMembers(next: Members): void {
+export function publishTeamHostMembers(
+  next: Members,
+  options?: { preserveOthers?: boolean }
+): void {
+  if (options?.preserveOthers) {
+    const updated = new Set(next.map(({ environmentId }) => environmentId))
+    next = [...members.read().filter(({ environmentId }) => !updated.has(environmentId)), ...next]
+  }
   members.publish(next)
   publishTeamMemberNames(
     next.map(({ memberId, name }) => ({ member_id: memberId, name })),
@@ -44,6 +51,15 @@ export function publishTeamHostMembers(next: Members): void {
         .catch(() => undefined)
     }
   }
+}
+
+export function hasSavedTeamHosts(
+  environments: readonly { id: string; accessMode?: 'full' | 'team-read' }[]
+): boolean {
+  const identifiedIds = new Set(members.read().map(({ environmentId }) => environmentId))
+  return environments.some(
+    ({ id, accessMode }) => accessMode === 'team-read' || identifiedIds.has(id)
+  )
 }
 
 export function useTeamHostLabels(

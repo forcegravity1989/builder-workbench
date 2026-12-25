@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { publishTeamHostMembers } from './team-host-labels'
 import { useAppStore } from '@/store'
+import { refreshRuntimeEnvironmentCatalogWithResult } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
 import type { TeamHostSyncResult } from '../../../shared/team-directory'
 import {
   backfillStoredTeamBindingName,
@@ -149,13 +150,19 @@ export async function syncTeamHosts(options?: {
   })
   const current = rememberedTeamBindings()
   if (
-    current.length === teams.length &&
-    teams.every(
+    total.cancelled ||
+    current.length !== teams.length ||
+    teams.some(
       ({ groupId, spaceId }, index) =>
-        current[index]?.groupId === groupId && current[index]?.spaceId === spaceId
+        current[index]?.groupId !== groupId || current[index]?.spaceId !== spaceId
     )
   ) {
+    return null
+  }
+  if (!total.failedTeams) {
     publishTeamHostMembers(total.hostMembers ?? [])
+  } else if (total.hostMembers?.length) {
+    publishTeamHostMembers(total.hostMembers, { preserveOthers: true })
   }
   if (total.resolvedNames) {
     for (const team of teams) {
@@ -166,8 +173,13 @@ export async function syncTeamHosts(options?: {
     }
   }
   if (total.added + total.updated > 0) {
-    await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
+    // Publish the changed rows before waiting on any host's reachability.
+    const catalog = await refreshRuntimeEnvironmentCatalogWithResult()
     notifyTeamDirectoryChanged()
+    if (!catalog && options?.refresh) {
+      throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
+    }
+    useAppStore.getState().probeUnprobedRuntimeEnvironments()
   }
   return total
 }
