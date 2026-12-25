@@ -1,301 +1,443 @@
 {
-  "改前·冷进程": [
-    {
-      "loading": 59.8,
-      "final": 20230,
-      "outcome": "unchanged",
-      "visible": 20230
+  "改前基线 · 有缓存（冷进程·稳态）": {
+    "hasUsableCache": true,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 13.7,
+      "p95": 60.7,
+      "max": 60.7,
+      "over500": 0
     },
-    {
-      "loading": 28.4,
-      "final": 17393.5,
-      "outcome": "other-error",
-      "visible": 17393.5
+    "remoteValidated": {
+      "n": 5,
+      "p50": 4341.2,
+      "p95": 6099.5,
+      "max": 6099.5,
+      "over500": 5
     },
-    {
-      "hostsBefore": 2,
-      "loading": 33.5,
-      "final": 21699.3,
-      "outcome": "unchanged",
-      "visible": 21699.3
+    "failures": 0,
+    "prematurePromptHide": 5,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 58.4,
+        "remoteValidatedMs": 4341.2,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 4.8,
+        "remoteValidatedMs": 4215.6,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 7.0,
+        "remoteValidatedMs": 6099.5,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 13.7,
+        "remoteValidatedMs": 4218.3,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 60.7,
+        "remoteValidatedMs": 4462.9,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      }
+    ]
+  },
+  "改前基线 · 有缓存（冷进程·含远端变更重下）": {
+    "hasUsableCache": true,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 15.7,
+      "p95": 56.2,
+      "max": 56.2,
+      "over500": 0
     },
-    {
-      "loading": 54.6,
-      "final": 18304.4,
-      "outcome": "other-error",
-      "visible": 18304.4
+    "remoteValidated": {
+      "n": 5,
+      "p50": 6435.9,
+      "p95": 12524.2,
+      "max": 12524.2,
+      "over500": 5
     },
-    {
-      "loading": 22.9,
-      "final": 12026.4,
-      "outcome": "unchanged",
-      "visible": 12026.4
+    "failures": 0,
+    "prematurePromptHide": 5,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 15.7,
+        "remoteValidatedMs": 6114.4,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 13.1,
+        "remoteValidatedMs": 12507.3,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 18.6,
+        "remoteValidatedMs": 5801.2,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 56.2,
+        "remoteValidatedMs": 12524.2,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 7.0,
+        "remoteValidatedMs": 6435.9,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      }
+    ]
+  },
+  "改前基线 · 有缓存（热进程）": {
+    "hasUsableCache": true,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 15.4,
+      "p95": 17.5,
+      "max": 17.5,
+      "over500": 0
     },
-    {
-      "loading": 54.1,
-      "final": 17644,
-      "outcome": "other-error",
-      "visible": 17644
+    "remoteValidated": {
+      "n": 5,
+      "p50": 6090.9,
+      "p95": 20606.3,
+      "max": 20606.3,
+      "over500": 5
     },
-    {
-      "loading": 25.3,
-      "final": 7147.2,
-      "outcome": "unchanged",
-      "visible": 7147.2
+    "failures": 1,
+    "prematurePromptHide": 3,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 17.5,
+        "remoteValidatedMs": 6090.9,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 12.6,
+        "remoteValidatedMs": 3306.6,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 15.4,
+        "remoteValidatedMs": 11243.2,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 14.3,
+        "remoteValidatedMs": 3336.8,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 17.4,
+        "remoteValidatedMs": 20606.3,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "rate-limit",
+        "prematurePromptHide": true
+      }
+    ]
+  },
+  "改前基线 · 无可用缓存（冷进程）": {
+    "hasUsableCache": false,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 18.1,
+      "p95": 23.5,
+      "max": 23.5,
+      "over500": 0
     },
-    {
-      "hostsBefore": 2,
-      "loading": 37.9,
-      "final": 20023.4,
-      "outcome": "other-error",
-      "visible": 20023.4
+    "remoteValidated": {
+      "n": 5,
+      "p50": 6525.7,
+      "p95": 11485.4,
+      "max": 11485.4,
+      "over500": 5
     },
-    {
-      "hostsBefore": 2,
-      "loading": 24.3,
-      "final": 7124.5,
-      "outcome": "unchanged",
-      "visible": 7124.5
+    "failures": 0,
+    "prematurePromptHide": 5,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 16.3,
+        "remoteValidatedMs": 6525.7,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 20.5,
+        "remoteValidatedMs": 6373.6,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 23.5,
+        "remoteValidatedMs": 11485.4,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 17.6,
+        "remoteValidatedMs": 6822.0,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": true
+      },
+      {
+        "firstPaintMs": 18.1,
+        "remoteValidatedMs": 6457.3,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": true
+      }
+    ]
+  },
+  "改后终态 · 有缓存（冷进程）": {
+    "hasUsableCache": true,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 9.0,
+      "p95": 65.0,
+      "max": 65.0,
+      "over500": 0
     },
-    {
-      "hostsBefore": 2,
-      "loading": 28.4,
-      "final": 18413.9,
-      "outcome": "other-error",
-      "visible": 18413.9
+    "remoteValidated": {
+      "n": 5,
+      "p50": 1100.6,
+      "p95": 20017.5,
+      "max": 20017.5,
+      "over500": 5
     },
-    {
-      "hostsBefore": 2,
-      "loading": 48.2,
-      "final": 18913.5,
-      "outcome": "other-error",
-      "visible": 18913.5
-    }
-  ],
-  "改前·热进程": [
-    {
-      "loading": 52.1,
-      "final": 6614.1,
-      "outcome": "unchanged",
-      "visible": 6614.1
+    "failures": 1,
+    "prematurePromptHide": 0,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 6.3,
+        "remoteValidatedMs": 20017.5,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "rate-limit",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 17.8,
+        "remoteValidatedMs": 1080.4,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 65.0,
+        "remoteValidatedMs": 15035.4,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 9.0,
+        "remoteValidatedMs": 1084.9,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 8.0,
+        "remoteValidatedMs": 1100.6,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      }
+    ]
+  },
+  "改后终态 · 有缓存（热进程）": {
+    "hasUsableCache": true,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 19.0,
+      "p95": 21.7,
+      "max": 21.7,
+      "over500": 0
     },
-    {
-      "loading": 33.3,
-      "final": 3274.5,
-      "outcome": "unchanged",
-      "visible": 3274.5
+    "remoteValidated": {
+      "n": 5,
+      "p50": 1098.1,
+      "p95": 8112.7,
+      "max": 8112.7,
+      "over500": 5
     },
-    {
-      "loading": 32,
-      "final": 3332.9,
-      "outcome": "unchanged",
-      "visible": 3332.9
+    "failures": 0,
+    "prematurePromptHide": 0,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 21.7,
+        "remoteValidatedMs": 1122.0,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 20.2,
+        "remoteValidatedMs": 8112.7,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 18.5,
+        "remoteValidatedMs": 1098.1,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 19.0,
+        "remoteValidatedMs": 1094.4,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 18.1,
+        "remoteValidatedMs": 1095.4,
+        "hostsAtFirstPaint": 2,
+        "hostsFinal": 2,
+        "outcome": "unchanged",
+        "prematurePromptHide": false
+      }
+    ]
+  },
+  "改后终态 · 无可用缓存（冷进程）": {
+    "hasUsableCache": false,
+    "count": 5,
+    "firstPaint": {
+      "n": 5,
+      "p50": 24.2,
+      "p95": 60.1,
+      "max": 60.1,
+      "over500": 0
     },
-    {
-      "loading": 29.5,
-      "final": 20016.8,
-      "outcome": "other-error",
-      "visible": 20016.8
+    "remoteValidated": {
+      "n": 5,
+      "p50": 2440.0,
+      "p95": 20024.0,
+      "max": 20024.0,
+      "over500": 5
     },
-    {
-      "loading": 34.3,
-      "final": 17899,
-      "outcome": "unchanged",
-      "visible": 17899
-    },
-    {
-      "loading": 32.8,
-      "final": 3213.6,
-      "outcome": "unchanged",
-      "visible": 3213.6
-    },
-    {
-      "loading": 26.9,
-      "final": 20874.8,
-      "outcome": "other-error",
-      "visible": 20874.8
-    },
-    {
-      "loading": 34,
-      "final": 18559.1,
-      "outcome": "unchanged",
-      "visible": 18559.1
-    },
-    {
-      "loading": 31.7,
-      "final": 4072.9,
-      "outcome": "unchanged",
-      "visible": 4072.9
-    },
-    {
-      "loading": 32.9,
-      "final": 3253.8,
-      "outcome": "unchanged",
-      "visible": 3253.8
-    },
-    {
-      "loading": 32.8,
-      "final": 16260.2,
-      "outcome": "other-error",
-      "visible": 16260.2
-    }
-  ],
-  "改后·冷进程": [
-    {
-      "hostsBefore": 2,
-      "visible": 50,
-      "hostsVisible": 2,
-      "final": 18646.3,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 52.1,
-      "hostsVisible": 2,
-      "final": 13335.6,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 49.5,
-      "hostsVisible": 2,
-      "final": 19974.3,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 52.2,
-      "hostsVisible": 2,
-      "final": 17796.9,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 26.4,
-      "hostsVisible": 2,
-      "final": 17774.6,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 236.4,
-      "hostsVisible": 2,
-      "final": 13371.9,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 31.3,
-      "hostsVisible": 2,
-      "final": 17878.7,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 33.1,
-      "hostsVisible": 2,
-      "final": 18178,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 23.6,
-      "hostsVisible": 2,
-      "final": 11886.3,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 27.9,
-      "hostsVisible": 2,
-      "final": 6685.7,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 23.7,
-      "hostsVisible": 2,
-      "final": 19848.9,
-      "outcome": "unchanged"
-    }
-  ],
-  "改后·热进程": [
-    {
-      "hostsBefore": 2,
-      "visible": 39,
-      "hostsVisible": 2,
-      "final": 27005.7,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 34.3,
-      "hostsVisible": 2,
-      "final": 20760.2,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 35.3,
-      "hostsVisible": 2,
-      "final": 18179.7,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 36.2,
-      "hostsVisible": 2,
-      "final": 4295.6,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 36.9,
-      "hostsVisible": 2,
-      "final": 3217.9,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 34.4,
-      "hostsVisible": 2,
-      "final": 20020.6,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 35.2,
-      "hostsVisible": 2,
-      "final": 20880.3,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 36.4,
-      "hostsVisible": 2,
-      "final": 3277.2,
-      "outcome": "unchanged"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 34.1,
-      "hostsVisible": 2,
-      "final": 20599.8,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 36.9,
-      "hostsVisible": 2,
-      "final": 20022,
-      "outcome": "rate-limit"
-    },
-    {
-      "hostsBefore": 2,
-      "visible": 36.6,
-      "hostsVisible": 2,
-      "final": 20842.2,
-      "outcome": "rate-limit"
-    }
-  ]
+    "failures": 1,
+    "prematurePromptHide": 0,
+    "promptResidual": 0,
+    "rawSamples": [
+      {
+        "firstPaintMs": 15.1,
+        "remoteValidatedMs": 2440.0,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 22.6,
+        "remoteValidatedMs": 2388.7,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 24.2,
+        "remoteValidatedMs": 20024.0,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 0,
+        "outcome": "rate-limit",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 24.7,
+        "remoteValidatedMs": 2452.2,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": false
+      },
+      {
+        "firstPaintMs": 60.1,
+        "remoteValidatedMs": 2437.2,
+        "hostsAtFirstPaint": 0,
+        "hostsFinal": 2,
+        "outcome": "changed",
+        "prematurePromptHide": false
+      }
+    ]
+  }
 }
