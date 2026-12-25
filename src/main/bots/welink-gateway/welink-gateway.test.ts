@@ -129,7 +129,25 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
   const sends: { sessionId: string; text: string; title?: string }[] = []
   const ends: ((end: BotTurnEnd) => void)[] = []
   const running = new Set<string>()
-  const bot = { id: 'bot-1', name: '助手', paused: false } as unknown as Bot
+  const bot: Bot = {
+    id: 'bot-1',
+    name: '助手',
+    hostId: 'local',
+    folder: 'assistant',
+    folderWorkspaceId: 'fw-1',
+    agent: 'codex',
+    avatar: null,
+    paused: false,
+    permissionMode: 'ask',
+    notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+    members: [],
+    slack: null,
+    chatSessionId: null,
+    linear: null,
+    github: null,
+    createdAt: 1,
+    updatedAt: 1
+  }
   /** Holds new-session sends until the test opens the gate, to put a switch inside a wait. */
   let sendGate: Promise<void> = Promise.resolve()
   const holdSends = (): (() => void) => {
@@ -204,6 +222,7 @@ function driverHarness(folder: string, toolSessionId = 'ses_g') {
       dispose: () => {}
     }),
     sessionHost: () =>
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: This isolated driver uses only the conversation lookup, capabilities and command stub above.
       host as unknown as NonNullable<
         ReturnType<ConstructorParameters<typeof WelinkBotDriver>[0]['sessionHost']>
       >,
