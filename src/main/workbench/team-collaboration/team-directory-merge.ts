@@ -14,11 +14,12 @@ function conflict(): never {
   throw new Error(TEAM_DIRECTORY_WRITE_CONFLICT)
 }
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
 function record(value: unknown): JsonRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return conflict()
-  }
-  return value as JsonRecord
+  return isRecord(value) ? value : conflict()
 }
 
 function id(value: unknown): string {
@@ -159,6 +160,9 @@ function mergeProjects(
 ) {
   const before = readProjects(base.projects)
   const after = readProjects(draft.projects)
+  if (!Array.isArray(latest) || !latest.every(isRecord)) {
+    return conflict()
+  }
   const remote = readProjects(latest)
   const replacements = new Map<JsonRecord, JsonRecord | undefined>()
   const added: JsonRecord[] = []
@@ -204,9 +208,7 @@ function mergeProjects(
     return latest
   }
   return [
-    ...(latest as JsonRecord[]).flatMap((row) =>
-      replacements.has(row) ? (replacements.get(row) ?? []) : row
-    ),
+    ...latest.flatMap((row) => (replacements.has(row) ? (replacements.get(row) ?? []) : row)),
     ...added
   ]
 }
@@ -218,13 +220,13 @@ export function mergeTeamDirectory(
   latest: unknown,
   memberId: string
 ): unknown {
-  const remote = {
+  const remote: JsonRecord = {
     schema_version: 1,
     identity_source: 'welink-cli',
     team_group_id: base.team_group_id,
     team_space_id: base.team_space_id,
     ...record(latest)
-  } as JsonRecord
+  }
   for (const value of [draft, remote]) {
     if (
       value.schema_version !== 1 ||
